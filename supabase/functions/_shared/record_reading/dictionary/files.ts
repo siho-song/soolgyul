@@ -289,6 +289,8 @@ export type FamilyNode = {
   ko: string;
   of: "descriptor" | "texture" | "finish_character";
   kind?: string;
+  /** The word a card's name calls an aroma family by (프루티, 우디). */
+  name_word?: string;
   summary: string | null;
   traits?: string[];
   pending?: Pending;

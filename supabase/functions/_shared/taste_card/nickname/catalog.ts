@@ -63,26 +63,6 @@ function baseGroup(
   });
 }
 
-/** The word of each aroma group in a name. */
-const AROMA_WORDS: Readonly<Record<AromaGroupKey, string>> = {
-  fruity: "프루티",
-  floral: "플로럴",
-  herbal: "허브",
-  vegetable: "베지터블",
-  bakery: "베이커리",
-  sweet_aroma: "스위티",
-  nutty: "너티",
-  mocha: "모카",
-  milky: "밀키",
-  woody: "우디",
-  smoky: "스모키",
-  terroir: "떼루아",
-  savory: "세이보리",
-  spice: "향신료",
-  fermented: "발효",
-  leathery: "레더리",
-};
-
 /** The bases, in the stable order two names of equal weight are decided by. */
 export const NICKNAME_BASE_GROUPS: readonly NicknameBaseGroup[] = Object
   .freeze([
@@ -91,7 +71,7 @@ export const NICKNAME_BASE_GROUPS: readonly NicknameBaseGroup[] = Object
         `A${String(i + 1).padStart(2, "0")}`,
         group.key,
         "aroma",
-        AROMA_WORDS[group.key],
+        group.name_word,
         group.aromas,
       )
     ),
@@ -183,17 +163,15 @@ function buildCatalogue(): readonly NicknameEntry[] {
       finish_alone: finishAlone,
     }));
   };
-  // 레더리 is a name alone and goes with no finish or mouthfeel.
-  const joined = NICKNAME_BASE_GROUPS.filter((base) => base.key !== "leathery");
 
   // The names of two answers, a finish before a mouthfeel.
-  for (const base of joined) {
+  for (const base of NICKNAME_BASE_GROUPS) {
     for (const [finish, word] of FINISH_WORDS) {
       add("C", `${word} ${base.label} 러버`, [finish, base.key]);
     }
   }
   for (const feel of MOUTHFEEL_WORDS) {
-    for (const base of joined) {
+    for (const base of NICKNAME_BASE_GROUPS) {
       const goes = base.domain === "mouthfeel"
         ? feel.mouthfeels.includes(base.key as MouthfeelKey)
         : !(feel.never ?? []).includes(base.key);

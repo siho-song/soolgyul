@@ -143,7 +143,7 @@ function profileDescriptors(
         key: choice.key,
         section,
         label: choice.label,
-        family: groupOfAroma(choice.key) ?? choice.group ?? "fermented",
+        family: groupOfAroma(choice.key) ?? choice.group,
         traits: choice.traits,
         // Only the name's own dictionary entry explains it.
         description: choice.description,

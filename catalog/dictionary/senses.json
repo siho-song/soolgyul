@@ -24,7 +24,7 @@
  ],
  "families": [
   {
-   "key": "fruit", "ko": "과일", "of": "descriptor",
+   "key": "fruit", "ko": "과일", "of": "descriptor", "name_word": "프루티",
    "summary": "사과와 베리부터 달콤한 열대과일까지, 술에 싱그럽고 화사한 생기를 불어넣어 주는 가장 친근한 과일 향 계열이에요.",
    "traits": ["fruit_scent"],
    "pending": {"label": "과실", "reason": "기존 DB 전용 포괄/혼합 항목; 승인된 단일 대표 항목으로 특정할 수 없음"},
@@ -594,7 +594,7 @@
    ]
   },
   {
-   "key": "floral", "ko": "꽃", "of": "descriptor",
+   "key": "floral", "ko": "꽃", "of": "descriptor", "name_word": "플로럴",
    "summary": "장미, 제비꽃, 아카시아, 재스민처럼 잔을 맴도는 화사하고 우아한 향기 계열로, 포도 품종 특유의 꽃 내음이나 낮은 온도에서 천천히 발효할 때 효모가 만들어 내는 향긋함에서 피어나요.",
    "words": [
     {
@@ -698,7 +698,7 @@
    ]
   },
   {
-   "key": "green_herbal", "ko": "풀·허브·차", "of": "descriptor",
+   "key": "green_herbal", "ko": "풀·허브·차", "of": "descriptor", "name_word": "허브",
    "summary": "잔디, 로즈마리, 민트, 우려낸 홍차 잎처럼 자연의 싱그러움과 차분한 휴식을 전해주는 식물성 향 계열이에요",
    "words": [
     {
@@ -851,7 +851,7 @@
    ]
   },
   {
-   "key": "vegetal", "ko": "채소·뿌리·식물 원료", "of": "descriptor",
+   "key": "vegetal", "ko": "채소·뿌리·식물 원료", "of": "descriptor", "name_word": "베지터블",
    "summary": "피망, 셀러리, 인삼 뿌리처럼 밭에서 자란 신선한 채소와 뿌리의 풋풋하고 쌉쌀한 풀 내음 계열이에요.",
    "words": [
     {
@@ -909,7 +909,7 @@
    ]
   },
   {
-   "key": "grain_bakery", "ko": "곡물·빵", "of": "descriptor",
+   "key": "grain_bakery", "ko": "곡물·빵", "of": "descriptor", "name_word": "베이커리",
    "summary": "맥아, 찐 쌀, 갓 구운 바게트처럼 구수하고 따뜻한 향 계열이에요. 곡물 원료 자체의 개성이나 효모와 함께 오랜 시간 익어갈 때 완성돼요",
    "words": [
     {
@@ -1010,7 +1010,7 @@
    ]
   },
   {
-   "key": "sweet_aromatic", "ko": "달콤한 계열·디저트", "of": "descriptor",
+   "key": "sweet_aromatic", "ko": "달콤한 계열·디저트", "of": "descriptor", "name_word": "스위티",
    "summary": "바닐라, 캐러멜, 토피, 메이플 시럽처럼 디저트 가게 앞을 지날 때 풍기는 포근하고 달콤한 향들을 묶은 계열이에요",
    "words": [
     {
@@ -1101,7 +1101,7 @@
    ]
   },
   {
-   "key": "nutty", "ko": "견과·씨앗", "of": "descriptor",
+   "key": "nutty", "ko": "견과·씨앗", "of": "descriptor", "name_word": "너티",
    "summary": "호두, 아몬드, 헤이즐넛, 참깨처럼 볶거나 말린 견과의 고소하고 기름진 향 계열이에요. 공기와 조금씩 닿으며 숙성하거나 오크통에서 오래 익힌 술에서 깊이를 더해줘요.",
    "words": [
     {
@@ -1167,7 +1167,7 @@
    ]
   },
   {
-   "key": "roasted_chocolate", "ko": "로스팅·초콜릿", "of": "descriptor",
+   "key": "roasted_chocolate", "ko": "로스팅·초콜릿", "of": "descriptor", "name_word": "모카",
    "summary": "진하게 볶은 커피 원두, 다크초콜릿, 카카오처럼 불에 그을리며 생겨난 쌉쌀함과 고소함을 담은 풍미 계열이에요.",
    "words": [
     {
@@ -1225,7 +1225,7 @@
    ]
   },
   {
-   "key": "dairy", "ko": "유제품", "of": "descriptor",
+   "key": "dairy", "ko": "유제품", "of": "descriptor", "name_word": "밀키",
    "summary": "생크림, 신선한 버터, 크림치즈처럼 혀를 부드럽게 감싸 안아주는 고소하고 도톰한 유제품 풍미 계열이에요",
    "words": [
     {
@@ -1268,7 +1268,7 @@
    ]
   },
   {
-   "key": "wood_resin", "ko": "나무·수지·향목", "of": "descriptor",
+   "key": "wood_resin", "ko": "나무·수지·향목", "of": "descriptor", "name_word": "우디",
    "summary": "삼나무, 오크, 백단, 송진처럼 나무를 깎거나 목재를 건조할 때 피어나는 그윽하고 단정한 나무·수지 향 계열이에요",
    "words": [
     {
@@ -1331,7 +1331,7 @@
    ]
   },
   {
-   "key": "smoke_peat", "ko": "연기·피트·탄내", "of": "descriptor",
+   "key": "smoke_peat", "ko": "연기·피트·탄내", "of": "descriptor", "name_word": "스모키",
    "summary": "모닥불 훈연 향, 숯, 이탄(피트) 연기처럼 코끝을 그윽하게 사로잡는 스모키한 계열로 위스키 마니아들이 가장 사랑하는 축이에요",
    "traits": ["smoky_scent"],
    "pending": {"label": "연기·피트", "reason": "기존 DB 전용 포괄/혼합 항목; 승인된 단일 대표 항목으로 특정할 수 없음"},
@@ -1357,7 +1357,7 @@
    ]
   },
   {
-   "key": "earth_mushroom", "ko": "흙·낙엽·버섯", "of": "descriptor",
+   "key": "earth_mushroom", "ko": "흙·낙엽·버섯", "of": "descriptor", "name_word": "떼루아",
    "summary": "비 온 뒤 젖은 숲길의 흙냄새, 마른 낙엽, 표고버섯처럼 축축하고 포근한 대지 본연의 숙성 향 계열이에요",
    "words": [
     {
@@ -1387,7 +1387,7 @@
    ]
   },
   {
-   "key": "marine_mineral", "ko": "바다·미네랄", "of": "descriptor",
+   "key": "marine_mineral", "ko": "바다·미네랄", "of": "descriptor", "name_word": "미네랄",
    "summary": "짭조름한 바닷바람, 굴 껍질, 부싯돌, 젖은 바위처럼 서늘하고 단단한 무기질의 인상을 주는 고급스러운 풍미 계열이에요",
    "words": [
     {
@@ -1455,7 +1455,7 @@
    ]
   },
   {
-   "key": "savory_animalic", "ko": "음식·동물성", "of": "descriptor",
+   "key": "savory_animalic", "ko": "음식·동물성", "of": "descriptor", "name_word": "세이보리",
    "summary": "구운 고기 육즙, 말린 육포, 가죽처럼 감칠맛 넘치고 묵직한 무게감을 더해주는 깊은 풍미 계열이에요.",
    "words": [
     {
@@ -1497,7 +1497,7 @@
    ]
   },
   {
-   "key": "fermentation", "ko": "발효·효모", "of": "descriptor",
+   "key": "fermentation", "ko": "발효·효모", "of": "descriptor", "name_word": "발효",
    "summary": "막걸리의 누룩, 사워도우 빵 반죽, 요거트처럼 미생물이 빚어낸 구수하고 새콤한 천연 발효 향 계열이에요",
    "words": [
     {
@@ -1546,7 +1546,7 @@
    ]
   },
   {
-   "key": "spice", "ko": "향신료", "of": "descriptor",
+   "key": "spice", "ko": "향신료", "of": "descriptor", "name_word": "향신료",
    "summary": "후추, 계피, 정향처럼 요리의 풍미를 끌어올리듯 코와 혀끝을 알싸하고 따뜻하게 깨워주는 스파이스 계열이에요",
    "words": [
     {
@@ -1631,7 +1631,7 @@
    ]
   },
   {
-   "key": "wine_spirit", "ko": "와인·증류주·숙성", "of": "descriptor",
+   "key": "wine_spirit", "ko": "와인·증류주·숙성", "of": "descriptor", "name_word": "에이징",
    "summary": "셰리 와인, 묵은 코냑, 고숙성 위스키처럼 공기와 조금씩 닿으며 오랜 시간 숙성되어 다듬어진 깊고 중후한 풍미 계열이에요.",
    "words": [
     {

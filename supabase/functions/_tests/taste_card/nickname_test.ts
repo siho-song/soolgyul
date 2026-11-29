@@ -96,6 +96,18 @@ Deno.test("nickname: a name of two answers goes before a name of one, then 향, 
   );
 });
 
+Deno.test("nickname: an aroma is named by its dictionary family's word", () => {
+  const named = (aroma: string) =>
+    nickname([`aroma:nose:${aroma}:liked`], WHISKY);
+  equal(named("toast"), "모카 러버");
+  equal(named("malt"), "베이커리 러버");
+  equal(named("sherry"), "에이징 러버");
+  equal(named("tobacco"), "우디 러버");
+  equal(named("mineral"), "미네랄 러버");
+  equal(named("earth"), "떼루아 러버");
+  equal(named("leather"), "세이보리 러버");
+});
+
 Deno.test("nickname: each gauge names the side that was liked, and the middle step nothing", () => {
   const steps = (axis: string, product: SensoryProduct) =>
     [1, 2, 3, 4, 5].map((level) =>
