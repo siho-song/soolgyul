@@ -329,7 +329,10 @@ function writeSection(
       const p = t.point;
       const again = p.cause !== null && told_of(p.cause);
       if (p.cause) named.add(causeKey(p.cause));
-      const rest = [p.why, link ?? p.act].filter(Boolean).join(p.glue ?? ", ");
+      // A why that has said the feel ends the sentence (… 씻어 줘요).
+      const rest = !p.act && !link && p.why.endsWith("서")
+        ? `${p.why.slice(0, -1)}요`
+        : [p.why, link ?? p.act].filter(Boolean).join(p.glue ?? ", ");
       // 단맛이 거의 없는 것은 is said as it is spoken: 없는 건.
       const topic = again
         ? `${p.open?.taste}도`
