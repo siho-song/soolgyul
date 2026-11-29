@@ -137,10 +137,9 @@ class _DrinkSearchResultsState extends State<DrinkSearchResults> {
 
   static const Widget _loadingRow = AppLoadingView(compact: true);
 
+  // The rows run to the page's own sides, as the search field above them.
   static const Widget _divider = Divider(
     height: 1,
-    indent: 16,
-    endIndent: 16,
     color: AppColors.borderSubtle,
   );
 
@@ -190,10 +189,7 @@ class _DrinkResultRow extends StatelessWidget {
         canRequestFocus: false,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Row(
             children: <Widget>[
               DrinkResultPhoto(url: drink.photoUrl, selected: selected),

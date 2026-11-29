@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/preferences/presentation/history/history_search_screen.dart';
+import 'package:soolgyul/src/features/recording/presentation/widgets/drink_result_photo.dart';
 import 'package:soolgyul/src/widgets/app_state_view.dart';
 
 import '../support/app_test_harness.dart';
@@ -117,6 +118,14 @@ void main() {
     expect(find.text('와인 · 2026.06.18'), findsOneWidget);
     expect(find.text('와인 · 2025.12.24'), findsOneWidget);
     expect(history.loads, 1);
+    // With no box around them, the rows run to the field's own sides.
+    final list = find.byKey(const ValueKey<String>('history-search-list'));
+    final photo = find.descendant(
+      of: list,
+      matching: find.byType(DrinkResultPhoto),
+    );
+    expect(tester.getTopLeft(photo.first).dx, tester.getTopLeft(_field).dx);
+    expect(tester.getTopRight(list).dx, tester.getTopRight(_field).dx);
   });
 
   testWidgets('typing keeps the records whose name holds it, whatever the '
