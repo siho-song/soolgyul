@@ -317,8 +317,9 @@ class _NoteSensesSection extends StatelessWidget {
   );
 }
 
-/// One part of the sheet in its own white box, under a heading like a reason
-/// section's: its number, then its name.
+/// One part of the sheet on the page, a line above every part but the
+/// first, under a heading like a reason section's: its number, then its
+/// name.
 class _NoteSection extends StatelessWidget {
   const _NoteSection({
     required this.sectionKey,
@@ -334,16 +335,14 @@ class _NoteSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.s14),
-      child: _CardBox(
-        key: ValueKey<String>('taste-card-note-$sectionKey'),
-        children: <Widget>[
-          _NumberedSectionLabel(number: number, label: label),
-          const SizedBox(height: AppSpacing.xl),
-          ...children,
-        ],
-      ),
+    return _CardBox(
+      key: ValueKey<String>('taste-card-note-$sectionKey'),
+      children: <Widget>[
+        if (number != '01') const AppSectionRule(),
+        _NumberedSectionLabel(number: number, label: label),
+        const SizedBox(height: AppSpacing.xl),
+        ...children,
+      ],
     );
   }
 }
