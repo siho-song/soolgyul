@@ -4,6 +4,7 @@
  * rows are matched to a bottle.
  */
 import {
+  COLOR_OF_KIND,
   grapeByKey,
   regionPathsOfStyle,
   type Term,
@@ -19,14 +20,6 @@ export type WineBottle = {
   region_path: string | null;
   /** The grapes the catalog states for it. */
   grape_keys?: readonly string[];
-};
-
-const COLOR_OF_KIND: Readonly<Record<string, string>> = {
-  red_wine: "red",
-  white_wine: "white",
-  sparkling_wine: "sparkling",
-  rose_wine: "rose",
-  orange_wine: "orange",
 };
 
 const GRAPES: readonly Term[] = terms("grape");

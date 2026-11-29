@@ -33,24 +33,10 @@
       "free_text": null
     },
     {
-      "question_key": "sensory_palate_aroma",
-      "selected_option_keys": [
-        "aroma:palate:vanilla:liked"
-      ],
-      "free_text": null
-    },
-    {
       "question_key": "sensory_finish_level",
       "selected_option_keys": [
         "level:finish_length:4:liked",
         "level:finish_character:3:liked"
-      ],
-      "free_text": null
-    },
-    {
-      "question_key": "sensory_finish_aroma",
-      "selected_option_keys": [
-        "aroma:finish:smoke:disliked"
       ],
       "free_text": null
     }

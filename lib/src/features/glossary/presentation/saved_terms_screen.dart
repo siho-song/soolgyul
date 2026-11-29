@@ -5,6 +5,7 @@ import '../../../core/async_shown.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_filter_chip.dart';
+import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import '../../../widgets/app_snack_bar.dart';
@@ -48,10 +49,12 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
             onAction: () => _restore(id, keys),
           ),
         );
-    } catch (_) {
+    } catch (error) {
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(appSnackBar('저장을 변경하지 못했어요. 다시 시도해 주세요.'));
+        ..showSnackBar(
+          appSnackBar(failureLine(error, '저장을 변경하지 못했어요. 다시 시도해 주세요.')),
+        );
     } finally {
       if (mounted) setState(() => _removing.remove(id));
     }
@@ -68,10 +71,12 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
       messenger
         ?..hideCurrentSnackBar()
         ..showSnackBar(appSnackBar('나의 용어 사전에 다시 담았어요.', success: true));
-    } catch (_) {
+    } catch (error) {
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(appSnackBar('저장을 변경하지 못했어요. 다시 시도해 주세요.'));
+        ..showSnackBar(
+          appSnackBar(failureLine(error, '저장을 변경하지 못했어요. 다시 시도해 주세요.')),
+        );
     } finally {
       if (mounted) setState(() => _removing.remove(id));
     }
@@ -134,19 +139,18 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
                 if (all == null && saved.hasError)
                   AppErrorView(
                     title: '나의 용어 사전을 불러오지 못했어요',
+                    error: saved.error,
                     onRetry: () => ref.invalidate(savedTermsProvider),
                   )
                 else if (all == null)
                   const AppLoadingView(semanticsLabel: '나의 용어 사전 불러오는 중')
                 else if (shown.isEmpty)
-                  AppEmptyView(
-                    message: all.isEmpty
-                        ? '저장한 용어가 아직 없어요.\n'
-                              '밑줄 친 단어의 도움말에서 저장 버튼을 눌러 담아 보세요.'
-                        : '${_drink!.label}에 저장한 용어가 없어요.',
-                  ),
-                for (final term in shown) ...<Widget>[
-                  _SavedTermCard(
+                  // The same words whether nothing is saved or nothing
+                  // under the chosen chip.
+                  const AppEmptyView(message: '저장한 용어가 아직 없어요.'),
+                for (final (index, term) in shown.indexed) ...<Widget>[
+                  if (index > 0) const AppSectionRule(),
+                  _SavedTermSection(
                     key: ValueKey<String>('saved-term-${term.key}'),
                     term: term,
                     onRemove: _removing.contains(term.key)
@@ -160,7 +164,6 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
                         ? null
                         : () => _remove(part.key, <String>[part.key]),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
                 ],
               ],
             ),
@@ -171,11 +174,12 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
   }
 }
 
-/// One saved term: its name and kind as the balloon heads them, the drinks
-/// it belongs to, and the explanation. A place shows its own explanation and
-/// then each style the reader saved of it, each with its own save mark.
-class _SavedTermCard extends StatelessWidget {
-  const _SavedTermCard({
+/// One saved term, on the page with no box: its name and kind as the
+/// balloon heads them, the drinks it belongs to, and the explanation. A
+/// place shows its own explanation and then each style the reader saved of
+/// it, each with its own save mark.
+class _SavedTermSection extends StatelessWidget {
+  const _SavedTermSection({
     required this.term,
     required this.onRemove,
     required this.onRemovePart,
@@ -194,13 +198,7 @@ class _SavedTermCard extends StatelessWidget {
         if (term.drinks.contains(drink)) drink.label,
     ].join(' · ');
     final body = term.parts.isEmpty ? term.description : term.intro;
-    return AppPanel(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.lg,
-      ),
+    return AppSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -218,8 +216,8 @@ class _SavedTermCard extends StatelessWidget {
                 onPressed: onRemove,
                 tooltip: '나의 용어 사전에서 빼기',
                 size: AppIconButtonSize.small,
-                child: const Icon(
-                  Icons.bookmark_rounded,
+                child: const AppIcon(
+                  AppIconAsset.bookmarkFill,
                   size: 20,
                   color: AppColors.actionPrimary,
                 ),
@@ -229,17 +227,11 @@ class _SavedTermCard extends StatelessWidget {
           Text(filedUnder, style: AppTextStyles.caption),
           if (body != null && body.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: KeptText(body, style: AppTextStyles.modalBody),
-            ),
+            KeptText(body, style: AppTextStyles.modalBody),
           ],
           for (final part in term.parts) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
-            const Padding(
-              padding: EdgeInsets.only(right: AppSpacing.sm),
-              child: Divider(height: 1, color: AppColors.borderSubtle),
-            ),
+            const Divider(height: 1, color: AppColors.borderSubtle),
             Row(
               key: ValueKey<String>('saved-term-part-${part.key}'),
               children: <Widget>[
@@ -255,18 +247,15 @@ class _SavedTermCard extends StatelessWidget {
                   onPressed: onRemovePart(part),
                   tooltip: '${part.label} 설명 빼기',
                   size: AppIconButtonSize.small,
-                  child: const Icon(
-                    Icons.bookmark_rounded,
+                  child: const AppIcon(
+                    AppIconAsset.bookmarkFill,
                     size: 18,
                     color: AppColors.actionPrimary,
                   ),
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: KeptText(part.description, style: AppTextStyles.modalBody),
-            ),
+            KeptText(part.description, style: AppTextStyles.modalBody),
           ],
         ],
       ),

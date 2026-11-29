@@ -8,7 +8,6 @@ import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_chip.dart';
 import '../../../../widgets/app_icon.dart';
-import '../../../../widgets/app_surface.dart';
 import '../../../../widgets/app_tap_slop.dart';
 import '../../../../widgets/app_term_tooltip.dart';
 import '../../data/preference_history_content.dart';
@@ -114,10 +113,10 @@ class _HistoryDayCardState extends State<HistoryDayCard> {
         const SizedBox(height: PreferenceLayoutSpacing.sectionToContent),
         LayoutBuilder(
           builder: (context, constraints) {
-            final cardWidth = constraints.maxWidth * .84 - AppSpacing.sm;
+            final cardWidth =
+                constraints.maxWidth * .84 - _HistoryRecordSlide.gap;
             final scaler = MediaQuery.textScalerOf(context);
             final style = _HistoryRecordSummary.drawnStyle(context);
-            final textWidth = cardWidth - _HistoryRecordSlide.padding * 2;
             // Every card is as tall as one whose line takes three lines and
             // whose chips take as many rows as the most of the day's; an
             // unfolded card stretches the carousel by its extra lines.
@@ -132,7 +131,7 @@ class _HistoryDayCardState extends State<HistoryDayCard> {
                 chipRows,
                 _HistoryRecordSlide.chipRows(
                   record.tags,
-                  textWidth,
+                  cardWidth,
                   scaler,
                   chipStyle,
                 ),
@@ -143,7 +142,7 @@ class _HistoryDayCardState extends State<HistoryDayCard> {
               }
               final lines = _HistoryRecordSummary.unfoldedLines(
                 summary,
-                textWidth,
+                cardWidth,
                 scaler,
                 style,
               );
@@ -169,7 +168,9 @@ class _HistoryDayCardState extends State<HistoryDayCard> {
                 itemBuilder: (context, index) {
                   final record = widget.records[index];
                   return Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    padding: const EdgeInsets.only(
+                      right: _HistoryRecordSlide.gap,
+                    ),
                     child: _HistoryRecordSlide(
                       record: record,
                       unfolded: _unfolded.contains(record.resultId),
@@ -203,7 +204,8 @@ class _HistoryRecordSlide extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onTap;
 
-  static const padding = AppSpacing.lg;
+  /// The room between two records, which lie on the page with no box.
+  static const gap = AppSpacing.xl;
   static const _imageAspect = 708 / 459;
   static const _chipHeight = 28.0;
 
@@ -256,10 +258,9 @@ class _HistoryRecordSlide extends StatelessWidget {
   }) {
     double line(TextStyle style) =>
         scaler.scale(style.fontSize!) * (style.height ?? 1);
-    final imageHeight = (cardWidth - padding * 2) / _imageAspect;
+    final imageHeight = cardWidth / _imageAspect;
     final chipRow = math.max(_chipHeight, scaler.scale(11) * 1.4 + 12);
-    return padding +
-        imageHeight +
+    return imageHeight +
         AppSpacing.lg +
         line(AppTextStyles.sectionTitle) +
         5 +
@@ -270,9 +271,8 @@ class _HistoryRecordSlide extends StatelessWidget {
         _chipRunSpacing * (chipRows - 1) +
         AppSpacing.md +
         _HistoryRecordSummary.lineHeight(scaler) * _summaryMaxLines +
-        padding +
-        // The surface's border and the text's pixel rounding.
-        6;
+        // The text's pixel rounding.
+        4;
   }
 
   @override
@@ -283,18 +283,13 @@ class _HistoryRecordSlide extends StatelessWidget {
       key: ValueKey<String>('history-record-${record.resultId}'),
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: AppSurface(
-        variant: AppSurfaceVariant.card,
-        borderRadius: AppRadii.compactCard,
-        padding: const EdgeInsets.all(padding),
-        // While the carousel grows to an unfolded line, the slide's content
-        // is already its full height; it is clipped until the card catches up.
-        child: ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            maxHeight: double.infinity,
-            child: _slideContent(),
-          ),
+      // While the carousel grows to an unfolded line, the slide's content
+      // is already its full height; it is clipped until the slide catches up.
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxHeight: double.infinity,
+          child: _slideContent(),
         ),
       ),
     ),

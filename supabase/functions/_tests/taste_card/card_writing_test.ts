@@ -142,10 +142,10 @@ Deno.test("card writing: a section names each thing once", async () => {
       twinText.split("\n\n").length === 2,
     `both named once: ${twinText}`,
   );
-  // A long finish and an aroma that stayed in it: two points, each named once.
+  // A long finish and an aroma: two points, each named once.
   const echo = writeCard(recordFrom("echo", [
     "level:finish_length:4:liked",
-    "aroma:finish:vanilla:liked",
+    "aroma:nose:vanilla:liked",
     "revisit:wantAgain",
   ], product("whisky", [])));
   equal(echo.positive.length, 1, JSON.stringify(echo.positive));
@@ -161,21 +161,10 @@ Deno.test("card writing: a section names each thing once", async () => {
       once(echoText, "바닐라 향") && echoText.split("\n\n").length === 2,
     `two different meetings, named once each: ${echoText}`,
   );
-  // The same aroma by the nose and after swallowing is one point.
-  const stayed = writeCard(recordFrom("stayed", [
-    "aroma:nose:vanilla:liked",
-    "aroma:finish:vanilla:liked",
-  ], product("whisky", [])));
-  equal(stayed.positive.length, 1, JSON.stringify(stayed.positive));
-  assert(
-    once(stayed.positive[0].text, "바닐라 향") &&
-      !stayed.positive[0].text.includes("\n"),
-    stayed.positive[0].text,
-  );
-  // Aromas that bothered after swallowing share one paragraph.
+  // Aromas that bothered share one paragraph.
   const off = writeCard(recordFrom("off", [
-    "aroma:finish:oak:disliked",
-    "aroma:finish:honey:disliked",
+    "aroma:nose:oak:disliked",
+    "aroma:nose:honey:disliked",
   ], product("whisky", [])));
   equal(off.burden.length, 1, JSON.stringify(off.burden));
   assert(

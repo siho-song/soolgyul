@@ -33,20 +33,14 @@ class LettersSectionIntroduction extends StatelessWidget {
   );
 }
 
-/// The panel at the top of the detail: the four tiles and what they say.
-class SoolgyulOverviewPanel extends StatelessWidget {
-  const SoolgyulOverviewPanel({required this.state, super.key});
+/// The part at the top of the detail: the four tiles and what they say.
+class SoolgyulOverviewSection extends StatelessWidget {
+  const SoolgyulOverviewSection({required this.state, super.key});
 
   final TasteLettersState state;
 
   @override
-  Widget build(BuildContext context) => AppPanel(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl,
-      AppSpacing.xl,
-      AppSpacing.xl,
-      AppSpacing.xl,
-    ),
+  Widget build(BuildContext context) => AppSection(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -177,8 +171,9 @@ class TasteLetterShareGauge extends StatelessWidget {
   }
 }
 
-class LetterMeaningPanel extends StatelessWidget {
-  const LetterMeaningPanel({super.key, required this.meaning, this.share});
+/// One revealed letter: its tile, what it means and its share gauge.
+class LetterMeaningSection extends StatelessWidget {
+  const LetterMeaningSection({super.key, required this.meaning, this.share});
 
   final LetterMeaning meaning;
 
@@ -186,13 +181,7 @@ class LetterMeaningPanel extends StatelessWidget {
   final Widget? share;
 
   @override
-  Widget build(BuildContext context) => AppPanel(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.s14,
-      AppSpacing.s14,
-      AppSpacing.s14,
-      AppSpacing.s14,
-    ),
+  Widget build(BuildContext context) => AppSection(
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -234,20 +223,14 @@ String hiddenSectionDescription(int count) => count == 1
 
 /// One closed slot: the ? tile, the axis name, what is still unknown and
 /// what to record next.
-class HiddenAxisPanel extends StatelessWidget {
-  const HiddenAxisPanel({super.key, required this.axis, this.tileKey});
+class HiddenAxisSection extends StatelessWidget {
+  const HiddenAxisSection({super.key, required this.axis, this.tileKey});
 
   final TasteLetterAxis axis;
   final Key? tileKey;
 
   @override
-  Widget build(BuildContext context) => AppPanel(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl,
-      AppSpacing.xl,
-      AppSpacing.xl,
-      AppSpacing.xl,
-    ),
+  Widget build(BuildContext context) => AppSection(
     child: Column(
       children: <Widget>[
         _FramedLetterTile(
@@ -270,8 +253,8 @@ class HiddenAxisPanel extends StatelessWidget {
   );
 }
 
-/// The moments a letter appeared or flipped, newest first, each on its own
-/// card. With [limit] only the newest few show and a link opens the whole
+/// The moments a letter appeared or flipped, newest first, a line between
+/// each two. With [limit] only the newest few show and a link opens the whole
 /// journey. A moment whose record still has its card opens it on a tap.
 class TasteLetterChangeList extends StatelessWidget {
   const TasteLetterChangeList({
@@ -293,13 +276,7 @@ class TasteLetterChangeList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (changes.isEmpty) {
-      return const AppPanel(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.xl,
-          AppSpacing.xl,
-          AppSpacing.xl,
-          AppSpacing.xl,
-        ),
+      return const AppSection(
         child: KeptText(
           '아직 변경된 조각이 없어요.\n기록이 쌓이면 취향 변화를 보여드릴게요.',
           style: AppTextStyles.body,
@@ -312,15 +289,9 @@ class TasteLetterChangeList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         for (final (index, change) in shown.indexed) ...<Widget>[
-          if (index > 0) const SizedBox(height: AppSpacing.md),
-          AppPanel(
+          if (index > 0) const AppSectionRule(),
+          AppSection(
             key: ValueKey<String>('letter-change-$index'),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.lg,
-              AppSpacing.xl,
-              AppSpacing.xl,
-            ),
             onPressed: switch ((change.resultId, onOpenCard)) {
               (final id?, final open?) => () => open(id),
               _ => null,

@@ -23,9 +23,11 @@ class AppChip extends StatelessWidget {
     this.tone = AppChipTone.brand,
     this.selected = false,
     this.onPressed,
+    this.leading,
     this.leadingIcon,
     this.trailingIcon,
     this.expand = false,
+    this.inkLabel = false,
   });
 
   final String label;
@@ -34,6 +36,11 @@ class AppChip extends StatelessWidget {
   final AppChipTone tone;
   final bool selected;
   final VoidCallback? onPressed;
+
+  /// A picture of the chip's own before its name, drawn as it is: the chip
+  /// does not colour or size it. A picture has a margin of its own, so the
+  /// chip's ends come a little closer and the name stands close to it.
+  final Widget? leading;
   final AppIconAsset? leadingIcon;
   final AppIconAsset? trailingIcon;
 
@@ -41,14 +48,22 @@ class AppChip extends StatelessWidget {
   /// equal columns.
   final bool expand;
 
+  /// Writes the name in the text's own dark whatever the tone, picked or
+  /// not, so that only the chip's fill and edge say it is picked: for the
+  /// answers of a question. A chip that would be filled dark when picked is
+  /// filled with a pale tint of its colour and edged in it instead, so the
+  /// dark name still reads.
+  final bool inkLabel;
+
   @override
   Widget build(BuildContext context) {
     final dimensions = _ChipDimensions.fromSize(size);
-    final colors = _ChipColors.resolve(
+    final resolved = _ChipColors.resolve(
       variant: variant,
       tone: tone,
       selected: selected,
     );
+    final colors = inkLabel ? resolved.inked : resolved;
     final text = Text(
       label,
       maxLines: 1,
@@ -65,24 +80,42 @@ class AppChip extends StatelessWidget {
     final decoration = BoxDecoration(
       color: colors.background,
       borderRadius: BorderRadius.circular(dimensions.radius),
-      border: colors.border == null ? null : Border.all(color: colors.border!),
+      border: switch (colors.border) {
+        null => null,
+        // A plain edge on a question's chip stands out from the page.
+        AppColors.borderSubtle when size == AppChipSize.filter => Border.all(
+          color: AppColors.borderStrong,
+          width: dimensions.borderWidth,
+        ),
+        final border => Border.all(
+          color: border,
+          width: dimensions.borderWidth,
+        ),
+      },
     );
     final inner = Container(
       constraints: BoxConstraints(minHeight: dimensions.height),
       // An equal column is as wide as its row allows, so the name only needs
       // a small inset to keep clear of the rounded ends.
       padding: EdgeInsets.symmetric(
-        horizontal: expand ? AppSpacing.xs : dimensions.horizontalPadding,
+        horizontal: expand
+            ? AppSpacing.xs
+            : dimensions.horizontalPadding - (leading == null ? 0 : 2),
       ),
       child: Row(
         mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
+          if (leading != null) ...<Widget>[
+            leading!,
+            const SizedBox(width: AppSpacing.xs),
+          ],
           if (leadingIcon != null) ...<Widget>[
             icon(leadingIcon!),
             SizedBox(width: dimensions.iconGap),
           ],
-          if (expand) Flexible(child: text) else text,
+          // A chip given less room than its name shortens the name.
+          Flexible(child: text),
           if (trailingIcon != null) ...<Widget>[
             SizedBox(width: dimensions.iconGap),
             icon(trailingIcon!),
@@ -95,7 +128,7 @@ class AppChip extends StatelessWidget {
       return DecoratedBox(decoration: decoration, child: inner);
     }
 
-    // The pressed look stays inside the chip, as on 탐색's hashtags; the
+    // The pressed look stays inside the chip, as on 피드's hashtags; the
     // rest of the tap target around a small chip takes the tap without it.
     return Semantics(
       button: true,
@@ -134,6 +167,7 @@ class AppChip extends StatelessWidget {
 class _ChipDimensions {
   const _ChipDimensions({
     required this.height,
+    this.borderWidth = 1,
     required this.horizontalPadding,
     required this.radius,
     required this.fontSize,
@@ -143,6 +177,9 @@ class _ChipDimensions {
   });
 
   final double height;
+
+  /// How thick the edge is drawn.
+  final double borderWidth;
   final double horizontalPadding;
   final double radius;
   final double fontSize;
@@ -170,10 +207,12 @@ class _ChipDimensions {
         iconGap: 7,
         fontWeight: FontWeight.w800,
       ),
+      // The questions' chips: a little taller, edged a little stronger.
       AppChipSize.filter => const _ChipDimensions(
-        height: 37,
+        height: 42,
         horizontalPadding: 14,
-        radius: 19,
+        radius: 21,
+        borderWidth: 1.5,
         fontSize: 13,
         iconSize: 16,
         iconGap: 6,
@@ -193,6 +232,16 @@ class _ChipColors {
   final Color background;
   final Color foreground;
   final Color? border;
+
+  /// The same fill and edge under a name in the text's own dark; a dark
+  /// fill turns to a pale tint of itself, edged in its full colour.
+  _ChipColors get inked => _ChipColors(
+    background: foreground == AppColors.textOnPrimary
+        ? background.withValues(alpha: 0.07)
+        : background,
+    foreground: AppColors.textPrimary,
+    border: border,
+  );
 
   factory _ChipColors.resolve({
     required AppChipVariant variant,

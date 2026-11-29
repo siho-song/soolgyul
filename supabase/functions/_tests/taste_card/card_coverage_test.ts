@@ -111,7 +111,7 @@ Deno.test("card coverage: every single gauge answer is said on every kind of pro
     sample.push(ofKind[0], ofKind[ofKind.length - 1]);
   }
   const answers = singleAnswers();
-  assert(answers.length > 1000, `only ${answers.length} answers`);
+  assert(answers.length > 300, `only ${answers.length} answers`);
   const problems = sweep(
     sample,
     answers.filter(({ label }) => !FAINT_FEEL_MINDED.has(label)),

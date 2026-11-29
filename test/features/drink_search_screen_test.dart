@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
 import 'package:soolgyul/src/features/recording/presentation/drink_search_screen.dart';
+import 'package:soolgyul/src/features/recording/presentation/widgets/drink_search_results.dart';
 import 'package:soolgyul/src/features/recording/presentation/widgets/selected_drink_card.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_layout.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_photo_flow.dart';
@@ -14,6 +16,7 @@ import 'package:soolgyul/src/widgets/app_state_view.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
+import '../support/page_boxes.dart';
 import '../support/test_catalog.dart';
 
 const _drink = CatalogDrink(
@@ -23,6 +26,11 @@ const _drink = CatalogDrink(
   category: DrinkCategory.whiteWine,
   styleLabel: '화이트 와인',
   abvPercent: 12,
+);
+
+/// The list of often recorded drinks under the field.
+final _suggestions = find.byKey(
+  const ValueKey<String>('drink-search-suggestions'),
 );
 
 void main() {
@@ -44,9 +52,33 @@ void main() {
       ),
     );
 
-    expect(find.text('많이 기록하는 술'), findsOneWidget);
+    expect(_suggestions, findsOneWidget);
     expect(find.text('라 크라사드 소비뇽 블랑'), findsOneWidget);
     expect(gateway.queries, <String>['라 크라사드 소비뇽 블랑']);
+    // The list has no name over it; the line under the question stays.
+    expect(find.text('많이 기록하는 술'), findsNothing);
+    expect(find.textContaining('내 취향을 더 섬세하게'), findsOneWidget);
+    // The rows lie on the page with no box around them.
+    expect(paintedBoxes(tester, _suggestions), isEmpty);
+  });
+
+  testWidgets('the same list elsewhere has no box either', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DrinkSearchResults(
+            key: const ValueKey<String>('list'),
+            drinks: const <DrinkSelection>[DrinkSelection.catalogMatch(_drink)],
+            selectedDrink: null,
+            onDrinkSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(
+      paintedBoxes(tester, find.byKey(const ValueKey<String>('list'))),
+      isEmpty,
+    );
   });
 
   testWidgets('without a recognizer the field has no label button', (
@@ -96,7 +128,7 @@ void main() {
     // the label's lines are not shown.
     expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
     expect(find.textContaining('라벨에서 읽은 글자'), findsNothing);
-    expect(find.text('많이 기록하는 술'), findsNothing);
+    expect(_suggestions, findsNothing);
     // A picked drink leaves only the clear button in the field.
     final labelButton = find.byKey(
       const ValueKey<String>('drink-search-label-button'),
@@ -248,7 +280,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('많이 기록하는 술'), findsOneWidget);
+    expect(_suggestions, findsOneWidget);
     expect(find.text('라 크라사드 소비뇽 블랑'), findsOneWidget);
     expect(find.text('없는 술'), findsNothing);
     expect(_nextButton(tester).onPressed, isNull);
@@ -256,7 +288,7 @@ void main() {
     await tester.tap(find.text('라 크라사드 소비뇽 블랑'));
     await tester.pumpAndSettle();
 
-    expect(find.text('많이 기록하는 술'), findsNothing);
+    expect(_suggestions, findsNothing);
     expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
     await tester.ensureVisible(find.text('다음'));
     await tester.tap(find.text('다음'));
@@ -274,11 +306,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('많이 기록하는 술'), findsOneWidget);
+    expect(_suggestions, findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), '크라');
     await tester.pump();
-    expect(find.text('많이 기록하는 술'), findsNothing);
+    expect(_suggestions, findsNothing);
   });
 
   testWidgets('a search without a match says so and offers nothing else', (
@@ -515,6 +547,44 @@ void main() {
     expect(find.text('검색 서버 연결이 원활하지 않아요.'), findsOneWidget);
     expect(find.textContaining('기록'), findsNothing);
     expect(find.text('일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'), findsNothing);
+  });
+
+  testWidgets('a search the connection failed says the connection, typed or '
+      'read from a label', (tester) async {
+    final offline = ConnectionFailure('no route');
+    await pumpTestScreen(
+      tester,
+      RecordDrinkSearchScreen(
+        catalogSearchGateway: FailingCatalog(cause: offline),
+        onDrinkSelection: (_) {},
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField), '막걸리');
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+    expect(find.text('네트워크 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.text('검색 서버 연결이 원활하지 않아요.'), findsNothing);
+
+    final gateway = FlakyCatalog(const <CatalogDrink>[_drink])..cause = offline;
+    await pumpTestScreen(
+      tester,
+      RecordDrinkSearchScreen(
+        key: UniqueKey(),
+        catalogSearchGateway: gateway,
+        labelTextRecognizer: FakeLabelRecognizer(const <String>[
+          'LA CROISADE',
+          'Sauvignon Blanc',
+        ]),
+        pickLabelPhoto: () async => XFile(labelPhotoPath),
+        onDrinkSelection: (_) {},
+      ),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('drink-search-label-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('네트워크 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.text('검색 서버 연결이 원활하지 않아요.'), findsNothing);
   });
 
   testWidgets('retrying a label search the server failed searches the same '

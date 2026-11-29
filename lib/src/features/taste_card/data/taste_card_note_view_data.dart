@@ -11,9 +11,7 @@ class TasteCardNoteViewData {
     this.nose = const <TasteCardNoteGroupViewData>[],
     this.balance = const <TasteCardNoteBalanceViewData>[],
     this.texture = const <TasteCardNoteGroupViewData>[],
-    this.flavor,
     this.finishBalance,
-    this.finish = const <TasteCardNoteGroupViewData>[],
     this.revisit,
     this.appearance,
     this.serving,
@@ -37,19 +35,9 @@ class TasteCardNoteViewData {
   /// any; the gauges took its place.
   final List<TasteCardNoteGroupViewData> texture;
 
-  /// 입안에서 느껴진 풍미: the aromas noticed in the mouth, grouped likewise;
-  /// null on a card stored before they were asked, which shows 질감 in
-  /// their place.
-  final List<TasteCardNoteGroupViewData>? flavor;
-
   /// 여운 밸런스: one row per gauge of the finish, like [balance]; null on a
-  /// card stored before the finish had rows, whose [finish] holds them as
-  /// marks.
+  /// card answered before the gauges, which shows 질감 under 맛 instead.
   final List<TasteCardNoteBalanceViewData>? finishBalance;
-
-  /// 삼킨 뒤 느껴진 풍미: the aromas left after swallowing, grouped likewise.
-  /// On a card without [finishBalance], every finish answer as a mark.
-  final List<TasteCardNoteGroupViewData> finish;
 
   /// 재음용 의사: the reader's answer; null when there is none.
   final String? revisit;
@@ -118,6 +106,7 @@ class TasteCardNoteChoiceViewData {
     required this.label,
     required this.options,
     this.prompt,
+    this.chosenKey,
   }) : assert(field != ''),
        assert(label != '');
 
@@ -130,6 +119,13 @@ class TasteCardNoteChoiceViewData {
   /// on a card stored before choices carried one.
   final String? prompt;
   final List<TasteCardNoteOptionViewData> options;
+
+  /// The option the record's note held when the server sent the card, one
+  /// of [options]; null for none. It is what a note shows where the reader
+  /// cannot read the record's note itself: a visitor's card, and a card
+  /// just claimed. A member's own record reads its note, which may have
+  /// been written again since.
+  final String? chosenKey;
 }
 
 /// One option of a choice: its stored key, its name, and for a colour the

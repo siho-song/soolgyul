@@ -1,10 +1,10 @@
-import { AROMA_STAGES, GAUGE_AXES, type GaugeAxis } from "../facts/facts.ts";
+import { GAUGE_AXES, type GaugeAxis } from "../facts/facts.ts";
 import type { SensoryOption } from "./questionnaire.ts";
 import type { SensoryRecord } from "./sensory_record.ts";
 
 /**
  * One record's chosen options as the engine reads them: the gauges in the
- * order of the axes, the aromas by picker and key. An option says everything
+ * order of the axes, the aromas by key. An option says everything
  * itself, so nothing is inferred and nothing is grouped. A gauge the drink's
  * kind does not ask ([asked]) is left out: the app never shows it, and a
  * sweetness step means nothing on an axis the sheet has no words for.
@@ -29,7 +29,6 @@ export function normalizeSensoryAnswers(
       });
     } else if (option.kind === "aroma") {
       aromas.push({
-        stage: option.stage,
         key: option.aroma,
         reaction: option.reaction,
         answerRef: option.option_key,
@@ -41,9 +40,6 @@ export function normalizeSensoryAnswers(
     gauges: gauges.sort((a, b) =>
       GAUGE_AXES.indexOf(a.axis) - GAUGE_AXES.indexOf(b.axis)
     ),
-    aromas: aromas.sort((a, b) =>
-      AROMA_STAGES.indexOf(a.stage) - AROMA_STAGES.indexOf(b.stage) ||
-      a.key.localeCompare(b.key)
-    ),
+    aromas: aromas.sort((a, b) => a.key.localeCompare(b.key)),
   };
 }

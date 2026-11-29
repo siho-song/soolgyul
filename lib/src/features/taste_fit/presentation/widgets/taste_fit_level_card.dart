@@ -1,70 +1,46 @@
-import '../../../../design/app_tokens.dart';
+import '../../../../core/sensory/sensory_gauges.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../widgets/level_gauge.dart';
-import '../../../../widgets/paper_box.dart';
+import '../../../../widgets/app_surface.dart';
+import '../../../../widgets/step_scale.dart';
 
-/// The bottle's levels on their own 한지 note, one gauge per row in the
-/// contract's key order, drawn with the 술결카드 gauge. The labels stay
-/// four letters or fewer so every row's bar starts on the same line.
+/// The bottle's levels on the page with no box, drawn as the 테이스팅 노트
+/// draws a record's: each on the gauge the sheet
+/// (`catalog/sensory/gauge-definitions.json`) gives the drink's kind, under
+/// that gauge's name and end words, in the sheet's order.
 class TasteFitLevelCard extends StatelessWidget {
-  const TasteFitLevelCard({required this.levels, super.key});
+  const TasteFitLevelCard({
+    required this.levels,
+    required this.sheet,
+    this.categoryKey,
+    this.styleKey,
+    super.key,
+  });
 
+  /// The bottle's levels, 1 to 5, by the catalog's name for each.
   final Map<String, int> levels;
+  final SensoryGaugeDefinitions sheet;
 
-  static const List<String> keyOrder = <String>[
-    'sweetness',
-    'acidity',
-    'astringency',
-    'body',
-    'carbonation',
-    'finish_length',
+  /// The drink's 주종 and kind, which choose its gauges.
+  final String? categoryKey;
+  final String? styleKey;
+
+  /// The rows drawn: the gauges the drink's kind is asked, in the sheet's
+  /// order, for which the bottle has a level; a gauge without one is not
+  /// listed, as the note lists no gauge left unanswered. A level the bottle
+  /// has on an axis its kind is not asked (a white wine's 탄닌, a whisky's
+  /// 산미) is not drawn: the page shows what a record of the drink would.
+  List<StepGaugeRow> get rows => <StepGaugeRow>[
+    for (final (:gauge, :level) in sheet.rowsFor(categoryKey, styleKey, levels))
+      (label: gauge.label, level: level, ends: gauge.ends),
   ];
-
-  static const Map<String, String> labels = <String, String>{
-    'sweetness': '단맛',
-    'acidity': '산미',
-    'astringency': '탄닌',
-    'body': '바디감',
-    'carbonation': '탄산',
-    'finish_length': '피니시',
-  };
-
-  /// The two end words of each gauge.
-  static const Map<String, (String, String)> ends = <String, (String, String)>{
-    'sweetness': ('낮음', '높음'),
-    'acidity': ('낮음', '높음'),
-    'astringency': ('약함', '강함'),
-    'carbonation': ('약함', '강함'),
-    'body': ('가벼움', '묵직함'),
-    'finish_length': ('짧음', '긺'),
-  };
 
   @override
   Widget build(BuildContext context) {
-    final keys = keyOrder.where(levels.containsKey).toList(growable: false);
-    if (keys.isEmpty) return const SizedBox.shrink();
-    return PaperBox(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          for (final key in keys) ...<Widget>[
-            if (key != keys.first) const SizedBox(height: AppSpacing.s10),
-            LevelGauge(
-              label: labels[key]!,
-              mark: levels[key]!,
-              low: ends[key]!.$1,
-              high: ends[key]!.$2,
-            ),
-          ],
-        ],
-      ),
+    final rows = this.rows;
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return AppSection(
+      child: StepGaugeRows(keyPrefix: 'taste-fit-level-', rows: rows),
     );
   }
 }

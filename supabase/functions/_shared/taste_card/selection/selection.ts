@@ -7,9 +7,8 @@
  * A reason is chosen from the reader's side (the user's word, 2026-11-21:
  * "사용자에게 가장 잘 맞는 근거"):
  *
- *   what was felt most     an end step (1 or 5) or an aroma picked at more
- *                          than one moment, before a step beside the middle
- *                          or an aroma picked once; the middle step comes
+ *   what was felt most     an end step (1 or 5), before a step beside the
+ *                          middle or an aroma; the middle step comes
  *                          last. An end step most bottles of the kind sit on
  *                          (a red wine that was not sweet) is the kind's
  *                          usual way and comes last with the middle
@@ -45,9 +44,8 @@
  * (프란치아코르타의 긴 여운, 병내 2차 발효의 산미), so that two answers one
  * cause explains are two reasons with two causes, not one reason that names
  * one of them (the user's word, 2026-11-21: "원인들이 엄청 많아야 정상인데
- * 왜 하나의 설명밖에 못 하는 거지?"). An aroma picked at several moments is
- * one answer here, and what its surroundings did to it (향의 작용) goes with
- * the reason of where it comes from.
+ * 왜 하나의 설명밖에 못 하는 거지?"). What an aroma's surroundings did to it
+ * (향의 작용) goes with the reason of where it comes from.
  *
  * A cause a step off the answer (a kind of middle weight, felt heavy) places
  * the answer and explains nothing, so it is not what the reason is told from.
@@ -91,7 +89,7 @@ export type Reason = {
    * the answer: it is then told from what was felt.
    */
   evidence: readonly string[];
-  /** The answer it speaks of: one gauge step, or every moment an aroma was picked at. */
+  /** The answer it speaks of: one gauge step or one aroma. */
   answers: readonly string[];
   /** The cause it is told by; none when only the surroundings in the glass speak, or nothing does. */
   told_by: { factor: FactorKind; key: string } | null;
@@ -117,7 +115,7 @@ export type Selection = Readonly<
   }>
 >;
 
-/** One answer of the reader: a gauge step, or an aroma with every moment it was picked at. */
+/** One answer of the reader: a gauge step or an aroma. */
 type Answered = {
   key: string;
   section: Section;
@@ -163,7 +161,7 @@ function feltOf(g: GaugeLine, bottle: RecordReading["bottle"]): Felt {
   return place && place.share > USUAL_SHARE ? 1 : 3;
 }
 
-/** The reader's answers, an aroma's moments folded into one. */
+/** The reader's answers. */
 function answersOf(prepared: RecordReading): Answered[] {
   const out: Answered[] = [];
   const { gauges, aromas } = prepared.answers;
@@ -181,20 +179,13 @@ function answersOf(prepared: RecordReading): Answered[] {
     });
   }
   for (const a of aromas) {
-    const key = `aroma:${a.aroma}:${a.reaction}`;
-    const seen = out.find((x) => x.key === key);
-    if (seen) {
-      seen.refs.push(a.answer_ref);
-      seen.felt = 3;
-    } else {
-      out.push({
-        key,
-        section: a.reaction,
-        refs: [a.answer_ref],
-        felt: 2,
-        order: out.length,
-      });
-    }
+    out.push({
+      key: `aroma:${a.aroma}:${a.reaction}`,
+      section: a.reaction,
+      refs: [a.answer_ref],
+      felt: 2,
+      order: out.length,
+    });
   }
   return out;
 }
@@ -290,7 +281,6 @@ function candidatesOf(
       answerKey(e.answer) === a.key && explains(e)
     );
     const effects = own.filter((e) => e.type === "aroma_effect");
-    // The same origin found at every moment of an aroma is one finding.
     const lead = own.find((e) => e.type !== "aroma_effect") ?? own[0] ?? null;
     if (!lead && a.felt < 2) continue;
     const told = !lead || lead.type === "aroma_effect"

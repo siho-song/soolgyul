@@ -4,7 +4,6 @@ import 'package:image_picker/image_picker.dart';
 import '../../../catalog/data/catalog_search_gateway.dart';
 import '../../../catalog/data/discovery_events.dart';
 import '../../data/label_text_recognizer.dart';
-import '../../data/saved_drinks_gateway.dart';
 import '../../data/taste_fit_gateway.dart';
 import '../label_camera_screen.dart';
 import '../label_scan_flow.dart';
@@ -44,7 +43,6 @@ Future<void> openLabelScanFlow(
   required LabelTextRecognizer recognizer,
   required ValueChanged<TasteFitSelection> onSelect,
   TasteFitGateway? tasteFitGateway,
-  SavedDrinksGateway? savedDrinks,
   DiscoveryEventGateway? discoveryEvents,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
@@ -54,7 +52,6 @@ Future<void> openLabelScanFlow(
       recognizer: recognizer,
       onSelect: onSelect,
       tasteFitGateway: tasteFitGateway,
-      savedDrinks: savedDrinks,
       discoveryEvents: discoveryEvents,
     ),
   ),

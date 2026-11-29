@@ -82,8 +82,8 @@ const fold = (word: string) => word.replace(/\s+/g, "");
 
 /**
  * Words a card written before 2026-11-16 set in bold or tagged and a card
- * written now does not: 쓴맛 is no longer asked, and 잔향 is named by the
- * finish aromas. A stored card keeps their explanations.
+ * written now does not: 쓴맛 and 잔향 are no longer asked. A stored card
+ * keeps their explanations.
  */
 const RETIRED_WORDS: Readonly<Record<string, readonly string[]>> = {
   bitterness: ["쌉쌀함", "쓴맛"],

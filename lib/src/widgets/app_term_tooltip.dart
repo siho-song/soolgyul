@@ -1,3 +1,4 @@
+import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -288,9 +289,12 @@ class _Balloon extends StatelessWidget {
           onPressed: onClose,
           tooltip: '설명 닫기',
           size: AppIconButtonSize.mini,
-          child: const CustomPaint(
-            size: Size.square(12),
-            painter: _CrossPainter(color: AppColors.textTertiary),
+          // The app's own ✕, as the header's close and the search field's
+          // clear; at this size it spans the 12 points the balloon allows.
+          child: const AppIcon(
+            AppIconAsset.close,
+            size: 26,
+            color: AppColors.textTertiary,
           ),
         ),
       ],
@@ -343,26 +347,6 @@ class _Balloon extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A bare ✕ of two strokes, with no ring around it.
-class _CrossPainter extends CustomPainter {
-  const _CrossPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset.zero, Offset(size.width, size.height), paint);
-    canvas.drawLine(Offset(size.width, 0), Offset(0, size.height), paint);
-  }
-
-  @override
-  bool shouldRepaint(_CrossPainter old) => old.color != color;
 }
 
 /// The rounded box with its tail, drawn as one shape so the border runs

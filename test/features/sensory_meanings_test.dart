@@ -38,17 +38,19 @@ void main() {
     });
 
     flow.setRevisit(RevisitIntent.wouldAcceptAgain);
-    flow.toggleAroma(AromaStage.nose, 'cherry');
+    flow.toggleAroma('cherry');
     flow.chooseLevel('tannin', 5);
     flow.toggleBurden(const SensoryAnswerItem.level('tannin'));
-    flow.toggleAroma(AromaStage.finish, 'smoke');
+    flow.toggleAroma('smoke');
+    flow.toggleBurden(const SensoryAnswerItem.aroma('smoke'));
     expect(registry.readAnswers(flow), {
       'sensory_revisit': ['revisit:wouldAcceptAgain'],
-      'sensory_nose_aroma': ['aroma:nose:cherry:liked'],
+      'sensory_nose_aroma': [
+        'aroma:nose:cherry:liked',
+        'aroma:nose:smoke:disliked',
+      ],
       'sensory_palate_level': ['level:tannin:5:disliked'],
-      'sensory_palate_aroma': isEmpty,
       'sensory_finish_level': isEmpty,
-      'sensory_finish_aroma': ['aroma:finish:smoke:liked'],
     });
 
     // A changed answer leaves nothing of the old one behind.
@@ -64,12 +66,13 @@ void main() {
     final stored = [
       'revisit:doNotWantAgain',
       'aroma:nose:cherry:disliked',
-      'aroma:palate:vanilla:liked',
       'level:sweetness:2:liked',
       'level:tannin:4:disliked',
       'level:finish_length:5:liked',
+      // What this app cannot place: the aroma pickers of the mouth and
+      // after swallowing are asked no more.
+      'aroma:palate:vanilla:liked',
       'aroma:finish:smoke:disliked',
-      // What this app cannot place.
       'aroma:nose:retired_aroma:liked',
       'level:peat:4:liked',
       'level:sweetness:9:liked',
@@ -85,17 +88,27 @@ void main() {
         'level:sweetness:2:liked',
         'level:tannin:4:disliked',
       ],
-      'sensory_palate_aroma': ['aroma:palate:vanilla:liked'],
       'sensory_finish_level': ['level:finish_length:5:liked'],
-      'sensory_finish_aroma': ['aroma:finish:smoke:disliked'],
     });
+
+    // 붉은 체리 was offered once and has folded into 체리: an answer stored
+    // under it is 체리, once.
+    final folded = registry.createFlow(redWine);
+    registry.restoreAnswers(folded, [
+      'aroma:nose:red_cherry:disliked',
+      'aroma:nose:cherry:disliked',
+    ]);
+    expect(folded.aromas, {'cherry'});
+    expect(registry.aromaLabel('cherry'), '체리');
+    expect(registry.aromaLabel('red_cherry'), isNull);
+    final reread = registry.readAnswers(folded);
+    expect(reread['sensory_nose_aroma'], ['aroma:nose:cherry:disliked']);
 
     final skipped = registry.createFlow(redWine);
     registry.restoreAnswers(skipped, ['nose:unsure']);
     expect(skipped.noseSkipped, isTrue);
     expect(SensoryQuestionKeys.of(SensoryPart.palate), [
       'sensory_palate_level',
-      'sensory_palate_aroma',
     ]);
   });
 }

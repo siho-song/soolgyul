@@ -5,6 +5,7 @@ import '../../../design/app_tokens.dart';
 import '../../../widgets/kept_text.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_page_scroll_view.dart';
+import '../../../widgets/app_surface.dart';
 import '../data/home_providers.dart';
 import '../data/taste_letters.dart';
 import 'soolgyul_letters_detail_sections.dart';
@@ -38,6 +39,7 @@ class _SoolgyulLettersDetailScreenState
               letters.hasError && !letters.isLoading
                   ? AppErrorView(
                       title: '취향 조각을 불러오지 못했어요',
+                      error: letters.error,
                       onRetry: () => ref.invalidate(tasteLettersProvider),
                     )
                   : const AppLoadingView(semanticsLabel: '취향 조각을 불러오는 중'),
@@ -68,17 +70,17 @@ class _SoolgyulLettersDetailScreenState
     final revealed = state.revealed;
     final hidden = state.hidden;
     return <Widget>[
-      SoolgyulOverviewPanel(state: state),
+      SoolgyulOverviewSection(state: state),
       if (revealed.isNotEmpty) ...<Widget>[
-        const SizedBox(height: AppSpacing.xxxl),
+        const AppSectionRule(),
         const LettersSectionIntroduction(
           title: '발견한 취향 조각',
           description: '기록이 쌓이며 선명해진 나만의 입맛 기준이에요.',
         ),
         const SizedBox(height: AppSpacing.xl),
         for (var index = 0; index < revealed.length; index++) ...<Widget>[
-          if (index > 0) const SizedBox(height: AppSpacing.md),
-          LetterMeaningPanel(
+          if (index > 0) const AppSectionRule(),
+          LetterMeaningSection(
             meaning: meaningForAxis(
               revealed[index],
               TasteLetterPole.of(state.letterOf(revealed[index]))!,
@@ -91,21 +93,21 @@ class _SoolgyulLettersDetailScreenState
         ],
       ],
       if (hidden.isNotEmpty) ...<Widget>[
-        const SizedBox(height: AppSpacing.xxxl),
+        const AppSectionRule(),
         LettersSectionIntroduction(
           title: '채워질 취향 조각',
           description: hiddenSectionDescription(hidden.length),
         ),
         const SizedBox(height: AppSpacing.xl),
         for (final (index, axis) in hidden.indexed) ...<Widget>[
-          if (index > 0) const SizedBox(height: AppSpacing.md),
-          HiddenAxisPanel(
+          if (index > 0) const AppSectionRule(),
+          HiddenAxisSection(
             axis: axis,
             tileKey: ValueKey<String>('unknown-letter-$index'),
           ),
         ],
       ],
-      const SizedBox(height: AppSpacing.xxxl),
+      const AppSectionRule(),
       const LettersSectionIntroduction(
         title: '취향의 변화',
         description: '취향 조각이 처음 열리거나 달라진 순간이에요.',

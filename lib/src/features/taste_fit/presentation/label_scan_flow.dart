@@ -14,7 +14,6 @@ import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../data/label_photo_finder.dart';
 import '../data/label_text_recognizer.dart';
-import '../data/saved_drinks_gateway.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/taste_fit_verdict.dart';
 import 'label_camera_screen.dart';
@@ -57,7 +56,6 @@ class LabelScanFlow extends StatefulWidget {
     required this.recognizer,
     required this.onSelect,
     this.tasteFitGateway,
-    this.savedDrinks,
     this.discoveryEvents,
     super.key,
   });
@@ -69,8 +67,6 @@ class LabelScanFlow extends StatefulWidget {
   final ValueChanged<TasteFitSelection> onSelect;
   final TasteFitGateway? tasteFitGateway;
 
-  /// Tells which finds are among 저장한 술; without it no row wears a heart.
-  final SavedDrinksGateway? savedDrinks;
   final DiscoveryEventGateway? discoveryEvents;
 
   @override
@@ -82,11 +78,7 @@ class LabelScanFlow extends StatefulWidget {
 typedef _Looked = ({LabelPhotoFound? found, bool unsearched, bool broke});
 
 /// Drinks not listed yet, with what is known of them.
-typedef _Known = ({
-  List<CatalogDrink> drinks,
-  TasteFitResponse? fit,
-  Set<String> saved,
-});
+typedef _Known = ({List<CatalogDrink> drinks, TasteFitResponse? fit});
 
 /// One photo being read and searched.
 class _Looking {
@@ -138,7 +130,6 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   /// The drinks listed, in the order found, and what is known of them.
   List<CatalogDrink> _finds = const <CatalogDrink>[];
   TasteFitResponse? _fit;
-  Set<String> _saved = const <String>{};
 
   /// Whether a list stands behind the camera (더 찍기).
   bool _listed = false;
@@ -153,11 +144,6 @@ class LabelScanFlowState extends State<LabelScanFlow> {
 
   /// Goes up with every reading, so a reading left behind lists nothing.
   int _run = 0;
-
-  /// The find whose fit page is open; its heart is asked for again on the
-  /// way back.
-  String? _opened;
-  bool _wasCurrent = true;
 
   @override
   void dispose() {
@@ -176,18 +162,6 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     });
     _timers.add(timer);
     return timer;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final current = ModalRoute.of(context)?.isCurrent ?? true;
-    if (current && !_wasCurrent) {
-      final opened = _opened;
-      _opened = null;
-      if (opened != null) unawaited(_refreshSaved(opened));
-    }
-    _wasCurrent = current;
   }
 
   /// Adds a photo as the camera would.
@@ -451,7 +425,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     return sure;
   }
 
-  /// The drinks of [drinks] not listed yet with their verdicts and hearts;
+  /// The drinks of [drinks] not listed yet with their verdicts;
   /// `null` when the verdicts did not come.
   Future<_Known?> _knownOf(List<CatalogDrink> drinks) async {
     final listed = <String>{for (final drink in _finds) drink.id};
@@ -460,7 +434,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         if (listed.add(drink.id)) drink,
     ];
     if (added.isEmpty) {
-      return (drinks: added, fit: null, saved: const <String>{});
+      return (drinks: added, fit: null);
     }
     final ids = <String>[for (final drink in added) drink.id];
     TasteFitResponse? fit;
@@ -471,7 +445,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         return null;
       }
     }
-    return (drinks: added, fit: fit, saved: await _savedAmong(ids));
+    return (drinks: added, fit: fit);
   }
 
   /// Puts [known] at the end of the list; called while the state is set.
@@ -491,10 +465,9 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         ),
       );
     }
-    _saved = <String>{..._saved, ...known.saved};
   }
 
-  /// Lists [drinks] once their verdicts and hearts are known. A drink
+  /// Lists [drinks] once their verdicts are known. A drink
   /// listed already stays where it is.
   Future<void> _list(List<CatalogDrink> drinks, int run) async {
     final known = await _knownOf(drinks);
@@ -518,38 +491,6 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       _unlisted = null;
       _listed = true;
       _stage = _Stage.results;
-    });
-  }
-
-  Future<Set<String>> _savedAmong(List<String> ids) async {
-    final gateway = widget.savedDrinks;
-    if (gateway == null) return const <String>{};
-    final saved = await Future.wait(<Future<bool>>[
-      for (final id in ids) gateway.isSaved(id).catchError((Object _) => false),
-    ]);
-    return <String>{
-      for (final (index, id) in ids.indexed)
-        if (saved[index]) id,
-    };
-  }
-
-  Future<void> _refreshSaved(String id) async {
-    final gateway = widget.savedDrinks;
-    if (gateway == null) return;
-    final bool saved;
-    try {
-      saved = await gateway.isSaved(id);
-    } catch (_) {
-      return;
-    }
-    if (!mounted || saved == _saved.contains(id)) return;
-    setState(() {
-      _saved = saved
-          ? <String>{..._saved, id}
-          : <String>{
-              for (final other in _saved)
-                if (other != id) other,
-            };
     });
   }
 
@@ -587,7 +528,6 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       DiscoverySurface.tasteFit,
       drinkId: drink.id,
     );
-    _opened = drink.id;
     widget.onSelect((
       drink: drink,
       verdict: fit?.verdictFor(drink.id),
@@ -761,7 +701,6 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         _Stage.results => LabelResultsScreen(
           finds: _finds,
           fit: _fit,
-          saved: _saved,
           checking: _checked.length,
           onMore: _more,
           onSearch: () => unawaited(_search()),
