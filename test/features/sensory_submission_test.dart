@@ -49,19 +49,14 @@ void main() {
 
   test('the app\'s submission is the wire the server is tested with', () {
     for (final key in ['apple', 'pear']) {
-      flow.toggleAroma(AromaStage.nose, key);
+      flow.toggleAroma(key);
     }
     flow.chooseLevel('sweetness', 2);
     flow.chooseLevel('acidity', 4);
-    flow.toggleAroma(AromaStage.palate, 'vanilla');
     flow.chooseLevel('finish_length', 4);
     flow.chooseLevel('finish_character', 3);
-    flow.toggleAroma(AromaStage.finish, 'smoke');
     // What the review page marks as a burden.
     flow.toggleBurden(const SensoryAnswerItem.level('acidity'));
-    flow.toggleBurden(
-      const SensoryAnswerItem.aroma(AromaStage.finish, 'smoke'),
-    );
 
     final payload = TasteCardSubmissionMapper.fromSensoryFlow(
       idempotencyKey: '10000000-0000-4000-8000-000000000001',
@@ -111,7 +106,7 @@ void main() {
   test('a skipped nose is sent as its own answer, and a pick replaces it', () {
     flow.skipNose();
     expect(answer('sensory_nose_aroma').selectedOptionKeys, ['nose:unsure']);
-    flow.toggleAroma(AromaStage.nose, 'apple');
+    flow.toggleAroma('apple');
     expect(answer('sensory_nose_aroma').selectedOptionKeys, [
       'aroma:nose:apple:liked',
     ]);
@@ -120,7 +115,7 @@ void main() {
   test(
     'request snapshots are detached from later answer edits and immutable',
     () {
-      flow.toggleAroma(AromaStage.nose, 'vanilla');
+      flow.toggleAroma('vanilla');
       final request = submit();
       final before = jsonEncode(request.toJson());
       flow.skipNose();

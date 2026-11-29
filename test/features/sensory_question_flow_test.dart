@@ -18,7 +18,7 @@ void main() {
     only: only,
   );
 
-  const cherryOnNose = SensoryAnswerItem.aroma(AromaStage.nose, 'cherry');
+  const cherryOnNose = SensoryAnswerItem.aroma('cherry');
   const tannin = SensoryAnswerItem.level('tannin');
 
   test('the pages run revisit, nose, palate (with the finish), review, '
@@ -34,7 +34,7 @@ void main() {
     expect(flow.current, SensoryPage.nose);
     expect(flow.canContinue, isFalse);
     expect(flow.next, throwsStateError);
-    flow.toggleAroma(AromaStage.nose, 'cherry');
+    flow.toggleAroma('cherry');
     flow.next();
 
     // The palate page asks the finish under it; it may be left as it is.
@@ -57,7 +57,7 @@ void main() {
 
     flow.back();
     expect(flow.current, SensoryPage.review);
-    expect(flow.aromas(AromaStage.nose), {'cherry'});
+    expect(flow.aromas, {'cherry'});
   });
 
   test('SKIP passes the nose with nothing picked, but the palate page is not '
@@ -65,11 +65,11 @@ void main() {
       'while nothing at all is sensed', () {
     final flow = create()..setRevisit(RevisitIntent.unsure);
     flow.next();
-    flow.toggleAroma(AromaStage.nose, 'cherry');
+    flow.toggleAroma('cherry');
     flow.toggleBurden(cherryOnNose);
     flow.skipNose();
     expect(flow.noseSkipped, isTrue);
-    expect(flow.aromas(AromaStage.nose), isEmpty);
+    expect(flow.aromas, isEmpty);
     expect(flow.isBurden(cherryOnNose), isFalse);
     expect(flow.canContinue, isTrue);
 
@@ -82,8 +82,8 @@ void main() {
     expect(flow.canContinue, isFalse);
     expect(flow.next, throwsStateError);
 
-    // One aroma at any stage is enough, and so is one step on one gauge.
-    flow.toggleAroma(AromaStage.palate, 'oak');
+    // One step on one gauge is enough.
+    flow.chooseLevel('body', 4);
     expect(flow.waitsForSensation, isFalse);
     flow.next();
     expect(flow.current, SensoryPage.review);
@@ -98,7 +98,7 @@ void main() {
     // A pick after the skip is an answer again.
     flow.back();
     flow.back();
-    flow.toggleAroma(AromaStage.nose, 'oak');
+    flow.toggleAroma('oak');
     expect(flow.noseSkipped, isFalse);
   });
 
@@ -124,40 +124,30 @@ void main() {
     expect(() => flow.chooseLevel('sweetness', 6), throwsArgumentError);
   });
 
-  test('each stage holds its own aromas, in the order picked', () {
+  test('the nose holds its aromas in the order picked', () {
     final flow = create();
-    flow.toggleAroma(AromaStage.nose, 'oak');
-    flow.toggleAroma(AromaStage.nose, 'cherry');
-    flow.toggleAroma(AromaStage.palate, 'vanilla');
-    flow.toggleAroma(AromaStage.finish, 'oak');
-    expect(flow.aromas(AromaStage.nose).toList(), ['oak', 'cherry']);
-    expect(flow.aromas(AromaStage.palate), {'vanilla'});
-    expect(flow.aromas(AromaStage.finish), {'oak'});
+    flow.toggleAroma('oak');
+    flow.toggleAroma('cherry');
+    expect(flow.aromas.toList(), ['oak', 'cherry']);
 
-    flow.toggleAroma(AromaStage.nose, 'oak');
-    expect(flow.aromas(AromaStage.nose), {'cherry'});
-    expect(flow.aromas(AromaStage.finish), {'oak'});
-    expect(
-      () => flow.toggleAroma(AromaStage.nose, 'invented'),
-      throwsArgumentError,
-    );
+    flow.toggleAroma('oak');
+    expect(flow.aromas, {'cherry'});
+    expect(() => flow.toggleAroma('invented'), throwsArgumentError);
   });
 
-  test('the review lists what was answered under four headings, every item '
+  test('the review lists what was answered under three headings, every item '
       'liked until it is marked', () {
     final flow = create();
     expect(flow.reviewSections, SensoryReviewSection.values);
     for (final section in SensoryReviewSection.values) {
       expect(flow.reviewItems(section), isEmpty);
     }
-    flow.toggleAroma(AromaStage.nose, 'oak');
-    flow.toggleAroma(AromaStage.nose, 'cherry');
+    flow.toggleAroma('oak');
+    flow.toggleAroma('cherry');
     // Chosen out of the kind's order, listed in it.
     flow.chooseLevel('tannin', 4);
     flow.chooseLevel('sweetness', 2);
-    flow.toggleAroma(AromaStage.palate, 'vanilla');
     flow.chooseLevel('finish_character', 3);
-    flow.toggleAroma(AromaStage.finish, 'smoke');
 
     List<String> ids(SensoryReviewSection section) => [
       for (final item in flow.reviewItems(section)) item.id,
@@ -170,11 +160,7 @@ void main() {
       'level:sweetness',
       'level:tannin',
     ]);
-    expect(ids(SensoryReviewSection.flavor), ['aroma:palate:vanilla']);
-    expect(ids(SensoryReviewSection.finish), [
-      'level:finish_character',
-      'aroma:finish:smoke',
-    ]);
+    expect(ids(SensoryReviewSection.finish), ['level:finish_character']);
 
     expect(flow.isBurden(tannin), isFalse);
     flow.toggleBurden(tannin);
@@ -189,9 +175,7 @@ void main() {
       throwsArgumentError,
     );
     expect(
-      () => flow.toggleBurden(
-        const SensoryAnswerItem.aroma(AromaStage.finish, 'cherry'),
-      ),
+      () => flow.toggleBurden(const SensoryAnswerItem.aroma('vanilla')),
       throwsArgumentError,
     );
   });
@@ -199,11 +183,11 @@ void main() {
   test('changing a level or removing an aroma clears that item\'s burden '
       'mark and no other', () {
     final flow = create();
-    flow.toggleAroma(AromaStage.nose, 'cherry');
-    flow.toggleAroma(AromaStage.nose, 'oak');
+    flow.toggleAroma('cherry');
+    flow.toggleAroma('oak');
     flow.chooseLevel('tannin', 5);
     flow.chooseLevel('sweetness', 1);
-    const oak = SensoryAnswerItem.aroma(AromaStage.nose, 'oak');
+    const oak = SensoryAnswerItem.aroma('oak');
     const sweetness = SensoryAnswerItem.level('sweetness');
     for (final item in [cherryOnNose, oak, tannin, sweetness]) {
       flow.toggleBurden(item);
@@ -212,9 +196,9 @@ void main() {
     flow.chooseLevel('tannin', 3);
     expect(flow.level('tannin'), 3);
     expect(flow.isBurden(tannin), isFalse);
-    flow.toggleAroma(AromaStage.nose, 'cherry');
-    flow.toggleAroma(AromaStage.nose, 'cherry');
-    expect(flow.aromas(AromaStage.nose), {'oak', 'cherry'});
+    flow.toggleAroma('cherry');
+    flow.toggleAroma('cherry');
+    expect(flow.aromas, {'oak', 'cherry'});
     expect(flow.isBurden(cherryOnNose), isFalse);
 
     expect(flow.isBurden(oak), isTrue);
@@ -224,7 +208,7 @@ void main() {
   test('a part asked again walks its own page, then the review of that part '
       'alone', () {
     final flow = create(only: SensoryPart.palate);
-    flow.toggleAroma(AromaStage.nose, 'cherry');
+    flow.toggleAroma('cherry');
     expect(flow.pages, [SensoryPage.palate, SensoryPage.complete]);
     expect(flow.onFirstQuestion, isTrue);
     expect(flow.onLastQuestion, isTrue);
@@ -241,10 +225,7 @@ void main() {
       SensoryPage.review,
       SensoryPage.complete,
     ]);
-    expect(flow.reviewSections, [
-      SensoryReviewSection.palate,
-      SensoryReviewSection.flavor,
-    ]);
+    expect(flow.reviewSections, [SensoryReviewSection.palate]);
 
     // Asked again there is no SKIP: the nose may be left empty, as long as
     // the record holds something sensed elsewhere.

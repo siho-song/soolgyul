@@ -518,10 +518,6 @@ export function writeNext(
     likedThings.filter((t) =>
       !(minded?.kind === "gauge" && t.kind === "gauge" &&
         t.axis === minded.axis) &&
-      // An aroma liked at one moment and minded at another is not both kept
-      // and had less of.
-      !(minded?.kind === "aroma" && t.kind === "aroma" &&
-        t.key === minded.key) &&
       holds(row, t)
     );
   /** Never a row that turns a liked taste over. */

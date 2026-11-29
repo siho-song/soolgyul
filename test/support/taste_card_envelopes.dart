@@ -154,9 +154,9 @@ Map<String, Object?> _noteGroup(String label, Map<String, String> marks) =>
     };
 
 /// The 테이스팅 노트 of a red wine answered on the gauges, as the server
-/// writes it under `view.note`: the flavours in the mouth, the step chosen on
-/// each row, the finish's own rows, and the words a corrected part is
-/// redrawn with. The answers behind it are [gaugeNoteAnswers].
+/// writes it under `view.note`: the step chosen on each row, the finish's
+/// own rows, and the words a corrected part is redrawn with. The answers
+/// behind it are [gaugeNoteAnswers].
 Map<String, Object?> gaugeNoteJson() => <String, Object?>{
   'original_name': null,
   'facts': <Object?>[],
@@ -201,9 +201,6 @@ Map<String, Object?> gaugeNoteJson() => <String, Object?>{
       level: 5,
     ),
   ],
-  'flavor': <Object?>[
-    _noteGroup('마음에 들었어요', {'후추': 'liked', '바닐라': 'liked'}),
-  ],
   'texture': <Object?>[],
   'finish_balance': <Object?>[
     _noteRow(
@@ -222,9 +219,6 @@ Map<String, Object?> gaugeNoteJson() => <String, Object?>{
       level: 4,
       ends: <String>['드라이·미네랄', '과실·오크 풍미'],
     ),
-  ],
-  'finish': <Object?>[
-    _noteGroup('부담됐어요', {'스모키': 'burden'}),
   ],
   'revisit': '무난',
   'words': <String, Object?>{
@@ -255,20 +249,15 @@ const gaugeNoteAnswers = <String, List<String>>{
     'level:body:4:liked',
     'level:tannin:5:disliked',
   ],
-  'sensory_palate_aroma': [
-    'aroma:palate:pepper:liked',
-    'aroma:palate:vanilla:liked',
-  ],
   'sensory_finish_level': [
     'level:finish_length:4:liked',
     'level:finish_character:4:liked',
   ],
-  'sensory_finish_aroma': ['aroma:finish:smoke:disliked'],
 };
 
 /// The 테이스팅 노트 of a card answered before the gauges, as it is still
-/// stored: 질감 in place of the flavours, the finish as marks, no step on a
-/// row, and no words to redraw it with.
+/// stored: 질감 under the tastes, the finish as marks this app no longer
+/// shows, no step on a row, and no words to redraw it with.
 Map<String, Object?> storedNoteJson() => <String, Object?>{
   'original_name': 'Château Margaux',
   'facts': <Object?>[

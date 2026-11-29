@@ -177,8 +177,10 @@ void main() {
       expect(result.viewData.recordedAt, isNotNull);
       expect(result.viewData.bite.tags, hasLength(3));
       // An aroma everyone knows (체리 향) opens nothing; a taste does.
-      expect(result.viewData.bite.tags.first.term, isNull);
-      expect(result.viewData.bite.tags.last.term, isNotNull);
+      expect(
+        result.viewData.bite.tags.map((tag) => (tag.label, tag.term != null)),
+        [('높은산미', true), ('체리향', false), ('높은타닌', true)],
+      );
       expect(result.viewData.bite.guide, isNull);
       expect(result.viewData.bite.next!.lines.single.terms, isNotEmpty);
       expect(result.viewData.positive.single.terms, isNotEmpty);
@@ -209,7 +211,7 @@ void main() {
       final bite = objectAt(viewOf(handWritten), 'bite');
       bite['guide'] = null;
       bite['next'] = objectAt(viewOf(fixture), 'bite')['next'];
-      (bite['tags']! as List).first['term'] = null;
+      (bite['tags']! as List)[1]['term'] = null;
       _expectSameKeys(fixture, handWritten, 'envelope');
     });
   });
@@ -539,12 +541,9 @@ void main() {
         row.key: (row.mark, row.felt?.name, row.said, row.level),
     };
 
-    test('a note written from the gauges reads its flavours, the step of '
-        'each row, the finish\'s own rows and the ends of its character', () {
+    test('a note written from the gauges reads the step of each row, the '
+        'finish\'s own rows and the ends of its character', () {
       final note = parseNote(gaugeNoteJson());
-      expect(groups(note.flavor!), {
-        '마음에 들었어요': ['후추/liked', '바닐라/liked'],
-      });
       expect(note.texture, isEmpty);
       expect(rows(note.balance), {
         'sweetness': (1, 'liked', '드라이', 2),
@@ -558,10 +557,6 @@ void main() {
       });
       expect(note.finishBalance!.first.ends, isNull);
       expect(note.finishBalance!.last.ends, ('드라이·미네랄', '과실·오크 풍미'));
-      // The finish holds the aromas left, no longer the gauges as marks.
-      expect(groups(note.finish), {
-        '부담됐어요': ['스모키/burden'],
-      });
       expect(note.words!.groups.map((group) => group.label), [
         '마음에 들었어요',
         '부담됐어요',
@@ -582,13 +577,9 @@ void main() {
         'steps, and is redrawn by nothing', () {
       final note = parseNote(storedNoteJson());
       expect(note.originalName, 'Château Margaux');
-      expect(note.flavor, isNull);
       expect(note.finishBalance, isNull);
       expect(groups(note.texture), {
         '부담됐어요': ['떫음/less'],
-      });
-      expect(groups(note.finish), {
-        '부담됐어요': ['텁텁하고 무겁게 남는 느낌/less'],
       });
       expect(rows(note.balance), {
         'sweetness': (1, null, null, null),
@@ -624,8 +615,7 @@ void main() {
       expect(redraw(const {}), same(note));
 
       // One aroma out and one a burden; 당도 emptied, 산미 too weak, 타닌
-      // liked after all; the length too long, the character a burden; the
-      // finish's aroma out.
+      // liked after all; the length too long, the character a burden.
       final redrawn = redraw(const {
         'sensory_revisit': ['revisit:doNotWantAgain'],
         'sensory_nose_aroma': [
@@ -637,15 +627,10 @@ void main() {
           'level:body:4:liked',
           'level:tannin:5:liked',
         ],
-        'sensory_palate_aroma': [
-          'aroma:palate:vanilla:liked',
-          'aroma:palate:pepper:disliked',
-        ],
         'sensory_finish_level': [
           'level:finish_length:4:disliked',
           'level:finish_character:5:disliked',
         ],
-        'sensory_finish_aroma': <String>[],
       });
       expect(groups(redrawn.nose), {
         '마음에 들었어요': ['블랙체리/liked'],
@@ -660,10 +645,6 @@ void main() {
         'tannin': (4, 'liked', '풀탄닌', 5),
       });
       expect(redrawn.balance.first.word, '드라이');
-      expect(groups(redrawn.flavor!), {
-        '마음에 들었어요': ['바닐라/liked'],
-        '부담됐어요': ['후추/burden'],
-      });
       // A burden at a high step is less wanted; between two characters it
       // is only a burden.
       expect(rows(redrawn.finishBalance!), {
@@ -671,10 +652,6 @@ void main() {
         'finish_character': (null, 'burden', '농밀·달콤', 5),
       });
       expect(redrawn.finishBalance!.last.ends, ('드라이·미네랄', '과실·오크 풍미'));
-      expect(groups(redrawn.finish), {
-        '마음에 들었어요': <String>[],
-        '부담됐어요': <String>[],
-      });
       expect(redrawn.revisit, '없음');
 
       // Every part emptied: the rows the bottle has a level for stay,
@@ -695,8 +672,6 @@ void main() {
       expect(rows(emptied.finishBalance!), {
         'finish_length': (4, null, null, null),
       });
-      expect(emptied.flavor, same(note.flavor));
-      expect(emptied.finish, same(note.finish));
       expect(emptied.revisit, '무난');
     });
 

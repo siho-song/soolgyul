@@ -20,20 +20,17 @@ TasteCardNoteViewData redrawNote(
   final revisit = pending[SensoryQuestionKeys.revisit];
   final palateLevels = pending[SensoryQuestionKeys.palateLevel];
   final finishLevels = pending[SensoryQuestionKeys.finishLevel];
-  List<TasteCardNoteGroupViewData>? aromas(String questionKey) =>
-      switch (pending[questionKey]) {
-        final answers? => _grouped(words, _aromaMarks(answers, aromaLabel)),
-        null => null,
-      };
+  final aromas = pending[SensoryQuestionKeys.noseAroma];
   return TasteCardNoteViewData(
     originalName: note.originalName,
     facts: note.facts,
-    nose: aromas(SensoryQuestionKeys.noseAroma) ?? note.nose,
+    nose: aromas == null
+        ? note.nose
+        : _grouped(words, _aromaMarks(aromas, aromaLabel)),
     balance: palateLevels == null
         ? note.balance
         : _balance(note.balance, palateLevels, gauges.palate),
     texture: note.texture,
-    flavor: aromas(SensoryQuestionKeys.palateAroma) ?? note.flavor,
     finishBalance: finishLevels == null
         ? note.finishBalance
         : _balance(
@@ -41,7 +38,6 @@ TasteCardNoteViewData redrawNote(
             finishLevels,
             gauges.finish,
           ),
-    finish: aromas(SensoryQuestionKeys.finishAroma) ?? note.finish,
     revisit: revisit == null
         ? note.revisit
         : revisit.map((id) => words.revisit[id]).nonNulls.firstOrNull,
@@ -73,7 +69,7 @@ List<TasteCardNoteMarkViewData> _aromaMarks(
   String? Function(String aromaKey) aromaLabel,
 ) => <TasteCardNoteMarkViewData>[
   for (final option in answers.map(SensoryAnswerOption.parse).nonNulls)
-    if (option.item.stage != null)
+    if (option.item.isAroma)
       if (aromaLabel(option.item.key) case final label?)
         TasteCardNoteMarkViewData(
           label: label,

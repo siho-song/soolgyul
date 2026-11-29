@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
-import 'package:soolgyul/src/core/sensory/sensory_question_flow.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_picture.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/sensory_inputs.dart';
 import 'package:soolgyul/src/widgets/app_chip.dart';
@@ -24,7 +23,7 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             child: AromaPicker(
-              selected: flow.aromas(AromaStage.nose),
+              selected: flow.aromas,
               onToggle: (_) {},
               keyPrefix: 'aroma:nose:',
               menu: OnboardingAromaMenu.forDrink('wine', 'red_wine'),

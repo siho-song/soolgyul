@@ -22,11 +22,11 @@ function row(key: string): SensoryOption {
 }
 const EVERY_AXIS: ReadonlySet<GaugeAxis> = new Set(GAUGE_AXES);
 
-Deno.test("answer normalization: gauges come in the order of the axes, aromas by picker and name, whatever order they were chosen in", () => {
+Deno.test("answer normalization: gauges come in the order of the axes, aromas by name, whatever order they were chosen in", () => {
   const rows = [
-    "aroma:finish:smoke:disliked",
+    "aroma:nose:smoke:disliked",
     "level:finish_length:4:liked",
-    "aroma:palate:vanilla:liked",
+    "aroma:nose:vanilla:liked",
     "level:tannin:4:disliked",
     "aroma:nose:oak:liked",
     "level:sweetness:2:liked",
@@ -56,12 +56,12 @@ Deno.test("answer normalization: gauges come in the order of the axes, aromas by
     },
   ]);
   same(
-    result.aromas.map((a) => [a.stage, a.key, a.reaction, a.answerRef]),
+    result.aromas.map((a) => [a.key, a.reaction, a.answerRef]),
     [
-      ["nose", "cherry", "liked", "aroma:nose:cherry:liked"],
-      ["nose", "oak", "liked", "aroma:nose:oak:liked"],
-      ["palate", "vanilla", "liked", "aroma:palate:vanilla:liked"],
-      ["finish", "smoke", "burden", "aroma:finish:smoke:disliked"],
+      ["cherry", "liked", "aroma:nose:cherry:liked"],
+      ["oak", "liked", "aroma:nose:oak:liked"],
+      ["smoke", "burden", "aroma:nose:smoke:disliked"],
+      ["vanilla", "liked", "aroma:nose:vanilla:liked"],
     ],
   );
   same(result.revisit, {
@@ -124,7 +124,7 @@ const SAKE = bottle("sake", "junmai");
 
 /* ------------------------------------------------- what the answers say */
 
-/** 해석 결과 of one record: "sweetness:2:low:liked", "nose:oak:liked". */
+/** 해석 결과 of one record: "sweetness:2:low:liked", "oak:liked". */
 function meaning(keys: string[], product: SensoryProduct = RED) {
   const said = readRecord(recordFrom("meaning", keys, product)).answers;
   return {
@@ -132,7 +132,7 @@ function meaning(keys: string[], product: SensoryProduct = RED) {
     gauges: said.gauges.map((g) =>
       `${g.axis}:${g.level}:${g.side}:${g.reaction}`
     ),
-    aromas: said.aromas.map((a) => `${a.stage}:${a.aroma}:${a.reaction}`),
+    aromas: said.aromas.map((a) => `${a.aroma}:${a.reaction}`),
   };
 }
 
@@ -186,24 +186,17 @@ Deno.test("해석: a step names its side by the gauge's scale, the same for ever
   );
 });
 
-Deno.test("해석: an aroma is one line for each place it was picked, and nothing the reader did not say is added", () => {
+Deno.test("해석: an aroma is one line for each one picked, and nothing the reader did not say is added", () => {
   const { said, aromas } = meaning([
     "aroma:nose:oak:liked",
-    "aroma:palate:oak:liked",
-    "aroma:finish:oak:disliked",
+    "aroma:nose:smoke:disliked",
     "aroma:nose:cherry:liked",
   ]);
-  same(aromas, [
-    "nose:cherry:liked",
-    "nose:oak:liked",
-    "palate:oak:liked",
-    "finish:oak:burden",
-  ]);
+  same(aromas, ["cherry:liked", "oak:liked", "smoke:burden"]);
   same(said.aromas.map((a) => a.answer_ref), [
     "aroma:nose:cherry:liked",
     "aroma:nose:oak:liked",
-    "aroma:palate:oak:liked",
-    "aroma:finish:oak:disliked",
+    "aroma:nose:smoke:disliked",
   ]);
   // The 피트 gauge is a gauge line, not an aroma picked somewhere.
   const peat = meaning(["level:peat:4:liked"], WHISKY);
@@ -222,7 +215,7 @@ Deno.test("해석: 다시 마시고 싶은지 changes how much an answer weighs,
   };
   const again = weights("revisit:wantAgain");
   const never = weights("revisit:doNotWantAgain");
-  same(again.lines, ["body:4:high:liked", "nose:oak:burden"]);
+  same(again.lines, ["body:4:high:liked", "oak:burden"]);
   same(never.lines, again.lines);
   same(again.weight, [1, 0.7]);
   same(never.weight, [0.5, 1]);

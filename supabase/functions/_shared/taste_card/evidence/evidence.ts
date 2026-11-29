@@ -92,7 +92,6 @@ export type EvidenceAnswer =
   | {
     kind: "aroma";
     aroma: string;
-    stage: string;
     reaction: "liked" | "burden";
     weight: number;
     ref: string;
@@ -714,7 +713,6 @@ function aromaAnswer(line: AromaLine): EvidenceAnswer {
   return {
     kind: "aroma",
     aroma: line.aroma,
-    stage: line.stage,
     reaction: line.reaction,
     weight: line.weight,
     ref: line.answer_ref,

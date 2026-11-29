@@ -434,6 +434,8 @@ function parseNoteGauges(value: unknown, path: string): TasteCardNoteGauge[] {
   });
 }
 
+const STORED_PAST_NOTE_KEYS = ["flavor", "finish"] as const;
+
 function parseNote(value: unknown, path: string): TasteCardNote | null {
   if (value === null) return null;
   const note = record(value, path);
@@ -444,12 +446,13 @@ function parseNote(value: unknown, path: string): TasteCardNote | null {
       "facts",
       "nose",
       "balance",
-      // A card written since the gauges (2026-11-16) has the palate aromas.
-      ...("flavor" in note ? ["flavor"] : []),
       "texture",
-      // The 여운 gauges as rows came after the palate aromas.
+      // A card written since the gauges (2026-11-16) has the 여운 rows.
       ...("finish_balance" in note ? ["finish_balance"] : []),
-      "finish",
+      // A card stored before 2026-11-30 also has the aromas of the mouth
+      // (flavor) and after swallowing (finish), no longer asked: they are
+      // read past.
+      ...STORED_PAST_NOTE_KEYS.filter((key) => key in note),
       "revisit",
       "appearance",
       "serving",
@@ -472,9 +475,6 @@ function parseNote(value: unknown, path: string): TasteCardNote | null {
     }),
     nose: parseNoteGroups(note.nose, `${path}.nose`),
     balance: parseNoteGauges(note.balance, `${path}.balance`),
-    ...("flavor" in note
-      ? { flavor: parseNoteGroups(note.flavor, `${path}.flavor`) }
-      : {}),
     texture: parseNoteGroups(note.texture, `${path}.texture`),
     ...("finish_balance" in note
       ? {
@@ -484,7 +484,6 @@ function parseNote(value: unknown, path: string): TasteCardNote | null {
         ),
       }
       : {}),
-    finish: parseNoteGroups(note.finish, `${path}.finish`),
     revisit: note.revisit === null
       ? null
       : nonEmpty(note.revisit, `${path}.revisit`),

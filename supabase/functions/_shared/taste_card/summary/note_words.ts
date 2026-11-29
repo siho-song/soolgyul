@@ -4,8 +4,8 @@
  */
 
 /**
- * 향 · 풍미 · 여운 are listed by how each thing was taken, in this order
- * (the owner's words). A thing was liked or it was not: there is no middle
+ * The aromas of 향 are listed by how each was taken, in this order
+ * (the owner's words). An aroma was liked or it was not: there is no middle
  * group. A burden is 부담됐어요 whether it was too much, too little or out
  * of place. The gauges' own words are the gauge sheet's
  * (catalog/sensory/gauge-definitions.json).

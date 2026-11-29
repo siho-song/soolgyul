@@ -66,10 +66,8 @@ Deno.test("note: a red wine's sheet holds the bottle's rows, what was named and 
       "level:acidity:4:liked",
       "level:tannin:4:disliked",
       "level:body:3:liked",
-      "aroma:palate:oak:liked",
       "level:finish_length:4:liked",
       "level:finish_character:2:disliked",
-      "aroma:finish:smoke:disliked",
     ],
     red,
     {
@@ -86,10 +84,8 @@ Deno.test("note: a red wine's sheet holds the bottle's rows, what was named and 
     "facts",
     "nose",
     "balance",
-    "flavor",
     "texture",
     "finish_balance",
-    "finish",
     "revisit",
     "appearance",
     "serving",
@@ -129,13 +125,6 @@ Deno.test("note: a red wine's sheet holds the bottle's rows, what was named and 
   for (const row of note.balance) {
     assert(row.label.length > 0 && typeof row.said === "string", row.key);
   }
-  // 입안에서 느껴진 풍미 and 삼킨 뒤 느껴진 풍미 are listed like the nose.
-  same(note.flavor, [
-    { label: "마음에 들었어요", marks: [{ label: "오크", felt: "liked" }] },
-  ]);
-  same(note.finish, [
-    { label: "부담됐어요", marks: [{ label: "스모키", felt: "burden" }] },
-  ]);
   // 질감 is no section of a card written now.
   same(note.texture, []);
   // 여운 밸런스: the length carries the bottle's level, 끝맛 has none; both
@@ -180,23 +169,16 @@ Deno.test("note: 붉은 체리 is no name of its own: a record that answered it,
   const record = recordFrom("folded", [
     "aroma:nose:red_cherry:liked",
     "aroma:nose:cherry:liked",
-    "aroma:palate:red_cherry:disliked",
   ], red);
   same(
-    record.aromas.map((a) => [a.stage, a.key, a.reaction, a.answerRef]),
-    [
-      ["nose", "cherry", "liked", "aroma:nose:cherry:liked"],
-      ["palate", "cherry", "burden", "aroma:palate:cherry:disliked"],
-    ],
+    record.aromas.map((a) => [a.key, a.reaction, a.answerRef]),
+    [["cherry", "liked", "aroma:nose:cherry:liked"]],
   );
   const note = writeNote(record, readRecord(record), NO_BOTTLE);
   same(note.nose, [{
     label: "마음에 들었어요",
     marks: [{ label: "체리", felt: "liked" }],
   }]);
-  same(note.flavor?.flatMap((group) => group.marks), [
-    { label: "체리", felt: "burden" },
-  ]);
   // 향신료 is offered no more and is shown as no other word: a record that
   // answered it still passes the check, and the answer says nothing.
   const held = [
@@ -257,8 +239,7 @@ Deno.test("note: a section nobody answered is empty, and the kind's usual level 
     ["revisit:unsure", "nose:unsure", "level:sweetness:2:liked"],
     bare,
   );
-  same([note.nose, note.flavor, note.texture], [[], [], []]);
-  same([note.finish_balance, note.finish], [[], []]);
+  same([note.nose, note.texture, note.finish_balance], [[], [], []]);
   same(note.facts, []);
   same(note.original_name, null);
   // A skipped 재음용 의사 reads as the question's own middle choice.
@@ -520,13 +501,26 @@ Deno.test("note: the stored view's parser takes today's note, and one stored bef
     noteOf([
       "level:sweetness:2:liked",
       "level:finish_character:4:disliked",
-      "aroma:palate:oak:liked",
     ], red),
     CARD_ENGINE_VERSION,
   );
   same(parsed(JSON.parse(JSON.stringify(today))), today);
-  // A note stored before: no flavor, no finish_balance, no level; 질감 filled.
-  const { flavor: _flavor, finish_balance: _finish, ...before } = today.note!;
+  // A note stored with the aromas of the mouth and after swallowing, no
+  // longer asked, reads without them.
+  const withPast = {
+    ...today,
+    note: {
+      ...today.note!,
+      flavor: [],
+      finish: [{
+        label: "부담됐어요",
+        marks: [{ label: "스모키", felt: "burden" }],
+      }],
+    },
+  };
+  same(parsed(JSON.parse(JSON.stringify(withPast))), today);
+  // A note stored before the gauges: no finish_balance, no level; 질감 filled.
+  const { finish_balance: _finish, ...before } = today.note!;
   const stored = {
     ...today,
     note: {

@@ -42,21 +42,19 @@ Deno.test("sensory registry is the published one, and the app sends its version"
   await verifySensoryRegistry();
   const options = sensoryOptions();
   equal(new Set(options.map((item) => item.option_key)).size, options.length);
-  check(options.length > 800, "every aroma and gauge step is an option");
-  // Six questions: 재음용, three aroma pickers and two gauge pages.
+  check(options.length > 300, "every aroma and gauge step is an option");
+  // Four questions: 재음용, the nose's aroma picker and two gauge pages.
   equal([...new Set(options.map((item) => item.question_key))].sort(), [
-    "sensory_finish_aroma",
     "sensory_finish_level",
     "sensory_nose_aroma",
-    "sensory_palate_aroma",
     "sensory_palate_level",
     "sensory_revisit",
   ]);
-  // Every aroma is offered in each of the three pickers, liked or not.
+  // Every aroma is offered on the nose, liked or not.
   const aromas = options.filter((item) => item.kind === "aroma");
   const names = new Set(aromas.map((item) => item.aroma));
   check(names.size > 100, "the whole aroma dictionary is offered");
-  equal(aromas.length, names.size * 3 * 2);
+  equal(aromas.length, names.size * 2);
   // Ten gauges of five steps, each liked or not.
   equal(options.filter((item) => item.kind === "level").length, 10 * 5 * 2);
   equal(options.filter((item) => item.kind === "revisit").length, 4);
@@ -79,11 +77,10 @@ Deno.test("an option says everything itself: its question, its gauge or aroma, a
     level: 4,
     reaction: "burden",
   });
-  equal(sensoryOption("aroma:finish:smoke:liked"), {
-    question_key: "sensory_finish_aroma",
-    option_key: "aroma:finish:smoke:liked",
+  equal(sensoryOption("aroma:nose:smoke:liked"), {
+    question_key: "sensory_nose_aroma",
+    option_key: "aroma:nose:smoke:liked",
     kind: "aroma",
-    stage: "finish",
     aroma: "smoke",
     reaction: "liked",
   });
@@ -98,7 +95,8 @@ Deno.test("an option says everything itself: its question, its gauge or aroma, a
     intent: "would_accept_again",
   });
   equal(sensoryOption("nose:unsure")?.kind, "unsure");
-  // The questions before the gauges are no longer known.
+  // The questions before the gauges, and the aromas once picked in the
+  // mouth and after swallowing, are no longer known.
   for (
     const key of [
       "notice:aroma:apple",
@@ -110,19 +108,20 @@ Deno.test("an option says everything itself: its question, its gauge or aroma, a
       "level:bitterness:3:liked",
       "level:sweetness:6:liked",
       "aroma:nose:not_a_dictionary_key:liked",
+      "aroma:palate:apple:liked",
+      "aroma:finish:smoke:disliked",
+      "aroma:palate:red_cherry:liked",
     ]
   ) check(!sensoryOption(key), key);
 });
 
 Deno.test("다시 마시고 싶은지 and one sensation must be answered: any other question may be left out or empty", () => {
-  // One aroma or one gauge step is enough, at any stage.
+  // One aroma or one gauge step is enough, on any page.
   for (
     const sensed of [
       answer("sensory_nose_aroma", ["aroma:nose:apple:liked"]),
       answer("sensory_palate_level", ["level:sweetness:3:liked"]),
-      answer("sensory_palate_aroma", ["aroma:palate:apple:disliked"]),
       answer("sensory_finish_level", ["level:finish_length:1:disliked"]),
-      answer("sensory_finish_aroma", ["aroma:finish:apple:liked"]),
     ]
   ) validateSensoryAnswers([REVISIT, sensed]);
   // 향을 건너뛴 기록: nose:unsure stands alone, and the rest may be empty.
@@ -130,9 +129,7 @@ Deno.test("다시 마시고 싶은지 and one sensation must be answered: any ot
     REVISIT,
     answer("sensory_nose_aroma", ["nose:unsure"]),
     answer("sensory_palate_level", []),
-    answer("sensory_palate_aroma", []),
     answer("sensory_finish_level", ["level:finish_character:3:liked"]),
-    answer("sensory_finish_aroma", []),
   ]);
   // 다시 마시고 싶은지 alone, or with a skipped nose, is no record.
   rejects([REVISIT], "sensation_required");
@@ -141,9 +138,7 @@ Deno.test("다시 마시고 싶은지 and one sensation must be answered: any ot
       REVISIT,
       answer("sensory_nose_aroma", ["nose:unsure"]),
       answer("sensory_palate_level", []),
-      answer("sensory_palate_aroma", []),
       answer("sensory_finish_level", []),
-      answer("sensory_finish_aroma", []),
     ],
     "sensation_required",
   );
@@ -170,24 +165,13 @@ Deno.test("a record of every question passes, and so does every aroma at once", 
       "aroma:nose:oak:disliked",
       "level:sweetness:2:liked",
       "level:tannin:4:disliked",
-      "aroma:palate:vanilla:liked",
       "level:finish_length:4:liked",
       "level:finish_character:3:liked",
-      "aroma:finish:smoke:disliked",
-    ]),
-  );
-  // The same aroma may be named by the nose, in the mouth and after swallowing.
-  validateSensoryAnswers(
-    answersOf([
-      "revisit:unsure",
-      "aroma:nose:vanilla:liked",
-      "aroma:palate:vanilla:disliked",
-      "aroma:finish:vanilla:liked",
     ]),
   );
   // Every aroma noticed is taken: the question has no count to stay under.
   const every = sensoryOptions().filter((o) =>
-    o.kind === "aroma" && o.stage === "nose" && o.reaction === "liked"
+    o.kind === "aroma" && o.reaction === "liked"
   ).map((o) => o.option_key);
   validateSensoryAnswers([REVISIT, answer("sensory_nose_aroma", every)]);
 });
@@ -202,6 +186,10 @@ Deno.test("sensory wire rejects unknown and duplicate ids, another question's op
     "question_unknown_or_duplicate",
   );
   rejects([REVISIT, REVISIT], "question_unknown_or_duplicate");
+  // The aroma pickers of the mouth and after swallowing are asked no more.
+  for (const question of ["sensory_palate_aroma", "sensory_finish_aroma"]) {
+    rejects([REVISIT, answer(question, [])], "question_unknown_or_duplicate");
+  }
   rejects(
     [
       REVISIT,
@@ -209,8 +197,12 @@ Deno.test("sensory wire rejects unknown and duplicate ids, another question's op
     ],
     "option_unknown_or_wrong_question",
   );
-  // An option of another question: a palate aroma among the nose's, a finish
+  // An option of another question: an aroma on the palate page, a finish
   // gauge on the palate page.
+  rejects(
+    [REVISIT, answer("sensory_palate_level", ["aroma:nose:apple:liked"])],
+    "option_unknown_or_wrong_question",
+  );
   rejects(
     [REVISIT, answer("sensory_nose_aroma", ["aroma:palate:apple:liked"])],
     "option_unknown_or_wrong_question",
@@ -253,9 +245,9 @@ Deno.test("sensory wire rejects unknown and duplicate ids, another question's op
   rejects(
     [
       REVISIT,
-      answer("sensory_palate_aroma", [
-        "aroma:palate:apple:liked",
-        "aroma:palate:apple:disliked",
+      answer("sensory_nose_aroma", [
+        "aroma:nose:apple:liked",
+        "aroma:nose:apple:disliked",
       ]),
     ],
     "aroma_conflict",
@@ -286,9 +278,7 @@ Deno.test("the request the app sends, shared with the Flutter suite, passes the 
     "sensory_revisit",
     "sensory_nose_aroma",
     "sensory_palate_level",
-    "sensory_palate_aroma",
     "sensory_finish_level",
-    "sensory_finish_aroma",
   ]);
 });
 

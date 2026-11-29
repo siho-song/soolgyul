@@ -54,7 +54,7 @@ Deno.test("다음 방향: the place that gave a minded aroma is not looked for a
     [
       "level:acidity:4:liked",
       "aroma:nose:cherry:liked",
-      "aroma:palate:earth:disliked",
+      "aroma:nose:earth:disliked",
     ],
     BURGUNDY,
   );

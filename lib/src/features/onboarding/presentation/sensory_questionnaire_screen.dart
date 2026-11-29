@@ -89,15 +89,13 @@ class SensorySkipHeaderAction extends StatelessWidget {
 }
 
 /// The first record and every record after it ask the same pages in the
-/// same words: 재음용 의사, the aromas on the nose, the palate (its gauges,
-/// then the flavours in the mouth), the finish (its gauges, then the aromas
-/// left) and the review page, whose button says 저장.
+/// same words: 재음용 의사, the aromas on the nose, the palate's gauges with
+/// the finish's under them, and the review page, whose button says 저장.
 ///
 /// A flow of one part alone ([SensoryQuestionFlow.only]) asks a saved
 /// record's questions again, in a sheet with no header: the part's page,
 /// then the review of that part's answers. It holds the record's other
-/// answers too, so the aromas of the parts before lead its picker as they do
-/// in the whole flow. A page after the first has 이전
+/// answers too, kept as they were. A page after the first has 이전
 /// under it, a part left with nothing to review ends on 완료, and the nose
 /// question left with nothing picked is kept as skipped.
 class SensoryQuestionnaireScreen extends StatefulWidget {
@@ -182,14 +180,13 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
     onChoose: (axis, level) => _change(() => _flow.chooseLevel(axis, level)),
   );
 
-  /// The picker of the aromas noticed at [stage], which holds its own
-  /// selection apart from the other stages'. Its tabs follow the step's
-  /// description with no room of their own.
-  Widget _aromas(AromaStage stage) => AromaPicker(
+  /// The picker of the aromas noticed on the nose. Its tabs follow the
+  /// step's description with no room of their own.
+  Widget _aromas() => AromaPicker(
     topGap: 0,
-    selected: _flow.aromas(stage),
-    onToggle: (key) => _change(() => _flow.toggleAroma(stage, key)),
-    keyPrefix: 'aroma:${stage.name}:',
+    selected: _flow.aromas,
+    onToggle: (key) => _change(() => _flow.toggleAroma(key)),
+    keyPrefix: 'aroma:nose:',
     menu: widget.aromaMenu,
     label: _aromaLabel,
   );
@@ -280,7 +277,7 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
           onPressed: () => _flow.setRevisit(value),
         ),
     ],
-    SensoryPage.nose => [_aromas(AromaStage.nose)],
+    SensoryPage.nose => [_aromas()],
     SensoryPage.palate => [
       _gauges(_flow.gauges.palate),
       if (_flow.asksFinishWithPalate) ..._finishSection(),
@@ -313,9 +310,7 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
 
   /// Whether the nose page is shown with nothing picked and not skipped.
   bool get _nosePageIsEmpty =>
-      _page == SensoryPage.nose &&
-      _flow.aromas(AromaStage.nose).isEmpty &&
-      !_flow.noseSkipped;
+      _page == SensoryPage.nose && _flow.aromas.isEmpty && !_flow.noseSkipped;
 
   void _next() {
     if (_settling.isAnimating) return;

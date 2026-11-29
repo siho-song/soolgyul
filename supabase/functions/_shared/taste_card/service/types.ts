@@ -215,24 +215,13 @@ export type TasteCardNote = {
   nose: TasteCardNoteGroup[];
   /** 맛 밸런스: the 맛·질감 gauges of the drink's sheet. */
   balance: TasteCardNoteGauge[];
-  /**
-   * 입안에서 퍼진 풍미: the aromas named in the mouth; empty when none. It
-   * came with the gauges (2026-11-16): a card stored before has no such key.
-   */
-  flavor?: TasteCardNoteGroup[];
   /** 질감: always empty on a card written now; filled only on a card stored before 2026-11-16. */
   texture: TasteCardNoteGroup[];
   /**
    * 여운 밸런스: the 여운 gauges of the drink's sheet, rows like 맛 밸런스. It
-   * came after the palate's flavours: a card stored before has no such key
-   * and holds its 여운 gauges as lines of `finish`.
+   * came with the gauges (2026-11-16): a card stored before has no such key.
    */
   finish_balance?: TasteCardNoteGauge[];
-  /**
-   * 삼킨 뒤 느껴진 풍미: the aromas named after swallowing. A card stored
-   * without `finish_balance` holds its finish answers here as lines.
-   */
-  finish: TasteCardNoteGroup[];
   /** 재음용 의사: the reader's answer; null when none. */
   revisit: string | null;
   /**

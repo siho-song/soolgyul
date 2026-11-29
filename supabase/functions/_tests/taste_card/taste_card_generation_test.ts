@@ -101,18 +101,17 @@ const margaux: CatalogRows = {
 };
 
 /**
- * One record of 샤또 마고 with every question answered: cherry by the nose,
- * a bright acidity, tannin that gripped, cherry again in the mouth, a long finish
- * and oak that bothered after swallowing.
+ * One record of 샤또 마고 with every question answered: cherry by the nose
+ * and oak that bothered, a bright acidity, tannin that gripped and a long
+ * finish.
  */
 const cherryAnswers = [
   "aroma:nose:cherry:liked",
+  "aroma:nose:oak:disliked",
   "level:acidity:4:liked",
   "level:tannin:4:disliked",
-  "aroma:palate:cherry:liked",
   "level:finish_length:4:liked",
   "level:finish_character:4:liked",
-  "aroma:finish:oak:disliked",
 ];
 const answer = (
   question_key: string,
@@ -185,19 +184,15 @@ Deno.test("generation: a catalog match becomes a three-part card written from th
     [
       view.note?.nose.length,
       view.note?.balance.map((row) => row.key),
-      view.note?.flavor?.length,
       view.note?.texture,
       view.note?.finish_balance?.map((row) => row.key),
-      view.note?.finish.length,
       view.note?.revisit,
     ],
     [
-      1,
+      2,
       ["sweetness", "acidity", "body", "tannin"],
-      1,
       [],
       ["finish_length", "finish_character"],
-      1,
       "있음",
     ],
   );
@@ -639,7 +634,7 @@ Deno.test("revision: corrected answers write the member's card again in place", 
     view.note?.nose.flatMap((group) =>
       group.marks.map((mark) => `${group.label}:${mark.label}`)
     );
-  same(nose(card.view), ["마음에 들었어요:체리"]);
+  same(nose(card.view), ["마음에 들었어요:체리", "부담됐어요:오크"]);
   const aroma = (keys: string[]) => [answer("sensory_nose_aroma", keys)];
 
   // What the member is shown to correct is what the record holds.
@@ -676,7 +671,7 @@ Deno.test("revision: corrected answers write the member's card again in place", 
   same(repository.revisions, 1);
   same(nose(revised.view), ["부담됐어요:체리"]);
   same(revised.view.note?.balance, card.view.note?.balance);
-  same(revised.view.note?.flavor, card.view.note?.flavor);
+  same(revised.view.note?.finish_balance, card.view.note?.finish_balance);
   same(
     [revised.result_id, revised.record_id, revised.created_at],
     [card.result_id, card.record_id, card.created_at],
@@ -699,14 +694,14 @@ Deno.test("revision: corrected answers write the member's card again in place", 
   assert(repository.letters.has("user-one"), "letters recomputed");
 
   // A part answered again sends its questions, an emptied one with nothing:
-  // the finish gauges are cleared and its aroma stays.
+  // the finish gauges are cleared and the nose stays.
   const emptied = await reviseOwnedTasteCard(deps, card.result_id, [
     answer("sensory_finish_level", []),
   ], user);
   same(emptied.view.note?.finish_balance?.map((row) => row.said), [
     null,
   ]);
-  same(emptied.view.note?.finish, card.view.note?.finish);
+  same(emptied.view.note?.nose, revised.view.note?.nose);
   same(
     (await repository.loadRecordAnswers(card.record_id!))?.answers.some((a) =>
       a.question_key === "sensory_finish_level"
@@ -745,9 +740,7 @@ Deno.test("revision: corrected answers write the member's card again in place", 
         [
           "sensory_nose_aroma",
           "sensory_palate_level",
-          "sensory_palate_aroma",
           "sensory_finish_level",
-          "sensory_finish_aroma",
         ].map((question) => answer(question, [])),
         user,
       ),

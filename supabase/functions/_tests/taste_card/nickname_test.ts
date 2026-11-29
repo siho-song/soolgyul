@@ -54,11 +54,6 @@ Deno.test("nickname: a name of two answers goes before a name of one, then 향, 
   const specific = [...base, "level:tannin:2:liked"];
   equal(nickname(specific), "실키 프루티 러버");
   equal(nickname([...specific].reverse()), "실키 프루티 러버");
-  // The same aroma named again in the mouth changes nothing.
-  equal(
-    nickname([...specific, "aroma:palate:cherry:liked"]),
-    "실키 프루티 러버",
-  );
   // A finish goes before a mouthfeel.
   equal(
     nickname([...specific, "level:finish_length:2:liked"]),
@@ -159,9 +154,9 @@ Deno.test("nickname: 아쉬웠던 것 never names the card", () => {
     "프루티 러버",
   );
   equal(nickname(["level:sweetness:2:disliked"]), "취향 유랑자");
-  // An aroma that bothered after swallowing is a burden too.
+  // An aroma that bothered is a burden too.
   equal(
-    nickname(["aroma:finish:smoke:disliked", "revisit:wantAgain"]),
+    nickname(["aroma:nose:smoke:disliked", "revisit:wantAgain"]),
     "취향 유랑자",
   );
   // Liked answers that name nothing leave the burden as all the card says.
@@ -178,25 +173,20 @@ Deno.test("nickname: a liked finish goes with a base, and alone only without one
     nickname([...minded, "level:finish_length:2:liked"]),
     "클린 피니쉬 러버",
   );
-  // An aroma picked after swallowing is its group, as at any other moment.
-  equal(nickname([...minded, "aroma:finish:vanilla:liked"]), "스위티 러버");
+  // An aroma is its group.
+  equal(nickname([...minded, "aroma:nose:vanilla:liked"]), "스위티 러버");
   // The middle step liked is no base: the finish still names the card.
   equal(
     nickname(["level:sweetness:3:liked", "level:finish_length:4:liked"]),
     "피니쉬 러버",
   );
   equal(
-    nickname(["aroma:palate:cherry:liked", "level:finish_length:4:liked"]),
+    nickname(["aroma:nose:cherry:liked", "level:finish_length:4:liked"]),
     "롱 피니쉬 프루티 러버",
   );
   equal(
     nickname(["level:sweetness:1:liked", "level:finish_length:1:liked"]),
     "클린 피니쉬 드라이 러버",
-  );
-  // An aroma left after swallowing goes with no base.
-  equal(
-    nickname(["aroma:palate:cherry:liked", "aroma:finish:vanilla:liked"]),
-    "프루티 러버",
   );
 });
 
@@ -208,11 +198,13 @@ Deno.test("nickname: every name can come out, and every one or two liked answers
   for (const product of SHEETS) {
     const sheet = gaugeSheet(product.category, product.styleKey);
     const answers = [
-      ...[...sheet.palate, ...sheet.finish].flatMap((row) =>
-        [1, 2, 3, 4, 5].map((level) => `level:${row.axis}:${level}:liked`)
-      ),
-      ...groupAroma,
-      "aroma:finish:vanilla:liked",
+      ...new Set([
+        ...[...sheet.palate, ...sheet.finish].flatMap((row) =>
+          [1, 2, 3, 4, 5].map((level) => `level:${row.axis}:${level}:liked`)
+        ),
+        ...groupAroma,
+        "aroma:nose:vanilla:liked",
+      ]),
     ];
     const axis = (key: string) => key.split(":").slice(0, 2).join(":");
     answers.forEach((first, i) => {
@@ -246,8 +238,8 @@ Deno.test("nickname: every aroma and every gauge step alone yields a card with a
   }
   // Every aroma a reader can pick belongs to a group a name is made of.
   const unnamed = sensoryOptions().flatMap((option) =>
-    option.kind === "aroma" && option.stage === "nose" &&
-      option.reaction === "liked" && !groupOfAroma(option.aroma)
+    option.kind === "aroma" && option.reaction === "liked" &&
+      !groupOfAroma(option.aroma)
       ? [option.aroma]
       : []
   );

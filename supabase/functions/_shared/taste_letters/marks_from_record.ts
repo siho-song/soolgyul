@@ -171,8 +171,8 @@ function spiceMarks(gauge: GaugeLine | undefined): Toned[] {
 }
 
 /**
- * The aromas a record names, each once at whichever moment it was picked;
- * a 피트 gauge that says there was some is the 피트 aroma.
+ * The aromas a record names, each once; a 피트 gauge that says there was
+ * some is the 피트 aroma.
  */
 function aromaMarks(answers: RecordForLetters["answers"]): Toned[] {
   const named = new Set(

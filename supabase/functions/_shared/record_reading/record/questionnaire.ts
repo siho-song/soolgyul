@@ -3,10 +3,10 @@
  * every option a request may choose, the check of one record's answers, and
  * the gauge sheet (which gauges a drink is asked, and their words).
  *
- * 2026-11-16: the questionnaire was rebuilt around five-step gauges and three
- * aroma pickers (nose, palate, finish). An option carries its own reaction,
- * so one answer is one option: `level:<axis>:<1-5>:<liked|disliked>`,
- * `aroma:<stage>:<key>:<liked|disliked>`. The questionnaire before it
+ * 2026-11-16: the questionnaire was rebuilt around five-step gauges and an
+ * aroma picker on the nose. An option carries its own reaction, so one
+ * answer is one option: `level:<axis>:<1-5>:<liked|disliked>`,
+ * `aroma:nose:<key>:<liked|disliked>`. The questionnaire before it
  * (sensory-questionnaire-v1) is no longer read here: a record answered under
  * it keeps its stored card and cannot be re-answered.
  */
@@ -15,12 +15,7 @@ import {
   senseChoiceOfTag,
   senseChoices,
 } from "../dictionary/aromas.ts";
-import {
-  AROMA_STAGES,
-  type AromaStage,
-  GAUGE_AXES,
-  type GaugeAxis,
-} from "../facts/facts.ts";
+import { GAUGE_AXES, type GaugeAxis } from "../facts/facts.ts";
 import {
   GAUGE_FALLBACK,
   GAUGE_KINDS,
@@ -46,7 +41,7 @@ export const SENSORY_QUESTIONNAIRE_VERSION = "sensory-questionnaire-v2";
  * of this one.
  */
 const SENSORY_REGISTRY_SHA256 =
-  "f6418cef635f5617ec199e931293bd41e74a217f9d4c614edcb290b7fe94cecd";
+  "14b42a3431cf6e6cce5fd5a663ece1811bf379efed3ba732ecb892a56ebc4b1b";
 
 /** The gauges of each step, in the order of the axes: every axis some kind asks there. */
 const levelAxes = (step: "palate" | "finish"): readonly GaugeAxis[] =>
@@ -60,11 +55,10 @@ const LEVEL_QUESTIONS: Readonly<Record<string, readonly GaugeAxis[]>> = {
   sensory_finish_level: levelAxes("finish"),
 };
 
-const AROMA_QUESTIONS: Readonly<Record<AromaStage, string>> = {
-  nose: "sensory_nose_aroma",
-  palate: "sensory_palate_aroma",
-  finish: "sensory_finish_aroma",
-};
+const AROMA_QUESTION = "sensory_nose_aroma";
+
+/** The one place an aroma is picked, as its option key names it. */
+const AROMA_STAGE = "nose";
 
 const REVISIT_INTENTS = {
   wantAgain: "want_again",
@@ -91,7 +85,6 @@ export type SensoryOption =
     }
     | {
       kind: "aroma";
-      stage: AromaStage;
       aroma: string;
       reaction: "liked" | "burden";
     }
@@ -117,7 +110,7 @@ function buildRegistry(): ReadonlyMap<string, SensoryOption> {
     });
   }
   add({
-    question_key: AROMA_QUESTIONS.nose,
+    question_key: AROMA_QUESTION,
     option_key: "nose:unsure",
     kind: "unsure",
   });
@@ -141,17 +134,14 @@ function buildRegistry(): ReadonlyMap<string, SensoryOption> {
     if (choice.of !== "descriptor" || !choice.said_of.includes("aroma")) {
       continue;
     }
-    for (const stage of AROMA_STAGES) {
-      for (const [side, reaction] of SIDES) {
-        add({
-          question_key: AROMA_QUESTIONS[stage],
-          option_key: `aroma:${stage}:${choice.key}:${side}`,
-          kind: "aroma",
-          stage,
-          aroma: choice.key,
-          reaction,
-        });
-      }
+    for (const [side, reaction] of SIDES) {
+      add({
+        question_key: AROMA_QUESTION,
+        option_key: `aroma:${AROMA_STAGE}:${choice.key}:${side}`,
+        kind: "aroma",
+        aroma: choice.key,
+        reaction,
+      });
     }
   }
   return entries;
@@ -201,8 +191,8 @@ export function verifySensoryRegistry(): Promise<void> {
  */
 function unshownAroma(key: string, questionKey: string): boolean {
   const [kind, stage, aroma, side, ...rest] = key.split(":");
-  return kind === "aroma" && rest.length === 0 &&
-    AROMA_QUESTIONS[stage as AromaStage] === questionKey &&
+  return kind === "aroma" && stage === AROMA_STAGE && rest.length === 0 &&
+    questionKey === AROMA_QUESTION &&
     SIDES.some(([spelled]) => spelled === side) && isAroma(aroma ?? "");
 }
 

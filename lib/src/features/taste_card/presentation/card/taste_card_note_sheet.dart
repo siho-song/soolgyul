@@ -1,12 +1,11 @@
 part of '../taste_card_screen.dart';
 
-// 테이스팅 노트: the drink's tasting sheet (시음 기록). The head names the
-// drink and what the catalog knows of the bottle; under it one section
-// holds 향, 맛 and 여운 as rows of a table, as the questionnaire's three
-// steps ask them: the aromas of the nose as chips, the gauges of the palate
-// and of the finish as the questionnaire's bars with the chosen step
-// filled. A card answered under an older questionnaire holds
-// 질감 in the flavours' place and its finish as marks alone. The
+// 테이스팅 노트: the drink's tasting sheet (시음 기록). The head names the drink and
+// what the catalog knows of the bottle; under it one section holds 향, 맛
+// and 여운 as rows of a table, as the questionnaire's three steps ask them:
+// the aromas of the nose as chips, the gauges of the palate and of the
+// finish as the questionnaire's bars with the chosen step filled. A card
+// answered before the gauges holds 질감 under 맛 and no rows of 여운. The
 // sections are numbered from the head down. A part nobody answered keeps
 // its place and says so. On the owner's saved app record the sheet is
 // written on where it stands, with no mode to enter first: an answer is
@@ -85,9 +84,9 @@ class _NoteSheet extends StatelessWidget {
     // questionnaire's own picker and gauges.
     final flow = draft?.flow;
     final questions = answers?.questions;
-    // A card answered on the gauges holds the flavours noticed in the
-    // mouth; its gauges are written as the words the reader chose.
-    final worded = note.flavor != null;
+    // A card answered on the gauges holds the finish's as rows; its gauges
+    // are written as the words the reader chose.
+    final worded = note.finishBalance != null;
     var count = 0;
     String number() => '${++count}'.padLeft(2, '0');
     // The look chosen: the form's while it is written, the record's own
@@ -147,10 +146,9 @@ class _NoteSheet extends StatelessWidget {
               content: KeyedSubtree(
                 key: draft.sensesKey,
                 child: AromaPicker(
-                  selected: flow.aromas(AromaStage.nose),
-                  onToggle: (key) => draft.answer(
-                    (flow) => flow.toggleAroma(AromaStage.nose, key),
-                  ),
+                  selected: flow.aromas,
+                  onToggle: (key) =>
+                      draft.answer((flow) => flow.toggleAroma(key)),
                   keyPrefix: 'aroma:nose:',
                   // The note shows every aroma of a tab, picked or not.
                   showAll: true,
@@ -194,7 +192,7 @@ class _NoteSheet extends StatelessWidget {
                 children: <Widget>[
                   _NoteBalanceRows(rows: note.balance, worded: worded),
                   // A card answered before the gauges also holds 질감.
-                  if (note.flavor == null &&
+                  if (!worded &&
                       note.texture.any(
                         (group) => group.marks.isNotEmpty,
                       )) ...<Widget>[
@@ -209,12 +207,10 @@ class _NoteSheet extends StatelessWidget {
               label: '여운',
               wide: false,
               wrong: false,
-              // A card answered before the finish had gauges of its own
-              // holds every finish answer as a mark.
-              content: switch (note.finishBalance) {
-                final rows? => _NoteBalanceRows(rows: rows, worded: worded),
-                null => _NoteAromaChips(groups: note.finish),
-              },
+              content: _NoteBalanceRows(
+                rows: note.finishBalance ?? const [],
+                worded: worded,
+              ),
             ),
           ],
         ],

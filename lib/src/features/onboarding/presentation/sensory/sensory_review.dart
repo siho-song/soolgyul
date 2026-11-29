@@ -35,18 +35,17 @@ class SensoryReview extends StatelessWidget {
   static const _titles = {
     SensoryReviewSection.nose: '향(Aroma)',
     SensoryReviewSection.palate: '맛 · 질감(Palate)',
-    SensoryReviewSection.flavor: '입안에서 퍼진 풍미',
     SensoryReviewSection.finish: '여운(Finish)',
   };
 
   /// An aroma by its name; a gauge by the chosen step's term (드라이), its
   /// axis standing over it.
-  String _label(SensoryAnswerItem item) => item.stage != null
+  String _label(SensoryAnswerItem item) => item.isAroma
       ? aromaLabel(item.key)
       : flow.gauges.of(item.key)!.levelAt(flow.level(item.key)!).term;
 
   /// What is read out for the chip: a gauge's step with its axis.
-  String _spoken(SensoryAnswerItem item) => item.stage != null
+  String _spoken(SensoryAnswerItem item) => item.isAroma
       ? _label(item)
       : flow.gauges.of(item.key)!.chipLabel(flow.level(item.key)!);
 
@@ -55,11 +54,11 @@ class SensoryReview extends StatelessWidget {
   List<Widget> _answers(List<SensoryAnswerItem> items) {
     final gauges = [
       for (final item in items)
-        if (item.stage == null) item,
+        if (!item.isAroma) item,
     ];
     final aromas = [
       for (final item in items)
-        if (item.stage != null) item,
+        if (item.isAroma) item,
     ];
     Widget gauge(SensoryAnswerItem item) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,12 +101,12 @@ class SensoryReview extends StatelessWidget {
 
   /// What goes before the chip's name: an aroma's picture, as it was shown
   /// where it was picked.
-  Widget? _picture(SensoryAnswerItem item) => item.stage == null
-      ? null
-      : AromaPicture.of(
+  Widget? _picture(SensoryAnswerItem item) => item.isAroma
+      ? AromaPicture.of(
           OnboardingAromaMenu.chipOf(item.key),
           size: aromaChipPictureSize,
-        );
+        )
+      : null;
 
   Widget _chip(SensoryAnswerItem item) {
     final label = _label(item);

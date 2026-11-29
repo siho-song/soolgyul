@@ -42,7 +42,7 @@ function likedUnits(said: Answers): Set<NameUnit> {
   }
   for (const line of said.aromas) {
     if (line.reaction !== "liked") continue;
-    // An aroma is its group, at whichever moment it was picked.
+    // An aroma is its group.
     const unit = groupOfAroma(line.aroma);
     if (unit) units.add(unit);
   }

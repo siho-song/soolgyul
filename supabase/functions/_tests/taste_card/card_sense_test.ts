@@ -145,7 +145,7 @@ Deno.test("card sense: 다음 방향 offers more of what was too little, and nev
     const [keys, product] of [
       [["level:tannin:5:disliked", "level:body:5:liked"], BAROLO],
       [
-        ["level:acidity:4:liked", "aroma:palate:earth:disliked"],
+        ["level:acidity:4:liked", "aroma:nose:earth:disliked"],
         BURGUNDY,
       ],
       [["level:finish_length:5:liked", "level:acidity:5:disliked"], BAROLO],

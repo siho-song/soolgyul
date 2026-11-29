@@ -1,6 +1,6 @@
 /**
  * The words every part that reads a record shares: the gauges a drink can be
- * asked, the places an aroma is picked, and the levels the catalog keeps.
+ * asked and the levels the catalog keeps.
  */
 import { GAUGE_AXIS_NAMES } from "../dictionary/gauges.ts";
 /** The version a card is stored under. */
@@ -27,8 +27,6 @@ export type GaugeAxis =
 export const GAUGE_AXES: readonly GaugeAxis[] = GAUGE_AXIS_NAMES.map((a) =>
   a.axis
 );
-/** Where an aroma was picked: by the nose, in the mouth, after swallowing. */
-export const AROMA_STAGES = ["nose", "palate", "finish"] as const;
 export const LEVEL_DIMENSIONS = [
   "sweetness",
   "acidity",
@@ -43,7 +41,6 @@ export const LEVEL_DIMENSIONS = [
   "finish_length",
   "finish_character",
 ] as const;
-export type AromaStage = typeof AROMA_STAGES[number];
 export type LevelDimension = typeof LEVEL_DIMENSIONS[number];
 
 const CATALOG_NAME: ReadonlyMap<GaugeAxis, string> = new Map(

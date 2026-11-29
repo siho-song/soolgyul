@@ -556,40 +556,25 @@ Deno.test("letters: the finish is marked by 여운의 길이 alone", () => {
   }
 });
 
-Deno.test("letters: the aromas a record names are counted together, each once, at whichever moment they were picked", () => {
+Deno.test("letters: the aromas a record names are counted together, each once", () => {
   const cases: [string, string[], Record<string, string[]>][] = [
     ["꿀 하나", ["aroma:nose:honey:liked"], { aroma: ["answer 4 x1"] }],
-    // The same aroma named again in the mouth is not a second one.
-    ["꿀, 코와 입안", ["aroma:nose:honey:liked", "aroma:palate:honey:liked"], {
-      aroma: ["answer 4 x1"],
-    }],
-    ["꿀(코) + 바닐라(입안)", [
+    ["꿀 + 바닐라", [
       "aroma:nose:honey:liked",
-      "aroma:palate:vanilla:liked",
+      "aroma:nose:vanilla:liked",
     ], { aroma: ["answer 4.33 x1"] }],
-    ["레몬·복숭아(코) + 바닐라(입안)", [
+    ["레몬·복숭아 + 바닐라", [
       "aroma:nose:lemon:liked",
       "aroma:nose:peach:liked",
-      "aroma:palate:vanilla:liked",
+      "aroma:nose:vanilla:liked",
     ], { aroma: ["answer 2.5 x1"] }],
-    ["레몬·복숭아가 좋았고 입안의 스모키는 거슬렸다", [
+    ["레몬·복숭아가 좋았고 스모키는 거슬렸다", [
       "aroma:nose:lemon:liked",
       "aroma:nose:peach:liked",
-      "aroma:palate:smoke:disliked",
+      "aroma:nose:smoke:disliked",
     ], { aroma: ["answer 1.67 x1", "neighbour 2 x0.3"] }],
     // The 피트 gauge is the 피트 aroma.
     ["피트 4단계가 좋았다", ["level:peat:4:liked"], { aroma: ["answer 4 x1"] }],
-    // An aroma picked after swallowing is an aroma like the others.
-    ["삼킨 뒤 남은 꿀 향", ["aroma:finish:honey:liked"], {
-      aroma: ["answer 4 x1"],
-    }],
-    [
-      "꿀, 코와 삼킨 뒤",
-      ["aroma:nose:honey:liked", "aroma:finish:honey:liked"],
-      {
-        aroma: ["answer 4 x1"],
-      },
-    ],
   ];
   for (const [name, keys, expected] of cases) {
     same(gaugeMarks(keys, malt()), expected, name);

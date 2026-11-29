@@ -248,9 +248,8 @@ void main() {
     // A whisky is asked its peat, not its acidity.
     expect(find.byKey(const ValueKey('gauge:acidity:1')), findsNothing);
     await tapSensoryOption(tester, 'gauge:peat:5');
-    // The finish's gauges stand under the palate's; no aromas there.
+    // The finish's gauges stand under the palate's.
     expect(find.text('여운(Finish)'), findsOneWidget);
-    expect(find.byKey(const ValueKey('aroma:finish:oak')), findsNothing);
     await tapSensoryOption(tester, 'sensory-next');
     await tapSensoryOption(tester, 'review:level:peat');
     expect(tasteGateway.createRequests, isEmpty);

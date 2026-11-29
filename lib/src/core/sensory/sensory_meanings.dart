@@ -8,31 +8,22 @@ abstract final class SensoryQuestionKeys {
   static const revisit = 'sensory_revisit';
   static const noseAroma = 'sensory_nose_aroma';
   static const palateLevel = 'sensory_palate_level';
-  static const palateAroma = 'sensory_palate_aroma';
   static const finishLevel = 'sensory_finish_level';
-  static const finishAroma = 'sensory_finish_aroma';
 
-  static const all = [
-    revisit,
-    noseAroma,
-    palateLevel,
-    palateAroma,
-    finishLevel,
-    finishAroma,
-  ];
+  static const all = [revisit, noseAroma, palateLevel, finishLevel];
 
   /// The questions [part] answers when it is asked again on its own.
   static List<String> of(SensoryPart part) => switch (part) {
     SensoryPart.aroma => const [noseAroma],
-    SensoryPart.palate => const [palateLevel, palateAroma],
-    SensoryPart.finish => const [finishLevel, finishAroma],
+    SensoryPart.palate => const [palateLevel],
+    SensoryPart.finish => const [finishLevel],
   };
 }
 
 /// One stored answer option read back: an aroma or a gauge's step, and
 /// whether it was marked as a burden.
 ///
-/// The options are `aroma:<stage>:<key>:<liked|disliked>` and
+/// The options are `aroma:nose:<key>:<liked|disliked>` and
 /// `level:<axis>:<1-5>:<liked|disliked>`.
 class SensoryAnswerOption {
   const SensoryAnswerOption._(this.item, this.level, this.burden);
@@ -45,6 +36,9 @@ class SensoryAnswerOption {
 
   static const _liked = 'liked';
   static const _disliked = 'disliked';
+
+  /// The one place an aroma is picked, as its option names it.
+  static const _nose = 'nose';
 
   /// Null for an option of another kind (재음용 의사, a skipped nose) and for
   /// one this app cannot read.
@@ -59,14 +53,13 @@ class SensoryAnswerOption {
     if (burden == null) return null;
     switch (parts[0]) {
       case 'aroma':
-        final stage = AromaStage.values.asNameMap()[parts[1]];
-        return stage == null
-            ? null
-            : SensoryAnswerOption._(
-                SensoryAnswerItem.aroma(stage, parts[2]),
+        return parts[1] == _nose
+            ? SensoryAnswerOption._(
+                SensoryAnswerItem.aroma(parts[2]),
                 null,
                 burden,
-              );
+              )
+            : null;
       case 'level':
         final level = int.tryParse(parts[2]);
         return level == null || level < 1 || level > SensoryGauge.steps
@@ -139,9 +132,9 @@ class SensoryMeaningRegistry {
   /// so removed or changed answers cannot linger, and nothing left empty is
   /// filled in.
   Map<String, List<String>> readAnswers(SensoryQuestionFlow flow) {
-    List<String> aromas(AromaStage stage) => [
-      for (final key in flow.aromas(stage))
-        if (SensoryAnswerItem.aroma(stage, key) case final item)
+    List<String> aromas() => [
+      for (final key in flow.aromas)
+        if (SensoryAnswerItem.aroma(key) case final item)
           SensoryAnswerOption._write(item, null, flow.isBurden(item)),
     ];
     List<String> levels(List<SensoryGauge> gauges) => [
@@ -156,11 +149,9 @@ class SensoryMeaningRegistry {
       ],
       SensoryQuestionKeys.noseAroma: flow.noseSkipped
           ? const [_noseSkipped]
-          : aromas(AromaStage.nose),
+          : aromas(),
       SensoryQuestionKeys.palateLevel: levels(flow.gauges.palate),
-      SensoryQuestionKeys.palateAroma: aromas(AromaStage.palate),
       SensoryQuestionKeys.finishLevel: levels(flow.gauges.finish),
-      SensoryQuestionKeys.finishAroma: aromas(AromaStage.finish),
     };
   }
 
@@ -180,17 +171,15 @@ class SensoryMeaningRegistry {
       final option = SensoryAnswerOption.parse(id);
       if (option == null) continue;
       var item = option.item;
-      switch ((item.stage, option.level)) {
-        case (final stage?, _):
+      switch (option.level) {
+        case null:
           final key = _shownAs[item.key];
           if (key == null || !flow.aromaKeys.contains(key)) continue;
-          item = SensoryAnswerItem.aroma(stage, key);
-          if (!flow.aromas(stage).contains(key)) flow.toggleAroma(stage, key);
-        case (null, final level?):
+          item = SensoryAnswerItem.aroma(key);
+          if (!flow.aromas.contains(key)) flow.toggleAroma(key);
+        case final level:
           if (flow.gauges.of(item.key) == null) continue;
           if (flow.level(item.key) != level) flow.chooseLevel(item.key, level);
-        case (null, null):
-          continue;
       }
       if (option.burden && !flow.isBurden(item)) flow.toggleBurden(item);
     }

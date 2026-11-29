@@ -59,7 +59,7 @@ Deno.test("names: an aroma is told by where the dictionary says it comes from, a
   const card = told([
     "level:acidity:4:liked",
     "aroma:nose:cherry:liked",
-    "aroma:palate:earth:disliked",
+    "aroma:nose:earth:disliked",
   ], BURGUNDY);
   // The row lists earth as what comes with age, and cherry as the fruit's.
   assert(
@@ -84,7 +84,7 @@ Deno.test("names: an aroma is told by where the dictionary says it comes from, a
 
 Deno.test("names: no aroma is 특유의 of a place, a grape, a kind or a maker", () => {
   const cards = [
-    told(["aroma:nose:cherry:liked", "aroma:palate:earth:disliked"], BURGUNDY),
+    told(["aroma:nose:cherry:liked", "aroma:nose:earth:disliked"], BURGUNDY),
     told(
       ["aroma:nose:plum:liked"],
       bottle("wine", "red_wine", {
@@ -97,7 +97,7 @@ Deno.test("names: no aroma is 특유의 of a place, a grape, a kind or a maker",
       bottle("sake", "junmai_daiginjo", { abv: 15 }),
     ),
     told(
-      ["aroma:palate:vanilla:liked", "aroma:nose:smoke:liked"],
+      ["aroma:nose:vanilla:liked", "aroma:nose:smoke:liked"],
       bottle("whisky", "single_malt_whisky", { abv: 46 }),
     ),
   ];
@@ -197,7 +197,7 @@ Deno.test("다음 방향: a name is turned to only when its own bottles bear it 
     "level:body:2:liked",
     "level:acidity:4:liked",
     "aroma:nose:cherry:liked",
-    "aroma:palate:earth:disliked",
+    "aroma:nose:earth:disliked",
   ], BURGUNDY).join();
   // 가메 carries the earth more often than a red does; 바르베라 does not,
   // and two in three of its bottles are high in acid.
