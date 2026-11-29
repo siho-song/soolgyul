@@ -244,8 +244,8 @@ void main() {
       await pump(tester);
       final done = coordinator.offer();
       await tester.pumpAndSettle();
-      expect(find.text('오늘 마실 술,\n실패 없이 고르고 싶을 때'), findsOneWidget);
-      expect(find.text('알림을 받으면 광고성 정보(혜택·추천) 수신에 동의해요'), findsOneWidget);
+      expect(find.text('내 입에 딱 맞는 술,\n놓치지 않게 알려드릴까요?'), findsOneWidget);
+      expect(find.text('알림을 받으면 광고성 정보(혜택·추천) 수신에 동의하게 돼요.'), findsOneWidget);
 
       await tester.tap(find.text('맞춤 알림 받기'));
       await tester.pumpAndSettle();
