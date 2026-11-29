@@ -18,19 +18,13 @@ import '../../../profile/data/profile_setup_draft.dart';
 import '../widgets/onboarding_actions.dart';
 import '../widgets/onboarding_buttons.dart';
 import 'birth_date_picker.dart';
-import '../../../../widgets/failure_words.dart';
+import '../../../../widgets/app_snack_bar.dart';
 
 /// What the setup page asks, in the order it asks.
 enum _SetupStep { nickname, basicInfo, interests }
 
-/// What the agreements sheet draws: the checks, whether a save is running
-/// and whether the last one failed.
-typedef _AgreementsShown = ({
-  AccountCompletionDraft account,
-  bool submitting,
-  bool saveFailed,
-  Object? saveError,
-});
+/// What the agreements sheet draws: the checks and whether a save is running.
+typedef _AgreementsShown = ({AccountCompletionDraft account, bool submitting});
 
 /// One agreement row's change, applied to the draft as it is when pressed.
 typedef _AgreementChange =
@@ -41,8 +35,8 @@ typedef _AgreementChange =
 /// asked sits right under the question; the ones already answered move
 /// down under it, the newest first, and can still be changed. After the
 /// last, 다음 opens the agreements in a sheet, whose start button saves
-/// everything together. A save that fails leaves the sheet open, saying so
-/// over the button, which takes another press.
+/// everything together. A save that fails leaves the sheet open, its button
+/// ready for another press, and says so at the bottom over the sheet.
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({
     required this.profileDraft,
@@ -97,15 +91,20 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   /// The sheet's start button was pressed and its save is not over.
   bool _saveAsked = false;
 
-  /// The last save did not go through, and nothing was changed since.
-  bool _saveFailed = false;
+  /// The agreements sheet, measured so a notice can rest on its top edge.
+  final _sheetKey = GlobalKey();
 
-  _AgreementsShown get _agreementsNow => (
-    account: accountDraft,
-    submitting: submitting,
-    saveFailed: _saveFailed,
-    saveError: widget.saveError,
-  );
+  /// How far the open sheet's top edge is from the screen's bottom; 0 with
+  /// no sheet open.
+  double get _sheetHeight {
+    final box = _sheetKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return 0;
+    return MediaQuery.sizeOf(context).height -
+        box.localToGlobal(Offset.zero).dy;
+  }
+
+  _AgreementsShown get _agreementsNow =>
+      (account: accountDraft, submitting: submitting);
 
   ProfileSetupDraft get profileDraft => widget.profileDraft;
   ValueChanged<ProfileSetupDraft> get onProfileChanged =>
@@ -161,11 +160,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       _scrollToAsked();
     }
     // A save that was asked for and is over with this page still here did
-    // not go through. The page's notice of it is under the sheet, so the
-    // sheet says it too.
+    // not go through; the notice goes over the sheet, which covers where
+    // the page's would rest.
     if (_saveAsked && !submitting) {
       _saveAsked = false;
-      _saveFailed = true;
+      final failure = failureLine(
+        widget.saveError,
+        '프로필 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          showAppNoticeOnTop(context, failure, liftBy: _sheetHeight);
+        }
+      });
     }
     if (!_agreementsOpen) return;
     // The sheet may not be rebuilt while this page builds.
@@ -206,7 +213,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   /// this call until the save ends.
   void _start() {
     _saveAsked = true;
-    _saveFailed = false;
+    hideAppNoticeOnTop();
     widget.onComplete();
   }
 
@@ -231,23 +238,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   Future<void> _openAgreements() async {
     if (_agreementsOpen) return;
     _agreementsOpen = true;
-    _saveFailed = false;
     _agreementsShown.value = _agreementsNow;
     await showAppSheet<void>(
       context: context,
       builder: (context) => ValueListenableBuilder<_AgreementsShown>(
         valueListenable: _agreementsShown,
         builder: (context, shown, _) => _AgreementsSheet(
+          key: _sheetKey,
           account: shown.account,
           submitting: shown.submitting,
-          saveFailed: shown.saveFailed,
-          saveError: shown.saveError,
           // From the page's own draft: two rows pressed within one frame
           // both count.
-          onChanged: (change) {
-            _saveFailed = false;
-            onAccountChanged(change(accountDraft));
-          },
+          onChanged: (change) => onAccountChanged(change(accountDraft)),
           onStart: _start,
           onOpenTerms: () => widget.onOpenTerms(),
           onOpenPrivacy: () => widget.onOpenPrivacy(),
@@ -575,9 +577,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 class _AgreementsSheet extends StatelessWidget {
   const _AgreementsSheet({
     required this.account,
+    super.key,
     required this.submitting,
-    required this.saveFailed,
-    required this.saveError,
     required this.onChanged,
     required this.onStart,
     required this.onOpenTerms,
@@ -586,8 +587,6 @@ class _AgreementsSheet extends StatelessWidget {
 
   final AccountCompletionDraft account;
   final bool submitting;
-  final bool saveFailed;
-  final Object? saveError;
 
   final ValueChanged<_AgreementChange> onChanged;
   final VoidCallback onStart;
@@ -654,16 +653,6 @@ class _AgreementsSheet extends StatelessWidget {
               (draft, value) => draft.copyWith(marketingOptIn: value),
             ),
           ),
-          if (saveFailed) ...<Widget>[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              failureLine(saveError, '프로필 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'),
-              key: const ValueKey<String>('profile-setup-save-feedback'),
-              style: AppTextStyles.body.copyWith(
-                color: AppColors.actionPrimary,
-              ),
-            ),
-          ],
           const SizedBox(height: AppSpacing.lg),
           AppButton(
             key: const ValueKey<String>('complete-signup-button'),

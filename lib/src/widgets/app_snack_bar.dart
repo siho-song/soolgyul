@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../design/app_tokens.dart';
@@ -55,7 +57,24 @@ SnackBar appSnackBar(
           _floatingMargin.right,
           _floatingMargin.bottom + liftBy,
         ),
-  content: Row(
+  content: _NoticeLine(message: message, success: success),
+  action: actionLabel == null || onAction == null
+      ? null
+      : SnackBarAction(label: actionLabel, onPressed: onAction),
+);
+
+/// Where a floating notice rests when it is given no margin of its own.
+const _floatingMargin = EdgeInsets.fromLTRB(15, 5, 15, 10);
+
+/// A notice's icon and words.
+class _NoticeLine extends StatelessWidget {
+  const _NoticeLine({required this.message, required this.success});
+
+  final String message;
+  final bool success;
+
+  @override
+  Widget build(BuildContext context) => Row(
     children: <Widget>[
       AppIcon(
         success ? AppIconAsset.check : AppIconAsset.info,
@@ -65,11 +84,116 @@ SnackBar appSnackBar(
       const SizedBox(width: AppSpacing.s10),
       Expanded(child: KeptText(message, sentencePerLine: true)),
     ],
-  ),
-  action: actionLabel == null || onAction == null
-      ? null
-      : SnackBarAction(label: actionLabel, onPressed: onAction),
-);
+  );
+}
 
-/// Where a floating notice rests when it is given no margin of its own.
-const _floatingMargin = EdgeInsets.fromLTRB(15, 5, 15, 10);
+/// The notice of [showAppSnackBar] drawn over everything on screen, an open
+/// sheet included: for a sheet that covers where the page's notice rests.
+/// [liftBy] sets it on the sheet's top edge, that far from the screen's
+/// bottom, so it covers none of the sheet. It goes by itself after
+/// [duration] and takes no taps.
+void showAppNoticeOnTop(
+  BuildContext context,
+  String message, {
+  double liftBy = 0,
+  Duration duration = const Duration(seconds: 4),
+}) {
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  // A new notice replaces one still up, as on the page.
+  hideAppNoticeOnTop();
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _NoticeOnTop(
+      message: message,
+      liftBy: liftBy,
+      duration: duration,
+      onGone: () {
+        if (_noticeOnTop != entry) return;
+        _noticeOnTop = null;
+        entry.remove();
+      },
+    ),
+  );
+  _noticeOnTop = entry;
+  overlay.insert(entry);
+}
+
+/// The notice [showAppNoticeOnTop] has up, if any.
+OverlayEntry? _noticeOnTop;
+
+/// Takes down the notice [showAppNoticeOnTop] has up, when what it says
+/// stopped being true.
+void hideAppNoticeOnTop() {
+  final entry = _noticeOnTop;
+  _noticeOnTop = null;
+  if (entry != null && entry.mounted) entry.remove();
+}
+
+class _NoticeOnTop extends StatefulWidget {
+  const _NoticeOnTop({
+    required this.message,
+    required this.liftBy,
+    required this.duration,
+    required this.onGone,
+  });
+
+  final String message;
+  final double liftBy;
+  final Duration duration;
+  final VoidCallback onGone;
+
+  @override
+  State<_NoticeOnTop> createState() => _NoticeOnTopState();
+}
+
+class _NoticeOnTopState extends State<_NoticeOnTop> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.duration, widget.onGone);
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).snackBarTheme;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: widget.liftBy,
+      child: IgnorePointer(
+        child: SafeArea(
+          top: false,
+          bottom: widget.liftBy == 0,
+          child: Padding(
+            padding: _floatingMargin,
+            child: Material(
+              key: const ValueKey<String>('app-notice-on-top'),
+              color: theme.backgroundColor,
+              elevation: theme.elevation ?? 6,
+              shape: theme.shape,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: DefaultTextStyle(
+                  style: theme.contentTextStyle ?? const TextStyle(),
+                  child: _NoticeLine(message: widget.message, success: false),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -479,11 +479,11 @@ void main() {
     expect(profileGateway.replacedInterests, <Set<DrinkType>>[
       <DrinkType>{DrinkType.wine},
     ]);
-    // Said on the page and, over it, in the agreements sheet, which stays
-    // open with its checks for another try.
-    expect(find.textContaining('프로필 설정을 저장하지 못했어요.'), findsNWidgets(2));
+    // Said once, at the bottom over the agreements sheet, which stays open
+    // with its checks for another try.
+    expect(find.textContaining('프로필 설정을 저장하지 못했어요.'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<String>('profile-setup-save-feedback')),
+      find.byKey(const ValueKey<String>('app-notice-on-top')),
       findsOneWidget,
     );
     await startFromSetupAgreements(tester);
@@ -491,7 +491,7 @@ void main() {
   });
 
   testWidgets('a profile setup the connection kept from saving says the '
-      'connection, on the page\'s notice and in the sheet', (tester) async {
+      'connection, in the notice over the sheet', (tester) async {
     final profileGateway = _FakeProfilePreferencesGateway(
       preferences: ProfilePreferences(
         displayName: null,
@@ -511,16 +511,15 @@ void main() {
     );
     await completeProfileSetup(tester, name: '재시도사용자');
 
-    expect(find.textContaining('네트워크 연결이 불안정해요'), findsNWidgets(2));
-    expect(find.textContaining('프로필 설정을 저장하지 못했어요.'), findsNothing);
+    final notice = find.byKey(const ValueKey<String>('app-notice-on-top'));
     expect(
-      tester
-          .widget<Text>(
-            find.byKey(const ValueKey<String>('profile-setup-save-feedback')),
-          )
-          .data,
-      '네트워크 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.',
+      find.descendant(
+        of: notice,
+        matching: find.textContaining('네트워크 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.'),
+      ),
+      findsOneWidget,
     );
+    expect(find.textContaining('프로필 설정을 저장하지 못했어요.'), findsNothing);
   });
 }
 

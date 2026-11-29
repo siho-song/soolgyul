@@ -279,13 +279,16 @@ void main() {
     expect(account.adultAgeConfirmed, isTrue);
 
     // The save did not go through: the page is still here.
-    final failure = find.byKey(
-      const ValueKey<String>('profile-setup-save-feedback'),
-    );
+    final failure = find.byKey(const ValueKey<String>('app-notice-on-top'));
     expect(failure, findsNothing);
     setHost(() => submitting = false);
     await tester.pumpAndSettle();
     expect(failure, findsOneWidget);
+    // At the bottom, resting on the sheet: it covers none of the sheet.
+    expect(
+      tester.getRect(failure).bottom,
+      lessThanOrEqualTo(tester.getRect(find.text('약관에 동의해 주세요')).top),
+    );
     expect(find.text('술결 시작하기'), findsOneWidget);
     expect(tester.widget<AppButton>(start).onPressed, isNotNull);
 

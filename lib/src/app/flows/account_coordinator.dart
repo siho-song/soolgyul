@@ -651,12 +651,8 @@ class AccountCoordinator {
       await _finishSignedInEntry();
       if (agreedToAds) _tellAdConsent(on: DateTime.now());
     } catch (error) {
+      // The setup page says it, over its agreements sheet.
       profileSetupSaveError = error;
-      if (_host.mounted) {
-        _host.showFeedback(
-          failureLine(error, '프로필 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'),
-        );
-      }
     } finally {
       if (_host.mounted) {
         _host.refresh(() => profileSetupSaving = false);
