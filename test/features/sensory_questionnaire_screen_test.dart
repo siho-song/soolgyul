@@ -539,11 +539,11 @@ void main() {
 
     // The four groups, top to bottom, each with its answers as chips.
     final groups = {
-      'nose': ('향', ['aroma:nose:$first']),
-      'palate': ('맛 · 질감', ['level:sweetness', 'level:tannin']),
+      'nose': ('향(Aroma)', ['aroma:nose:$first']),
+      'palate': ('맛 · 질감(Palate)', ['level:sweetness', 'level:tannin']),
       'flavor': ('입안에서 퍼진 풍미', ['aroma:palate:$second']),
       'finish': (
-        '여운',
+        '여운(Finish)',
         ['level:finish_length', 'level:finish_character', 'aroma:finish:oak'],
       ),
     };
@@ -665,11 +665,11 @@ void main() {
     expect(flow.current, SensoryPage.review);
     await pump(tester, flow);
     expect(find.byKey(const ValueKey('review-section:palate')), findsOneWidget);
-    expect(find.text('맛 · 질감'), findsOneWidget);
+    expect(find.text('맛 · 질감(Palate)'), findsOneWidget);
     for (final (name, title) in [
-      ('nose', '향'),
+      ('nose', '향(Aroma)'),
       ('flavor', '입안에서 퍼진 풍미'),
-      ('finish', '여운'),
+      ('finish', '여운(Finish)'),
     ]) {
       expect(find.byKey(ValueKey('review-section:$name')), findsNothing);
       expect(find.text(title), findsNothing);

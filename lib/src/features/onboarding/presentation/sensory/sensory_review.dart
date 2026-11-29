@@ -33,10 +33,10 @@ class SensoryReview extends StatelessWidget {
   static const _sectionGap = AppSpacing.xxxl + AppSpacing.lg;
 
   static const _titles = {
-    SensoryReviewSection.nose: '향',
-    SensoryReviewSection.palate: '맛 · 질감',
+    SensoryReviewSection.nose: '향(Aroma)',
+    SensoryReviewSection.palate: '맛 · 질감(Palate)',
     SensoryReviewSection.flavor: '입안에서 퍼진 풍미',
-    SensoryReviewSection.finish: '여운',
+    SensoryReviewSection.finish: '여운(Finish)',
   };
 
   /// An aroma by its name; a gauge by the chosen step's term (드라이), its

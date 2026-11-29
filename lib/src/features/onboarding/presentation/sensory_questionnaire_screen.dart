@@ -183,8 +183,10 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
   );
 
   /// The picker of the aromas noticed at [stage], which holds its own
-  /// selection apart from the other stages'.
+  /// selection apart from the other stages'. Its tabs follow the step's
+  /// description with no room of their own.
   Widget _aromas(AromaStage stage) => AromaPicker(
+    topGap: 0,
     selected: _flow.aromas(stage),
     onToggle: (key) => _change(() => _flow.toggleAroma(stage, key)),
     keyPrefix: 'aroma:${stage.name}:',

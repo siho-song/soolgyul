@@ -28,8 +28,13 @@ class AromaPicker extends StatefulWidget {
     required this.menu,
     required this.label,
     this.showAll = false,
+    this.topGap = AppSpacing.sm,
     super.key,
   });
+
+  /// The room above the tabs. The questionnaire, whose step description
+  /// already stands well above, asks for none.
+  final double topGap;
 
   /// Every chip of each tab at once, with no 더보기; the questionnaire
   /// shows the first ones and a 더보기.
@@ -167,7 +172,7 @@ class _AromaPickerState extends State<AromaPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: AppSpacing.sm),
+        SizedBox(height: widget.topGap),
         ..._menuSections(),
       ],
     );
