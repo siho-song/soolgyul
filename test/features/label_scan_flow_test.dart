@@ -8,7 +8,6 @@ import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_layout.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart';
-import 'package:soolgyul/src/features/taste_fit/data/saved_drinks_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_camera_screen.dart';
@@ -134,25 +133,6 @@ class _Photos implements LabelTextRecognizer, LabelBottleReader {
       Uint8List.fromList(const <int>[0xFF, 0xD8]);
 }
 
-class _Saved implements SavedDrinksGateway {
-  _Saved(this.ids);
-
-  final Set<String> ids;
-
-  @override
-  Future<bool> isSaved(String drinkId) async => ids.contains(drinkId);
-
-  @override
-  Future<SavedDrinksPage> fetch({int offset = 0}) => throw UnimplementedError();
-
-  @override
-  Future<void> save(String drinkId, {TasteFitBadge? badge}) =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> unsave(String drinkId) => throw UnimplementedError();
-}
-
 class _FailingFit implements TasteFitGateway {
   int fails = 1;
 
@@ -190,7 +170,6 @@ Future<List<TasteFitSelection>> _open(
   required Map<String, List<BottleCut>> photos,
   CatalogSearchGateway? catalog,
   TasteFitGateway? fit,
-  SavedDrinksGateway? saved,
   FakeDiscoveryEvents? events,
   LabelTextRecognizer? recognizer,
 }) async {
@@ -210,7 +189,6 @@ Future<List<TasteFitSelection>> _open(
                     catalogSearchGateway: catalog ?? _Catalog(),
                     recognizer: recognizer ?? _Photos(photos),
                     tasteFitGateway: fit ?? FakeTasteFit(_whiskyFit),
-                    savedDrinks: saved,
                     discoveryEvents: events,
                     onSelect: selected.add,
                   ),
@@ -257,7 +235,6 @@ void main() {
         'a.jpg': <BottleCut>[_ardbegCut(.05), _glenfiddichCut(.55)],
         'b.jpg': <BottleCut>[_montesCut(.05), _jamesonCut(.55)],
       },
-      saved: _Saved(<String>{_jameson.id}),
       events: events,
     );
     await _shoot(tester, 'a.jpg');
@@ -285,7 +262,11 @@ void main() {
         findsOneWidget,
       );
     }
-    expect(_key('label-find-saved'), findsOneWidget);
+    // No heart on a row: a find among 저장한 술 looks like any other.
+    expect(
+      find.byKey(const ValueKey<String>('label-find-saved')),
+      findsNothing,
+    );
     expect(
       events.events.where((event) => event.startsWith('label_match')).length,
       4,

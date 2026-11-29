@@ -14,7 +14,6 @@ import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../../recording/presentation/widgets/drink_search_note.dart';
 import '../../catalog/data/suggested_drinks.dart';
 import '../data/label_text_recognizer.dart';
-import '../data/saved_drinks_gateway.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/catalog_search_session.dart';
 import '../data/taste_fit_verdict.dart';
@@ -47,7 +46,6 @@ class TasteFitSearchScreen extends StatefulWidget {
     required this.onSelect,
     this.catalogSearchGateway,
     this.tasteFitGateway,
-    this.savedDrinksGateway,
     this.discoveryEvents,
     this.labelTextRecognizer,
     this.scanLabelOnOpen = false,
@@ -60,9 +58,6 @@ class TasteFitSearchScreen extends StatefulWidget {
   final ValueChanged<TasteFitSelection> onSelect;
   final CatalogSearchGateway? catalogSearchGateway;
   final TasteFitGateway? tasteFitGateway;
-
-  /// Tells the label camera's list which of its drinks are saved.
-  final SavedDrinksGateway? savedDrinksGateway;
 
   /// Told about empty searches, label reads, picks and every fit opened.
   final DiscoveryEventGateway? discoveryEvents;
@@ -257,7 +252,6 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
       catalogSearchGateway: catalog,
       recognizer: recognizer,
       tasteFitGateway: widget.tasteFitGateway,
-      savedDrinks: widget.savedDrinksGateway,
       discoveryEvents: widget.discoveryEvents,
       onSelect: widget.onSelect,
     );

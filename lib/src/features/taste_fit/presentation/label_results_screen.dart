@@ -51,13 +51,11 @@ List<(CatalogDrink, TasteFitBadge)> labelFindsRanked(
 /// fit face ranked best first, then the ones the reader has no record of
 /// their kind to judge by, under the sentence that says so. 더 찍기 and 검색
 /// stand at the top left and the ✕ that closes the finds at the top right.
-/// A row opens the drink's fit page; a drink among 저장한 술 wears a small
-/// heart after its name.
+/// A row opens the drink's fit page.
 class LabelResultsScreen extends StatelessWidget {
   const LabelResultsScreen({
     required this.finds,
     required this.fit,
-    required this.saved,
     required this.onMore,
     required this.onSearch,
     required this.onClose,
@@ -68,9 +66,6 @@ class LabelResultsScreen extends StatelessWidget {
   /// In the order found.
   final List<CatalogDrink> finds;
   final TasteFitResponse? fit;
-
-  /// The ids of the finds among 저장한 술.
-  final Set<String> saved;
   final VoidCallback onMore;
   final VoidCallback onSearch;
   final VoidCallback onClose;
@@ -161,7 +156,6 @@ class LabelResultsScreen extends StatelessWidget {
                                   // One find has nothing to be placed among.
                                   place: ranked.length > 1 ? index + 1 : null,
                                   badge: badge,
-                                  saved: saved.contains(drink.id),
                                   onTap: () => onSelect(drink),
                                 ),
                             ],
@@ -182,7 +176,6 @@ class LabelResultsScreen extends StatelessWidget {
                                   drink: drink,
                                   place: null,
                                   badge: null,
-                                  saved: saved.contains(drink.id),
                                   onTap: () => onSelect(drink),
                                 ),
                             ],
@@ -264,14 +257,12 @@ class _FindRow extends StatelessWidget {
     required this.drink,
     required this.place,
     required this.badge,
-    required this.saved,
     required this.onTap,
   });
 
   final CatalogDrink drink;
   final int? place;
   final TasteFitBadge? badge;
-  final bool saved;
   final VoidCallback onTap;
 
   @override
@@ -299,27 +290,11 @@ class _FindRow extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            drink.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.menuItemTitle,
-                          ),
-                        ),
-                        if (saved) ...const <Widget>[
-                          SizedBox(width: AppSpacing.xs),
-                          AppIcon(
-                            AppIconAsset.heartFill,
-                            key: ValueKey<String>('label-find-saved'),
-                            size: AppSizes.iconXs,
-                            color: AppColors.actionPrimary,
-                            semanticLabel: '저장한 술',
-                          ),
-                        ],
-                      ],
+                    Text(
+                      drink.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.menuItemTitle,
                     ),
                     if (facts.isNotEmpty)
                       Text(
