@@ -453,7 +453,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           Text(
             error,
             key: const ValueKey<String>('profile-setup-nickname-feedback'),
-            style: AppTextStyles.body.copyWith(color: AppColors.actionPrimary),
+            style: AppTextStyles.body.copyWith(color: AppColors.statusError),
           ),
         ],
       ],
@@ -644,7 +644,7 @@ class _AgreementsSheet extends StatelessWidget {
               '프로필 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
               key: const ValueKey<String>('profile-setup-save-feedback'),
               style: AppTextStyles.body.copyWith(
-                color: AppColors.actionPrimary,
+                color: AppColors.statusError,
               ),
             ),
           ],
