@@ -11,7 +11,7 @@
  *
  * What a liked answer is called is the selector's (selector.ts). A pair is
  * listed only where a drink is asked both: no kind is asked 타닌 and 탄산
- * together, so there is no 톡톡 떫음 러버.
+ * together, so there is no 톡톡 타닌 러버.
  */
 import {
   AROMA_GROUPS,
@@ -70,7 +70,7 @@ const AROMA_WORDS: Readonly<Record<AromaGroupKey, string>> = {
   herbal: "허브",
   vegetable: "베지터블",
   bakery: "베이커리",
-  sweet_aroma: "스위티",
+  sweet_aroma: "디저트",
   nutty: "너티",
   mocha: "모카",
   milky: "밀키",
@@ -97,11 +97,11 @@ export const NICKNAME_BASE_GROUPS: readonly NicknameBaseGroup[] = Object
     ),
     baseGroup("T01", "sweet", "taste", "스위트"),
     baseGroup("T02", "dry", "taste", "드라이"),
-    baseGroup("T03", "citrus", "taste", "시트러스"),
+    baseGroup("T03", "citrus", "taste", "산미"),
     baseGroup("M01", "light", "mouthfeel", "라이트"),
     baseGroup("M02", "full_body", "mouthfeel", "풀바디"),
     baseGroup("M03", "silky", "mouthfeel", "실키"),
-    baseGroup("M04", "tannin", "mouthfeel", "떫음"),
+    baseGroup("M04", "tannin", "mouthfeel", "타닌"),
     baseGroup("M05", "sparkling", "mouthfeel", "스파클링"),
     baseGroup("M06", "spicy", "mouthfeel", "스파이시"),
   ]);
@@ -126,7 +126,7 @@ const STRENGTH_NAMES: readonly [
   string,
   NicknameBaseGroup["domain"],
 ][] = [
-  ["citrus_gentle", "은은한 시트러스", "taste"],
+  ["citrus_gentle", "은은한 산미", "taste"],
   ["umami_gentle", "은은한 우마미", "taste"],
   ["umami_heavy", "헤비 우마미", "taste"],
   ["sparkling_gentle", "은은한 스파클링", "mouthfeel"],

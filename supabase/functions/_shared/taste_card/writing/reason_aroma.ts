@@ -419,7 +419,12 @@ export function tellAroma(
     point: {
       cause: usual && !own ? null : cause,
       open: usual
-        ? { taste: `${usual.kind}의 ${aroma}`, from: `보통 ${from} 향이에요` }
+        // Not 보통 (the user's decision, 2026-11-29): 피어나는 향인 경우가
+        // 많아요. 향 stays: 상큼한 경우, 배어든 경우 would say another thing.
+        ? {
+          taste: `${usual.kind}의 ${aroma}`,
+          from: `${from} 향인 경우가 많아요`,
+        }
         : { taste: aroma, from: `${from} 향이에요` },
       why: how,
       act: did,

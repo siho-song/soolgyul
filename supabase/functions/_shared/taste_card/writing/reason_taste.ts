@@ -59,6 +59,11 @@ export const IS = new Set<FactorKind>([
  * Where a taste comes from, as the end of a point's first sentence. A grape
  * the point tells no why of is named as having the taste, not as making it.
  */
+/** 오크에서 나와요 as the style's habit: 오크에서 나오는 경우가 많아요. */
+const often = (from: string) =>
+  from.replace(/에서 나와요$/, "에서 나오는 경우가 많아요")
+    .replace(/의 특징이에요$/, "의 특징인 경우가 많아요");
+
 export const source = (c: Cause, told: boolean, kind: string) =>
   IS.has(c.factor) || (c.factor === "grape" && !told) ||
     ((c.factor === "making" || c.factor === "cask") && OWN_KIND.has(c.key))
@@ -122,16 +127,20 @@ export function pointOf(
     };
   }
   // What the style brings and the bottle does not state is said of the
-  // style's wine, as usual of it (**지공다스** 지역 레드 와인의 긴 여운은 보통
-  // **오크**에서 나와요): the bottle's own oak is not known.
+  // style's wine, as usual of it (**지공다스** 지역 레드 와인의 긴 여운은
+  // **오크**에서 나오는 경우가 많아요): the bottle's own oak is not known.
   const usual = ofStyleOnly(c) ? card.styleDrink : null;
   // 여과하지 않은 술이라: what was done is not a thing a taste comes out of.
+  // Not 보통 (the user's decision, 2026-11-29): the style's habit is said
+  // at the end of the sentence, 오크에서 나오는 경우가 많아요.
   if (link === null && MADE[c.key]) {
-    const made = `${MADE[c.key](word(c))} 술이라 ${apart ?? trait}`;
+    const made = MADE[c.key](word(c));
     return {
       cause: c,
       open: null,
-      why: usual ? `${usual}{은} 보통 ${made}` : made,
+      why: usual
+        ? `${usual}{은} ${made} 경우가 많아 ${apart ?? trait}`
+        : `${made} 술이라 ${apart ?? trait}`,
     };
   }
   if (usual && side !== "none") {
@@ -139,7 +148,7 @@ export function pointOf(
       cause: c,
       open: {
         taste: `${usual}의 ${taste}`,
-        from: `보통 ${source(c, after !== "", card.kind)}`,
+        from: often(source(c, after !== "", card.kind)),
       },
       why: link || apart || "",
     };
