@@ -5,6 +5,7 @@
  */
 import {
   COLOR_OF_KIND,
+  grapeByKey,
   regionPathsOfStyle,
   type Term,
   terms,
@@ -37,7 +38,12 @@ const STYLES = terms("regional_style").map((style) => ({
 export function grapesOfWine(wine: WineBottle): string[] {
   const color = COLOR_OF_KIND[wine.kind_key ?? ""];
   if (!color) return [];
-  const stated = [...new Set(wine.grape_keys ?? [])];
+  // A key the catalog writes a grape with (touriga) is that grape's row.
+  const stated = [
+    ...new Set(
+      (wine.grape_keys ?? []).map((key) => grapeByKey(key)?.key ?? key),
+    ),
+  ];
   if (stated.length) {
     return stated.filter((key) =>
       GRAPE_BY_KEY.get(key)?.colors?.includes(color)

@@ -250,23 +250,23 @@ class _ChipColors {
   }) {
     if (selected && tone == AppChipTone.positive) {
       return const _ChipColors(
-        background: Color(0xFFE4F0CC),
-        foreground: Color(0xFF3F5222),
-        border: Color(0xFFB7CF8A),
+        background: Color(0xFFE9EEDB),
+        foreground: Color(0xFF44532C),
+        border: Color(0xFFC3CDA4),
       );
     }
     if (selected && tone == AppChipTone.negative) {
       return const _ChipColors(
-        background: Color(0xFFFBE4E1),
-        foreground: Color(0xFF8C1D18),
-        border: Color(0xFFE5A9A3),
+        background: Color(0xFFF5E3DE),
+        foreground: Color(0xFF8A3326),
+        border: Color(0xFFDDB0A6),
       );
     }
     final accent = switch (tone) {
       AppChipTone.brand ||
       AppChipTone.positive ||
       AppChipTone.negative => AppColors.actionPrimary,
-      AppChipTone.olive => const Color(0xFF6F7540),
+      AppChipTone.olive => const Color(0xFF5F6A42),
       AppChipTone.warm => const Color(0xFF6A4931),
       AppChipTone.neutral => AppColors.textSecondary,
     };
@@ -274,7 +274,7 @@ class _ChipColors {
       AppChipTone.brand ||
       AppChipTone.positive ||
       AppChipTone.negative => AppColors.actionPrimaryStrong,
-      AppChipTone.olive => const Color(0xFF4D5B2B),
+      AppChipTone.olive => const Color(0xFF4A5530),
       AppChipTone.warm => const Color(0xFF5D3D28),
       AppChipTone.neutral => AppColors.textPrimary,
     };
@@ -290,7 +290,7 @@ class _ChipColors {
     return switch (variant) {
       AppChipVariant.flat => _ChipColors(
         background: tone == AppChipTone.olive
-            ? const Color(0xFFF2F2E7)
+            ? const Color(0xFFEFEFE3)
             : tone == AppChipTone.warm
             ? const Color(0xFFF5EEE7)
             : AppColors.surfaceSoft,

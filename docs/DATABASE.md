@@ -26,6 +26,7 @@
 | `catalog_unlisted_terms` | 카탈로그가 다루지 않는 술을 가리키는 낱말과 그 종류 | 공백·부호 없는 소문자 낱말 PK. 종류 `mass_market`은 일부러 다루지 않는 대중 막걸리·청주·매실주, `not_listed`는 다루는 주종인데 아직 카탈로그에 없는 알려진 술이다. service-only |
 | `catalog_search_other_names` | 카탈로그 이름에 없는, 사람들이 부르는 이름과 그 뜻 | 별명("와턱"), 달리 읽은 이름("겟케이칸"), 시장 표기("빌라엠"). 검색은 질의 전체나 낱말이 이 이름이면 뜻으로 바꿔 찾는다. service-only |
 | `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다 |
+| `catalog_label_name_rarity` | 상품마다 그 이름 낱말들의 드문 정도를 미리 적어 둔 것(materialized view) | 공개 상품 id와 `{낱말: 드문 정도}`. 낱말 검색이 답할 때마다 다시 세지 않도록 `catalog_label_words`와 함께 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다 |
 | `catalog_kind_spreads` | 카드 엔진이 읽는 주종별 집계 한 줄 | 공개 상품을 주종별로 센 값(수치 분포, 도수 분포, 품종·산지·제법마다 몇 병인지와 그 병들의 수치·향 분포)을 통째로 담는다. 밤마다 저장소의 집계 작업이 `soolgyul_kind_spreads_bottles`로 상품을 읽고 `soolgyul_store_kind_spreads`로 바꿔 넣는다. 두 함수는 작업 전용 비밀값이 있어야 열리고, 병 수가 절반 아래로 준 집계는 받지 않는다. table은 service-only이고 카드·궁합 함수가 읽는다 |
 | `admin_user_roles` | 별도 관리자 웹의 backend-owned 권한 grant | 계정당 `editor` 또는 `admin` 하나, client는 본인 role만 읽고 grant 변경 불가 |
 | `editorial_articles` | 탐색·보관함에서 쓰는 게시글(사진 갤러리 + 줄바꿈 있는 일반 글) | 본문, `instagram_url`(있으면 글 머리글의 인스타그램 버튼이 여는 주소), draft/published/withdrawn 상태. 피드는 공개 시각 최신순 |
@@ -144,10 +145,12 @@
 - active·published 상품을 한글명, 영문명, 생산자 이름으로 찾고 최대 20개를 반환한다.
 - 질의와 이름을 `soolgyul_fold_korean_sound`로 접어서 비교한다. 된소리→예사소리, ㅐ=ㅔ, ㅛ=ㅗ 같은 모음 짝, 끼어든 르·이 제거, 공백·부호 제거, 라틴 악센트 접기가 포함된다. 일본어 가나·한자는 그대로 남긴다.
 - 질의는 낱말 단위로 나뉘며 모든 낱말이 상품 이름이나 생산자 이름에 있으면 찾는다. 낱말이 이름에 있다는 것은 이름의 한 낱말 안에 들어 있거나, 이름의 어느 낱말 첫머리부터 붙여 쓴 대로 이어진다는 뜻이다. 앞 낱말의 끝과 뒤 낱말의 처음을 이어 붙인 것은 치지 않는다. 한두 글자 낱말과 혼자 친 한 음절은 이름 낱말의 첫머리여야 한다. 맨 앞의 "더"·"the"는 찾지 않는다.
+- 숙성 연수를 메뉴판이나 라벨처럼 적은 말("12y", "12yo", "12 years old", "21년산")은 먼저 숫자("12", "21년")로 바꿔 찾고, 그렇게 찾은 상품이 없을 때만 친 그대로 찾는다. "single malt"는 한 낱말로 본다.
 - 그런 상품이 없으면 같은 말을 달리 적어 다시 찾는다. 숫자 뒤의 "도"·"년산"을 떼고, 글자와 숫자를 띄우고, 한글로 읽은 알파벳("엠")을 글자로 바꾼다.
 - 그래도 없을 때만 비슷한 상품을 돌려준다. 비슷하다는 것은 질의의 낱말마다 첫 글자가 같고, trigram 유사도가 0.45 이상이거나 한 글자만 다른 이름·생산자 낱말이 있다는 뜻이다. 비슷한 상품도 없고 질의가 붙여 쓴 한글 한 낱말이면, 둘로 갈라 각 토막이 이름 낱말의 첫머리인 상품("조니블랙")을 준다.
+- 화면이 부르는 `soolgyul_search_catalog`는 그래도 아무것도 없고 다루지 않는 술도 아닐 때, `soolgyul_catalog_partial_matches`가 고른 상품을 `near`로 한 쪽만 준다. 이름 낱말 하나하나를 `catalog_label_words`의 드문 정도로 세어, 친 말이 이름의 절반 이상을 말한 상품만, 많이 말한 것부터 주고, 같으면 친 숫자가 이름에 든 것을 앞에 둔다("돔 페리뇽 2012"). 숫자는 앞자리 수가 같으면 같은 말이고("12"와 "12년"), 붙여 친 말은 그 이름에 이웃한 두 낱말이면 둘로 읽는다("조니워커블루"). 친 말 가운데 숫자도 아니고 수천 개 이름에 든 낱말("샤또")도 아닌 첫 낱말은 이름에 있어야 한다. 이 첫 낱말 조건은 끌 수 있다(`first_word_held` false): 메뉴판 한 줄처럼 품종이나 산지로 시작하는 글을 찾을 때 쓴다.
 - 주종을 가리키는 낱말(위스키, 와인, 사케, 전통주)과 나라 이름은 이름에서 찾지 않고 그 주종·나라로 좁힌다. 좁힌 결과가 없거나 질의 전체가 어떤 상품의 이름이면 모든 낱말을 이름에서 찾는다. 주종·나라 낱말만 있으면 그 안의 알려진 상품을 기본 병부터, 생산자마다 한 병씩 돌아가며 준다.
-- style을 가리키는 낱말(막걸리, 싱글몰트, 레드 등)을 다른 낱말과 함께 치면, 나머지 낱말이 이름 낱말의 첫머리인 그 style 상품도 찾는다.
+- style을 가리키는 낱말(막걸리, 싱글몰트, 레드, single malt, bourbon, blended 등)을 다른 낱말과 함께 치면, 나머지 낱말이 이름 낱말의 첫머리이거나 영문 이름 안에 든 라틴 낱말인 그 style 상품도 찾는다.
 - 각 행의 `match_kind`는 `exact`(친 그대로의 철자가 이름에 있음), `sound`(소리만 같음), `near`(비슷함)이다.
 - 접은 글은 `alcohol_items.search_fold_text`와 `producers.search_fold_text` generated column에 두고 trigram index로 찾는다.
 - 같은 접기 규칙이 `tools/catalog/field_rules/check.py`의 `search_fold`에 있고 fixture `korean_sound_fold.json`이 둘을 맞춘다.

@@ -39,7 +39,7 @@ class OnboardingDrinkTile extends StatelessWidget {
           color: selected
               ? (horizontal
                     ? AppColors.actionPrimary.withValues(alpha: 0.07)
-                    : const Color(0xFFFFF8F7))
+                    : const Color(0xFFFFFAF7))
               : Colors.white,
           shape: shape,
           clipBehavior: Clip.antiAlias,

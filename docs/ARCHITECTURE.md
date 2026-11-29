@@ -62,7 +62,7 @@ admin.soolgyul.com  -> lib/admin_main.dart  별도 관리자 Flutter Web
   - `profile/`: 표시 이름·관심 주종, 가입 확인, 좋아요한 카드, 마케팅 동의, 문의, 탈퇴 gateway와 마이페이지 화면.
   - `recording/`: 온보딩과 반복 기록이 함께 쓰는 술 이름 검색과 사진 입력 화면. draft와 라우팅은 소유하지 않는다.
   - `records/`: 기록에 한 줄 메모와 구입 가격을 붙이는 gateway, 그리고 카드의 가격 줄과 더보기가 함께 쓰는 가격 시트.
-  - `taste_fit/`: 홈의 매대 검색과 판정 화면. 라벨 사진은 앱 안의 카메라 화면(`camera` 플러그인, 어두움 감지)에서 받는다. 판정 검색에서 연 카메라는 다섯 장까지 이어 찍어 한꺼번에 읽고, 사진마다 화면에 보인 범위 안의 병 가운데 큰 네 병까지 읽어 확실히 가려낸 상품만 맞는 순서의 목록으로 보여 주며(`label_scan_flow.dart`), 기록 검색에서 연 카메라는 한 장을 찍어 그 화면에 넘긴다. 사진은 기기 안에서만 글자로 읽고(iOS Apple Vision, Android ML Kit 한국어·일본어 모델, 채널 `soolgyul/label-ocr`), 읽은 줄을 사진 속 위치와 글자 크기로 병 하나의 라벨이나 목록의 한 줄로 묶어 묶음마다 catalog 검색에 넣는다. 검색이 찾은 상품은 라벨이 보여 주는 것(이름의 낱말, 산지, 품종, 생산자, 도수)으로 점수를 매겨 고른다(`label_score.dart`). 병 하나를 찍은 사진은 읽은 낱말과 비슷한 이름 낱말을 가진 상품을 catalog에서 더 받아, 학습한 순위 모델과 확실 판단으로 다시 고르고 확실·브랜드만 확실·애매로 나눈다(`label_match.dart`, 모델은 `tools/label_bench/match`가 만든다). 병 하나의 후보는 그 병을 잘라 낸 작은 사진(긴 변 640px)과 함께 `label-pick`에 보내, 답한 상품 하나만 찾은 술로 보여 주고 답이 없으면 찾지 못했다고 알린다(`label_photo_finder.dart`). 로그인하지 않았거나 판정이 실패하면 앱의 후보를 그대로 보여 준다. 그 결과는 `tools/label_bench`의 사진 세트로 잰다. 여러 병을 찍은 사진은 서버로 보내지 않는다. 읽은 글자는 catalog 검색어로만 쓰고, 보낸 사진은 판정에만 쓰이고 저장되지 않는다. 검색한 상품이 내 술결과 맞는지 보여주는 뱃지와 상세 판정은 `taste-fit` gateway가 가져온다. 상세 화면의 하트는 그 상품을 저장한 술에 담고, 그때 보인 뱃지를 함께 남긴다. 저장한 술 목록은 마이페이지에서 연다.
+  - `taste_fit/`: 홈의 매대 검색과 판정 화면. 라벨 사진은 앱 안의 카메라 화면(`camera` 플러그인, 어두움 감지)에서 받는다. 판정 검색에서 연 카메라는 다섯 장까지 이어 찍고, 사진마다 한 병을 찍는 대로 읽고 검색해 둔다. 목록을 청하면 그때 병 하나의 사진을 판정에 보내 확실히 가려낸 상품만 맞는 순서의 목록으로 보여 주고, 답이 늦는 사진은 기다리지 않고 목록을 먼저 연 뒤 답이 오면 넣으며(`label_scan_flow.dart`), 기록 검색에서 연 카메라는 한 장을 찍어 그 화면에 넘긴다. 사진은 기기 안에서만 글자로 읽고(iOS Apple Vision, Android ML Kit 한국어·일본어 모델, 채널 `soolgyul/label-ocr`), 읽은 줄을 사진 속 위치와 글자 크기로 병 하나의 라벨이나 목록의 한 줄로 묶어 묶음마다 catalog 검색에 넣는다. 검색이 찾은 상품은 라벨이 보여 주는 것(이름의 낱말, 산지, 품종, 생산자, 도수)으로 점수를 매겨 고른다(`label_score.dart`). 사진의 병 하나는 읽은 낱말과 비슷한 이름 낱말을 가진 상품을 catalog에서 더 받아, 학습한 순위 모델과 확실 판단으로 다시 고르고 확실·브랜드만 확실·애매로 나눈다(`label_match.dart`, 모델은 `tools/label_bench/match`가 만든다). 병이 여럿 찍힌 사진에서는 가운데에 가장 가까우면서 글자가 읽히는 한 병만 잘라 읽는다. 그 병의 후보는 병을 잘라 낸 작은 사진(긴 변 640px)과 함께 `label-pick`에 보내, 답한 상품 하나만 찾은 술로 보여 주고 답이 없으면 찾지 못했다고 알린다(`label_photo_finder.dart`). 로그인하지 않았거나 판정이 실패하면 앱의 후보를 그대로 보여 준다. 그 결과는 `tools/label_bench`의 사진 세트로 잰다. 읽은 글자는 catalog 검색어로만 쓰고, 보낸 사진은 판정에만 쓰이고 저장되지 않는다. 검색한 상품이 내 술결과 맞는지 보여주는 뱃지와 상세 판정은 `taste-fit` gateway가 가져온다. 상세 화면의 하트는 그 상품을 저장한 술에 담고, 그때 보인 뱃지를 함께 남긴다. 저장한 술 목록은 마이페이지에서 연다. 홈의 「메뉴판 찍어서 찾기」는 라벨 카메라 화면으로 메뉴판을 다섯 장까지 이어 찍어 한꺼번에 읽고, 「사진으로 찾기」는 앨범에서 장바구니·특가 목록 캡처를 고른다. 어느 쪽이든 사진마다 긴 변 3000px까지 기기에서 읽어 그 줄과 사진 종류(메뉴판, 장바구니)를 `photo-drinks`에 보내고, 답한 상품을 라벨 카메라와 같은 목록 화면에 맞는 순서로, 찾지 못한 이름은 그 아래에 보여 준다(`photo_drinks_flow.dart`).
   - `taste_card/`: 술결카드 결과 모델, 렌더링, 공유·좋아요 액션, 카드 생성·전환·조회 gateway.
 - `src/admin/`: 관리자 Flutter Web의 Auth gate, role-aware editorial gateway, 목록·편집·실시간 미리보기와 사진 관리, 그리고 소개 사이트의 공지사항·자주 묻는 질문(`site_posts`) 작성이다. 소개 사이트의 두 페이지는 발행된 글을 publishable key로 읽는다. 정보글 `editor`는 미발행 초안만 저장하고 `admin`만 발행·철회·초안 삭제를 수행한다.
 
@@ -78,7 +78,8 @@ Flutter는 repository 원천 자료나 Supabase table을 임의로 읽지 않고
   - `taste-card-conversions`: 익명 첫 결과를 계정으로 한 번만 전환.
   - `taste-card-results`: 저장된 결과의 owner 조회.
   - `taste-fit`: 검색한 상품이 사용자의 저장된 술결과 맞는지 판정(뱃지·태그·한 문장·맛 수치).
-  - `label-pick`: 회원이 찍은 병 사진이 앱이 고른 후보 가운데 어느 상품인지 판정. 후보의 이름·생산자·상품 사진은 catalog에서 읽고, Claude Haiku가 라벨을 직접 읽어 고른다. 모델이 확신한 상품, 확신하지 못했지만 catalog 상품 사진과 같은 상품, 모델이 반박하지 않은 앱의 확실 판단만 답하고 나머지는 답하지 않는다.
+  - `label-pick`: 회원이 찍은 병 사진이 앱이 고른 후보 가운데 어느 상품인지 판정. 후보의 이름·생산자·상품 사진은 catalog에서 읽고, Claude Haiku가 라벨을 직접 읽어 고른다. 모델이 확신한 상품, 확신하지 못했지만 catalog 상품 사진과 같은 상품, 모델이 반박하지 않은 앱의 확실 판단만 답하고 나머지는 답하지 않는다. 회원인지는 Auth에 묻지 않고 세션 토큰의 서명과 만료만으로 확인한다: 답이 catalog 상품 ID뿐이고 사진마다 그 확인을 기다리기 때문이다.
+  - `photo-drinks`: 회원이 찍거나 고른 술 목록 사진(메뉴판, 쇼핑 앱 장바구니·특가 목록)이 어느 catalog 상품들인지 답한다. 사진은 받지 않고 앱이 읽은 줄과 그 위치, 사진 종류만 받는다. 장바구니는 쇼핑 앱이 두 줄로 자른 상품 이름을 먼저 다시 잇는다. 어느 줄도 catalog 술 이름의 낱말 둘 이상을 이름 앞에서부터 말하지 않는 사진은 모델에 묻지 않고 빈 답을 준다. 나머지는 Claude Haiku가 사진 종류에 맞는 지시로 줄에서 술 이름을 뽑고, 이름마다 이름 검색과 낱말 검색으로 후보를 모은다. 장바구니에서는 이름 검색이 그 이름 그대로 하나만 답한 술을 그대로 정하고, 나머지와 메뉴판의 술은 모두 Haiku가 후보 가운데 같은 상품을 고른다. 확실하지 않은 이름은 상품 없이 이름만 돌려준다. 회원인지는 `label-pick`처럼 세션 토큰의 서명으로 확인한다.
   - `saved-terms`: 회원이 저장한 용어의 조회·저장·해제. 사전에 있는 키만 받고, 목록에 이름·종류·주종·풀이를 지금 사전에서 붙여 답한다.
   - `complete-profile`: 가입 확인(만 19세, 약관·개인정보·마케팅 동의)과 profile 상태 조회.
   - `account-deletion`, `account-retention-purge`: 탈퇴 요청과 만료 후 영구 삭제.
@@ -153,7 +154,7 @@ authenticated record ─┘
                    -> evidence/evidence.ts (답마다 사전에서 찾은 원인)
                    -> selection/selection.ts (답 하나에 원인 하나)
                               v
-                   writing/reasons · next · tags (두 이유 칸 · 다음 방향 · 태그와 한 줄 요약)
+                   writing/reasons · tags (두 이유 칸 · 태그와 한 줄 요약)
                    nickname/ (별명, 답에서 바로 고름)
                    -> writing/card_text.ts (한 장으로 모음)
                               v
@@ -169,7 +170,7 @@ records of one account (답 + 지금의 카탈로그, record_reading/load_record
 
 - 입력은 설문 답변과 상품 하나뿐이다. 과거 기록과 메모는 카드에 쓰지 않는다. 엔진은 Supabase, Flutter, HTTP, clock, random, filesystem을 모르는 순수 함수다. Dart와 TypeScript에 규칙을 중복 구현하지 않는다. runtime에서 LLM을 호출하지 않으며 제품명별 분기도 두지 않는다.
 - 카탈로그가 더 이상 내주지 않는 상품(검색 뒤 비공개된 경우)은 카드를 쓰지 않고 거절한다. timeout과 read failure는 근거가 아니며, 카탈로그가 이 상태이면 final 대신 재시도 가능한 상태로 남긴다.
-- 카드의 두 이유 칸은 기록 읽기 → `evidence` → `selection`이 고른 이유를 `writing/reasons.ts`가 쓰고(맛·향·잔 안의 관계·원인 이름·낱말·밑줄은 `writing/reason_*.ts`로 나뉜다), 다음 방향은 `writing/next.ts`, 태그와 한 줄 요약은 `writing/tags.ts`가 쓴다. 감각·종류·향을 부르는 낱말은 `writing/words.ts`가 소유하고 조사는 `_shared/korean.ts`가 붙인다. 별명은 답에서 `nickname/`이 고른다. `card_text.ts`가 이들을 한 장으로 모은다.
+- 카드의 두 이유 칸은 기록 읽기 → `evidence` → `selection`이 고른 이유를 `writing/reasons.ts`가 쓰고(맛·향·잔 안의 관계·원인 이름·낱말·밑줄은 `writing/reason_*.ts`로 나뉜다), 태그와 한 줄 요약은 `writing/tags.ts`가 쓴다. 감각·종류·향을 부르는 낱말은 `writing/words.ts`가 소유하고 조사는 `_shared/korean.ts`가 붙인다. 별명은 답에서 `nickname/`이 고른다. `card_text.ts`가 이들을 한 장으로 모은다.
 - 공개 view는 `TasteCardResultEnvelope` 하나이며 `service/types.ts`와 `service/serialization.ts`가 wire를 소유한다. Flutter는 `lib/src/features/taste_card/data/taste_card_wire_parser.dart`로 parse한다. 기록(private snapshot)은 Flutter에 노출하지 않는다.
 - 기록 완료 시 당시 카드를 다시 쓸 수 있는 snapshot(그날의 답과 술의 값)을 기록에 연결한다. 이후 기록·catalog·rule이 바뀌어도 과거 카드를 자동 재계산해 덮어쓰지 않는다.
 

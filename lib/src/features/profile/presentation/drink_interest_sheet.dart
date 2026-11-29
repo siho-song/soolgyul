@@ -174,9 +174,7 @@ class _DrinkInterestSheetState extends State<DrinkInterestSheet> {
             Text(
               failureLine(_saveError, _saveFailure),
               key: const ValueKey<String>('profile-drink-feedback'),
-              style: AppTextStyles.body.copyWith(
-                color: AppColors.actionPrimary,
-              ),
+              style: AppTextStyles.body.copyWith(color: AppColors.statusError),
             ),
           ],
           // The choices end the sheet now: a little more room under them

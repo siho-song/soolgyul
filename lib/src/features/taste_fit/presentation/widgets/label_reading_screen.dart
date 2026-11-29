@@ -14,16 +14,15 @@ const String labelReadingFailedTitle = '사진을 읽지 못했어요';
 const String labelReadingFailedNote = '잠시 후 다시 시도해 주세요.';
 const String labelReadingRetryLabel = '다시 시도';
 
-/// What the gauge says: the bottles are counted first, then read.
-String labelReadingStep(int read, int bottles) =>
-    bottles == 0 ? '병을 찾고 있어요' : '$bottles병 중 $read병을 읽었어요';
+/// What the gauge says.
+String labelReadingStep(int read, int photos) => '$photos장 중 $read장을 읽었어요';
 
 /// Between the camera and the finds: the photos taken are read together,
-/// and a gauge with its percentage says how far that is.
+/// and a gauge with its percentage says how far that is. Without a count
+/// ([read] `null`) the gauge only runs.
 class LabelReadingScreen extends StatelessWidget {
   const LabelReadingScreen({
     required this.shots,
-    required this.bottles,
     required this.read,
     required this.onBack,
     this.failed = false,
@@ -34,10 +33,8 @@ class LabelReadingScreen extends StatelessWidget {
   /// The photos being read, oldest first.
   final List<XFile> shots;
 
-  /// The bottles counted on them and how many are read; 0 bottles while
-  /// they are still being counted.
-  final int bottles;
-  final int read;
+  /// How many of them are read; `null` when that cannot be told.
+  final int? read;
 
   /// Back to the camera, the photos kept.
   final VoidCallback onBack;
@@ -48,7 +45,10 @@ class LabelReadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final done = bottles == 0 ? 0.0 : (read / bottles).clamp(0.0, 1.0);
+    final read = this.read;
+    final done = read == null || shots.isEmpty
+        ? null
+        : (read / shots.length).clamp(0.0, 1.0);
     return AppPaperScaffold(
       appBar: AppTopBar.back(onPressed: onBack),
       body: SafeArea(
@@ -106,20 +106,21 @@ class LabelReadingScreen extends StatelessWidget {
                   ),
                 )
               else ...<Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        labelReadingStep(read, bottles),
-                        style: AppTextStyles.bodyMuted,
+                if (read != null && done != null)
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          labelReadingStep(read, shots.length),
+                          style: AppTextStyles.bodyMuted,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${(100 * done).round()}%',
-                      style: AppTextStyles.labelSmall,
-                    ),
-                  ],
-                ),
+                      Text(
+                        '${(100 * done).round()}%',
+                        style: AppTextStyles.labelSmall,
+                      ),
+                    ],
+                  ),
                 const SizedBox(height: AppSpacing.s6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadii.chip),

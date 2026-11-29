@@ -65,6 +65,7 @@ import '../features/taste_card/presentation/widgets/taste_card_note_opener.dart'
 import '../features/taste_fit/data/label_text_recognizer.dart';
 import '../features/taste_fit/data/label_photo_picker.dart';
 import '../features/taste_fit/data/taste_fit_gateway.dart';
+import '../features/taste_fit/presentation/photo_drinks_flow.dart';
 import '../features/taste_fit/presentation/taste_fit_detail_screen.dart';
 import '../features/taste_fit/presentation/taste_fit_search_screen.dart';
 import '../navigation/app_route.dart';

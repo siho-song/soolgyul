@@ -15,7 +15,7 @@ class AppTheme {
       onSecondary: AppColors.textOnPrimary,
       surface: AppColors.surfaceCanvas,
       onSurface: AppColors.textPrimary,
-      error: Color(0xFFBA1A1A),
+      error: AppColors.statusError,
       onError: AppColors.textOnPrimary,
       outline: AppColors.borderSubtle,
       outlineVariant: AppColors.borderSubtle,
@@ -76,7 +76,7 @@ class AppTheme {
         focusedBorder: _inputBorder(AppColors.borderFocused, width: 1.4),
         errorBorder: _inputBorder(colorScheme.error),
         focusedErrorBorder: _inputBorder(colorScheme.error, width: 1.4),
-        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textTertiary),
+        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textHint),
       ),
       // Every button that is only words (다시 시도, 더 보기, 최신순) reads the
       // same: deep wine, 13px bold.

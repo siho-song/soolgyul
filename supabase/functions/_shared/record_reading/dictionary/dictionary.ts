@@ -22,6 +22,7 @@ import {
   type TagGroup,
   type TagNode,
   type Taste,
+  type UsualAroma,
 } from "./files.ts";
 
 /* ------------------------------------------------------------- the terms */
@@ -564,9 +565,19 @@ export function regionalStyleByKey(
   return termByKey("regional_style", key);
 }
 
-/** A grape by its key (merlot). */
+/** The other keys the catalog writes a grape with (touriga, macabeu, ugni_blanc), by the key of its row. */
+const GRAPE_OF_OTHER_KEY: ReadonlyMap<string, string> = new Map(
+  DRINKS.flatMap((drink) =>
+    (drink.grapes ?? []).flatMap((grape) =>
+      (grape.also_keys ?? []).map((other) => [other, grape.key] as const)
+    )
+  ),
+);
+
+/** A grape by its key (merlot), or by another key the catalog writes it with (touriga). */
 export function grapeByKey(key: string | null | undefined): Term | null {
-  return termByKey("grape", key);
+  return termByKey("grape", key) ??
+    termByKey("grape", GRAPE_OF_OTHER_KEY.get(key ?? ""));
 }
 
 /** A producer by its key (laphroaig). */
@@ -682,6 +693,31 @@ const REGION_NAMES: ReadonlySet<string> = new Set(
 /** Whether the dictionary keeps a place of that name (보르도, 스페이사이드). */
 export function isRegionName(name: string): boolean {
   return REGION_NAMES.has(name);
+}
+
+/**
+ * Whether a bottle's region line is of a place under the given one: the line
+ * leaves its country out, so it opens on a place right under a country.
+ */
+export function regionLineUnder(line: string, key: string): boolean {
+  return terms("region").some((place) =>
+    place.parent === key && line.startsWith(nameWithLatin(place.names))
+  );
+}
+
+/* ---------------------------------------------------------- usual aromas */
+
+/** What an aroma usually comes from in a kind of drink, with the kind's name; null where the dictionary says none. */
+export function usualAromaOf(
+  kindKey: string | null | undefined,
+  aroma: string,
+): (UsualAroma & { kind: string }) | null {
+  for (const file of DRINKS) {
+    const kind = file.kinds.find((k) => k.key === kindKey);
+    const usual = kind?.aromas_usually?.[aroma];
+    if (kind) return usual ? { ...usual, kind: kind.ko } : null;
+  }
+  return null;
 }
 
 /* -------------------------------------------------------------- strength */

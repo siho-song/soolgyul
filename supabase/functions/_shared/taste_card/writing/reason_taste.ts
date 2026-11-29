@@ -18,6 +18,7 @@ import {
   bare,
   MADE,
   namedByPlace,
+  ofStyleOnly,
   OWN_KIND,
   same,
   what,
@@ -58,6 +59,11 @@ export const IS = new Set<FactorKind>([
  * Where a taste comes from, as the end of a point's first sentence. A grape
  * the point tells no why of is named as having the taste, not as making it.
  */
+/** 오크에서 나와요 as the style's habit: 오크에서 나오는 경우가 많아요. */
+const often = (from: string) =>
+  from.replace(/에서 나와요$/, "에서 나오는 경우가 많아요")
+    .replace(/의 특징이에요$/, "의 특징인 경우가 많아요");
+
 export const source = (c: Cause, told: boolean, kind: string) =>
   IS.has(c.factor) || (c.factor === "grape" && !told) ||
     ((c.factor === "making" || c.factor === "cask") && OWN_KIND.has(c.key))
@@ -120,12 +126,31 @@ export function pointOf(
       why: `이 ${drink}{은} ${after || apart}`,
     };
   }
+  // What the style brings and the bottle does not state is said of the
+  // style's wine, as usual of it (**지공다스** 지역 레드 와인의 긴 여운은
+  // **오크**에서 나오는 경우가 많아요): the bottle's own oak is not known.
+  const usual = ofStyleOnly(c) ? card.styleDrink : null;
   // 여과하지 않은 술이라: what was done is not a thing a taste comes out of.
+  // Not 보통 (the user's decision, 2026-11-29): the style's habit is said
+  // at the end of the sentence, 오크에서 나오는 경우가 많아요.
   if (link === null && MADE[c.key]) {
+    const made = MADE[c.key](word(c));
     return {
       cause: c,
       open: null,
-      why: `${MADE[c.key](word(c))} 술이라 ${apart ?? trait}`,
+      why: usual
+        ? `${usual}{은} ${made} 경우가 많아 ${apart ?? trait}`
+        : `${made} 술이라 ${apart ?? trait}`,
+    };
+  }
+  if (usual && side !== "none") {
+    return {
+      cause: c,
+      open: {
+        taste: `${usual}의 ${taste}`,
+        from: often(source(c, after !== "", card.kind)),
+      },
+      why: link || apart || "",
     };
   }
   return {
@@ -310,15 +335,42 @@ const NAMED_AS: Readonly<Record<GaugeAxis, RegExp>> = {
   finish_character: /끝맛/,
 };
 
+/** Words that say a taste is strong, or faint, right before its name: 짙은 단맛, 옅은 산미. */
+const STRONG = /(짙은|진한|풍부한|높은|강한|뚜렷한|넉넉한|묵직한|두터운) ?$/;
+const FAINT = /(적은|낮은|옅은|가벼운|약한|은은한) ?$/;
+
+/**
+ * Whether a why calls a taste the reader answered strong where they said
+ * there was little of it, or faint where they said it was strong (진한 끝맛
+ * … 짙은 단맛이 마무리까지 남아, of a port they found not sweet).
+ */
+function saysOtherwise(
+  why: string,
+  own: GaugeAxis,
+  answers: RecordReading["answers"],
+): boolean {
+  return answers.gauges.some((g) => {
+    if (g.axis === own || g.level === 3) return false;
+    const named = new RegExp(NAMED_AS[g.axis].source, "g");
+    for (const m of why.matchAll(named)) {
+      const before = why.slice(Math.max(0, m.index! - 6), m.index);
+      if (g.level < 3 && STRONG.test(before)) return true;
+      if (g.level > 3 && FAINT.test(before)) return true;
+    }
+    return false;
+  });
+}
+
 function blamesOtherSide(
   why: string,
   own: GaugeAxis,
   section: Section,
   answers: RecordReading["answers"],
 ): boolean {
-  return answers.gauges.some((g) =>
-    g.axis !== own && g.reaction !== section && NAMED_AS[g.axis].test(why)
-  ) ||
+  return saysOtherwise(why, own, answers) ||
+    answers.gauges.some((g) =>
+      g.axis !== own && g.reaction !== section && NAMED_AS[g.axis].test(why)
+    ) ||
     answers.aromas.some((a) =>
       a.reaction !== section && short(a.aroma) !== a.aroma &&
       why.includes(short(a.aroma))
@@ -532,29 +584,63 @@ export function tellReason(
     card,
     opened,
   );
+  // A point that told why is long already: what it does is said in few
+  // words, whether the why is the cause's own or what sets the bottle apart
+  // (같은 종류 가운데서도 유난히 산미가 높은 편이라, …).
+  const act = actAfter(
+    point.open?.taste ?? "",
+    point.why,
+    link
+      ? (unpeated(g, section, link) ?? feel.short)
+      // 그 조임이 with no 조임 before it: the short form names the taste.
+      : point.why || /(^|\s)그 조임/.test(feel.long)
+      ? feel.short
+      : feel.long,
+    marks,
+  );
   return {
     ...base,
     body: "",
     whole: true,
     point: {
       ...point,
-      // A point that told why is long already: what it does is said in few
-      // words, whether the why is the cause's own or what sets the bottle
-      // apart (같은 종류 가운데서도 유난히 산미가 높은 편이라, …).
-      act: actAfter(
-        point.open?.taste ?? "",
-        point.why,
-        link
-          ? (unpeated(g, section, link) ?? feel.short)
-          // 그 조임이 with no 조임 before it: the short form names the taste.
-          : point.why || /(^|\s)그 조임/.test(feel.long)
-          ? feel.short
-          : feel.long,
-        marks,
-      ),
+      // … 입안을 개운하게 씻어 줘서, 삼킨 뒤 입안이 개운하게 정리돼요 says
+      // the feel twice: the why that has said it ends the sentence.
+      act: link && endsOnWhy(point.why, act) ? "" : act,
     },
     causes,
   };
+}
+
+/** The words a feel is told by, which a why may have said already. */
+const FEEL_WORDS = [
+  "개운",
+  "깔끔",
+  "삼킨 뒤",
+  "산뜻",
+  "가볍",
+  "가벼",
+  "부드럽",
+  "든든",
+  "채워",
+  "조이",
+  "넘어가",
+  "비워",
+  "떨어져",
+  "머무",
+  "감싸",
+  "깨워",
+  "매끄럽",
+];
+
+/**
+ * Whether the why says what the feel would say again, and can end the
+ * sentence itself: a clause on 아서/어서 turns into 아요/어요 (씻어 줘서 →
+ * 씻어 줘요); one on 라 or 라서 would not read so, and keeps its feel.
+ */
+function endsOnWhy(why: string, act: string): boolean {
+  return /[^라]서$/.test(why) &&
+    FEEL_WORDS.some((w) => why.includes(w) && act.includes(w));
 }
 
 /** An answer no cause was found for, told from what was felt alone. */
@@ -616,21 +702,10 @@ export function tellFelt(
         },
       };
     }
-    const act = actAfter("", feel.across, feel.long, marks);
-    // Where the level read for the bottle stands the other way, the answer
-    // is still told as it was felt in this glass and nothing is set against
-    // it (the user's word, 2026-11-22: the glass's own impression).
-    // No fact of the bottle stands behind it: 이 와인에서는 단맛이 적당히
-    // 감돌아서, …
-    return {
-      ...base,
-      point: {
-        cause: null,
-        open: null,
-        why: `이 ${card.kind}에서는 ${feel.across}`,
-        act,
-      },
-    };
+    // No fact of the bottle stands behind it: a sentence would only say the
+    // answer again (이 위스키에서는 바디감이 가볍게만 느껴져, …), so the
+    // summary says it alone (the user's decision, 2026-11-29).
+    return null;
   }
   const a = aromas.find((x) => x.answer_ref === ref);
   return a ? tellAroma(a.aroma, null, section, card) : null;

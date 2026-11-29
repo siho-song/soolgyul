@@ -17,6 +17,7 @@
  */
 import {
   kindKeyByName,
+  plainName,
   type Term,
   termByKey,
   terms,
@@ -290,7 +291,8 @@ const isCaskOrMethod = (t: Term) =>
  * lists demi-sec, 샤르도네 lists Chablis), not what the row is called.
  */
 const NAMINGS: readonly ((t: Term) => (string | undefined)[])[] = [
-  (t) => [t.names.ko, ...eachName(t, bare(t.names.ko))],
+  // 난부 토지(南部杜氏) 스타일 is written 난부 토지 스타일 in a sentence.
+  (t) => [t.names.ko, ...eachName(t, bare(t.names.ko)), plainName(t.names.ko)],
   (t) => eachName(t, t.names.label),
   (t) => isCaskOrMethod(t) ? [labelWords(t)[0]] : [],
   (t) => [t.names.en, ...(t.names.aliases ?? [])],
@@ -419,21 +421,11 @@ export function withCardTerms(view: TasteCardView): TasteCardView {
       term: levelTerm(l.label),
     })),
   };
-  // 다음 방향: the names a line tells the reader to look for.
-  const next = view.bite.next && {
-    lines: view.bite.next.lines.map((l) => ({
-      ...l,
-      terms: textTerms(l.text, kindKey),
-    })),
-  };
+  // 다음 방향 left the card: the lines an older card stored are not served.
+  const { next: _stored, ...bite } = view.bite;
   return {
     ...view,
-    bite: {
-      ...view.bite,
-      tags,
-      guide,
-      ...(view.bite.next === undefined ? {} : { next }),
-    },
+    bite: { ...bite, tags, guide },
     positive: explain(view.positive),
     burden: explain(view.burden),
     balanced: explain(view.balanced),

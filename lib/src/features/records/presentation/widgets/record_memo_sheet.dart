@@ -102,7 +102,7 @@ class _RecordMemoSheetState extends State<RecordMemoSheet>
               failure,
               key: ValueKey<String>('${widget.keyPrefix}-failure'),
               style: AppTextStyles.body.copyWith(
-                color: AppColors.actionPrimary,
+                color: AppColors.statusError,
               ),
             ),
           ],

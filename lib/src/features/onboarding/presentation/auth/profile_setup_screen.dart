@@ -459,7 +459,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           Text(
             error,
             key: const ValueKey<String>('profile-setup-nickname-feedback'),
-            style: AppTextStyles.body.copyWith(color: AppColors.actionPrimary),
+            style: AppTextStyles.body.copyWith(color: AppColors.statusError),
           ),
         ],
       ],
@@ -512,7 +512,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           Text(
             error,
             key: const ValueKey<String>('birth-date-feedback'),
-            style: AppTextStyles.body.copyWith(color: AppColors.actionPrimary),
+            style: AppTextStyles.body.copyWith(color: AppColors.statusError),
           ),
         ],
       ],

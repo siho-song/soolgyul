@@ -63,6 +63,7 @@ class LabelCameraOverlay extends StatelessWidget {
     required this.onToggleFlash,
     required this.onOpenSettings,
     required this.onShoot,
+    this.guide = labelCameraGuide,
     this.hint,
     this.shots = const <XFile>[],
     this.backToResults = false,
@@ -77,6 +78,9 @@ class LabelCameraOverlay extends StatelessWidget {
   /// photos full), in the line above the shutter. `null` leaves the line
   /// saying what to shoot before the first photo, and empty after it.
   final String? hint;
+
+  /// What to shoot, said while nothing else is.
+  final String guide;
   final bool flashOn;
 
   /// Lights the shutter ring: the frame holds text, so a shot will read.
@@ -175,8 +179,8 @@ class LabelCameraOverlay extends StatelessWidget {
                             (hint == null && shots.isNotEmpty)
                         ? const SizedBox.shrink()
                         : Text(
-                            hint ?? labelCameraGuide,
-                            key: ValueKey<String>(hint ?? labelCameraGuide),
+                            hint ?? guide,
+                            key: ValueKey<String>(hint ?? guide),
                             maxLines: 1,
                             textAlign: TextAlign.center,
                             style: const AppTextStyle(

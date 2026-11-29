@@ -371,6 +371,7 @@ void main() {
     expect(parameters, <String, dynamic>{
       'target_words': <String>['caymu5', 'napa'],
       'also_ids': <String>['20000000-0000-4000-8000-000000000002'],
+      'target_limit': 300,
     });
     expect(found.single.drink.displayName, '케이머스 까베르네 소비뇽');
     expect(found.single.drink.labelFacts!.known, isTrue);
@@ -443,6 +444,90 @@ void main() {
         await expectLater(
           gateway.pickByPhoto(photo, <String>['drink-1'], appSure: false),
           throwsA(isA<LabelPhotoJudgeException>()),
+        );
+      }
+      expect(reported.single, isA<FormatException>());
+    });
+  });
+
+  group('the photo drinks', () {
+    Map<String, dynamic> row(String id, String name) => <String, dynamic>{
+      'id': id,
+      'name_ko': name,
+      'name_en': null,
+      'category_key': 'sake',
+      'style_key': null,
+      'style_label': '사케',
+      'abv_percent': 16,
+      'media_path': null,
+      'country_code': 'JP',
+      'region': null,
+    };
+
+    test('are asked with the read lines, and answer each catalog drink once '
+        'in the order printed and the names no drink was found for', () async {
+      Map<String, dynamic>? sent;
+      final gateway = SupabaseCatalogSearchGateway(
+        client,
+        photoDrinksInvoker: () => (body) async {
+          sent = body;
+          return <String, dynamic>{
+            'drinks': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'name': '닷사이 39',
+                'drink': row('dassai-39', '닷사이 준마이 다이긴죠 39'),
+              },
+              <String, dynamic>{'name': '츠루우메 나츠미캉', 'drink': null},
+              <String, dynamic>{
+                'name': '닷사이 39 720ml',
+                'drink': row('dassai-39', '닷사이 준마이 다이긴죠 39'),
+              },
+              <String, dynamic>{'name': '츠루우메 나츠미캉', 'drink': null},
+            ],
+          };
+        },
+      );
+
+      final named = await gateway.drinksOnPhoto(<PhotoLine>[
+        (text: '닷사이 39', left: 0.4, top: 0.2),
+        (text: 'x' * 250, left: -0.1, top: 1.2),
+      ], PhotoList.cart);
+
+      expect(
+        <String>[for (final drink in named.found) drink.displayName],
+        <String>['닷사이 준마이 다이긴죠 39'],
+      );
+      expect(named.missed, <String>['츠루우메 나츠미캉']);
+      expect(sent, <String, dynamic>{
+        'kind': 'cart',
+        'lines': <Map<String, dynamic>>[
+          <String, dynamic>{'text': '닷사이 39', 'left': 0.4, 'top': 0.2},
+          <String, dynamic>{'text': 'x' * 200, 'left': 0.0, 'top': 1.0},
+        ],
+      });
+    });
+
+    test('give no answer when nobody is signed in or the server refuses, '
+        'and report only an answer that is not one', () async {
+      final reported = <Object>[];
+      addTearDown(captureErrorReports((error, _, _) => reported.add(error)));
+      final refusals = <PhotoDrinksInvoker? Function()>[
+        () => null,
+        () =>
+            (_) async => throw const FunctionException(status: 503),
+        () =>
+            (_) async => <String, dynamic>{'error_code': 'internal_error'},
+      ];
+      for (final invoker in refusals) {
+        final gateway = SupabaseCatalogSearchGateway(
+          client,
+          photoDrinksInvoker: invoker,
+        );
+        await expectLater(
+          gateway.drinksOnPhoto(<PhotoLine>[
+            (text: '닷사이', left: 0, top: 0),
+          ], PhotoList.menu),
+          throwsA(isA<PhotoDrinksException>()),
         );
       }
       expect(reported.single, isA<FormatException>());

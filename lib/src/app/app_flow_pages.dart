@@ -64,6 +64,18 @@ extension _AppFlowPages on _AppFlowState {
       onStartRecord: () => unawaited(_startRecord()),
       // Label reading is on-device; the web has no recognizer.
       onScanLabel: kIsWeb ? null : () => _openTasteFitSearch(scanLabel: true),
+      onFindOnMenu: switch (_gateways.catalogSearch) {
+        final PhotoDrinksSearch photoDrinks when !kIsWeb => () => unawaited(
+          _openPhotoDrinks(photoDrinks, PhotoList.menu),
+        ),
+        _ => null,
+      },
+      onFindInPhoto: switch (_gateways.catalogSearch) {
+        final PhotoDrinksSearch photoDrinks when !kIsWeb => () => unawaited(
+          _openPhotoDrinks(photoDrinks, PhotoList.cart),
+        ),
+        _ => null,
+      },
       onRefresh: _reloadRecords,
     ),
     AppRoute.tasteFitSearch => TasteFitSearchScreen(
@@ -540,6 +552,24 @@ extension _AppFlowPages on _AppFlowState {
     _tasteFitScanOnOpen = scanLabel;
     router.push(AppRoute.tasteFitSearch);
   }
+
+  /// A menu shot with the camera or a screenshot from the album, and the
+  /// drinks it names, over home.
+  Future<void> _openPhotoDrinks(
+    PhotoDrinksSearch photoDrinks,
+    PhotoList list,
+  ) => openPhotoDrinksFlow(
+    context,
+    list: list,
+    catalogSearchGateway: _gateways.catalogSearch!,
+    photoDrinks: photoDrinks,
+    reader: const PlatformLabelTextRecognizer(),
+    pickPhotos: onePhotoEach(_gateways.labelPhotoPicker),
+    onSelect: _openTasteFitDetail,
+    tasteFitGateway: _gateways.tasteFit,
+    savedDrinks: _gateways.savedDrinks,
+    discoveryEvents: _gateways.discoveryEvents,
+  );
 
   void _openTasteFitDetail(TasteFitSelection selection) {
     refresh(() => _tasteFit = selection);

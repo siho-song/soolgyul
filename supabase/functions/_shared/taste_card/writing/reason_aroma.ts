@@ -3,7 +3,15 @@ import type { Cause } from "../evidence/evidence.ts";
 import { aromaEffect } from "../../record_reading/facts/aroma_effects.ts";
 import type { Section } from "../selection/selection.ts";
 import { short } from "./words.ts";
-import { giver, namedByPlace, placed, what, word } from "./reason_causes.ts";
+import {
+  giver,
+  namedByPlace,
+  ofStyleOnly,
+  placed,
+  what,
+  word,
+} from "./reason_causes.ts";
+import { grapeByKey } from "../../record_reading/dictionary/dictionary.ts";
 import { type Card, type Told } from "./reason_told.ts";
 import { aromaLabel } from "./reason_words.ts";
 
@@ -11,8 +19,10 @@ import { aromaLabel } from "./reason_words.ts";
  * Where an aroma comes from, before 향이에요, as the dictionary's row says it
  * comes: in the row's own words where it has them (빵 발효에 쓰는 효모와 함께
  * 병에서 오래 숙성돼 구수해진), else by the origin it lists the aroma under
- * (**말벡** 품종에서 자주 나타나는, **피노 누아** 와인이 오래 숙성되며 깊어져
- * 생기는). The wording is the user's (res/code_artifact.md, 2026-11-26): a
+ * (**피노 누아** 와인이 오래 숙성되며 깊어져 생기는). A name alone is no
+ * reason (○○ 품종에서 자주 나타나는, ○○의 포도에서 자주 나타나는): nothing
+ * is said, and the kind's usual cause is told in its place where there is
+ * one. The wording is the user's (res/code_artifact.md, 2026-11-26): a
  * sentence must show why the aroma follows to one who has never studied
  * drinks. The row's own words are said even when they name the aroma again
  * (피트 향은 피트를 태운 연기로 말린 보리를 써서 생기는), for they explain
@@ -61,18 +71,17 @@ const GROWN: Readonly<
     `더운 햇살 아래 당분이 꽉 차고 농익은 ${grape} 품종을 발효할 때 짙게 피어나는`,
 };
 
-/** The grapes whose rows say their own aroma is faint (품종 고유의 향이 강하지 않아 …). */
-const FAINT_GRAPES: ReadonlySet<string> = new Set([
-  "chardonnay",
-  "semillon",
-  "pinot_blanc",
-  "rkatsiteli",
-  "palomino",
-]);
+/**
+ * Whether a grape's row says its own aroma is faint (샤르도네, 트레비아노):
+ * such a grape is not said to be rich in aroma.
+ */
+const faintGrape = (key: string): boolean =>
+  grapeByKey(key)?.taste?.aroma_intensity?.level === "low";
 
 /** Casks that held a wine before the whisky. */
 const HELD_WINE = ["셰리 캐스크", "포트 캐스크", "와인 캐스크"];
 const MIZUNARA = "미즈나라 오크";
+const NEW_OAK = "새 오크통";
 
 /**
  * The casks a house mostly ages in, with what is true of the cask itself:
@@ -83,6 +92,10 @@ function houseCasks(c: Cause, names: readonly string[], shortly: boolean) {
   const casks = names.map((name) => `**${name}**`).join("{과} ");
   const house = what(c);
   if (shortly) return `${house}{이} 숙성에 주로 쓰는 ${casks}에서 우러난`;
+  // A new cask is charred or toasted inside before it is filled.
+  if (names.length === 1 && names[0] === NEW_OAK) {
+    return `${house}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온`;
+  }
   if (names.length === 1 && names[0] === MIZUNARA) {
     return `${house}{이} 숙성에 주로 쓰는 일본산 물참나무 통(${casks})에서 우러난 그윽한`;
   }
@@ -112,8 +125,8 @@ const drinkOf = (c: Cause, card: Card): string =>
  * Where the aroma comes from with what the dictionary says more of it: how,
  * in the row's own words (**샤르도네** 와인이 유산균 발효를 거치면서 우유나
  * 버터처럼 고소해진); the casks a house mostly ages in; the climate the
- * grape's row names the aroma in (서늘한 곳에서 자란 **샤르도네** 품종에서
- * 자주 나타나는). Only what leads to the aroma: no rock, hill or person.
+ * grape's row names the aroma in (서늘한 곳에서 천천히 익으며 … **샤르도네**
+ * 품종에서 오는). Only what leads to the aroma: no rock, hill or person.
  * `shortly` gives the short words of a cask (오크통에서 우러난) for an aroma
  * the long ones would name twice.
  */
@@ -121,8 +134,9 @@ export function aromaSource(c: Cause, card: Card, shortly = false): string {
   if (THINGS.includes(c.factor)) {
     return c.aroma_how ?? plainSource(c, card, shortly);
   }
-  if (c.aroma_casks?.length) return houseCasks(c, c.aroma_casks, shortly);
+  // The row's own words before the casks of the house: they say more.
   if (c.aroma_how) return named(c.aroma_how, drinkOf(c, card), what(c));
+  if (c.aroma_casks?.length) return houseCasks(c, c.aroma_casks, shortly);
   if (c.factor === "grape" && c.aroma_climate) {
     return GROWN[c.aroma_climate](word(c));
   }
@@ -155,9 +169,9 @@ function plainSource(c: Cause, card: Card, shortly: boolean): string {
       return c.factor === "grape"
         // The grape's own aromas, kept in its skin and flesh and set free as
         // it ferments (res/3_1_109 (1).md); not said of a grape whose row
-        // says it has little aroma of its own.
-        ? FAINT_GRAPES.has(c.key)
-          ? `${word(c)} 품종에서 자주 나타나는`
+        // says it has little aroma of its own, of which nothing is said.
+        ? faintGrape(c.key)
+          ? ""
           : `껍질과 과육에 향긋한 기운이 풍부한 ${
             word(c)
           } 품종을 발효할 때 피어나는`
@@ -171,7 +185,7 @@ function plainSource(c: Cause, card: Card, shortly: boolean): string {
         // (샴페인, 토카이 아수): what its grapes ripened in.
         ? placed(c) && what(c) === word(c)
           ? `${what(c)}의 기후와 흙을 머금고 익은 포도를 발효할 때 피어나는`
-          : `${what(c)}의 포도에서 자주 나타나는`
+          : ""
         // 위스키의 주원료인 곡물. Of a brewed drink only 주원료에서 우러나는
         // could be said, which names nothing (the returned review,
         // 2026-11-27): nothing is said.
@@ -181,9 +195,8 @@ function plainSource(c: Cause, card: Card, shortly: boolean): string {
     case "nuruk":
       return `${drink}{을} ${NURUK}`;
     case "ageing":
-      // A distillery's whisky ages in oak, whatever else is true of it.
-      return c.factor === "producer" && !card.wine && !card.brewed &&
-          what(c) !== word(c)
+      // A whisky ages in oak, whatever else is true of its house.
+      return c.factor === "producer" && !card.wine && !card.brewed
         ? `${drink}{이} 오크통에서 오래 숙성되며 농축된 당분과 과일 기운이 어우러진`
         : `${drink}{이} 오래 숙성되며 깊어져 생기는`;
     case "cask":
@@ -207,13 +220,10 @@ function plainSource(c: Cause, card: Card, shortly: boolean): string {
     case "process":
       return "";
     // A grape or a kind of drink has no ground of its own (리슬링 품종의
-    // 토양, 셰리 와인의 주변 환경): nothing is said of where it comes from.
+    // 토양): nothing is said of where it comes from. Nor of an aroma filed
+    // under a place's surroundings, which names no reason.
     case "soil":
       return landless ? "" : `${what(c)}의 토양 특성에서 비롯된`;
-    case "surroundings":
-      return landless
-        ? ""
-        : `${what(c)}의 기후와 주변 환경의 영향으로 나타나는`;
     default:
       return "";
   }
@@ -307,10 +317,9 @@ export const AROMA_SAID: Readonly<
 
 /**
  * The aromas a minded answer is told of as too faint (가볍게만 스치면서 …
- * 허전하게 느껴져요), where every other is told of as too much. The tags, the
- * one line under them and 다음 방향 read it here, so that a card does not
- * call faint in one place what it calls a burden, or offers less of, in
- * another.
+ * 허전하게 느껴져요), where every other is told of as too much. The tags and
+ * the one line under them read it here, so that a card does not call faint
+ * in one place what it calls a burden in another.
  */
 const FAINT_WHEN_MINDED: ReadonlySet<string> = new Set(["effect_fresh_fruit"]);
 
@@ -367,20 +376,37 @@ function saidAfter(
     : [how, did];
 }
 
-/** An aroma: where it comes from, how it sat in the glass and what that did. */
+/**
+ * An aroma: where it comes from, how it sat in the glass and what that did.
+ * Where it comes from is what the bottle's own rows say (its grape, its
+ * place, its house, its casks); where they say nothing, what the aroma
+ * usually comes from in a bottle of its kind (블렌디드 위스키의 **건포도
+ * 향**은 보통 …). With neither there is no reason to give, and nothing is
+ * told: how it sat in the glass alone is not what the taste is made of (the
+ * user's review, 2026-11-28).
+ */
 export function tellAroma(
   key: string,
   cause: Cause | null,
   section: Section,
   card: Card,
-): Told {
+): Told | null {
   const aroma = `**${short(key)} 향**`;
   // 이 레드 와인은 레드 와인 특유의 … says the kind twice.
-  const from = cause && cause.ko !== card.kind
+  const own = cause && cause.ko !== card.kind
     ? aromaFrom(cause, key, card)
     : "";
+  // Of the kind where the bottle's rows tell nothing; of the style's wine
+  // where the cask is the style's and the bottle does not state it.
+  const usual = own
+    ? (cause && ofStyleOnly(cause) && card.styleDrink
+      ? { kind: card.styleDrink, from: own }
+      : null)
+    : card.usualAroma(key);
+  const from = own || usual?.from;
+  if (!from) return null;
   const [how, did] = saidAfter(key, section, from);
-  const base = {
+  return {
     name: aromaLabel(key),
     brief: `${short(key)} 향`,
     whole: true,
@@ -388,24 +414,21 @@ export function tellAroma(
     marks: [],
     lack: false,
     of: { aroma: aromaEffect(key) ?? undefined, side: "high" },
-  };
-  return {
-    ...base,
     body: "",
-    point: cause && from
-      // 자두 향은 말벡 포도에서 오는 향이에요. 새콤달콤하게 퍼지면서 술이 …
-      ? {
-        cause,
-        open: { taste: aroma, from: `${from} 향이에요` },
-        why: how,
-        act: did,
-        glue: " ",
-      }
-      : {
-        cause: null,
-        open: null,
-        why: `${aroma}{이} ${how}`,
-        act: did,
-      },
+    // 자두 향은 말벡 포도에서 오는 향이에요. 새콤달콤하게 퍼지면서 술이 …
+    point: {
+      cause: usual && !own ? null : cause,
+      open: usual
+        // Not 보통 (the user's decision, 2026-11-29): 피어나는 향인 경우가
+        // 많아요. 향 stays: 상큼한 경우, 배어든 경우 would say another thing.
+        ? {
+          taste: `${usual.kind}의 ${aroma}`,
+          from: `${from} 향인 경우가 많아요`,
+        }
+        : { taste: aroma, from: `${from} 향이에요` },
+      why: how,
+      act: did,
+      glue: " ",
+    },
   };
 }

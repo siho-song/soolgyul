@@ -185,7 +185,7 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
                           'profile-nickname-feedback',
                         ),
                         style: AppTextStyles.body.copyWith(
-                          color: AppColors.actionPrimary,
+                          color: AppColors.statusError,
                         ),
                       ),
                     ),

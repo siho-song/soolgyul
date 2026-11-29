@@ -1,11 +1,21 @@
 // A card does not say two things that cannot both be so: its tags, its one
 // line, its two reason sections and 다음 방향 are checked against each other.
-import { regionPath } from "../../_shared/record_reading/dictionary/dictionary.ts";
+import {
+  grapeByKey,
+  regionPath,
+} from "../../_shared/record_reading/dictionary/dictionary.ts";
+import { grapesOfWine } from "../../_shared/record_reading/dictionary/wine_label.ts";
+import { kindOfStyle } from "../../_shared/record_reading/facts/kind_of_style.ts";
+import { wordTerm } from "../../_shared/taste_card/writing/help_balloons.ts";
+import { findEvidence } from "../../_shared/taste_card/evidence/evidence.ts";
+import { readRecord } from "../../_shared/record_reading/read_record.ts";
 import type { SensoryProduct } from "../../_shared/record_reading/record/sensory_record.ts";
 import { josa } from "../../_shared/korean.ts";
 import { writeCard } from "../../_shared/taste_card/writing/card_text.ts";
 import { thing } from "../../_shared/taste_card/writing/reason_glass.ts";
 import { actAfter } from "../../_shared/taste_card/writing/reason_taste.ts";
+import { titleName } from "../../_shared/taste_card/writing/reason_words.ts";
+import type { GaugeAxis } from "../../_shared/record_reading/facts/facts.ts";
 import { namedByPlace } from "../../_shared/taste_card/writing/reason_causes.ts";
 import { assert, same as equal } from "../helpers/assert.ts";
 import { recordFrom } from "../helpers/card_fixture_record.ts";
@@ -80,23 +90,21 @@ Deno.test("card sense: what was missed is not named by a word that praises it, n
 
 Deno.test("card sense: an aroma the section calls faint is missed in the one line, and nothing offers less of it", () => {
   const faint = card(
-    ["level:body:4:liked", "aroma:nose:lemon:disliked"],
+    ["level:body:4:liked", "aroma:nose:pear:disliked"],
     BURGUNDY,
   );
   assert(
     textOf(faint.burden).includes("가볍게만 스치면서"),
-    faint.burden[0].text,
+    textOf(faint.burden),
   );
   assert(
-    faint.summary.endsWith("옅은 레몬 향은 조금 아쉬웠어요."),
+    faint.summary.endsWith("옅은 배 향은 조금 아쉬웠어요."),
     faint.summary,
   );
   assert(
-    faint.tags.some((t) => t.label === "레몬향"),
+    faint.tags.some((t) => t.label === "배향"),
     JSON.stringify(faint.tags),
   );
-  const lines = (faint.next?.lines ?? []).map((l) => plain(l.text)).join(" ");
-  assert(!/레몬 향[은을] 줄일/.test(lines), lines);
 });
 
 Deno.test("card sense: a reason is not told by what the reader put on the other side", () => {
@@ -134,38 +142,6 @@ Deno.test("card sense: what held in the glass is one plain clause", () => {
   assert(!textOf(soft.positive).includes("탄산"), textOf(soft.positive));
 });
 
-Deno.test("card sense: 다음 방향 offers more of what was too little, and never what the minded section spoke of", () => {
-  const peat = card(
-    ["level:body:4:liked", "level:peat:1:disliked"],
-    MALT,
-  );
-  const said = (peat.next?.lines ?? []).map((l) => plain(l.text)).join(" ");
-  assert(!/피트 향[은을] 줄일/.test(said), said);
-  for (
-    const [keys, product] of [
-      [["level:tannin:5:disliked", "level:body:5:liked"], BAROLO],
-      [
-        ["level:acidity:4:liked", "aroma:nose:earth:disliked"],
-        BURGUNDY,
-      ],
-      [["level:finish_length:5:liked", "level:acidity:5:disliked"], BAROLO],
-    ] as [string[], SensoryProduct][]
-  ) {
-    const written = card(keys, product);
-    const minded = textOf(written.burden);
-    for (const line of written.next?.lines ?? []) {
-      if (!line.text.includes("선택하시면")) continue;
-      const offered = line.text.split("선택하시면")[0];
-      for (const [, name] of offered.matchAll(/\*\*(.+?)\*\*/g)) {
-        assert(
-          !minded.includes(name),
-          `${name} is offered though the minded section spoke of it: ${minded} / ${line.text}`,
-        );
-      }
-    }
-  }
-});
-
 Deno.test("card sense: a particle after a label in brackets follows the word before the bracket", () => {
   equal(josa("**새 오크통**(Virgin Oak){을}"), "**새 오크통**(Virgin Oak)을");
   equal(
@@ -176,12 +152,16 @@ Deno.test("card sense: a particle after a label in brackets follows the word bef
 });
 
 Deno.test("card sense: a section's subtitle lists its answers in two words each", () => {
-  const liked = card(["level:tannin:2:liked", "aroma:nose:cherry:liked"], RED);
+  // A low tannin read for the bottle has a line of its own.
+  const liked = card(
+    ["level:tannin:2:liked", "aroma:nose:cherry:liked"],
+    { ...RED, levels: { astringency: 2 } },
+  );
   // In the order of the lines under it.
   equal(liked.positive.map((p) => p.answer), ["체리 향, 낮은 타닌"]);
   const minded = card(
     ["level:body:5:disliked", "level:finish_length:3:disliked"],
-    RED,
+    { ...RED, levels: { body: 5 } },
   );
   equal(minded.burden.map((p) => p.answer), ["묵직한 바디감, 애매한 여운"]);
 });
@@ -189,10 +169,20 @@ Deno.test("card sense: a section's subtitle lists its answers in two words each"
 Deno.test("card sense: the subtitle alone calls the first two steps by one name; a tag and a sentence tell them apart", () => {
   const SPARKLING = bottle("wine", "sparkling_wine");
   const TAKJU = bottle("korean_traditional", "takju");
+  // The subtitle's name, whether or not the bottle gives the answer a line.
   const named = (key: string, product: SensoryProduct) => {
     const c = card([key], product);
-    const section = key.endsWith(":liked") ? c.positive : c.burden;
-    return [section[0]?.answer, c.tags[0]?.label, c.summary];
+    const [, axis, level, felt] = key.split(":");
+    return [
+      titleName(
+        axis as GaugeAxis,
+        Number(level),
+        product.category,
+        felt === "disliked",
+      ),
+      c.tags[0]?.label,
+      c.summary,
+    ];
   };
   equal(named("level:sweetness:1:liked", RED), [
     "옅은 단맛",
@@ -258,15 +248,6 @@ Deno.test("card sense: the wording the review returned (2026-11-24)", () => {
 });
 
 Deno.test("card sense: what the full audit found (2026-11-24)", () => {
-  // A middle step alone is nothing a choice brings along: no line with an empty name.
-  for (const key of ["level:acidity:3:liked", "level:body:3:liked"]) {
-    for (const product of [BURGUNDY, BAROLO, MALT]) {
-      const lines = (card([key], product).next?.lines ?? []).map((l) => l.text);
-      for (const line of lines) {
-        assert(!/좋았던 [을를]|(^|[ ,])[을를은는](?=[ ,.])/.test(line), line);
-      }
-    }
-  }
   // A low tannin the reader minded is not thanked for the aroma they liked.
   const thanked = card(
     ["level:tannin:1:disliked", "aroma:nose:pomegranate:liked"],
@@ -308,14 +289,15 @@ Deno.test("card sense: the wording the second review returned (2026-11-24)", () 
 Deno.test("card sense: an aroma is said to come only from where the dictionary says it does (2026-11-25)", () => {
   const liked = (aroma: string, product: SensoryProduct) =>
     textOf(card([`aroma:nose:${aroma}:liked`], product).positive);
-  // An age band lists what shows more at that age, not where it comes from.
+  // An age band lists what shows more at that age, not where it comes from:
+  // the aroma is told by what it usually comes from in a single malt.
   const twelve = bottle("whisky", "single_malt_whisky", {
     name: "시험 12년",
     ageStatementYears: 12,
   });
   equal(
     liked("apple", twelve),
-    "• 사과 향이 싱그럽게 퍼지면서, 술이 한결 산뜻하게 느껴져요.",
+    "• 싱글 몰트 위스키의 사과 향은 보리 맥아를 효모와 함께 발효할 때 자연스럽게 만들어지는 향인 경우가 많아요. 싱그럽게 퍼지면서 술이 한결 산뜻하게 느껴져요.",
   );
   // 곡물 on a row is not the 보리 a reader picked: a wider word names no
   // narrower one. A row's own word is what was picked: 맥아 on a blend,
@@ -391,13 +373,15 @@ Deno.test("card sense: an aroma's origin is said in the row's own words where th
   );
   // A grape's fruit, by the climate its row names the aroma in: a cool place
   // says so, a moderate one does not, and an aroma the row names in both
-  // climates (시라's 블랙베리) is not said to come from either.
+  // climates (시라's 블랙베리) is not said to come from either. A grape of
+  // little aroma of its own is not named as where it comes from (샤르도네
+  // 품종에서 자주 나타나는 names no reason): nothing is told.
   said(
     "lemon",
     chablis,
     "레몬 향은 서늘한 곳에서 천천히 익으며 풋풋하고 상큼한 기운을 간직한 샤르도네 품종에서 오는",
   );
-  said("lemon", burgundy, "레몬 향은 샤르도네 품종에서 자주 나타나는");
+  equal(liked("lemon", burgundy), "");
   said(
     "blackberry",
     barossa,
@@ -423,10 +407,7 @@ Deno.test("card sense: an aroma's origin is said in the row's own words where th
     { ...MALT, processes: ["new_oak_cask"] },
     "오크 향은 한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 진하게 배어든",
   );
-  equal(
-    liked("oak", BAROLO),
-    "• 오크 향이 은은하게 감돌면서, 술이 차분하고 안정감 있게 느껴져요.",
-  );
+  equal(liked("oak", BAROLO), "");
   // What a drink is made of and how is said of the aroma of that name too.
   said(
     "fermentation",
@@ -440,11 +421,15 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
     textOf(card([`aroma:nose:${aroma}:liked`], product).positive);
   const said = (aroma: string, product: SensoryProduct, from: string) =>
     assert(
-      liked(aroma, product).startsWith(`• ${from} 향이에요.`),
+      /^• .* 향(이에요|인 경우가 많아요)\./.test(liked(aroma, product)) &&
+        liked(aroma, product).startsWith(`• ${from} 향`),
       liked(aroma, product),
     );
   const untold = (aroma: string, product: SensoryProduct) =>
-    assert(!liked(aroma, product).includes("향이에요"), liked(aroma, product));
+    assert(
+      !/향이에요|향인 경우가 많아요/.test(liked(aroma, product)),
+      liked(aroma, product),
+    );
   // One origin, two reasons: the charred oak's sweetness does not explain
   // its spice.
   const bourbon = bottle("whisky", "bourbon");
@@ -506,7 +491,13 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
     junmai,
     "쌀 향은 준마이의 주원료인 찐 쌀과 누룩이 발효되며 은은하게 배어 나오는 구수한",
   );
-  untold("rice", bottle("sake", "futsushu"));
+  // A kind whose row has no words of its own for the aroma tells what it
+  // usually comes from (res/3_151.md, 2026-11-28).
+  said(
+    "rice",
+    bottle("sake", "futsushu"),
+    "후쓰슈의 쌀 향은 찐 쌀과 쌀누룩이 함께 발효되며 우러나는 친근하고 구수한",
+  );
   // A label word is said without its quotes; a spirit's house distils.
   said(
     "cedar",
@@ -521,6 +512,260 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
   said(
     "malt",
     { ...MALT, producer: "아마하간" },
-    "맥아 향은 아마하간의 원료와 발효·증류 과정에서 비롯된",
+    "맥아 향은 여러 증류소의 맥아 원액을 섞어 만드는 아마하간 위스키의",
   );
+});
+
+Deno.test("card sense: an aroma the bottle's rows tell nothing of is told by what it usually comes from in its kind, unless the bottle says otherwise (res/1_341.md, 2_214.md, 3_151.md, 2026-11-28)", () => {
+  const liked = (aroma: string, product: SensoryProduct) =>
+    textOf(card([`aroma:nose:${aroma}:liked`], product).positive);
+  const usually = (aroma: string, product: SensoryProduct, from: string) =>
+    assert(
+      // Of the kind: as its habit. Of the bottle's own rows: as its fact.
+      liked(aroma, product).startsWith(`• ${from} 향인 경우가 많아요.`) ||
+        liked(aroma, product).startsWith(`• ${from} 향이에요.`),
+      liked(aroma, product),
+    );
+  const untold = (aroma: string, product: SensoryProduct) =>
+    equal(liked(aroma, product), "");
+  // The kind is named, and the words stand after it.
+  usually(
+    "apple",
+    bottle("korean_traditional", "takju"),
+    "탁주의 사과 향은 쌀과 누룩을 낮은 온도에서 발효할 때 효모가 만들어 내는 상큼한",
+  );
+  // What the bottle's own rows say comes first.
+  usually(
+    "raisin",
+    { ...MALT, processes: ["ex_sherry_cask"] },
+    "건포도 향은 셰리 와인을 담아 두었던 오크통에서 숙성하는 동안 밴",
+  );
+  // An aroma the kind has no usual cause for (병마다 다름) is not told: how
+  // it sat in the glass alone is no reason.
+  untold("raisin", bottle("whisky", "blended_whisky"));
+  untold("oak", RED);
+  equal(
+    card(["aroma:nose:oak:disliked"], RED).burden,
+    [],
+  );
+  // A fruit put in the drink is where its smell comes from, not the yeast.
+  untold(
+    "apple",
+    bottle("korean_traditional", "takju", {
+      ingredients: ["rice", "apple_fruit"],
+    }),
+  );
+  // Casks the words name: said of a bottle that names none, or one of them.
+  const BLENDED_MALT = bottle("whisky", "blended_malt_whisky");
+  const caramel =
+    "블렌디드 몰트 위스키의 캐러멜 향은 안쪽을 불에 구운 버번·셰리 오크통에서 숙성한 몰트 원액에서 배어 나온";
+  usually("caramel", BLENDED_MALT, caramel);
+  usually("caramel", {
+    ...BLENDED_MALT,
+    processes: ["ex_sherry_cask", "ex_wine_cask"],
+  }, caramel);
+  untold("caramel", { ...BLENDED_MALT, processes: ["ex_wine_cask"] });
+  // A place the words are of, and a climate or a making they do not fit.
+  const port = bottle("wine", "port_wine");
+  const douro =
+    "포트 와인의 자두 향은 도우루 계곡의 뜨거운 햇볕에 농익은 검은 포도를 발효할 때 피어나는";
+  usually("plum", port, douro);
+  usually("plum", { ...port, region: regionPath("pt_douro") }, douro);
+  untold("plum", { ...port, region: regionPath("au_barossa_valley") });
+  const white = bottle("wine", "white_wine");
+  usually(
+    "peach",
+    white,
+    "화이트 와인의 복숭아 향은 따뜻하고 온화한 햇볕 아래 잘 익은 청포도를 발효할 때 피어나는",
+  );
+  untold("peach", { ...white, region: regionPath("fr_chablis") });
+  const sparkling = bottle("wine", "sparkling_wine");
+  usually(
+    "yeast",
+    sparkling,
+    "스파클링 와인의 효모 향은 기포를 만드는 2차 발효와 병 속 효모 앙금 접촉 과정에서 배어 나오는",
+  );
+  untold("yeast", { ...sparkling, region: regionPath("it_prosecco") });
+});
+
+Deno.test("card sense: a cask the bottle's regional style brings and the bottle does not state is told as usual of the style's wine (the user's review, 2026-11-28)", () => {
+  const first = (keys: string[], product: SensoryProduct) => {
+    const written = card(keys, product);
+    return textOf([...written.positive, ...written.burden]).split(". ")[0];
+  };
+  const BAROSSA = bottle("wine", "red_wine", {
+    abv: 14.5,
+    region: regionPath("au_barossa_valley"),
+    grapeVarietyKeys: ["syrah"],
+  });
+  equal(
+    first(["level:sweetness:4:liked"], BAROSSA),
+    "• 바로사 밸리 지역 레드 와인의 진한 단맛은 아메리칸 오크에서 나오는 경우가 많아요",
+  );
+  // A bottle that states the cask has it for a fact.
+  equal(
+    first(["level:sweetness:4:liked"], {
+      ...BAROSSA,
+      processes: ["american_oak"],
+    }),
+    "• 진한 단맛은 아메리칸 오크에서 나와요",
+  );
+  // An aroma the style's cask gives is told the same way.
+  const JULIEN = bottle("wine", "red_wine", {
+    abv: 13.5,
+    region: regionPath("fr_saint_julien"),
+    grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
+  });
+  const oak =
+    "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 진하게 배어든 향";
+  equal(
+    first(["aroma:nose:oak:liked"], JULIEN),
+    `• 보르도 좌안 레드 와인의 오크 향은 ${oak}인 경우가 많아요`,
+  );
+  equal(
+    first(["aroma:nose:oak:liked"], {
+      ...JULIEN,
+      processes: ["new_oak_cask"],
+    }),
+    `• 오크 향은 ${oak}이에요`,
+  );
+});
+
+Deno.test("card sense: two aromas are not told in the same words twice (the user's review, 2026-11-28)", () => {
+  const WHITE = bottle("wine", "white_wine", { abv: 12.5 });
+  // The whole line is the same but for the name: the names share it.
+  const glass = card(
+    ["aroma:nose:apricot:liked", "aroma:nose:plum:liked"],
+    WHITE,
+  ).positive;
+  equal(
+    [glass[0].answer, glass[0].text],
+    [
+      "살구 향, 자두 향",
+      "• 도수가 12.5%로 높지 않은 덕분에, **살구 향**과 **자두 향**이 알코올에 묻히지 않고 또렷하게 피어올라요.",
+    ],
+  );
+  const JULIEN = bottle("wine", "red_wine", {
+    abv: 13.5,
+    region: regionPath("fr_saint_julien"),
+    grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
+  });
+  // The same cask with different reactions: the second says 도, not the
+  // cask's words as if they were new.
+  const cask = textOf(
+    card(["aroma:nose:vanilla:disliked", "aroma:nose:oak:disliked"], JULIEN)
+      .burden,
+  );
+  assert(
+    cask.startsWith("• 보르도 좌안 레드 와인의 오크 향은 ") &&
+      cask.includes("\n\n• 보르도 좌안 레드 와인의 바닐라 향도 "),
+    cask,
+  );
+  // Where they come from differs and what they did is the same: that is
+  // said once, of both.
+  const faint = textOf(
+    card(
+      ["aroma:nose:apple:disliked", "aroma:nose:pear:disliked"],
+      bottle("wine", "white_wine", { abv: 13.5 }),
+    ).burden,
+  ).split("\n\n");
+  equal(faint.length, 2);
+  assert(
+    faint[0].endsWith("신선하게 피어나는 향인 경우가 많아요."),
+    faint[0],
+  );
+  assert(
+    faint[1].endsWith(
+      "은은하고 싱그럽게 생기는 향인 경우가 많아요. 두 향 모두 가볍게만 스치면서 전체적인 인상이 다소 허전하게 느껴져요.",
+    ),
+    faint[1],
+  );
+});
+
+Deno.test("card sense: demi-sec on a still wine is not read as sec, and a grape's other key is the grape", () => {
+  const VOUVRAY = bottle("wine", "white_wine", {
+    name: "시험 드미 섹 부브레",
+    region: regionPath("fr_vouvray"),
+    grapeVarietyKeys: ["chenin_blanc"],
+  });
+  const dry = (product: SensoryProduct) =>
+    textOf(card(["level:sweetness:1:disliked"], product).burden);
+  assert(dry({ ...VOUVRAY, name: "시험 섹 부브레" }).includes("'섹'"));
+  assert(!dry(VOUVRAY).includes("'섹'"), dry(VOUVRAY));
+  assert(
+    textOf(card(["level:sweetness:3:liked"], VOUVRAY).positive).startsWith(
+      "• 적당한 단맛은 '드미 섹' 화이트 와인의 특징이에요.",
+    ),
+  );
+  equal(grapeByKey("touriga")?.key, "touriga_nacional");
+  equal(grapeByKey("viura")?.names.ko, "마카베오");
+  equal(
+    grapesOfWine({
+      name: "시험",
+      kind_key: "red_wine",
+      region_path: null,
+      grape_keys: ["touriga", "touriga_nacional", "tempranillo"],
+    }),
+    ["touriga_nacional", "tempranillo"],
+  );
+});
+
+Deno.test("card sense: what the style's rules require is the bottle's fact; another grape's fruit is not the style's; a why does not call strong what the reader found faint (2026-11-28)", () => {
+  const first = (keys: string[], product: SensoryProduct) => {
+    const written = card(keys, product);
+    return textOf([...written.positive, ...written.burden]).split(". ")[0];
+  };
+  // Champagne is made by a second fermentation in the bottle, by its rules.
+  equal(
+    first(
+      ["level:sparkling:4:liked"],
+      bottle("wine", "sparkling_wine", {
+        region: regionPath("fr_champagne"),
+        grapeVarietyKeys: ["chardonnay", "pinot_noir"],
+      }),
+    ),
+    "• 강한 탄산은 병내 2차 발효에서 나와요",
+  );
+  // 아콩카구아's passion fruit and grapefruit are its Sauvignon Blanc's.
+  const ACONCAGUA = (grape: string) =>
+    bottle("wine", "white_wine", {
+      region: regionPath("cl_aconcagua_valley"),
+      grapeVarietyKeys: [grape],
+    });
+  const styleFruit = (grape: string) =>
+    textOf(card(["aroma:nose:grapefruit:liked"], ACONCAGUA(grape)).positive);
+  assert(
+    !styleFruit("chardonnay").includes("아콩카구아"),
+    styleFruit("chardonnay"),
+  );
+  // A port found not sweet is not told of its rich sweetness.
+  const port = textOf(
+    card(
+      ["level:finish_character:4:liked", "level:sweetness:1:liked"],
+      bottle("wine", "port_wine", {
+        abv: 20,
+        region: regionPath("pt_porto_e_douro"),
+      }),
+    ).positive,
+  );
+  assert(!port.includes("짙은 단맛"), port);
+});
+
+Deno.test("card sense: a colourless style is of its kind, a name with inner parentheses opens its help, Fino is not read in 피노 누아", () => {
+  equal(kindOfStyle("fr_alsace_orange"), "orange_wine");
+  equal(kindOfStyle("vintage_port"), "port_wine");
+  assert(wordTerm("난부 토지 스타일") !== null, "난부 토지 스타일");
+  const labelWords = (name: string) =>
+    findEvidence(
+      readRecord(
+        recordFrom("sense", ["level:sweetness:4:liked"], {
+          ...bottle("wine", "fortified_wine"),
+          name,
+        }),
+      ),
+    ).identity.causes.filter((c) => c.factor === "label_word").map((c) =>
+      c.key
+    );
+  equal(labelWords("시험 라타피아 피노 누아"), []);
+  equal(labelWords("시험 피노 셰리"), ["sherry_fino"]);
 });

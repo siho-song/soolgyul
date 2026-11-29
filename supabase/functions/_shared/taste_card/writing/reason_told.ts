@@ -14,8 +14,20 @@ export type Card = {
   shelf: string | null;
   /** A still wine's sweetness read from the bottle's own traits; null for any other drink. */
   sweetness: WineSweetness | null;
+  /**
+   * The bottle's regional style as a drink (**지공다스** 지역 레드 와인): what a
+   * cask or a way of making the style brings, and the bottle does not state,
+   * is usual of. Null without a style.
+   */
+  styleDrink: string | null;
   /** Whether the bottle's strength is one of its causes: its strength is then not said to be low. */
   strong: boolean;
+  /**
+   * What an aroma usually comes from in the bottle's kind, with the kind's
+   * name (싱글 몰트 위스키); null where the dictionary says none or the
+   * bottle's own facts say otherwise.
+   */
+  usualAroma: (aroma: string) => { kind: string; from: string } | null;
   /** The side on which the bottle stands out among its kind on a gauge, given the causes that speak of it. */
   standsOut: (
     axis: GaugeAxis,

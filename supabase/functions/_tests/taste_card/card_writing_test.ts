@@ -5,6 +5,7 @@ import {
   aromaEffect,
 } from "../../_shared/record_reading/facts/aroma_effects.ts";
 import { josa } from "../../_shared/korean.ts";
+import { regionPath } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import {
   catalogSamples,
   recordFrom,
@@ -124,20 +125,20 @@ Deno.test("card writing: a section names each thing once", async () => {
     text.split(`**${word}**`).length === 2;
   // Two aromas minded alike: one paragraph, a point each.
   const twins = writeCard(recordFrom("twins", [
-    "aroma:nose:apple:disliked",
-    "aroma:nose:lemon:disliked",
+    "aroma:nose:cherry:disliked",
+    "aroma:nose:strawberry:disliked",
     "aroma:nose:smoke:liked",
     "revisit:wantAgain",
-  ], product("wine", ["apple", "lemon", "smoke"])));
+  ], product("wine", ["cherry", "strawberry", "smoke"])));
   equal(twins.burden.length, 1, JSON.stringify(twins.burden));
   const twinText = twins.burden[0].text;
   assert(
-    twins.burden[0].answer.includes("사과") &&
-      twins.burden[0].answer.includes("레몬"),
+    twins.burden[0].answer.includes("체리") &&
+      twins.burden[0].answer.includes("딸기"),
     `twin name: ${twins.burden[0].answer}`,
   );
   assert(
-    once(twinText, "사과 향") && once(twinText, "레몬 향") &&
+    once(twinText, "체리 향") && once(twinText, "딸기 향") &&
       twinText.split("\n\n").length === 2,
     `both named once: ${twinText}`,
   );
@@ -163,28 +164,25 @@ Deno.test("card writing: a section names each thing once", async () => {
   // Aromas that bothered share one paragraph.
   const off = writeCard(recordFrom("off", [
     "aroma:nose:oak:disliked",
-    "aroma:nose:smoke:disliked",
+    "aroma:nose:honey:disliked",
   ], product("whisky", [])));
   equal(off.burden.length, 1, JSON.stringify(off.burden));
   assert(
     once(off.burden[0].text, "오크 향") &&
-      once(off.burden[0].text, "스모키 향") &&
-      off.burden[0].text.split("오크").length === 2,
+      once(off.burden[0].text, "꿀 향") &&
+      off.burden[0].text.split("\n\n").length === 2,
     off.burden[0].text,
   );
 });
 
-Deno.test("card writing: 끝맛의 인상 and a middle step are told from what was felt, tag and summary with them", async () => {
+Deno.test("card writing: 끝맛의 인상 with nothing of the bottle behind it is said by its tag and summary alone; a middle step keeps its line", async () => {
   const samples = await catalogSamples();
   const wine = sampleProduct(samples.find((s) => s.category === "wine")!, []);
   const liked = writeCard(
     recordFrom("character", ["level:finish_character:4:liked"], wine),
   );
-  equal([liked.positive.length, liked.burden.length], [1, 0]);
-  assert(
-    !/[{}]|undefined/.test(liked.positive[0].text),
-    liked.positive[0].text,
-  );
+  // A line would only say the answer again (the user's decision, 2026-11-29).
+  equal([liked.positive.length, liked.burden.length], [0, 0]);
   equal([liked.summary, liked.brief, liked.tags], [
     "진한 끝맛이 기분 좋게 잘 맞았어요.",
     "진한 끝맛이 기분 좋게 잘 맞았어요.",
@@ -193,7 +191,7 @@ Deno.test("card writing: 끝맛의 인상 and a middle step are told from what w
   const minded = writeCard(
     recordFrom("character", ["level:finish_character:1:disliked"], wine),
   );
-  equal([minded.positive.length, minded.burden.length], [0, 1]);
+  equal([minded.positive.length, minded.burden.length], [0, 0]);
   // A clean end that was minded is a lack, not too much, and is not named
   // by the word that praises it.
   equal([minded.summary, minded.tags], [
@@ -208,4 +206,35 @@ Deno.test("card writing: 끝맛의 인상 and a middle step are told from what w
     "적당한 바디감이 기분 좋게 잘 맞았어요.",
     [{ label: "적당한바디감", kind: "liked" }],
   ]);
+});
+
+Deno.test("card writing: a researched why follows its cause, and one that has said the feel ends the sentence", () => {
+  const wine = (styleKey: string, region: string, grapes: string[]) =>
+    ({
+      name: "시험 병",
+      category: "wine",
+      styleKey,
+      region: regionPath(region),
+      abv: null,
+      ingredients: [],
+      processes: [],
+      grapeVarietyKeys: grapes,
+      levels: {},
+      levelSources: {},
+      levelRefs: {},
+      descriptors: [],
+    }) as unknown as SensoryProduct;
+  const line = (p: SensoryProduct) =>
+    writeCard(recordFrom("x", ["level:finish_character:1:liked"], p))
+      .positive.map((q) => q.text.replaceAll("**", "")).join(" ");
+  equal(
+    line(wine("rose_wine", "fr_jura", [])),
+    "• 깔끔한 끝맛은 쥐라 지역 로제 와인의 특징이에요. 맑은 붉은 과실 산미와 석회암·이회토의 서늘한 돌 내음이 깔끔하게 떨어져, 삼킨 뒤 입안이 개운하게 정리돼요.",
+  );
+  // … 삼킨 뒤 입안이 산뜻하게 비워져서, 삼킨 뒤 입안이 개운하게 정리돼요
+  // would say it twice.
+  equal(
+    line(wine("sparkling_wine", "it_asti", ["moscato"])),
+    "• 깔끔한 끝맛은 모스카토·머스캣 품종에서 나와요. 도수가 낮고 떫은맛이 거의 없어 삼킨 뒤 입안이 산뜻하게 비워져요.",
+  );
 });

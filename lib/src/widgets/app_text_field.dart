@@ -107,7 +107,7 @@ class AppTextField extends StatelessWidget {
     final border = hasError
         ? restingBorder.copyWith(
             borderSide: const BorderSide(
-              color: AppColors.actionPrimary,
+              color: AppColors.statusError,
               width: 1.4,
             ),
           )
