@@ -185,17 +185,14 @@ Deno.test("card writing: a section names each thing once", async () => {
   );
 });
 
-Deno.test("card writing: 끝맛의 인상 and a middle step are told from what was felt, tag and summary with them", async () => {
+Deno.test("card writing: 끝맛의 인상 with nothing of the bottle behind it is said by its tag and summary alone; a middle step keeps its line", async () => {
   const samples = await catalogSamples();
   const wine = sampleProduct(samples.find((s) => s.category === "wine")!, []);
   const liked = writeCard(
     recordFrom("character", ["level:finish_character:4:liked"], wine),
   );
-  equal([liked.positive.length, liked.burden.length], [1, 0]);
-  assert(
-    !/[{}]|undefined/.test(liked.positive[0].text),
-    liked.positive[0].text,
-  );
+  // A line would only say the answer again (the user's decision, 2026-11-29).
+  equal([liked.positive.length, liked.burden.length], [0, 0]);
   equal([liked.summary, liked.brief, liked.tags], [
     "진한 끝맛이 기분 좋게 잘 맞았어요.",
     "진한 끝맛이 기분 좋게 잘 맞았어요.",
@@ -204,7 +201,7 @@ Deno.test("card writing: 끝맛의 인상 and a middle step are told from what w
   const minded = writeCard(
     recordFrom("character", ["level:finish_character:1:disliked"], wine),
   );
-  equal([minded.positive.length, minded.burden.length], [0, 1]);
+  equal([minded.positive.length, minded.burden.length], [0, 0]);
   // A clean end that was minded is a lack, not too much, and is not named
   // by the word that praises it.
   equal([minded.summary, minded.tags], [

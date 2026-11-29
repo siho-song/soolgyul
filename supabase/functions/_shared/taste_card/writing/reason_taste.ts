@@ -659,21 +659,10 @@ export function tellFelt(
         },
       };
     }
-    const act = actAfter("", feel.across, feel.long, marks);
-    // Where the level read for the bottle stands the other way, the answer
-    // is still told as it was felt in this glass and nothing is set against
-    // it (the user's word, 2026-11-22: the glass's own impression).
-    // No fact of the bottle stands behind it: 이 와인에서는 단맛이 적당히
-    // 감돌아서, …
-    return {
-      ...base,
-      point: {
-        cause: null,
-        open: null,
-        why: `이 ${card.kind}에서는 ${feel.across}`,
-        act,
-      },
-    };
+    // No fact of the bottle stands behind it: a sentence would only say the
+    // answer again (이 위스키에서는 바디감이 가볍게만 느껴져, …), so the
+    // summary says it alone (the user's decision, 2026-11-29).
+    return null;
   }
   const a = aromas.find((x) => x.answer_ref === ref);
   return a ? tellAroma(a.aroma, null, section, card) : null;

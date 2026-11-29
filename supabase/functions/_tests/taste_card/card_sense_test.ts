@@ -14,6 +14,8 @@ import { josa } from "../../_shared/korean.ts";
 import { writeCard } from "../../_shared/taste_card/writing/card_text.ts";
 import { thing } from "../../_shared/taste_card/writing/reason_glass.ts";
 import { actAfter } from "../../_shared/taste_card/writing/reason_taste.ts";
+import { titleName } from "../../_shared/taste_card/writing/reason_words.ts";
+import type { GaugeAxis } from "../../_shared/record_reading/facts/facts.ts";
 import { namedByPlace } from "../../_shared/taste_card/writing/reason_causes.ts";
 import { assert, same as equal } from "../helpers/assert.ts";
 import { recordFrom } from "../helpers/card_fixture_record.ts";
@@ -150,12 +152,16 @@ Deno.test("card sense: a particle after a label in brackets follows the word bef
 });
 
 Deno.test("card sense: a section's subtitle lists its answers in two words each", () => {
-  const liked = card(["level:tannin:2:liked", "aroma:nose:cherry:liked"], RED);
+  // A low tannin read for the bottle has a line of its own.
+  const liked = card(
+    ["level:tannin:2:liked", "aroma:nose:cherry:liked"],
+    { ...RED, levels: { astringency: 2 } },
+  );
   // In the order of the lines under it.
   equal(liked.positive.map((p) => p.answer), ["체리 향, 낮은 타닌"]);
   const minded = card(
     ["level:body:5:disliked", "level:finish_length:3:disliked"],
-    RED,
+    { ...RED, levels: { body: 5 } },
   );
   equal(minded.burden.map((p) => p.answer), ["묵직한 바디감, 애매한 여운"]);
 });
@@ -163,10 +169,20 @@ Deno.test("card sense: a section's subtitle lists its answers in two words each"
 Deno.test("card sense: the subtitle alone calls the first two steps by one name; a tag and a sentence tell them apart", () => {
   const SPARKLING = bottle("wine", "sparkling_wine");
   const TAKJU = bottle("korean_traditional", "takju");
+  // The subtitle's name, whether or not the bottle gives the answer a line.
   const named = (key: string, product: SensoryProduct) => {
     const c = card([key], product);
-    const section = key.endsWith(":liked") ? c.positive : c.burden;
-    return [section[0]?.answer, c.tags[0]?.label, c.summary];
+    const [, axis, level, felt] = key.split(":");
+    return [
+      titleName(
+        axis as GaugeAxis,
+        Number(level),
+        product.category,
+        felt === "disliked",
+      ),
+      c.tags[0]?.label,
+      c.summary,
+    ];
   };
   equal(named("level:sweetness:1:liked", RED), [
     "옅은 단맛",

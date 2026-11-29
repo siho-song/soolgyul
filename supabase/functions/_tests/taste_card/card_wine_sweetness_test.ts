@@ -196,14 +196,12 @@ Deno.test("wine sweetness: the bottle's own traits tell before a place that give
   assert(!/적은 단맛은|단맛이 적어/.test(gentle.text), gentle.text);
 });
 
-Deno.test("wine sweetness: a dry wine with no such trait is told as it came across in this glass", () => {
+Deno.test("wine sweetness: a dry wine with no such trait is left to the summary", () => {
   const dry = { sweetness: 1, acidity: 3, astringency: 3, body: 4 };
   // Oak and cherry are no sweet-leaning aromas.
   const liked = written(bottle("red_wine", dry, ["cherry", "oak"]), PRONOUNCED);
-  equal(
-    liked.text,
-    "진한 단맛: • 이 레드 와인에서는 단맛이 또렷하게 다가와, 첫 모금을 부드럽고 포근하게 감싸 줘요.",
-  );
+  // A line would only say the answer again (the user's decision, 2026-11-29).
+  equal(liked.text, "");
   // A tannic red with the lowest mark is never told its sweetness is rich,
   // nor that its tannin is soft.
   const strong = written(
