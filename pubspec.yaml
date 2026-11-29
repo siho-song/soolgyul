@@ -100,11 +100,11 @@ flutter:
     - assets/icons/guide_tags/
     - assets/icons/aromas/
     - assets/icons/profile/
+    - assets/icons/drinks/
     - assets/images/login/
     - assets/images/onboarding/
     - assets/images/home/
     - assets/images/profile/
-    - assets/images/drink_interests/
     - assets/images/paper/
     - assets/images/drink_photo_placeholder.png
 

@@ -476,7 +476,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             width: tileWidth,
             child: OnboardingDrinkTile(
               label: option.label,
-              emoji: option.emoji,
+              picture: option.picture,
               horizontal: true,
               selected: profileDraft.interestedDrinkTypes.contains(
                 option.value,

@@ -41,7 +41,7 @@ class DrinkSelectCard extends StatelessWidget {
               ? AppColors.profileInterestSelectedIconSurface
               : AppColors.surfaceSoft,
           child: Image.asset(
-            option.assetPath,
+            option.picture,
             width: 26,
             height: 26,
             fit: BoxFit.contain,

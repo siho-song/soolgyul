@@ -204,7 +204,7 @@ void main() {
 
     test('모든 관심 주종에 표시 이미지가 연결되어 있다', () {
       for (final option in drinkInterestOptions) {
-        final assetPath = option.assetPath;
+        final assetPath = option.picture;
         expect(
           File(assetPath).existsSync(),
           isTrue,

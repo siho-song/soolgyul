@@ -4,7 +4,7 @@ import '../../../../design/app_typography.dart';
 
 class OnboardingDrinkTile extends StatelessWidget {
   const OnboardingDrinkTile({
-    required this.emoji,
+    required this.picture,
     required this.label,
     required this.selected,
     required this.onPressed,
@@ -12,12 +12,13 @@ class OnboardingDrinkTile extends StatelessWidget {
     super.key,
   });
 
-  final String emoji;
+  /// The bundled picture of the drink, before its name.
+  final String picture;
   final String label;
   final bool selected;
   final VoidCallback onPressed;
 
-  /// Emoji beside the label in a shorter tile, for compact grids.
+  /// The picture beside the label in a shorter tile, for compact grids.
   final bool horizontal;
 
   @override
@@ -50,7 +51,13 @@ class OnboardingDrinkTile extends StatelessWidget {
                 direction: horizontal ? Axis.horizontal : Axis.vertical,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  Text(emoji, style: const TextStyle(fontSize: 18)),
+                  Image.asset(
+                    picture,
+                    width: 28,
+                    height: 28,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
                   SizedBox(
                     width: horizontal ? AppSpacing.sm : 0,
                     height: horizontal ? 0 : AppSpacing.xs,
