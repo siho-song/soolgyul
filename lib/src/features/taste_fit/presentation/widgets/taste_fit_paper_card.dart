@@ -6,7 +6,7 @@ import '../../../../widgets/app_surface.dart';
 import '../../../../widgets/paper_box.dart';
 import '../../data/taste_fit_verdict.dart';
 
-/// The verdict in a white box: the one short sentence, then the hashtag
+/// The verdict on the page: the one short sentence, then the hashtag
 /// chips that carry the specifics, in the same ink as the 술결카드. The headline sits by the product name,
 /// above the card.
 class TasteFitPaperCard extends StatelessWidget {
@@ -16,13 +16,7 @@ class TasteFitPaperCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppPanel(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-        26,
-      ),
+    return AppSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

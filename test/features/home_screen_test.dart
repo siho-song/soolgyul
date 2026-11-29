@@ -66,7 +66,10 @@ void main() {
 
       expect(find.text('고민 중인 술이 있나요?'), findsOneWidget);
       expect(find.text('나의 취향 조각'), findsOneWidget);
-      expect(find.byType(AppPanel), findsNWidgets(2));
+      // Two parts on the page, no box, a line between them.
+      expect(find.byType(AppSection), findsNWidgets(2));
+      expect(find.byType(AppPanel), findsNothing);
+      expect(find.byType(AppSectionRule), findsOneWidget);
       expect(find.text('다음 한 잔 가이드'), findsNothing);
     });
 
@@ -75,7 +78,7 @@ void main() {
       await pumpHome(tester);
 
       final logo = find.byKey(const ValueKey<String>('home-logo'));
-      final firstBox = find.byType(AppPanel).first;
+      final firstBox = find.byType(AppSection).first;
       expect(logo, findsOneWidget);
       expect(tester.getTopLeft(logo).dx, tester.getTopLeft(firstBox).dx);
       expect(
@@ -93,7 +96,7 @@ void main() {
       final result = await pumpHome(tester);
       final logo = find.byKey(const ValueKey<String>('home-logo'));
       final chip = find.byKey(const ValueKey<String>('home-record-chip'));
-      final firstBox = find.byType(AppPanel).first;
+      final firstBox = find.byType(AppSection).first;
 
       // The page's top room, the logo, then the same room down to the box.
       expect(tester.getTopLeft(logo).dy, AppSpacing.lg);

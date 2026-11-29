@@ -1,5 +1,4 @@
 import '../../../../core/sensory/sensory_gauges.dart';
-import '../../../../design/app_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../widgets/app_surface.dart';
@@ -40,13 +39,7 @@ class TasteFitLevelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = this.rows;
     if (rows.isEmpty) return const SizedBox.shrink();
-    return AppPanel(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-      ),
+    return AppSection(
       child: StepGaugeRows(keyPrefix: 'taste-fit-level-', rows: rows),
     );
   }

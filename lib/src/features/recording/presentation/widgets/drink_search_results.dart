@@ -11,13 +11,26 @@ import '../../../../widgets/app_state_view.dart';
 /// The rows of a search or a suggestion list. The photos of the first rows
 /// are asked for together as soon as the rows are known, without waiting
 /// for each row to be laid out.
+/// What a result list is drawn in.
+enum DrinkResultsFrame {
+  /// A white raised box.
+  raised,
+
+  /// A box of its outline alone, the page showing through: for a list that
+  /// is part of the page it stands on.
+  outlined,
+
+  /// No box: the rows lie on the page, parted by their lines.
+  none,
+}
+
 class DrinkSearchResults extends StatefulWidget {
   const DrinkSearchResults({
     required this.drinks,
     required this.selectedDrink,
     required this.onDrinkSelected,
     this.scrollable = false,
-    this.outlined = false,
+    this.frame = DrinkResultsFrame.raised,
     this.trailingBuilder,
     this.onEndReached,
     this.loadingMore = false,
@@ -29,9 +42,7 @@ class DrinkSearchResults extends StatefulWidget {
   final ValueChanged<DrinkSelection> onDrinkSelected;
   final bool scrollable;
 
-  /// A box of its outline alone, the page showing through, in place of the
-  /// white raised one: for a list that is part of the page it stands on.
-  final bool outlined;
+  final DrinkResultsFrame frame;
 
   /// What a row shows at its right instead of the chevron.
   final Widget Function(CatalogDrink drink)? trailingBuilder;
@@ -104,51 +115,58 @@ class _DrinkSearchResultsState extends State<DrinkSearchResults> {
 
   @override
   Widget build(BuildContext context) {
-    final DrinkSearchResults(:drinks, :scrollable, :loadingMore, :outlined) =
+    final DrinkSearchResults(:drinks, :scrollable, :loadingMore, :frame) =
         widget;
-    final box = AppSurface(
-      borderRadius: AppRadii.compactCard,
-      variant: outlined
-          ? AppSurfaceVariant.outlined
-          : AppSurfaceVariant.elevated,
-      backgroundColor: outlined ? Colors.transparent : null,
-      boxShadow: outlined ? null : AppShadows.searchResults,
-      child: scrollable
-          ? NotificationListener<ScrollNotification>(
-              onNotification: (notification) {
-                if (isNearScrollEnd(notification)) widget.onEndReached?.call();
-                return false;
-              },
-              child: ListView.separated(
-                key: ValueKey<int>(_answer),
-                padding: EdgeInsets.zero,
-                primary: false,
-                // An outline ends under its last row; the white box fills
-                // the room it is given.
-                shrinkWrap: outlined,
-                physics: const ClampingScrollPhysics(),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                itemCount: drinks.length + (loadingMore ? 1 : 0),
-                separatorBuilder: (_, _) => _divider,
-                itemBuilder: (context, index) => index == drinks.length
-                    ? _loadingRow
-                    : _buildResult(drinks[index]),
-              ),
-            )
-          : Column(
-              children: <Widget>[
-                for (var index = 0; index < drinks.length; index++) ...[
-                  _buildResult(drinks[index]),
-                  if (index != drinks.length - 1) _divider,
-                ],
-                if (loadingMore) ...[_divider, _loadingRow],
-              ],
+    // A list with no white box ends under its last row; the white box
+    // fills the room it is given.
+    final fitsRows = frame != DrinkResultsFrame.raised;
+    final list = scrollable
+        ? NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (isNearScrollEnd(notification)) widget.onEndReached?.call();
+              return false;
+            },
+            child: ListView.separated(
+              key: ValueKey<int>(_answer),
+              padding: EdgeInsets.zero,
+              primary: false,
+              shrinkWrap: fitsRows,
+              physics: const ClampingScrollPhysics(),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              itemCount: drinks.length + (loadingMore ? 1 : 0),
+              separatorBuilder: (_, _) => _divider,
+              itemBuilder: (context, index) => index == drinks.length
+                  ? _loadingRow
+                  : _buildResult(drinks[index]),
             ),
-    );
-    return outlined && scrollable
-        ? Align(alignment: Alignment.topCenter, child: box)
-        : box;
+          )
+        : Column(
+            children: <Widget>[
+              for (var index = 0; index < drinks.length; index++) ...[
+                _buildResult(drinks[index]),
+                if (index != drinks.length - 1) _divider,
+              ],
+              if (loadingMore) ...[_divider, _loadingRow],
+            ],
+          );
+    final framed = switch (frame) {
+      DrinkResultsFrame.none => list,
+      DrinkResultsFrame.outlined => AppSurface(
+        borderRadius: AppRadii.compactCard,
+        variant: AppSurfaceVariant.outlined,
+        backgroundColor: Colors.transparent,
+        child: list,
+      ),
+      DrinkResultsFrame.raised => AppSurface(
+        borderRadius: AppRadii.compactCard,
+        variant: AppSurfaceVariant.elevated,
+        boxShadow: AppShadows.searchResults,
+        child: list,
+      ),
+    };
+    return fitsRows && scrollable
+        ? Align(alignment: Alignment.topCenter, child: framed)
+        : framed;
   }
 
   static const Widget _loadingRow = AppLoadingView(compact: true);

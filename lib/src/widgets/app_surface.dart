@@ -132,3 +132,40 @@ class AppPanel extends StatelessWidget {
     );
   }
 }
+
+/// A part of a page that lies on the page's paper with no box of its own,
+/// its text in line with the page's; the parts are parted by
+/// [AppSectionRule]. A part that opens more is tapped as a whole.
+class AppSection extends StatelessWidget {
+  const AppSection({
+    required this.child,
+    super.key,
+    this.onPressed,
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final VoidCallback? onPressed;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) => AppSurface(
+    width: double.infinity,
+    borderRadius: AppRadii.compactCard,
+    backgroundColor: Colors.transparent,
+    onPressed: onPressed,
+    semanticLabel: semanticLabel,
+    child: child,
+  );
+}
+
+/// The thin line between two [AppSection]s, with room above and below it.
+class AppSectionRule extends StatelessWidget {
+  const AppSectionRule({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+    child: Divider(height: 1, thickness: 1, color: AppColors.borderSubtle),
+  );
+}

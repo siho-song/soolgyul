@@ -423,7 +423,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
         selectedDrink: null,
         onDrinkSelected: _select,
         scrollable: true,
-        outlined: true,
+        frame: DrinkResultsFrame.outlined,
         trailingBuilder: _badgeFor,
       );
     }
@@ -438,7 +438,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
           selectedDrink: null,
           onDrinkSelected: _select,
           scrollable: true,
-          outlined: true,
+          frame: DrinkResultsFrame.outlined,
           trailingBuilder: _badgeFor,
           onEndReached: _results.hasMore ? _loadMore : null,
           loadingMore: _results.loadingMore,

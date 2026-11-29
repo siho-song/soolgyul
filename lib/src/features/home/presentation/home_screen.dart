@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/async_shown.dart';
-import '../../../design/app_feature_layouts.dart';
 import '../../../widgets/kept_text.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
@@ -82,21 +81,16 @@ class HomeScreen extends ConsumerWidget {
           if (_hasNoRecord(ref))
             FirstRecordInvite(onStart: onStartRecord)
           else
-            ..._boxes(),
+            ..._parts(),
         ],
       ),
     );
   }
 
-  /// The home's two boxes: the fit search and the letters.
-  List<Widget> _boxes() => <Widget>[
-    AppPanel(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-      ),
+  /// The home's two parts, on the page with a line between them: the fit
+  /// search and the letters.
+  List<Widget> _parts() => <Widget>[
+    AppSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -111,7 +105,7 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
     ),
-    const SizedBox(height: HomeLayoutSpacing.cardGap),
+    const AppSectionRule(),
     SoolgyulLettersCard(onOpen: onOpenSoolgyulLetters),
   ];
 }

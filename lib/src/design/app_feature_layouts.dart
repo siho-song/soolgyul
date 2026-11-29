@@ -1,11 +1,5 @@
 import 'app_tokens.dart';
 
-/// 홈 탭 루트 화면의 콘텐츠 간격 규격입니다.
-abstract final class HomeLayoutSpacing {
-  static const cardGap = AppSpacing.md;
-  static const sectionGap = AppSpacing.xxl;
-}
-
 /// 기록 탭 루트 화면의 콘텐츠 간격 규격입니다.
 abstract final class PreferenceLayoutSpacing {
   static const contentHorizontal = AppSpacing.screenX;

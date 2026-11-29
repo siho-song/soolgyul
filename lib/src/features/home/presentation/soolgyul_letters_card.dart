@@ -93,15 +93,9 @@ class _SoolgyulLettersCardBody extends StatelessWidget {
   final Widget? status;
 
   @override
-  Widget build(BuildContext context) => AppPanel(
+  Widget build(BuildContext context) => AppSection(
     onPressed: onOpen,
     semanticLabel: '취향 조각 자세히 보기',
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl,
-      AppSpacing.xl,
-      AppSpacing.xl,
-      AppSpacing.xl,
-    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[

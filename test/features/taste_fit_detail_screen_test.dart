@@ -99,21 +99,24 @@ void main() {
       expect(find.text(tag), findsOneWidget);
     }
     expect(find.text(_star.sentence), findsOneWidget);
-    // The verdict and the levels each sit in the app's white box.
+    // The verdict and the levels lie on the page with no box, a line
+    // above each.
+    expect(find.byType(AppPanel), findsNothing);
     expect(
       find.descendant(
         of: find.byType(TasteFitPaperCard),
-        matching: find.byType(AppPanel),
+        matching: find.byType(AppSection),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.byType(TasteFitLevelCard),
-        matching: find.byType(AppPanel),
+        matching: find.byType(AppSection),
       ),
       findsOneWidget,
     );
+    expect(find.byType(AppSectionRule), findsNWidgets(2));
 
     // The levels are drawn as the 테이스팅 노트 draws a record's: the
     // gauges a white wine is asked, in the sheet's order and under its
