@@ -584,29 +584,63 @@ export function tellReason(
     card,
     opened,
   );
+  // A point that told why is long already: what it does is said in few
+  // words, whether the why is the cause's own or what sets the bottle apart
+  // (같은 종류 가운데서도 유난히 산미가 높은 편이라, …).
+  const act = actAfter(
+    point.open?.taste ?? "",
+    point.why,
+    link
+      ? (unpeated(g, section, link) ?? feel.short)
+      // 그 조임이 with no 조임 before it: the short form names the taste.
+      : point.why || /(^|\s)그 조임/.test(feel.long)
+      ? feel.short
+      : feel.long,
+    marks,
+  );
   return {
     ...base,
     body: "",
     whole: true,
     point: {
       ...point,
-      // A point that told why is long already: what it does is said in few
-      // words, whether the why is the cause's own or what sets the bottle
-      // apart (같은 종류 가운데서도 유난히 산미가 높은 편이라, …).
-      act: actAfter(
-        point.open?.taste ?? "",
-        point.why,
-        link
-          ? (unpeated(g, section, link) ?? feel.short)
-          // 그 조임이 with no 조임 before it: the short form names the taste.
-          : point.why || /(^|\s)그 조임/.test(feel.long)
-          ? feel.short
-          : feel.long,
-        marks,
-      ),
+      // … 입안을 개운하게 씻어 줘서, 삼킨 뒤 입안이 개운하게 정리돼요 says
+      // the feel twice: the why that has said it ends the sentence.
+      act: link && endsOnWhy(point.why, act) ? "" : act,
     },
     causes,
   };
+}
+
+/** The words a feel is told by, which a why may have said already. */
+const FEEL_WORDS = [
+  "개운",
+  "깔끔",
+  "삼킨 뒤",
+  "산뜻",
+  "가볍",
+  "가벼",
+  "부드럽",
+  "든든",
+  "채워",
+  "조이",
+  "넘어가",
+  "비워",
+  "떨어져",
+  "머무",
+  "감싸",
+  "깨워",
+  "매끄럽",
+];
+
+/**
+ * Whether the why says what the feel would say again, and can end the
+ * sentence itself: a clause on 아서/어서 turns into 아요/어요 (씻어 줘서 →
+ * 씻어 줘요); one on 라 or 라서 would not read so, and keeps its feel.
+ */
+function endsOnWhy(why: string, act: string): boolean {
+  return /[^라]서$/.test(why) &&
+    FEEL_WORDS.some((w) => why.includes(w) && act.includes(w));
 }
 
 /** An answer no cause was found for, told from what was felt alone. */
