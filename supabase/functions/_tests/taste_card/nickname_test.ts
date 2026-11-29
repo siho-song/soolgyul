@@ -84,7 +84,7 @@ Deno.test("nickname: a name of two answers goes before a name of one, then 향, 
   );
   equal(
     nickname(["level:acidity:2:liked", "level:umami:4:liked"], SAKE),
-    "은은한 시트러스 러버",
+    "은은한 산미 러버",
   );
   equal(
     nickname(["level:spice:1:liked", "level:body:1:liked"], WHISKY),
@@ -92,7 +92,7 @@ Deno.test("nickname: a name of two answers goes before a name of one, then 향, 
   );
   equal(
     nickname(["level:acidity:2:liked", "level:body:1:liked"]),
-    "은은한 시트러스 러버",
+    "은은한 산미 러버",
   );
 });
 
@@ -110,10 +110,10 @@ Deno.test("nickname: each gauge names the side that was liked, and the middle st
   ];
   equal(steps("sweetness", RED), sides("드라이 러버", "스위트 러버"));
   equal(steps("sweetness", SAKE), sides("드라이 러버", "스위트 러버"));
-  equal(steps("acidity", RED), sides("은은한 시트러스 러버", "시트러스 러버"));
+  equal(steps("acidity", RED), sides("은은한 산미 러버", "산미 러버"));
   equal(steps("umami", SAKE), sides("은은한 우마미 러버", "헤비 우마미 러버"));
   equal(steps("body", RED), sides("라이트 러버", "풀바디 러버"));
-  equal(steps("tannin", RED), sides("실키 러버", "떫음 러버"));
+  equal(steps("tannin", RED), sides("실키 러버", "타닌 러버"));
   equal(
     steps("spice", WHISKY),
     sides("마일드 스파이시 러버", "스파이시 러버"),
@@ -167,7 +167,7 @@ Deno.test("nickname: a liked finish goes with a base, and alone only without one
     "클린 피니쉬 러버",
   );
   // An aroma picked after swallowing is its group, as at any other moment.
-  equal(nickname([...minded, "aroma:finish:vanilla:liked"]), "스위티 러버");
+  equal(nickname([...minded, "aroma:finish:vanilla:liked"]), "디저트 러버");
   // The middle step liked is no base: the finish still names the card.
   equal(
     nickname(["level:sweetness:3:liked", "level:finish_length:4:liked"]),
