@@ -134,10 +134,7 @@ class _ArticleScreen extends StatelessWidget {
         null => null,
       },
     ),
-    child: EditorialArticleDetailScreen(
-      article: article,
-      gateway: _PreviewArticleGateway(article),
-    ),
+    child: EditorialArticleDetailScreen(article: article),
   );
 }
 

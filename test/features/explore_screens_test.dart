@@ -2,14 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soolgyul/src/app/app.dart';
-import 'package:soolgyul/src/app/app_flow.dart';
 import 'package:soolgyul/src/core/kept_first.dart';
+import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/editorial/data/editorial_article_gateway.dart';
 import 'package:soolgyul/src/features/editorial/data/editorial_article.dart';
 import 'package:soolgyul/src/features/explore/presentation/explore_screens.dart';
-import 'package:soolgyul/src/navigation/app_route.dart';
-import 'package:soolgyul/src/navigation/app_router.dart';
+import 'package:soolgyul/src/features/explore/presentation/widgets/explore_feed_widgets.dart';
+import 'package:soolgyul/src/widgets/app_filter_chip.dart';
 import 'package:soolgyul/src/widgets/app_page_indicator.dart';
 
 import '../support/app_test_harness.dart';
@@ -25,9 +24,6 @@ Future<void> tapTag(WidgetTester tester, ExploreTag value) async {
 
 Finder card(EditorialArticle article) =>
     find.byKey(ValueKey<String>('explore-article-${article.id}'));
-
-Finder related(EditorialArticle article) =>
-    find.byKey(ValueKey<String>('editorial-related-${article.id}'));
 
 /// Covers and card pages are portrait 3:4, like Instagram's.
 Matcher get isThreeByFour => predicate<Size>(
@@ -91,6 +87,45 @@ void main() {
 
     await tapTag(tester, ExploreTag.koreanTraditional);
     expect(find.text('선택한 주종에 등록된 이야기가 없어요.'), findsOneWidget);
+  });
+
+  testWidgets('the chips read as over 나의 용어 사전: 전체 first, then the 주종', (
+    tester,
+  ) async {
+    await pumpTestScreen(
+      tester,
+      ExploreScreen(
+        gateway: _FakeEditorialGateway(_posts),
+        onOpenArticle: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final all = find.byKey(const ValueKey<String>('explore-tag-all'));
+    expect(find.descendant(of: all, matching: find.text('전체')), findsOneWidget);
+    expect(tester.widget<AppFilterChip>(all).selected, isTrue);
+    // Plain 주종 names, not hashtags; the row starts at the page's gutter.
+    for (final value in ExploreTag.values) {
+      expect(
+        find.descendant(of: tag(value), matching: find.text(value.label)),
+        findsOneWidget,
+      );
+    }
+    expect(tester.getTopLeft(all).dx, AppSpacing.screenX);
+    expect(
+      tester.getTopLeft(tag(ExploreTag.values.first)).dx -
+          tester.getTopRight(all).dx,
+      AppSpacing.sm,
+    );
+
+    await tapTag(tester, ExploreTag.whisky);
+    expect(tester.widget<AppFilterChip>(all).selected, isFalse);
+    expect(card(_sakeTemperature), findsNothing);
+
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppFilterChip>(all).selected, isTrue);
+    expect(card(_sakeTemperature), findsOneWidget);
   });
 
   testWidgets('a hashtag takes a tap down to a tap target from its top', (
@@ -180,100 +215,16 @@ void main() {
     expect(card(_dry), findsOneWidget);
   });
 
-  testWidgets('editorial detail renders the post and two related posts', (
+  testWidgets('editorial detail renders the post and its hashtags alone', (
     tester,
   ) async {
-    final opened = <String>[];
-    await pumpTestScreen(
-      tester,
-      EditorialArticleDetailScreen(
-        article: _dry,
-        gateway: _FakeEditorialGateway(_posts),
-        onOpenArticle: (article) => opened.add(article.id),
-      ),
-    );
+    await pumpTestScreen(tester, EditorialArticleDetailScreen(article: _dry));
     await tester.pumpAndSettle();
 
     expect(find.textContaining(_dry.body), findsOneWidget);
     expect(find.text('#위스키'), findsOneWidget);
-    expect(find.text('함께 읽기 좋은 이야기'), findsOneWidget);
-    // The whisky post ranks first, then the newest of the rest; only their
-    // covers show, no text, and the rest slide in from the right.
-    await tester.ensureVisible(
-      find.byKey(const ValueKey<String>('editorial-article-related')),
-    );
-    expect(related(_whiskyGlass), findsOneWidget);
-    expect(tester.getSize(related(_whiskyGlass)), isThreeByFour);
-    expect(related(_sakeTemperature), findsOneWidget);
-    // Built at once, so a fast swipe never meets a card still being drawn.
-    expect(
-      tester.getTopLeft(related(_naturalWine)).dx,
-      greaterThan(tester.getTopRight(related(_sakeTemperature)).dx),
-    );
-    expect(find.textContaining(_whiskyGlass.body), findsNothing);
-    await tester.drag(
-      find.byKey(const ValueKey<String>('editorial-article-related')),
-      const Offset(-400, 0),
-    );
-    await tester.pumpAndSettle();
-    expect(related(_naturalWine), findsOneWidget);
-
-    await tester.ensureVisible(related(_naturalWine));
-    await tester.tap(related(_naturalWine));
-    expect(opened, <String>[_naturalWine.id]);
-  });
-
-  testWidgets('a related post opens in place of the one read, from the top '
-      'and with its own related posts', (tester) async {
-    // Long enough to scroll before its related posts.
-    final long = _post(
-      '07',
-      List<String>.filled(40, '위스키는 천천히 마셔요.').join('\n'),
-      interests: const <String>['whisky'],
-    );
-    useTestViewport(tester);
-    openAppAtDebugRoute(AppRoute.explore);
-    await tester.pumpWidget(
-      App(
-        editorialArticleGateway: _FakeEditorialGateway(<EditorialArticle>[
-          ..._posts,
-          long,
-        ]),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(card(long));
-    await tester.pumpAndSettle();
-    expect(find.textContaining(long.body), findsOneWidget);
-
-    final scroll = find
-        .descendant(
-          of: find.byType(EditorialArticleDetailScreen),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    expect(tester.state<ScrollableState>(scroll).position.pixels, 0);
-    await tester.drag(scroll, const Offset(0, -300));
-    await tester.pumpAndSettle();
-    expect(
-      tester.state<ScrollableState>(scroll).position.pixels,
-      greaterThan(0),
-    );
-    await tester.ensureVisible(related(_whiskyGlass));
-    await tester.tap(related(_whiskyGlass));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining(_whiskyGlass.body), findsOneWidget);
-    expect(find.textContaining(long.body), findsNothing);
-    expect(tester.state<ScrollableState>(scroll).position.pixels, 0);
-    // Its related posts are its own: the post read before, not itself.
-    expect(related(long), findsOneWidget);
-    expect(related(_whiskyGlass), findsNothing);
-    final router = AppRouterScope.of(tester.element(find.byType(AppFlow)));
-    expect(router.stack, <AppRoute>[
-      AppRoute.explore,
-      AppRoute.editorialArticle,
-    ]);
+    // No other posts are listed under it.
+    expect(find.byType(ExploreArticleCard), findsNothing);
   });
 
   testWidgets('the card viewer counts pages only when there are several', (
@@ -285,13 +236,7 @@ void main() {
       interests: const <String>['wine'],
       photos: 3,
     );
-    await pumpTestScreen(
-      tester,
-      EditorialArticleDetailScreen(
-        article: cards,
-        gateway: _FakeEditorialGateway(<EditorialArticle>[cards]),
-      ),
-    );
+    await pumpTestScreen(tester, EditorialArticleDetailScreen(article: cards));
     await tester.pumpAndSettle();
 
     expect(find.text('1/3'), findsOneWidget);
@@ -309,13 +254,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2/3'), findsOneWidget);
 
-    await pumpTestScreen(
-      tester,
-      EditorialArticleDetailScreen(
-        article: _dry,
-        gateway: _FakeEditorialGateway(<EditorialArticle>[_dry]),
-      ),
-    );
+    await pumpTestScreen(tester, EditorialArticleDetailScreen(article: _dry));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey<String>('editorial-article-counter')),
@@ -326,11 +265,9 @@ void main() {
 
   group('published articles from the gateway', () {
     testWidgets('post detail shows the body and hashtags', (tester) async {
-      final gateway = _FakeEditorialGateway(<EditorialArticle>[_article]);
-
       await pumpTestScreen(
         tester,
-        EditorialArticleDetailScreen(article: _article, gateway: gateway),
+        EditorialArticleDetailScreen(article: _article),
       );
       await tester.pumpAndSettle();
 

@@ -196,7 +196,8 @@ void main() {
       'back to 기록': [],
       'back to 마이 again': [],
       'to 피드': ['articles'],
-      'open a post': ['articles'],
+      // A post page shows the post it was handed and asks nothing.
+      'open a post': [],
     });
   });
 

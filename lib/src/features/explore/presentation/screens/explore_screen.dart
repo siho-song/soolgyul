@@ -97,8 +97,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
-  /// Tapping the chosen tag again clears it.
-  void _selectTag(ExploreTag tag) =>
+  /// 전체 clears the tag, and so does tapping the chosen tag again.
+  void _selectTag(ExploreTag? tag) =>
       setState(() => _tag = _tag == tag ? null : tag);
 
   List<EditorialArticle> get _visible => <EditorialArticle>[
@@ -106,36 +106,41 @@ class _ExploreScreenState extends State<ExploreScreen> {
       if (_tag?.matches(article) ?? true) article,
   ];
 
+  /// The covers, or what stands in their place while there are none.
+  Widget _feed(List<EditorialArticle> visible) {
+    if (_loadError != null) {
+      return AppErrorView(
+        title: '이야기를 불러오지 못했어요',
+        error: _loadError,
+        onRetry: _load,
+      );
+    }
+    if (_articles == null) return const AppLoadingView();
+    if (visible.isEmpty) {
+      return AppEmptyView(
+        icon: AppIconAsset.search,
+        message: _tag == null ? '아직 등록된 이야기가 없어요.' : '선택한 주종에 등록된 이야기가 없어요.',
+      );
+    }
+    return ExploreArticleGrid(articles: visible, onOpen: widget.onOpenArticle);
+  }
+
   @override
   Widget build(BuildContext context) {
     final visible = _visible;
 
-    return MainTabScrollView(
+    // The tag row runs edge to edge, as over 나의 용어 사전; the rest keeps
+    // the gutter.
+    return AppPageScrollView(
       topPadding: AppSpacing.lg,
       onRefresh: _refresh,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const MainTabTitle('피드'),
+          const AppContentPadding(child: MainTabTitle('피드')),
           ExploreTagRow(selected: _tag, onSelected: _selectTag),
-          const SizedBox(height: AppSpacing.lg),
-          if (_loadError != null)
-            AppErrorView(
-              title: '이야기를 불러오지 못했어요',
-              error: _loadError,
-              onRetry: _load,
-            )
-          else if (_articles == null)
-            const AppLoadingView()
-          else if (visible.isEmpty)
-            AppEmptyView(
-              icon: AppIconAsset.search,
-              message: _tag == null
-                  ? '아직 등록된 이야기가 없어요.'
-                  : '선택한 주종에 등록된 이야기가 없어요.',
-            )
-          else
-            ExploreArticleGrid(articles: visible, onOpen: widget.onOpenArticle),
+          const SizedBox(height: AppSpacing.xl),
+          AppContentPadding(child: _feed(visible)),
         ],
       ),
     );

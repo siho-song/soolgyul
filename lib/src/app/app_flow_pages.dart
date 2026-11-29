@@ -114,19 +114,9 @@ extension _AppFlowPages on _AppFlowState {
       gateway: _gateways.editorialArticle,
       onOpenArticle: _openEditorialArticle,
     ),
-    AppRoute.editorialArticle => switch ((
-      _selectedEditorialArticle,
-      _gateways.editorialArticle,
-    )) {
-      // A related post opens in place of this one, on the same page: a
-      // fresh screen for it, from the top, with its own related posts.
-      (final article?, final gateway?) => EditorialArticleDetailScreen(
-        key: ValueKey<String>(article.id),
-        article: article,
-        gateway: gateway,
-        onOpenArticle: _openEditorialArticle,
-      ),
-      _ => const Center(
+    AppRoute.editorialArticle => switch (_selectedEditorialArticle) {
+      final article? => EditorialArticleDetailScreen(article: article),
+      null => const Center(
         child: Text('피드에서 읽고 싶은 글을 골라 보세요.', style: AppTextStyles.modalBody),
       ),
     },
