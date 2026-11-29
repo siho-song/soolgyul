@@ -30,7 +30,8 @@ import Vision
           result(FlutterError(code: "missing_path", message: "A photo path is required.", details: nil))
           return
         }
-        recognizeLabelLines(atPath: path) { lines in
+        let longSide = (arguments["longSide"] as? Int).map { CGFloat($0) } ?? 1280
+        recognizeLabelLines(atPath: path, longSide: longSide) { lines in
           DispatchQueue.main.async {
             if let lines = lines {
               result(lines)
@@ -132,16 +133,21 @@ import Vision
 /// region, the more confident reading wins (both stay on a tie). Older
 /// systems read Latin script only.
 ///
-/// The photo is read at most 1280 px on its long side, the size the label
-/// match was trained on: one drink fills the photo, so a larger camera
-/// photo would only make the scans slower.
-private func recognizeLabelLines(atPath path: String, completion: @escaping ([[String: Any]]?) -> Void) {
+/// A label photo is read at most 1280 px on its long side, the size the
+/// label match was trained on: one drink fills the photo, so a larger camera
+/// photo would only make the scans slower. A photo of a list (a menu, a
+/// shopping app's screenshot) is read larger: its lines are small.
+private func recognizeLabelLines(
+  atPath path: String,
+  longSide: CGFloat,
+  completion: @escaping ([[String: Any]]?) -> Void
+) {
   DispatchQueue.global(qos: .userInitiated).async {
     guard let photo = UprightPhoto.of(path) else {
       completion(nil)
       return
     }
-    let small = max(photo.width, photo.height) > 1280 ? scaledImage(photo, longSide: 1280) : photo
+    let small = CGFloat(max(photo.width, photo.height)) > longSide ? scaledImage(photo, longSide: longSide) : photo
     guard let small = small else {
       completion(nil)
       return

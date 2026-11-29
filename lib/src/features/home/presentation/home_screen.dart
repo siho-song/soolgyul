@@ -3,6 +3,8 @@ import '../../../design/app_feature_layouts.dart';
 import '../../../widgets/kept_text.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
+import '../../../widgets/app_button.dart';
+import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import '../../../widgets/app_surface.dart';
 import '../data/next_drink_guides.dart';
@@ -16,6 +18,8 @@ class HomeScreen extends StatelessWidget {
     required this.onOpenSoolgyulLetters,
     required this.onOpenTasteFit,
     this.onScanLabel,
+    this.onFindOnMenu,
+    this.onFindInPhoto,
     this.onRefresh,
     this.tasteFitKey,
     this.lettersKey,
@@ -32,6 +36,15 @@ class HomeScreen extends StatelessWidget {
   /// Opens the taste-fit search straight into a label photo; `null` hides
   /// the camera button (the web reads no labels).
   final VoidCallback? onScanLabel;
+
+  /// Under the search field: the drinks a menu shot at a bar names, and
+  /// those a screenshot already on the phone names (a shopping app's
+  /// cart). `null` hides the button.
+  final VoidCallback? onFindOnMenu;
+  final VoidCallback? onFindInPhoto;
+
+  static const String findOnMenuLabel = '메뉴판 찍어서 찾기';
+  static const String findInPhotoLabel = '사진으로 찾기';
 
   /// Pulling home down asks for the letters and guides again, for a card
   /// saved on the web or another device.
@@ -80,6 +93,37 @@ class HomeScreen extends StatelessWidget {
                   onOpen: onOpenTasteFit,
                   onScanLabel: onScanLabel,
                 ),
+                if (onFindOnMenu != null || onFindInPhoto != null) ...<Widget>[
+                  const SizedBox(height: AppSpacing.s10),
+                  Row(
+                    children: <Widget>[
+                      if (onFindOnMenu case final open?)
+                        Expanded(
+                          child: AppButton(
+                            key: const ValueKey<String>('home-find-on-menu'),
+                            label: findOnMenuLabel,
+                            leadingIcon: AppIconAsset.camera,
+                            variant: AppButtonVariant.secondary,
+                            size: AppButtonSize.compact,
+                            onPressed: open,
+                          ),
+                        ),
+                      if (onFindOnMenu != null && onFindInPhoto != null)
+                        const SizedBox(width: AppSpacing.sm),
+                      if (onFindInPhoto case final open?)
+                        Expanded(
+                          child: AppButton(
+                            key: const ValueKey<String>('home-find-in-photo'),
+                            label: findInPhotoLabel,
+                            leadingIcon: AppIconAsset.photoUpload,
+                            variant: AppButtonVariant.secondary,
+                            size: AppButtonSize.compact,
+                            onPressed: open,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

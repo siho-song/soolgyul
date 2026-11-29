@@ -10,6 +10,7 @@ Future<List<String>> _pump(
   WidgetTester tester, {
   LabelCameraStatus status = LabelCameraStatus.ready,
   String? hint,
+  String guide = labelCameraGuide,
   bool flashOn = false,
   bool shutterEnabled = true,
   int shots = 0,
@@ -22,6 +23,7 @@ Future<List<String>> _pump(
     LabelCameraOverlay(
       status: status,
       hint: hint,
+      guide: guide,
       flashOn: flashOn,
       textDetected: false,
       shutterEnabled: shutterEnabled,
@@ -57,6 +59,13 @@ void main() {
       await tester.tap(_key(key));
     }
     expect(taps, <String>['shoot', 'flash', 'close']);
+  });
+
+  testWidgets('a camera for something else says what to shoot in its own '
+      'words', (tester) async {
+    await _pump(tester, guide: '메뉴판을 찍어 주세요');
+    expect(find.text('메뉴판을 찍어 주세요'), findsOneWidget);
+    expect(find.text(labelCameraGuide), findsNothing);
   });
 
   testWidgets('photos taken stand in a stack with their number, beside the '

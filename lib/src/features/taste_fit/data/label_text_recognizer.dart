@@ -35,6 +35,16 @@ abstract interface class LabelTextRecognizer {
   Future<List<ReadLine>> recognizeLines(String imagePath);
 }
 
+/// Reads a photo of a list of drinks (a menu, a shopping app's screenshot)
+/// on the device, at up to [longSide] pixels on its long side: such a photo
+/// holds many small lines, which the label reading's smaller size loses.
+abstract interface class ListPhotoReader {
+  static const int longSide = 3000;
+
+  /// Every line read, with where it sits in the photo.
+  Future<List<ReadLine>> readList(String imagePath);
+}
+
 /// Where one drink a photo of several shows stands: fractions of the
 /// photo's width and height from its top left corner.
 class BottleBox {
@@ -99,7 +109,11 @@ class LabelTextRecognitionException implements Exception {
 }
 
 class PlatformLabelTextRecognizer
-    implements LabelTextRecognizer, LabelBottleReader, LabelFrameTextDetector {
+    implements
+        LabelTextRecognizer,
+        LabelBottleReader,
+        LabelFrameTextDetector,
+        ListPhotoReader {
   const PlatformLabelTextRecognizer();
 
   static const MethodChannel _channel = MethodChannel('soolgyul/label-ocr');
@@ -134,11 +148,20 @@ class PlatformLabelTextRecognizer
   }
 
   @override
-  Future<List<ReadLine>> recognizeLines(String imagePath) async {
+  Future<List<ReadLine>> recognizeLines(String imagePath) =>
+      _readLines(<String, Object>{'path': imagePath});
+
+  /// Android reads every photo at its own size.
+  @override
+  Future<List<ReadLine>> readList(String imagePath) => _readLines(
+    <String, Object>{'path': imagePath, 'longSide': ListPhotoReader.longSide},
+  );
+
+  Future<List<ReadLine>> _readLines(Map<String, Object> arguments) async {
     try {
       final lines = await _channel.invokeListMethod<Object?>(
         'recognizeLines',
-        <String, String>{'path': imagePath},
+        arguments,
       );
       return <ReadLine>[
         for (final line in lines ?? const <Object?>[])

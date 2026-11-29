@@ -69,8 +69,12 @@ class LabelCameraScreen extends StatefulWidget {
     this.onBackToResults,
     this.textDetector = const PlatformLabelTextRecognizer(),
     this.openSettings = _openPlatformSettings,
+    this.guide = labelCameraGuide,
     super.key,
   });
+
+  /// What to shoot, above the shutter before the first photo.
+  final String guide;
 
   final ValueChanged<LabelShot> onShot;
 
@@ -364,6 +368,7 @@ class _LabelCameraScreenState extends State<LabelCameraScreen>
               textDetected: _textDetected,
               shutterEnabled: controller != null && !_capturing && !full,
               shots: widget.shots,
+              guide: widget.guide,
               backToResults: widget.onBackToResults != null,
               onClose: _leave,
               onToggleFlash: controller == null ? null : _toggleFlash,

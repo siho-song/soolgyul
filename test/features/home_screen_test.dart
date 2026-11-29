@@ -77,6 +77,8 @@ final sampleGuides = <NextDrinkGuide>[
 Future<({List<String> taps})> pumpHome(
   WidgetTester tester, {
   bool scanLabel = false,
+  bool findInPhoto = false,
+  bool findOnMenu = false,
   NextDrinkGuidesGateway? guides,
 }) async {
   final taps = <String>[];
@@ -88,6 +90,8 @@ Future<({List<String> taps})> pumpHome(
         onOpenSoolgyulLetters: () => taps.add('letters'),
         onOpenTasteFit: () => taps.add('fit'),
         onScanLabel: scanLabel ? () => taps.add('label') : null,
+        onFindOnMenu: findOnMenu ? () => taps.add('menu') : null,
+        onFindInPhoto: findInPhoto ? () => taps.add('photo') : null,
       ),
     ),
   );
@@ -135,6 +139,27 @@ void main() {
         find.byKey(const ValueKey<String>('home-taste-fit-label')),
         findsNothing,
       );
+    });
+
+    testWidgets('메뉴판 찍어서 찾기 and 사진으로 찾기 sit side by side and open '
+        'their own search, and are hidden without one', (tester) async {
+      await pumpHome(tester);
+      expect(find.text(HomeScreen.findOnMenuLabel), findsNothing);
+      expect(find.text(HomeScreen.findInPhotoLabel), findsNothing);
+
+      final result = await pumpHome(
+        tester,
+        findOnMenu: true,
+        findInPhoto: true,
+      );
+      final menu = tester.getCenter(find.text(HomeScreen.findOnMenuLabel));
+      final photo = tester.getCenter(find.text(HomeScreen.findInPhotoLabel));
+      expect(menu.dy, photo.dy);
+      expect(menu.dx, lessThan(photo.dx));
+      await tester.tap(find.text(HomeScreen.findOnMenuLabel));
+      await tester.tap(find.text(HomeScreen.findInPhotoLabel));
+      await tester.pumpAndSettle();
+      expect(result.taps, <String>['menu', 'photo']);
     });
 
     testWidgets('the camera button opens the label photo search', (
