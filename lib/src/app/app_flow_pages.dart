@@ -567,7 +567,6 @@ extension _AppFlowPages on _AppFlowState {
     pickPhotos: onePhotoEach(_gateways.labelPhotoPicker),
     onSelect: _openTasteFitDetail,
     tasteFitGateway: _gateways.tasteFit,
-    savedDrinks: _gateways.savedDrinks,
     discoveryEvents: _gateways.discoveryEvents,
   );
 

@@ -310,8 +310,7 @@ class _MissedNames extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: <Widget>[
       for (final (index, name) in names.indexed) ...<Widget>[
-        if (index != 0)
-          const Divider(height: 1, color: AppColors.borderSubtle),
+        if (index != 0) const Divider(height: 1, color: AppColors.borderSubtle),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
           child: Align(
