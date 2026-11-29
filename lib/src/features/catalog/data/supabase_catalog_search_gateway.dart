@@ -19,12 +19,22 @@ typedef CatalogSearchRpcInvoker =
 /// `null` when nobody is signed in, whom alone the function answers.
 typedef LabelPickInvoker = Future<dynamic> Function(Map<String, dynamic> body);
 
+/// Asks the server which drinks a photo's lines name; `null` when nobody
+/// is signed in, whom alone the function answers.
+typedef PhotoDrinksInvoker =
+    Future<dynamic> Function(Map<String, dynamic> body);
+
 class SupabaseCatalogSearchGateway
-    implements CatalogSearchGateway, LabelWordSearch, LabelPhotoJudge {
+    implements
+        CatalogSearchGateway,
+        LabelWordSearch,
+        LabelPhotoJudge,
+        PhotoDrinksSearch {
   SupabaseCatalogSearchGateway(
     SupabaseClient client, {
     CatalogSearchRpcInvoker? rpcInvoker,
     LabelPickInvoker? Function()? labelPickInvoker,
+    PhotoDrinksInvoker? Function()? photoDrinksInvoker,
   }) : _client = client,
        _rpcInvoker =
            rpcInvoker ??
@@ -38,11 +48,24 @@ class SupabaseCatalogSearchGateway
                : (body) async => (await client.functions.invoke(
                    'label-pick',
                    body: body,
+                 )).data),
+       _photoDrinksInvoker =
+           photoDrinksInvoker ??
+           (() => client.auth.currentSession == null
+               ? null
+               : (body) async => (await client.functions.invoke(
+                   'photo-drinks',
+                   body: body,
                  )).data);
 
   final SupabaseClient _client;
   final CatalogSearchRpcInvoker _rpcInvoker;
   final LabelPickInvoker? Function() _labelPickInvoker;
+  final PhotoDrinksInvoker? Function() _photoDrinksInvoker;
+
+  /// How long a photo's drinks may take. A cart answers in three to five
+  /// seconds, a long menu in up to fifteen.
+  static const Duration _photoDrinksWait = Duration(seconds: 30);
 
   /// How long the judge may take before the label match's own answer
   /// stands. The judge mostly answers in two seconds, and in four to six
@@ -195,6 +218,59 @@ class SupabaseCatalogSearchGateway
         reportError(error, stack, where: 'label pick');
       }
       throw const LabelPhotoJudgeException();
+    }
+  }
+
+  @override
+  Future<PhotoDrinks> drinksOnPhoto(
+    List<PhotoLine> lines,
+    PhotoList list,
+  ) async {
+    final invoke = _photoDrinksInvoker();
+    if (invoke == null || lines.isEmpty) throw const PhotoDrinksException();
+    try {
+      final answer = await invoke(<String, dynamic>{
+        'kind': list.wire,
+        'lines': <Map<String, dynamic>>[
+          for (final line in lines.take(PhotoDrinksSearch.maxLines))
+            <String, dynamic>{
+              'text': line.text.length > 200
+                  ? line.text.substring(0, 200)
+                  : line.text,
+              'left': line.left.clamp(0.0, 1.0),
+              'top': line.top.clamp(0.0, 1.0),
+            },
+        ],
+      }).timeout(_photoDrinksWait);
+      final drinks = answer is Map ? answer['drinks'] : null;
+      if (drinks is! List) {
+        throw const FormatException('the photo drinks are not a list');
+      }
+      final found = <CatalogDrink>[];
+      final seen = <String>{};
+      final missed = <String>[];
+      for (final named in drinks) {
+        if (named is! Map) continue;
+        final row = named['drink'];
+        final drink = row is Map
+            ? _drinkFromRow(Map<String, dynamic>.from(row))
+            : null;
+        if (drink != null) {
+          if (seen.add(drink.id)) found.add(drink);
+        } else if (named['name'] case final String name
+            when name.trim().isNotEmpty && !missed.contains(name.trim())) {
+          missed.add(name.trim());
+        }
+      }
+      return PhotoDrinks(found: found, missed: missed);
+    } catch (error, stack) {
+      // A refusal, a slow answer or a phone without a network is ordinary.
+      if (error is! FunctionException &&
+          error is! TimeoutException &&
+          error is! AuthException) {
+        reportError(error, stack, where: 'photo drinks');
+      }
+      throw const PhotoDrinksException();
     }
   }
 

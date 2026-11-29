@@ -17,7 +17,8 @@ const String labelReadingRetryLabel = '다시 시도';
 String labelReadingStep(int read, int photos) => '$photos장 중 $read장을 읽었어요';
 
 /// Between the camera and the finds: the photos taken are read together,
-/// and a gauge with its percentage says how far that is.
+/// and a gauge with its percentage says how far that is. Without a count
+/// ([read] `null`) the gauge only runs.
 class LabelReadingScreen extends StatelessWidget {
   const LabelReadingScreen({
     required this.shots,
@@ -31,8 +32,8 @@ class LabelReadingScreen extends StatelessWidget {
   /// The photos being read, oldest first.
   final List<XFile> shots;
 
-  /// How many of them are read.
-  final int read;
+  /// How many of them are read; `null` when that cannot be told.
+  final int? read;
 
   /// Back to the camera, the photos kept.
   final VoidCallback onBack;
@@ -43,7 +44,10 @@ class LabelReadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final done = shots.isEmpty ? 0.0 : (read / shots.length).clamp(0.0, 1.0);
+    final read = this.read;
+    final done = read == null || shots.isEmpty
+        ? null
+        : (read / shots.length).clamp(0.0, 1.0);
     return Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
       appBar: AppTopBar.back(onPressed: onBack),
@@ -102,20 +106,21 @@ class LabelReadingScreen extends StatelessWidget {
                   ),
                 )
               else ...<Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        labelReadingStep(read, shots.length),
-                        style: AppTextStyles.bodyMuted,
+                if (read != null && done != null)
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          labelReadingStep(read, shots.length),
+                          style: AppTextStyles.bodyMuted,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${(100 * done).round()}%',
-                      style: AppTextStyles.labelSmall,
-                    ),
-                  ],
-                ),
+                      Text(
+                        '${(100 * done).round()}%',
+                        style: AppTextStyles.labelSmall,
+                      ),
+                    ],
+                  ),
                 const SizedBox(height: AppSpacing.s6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadii.chip),

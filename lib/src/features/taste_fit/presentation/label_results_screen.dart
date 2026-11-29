@@ -28,6 +28,11 @@ const String labelResultsCheckingWait = '조금만 기다려 주세요.';
 const String labelResultsNoneTitle = '술을 찾지 못했어요';
 const String labelResultsNoneNote = '라벨이 잘 보이게 가까이에서 다시 찍거나\n이름으로 검색해 보세요.';
 
+/// Over the names a photo of a list printed that the catalog holds no sure
+/// drink for.
+const String labelResultsMissedTitle = '찾지 못한 술';
+const String labelResultsMissedNote = '술결에 아직 없거나 어느 술인지 확실하지 않아요.';
+
 /// [finds] best fit first, each with its face; drinks of one face keep the
 /// order they are in. A drink without a face is left out.
 List<(CatalogDrink, TasteFitBadge)> labelFindsRanked(
@@ -57,7 +62,8 @@ List<(CatalogDrink, TasteFitBadge)> labelFindsRanked(
 /// their kind to judge by, under the sentence that says so. 더 찍기 and 검색
 /// stand at the top left and the ✕ that closes the finds at the top right.
 /// A row opens the drink's fit page; a drink among 저장한 술 wears a small
-/// heart after its name.
+/// heart after its name. A photo of a list adds the names it printed that
+/// no drink was found for ([missed]), under the finds.
 class LabelResultsScreen extends StatelessWidget {
   const LabelResultsScreen({
     required this.finds,
@@ -68,8 +74,26 @@ class LabelResultsScreen extends StatelessWidget {
     required this.onClose,
     required this.onSelect,
     this.checking = 0,
+    this.missed = const <String>[],
+    this.moreLabel = labelResultsMoreLabel,
+    this.moreIcon = AppIconAsset.camera,
+    this.foundNote = labelResultsFoundNote,
+    this.noneNote = labelResultsNoneNote,
     super.key,
   });
+
+  /// Names printed on the photo that no drink was found for.
+  final List<String> missed;
+
+  /// The chip that adds more photos.
+  final String moreLabel;
+  final AppIconAsset moreIcon;
+
+  /// Under the title: how many drinks were found.
+  final String Function(int found) foundNote;
+
+  /// What to do when nothing was found.
+  final String noneNote;
 
   /// The bottles whose answer is still out; they join the list, or drop
   /// from this count, as their answers come.
@@ -108,8 +132,8 @@ class LabelResultsScreen extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sheetX),
                   AppChip(
                     key: const ValueKey<String>('label-results-more'),
-                    label: labelResultsMoreLabel,
-                    leadingIcon: AppIconAsset.camera,
+                    label: moreLabel,
+                    leadingIcon: moreIcon,
                     variant: AppChipVariant.outline,
                     tone: AppChipTone.neutral,
                     onPressed: onMore,
@@ -139,8 +163,8 @@ class LabelResultsScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: finds.isEmpty
-                  ? _NothingFound(checking: checking > 0)
+              child: finds.isEmpty && missed.isEmpty
+                  ? _NothingFound(checking: checking > 0, note: noneNote)
                   : ListView(
                       padding: EdgeInsets.fromLTRB(
                         AppSpacing.sheetX,
@@ -150,14 +174,16 @@ class LabelResultsScreen extends StatelessWidget {
                       ),
                       children: <Widget>[
                         Text(
-                          ranked.isEmpty
+                          finds.isEmpty
+                              ? labelResultsNoneTitle
+                              : ranked.isEmpty
                               ? labelResultsFoundTitle
                               : labelResultsRankTitle,
                           style: AppTextStyles.sheetTitle,
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         Text(
-                          labelResultsFoundNote(finds.length),
+                          finds.isEmpty ? noneNote : foundNote(finds.length),
                           style: AppTextStyles.sheetBody,
                         ),
                         if (checking > 0) ...<Widget>[
@@ -215,6 +241,21 @@ class LabelResultsScreen extends StatelessWidget {
                             ],
                           ),
                         ],
+                        if (missed.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: AppSpacing.xxl),
+                          const Text(
+                            labelResultsMissedTitle,
+                            key: ValueKey<String>('label-results-missed'),
+                            style: AppTextStyles.sectionTitle,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          const Text(
+                            labelResultsMissedNote,
+                            style: AppTextStyles.sheetBody,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _MissedNames(missed),
+                        ],
                       ],
                     ),
             ),
@@ -228,10 +269,11 @@ class LabelResultsScreen extends StatelessWidget {
 /// The page when the photos gave no drink: what happened and what to do,
 /// with 더 찍기 and 검색 in the header above it.
 class _NothingFound extends StatelessWidget {
-  const _NothingFound({required this.checking});
+  const _NothingFound({required this.checking, required this.note});
 
   /// Whether some bottles' answers are still out.
   final bool checking;
+  final String note;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -256,10 +298,53 @@ class _NothingFound extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          checking ? labelResultsCheckingWait : labelResultsNoneNote,
+          checking ? labelResultsCheckingWait : note,
           textAlign: TextAlign.center,
           style: AppTextStyles.sheetBody,
         ),
+      ],
+    ),
+  );
+}
+
+/// The names no drink was found for, one a row on a card, as printed.
+class _MissedNames extends StatelessWidget {
+  const _MissedNames(this.names);
+
+  final List<String> names;
+
+  @override
+  Widget build(BuildContext context) => AppSurface(
+    borderRadius: AppRadii.compactCard,
+    variant: AppSurfaceVariant.elevated,
+    boxShadow: AppShadows.searchResults,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (final (index, name) in names.indexed) ...<Widget>[
+          if (index != 0)
+            const Divider(
+              height: 1,
+              indent: 16,
+              endIndent: 16,
+              color: AppColors.borderSubtle,
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.bodyMuted,
+              ),
+            ),
+          ),
+        ],
       ],
     ),
   );
