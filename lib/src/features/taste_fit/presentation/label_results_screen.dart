@@ -224,8 +224,8 @@ class _NothingFound extends StatelessWidget {
   );
 }
 
-/// Rows on the page with no box, a thin line between them, as search
-/// results lie.
+/// Rows on the page with no box, a thin line between them, running to the
+/// page's sides as search results do.
 class _Rows extends StatelessWidget {
   const _Rows({required this.rows, super.key});
 
@@ -236,13 +236,7 @@ class _Rows extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: <Widget>[
       for (final (index, row) in rows.indexed) ...<Widget>[
-        if (index != 0)
-          const Divider(
-            height: 1,
-            indent: 16,
-            endIndent: 16,
-            color: AppColors.borderSubtle,
-          ),
+        if (index != 0) const Divider(height: 1, color: AppColors.borderSubtle),
         row,
       ],
     ],
@@ -280,7 +274,6 @@ class _FindRow extends StatelessWidget {
           height: 56,
           child: Row(
             children: <Widget>[
-              const SizedBox(width: AppSpacing.lg),
               if (place != null) ...<Widget>[
                 _Place(place, best: place == 1 && badge == TasteFitBadge.star),
                 const SizedBox(width: AppSpacing.s10),
@@ -308,7 +301,6 @@ class _FindRow extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               if (badge != null) TasteFitRowBadge(badge),
-              const SizedBox(width: AppSpacing.lg),
             ],
           ),
         ),

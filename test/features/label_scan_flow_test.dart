@@ -255,6 +255,11 @@ void main() {
     final note = tester.getTopLeft(find.text(labelResultsUnjudgedNote)).dy;
     expect(_top(tester, _ardbeg), lessThan(note));
     expect(note, lessThan(_top(tester, _montes)));
+    // The rows run to the page's sides, in line with the title above them.
+    expect(
+      tester.getTopLeft(_key('label-find:${_glenfiddich.id}')).dx,
+      tester.getTopLeft(find.text(labelResultsRankTitle)).dx,
+    );
     final ranked = _key('label-results-ranked');
     for (final place in <String>['1', '2', '3']) {
       expect(
