@@ -242,7 +242,7 @@ void main() {
       final today = DateTime.now();
       expect(
         find.text(
-          '광고성 정보 수신 동의가 '
+          '술결의 광고성 정보 수신 동의가 '
           '${today.year}년 ${today.month}월 ${today.day}일 처리되었어요.',
         ),
         findsOneWidget,

@@ -34,11 +34,11 @@ void main() {
       final day = DateTime(2026, 11, 3, 23, 59);
       expect(
         adConsentNotice(accepted: true, on: day),
-        '광고성 정보 수신 동의가 2026년 11월 3일 처리되었어요.',
+        '술결의 광고성 정보 수신 동의가 2026년 11월 3일 처리되었어요.',
       );
       expect(
         adConsentNotice(accepted: false, on: day),
-        '광고성 정보 수신 동의 철회가 2026년 11월 3일 처리되었어요.',
+        '술결의 광고성 정보 수신 동의 철회가 2026년 11월 3일 처리되었어요.',
       );
     },
   );
@@ -98,7 +98,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<Switch>(find.byType(Switch)).value, false);
       // The member is told what was saved and on which day.
-      expect(find.textContaining('광고성 정보 수신 동의 철회가'), findsOneWidget);
+      expect(find.textContaining('술결의 광고성 정보 수신 동의 철회가'), findsOneWidget);
       await tester.pumpWidget(screen(false));
       gateway.value = true;
       await tester.pumpWidget(screen(true));

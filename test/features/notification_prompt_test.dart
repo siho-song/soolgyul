@@ -255,7 +255,7 @@ void main() {
       expect(consent.value, isTrue);
       expect(memory.record!.asks, 0);
       expect(host.feedback, <String>[
-        '알림을 켰어요. 광고성 정보 수신 동의가 2026년 11월 9일 처리되었어요.',
+        '알림을 켰어요. 술결의 광고성 정보 수신 동의가 2026년 11월 9일 처리되었어요.',
       ]);
     });
 
