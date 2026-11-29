@@ -298,17 +298,14 @@ Future<void> pumpAppAtRecordEntry(
   await tester.pumpAndSettle();
 }
 
-/// Accepts the birth date picker's initial, eligible date. The picker opens
-/// by itself when its step appears after the nickname; when it is not open,
-/// the field is pressed first.
-Future<void> pickEligibleBirthDate(WidgetTester tester) async {
-  if (find.text('확인').evaluate().isEmpty) {
-    final field = find.byKey(const ValueKey<String>('birth-date-field'));
-    await tester.ensureVisible(field);
-    await tester.tap(field);
-    await tester.pumpAndSettle();
-  }
-  await tester.tap(find.text('확인').last);
+/// Types an eligible birth date, 971002, which the field draws as 97.10.02.
+Future<void> typeEligibleBirthDate(WidgetTester tester) async {
+  final field = find.byKey(const ValueKey<String>('birth-date-field'));
+  await tester.ensureVisible(field);
+  await tester.enterText(
+    find.descendant(of: field, matching: find.byType(EditableText)),
+    '971002',
+  );
   await tester.pumpAndSettle();
 }
 
@@ -339,11 +336,14 @@ Future<void> completeProfileSetup(
   required String name,
   bool advertising = false,
 }) async {
-  await tester.enterText(find.byType(TextFormField), name);
+  await tester.enterText(
+    find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+    name,
+  );
   await tester.pump();
   // The birth date picker opens with the step.
   await showNextSetupStep(tester);
-  await pickEligibleBirthDate(tester);
+  await typeEligibleBirthDate(tester);
   // The second answer of the two brings the interests by itself.
   await pickGender(tester);
   await tester.ensureVisible(find.text('와인'));

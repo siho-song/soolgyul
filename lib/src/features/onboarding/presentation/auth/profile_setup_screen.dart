@@ -17,7 +17,7 @@ import '../../../profile/data/nickname_rule.dart';
 import '../../../profile/data/profile_setup_draft.dart';
 import '../widgets/onboarding_actions.dart';
 import '../widgets/onboarding_buttons.dart';
-import 'birth_date_picker.dart';
+import 'birth_date_input.dart';
 import '../../../../widgets/app_snack_bar.dart';
 
 /// What the setup page asks, in the order it asks.
@@ -70,6 +70,11 @@ class ProfileSetupScreen extends StatefulWidget {
 
 class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final FocusNode _nicknameFocus = FocusNode();
+  final FocusNode _birthFocus = FocusNode();
+
+  /// What is wrong with the birth date typed in full: no such day, or one
+  /// under nineteen. Nothing while it is being typed.
+  String? _birthError;
 
   /// 완료 was pressed over a name a vowel's dot was left in.
   bool _nameRefused = false;
@@ -186,6 +191,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _agreementsShown.dispose();
     _answers.dispose();
     _nicknameFocus.dispose();
+    _birthFocus.dispose();
     super.dispose();
   }
 
@@ -200,11 +206,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     }
     setState(() => _asked = _SetupStep.values[_asked.index + 1]);
     _scrollToAsked();
-    // The birth date is the first thing to answer there: its picker opens
-    // without a press, this once.
+    // The birth date is the first thing to answer there: the keyboard comes
+    // up on it without a press.
     if (_asked == _SetupStep.basicInfo && accountDraft.birthDate == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_pickBirthDate());
+        if (mounted) _birthFocus.requestFocus();
       });
     }
   }
@@ -409,60 +415,43 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   String? get _nicknameError => _nameRefused ? '한글, 영문, 숫자만 사용할 수 있어요.' : null;
 
   Widget _nicknameField() {
-    final length = profileDraft.displayName.characters.length;
     final error = _nicknameError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // As My Page's nickname popup: more than twelve letters are not
+        // taken, so no count is shown. A space or a mark is not let in;
+        // the dots a keyboard composes a vowel through are, and a name left
+        // with one is explained under the field.
         SizedBox(
-          height: 54,
-          child: Stack(
-            children: <Widget>[
-              // A space or a mark is not let in. The dots a keyboard
-              // composes a vowel through are, and a name left with one is
-              // explained under the field.
-              AppTextField(
-                focusNode: _nicknameFocus,
-                inputFormatters: <TextInputFormatter>[nicknameInput],
-                // The only thing to do on a fresh page is to type the name.
-                autofocus: profileDraft.displayName.isEmpty,
-                initialValue: profileDraft.displayName,
-                maxLength: ProfileSetupDraft.maximumDisplayNameLength,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (name) {
-                  if (name.contains(nicknameBeingTyped)) {
-                    setState(() => _nameRefused = true);
-                  } else if (_asked == _SetupStep.nickname) {
-                    _showNext();
-                  }
-                },
-                hintText: '예) 위스키사랑, 밤바다한잔',
-                size: AppTextFieldSize.compact,
-                enabled: !submitting,
-                onChanged: (displayName) {
-                  if (_nameRefused) setState(() => _nameRefused = false);
-                  onProfileChanged(
-                    profileDraft.copyWith(displayName: displayName),
-                  );
-                },
-              ),
-              Positioned(
-                right: 14,
-                top: 0,
-                bottom: 0,
-                child: IgnorePointer(
-                  child: Center(
-                    child: Text(
-                      '$length/${ProfileSetupDraft.maximumDisplayNameLength}자',
-                      style: const AppTextStyle(
-                        fontSize: 12,
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ),
-                ),
+          height: appPickerFieldHeight,
+          child: AppTextField(
+            key: const ValueKey<String>('profile-setup-nickname-field'),
+            focusNode: _nicknameFocus,
+            inputFormatters: <TextInputFormatter>[
+              nicknameInput,
+              LengthLimitingTextInputFormatter(
+                ProfileSetupDraft.maximumDisplayNameLength,
               ),
             ],
+            // The only thing to do on a fresh page is to type the name.
+            autofocus: profileDraft.displayName.isEmpty,
+            initialValue: profileDraft.displayName,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (name) {
+              if (name.contains(nicknameBeingTyped)) {
+                setState(() => _nameRefused = true);
+              } else if (_asked == _SetupStep.nickname) {
+                _showNext();
+              }
+            },
+            hintText: '닉네임을 입력해 주세요',
+            size: AppTextFieldSize.compact,
+            enabled: !submitting,
+            onChanged: (displayName) {
+              if (_nameRefused) setState(() => _nameRefused = false);
+              onProfileChanged(profileDraft.copyWith(displayName: displayName));
+            },
           ),
         ),
         if (error != null) ...<Widget>[
@@ -506,41 +495,75 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   Widget _basicInfoRow() {
-    final birthDate = accountDraft.birthDate;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final error = _birthError;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          flex: 13,
-          child: AppPickerField(
-            key: const ValueKey<String>('birth-date-field'),
-            icon: AppIconAsset.calendar,
-            label: birthDate == null
-                ? '생년월일 선택'
-                : '${birthDate.year}년 ${birthDate.month}월 ${birthDate.day}일',
-            filled: birthDate != null,
-            onTap: submitting ? null : _pickBirthDate,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(flex: 13, child: _birthDateField()),
+            const SizedBox(width: AppSpacing.s10),
+            Expanded(flex: 7, child: _genderField()),
+          ],
         ),
-        const SizedBox(width: AppSpacing.s10),
-        Expanded(flex: 7, child: _genderField()),
+        if (error != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            error,
+            key: const ValueKey<String>('birth-date-feedback'),
+            style: AppTextStyles.body.copyWith(color: AppColors.actionPrimary),
+          ),
+        ],
       ],
     );
   }
 
-  Future<void> _pickBirthDate() async {
-    final picked = await showBirthDatePicker(
-      context,
-      initialDate: accountDraft.birthDate,
-    );
-    if (picked == null) return;
-    onAccountChanged(
-      accountDraft.copyWith(
-        birthYear: picked.year,
-        birthMonth: picked.month,
-        birthDay: picked.day,
-      ),
-    );
+  /// The birth date typed as six digits, drawn as 97.10.02.
+  Widget _birthDateField() => SizedBox(
+    height: appPickerFieldHeight,
+    child: AppTextField(
+      key: const ValueKey<String>('birth-date-field'),
+      focusNode: _birthFocus,
+      initialValue: switch (accountDraft.birthDate) {
+        final date? => birthDateText(date),
+        null => null,
+      },
+      keyboardType: TextInputType.number,
+      inputFormatters: <TextInputFormatter>[birthDateInput],
+      textInputAction: TextInputAction.done,
+      hintText: '생년월일 (예: 97.10.02)',
+      size: AppTextFieldSize.compact,
+      hasError: _birthError != null,
+      enabled: !submitting,
+      onChanged: _birthDateTyped,
+    ),
+  );
+
+  /// Keeps the typed date in the draft once it is a day of the calendar,
+  /// and says what is wrong with one typed in full that cannot be taken.
+  void _birthDateTyped(String text) {
+    final date = birthDateOfText(text);
+    final account = date == null
+        ? accountDraft.copyWith(clearBirthDate: true)
+        : accountDraft.copyWith(
+            birthYear: date.year,
+            birthMonth: date.month,
+            birthDay: date.day,
+          );
+    final complete = text.replaceAll('.', '').length == 6;
+    setState(() {
+      _birthError = !complete
+          ? null
+          : date == null
+          ? '생년월일을 다시 확인해 주세요.'
+          : !account.hasEligibleBirthYear
+          ? '만 19세 이상만 가입할 수 있어요.'
+          : null;
+    });
+    onAccountChanged(account);
+    // A whole, usable date leaves the field for the gender.
+    if (_birthError == null && date != null) _birthFocus.unfocus();
   }
 
   Widget _genderField() {

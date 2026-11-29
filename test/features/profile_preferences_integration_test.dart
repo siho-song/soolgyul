@@ -176,15 +176,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(profileGateway.fetchCount, 1);
-    expect(find.byType(TextFormField), findsOneWidget);
     expect(
-      tester.widget<TextFormField>(find.byType(TextFormField)).initialValue,
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+        matching: find.byType(TextFormField),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.descendant(
+              of: find.byKey(
+                const ValueKey<String>('profile-setup-nickname-field'),
+              ),
+              matching: find.byType(TextFormField),
+            ),
+          )
+          .initialValue,
       '기존사용자',
     );
     // The birth date and gender are still to be answered: they are asked
     // first, and the interests after them come already chosen.
     expect(find.byType(OnboardingDrinkTile), findsNothing);
-    await pickEligibleBirthDate(tester);
+    await typeEligibleBirthDate(tester);
     await pickGender(tester);
     final interestTiles = tester.widgetList<OnboardingDrinkTile>(
       find.byType(OnboardingDrinkTile),
@@ -218,10 +233,16 @@ void main() {
     final login = find.byKey(const ValueKey<String>('google-login-button'));
     await tester.tap(login);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), '테스터');
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+        matching: find.byType(TextFormField),
+      ),
+      '테스터',
+    );
     await tester.pump();
     await showNextSetupStep(tester);
-    await pickEligibleBirthDate(tester);
+    await typeEligibleBirthDate(tester);
     await pickGender(tester);
     await tester.tap(find.text('와인'));
     await tester.pump();
@@ -234,7 +255,16 @@ void main() {
     // The account was read again, and its empty profile replaced nothing.
     expect(profileGateway.fetchCount, 2);
     expect(
-      tester.widget<TextFormField>(find.byType(TextFormField)).initialValue,
+      tester
+          .widget<TextFormField>(
+            find.descendant(
+              of: find.byKey(
+                const ValueKey<String>('profile-setup-nickname-field'),
+              ),
+              matching: find.byType(TextFormField),
+            ),
+          )
+          .initialValue,
       '테스터',
     );
     final wineTile = tester

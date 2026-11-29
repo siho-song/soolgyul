@@ -292,7 +292,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField), '테스터');
     await tester.pump();
     await showNextSetupStep(tester);
-    await pickEligibleBirthDate(tester);
+    await typeEligibleBirthDate(tester);
     await pickGender(tester);
     final drinkInterestTiles = tester.widgetList<OnboardingDrinkTile>(
       find.byType(OnboardingDrinkTile),
