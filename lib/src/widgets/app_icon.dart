@@ -28,7 +28,6 @@ enum AppIconAsset {
   info('info'),
   instagram('instagram'),
   memo('memo'),
-  moreVert('more_vert'),
   next('next'),
   previous('back'),
   search('search'),
