@@ -5,6 +5,7 @@ import {
   aromaEffect,
 } from "../../_shared/record_reading/facts/aroma_effects.ts";
 import { josa } from "../../_shared/korean.ts";
+import { regionPath } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import {
   catalogSamples,
   recordFrom,
@@ -216,4 +217,35 @@ Deno.test("card writing: 끝맛의 인상 with nothing of the bottle behind it i
     "적당한 바디감이 기분 좋게 잘 맞았어요.",
     [{ label: "적당한바디감", kind: "liked" }],
   ]);
+});
+
+Deno.test("card writing: a researched why follows its cause, and one that has said the feel ends the sentence", () => {
+  const wine = (styleKey: string, region: string, grapes: string[]) =>
+    ({
+      name: "시험 병",
+      category: "wine",
+      styleKey,
+      region: regionPath(region),
+      abv: null,
+      ingredients: [],
+      processes: [],
+      grapeVarietyKeys: grapes,
+      levels: {},
+      levelSources: {},
+      levelRefs: {},
+      descriptors: [],
+    }) as unknown as SensoryProduct;
+  const line = (p: SensoryProduct) =>
+    writeCard(recordFrom("x", ["level:finish_character:1:liked"], p))
+      .positive.map((q) => q.text.replaceAll("**", "")).join(" ");
+  equal(
+    line(wine("rose_wine", "fr_jura", [])),
+    "• 깔끔한 끝맛은 쥐라 지역 로제 와인의 특징이에요. 맑은 붉은 과실 산미와 석회암·이회토의 서늘한 돌 내음이 깔끔하게 떨어져, 삼킨 뒤 입안이 개운하게 정리돼요.",
+  );
+  // … 삼킨 뒤 입안이 산뜻하게 비워져서, 삼킨 뒤 입안이 개운하게 정리돼요
+  // would say it twice.
+  equal(
+    line(wine("sparkling_wine", "it_asti", ["moscato"])),
+    "• 깔끔한 끝맛은 모스카토·머스캣 품종에서 나와요. 도수가 낮고 떫은맛이 거의 없어 삼킨 뒤 입안이 산뜻하게 비워져요.",
+  );
 });
