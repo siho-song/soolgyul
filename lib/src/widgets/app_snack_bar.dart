@@ -178,7 +178,7 @@ class _NoticeOnTopState extends State<_NoticeOnTop> {
             child: Material(
               key: const ValueKey<String>('app-notice-on-top'),
               color: theme.backgroundColor,
-              elevation: theme.elevation ?? 6,
+              elevation: theme.elevation ?? 2,
               shape: theme.shape,
               child: Padding(
                 padding: const EdgeInsets.symmetric(

@@ -111,7 +111,7 @@ class AppTheme {
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.surfacePrimary,
-        elevation: 6,
+        elevation: 2,
         actionTextColor: AppColors.actionPrimaryStrong,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
