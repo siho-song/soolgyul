@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../widgets/app_surface.dart';
 import '../../../../widgets/step_scale.dart';
 
-/// The bottle's levels in their own white box, drawn as the 테이스팅 노트
+/// The bottle's levels on the page with no box, drawn as the 테이스팅 노트
 /// draws a record's: each on the gauge the sheet
 /// (`catalog/sensory/gauge-definitions.json`) gives the drink's kind, under
 /// that gauge's name and end words, in the sheet's order.

@@ -6,7 +6,6 @@ import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_paper.dart';
-import '../../../widgets/app_surface.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_badge.dart';
@@ -232,32 +231,28 @@ class _NothingFound extends StatelessWidget {
   );
 }
 
-/// Rows on one white card, a thin line between them.
+/// Rows on the page with no box, a thin line between them, as search
+/// results lie.
 class _Rows extends StatelessWidget {
   const _Rows({required this.rows, super.key});
 
   final List<_FindRow> rows;
 
   @override
-  Widget build(BuildContext context) => AppSurface(
-    borderRadius: AppRadii.compactCard,
-    variant: AppSurfaceVariant.elevated,
-    boxShadow: AppShadows.searchResults,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (final (index, row) in rows.indexed) ...<Widget>[
-          if (index != 0)
-            const Divider(
-              height: 1,
-              indent: 16,
-              endIndent: 16,
-              color: AppColors.borderSubtle,
-            ),
-          row,
-        ],
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      for (final (index, row) in rows.indexed) ...<Widget>[
+        if (index != 0)
+          const Divider(
+            height: 1,
+            indent: 16,
+            endIndent: 16,
+            color: AppColors.borderSubtle,
+          ),
+        row,
       ],
-    ),
+    ],
   );
 }
 

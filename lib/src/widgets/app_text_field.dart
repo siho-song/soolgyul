@@ -141,7 +141,7 @@ class AppTextField extends StatelessWidget {
         hintStyle: hintStyle ?? metrics.hintStyle,
         filled: true,
         isDense: metrics.dense,
-        // Search fields share the home cards' surface (see AppPanel).
+        // Search fields stand out from the page's paper in white.
         fillColor: variant == AppTextFieldVariant.search
             ? AppColors.surfaceCard
             : AppColors.surfacePrimary,

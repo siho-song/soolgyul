@@ -307,7 +307,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
             horizontalPadding,
             AppSpacing.sm,
           ),
-          // The panel is as tall as its rows; the page scrolls it and asks
+          // The list is as tall as its rows; the page scrolls it and asks
           // for the next page near its end.
           child: NotificationListener<ScrollNotification>(
             onNotification: (notification) {
@@ -316,8 +316,6 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
             },
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
-              // Room for the panel's shadow.
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
               child: DrinkSearchResults(
                 key: const ValueKey<String>('saved-drinks-list'),
                 drinks: List<DrinkSelection>.unmodifiable(

@@ -179,7 +179,6 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
       selectedDrink: _selectedDrink,
       onDrinkSelected: _selectDrink,
       scrollable: scrollable,
-      frame: DrinkResultsFrame.outlined,
     );
   }
 
@@ -391,7 +390,6 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
                     drinks: others,
                     selectedDrink: null,
                     onDrinkSelected: _selectDrink,
-                    frame: DrinkResultsFrame.outlined,
                   ),
                 ],
               ],
@@ -474,7 +472,6 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
           selectedDrink: _selectedDrink,
           onDrinkSelected: _selectDrink,
           scrollable: scrollable,
-          frame: DrinkResultsFrame.outlined,
           onEndReached: _results.hasMore ? _loadMoreCatalogMatches : null,
           loadingMore: _results.loadingMore,
         ),

@@ -174,83 +174,66 @@ class _PreferenceHistoryScreenState
                   ),
               ],
             ),
-            AppSurface(
-              key: const ValueKey<String>('history-content-card'),
-              variant: AppSurfaceVariant.card,
-              borderRadius: AppRadii.card,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadii.card),
-                child: Column(
-                  key: const ValueKey<String>('history-content-column'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    HistoryCalendarCard(
-                      key: const ValueKey<String>('history-calendar-content'),
-                      displayedMonth: displayedMonth,
-                      days: historyMonthDays(
-                        displayedMonth,
-                        records,
-                        selected: day,
-                      ),
-                      onPreviousMonth: displayedMonth.isAfter(historyFirstMonth)
-                          ? () => _showMonth(
-                              DateTime(
-                                displayedMonth.year,
-                                displayedMonth.month - 1,
-                              ),
-                            )
-                          : null,
-                      onNextMonth: displayedMonth.isBefore(_thisMonth)
-                          ? () => _showMonth(
-                              DateTime(
-                                displayedMonth.year,
-                                displayedMonth.month + 1,
-                              ),
-                            )
-                          : null,
-                      onChooseMonth: () => _chooseMonth(displayedMonth),
-                      onSelectDay: _toggleDay,
-                    ),
-                    const Divider(height: 1, color: AppColors.borderSubtle),
-                    if (loading)
-                      const AppLoadingView(
-                        key: ValueKey<String>('history-loading'),
-                      )
-                    else if (failed)
-                      AppErrorView(
-                        title: '기록을 불러오지 못했어요',
-                        error: monthRecords?.error,
-                        onRetry: () => ref.invalidate(
-                          historyMonthProvider(displayedMonth),
-                        ),
-                      )
-                    else ...<Widget>[
-                      if (shown.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.xl,
-                            AppSpacing.xxl,
-                            AppSpacing.xl,
-                            AppSpacing.xxl,
-                          ),
-                          child: HistoryDayCard(
-                            key: ValueKey<String>('history-list-$period'),
-                            title: '$period의 기록',
-                            titleAction: wholeMonth(),
-                            records: shown,
-                            onOpenCard: widget.onOpenCard,
+            // The calendar and the records lie on the page, a line
+            // between them.
+            Column(
+              key: const ValueKey<String>('history-content'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                HistoryCalendarCard(
+                  key: const ValueKey<String>('history-calendar-content'),
+                  displayedMonth: displayedMonth,
+                  days: historyMonthDays(
+                    displayedMonth,
+                    records,
+                    selected: day,
+                  ),
+                  onPreviousMonth: displayedMonth.isAfter(historyFirstMonth)
+                      ? () => _showMonth(
+                          DateTime(
+                            displayedMonth.year,
+                            displayedMonth.month - 1,
                           ),
                         )
-                      else
-                        AppEmptyView(
-                          icon: AppIconAsset.calendar,
-                          message: '$period에는 남긴 기록이 없어요.',
-                          action: wholeMonth(large: true),
-                        ),
-                    ],
-                  ],
+                      : null,
+                  onNextMonth: displayedMonth.isBefore(_thisMonth)
+                      ? () => _showMonth(
+                          DateTime(
+                            displayedMonth.year,
+                            displayedMonth.month + 1,
+                          ),
+                        )
+                      : null,
+                  onChooseMonth: () => _chooseMonth(displayedMonth),
+                  onSelectDay: _toggleDay,
                 ),
-              ),
+                const AppSectionRule(),
+                if (loading)
+                  const AppLoadingView(key: ValueKey<String>('history-loading'))
+                else if (failed)
+                  AppErrorView(
+                    title: '기록을 불러오지 못했어요',
+                    error: monthRecords?.error,
+                    onRetry: () =>
+                        ref.invalidate(historyMonthProvider(displayedMonth)),
+                  )
+                else ...<Widget>[
+                  if (shown.isNotEmpty)
+                    HistoryDayCard(
+                      key: ValueKey<String>('history-list-$period'),
+                      title: '$period의 기록',
+                      titleAction: wholeMonth(),
+                      records: shown,
+                      onOpenCard: widget.onOpenCard,
+                    )
+                  else
+                    AppEmptyView(
+                      icon: AppIconAsset.calendar,
+                      message: '$period에는 남긴 기록이 없어요.',
+                      action: wholeMonth(large: true),
+                    ),
+                ],
+              ],
             ),
           ],
         ),

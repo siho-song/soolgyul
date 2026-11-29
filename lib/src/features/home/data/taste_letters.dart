@@ -52,7 +52,7 @@ enum TasteLetterAxis {
   /// Under the closed tile (바디 (무게)).
   final String hiddenCaption;
 
-  /// The three lines inside the closed panel.
+  /// The three lines under the closed tile.
   final String hiddenBody;
 
   /// The Korean glyph shown for the left letter (산 for F).

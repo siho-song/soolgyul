@@ -413,8 +413,8 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
           child: AppEmptyView(message: '찾으시는 술의 이름을 검색해 보세요.'),
         );
       }
-      // The list stands under the field with no name of its own, in a box
-      // of its outline alone, as the record's search lists.
+      // The list stands under the field with no name of its own, as the
+      // record's search lists.
       return DrinkSearchResults(
         key: const ValueKey<String>('taste-fit-suggestions'),
         drinks: List<DrinkSelection>.unmodifiable(
@@ -423,7 +423,6 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
         selectedDrink: null,
         onDrinkSelected: _select,
         scrollable: true,
-        frame: DrinkResultsFrame.outlined,
         trailingBuilder: _badgeFor,
       );
     }
@@ -438,7 +437,6 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
           selectedDrink: null,
           onDrinkSelected: _select,
           scrollable: true,
-          frame: DrinkResultsFrame.outlined,
           trailingBuilder: _badgeFor,
           onEndReached: _results.hasMore ? _loadMore : null,
           loadingMore: _results.loadingMore,

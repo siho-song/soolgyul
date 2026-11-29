@@ -68,7 +68,6 @@ void main() {
       expect(find.text('나의 취향 조각'), findsOneWidget);
       // Two parts on the page, no box, a line between them.
       expect(find.byType(AppSection), findsNWidgets(2));
-      expect(find.byType(AppPanel), findsNothing);
       expect(find.byType(AppSectionRule), findsOneWidget);
       expect(find.text('다음 한 잔 가이드'), findsNothing);
     });

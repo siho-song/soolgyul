@@ -140,9 +140,8 @@ class _SupportInquiryScreenState extends State<SupportInquiryScreen> {
             style: AppTextStyles.detail,
           ),
           const SizedBox(height: AppSpacing.xxl),
-          AppPanel(
+          AppSection(
             key: const ValueKey<String>('support-inquiry-form'),
-            padding: const EdgeInsets.all(AppSpacing.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
-import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
 import 'package:soolgyul/src/features/recording/presentation/drink_search_screen.dart';
@@ -17,6 +16,7 @@ import 'package:soolgyul/src/widgets/app_state_view.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
+import '../support/page_boxes.dart';
 import '../support/test_catalog.dart';
 
 const _drink = CatalogDrink(
@@ -32,15 +32,6 @@ const _drink = CatalogDrink(
 final _suggestions = find.byKey(
   const ValueKey<String>('drink-search-suggestions'),
 );
-
-/// What the list's own box is painted with.
-BoxDecoration _boxOf(WidgetTester tester, Finder list) =>
-    tester
-            .widget<Container>(
-              find.descendant(of: list, matching: find.byType(Container)).first,
-            )
-            .decoration!
-        as BoxDecoration;
 
 void main() {
   tearDown(SuggestedDrinks.clear);
@@ -67,17 +58,11 @@ void main() {
     // The list has no name over it; the line under the question stays.
     expect(find.text('많이 기록하는 술'), findsNothing);
     expect(find.textContaining('내 취향을 더 섬세하게'), findsOneWidget);
-    // Its box is an outline on the page: no fill, no shadow.
-    final box = _boxOf(tester, _suggestions);
-    expect(box.color, Colors.transparent);
-    expect(box.boxShadow, isNull);
-    expect(box.border, Border.all(color: AppColors.borderSubtle));
-    expect(box.borderRadius, BorderRadius.circular(AppRadii.compactCard));
+    // The rows lie on the page with no box around them.
+    expect(paintedBoxes(tester, _suggestions), isEmpty);
   });
 
-  testWidgets('the same list elsewhere keeps its white raised box', (
-    tester,
-  ) async {
+  testWidgets('the same list elsewhere has no box either', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -90,10 +75,10 @@ void main() {
         ),
       ),
     );
-    final box = _boxOf(tester, find.byKey(const ValueKey<String>('list')));
-    expect(box.color, AppColors.surfaceCard);
-    expect(box.boxShadow, AppShadows.searchResults);
-    expect(box.border, isNull);
+    expect(
+      paintedBoxes(tester, find.byKey(const ValueKey<String>('list'))),
+      isEmpty,
+    );
   });
 
   testWidgets('without a recognizer the field has no label button', (

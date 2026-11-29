@@ -55,9 +55,8 @@ class _PolicyScreenState extends State<PolicyScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AppPanel(
-          key: const ValueKey<String>('policy-documents-panel'),
-          padding: _panelPadding,
+        AppSection(
+          key: const ValueKey<String>('policy-documents-section'),
           child: Column(
             children: <Widget>[
               _PolicyDocumentRow(
@@ -74,12 +73,11 @@ class _PolicyScreenState extends State<PolicyScreen> {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.xxxl),
+        const AppSectionRule(),
         const Text('알림 및 수신 설정', style: AppTextStyles.cardTitle),
         const SizedBox(height: AppSpacing.md),
-        AppPanel(
-          key: const ValueKey<String>('policy-marketing-panel'),
-          padding: _panelPadding,
+        AppSection(
+          key: const ValueKey<String>('policy-marketing-section'),
           child: Column(
             children: <Widget>[
               if (widget.notificationAccess case final access?) ...<Widget>[
@@ -88,12 +86,7 @@ class _PolicyScreenState extends State<PolicyScreen> {
                   memory: widget.notificationPromptMemory,
                   isActive: widget.isActive,
                 ),
-                const Divider(
-                  height: 1,
-                  indent: AppSpacing.s10,
-                  endIndent: AppSpacing.s10,
-                  color: AppColors.borderSubtle,
-                ),
+                const Divider(height: 1, color: AppColors.borderSubtle),
               ],
               SizedBox(
                 height: AppSizes.menuRowHeight,
@@ -116,12 +109,11 @@ class _PolicyScreenState extends State<PolicyScreen> {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.xxxl),
+        const AppSectionRule(),
         const Text('계정 관리', style: AppTextStyles.cardTitle),
         const SizedBox(height: AppSpacing.md),
-        AppPanel(
-          key: const ValueKey<String>('policy-account-panel'),
-          padding: _panelPadding,
+        AppSection(
+          key: const ValueKey<String>('policy-account-section'),
           child: Column(
             children: <Widget>[
               AppListRow(
@@ -255,11 +247,6 @@ class _PolicyScreenState extends State<PolicyScreen> {
     }
   }
 }
-
-const _panelPadding = EdgeInsets.symmetric(
-  horizontal: AppSpacing.md,
-  vertical: AppSpacing.xs,
-);
 
 class _PolicyDocumentRow extends StatelessWidget {
   const _PolicyDocumentRow({

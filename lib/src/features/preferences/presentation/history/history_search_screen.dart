@@ -96,7 +96,6 @@ class _HistorySearchScreenState extends ConsumerState<HistorySearchScreen> {
       selectedDrink: null,
       onDrinkSelected: (row) => widget.onOpenCard(row.catalogId),
       scrollable: true,
-      frame: DrinkResultsFrame.none,
     );
   }
 

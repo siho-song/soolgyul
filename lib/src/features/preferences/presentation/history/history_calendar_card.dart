@@ -35,12 +35,10 @@ class HistoryCalendarCard extends StatelessWidget {
       LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 340;
-          // A 32 circle in the middle of a 44 box that takes its taps. The
-          // 6 the box has around the circle is taken off the row's inset,
-          // so the circle's outer edge stays where the larger one's was.
-          final inset = (compact ? 12.0 : 24.0) - _MonthArrow.slop;
+          // A 32 circle in the middle of a 44 box that takes its taps, the
+          // box at the page's edges.
           return Padding(
-            padding: EdgeInsets.fromLTRB(inset, 14, inset, 14),
+            padding: const EdgeInsets.only(bottom: 14),
             child: Row(
               children: <Widget>[
                 _MonthArrow(
@@ -96,12 +94,7 @@ class HistoryCalendarCard extends StatelessWidget {
       ),
       const Divider(height: 1, color: AppColors.borderSubtle),
       Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.s14,
-          AppSpacing.lg,
-          AppSpacing.s14,
-          AppSpacing.xl,
-        ),
+        padding: const EdgeInsets.only(top: AppSpacing.lg),
         child: HistoryCalendar(days: days, onSelectDay: onSelectDay),
       ),
     ],

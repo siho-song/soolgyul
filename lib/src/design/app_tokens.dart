@@ -170,8 +170,4 @@ class AppShadows {
       offset: Offset(0, 3),
     ),
   ];
-
-  static const searchResults = <BoxShadow>[
-    BoxShadow(color: Color(0x0D000000), blurRadius: 20, offset: Offset(0, 8)),
-  ];
 }

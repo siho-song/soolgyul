@@ -148,8 +148,9 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
                   // The same words whether nothing is saved or nothing
                   // under the chosen chip.
                   const AppEmptyView(message: '저장한 용어가 아직 없어요.'),
-                for (final term in shown) ...<Widget>[
-                  _SavedTermCard(
+                for (final (index, term) in shown.indexed) ...<Widget>[
+                  if (index > 0) const AppSectionRule(),
+                  _SavedTermSection(
                     key: ValueKey<String>('saved-term-${term.key}'),
                     term: term,
                     onRemove: _removing.contains(term.key)
@@ -163,7 +164,6 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
                         ? null
                         : () => _remove(part.key, <String>[part.key]),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
                 ],
               ],
             ),
@@ -174,11 +174,12 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
   }
 }
 
-/// One saved term: its name and kind as the balloon heads them, the drinks
-/// it belongs to, and the explanation. A place shows its own explanation and
-/// then each style the reader saved of it, each with its own save mark.
-class _SavedTermCard extends StatelessWidget {
-  const _SavedTermCard({
+/// One saved term, on the page with no box: its name and kind as the
+/// balloon heads them, the drinks it belongs to, and the explanation. A
+/// place shows its own explanation and then each style the reader saved of
+/// it, each with its own save mark.
+class _SavedTermSection extends StatelessWidget {
+  const _SavedTermSection({
     required this.term,
     required this.onRemove,
     required this.onRemovePart,
@@ -197,13 +198,7 @@ class _SavedTermCard extends StatelessWidget {
         if (term.drinks.contains(drink)) drink.label,
     ].join(' · ');
     final body = term.parts.isEmpty ? term.description : term.intro;
-    return AppPanel(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.sm,
-        AppSpacing.lg,
-      ),
+    return AppSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -232,17 +227,11 @@ class _SavedTermCard extends StatelessWidget {
           Text(filedUnder, style: AppTextStyles.caption),
           if (body != null && body.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: KeptText(body, style: AppTextStyles.modalBody),
-            ),
+            KeptText(body, style: AppTextStyles.modalBody),
           ],
           for (final part in term.parts) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
-            const Padding(
-              padding: EdgeInsets.only(right: AppSpacing.sm),
-              child: Divider(height: 1, color: AppColors.borderSubtle),
-            ),
+            const Divider(height: 1, color: AppColors.borderSubtle),
             Row(
               key: ValueKey<String>('saved-term-part-${part.key}'),
               children: <Widget>[
@@ -266,10 +255,7 @@ class _SavedTermCard extends StatelessWidget {
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.sm),
-              child: KeptText(part.description, style: AppTextStyles.modalBody),
-            ),
+            KeptText(part.description, style: AppTextStyles.modalBody),
           ],
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
 import 'package:soolgyul/src/widgets/app_icon_button.dart';
+import 'package:soolgyul/src/widgets/app_surface.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart'
     show TasteCardTagKind;
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
@@ -165,12 +166,20 @@ void main() {
       expect(selected, findsNothing);
       // The list is the last thing in the tab: no summary box under it.
       expect(find.textContaining('한눈에 보기'), findsNothing);
-      final card = find.byKey(const ValueKey<String>('history-content-card'));
+      // The calendar and the records lie on the page with no box, a line
+      // between them, and the records end the content.
+      final content = find.byKey(const ValueKey<String>('history-content'));
       final list = find.byKey(const ValueKey<String>('history-list-6월'));
       expect(
-        tester.getBottomLeft(card).dy - tester.getBottomLeft(list).dy,
-        AppSpacing.xxl,
+        find.descendant(of: content, matching: find.byType(AppSurface)),
+        findsNothing,
       );
+      expect(
+        find.descendant(of: content, matching: find.byType(AppSectionRule)),
+        findsOneWidget,
+      );
+      expect(tester.getBottomLeft(content).dy, tester.getBottomLeft(list).dy);
+      expect(tester.getTopLeft(list).dx, tester.getTopLeft(content).dx);
 
       await _tapVisible(
         tester,
@@ -244,14 +253,13 @@ void main() {
     expect(tester.getSize(next), const Size.square(32));
     final month = find.text('2026년 8월');
     expect(tester.getCenter(previous).dy, tester.getCenter(month).dy);
-    // The circles stand as far from the card's two edges.
-    final card = tester.getRect(
-      find.byKey(const ValueKey<String>('history-content-card')),
+    // The 44 boxes around the circles stand at the page's two edges.
+    final content = tester.getRect(
+      find.byKey(const ValueKey<String>('history-content')),
     );
-    expect(
-      tester.getRect(previous).left - card.left,
-      moreOrLessEquals(card.right - tester.getRect(next).right),
-    );
+    const slop = (AppSizes.minimumTapTarget - 32) / 2;
+    expect(tester.getRect(previous).left - content.left, slop);
+    expect(content.right - tester.getRect(next).right, slop);
 
     // The far corner of the 44 box around the 32 circle.
     await tester.tapAt(tester.getRect(previous).topLeft - const Offset(5, 5));
@@ -276,7 +284,7 @@ void main() {
     );
     final chip = find.byKey(const ValueKey<String>('history-search-chip'));
     final title = find.text('기록');
-    final card = find.byKey(const ValueKey<String>('history-content-card'));
+    final card = find.byKey(const ValueKey<String>('history-content'));
 
     await pump(search: false);
     await tester.pumpAndSettle();
