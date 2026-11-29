@@ -63,22 +63,27 @@ function sweep(
         problems.push(`${c.name} / ${label}: 터짐 ${(e as Error).message}`);
         continue;
       }
-      // The one answer is told in the section of its side. A middle step
-      // that nothing of the bottle explains may be left to the note: the
-      // card then says so in its summary. An aroma with no cause to give is
-      // not told at all.
+      // The one answer is told in the section of its side where the bottle
+      // gives a ground for it. One with none is said by the summary alone:
+      // a line would only say the answer again (the user's decision,
+      // 2026-11-29). A middle step may be left to the note: the card then
+      // says so in its summary. An aroma with no cause to give is not told
+      // at all.
       const told = label.endsWith(":liked") ? card.positive : card.burden;
-      const leftToNote = /^level:\w+:3:/.test(label) &&
-        card.summary.includes("테이스팅 노트에 담았어요");
+      const middle = /^level:\w+:3:/.test(label);
       const aroma = label.startsWith("aroma:");
+      const leftToNote = card.summary.includes("테이스팅 노트에 담았어요");
+      if (asked && !aroma && !middle && leftToNote) {
+        problems.push(`${c.name} / ${label}: 요약에 답 없음`);
+      }
+      if (told.some((p) => /^• 이 [^.]*에서는 /.test(p.text))) {
+        problems.push(`${c.name} / ${label}: 답 되풀이`);
+      }
       // **사과 향**이 싱그럽게 퍼지면서, …: how it sat in the glass alone.
       if (
         aroma && told.some((p) => /^• \*\*[^*]+ 향\*\*[이가] /.test(p.text))
       ) {
         problems.push(`${c.name} / ${label}: 까닭 없는 향 문장`);
-      }
-      if (asked && !told.length && !leftToNote && !aroma) {
-        problems.push(`${c.name} / ${label}: 글 없음`);
       }
       const texts: string[] = [];
       for (const p of [...card.positive, ...card.burden]) {
@@ -96,7 +101,7 @@ function sweep(
   return problems;
 }
 
-Deno.test("card coverage: every single gauge answer gets a paragraph on every kind of product, an aroma only with its cause, and the card never fails", async () => {
+Deno.test("card coverage: every single gauge answer is said on every kind of product, a line only with a ground, an aroma only with its cause, and the card never fails", async () => {
   const pool = await catalogSamples();
   // Two products per category of the test pool: the first and the last by id.
   const sample: CatalogSample[] = [];
@@ -117,7 +122,7 @@ Deno.test("card coverage: every single gauge answer gets a paragraph on every ki
   );
 });
 
-Deno.test("card coverage: 탄산감 or 스파이시 found too faint gets its paragraph on every bottle that is asked it", async () => {
+Deno.test("card coverage: 탄산감 or 스파이시 found too faint is said on every bottle that is asked it", async () => {
   const asked = (await catalogSamples()).filter((c) =>
     c.category === "whisky" ||
     ["sparkling_wine", "takju"].includes(c.style_key ?? "")
