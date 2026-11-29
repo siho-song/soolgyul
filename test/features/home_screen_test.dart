@@ -98,12 +98,13 @@ void main() {
       final chip = find.byKey(const ValueKey<String>('home-record-chip'));
       final firstBox = find.byType(AppSection).first;
 
-      // The page's top room, the logo, then the same room down to the box.
+      // The page's top room, the logo, the same room again and a little
+      // more down to the first part.
       expect(tester.getTopLeft(logo).dy, AppSpacing.lg);
       expect(tester.getSize(logo).height, 24);
       expect(
         tester.getTopLeft(firstBox).dy,
-        AppSpacing.lg + 24 + AppSpacing.lg,
+        AppSpacing.lg + 24 + AppSpacing.lg + AppSpacing.sm,
       );
 
       expect(

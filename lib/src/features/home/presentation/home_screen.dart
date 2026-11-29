@@ -78,6 +78,8 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           ),
+          // A little more room under the header than above it.
+          const SizedBox(height: AppSpacing.sm),
           if (_hasNoRecord(ref))
             FirstRecordInvite(onStart: onStartRecord)
           else
