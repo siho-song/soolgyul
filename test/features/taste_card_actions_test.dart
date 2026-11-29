@@ -6,7 +6,7 @@ import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/record_memo_editor.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/record_delete_dialog.dart';
-import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_more_action.dart';
+import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 
 const _recordId = '30000000-0000-4000-8000-000000000001';
 
@@ -45,13 +45,7 @@ class _NoteGateway implements RecordNoteGateway {
   }
 }
 
-/// Opens 더보기 and returns once its menu shows.
-Future<void> _openMore(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('taste-card-more')));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _pumpMore(
+Future<void> _pumpActions(
   WidgetTester tester, {
   VoidCallback? onEdit,
   VoidCallback? onDelete,
@@ -61,7 +55,7 @@ Future<void> _pumpMore(
       home: Scaffold(
         appBar: AppBar(
           actions: <Widget>[
-            TasteCardMoreAction(onEdit: onEdit, onDelete: onDelete),
+            TasteCardHeaderActions(onEdit: onEdit, onDelete: onDelete),
           ],
         ),
       ),
@@ -167,43 +161,40 @@ void main() {
     });
   });
 
-  group('TasteCardMoreAction', () {
-    List<String> labels(WidgetTester tester) => <String>[
-      for (final item in tester.widgetList<PopupMenuItem<Object?>>(
-        find.byWidgetPredicate((widget) => widget is PopupMenuItem),
-      ))
-        (tester.widget<Text>(
-          find.descendant(
-            of: find.byKey(item.key!),
-            matching: find.byType(Text),
-          ),
-        )).data!,
-    ];
+  group('TasteCardHeaderActions', () {
+    const edit = ValueKey<String>('taste-card-edit');
+    const delete = ValueKey<String>('taste-card-delete');
 
-    testWidgets('the menu holds 수정 and 삭제 in that order, and nothing else', (
-      tester,
-    ) async {
+    testWidgets('수정 and 삭제 are an icon each, in that order', (tester) async {
       var edits = 0;
       var deletes = 0;
-      await _pumpMore(tester, onEdit: () => edits++, onDelete: () => deletes++);
-      await _openMore(tester);
-      expect(labels(tester), ['수정', '삭제']);
-      expect(find.textContaining('저장'), findsNothing);
-      await tester.tap(find.text('수정'));
+      await _pumpActions(
+        tester,
+        onEdit: () => edits++,
+        onDelete: () => deletes++,
+      );
+      expect(
+        tester.getCenter(find.byKey(edit)).dx,
+        lessThan(tester.getCenter(find.byKey(delete)).dx),
+      );
+      expect(
+        find.byKey(const ValueKey<String>('taste-card-more')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(edit));
       await tester.pumpAndSettle();
       expect(edits, 1);
-      await _openMore(tester);
-      await tester.tap(find.text('삭제'));
+      await tester.tap(find.byKey(delete));
       await tester.pumpAndSettle();
       expect(deletes, 1);
     });
 
-    testWidgets('a card that cannot be deleted here offers 수정 alone', (
+    testWidgets('a card that cannot be deleted here shows 수정 alone', (
       tester,
     ) async {
-      await _pumpMore(tester, onEdit: () {});
-      await _openMore(tester);
-      expect(labels(tester), ['수정']);
+      await _pumpActions(tester, onEdit: () {});
+      expect(find.byKey(edit), findsOneWidget);
+      expect(find.byKey(delete), findsNothing);
     });
   });
 

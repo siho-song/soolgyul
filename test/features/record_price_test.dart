@@ -16,7 +16,7 @@ import 'package:soolgyul/src/features/records/presentation/widgets/record_price_
 import 'package:soolgyul/src/features/records/presentation/widgets/tasting_note_editor.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_parser.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
-import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_more_action.dart';
+import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_note_opener.dart';
 import 'package:soolgyul/src/widgets/app_text_field.dart';
 
@@ -206,7 +206,7 @@ Future<TasteCardNoteOpener> _open(
         appBar: header
             ? AppBar(
                 actions: <Widget>[
-                  TasteCardMoreAction(
+                  TasteCardHeaderActions(
                     onEdit: () => opener.open(TasteCardNoteSlot.edit),
                   ),
                 ],
@@ -307,13 +307,11 @@ void main() {
     expect(find.byType(EditableText), findsNothing);
   });
 
-  testWidgets('더보기 → 수정 opens the note in edit mode', (tester) async {
+  testWidgets('수정 opens the note in edit mode', (tester) async {
     final opener = await _open(tester, notes: _Notes(_filled), header: true);
     await tester.tap(find.byKey(const ValueKey('taste-card-tab-card')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('taste-card-more')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('taste-card-menu-edit')));
+    await tester.tap(find.byKey(const ValueKey('taste-card-edit')));
     await tester.pumpAndSettle();
     expect(opener.editing, isTrue);
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsOneWidget);
@@ -387,7 +385,7 @@ void main() {
     final opener = await _open(tester, notes: _Notes(), justMade: true);
     expect(find.text('테이스팅 노트를 채웠어요.'), findsOneWidget);
     // Only what the form asks for today: no 마신 날짜.
-    expect(find.text('평점과 페어링, 가격도 이어서 적어둘까요?'), findsOneWidget);
+    expect(find.text('가격, 페어링 등 다른 정보들도 작성해 보세요.'), findsOneWidget);
     expect(find.textContaining('마신 날짜'), findsNothing);
     await tester.tap(find.text('나중에'));
     await tester.pumpAndSettle();

@@ -37,8 +37,7 @@ Future<bool> offerNoteForm(BuildContext context) async =>
       context: context,
       builder: (dialogContext) => AppDialogBody(
         title: '테이스팅 노트를 채웠어요.',
-        // Only what the note's form asks for today.
-        body: '평점과 페어링, 가격도 이어서 적어둘까요?',
+        body: '가격, 페어링 등 다른 정보들도 작성해 보세요.',
         actions: <Widget>[
           AppButton(
             key: const ValueKey<String>('taste-card-note-offer-later'),

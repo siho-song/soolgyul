@@ -39,6 +39,7 @@ enum AppIconAsset {
 
   /// A star with its left half filled.
   starHalf('star_half'),
+  trash('trash'),
   wine('wine'),
 
   // The bottom bar's tabs.

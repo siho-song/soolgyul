@@ -287,8 +287,8 @@ extension _AppFlowPages on _AppFlowState {
         _ => null,
       };
 
-  /// 더보기 at the right end of a saved card's header, whose menu holds
-  /// 수정 and 삭제. 수정 turns the card to its 테이스팅 노트, written where
+  /// 수정 and 삭제 at the right end of a saved card's header, an icon
+  /// each. 수정 turns the card to its 테이스팅 노트, written where
   /// it stands; 삭제 asks first. A visitor's card, kept by no account, has
   /// neither.
   List<Widget> _resultHeaderActions() {
@@ -306,13 +306,13 @@ extension _AppFlowPages on _AppFlowState {
         ? null
         : () => unawaited(_confirmRecordDelete());
     if (opener == null && onDelete == null) return const <Widget>[];
-    final menu = TasteCardMoreAction(
-      key: ValueKey<String>('record-more:$recordId'),
+    final actions = TasteCardHeaderActions(
+      key: ValueKey<String>('record-actions:$recordId'),
       onEdit: opener == null ? null : () => opener.open(TasteCardNoteSlot.edit),
       onDelete: onDelete,
     );
-    if (opener == null) return <Widget>[menu];
-    // While the note is written the menu gives way to 완료.
+    if (opener == null) return <Widget>[actions];
+    // While the note is written the icons give way to 완료.
     return <Widget>[
       ListenableBuilder(
         listenable: opener,
@@ -322,7 +322,7 @@ extension _AppFlowPages on _AppFlowState {
                 label: '완료',
                 onPressed: () => unawaited(opener.done()),
               )
-            : menu,
+            : actions,
       ),
     ];
   }

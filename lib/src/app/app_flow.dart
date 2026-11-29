@@ -60,7 +60,7 @@ import '../features/taste_card/data/taste_card_gateway.dart';
 import '../features/taste_card/data/taste_card_result.dart';
 import '../features/taste_card/data/claim_link.dart';
 import '../features/taste_card/presentation/widgets/taste_card_answers_editor.dart';
-import '../features/taste_card/presentation/widgets/taste_card_more_action.dart';
+import '../features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 import '../features/taste_card/presentation/widgets/taste_card_note_opener.dart';
 import '../features/taste_fit/data/label_text_recognizer.dart';
 import '../features/taste_fit/data/label_photo_picker.dart';

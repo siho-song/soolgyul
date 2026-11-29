@@ -292,11 +292,7 @@ void main() {
     await tester.tap(record);
     await tester.pumpAndSettle();
     _drain();
-    await tester.tap(find.byKey(const ValueKey<String>('taste-card-more')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey<String>('taste-card-menu-delete')),
-    );
+    await tester.tap(find.byKey(const ValueKey<String>('taste-card-delete')));
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const ValueKey<String>('record-delete-confirm')),
@@ -324,9 +320,7 @@ void main() {
 /// 수정 turns the card to its 테이스팅 노트, where the 총평 line opens its
 /// sheet; a card with no note opens the sheet at once.
 Future<void> _openOverall(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey<String>('taste-card-more')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey<String>('taste-card-menu-edit')));
+  await tester.tap(find.byKey(const ValueKey<String>('taste-card-edit')));
   await tester.pumpAndSettle();
   final overall = find.byKey(
     const ValueKey<String>('taste-card-note-memo-overall'),

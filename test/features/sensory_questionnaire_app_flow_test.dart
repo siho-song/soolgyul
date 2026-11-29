@@ -404,15 +404,12 @@ void main() {
       expect(notes.saved, {
         card.recordId: {'appearance_texture': 'medium'},
       }, reason: '$first');
-      // The header's 더보기 holds 수정.
-      await _tap(tester, find.byKey(const ValueKey('taste-card-more')));
+      // The header carries 수정.
       expect(
-        find.byKey(const ValueKey('taste-card-menu-edit')),
+        find.byKey(const ValueKey('taste-card-edit')),
         findsOneWidget,
         reason: '$first',
       );
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
       // The first visit to the note offers to fill in the rest.
       await _tap(tester, find.byKey(const ValueKey('taste-card-tab-note')));
       expect(find.text('테이스팅 노트를 채웠어요.'), findsOneWidget, reason: '$first');
@@ -670,13 +667,11 @@ void main() {
           'level:finish_character:3:liked',
         ]);
         expect(find.byType(TasteCardScreen), findsOneWidget);
-        // In the app the header closes the card, and its 더보기 holds 수정 and 삭제;
+        // In the app the header closes the card and carries 수정 and 삭제;
         // 수정 turns to the 테이스팅 노트, where the 총평 is written.
         expect(find.byKey(const ValueKey('app-top-bar-close')), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('taste-card-more')));
-        await tester.pumpAndSettle();
-        expect(find.text('삭제'), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('taste-card-menu-edit')));
+        expect(find.byKey(const ValueKey('taste-card-delete')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('taste-card-edit')));
         await tester.pumpAndSettle();
         // This card has no note, so 수정 opens its 총평 at once.
         await tester.enterText(

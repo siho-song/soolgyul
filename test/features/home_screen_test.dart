@@ -201,11 +201,7 @@ void main() {
     }
 
     Future<void> answerDelete(WidgetTester tester, {required bool yes}) async {
-      await tester.tap(find.byKey(const ValueKey<String>('taste-card-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey<String>('taste-card-menu-delete')),
-      );
+      await tester.tap(find.byKey(const ValueKey<String>('taste-card-delete')));
       await tester.pumpAndSettle();
       expect(find.text('술결 기록을 삭제할까요?'), findsOneWidget);
       await tester.tap(
@@ -240,11 +236,7 @@ void main() {
     ) async {
       final cards = _Cards()..deleteGate = Completer<void>();
       await openHistoryRecord(tester, cards);
-      await tester.tap(find.byKey(const ValueKey<String>('taste-card-more')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey<String>('taste-card-menu-delete')),
-      );
+      await tester.tap(find.byKey(const ValueKey<String>('taste-card-delete')));
       await tester.pumpAndSettle();
       const confirm = ValueKey<String>('record-delete-confirm');
 

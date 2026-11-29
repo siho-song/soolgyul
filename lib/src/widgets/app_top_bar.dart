@@ -227,14 +227,19 @@ class AppTopBarTextAction extends StatelessWidget {
   );
 }
 
+/// One action's place: a header button's height and at least its width,
+/// wider for an action that holds more than one button.
 class _AppTopBarActionSlot extends StatelessWidget {
   const _AppTopBarActionSlot({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: AppSizes.headerButton,
-    child: Center(child: child),
+  Widget build(BuildContext context) => SizedBox(
+    height: AppSizes.headerButton,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: AppSizes.headerButton),
+      child: Center(child: child),
+    ),
   );
 }
