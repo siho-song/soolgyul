@@ -146,7 +146,7 @@ class _AromaPickerState extends State<AromaPicker> {
     ];
   }
 
-  /// A tab's chips: the first six, or all once its 더보기 was tapped, with
+  /// A tab's chips: the first [_closedCount], or all once its 더보기 was tapped, with
   /// the 더보기 or 접기 under them when the tab has more.
   List<Widget> _tabChips(int tab, List<OnboardingAromaChip> chips) {
     if (widget.showAll || chips.length <= _closedCount) return _rows(chips);
