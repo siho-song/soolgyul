@@ -142,7 +142,7 @@ class AppTextStyles {
     fontSize: 14,
     height: 1.55,
     fontWeight: FontWeight.w500,
-    color: AppColors.textTertiary,
+    color: AppColors.textHint,
   );
 
   /// 술 기록 질문의 제목 아래에서 질문의 맥락을 설명할 때 사용합니다.

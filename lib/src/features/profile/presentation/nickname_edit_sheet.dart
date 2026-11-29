@@ -144,7 +144,7 @@ class _NicknameEditSheetState extends State<NicknameEditSheet>
                   style: AppTextStyles.body.copyWith(
                     color: error == null
                         ? AppColors.preferencePrimary
-                        : AppColors.actionPrimary,
+                        : AppColors.statusError,
                   ),
                 ),
               ),

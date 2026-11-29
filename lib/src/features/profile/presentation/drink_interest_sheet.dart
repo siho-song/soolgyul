@@ -110,9 +110,7 @@ class _DrinkInterestSheetState extends State<DrinkInterestSheet> {
                   ? '관심 주종을 하나 이상 선택해 주세요.'
                   : '관심 주종을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
               key: const ValueKey<String>('profile-drink-feedback'),
-              style: AppTextStyles.body.copyWith(
-                color: AppColors.actionPrimary,
-              ),
+              style: AppTextStyles.body.copyWith(color: AppColors.statusError),
             ),
           ],
           const SizedBox(height: AppSpacing.xxl),
