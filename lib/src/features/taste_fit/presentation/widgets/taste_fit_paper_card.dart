@@ -36,7 +36,14 @@ class TasteFitPaperCard extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               children: <Widget>[
-                for (final tag in verdict.tags) PaperChip(text: tag),
+                // In the brand's walnut on a deeper fill than the card's
+                // chips, so the specifics read at a glance.
+                for (final tag in verdict.tags)
+                  PaperChip(
+                    text: tag,
+                    background: AppColors.surfaceMuted,
+                    textColor: AppColors.actionPrimary,
+                  ),
               ],
             ),
           ],
