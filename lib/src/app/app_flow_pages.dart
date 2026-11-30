@@ -76,19 +76,13 @@ extension _AppFlowPages on _AppFlowState {
         ),
         _ => null,
       },
-      recentDrinks: switch (_gateways.savedDrinks) {
-        final RecentFitDrinks recent => RecentFitDrinksSection(
-          gateway: recent,
-          tasteFitGateway: _gateways.tasteFit,
-          revision: _recentFitRevision + _recordsRevision,
-          onOpen: (drink) => _openTasteFitDetail((
-            drink: drink,
-            verdict: null,
-            hasCards: false,
-            judged: false,
-          )),
+      fitJudgments: switch (_fitJudgments) {
+        final log? => FitJudgmentsSection(
+          log: log,
+          onOpen: _openFitJudgment,
+          onMore: () => router.push(AppRoute.fitJudgments),
         ),
-        _ => null,
+        null => null,
       },
       onRefresh: _reloadRecords,
     ),
@@ -101,8 +95,13 @@ extension _AppFlowPages on _AppFlowState {
       onCloseOpeningScan: router.pop,
       suggestedDrinkNames: suggestedDrinkNamesFor(_account.gender),
       revision: _recordsRevision,
+      judgments: _fitJudgments,
       onSelect: _openTasteFitDetail,
     ),
+    AppRoute.fitJudgments => switch (_fitJudgments) {
+      final log? => FitJudgmentsScreen(log: log, onOpen: _openFitJudgment),
+      null => const SizedBox.shrink(),
+    },
     AppRoute.tasteFitDetail => switch (_tasteFit) {
       final selection? => TasteFitDetailScreen(
         key: ValueKey<String>(selection.drink.id),
@@ -567,13 +566,17 @@ extension _AppFlowPages on _AppFlowState {
     router.push(AppRoute.tasteFitSearch);
   }
 
+  /// Where a screen opened over the pages goes: the app's navigator, which
+  /// this flow builds under itself, so its own context has none above it.
+  BuildContext get _overPages => router.navigatorKey.currentContext ?? context;
+
   /// A menu shot with the camera or a screenshot from the album, and the
   /// drinks it names, over home.
   Future<void> _openPhotoDrinks(
     PhotoDrinksSearch photoDrinks,
     PhotoList list,
   ) => openPhotoDrinksFlow(
-    context,
+    _overPages,
     list: list,
     catalogSearchGateway: _gateways.catalogSearch!,
     photoDrinks: photoDrinks,
@@ -582,24 +585,23 @@ extension _AppFlowPages on _AppFlowState {
     onSelect: _openTasteFitDetail,
     tasteFitGateway: _gateways.tasteFit,
     discoveryEvents: _gateways.discoveryEvents,
+    judgments: _fitJudgments,
   );
 
-  /// Opens a bottle's fit page, from wherever it was found, and puts the
-  /// bottle on top of 최근 찾은 술. A note that fails is let go.
   void _openTasteFitDetail(TasteFitSelection selection) {
     refresh(() => _tasteFit = selection);
     router.push(AppRoute.tasteFitDetail);
-    if (_gateways.savedDrinks case final RecentFitDrinks recent) {
-      unawaited(
-        recent
-            .noteFitView(selection.drink.id)
-            .then(
-              (_) => refresh(() => _recentFitRevision++),
-              onError: (Object _) {},
-            ),
-      );
-    }
   }
+
+  /// A judgment of 최근 판정한 술, its list open again over the page.
+  void _openFitJudgment(FitJudgment judgment) => unawaited(
+    openFitJudgment(
+      _overPages,
+      judgment: judgment,
+      onSelect: _openTasteFitDetail,
+      tasteFitGateway: _gateways.tasteFit,
+    ),
+  );
 
   void _openEditorialArticle(EditorialArticle article) {
     refresh(() => _selectedEditorialArticle = article);
