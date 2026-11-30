@@ -21,16 +21,16 @@ import '../data/taste_fit_verdict.dart';
 import 'label_results_screen.dart';
 import 'taste_fit_search_screen.dart' show TasteFitSelection;
 
-const String fitJudgmentsTitle = '최근 판정한 술';
+const String fitJudgmentsTitle = '최근 스캔한 술';
 const String fitJudgmentsMoreLabel = '더보기';
 const String fitJudgmentsDeleteLabel = '지우기';
 const String fitJudgmentsCancelLabel = '취소';
 const String fitJudgmentsClearLabel = '전체 지우기';
 String fitJudgmentsDeletePickedLabel(int picked) =>
     picked > 0 ? '선택 지우기 ($picked)' : '선택 지우기';
-const String fitJudgmentsClearTitle = '판정한 술을 모두 지울까요?';
-const String fitJudgmentsClearBody = '지운 판정은 되돌릴 수 없어요.';
-const String fitJudgmentsEmpty = '카메라나 앨범 사진으로 판정한 술이 여기에 쌓여요.';
+const String fitJudgmentsClearTitle = '스캔한 술을 모두 지울까요?';
+const String fitJudgmentsClearBody = '지운 기록은 되돌릴 수 없어요.';
+const String fitJudgmentsEmpty = '카메라나 앨범 사진으로 스캔한 술이 여기에 쌓여요.';
 
 /// A judgment's first drink, and how many more: 몬테스 알파 시라 외 5병.
 String fitJudgmentHeadline(FitJudgment judgment) {
@@ -244,7 +244,7 @@ class FitJudgmentsDeleteChip extends StatelessWidget {
   );
 }
 
-/// 최근 판정한 술 in full: the chips over the list keep one source; a row
+/// 최근 스캔한 술 in full: the chips over the list keep one source; a row
 /// opens its list again. While [editing] picks, a row is checked instead,
 /// and the bar at the bottom takes out the checked ones or all of them.
 class FitJudgmentsScreen extends StatefulWidget {
@@ -480,7 +480,7 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
     if (_loadError case final error?) {
       return Center(
         child: AppErrorView(
-          title: '판정한 술을 불러오지 못했어요',
+          title: '스캔한 술을 불러오지 못했어요',
           error: error,
           onRetry: () => unawaited(_load()),
         ),

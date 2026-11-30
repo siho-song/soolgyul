@@ -46,7 +46,7 @@ class FitJudgmentsPage {
   final int total;
 }
 
-/// 최근 판정한 술, kept on the account: the saved drinks gateway carries it,
+/// 최근 스캔한 술, kept on the account: the saved drinks gateway carries it,
 /// as one more list of the member's bottles.
 abstract interface class FitJudgments {
   /// Newest first; [source] keeps one kind.

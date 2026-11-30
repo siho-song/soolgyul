@@ -45,7 +45,7 @@ class HomeScreen extends ConsumerWidget {
   final VoidCallback? onFindOnMenu;
   final VoidCallback? onFindInPhoto;
 
-  /// 최근 판정한 술, under the fit search; it draws nothing while it has no
+  /// 최근 스캔한 술, under the fit search; it draws nothing while it has no
   /// judgment. `null` leaves it out.
   final Widget? fitJudgments;
 

@@ -600,7 +600,7 @@ extension _AppFlowPages on _AppFlowState {
     router.push(AppRoute.tasteFitDetail);
   }
 
-  /// A judgment of 최근 판정한 술, its list open again over the page.
+  /// A judgment of 최근 스캔한 술, its list open again over the page.
   void _openFitJudgment(FitJudgment judgment) => unawaited(
     openFitJudgment(
       _overPages,

@@ -33,7 +33,7 @@ const String labelCameraLeaveTitle = '촬영을 닫을까요?';
 const String labelCameraLeaveBody = '닫으면 찍은 사진이 사라져요.';
 const String labelCameraStayLabel = '계속 찍기';
 const String labelResultsLeaveTitle = '결과를 닫을까요?';
-const String labelResultsLeaveBody = '닫으면 찍은 사진과 찾은 술 목록이 사라져요.';
+const String labelResultsLeaveBody = '찾은 술은 홈의 최근 스캔한 술에서 다시 볼 수 있어요.';
 const String labelResultsStayLabel = '계속 보기';
 const String labelLeaveLabel = '닫기';
 const String labelSearchTitle = '내게 맞는 술 찾기';
@@ -71,7 +71,7 @@ class LabelScanFlow extends StatefulWidget {
 
   final DiscoveryEventGateway? discoveryEvents;
 
-  /// Keeps the list on 최근 판정한 술 as it grows; `null` keeps nothing.
+  /// Keeps the list on 최근 스캔한 술 as it grows; `null` keeps nothing.
   final FitJudgmentLog? judgments;
 
   @override
@@ -139,7 +139,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   /// Whether a list stands behind the camera (더 찍기).
   bool _listed = false;
 
-  /// This judgment on 최근 판정한 술.
+  /// This judgment on 최근 스캔한 술.
   late final FitJudgmentRecord? _judgment = widget.judgments?.start(
     FitJudgmentSource.bottle,
   );

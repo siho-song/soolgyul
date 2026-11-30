@@ -26,6 +26,7 @@ import 'label_scan_flow.dart'
         labelCameraLeaveTitle,
         labelCameraStayLabel,
         labelLeaveLabel,
+        labelResultsLeaveBody,
         labelResultsStayLabel,
         labelSearchAddedNotice,
         labelSearchListedNotice,
@@ -39,7 +40,7 @@ const String photoDrinksNoneNote = '술 이름이 잘 보이는 사진을 고르
 const String menuDrinksGuide = '메뉴판의 술 이름이 잘 보이게 찍어 주세요';
 const String menuDrinksNoneNote = '술 이름이 잘 보이게 다시 찍거나\n이름으로 검색해 보세요.';
 const String photoDrinksLeaveTitle = '결과를 닫을까요?';
-const String photoDrinksLeaveBody = '닫으면 찾은 술 목록이 사라져요.';
+const String photoDrinksLeaveBody = labelResultsLeaveBody;
 
 /// Hands over the photos of a list, none when the member closed without
 /// any; [more] when they are asked for from the list, which then stands
@@ -250,7 +251,7 @@ class PhotoDrinksFlow extends StatefulWidget {
 
   final DiscoveryEventGateway? discoveryEvents;
 
-  /// Keeps the list on 최근 판정한 술 as it grows; `null` keeps nothing.
+  /// Keeps the list on 최근 스캔한 술 as it grows; `null` keeps nothing.
   final FitJudgmentLog? judgments;
 
   @override
@@ -275,7 +276,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   /// Goes up with every reading, so a reading left behind lists nothing.
   int _run = 0;
 
-  /// This judgment on 최근 판정한 술.
+  /// This judgment on 최근 스캔한 술.
   late final FitJudgmentRecord? _judgment = widget.judgments?.start(
     widget.list == PhotoList.menu
         ? FitJudgmentSource.menu

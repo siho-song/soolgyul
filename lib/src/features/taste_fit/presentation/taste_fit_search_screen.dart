@@ -84,7 +84,7 @@ class TasteFitSearchScreen extends StatefulWidget {
   /// cards, so the rows on screen ask for theirs again.
   final int revision;
 
-  /// Keeps what the label camera judges on 최근 판정한 술.
+  /// Keeps what the label camera judges on 최근 스캔한 술.
   final FitJudgmentLog? judgments;
 
   @override

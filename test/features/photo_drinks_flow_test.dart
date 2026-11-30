@@ -217,7 +217,7 @@ void main() {
     expect(catalog.asked, <PhotoList>[PhotoList.cart, PhotoList.cart]);
   });
 
-  testWidgets('the list is kept on 최근 판정한 술 as one judgment, grown by '
+  testWidgets('the list is kept on 최근 스캔한 술 as one judgment, grown by '
       'another photo', (tester) async {
     final kept = FakeFitJudgments();
     final log = FitJudgmentLog(kept);

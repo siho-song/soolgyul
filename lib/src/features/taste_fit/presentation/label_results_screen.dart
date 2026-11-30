@@ -89,7 +89,7 @@ class LabelResultsScreen extends StatelessWidget {
   final List<CatalogDrink> finds;
   final TasteFitResponse? fit;
 
-  /// `null` hides the chip: a judgment opened again from 최근 판정한 술
+  /// `null` hides the chip: a judgment opened again from 최근 스캔한 술
   /// takes no more photos and no name search.
   final VoidCallback? onMore;
   final VoidCallback? onSearch;
