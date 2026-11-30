@@ -222,7 +222,7 @@ void main() {
     await tester.tapAt(const Offset(200, 40));
     await tester.pumpAndSettle();
     expect(all, findsNothing);
-    expect(find.text('관심 있는 주종을 골라 주세요'), findsOneWidget);
+    expect(find.text('관심 주종'), findsOneWidget);
     expect(find.text('다음'), findsOneWidget);
 
     await showNextSetupStep(tester);
@@ -329,8 +329,10 @@ void main() {
       await pumpFresh(tester);
       double top(Finder finder) => tester.getTopLeft(finder).dy;
 
-      // Only the nickname at first, with the keyboard already on it.
-      expect(find.text('닉네임을 알려 주세요'), findsOneWidget);
+      // Only the nickname at first, with the keyboard already on it, and
+      // no question over it.
+      expect(find.text('닉네임'), findsOneWidget);
+      expect(find.text('닉네임을 알려 주세요'), findsNothing);
       expect(tester.testTextInput.isVisible, isTrue);
       expect(birthDate, findsNothing);
       expect(find.text('와인'), findsNothing);
@@ -341,13 +343,13 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       await typeEligibleBirthDate(tester);
-      expect(find.text('생년월일과 성별을 알려 주세요'), findsOneWidget);
+      expect(find.text('기본 정보'), findsOneWidget);
       expect(top(birthDate), lessThan(top(nickname)));
       expect(find.text('와인'), findsNothing);
 
       // Both pickers answered bring the interests without a press.
       await pickGender(tester);
-      expect(find.text('관심 있는 주종을 골라 주세요'), findsOneWidget);
+      expect(find.text('관심 주종'), findsOneWidget);
       expect(top(find.text('와인')), lessThan(top(birthDate)));
       expect(top(birthDate), lessThan(top(nickname)));
       expect(agreements, findsNothing);
@@ -358,8 +360,8 @@ void main() {
       expect(find.text('약관에 동의해 주세요'), findsOneWidget);
       expect(agreements, findsOneWidget);
       expect(find.text('술결 시작하기'), findsOneWidget);
-      // The page under the sheet still asks its last question.
-      expect(find.text('관심 있는 주종을 골라 주세요'), findsOneWidget);
+      // The page under the sheet still shows its last step.
+      expect(find.text('관심 주종'), findsOneWidget);
     });
 
     testWidgets('the birth date is typed: the keyboard comes up on it when '
@@ -406,11 +408,28 @@ void main() {
       expect(account.birthDate, DateTime(1997, 10, 2));
       expect(find.byKey(feedback), findsNothing);
 
-      // No such day.
-      await tester.enterText(field, '971340');
+      // A digit that leaves no month or day to come is not let in, and
+      // nothing is said under the field.
+      await tester.enterText(field, '97');
       await tester.pump();
+      for (final refused in ['973', '9713', '9700']) {
+        await tester.enterText(field, refused);
+        await tester.pump();
+        expect(shown(), '97', reason: refused);
+      }
+      await tester.enterText(field, '9702');
+      await tester.pump();
+      for (final refused in ['97024', '970230', '970229']) {
+        await tester.enterText(field, refused);
+        await tester.pump();
+        expect(shown(), '97.02', reason: refused);
+      }
       expect(account.birthDate, isNull);
-      expect(find.text('생년월일을 다시 확인해 주세요.'), findsOneWidget);
+      expect(find.byKey(feedback), findsNothing);
+      // 29 February in a leap year is a day.
+      await tester.enterText(field, '960229');
+      await tester.pump();
+      expect(account.birthDate, DateTime(1996, 2, 29));
 
       // A year up to this one is of this century: under nineteen here.
       await tester.enterText(field, '200101');
@@ -438,7 +457,7 @@ void main() {
           onOpenPrivacy: () {},
         ),
       );
-      expect(find.text('닉네임을 알려 주세요'), findsOneWidget);
+      expect(find.text('닉네임'), findsOneWidget);
       expect(birthDate, findsNothing);
 
       // A birth date given before: its step is asked, with the date in the
@@ -461,7 +480,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('생년월일과 성별을 알려 주세요'), findsOneWidget);
+      expect(find.text('기본 정보'), findsOneWidget);
       final yy = '${AccountCompletionDraft.latestEligibleBirthYear() % 100}'
           .padLeft(2, '0');
       expect(find.text('$yy.01.01'), findsOneWidget);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/paper_box.dart';
 import '../../data/taste_card_snapshot_view_data.dart';
@@ -12,8 +13,8 @@ abstract final class TasteCardGuideColors {
   static const ticket = Color(0xFFF1E9DA);
   static const ticketLine = Color(0xFFD9CBB3);
 
-  /// The card's deep wine.
-  static const wineDeep = Color(0xFF53131A);
+  /// The card's headings and emphasis: the brand's deeper shade.
+  static const wineDeep = AppColors.actionPrimaryStrong;
 }
 
 /// The grey caption under a line of the card.

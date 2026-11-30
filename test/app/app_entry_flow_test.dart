@@ -266,7 +266,7 @@ void main() {
 
       expect(gateway.requestedProviders, [SocialAuthProvider.kakao]);
       expect(_currentRoute(tester), AppRoute.profileSetup);
-      expect(find.text('닉네임을 알려 주세요'), findsOneWidget);
+      expect(find.text('닉네임'), findsOneWidget);
 
       await tester.tap(find.byTooltip('이전 화면으로 이동'));
       await tester.pumpAndSettle();

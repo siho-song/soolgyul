@@ -103,7 +103,7 @@ abstract final class AppHeaderPolicy {
       AppRoute.profile => null,
       AppRoute.soolgyulLetters => AppTopBar.back(
         onPressed: onBack,
-        title: '취향 카드',
+        title: '나의 취향 조각',
         showDivider: true,
       ),
       AppRoute.supportInquiry => AppTopBar.back(
