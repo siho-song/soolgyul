@@ -509,7 +509,7 @@
    "aromas": {}, "why": "부르고뉴 와인 양조 철학을 접목해 풍부한 산미와 미네랄리티, 깊고 우아한 여운을 보여줘요."
   },
   {
-   "key": "toyo_bijin", "ko": "토요비진", "en": "Toyo Bijin", "place": "jp_yamaguchi",
+   "key": "toyobijin", "ko": "토요비진", "en": "Toyo Bijin", "place": "jp_yamaguchi",
    "summary": "1921년 야마구치현 하기시에 설립된 스미카와 주조장의 대표 브랜드로, 잘 익은 과일처럼 순수하고 달콤한 쌀맛과 투명한 뒷맛이 특징이에요.",
    "taste": {"sweetness": 4, "acidity": 3, "umami": 3, "body": 3, "finish_length": 3, "finish_character": 2},
    "aromas": {}, "why": "야마구치현의 명주로 투명하고 맑은 물에 빚어 순수한 과실 단맛과 매끄러운 목넘김이 뛰어나요."
@@ -551,7 +551,7 @@
    "aromas": {}, "why": "효고 나다의 전통 양조장으로 쌀의 구수한 감칠맛과 드라이하고 단정한 마무리감을 지녀요."
   },
   {
-   "key": "kikunotsukasa", "ko": "키쿠노츠카사", "en": "Kikunotsukasa", "place": "jp_iwate", "summary": null,
+   "key": "kikunotsukasa_sake_brewery", "ko": "키쿠노츠카사", "en": "Kikunotsukasa", "place": "jp_iwate", "summary": null,
    "taste": {"sweetness": 3, "acidity": 3, "umami": 3, "body": 3, "finish_length": 3, "finish_character": 3},
    "aromas": {},
    "why": "이와테현 모리오카에서 빚으며 부드러운 곡물 풍미와 은은한 과실향이 균형을 이루는 스타일이에요."
@@ -639,7 +639,7 @@
    "why": "니가타 담려 카라구치의 전설로, 군더더기 없는 투명함과 깔끔하게 끊어지는 피니시가 특징이에요."
   },
   {
-   "key": "ginban", "ko": "긴반", "en": "Ginban", "place": "jp_toyama",
+   "key": "ginban_shuzo", "ko": "긴반", "en": "Ginban", "place": "jp_toyama",
    "summary": "1910년 도야마현 구로베시에 설립된 양조장으로, 구로베강 선상지에서 솟는 미네랄이 적은 부드러운 물로 물처럼 투명하고 깨끗한 사케를 빚어요.",
    "taste": {"sweetness": 2, "acidity": 2, "umami": 3, "body": 2, "finish_length": 2, "finish_character": 2},
    "aromas": {}, "why": "도야마현 구로베의 명수로 빚어 맑고 가벼우며 산뜻하게 넘어가는 담려 스타일을 보여줘요."
@@ -770,7 +770,7 @@
    "aromas": {}, "why": "야마구치현 이와쿠니에서 빚으며 쌀의 풍만한 감칠맛과 부드러운 산미가 안정적인 조화를 이뤄요."
   },
   {
-   "key": "hayakawa_shuzo_tabika", "ko": "하야카와 주조", "en": "Hayakawa Shuzo (Tabika)", "place": "jp_mie", "summary": null,
+   "key": "hayakawa_shuzo_mie", "ko": "하야카와 주조", "en": "Hayakawa Shuzo (Tabika)", "place": "jp_mie", "summary": null,
    "taste": {"sweetness": 3, "acidity": 4, "umami": 4, "body": 3, "finish_length": 3, "finish_character": 3},
    "aromas": {}, "why": "미에현의 '타비카'로 유명하며, 생동감 있는 산미와 풍성한 감칠맛이 어우러진 모던 사케예요."
   },
@@ -781,12 +781,12 @@
    "aromas": {}, "why": "미야기현 시오가마의 명주로 은은한 과실향과 부드럽고 단정한 쌀의 감칠맛이 균형 잡혀 있어요."
   },
   {
-   "key": "yuki_no_bijin", "ko": "유키노비진", "en": "Yuki no Bijin", "place": "jp_akita", "summary": null,
+   "key": "yukinobijin", "ko": "유키노비진", "en": "Yuki no Bijin", "place": "jp_akita", "summary": null,
    "taste": {"sweetness": 3, "acidity": 4, "umami": 3, "body": 3, "finish_length": 2, "finish_character": 2},
    "aromas": {}, "why": "아키타현에서 저온 발효해 신선한 배·사과 향과 상큼한 산미, 깔끔한 뒷맛을 보여줘요."
   },
   {
-   "key": "kiyosu_sakura", "ko": "기요스자쿠라", "en": "Kiyosu Sakura", "place": "jp_aichi",
+   "key": "kiyosuzakura_brewery", "ko": "기요스자쿠라", "en": "Kiyosu Sakura", "place": "jp_aichi",
    "summary": "1853년 아이치현 기요스시에 설립된 양조장으로, 신맛을 순하게 다듬어 가볍고 편하게 즐길 수 있는 데일리 사케를 생산해요.",
    "taste": {"sweetness": 3, "acidity": 2, "umami": 3, "body": 2, "finish_length": 2, "finish_character": 2},
    "aromas": {}, "why": "아이치현의 대형 양조장으로 가볍고 부드러우며 부담 없이 즐길 수 있는 깔끔한 스타일이에요."
@@ -838,7 +838,7 @@
    "why": "교토 후시미의 대표 브랜드로 미네랄이 적은 부드러운 물에서 오는 순하고 가벼운 대중적 스타일이에요."
   },
   {
-   "key": "ippongi", "ko": "잇본기", "en": "Ippongi", "place": "jp_fukui", "summary": null,
+   "key": "ippongi_kubohonten", "ko": "잇본기", "en": "Ippongi", "place": "jp_fukui", "summary": null,
    "taste": {"sweetness": 1, "acidity": 3, "umami": 3, "body": 2, "finish_length": 1, "finish_character": 1},
    "aromas": {}, "why": "후쿠이현 오노의 카라구치 명주로, 맑고 드라이하며 군더더기 없이 깔끔하게 끊어져요."
   },
@@ -903,7 +903,7 @@
    "why": "사케 양조의 신 노구치 나오히코 두씨가 빚어 압도적인 감칠맛과 입체적인 산미, 긴 여운을 남겨요."
   },
   {
-   "key": "hakuryu", "ko": "하쿠류", "en": "Hakuryu", "place": "jp_niigata",
+   "key": "hakuryu_shuzou", "ko": "하쿠류", "en": "Hakuryu", "place": "jp_niigata",
    "summary": "1839년 니가타현 아가노시에 설립된 하쿠류 주조의 브랜드로, 투명하고 깔끔하게 떨어지는 니가타 사케를 빚어요.",
    "taste": {"sweetness": 3, "acidity": 2, "umami": 3, "body": 3, "finish_length": 2, "finish_character": 2},
    "aromas": {}, "why": "니가타현 아가노의 양조장으로 부드럽고 둥근 쌀의 단맛과 맑고 단정한 마무리를 보여줘요."
@@ -926,7 +926,7 @@
    "aromas": {}, "why": "기후현 가카미가하라의 양조장으로 붉은 면 라벨처럼 선명한 산미와 깔끔한 키레가 특징이에요."
   },
   {
-   "key": "gassan", "ko": "갓산", "en": "Gassan", "place": "jp_shimane", "summary": null,
+   "key": "gassan_sake_brewery", "ko": "갓산", "en": "Gassan", "place": "jp_shimane", "summary": null,
    "taste": {"sweetness": 3, "acidity": 3, "umami": 3, "body": 2, "finish_length": 2, "finish_character": 2},
    "aromas": {}, "why": "시마네현의 초연수로 빚어 부드럽고 가벼운 질감과 은은한 감칠맛, 깔끔한 뒷맛을 내요."
   },
@@ -962,7 +962,7 @@
    "why": "미야기현 센다이의 최고급 사케로 원심분리 압착 등을 통해 순수하고 웅장한 감칠맛과 여운을 줘요."
   },
   {
-   "key": "takachiyo", "ko": "타카치요", "en": "Takachiyo", "place": "jp_niigata", "summary": null,
+   "key": "takachiyo_sake_brewery", "ko": "타카치요", "en": "Takachiyo", "place": "jp_niigata", "summary": null,
    "taste": {"sweetness": 4, "acidity": 3, "umami": 4, "body": 3, "finish_length": 3, "finish_character": 3},
    "aromas": {},
    "why": "니가타현에서 편평정미와 무여과 생원주 방식으로 빚어 풍부한 과실 단맛과 쥬시한 감칠맛이 돋보여요."

@@ -58,6 +58,16 @@ def test_rows_are_unique_where_they_are_named(tree):
             assert_unique(keys(drink.get(part, [])), f"{drink['key']} {part}")
 
 
+def test_a_maker_is_one_row_of_its_drink(tree):
+    """A bottle reaches its maker by the catalog's producer key alone, so a
+    second row of the same maker under another key is never read."""
+    for drink in tree["drinks"].values():
+        makers = drink["producers"]
+        assert_unique([re.sub(r"\s+", "", p["ko"]) for p in makers], f"{drink['key']} maker names")
+        assert_unique([re.sub(r"[\s.']", "", p["en"].lower()) for p in makers if p.get("en")],
+                      f"{drink['key']} maker English names")
+
+
 def test_every_link_lands_on_a_row(tree, sheet):
     # A line may name a whole family of aromas (과실, 흙) as well as one aroma.
     aromas = {w["key"] for w, t, *_ in project.senses(tree) if t == "aroma"} | set(keys(tree["senses"]["families"]))

@@ -956,7 +956,7 @@
    "house_casks": ["ex_bourbon_cask", "ex_sherry_cask"]
   },
   {
-   "key": "craft_bros", "ko": "크래프트브로스", "en": "Craft Bros", "kind": "blend_brand", "country": "KR",
+   "key": "craftbros", "ko": "크래프트브로스", "en": "Craft Bros", "kind": "blend_brand", "country": "KR",
    "summary": "대한민국 서울의 수제 맥주 및 증류주 전문 브랜드로, 해외 유수의 위스키 원액을 독자적인 시각으로 엄선해 선보여요.",
    "peat": "varies",
    "taste": {"sweetness": "varies", "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
@@ -1104,7 +1104,7 @@
    "aromas_how": {"material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"}
   },
   {
-   "key": "eigashima", "ko": "에이가시마", "en": "Eigashima", "kind": "distillery", "country": "JP",
+   "key": "eigashima_shuzo", "ko": "에이가시마", "en": "Eigashima", "kind": "distillery", "country": "JP",
    "summary": "일본 효고현 아카시 바닷가에서 1919년 위스키 면허를 취득한 전통 주조장으로, 바다 안개 속에서 '화이트 오크' 위스키를 빚어내요",
    "peat": "light",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 2, "finish_length": null, "finish_character": null},
@@ -1170,15 +1170,6 @@
    "aromas": {"material": ["cinnamon", "clove", "pepper"], "yeast": ["floral", "cherry", "pear", "apple", "plum"]},
    "aromas_how": {"yeast": "{곳}에서 성격이 다른 여러 효모로 곡물을 발효하며 과일과 꽃 내음을 풍성하게 끌어낸", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"},
    "why": "2가지 매시빌과 5가지 효모 조합으로 화사한 꽃·과일 향과 알싸한 호밀 스파이스가 조화로워요."
-  },
-  {
-   "key": "fuji", "ko": "기린 후지", "en": "Fuji (Kirin Fuji Gotemba)", "kind": "distillery", "country": "JP",
-   "summary": "후지산 기슭 고텐바 증류소에서 맑은 눈 녹은 지하수로 빚어내어, 맑고 깨끗한 곡물 단맛과 과일 향을 자랑하는 일본 위스키예요.",
-   "peat": "none",
-   "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
-   "aromas": {"material": ["pear", "apple"], "cask": ["vanilla", "oak"]},
-   "house_casks": ["ex_bourbon_cask"],
-   "aromas_how": {"material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"}
   },
   {
    "key": "fujinomori", "ko": "후지노모리", "en": "Fujinomori", "kind": "blend_brand", "country": "JP",
@@ -1503,7 +1494,7 @@
    "aromas_how": {"yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린"}
   },
   {
-   "key": "goldcock", "ko": "골드칵", "en": "Gold Cock", "kind": "blend_brand", "country": "CZ",
+   "key": "rudolf_jelinek", "ko": "골드칵", "en": "Gold Cock", "kind": "blend_brand", "country": "CZ",
    "summary": "체코에서 100% 자국산 보리와 참나무통을 활용해 빚어내는 역사 깊은 싱글 몰트 및 블렌디드 위스키 브랜드예요",
    "peat": "varies",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
@@ -1607,7 +1598,7 @@
    "aromas_how": {"material": "{곳}의 주원료인 호밀·보리·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
-   "key": "hercynian", "ko": "허시니안 디스틸링", "en": "Hercynian Distilling", "kind": "distillery", "country": "DE",
+   "key": "hercynian_distilling_co", "ko": "허시니안 디스틸링", "en": "Hercynian Distilling", "kind": "distillery", "country": "DE",
    "summary": "독일 하르츠 산맥의 숲속에 위치한 증류소로, 100% 셰리 오크통 숙성을 고집하여 짙은 마호가니 색과 건포도, 향신료 풍미의 '엘스번' 몰트를 빚어요",
    "peat": null,
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
@@ -1759,13 +1750,6 @@
    "peat": "none",
    "taste": {"sweetness": null, "body": "low", "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
    "aromas": {"cask": ["vanilla"]}, "house_casks": ["ex_bourbon_cask"]
-  },
-  {
-   "key": "irishman", "ko": "아이리시맨", "en": "Irishman", "kind": "blend_brand", "country": "IE",
-   "summary": "아일랜드 월시 위스키가 내놓는 정통 브랜드로, 보리 맥아 원액(싱글 몰트)과 생보리를 섞어 구리 솥에서 증류한 원액(팟 스틸)만을 조합해 캐러멜과 복숭아 향의 부드럽고 풍성한 맛을 선사해요.",
-   "peat": null,
-   "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
-   "aromas": {}
   },
   {
    "key": "iwai", "ko": "이와이", "en": "Iwai", "kind": "blend_brand", "country": "JP",
@@ -2213,14 +2197,6 @@
    "house_casks": ["ex_bourbon_cask", "ex_sherry_cask"], "aromas_how": {"material": "{곳}의 주원료인 맥아{을} 발효하고 증류하며 남긴"}
   },
   {
-   "key": "matsui", "ko": "마쓰이", "en": "Matsui", "kind": "distillery", "country": "JP",
-   "summary": "일본 돗토리현 구라요시 증류소를 운영하는 마쓰이주조의 브랜드로, 일본산 벚나무(사쿠라)와 미즈나라 오크통 숙성 위스키로 알려져 있어요",
-   "peat": "varies", "house_casks": ["mizunara_oak"],
-   "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
-   "aromas": {"material": ["malt"], "cask": ["vanilla", "oak"], "yeast": ["pear"]},
-   "aromas_how": {"yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린", "material": "{곳}의 주원료인 맥아{을} 발효하고 증류하며 남긴"}
-  },
-  {
    "key": "mellow_corn", "ko": "멜로우 콘", "en": "Mellow Corn", "kind": "blend_brand", "country": "US", "region": "켄터키",
    "summary": "헤븐힐 증류소가 옥수수를 81% 이상 써서 빚는 정통 아메리칸 콘 위스키로, 사용했던 통에 숙성하여 옥수수 본연의 달큰하고 구수한 맛을 내요",
    "peat": "none",
@@ -2653,14 +2629,6 @@
    "aromas_how": {"material": "{곳}의 주원료인 옥수수·밀·보리·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
-   "key": "redemption", "ko": "리뎀션", "en": "Redemption", "kind": "blend_brand", "country": "US",
-   "summary": "매콤한 호밀 함량이 높은 곡물 배합을 내세워 금주법 이전의 알싸하고 강건한 미국 위스키 본래의 풍미를 되살려내는 버번 & 라이 브랜드예요.",
-   "peat": "none",
-   "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
-   "aromas": {"material": ["rye", "pepper", "cinnamon", "clove"]},
-   "aromas_how": {"material": "{곳}의 주원료인 호밀·맥아{을} 발효하고 증류하며 남긴"}
-  },
-  {
    "key": "redwood_empire", "ko": "레드우드 엠파이어", "en": "Redwood Empire", "kind": "blend_brand", "country": "US",
    "summary": "캘리포니아 거대 삼나무 숲에서 영감을 얻은 증류소로, 옥수수와 호밀의 비중을 정교하게 다듬어 섬세한 향신료와 캐러멜 풍미의 버번을 선보여요",
    "peat": "none",
@@ -2750,7 +2718,7 @@
    "aromas_how": {"material": "여러 증류소의 맥아 원액을 섞어 만드는 {곳} 위스키의"}
   },
   {
-   "key": "sakurao", "ko": "사쿠라오", "en": "Sakurao", "kind": "distillery", "country": "JP",
+   "key": "sakurao_brewery_and_distillery", "ko": "사쿠라오", "en": "Sakurao", "kind": "distillery", "country": "JP",
    "summary": "일본 히로시마 바닷가에 세워진 증류소로, 바다 내음이 깃든 세토내해 저장고와 서늘한 산악 터널 저장고에서 숙성한 개성 있는 싱글 몰트와 진을 선보여요",
    "peat": null,
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
@@ -3008,26 +2976,6 @@
    }
   },
   {
-   "key": "the_english", "ko": "잉글리시 디스틸러리", "en": "English Distillery", "kind": "distillery", "country": "GB",
-   "summary": "잉글랜드 노퍽에 100여 년 만에 부활한 국보급 증류소로, 피트 없는 화사한 과일 향 몰트와 잉글랜드산 피트를 쓴 스모키 싱글 몰트를 정갈하게 빚어요",
-   "peat": "varies",
-   "taste": {"sweetness": null, "body": null, "spice": null, "peat": null, "finish_length": null, "finish_character": null},
-   "aromas": {"cask": ["vanilla"], "material": ["green_apple", "malt", "nutty"]},
-   "lines": [
-    {"name": "디 잉글리시 오리지널(Original)", "peat": 1},
-    {"name": "디 잉글리시 스모키(Smokey)", "peat": [3, 4]}
-   ],
-   "house_casks": ["ex_bourbon_cask"],
-   "aromas_how": {"material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"}
-  },
-  {
-   "key": "the_glenlee", "ko": "더 글렌리", "en": "Glenlee", "kind": "blend_brand", "country": "GB",
-   "summary": "스코틀랜드 몰트와 그레인 원액을 가볍게 다듬어 일상에서 편하게 즐길 수 있도록 빚은 대중적인 스카치 블렌디드예요",
-   "peat": null,
-   "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
-   "aromas": {}
-  },
-  {
    "key": "the_irishman", "ko": "디 아이리시맨", "en": "Irishman", "kind": "blend_brand", "country": "IE",
    "summary": "아일랜드 월시 위스키의 브랜드로, 보리 맥아 원액(싱글 몰트)과 생보리를 섞어 솥에서 증류한 원액(팟 스틸)만을 섞어 사과와 복숭아 향이 가득한 부드러운 결을 보여줘요.",
    "peat": "none",
@@ -3053,7 +3001,7 @@
    "why": "잉글랜드 레이크 디스트릭트에서 셰리·와인 캐스크를 정교하게 블렌딩해 농축된 건과일과 향신료를 내요."
   },
   {
-   "key": "the_whistler", "ko": "더 휘슬러", "en": "Whistler", "kind": "blend_brand", "country": "IE",
+   "key": "whistler", "ko": "더 휘슬러", "en": "Whistler", "kind": "blend_brand", "country": "IE",
    "summary": "아일랜드 보안 증류소가 선보이는 아이리시 위스키로, 올로로소 셰리 오크통과 사과 브랜디(칼바도스) 통 마무리 숙성을 활용해 꿀과 사과 향을 풍부하게 살려내요.",
    "peat": "none",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
@@ -3156,7 +3104,7 @@
    "aromas_how": {"material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
-   "key": "tsunuki", "ko": "마르스 츠누키", "en": "Mars Tsunuki", "kind": "distillery", "country": "JP",
+   "key": "mars_tsunuki", "ko": "마르스 츠누키", "en": "Mars Tsunuki", "kind": "distillery", "country": "JP",
    "summary": "일본 가고시마 남단의 온화한 기후 속에 세워진 마르스의 자매 증류소로, 무거운 기름기까지 담아낸 묵직한 원액과 뚜렷한 이탄 훈연 싱글 몰트를 빚어내요.",
    "peat": "varies",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
@@ -3571,7 +3519,11 @@
    "aromas": {"cask": ["vanilla"], "material": ["green_apple", "malt", "nutty"]},
    "why": "잉글랜드 노퍽에서 생산하는 싱글 몰트로 바닐라, 사과, 곡물의 순수하고 깔끔한 풍미가 특징이에요.",
    "house_casks": ["ex_bourbon_cask"],
-   "aromas_how": {"material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"}
+   "aromas_how": {"material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
+   "lines": [
+    {"name": "디 잉글리시 오리지널(Original)", "peat": 1},
+    {"name": "디 잉글리시 스모키(Smokey)", "peat": [3, 4]}
+   ]
   },
   {
    "key": "morrison_scotch_whisky_distillers", "ko": "모리슨 스카치 위스키 디스틸러스", "en": "Morrison Scotch Whisky Distillers", "country": "GB", "place": "gb_islay",
