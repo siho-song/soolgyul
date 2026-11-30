@@ -14,8 +14,10 @@
  * (적당한 바디감이 기분 좋게 잘 맞았어요), with no reason (the user's
  * decision, 2026-11-30).
  *
- * The one line under the tags says the same answers as a sentence: … 잘
- * 맞았지만, … 조금 부담스러웠어요. A minded answer is named as the section
+ * The one line under the tags reads back every answer as a sentence, the
+ * middle steps and those past the third tag too: … 잘 맞았지만, … 조금
+ * 부담스러웠어요. It is the answers said again, nothing more (the user's
+ * decision, 2026-11-30). A minded answer is named as the section
  * names it (mindedName), and what was too little of, or neither here nor
  * there, is said to be missed (아쉬웠어요), not to weigh (부담스러웠어요).
  *
@@ -114,11 +116,27 @@ export function writeTags(
       label: t.label.replace(/향 향$/, "향").replaceAll(" ", ""),
       kind: t.kind,
     })),
-    line: lineOf(
-      kept.filter((t) => t.kind === "liked"),
-      kept.filter((t) => t.kind !== "liked"),
-    ),
+    line: lineOf(side("liked", true), side("burden", true)),
   };
+}
+
+/**
+ * 애매한 단맛과 애매한 여운, 적당한 산미와 적당한 바디감: a word two names
+ * next to each other open with is said once (적당한 산미와 바디감).
+ */
+function onceEach(names: readonly string[]): string[] {
+  return names.map((name, i) => {
+    const [head, ...rest] = name.split(" ");
+    return i > 0 && rest.length && names[i - 1].startsWith(`${head} `)
+      ? rest.join(" ")
+      : name;
+  });
+}
+
+/** 높은 산미, 긴 여운과 적당한 바디감: commas, then 과 before the last. */
+function listOf(names: readonly string[]): string {
+  if (names.length < 3) return andJoin(names);
+  return `${names.slice(0, -1).join(", ")}{과} ${names[names.length - 1]}`;
 }
 
 /** The tags as one sentence, in the card's own wordings (2026-11-03). */
@@ -148,23 +166,17 @@ function lineOf(
     )
   );
   if (!minded.length) {
+    const said = onceEach(l);
     return josa(
-      l.length === 1
-        ? `${l[0]}{이} 기분 좋게 잘 맞았어요.`
-        : l.length === 2
-        ? `${l[0]}{과} ${l[1]}{이} 잘 어울려 마음에 들었어요.`
-        : `${l[0]}{과} ${l[1]}, ${l[2]}까지 고루 마음에 들었어요.`,
+      said.length === 1
+        ? `${said[0]}{이} 기분 좋게 잘 맞았어요.`
+        : said.length === 2
+        ? `${said[0]}{과} ${said[1]}{이} 잘 어울려 마음에 들었어요.`
+        : `${listOf(said)}까지 고루 마음에 들었어요.`,
     );
   }
-  // 애매한 단맛과 애매한 여운, 옅은 끝맛과 옅은 레몬 향: a word two names
-  // open with is said once.
   const names = (tags: readonly { name: string }[]) =>
-    andJoin(tags.map((t, i) => {
-      const [head, ...rest] = t.name.split(" ");
-      return i > 0 && rest.length && tags[i - 1].name.startsWith(`${head} `)
-        ? rest.join(" ")
-        : t.name;
-    }));
+    listOf(onceEach(tags.map((t) => t.name)));
   // 옅은 피트 향은 잘 맞았지만, 옅은 끝맛은 … says 옅은 of what was liked
   // and of what was missed: the liked one is 은은한.
   if (minded.some((t) => t.name.startsWith("옅은 "))) {
@@ -176,7 +188,7 @@ function lineOf(
   const missing = (tags: readonly { name: string }[]) =>
     tags.length > 0 && tags.every((t) => t.name.startsWith(NONE))
       ? `${
-        andJoin(tags.map((t) => t.name.slice(NONE.length)))
+        listOf(tags.map((t) => t.name.slice(NONE.length)))
       }{이} 거의 없어 조금 아쉬웠어요`
       : `${names(tags)}{은} 조금 아쉬웠어요`;
   // What weighed and what was missed are two things said two ways.
@@ -191,5 +203,7 @@ function lineOf(
     : `${names(weighed)}{은} ${
       alone ? "조금 부담스럽게 느껴졌어요" : "조금 부담스러웠어요"
     }`;
-  return josa(alone ? `${felt}.` : `${andJoin(l)}{은} 잘 맞았지만, ${felt}.`);
+  return josa(
+    alone ? `${felt}.` : `${listOf(onceEach(l))}{은} 잘 맞았지만, ${felt}.`,
+  );
 }

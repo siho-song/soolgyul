@@ -643,17 +643,13 @@ Deno.test("card sense: a cask the bottle's regional style brings and the bottle 
 
 Deno.test("card sense: two aromas are not told in the same words twice (the user's review, 2026-11-28)", () => {
   const WHITE = bottle("wine", "white_wine", { abv: 12.5 });
-  // The whole line is the same but for the name: the names share it.
-  const glass = card(
-    ["aroma:nose:apricot:liked", "aroma:nose:plum:liked"],
-    WHITE,
-  ).positive;
+  // What let the aromas through the glass (도수가 높지 않은 덕분에 …
+  // 또렷하게 피어올라요) is not said: with no word of where they come from,
+  // nothing is (the user's decision, 2026-12-01).
   equal(
-    [glass[0].answer, glass[0].text],
-    [
-      "살구 향, 자두 향",
-      "• 도수가 12.5%로 높지 않은 덕분에, **살구 향**과 **자두 향**이 알코올에 묻히지 않고 또렷하게 피어올라요.",
-    ],
+    card(["aroma:nose:apricot:liked", "aroma:nose:plum:liked"], WHITE)
+      .positive.length,
+    0,
   );
   const JULIEN = bottle("wine", "red_wine", {
     abv: 13.5,
