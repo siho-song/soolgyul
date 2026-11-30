@@ -9,8 +9,8 @@
  *   **말벡**은 색소가 진하고 껍질이 두꺼워 **묵직한** 질감이 우러나, 한
  *   모금에도 입안이 든든하게 차요.
  *
- *   이 품종 특유의 **자두 향**이 새콤달콤하게 퍼지면서 무거움을 덜어 줘서
- *   끝까지 경쾌하게 마시기 좋아요.
+ *   **자두 향**은 껍질과 과육에 향긋한 기운이 풍부한 **말벡** 품종을
+ *   발효할 때 피어나는 향이에요.
  *
  *   묵직한 바디감과 자두 향이 균형을 이뤄서 입맛에 **잘 맞으셨던** 것 같아요.
  *
@@ -146,23 +146,11 @@ const DEEP = new Set([
   "finish_length:high",
   "umami:high",
   "peat:high",
-  "effect_grain_nut",
-  "effect_roast",
-  "effect_wood",
-  "effect_smoke",
-  "effect_earth",
-  "effect_savory",
-  "effect_aged",
 ]);
 
 const LIFTS = new Set([
   "acidity:high",
   "sparkling:high",
-  "effect_sour_fruit",
-  "effect_fresh_fruit",
-  "effect_floral",
-  "effect_green",
-  "effect_mineral",
 ]);
 
 /**
@@ -170,7 +158,9 @@ const LIFTS = new Set([
  * (the user's example, 2026-11-22: … 새콤달콤하게 퍼지면서 무거움을 덜어 줘서
  * 끝까지 경쾌하게 마시기 좋아요), said in place of what the second did alone.
  * Which tastes weigh, lift or deepen is read here from the kind of taste.
- * Null for any other pair: each then says what it did itself.
+ * An aroma is none of them: an aroma says only where it comes from (the
+ * user's decision, 2026-12-01). Null for any other pair: each then says what
+ * it did itself.
  */
 function linkOf(a: Told, b: Told, section: Section): string | null {
   const x = about(a);
@@ -292,7 +282,7 @@ function writeSection(
       const cause = (reason.told_by &&
         causes.find((c) => same(c, reason.told_by!))) ?? causes[0] ?? null;
       add(
-        tellAroma(e.answer.aroma, aromaCause(cause, causes), section, card),
+        tellAroma(e.answer.aroma, aromaCause(cause, causes), card),
       );
     }
   }
@@ -332,13 +322,16 @@ function writeSection(
       // A why that has said the feel ends the sentence (… 씻어 줘요).
       const rest = !p.act && !link && p.why.endsWith("서")
         ? `${p.why.slice(0, -1)}요`
-        : [p.why, link ?? p.act].filter(Boolean).join(p.glue ?? ", ");
+        : [p.why, link ?? p.act].filter(Boolean).join(", ");
       // 단맛이 거의 없는 것은 is said as it is spoken: 없는 건.
       const topic = again
         ? `${p.open?.taste}도`
         : p.open?.taste.endsWith(" 것")
         ? `${p.open.taste.slice(0, -1)}건`
         : `${p.open?.taste}{은}`;
+      // An aroma says where it comes from and stops (자몽 향은 … 피어나는
+      // 향이에요.).
+      if (!rest) return `${topic} ${p.open?.from}.`;
       return p.open ? `${topic} ${p.open.from}. ${rest}.` : `${rest}.`;
     }
     if (t.whole) {
@@ -351,8 +344,7 @@ function writeSection(
 
   // Two aromas are not told in the same words twice (the user's review,
   // 2026-11-28). Where the whole line is the same but for the aroma's name,
-  // the names share one line (**살구 향**과 **자두 향**이 …); where only what
-  // the aromas did is the same, it is said once, after the last of them.
+  // the names share one line (**살구 향**과 **자두 향**이 …).
   const aromaOf = (t: Told) =>
     t.brief.endsWith(" 향") ? `**${t.brief}**` : null;
   const shapeOf = (aroma: string, text: string) =>
@@ -371,35 +363,6 @@ function writeSection(
       j--;
     }
   }
-  const tailOf = (text: string) => {
-    const at = text.indexOf("요. ");
-    return at < 0 ? null : text.slice(at + 3);
-  };
-  for (let i = 0; i < told.length;) {
-    const tail = aromaOf(told[i]) ? tailOf(sentences[i]) : null;
-    let last = i;
-    while (
-      tail && last + 1 < told.length && aromaOf(told[last + 1]) &&
-      tailOf(sentences[last + 1]) === tail
-    ) last++;
-    if (last > i) {
-      for (let k = i; k < last; k++) {
-        sentences[k] = sentences[k].slice(
-          0,
-          sentences[k].length - tail!.length - 1,
-        );
-      }
-      const count = ["", "", "두", "세", "네"][last - i + 1] ?? "여러";
-      // 나무 내음이 … has a subject of its own.
-      if (!/^[^ ]+ 내음[이가] /.test(tail!)) {
-        sentences[last] = `${
-          sentences[last].slice(0, sentences[last].length - tail!.length)
-        }${count} 향 모두 ${tail}`;
-      }
-    }
-    i = last + 1;
-  }
-
   // Every word of a line the dictionary explains is marked, the cause it is
   // told by or not (네비올로 껍질과 씨에서 …, 높은 산미가 함께 있어 …): the
   // reader can open it wherever it stands (the user's review, 2026-11-22).

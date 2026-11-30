@@ -403,7 +403,7 @@ export function tellReason(
   if (first.answer.kind === "aroma") {
     const key = first.answer.aroma;
     if (first.type !== "aroma_effect") {
-      return tellAroma(key, aromaCause(told, first.causes), section, card);
+      return tellAroma(key, aromaCause(told, first.causes), card);
     }
     // What in the glass let the aroma through. A taste the reader put on the
     // other side is not what did it: a low tannin they minded is not thanked
@@ -704,5 +704,5 @@ export function tellFelt(
     return null;
   }
   const a = aromas.find((x) => x.answer_ref === ref);
-  return a ? tellAroma(a.aroma, null, section, card) : null;
+  return a ? tellAroma(a.aroma, null, card) : null;
 }

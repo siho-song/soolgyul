@@ -85,23 +85,35 @@ Deno.test("card sense: what was missed is not named by a word that praises it, n
   );
 });
 
-Deno.test("card sense: an aroma the section calls faint is missed in the one line, and nothing offers less of it", () => {
-  const faint = card(
+Deno.test("card sense: a minded aroma is read back as minded, and its reason only says where it comes from (2026-12-01)", () => {
+  const minded = card(
     ["level:body:4:liked", "aroma:nose:pear:disliked"],
     BURGUNDY,
   );
+  // The answer says it was minded, not that it was faint.
   assert(
-    textOf(faint.burden).includes("가볍게만 스치면서"),
-    textOf(faint.burden),
+    minded.summary.endsWith("배 향은 조금 아쉬웠어요.") &&
+      !minded.summary.includes("옅은"),
+    minded.summary,
   );
   assert(
-    faint.summary.endsWith("옅은 배 향은 조금 아쉬웠어요."),
-    faint.summary,
+    minded.tags.some((t) => t.label === "배향"),
+    JSON.stringify(minded.tags),
   );
-  assert(
-    faint.tags.some((t) => t.label === "배향"),
-    JSON.stringify(faint.tags),
+  // Any aroma: no step was answered, so nothing says it weighed.
+  const oak = card(
+    ["aroma:nose:oak:disliked"],
+    bottle("wine", "red_wine", {
+      abv: 13.5,
+      regionKey: "fr_saint_julien",
+      grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
+    }),
   );
+  equal(oak.summary, "오크 향은 조금 아쉬웠어요.");
+  // One sentence: where it comes from, nothing of how it sat in the glass.
+  for (const line of textOf(minded.burden).split("\n\n")) {
+    equal(line.split(". ").length, 1, line);
+  }
 });
 
 Deno.test("card sense: a reason is not told by what the reader put on the other side", () => {
@@ -294,7 +306,7 @@ Deno.test("card sense: an aroma is said to come only from where the dictionary s
   });
   equal(
     liked("apple", twelve),
-    "• 싱글 몰트 위스키의 사과 향은 보리 맥아를 효모와 함께 발효할 때 자연스럽게 만들어지는 향인 경우가 많아요. 싱그럽게 퍼지면서 술이 한결 산뜻하게 느껴져요.",
+    "• 싱글 몰트 위스키의 사과 향은 보리 맥아를 효모와 함께 발효할 때 자연스럽게 만들어지는 향인 경우가 많아요.",
   );
   // 곡물 on a row is not the 보리 a reader picked: a wider word names no
   // narrower one. A row's own word is what was picked: 맥아 on a blend,
@@ -588,7 +600,8 @@ Deno.test("card sense: an aroma the bottle's rows tell nothing of is told by wha
 Deno.test("card sense: a cask the bottle's regional style brings and the bottle does not state is told as usual of the style's wine (the user's review, 2026-11-28)", () => {
   const first = (keys: string[], product: SensoryProduct) => {
     const written = card(keys, product);
-    return textOf([...written.positive, ...written.burden]).split(". ")[0];
+    return textOf([...written.positive, ...written.burden]).split(". ")[0]
+      .replace(/\.$/, "");
   };
   const BAROSSA = bottle("wine", "red_wine", {
     abv: 14.5,
@@ -647,35 +660,31 @@ Deno.test("card sense: two aromas are not told in the same words twice (the user
     regionKey: "fr_saint_julien",
     grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
   });
-  // The same cask with different reactions: the second says 도, not the
-  // cask's words as if they were new.
+  // The same cask: one line names both.
   const cask = textOf(
     card(["aroma:nose:vanilla:disliked", "aroma:nose:oak:disliked"], JULIEN)
       .burden,
   );
   assert(
-    cask.startsWith("• 보르도 좌안 레드 와인의 오크 향은 ") &&
-      cask.includes("\n\n• 보르도 좌안 레드 와인의 바닐라 향도 "),
+    cask.startsWith("• 보르도 좌안 레드 와인의 오크 향과 바닐라 향은 ") &&
+      !cask.includes("\n\n"),
     cask,
   );
-  // Where they come from differs and what they did is the same: that is
-  // said once, of both.
-  const faint = textOf(
+  // Where they come from differs: a line each, and nothing after it.
+  const two = textOf(
     card(
       ["aroma:nose:apple:disliked", "aroma:nose:pear:disliked"],
       bottle("wine", "white_wine", { abv: 13.5 }),
     ).burden,
   ).split("\n\n");
-  equal(faint.length, 2);
+  equal(two.length, 2);
   assert(
-    faint[0].endsWith("신선하게 피어나는 향인 경우가 많아요."),
-    faint[0],
+    two[0].endsWith("신선하게 피어나는 향인 경우가 많아요."),
+    two[0],
   );
   assert(
-    faint[1].endsWith(
-      "은은하고 싱그럽게 생기는 향인 경우가 많아요. 두 향 모두 가볍게만 스치면서 전체적인 인상이 다소 허전하게 느껴져요.",
-    ),
-    faint[1],
+    two[1].endsWith("은은하고 싱그럽게 생기는 향인 경우가 많아요."),
+    two[1],
   );
 });
 
@@ -707,7 +716,8 @@ Deno.test("card sense: demi-sec on a still wine is not read as sec, and a grape'
 Deno.test("card sense: what the style's rules require is the bottle's fact; another grape's fruit is not the style's; a why does not call strong what the reader found faint (2026-11-28)", () => {
   const first = (keys: string[], product: SensoryProduct) => {
     const written = card(keys, product);
-    return textOf([...written.positive, ...written.burden]).split(". ")[0];
+    return textOf([...written.positive, ...written.burden]).split(". ")[0]
+      .replace(/\.$/, "");
   };
   // Champagne is made by a second fermentation in the bottle, by its rules.
   equal(
