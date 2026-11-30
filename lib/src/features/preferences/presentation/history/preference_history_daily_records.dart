@@ -167,16 +167,33 @@ class _HistoryDayCardState extends State<HistoryDayCard> {
                 itemCount: widget.records.length,
                 itemBuilder: (context, index) {
                   final record = widget.records[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(
-                      right: _HistoryRecordSlide.gap,
-                    ),
-                    child: _HistoryRecordSlide(
-                      record: record,
-                      unfolded: _unfolded.contains(record.resultId),
-                      onToggle: () => _toggle(record.resultId),
-                      onTap: () => widget.onOpenCard(record.resultId),
-                    ),
+                  // A thin line stands in the gap after each record but the
+                  // last, so two records on the paper read apart.
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Expanded(
+                        child: _HistoryRecordSlide(
+                          record: record,
+                          unfolded: _unfolded.contains(record.resultId),
+                          onToggle: () => _toggle(record.resultId),
+                          onTap: () => widget.onOpenCard(record.resultId),
+                        ),
+                      ),
+                      SizedBox(
+                        width: _HistoryRecordSlide.gap,
+                        child: index < widget.records.length - 1
+                            ? const Center(
+                                child: VerticalDivider(
+                                  key: ValueKey<String>('history-record-rule'),
+                                  width: 1,
+                                  thickness: 1,
+                                  color: AppColors.borderSubtle,
+                                ),
+                              )
+                            : null,
+                      ),
+                    ],
                   );
                 },
               ),
