@@ -256,17 +256,27 @@ class _Photo extends StatelessWidget {
                     child: Opacity(
                       // Fades out at the foot of the frame.
                       opacity: travel < .9 ? 1 : (1 - travel) * 10,
+                      // A white core in a brown glow, seen on dark and
+                      // light photos alike.
                       child: Container(
-                        height: AppSpacing.xxs,
+                        height: AppSpacing.xs,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(AppRadii.chip),
                           gradient: LinearGradient(
                             colors: <Color>[
-                              AppColors.actionPrimary.withValues(alpha: 0),
-                              AppColors.actionPrimary,
-                              AppColors.actionPrimary.withValues(alpha: 0),
+                              AppColors.surfaceCard.withValues(alpha: 0),
+                              AppColors.surfaceCard,
+                              AppColors.surfaceCard.withValues(alpha: 0),
                             ],
                           ),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: AppColors.actionPrimary.withValues(
+                                alpha: .7,
+                              ),
+                              blurRadius: AppSpacing.md,
+                            ),
+                          ],
                         ),
                       ),
                     ),
