@@ -121,35 +121,34 @@ class HomeScreen extends ConsumerWidget {
           const ScanShowcase(),
           if (onScanCamera != null || onFindInPhoto != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xl),
-            // Two tiles side by side, each as tall as the taller.
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (onScanCamera case final open?)
-                    Expanded(
-                      child: _FindTile(
-                        key: const ValueKey<String>('home-scan-camera'),
-                        icon: AppIconAsset.camera,
-                        label: scanCameraLabel,
-                        note: scanCameraNote,
-                        onPressed: open,
-                      ),
+            // Two pictures side by side in the middle, their names under.
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (onScanCamera case final open?)
+                  Flexible(
+                    child: _FindTile(
+                      key: const ValueKey<String>('home-scan-camera'),
+                      picture: 'assets/images/home/scan_camera.webp',
+                      label: scanCameraLabel,
+                      note: scanCameraNote,
+                      onPressed: open,
                     ),
-                  if (onScanCamera != null && onFindInPhoto != null)
-                    const SizedBox(width: AppSpacing.sm),
-                  if (onFindInPhoto case final open?)
-                    Expanded(
-                      child: _FindTile(
-                        key: const ValueKey<String>('home-find-in-photo'),
-                        icon: AppIconAsset.photoUpload,
-                        label: findInPhotoLabel,
-                        note: findInPhotoNote,
-                        onPressed: open,
-                      ),
+                  ),
+                if (onScanCamera != null && onFindInPhoto != null)
+                  const SizedBox(width: AppSpacing.md),
+                if (onFindInPhoto case final open?)
+                  Flexible(
+                    child: _FindTile(
+                      key: const ValueKey<String>('home-find-in-photo'),
+                      picture: 'assets/images/home/scan_album.webp',
+                      label: findInPhotoLabel,
+                      note: findInPhotoNote,
+                      onPressed: open,
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ],
         ],
@@ -179,18 +178,21 @@ class _HomeLogo extends StatelessWidget {
   );
 }
 
-/// A way to find drinks by photo, as a tile: its icon on top, then its name
-/// and what it is for.
+/// A way to find drinks by photo: its picture, then its name and what it
+/// is for under it, all in the middle.
 class _FindTile extends StatelessWidget {
   const _FindTile({
-    required this.icon,
+    required this.picture,
     required this.label,
     required this.note,
     required this.onPressed,
     super.key,
   });
 
-  final AppIconAsset icon;
+  /// The picture's side; the names may run a little wider.
+  static const double size = 112;
+
+  final String picture;
   final String label;
   final String note;
   final VoidCallback onPressed;
@@ -202,41 +204,35 @@ class _FindTile extends StatelessWidget {
       button: true,
       label: '$label, $note',
       excludeSemantics: true,
-      child: Material(
-        color: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: const BorderSide(color: AppColors.actionPrimary),
-        ),
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                AppIcon(
-                  icon,
-                  size: AppSizes.iconLg,
-                  color: AppColors.actionPrimary,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onPressed,
+        child: Container(
+          // Both as wide, with room for the note on one line; narrower on
+          // a small phone.
+          width: double.infinity,
+          constraints: const BoxConstraints(
+            maxWidth: size + AppSpacing.xxxl + AppSpacing.xxl,
+          ),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+          child: Column(
+            children: <Widget>[
+              Image.asset(picture, width: size, height: size),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.menuItemTitle.copyWith(
+                  color: AppColors.actionPrimaryStrong,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  label,
-                  style: AppTextStyles.menuItemTitle.copyWith(
-                    color: AppColors.actionPrimaryStrong,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(note, style: AppTextStyles.caption),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                note,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.caption,
+              ),
+            ],
           ),
         ),
       ),

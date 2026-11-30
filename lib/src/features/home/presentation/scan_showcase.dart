@@ -4,50 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
-import '../../../widgets/app_icon.dart';
 import '../../../widgets/kept_text.dart';
 
-/// One of the ways in the showcase plays: what is shot, and what it says.
+/// One of the ways in the showcase plays: a real photo of what is shot,
+/// cut square, and what it does.
 enum ScanScene {
-  menu(
-    '메뉴판을 찍으면',
-    '적힌 술을 내 입맛에 맞는 순서로 알려 줘요.',
-    'assets/images/home/scan_menu.webp',
-  ),
-  bottle(
-    '술병 라벨을 찍으면',
-    '그 술이 나와 맞는지 바로 알려 줘요.',
-    'assets/images/home/scan_bottle.webp',
-  ),
-  cart(
-    '장바구니 캡처도',
-    '앨범에서 올리면 담긴 술을 찾아 줘요.',
-    'assets/images/home/scan_cart.webp',
-    fromAlbum: true,
-  ),
-  photo(
-    'SNS · 쇼핑몰 술 사진도',
-    '앨범에서 올리면 사진 속 술을 찾아 줘요.',
-    'assets/images/home/scan_photo.webp',
-    fromAlbum: true,
-  );
+  menu('assets/images/home/scan_menu.webp', '메뉴판의 술을 내 입맛에 맞는 순서로 알려 줘요.'),
+  bottle('assets/images/home/scan_bottle.webp', '술병 라벨만 찍어도 나와 맞는지 알려 줘요.'),
+  cart('assets/images/home/scan_cart.webp', '장바구니 캡처를 올리면 담긴 술을 찾아 줘요.'),
+  photo('assets/images/home/scan_photo.webp', 'SNS · 쇼핑몰의 술 사진에서도 술을 찾아 줘요.');
 
-  const ScanScene(
-    this.title,
-    this.note,
-    this.picture, {
-    this.fromAlbum = false,
-  });
+  const ScanScene(this.picture, this.note);
 
-  final String title;
-  final String note;
-
-  /// A real photo of what is shot, cut square.
   final String picture;
-
-  /// Uploaded from the album rather than shot; the frame shows the upload
-  /// mark.
-  final bool fromAlbum;
+  final String note;
 }
 
 /// The top of the home: a square scan frame that plays the ways to find a
@@ -135,12 +105,6 @@ class _ScanShowcaseState extends State<ScanShowcase> {
                       child: CustomPaint(painter: _CornersPainter()),
                     ),
                     _Sweep(key: ValueKey<ScanScene>(_scene)),
-                    if (_scene.fromAlbum)
-                      const Positioned(
-                        right: AppSpacing.lg,
-                        bottom: AppSpacing.lg,
-                        child: _UploadMark(),
-                      ),
                   ],
                 ),
               ),
@@ -150,21 +114,11 @@ class _ScanShowcaseState extends State<ScanShowcase> {
         const SizedBox(height: AppSpacing.lg),
         AnimatedSwitcher(
           duration: AppDurations.standard,
-          child: Column(
+          child: KeptText(
+            _scene.note,
             key: ValueKey<ScanScene>(_scene),
-            children: <Widget>[
-              Text(
-                _scene.title,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.sectionTitle,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              KeptText(
-                _scene.note,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.detail,
-              ),
-            ],
+            textAlign: TextAlign.center,
+            style: AppTextStyles.detail,
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -259,33 +213,4 @@ class _CornersPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CornersPainter oldDelegate) => false;
-}
-
-/// The album's upload mark, on the scenes picked from the album.
-class _UploadMark extends StatelessWidget {
-  const _UploadMark();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: AppSpacing.xxxl + AppSpacing.sm,
-    height: AppSpacing.xxxl + AppSpacing.sm,
-    decoration: BoxDecoration(
-      color: AppColors.actionPrimary,
-      shape: BoxShape.circle,
-      boxShadow: <BoxShadow>[
-        BoxShadow(
-          color: AppColors.textPrimary.withValues(alpha: .2),
-          blurRadius: AppSpacing.md,
-          offset: const Offset(0, AppSpacing.xxs),
-        ),
-      ],
-    ),
-    child: const Center(
-      child: AppIcon(
-        AppIconAsset.photoUpload,
-        size: AppSizes.iconMd,
-        color: AppColors.textOnPrimary,
-      ),
-    ),
-  );
 }
