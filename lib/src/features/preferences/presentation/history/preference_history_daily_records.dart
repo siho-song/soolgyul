@@ -226,7 +226,7 @@ class _HistoryRecordSlide extends StatelessWidget {
 
   /// The room between two records, which lie on the page with no box; the
   /// thin line stands in its middle.
-  static const gap = AppSpacing.xl * 2;
+  static const gap = AppSpacing.xxxl * 2;
 
   /// How much of the width one record and its gap take; the next record
   /// shows past it.

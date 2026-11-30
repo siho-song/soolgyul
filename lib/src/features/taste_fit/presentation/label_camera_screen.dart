@@ -33,7 +33,7 @@ const String labelCameraMenuGuide = '메뉴판의 술 이름이 잘 보이게 �
 
 /// What the camera reads: one bottle's label at a time, or a menu's list.
 enum LabelCameraMode {
-  bottle('술병'),
+  bottle('술'),
   menu('메뉴판');
 
   const LabelCameraMode(this.label);

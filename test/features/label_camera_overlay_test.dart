@@ -153,7 +153,7 @@ void main() {
   testWidgets('the modes stand over the shutter, the one chosen on its own '
       'pill; a resting one takes no tap', (tester) async {
     var taps = await _pump(tester, mode: LabelCameraMode.bottle);
-    expect(find.text('술병'), findsOneWidget);
+    expect(find.text('술'), findsOneWidget);
     expect(find.text('메뉴판'), findsOneWidget);
     expect(
       tester.getBottomLeft(_key('mode-menu')).dy,

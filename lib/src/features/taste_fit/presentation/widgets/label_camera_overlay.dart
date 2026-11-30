@@ -11,11 +11,14 @@ const double _topBarHeight = 48;
 
 const double _modesHeight = 40;
 
+/// The room between the modes and the shutter.
+const double _modesGap = AppSpacing.xxl;
+
 /// The band of the shutter: its margins, the modes above it when the camera
 /// has them, and the shutter.
 double _bandHeight({required bool modes}) =>
     AppSpacing.md +
-    (modes ? _modesHeight + AppSpacing.md : 0) +
+    (modes ? _modesHeight + _modesGap : 0) +
     _shutterSize +
     AppSpacing.lg;
 
@@ -203,7 +206,7 @@ class LabelCameraOverlay extends StatelessWidget {
               children: <Widget>[
                 if (mode case final shown?) ...<Widget>[
                   _Modes(mode: shown, onMode: onMode),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: _modesGap),
                 ],
                 Row(
                   children: <Widget>[
