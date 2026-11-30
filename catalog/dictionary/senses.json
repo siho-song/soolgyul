@@ -151,11 +151,6 @@
          "search_related": ["raspberry", "cherry", "pomegranate"]
         },
         {
-         "key": "gooseberry", "ko": "구스베리", "en": "Gooseberry", "aliases": ["구스베리", "구스베리 향", "구즈베리"],
-         "summary": "덜 익은 서양 까치밥나무 열매처럼 침샘을 자극하는 날카로운 산미와 싱그러운 풀 향이에요. 뉴질랜드 말보로 소비뇽 블랑의 대표적인 특징이에요",
-         "said_of": ["aroma", "finish", "palate"]
-        },
-        {
          "key": "raspberry", "ko": "라즈베리", "en": "Raspberry", "aliases": ["라스베리", "랍스베리", "산딸기"],
          "summary": "입안에 침이 고이게 만드는 새콤달콤하고 생동감 넘치는 붉은 산딸기 향이에요. 가벼운 피노 누아나 그르나슈 와인의 경쾌함을 담당해요.",
          "traits": ["fruit_scent"], "said_of": ["aroma", "finish", "palate"],
@@ -588,7 +583,17 @@
        "summary": "들판 덤불에서 자란 작은 야생 산딸기처럼 풋풋하고 톡 쏘는 상큼함이 살아 있는 과일 향이에요.",
        "said_of": ["aroma", "palate", "finish"]
       },
-      {"key": "unripe_fruit", "ko": "풋과일", "en": "Unripe fruit", "summary": "덜 익은 청포도나 풋살구처럼 싱그럽고 떫은맛이 살짝 감도는 풋풋한 과일 향이에요", "said_of": ["aroma", "palate", "finish"]}
+      {
+       "key": "unripe_fruit", "ko": "풋과일", "en": "Unripe fruit", "summary": "덜 익은 청포도나 풋살구처럼 싱그럽고 떫은맛이 살짝 감도는 풋풋한 과일 향이에요",
+       "said_of": ["aroma", "palate", "finish"],
+       "words": [
+        {
+         "key": "gooseberry", "ko": "구스베리", "en": "Gooseberry", "aliases": ["구스베리", "구스베리 향", "구즈베리"],
+         "summary": "덜 익은 서양 까치밥나무 열매처럼 침샘을 자극하는 날카로운 산미와 싱그러운 풀 향이에요. 뉴질랜드 말보로 소비뇽 블랑의 대표적인 특징이에요",
+         "said_of": ["aroma", "finish", "palate"]
+        }
+       ]
+      }
      ]
     }
    ]
