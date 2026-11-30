@@ -132,9 +132,10 @@ Deno.test("folders: each file of the catalog is read by one module", async () =>
       if (entry.isDirectory) await walk(url);
       else if (entry.name.endsWith(".ts")) {
         const text = await Deno.readTextFile(url);
+        // A deploy copy imports the file packed (tools/functions/pack_json.ts).
         for (
           const [, file] of text.matchAll(
-            /from\s*"[./]*\/((?:catalog|config)\/[^"]+\.json)"/g,
+            /from\s*"[./]*\/((?:catalog|config)\/[^"]+\.json)(?:\.gz\.ts)?"/g,
           )
         ) {
           (readers[file] ??= []).push(
