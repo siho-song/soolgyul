@@ -20,7 +20,7 @@
 | `user_consents` | 약관·개인정보·마케팅 정책 version별 동의/철회 이력 | 기존 동의를 덮어쓰지 않는 append-only 이력 |
 | `user_drink_interests` | 사용자와 관심 주종(`alcohol_categories.interest_key`)의 다대다 관계 | FK, 사용자당 1~5개, owner read와 RPC-only mutation |
 | `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 활성 owner만 select, 쓰기는 `soolgyul_save_my_drink`·`soolgyul_unsave_my_drink` RPC만, 목록은 `soolgyul_my_saved_drinks`, 계정·상품 삭제 cascade |
-| `user_recent_fit_drinks` | 회원이 궁합 화면을 연 상품, 최근 20개 | `(user_id, alcohol_item_id)` PK, client 직접 읽기·쓰기 없음, 기록은 `soolgyul_note_my_fit_view`, 목록은 `soolgyul_my_recent_fit_drinks`, 비우기는 `soolgyul_clear_my_recent_fit_drinks`, 계정·상품 삭제 cascade |
+| `user_fit_judgments` | 회원이 카메라·앨범 사진으로 판정할 때 찾은 상품 목록(술병·메뉴판·앨범), 최근 50개 | `id` PK, client 직접 읽기·쓰기 없음, 기록은 `soolgyul_keep_my_fit_judgment`(같은 판정은 목록만 갱신), 목록은 `soolgyul_my_fit_judgments`, 지우기는 `soolgyul_delete_my_fit_judgment`·`soolgyul_clear_my_fit_judgments`, 계정 삭제 cascade |
 | `user_saved_terms` | 회원이 풀이 말풍선에서 저장한 용어의 사전 키(`aroma:cherry`) | `(user_id, term_key)` PK, table은 service-only이고 `saved-terms` 함수가 사전에 있는 키만 쓴다. 이름·풀이·주종은 저장하지 않고 사전에서 읽는다. 계정 삭제 cascade |
 | `user_push_devices` | 알림을 켠 기기의 알림 주소(FCM token)와 기기 종류 | token PK, 기기 하나는 한 계정에만 속하고 회원당 최근 10대, client는 등록·삭제 RPC만 쓰고 table은 service-only, 계정 삭제 cascade |
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
