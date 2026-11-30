@@ -147,7 +147,7 @@ void main() {
       final result = await pumpHome(tester);
 
       expect(find.byType(ScanShowcase), findsOneWidget);
-      expect(find.text(ScanScene.menu.title), findsOneWidget);
+      expect(find.text(ScanScene.menu.note), findsOneWidget);
       final search = find.byKey(const ValueKey<String>('home-search-chip'));
       final record = find.byKey(const ValueKey<String>('home-record-chip'));
       expect(tester.getCenter(search).dy, tester.getCenter(record).dy);
@@ -170,7 +170,7 @@ void main() {
         ScanScene.menu,
       ]) {
         await tester.pump(ScanShowcase.sceneTime);
-        expect(find.text(scene.title), findsOneWidget);
+        expect(find.text(scene.note), findsOneWidget);
       }
       await tester.pumpWidget(const SizedBox.shrink());
     });
