@@ -40,9 +40,8 @@ Future<void> pumpPage(WidgetTester tester, Widget page) async {
 
 Future<({List<String> taps})> pumpHome(
   WidgetTester tester, {
-  bool scanLabel = false,
   bool findInPhoto = false,
-  bool findOnMenu = false,
+  bool scanCamera = false,
 }) async {
   final taps = <String>[];
   await pumpPage(
@@ -52,8 +51,7 @@ Future<({List<String> taps})> pumpHome(
         onOpenSoolgyulLetters: () => taps.add('letters'),
         onOpenTasteFit: () => taps.add('fit'),
         onStartRecord: () => taps.add('record'),
-        onScanLabel: scanLabel ? () => taps.add('label') : null,
-        onFindOnMenu: findOnMenu ? () => taps.add('menu') : null,
+        onScanCamera: scanCamera ? () => taps.add('camera') : null,
         onFindInPhoto: findInPhoto ? () => taps.add('photo') : null,
       ),
     ),
@@ -155,46 +153,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(result.taps, <String>['fit']);
-      expect(
-        find.byKey(const ValueKey<String>('home-taste-fit-label')),
-        findsNothing,
-      );
     });
 
-    testWidgets('메뉴판 찍어서 찾기 and 사진으로 찾기 sit side by side and open '
-        'their own search, and are hidden without one', (tester) async {
+    testWidgets('카메라로 찍기 and 앨범에서 찾기 sit side by side and open '
+        'their own way in, and are hidden without one', (tester) async {
       await pumpHome(tester);
-      expect(find.text(HomeScreen.findOnMenuLabel), findsNothing);
+      expect(find.text(HomeScreen.scanCameraLabel), findsNothing);
       expect(find.text(HomeScreen.findInPhotoLabel), findsNothing);
 
       final result = await pumpHome(
         tester,
-        findOnMenu: true,
+        scanCamera: true,
         findInPhoto: true,
       );
-      final menu = tester.getCenter(find.text(HomeScreen.findOnMenuLabel));
+      final menu = tester.getCenter(find.text(HomeScreen.scanCameraLabel));
       final photo = tester.getCenter(find.text(HomeScreen.findInPhotoLabel));
       expect(menu.dy, photo.dy);
       expect(menu.dx, lessThan(photo.dx));
-      await tester.tap(find.text(HomeScreen.findOnMenuLabel));
+      await tester.tap(find.text(HomeScreen.scanCameraLabel));
       await tester.tap(find.text(HomeScreen.findInPhotoLabel));
       await tester.pumpAndSettle();
-      expect(result.taps, <String>['menu', 'photo']);
-    });
-
-    testWidgets('the camera button opens the label photo search', (
-      tester,
-    ) async {
-      final result = await pumpHome(tester, scanLabel: true);
-
-      expect(find.text('라벨 사진으로 찾기'), findsNothing);
-      expect(find.bySemanticsLabel('라벨 사진으로 찾기'), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey<String>('home-taste-fit-label')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(result.taps, <String>['label']);
+      expect(result.taps, <String>['camera', 'photo']);
     });
   });
 

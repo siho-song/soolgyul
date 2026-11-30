@@ -177,6 +177,7 @@ Future<List<TasteFitSelection>> _open(
   TasteFitGateway? fit,
   FakeDiscoveryEvents? events,
   LabelTextRecognizer? recognizer,
+  ValueChanged<List<XFile>>? onMenuPhotos,
 }) async {
   final selected = <TasteFitSelection>[];
   useTestViewport(tester);
@@ -196,6 +197,7 @@ Future<List<TasteFitSelection>> _open(
                     tasteFitGateway: fit ?? FakeTasteFit(_whiskyFit),
                     discoveryEvents: events,
                     onSelect: selected.add,
+                    onMenuPhotos: onMenuPhotos,
                   ),
                 ),
               ),
@@ -775,5 +777,35 @@ void main() {
     await tester.tap(find.byTooltip('이전 화면으로 이동'));
     await tester.pumpAndSettle();
     expect(_listed, findsNWidgets(2));
+  });
+
+  testWidgets('with a menu way on, 술병 and 메뉴판 stand over the shutter: '
+      'menu photos are only taken and handed on whole, and the modes rest '
+      'once a photo is taken', (tester) async {
+    final handed = <List<String>>[];
+    await _open(
+      tester,
+      photos: const <String, List<BottleCut>>{},
+      onMenuPhotos: (photos) =>
+          handed.add(<String>[for (final photo in photos) photo.path]),
+    );
+    await _tap(tester, 'label-camera-mode-menu');
+    await _shoot(tester, 'menu-1.jpg');
+    await _shoot(tester, 'menu-2.jpg');
+
+    // A second kind would mix in: the modes rest until the photos go.
+    await _tap(tester, 'label-camera-mode-bottle');
+    await _tap(tester, 'label-camera-results');
+    expect(handed, <List<String>>[
+      <String>['menu-1.jpg', 'menu-2.jpg'],
+    ]);
+    expect(find.byType(LabelReadingScreen), findsNothing);
+  });
+
+  testWidgets('without a menu way on, the camera shows no modes', (
+    tester,
+  ) async {
+    await _open(tester, photos: const <String, List<BottleCut>>{});
+    expect(_key('label-camera-mode-menu'), findsNothing);
   });
 }

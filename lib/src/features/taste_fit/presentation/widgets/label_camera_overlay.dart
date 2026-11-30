@@ -9,9 +9,15 @@ const double labelCameraPictureRatio = 3 / 4;
 const double _shutterSize = 76;
 const double _topBarHeight = 48;
 
-/// The band of the shutter: its margins, the line above it and the shutter.
-const double _bandHeight =
-    AppSpacing.md + 20 + AppSpacing.md + _shutterSize + AppSpacing.lg;
+const double _modesHeight = 40;
+
+/// The band of the shutter: its margins, the modes above it when the camera
+/// has them, and the shutter.
+double _bandHeight({required bool modes}) =>
+    AppSpacing.md +
+    (modes ? _modesHeight + AppSpacing.md : 0) +
+    _shutterSize +
+    AppSpacing.lg;
 
 /// The band's veil where a short screen puts it on the picture.
 const Color _bandColor = Color(0x8C000000);
@@ -21,9 +27,16 @@ const Color _bandColor = Color(0x8C000000);
 /// above it; a screen too short for that starts the picture under the top
 /// bar and the band lies over its foot.
 class LabelCameraPictureArea extends StatelessWidget {
-  const LabelCameraPictureArea({required this.child, super.key});
+  const LabelCameraPictureArea({
+    required this.child,
+    this.modes = false,
+    super.key,
+  });
 
   final Widget child;
+
+  /// Whether the band holds the modes over the shutter.
+  final bool modes;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +48,7 @@ class LabelCameraPictureArea extends StatelessWidget {
             constraints.maxHeight -
             top -
             constraints.maxWidth / labelCameraPictureRatio -
-            _bandHeight -
+            _bandHeight(modes: modes) -
             insets.bottom;
         return Align(
           alignment: Alignment.topCenter,
@@ -65,6 +78,8 @@ class LabelCameraOverlay extends StatelessWidget {
     required this.onShoot,
     this.guide = labelCameraGuide,
     this.hint,
+    this.mode,
+    this.onMode,
     this.shots = const <XFile>[],
     this.backToResults = false,
     this.onReviewShots,
@@ -75,12 +90,19 @@ class LabelCameraOverlay extends StatelessWidget {
   final LabelCameraStatus status;
 
   /// What is wrong with the scene now (too dark, too many bottles, the
-  /// photos full), in the line above the shutter. `null` leaves the line
-  /// saying what to shoot before the first photo, and empty after it.
+  /// photos full), on the toast at the foot of the picture. `null` leaves
+  /// the toast saying what to shoot before the first photo, and gone after.
   final String? hint;
 
   /// What to shoot, said while nothing else is.
   final String guide;
+
+  /// What the camera reads, shown over the shutter; `null` shows no modes.
+  final LabelCameraMode? mode;
+
+  /// Picks another mode; `null` leaves the modes shown but still (photos
+  /// of the other kind are taken).
+  final ValueChanged<LabelCameraMode>? onMode;
   final bool flashOn;
 
   /// Lights the shutter ring: the frame holds text, so a shot will read.
@@ -103,37 +125,32 @@ class LabelCameraOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hint = this.hint;
     return SafeArea(
       child: Column(
         children: <Widget>[
           Container(
             height: _topBarHeight,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Row(
               children: <Widget>[
-                AppIconButton(
+                _RoundButton(
                   key: const ValueKey<String>('label-camera-close'),
                   tooltip: backToResults ? '결과로 돌아가기' : '촬영 닫기',
                   onPressed: onClose,
-                  variant: AppIconButtonVariant.scrim,
-                  size: AppIconButtonSize.compact,
                   child: AppIcon(
                     backToResults ? AppIconAsset.previous : AppIconAsset.close,
-                    size: AppSizes.iconLg,
+                    size: AppSizes.iconMd,
                     color: Colors.white,
                   ),
                 ),
                 const Spacer(),
-                AppIconButton(
+                _RoundButton(
                   key: const ValueKey<String>('label-camera-flash'),
                   tooltip: flashOn ? '플래시 끄기' : '플래시 켜기',
                   onPressed: onToggleFlash,
-                  variant: AppIconButtonVariant.scrim,
-                  size: AppIconButtonSize.compact,
                   child: Icon(
                     flashOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                    size: AppSizes.iconLg,
+                    size: AppSizes.iconMd,
                     color: flashOn ? Colors.amber : Colors.white,
                   ),
                 ),
@@ -142,8 +159,25 @@ class LabelCameraOverlay extends StatelessWidget {
           ),
           Expanded(
             child: switch (status) {
-              LabelCameraStatus.opening ||
-              LabelCameraStatus.ready => const SizedBox.shrink(),
+              LabelCameraStatus.opening => const SizedBox.shrink(),
+              // What to shoot, or what is wrong, on a toast at the foot of
+              // the picture.
+              LabelCameraStatus.ready => Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: AnimatedSwitcher(
+                    duration: AppDurations.standard,
+                    child: switch (hint ?? (shots.isEmpty ? guide : null)) {
+                      final said? => _Toast(
+                        key: ValueKey<String>(said),
+                        text: said,
+                      ),
+                      null => const SizedBox.shrink(),
+                    },
+                  ),
+                ),
+              ),
               LabelCameraStatus.denied => _Unavailable(
                 message: labelCameraDenied,
                 onOpenSettings: onOpenSettings,
@@ -167,31 +201,10 @@ class LabelCameraOverlay extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                // One line above the shutter, its words changing in place.
-                // Its height stays when it is empty, so the shutter does
-                // not move.
-                SizedBox(
-                  height: 20,
-                  child: AnimatedSwitcher(
-                    duration: AppDurations.standard,
-                    child:
-                        status != LabelCameraStatus.ready ||
-                            (hint == null && shots.isNotEmpty)
-                        ? const SizedBox.shrink()
-                        : Text(
-                            hint ?? guide,
-                            key: ValueKey<String>(hint ?? guide),
-                            maxLines: 1,
-                            textAlign: TextAlign.center,
-                            style: const AppTextStyle(
-                              fontSize: 14,
-                              color: Colors.white70,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
+                if (mode case final shown?) ...<Widget>[
+                  _Modes(mode: shown, onMode: onMode),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 Row(
                   children: <Widget>[
                     Expanded(
@@ -234,6 +247,125 @@ class LabelCameraOverlay extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A button at the top, in a soft round of its own so it shows on any
+/// picture.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.tooltip,
+    required this.onPressed,
+    required this.child,
+    super.key,
+  });
+
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  static const double _size = 40;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Semantics(
+      button: true,
+      label: tooltip,
+      child: Material(
+        color: Colors.white24,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox.square(
+            dimension: _size,
+            child: Center(child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// What to shoot, or what is wrong with the scene, on a dark pill.
+class _Toast extends StatelessWidget {
+  const _Toast({required this.text, super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.sm,
+    ),
+    decoration: BoxDecoration(
+      color: Colors.black54,
+      borderRadius: BorderRadius.circular(AppRadii.chip),
+    ),
+    child: Text(
+      text,
+      key: const ValueKey<String>('label-camera-toast'),
+      textAlign: TextAlign.center,
+      style: AppTextStyles.menuItemTitle.copyWith(color: Colors.white),
+    ),
+  );
+}
+
+/// The modes over the shutter: the one chosen on a white pill, the others
+/// in white words on the dark track.
+class _Modes extends StatelessWidget {
+  const _Modes({required this.mode, required this.onMode});
+
+  final LabelCameraMode mode;
+  final ValueChanged<LabelCameraMode>? onMode;
+
+  @override
+  Widget build(BuildContext context) => Opacity(
+    opacity: onMode == null ? .5 : 1,
+    child: Container(
+      height: _modesHeight,
+      padding: const EdgeInsets.all(AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: Colors.white24,
+        borderRadius: BorderRadius.circular(AppRadii.chip),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (final one in LabelCameraMode.values)
+            Semantics(
+              button: true,
+              selected: one == mode,
+              child: GestureDetector(
+                key: ValueKey<String>('label-camera-mode-${one.name}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onMode == null || one == mode
+                    ? null
+                    : () => onMode!(one),
+                child: AnimatedContainer(
+                  duration: AppDurations.standard,
+                  width: 84,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: one == mode ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadii.chip),
+                  ),
+                  child: Text(
+                    one.label,
+                    style: AppTextStyles.menuItemTitle.copyWith(
+                      color: one == mode
+                          ? AppColors.textPrimary
+                          : Colors.white70,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Replaces the frame when there is no viewfinder: why, and the way to the

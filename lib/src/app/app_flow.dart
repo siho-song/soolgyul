@@ -243,7 +243,6 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   TasteFitSelection? _tasteFit;
 
   /// Whether the search screen being opened asks for a label photo first.
-  bool _tasteFitScanOnOpen = false;
 
   /// The router whose route changes are watched, and the route it was on.
   AppRouter? _watchedRouter;

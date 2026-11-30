@@ -609,30 +609,6 @@ void main() {
     expect(presses, 3);
   });
 
-  testWidgets('the label button leaves the search field as tall as it was', (
-    tester,
-  ) async {
-    Future<double> fieldHeight({required bool withButton}) async {
-      await pumpTestScreen(
-        tester,
-        TasteFitSearchScreen(
-          key: ValueKey<bool>(withButton),
-          catalogSearchGateway: FakeCatalog(const <CatalogDrink>[]),
-          labelTextRecognizer: withButton
-              ? FakeLabelRecognizer(const <String>[])
-              : null,
-          onSelect: (_) {},
-        ),
-      );
-      return tester.getSize(find.byType(TextFormField)).height;
-    }
-
-    expect(
-      await fieldHeight(withButton: true),
-      await fieldHeight(withButton: false),
-    );
-  });
-
   testWidgets('drinks that are only like what was typed are said to be so', (
     tester,
   ) async {
@@ -673,43 +649,6 @@ void main() {
     );
     expect(find.text('일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'), findsNothing);
   });
-
-  testWidgets(
-    'opened from the home camera button, closing the camera leaves the search',
-    (tester) async {
-      var left = 0;
-      await pumpTestScreen(
-        tester,
-        TasteFitSearchScreen(
-          catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
-          labelTextRecognizer: FakeLabelRecognizer(const <String>['X']),
-          scanLabelOnOpen: true,
-          onCloseOpeningScan: () => left++,
-          onSelect: (_) {},
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // The real camera screen; the test has no camera, so it explains that.
-      await tester.tap(
-        find.byKey(const ValueKey<String>('label-camera-close')),
-      );
-      await tester.pumpAndSettle();
-      expect(left, 1);
-
-      // The label button inside the search is an ordinary scan: closing it
-      // stays.
-      await tester.tap(
-        find.byKey(const ValueKey<String>('taste-fit-label-button')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey<String>('label-camera-close')),
-      );
-      await tester.pumpAndSettle();
-      expect(left, 1);
-    },
-  );
 
   testWidgets('a typed search the connection failed says the connection', (
     tester,

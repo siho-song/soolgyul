@@ -1,14 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../catalog/data/catalog_search_gateway.dart';
-import '../../../catalog/data/discovery_events.dart';
-import '../../data/fit_judgments.dart';
-import '../../data/label_text_recognizer.dart';
-import '../../data/taste_fit_gateway.dart';
 import '../label_camera_screen.dart';
-import '../label_scan_flow.dart';
-import '../taste_fit_search_screen.dart';
 
 const String tasteFitLabelButtonLabel = '라벨 사진으로 찾기';
 const String tasteFitLabelReadingHint = '라벨을 분석하고 있어요. 잠시만 기다려 주세요.';
@@ -35,27 +28,3 @@ Future<XFile?> takeLabelPhoto(BuildContext context) =>
         ),
       ),
     );
-
-/// Opens the label camera that lists what its photos show ([LabelScanFlow])
-/// and completes when the reader has closed it.
-Future<void> openLabelScanFlow(
-  BuildContext context, {
-  required CatalogSearchGateway catalogSearchGateway,
-  required LabelTextRecognizer recognizer,
-  required ValueChanged<TasteFitSelection> onSelect,
-  TasteFitGateway? tasteFitGateway,
-  DiscoveryEventGateway? discoveryEvents,
-  FitJudgmentLog? judgments,
-}) => Navigator.of(context).push<void>(
-  MaterialPageRoute<void>(
-    fullscreenDialog: true,
-    builder: (_) => LabelScanFlow(
-      catalogSearchGateway: catalogSearchGateway,
-      recognizer: recognizer,
-      onSelect: onSelect,
-      tasteFitGateway: tasteFitGateway,
-      discoveryEvents: discoveryEvents,
-      judgments: judgments,
-    ),
-  ),
-);
