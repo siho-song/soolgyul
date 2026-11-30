@@ -775,3 +775,10 @@ Deno.test("card sense: a cause whose own step is low is not the mark of none (20
   assert(text.startsWith("• 낮은 타닌은 부르고뉴"), text);
   assert(!text.includes("거의 없는 건"), text);
 });
+
+Deno.test("card sense: a middle step liked is told by a row written for the middle, and a minded one is not (2026-11-30)", () => {
+  const MERLOT = bottle("wine", "red_wine", { grapeVarietyKeys: ["merlot"] });
+  const liked = textOf(card(["level:tannin:3:liked"], MERLOT).positive);
+  assert(liked.includes("껍질 두께가 중간쯤인"), liked);
+  equal(card(["level:tannin:3:disliked"], MERLOT).burden.length, 0);
+});

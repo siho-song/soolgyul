@@ -67,7 +67,7 @@ type Made = Readonly<
       process?: string;
       why?: string;
       reason?: string;
-      side?: "high" | "low";
+      side?: Side;
     }>
   >
 >;
@@ -88,11 +88,23 @@ const TABLES: Readonly<Record<string, readonly string[]>> = {
   producer: ["producer"],
 };
 
-/** The research's row for a cause and a taste, on the side it was written for. */
-function rowOf(cause: Cause, axis: GaugeAxis, side?: "high" | "low") {
+/**
+ * The side of a taste a row was written for. A middle row says why the
+ * cause keeps the taste in the middle (껍질 두께가 중간쯤인 포도라 …).
+ */
+type Side = "high" | "low" | "mid";
+
+/**
+ * The research's row for a cause and a taste, on the side it was written
+ * for. A row of no side is of either end, never of the middle.
+ */
+function rowOf(cause: Cause, axis: GaugeAxis, side?: Side) {
   for (const table of TABLES[cause.factor] ?? []) {
     const row = MADE[table]?.[cause.key]?.[axis];
-    if (row?.how && (!row.side || !side || row.side === side)) return row;
+    const fits = side === "mid"
+      ? row?.side === "mid"
+      : !row?.side || !side || row.side === side;
+    if (row?.how && fits) return row;
   }
   return null;
 }
@@ -107,7 +119,7 @@ function rowOf(cause: Cause, axis: GaugeAxis, side?: "high" | "low") {
 export function howOf(
   cause: Cause,
   axis: GaugeAxis,
-  side?: "high" | "low",
+  side?: Side,
 ): string | null {
   return rowOf(cause, axis, side)?.how ?? null;
 }
@@ -121,7 +133,7 @@ export function howOf(
 export function processOf(
   cause: Cause,
   axis: GaugeAxis,
-  side?: "high" | "low",
+  side?: Side,
 ): string | null {
   return rowOf(cause, axis, side)?.process ?? null;
 }
@@ -170,7 +182,7 @@ const REACHED: Readonly<Record<GaugeAxis, RegExp>> = {
 export function reasonKindOf(
   cause: Cause,
   axis: GaugeAxis,
-  side: "high" | "low",
+  side: Side,
 ): string | null {
   return rowOf(cause, axis, side)?.why ?? null;
 }

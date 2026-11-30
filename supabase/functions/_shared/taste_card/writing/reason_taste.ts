@@ -516,9 +516,12 @@ export function tellReason(
   // 묵직하게 채워서), one line of it (the user's standard, 2026-11-22: the
   // taste, what it comes from, then the principle in a line). A pair whose
   // clause only says the taste again is named and no more.
-  const side = g.level > 3 ? "high" : "low";
+  // A middle step liked has a why only where the research wrote one for the
+  // middle (the user's decision, 2026-11-30); one that was minded has none.
+  const side = g.level > 3 ? "high" : g.level < 3 ? "low" : "mid";
   const kindOfReason = reasonKindOf(told, g.axis, side);
-  const why = told.factor !== "abv" && g.level !== 3 &&
+  const why = told.factor !== "abv" &&
+      !(side === "mid" && section === "burden") &&
       kindOfReason !== null && kindOfReason !== "style_only"
     ? howOf(told, g.axis, side)
     : null;
