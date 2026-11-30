@@ -197,8 +197,6 @@ class SoolgyulLetterTile extends StatelessWidget {
   final SoolgyulLetter letter;
   final double fontSize;
 
-  bool get _unknown => letter == unknownLetter;
-
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
@@ -208,8 +206,6 @@ class SoolgyulLetterTile extends StatelessWidget {
         fit: BoxFit.cover,
         alignment: Alignment.bottomCenter,
       ),
-      if (_unknown)
-        const CustomPaint(painter: _DashedFramePainter(), child: SizedBox()),
       Center(
         child: Text(
           letter.letter,
@@ -221,41 +217,4 @@ class SoolgyulLetterTile extends StatelessWidget {
       ),
     ],
   );
-}
-
-/// A dashed frame just inside the tile edge, marking a slot not yet opened.
-class _DashedFramePainter extends CustomPainter {
-  const _DashedFramePainter();
-
-  static const _inset = 5.0;
-  static const _dash = 4.0;
-  static const _gap = 3.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.homeLetterUnknown.withValues(alpha: 0.55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final rect = Rect.fromLTWH(
-      _inset,
-      _inset,
-      size.width - _inset * 2,
-      size.height - _inset * 2,
-    );
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(AppRadii.xs)),
-      );
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        canvas.drawPath(metric.extractPath(distance, distance + _dash), paint);
-        distance += _dash + _gap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedFramePainter oldDelegate) => false;
 }
