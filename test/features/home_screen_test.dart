@@ -160,16 +160,16 @@ void main() {
       expect(result.taps, <String>['fit']);
     });
 
-    testWidgets('the showcase plays the menu, the bottle and the album in '
-        'turn, and stops with the page', (tester) async {
+    testWidgets('the showcase plays the menu, the bottle, the cart and the '
+        'drink photo in turn, and stops with the page', (tester) async {
       await pumpHome(tester);
       for (final scene in <ScanScene>[
         ScanScene.bottle,
-        ScanScene.album,
+        ScanScene.cart,
+        ScanScene.photo,
         ScanScene.menu,
       ]) {
         await tester.pump(ScanShowcase.sceneTime);
-        await tester.pump(const Duration(seconds: 1));
         expect(find.text(scene.title), findsOneWidget);
       }
       await tester.pumpWidget(const SizedBox.shrink());
