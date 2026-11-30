@@ -12,6 +12,7 @@ import '../../../widgets/app_top_bar.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
+import '../data/fit_judgments.dart';
 import '../data/label_layout.dart';
 import '../data/label_photo_picker.dart';
 import '../data/label_text_recognizer.dart';
@@ -68,6 +69,7 @@ Future<void> openPhotoDrinksFlow(
   PhotoListPicker? pickPhotos,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
+  FitJudgmentLog? judgments,
 }) async {
   final navigator = Navigator.of(context);
   final PhotoListPicker pick =
@@ -94,6 +96,7 @@ Future<void> openPhotoDrinksFlow(
         onSelect: onSelect,
         tasteFitGateway: tasteFitGateway,
         discoveryEvents: discoveryEvents,
+        judgments: judgments,
       ),
     ),
   );
@@ -230,6 +233,7 @@ class PhotoDrinksFlow extends StatefulWidget {
     required this.onSelect,
     this.tasteFitGateway,
     this.discoveryEvents,
+    this.judgments,
     super.key,
   });
 
@@ -247,6 +251,9 @@ class PhotoDrinksFlow extends StatefulWidget {
   final TasteFitGateway? tasteFitGateway;
 
   final DiscoveryEventGateway? discoveryEvents;
+
+  /// Keeps the list on 최근 판정한 술 as it grows; `null` keeps nothing.
+  final FitJudgmentLog? judgments;
 
   @override
   State<PhotoDrinksFlow> createState() => _PhotoDrinksFlowState();
@@ -270,6 +277,13 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
 
   /// Goes up with every reading, so a reading left behind lists nothing.
   int _run = 0;
+
+  /// This judgment on 최근 판정한 술.
+  late final FitJudgmentRecord? _judgment = widget.judgments?.start(
+    widget.list == PhotoList.menu
+        ? FitJudgmentSource.menu
+        : FitJudgmentSource.album,
+  );
 
   @override
   void initState() {
@@ -371,6 +385,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   /// Puts [known] at the end of the list; called while the state is set.
   void _add(({List<CatalogDrink> drinks, TasteFitResponse? fit}) known) {
     _finds = <CatalogDrink>[..._finds, ...known.drinks];
+    _judgment?.keep(_finds);
     if (known.fit case final judged?) {
       _fit = TasteFitResponse(
         hasCards: judged.hasCards,

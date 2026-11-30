@@ -67,9 +67,9 @@ class LabelResultsScreen extends StatelessWidget {
   const LabelResultsScreen({
     required this.finds,
     required this.fit,
-    required this.onMore,
-    required this.onSearch,
     required this.onClose,
+    this.onMore,
+    this.onSearch,
     required this.onSelect,
     this.checking = 0,
     this.missed = const <String>[],
@@ -100,8 +100,11 @@ class LabelResultsScreen extends StatelessWidget {
   /// In the order found.
   final List<CatalogDrink> finds;
   final TasteFitResponse? fit;
-  final VoidCallback onMore;
-  final VoidCallback onSearch;
+
+  /// `null` hides the chip: a judgment opened again from 최근 판정한 술
+  /// takes no more photos and no name search.
+  final VoidCallback? onMore;
+  final VoidCallback? onSearch;
   final VoidCallback onClose;
   final ValueChanged<CatalogDrink> onSelect;
 
@@ -124,23 +127,26 @@ class LabelResultsScreen extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   const SizedBox(width: AppSpacing.sheetX),
-                  AppChip(
-                    key: const ValueKey<String>('label-results-more'),
-                    label: moreLabel,
-                    leadingIcon: moreIcon,
-                    variant: AppChipVariant.outline,
-                    tone: AppChipTone.neutral,
-                    onPressed: onMore,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  AppChip(
-                    key: const ValueKey<String>('label-results-search'),
-                    label: labelResultsSearchLabel,
-                    leadingIcon: AppIconAsset.search,
-                    variant: AppChipVariant.outline,
-                    tone: AppChipTone.neutral,
-                    onPressed: onSearch,
-                  ),
+                  if (onMore case final more?) ...<Widget>[
+                    AppChip(
+                      key: const ValueKey<String>('label-results-more'),
+                      label: moreLabel,
+                      leadingIcon: moreIcon,
+                      variant: AppChipVariant.outline,
+                      tone: AppChipTone.neutral,
+                      onPressed: more,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  if (onSearch case final search?)
+                    AppChip(
+                      key: const ValueKey<String>('label-results-search'),
+                      label: labelResultsSearchLabel,
+                      leadingIcon: AppIconAsset.search,
+                      variant: AppChipVariant.outline,
+                      tone: AppChipTone.neutral,
+                      onPressed: search,
+                    ),
                   const Spacer(),
                   AppIconButton(
                     key: const ValueKey<String>('label-results-close'),

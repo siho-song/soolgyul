@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/data/fit_judgments.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_layout.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
@@ -13,6 +14,7 @@ import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_sc
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_reading_screen.dart';
 
 import '../support/app_test_harness.dart';
+import '../support/fake_fit_judgments.dart';
 import '../support/fake_search.dart';
 
 const _dassai = CatalogDrink(
@@ -114,6 +116,7 @@ Future<List<TasteFitSelection>> _open(
   _Catalog? catalog,
   _Reader? reader,
   List<bool>? asks,
+  FitJudgmentLog? judgments,
 }) async {
   final selected = <TasteFitSelection>[];
   final picks =
@@ -151,6 +154,7 @@ Future<List<TasteFitSelection>> _open(
                   }),
                 ),
                 onSelect: selected.add,
+                judgments: judgments,
               ),
               child: const Text('open'),
             ),
@@ -206,6 +210,29 @@ void main() {
     expect(selected.single.drink, _montes);
     expect(selected.single.verdict?.badge, TasteFitBadge.caution);
     expect(catalog.asked, <PhotoList>[PhotoList.cart, PhotoList.cart]);
+  });
+
+  testWidgets('the list is kept on 최근 판정한 술 as one judgment, grown by '
+      'another photo', (tester) async {
+    final kept = FakeFitJudgments();
+    final log = FitJudgmentLog(kept);
+    await _open(tester, photos: <String>['cart', 'deal'], judgments: log);
+    await tester.pumpAndSettle();
+    expect(kept.stored.single.source, FitJudgmentSource.album);
+    expect(kept.drinkIdsOf(kept.stored.single.id), <String>[
+      _dassai.id,
+      _kubota.id,
+    ]);
+
+    await tester.tap(find.text(photoDrinksMoreLabel));
+    await tester.pumpAndSettle();
+    expect(kept.stored, hasLength(1));
+    expect(kept.drinkIdsOf(kept.stored.single.id), <String>[
+      _dassai.id,
+      _kubota.id,
+      _montes.id,
+    ]);
+    expect(log.changes.value, 2);
   });
 
   testWidgets('a menu is asked about as a menu, and another shot of it '

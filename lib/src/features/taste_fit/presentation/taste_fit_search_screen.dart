@@ -13,6 +13,7 @@ import '../../catalog/data/discovery_events.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../../recording/presentation/widgets/drink_search_note.dart';
 import '../../catalog/data/suggested_drinks.dart';
+import '../data/fit_judgments.dart';
 import '../data/label_text_recognizer.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/catalog_search_session.dart';
@@ -52,6 +53,7 @@ class TasteFitSearchScreen extends StatefulWidget {
     this.onCloseOpeningScan,
     this.suggestedDrinkNames = const <String>[],
     this.revision = 0,
+    this.judgments,
     super.key,
   });
 
@@ -81,6 +83,9 @@ class TasteFitSearchScreen extends StatefulWidget {
   /// Changes when a record was saved. The faces are drawn from the reader's
   /// cards, so the rows on screen ask for theirs again.
   final int revision;
+
+  /// Keeps what the label camera judges on 최근 판정한 술.
+  final FitJudgmentLog? judgments;
 
   @override
   State<TasteFitSearchScreen> createState() => _TasteFitSearchScreenState();
@@ -253,6 +258,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
       recognizer: recognizer,
       tasteFitGateway: widget.tasteFitGateway,
       discoveryEvents: widget.discoveryEvents,
+      judgments: widget.judgments,
       onSelect: widget.onSelect,
     );
     _cameraOpen = false;

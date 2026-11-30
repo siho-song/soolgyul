@@ -1,0 +1,272 @@
+import { PGlite } from "npm:@electric-sql/pglite@0.3.14";
+import { createSupabaseLikeDatabase } from "../helpers/pglite_supabase.ts";
+import { asRole, asUser, refusal, sortedJson } from "../helpers/db_session.ts";
+import { same } from "../helpers/assert.ts";
+
+// 최근 판정한 술: each camera or album judgment keeps the drinks it found, in
+// the order found; more found later joins the same judgment. The list reads
+// newest first, one source or all, each drink as a search row; the member
+// takes one out or all. The last fifty stay. Nobody else reads them, and no
+// client touches the table itself.
+
+const OWNER = "a0000000-0000-4000-8000-000000000091";
+const STRANGER = "a0000000-0000-4000-8000-000000000092";
+const UNFINISHED = "a0000000-0000-4000-8000-000000000093";
+const WINE = "c0000000-0000-4000-8000-000000000041";
+const SHOWN = "b0000000-0000-4000-8000-000000000041";
+const SECOND = "b0000000-0000-4000-8000-000000000042";
+const DRAFT = "b0000000-0000-4000-8000-000000000043";
+
+async function setUp(): Promise<PGlite> {
+  const db = await createSupabaseLikeDatabase();
+  await db.exec(`
+    insert into auth.users (id, email, raw_app_meta_data, last_sign_in_at) values
+      ('${OWNER}', 'owner@example.test', '{"provider":"kakao"}', now()),
+      ('${STRANGER}', 'stranger@example.test', '{"provider":"kakao"}', now()),
+      ('${UNFINISHED}', 'unfinished@example.test', '{"provider":"kakao"}', now());
+    insert into public.alcohol_categories (id, category_key, name_ko, sort_order, interest_key) values
+      ('${WINE}', 'wine', '와인', 1, 'wine');
+    insert into public.alcohol_items
+      (id, name_ko, name_en, alcohol_category_id, abv_percent, country_code, publish_status, published_at)
+    values
+      ('${SHOWN}', '샤토 테스트', 'Chateau Test', '${WINE}', 13.5, 'FR', 'published', now()),
+      ('${SECOND}', '두 번째 병', null, '${WINE}', null, null, 'published', now()),
+      ('${DRAFT}', '아직 안 나온 병', null, '${WINE}', null, null, 'staging', null);
+    insert into public.catalog_media_assets (alcohol_item_id, media_path, publish_status, published_at) values
+      ('${SHOWN}', 'wine/${SHOWN}.webp', 'published', now());
+  `);
+  for (const [user, name] of [[OWNER, "주인장"], [STRANGER, "손님"]]) {
+    await asUser(db, user, () =>
+      db.query(
+        `select public.soolgyul_complete_my_profile(
+           gen_random_uuid(), $1, date '1990-03-21', true, 'soolgyul-terms-v1',
+           'soolgyul-privacy-v1', 'soolgyul-marketing-v1', true, true, false)`,
+        [name],
+      ));
+  }
+  return db;
+}
+
+type Judgment = {
+  id: string;
+  source: string;
+  judged_at: string;
+  drinks: ({ id: string } & Record<string, unknown>)[];
+};
+type Page = { total: number; judgments: Judgment[] };
+
+async function keep(
+  db: PGlite,
+  source: string,
+  drinks: string[],
+  judgment: string | null = null,
+): Promise<string | null> {
+  const { rows } = await db.query<{ id: string | null }>(
+    "select public.soolgyul_keep_my_fit_judgment($1, $2::uuid[], $3)::text as id",
+    [source, drinks, judgment],
+  );
+  return rows[0].id;
+}
+async function list(
+  db: PGlite,
+  source: string | null = null,
+  offset = 0,
+  limit = 20,
+): Promise<Page> {
+  const { rows } = await db.query<{ page: Page }>(
+    "select public.soolgyul_my_fit_judgments($1, $2, $3) as page",
+    [source, offset, limit],
+  );
+  return rows[0].page;
+}
+const remove = (db: PGlite, judgment: string) =>
+  db.query("select public.soolgyul_delete_my_fit_judgment($1)", [judgment]);
+const clear = (db: PGlite) =>
+  db.query("select public.soolgyul_clear_my_fit_judgments()");
+const judgedAt = (db: PGlite, judgment: string, at: string) =>
+  db.exec(
+    `update public.user_fit_judgments set judged_at = '${at}' where id = '${judgment}'`,
+  );
+
+Deno.test("a judgment keeps its drinks in order, grows, and reads as search rows", async () => {
+  const db = await setUp();
+  try {
+    const menu = await asUser(db, OWNER, async () => {
+      // An unpublished or doubled drink is not kept.
+      const id = await keep(db, "menu", [SECOND, DRAFT, SHOWN, SECOND]);
+      // More photos read: the same judgment, its list grown.
+      same(await keep(db, "menu", [SECOND, SHOWN], id), id, "same judgment");
+      return id!;
+    });
+    const album = await asUser(db, OWNER, () => keep(db, "album", [SHOWN]));
+    await judgedAt(db, menu, "2026-11-01T00:00:00Z");
+    await judgedAt(db, album!, "2026-11-02T00:00:00Z");
+
+    await asUser(db, OWNER, async () => {
+      const page = await list(db);
+      same(page.total, 2, "total");
+      same(page.judgments.map((j) => j.id), [album, menu], "newest first");
+      same(page.judgments[1].source, "menu", "source");
+      same(
+        page.judgments[1].drinks.map((drink) => drink.id),
+        [SECOND, SHOWN],
+        "drinks in the order found",
+      );
+      same(
+        sortedJson(page.judgments[0].drinks[0]),
+        sortedJson({
+          id: SHOWN,
+          name_ko: "샤토 테스트",
+          name_en: "Chateau Test",
+          category_key: "wine",
+          style_key: null,
+          style_label: "와인",
+          abv_percent: 13.5,
+          media_path: `wine/${SHOWN}.webp`,
+          country_code: "FR",
+          region: null,
+        }),
+        "a search row",
+      );
+      same(
+        (await list(db, "menu")).judgments.map((j) => j.id),
+        [menu],
+        "one source",
+      );
+      same(
+        (await list(db, null, 1, 1)).judgments.map((j) => j.id),
+        [menu],
+        "second page",
+      );
+
+      // Nothing published found: nothing kept.
+      same(await keep(db, "bottle", [DRAFT]), null, "nothing kept");
+      same((await list(db)).total, 2, "still two");
+    });
+
+    // A drink taken off the shelf leaves its lists; a list left empty goes.
+    await db.exec(
+      `update public.alcohol_items set publish_status = 'withdrawn' where id = '${SHOWN}'`,
+    );
+    await asUser(db, OWNER, async () => {
+      const page = await list(db);
+      same(page.judgments.map((j) => j.id), [menu], "the empty one is skipped");
+      same(page.judgments[0].drinks.map((d) => d.id), [SECOND], "left drinks");
+    });
+    await db.exec(
+      `update public.alcohol_items set publish_status = 'published' where id = '${SHOWN}'`,
+    );
+
+    await asUser(db, OWNER, async () => {
+      await remove(db, menu);
+      await remove(db, menu);
+      same((await list(db)).judgments.map((j) => j.id), [album], "taken out");
+      await clear(db);
+      same((await list(db)).total, 0, "cleared");
+    });
+  } finally {
+    await db.close();
+  }
+});
+
+Deno.test("only the last fifty judgments stay", async () => {
+  const db = await setUp();
+  try {
+    const ids: string[] = [];
+    for (let i = 0; i < 51; i++) {
+      const id = (await asUser(db, OWNER, () => keep(db, "bottle", [SHOWN])))!;
+      await judgedAt(db, id, `2026-11-01T00:${String(i).padStart(2, "0")}:00Z`);
+      ids.push(id);
+    }
+    // The fifty-first pushes out the oldest, which was set before it came.
+    const kept = await db.query<{ id: string }>(
+      "select id::text from public.user_fit_judgments order by judged_at",
+    );
+    same(kept.rows.length, 50, "fifty kept");
+    same(kept.rows.map((row) => row.id).includes(ids[0]), false, "oldest gone");
+  } finally {
+    await db.close();
+  }
+});
+
+Deno.test("judgments are the owner's alone, and only a finished sign-up keeps one", async () => {
+  const db = await setUp();
+  try {
+    const mine = (await asUser(db, OWNER, () => keep(db, "menu", [SHOWN])))!;
+
+    await asUser(db, STRANGER, async () => {
+      same((await list(db)).total, 0, "a stranger's list is empty");
+      // Taking out or clearing touches nobody else's.
+      await remove(db, mine);
+      await clear(db);
+      const refused = await refusal(() => keep(db, "menu", [SECOND], mine));
+      if (!refused?.includes("judgment_not_found")) {
+        throw new Error(`a stranger changed a judgment: ${refused}`);
+      }
+    });
+    const still = await db.query("select 1 from public.user_fit_judgments");
+    same(still.rows.length, 1, "the owner's judgment is still there");
+
+    await asUser(db, OWNER, async () => {
+      for (
+        const [call, message] of [
+          [() => keep(db, "shelf", [SHOWN]), "judgment_source_invalid"],
+          // The same judgment under another source is not it.
+          [() => keep(db, "album", [SHOWN], mine), "judgment_not_found"],
+          [
+            () => db.query("select * from public.user_fit_judgments"),
+            "permission denied",
+          ],
+          [
+            () =>
+              db.query(
+                `insert into public.user_fit_judgments (user_id, source, drink_ids)
+                 values ('${OWNER}', 'menu', array['${SECOND}']::uuid[])`,
+              ),
+            "permission denied",
+          ],
+          [
+            () => db.query("delete from public.user_fit_judgments"),
+            "permission denied",
+          ],
+        ] as [() => Promise<unknown>, string][]
+      ) {
+        const refused = await refusal(call);
+        if (!refused?.includes(message)) {
+          throw new Error(`expected ${message}, got ${refused}`);
+        }
+      }
+    });
+
+    await asUser(db, UNFINISHED, async () => {
+      const refused = await refusal(() => keep(db, "menu", [SHOWN]));
+      if (!refused?.includes("active_account_required")) {
+        throw new Error(`an unfinished sign-up kept one: ${refused}`);
+      }
+    });
+
+    await asRole(db, "anon", null, async () => {
+      for (
+        const call of [
+          () => keep(db, "menu", [SHOWN]),
+          () => remove(db, mine),
+          () => clear(db),
+          () => list(db),
+          () => db.query("select * from public.user_fit_judgments"),
+        ]
+      ) {
+        const refused = await refusal(call);
+        if (!refused?.includes("permission denied")) {
+          throw new Error(`a visitor reached the judgments: ${refused}`);
+        }
+      }
+    });
+
+    // The judgments go with the account.
+    await db.exec(`delete from auth.users where id = '${OWNER}'`);
+    const left = await db.query("select 1 from public.user_fit_judgments");
+    same(left.rows.length, 0, "the account's judgments go with it");
+  } finally {
+    await db.close();
+  }
+});

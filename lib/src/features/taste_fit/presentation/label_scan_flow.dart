@@ -12,6 +12,7 @@ import '../../../widgets/app_top_bar.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
+import '../data/fit_judgments.dart';
 import '../data/label_photo_finder.dart';
 import '../data/label_text_recognizer.dart';
 import '../data/taste_fit_gateway.dart';
@@ -57,6 +58,7 @@ class LabelScanFlow extends StatefulWidget {
     required this.onSelect,
     this.tasteFitGateway,
     this.discoveryEvents,
+    this.judgments,
     super.key,
   });
 
@@ -68,6 +70,9 @@ class LabelScanFlow extends StatefulWidget {
   final TasteFitGateway? tasteFitGateway;
 
   final DiscoveryEventGateway? discoveryEvents;
+
+  /// Keeps the list on 최근 판정한 술 as it grows; `null` keeps nothing.
+  final FitJudgmentLog? judgments;
 
   @override
   State<LabelScanFlow> createState() => LabelScanFlowState();
@@ -133,6 +138,11 @@ class LabelScanFlowState extends State<LabelScanFlow> {
 
   /// Whether a list stands behind the camera (더 찍기).
   bool _listed = false;
+
+  /// This judgment on 최근 판정한 술.
+  late final FitJudgmentRecord? _judgment = widget.judgments?.start(
+    FitJudgmentSource.bottle,
+  );
 
   /// How many of the photos being read the phone has read.
   int get _readCount =>
@@ -457,6 +467,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       for (final drink in known.drinks)
         if (listed.add(drink.id)) drink,
     ];
+    _judgment?.keep(_finds);
     if (known.fit case final judged?) {
       _fit = TasteFitResponse(
         hasCards: judged.hasCards,

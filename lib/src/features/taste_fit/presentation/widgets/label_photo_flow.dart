@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../catalog/data/catalog_search_gateway.dart';
 import '../../../catalog/data/discovery_events.dart';
+import '../../data/fit_judgments.dart';
 import '../../data/label_text_recognizer.dart';
 import '../../data/taste_fit_gateway.dart';
 import '../label_camera_screen.dart';
@@ -44,6 +45,7 @@ Future<void> openLabelScanFlow(
   required ValueChanged<TasteFitSelection> onSelect,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
+  FitJudgmentLog? judgments,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
@@ -53,6 +55,7 @@ Future<void> openLabelScanFlow(
       onSelect: onSelect,
       tasteFitGateway: tasteFitGateway,
       discoveryEvents: discoveryEvents,
+      judgments: judgments,
     ),
   ),
 );
