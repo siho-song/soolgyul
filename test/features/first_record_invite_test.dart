@@ -139,8 +139,8 @@ double _check(WidgetTester tester, int slide, int row) => tester
     .value;
 
 void _expectBoxes(Matcher matcher) {
-  expect(find.text('고민 중인 술이 있나요?'), matcher);
-  expect(find.byType(TasteFitSearchEntry), matcher);
+  expect(find.byType(ScanShowcase), matcher);
+  expect(find.byType(ScanShowcase), matcher);
   expect(find.byType(SoolgyulLettersCard), matcher);
 }
 

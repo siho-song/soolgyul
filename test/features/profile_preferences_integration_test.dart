@@ -1,3 +1,4 @@
+import 'package:soolgyul/src/features/home/presentation/scan_showcase.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'dart:async';
@@ -72,7 +73,7 @@ void main() {
       AppRouterScope.of(tester.element(find.byType(AppFlow))).currentRoute,
       AppRoute.home,
     );
-    expect(find.text('고민 중인 술이 있나요?'), findsOneWidget);
+    expect(find.byType(ScanShowcase), findsOneWidget);
   });
 
   /// Opens 관심 주종 from 내 정보 and reads which drinks its sheet has chosen.

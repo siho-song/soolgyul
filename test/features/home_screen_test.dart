@@ -66,7 +66,7 @@ void main() {
     ) async {
       await pumpHome(tester);
 
-      expect(find.text('고민 중인 술이 있나요?'), findsOneWidget);
+      expect(find.byType(ScanShowcase), findsOneWidget);
       expect(find.text('나의 취향 조각'), findsOneWidget);
       // Two parts on the page, no box, a line between them.
       expect(find.byType(AppSection), findsNWidgets(2));
@@ -142,17 +142,37 @@ void main() {
       expect(tester.getCenter(chip).dy, tester.getCenter(logo).dy);
     });
 
-    testWidgets('search entry opens the taste-fit search', (tester) async {
+    testWidgets('the 술 검색 chip beside 기록하기 opens the taste-fit search, '
+        'and the scan showcase leads the page', (tester) async {
       final result = await pumpHome(tester);
 
-      expect(find.text('고민 중인 술이 있나요?'), findsOneWidget);
-      expect(find.text('술 이름이나 브랜드 검색'), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey<String>('home-taste-fit-entry')),
+      expect(find.byType(ScanShowcase), findsOneWidget);
+      expect(find.text(ScanScene.menu.title), findsOneWidget);
+      final search = find.byKey(const ValueKey<String>('home-search-chip'));
+      final record = find.byKey(const ValueKey<String>('home-record-chip'));
+      expect(tester.getCenter(search).dy, tester.getCenter(record).dy);
+      expect(
+        tester.getRect(search).right,
+        lessThan(tester.getRect(record).left),
       );
+      await tester.tap(search);
       await tester.pumpAndSettle();
-
       expect(result.taps, <String>['fit']);
+    });
+
+    testWidgets('the showcase plays the menu, the bottle and the album in '
+        'turn, and stops with the page', (tester) async {
+      await pumpHome(tester);
+      for (final scene in <ScanScene>[
+        ScanScene.bottle,
+        ScanScene.album,
+        ScanScene.menu,
+      ]) {
+        await tester.pump(ScanShowcase.sceneTime);
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text(scene.title), findsOneWidget);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
     });
 
     testWidgets('카메라로 찍기 and 앨범에서 찾기 sit side by side and open '

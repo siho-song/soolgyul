@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/features/home/presentation/scan_showcase.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/onboarding_entry_screens.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
@@ -173,7 +174,7 @@ void main() {
     homeGateway.emit(SocialAuthSessionEvent.signedIn);
     await tester.pumpAndSettle();
 
-    expect(find.text('고민 중인 술이 있나요?'), findsOneWidget);
+    expect(find.byType(ScanShowcase), findsOneWidget);
     expect(find.text('술결에서 어떻게 불러드릴까요?'), findsNothing);
   });
 

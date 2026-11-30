@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/async_shown.dart';
-import '../../../widgets/kept_text.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_brand_logo.dart';
@@ -12,7 +11,7 @@ import '../../../widgets/app_surface.dart';
 import '../data/home_providers.dart';
 import 'first_record_invite.dart';
 import 'soolgyul_letters_card.dart';
-import 'taste_fit_search_entry.dart';
+import 'scan_showcase.dart';
 
 /// The home tab: the fit search and the member's taste letters. A member
 /// who has no record yet is shown the first-record invite in their place.
@@ -44,6 +43,7 @@ class HomeScreen extends ConsumerWidget {
   /// judgment. `null` leaves it out.
   final Widget? fitJudgments;
 
+  static const String searchChipLabel = '술 검색';
   static const String scanCameraLabel = '카메라로 찍기';
   static const String scanCameraNote = '술·메뉴판 스캔';
   static const String findInPhotoLabel = '앨범에서 찾기';
@@ -79,14 +79,23 @@ class HomeScreen extends ConsumerWidget {
                 child: _HomeLogo(),
               ),
               Positioned.fill(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: AppChip(
-                    key: const ValueKey<String>('home-record-chip'),
-                    label: '기록하기',
-                    leadingIcon: AppIconAsset.edit,
-                    onPressed: onStartRecord,
-                  ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    AppChip(
+                      key: const ValueKey<String>('home-search-chip'),
+                      label: searchChipLabel,
+                      leadingIcon: AppIconAsset.search,
+                      onPressed: onOpenTasteFit,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    AppChip(
+                      key: const ValueKey<String>('home-record-chip'),
+                      label: '기록하기',
+                      leadingIcon: AppIconAsset.edit,
+                      onPressed: onStartRecord,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -109,16 +118,9 @@ class HomeScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const Text('고민 중인 술이 있나요?', style: AppTextStyles.sectionTitle),
-          const SizedBox(height: AppSpacing.sm),
-          const KeptText(
-            '라벨을 촬영하거나 검색해\n내 입맛과의 궁합을 확인해 보세요.',
-            style: AppTextStyles.detail,
-          ),
-          const SizedBox(height: AppSpacing.s14),
-          TasteFitSearchEntry(onOpen: onOpenTasteFit),
+          const ScanShowcase(),
           if (onScanCamera != null || onFindInPhoto != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.s10),
+            const SizedBox(height: AppSpacing.xl),
             // Two tiles side by side, each as tall as the taller.
             IntrinsicHeight(
               child: Row(

@@ -70,7 +70,7 @@ void main() {
     await _openHome(tester, records: 0);
 
     expect(find.byKey(_invite), findsOneWidget);
-    expect(find.byType(TasteFitSearchEntry), findsNothing);
+    expect(find.byType(ScanShowcase), findsNothing);
     expect(find.byType(SoolgyulLettersCard), findsNothing);
 
     await tester.ensureVisible(find.byKey(_start));
@@ -86,7 +86,7 @@ void main() {
     await _openHome(tester, records: 2);
 
     expect(find.byKey(_invite), findsNothing);
-    expect(find.byType(TasteFitSearchEntry), findsOneWidget);
+    expect(find.byType(ScanShowcase), findsOneWidget);
     expect(find.byType(SoolgyulLettersCard), findsOneWidget);
   });
 
