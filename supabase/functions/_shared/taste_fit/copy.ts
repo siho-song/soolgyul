@@ -18,6 +18,7 @@ import type {
 import { AROMA_EFFECTS } from "../record_reading/facts/aroma_effects.ts";
 import { josa } from "../korean.ts";
 import type { Reason, TasteFitBadge, Verdict } from "./badge_for_bottle.ts";
+import type { FactKind } from "./fit_bottle.ts";
 
 type TasteFitCopy = {
   headline: string;
@@ -71,9 +72,41 @@ const ABSENT_TAGS: Partial<Record<AromaFamily, string>> = {
   effect_spice: "#향신료향_없는_순함",
 };
 
+/** What a shared fact is called after its name: #바롤로_산지, #라프로익_증류소. */
+const FACT_WORDS: Readonly<Record<FactKind, string>> = {
+  style: "산지",
+  grape: "품종",
+  producer: "양조장",
+  cask: "숙성",
+  grade: "등급",
+  ingredient: "원료",
+};
+/** The maker said as the drink's own: a whisky's distillery, a wine's winery. */
+const MAKER_OF_GROUP: Readonly<Record<string, string>> = {
+  위스키: "증류소",
+  와인: "와이너리",
+  "스파클링 와인": "와이너리",
+  "주정강화 와인": "와이너리",
+  "증류식 소주": "증류소",
+};
+
 const LEVEL_INDEX = { low: 0, mid: 1, high: 2 } as const;
 
-function reasonTag(reason: Reason, badge: TasteFitBadge): string {
+/** "네비올로(바롤로·바르바레스코)" and "피노 그리지오·피노 그리" are tagged by their first name. */
+const hashtagWord = (name: string) =>
+  name.split(/[(·]/)[0].trim().replace(/\s+/g, "_");
+
+function reasonTag(
+  reason: Reason,
+  badge: TasteFitBadge,
+  group: string | null,
+): string {
+  if ("fact" in reason) {
+    const word = reason.fact === "producer"
+      ? MAKER_OF_GROUP[group ?? ""] ?? FACT_WORDS.producer
+      : FACT_WORDS[reason.fact];
+    return `#${hashtagWord(reason.name)}_${word}`;
+  }
   if ("family" in reason) {
     const noun = AROMA_EFFECTS[reason.family].noun.replace(/\s+/g, "_");
     return reason.absent
@@ -175,7 +208,9 @@ export function composeCopy(
 ): TasteFitCopy {
   if (verdict.badge === "no_info") return unjudged(verdict);
   const reasonTags = [
-    ...new Set(verdict.reasons.map((r) => reasonTag(r, verdict.badge))),
+    ...new Set(
+      verdict.reasons.map((r) => reasonTag(r, verdict.badge, verdict.group)),
+    ),
   ].slice(0, 3);
   const aromaTags = verdict.aromas.flatMap((key) => {
     const tag = aromaTag(key);

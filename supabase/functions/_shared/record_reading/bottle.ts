@@ -56,6 +56,8 @@ export type BottleFacts = {
   ingredients: readonly string[];
   processes: readonly string[];
   producer: string | null;
+  /** The maker's dictionary key, where the catalog links one. */
+  producer_key: string | null;
   vintage_year: number | null;
   age_years: number | null;
   abv: BottleAbv | null;
@@ -77,6 +79,7 @@ export function bottleFacts(product: SensoryProduct): BottleFacts {
     ingredients: unique(product.ingredients ?? []),
     processes: unique(product.processes ?? []),
     producer: product.producer ?? null,
+    producer_key: product.producerKey ?? null,
     vintage_year: product.vintageYear ?? null,
     age_years: product.ageStatementYears ?? null,
     abv: abvOf(product),

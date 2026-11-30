@@ -7,6 +7,9 @@ import { type ServiceRest, serviceRest } from "../database/service_rest.ts";
 import { stringsOf } from "../json.ts";
 import { boundedFetch } from "../supabase.ts";
 import { loadRecordReadings } from "../record_reading/load_record_readings.ts";
+import { bottleFacts } from "../record_reading/bottle.ts";
+import { catalogProduct } from "../record_reading/record/record_builder.ts";
+import type { FitBottle } from "./fit_bottle.ts";
 import type { RecordForFit } from "./preferences_from_records.ts";
 
 /**
@@ -16,13 +19,11 @@ import type { RecordForFit } from "./preferences_from_records.ts";
  */
 export type TasteFitProductRow = {
   id: string;
-  abv_percent: number | null;
-  style_key: string | null;
+  /** The bottle as the verdict reads it, the same reading as a recorded bottle's. */
+  bottle: FitBottle;
   category_key: string | null;
+  /** The stored levels, for the gauges the detail screen draws. */
   levels: Record<string, number>;
-  aroma_tags: string[];
-  palate_tags: string[];
-  finish_tags: string[];
   producer: {
     key: string | null;
     name_ko: string | null;
@@ -68,37 +69,35 @@ export class SupabaseTasteFitRepository implements TasteFitRepository {
     productIds: readonly string[],
   ): Promise<TasteFitProductRow[]> {
     const bottles = await readPublishedBottles(this.rest, productIds);
-    return [...bottles.values()].map(({ item, profile }) => {
-      const levels: Record<string, number> = {};
-      for (const column of TASTING_LEVEL_COLUMNS) {
-        const value = profile?.[column];
-        if (typeof value === "number") levels[column] = value;
-      }
-      const category = item.category as Record<string, unknown> | null;
-      return {
-        id: String(item.id),
-        abv_percent: typeof item.abv_percent === "number"
-          ? item.abv_percent
-          : typeof item.abv_percent === "string"
-          ? Number(item.abv_percent)
-          : null,
-        style_key: typeof item.style_key === "string" ? item.style_key : null,
-        category_key: typeof category?.category_key === "string"
-          ? category.category_key
-          : null,
-        levels,
-        aroma_tags: stringsOf(profile?.aroma_tags),
-        palate_tags: stringsOf(profile?.palate_tags),
-        finish_tags: stringsOf(profile?.finish_tags),
-        producer: producerOf(item.producer),
-        grape_variety_keys: stringsOf(item.grape_variety_keys),
-        production_process_keys: stringsOf(item.production_process_keys),
-        region_key: typeof item.region_key === "string"
-          ? item.region_key
-          : null,
-      };
-    });
+    return [...bottles.values()].map(({ item, profile }) =>
+      productRow(item, profile)
+    );
   }
+}
+
+/** One published bottle's rows as the fit check reads them. */
+export function productRow(
+  item: Record<string, unknown>,
+  profile: Record<string, unknown> | null,
+): TasteFitProductRow {
+  const levels: Record<string, number> = {};
+  for (const column of TASTING_LEVEL_COLUMNS) {
+    const value = profile?.[column];
+    if (typeof value === "number") levels[column] = value;
+  }
+  const category = item.category as Record<string, unknown> | null;
+  return {
+    id: String(item.id),
+    bottle: bottleFacts(catalogProduct(item, profile)),
+    category_key: typeof category?.category_key === "string"
+      ? category.category_key
+      : null,
+    levels,
+    producer: producerOf(item.producer),
+    grape_variety_keys: stringsOf(item.grape_variety_keys),
+    production_process_keys: stringsOf(item.production_process_keys),
+    region_key: typeof item.region_key === "string" ? item.region_key : null,
+  };
 }
 
 function producerOf(value: unknown): TasteFitProductRow["producer"] {
