@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/format/dates.dart';
 import '../../../../widgets/app_network_image.dart';
 import '../../../../design/app_tokens.dart';
+import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../catalog/data/catalog_drink.dart';
 import '../../../../widgets/drink_photo_placeholder.dart';
@@ -59,11 +60,11 @@ class _FitJudgmentsCarouselState extends State<FitJudgmentsCarousel> {
     final height =
         FitJudgmentsCarousel.plateSize +
         AppSpacing.md +
-        scaler.scale(17) * 1.35 * 2 +
+        scaler.scale(16) * 1.4 * 2 +
         AppSpacing.lg +
         AppSizes.iconMd +
         AppSpacing.xs +
-        scaler.scale(13) * 1.35 +
+        scaler.scale(12) * 1.3 +
         AppSpacing.xl;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -135,9 +136,9 @@ class _ScanCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.surfaceCard,
                 borderRadius: radius,
-                boxShadow: const <BoxShadow>[
+                boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: Color(0x0F2A2320),
+                    color: AppColors.textPrimary.withValues(alpha: .06),
                     blurRadius: 18,
                     offset: Offset(0, 6),
                   ),
@@ -165,12 +166,7 @@ class _ScanCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          height: 1.35,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: AppTextStyles.cardTitle,
                       ),
                     ),
                     const Spacer(),
@@ -228,15 +224,15 @@ class _Plate extends StatelessWidget {
       width: size,
       height: size,
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         shape: BoxShape.circle,
-        border: Border.fromBorderSide(
+        border: const Border.fromBorderSide(
           BorderSide(color: AppColors.borderSubtle),
         ),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Color(0x1A2A2320),
+            color: AppColors.textPrimary.withValues(alpha: .1),
             blurRadius: 14,
             offset: Offset(0, 5),
           ),
@@ -276,10 +272,7 @@ class _Mark extends StatelessWidget {
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 13,
-            height: 1.35,
-            fontWeight: FontWeight.w600,
+          style: AppTextStyles.labelSmall.copyWith(
             color: AppColors.textPrimary,
           ),
         ),
