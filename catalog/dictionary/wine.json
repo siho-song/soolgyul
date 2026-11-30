@@ -676,7 +676,7 @@
     {
      "key": "campania_red", "ko": "깜빠니아",
      "summary": "이탈리아 남부 깜빠니아 화산 토양에서 알리아니코로 빚어 검은 과일과 흙내음, 탄탄한 타닌과 높은 산미가 어우러진 장기 숙성형 레드예요.",
-     "place": "it_campania", "grapes": ["aglianico", "piedirosso"], "making": ["oak_wood", "extended_maturation"],
+     "place": "it_campania", "grapes": ["aglianico"], "making": ["oak_wood", "extended_maturation"],
      "taste": {"sweetness": 2, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 5},
      "aromas": {"material": ["black_cherry", "liquorice"], "soil": ["mineral"], "ageing": ["leather"]},
      "find": ["taurasi", "taburno"],
@@ -1086,7 +1086,7 @@
     {
      "key": "kr_yeongcheon_red", "ko": "영천시",
      "summary": "강수량이 적고 일조량이 풍부한 경북 영천에서 머스캣 베일리 A 품종으로 만든 한국 레드예요. 떫은맛이 거의 없고 달콤한 포도 향이 친근하게 느껴져요.",
-     "place": "kr_yeongcheon", "grapes": ["muscat_bailey_a", "moscato"], "making": [],
+     "place": "kr_yeongcheon", "grapes": ["muscat_bailey_a"], "making": [],
      "taste": {"sweetness": 2, "acidity": 3, "body": 2, "astringency": 2, "finish_length": 2, "finish_character": 3},
      "aromas": {"material": ["grape", "strawberry", "candy"]}
     },
@@ -1131,7 +1131,7 @@
     {
      "key": "de_mosel_red", "ko": "모젤",
      "summary": "서늘한 모젤의 점판암 비탈에서 피노 누아로 빚는 섬세한 레드예요. 바디는 가볍지만 상큼한 붉은 베리 산미와 깔끔한 마무리가 인상적이에요",
-     "place": "de_mosel", "grapes": ["pinot_noir", "dornfelder"], "making": [],
+     "place": "de_mosel", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["cherry", "cranberry", "earth"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
@@ -1167,10 +1167,8 @@
     },
     {
      "key": "jp_yamanashi_red", "ko": "야마나시현",
-     "summary": "야마나시현에서 머스캣 베일리 A와 메를로 등으로 만드는 일본 레드예요. 전반적으로 바디가 가볍고 타닌이 섬세해 깔끔하게 마시기 좋아요",
-     "place": "jp_yamanashi",
-     "grapes": ["moscato", "muscat_bailey_a", "merlot", "cabernet_sauvignon"],
-     "making": [],
+     "summary": "야마나시현에서 머스캣 베일리 A로 만드는 일본 레드예요. 전반적으로 바디가 가볍고 타닌이 섬세해 깔끔하게 마시기 좋아요",
+     "place": "jp_yamanashi", "grapes": ["muscat_bailey_a"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 2, "astringency": 2, "finish_length": 2, "finish_character": 2},
      "aromas": {"material": ["strawberry", "cherry"], "cask": ["cedar"]}
     },
@@ -1278,7 +1276,7 @@
     {
      "key": "za_elgin_red", "ko": "엘진",
      "summary": "서늘한 고원 엘진에서 피노 누아 중심으로 만드는 우아한 레드예요. 맑은 붉은 베리 풍미와 생생한 산미, 부드러운 타닌이 조화로워요",
-     "place": "za_elgin", "grapes": ["pinot_noir", "cabernet_sauvignon", "merlot"], "making": [],
+     "place": "za_elgin", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["cherry", "raspberry", "earth"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
@@ -1338,9 +1336,7 @@
     {
      "key": "pt_bairrada_red", "ko": "바이라다",
      "summary": "포르투갈 대서양에 인접한 점토·석회암 산지 바이라다에서 토착 품종 바가로 빚는 레드예요. 쨍한 산미와 강하고 촘촘한 타닌이 입안을 꽉 채우며 길게 이어져요.",
-     "place": "pt_bairrada",
-     "grapes": ["baga", "syrah", "touriga_nacional", "cabernet_sauvignon"],
-     "making": [],
+     "place": "pt_bairrada", "grapes": ["baga"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 5, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["blackberry", "cherry"], "cask": ["cedar"]}
     },
@@ -1372,9 +1368,7 @@
     {
      "key": "za_walker_bay_red", "ko": "워커 베이",
      "summary": "서늘한 해안 산지 워커 베이에서 피노 누아 중심으로 만드는 레드예요. 섬세한 붉은 베리 향과 생생한 산미, 부드러운 타닌이 조화로워요",
-     "place": "za_walker_bay",
-     "grapes": ["pinot_noir", "syrah", "grenache", "cabernet_sauvignon"],
-     "making": [],
+     "place": "za_walker_bay", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["cherry", "raspberry", "earth"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
@@ -1405,7 +1399,7 @@
     {
      "key": "cl_itata_valley_red", "ko": "이타타 밸리",
      "summary": "칠레 남부 이타타 밸리의 오래된 고목 생소로 만드는 레드예요. 바디가 가볍고 떫은맛이 적어 붉은 과실의 상큼함이 경쾌하게 살아 있어요",
-     "place": "cl_itata_valley", "grapes": ["cinsault", "cabernet_sauvignon"], "making": [],
+     "place": "cl_itata_valley", "grapes": ["cinsault"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["strawberry", "cranberry", "herbal"]}
     },
@@ -1478,7 +1472,7 @@
     {
      "key": "ch_vaud_red", "ko": "보",
      "summary": "레만 호수 북쪽 비탈 보(Vaud)에서 피노 누아와 가마레 등으로 만드는 레드예요. 가벼운 질감에 상큼한 붉은 베리 산미와 알싸한 향신료가 매력적이에요",
-     "place": "ch_vaud", "grapes": ["pinot_noir", "merlot", "syrah"], "making": [],
+     "place": "ch_vaud", "grapes": ["pinot_noir", "gamay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["cherry", "raspberry", "pepper"]}
     },
@@ -2183,7 +2177,7 @@
     {
      "key": "gr_naoussa_red", "ko": "나우싸",
      "summary": "그리스 베르미오 산맥 동쪽 비탈 나우싸에서 대표 적포도 크시노마브로로 빚는 레드예요. 쨍한 산미와 단단한 타닌, 짭짤한 토마토·허브 여운이 길어요.",
-     "place": "gr_naoussa", "grapes": ["xinomavro", "syrah", "merlot"], "making": [],
+     "place": "gr_naoussa", "grapes": ["xinomavro"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 4, "astringency": 5, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["cherry", "tomato", "olive"]}
     },
@@ -2273,7 +2267,7 @@
     {
      "key": "gr_amindeo_red", "ko": "아민데오",
      "summary": "해발 600m 이상 고원 호수 지대 아민데오에서 크시노마브로로 빚는 레드예요. 나우싸나 마케도니아 일반 산지보다 서늘해 바디가 가볍고 쨍한 베리 산미가 우아해요",
-     "place": "gr_amindeo", "grapes": ["xinomavro", "syrah", "tannat"], "making": [],
+     "place": "gr_amindeo", "grapes": ["xinomavro"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "astringency": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["cherry", "raspberry", "dried_herb"]}
     },
@@ -2295,7 +2289,7 @@
     {
      "key": "es_bullas_red", "ko": "부야스",
      "summary": "무르시아 내륙에서 고도가 가장 높은 산간 분지 부야스에서 모나스트렐(무르베드르)로 빚는 레드예요. 해안 평지보다 산미가 한층 생생하고 과실 향이 신선해요",
-     "place": "es_bullas", "grapes": ["mourvedre", "tempranillo", "syrah", "grenache"], "making": [],
+     "place": "es_bullas", "grapes": ["mourvedre"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["blackberry", "cherry", "mediterranean_herb"]}
     },
@@ -2359,7 +2353,7 @@
     {
      "key": "it_roero_red", "ko": "로에로",
      "summary": "타나로강 북쪽 모래 토양 로에로에서 네비올로로 빚는 레드예요. 점토 토양의 바롤로보다 타닌이 부드럽고 바디가 가벼워 일찍부터 화사한 붉은 베리 풍미를 즐기기 좋아요",
-     "place": "it_roero", "grapes": ["nebbiolo", "brachetto"], "making": [],
+     "place": "it_roero", "grapes": ["nebbiolo"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "astringency": 3, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["cherry", "rose", "raspberry"]}
     },
@@ -2590,7 +2584,7 @@
     {
      "key": "it_monferrato_red", "ko": "몬페라토",
      "summary": "피에몬테 동부 구릉지 몬페라토에서 바르베라와 루케로 빚어 화사한 꽃·체리 향과 경쾌한 산미, 부드러운 타닌을 내요",
-     "place": "it_monferrato", "grapes": ["barbera", "cabernet_sauvignon", "syrah"], "making": [],
+     "place": "it_monferrato", "grapes": ["barbera"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
      "aromas": {"material": ["sour_cherry", "rose", "plum"]}
     },
@@ -2665,7 +2659,7 @@
     {
      "key": "it_montefalco_red", "ko": "몬테팔코",
      "summary": "세계에서 가장 타닌이 강한 품종 사그란티노로 빚어 잉크처럼 짙은 색과 압도적인 타닌, 긴 여운을 보여줘요",
-     "place": "it_montefalco", "grapes": ["sagrantino", "sangiovese", "merlot"], "making": [],
+     "place": "it_montefalco", "grapes": ["sagrantino"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 5},
      "aromas": {"material": ["blackberry", "prune"], "cask": ["clove"]}
     },
@@ -2882,9 +2876,7 @@
     {
      "key": "at_mittelburgenland_red", "ko": "미텔부르겐란트",
      "summary": "'블라우프랜키쉬의 고장' 미텔부르겐란트의 점토 토양에서 빚어 짙은 과일 풍미와 탄탄한 타닌, 생동감 있는 산미를 내요",
-     "place": "at_mittelburgenland",
-     "grapes": ["blaufrankisch", "cabernet_sauvignon", "merlot", "zweigelt"],
-     "making": [],
+     "place": "at_mittelburgenland", "grapes": ["blaufrankisch"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["blackberry", "sour_cherry", "black_pepper"]}
     },
@@ -3077,7 +3069,7 @@
     {
      "key": "it_colli_euganei_red", "ko": "꼴리 에가네이",
      "summary": "파도바 남쪽 화산 언덕 꼴리 에가네이에서 까베르네 소비뇽과 메를로로 빚어 묵직한 타닌과 복합미를 보여줘요",
-     "place": "it_colli_euganei", "grapes": ["cabernet_sauvignon", "merlot", "riesling"], "making": [],
+     "place": "it_colli_euganei", "grapes": ["cabernet_sauvignon", "merlot"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
      "aromas": {"material": ["blackcurrant", "plum", "mineral"]}
     },
@@ -4381,7 +4373,7 @@
     {
      "key": "jp_yamanashi_white", "ko": "야마나시현",
      "summary": "후지산 북쪽 야마나시현에서 일본 토착 품종 코슈로 빚는 섬세한 화이트예요. 물처럼 가벼운 바디에 유자처럼 상큼한 산미와 깔끔한 여운이 특징이에요",
-     "place": "jp_yamanashi", "grapes": ["koshu", "chardonnay"], "making": [],
+     "place": "jp_yamanashi", "grapes": ["koshu"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 1, "finish_length": 2, "finish_character": 1},
      "aromas": {"material": ["yuzu", "green_apple", "peach"]}
     },
@@ -4463,7 +4455,7 @@
     {
      "key": "it_basilicata_white", "ko": "바실리카타",
      "summary": "바실리카타의 화산 구릉지에서 피아노와 모스카토·샤르도네로 빚는 화이트예요. 향긋한 꽃과 복숭아 아로마에 화산 토양의 상큼한 산미가 살아 있어요",
-     "place": "it_basilicata", "grapes": ["fiano", "moscato", "chardonnay", "aglianico"], "making": [],
+     "place": "it_basilicata", "grapes": ["fiano", "moscato", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["peach", "lemon", "white_flower"]}
     },
@@ -4583,7 +4575,7 @@
     {
      "key": "jp_hokkaido_white", "ko": "홋카이도",
      "summary": "서늘한 북쪽 홋카이도에서 나이아가라와 케르너 등으로 빚는 화이트예요. 향긋한 청포도 아로마와 상쾌한 산미가 가볍고 맑게 떨어져요",
-     "place": "jp_hokkaido", "grapes": ["kerner", "pinot_noir"], "making": [],
+     "place": "jp_hokkaido", "grapes": ["kerner"], "making": [],
      "taste": {"sweetness": 2, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 2},
      "aromas": {"material": ["green_grape", "apple", "lemon"]}
     },
@@ -4865,7 +4857,7 @@
     {
      "key": "it_oltrepo_pavese_white", "ko": "올트레포 파베제",
      "summary": "이탈리아 포강 남쪽 구릉지 올트레포 파베제에서 검은 포도인 피노 네로를 껍질 없이 즙만 짜내 발효하거나 향긋한 청포도로 빚는 화이트예요. 산뜻한 과일 향과 경쾌한 산미가 깔끔해요.",
-     "place": "it_oltrepo_pavese", "grapes": ["pinot_noir", "moscato", "malvasia"], "making": [],
+     "place": "it_oltrepo_pavese", "grapes": ["moscato", "malvasia"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["green_apple", "peach", "acacia"]}
     },
@@ -5076,9 +5068,7 @@
     {
      "key": "be_heuvelland_white", "ko": "회벨란트",
      "summary": "벨기에 서부 서늘한 구릉지 회벨란트에서 샤르도네와 피노 계열로 빚는 북유럽 화이트예요. 짜릿한 산미와 맑은 미네랄 인상이 입안을 개운하게 씻어줘요",
-     "place": "be_heuvelland",
-     "grapes": ["chardonnay", "pinot_noir", "pinot_grigio", "pinot_meunier"],
-     "making": [],
+     "place": "be_heuvelland", "grapes": ["chardonnay", "pinot_grigio"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
      "aromas": {"material": ["green_apple", "lemon", "wet_stone"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
@@ -5438,7 +5428,7 @@
     {
      "key": "es_terra_alta_white", "ko": "테라 알타",
      "summary": "스페인 까탈루냐 남서쪽 고원 테라 알타에서 가르나차 블랑카(그르나슈 블랑) 중심으로 빚는 드라이 화이트예요. 가벼운 해안가 화이트보다 바디가 훨씬 도톰하고 복숭아·살구·아몬드 여운이 길어요.",
-     "place": "es_terra_alta", "grapes": ["grenache", "grenache_blanc", "macabeo"], "making": [],
+     "place": "es_terra_alta", "grapes": ["grenache_blanc", "macabeo"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["peach", "pear", "almond"]}
     },
@@ -5459,7 +5449,7 @@
     {
      "key": "fr_muscadet_white", "ko": "뮈스까데",
      "summary": "대서양 연안 낭트 주변 뮈스까데에서 믈롱 드 부르고뉴를 앙금 위 숙성(쉬르 리)해 빚는 화이트예요. 바디가 가볍고 쨍한 감귤 산미와 짭짤한 미네랄이 매우 개운해요",
-     "place": "fr_muscadet", "grapes": ["melon_de_bourgogne", "chardonnay"], "making": [],
+     "place": "fr_muscadet", "grapes": ["melon_de_bourgogne"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
      "aromas": {"material": ["lemon", "green_apple"], "soil": ["mineral"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "물 빠짐이 좋은 {곳}의 화강암·편마암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
@@ -5490,7 +5480,7 @@
      "key": "fr_banyuls_white", "ko": "바뉠스",
      "summary": "바뉠스의 바위 절벽에서 그르나슈 블랑과 그리 발효 중 도수 높은 술을 더해 빚는 스위트 화이트예요. 드라이한 남프랑스 화이트와 달리 농밀하고 달콤한 여운이 길어요.",
      "place": "fr_banyuls",
-     "grapes": ["grenache", "grenache_blanc", "carignan_blanc", "grenache_gris"],
+     "grapes": ["grenache_blanc", "carignan_blanc", "grenache_gris"],
      "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 4, "finish_length": 5, "finish_character": 5},
      "aromas": {"material": ["dried_apricot", "honey", "almond"]}
@@ -5505,9 +5495,7 @@
     {
      "key": "fr_palette_white", "ko": "빨레뜨",
      "summary": "프랑스 액상프로방스 동쪽 석회암 분지 빨레뜨에서 클레레트와 그르나슈 블랑·부르불랑으로 빚는 장기 숙성형 화이트예요. 일반 남프랑스보다 산미가 살아 있고 허브·견과·과일 풍미가 다층적으로 길게 이어져요.",
-     "place": "fr_palette",
-     "grapes": ["clairette", "grenache", "grenache_blanc", "bourboulenc"],
-     "making": [],
+     "place": "fr_palette", "grapes": ["clairette", "grenache_blanc", "bourboulenc"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 2},
      "aromas": {"material": ["peach", "lemon", "pine", "herbal"]}
     },
@@ -5785,7 +5773,7 @@
     {
      "key": "es_priorat_white", "ko": "프리오랏",
      "summary": "프리오랏의 척박한 리코렐라 점판암에서 가르나차 블랑카로 빚어 묵직한 바디감과 짭조름한 미네랄 여운을 내요",
-     "place": "es_priorat", "grapes": ["grenache", "grenache_blanc", "macabeo"], "making": [],
+     "place": "es_priorat", "grapes": ["grenache_blanc", "macabeo"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["peach"], "soil": ["wet_stone"], "cask": ["almond"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 편암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
@@ -5857,9 +5845,7 @@
     {
      "key": "fr_luberon_white", "ko": "뤼베롱",
      "summary": "남부 론 동남쪽 뤼베롱 산맥의 서늘한 고지대에서 그르나슈 블랑과 베르멘티노로 빚어 산미가 상큼하고 깔끔해요",
-     "place": "fr_luberon",
-     "grapes": ["grenache", "grenache_blanc", "vermentino", "bourboulenc"],
-     "making": [],
+     "place": "fr_luberon", "grapes": ["grenache_blanc", "vermentino", "bourboulenc"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["lemon", "pear", "white_flower"]}
     },
@@ -5973,16 +5959,14 @@
     {
      "key": "es_emporda_white", "ko": "엠포르다",
      "summary": "지중해 해풍이 부는 엠포르다에서 가르나차 블랑카와 마카베오로 빚어 드라이하고 짭조름한 미네랄 여운을 남겨요",
-     "place": "es_emporda",
-     "grapes": ["grenache", "grenache_blanc", "macabeo", "grenache_gris"],
-     "making": [],
+     "place": "es_emporda", "grapes": ["grenache_blanc", "macabeo", "grenache_gris"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["peach", "almond", "herbal"]}
     },
     {
      "key": "es_conca_de_barbera_white", "ko": "콘카 데 바르베라",
      "summary": "스페인 카탈루냐 내륙 고원 콘카 데 바르베라에서 파레야다와 샤르도네로 빚어 낮과 밤의 큰 기온 차에서 오는 맑은 산미를 내요.",
-     "place": "es_conca_de_barbera", "grapes": ["barbera", "parellada", "chardonnay"], "making": [],
+     "place": "es_conca_de_barbera", "grapes": ["parellada", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["green_apple", "lemon", "white_flower"]}
     },
@@ -5996,16 +5980,14 @@
     {
      "key": "fr_cotes_du_ventoux_white", "ko": "꼬뜨 뒤 벙뚜",
      "summary": "벙뚜 산기슭의 서늘한 밤 기온 아래 클레레트와 그르나슈 블랑으로 빚어 남부 론보다 산미가 살아 있고 깔끔해요",
-     "place": "fr_cotes_du_ventoux",
-     "grapes": ["clairette", "grenache", "grenache_blanc", "roussanne"],
-     "making": [],
+     "place": "fr_cotes_du_ventoux", "grapes": ["clairette", "grenache_blanc", "roussanne"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["lemon", "peach", "white_flower"]}
     },
     {
      "key": "au_goulburn_valley_white", "ko": "골번 밸리",
      "summary": "호주 빅토리아의 세계 최대 고목(올드 바인) 마르산 산지 골번 밸리에서 빚어 꿀·복숭아 풍미와 기름지듯 도톰하고 풍성한 바디감을 보여줘요.",
-     "place": "au_goulburn_valley", "grapes": ["marsanne", "sauvignon_blanc"], "making": [],
+     "place": "au_goulburn_valley", "grapes": ["marsanne"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["honeysuckle", "peach", "almond"]}
     },
@@ -6040,9 +6022,7 @@
     {
      "key": "es_montsant_white", "ko": "몬산트",
      "summary": "스페인 몬산트 언덕에서 가르나차 블랑카와 마카베오로 빚어 가벼운 스페인 화이트보다 바디감이 둥글고 묵직하며 구수한 여운을 내요.",
-     "place": "es_montsant",
-     "grapes": ["grenache", "grenache_blanc", "macabeo", "xarel_lo"],
-     "making": [],
+     "place": "es_montsant", "grapes": ["grenache_blanc", "macabeo", "xarel_lo"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 3, "finish_character": 3},
      "aromas": {"material": ["peach", "pear", "almond"]}
     },
@@ -6063,9 +6043,7 @@
     {
      "key": "fr_costieres_de_nimes_white", "ko": "꼬스띠에르 드 님",
      "summary": "지중해 해풍을 받는 남부 론 최남단 꼬스띠에르 드 님에서 그르나슈 블랑과 루산 등으로 빚어 산뜻하고 깔끔해요",
-     "place": "fr_costieres_de_nimes",
-     "grapes": ["grenache", "grenache_blanc", "roussanne", "viognier"],
-     "making": [],
+     "place": "fr_costieres_de_nimes", "grapes": ["grenache_blanc", "roussanne", "viognier"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["peach", "apricot", "grapefruit", "white_flower"]}
     },
@@ -6436,7 +6414,7 @@
     {
      "key": "jp_nagano_white", "ko": "나가노현",
      "summary": "서늘한 일본 나가노 고원에서 붉은 포도인 머스캣 베일리 A 등을 껍질 없이 즙만 짜내 발효(화이트 방식)해 산뜻한 산미와 깔끔한 목넘김을 내요.",
-     "place": "jp_nagano", "grapes": ["moscato", "muscat_bailey_a"], "making": [],
+     "place": "jp_nagano", "grapes": ["moscato"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 2},
      "aromas": {"material": ["green_apple", "lemon", "candy"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
