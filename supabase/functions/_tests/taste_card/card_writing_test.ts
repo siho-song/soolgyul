@@ -175,7 +175,7 @@ Deno.test("card writing: a section names each thing once", async () => {
   );
 });
 
-Deno.test("card writing: 끝맛의 인상 with nothing of the bottle behind it is said by its tag and summary alone; a middle step keeps its line", async () => {
+Deno.test("card writing: 끝맛의 인상 with nothing of the bottle behind it is said by its tag and summary alone, and so is a middle step", async () => {
   const samples = await catalogSamples();
   const wine = sampleProduct(samples.find((s) => s.category === "wine")!, []);
   const liked = writeCard(
@@ -198,9 +198,10 @@ Deno.test("card writing: 끝맛의 인상 with nothing of the bottle behind it i
     "옅은 끝맛은 조금 아쉬웠어요.",
     [{ label: "옅은끝맛", kind: "burden" }],
   ]);
-  // A middle step no cause explains is still what the reader answered.
+  // A middle step no clause explains has no line either (the user's
+  // decision, 2026-11-30): the summary says what the reader answered.
   const middle = writeCard(recordFrom("middle", ["level:body:3:liked"], wine));
-  equal(middle.positive.map((p) => p.answer), ["적당한 바디감"]);
+  equal(middle.positive.length, 0);
   equal([middle.nickname, middle.summary, middle.tags], [
     "취향 탐색자",
     "적당한 바디감이 기분 좋게 잘 맞았어요.",

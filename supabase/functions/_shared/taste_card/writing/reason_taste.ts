@@ -529,6 +529,10 @@ export function tellReason(
       !(side === "high" && why.includes("은은"))
       ? why
       : null;
+  // A middle step no clause explains (적당한 산미는 샤르도네 와인의
+  // 특징이에요, 이 와인은 여운이 뚜렷하지 않아 …) only says the answer
+  // again: the summary says it alone (the user's decision, 2026-11-30).
+  if (sideOf(g.axis, g.level) === "mid" && !link) return ofBottle ?? inGlass;
   // A still wine's sweetness whose cause gives no why (옅은 단맛은 바롤로
   // 지역의 특징이에요: so it is of nine red wines in ten) is told from the
   // bottle's own traits where they explain it, and a wine that reads sweet
@@ -540,23 +544,6 @@ export function tellReason(
     }
   }
   const trait = traitIn(g.axis, stepOn(first, told), section === "burden");
-  // A middle step that was minded: nothing of it stood out, and that is no
-  // mark of a kind or a place (애매한 단맛은 준마이의 특징이에요). It is
-  // told as it was felt.
-  if (section === "burden" && sideOf(g.axis, g.level) === "mid") {
-    return {
-      ...base,
-      body: "",
-      whole: true,
-      causes: [],
-      point: {
-        cause: null,
-        open: null,
-        why: `이 ${card.kind}{은} ${feel.across}`,
-        act: feel.long,
-      },
-    };
-  }
   // 피트 향이 거의 없는 건 … 은은하게만 입혀: a cause that gives a little of
   // the taste is not the mark of none of it, so the point opens on the low
   // step. And a peat the reader found faint, from a cause that uses none
@@ -681,8 +668,11 @@ export function tellFelt(
     // have little sweetness.
     const side = g.level > 3 ? "high" : "low";
     const drink = `이 ${card.kind}{은}`;
+    // A wine's own finish length is no fact to stand on: nine bottles in ten
+    // carry the same 4 (issue 92), so 이 와인은 여운이 길어 is not said.
+    const flat = category === "wine" && g.axis === "finish_length";
     if (
-      own?.of === "bottle" && own.level !== 3 &&
+      !flat && own?.of === "bottle" && own.level !== 3 &&
       (own.level > 3 ? "high" : "low") === side &&
       !(wine && side === "low" && readsSweet(wine))
     ) {

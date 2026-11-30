@@ -160,10 +160,10 @@ Deno.test("card sense: a section's subtitle lists its answers in two words each"
   // In the order of the lines under it.
   equal(liked.positive.map((p) => p.answer), ["체리 향, 낮은 타닌"]);
   const minded = card(
-    ["level:body:5:disliked", "level:finish_length:3:disliked"],
-    { ...RED, levels: { body: 5 } },
+    ["level:body:5:disliked", "level:tannin:5:disliked"],
+    { ...RED, levels: { body: 5, astringency: 5 } },
   );
-  equal(minded.burden.map((p) => p.answer), ["묵직한 바디감, 애매한 여운"]);
+  equal(minded.burden.map((p) => p.answer), ["묵직한 바디감, 높은 타닌"]);
 });
 
 Deno.test("card sense: the subtitle alone calls the first two steps by one name; a tag and a sentence tell them apart", () => {
@@ -692,11 +692,8 @@ Deno.test("card sense: demi-sec on a still wine is not read as sec, and a grape'
     textOf(card(["level:sweetness:1:disliked"], product).burden);
   assert(dry({ ...VOUVRAY, name: "시험 섹 부브레" }).includes("'섹'"));
   assert(!dry(VOUVRAY).includes("'섹'"), dry(VOUVRAY));
-  assert(
-    textOf(card(["level:sweetness:3:liked"], VOUVRAY).positive).startsWith(
-      "• 적당한 단맛은 '드미 섹' 화이트 와인의 특징이에요.",
-    ),
-  );
+  // A middle sweetness names no cause (the user's decision, 2026-11-30).
+  equal(card(["level:sweetness:3:liked"], VOUVRAY).positive.length, 0);
   equal(grapeByKey("touriga")?.key, "touriga_nacional");
   equal(grapeByKey("viura")?.names.ko, "마카베오");
   equal(
