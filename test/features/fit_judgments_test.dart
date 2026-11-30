@@ -15,6 +15,7 @@ import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_sc
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/fit_judgments_section.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
+import 'package:soolgyul/src/widgets/app_button.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_fit_judgments.dart';
@@ -108,31 +109,40 @@ class _Account extends FakeFitJudgments implements SavedDrinksGateway {
 
 void main() {
   group('a judgment being made', () {
-    test('keeps its whole list under one judgment as it grows; a failed '
-        'write is let go and the next carries everything', () async {
-      final kept = FakeFitJudgments();
-      final log = FitJudgmentLog(kept);
-      final record = log.start(FitJudgmentSource.menu);
+    test(
+      'keeps the faced drinks of its list under one judgment as it '
+      'grows; a failed write is let go and the next carries everything',
+      () async {
+        final kept = FakeFitJudgments();
+        final log = FitJudgmentLog(kept);
+        final record = log.start(FitJudgmentSource.menu);
+        final faces = await _Faces().judge(const <String>[]);
 
-      record.keep(const <CatalogDrink>[]);
-      record.keep(const <CatalogDrink>[_montes]);
-      await pumpEventQueue();
-      kept.failWrite = true;
-      record.keep(const <CatalogDrink>[_montes, _dassai]);
-      await pumpEventQueue();
-      kept.failWrite = false;
-      record.keep(const <CatalogDrink>[_montes, _dassai, _balvenie]);
-      await pumpEventQueue();
+        record.keep(const <CatalogDrink>[], faces);
+        // No face for the whisky: nothing to keep yet.
+        record.keep(const <CatalogDrink>[_balvenie], faces);
+        record.keep(const <CatalogDrink>[_montes], null);
+        await pumpEventQueue();
+        expect(kept.stored, isEmpty);
 
-      expect(kept.stored, hasLength(1));
-      expect(kept.stored.single.source, FitJudgmentSource.menu);
-      expect(kept.drinkIdsOf(kept.stored.single.id), <String>[
-        _montes.id,
-        _dassai.id,
-        _balvenie.id,
-      ]);
-      expect(log.changes.value, 2);
-    });
+        record.keep(const <CatalogDrink>[_montes], faces);
+        await pumpEventQueue();
+        kept.failWrite = true;
+        record.keep(const <CatalogDrink>[_montes, _balvenie, _dassai], faces);
+        await pumpEventQueue();
+        kept.failWrite = false;
+        record.keep(const <CatalogDrink>[_montes, _balvenie, _dassai], faces);
+        await pumpEventQueue();
+
+        expect(kept.stored, hasLength(1));
+        expect(kept.stored.single.source, FitJudgmentSource.menu);
+        expect(kept.drinkIdsOf(kept.stored.single.id), <String>[
+          _montes.id,
+          _dassai.id,
+        ]);
+        expect(log.changes.value, 2);
+      },
+    );
   });
 
   group('the home section', () {
@@ -188,7 +198,9 @@ void main() {
       await pump(tester, log);
       expect(find.text(fitJudgmentsTitle), findsNothing);
 
-      log.start(FitJudgmentSource.album).keep(const <CatalogDrink>[_dassai]);
+      log.start(FitJudgmentSource.album).keep(const <CatalogDrink>[
+        _dassai,
+      ], await _Faces().judge(const <String>[]));
       await tester.pumpAndSettle();
       expect(find.text(fitJudgmentsTitle), findsOneWidget);
       expect(find.text(_dassai.displayName), findsOneWidget);
@@ -202,62 +214,122 @@ void main() {
   });
 
   group('the 더보기 screen', () {
-    Future<FakeFitJudgments> pump(WidgetTester tester) async {
+    Future<(FakeFitJudgments, FitJudgmentsEditing)> pump(
+      WidgetTester tester,
+    ) async {
       final kept = FakeFitJudgments(
         stored: <FitJudgment>[_menu, _album, _bottle],
       );
+      final editing = FitJudgmentsEditing();
+      addTearDown(editing.dispose);
       await pumpTestScreen(
         tester,
-        FitJudgmentsScreen(log: FitJudgmentLog(kept), onOpen: (_) {}),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Align(
+              alignment: Alignment.centerRight,
+              child: FitJudgmentsDeleteChip(editing: editing),
+            ),
+            Expanded(
+              child: FitJudgmentsScreen(
+                log: FitJudgmentLog(kept),
+                editing: editing,
+                onOpen: (_) {},
+              ),
+            ),
+          ],
+        ),
       );
       await tester.pumpAndSettle();
-      return kept;
+      return (kept, editing);
     }
+
+    Finder chip() => find.byKey(const ValueKey('fit-judgments-delete-chip'));
+    Finder picked() =>
+        find.byKey(const ValueKey('fit-judgments-delete-picked'));
+    Finder clear() => find.byKey(const ValueKey('fit-judgments-clear'));
 
     testWidgets('a chip keeps one source; 전체 again lists them all', (
       tester,
     ) async {
-      final kept = await pump(tester);
+      final (kept, _) = await pump(tester);
       expect(find.byType(FitJudgmentRow), findsNWidgets(3));
 
       await tester.tap(find.byKey(const ValueKey('fit-judgments-filter-menu')));
       await tester.pumpAndSettle();
       expect(find.byType(FitJudgmentRow), findsOneWidget);
       expect(kept.askedSources.last, FitJudgmentSource.menu);
-      // 전체 지우기 is over 전체 only.
-      expect(find.byKey(const ValueKey('fit-judgments-clear')), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('fit-judgments-filter-all')));
       await tester.pumpAndSettle();
       expect(find.byType(FitJudgmentRow), findsNWidgets(3));
     });
 
-    testWidgets('the trash takes one out; a failed one comes back', (
-      tester,
-    ) async {
-      final kept = await pump(tester);
+    testWidgets('지우기 starts picking: rows are checked instead of opened, '
+        'and the checked ones go; 취소 ends it', (tester) async {
+      final (kept, editing) = await pump(tester);
+      expect(find.text(fitJudgmentsDeleteLabel), findsOneWidget);
+      expect(clear(), findsNothing);
+
+      await tester.tap(chip());
+      await tester.pumpAndSettle();
+      expect(editing.selecting, isTrue);
+      expect(find.text(fitJudgmentsCancelLabel), findsOneWidget);
+      expect(tester.widget<AppButton>(picked()).onPressed, isNull);
+
+      await tester.tap(find.text('닷사이 준마이 다이긴죠 45'));
+      await tester.tap(find.text('발베니 더블우드 12년'));
+      await tester.pumpAndSettle();
+      expect(find.text(fitJudgmentsDeletePickedLabel(2)), findsOneWidget);
+
       kept.failWrite = true;
-      await tester.tap(
-        find.byKey(const ValueKey('fit-judgment-delete-album-1')),
-      );
+      await tester.tap(picked());
       await tester.pumpAndSettle();
       expect(find.byType(FitJudgmentRow), findsNWidgets(3));
+      expect(editing.selecting, isTrue);
+      // The notice that says so goes, uncovering the bar again.
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
 
       kept.failWrite = false;
-      await tester.tap(
-        find.byKey(const ValueKey('fit-judgment-delete-album-1')),
-      );
+      await tester.tap(picked());
       await tester.pumpAndSettle();
-      expect(find.byType(FitJudgmentRow), findsNWidgets(2));
-      expect(kept.stored.map((one) => one.id), <String>['menu-1', 'bottle-1']);
+      expect(kept.stored.map((one) => one.id), <String>['menu-1']);
+      expect(find.byType(FitJudgmentRow), findsOneWidget);
+      expect(editing.selecting, isFalse);
+      expect(clear(), findsNothing);
+
+      await tester.tap(chip());
+      await tester.pumpAndSettle();
+      await tester.tap(chip());
+      await tester.pumpAndSettle();
+      expect(editing.selecting, isFalse);
     });
 
-    testWidgets('전체 지우기 empties it', (tester) async {
-      final kept = await pump(tester);
-      await tester.tap(find.byKey(const ValueKey('fit-judgments-clear')));
+    testWidgets('전체 지우기 asks first, then empties it and the chip goes', (
+      tester,
+    ) async {
+      final (kept, _) = await pump(tester);
+      await tester.tap(chip());
+      await tester.pumpAndSettle();
+
+      await tester.tap(clear());
+      await tester.pumpAndSettle();
+      expect(find.text(fitJudgmentsClearTitle), findsOneWidget);
+      await tester.tap(find.text(fitJudgmentsCancelLabel).last);
+      await tester.pumpAndSettle();
+      expect(kept.stored, hasLength(3));
+
+      await tester.tap(clear());
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('fit-judgments-clear-confirm')),
+      );
       await tester.pumpAndSettle();
       expect(kept.stored, isEmpty);
       expect(find.text(fitJudgmentsEmpty), findsOneWidget);
+      expect(chip(), findsNothing);
     });
   });
 
@@ -274,10 +346,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(fitJudgmentFoundNote(FitJudgmentSource.menu, 3)),
-      findsOneWidget,
-    );
+    expect(find.text(labelResultsRankNote), findsOneWidget);
+    // Back at the top left, no ✕; no more photos and no name search.
+    expect(find.byKey(const ValueKey('label-results-back')), findsOneWidget);
+    expect(find.byKey(const ValueKey('label-results-close')), findsNothing);
     expect(find.byKey(const ValueKey('label-results-more')), findsNothing);
     expect(find.byKey(const ValueKey('label-results-search')), findsNothing);
     expect(find.text(labelResultsRankTitle), findsOneWidget);
@@ -285,6 +357,9 @@ void main() {
       tester.getTopLeft(find.text(_dassai.displayName)).dy,
       lessThan(tester.getTopLeft(find.text(_montes.displayName)).dy),
     );
+
+    // The whisky has no face now, so it is not listed.
+    expect(find.text(_balvenie.displayName), findsNothing);
 
     await tester.tap(find.text(_montes.displayName));
     expect(selected.single.drink, _montes);

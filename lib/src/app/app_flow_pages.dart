@@ -99,7 +99,11 @@ extension _AppFlowPages on _AppFlowState {
       onSelect: _openTasteFitDetail,
     ),
     AppRoute.fitJudgments => switch (_fitJudgments) {
-      final log? => FitJudgmentsScreen(log: log, onOpen: _openFitJudgment),
+      final log? => FitJudgmentsScreen(
+        log: log,
+        editing: _judgmentsEditing,
+        onOpen: _openFitJudgment,
+      ),
       null => const SizedBox.shrink(),
     },
     AppRoute.tasteFitDetail => switch (_tasteFit) {
@@ -523,6 +527,9 @@ extension _AppFlowPages on _AppFlowState {
             : const <Widget>[],
         tasteFitActions: route == AppRoute.tasteFitDetail
             ? _tasteFitHeaderActions()
+            : const <Widget>[],
+        fitJudgmentsActions: route == AppRoute.fitJudgments
+            ? <Widget>[FitJudgmentsDeleteChip(editing: _judgmentsEditing)]
             : const <Widget>[],
         resultShowsSavedCard: _tasteCard.showsSavedCard,
         resultOnClose: route == AppRoute.onboardingResult
