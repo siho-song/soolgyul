@@ -76,6 +76,20 @@ extension _AppFlowPages on _AppFlowState {
         ),
         _ => null,
       },
+      recentDrinks: switch (_gateways.savedDrinks) {
+        final RecentFitDrinks recent => RecentFitDrinksSection(
+          gateway: recent,
+          tasteFitGateway: _gateways.tasteFit,
+          revision: _recentFitRevision + _recordsRevision,
+          onOpen: (drink) => _openTasteFitDetail((
+            drink: drink,
+            verdict: null,
+            hasCards: false,
+            judged: false,
+          )),
+        ),
+        _ => null,
+      },
       onRefresh: _reloadRecords,
     ),
     AppRoute.tasteFitSearch => TasteFitSearchScreen(
@@ -570,9 +584,21 @@ extension _AppFlowPages on _AppFlowState {
     discoveryEvents: _gateways.discoveryEvents,
   );
 
+  /// Opens a bottle's fit page, from wherever it was found, and puts the
+  /// bottle on top of 최근 찾은 술. A note that fails is let go.
   void _openTasteFitDetail(TasteFitSelection selection) {
     refresh(() => _tasteFit = selection);
     router.push(AppRoute.tasteFitDetail);
+    if (_gateways.savedDrinks case final RecentFitDrinks recent) {
+      unawaited(
+        recent
+            .noteFitView(selection.drink.id)
+            .then(
+              (_) => refresh(() => _recentFitRevision++),
+              onError: (Object _) {},
+            ),
+      );
+    }
   }
 
   void _openEditorialArticle(EditorialArticle article) {

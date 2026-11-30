@@ -25,6 +25,7 @@ class HomeScreen extends ConsumerWidget {
     this.onScanLabel,
     this.onFindOnMenu,
     this.onFindInPhoto,
+    this.recentDrinks,
     this.onRefresh,
     super.key,
   });
@@ -44,6 +45,10 @@ class HomeScreen extends ConsumerWidget {
   /// cart). `null` hides the button.
   final VoidCallback? onFindOnMenu;
   final VoidCallback? onFindInPhoto;
+
+  /// 최근 찾은 술, under the fit search; it draws nothing while it has no
+  /// bottle. `null` leaves it out.
+  final Widget? recentDrinks;
 
   static const String findOnMenuLabel = '메뉴판 찍어서 찾기';
   static const String findInPhotoLabel = '사진으로 찾기';
@@ -101,8 +106,8 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  /// The home's two parts, on the page with a line between them: the fit
-  /// search and the letters.
+  /// The home's parts, on the page with a line between each: the fit
+  /// search, the bottles found lately (when there are any) and the letters.
   List<Widget> _parts() => <Widget>[
     AppSection(
       child: Column(
@@ -150,6 +155,7 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
     ),
+    ?recentDrinks,
     const AppSectionRule(),
     SoolgyulLettersCard(onOpen: onOpenSoolgyulLetters),
   ];
