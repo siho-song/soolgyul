@@ -10,7 +10,6 @@ import '../../../../widgets/app_button.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_sheet.dart';
 import '../../../../widgets/app_text_field.dart';
-import '../../../../widgets/kept_text.dart';
 import '../../../profile/data/account_completion_draft.dart';
 import '../../../profile/data/drink_interest_catalog.dart';
 import '../../../profile/data/nickname_rule.dart';
@@ -32,7 +31,7 @@ typedef _AgreementChange =
 
 /// The post-login setup page. It asks one thing at a time: the nickname
 /// first, then birth date and gender, then drink interests. The one being
-/// asked sits right under the question; the ones already answered move
+/// asked is on top, under no heading; the ones already answered move
 /// down under it, the newest first, and can still be changed. After the
 /// last, 다음 opens the agreements in a sheet, whose start button saves
 /// everything together. A save that fails leaves the sheet open, its button
@@ -72,8 +71,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final FocusNode _nicknameFocus = FocusNode();
   final FocusNode _birthFocus = FocusNode();
 
-  /// What is wrong with the birth date typed in full: no such day, or one
-  /// under nineteen. Nothing while it is being typed.
+  /// What is wrong with the birth date typed in full: one under nineteen.
+  /// Nothing while it is being typed; a month or day that cannot be is not
+  /// let in at all.
   String? _birthError;
 
   /// 완료 was pressed over a name a vowel's dot was left in.
@@ -147,12 +147,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   /// Whether every step on screen is answered, so the next may show.
   bool get _shownAnswered =>
       _SetupStep.values.take(_asked.index + 1).every(_answered);
-
-  String get _question => switch (_asked) {
-    _SetupStep.nickname => '닉네임을 알려 주세요',
-    _SetupStep.basicInfo => '생년월일과 성별을 알려 주세요',
-    _SetupStep.interests => '관심 있는 주종을 골라 주세요',
-  };
 
   @override
   void didUpdateWidget(covariant ProfileSetupScreen oldWidget) {
@@ -278,38 +272,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            // The question stays above the answers as they scroll.
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                layout.horizontalPadding,
-                AppSpacing.xl,
-                layout.horizontalPadding,
-                AppSpacing.sm,
-              ),
-              child: AnimatedSwitcher(
-                duration: AppDurations.standard,
-                layoutBuilder: (current, previous) => Stack(
-                  alignment: Alignment.topLeft,
-                  children: <Widget>[...previous, ?current],
-                ),
-                child: KeptText(
-                  _question,
-                  key: ValueKey<_SetupStep>(_asked),
-                  style: const AppTextStyle(
-                    fontSize: 24,
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: AppFonts.display,
-                  ),
-                ),
-              ),
-            ),
             Expanded(
               child: SingleChildScrollView(
                 controller: _answers,
                 padding: EdgeInsets.fromLTRB(
                   layout.horizontalPadding,
-                  AppSpacing.md,
+                  AppSpacing.xl,
                   layout.horizontalPadding,
                   AppSpacing.lg,
                 ),
@@ -532,7 +500,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       keyboardType: TextInputType.number,
       inputFormatters: <TextInputFormatter>[birthDateInput],
       textInputAction: TextInputAction.done,
-      hintText: '생년월일 (예: 97.10.02)',
+      hintText: '990102',
       size: AppTextFieldSize.compact,
       hasError: _birthError != null,
       enabled: !submitting,
@@ -540,8 +508,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     ),
   );
 
-  /// Keeps the typed date in the draft once it is a day of the calendar,
-  /// and says what is wrong with one typed in full that cannot be taken.
+  /// Keeps the typed date in the draft once all six digits are in, and says
+  /// so when it is of someone under nineteen.
   void _birthDateTyped(String text) {
     final date = birthDateOfText(text);
     final account = date == null
@@ -553,10 +521,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           );
     final complete = text.replaceAll('.', '').length == 6;
     setState(() {
-      _birthError = !complete
+      _birthError = !complete || date == null
           ? null
-          : date == null
-          ? '생년월일을 다시 확인해 주세요.'
           : !account.hasEligibleBirthYear
           ? '만 19세 이상만 가입할 수 있어요.'
           : null;
