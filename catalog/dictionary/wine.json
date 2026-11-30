@@ -3070,7 +3070,9 @@
     {
      "key": "es_leon_red", "ko": "레온",
      "summary": "스페인 북서부 레온 고원에서 토착 품종 프리에토 피쿠도로 빚어 짙은 색감과 생동감 있는 산미, 강렬한 향신료를 내요",
-     "place": "es_leon", "grapes": ["mencia", "alicante_bouschet", "tempranillo"], "making": [],
+     "place": "es_leon",
+     "grapes": ["prieto_picudo", "mencia", "alicante_bouschet", "tempranillo"],
+     "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["blackberry", "sour_cherry", "black_pepper"]}
     },
@@ -4589,8 +4591,10 @@
     },
     {
      "key": "ca_okanagan_valley_white", "ko": "오카나간 밸리",
-     "summary": "캐나다 내륙의 건조하고 일교차가 큰 오카나간 밸리에서 리슬링 등으로 만드는 화이트예요. 잘 익은 핵과일 향과 생생한 산미가 깔끔해요",
-     "place": "ca_okanagan_valley", "grapes": ["riesling", "sauvignon_blanc", "viognier"], "making": [],
+     "summary": "캐나다 내륙의 건조하고 일교차가 큰 오카나간 밸리에서 피노 그리·리슬링 등으로 만드는 화이트예요. 잘 익은 핵과일 향과 생생한 산미가 깔끔해요",
+     "place": "ca_okanagan_valley",
+     "grapes": ["pinot_grigio", "riesling", "sauvignon_blanc", "viognier"],
+     "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["green_apple", "peach", "lime"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
@@ -4613,8 +4617,10 @@
     },
     {
      "key": "gr_peloponnese_white", "ko": "펠로폰네소스",
-     "summary": "펠로폰네소스 반도의 고지대와 구릉지에서 말라구지아·로디티스·샤르도네로 만드는 화이트예요. 화사한 꽃과 복숭아 향에 상큼한 산미가 살아 있어요",
-     "place": "gr_peloponnese", "grapes": ["malagousia", "chardonnay"], "making": [],
+     "summary": "펠로폰네소스 반도의 고지대와 구릉지에서 모스코필레로·로디티스·말라구지아 등으로 만드는 화이트예요. 화사한 꽃과 복숭아 향에 상큼한 산미가 살아 있어요",
+     "place": "gr_peloponnese",
+     "grapes": ["moschofilero", "roditis", "malagousia", "chardonnay"],
+     "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["lemon", "peach", "white_flower"]}
     },
@@ -4749,8 +4755,8 @@
     },
     {
      "key": "gr_thessaly_white", "ko": "테살리아",
-     "summary": "올림포스산 남쪽 테살리아의 구릉지에서 말라구지아와 아시르티코 등으로 빚는 화이트예요. 향긋한 과일·꽃 아로마와 산뜻한 산미가 조화로워요",
-     "place": "gr_thessaly", "grapes": ["malagousia", "assyrtiko", "moscato"], "making": [],
+     "summary": "올림포스산 남쪽 테살리아의 구릉지에서 로디티스·말라구지아·아시르티코 등으로 빚는 화이트예요. 향긋한 과일·꽃 아로마와 산뜻한 산미가 조화로워요",
+     "place": "gr_thessaly", "grapes": ["roditis", "malagousia", "assyrtiko", "moscato"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["peach", "lemon", "floral"]}
     },
@@ -5024,7 +5030,7 @@
     {
      "key": "ro_dobrogea_white", "ko": "도브루자",
      "summary": "흑해와 다뉴브강 사이 일조량이 풍부한 도브루자에서 샤르도네와 소비뇽 블랑 등으로 빚는 화이트예요. 산뜻한 과실 향과 해풍에서 온 미네랄이 깔끔해요",
-     "place": "ro_dobrogea", "grapes": ["chardonnay", "sauvignon_blanc"], "making": [],
+     "place": "ro_dobrogea", "grapes": ["sauvignon_blanc", "chardonnay", "pinot_grigio"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["peach", "apple", "lemon"]}
     },
@@ -5349,7 +5355,9 @@
     {
      "key": "fr_gaillac_white", "ko": "가이약",
      "summary": "남서프랑스 가이약에서 토착 청포도 랭 드 렐과 모작으로 빚는 드라이 화이트예요. 달콤한 스위트 와인과 달리 가볍고 상큼한 사과·배 산미가 산뜻하게 떨어져요.",
-     "place": "fr_gaillac", "grapes": ["mauzac", "muscadelle", "sauvignon_blanc"], "making": [],
+     "place": "fr_gaillac",
+     "grapes": ["len_de_l_el", "mauzac", "sauvignon_blanc", "muscadelle"],
+     "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["green_apple", "pear", "white_flower"]}
     },
@@ -6856,8 +6864,8 @@
     },
     {
      "key": "nz_hawke_s_bay_rose", "ko": "혹스 베이",
-     "summary": "뉴질랜드 북섬 혹스 베이에서 메를로와 까베르네 프랑으로 빚는 드라이 로제예요. 신선한 붉은 베리와 수박 향, 경쾌한 산미가 깔끔해요",
-     "place": "nz_hawke_s_bay", "grapes": ["merlot", "cabernet_franc"], "making": [],
+     "summary": "뉴질랜드 북섬 혹스 베이에서 메를로·시라·까베르네 프랑으로 빚는 드라이 로제예요. 신선한 붉은 베리와 수박 향, 경쾌한 산미가 깔끔해요",
+     "place": "nz_hawke_s_bay", "grapes": ["merlot", "syrah", "cabernet_franc"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["strawberry", "watermelon", "grapefruit"]}
     },
@@ -6885,7 +6893,9 @@
     {
      "key": "es_castilla_y_leon_rose", "ko": "카스티야 이 레옹",
      "summary": "스페인 북부 고원 카스티야 이 레옹에서 템프라니요 등으로 빚는 드라이 로제예요. 높은 일교차에서 온 상큼한 산미와 산뜻한 베리 향이 깔끔해요",
-     "place": "es_castilla_y_leon", "grapes": ["tempranillo", "alicante_bouschet"], "making": [],
+     "place": "es_castilla_y_leon",
+     "grapes": ["tempranillo", "prieto_picudo", "mencia", "alicante_bouschet"],
+     "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["strawberry", "cherry", "red_apple"]}
     },
@@ -7052,7 +7062,9 @@
     {
      "key": "it_trentino_alto_adige_rose", "ko": "트렌티노-알토 아디제",
      "summary": "이탈리아 알프스 산악 지대 트렌티노-알토 아디제에서 라그레인과 피노 누아 등으로 빚는 밝은 루비빛 로제예요. 맑은 붉은 베리 향과 쨍한 산미가 깔끔하게 떨어져요.",
-     "place": "it_trentino_alto_adige", "grapes": ["lagrein", "pinot_noir", "barbera", "dolcetto"], "making": [],
+     "place": "it_trentino_alto_adige",
+     "grapes": ["schiava", "lagrein", "pinot_noir", "barbera", "dolcetto"],
+     "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["raspberry", "cherry", "grapefruit"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
@@ -9530,14 +9542,16 @@
     {
      "key": "es_cataluna_orange", "ko": "까탈루냐",
      "summary": "까탈루냐에서 청포도 껍질을 함께 발효해 만드는 오렌지(브리사트) 와인이에요. 향긋한 시트러스 껍질과 말린 과일 풍미에 은은한 떫은맛이 어우러져요",
-     "place": "es_cataluna", "grapes": ["chenin_blanc"], "making": [],
+     "place": "es_cataluna", "grapes": ["xarel_lo", "macabeo", "chenin_blanc"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
      "aromas": {"material": ["apricot", "orange_peel", "herbal"]}
     },
     {
      "key": "it_emilia_romagna_orange", "ko": "에밀리아 로마냐",
      "summary": "이탈리아 에밀리아 로마냐 언덕에서 말바시아와 트레비아노·오르트루고 청포도를 껍질째 담가 우려내 빚는 오렌지 와인이에요. 향긋한 시트러스 껍질과 은은한 떫은맛이 어우러져요.",
-     "place": "it_emilia_romagna", "grapes": ["malvasia", "trebbiano", "pinot_blanc"], "making": [],
+     "place": "it_emilia_romagna",
+     "grapes": ["malvasia", "trebbiano", "ortrugo", "pinot_blanc"],
+     "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
      "aromas": {"material": ["dried_apricot", "orange_peel", "herbal"]}
     },
@@ -11286,6 +11300,22 @@
    "taste": {"sweetness": 2, "acidity": 4, "body": 4, "astringency": 5, "finish_length": 4, "finish_character": 3},
    "aromas": {"material": ["blackberry", "cherry", "spice", "leather"]},
    "aroma_strength": 3
+  },
+  {
+   "key": "prieto_picudo", "ko": "프리에토 피쿠도", "label": "Prieto Picudo", "find": ["prieto picudo", "프리에토 피쿠도"], "colors": ["red"],
+   "summary": "스페인 카스티야 이 레옹의 레온 지역에서 주로 자라는 적포도예요. 알이 작고 껍질이 두꺼워 색이 짙고, 산미가 높고 타닌이 탄탄한 레드와 로제를 빚어요.",
+   "abv": {"range": [12.5, 14.5]},
+   "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 4, "finish_length": 3},
+   "aromas": {"material": ["blackberry", "raspberry", "strawberry", "violet", "liquorice", "black_pepper"]},
+   "aroma_strength": 3
+  },
+  {
+   "key": "ortrugo", "ko": "오르트루고", "label": "Ortrugo", "find": ["ortrugo", "오르트루고"], "colors": ["white", "sparkling"],
+   "summary": "이탈리아 에밀리아 로마냐 서쪽 피아첸차 언덕에서 주로 자라는 청포도예요. 산미가 높고 향이 은은해 산뜻한 약발포·스파클링으로 많이 빚고, 끝에 아몬드 같은 쌉쌀함이 남아요.",
+   "abv": {"range": [11.0, 12.5]},
+   "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3},
+   "aromas": {"material": ["green_apple", "pear", "white_peach", "white_flower", "almond", "herbal"]},
+   "aroma_strength": 2
   },
   {
    "key": "mencia", "ko": "멘시아", "label": "Mencía", "find": ["mencía", "멘시아", "jaén"], "colors": ["red"],
