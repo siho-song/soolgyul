@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_surface.dart';
+import '../../../widgets/kept_text.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../../taste_fit/data/recent_fit_drinks.dart';
@@ -38,7 +39,7 @@ class RecentFitDrinksSection extends StatefulWidget {
 
   static const title = '최근 찾은 술';
   static const clearLabel = '전체 지우기';
-  static const double _photoSize = 84;
+  static const double _photoSize = 96;
 
   @override
   State<RecentFitDrinksSection> createState() => _RecentFitDrinksSectionState();
@@ -150,20 +151,23 @@ class _RecentFitDrinksSectionState extends State<RecentFitDrinksSection> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              SizedBox(
-                height: RecentFitDrinksSection._photoSize + 44,
-                child: ListView.separated(
-                  key: const ValueKey<String>('home-recent-list'),
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.none,
-                  itemCount: _drinks.length,
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(width: AppSpacing.md),
-                  itemBuilder: (context, index) => _RecentDrinkTile(
-                    drink: _drinks[index],
-                    badge: _badges[_drinks[index].id],
-                    onTap: () => widget.onOpen(_drinks[index]),
-                  ),
+              // Sized by the tiles, so a name in large letters still fits.
+              SingleChildScrollView(
+                key: const ValueKey<String>('home-recent-list'),
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    for (final (index, drink) in _drinks.indexed) ...<Widget>[
+                      if (index > 0) const SizedBox(width: AppSpacing.md),
+                      _RecentDrinkTile(
+                        drink: drink,
+                        badge: _badges[drink.id],
+                        onTap: () => widget.onOpen(drink),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -223,7 +227,8 @@ class _RecentDrinkTile extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.s6),
-              Text(
+              // A long name breaks between its words, not inside one.
+              KeptText(
                 drink.displayName,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
