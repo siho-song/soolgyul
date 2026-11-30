@@ -1,9 +1,5 @@
 import { senseChoices } from "../../_shared/record_reading/dictionary/aromas.ts";
-import { AROMA_SAID } from "../../_shared/taste_card/writing/reason_aroma.ts";
-import {
-  AROMA_EFFECTS,
-  aromaEffect,
-} from "../../_shared/record_reading/facts/aroma_effects.ts";
+import { aromaEffect } from "../../_shared/record_reading/facts/aroma_effects.ts";
 import { josa } from "../../_shared/korean.ts";
 import {
   catalogSamples,
@@ -42,7 +38,7 @@ Deno.test("card writing: particles follow the syllable before them, including di
   );
 });
 
-Deno.test("card writing: every aroma a reader can pick has an effect text, liked and as a burden", () => {
+Deno.test("card writing: every aroma a reader can pick has an effect row", () => {
   const selectable = senseChoices().filter((c) => c.of === "descriptor")
     .map((c) => c.key);
   assert(selectable.length > 100, "selectable aromas");
@@ -51,11 +47,6 @@ Deno.test("card writing: every aroma a reader can pick has an effect text, liked
     [],
     "aromas without an effect row",
   );
-  // An aroma carries no strength: one text for liked, one for a burden.
-  for (const row of Object.keys(AROMA_EFFECTS)) {
-    assert(AROMA_SAID[row]?.liked, `${row} has no liked text`);
-    assert(AROMA_SAID[row]?.burden, `${row} has no burden text`);
-  }
   // The nearest node on the aroma's line decides: 체리 hangs under 핵과 but is
   // sour fruit, 수박 under 멜론 but fresh, 코코넛 under 열대과일 but sweet.
   equal(

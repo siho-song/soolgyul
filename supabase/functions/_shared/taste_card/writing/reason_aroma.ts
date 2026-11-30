@@ -1,7 +1,6 @@
-/** An aroma as a reason: where it comes from, how it sat in the glass and what that did. */
+/** An aroma as a reason: where it comes from. */
 import type { Cause } from "../evidence/evidence.ts";
 import { aromaEffect } from "../../record_reading/facts/aroma_effects.ts";
-import type { Section } from "../selection/selection.ts";
 import { short } from "./words.ts";
 import {
   giver,
@@ -230,116 +229,6 @@ function plainSource(c: Cause, card: Card, shortly: boolean): string {
 }
 
 /**
- * How an aroma sat in this glass and what that did, liked or minded
- * (달큰하게 감돌아, 술을 한결 부드럽게 감싸 줘요). What kind of smell it is
- * in general (단맛과 늘 함께 오던 냄새라서) is not said: the user's review,
- * 2026-11-21, read it as a remark beside the point.
- */
-export const AROMA_SAID: Readonly<
-  Record<string, Readonly<Record<Section, readonly [string, string]>>>
-> = {
-  effect_ripe_fruit: {
-    liked: ["달큰하게 피어오르면서", "술이 한결 포근하게 느껴져요"],
-    burden: ["지나치게 앞서 나오면서", "마실수록 금방 물리게 돼요"],
-  },
-  effect_sour_fruit: {
-    liked: ["새콤달콤하게 퍼지면서", "술에 생기를 더해 줘요"],
-    burden: ["지나치게 풋풋하고 새콤하게 앞서면서", "다른 향을 가려 버려요"],
-  },
-  effect_fresh_fruit: {
-    liked: ["싱그럽게 퍼지면서", "술이 한결 산뜻하게 느껴져요"],
-    burden: ["가볍게만 스치면서", "전체적인 인상이 다소 허전하게 느껴져요"],
-  },
-  effect_floral: {
-    liked: ["기분 좋게 피어오르면서", "술이 한결 우아하고 섬세하게 느껴져요"],
-    burden: ["끝까지 강하게 남아", "맛과 어우러지지 않고 겉돌아요"],
-  },
-  effect_smoke: {
-    liked: ["첫 향부터 깊게 깔리면서", "술의 중심을 잘 잡아 줘요"],
-    burden: ["너무 강하게 앞서면서", "다른 향과 맛을 가려 버려요"],
-  },
-  effect_sweet_scent: {
-    liked: ["포근하게 감돌면서", "술을 한결 부드럽게 만들어 줘요"],
-    burden: ["너무 강하게 올라와", "마실수록 금방 물리게 돼요"],
-  },
-  effect_grain_nut: {
-    liked: ["따뜻하고 차분하게 깔리면서", "술이 편안하고 든든하게 느껴져요"],
-    burden: ["지나치게 앞서면서", "술이 무겁고 텁텁하게 느껴져요"],
-  },
-  effect_roast: {
-    liked: ["쌉쌀하고 그윽하게 깔리면서", "술에 깊은 여운을 더해 줘요"],
-    burden: ["강하게 앞서면서", "탄 듯한 쓴맛만 도드라져요"],
-  },
-  effect_wood: {
-    liked: ["은은하게 감돌면서", "술이 차분하고 안정감 있게 느껴져요"],
-    burden: ["지나치게 강하게 남아", "다른 향을 가려 버려요"],
-  },
-  effect_green: {
-    liked: ["상쾌하게 퍼지면서", "술이 깔끔하고 또렷하게 느껴져요"],
-    burden: ["거칠게 앞서면서", "풋내가 강해 거슬려요"],
-  },
-  effect_vegetal: {
-    liked: ["풋풋하게 스치면서", "술이 담백하고 깔끔하게 느껴져요"],
-    burden: ["강하게 앞서면서", "거친 풋내가 거슬려요"],
-  },
-  effect_spice: {
-    liked: ["은은하게 퍼지면서", "술에 기분 좋은 온기와 생기를 더해 줘요"],
-    burden: ["지나치게 강하게 앞서면서", "다른 향을 가려 버려요"],
-  },
-  effect_mineral: {
-    liked: [
-      "서늘하고 깔끔하게 남으면서",
-      "술맛이 군더더기 없이 정돈된 느낌을 줘요",
-    ],
-    burden: ["지나치게 강하게 올라와", "쇳내나 돌 내음처럼 거슬리게 느껴져요"],
-  },
-  effect_earth: {
-    liked: ["차분하게 깔리면서", "술에 그윽한 깊이를 더해 줘요"],
-    burden: ["강하게 앞서면서", "술이 눅눅하고 퀴퀴하게 느껴져요"],
-  },
-  effect_dairy: {
-    liked: ["매끄럽게 감돌면서", "술이 날카롭지 않고 부드럽게 느껴져요"],
-    burden: ["진하게 남으면서", "술이 무겁고 느끼하게 느껴져요"],
-  },
-  effect_ferment: {
-    liked: ["깊고 그윽하게 올라오면서", "술이 한층 생생하고 풍성하게 느껴져요"],
-    burden: ["지나치게 강하게 올라와", "시큼하고 쿰쿰한 냄새로 거슬려요"],
-  },
-  effect_savory: {
-    liked: ["진하고 구수하게 깔리면서", "술이 든든하고 깊게 느껴져요"],
-    burden: ["지나치게 앞서면서", "무겁고 짭짤하게 느껴져요"],
-  },
-  effect_aged: {
-    liked: ["차분하고 낮게 깔리면서", "술에 묵직한 여운을 더해 줘요"],
-    burden: ["강하게 앞서면서", "술이 퀴퀴하고 무겁게 느껴져요"],
-  },
-};
-
-/**
- * The aromas a minded answer is told of as too faint (가볍게만 스치면서 …
- * 허전하게 느껴져요), where every other is told of as too much. The tags and
- * the one line under them read it here, so that a card does not call faint
- * in one place what it calls a burden in another.
- */
-const FAINT_WHEN_MINDED: ReadonlySet<string> = new Set(["effect_fresh_fruit"]);
-
-export const mindedAsFaint = (aroma: string): boolean =>
-  FAINT_WHEN_MINDED.has(aromaEffect(aroma) ?? "");
-
-/** An aroma of no group: how it sat in the glass and what that did. */
-const UNGROUPED: Readonly<Record<Section, readonly [string, string]>> = {
-  liked: ["기분 좋게 올라오면서", "첫인상부터 술을 풍성하게 느끼게 해 줘요"],
-  burden: ["강하게 앞서면서", "다른 향과 맛을 가려 거슬려요"],
-};
-
-/** How an aroma sat in the glass and what that did, liked or minded. */
-export const aromaSaid = (
-  key: string,
-  section: Section,
-): readonly [string, string] =>
-  AROMA_SAID[aromaEffect(key) ?? ""]?.[section] ?? UNGROUPED[section];
-
-/**
  * The cause an aroma is told by. A place that carries it gives way to the
  * bottle's grape when the grape carries it too: the earth of a Burgundy is
  * as common in a Pinot Noir from elsewhere, so it is the grape's.
@@ -353,32 +242,11 @@ export const aromaCause = (
     : told;
 
 /**
- * How an aroma sat and what that did, after where it comes from. A fruit
- * told of as fresh does not follow a reason of thickened sweetness (단맛과
- * 향이 짙어진 …. 가볍고 상쾌하게 read as two drinks), and a minded wood
- * names what stayed (the returned review, 2026-11-27).
- */
-function saidAfter(
-  key: string,
-  section: Section,
-  from: string,
-): readonly [string, string] {
-  const [how, did] = aromaSaid(key, section);
-  if (!from) return [how, did];
-  const effect = aromaEffect(key);
-  if (
-    effect === "effect_fresh_fruit" && section === "liked" && /단맛/.test(from)
-  ) {
-    return ["화사하게 퍼지면서", "술이 한결 생동감 있게 느껴져요"];
-  }
-  return effect === "effect_wood" && section === "burden"
-    ? [`나무 내음이 ${how}`, did]
-    : [how, did];
-}
-
-/**
- * An aroma: where it comes from, how it sat in the glass and what that did.
- * Where it comes from is what the bottle's own rows say (its grape, its
+ * An aroma: where it comes from, and nothing after it. How it sat in the
+ * glass and why the reader liked or minded it are not known from an answer
+ * of liked or minded; a sentence saying it guessed (가볍게만 스치면서 …
+ * 허전하게, 지나치게 강하게 앞서면서 …), and where the aroma comes from is
+ * already what it is (the user's decision, 2026-12-01). Where it comes from is what the bottle's own rows say (its grape, its
  * place, its house, its casks); where they say nothing, what the aroma
  * usually comes from in a bottle of its kind (블렌디드 위스키의 **건포도
  * 향**은 보통 …). With neither there is no reason to give, and nothing is
@@ -388,7 +256,6 @@ function saidAfter(
 export function tellAroma(
   key: string,
   cause: Cause | null,
-  section: Section,
   card: Card,
 ): Told | null {
   const aroma = `**${short(key)} 향**`;
@@ -405,7 +272,6 @@ export function tellAroma(
     : card.usualAroma(key);
   const from = own || usual?.from;
   if (!from) return null;
-  const [how, did] = saidAfter(key, section, from);
   return {
     name: aromaLabel(key),
     brief: `${short(key)} 향`,
@@ -415,7 +281,7 @@ export function tellAroma(
     lack: false,
     of: { aroma: aromaEffect(key) ?? undefined, side: "high" },
     body: "",
-    // 자두 향은 말벡 포도에서 오는 향이에요. 새콤달콤하게 퍼지면서 술이 …
+    // 자두 향은 말벡 품종에서 오는 향이에요.
     point: {
       cause: usual && !own ? null : cause,
       open: usual
@@ -426,9 +292,8 @@ export function tellAroma(
           from: `${from} 향인 경우가 많아요`,
         }
         : { taste: aroma, from: `${from} 향이에요` },
-      why: how,
-      act: did,
-      glue: " ",
+      why: "",
+      act: "",
     },
   };
 }

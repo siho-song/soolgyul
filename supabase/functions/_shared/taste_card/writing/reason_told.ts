@@ -56,8 +56,6 @@ export type Point = {
   why: string;
   /** What the taste does in the mouth. */
   act: string;
-  /** What stands between the two: ", " but for an aroma (퍼지면서 술이 …). */
-  glue?: string;
 };
 
 export type Told = {

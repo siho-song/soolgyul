@@ -28,7 +28,6 @@ import { TAGS_PER_CARD } from "../limits.ts";
 import type { Section, Selection } from "../selection/selection.ts";
 import type { TasteCardTag } from "../service/types.ts";
 import { andJoin, josa } from "../../korean.ts";
-import { mindedAsFaint } from "./reason_aroma.ts";
 import { aromaTagName, mindedName, sideOf, tagName } from "./reason_words.ts";
 
 /** The tags, and the one line that says them: 높은 산미와 쌀 향은 반갑지만, 묵직한 바디감은 아직 조금 버거워요. */
@@ -72,13 +71,13 @@ export function writeTags(
     const a = aromas.find((x) => x.answer_ref === ref);
     if (!a) return null;
     const name = aromaTagName(a.aroma);
-    const lack = section === "burden" && mindedAsFaint(a.aroma);
     return {
       label: name,
-      // An aroma that was missed for being faint is said so in the one line
-      // (옅은 레몬 향은 조금 아쉬웠어요); its tag is the aroma alone.
-      name: lack ? `옅은 ${name}` : name,
-      lack,
+      // 오크 향은 조금 아쉬웠어요: the answer as the reader gave it, on the
+      // page that asks what was missed. An aroma has no step: not 옅은, not
+      // 부담스러웠어요 (the user's decision, 2026-12-01).
+      name,
+      lack: section === "burden",
       kind: section === "liked" ? "liked" : "burden",
     };
   };
