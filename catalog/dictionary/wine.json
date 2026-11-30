@@ -774,7 +774,7 @@
     {
      "key": "lombardia_red", "ko": "롬바르디아",
      "summary": "알프스 계곡 발텔리나의 섬세한 네비올로와 남부 올트레포 파베제의 피노 누아·바르베라로 빚는 산미 좋은 북부 드라이 레드예요.",
-     "place": "it_lombardia", "grapes": ["nebbiolo", "pinot_noir", "barbera"], "making": [],
+     "place": "it_lombardia", "grapes": ["nebbiolo"], "making": [],
      "taste": {"sweetness": 2, "acidity": 4, "body": 3, "astringency": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["red_cherry", "rose", "dried_herb"], "cask": ["tar"]},
      "find": ["valtellina", "oltrepò pavese"]
@@ -959,7 +959,7 @@
     {
      "key": "sonoma_red", "ko": "소노마 카운티",
      "summary": "태평양 안개의 영향을 받는 소노마에서 피노 누아·까베르네 소비뇽·진판델로 빚어 생동감 있는 산미와 세련된 과일 풍미를 갖춘 레드예요.",
-     "place": "us_sonoma_county", "find": ["sonoma county", "소노마 카운티"], "grapes": ["pinot_noir", "cabernet_sauvignon", "zinfandel"], "making": [],
+     "place": "us_sonoma_county", "find": ["sonoma county", "소노마 카운티"], "grapes": ["cabernet_sauvignon"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["cherry", "plum", "strawberry", "pear", "green_apple"]},
      "aromas_of": ["pinot_noir"]
@@ -1161,7 +1161,7 @@
     {
      "key": "kr_yeongdong_red", "ko": "영동군",
      "summary": "소백산맥 자락 충북 영동에서 캠벨 얼리와 산머루로 만드는 한국 레드예요. 짙은 보랏빛과 새콤달콤한 토종 포도·머루 향이 정겹게 느껴져요",
-     "place": "kr_yeongdong", "grapes": ["campbell_early", "san_meo_ruh"], "making": [],
+     "place": "kr_yeongdong", "grapes": ["campbell_early"], "making": [],
      "taste": {"sweetness": 2, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 2, "finish_character": 3},
      "aromas": {"material": ["grape", "raspberry"]}
     },
@@ -1311,9 +1311,7 @@
     {
      "key": "it_calabria_red", "ko": "칼라브리아",
      "summary": "이탈리아 장화 끝자락 칼라브리아에서 토착 품종 갈리오포로 빚는 레드예요. 붉은 벽돌빛에 말린 과실과 스파이스 향, 단단한 타닌이 느껴져요",
-     "place": "it_calabria",
-     "grapes": ["gaglioppo", "nerello_cappuccio", "merlot", "sangiovese"],
-     "making": [],
+     "place": "it_calabria", "grapes": ["gaglioppo"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 3, "astringency": 4, "finish_length": 3, "finish_character": 3},
      "aromas": {"material": ["cherry", "plum", "herbal"]}
     },
@@ -1578,7 +1576,7 @@
     {
      "key": "za_overberg_red", "ko": "오버버그",
      "summary": "서늘한 고원과 해안이 만나는 오버버그에서 피노 누아와 쉬라즈로 만드는 레드예요. 맑은 붉은 베리 풍미와 경쾌한 산미, 부드러운 타닌이 돋보여요",
-     "place": "za_overberg", "grapes": ["pinot_noir", "syrah"], "making": [],
+     "place": "za_overberg", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["raspberry", "cherry", "pepper"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
@@ -2011,7 +2009,7 @@
     {
      "key": "cl_casablanca_valley_red", "ko": "카사블랑카 밸리",
      "summary": "태평양 안개가 머무는 서늘한 카사블랑카 밸리에서 피노 누아와 시라로 빚는 레드예요. 내륙 아콩카구아와 달리 바디가 가볍고 생생한 산미와 깔끔함이 돋보여요",
-     "place": "cl_casablanca_valley", "grapes": ["pinot_noir", "syrah", "merlot"], "making": [],
+     "place": "cl_casablanca_valley", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["cherry", "raspberry", "pepper"], "cask": ["oak"]}
     },
@@ -3875,7 +3873,7 @@
     {
      "key": "new_south_wales_white", "ko": "헌터 밸리 세미용",
      "summary": "호주 헌터 밸리의 도수가 낮고 산미가 높은 세미용 화이트가 상징적이며, 초기엔 상큼한 시트러스지만 오래 병 숙성하면 꿀과 토스트 향이 깊어져요.",
-     "place": "au_new_south_wales", "grapes": ["semillon", "chardonnay"], "making": ["bottle_ageing"],
+     "place": "au_new_south_wales", "grapes": ["semillon"], "making": ["bottle_ageing"],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["lemon", "lime", "honey", "peach", "apricot", "pear", "quince"], "ageing": ["toast"]},
      "aromas_how": {"ageing": "오크통 없이 병 속에서 몇 년씩 천천히 숙성된 {술}{이} 구운 빵처럼 고소하게 익어가며 생긴"}
