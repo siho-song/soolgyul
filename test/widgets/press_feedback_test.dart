@@ -17,20 +17,18 @@ double scaleOf(WidgetTester tester, Finder within) => tester
     .scale;
 
 void main() {
-  testWidgets('a card shrinks while it is pressed and comes back', (
-    tester,
-  ) async {
+  testWidgets('a part that opens more shrinks while it is pressed and comes '
+      'back', (tester) async {
     var taps = 0;
     await tester.pumpWidget(
       page(
-        AppSurface(
-          variant: AppSurfaceVariant.card,
+        AppSection(
           onPressed: () => taps++,
           child: const SizedBox(width: 200, height: 80),
         ),
       ),
     );
-    final card = find.byType(AppSurface);
+    final card = find.byType(AppSection);
     expect(scaleOf(tester, card), 1);
 
     final press = await tester.startGesture(tester.getCenter(card));

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../../../widgets/app_picker_field.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../design/app_layout.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
@@ -9,24 +10,20 @@ import '../../../../widgets/app_button.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_sheet.dart';
 import '../../../../widgets/app_text_field.dart';
-import '../../../../widgets/kept_text.dart';
 import '../../../profile/data/account_completion_draft.dart';
 import '../../../profile/data/drink_interest_catalog.dart';
+import '../../../profile/data/nickname_rule.dart';
 import '../../../profile/data/profile_setup_draft.dart';
 import '../widgets/onboarding_actions.dart';
 import '../widgets/onboarding_buttons.dart';
-import 'birth_date_picker.dart';
+import 'birth_date_input.dart';
+import '../../../../widgets/app_snack_bar.dart';
 
 /// What the setup page asks, in the order it asks.
 enum _SetupStep { nickname, basicInfo, interests }
 
-/// What the agreements sheet draws: the checks, whether a save is running
-/// and whether the last one failed.
-typedef _AgreementsShown = ({
-  AccountCompletionDraft account,
-  bool submitting,
-  bool saveFailed,
-});
+/// What the agreements sheet draws: the checks and whether a save is running.
+typedef _AgreementsShown = ({AccountCompletionDraft account, bool submitting});
 
 /// One agreement row's change, applied to the draft as it is when pressed.
 typedef _AgreementChange =
@@ -34,11 +31,11 @@ typedef _AgreementChange =
 
 /// The post-login setup page. It asks one thing at a time: the nickname
 /// first, then birth date and gender, then drink interests. The one being
-/// asked sits right under the question; the ones already answered move
+/// asked is on top, under no heading; the ones already answered move
 /// down under it, the newest first, and can still be changed. After the
 /// last, 다음 opens the agreements in a sheet, whose start button saves
-/// everything together. A save that fails leaves the sheet open, saying so
-/// over the button, which takes another press.
+/// everything together. A save that fails leaves the sheet open, its button
+/// ready for another press, and says so at the bottom over the sheet.
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({
     required this.profileDraft,
@@ -49,6 +46,7 @@ class ProfileSetupScreen extends StatefulWidget {
     required this.onOpenTerms,
     required this.onOpenPrivacy,
     this.submitting = false,
+    this.saveError,
     super.key,
   });
 
@@ -61,12 +59,25 @@ class ProfileSetupScreen extends StatefulWidget {
   final VoidCallback onOpenPrivacy;
   final bool submitting;
 
+  /// What the last save failed with, when the flow knows: a connection
+  /// failure is then told as one.
+  final Object? saveError;
+
   @override
   State<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
 }
 
 class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final FocusNode _nicknameFocus = FocusNode();
+  final FocusNode _birthFocus = FocusNode();
+
+  /// What is wrong with the birth date typed in full: one under nineteen.
+  /// Nothing while it is being typed; a month or day that cannot be is not
+  /// let in at all.
+  String? _birthError;
+
+  /// 완료 was pressed over a name a vowel's dot was left in.
+  bool _nameRefused = false;
   final ScrollController _answers = ScrollController();
 
   /// The step being asked, at the top of the page; the ones before it are
@@ -85,11 +96,20 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   /// The sheet's start button was pressed and its save is not over.
   bool _saveAsked = false;
 
-  /// The last save did not go through, and nothing was changed since.
-  bool _saveFailed = false;
+  /// The agreements sheet, measured so a notice can rest on its top edge.
+  final _sheetKey = GlobalKey();
+
+  /// How far the open sheet's top edge is from the screen's bottom; 0 with
+  /// no sheet open.
+  double get _sheetHeight {
+    final box = _sheetKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return 0;
+    return MediaQuery.sizeOf(context).height -
+        box.localToGlobal(Offset.zero).dy;
+  }
 
   _AgreementsShown get _agreementsNow =>
-      (account: accountDraft, submitting: submitting, saveFailed: _saveFailed);
+      (account: accountDraft, submitting: submitting);
 
   ProfileSetupDraft get profileDraft => widget.profileDraft;
   ValueChanged<ProfileSetupDraft> get onProfileChanged =>
@@ -128,12 +148,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   bool get _shownAnswered =>
       _SetupStep.values.take(_asked.index + 1).every(_answered);
 
-  String get _question => switch (_asked) {
-    _SetupStep.nickname => '닉네임을 알려 주세요',
-    _SetupStep.basicInfo => '생년월일과 성별을 알려 주세요',
-    _SetupStep.interests => '관심 있는 주종을 골라 주세요',
-  };
-
   @override
   void didUpdateWidget(covariant ProfileSetupScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -145,11 +159,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       _scrollToAsked();
     }
     // A save that was asked for and is over with this page still here did
-    // not go through. The page's notice of it is under the sheet, so the
-    // sheet says it too.
+    // not go through; the notice goes over the sheet, which covers where
+    // the page's would rest.
     if (_saveAsked && !submitting) {
       _saveAsked = false;
-      _saveFailed = true;
+      final failure = failureLine(
+        widget.saveError,
+        '프로필 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          showAppNoticeOnTop(context, failure, liftBy: _sheetHeight);
+        }
+      });
     }
     if (!_agreementsOpen) return;
     // The sheet may not be rebuilt while this page builds.
@@ -163,6 +185,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _agreementsShown.dispose();
     _answers.dispose();
     _nicknameFocus.dispose();
+    _birthFocus.dispose();
     super.dispose();
   }
 
@@ -177,11 +200,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     }
     setState(() => _asked = _SetupStep.values[_asked.index + 1]);
     _scrollToAsked();
-    // The birth date is the first thing to answer there: its picker opens
-    // without a press, this once.
+    // The birth date is the first thing to answer there: the keyboard comes
+    // up on it without a press.
     if (_asked == _SetupStep.basicInfo && accountDraft.birthDate == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_pickBirthDate());
+        if (mounted) _birthFocus.requestFocus();
       });
     }
   }
@@ -190,7 +213,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   /// this call until the save ends.
   void _start() {
     _saveAsked = true;
-    _saveFailed = false;
+    hideAppNoticeOnTop();
     widget.onComplete();
   }
 
@@ -215,22 +238,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   Future<void> _openAgreements() async {
     if (_agreementsOpen) return;
     _agreementsOpen = true;
-    _saveFailed = false;
     _agreementsShown.value = _agreementsNow;
     await showAppSheet<void>(
       context: context,
       builder: (context) => ValueListenableBuilder<_AgreementsShown>(
         valueListenable: _agreementsShown,
         builder: (context, shown, _) => _AgreementsSheet(
+          key: _sheetKey,
           account: shown.account,
           submitting: shown.submitting,
-          saveFailed: shown.saveFailed,
           // From the page's own draft: two rows pressed within one frame
           // both count.
-          onChanged: (change) {
-            _saveFailed = false;
-            onAccountChanged(change(accountDraft));
-          },
+          onChanged: (change) => onAccountChanged(change(accountDraft)),
           onStart: _start,
           onOpenTerms: () => widget.onOpenTerms(),
           onOpenPrivacy: () => widget.onOpenPrivacy(),
@@ -253,38 +272,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            // The question stays above the answers as they scroll.
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                layout.horizontalPadding,
-                AppSpacing.xl,
-                layout.horizontalPadding,
-                AppSpacing.sm,
-              ),
-              child: AnimatedSwitcher(
-                duration: AppDurations.standard,
-                layoutBuilder: (current, previous) => Stack(
-                  alignment: Alignment.topLeft,
-                  children: <Widget>[...previous, ?current],
-                ),
-                child: KeptText(
-                  _question,
-                  key: ValueKey<_SetupStep>(_asked),
-                  style: const AppTextStyle(
-                    fontSize: 24,
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: AppFonts.display,
-                  ),
-                ),
-              ),
-            ),
             Expanded(
               child: SingleChildScrollView(
                 controller: _answers,
                 padding: EdgeInsets.fromLTRB(
                   layout.horizontalPadding,
-                  AppSpacing.md,
+                  AppSpacing.xl,
                   layout.horizontalPadding,
                   AppSpacing.lg,
                 ),
@@ -383,69 +376,50 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     );
   }
 
-  /// Why the typed name cannot be used, in My Page's words; null for an
-  /// empty or a usable one. The 천지인 keyboard writes ㆍ and ᆢ on the way to
-  /// a vowel: a name holding one is still being typed, and nothing is said.
-  String? get _nicknameError {
-    final name = profileDraft.displayName;
-    if (name.isEmpty || profileDraft.hasValidDisplayName) return null;
-    if (name.contains(RegExp(r'\s'))) return '띄어쓰기 없이 입력해 주세요.';
-    if (name.contains(RegExp('[ㆍᆢ]'))) return null;
-    if (!RegExp(r'^[0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+$').hasMatch(name)) {
-      return '한글, 영문, 숫자만 사용할 수 있어요.';
-    }
-    return name.characters.length < ProfileSetupDraft.minimumDisplayNameLength
-        ? '2자 이상으로 입력해 주세요.'
-        : '12자 이내로 입력해 주세요.';
-  }
+  /// The line under the name, as in My Page's popup: nothing while the
+  /// name is typed (다음 is off until it can be used), and only for a name a
+  /// vowel's dot of the 천지인 keyboard was left in, once 완료 is pressed
+  /// over it.
+  String? get _nicknameError => _nameRefused ? '한글, 영문, 숫자만 사용할 수 있어요.' : null;
 
   Widget _nicknameField() {
-    final length = profileDraft.displayName.characters.length;
     final error = _nicknameError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // As My Page's nickname popup: more than twelve letters are not
+        // taken, so no count is shown. A space or a mark is not let in;
+        // the dots a keyboard composes a vowel through are, and a name left
+        // with one is explained under the field.
         SizedBox(
-          height: 54,
-          child: Stack(
-            children: <Widget>[
-              // Nothing typed is dropped: a keyboard that composes a
-              // syllable through other characters needs them to stay, and
-              // a name that cannot be used is explained under the field.
-              AppTextField(
-                focusNode: _nicknameFocus,
-                // The only thing to do on a fresh page is to type the name.
-                autofocus: profileDraft.displayName.isEmpty,
-                initialValue: profileDraft.displayName,
-                maxLength: ProfileSetupDraft.maximumDisplayNameLength,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) {
-                  if (_asked == _SetupStep.nickname) _showNext();
-                },
-                hintText: '예) 위스키사랑, 밤바다한잔',
-                size: AppTextFieldSize.compact,
-                enabled: !submitting,
-                onChanged: (displayName) => onProfileChanged(
-                  profileDraft.copyWith(displayName: displayName),
-                ),
-              ),
-              Positioned(
-                right: 14,
-                top: 0,
-                bottom: 0,
-                child: IgnorePointer(
-                  child: Center(
-                    child: Text(
-                      '$length/${ProfileSetupDraft.maximumDisplayNameLength}자',
-                      style: const AppTextStyle(
-                        fontSize: 12,
-                        color: AppColors.textTertiary,
-                      ),
-                    ),
-                  ),
-                ),
+          height: appPickerFieldHeight,
+          child: AppTextField(
+            key: const ValueKey<String>('profile-setup-nickname-field'),
+            focusNode: _nicknameFocus,
+            inputFormatters: <TextInputFormatter>[
+              nicknameInput,
+              LengthLimitingTextInputFormatter(
+                ProfileSetupDraft.maximumDisplayNameLength,
               ),
             ],
+            // The only thing to do on a fresh page is to type the name.
+            autofocus: profileDraft.displayName.isEmpty,
+            initialValue: profileDraft.displayName,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (name) {
+              if (name.contains(nicknameBeingTyped)) {
+                setState(() => _nameRefused = true);
+              } else if (_asked == _SetupStep.nickname) {
+                _showNext();
+              }
+            },
+            hintText: '닉네임을 입력해 주세요',
+            size: AppTextFieldSize.compact,
+            enabled: !submitting,
+            onChanged: (displayName) {
+              if (_nameRefused) setState(() => _nameRefused = false);
+              onProfileChanged(profileDraft.copyWith(displayName: displayName));
+            },
           ),
         ),
         if (error != null) ...<Widget>[
@@ -453,7 +427,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           Text(
             error,
             key: const ValueKey<String>('profile-setup-nickname-feedback'),
-            style: AppTextStyles.body.copyWith(color: AppColors.actionPrimary),
+            style: AppTextStyles.body.copyWith(color: AppColors.statusError),
           ),
         ],
       ],
@@ -469,9 +443,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           SizedBox(
             width: tileWidth,
             child: OnboardingDrinkTile(
-              icon: option.icon,
               label: option.label,
-              emoji: option.emoji,
+              picture: option.picture,
               horizontal: true,
               selected: profileDraft.interestedDrinkTypes.contains(
                 option.value,
@@ -490,41 +463,73 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   }
 
   Widget _basicInfoRow() {
-    final birthDate = accountDraft.birthDate;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final error = _birthError;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          flex: 13,
-          child: AppPickerField(
-            key: const ValueKey<String>('birth-date-field'),
-            icon: AppIconAsset.calendar,
-            label: birthDate == null
-                ? '생년월일 선택'
-                : '${birthDate.year}년 ${birthDate.month}월 ${birthDate.day}일',
-            filled: birthDate != null,
-            onTap: submitting ? null : _pickBirthDate,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(flex: 13, child: _birthDateField()),
+            const SizedBox(width: AppSpacing.s10),
+            Expanded(flex: 7, child: _genderField()),
+          ],
         ),
-        const SizedBox(width: AppSpacing.s10),
-        Expanded(flex: 7, child: _genderField()),
+        if (error != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            error,
+            key: const ValueKey<String>('birth-date-feedback'),
+            style: AppTextStyles.body.copyWith(color: AppColors.statusError),
+          ),
+        ],
       ],
     );
   }
 
-  Future<void> _pickBirthDate() async {
-    final picked = await showBirthDatePicker(
-      context,
-      initialDate: accountDraft.birthDate,
-    );
-    if (picked == null) return;
-    onAccountChanged(
-      accountDraft.copyWith(
-        birthYear: picked.year,
-        birthMonth: picked.month,
-        birthDay: picked.day,
-      ),
-    );
+  /// The birth date typed as six digits, drawn as 97.10.02.
+  Widget _birthDateField() => SizedBox(
+    height: appPickerFieldHeight,
+    child: AppTextField(
+      key: const ValueKey<String>('birth-date-field'),
+      focusNode: _birthFocus,
+      initialValue: switch (accountDraft.birthDate) {
+        final date? => birthDateText(date),
+        null => null,
+      },
+      keyboardType: TextInputType.number,
+      inputFormatters: <TextInputFormatter>[birthDateInput],
+      textInputAction: TextInputAction.done,
+      hintText: '990102',
+      size: AppTextFieldSize.compact,
+      hasError: _birthError != null,
+      enabled: !submitting,
+      onChanged: _birthDateTyped,
+    ),
+  );
+
+  /// Keeps the typed date in the draft once all six digits are in, and says
+  /// so when it is of someone under nineteen.
+  void _birthDateTyped(String text) {
+    final date = birthDateOfText(text);
+    final account = date == null
+        ? accountDraft.copyWith(clearBirthDate: true)
+        : accountDraft.copyWith(
+            birthYear: date.year,
+            birthMonth: date.month,
+            birthDay: date.day,
+          );
+    final complete = text.replaceAll('.', '').length == 6;
+    setState(() {
+      _birthError = !complete || date == null
+          ? null
+          : !account.hasEligibleBirthYear
+          ? '만 19세 이상만 가입할 수 있어요.'
+          : null;
+    });
+    onAccountChanged(account);
+    // A whole, usable date leaves the field for the gender.
+    if (_birthError == null && date != null) _birthFocus.unfocus();
   }
 
   Widget _genderField() {
@@ -561,8 +566,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 class _AgreementsSheet extends StatelessWidget {
   const _AgreementsSheet({
     required this.account,
+    super.key,
     required this.submitting,
-    required this.saveFailed,
     required this.onChanged,
     required this.onStart,
     required this.onOpenTerms,
@@ -571,7 +576,6 @@ class _AgreementsSheet extends StatelessWidget {
 
   final AccountCompletionDraft account;
   final bool submitting;
-  final bool saveFailed;
 
   final ValueChanged<_AgreementChange> onChanged;
   final VoidCallback onStart;
@@ -638,16 +642,6 @@ class _AgreementsSheet extends StatelessWidget {
               (draft, value) => draft.copyWith(marketingOptIn: value),
             ),
           ),
-          if (saveFailed) ...<Widget>[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              '프로필 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-              key: const ValueKey<String>('profile-setup-save-feedback'),
-              style: AppTextStyles.body.copyWith(
-                color: AppColors.actionPrimary,
-              ),
-            ),
-          ],
           const SizedBox(height: AppSpacing.lg),
           AppButton(
             key: const ValueKey<String>('complete-signup-button'),
@@ -714,8 +708,8 @@ class _AgreementRow extends StatelessWidget {
               IconButton(
                 onPressed: onOpenDocument,
                 tooltip: '약관 전문 보기',
-                icon: const Icon(
-                  Icons.chevron_right_rounded,
+                icon: const AppIcon(
+                  AppIconAsset.next,
                   color: AppColors.textTertiary,
                 ),
               ),

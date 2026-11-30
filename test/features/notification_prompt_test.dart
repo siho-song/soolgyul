@@ -244,8 +244,8 @@ void main() {
       await pump(tester);
       final done = coordinator.offer();
       await tester.pumpAndSettle();
-      expect(find.text('오늘 마실 술,\n실패 없이 고르고 싶을 때'), findsOneWidget);
-      expect(find.text('알림을 받으면 광고성 정보(혜택·추천) 수신에 동의해요'), findsOneWidget);
+      expect(find.text('내 입에 딱 맞는 술,\n놓치지 않게 알려드릴까요?'), findsOneWidget);
+      expect(find.text('알림을 받으면 광고성 정보(혜택·추천) 수신에 동의하게 돼요.'), findsOneWidget);
 
       await tester.tap(find.text('맞춤 알림 받기'));
       await tester.pumpAndSettle();
@@ -305,7 +305,7 @@ void main() {
       // The switch is in 약관 및 정책; my page itself has no such entry.
       expect(
         host.feedback.single,
-        '알림을 켜지 못했어요. 잠시 후 마이페이지의 약관 및 정책에서 다시 켜 주세요.',
+        '알림을 켜지 못했어요. 잠시 후 내 정보의 약관 및 정책에서 다시 켜 주세요.',
       );
     });
 
@@ -323,7 +323,7 @@ void main() {
       expect(access.status, NotificationStatus.on);
       expect(
         host.feedback.single,
-        '알림은 켰지만 수신 동의를 저장하지 못했어요. 마이페이지의 약관 및 정책에서 다시 켜 주세요.',
+        '알림은 켰지만 수신 동의를 저장하지 못했어요. 내 정보의 약관 및 정책에서 다시 켜 주세요.',
       );
     });
 

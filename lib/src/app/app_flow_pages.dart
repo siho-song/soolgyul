@@ -55,18 +55,13 @@ extension _AppFlowPages on _AppFlowState {
       onOpenTerms: () => openLegalDocument(context, LegalDocument.terms),
       onOpenPrivacy: () => openLegalDocument(context, LegalDocument.privacy),
       submitting: _account.profileSetupSaving,
+      saveError: _account.profileSetupSaveError,
     ),
     // Home
     AppRoute.home => HomeScreen(
-      key: _homeTour.targets.home,
-      tasteFitKey: _homeTour.targets.tasteFit,
-      lettersKey: _homeTour.targets.letters,
-      guidesKey: _homeTour.targets.guides,
-      guidesLevelsKey: _homeTour.targets.guidesLevels,
-      exampleLetters: _homeTour.active ? homeTourExampleLetters : null,
-      exampleGuides: _homeTour.active ? homeTourExampleGuides : null,
       onOpenSoolgyulLetters: () => router.push(AppRoute.soolgyulLetters),
       onOpenTasteFit: () => _openTasteFitSearch(scanLabel: false),
+      onStartRecord: () => unawaited(_startRecord()),
       // Label reading is on-device; the web has no recognizer.
       onScanLabel: kIsWeb ? null : () => _openTasteFitSearch(scanLabel: true),
       onFindOnMenu: switch (_gateways.catalogSearch) {
@@ -81,20 +76,32 @@ extension _AppFlowPages on _AppFlowState {
         ),
         _ => null,
       },
+      fitJudgments: switch (_fitJudgments) {
+        final log? => FitJudgmentsSection(
+          log: log,
+          onOpen: _openFitJudgment,
+          onMore: () => router.push(AppRoute.fitJudgments),
+        ),
+        null => null,
+      },
       onRefresh: _reloadRecords,
     ),
     AppRoute.tasteFitSearch => TasteFitSearchScreen(
       catalogSearchGateway: _gateways.catalogSearch,
       tasteFitGateway: _gateways.tasteFit,
-      savedDrinksGateway: _gateways.savedDrinks,
       discoveryEvents: _gateways.discoveryEvents,
       labelTextRecognizer: kIsWeb ? null : const PlatformLabelTextRecognizer(),
       scanLabelOnOpen: _tasteFitScanOnOpen,
       onCloseOpeningScan: router.pop,
       suggestedDrinkNames: suggestedDrinkNamesFor(_account.gender),
       revision: _recordsRevision,
+      judgments: _fitJudgments,
       onSelect: _openTasteFitDetail,
     ),
+    AppRoute.fitJudgments => switch (_fitJudgments) {
+      final log? => FitJudgmentsScreen(log: log, onOpen: _openFitJudgment),
+      null => const SizedBox.shrink(),
+    },
     AppRoute.tasteFitDetail => switch (_tasteFit) {
       final selection? => TasteFitDetailScreen(
         key: ValueKey<String>(selection.drink.id),
@@ -120,48 +127,31 @@ extension _AppFlowPages on _AppFlowState {
     // Preference
     AppRoute.preference => PreferenceHistoryScreen(
       onOpenCard: (resultId) => unawaited(_tasteCard.open(resultId)),
+      onOpenSearch: () => router.push(AppRoute.historySearch),
       onRefresh: _reloadRecords,
+    ),
+    AppRoute.historySearch => HistorySearchScreen(
+      onOpenCard: (resultId) => unawaited(_tasteCard.open(resultId)),
     ),
     // Explore
     AppRoute.explore => ExploreScreen(
       gateway: _gateways.editorialArticle,
       onOpenArticle: _openEditorialArticle,
     ),
-    AppRoute.editorialArticle => switch ((
-      _selectedEditorialArticle,
-      _gateways.editorialArticle,
-    )) {
-      // A related post opens in place of this one, on the same page: a
-      // fresh screen for it, from the top, with its own related posts.
-      (final article?, final gateway?) => EditorialArticleDetailScreen(
-        key: ValueKey<String>(article.id),
-        article: article,
-        gateway: gateway,
-        onOpenArticle: _openEditorialArticle,
-      ),
-      _ => const Center(
-        child: Text('탐색에서 읽고 싶은 글을 골라 보세요.', style: AppTextStyles.modalBody),
+    AppRoute.editorialArticle => switch (_selectedEditorialArticle) {
+      final article? => EditorialArticleDetailScreen(article: article),
+      null => const Center(
+        child: Text('피드에서 읽고 싶은 글을 골라 보세요.', style: AppTextStyles.modalBody),
       ),
     },
     // Profile
     AppRoute.profile => ProfileScreen(
       nickname: _account.nickname,
+      email: _gateways.socialAuth?.signedInEmail,
       interests: _account.interests,
       onNavigate: _openProfileDestination,
       onSaveNickname: _account.saveNickname,
       onSaveInterests: _account.saveProfileInterests,
-    ),
-    AppRoute.savedCards => SavedCardsScreen(
-      gateway: _gateways.likedCards,
-      onUnliked: _profileSummary.refresh,
-      onOpenCard: (resultId) => unawaited(_tasteCard.open(resultId)),
-      onChangedAway: () => refresh(() => _likedCardsRevision++),
-      revision: _likedCardsRevision,
-    ),
-    AppRoute.savedArticles => SavedArticlesScreen(
-      gateway: _gateways.editorialArticle,
-      onOpenArticle: _openEditorialArticle,
-      revision: _savedArticlesRevision,
     ),
     AppRoute.savedDrinks => SavedDrinksScreen(
       gateway: _gateways.savedDrinks,
@@ -177,9 +167,6 @@ extension _AppFlowPages on _AppFlowState {
       )),
     ),
     AppRoute.savedTerms => const SavedTermsScreen(),
-    AppRoute.supportCenter => SupportCenterScreen(
-      onInquiry: () => router.push(AppRoute.supportInquiry),
-    ),
     AppRoute.supportInquiry => SupportInquiryScreen(
       gateway: _gateways.supportInquiry,
     ),
@@ -194,7 +181,7 @@ extension _AppFlowPages on _AppFlowState {
       isActive: _route == AppRoute.policy,
     ),
     // Recording
-    AppRoute.recordEntry || AppRoute.recordSearch => _drinkSearchScreen(
+    AppRoute.recordSearch => _drinkSearchScreen(
       initialDrinkName: _record.state.drinkSelection?.displayName,
       onDrinkSelection: _record.continueWithDrinkSelection,
       suggestedDrinkNames: suggestedDrinkNamesFor(_account.gender),
@@ -237,7 +224,7 @@ extension _AppFlowPages on _AppFlowState {
     pickLabelPhoto: _gateways.labelPhotoPicker,
     catalogSearchGateway: _gateways.catalogSearch,
     discoveryEvents: _gateways.discoveryEvents,
-    title: '최근에 마신 술이 있나요?',
+    title: '기록하고자 하는 술을 골라주세요.',
     description: '정확한 이름이 떠오르지 않아도 괜찮아요.',
     searchHintText: '술 이름이나 브랜드 검색',
     onDrinkSelection: onDrinkSelection,
@@ -250,19 +237,21 @@ extension _AppFlowPages on _AppFlowState {
     if (state.phase == TasteCardFlowPhase.finalResult && result != null) {
       return TasteCardScreen(
         viewData: result.viewData,
-        // A card opened again is saved already; the header leads back.
-        onSave: _tasteCard.showsSavedCard ? null : _tasteCard.save,
         onOpenApp: widget.isWeb ? _openClaimLink : null,
         recordPrice: _shownRecordPrice(),
         noteEntries: _shownNoteEntries(),
         recordMemo: _shownRecordMemo(),
         answers: _shownAnswers(),
         noteOpener: _shownNoteOpener(),
+        // A card just made offers its note's form once, where it can be
+        // written.
+        offerNoteForm: !_tasteCard.showsSavedCard && _shownNoteOpener() != null,
       );
     }
     final loadState = switch (state.phase) {
       TasteCardFlowPhase.submitting => TasteCardLoadState.loading,
       TasteCardFlowPhase.retryable => TasteCardLoadState.retryable,
+      TasteCardFlowPhase.visitorLimit => TasteCardLoadState.visitorLimit,
       TasteCardFlowPhase.idle ||
       TasteCardFlowPhase.failure ||
       TasteCardFlowPhase.finalResult => TasteCardLoadState.failure,
@@ -270,13 +259,19 @@ extension _AppFlowPages on _AppFlowState {
     return TasteCardStatusScreen(
       state: loadState,
       onRetry: () => unawaited(_tasteCard.retry()),
+      // Past the visitor's limit the web hands over to the app as its card
+      // does. In the app only a member records, so a visitor there is one
+      // whose login ended: the login is the way on.
+      onOpenApp: widget.isWeb ? _openClaimLink : null,
+      onLogin: () => router.replaceRoot(AppRoute.appLogin),
       savedCard: _tasteCard.showsSavedCard,
     );
   }
 
-  /// The saved app record on screen, which its owner may write on: its
-  /// price, its 총평, its tasting note. The first onboarding card and the
-  /// web's card are no such record.
+  /// The member's saved record on screen, which its owner may write on:
+  /// its price, its 총평, its tasting note. A member's first card is one
+  /// like every card after it, whichever pages asked its questions. A
+  /// visitor's card, the web's, is kept by no account and is only read.
   String? _shownOwnRecordId() {
     final state = _tasteCard.state;
     final result = state.result;
@@ -284,8 +279,7 @@ extension _AppFlowPages on _AppFlowState {
     if (state.phase != TasteCardFlowPhase.finalResult ||
         result == null ||
         recordId == null ||
-        !result.isSaved ||
-        _tasteCard.viewContext != TasteCardViewContext.repeatRecord) {
+        !result.isSaved) {
       return null;
     }
     return recordId;
@@ -317,11 +311,10 @@ extension _AppFlowPages on _AppFlowState {
         _ => null,
       };
 
-  /// 좋아요 and 더보기 at the right end of a saved record's card header. The
-  /// menu holds the 총평 and the price, which belong to the app's records
-  /// made now or opened again and are written on the card's 테이스팅 노트,
-  /// and deletion, for a card opened again from a list. The first
-  /// onboarding card has none of them, so no menu.
+  /// 수정 and 삭제 at the right end of a saved card's header, an icon
+  /// each. 수정 turns the card to its 테이스팅 노트, written where
+  /// it stands; 삭제 asks first. A visitor's card, kept by no account, has
+  /// neither.
   List<Widget> _resultHeaderActions() {
     final state = _tasteCard.state;
     final result = state.result;
@@ -332,33 +325,43 @@ extension _AppFlowPages on _AppFlowState {
         !result.isSaved) {
       return const <Widget>[];
     }
-    final likedCards = _gateways.likedCards;
-    final recordMemo = _shownRecordMemo();
-    final recordPrice = _shownRecordPrice();
-    final onDelete = _tasteCard.showsSavedCard
-        ? () => unawaited(_confirmRecordDelete())
-        : null;
+    final opener = _shownNoteOpener();
+    final onDelete = widget.isWeb
+        ? null
+        : () => unawaited(_confirmRecordDelete());
+    if (opener == null && onDelete == null) return const <Widget>[];
+    final actions = TasteCardHeaderActions(
+      key: ValueKey<String>('record-actions:$recordId'),
+      onEdit: opener == null ? null : () => opener.open(TasteCardNoteSlot.edit),
+      onDelete: onDelete,
+    );
+    if (opener == null) return <Widget>[actions];
+    // While the note is written the icons give way to 완료.
     return <Widget>[
-      if (likedCards != null)
-        TasteCardLikeButton(
-          cardId: recordId,
-          gateway: likedCards,
-          isActive: _route == AppRoute.onboardingResult,
-          onChanged: () {
-            refresh(() => _likedCardsRevision++);
-            _profileSummary.refresh();
-          },
-        ),
-      if (recordMemo != null || recordPrice != null || onDelete != null)
-        TasteCardMoreAction(
-          key: ValueKey<String>('record-more:$recordId'),
-          recordId: recordId,
-          recordMemo: recordMemo,
-          recordPrice: recordPrice,
-          noteOpener: _shownNoteOpener(),
-          onDelete: onDelete,
-        ),
+      ListenableBuilder(
+        listenable: opener,
+        builder: (context, _) => opener.editing
+            ? AppTopBarTextAction(
+                key: const ValueKey<String>('taste-card-note-done'),
+                label: '완료',
+                onPressed: () => unawaited(opener.done()),
+              )
+            : actions,
+      ),
     ];
+  }
+
+  /// What the app's X does on a finished card: back where a card opened
+  /// again came from, home after a card just made. Null on the web, and
+  /// while no card is shown.
+  VoidCallback? _resultClose(VoidCallback back) {
+    final state = _tasteCard.state;
+    if (widget.isWeb ||
+        state.phase != TasteCardFlowPhase.finalResult ||
+        state.result == null) {
+      return null;
+    }
+    return _tasteCard.showsSavedCard ? back : _tasteCard.save;
   }
 
   /// The heart at the right end of a bottle's fit page, for a member; the
@@ -373,18 +376,16 @@ extension _AppFlowPages on _AppFlowState {
         drinkId: selection.drink.id,
         gateway: savedDrinks,
         badge: selection.hasCards ? selection.verdict?.badge : null,
-        onChanged: () {
-          refresh(() => _savedDrinksRevision++);
-          _profileSummary.refresh();
-        },
+        onChanged: () => refresh(() => _savedDrinksRevision++),
       ),
     ];
   }
 
   /// The web's result opens the card's claim link on the intro site: a
   /// phone with the app opens it in the app, one without it reaches the
-  /// store with the ticket. Without a ticket (the design fixture) the link
-  /// has nothing to carry and the store page opens as it is.
+  /// store with the ticket. Without a ticket (the design fixture, or a
+  /// visitor past the day's cards, who has no new card) the link has
+  /// nothing to carry and the store page opens as it is.
   void _openClaimLink() {
     final ticket = _tasteCard.state.result?.pendingConversion;
     final link = ticket == null
@@ -423,22 +424,31 @@ extension _AppFlowPages on _AppFlowState {
     return FutureBuilder<SensoryQuestionnaireData>(
       future: pending,
       builder: (context, snapshot) {
-        if (snapshot.hasError) {
+        // The failure of the load before stays in the snapshot while the
+        // next one runs: only a load that has ended is told as failed, so
+        // 다시 시도 shows the spinner, not the same failure standing still.
+        final ended = snapshot.connectionState == ConnectionState.done;
+        if (ended && snapshot.hasError) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.screenX),
               child: AppErrorView(
                 key: const ValueKey('sensory-load-retry'),
                 title: '질문을 불러오지 못했어요',
+                error: snapshot.error,
                 onRetry: () => refresh(() => session.load = null),
               ),
             ),
           );
         }
-        if (snapshot.connectionState != ConnectionState.done ||
-            !snapshot.hasData) {
+        if (!ended || !snapshot.hasData) {
+          // A slow load is not a blank page: the spinner says what it
+          // waits for.
           return const Center(
-            child: AppLoadingView(semanticsLabel: '질문을 불러오는 중'),
+            child: AppLoadingView(
+              semanticsLabel: '질문을 불러오는 중',
+              message: '질문을 불러오고 있어요',
+            ),
           );
         }
         return _buildLoadedSensoryQuestionnaire(snapshot.requireData, sensory);
@@ -453,7 +463,7 @@ extension _AppFlowPages on _AppFlowState {
     final session = sensory.session;
     var flow = session.flow;
     if (flow == null) {
-      flow = data.registry.createFlow(data.gauges);
+      flow = data.registry.createFlow(data.gauges)..startGaugesInTheMiddle();
       session.data = data;
       session.flow = flow;
     }
@@ -471,8 +481,19 @@ extension _AppFlowPages on _AppFlowState {
         flow: flow,
         registry: data.registry,
         aromaMenu: data.aromaMenu,
-        aromaEngine: data.aromaEngine,
         skip: _sensorySkip,
+        recordLook: SensoryRecordLook(
+          choices: data.appearance,
+          chosen: session.look,
+          onChoose: (field, option) => option == null
+              ? session.look.remove(field)
+              : session.look[field] = option,
+          picker: (choice, chosen, onChoose) => TasteCardAppearancePicker(
+            choice: choice,
+            chosen: chosen,
+            onChoose: onChoose,
+          ),
+        ),
         onChanged: () => _tasteCard.noteSensoryAnswersChanged(session),
         onComplete: () => unawaited(sensory.submit()),
       ),
@@ -484,16 +505,10 @@ extension _AppFlowPages on _AppFlowState {
     required Widget child,
     Widget? bottomNavigationBar,
   }) {
-    final isSupportPage =
-        route == AppRoute.supportCenter || route == AppRoute.supportInquiry;
     return AppScreen(
       appBar: AppHeaderPolicy.build(
         route: route,
         onBack: back,
-        onEditorialSave: _toggleEditorialSave,
-        editorialSave: route == AppRoute.editorialArticle
-            ? _editorialSave
-            : null,
         onEditorialInstagram: switch (_selectedEditorialArticle?.instagramUrl) {
           final url? when route == AppRoute.editorialArticle => () => unawaited(
             openLink(url).then((opened) {
@@ -510,17 +525,23 @@ extension _AppFlowPages on _AppFlowState {
             ? _tasteFitHeaderActions()
             : const <Widget>[],
         resultShowsSavedCard: _tasteCard.showsSavedCard,
+        resultOnClose: route == AppRoute.onboardingResult
+            ? _resultClose(back)
+            : null,
+        // While the note is written the header leads back to it, read.
+        resultEditBack: switch (_shownNoteOpener()) {
+          final opener?
+              when route == AppRoute.onboardingResult && opener.editing =>
+            () => unawaited(opener.back()),
+          _ => null,
+        },
         // A new card that could not be made leads back to its questions.
         resultCanGoBack: _tasteCard.newCardFailed,
-        // In the app the welcome page opens over the tab 기록하기 was
-        // pressed on; on the web it is where the visit starts.
+        // In the app the welcome page opens over home, where 기록하기 is;
+        // on the web it is where the visit starts.
         welcomeCanGoBack: route == AppRoute.onboardingWelcome && router.canPop,
       ),
-      pageDescription: route.pageDescription,
-      pageDescriptionTextAlign: isSupportPage
-          ? TextAlign.start
-          : TextAlign.center,
-      pageDescriptionStyle: isSupportPage ? AppTextStyles.detail : null,
+      // The picture at the top of 내 정보 reaches under the status bar.
       extendBodyIntoTopSafeArea: route == AppRoute.profile,
       bottomNavigationBar: bottomNavigationBar,
       child: child,
@@ -528,20 +549,13 @@ extension _AppFlowPages on _AppFlowState {
   }
 
   Widget _bottomNavigation(AppTab activeTab) {
-    return AppBottomNav(
-      activeTab: activeTab,
-      onTab: _handleBottomTab,
-      onRecord: (_) => unawaited(_startRecord()),
-      recordIntent: AppRecordIntent.startFlow,
-      recordKey: activeTab == AppTab.home ? _homeTour.targets.record : null,
-    );
+    return AppBottomNav(activeTab: activeTab, onTab: _handleBottomTab);
   }
 
   void _handleBottomTab(AppTab tab) {
     router.replaceRoot(switch (tab) {
       AppTab.home => AppRoute.home,
       AppTab.preference => AppRoute.preference,
-      AppTab.record => AppRoute.recordEntry,
       AppTab.explore => AppRoute.explore,
       AppTab.profile => AppRoute.profile,
     });
@@ -552,13 +566,17 @@ extension _AppFlowPages on _AppFlowState {
     router.push(AppRoute.tasteFitSearch);
   }
 
+  /// Where a screen opened over the pages goes: the app's navigator, which
+  /// this flow builds under itself, so its own context has none above it.
+  BuildContext get _overPages => router.navigatorKey.currentContext ?? context;
+
   /// A menu shot with the camera or a screenshot from the album, and the
   /// drinks it names, over home.
   Future<void> _openPhotoDrinks(
     PhotoDrinksSearch photoDrinks,
     PhotoList list,
   ) => openPhotoDrinksFlow(
-    context,
+    _overPages,
     list: list,
     catalogSearchGateway: _gateways.catalogSearch!,
     photoDrinks: photoDrinks,
@@ -566,8 +584,8 @@ extension _AppFlowPages on _AppFlowState {
     pickPhotos: onePhotoEach(_gateways.labelPhotoPicker),
     onSelect: _openTasteFitDetail,
     tasteFitGateway: _gateways.tasteFit,
-    savedDrinks: _gateways.savedDrinks,
     discoveryEvents: _gateways.discoveryEvents,
+    judgments: _fitJudgments,
   );
 
   void _openTasteFitDetail(TasteFitSelection selection) {
@@ -575,36 +593,19 @@ extension _AppFlowPages on _AppFlowState {
     router.push(AppRoute.tasteFitDetail);
   }
 
-  void _openEditorialArticle(EditorialArticle article) {
-    final gateway = _gateways.editorialArticle;
-    refresh(() {
-      _selectedEditorialArticle = article;
-      _editorialSave?.dispose();
-      _editorialSave = gateway == null
-          ? null
-          : EditorialArticleSaveState(article: article, gateway: gateway);
-    });
-    router.push(AppRoute.editorialArticle);
-  }
+  /// A judgment of 최근 판정한 술, its list open again over the page.
+  void _openFitJudgment(FitJudgment judgment) => unawaited(
+    openFitJudgment(
+      _overPages,
+      judgment: judgment,
+      onSelect: _openTasteFitDetail,
+      tasteFitGateway: _gateways.tasteFit,
+    ),
+  );
 
-  Future<void> _toggleEditorialSave(EditorialArticleSaveState save) async {
-    final outcome = await save.toggle();
-    if (outcome == EditorialSaveOutcome.done) {
-      _profileSummary.refresh();
-      if (!mounted) return;
-      refresh(() => _savedArticlesRevision++);
-      if (save.saved) {
-        showFeedback('저장한 이야기에 담았어요. 마이페이지에서 다시 볼 수 있어요.', success: true);
-      } else {
-        hideAppSnackBar(context);
-      }
-    } else if (mounted) {
-      showFeedback(
-        outcome == EditorialSaveOutcome.needsLogin
-            ? '로그인 후 게시글을 저장할 수 있어요.'
-            : '게시글을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
-      );
-    }
+  void _openEditorialArticle(EditorialArticle article) {
+    refresh(() => _selectedEditorialArticle = article);
+    router.push(AppRoute.editorialArticle);
   }
 
   void _openProfileDestination(ProfileDestination destination) {
@@ -613,11 +614,9 @@ extension _AppFlowPages on _AppFlowState {
       return;
     }
     router.push(switch (destination) {
-      ProfileDestination.savedCards => AppRoute.savedCards,
-      ProfileDestination.savedArticles => AppRoute.savedArticles,
       ProfileDestination.savedDrinks => AppRoute.savedDrinks,
       ProfileDestination.savedTerms => AppRoute.savedTerms,
-      ProfileDestination.supportCenter => AppRoute.supportCenter,
+      ProfileDestination.inquiry => AppRoute.supportInquiry,
       ProfileDestination.policy => AppRoute.policy,
       ProfileDestination.notice => throw StateError('opened in the browser'),
     });

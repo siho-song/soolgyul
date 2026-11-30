@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/widgets/app_icon.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/widgets/app_term_tooltip.dart';
 
@@ -64,6 +65,15 @@ void main() {
     expect(tester.takeException(), isNull);
     final action = find.byKey(const ValueKey<String>('term-tooltip-action'));
     final close = find.byKey(const ValueKey<String>('term-tooltip-close'));
+    // The same ✕ as the rest of the app, not one drawn for the balloon.
+    expect(
+      tester
+          .widget<AppIcon>(
+            find.descendant(of: close, matching: find.byType(AppIcon)),
+          )
+          .icon,
+      AppIconAsset.close,
+    );
     const screen = Rect.fromLTWH(0, 0, 360, 640);
     for (final part in <Finder>[action, close]) {
       final rect = tester.getRect(part);

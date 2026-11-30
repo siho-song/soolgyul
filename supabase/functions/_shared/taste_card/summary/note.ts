@@ -1,8 +1,8 @@
 /**
  * 테이스팅 노트: one record laid out as a tasting sheet of its kind of drink
  * (the card's second tab). It holds only what the reader answered and what
- * the catalog states of the bottle: an aroma is listed under the picker it
- * was named in, a gauge is shown at the step the reader set in the sheet's
+ * the catalog states of the bottle: an aroma is listed under 향 by how it
+ * was taken, a gauge is shown at the step the reader set in the sheet's
  * own word, a 맛 밸런스 or 여운 밸런스 mark is the level the catalog read for
  * this bottle (never the kind's usual one), and a section nobody answered
  * stays empty.
@@ -16,7 +16,6 @@ import {
   termByKey,
 } from "../../record_reading/dictionary/dictionary.ts";
 import {
-  type AromaStage,
   GAUGE_LEVEL_DIMENSION,
   type LevelDimension,
 } from "../../record_reading/facts/facts.ts";
@@ -31,6 +30,7 @@ import type {
   SensoryRecord,
 } from "../../record_reading/record/sensory_record.ts";
 import type {
+  RecordLook,
   TasteCardNote,
   TasteCardNoteFelt,
   TasteCardNoteGauge,
@@ -87,14 +87,12 @@ export function writeNote(
   return {
     original_name: originalName(record, bottle),
     facts: bottleRows(record, bottle, sheet),
-    nose: grouped(aromaMarks(record, "nose")),
+    nose: grouped(aromaMarks(record)),
     balance: balance(record, reading.bottle, gauges.palate),
-    flavor: grouped(aromaMarks(record, "palate")),
     // 질감 is no section of its own since 2026-11-16: the mouthfeel gauges
     // are rows of 맛 밸런스. A card stored before keeps what it has.
     texture: [],
     finish_balance: balance(record, reading.bottle, gauges.finish),
-    finish: grouped(aromaMarks(record, "finish")),
     revisit: REVISIT_SAID[reading.answers.revisit] ?? null,
     appearance: appearance(record),
     serving: serving(sheet),
@@ -121,6 +119,53 @@ function sheetOf(record: SensoryRecord): Sheet {
 }
 
 /* ------------------------------------------- what the member fills in */
+
+/**
+ * [look] as far as [note] offers it: a colour or texture is kept only when
+ * it is one of the choices the note holds for its kind of drink. What a
+ * caller sends beyond them, or for a kind that notes no look, is dropped;
+ * the card is written all the same.
+ */
+export function lookOffered(
+  note: TasteCardNote,
+  look: RecordLook | undefined,
+): RecordLook {
+  const offered: RecordLook = {};
+  for (const group of note.appearance?.groups ?? []) {
+    const chosen = look?.[group.key];
+    if (
+      chosen !== undefined &&
+      group.options.some((option) => option.key === chosen)
+    ) {
+      offered[group.key] = chosen;
+    }
+  }
+  return offered;
+}
+
+/**
+ * [note] with the look the record's note holds marked on its groups, each
+ * as the group's `chosen`: what the app draws for a reader who cannot read
+ * the record's note itself (a visitor's card, a card just claimed). A look
+ * the note's groups do not offer marks nothing.
+ */
+export function withLookChosen(
+  note: TasteCardNote,
+  look: RecordLook,
+): TasteCardNote {
+  const held = lookOffered(note, look);
+  if (!note.appearance || Object.keys(held).length === 0) return note;
+  return {
+    ...note,
+    appearance: {
+      ...note.appearance,
+      groups: note.appearance.groups.map((group) => {
+        const chosen = held[group.key];
+        return chosen === undefined ? group : { ...group, chosen };
+      }),
+    },
+  };
+}
 
 /** The look a member may note, for the kinds a sheet asks it of. */
 function appearance(record: SensoryRecord): TasteCardNote["appearance"] {
@@ -268,13 +313,10 @@ function regionName(key: string | null): string | null {
 
 /* ------------------------------------------------- aromas and gauges */
 
-/** The aromas picked in one picker, by how each was taken. */
-function aromaMarks(
-  record: SensoryRecord,
-  stage: AromaStage,
-): TasteCardNoteMark[] {
+/** The aromas picked, by how each was taken. */
+function aromaMarks(record: SensoryRecord): TasteCardNoteMark[] {
   return record.aromas.flatMap((aroma) => {
-    const choice = aroma.stage === stage ? senseChoiceByKey(aroma.key) : null;
+    const choice = senseChoiceByKey(aroma.key);
     return choice
       ? [{
         label: choice.label,

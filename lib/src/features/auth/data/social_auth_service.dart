@@ -43,7 +43,7 @@ class SocialAuthService implements SocialAuthGateway {
     try {
       await _client.auth.getSessionFromUrl(link);
     } catch (error, stack) {
-      _returnFailures.addError(error, stack);
+      _returnFailures.addError(ReturnedLoginFailure(error), stack);
     }
   }
 
@@ -87,6 +87,12 @@ class SocialAuthService implements SocialAuthGateway {
     return SocialAuthProvider.values
         .where((value) => value.name == provider)
         .firstOrNull;
+  }
+
+  @override
+  String? get signedInEmail {
+    final email = _client.auth.currentUser?.email?.trim() ?? '';
+    return email.isEmpty ? null : email;
   }
 
   @override

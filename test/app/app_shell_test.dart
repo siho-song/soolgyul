@@ -24,7 +24,7 @@ void main() {
     await pumpAppAtRoute(tester, AppRoute.home);
 
     await tester.tap(
-      find.descendant(of: find.byType(AppBottomNav), matching: find.text('취향')),
+      find.descendant(of: find.byType(AppBottomNav), matching: find.text('기록')),
     );
     await tester.pump();
 
@@ -48,10 +48,10 @@ void main() {
     final left = scrolled();
     expect(left, greaterThan(0));
 
-    await tester.tap(tab('탐색'));
+    await tester.tap(tab('피드'));
     await tester.pumpAndSettle();
     expect(find.text('설정 및 지원'), findsNothing);
-    await tester.tap(tab('마이페이지'));
+    await tester.tap(tab('내 정보'));
     await tester.pumpAndSettle();
 
     expect(find.byType(AppScreen), findsOneWidget);

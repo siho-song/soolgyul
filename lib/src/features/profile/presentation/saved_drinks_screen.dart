@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/catalog/drink_type.dart';
 import '../../../design/app_layout.dart';
 import '../../../design/app_tokens.dart';
+import '../../../widgets/app_filter_chip.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_state_view.dart';
+import '../../../widgets/app_tap_slop.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../../taste_fit/data/saved_drinks_gateway.dart';
@@ -14,10 +17,10 @@ import '../../taste_fit/data/taste_fit_verdict.dart';
 import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 
 /// 저장한 술: the bottles the reader saved from the fit page, newest first,
-/// listed like search results. Each row carries the face the bottle gets
-/// from the reader's cards as they stand now, not the one it had when it was
-/// saved. A row opens the bottle's fit page, where the heart takes it out
-/// again.
+/// listed like search results. The chips over the list keep the bottles of
+/// one 주종. Each row carries the face the bottle gets from the reader's
+/// cards as they stand now, not the one it had when it was saved. A row
+/// opens the bottle's fit page, where the heart takes it out again.
 class SavedDrinksScreen extends StatefulWidget {
   const SavedDrinksScreen({
     required this.onOpen,
@@ -50,8 +53,16 @@ class SavedDrinksScreen extends StatefulWidget {
 class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
   List<CatalogDrink>? _drinks;
   int _total = 0;
-  bool _loadFailed = false;
+
+  /// The 주종 whose bottles are listed; `null` lists them all.
+  DrinkType? _type;
+
+  /// What the load failed with; null while it has not.
+  Object? _loadError;
   bool _loadingMore = false;
+
+  /// What the last next page failed with; null once a page has come.
+  Object? _moreError;
   int _request = 0;
 
   /// The face of each judged bottle. Old faces stay until new ones arrive.
@@ -109,7 +120,8 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
       return;
     }
     setState(() {
-      _loadFailed = false;
+      _loadError = null;
+      _moreError = null;
       _loadingMore = false;
     });
     try {
@@ -120,16 +132,35 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
         _total = page.total;
       });
       unawaited(_judge(page.drinks));
-    } catch (_) {
+      _fillChosenType();
+    } catch (error) {
       if (!mounted || request != _request) return;
       setState(() {
         _drinks = null;
-        _loadFailed = true;
+        _loadError = error;
       });
     }
   }
 
   bool get _hasMore => (_drinks?.length ?? 0) < _total;
+
+  /// The 주종 a bottle is listed under: the catalog's own key for it, which
+  /// a rosé carries too, and without one the category it was given.
+  static DrinkType? _typeOf(CatalogDrink drink) =>
+      DrinkType.fromKey(drink.categoryKey) ?? drink.category.type;
+
+  void _choose(DrinkType? type) {
+    setState(() => _type = type);
+    _fillChosenType();
+  }
+
+  /// The bottles of one 주종 are picked out of the pages that have come, so
+  /// with one chosen the pages left are asked for one after another: a
+  /// bottle saved long ago is not missing from its 주종. A page that fails
+  /// stops it.
+  void _fillChosenType() {
+    if (_type != null && _hasMore) unawaited(_loadMore());
+  }
 
   /// The next page; a failure leaves the rows shown and asks again the next
   /// time the end is reached.
@@ -138,7 +169,10 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
     final shown = _drinks;
     if (gateway == null || shown == null || _loadingMore || !_hasMore) return;
     final request = _request;
-    setState(() => _loadingMore = true);
+    setState(() {
+      _loadingMore = true;
+      _moreError = null;
+    });
     try {
       final page = await gateway.fetch(offset: shown.length);
       if (!mounted || request != _request) return;
@@ -148,10 +182,14 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
         _drinks = <CatalogDrink>[...shown, ...page.drinks];
       });
       unawaited(_judge(page.drinks));
-    } catch (_) {
+    } catch (error) {
       // Shown rows stay.
+      if (mounted && request == _request) _moreError = error;
     } finally {
       if (mounted && request == _request) setState(() => _loadingMore = false);
+    }
+    if (mounted && request == _request && _moreError == null) {
+      _fillChosenType();
     }
   }
 
@@ -176,15 +214,77 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final drinks = _drinks;
-    if (_loadFailed) {
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      _filters(),
+      const SizedBox(height: AppSpacing.xl),
+      Expanded(child: _list()),
+    ],
+  );
+
+  /// 전체 and one chip for each 주종, as over 나의 용어 사전.
+  Widget _filters() => AppTapSlop(
+    slop: AppFilterChip.rowTapSlop,
+    along: Axis.horizontal,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenX),
+      child: Row(
+        children: <Widget>[
+          for (final (type, label) in <(DrinkType?, String)>[
+            (null, '전체'),
+            for (final type in DrinkType.values) (type, type.label),
+          ]) ...<Widget>[
+            AppFilterChip(
+              key: ValueKey<String>(
+                'saved-drinks-filter-${type?.key ?? 'all'}',
+              ),
+              label: label,
+              selected: _type == type,
+              onPressed: () => _choose(type),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  Widget _list() {
+    final all = _drinks;
+    if (_loadError case final error?) {
       return Center(
-        child: AppErrorView(title: '저장한 술을 불러오지 못했어요', onRetry: _load),
+        child: AppErrorView(
+          title: '저장한 술을 불러오지 못했어요',
+          error: error,
+          onRetry: _load,
+        ),
       );
     }
-    if (drinks == null) return const Center(child: AppLoadingView());
+    if (all == null) return const Center(child: AppLoadingView());
+    final type = _type;
+    final drinks = type == null
+        ? all
+        : <CatalogDrink>[
+            for (final drink in all)
+              if (_typeOf(drink) == type) drink,
+          ];
+    if (drinks.isEmpty && _hasMore) {
+      // Its bottles may be on a page that has not come yet.
+      return Center(
+        child: switch (_moreError) {
+          final error? when !_loadingMore => AppErrorView(
+            title: '저장한 술을 불러오지 못했어요',
+            error: error,
+            onRetry: _loadMore,
+          ),
+          _ => const AppLoadingView(),
+        },
+      );
+    }
     if (drinks.isEmpty) {
+      // The same words whether nothing is saved or nothing of this 주종.
       return const Center(
         child: AppEmptyView(
           icon: AppIconAsset.search,
@@ -203,11 +303,11 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
         return Padding(
           padding: EdgeInsets.fromLTRB(
             horizontalPadding,
-            AppSpacing.md,
+            0,
             horizontalPadding,
             AppSpacing.sm,
           ),
-          // The panel is as tall as its rows; the page scrolls it and asks
+          // The list is as tall as its rows; the page scrolls it and asks
           // for the next page near its end.
           child: NotificationListener<ScrollNotification>(
             onNotification: (notification) {
@@ -216,8 +316,6 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
             },
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
-              // Room for the panel's shadow.
-              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
               child: DrinkSearchResults(
                 key: const ValueKey<String>('saved-drinks-list'),
                 drinks: List<DrinkSelection>.unmodifiable(

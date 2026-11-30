@@ -1,24 +1,13 @@
 {
  "key": "sake", "ko": "사케", "en": "Sake",
  "abv": {"bounds": [10, 14, 17, 19], "range": [13.0, 16.5], "bounds_from": "보통 15~16%, 원주(겐슈) 17~20%, 저알코올 8~13%, 법정 22% 미만 — Sake Times"},
- "axes": [
-  {"key": "sweetness", "ko": "단맛 · 드라이함", "steps": ["초카라구치: 단맛 뺀 극도의 드라이", "카라구치: 산뜻하고 드라이한 끝맛", "나카구치: 단맛과 드라이함의 균형", "아마구치: 쌀의 은은하고 부드러운 단맛", "노준 아마구치: 진하고 풍성한 달콤함"]},
-  {"key": "acidity", "ko": "산미", "steps": ["로우: 신맛 없이 둥글고 순함", "마일드: 은은하게 받쳐 주는 산미", "미디엄: 맛을 또렷하게 잡아 주는 산미", "프레시: 산뜻하게 살아 있는 산미", "하이: 입맛을 확 깨우는 신맛"]},
-  {"key": "umami", "ko": "감칠맛", "steps": ["담백함: 감칠맛 없이 맑고 깨끗함", "은은함: 섬세하게 스치는 쌀의 감칠맛", "적당함: 편안하게 감도는 감칠맛", "풍부함: 입안을 채우는 깊은 쌀의 감칠맛", "농후함: 진하고 꽉 찬 깊은 감칠맛"]},
-  {"key": "body", "ko": "바디감 · 목넘김", "steps": ["물처럼 가벼움: 저항감 없이 술술 넘어감", "산뜻함: 가볍고 경쾌한 목넘김", "미디엄: 부드럽고 적당한 두께감", "풍성함: 입안에 꽉 차는 볼륨감", "묵직함: 진득하고 여운이 짙은 바디"]},
-  {
-   "key": "finish_length", "ko": "여운의 길이",
-   "steps": ["초키레: 칼로 자른 듯 극도로 깔끔한 끊김", "키레: 산뜻하고 군더더기 없는 마무리", "미디엄: 깔끔함과 여운의 균형", "은은한 여운: 쌀의 감칠맛이 부드럽게 이어짐", "요인(여운 깊음): 풍미와 우마미가 길게 남음"]
-  },
-  {"key": "finish_character", "ko": "끝맛의 인상", "ends": ["담려·깔끔", "농순·감칠맛"], "steps": ["맑고 투명한 끝맛", "산뜻한 키레", "밸런스", "깊은 쌀의 감칠맛", "묵직한 우마미 여운"]}
- ],
  "kinds": [
   {
    "key": "junmai", "ko": "준마이", "en": "Junmai", "label": "純米",
    "find": ["준마이슈", "junmai-shu", "도쿠베츠 준마이", "Tokubetsu junmai", "특별 준마이", "tokubetsu junmai-shu"],
    "on_labels": ["Junmai", "Junmai-shu", "純米酒", "純米", "Tokubetsu Junmai", "特別純米酒", "特別純米", "준마이", "준마이슈", "토쿠베츠준마이슈", "토쿠베츠 준마이"],
    "summary": "쌀·쌀누룩·물만으로 빚고 양조 알코올을 넣지 않아서 쌀맛과 감칠맛이 또렷한 사케예요", "abv": {"range": [13.0, 17.0]},
-   "taste": {"sweetness": "low", "acidity": "high", "umami": 4, "body": "mid", "finish_length": "mid", "finish_character": "mid"},
+   "taste": {"sweetness": "mid", "acidity": "high", "umami": 4, "body": "mid", "finish_length": "mid", "finish_character": "mid"},
    "aroma_strength": "mid", "aromas": {"material": ["rice"], "nuruk": ["cereal"]},
    "aromas_usually": {
     "fermentation": {"from": "찐 쌀의 전분을 당으로 바꾸는 누룩곰팡이와 효모가 함께 발효하며 생기는"},
@@ -222,7 +211,7 @@
    "on_labels": ["Junmai Daiginjo", "Junmai Daiginjo-shu", "純米大吟醸酒", "純米大吟醸", "준마이 다이긴죠", "준마이다이긴죠", "준마이다이긴조"],
    "summary": "쌀 겉부분을 절반 이상 깎아 내고 양조 알코올 없이 쌀·누룩·물만으로 빚는 사케예요. 잡맛을 내는 겉부분을 덜어 내고 낮은 온도에서 천천히 발효해서, 효모가 만든 과일 향이 또렷하고 맛이 깨끗해요",
    "abv": {"range": [14.0, 16.0]},
-   "taste": {"sweetness": "mid", "acidity": "low", "umami": 3, "body": "low", "finish_length": "mid", "finish_character": "low"},
+   "taste": {"sweetness": "mid", "acidity": "low", "umami": 2, "body": "low", "finish_length": "mid", "finish_character": "low"},
    "aroma_strength": "mid",
    "aromas": {"yeast": ["melon", "pear", "acacia", "white_flower", "peach", "green_apple", "pineapple", "lychee"]},
    "aromas_how": {"yeast": "쌀 겉부분을 깎아 내고 낮은 온도에서 천천히 발효하는 {술}에서 효모가 빚어낸 화사한"},

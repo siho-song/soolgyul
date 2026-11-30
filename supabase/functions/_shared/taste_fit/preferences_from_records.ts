@@ -246,8 +246,8 @@ const byName = (a: Picked, b: Picked) =>
   b.reaction.localeCompare(a.reaction);
 
 /**
- * The aromas a record names, each taken one way once, at whichever moment it
- * was picked. A 피트 gauge that says there was some names the 피트 aroma.
+ * The aromas a record names, each taken one way once. A 피트 gauge that says
+ * there was some names the 피트 aroma.
  */
 function aromasNamed(answers: RecordForFit["answers"]): Picked[] {
   const found: Picked[] = [];
@@ -339,7 +339,7 @@ function readRecord(mine: KindPreferences, record: RecordForFit) {
   }
   if (whole?.side === "like") impliedLikes(mine, bottle, answers, whole.weight);
   // One family taken one way is one preference of a record, however many
-  // of its aromas were picked and wherever.
+  // of its aromas were picked.
   const taken = new Set<string>();
   for (const { aroma, reaction, byGauge } of aromasNamed(answers)) {
     for (const family of familiesOfAroma(aroma)) mine.met.add(family);

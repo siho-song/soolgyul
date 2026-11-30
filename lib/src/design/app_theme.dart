@@ -15,7 +15,7 @@ class AppTheme {
       onSecondary: AppColors.textOnPrimary,
       surface: AppColors.surfaceCanvas,
       onSurface: AppColors.textPrimary,
-      error: Color(0xFFBA1A1A),
+      error: AppColors.statusError,
       onError: AppColors.textOnPrimary,
       outline: AppColors.borderSubtle,
       outlineVariant: AppColors.borderSubtle,
@@ -59,6 +59,11 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: AppColors.inputCursor,
+        selectionHandleColor: AppColors.inputCursor,
+        selectionColor: AppColors.inputCursor.withValues(alpha: .25),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfacePrimary,
@@ -68,10 +73,10 @@ class AppTheme {
         ),
         border: _inputBorder(AppColors.borderSubtle),
         enabledBorder: _inputBorder(AppColors.borderSubtle),
-        focusedBorder: _inputBorder(AppColors.actionPrimary, width: 1.4),
+        focusedBorder: _inputBorder(AppColors.borderFocused, width: 1.4),
         errorBorder: _inputBorder(colorScheme.error),
         focusedErrorBorder: _inputBorder(colorScheme.error, width: 1.4),
-        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textTertiary),
+        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textHint),
       ),
       // Every button that is only words (다시 시도, 더 보기, 최신순) reads the
       // same: deep wine, 13px bold.
@@ -106,7 +111,7 @@ class AppTheme {
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.surfacePrimary,
-        elevation: 6,
+        elevation: 2,
         actionTextColor: AppColors.actionPrimaryStrong,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),

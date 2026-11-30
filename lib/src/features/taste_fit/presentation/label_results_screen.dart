@@ -5,7 +5,7 @@ import '../../../design/app_typography.dart';
 import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
-import '../../../widgets/app_surface.dart';
+import '../../../widgets/app_paper.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_badge.dart';
@@ -61,17 +61,15 @@ List<(CatalogDrink, TasteFitBadge)> labelFindsRanked(
 /// fit face ranked best first, then the ones the reader has no record of
 /// their kind to judge by, under the sentence that says so. 더 찍기 and 검색
 /// stand at the top left and the ✕ that closes the finds at the top right.
-/// A row opens the drink's fit page; a drink among 저장한 술 wears a small
-/// heart after its name. A photo of a list adds the names it printed that
-/// no drink was found for ([missed]), under the finds.
+/// A row opens the drink's fit page. A photo of a list adds the names it
+/// printed that no drink was found for ([missed]), under the finds.
 class LabelResultsScreen extends StatelessWidget {
   const LabelResultsScreen({
     required this.finds,
     required this.fit,
-    required this.saved,
-    required this.onMore,
-    required this.onSearch,
     required this.onClose,
+    this.onMore,
+    this.onSearch,
     required this.onSelect,
     this.checking = 0,
     this.missed = const <String>[],
@@ -103,10 +101,10 @@ class LabelResultsScreen extends StatelessWidget {
   final List<CatalogDrink> finds;
   final TasteFitResponse? fit;
 
-  /// The ids of the finds among 저장한 술.
-  final Set<String> saved;
-  final VoidCallback onMore;
-  final VoidCallback onSearch;
+  /// `null` hides the chip: a judgment opened again from 최근 판정한 술
+  /// takes no more photos and no name search.
+  final VoidCallback? onMore;
+  final VoidCallback? onSearch;
   final VoidCallback onClose;
   final ValueChanged<CatalogDrink> onSelect;
 
@@ -118,8 +116,7 @@ class LabelResultsScreen extends StatelessWidget {
       for (final drink in finds)
         if (!rankedIds.contains(drink.id)) drink,
     ];
-    return Scaffold(
-      backgroundColor: AppColors.surfaceCanvas,
+    return AppPaperScaffold(
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -130,23 +127,26 @@ class LabelResultsScreen extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   const SizedBox(width: AppSpacing.sheetX),
-                  AppChip(
-                    key: const ValueKey<String>('label-results-more'),
-                    label: moreLabel,
-                    leadingIcon: moreIcon,
-                    variant: AppChipVariant.outline,
-                    tone: AppChipTone.neutral,
-                    onPressed: onMore,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  AppChip(
-                    key: const ValueKey<String>('label-results-search'),
-                    label: labelResultsSearchLabel,
-                    leadingIcon: AppIconAsset.search,
-                    variant: AppChipVariant.outline,
-                    tone: AppChipTone.neutral,
-                    onPressed: onSearch,
-                  ),
+                  if (onMore case final more?) ...<Widget>[
+                    AppChip(
+                      key: const ValueKey<String>('label-results-more'),
+                      label: moreLabel,
+                      leadingIcon: moreIcon,
+                      variant: AppChipVariant.outline,
+                      tone: AppChipTone.neutral,
+                      onPressed: more,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  if (onSearch case final search?)
+                    AppChip(
+                      key: const ValueKey<String>('label-results-search'),
+                      label: labelResultsSearchLabel,
+                      leadingIcon: AppIconAsset.search,
+                      variant: AppChipVariant.outline,
+                      tone: AppChipTone.neutral,
+                      onPressed: search,
+                    ),
                   const Spacer(),
                   AppIconButton(
                     key: const ValueKey<String>('label-results-close'),
@@ -214,7 +214,6 @@ class LabelResultsScreen extends StatelessWidget {
                                   // One find has nothing to be placed among.
                                   place: ranked.length > 1 ? index + 1 : null,
                                   badge: badge,
-                                  saved: saved.contains(drink.id),
                                   onTap: () => onSelect(drink),
                                 ),
                             ],
@@ -235,7 +234,6 @@ class LabelResultsScreen extends StatelessWidget {
                                   drink: drink,
                                   place: null,
                                   badge: null,
-                                  saved: saved.contains(drink.id),
                                   onTap: () => onSelect(drink),
                                 ),
                             ],
@@ -307,46 +305,32 @@ class _NothingFound extends StatelessWidget {
   );
 }
 
-/// The names no drink was found for, one a row on a card, as printed.
+/// The names no drink was found for, one a row on the page, as printed.
 class _MissedNames extends StatelessWidget {
   const _MissedNames(this.names);
 
   final List<String> names;
 
   @override
-  Widget build(BuildContext context) => AppSurface(
-    borderRadius: AppRadii.compactCard,
-    variant: AppSurfaceVariant.elevated,
-    boxShadow: AppShadows.searchResults,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (final (index, name) in names.indexed) ...<Widget>[
-          if (index != 0)
-            const Divider(
-              height: 1,
-              indent: 16,
-              endIndent: 16,
-              color: AppColors.borderSubtle,
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.bodyMuted,
-              ),
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      for (final (index, name) in names.indexed) ...<Widget>[
+        if (index != 0) const Divider(height: 1, color: AppColors.borderSubtle),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodyMuted,
             ),
           ),
-        ],
+        ),
       ],
-    ),
+    ],
   );
 }
 
@@ -364,32 +348,22 @@ class _Checking extends StatelessWidget {
   );
 }
 
-/// Rows on one white card, a thin line between them.
+/// Rows on the page with no box, a thin line between them, running to the
+/// page's sides as search results do.
 class _Rows extends StatelessWidget {
   const _Rows({required this.rows, super.key});
 
   final List<_FindRow> rows;
 
   @override
-  Widget build(BuildContext context) => AppSurface(
-    borderRadius: AppRadii.compactCard,
-    variant: AppSurfaceVariant.elevated,
-    boxShadow: AppShadows.searchResults,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (final (index, row) in rows.indexed) ...<Widget>[
-          if (index != 0)
-            const Divider(
-              height: 1,
-              indent: 16,
-              endIndent: 16,
-              color: AppColors.borderSubtle,
-            ),
-          row,
-        ],
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      for (final (index, row) in rows.indexed) ...<Widget>[
+        if (index != 0) const Divider(height: 1, color: AppColors.borderSubtle),
+        row,
       ],
-    ),
+    ],
   );
 }
 
@@ -401,14 +375,12 @@ class _FindRow extends StatelessWidget {
     required this.drink,
     required this.place,
     required this.badge,
-    required this.saved,
     required this.onTap,
   });
 
   final CatalogDrink drink;
   final int? place;
   final TasteFitBadge? badge;
-  final bool saved;
   final VoidCallback onTap;
 
   @override
@@ -426,7 +398,6 @@ class _FindRow extends StatelessWidget {
           height: 56,
           child: Row(
             children: <Widget>[
-              const SizedBox(width: AppSpacing.lg),
               if (place != null) ...<Widget>[
                 _Place(place, best: place == 1 && badge == TasteFitBadge.star),
                 const SizedBox(width: AppSpacing.s10),
@@ -436,27 +407,11 @@ class _FindRow extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            drink.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.menuItemTitle,
-                          ),
-                        ),
-                        if (saved) ...const <Widget>[
-                          SizedBox(width: AppSpacing.xs),
-                          Icon(
-                            Icons.favorite_rounded,
-                            key: ValueKey<String>('label-find-saved'),
-                            size: AppSizes.iconXs,
-                            color: AppColors.actionPrimary,
-                            semanticLabel: '저장한 술',
-                          ),
-                        ],
-                      ],
+                    Text(
+                      drink.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.menuItemTitle,
                     ),
                     if (facts.isNotEmpty)
                       Text(
@@ -470,7 +425,6 @@ class _FindRow extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               if (badge != null) TasteFitRowBadge(badge),
-              const SizedBox(width: AppSpacing.lg),
             ],
           ),
         ),

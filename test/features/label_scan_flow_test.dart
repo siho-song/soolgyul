@@ -9,7 +9,6 @@ import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_layout.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart';
-import 'package:soolgyul/src/features/taste_fit/data/saved_drinks_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_camera_screen.dart';
@@ -139,25 +138,6 @@ class _Photos implements LabelTextRecognizer, LabelBottleReader {
       Uint8List.fromList(const <int>[0xFF, 0xD8]);
 }
 
-class _Saved implements SavedDrinksGateway {
-  _Saved(this.ids);
-
-  final Set<String> ids;
-
-  @override
-  Future<bool> isSaved(String drinkId) async => ids.contains(drinkId);
-
-  @override
-  Future<SavedDrinksPage> fetch({int offset = 0}) => throw UnimplementedError();
-
-  @override
-  Future<void> save(String drinkId, {TasteFitBadge? badge}) =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> unsave(String drinkId) => throw UnimplementedError();
-}
-
 class _FailingFit implements TasteFitGateway {
   int fails = 1;
 
@@ -195,7 +175,6 @@ Future<List<TasteFitSelection>> _open(
   required Map<String, List<BottleCut>> photos,
   CatalogSearchGateway? catalog,
   TasteFitGateway? fit,
-  SavedDrinksGateway? saved,
   FakeDiscoveryEvents? events,
   LabelTextRecognizer? recognizer,
 }) async {
@@ -215,7 +194,6 @@ Future<List<TasteFitSelection>> _open(
                     catalogSearchGateway: catalog ?? _Catalog(),
                     recognizer: recognizer ?? _Photos(photos),
                     tasteFitGateway: fit ?? FakeTasteFit(_whiskyFit),
-                    savedDrinks: saved,
                     discoveryEvents: events,
                     onSelect: selected.add,
                   ),
@@ -264,7 +242,6 @@ void main() {
         'c.jpg': <BottleCut>[_montesCut(.05)],
         'd.jpg': <BottleCut>[_jamesonCut(.05)],
       },
-      saved: _Saved(<String>{_jameson.id}),
       events: events,
     );
     for (final photo in <String>['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg']) {
@@ -286,6 +263,11 @@ void main() {
     final note = tester.getTopLeft(find.text(labelResultsUnjudgedNote)).dy;
     expect(_top(tester, _ardbeg), lessThan(note));
     expect(note, lessThan(_top(tester, _montes)));
+    // The rows run to the page's sides, in line with the title above them.
+    expect(
+      tester.getTopLeft(_key('label-find:${_glenfiddich.id}')).dx,
+      tester.getTopLeft(find.text(labelResultsRankTitle)).dx,
+    );
     final ranked = _key('label-results-ranked');
     for (final place in <String>['1', '2', '3']) {
       expect(
@@ -293,7 +275,11 @@ void main() {
         findsOneWidget,
       );
     }
-    expect(_key('label-find-saved'), findsOneWidget);
+    // No heart on a row: a find among 저장한 술 looks like any other.
+    expect(
+      find.byKey(const ValueKey<String>('label-find-saved')),
+      findsNothing,
+    );
     expect(
       events.events.where((event) => event.startsWith('label_match')).length,
       4,

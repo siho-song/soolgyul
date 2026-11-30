@@ -1,3 +1,4 @@
+import '../../../core/errors/connection_failure.dart';
 import 'dart:collection';
 import 'dart:typed_data';
 
@@ -173,6 +174,10 @@ class PhotoDrinksException implements Exception {
   const PhotoDrinksException();
 }
 
-class CatalogSearchException implements Exception {
-  const CatalogSearchException();
+class CatalogSearchException implements Exception, RewordedFailure {
+  const CatalogSearchException({this.cause});
+
+  /// What the search failed with.
+  @override
+  final Object? cause;
 }

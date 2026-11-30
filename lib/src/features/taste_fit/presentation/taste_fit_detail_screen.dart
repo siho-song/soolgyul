@@ -3,9 +3,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/sensory/sensory_gauges.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_page_scroll_view.dart';
+import '../../onboarding/data/sensory_questionnaire_data.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_headline.dart';
@@ -15,6 +17,7 @@ import 'widgets/taste_fit_paper_card.dart';
 import 'taste_fit_search_screen.dart';
 import '../../../widgets/app_network_image.dart';
 import '../../../widgets/app_state_view.dart';
+import '../../../widgets/app_surface.dart';
 
 /// One searched bottle: photo and names, and the verdict and the levels on
 /// two 한지 notes. It is looked at before buying, so no record starts here.
@@ -27,8 +30,12 @@ class TasteFitDetailScreen extends StatefulWidget {
     this.gateway,
     this.onJudged,
     this.revision = 0,
+    this.gaugeSheet = bundledGaugeDefinitions,
     super.key,
   });
+
+  /// Reads the gauge sheet the levels are named and drawn by.
+  final Future<SensoryGaugeDefinitions> Function() gaugeSheet;
 
   final TasteFitSelection selection;
   final TasteFitGateway? gateway;
@@ -52,11 +59,16 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
   /// nothing is known of the reader's cards.
   late bool _judged = widget.selection.judged;
   bool _judging = false;
-  bool _failed = false;
+
+  /// What judging failed with; null while it has not.
+  Object? _failure;
 
   /// Goes up with every fit call, so a late answer to an older one is
   /// dropped.
   int _request = 0;
+
+  /// The gauge sheet, read once for the page.
+  late final Future<SensoryGaugeDefinitions> _sheet = widget.gaugeSheet();
 
   @override
   void initState() {
@@ -75,22 +87,24 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
     final gateway = widget.gateway;
     if (gateway == null) return;
     _judging = true;
-    _failed = false;
+    _failure = null;
     unawaited(_judge(gateway, ++_request));
   }
 
   Future<void> _judge(TasteFitGateway gateway, int request) async {
     TasteFitResponse? response;
+    Object? failure;
     try {
       response = await gateway.judge(<String>[widget.selection.drink.id]);
-    } on TasteFitGatewayException {
+    } on TasteFitGatewayException catch (error) {
       // Said in the verdict's place, with the retry.
+      failure = error;
     }
     if (!mounted || request != _request) return;
     setState(() {
       _judging = false;
       if (response == null) {
-        _failed = true;
+        _failure = failure;
       } else {
         _verdict = response.verdictFor(widget.selection.drink.id);
         _hasCards = response.hasCards;
@@ -98,6 +112,36 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
       }
     });
     if (response != null) widget.onJudged?.call(_verdict, _hasCards);
+  }
+
+  /// What stands under the bottle's name about the fit: the verdict, the
+  /// wait for it, why it failed, or the ask for a first card; null while
+  /// nothing is known yet.
+  Widget? _verdictPart(TasteFitVerdict? verdict, bool hasCards) {
+    if (hasCards && verdict != null) return TasteFitPaperCard(verdict: verdict);
+    if (_judging) {
+      return const AppLoadingView(
+        key: ValueKey<String>('taste-fit-judging'),
+        compact: true,
+      );
+    }
+    if (_failure != null) {
+      return AppCardError(
+        key: const ValueKey<String>('taste-fit-judge-failed'),
+        message: tasteFitJudgeFailedMessage,
+        error: _failure,
+        onRetry: () => setState(_startJudging),
+      );
+    }
+    // Only a reader the server said has no cards is asked for one.
+    if (_judged && !hasCards) {
+      return const Text(
+        tasteFitNoCardsHint,
+        textAlign: TextAlign.center,
+        style: AppTextStyles.modalBody,
+      );
+    }
+    return null;
   }
 
   @override
@@ -153,32 +197,31 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
               const SizedBox(height: AppSpacing.sm),
               TasteFitFactChips(facts: verdict.facts),
             ],
-            const SizedBox(height: AppSpacing.s14),
             // A verdict already shown stays while it is asked for again.
-            if (hasCards && verdict != null)
-              TasteFitPaperCard(verdict: verdict)
-            else if (_judging)
-              const AppLoadingView(
-                key: ValueKey<String>('taste-fit-judging'),
-                compact: true,
-              )
-            else if (_failed)
-              AppCardError(
-                key: const ValueKey<String>('taste-fit-judge-failed'),
-                message: tasteFitJudgeFailedMessage,
-                onRetry: () => setState(_startJudging),
-              )
-            // Only a reader the server said has no cards is asked for one.
-            else if (_judged && !hasCards)
-              const Text(
-                tasteFitNoCardsHint,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.modalBody,
-              ),
-            if (levels.isNotEmpty) ...<Widget>[
-              const SizedBox(height: AppSpacing.s14),
-              TasteFitLevelCard(levels: levels),
+            if (_verdictPart(verdict, hasCards) case final part?) ...<Widget>[
+              const AppSectionRule(),
+              part,
             ],
+            // The levels wait for the sheet that names them.
+            if (levels.isNotEmpty)
+              FutureBuilder<SensoryGaugeDefinitions>(
+                future: _sheet,
+                builder: (context, sheet) {
+                  final data = sheet.data;
+                  if (data == null) return const SizedBox.shrink();
+                  final card = TasteFitLevelCard(
+                    levels: levels,
+                    sheet: data,
+                    categoryKey: drink.categoryKey ?? drink.category.type?.key,
+                    styleKey: drink.styleKey,
+                  );
+                  if (card.rows.isEmpty) return const SizedBox.shrink();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[const AppSectionRule(), card],
+                  );
+                },
+              ),
           ],
         ),
       ),

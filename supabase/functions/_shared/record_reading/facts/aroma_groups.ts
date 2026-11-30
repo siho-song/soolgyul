@@ -1,260 +1,53 @@
 /**
- * The sixteen groups the aromas a reader can pick fall in: 사과 and 체리 are
- * fruit, 누룩 and 요거트 fermentation. A fact about the aroma, read by every
- * part that speaks of aromas by group (the card's name, the taste letters, a
- * bottle's tags).
+ * The groups the aromas a reader can pick fall in: the dictionary's aroma
+ * families that hold an offered aroma (catalog/dictionary/senses.json), so
+ * 사과 and 체리 are 과일 and 누룩 and 요거트 발효·효모. Read by every part
+ * that speaks of aromas by group (the card's name, the taste letters, a
+ * bottle's tags). Each group carries the word a card's name calls it by.
  */
-export const AROMA_GROUPS = [
-  {
-    key: "fruity",
-    aromas: [
-      "apple",
-      "pear",
-      "peach",
-      "plum",
-      "ume",
-      "cherry",
-      "berry",
-      "tropical_fruit",
-      "orange_tangerine",
-      "lemon_lime",
-      "yuzu",
-      "citrus",
-      "grape",
-      "green_grape",
-      "melon",
-      "korean_melon",
-      "watermelon",
-      "fresh_fig",
-      "jammy",
-      "fruit_syrup",
-      "dried_fruit",
-      "banana",
-      "coconut",
-      "kiwi",
-      "mango",
-      "pineapple",
-      "grapefruit",
-      "pomegranate",
-      "ginjo_aroma",
-      "apricot",
-      "blueberry",
-      "cranberry",
-      "green_apple",
-      "lychee",
-      "quince",
-      "raisin",
-      "strawberry",
-      "black_cherry",
-      "red_cherry",
-      "blackberry",
-      "raspberry",
-      "omija_bokbunja",
-      "passion_fruit",
-      "orange",
-      "tangerine_mandarin",
-      "lemon",
-      "lime",
-      "marmalade",
-      "dried_apricot",
-      "dried_fig",
-      "jujube",
-      "prune",
-    ],
-  },
-  {
-    key: "floral",
-    aromas: [
-      "floral",
-      "acacia",
-      "jasmine",
-      "rose",
-      "lavender",
-      "chamomile",
-      "white_flower",
-      "red_flower",
-      "violet",
-      "cherry_plum_blossom",
-    ],
-  },
-  {
-    key: "herbal",
-    aromas: [
-      "mint",
-      "herbal",
-      "tea",
-      "leaf",
-      "hay",
-      "medicinal_herb",
-      "green_tea",
-      "matcha",
-      "black_tea",
-      "earl_grey",
-      "hop",
-      "eucalyptus",
-      "rosemary",
-      "mugwort",
-      "grass",
-    ],
-  },
-  {
-    key: "vegetable",
-    aromas: [
-      "vegetal",
-      "tomato",
-      "agave",
-    ],
-  },
-  {
-    key: "bakery",
-    aromas: [
-      "bread",
-      "cereal",
-      "roasted",
-      "corn",
-      "rice",
-      "barley",
-      "malt",
-      "wheat",
-      "toast",
-      "brioche",
-      "scorched_rice",
-    ],
-  },
-  {
-    key: "sweet_aroma",
-    aromas: [
-      "dessert_aromatic",
-      "toffee",
-      "vanilla",
-      "caramel",
-      "brown_sugar",
-      "maple_syrup",
-      "honey",
-      "candy",
-      "custard",
-      "creme_brulee",
-    ],
-  },
-  {
-    key: "nutty",
-    aromas: [
-      "nutty",
-      "almond",
-      "walnut",
-      "hazelnut",
-      "macadamia",
-      "cashew",
-      "pecan",
-      "peanut",
-      "chestnut",
-      "sesame",
-    ],
-  },
-  {
-    key: "mocha",
-    aromas: [
-      "chocolate",
-      "coffee",
-      "mocha",
-      "dark_chocolate",
-      "milk_chocolate",
-      "cocoa",
-    ],
-  },
-  {
-    key: "milky",
-    aromas: [
-      "dairy",
-      "butter",
-      "cream",
-      "cheese",
-    ],
-  },
-  {
-    key: "woody",
-    aromas: [
-      "wood",
-      "sherry",
-      "oak",
-      "cherry_wood",
-      "cedar",
-      "pine",
-      "sandalwood",
-    ],
-  },
-  {
-    key: "smoky",
-    aromas: [
-      "smoke",
-      "tobacco",
-      "peat",
-    ],
-  },
-  {
-    key: "terroir",
-    aromas: [
-      "earth",
-      "mushroom",
-      "wet_stone",
-      "mineral",
-      "saline",
-    ],
-  },
-  {
-    key: "savory",
-    aromas: [
-      "savory",
-      "olive",
-    ],
-  },
-  {
-    key: "spice",
-    aromas: [
-      "pepper",
-      "spice",
-      "cinnamon",
-      "ginger",
-      "clove",
-      "coriander_seed",
-      "juniper",
-      "nutmeg",
-      "liquorice",
-    ],
-  },
-  {
-    key: "fermented",
-    aromas: [
-      "fermentation",
-      "nuruk",
-      "yeast",
-      "lactic",
-    ],
-  },
-  {
-    key: "leathery",
-    aromas: [
-      "leather",
-    ],
-  },
-] as const satisfies readonly { key: string; aromas: readonly string[] }[];
+import { SENSE_ROWS } from "../dictionary/aromas.ts";
 
-export type AromaGroupKey = typeof AROMA_GROUPS[number]["key"];
+export type AromaGroupKey = string;
 
-const GROUP_OF: Readonly<Partial<Record<string, AromaGroupKey>>> = (() => {
-  const result: Record<string, AromaGroupKey> = Object.create(null);
-  for (const group of AROMA_GROUPS) {
-    for (const aroma of group.aromas) {
-      if (Object.hasOwn(result, aroma)) {
-        throw new Error(`aroma_in_two_groups:${aroma}`);
-      }
-      result[aroma] = group.key;
+export type AromaGroup = Readonly<{
+  key: AromaGroupKey;
+  /** The word of the group in a card's name (프루티, 떼루아). */
+  name_word: string;
+  aromas: readonly string[];
+}>;
+
+/** The groups in the dictionary's order, which breaks ties between names. */
+export const AROMA_GROUPS: readonly AromaGroup[] = (() => {
+  const groups = new Map<string, { name_word: string; aromas: string[] }>();
+  for (const row of SENSE_ROWS) {
+    if (!row.word.choice || row.type !== "aroma" || !row.family) continue;
+    const { key, name_word } = row.family;
+    if (!name_word) throw new Error(`aroma_family_without_name_word:${key}`);
+    let group = groups.get(key);
+    if (!group) {
+      group = { name_word, aromas: [] };
+      groups.set(key, group);
     }
+    group.aromas.push(row.word.key);
   }
-  return Object.freeze(result);
+  return Object.freeze(
+    [...groups].map(([key, group]) =>
+      Object.freeze({
+        key,
+        name_word: group.name_word,
+        aromas: Object.freeze(group.aromas),
+      })
+    ),
+  );
 })();
+
+const GROUP_OF: ReadonlyMap<string, AromaGroupKey> = new Map(
+  AROMA_GROUPS.flatMap((group) =>
+    group.aromas.map((aroma) => [aroma, group.key])
+  ),
+);
 
 /** The group of an aroma, or null for one that belongs to none. */
 export function groupOfAroma(aroma: string): AromaGroupKey | null {
-  return GROUP_OF[aroma] ?? null;
+  return GROUP_OF.get(aroma) ?? null;
 }

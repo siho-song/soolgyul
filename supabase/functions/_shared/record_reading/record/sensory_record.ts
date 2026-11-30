@@ -3,7 +3,7 @@
 // from a request and the catalog; record_reading/read_record.ts reads the answers and looks the
 // bottle up.
 import type { AlcoholCategory } from "../../contract.ts";
-import type { AromaStage, GaugeAxis } from "../facts/facts.ts";
+import type { GaugeAxis } from "../facts/facts.ts";
 
 export type SensoryScore = 1 | 2 | 3 | 4 | 5;
 export type SensoryDimension =
@@ -28,9 +28,8 @@ export type SensoryGauge = {
   answerRef: string;
 };
 
-/** One aroma picked in one of the three pickers, and how it was taken. */
+/** One aroma picked on the nose, and how it was taken. */
 export type SensoryAroma = {
-  stage: AromaStage;
   key: string;
   reaction: "liked" | "burden";
   answerRef: string;
@@ -89,6 +88,6 @@ export type SensoryRecord = {
   };
   /** The answered gauges the drink is asked, in the order of the axes. */
   gauges: readonly SensoryGauge[];
-  /** The picked aromas: nose, palate, finish, each in key order. */
+  /** The picked aromas, in key order. */
   aromas: readonly SensoryAroma[];
 };

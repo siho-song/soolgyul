@@ -19,18 +19,13 @@ TasteCardNoteViewData? _parseNote(Object? value, String path) {
       nose: _parseNoteGroups(object['nose'], '$path.nose'),
       balance: _parseNoteBalanceRows(object['balance'], '$path.balance'),
       texture: _parseNoteGroups(object['texture'], '$path.texture'),
-      // Left out by a card stored before the palate asked its flavours.
-      flavor: object['flavor'] == null
-          ? null
-          : _parseNoteGroups(object['flavor'], '$path.flavor'),
-      // Left out by a card stored before the finish's gauges were rows.
+      // Left out by a card answered before the gauges.
       finishBalance: object['finish_balance'] == null
           ? null
           : _parseNoteBalanceRows(
               object['finish_balance'],
               '$path.finish_balance',
             ),
-      finish: _parseNoteGroups(object['finish'], '$path.finish'),
       revisit: _noteText(object['revisit']),
       appearance: _parseNoteAppearance(
         object['appearance'],
@@ -55,7 +50,7 @@ TasteCardNoteFactViewData _parseNoteFact(Object? value, String path) {
   );
 }
 
-/// 향, 질감, 풍미 and 여운 alike: the server's groups, in its order.
+/// 향 and 질감 alike: the server's groups, in its order.
 List<TasteCardNoteGroupViewData> _parseNoteGroups(Object? value, String path) =>
     <TasteCardNoteGroupViewData>[
       for (final (index, item) in _noteItems(value, path))
@@ -169,6 +164,8 @@ TasteCardNoteChoiceViewData? _parseNoteGroupChoice(Object? value, String path) {
   final object = _record(value, path);
   final field = _string(object['key'], '$path.key');
   final options = _parseNoteOptions(object['options'], '$path.options');
+  // A key that is none of the options chooses nothing.
+  final chosen = _noteText(object['chosen']);
   return !_appearanceFields.contains(field) || options.isEmpty
       ? null
       : TasteCardNoteChoiceViewData(
@@ -176,6 +173,9 @@ TasteCardNoteChoiceViewData? _parseNoteGroupChoice(Object? value, String path) {
           label: _nonEmpty(object['label'], '$path.label'),
           prompt: _noteText(object['prompt']),
           options: options,
+          chosenKey: options.any((option) => option.key == chosen)
+              ? chosen
+              : null,
         );
 }
 

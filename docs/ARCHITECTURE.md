@@ -73,7 +73,7 @@ Flutter는 repository 원천 자료나 Supabase table을 임의로 읽지 않고
 - Auth: Kakao, Apple, Google만 사용한다. `auth.users` insert trigger가 같은 UUID의 제품 계정(`users`)과 빈 profile을 만든다. 받지 않은 약관·개인정보·만 19세 확인 시각은 만들지 않으며 해당 동의는 `complete-profile` 흐름이 저장한다.
 - Postgres: 계정·동의 이력, 관심 주종, 즐겨찾기, 정보글과 사용자 bookmark, 술 catalog serving 자료, 기록과 답변, 술결카드 결과, 탈퇴 상태를 저장한다. 테이블 목록과 접근 규칙은 `DATABASE.md`, 논리 계약은 `specs/ALCOHOL_CATALOG_DATA_CONTRACT.md`가 정본이다.
 - Storage: `soolgyul-private`(문의 첨부 사진, owner-only), `alcohol-product-images`(공개 상품 이미지), `soolgyul-editorial`(정보글 이미지), `soolgyul-catalog-snapshots`(카탈로그 수집 원문과 수집 메타데이터의 유일한 보관본, `catalog-archive/latest/`, service role로만 읽는다)이다. 보존 기간 처리는 bucket이 아니라 pg_cron job `soolgyul-account-retention`·`soolgyul-anonymous-retention`이 맡는다.
-- Edge Functions (`functions/`): 서버 판정이 필요한 application boundary다.
+- Edge Functions (`functions/`): 서버 판정이 필요한 application boundary다. `tools/deploy_functions.sh`가 커밋된 tree의 사본에서 함수가 import하는 JSON(사전 등)을 gzip 모듈로 묶고 Deno test를 거친 뒤 배포한다.
   - `taste-card-generations`: 술결카드 생성(익명 첫 기록과 인증 반복 기록).
   - `taste-card-conversions`: 익명 첫 결과를 계정으로 한 번만 전환.
   - `taste-card-results`: 저장된 결과의 owner 조회.
@@ -97,7 +97,7 @@ catalog/dictionary/{wine,whisky,sake,korean_traditional}.json (사전의 주종 
 catalog/dictionary/senses.json (맛 축의 이름과 뜻, 향·질감·여운 표현의 트리, 앱이 고르게 하는 대표 표현)
 catalog/dictionary/evidence.json (사전 값의 출처: 참고 문헌, 인용문, 주소, 수집일. 도구만 읽는다)
 catalog/dictionary/kind_spreads.json (주종별 분포: 수치마다 몇 병인지, 도수 분포, 향 계열 비율, 캐스크·제법·원료·품종·산지 스타일마다 몇 병인지와 그 병들이 수치마다 몇 병이고 어떤 향을 가졌는지. 카드가 어떤 이름이 어떤 맛을 가졌다고 말하거나 권해도 되는지는 `facts/name_counts.ts` 한 곳이 이 값으로 답하고, 그 판단에 쓰는 기준 숫자도 거기에 있다. 한 칸에 이유를 몇 개, 태그를 몇 개까지 쓰는지는 `limits.ts`에 있다. 함수가 시작할 때 쓰는 사본이고, 함수는 밤마다 다시 센 값을 `catalog_kind_spreads`에서 읽어 바꿔 쓴다. 세는 일은 .github/workflows/kind-spreads.yml이 tools/catalog/refresh_kind_spreads.ts로 한다)
-catalog/sensory/ (답 선지 정의, 향 선택 참고·빈도, 수집 도구가 세부 향을 사전의 향으로 바꾸는 변환표)
+catalog/sensory/ (답 선지 정의, 향 빈도, 수집 도구가 세부 향을 사전의 향으로 바꾸는 변환표)
 config/catalog/enrichment_taxonomy_v2.json (DB 용어표 계약: 상품에 배정할 수 있는 키와 이름, 정의, 순서)
 manual-import/fill-work/rows.sqlite3 (수집·정규화 작업 DB)
   -> tools/catalog (수집 connector, 이름·상품 정규화, 중복 판정, 감각 채움, 검증)
@@ -204,7 +204,7 @@ records of one account (답 + 지금의 카탈로그, record_reading/load_record
 
 ### 탈퇴와 삭제
 
-탈퇴 요청 즉시 계정, 기록과 개인화 데이터의 일반 접근을 차단한다. 30일 안에는 복구할 수 있고, 만료 후 service-role purge(`account-retention-purge`)가 계정, 소셜 연결, 기록, 사진, 답변, 자유 입력, 결과와 snapshot을 영구 삭제한다. 클라이언트는 purge 권한을 갖지 않는다.
+탈퇴 요청 즉시 계정, 기록과 개인화 데이터의 일반 접근을 차단한다. 7일 안에는 복구할 수 있고, 만료 후 service-role purge(`account-retention-purge`)가 계정, 소셜 연결, 기록, 사진, 답변, 자유 입력, 결과와 snapshot을 영구 삭제한다. 클라이언트는 purge 권한을 갖지 않는다.
 
 ## 계약 우선순위
 

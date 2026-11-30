@@ -234,7 +234,6 @@ export type DrinkFile = {
   ko: string;
   en: string;
   abv: Abv;
-  axes: Axis[];
   kinds: KindNode[];
   grapes?: GrapeNode[];
   producers: ProducerNode[];
@@ -290,7 +289,6 @@ export type TagGroup = {
 export type Pending = { label: string; reason: string };
 
 export type Choice = {
-  label: string;
   order: number;
   group: string;
   said_of?: string[];
@@ -320,6 +318,8 @@ export type FamilyNode = {
   ko: string;
   of: "descriptor" | "texture" | "finish_character";
   kind?: string;
+  /** The word a card's name calls an aroma family by (프루티, 우디). */
+  name_word?: string;
   summary: string | null;
   traits?: string[];
   pending?: Pending;

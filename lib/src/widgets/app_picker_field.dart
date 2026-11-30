@@ -8,8 +8,8 @@ import 'app_icon.dart';
 const double appPickerFieldHeight = 54;
 
 /// The arrow at the right of a field that opens a picker or a list.
-const Widget appPickerArrow = Icon(
-  Icons.expand_more,
+const Widget appPickerArrow = AppIcon(
+  AppIconAsset.expand,
   size: AppSizes.iconMd,
   color: AppColors.textTertiary,
 );
@@ -29,7 +29,7 @@ InputDecoration appPickerDecoration({String? hintText}) => InputDecoration(
   border: _border(AppColors.borderSubtle, 1),
   enabledBorder: _border(AppColors.borderSubtle, 1),
   disabledBorder: _border(AppColors.borderSubtle, 1),
-  focusedBorder: _border(AppColors.actionPrimary, 1.6),
+  focusedBorder: _border(AppColors.borderFocused, 1.6),
 );
 
 OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(

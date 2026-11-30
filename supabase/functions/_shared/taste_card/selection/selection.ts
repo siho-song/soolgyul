@@ -7,17 +7,16 @@
  * A reason is chosen from the reader's side (the user's word, 2026-11-21:
  * "사용자에게 가장 잘 맞는 근거"):
  *
- *   what was felt most     an end step (1 or 5) or an aroma picked at more
- *                          than one moment, before a step beside the middle
- *                          or an aroma picked once; the middle step comes
+ *   what sets the bottle   a step on the side the bottle stands out on among
+ *   apart                  its kind (selection/standing.ts) comes first:
+ *                          liking the smoke of a whisky far smokier than
+ *                          most says more of the reader than liking a taste
+ *                          every bottle of the kind has
+ *   what was felt most     then an end step (1 or 5), before a step beside
+ *                          the middle or an aroma; the middle step comes
  *                          last. An end step most bottles of the kind sit on
  *                          (a red wine that was not sweet) is the kind's
  *                          usual way and comes last with the middle
- *   what sets the bottle   a step on the side the bottle stands out on among
- *   apart                  its kind (selection/standing.ts) counts a step
- *                          more: liking the smoke of a whisky far smokier
- *                          than most says more of the reader than liking a
- *                          taste every bottle of the kind has
  *   a cause of the bottle  among answers that say as much, one a cause of
  *                          the bottle explains before one only the kind, or
  *                          only the surroundings in the glass, explains; an
@@ -33,7 +32,8 @@
  * reason whether or not a cause was found for it, so a reason with a cause
  * does not push out what the reader felt more. One of a section's two
  * reasons is still the bottle's where one can be: when the first has no
- * cause of the bottle, the second is the best one that has.
+ * cause of the bottle, the second is the best one that has, after any
+ * answer left on a taste the bottle stands out on.
  *
  * A reason speaks of one answer and is told by one cause. For a taste it is
  * the first cause that is the bottle's own (its cask, its maker, its
@@ -45,9 +45,8 @@
  * (프란치아코르타의 긴 여운, 병내 2차 발효의 산미), so that two answers one
  * cause explains are two reasons with two causes, not one reason that names
  * one of them (the user's word, 2026-11-21: "원인들이 엄청 많아야 정상인데
- * 왜 하나의 설명밖에 못 하는 거지?"). An aroma picked at several moments is
- * one answer here, and what its surroundings did to it (향의 작용) goes with
- * the reason of where it comes from.
+ * 왜 하나의 설명밖에 못 하는 거지?"). What an aroma's surroundings did to it
+ * (향의 작용) goes with the reason of where it comes from.
  *
  * A cause a step off the answer (a kind of middle weight, felt heavy) places
  * the answer and explains nothing, so it is not what the reason is told from.
@@ -91,7 +90,7 @@ export type Reason = {
    * the answer: it is then told from what was felt.
    */
   evidence: readonly string[];
-  /** The answer it speaks of: one gauge step, or every moment an aroma was picked at. */
+  /** The answer it speaks of: one gauge step or one aroma. */
   answers: readonly string[];
   /** The cause it is told by; none when only the surroundings in the glass speak, or nothing does. */
   told_by: { factor: FactorKind; key: string } | null;
@@ -117,7 +116,7 @@ export type Selection = Readonly<
   }>
 >;
 
-/** One answer of the reader: a gauge step, or an aroma with every moment it was picked at. */
+/** One answer of the reader: a gauge step or an aroma. */
 type Answered = {
   key: string;
   section: Section;
@@ -163,7 +162,7 @@ function feltOf(g: GaugeLine, bottle: RecordReading["bottle"]): Felt {
   return place && place.share > USUAL_SHARE ? 1 : 3;
 }
 
-/** The reader's answers, an aroma's moments folded into one. */
+/** The reader's answers. */
 function answersOf(prepared: RecordReading): Answered[] {
   const out: Answered[] = [];
   const { gauges, aromas } = prepared.answers;
@@ -181,20 +180,13 @@ function answersOf(prepared: RecordReading): Answered[] {
     });
   }
   for (const a of aromas) {
-    const key = `aroma:${a.aroma}:${a.reaction}`;
-    const seen = out.find((x) => x.key === key);
-    if (seen) {
-      seen.refs.push(a.answer_ref);
-      seen.felt = 3;
-    } else {
-      out.push({
-        key,
-        section: a.reaction,
-        refs: [a.answer_ref],
-        felt: 2,
-        order: out.length,
-      });
-    }
+    out.push({
+      key: `aroma:${a.aroma}:${a.reaction}`,
+      section: a.reaction,
+      refs: [a.answer_ref],
+      felt: 2,
+      order: out.length,
+    });
   }
   return out;
 }
@@ -290,7 +282,6 @@ function candidatesOf(
       answerKey(e.answer) === a.key && explains(e)
     );
     const effects = own.filter((e) => e.type === "aroma_effect");
-    // The same origin found at every moment of an aroma is one finding.
     const lead = own.find((e) => e.type !== "aroma_effect") ?? own[0] ?? null;
     if (!lead && a.felt < 2) continue;
     const told = !lead || lead.type === "aroma_effect"
@@ -351,8 +342,13 @@ function toldBy(
   ) ?? first;
 }
 
-/** How much an answer says of the reader: how much it was felt, a step more where the bottle stands apart. */
-const says = (c: Candidate) => c.answered.felt + Number(c.apart);
+/**
+ * How much an answer says of the reader, the most first: on a taste the
+ * bottle stands out on among its kind before any other, then how much it
+ * was felt.
+ */
+const bySaying = (a: Candidate, b: Candidate) =>
+  Number(b.apart) - Number(a.apart) || b.answered.felt - a.answered.felt;
 
 /** Whether a cause of the bottle, or its kind, meets the answer. */
 const hasCause = (c: Candidate) => c.closeness >= 2;
@@ -365,8 +361,7 @@ function rankSection(
   return candidates
     .filter((c) => c.answered.section === section)
     .sort((a, b) =>
-      says(b) - says(a) ||
-      Number(b.apart) - Number(a.apart) ||
+      bySaying(a, b) ||
       Number(hasCause(b)) - Number(hasCause(a)) ||
       Number(b.lead !== null) - Number(a.lead !== null) ||
       b.closeness - a.closeness ||
@@ -415,13 +410,15 @@ function selectSection(
     });
   };
   while (reasons.length < LINES_PER_SECTION) {
-    // One of the two reasons is the bottle's where one can be.
+    // One of the two reasons is the bottle's where one can be, after the
+    // answers on a taste the bottle stands out on.
     const wantsCause = reasons.length === 1 && reasons[0].closeness < 2;
+    const bottles = (c: Candidate) => hasCause(c) && c.answered.felt >= 2;
     const pool = wantsCause
-      ? [
-        ...ranked.filter((c) => hasCause(c) && c.answered.felt >= 2),
-        ...ranked,
-      ]
+      ? [...ranked].sort((a, b) =>
+        Number(b.apart) - Number(a.apart) ||
+        Number(bottles(b)) - Number(bottles(a))
+      )
       : ranked;
     const open = (c: Candidate) =>
       !used.has(c) &&
@@ -446,7 +443,7 @@ function selectSection(
       );
     };
     const fresh = reasons.length && !brings(best)
-      ? pool.find((c) => open(c) && says(c) === says(best) && brings(c))
+      ? pool.find((c) => open(c) && !bySaying(c, best) && brings(c))
       : undefined;
     tell(fresh ?? best);
   }

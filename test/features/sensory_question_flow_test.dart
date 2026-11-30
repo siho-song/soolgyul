@@ -18,10 +18,11 @@ void main() {
     only: only,
   );
 
-  const cherryOnNose = SensoryAnswerItem.aroma(AromaStage.nose, 'cherry');
+  const cherryOnNose = SensoryAnswerItem.aroma('cherry');
   const tannin = SensoryAnswerItem.level('tannin');
 
-  test('the pages run revisit, nose, palate, finish, review, complete; only '
+  test('the pages run revisit, nose, palate (with the finish), review, '
+      'complete; only '
       'the revisit answer and the nose wait for an answer', () {
     final flow = create();
     expect(flow.current, SensoryPage.revisit);
@@ -33,14 +34,12 @@ void main() {
     expect(flow.current, SensoryPage.nose);
     expect(flow.canContinue, isFalse);
     expect(flow.next, throwsStateError);
-    flow.toggleAroma(AromaStage.nose, 'cherry');
+    flow.toggleAroma('cherry');
     flow.next();
 
-    // The palate and the finish may be left as they are.
+    // The palate page asks the finish under it; it may be left as it is.
     expect(flow.current, SensoryPage.palate);
-    expect(flow.canContinue, isTrue);
-    flow.next();
-    expect(flow.current, SensoryPage.finish);
+    expect(flow.asksFinishWithPalate, isTrue);
     expect(flow.canContinue, isTrue);
     flow.next();
 
@@ -48,57 +47,62 @@ void main() {
     expect(flow.onLastQuestion, isTrue);
     flow.next();
     expect(flow.current, SensoryPage.complete);
-    expect(flow.pages, SensoryPage.values);
+    expect(flow.pages, [
+      SensoryPage.revisit,
+      SensoryPage.nose,
+      SensoryPage.palate,
+      SensoryPage.review,
+      SensoryPage.complete,
+    ]);
 
     flow.back();
     expect(flow.current, SensoryPage.review);
-    expect(flow.aromas(AromaStage.nose), {'cherry'});
+    expect(flow.aromas, {'cherry'});
   });
 
-  test('SKIP passes the nose with nothing picked, but the finish is not left '
+  test('SKIP passes the nose with nothing picked, but the palate page is not '
+      'left '
       'while nothing at all is sensed', () {
     final flow = create()..setRevisit(RevisitIntent.unsure);
     flow.next();
-    flow.toggleAroma(AromaStage.nose, 'cherry');
+    flow.toggleAroma('cherry');
     flow.toggleBurden(cherryOnNose);
     flow.skipNose();
     expect(flow.noseSkipped, isTrue);
-    expect(flow.aromas(AromaStage.nose), isEmpty);
+    expect(flow.aromas, isEmpty);
     expect(flow.isBurden(cherryOnNose), isFalse);
     expect(flow.canContinue, isTrue);
 
-    // The palate may still be left empty; the finish is the last page that
+    // The palate page, with the finish under it, is the last page that
     // takes a sensation, and the revisit answer alone makes no record.
     flow.next();
-    expect(flow.waitsForSensation, isFalse);
-    flow.next();
-    expect(flow.current, SensoryPage.finish);
+    expect(flow.current, SensoryPage.palate);
     expect(flow.hasSensation, isFalse);
     expect(flow.waitsForSensation, isTrue);
     expect(flow.canContinue, isFalse);
     expect(flow.next, throwsStateError);
 
-    // One step on one gauge is enough, and so is one aroma at any stage.
-    flow.chooseLevel('finish_length', 3);
-    expect(flow.canContinue, isTrue);
-    flow.chooseLevel('finish_length', 3);
-    expect(flow.canContinue, isFalse);
-    flow.back();
-    flow.toggleAroma(AromaStage.palate, 'oak');
-    flow.next();
+    // One step on one gauge is enough.
+    flow.chooseLevel('body', 4);
     expect(flow.waitsForSensation, isFalse);
     flow.next();
     expect(flow.current, SensoryPage.review);
+    final gaugeOnly = create()..setRevisit(RevisitIntent.unsure);
+    gaugeOnly
+      ..next()
+      ..skipNose()
+      ..next()
+      ..chooseLevel('finish_length', 3);
+    expect(gaugeOnly.canContinue, isTrue);
 
     // A pick after the skip is an answer again.
     flow.back();
     flow.back();
-    flow.back();
-    flow.toggleAroma(AromaStage.nose, 'oak');
+    flow.toggleAroma('oak');
     expect(flow.noseSkipped, isFalse);
   });
 
-  test('a gauge holds one step, and a second tap on it clears the gauge', () {
+  test('a gauge holds one step, and a second tap on it keeps the step', () {
     final flow = create();
     expect(flow.level('sweetness'), isNull);
     flow.chooseLevel('sweetness', 2);
@@ -106,7 +110,13 @@ void main() {
     flow.chooseLevel('sweetness', 4);
     expect(flow.level('sweetness'), 4);
     flow.chooseLevel('sweetness', 4);
-    expect(flow.level('sweetness'), isNull);
+    expect(flow.level('sweetness'), 4);
+
+    // A new record starts every gauge it asks in the middle.
+    final started = create()..startGaugesInTheMiddle();
+    expect(started.level('sweetness'), 3);
+    expect(started.level('finish_length'), 3);
+    expect(started.hasSensation, isTrue);
 
     // A red wine is not asked its bubbles, and a step is one of five.
     expect(() => flow.chooseLevel('sparkling', 3), throwsArgumentError);
@@ -114,40 +124,30 @@ void main() {
     expect(() => flow.chooseLevel('sweetness', 6), throwsArgumentError);
   });
 
-  test('each stage holds its own aromas, in the order picked', () {
+  test('the nose holds its aromas in the order picked', () {
     final flow = create();
-    flow.toggleAroma(AromaStage.nose, 'oak');
-    flow.toggleAroma(AromaStage.nose, 'cherry');
-    flow.toggleAroma(AromaStage.palate, 'vanilla');
-    flow.toggleAroma(AromaStage.finish, 'oak');
-    expect(flow.aromas(AromaStage.nose).toList(), ['oak', 'cherry']);
-    expect(flow.aromas(AromaStage.palate), {'vanilla'});
-    expect(flow.aromas(AromaStage.finish), {'oak'});
+    flow.toggleAroma('oak');
+    flow.toggleAroma('cherry');
+    expect(flow.aromas.toList(), ['oak', 'cherry']);
 
-    flow.toggleAroma(AromaStage.nose, 'oak');
-    expect(flow.aromas(AromaStage.nose), {'cherry'});
-    expect(flow.aromas(AromaStage.finish), {'oak'});
-    expect(
-      () => flow.toggleAroma(AromaStage.nose, 'invented'),
-      throwsArgumentError,
-    );
+    flow.toggleAroma('oak');
+    expect(flow.aromas, {'cherry'});
+    expect(() => flow.toggleAroma('invented'), throwsArgumentError);
   });
 
-  test('the review lists what was answered under four headings, every item '
+  test('the review lists what was answered under three headings, every item '
       'liked until it is marked', () {
     final flow = create();
     expect(flow.reviewSections, SensoryReviewSection.values);
     for (final section in SensoryReviewSection.values) {
       expect(flow.reviewItems(section), isEmpty);
     }
-    flow.toggleAroma(AromaStage.nose, 'oak');
-    flow.toggleAroma(AromaStage.nose, 'cherry');
+    flow.toggleAroma('oak');
+    flow.toggleAroma('cherry');
     // Chosen out of the kind's order, listed in it.
     flow.chooseLevel('tannin', 4);
     flow.chooseLevel('sweetness', 2);
-    flow.toggleAroma(AromaStage.palate, 'vanilla');
     flow.chooseLevel('finish_character', 3);
-    flow.toggleAroma(AromaStage.finish, 'smoke');
 
     List<String> ids(SensoryReviewSection section) => [
       for (final item in flow.reviewItems(section)) item.id,
@@ -160,11 +160,7 @@ void main() {
       'level:sweetness',
       'level:tannin',
     ]);
-    expect(ids(SensoryReviewSection.flavor), ['aroma:palate:vanilla']);
-    expect(ids(SensoryReviewSection.finish), [
-      'level:finish_character',
-      'aroma:finish:smoke',
-    ]);
+    expect(ids(SensoryReviewSection.finish), ['level:finish_character']);
 
     expect(flow.isBurden(tannin), isFalse);
     flow.toggleBurden(tannin);
@@ -179,9 +175,7 @@ void main() {
       throwsArgumentError,
     );
     expect(
-      () => flow.toggleBurden(
-        const SensoryAnswerItem.aroma(AromaStage.finish, 'cherry'),
-      ),
+      () => flow.toggleBurden(const SensoryAnswerItem.aroma('vanilla')),
       throwsArgumentError,
     );
   });
@@ -189,11 +183,11 @@ void main() {
   test('changing a level or removing an aroma clears that item\'s burden '
       'mark and no other', () {
     final flow = create();
-    flow.toggleAroma(AromaStage.nose, 'cherry');
-    flow.toggleAroma(AromaStage.nose, 'oak');
+    flow.toggleAroma('cherry');
+    flow.toggleAroma('oak');
     flow.chooseLevel('tannin', 5);
     flow.chooseLevel('sweetness', 1);
-    const oak = SensoryAnswerItem.aroma(AromaStage.nose, 'oak');
+    const oak = SensoryAnswerItem.aroma('oak');
     const sweetness = SensoryAnswerItem.level('sweetness');
     for (final item in [cherryOnNose, oak, tannin, sweetness]) {
       flow.toggleBurden(item);
@@ -202,9 +196,9 @@ void main() {
     flow.chooseLevel('tannin', 3);
     expect(flow.level('tannin'), 3);
     expect(flow.isBurden(tannin), isFalse);
-    flow.toggleAroma(AromaStage.nose, 'cherry');
-    flow.toggleAroma(AromaStage.nose, 'cherry');
-    expect(flow.aromas(AromaStage.nose), {'oak', 'cherry'});
+    flow.toggleAroma('cherry');
+    flow.toggleAroma('cherry');
+    expect(flow.aromas, {'oak', 'cherry'});
     expect(flow.isBurden(cherryOnNose), isFalse);
 
     expect(flow.isBurden(oak), isTrue);
@@ -214,10 +208,16 @@ void main() {
   test('a part asked again walks its own page, then the review of that part '
       'alone', () {
     final flow = create(only: SensoryPart.palate);
-    flow.toggleAroma(AromaStage.nose, 'cherry');
+    flow.toggleAroma('cherry');
     expect(flow.pages, [SensoryPage.palate, SensoryPage.complete]);
     expect(flow.onFirstQuestion, isTrue);
     expect(flow.onLastQuestion, isTrue);
+    // Asked again alone, the palate's page leaves the finish out, and the
+    // finish has a page of its own.
+    expect(flow.asksFinishWithPalate, isFalse);
+    final finish = create(only: SensoryPart.finish);
+    expect(finish.pages, [SensoryPage.finish, SensoryPage.complete]);
+    expect(finish.asksFinishWithPalate, isFalse);
 
     flow.chooseLevel('body', 4);
     expect(flow.pages, [
@@ -225,10 +225,7 @@ void main() {
       SensoryPage.review,
       SensoryPage.complete,
     ]);
-    expect(flow.reviewSections, [
-      SensoryReviewSection.palate,
-      SensoryReviewSection.flavor,
-    ]);
+    expect(flow.reviewSections, [SensoryReviewSection.palate]);
 
     // Asked again there is no SKIP: the nose may be left empty, as long as
     // the record holds something sensed elsewhere.
@@ -266,14 +263,14 @@ void main() {
       final soju = definitions.forDrink('korean_traditional', 'distilled_soju');
       expect(
         [for (final gauge in soju.palate) gauge.label],
-        ['단맛 뉘앙스', '바디감 · 목넘김', '스파이시 · 타격감'],
+        ['단맛', '바디', '자극'],
       );
       expect(palate('korean_traditional', 'distilled_soju'), [
         'sweetness',
         'body',
         'spice',
       ]);
-      expect(soju.of('sweetness')!.label, '단맛 뉘앙스');
+      expect(soju.of('sweetness')!.label, '단맛');
     });
 
     test('whisky is asked spice and peat, sake its acidity and its umami '
@@ -323,9 +320,41 @@ void main() {
       expect(wine.of('sweetness')!.levelAt(2).label, '드라이 · 산뜻한 기본 드라이');
       expect(wine.of('sweetness')!.chipLabel(2), '당도 · 드라이');
       expect(wine.of('peat'), isNull);
+      expect(definitions.forDrink('whisky', null).of('sweetness')!.label, '단맛');
+    });
+
+    test('each gauge axis is drawn from the catalog level the sheet names, '
+        'the same pairs the server and the tools pin', () {
+      final definitions = gaugeDefinitions();
+      const pairs = <String, String>{
+        'sweetness': 'sweetness',
+        'acidity': 'acidity',
+        'umami': 'umami',
+        'body': 'body',
+        'tannin': 'astringency',
+        'sparkling': 'carbonation',
+        'spice': 'spice',
+        'peat': 'peat',
+        'finish_length': 'finish_length',
+        'finish_character': 'finish_character',
+      };
+      for (final MapEntry(key: axis, value: level) in pairs.entries) {
+        expect(definitions.axisOfCatalogLevel(level), axis, reason: level);
+      }
+      expect(definitions.axisOfCatalogLevel('bitterness'), isNull);
+    });
+
+    test('a bottle\'s levels are drawn on the gauges its kind is asked, in '
+        'the sheet\'s order', () {
+      final rows = gaugeDefinitions().rowsFor('wine', 'red_wine', const {
+        'astringency': 4,
+        'sweetness': 9,
+        'bitterness': 3,
+        'carbonation': 2,
+      });
       expect(
-        definitions.forDrink('whisky', null).of('sweetness')!.label,
-        '단맛 뉘앙스',
+        [for (final row in rows) '${row.gauge.axis}:${row.level}'],
+        ['sweetness:5', 'tannin:4'],
       );
     });
 

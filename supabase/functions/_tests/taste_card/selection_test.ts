@@ -226,19 +226,6 @@ Deno.test("결과 선정: an aroma does not push out a taste that was felt more"
     "grape:nebbiolo ← finish_length:5 explain",
   ]);
   same(picked.liked.untold, ["level:acidity:5:liked", "aroma:nose:rose:liked"]);
-  // An aroma picked at two moments is felt as much as an end step, and leads.
-  const twice = selected(
-    [
-      "level:body:4:liked",
-      "aroma:nose:violet:liked",
-      "aroma:palate:violet:liked",
-    ],
-    MALBEC,
-  );
-  same(twice.picked.liked.reasons.map((r) => told(twice.found, r)), [
-    "grape:malbec ← aroma:violet aroma_origin",
-    "making:european_oak ← body:4 explain",
-  ]);
 });
 
 Deno.test("결과 선정: an end step most bottles of the kind sit on is not what was felt most", () => {
@@ -292,27 +279,6 @@ Deno.test("결과 선정: an answer felt clearly is a reason though a cause a st
   same(picked.liked.untold, []);
 });
 
-Deno.test("결과 선정: an aroma picked at two moments is one answer, felt as much as an end step", () => {
-  const { found, picked } = selected(
-    [
-      "level:body:4:liked",
-      "aroma:nose:violet:liked",
-      "aroma:palate:violet:liked",
-    ],
-    MALBEC,
-  );
-  const [reason] = picked.liked.reasons;
-  same(reason.felt, 3);
-  same(
-    told(found, reason).split(", ")[0],
-    "grape:malbec ← aroma:violet aroma_origin",
-  );
-  same(reason.answers.slice(0, 2), [
-    "aroma:nose:violet:liked",
-    "aroma:palate:violet:liked",
-  ]);
-});
-
 Deno.test("결과 선정: one of a section's two reasons is the bottle's where one can be; what only the glass says is listed", () => {
   // A red wine known by its kind alone: a red is dry, and of middle weight
   // and grip, so the heavy and the gripping answers are only placed. The
@@ -340,6 +306,44 @@ Deno.test("결과 선정: one of a section's two reasons is the bottle's where o
   same(picked.liked.untold, ["level:tannin:4:liked"]);
 });
 
+Deno.test("결과 선정: an answer on a taste the bottle stands out on among its kind comes first", () => {
+  const keys = [
+    "level:acidity:1:liked",
+    "level:body:4:liked",
+    "level:sweetness:4:liked",
+  ];
+  // A 약주 like most: the end-step acidity was felt most and the kind explains it.
+  const usual = selected(keys, YAKJU);
+  same(
+    usual.picked.liked.reasons.map((r) => r.answers[0]),
+    ["level:acidity:1:liked", "level:sweetness:4:liked"],
+  );
+  same(usual.picked.liked.reasons.map((r) => r.apart), [false, false]);
+  // Few 약주 are as heavy or as sweet as this one: the answers on those
+  // tastes come first, before the acidity felt more and the reason the kind
+  // would give the bottle.
+  const { found, picked } = selected(
+    keys,
+    bottle("korean_traditional", "yakju", {
+      name: "진하고 단 약주",
+      levels: { body: 5, sweetness: 5 },
+    }),
+  );
+  same(
+    picked.liked.reasons.map((r) => r.answers[0]),
+    ["level:sweetness:4:liked", "level:body:4:liked"],
+  );
+  same(picked.liked.reasons.map((r) => r.apart), [true, true]);
+  same(picked.liked.untold, ["level:acidity:1:liked"]);
+  assert(
+    found.evidence.some((e) =>
+      e.answer.kind === "gauge" && e.answer.axis === "acidity" &&
+      e.causes.some((c) => c.factor === "kind")
+    ),
+    "the kind still explains the acidity",
+  );
+});
+
 Deno.test("결과 선정: every reason points at evidence of its own section, and no answer is told twice", () => {
   const { found, picked } = selected(
     [
@@ -349,7 +353,7 @@ Deno.test("결과 선정: every reason points at evidence of its own section, an
       "level:finish_length:4:liked",
       "level:acidity:2:disliked",
       "aroma:nose:plum:liked",
-      "aroma:palate:vanilla:disliked",
+      "aroma:nose:vanilla:disliked",
     ],
     MALBEC,
   );

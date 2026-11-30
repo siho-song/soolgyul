@@ -12,10 +12,10 @@ import '../../../widgets/app_top_bar.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
+import '../data/fit_judgments.dart';
 import '../data/label_layout.dart';
 import '../data/label_photo_picker.dart';
 import '../data/label_text_recognizer.dart';
-import '../data/saved_drinks_gateway.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/taste_fit_verdict.dart';
 import 'label_camera_screen.dart';
@@ -68,8 +68,8 @@ Future<void> openPhotoDrinksFlow(
   required ValueChanged<TasteFitSelection> onSelect,
   PhotoListPicker? pickPhotos,
   TasteFitGateway? tasteFitGateway,
-  SavedDrinksGateway? savedDrinks,
   DiscoveryEventGateway? discoveryEvents,
+  FitJudgmentLog? judgments,
 }) async {
   final navigator = Navigator.of(context);
   final PhotoListPicker pick =
@@ -95,8 +95,8 @@ Future<void> openPhotoDrinksFlow(
         pickPhotos: pick,
         onSelect: onSelect,
         tasteFitGateway: tasteFitGateway,
-        savedDrinks: savedDrinks,
         discoveryEvents: discoveryEvents,
+        judgments: judgments,
       ),
     ),
   );
@@ -232,8 +232,8 @@ class PhotoDrinksFlow extends StatefulWidget {
     required this.pickPhotos,
     required this.onSelect,
     this.tasteFitGateway,
-    this.savedDrinks,
     this.discoveryEvents,
+    this.judgments,
     super.key,
   });
 
@@ -250,9 +250,10 @@ class PhotoDrinksFlow extends StatefulWidget {
   final ValueChanged<TasteFitSelection> onSelect;
   final TasteFitGateway? tasteFitGateway;
 
-  /// Tells which finds are among 저장한 술; without it no row wears a heart.
-  final SavedDrinksGateway? savedDrinks;
   final DiscoveryEventGateway? discoveryEvents;
+
+  /// Keeps the list on 최근 판정한 술 as it grows; `null` keeps nothing.
+  final FitJudgmentLog? judgments;
 
   @override
   State<PhotoDrinksFlow> createState() => _PhotoDrinksFlowState();
@@ -273,10 +274,16 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   List<CatalogDrink> _finds = const <CatalogDrink>[];
   List<String> _missed = const <String>[];
   TasteFitResponse? _fit;
-  Set<String> _saved = const <String>{};
 
   /// Goes up with every reading, so a reading left behind lists nothing.
   int _run = 0;
+
+  /// This judgment on 최근 판정한 술.
+  late final FitJudgmentRecord? _judgment = widget.judgments?.start(
+    widget.list == PhotoList.menu
+        ? FitJudgmentSource.menu
+        : FitJudgmentSource.album,
+  );
 
   @override
   void initState() {
@@ -352,19 +359,18 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     ], widget.list);
   }
 
-  /// The drinks of [drinks] not listed yet with their verdicts and hearts;
-  /// `null` when the verdicts did not come.
-  Future<
-    ({List<CatalogDrink> drinks, TasteFitResponse? fit, Set<String> saved})?
-  >
-  _known(List<CatalogDrink> drinks) async {
+  /// The drinks of [drinks] not listed yet with their verdicts; `null`
+  /// when the verdicts did not come.
+  Future<({List<CatalogDrink> drinks, TasteFitResponse? fit})?> _known(
+    List<CatalogDrink> drinks,
+  ) async {
     final listed = <String>{for (final drink in _finds) drink.id};
     final added = <CatalogDrink>[
       for (final drink in drinks)
         if (listed.add(drink.id)) drink,
     ];
     final ids = <String>[for (final drink in added) drink.id];
-    if (ids.isEmpty) return (drinks: added, fit: null, saved: <String>{});
+    if (ids.isEmpty) return (drinks: added, fit: null);
     TasteFitResponse? fit;
     if (widget.tasteFitGateway case final gateway?) {
       try {
@@ -373,15 +379,13 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
         return null;
       }
     }
-    return (drinks: added, fit: fit, saved: await _savedAmong(ids));
+    return (drinks: added, fit: fit);
   }
 
   /// Puts [known] at the end of the list; called while the state is set.
-  void _add(
-    ({List<CatalogDrink> drinks, TasteFitResponse? fit, Set<String> saved})
-    known,
-  ) {
+  void _add(({List<CatalogDrink> drinks, TasteFitResponse? fit}) known) {
     _finds = <CatalogDrink>[..._finds, ...known.drinks];
+    _judgment?.keep(_finds);
     if (known.fit case final judged?) {
       _fit = TasteFitResponse(
         hasCards: judged.hasCards,
@@ -390,19 +394,6 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
         ),
       );
     }
-    _saved = <String>{..._saved, ...known.saved};
-  }
-
-  Future<Set<String>> _savedAmong(List<String> ids) async {
-    final gateway = widget.savedDrinks;
-    if (gateway == null) return const <String>{};
-    final saved = await Future.wait(<Future<bool>>[
-      for (final id in ids) gateway.isSaved(id).catchError((Object _) => false),
-    ]);
-    return <String>{
-      for (final (index, id) in ids.indexed)
-        if (saved[index]) id,
-    };
   }
 
   Future<void> _more() async {
@@ -525,7 +516,6 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
           : LabelResultsScreen(
               finds: _finds,
               fit: _fit,
-              saved: _saved,
               missed: _missed,
               moreLabel: menu ? labelResultsMoreLabel : photoDrinksMoreLabel,
               moreIcon: menu ? AppIconAsset.camera : AppIconAsset.photoUpload,

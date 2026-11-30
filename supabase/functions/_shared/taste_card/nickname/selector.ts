@@ -23,7 +23,7 @@ const GAUGE_UNITS: Readonly<
   tannin: { low: "silky", high: "tannin" },
   sparkling: { low: "sparkling_gentle", high: "sparkling" },
   spice: { low: "spicy_mild", high: "spicy" },
-  peat: { low: "smoky", middle: "smoky", high: "smoky" },
+  peat: { low: "smoke_peat", middle: "smoke_peat", high: "smoke_peat" },
   finish_length: { low: "finish_clean", high: "finish_long" },
   finish_character: {},
 };
@@ -42,7 +42,7 @@ function likedUnits(said: Answers): Set<NameUnit> {
   }
   for (const line of said.aromas) {
     if (line.reaction !== "liked") continue;
-    // An aroma is its group, at whichever moment it was picked.
+    // An aroma is its group.
     const unit = groupOfAroma(line.aroma);
     if (unit) units.add(unit);
   }

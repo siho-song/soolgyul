@@ -13,8 +13,8 @@ import '../../catalog/data/discovery_events.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../../recording/presentation/widgets/drink_search_note.dart';
 import '../../catalog/data/suggested_drinks.dart';
+import '../data/fit_judgments.dart';
 import '../data/label_text_recognizer.dart';
-import '../data/saved_drinks_gateway.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/catalog_search_session.dart';
 import '../data/taste_fit_verdict.dart';
@@ -38,7 +38,6 @@ typedef TasteFitSelection = ({
 
 const String tasteFitNoCardsHint = '첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.';
 const String tasteFitJudgeFailedMessage = '나와 잘 맞는지 확인하지 못했어요.';
-const String tasteFitSuggestionsTitle = '많이 기록하는 술';
 
 /// Catalog search whose result rows carry the reader's fit badge. The
 /// camera button in its field opens the label camera, which lists what its
@@ -48,22 +47,19 @@ class TasteFitSearchScreen extends StatefulWidget {
     required this.onSelect,
     this.catalogSearchGateway,
     this.tasteFitGateway,
-    this.savedDrinksGateway,
     this.discoveryEvents,
     this.labelTextRecognizer,
     this.scanLabelOnOpen = false,
     this.onCloseOpeningScan,
     this.suggestedDrinkNames = const <String>[],
     this.revision = 0,
+    this.judgments,
     super.key,
   });
 
   final ValueChanged<TasteFitSelection> onSelect;
   final CatalogSearchGateway? catalogSearchGateway;
   final TasteFitGateway? tasteFitGateway;
-
-  /// Tells the label camera's list which of its drinks are saved.
-  final SavedDrinksGateway? savedDrinksGateway;
 
   /// Told about empty searches, label reads, picks and every fit opened.
   final DiscoveryEventGateway? discoveryEvents;
@@ -87,6 +83,9 @@ class TasteFitSearchScreen extends StatefulWidget {
   /// Changes when a record was saved. The faces are drawn from the reader's
   /// cards, so the rows on screen ask for theirs again.
   final int revision;
+
+  /// Keeps what the label camera judges on 최근 판정한 술.
+  final FitJudgmentLog? judgments;
 
   @override
   State<TasteFitSearchScreen> createState() => _TasteFitSearchScreenState();
@@ -258,8 +257,8 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
       catalogSearchGateway: catalog,
       recognizer: recognizer,
       tasteFitGateway: widget.tasteFitGateway,
-      savedDrinks: widget.savedDrinksGateway,
       discoveryEvents: widget.discoveryEvents,
+      judgments: widget.judgments,
       onSelect: widget.onSelect,
     );
     _cameraOpen = false;
@@ -388,6 +387,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
                 const SizedBox(height: AppSpacing.lg),
                 AppCardError(
                   message: '검색 서버 연결이 원활하지 않아요.',
+                  error: _results.failure,
                   onRetry: () => unawaited(_results.retry()),
                 ),
               ],
@@ -413,28 +413,17 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
           child: AppEmptyView(message: '찾으시는 술의 이름을 검색해 보세요.'),
         );
       }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          const Text(
-            tasteFitSuggestionsTitle,
-            style: AppTextStyles.sectionTitle,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Expanded(
-            child: DrinkSearchResults(
-              key: const ValueKey<String>('taste-fit-suggestions'),
-              drinks: List<DrinkSelection>.unmodifiable(
-                _suggested.map(DrinkSelection.catalogMatch),
-              ),
-              selectedDrink: null,
-              onDrinkSelected: _select,
-              scrollable: true,
-              trailingBuilder: _badgeFor,
-            ),
-          ),
-        ],
+      // The list stands under the field with no name of its own, as the
+      // record's search lists.
+      return DrinkSearchResults(
+        key: const ValueKey<String>('taste-fit-suggestions'),
+        drinks: List<DrinkSelection>.unmodifiable(
+          _suggested.map(DrinkSelection.catalogMatch),
+        ),
+        selectedDrink: null,
+        onDrinkSelected: _select,
+        scrollable: true,
+        trailingBuilder: _badgeFor,
       );
     }
     if (_results.matches.isNotEmpty) {

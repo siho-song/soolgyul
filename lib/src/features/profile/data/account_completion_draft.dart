@@ -69,7 +69,7 @@ class AccountCompletionDraft {
     int? birthYear,
     int? birthMonth,
     int? birthDay,
-    bool clearBirthDay = false,
+    bool clearBirthDate = false,
     ProfileGender? gender,
     bool clearGender = false,
     bool? adultAgeConfirmed,
@@ -78,9 +78,9 @@ class AccountCompletionDraft {
     bool? marketingOptIn,
   }) {
     return AccountCompletionDraft(
-      birthYear: birthYear ?? this.birthYear,
-      birthMonth: birthMonth ?? this.birthMonth,
-      birthDay: clearBirthDay ? null : (birthDay ?? this.birthDay),
+      birthYear: clearBirthDate ? null : (birthYear ?? this.birthYear),
+      birthMonth: clearBirthDate ? null : (birthMonth ?? this.birthMonth),
+      birthDay: clearBirthDate ? null : (birthDay ?? this.birthDay),
       gender: clearGender ? null : (gender ?? this.gender),
       adultAgeConfirmed: adultAgeConfirmed ?? this.adultAgeConfirmed,
       termsAccepted: termsAccepted ?? this.termsAccepted,

@@ -691,18 +691,6 @@ Deno.test("an aroma is held against every aroma the bottle carries, at whichever
   );
   assertEquals(badge(bottle("코 smoke", ["smoke"])), "caution");
   assertEquals(badge(bottle("코 vanilla", ["vanilla"])), "neutral");
-
-  // A record answered with the three pickers of before: one aroma picked in
-  // several of them is one line, and reads as the same preference.
-  const before = preferencesFromRecords([
-    recordOf(tasted, [
-      "revisit:unsure",
-      "aroma:nose:smoke:liked",
-      "aroma:palate:smoke:liked",
-      "aroma:finish:smoke:liked",
-    ]),
-  ]);
-  assertEquals(before.get("whisky")!.aromas, liked.get("whisky")!.aromas);
 });
 
 class FakeRepository implements TasteFitRepository {

@@ -1,13 +1,8 @@
+import '../../../core/errors/connection_failure.dart';
 import 'editorial_article.dart';
 
 abstract interface class EditorialArticleGateway {
   Future<List<EditorialArticle>> fetchPublishedArticles();
-
-  Future<List<EditorialArticle>> fetchSavedArticles();
-
-  Future<void> saveArticle(String articleId);
-
-  Future<void> unsaveArticle(String articleId);
 }
 
 /// A gateway that answers [EditorialArticleGateway.fetchPublishedArticles]
@@ -17,16 +12,11 @@ abstract interface class RereadsPublishedArticles {
   Future<List<EditorialArticle>> rereadPublishedArticles();
 }
 
-class EditorialArticleGatewayException implements Exception {
-  const EditorialArticleGatewayException(
-    this.operation, {
-    this.needsLogin = false,
-  });
+/// The published posts could not be read.
+class EditorialArticleGatewayException implements Exception, RewordedFailure {
+  const EditorialArticleGatewayException({this.cause});
 
-  final EditorialArticleOperation operation;
-
-  /// Refused because no one is signed in, not because something failed.
-  final bool needsLogin;
+  /// What the read failed with.
+  @override
+  final Object? cause;
 }
-
-enum EditorialArticleOperation { fetchPublished, fetchSaved, save, unsave }
