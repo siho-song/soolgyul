@@ -167,8 +167,9 @@ void main() {
       return opened;
     }
 
-    testWidgets('shows the last ones as cards to swipe, each opening its '
-        'list, and 더보기', (tester) async {
+    testWidgets('shows the last three, each opening its list, and 더보기', (
+      tester,
+    ) async {
       final kept = FakeFitJudgments(
         stored: <FitJudgment>[_menu, _album, _bottle, _older],
       );
@@ -180,27 +181,13 @@ void main() {
       );
 
       expect(find.text(fitJudgmentsTitle), findsOneWidget);
-      final first = find.byKey(const ValueKey<String>('fit-judgment-menu-1'));
-      for (final line in <String>['몬테스 알파 시라 외 2병', '메뉴판 · 2026.11.30']) {
-        expect(
-          find.descendant(of: first, matching: find.text(line)),
-          findsOneWidget,
-        );
-      }
+      expect(find.text('몬테스 알파 시라 외 2병'), findsOneWidget);
+      expect(find.text('메뉴판 · 2026.11.30'), findsOneWidget);
+      expect(find.text('앨범 · 2026.11.30'), findsOneWidget);
+      expect(find.byType(FitJudgmentRow), findsNWidgets(3));
 
-      await tester.tap(first);
+      await tester.tap(find.text('몬테스 알파 시라 외 2병'));
       expect(opened, <String>['menu-1']);
-
-      await tester.drag(
-        find.byKey(const ValueKey<String>('home-judgments-carousel')),
-        const Offset(-300, 0),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey<String>('fit-judgment-album-1')),
-      );
-      expect(opened, <String>['menu-1', 'album-1']);
-
       await tester.tap(find.text(fitJudgmentsMoreLabel));
       expect(more, 1);
     });
