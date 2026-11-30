@@ -11,7 +11,6 @@ import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_icon.dart';
-import '../../../widgets/app_icon_button.dart';
 import '../data/label_text_recognizer.dart';
 import '../../../core/errors/error_report.dart';
 
@@ -28,8 +27,20 @@ class LabelShot {
   final Rect shown;
 }
 
-/// What to shoot, above the shutter before the first photo.
+/// What to shoot, on the toast before the first photo.
 const String labelCameraGuide = '라벨이 잘 보이게 한 병씩 찍어 주세요';
+const String labelCameraMenuGuide = '메뉴판의 술 이름이 잘 보이게 찍어 주세요';
+
+/// What the camera reads: one bottle's label at a time, or a menu's list.
+enum LabelCameraMode {
+  bottle('술병'),
+  menu('메뉴판');
+
+  const LabelCameraMode(this.label);
+
+  final String label;
+}
+
 const String labelCameraDarkHint = '주변이 어두워요. 플래시를 켜 보세요.';
 
 /// After a photo that shows several bottles, of which one is read.
@@ -70,11 +81,19 @@ class LabelCameraScreen extends StatefulWidget {
     this.textDetector = const PlatformLabelTextRecognizer(),
     this.openSettings = _openPlatformSettings,
     this.guide = labelCameraGuide,
+    this.mode,
+    this.onMode,
     super.key,
   });
 
-  /// What to shoot, above the shutter before the first photo.
+  /// What to shoot, on the toast before the first photo.
   final String guide;
+
+  /// What the camera reads, picked over the shutter; `null` shows no modes.
+  final LabelCameraMode? mode;
+
+  /// Picks another mode; `null` keeps the one shown.
+  final ValueChanged<LabelCameraMode>? onMode;
 
   final ValueChanged<LabelShot> onShot;
 
@@ -355,6 +374,7 @@ class _LabelCameraScreenState extends State<LabelCameraScreen>
           children: <Widget>[
             if (controller != null)
               LabelCameraPictureArea(
+                modes: widget.mode != null,
                 child: _Viewfinder(controller: controller),
               ),
             LabelCameraOverlay(
@@ -369,6 +389,8 @@ class _LabelCameraScreenState extends State<LabelCameraScreen>
               shutterEnabled: controller != null && !_capturing && !full,
               shots: widget.shots,
               guide: widget.guide,
+              mode: widget.mode,
+              onMode: widget.onMode,
               backToResults: widget.onBackToResults != null,
               onClose: _leave,
               onToggleFlash: controller == null ? null : _toggleFlash,

@@ -3,24 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_icon.dart';
-import '../../taste_fit/presentation/widgets/label_scan_button.dart';
 
 /// Looks like the app's search field; tapping opens the taste-fit search.
-/// With [onScanLabel] a small camera button sits at its end for readers who
-/// would rather photograph the label than type its name; the section text
-/// above the field already explains it, so the button carries no caption.
+/// Photos are taken from the tiles under it.
 class TasteFitSearchEntry extends StatelessWidget {
-  const TasteFitSearchEntry({
-    required this.onOpen,
-    this.onScanLabel,
-    super.key,
-  });
+  const TasteFitSearchEntry({required this.onOpen, super.key});
 
   static const String placeholder = '술 이름이나 브랜드 검색';
-  static const String scanLabelHint = '라벨 사진으로 찾기';
 
   final VoidCallback onOpen;
-  final VoidCallback? onScanLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -67,15 +58,6 @@ class TasteFitSearchEntry extends StatelessWidget {
                   ),
                 ),
               ),
-              if (onScanLabel case final scan?)
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: LabelScanButton(
-                    key: const ValueKey<String>('home-taste-fit-label'),
-                    label: scanLabelHint,
-                    onPressed: scan,
-                  ),
-                ),
             ],
           ),
         ),

@@ -13,13 +13,9 @@ import '../../catalog/data/discovery_events.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../../recording/presentation/widgets/drink_search_note.dart';
 import '../../catalog/data/suggested_drinks.dart';
-import '../data/fit_judgments.dart';
-import '../data/label_text_recognizer.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/catalog_search_session.dart';
 import '../data/taste_fit_verdict.dart';
-import 'widgets/label_photo_flow.dart';
-import 'widgets/label_scan_button.dart';
 import 'widgets/taste_fit_badge.dart';
 import '../../../widgets/app_state_view.dart';
 
@@ -39,21 +35,15 @@ typedef TasteFitSelection = ({
 const String tasteFitNoCardsHint = '첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.';
 const String tasteFitJudgeFailedMessage = '나와 잘 맞는지 확인하지 못했어요.';
 
-/// Catalog search whose result rows carry the reader's fit badge. The
-/// camera button in its field opens the label camera, which lists what its
-/// photos show on screens of its own ([LabelScanFlow]).
+/// Catalog search whose result rows carry the reader's fit badge.
 class TasteFitSearchScreen extends StatefulWidget {
   const TasteFitSearchScreen({
     required this.onSelect,
     this.catalogSearchGateway,
     this.tasteFitGateway,
     this.discoveryEvents,
-    this.labelTextRecognizer,
-    this.scanLabelOnOpen = false,
-    this.onCloseOpeningScan,
     this.suggestedDrinkNames = const <String>[],
     this.revision = 0,
-    this.judgments,
     super.key,
   });
 
@@ -64,18 +54,6 @@ class TasteFitSearchScreen extends StatefulWidget {
   /// Told about empty searches, label reads, picks and every fit opened.
   final DiscoveryEventGateway? discoveryEvents;
 
-  /// Without one there is no label button.
-  final LabelTextRecognizer? labelTextRecognizer;
-
-  /// Asks for the label photo as soon as the screen opens (the home camera
-  /// button); the search field then waits instead of taking focus.
-  final bool scanLabelOnOpen;
-
-  /// Leaves the screen when the camera it opened with ([scanLabelOnOpen])
-  /// is closed, with or without drinks found, so the reader is back where
-  /// they pressed the camera, not on a search they never saw. `null` stays.
-  final VoidCallback? onCloseOpeningScan;
-
   /// Exact catalog names listed, with their badges, while nothing has been
   /// searched yet; the same list the record search shows.
   final List<String> suggestedDrinkNames;
@@ -83,9 +61,6 @@ class TasteFitSearchScreen extends StatefulWidget {
   /// Changes when a record was saved. The faces are drawn from the reader's
   /// cards, so the rows on screen ask for theirs again.
   final int revision;
-
-  /// Keeps what the label camera judges on 최근 스캔한 술.
-  final FitJudgmentLog? judgments;
 
   @override
   State<TasteFitSearchScreen> createState() => _TasteFitSearchScreenState();
@@ -134,11 +109,6 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.scanLabelOnOpen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_scanLabel(opening: true));
-      });
-    }
     unawaited(_loadSuggestions());
   }
 
@@ -243,28 +213,6 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
 
   void _loadMore() => unawaited(_results.loadMore(_query));
 
-  /// Whether the label camera is open over this screen.
-  bool _cameraOpen = false;
-
-  Future<void> _scanLabel({bool opening = false}) async {
-    final recognizer = widget.labelTextRecognizer;
-    final catalog = widget.catalogSearchGateway;
-    if (recognizer == null || catalog == null || _cameraOpen) return;
-    _cameraOpen = true;
-    // The camera lists what it finds on its own screens.
-    await openLabelScanFlow(
-      context,
-      catalogSearchGateway: catalog,
-      recognizer: recognizer,
-      tasteFitGateway: widget.tasteFitGateway,
-      discoveryEvents: widget.discoveryEvents,
-      judgments: widget.judgments,
-      onSelect: widget.onSelect,
-    );
-    _cameraOpen = false;
-    if (opening && mounted) widget.onCloseOpeningScan?.call();
-  }
-
   /// The verdicts of a page of results, added to those already shown; a
   /// failed call leaves those rows unbadged. The page waits for it, up to
   /// [_faceWait], so its rows and faces show together.
@@ -366,7 +314,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
                 key: const ValueKey<String>('taste-fit-search-field'),
                 controller: _searchController,
                 focusNode: _searchFocus,
-                autofocus: !widget.scanLabelOnOpen,
+                autofocus: true,
                 onChanged: _typed,
                 textInputAction: TextInputAction.search,
                 hintText: '술 이름이나 브랜드 검색',
@@ -375,13 +323,6 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
                 // stay where they are.
                 isLoading: _results.requestInFlight,
                 onClear: _hasResultsContext ? _clearSearch : null,
-                trailing: widget.labelTextRecognizer == null
-                    ? null
-                    : LabelScanButton(
-                        key: const ValueKey<String>('taste-fit-label-button'),
-                        label: tasteFitLabelButtonLabel,
-                        onPressed: _scanLabel,
-                      ),
               ),
               if (_results.failed) ...<Widget>[
                 const SizedBox(height: AppSpacing.lg),

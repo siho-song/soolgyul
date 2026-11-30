@@ -10,6 +10,7 @@ import 'package:soolgyul/src/features/taste_fit/data/saved_drinks_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/fit_judgments_screens.dart';
+import 'package:soolgyul/src/features/taste_fit/presentation/label_scan_flow.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_results_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/fit_judgments_section.dart';
@@ -450,12 +451,22 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final tile in <String>['home-find-on-menu', 'home-find-in-photo']) {
-      await tester.tap(find.byKey(ValueKey<String>(tile)));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: tile);
-    }
-    expect(picks, 2);
+    // The camera, with its two modes; this test has no camera to show.
+    await tester.tap(find.byKey(const ValueKey<String>('home-scan-camera')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LabelScanFlow), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('label-camera-mode-menu')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('label-camera-close')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('home-find-in-photo')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(picks, 1);
   });
 }
 

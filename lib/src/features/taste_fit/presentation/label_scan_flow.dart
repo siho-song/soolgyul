@@ -59,11 +59,21 @@ class LabelScanFlow extends StatefulWidget {
     this.tasteFitGateway,
     this.discoveryEvents,
     this.judgments,
+    this.onMenuPhotos,
+    this.startOnMenu = false,
     super.key,
   });
 
   final CatalogSearchGateway catalogSearchGateway;
   final LabelTextRecognizer recognizer;
+
+  /// Takes a menu's photos on to their drinks. With it the camera offers
+  /// 술병 and 메뉴판 over the shutter until its first list; `null` reads
+  /// bottles only.
+  final ValueChanged<List<XFile>>? onMenuPhotos;
+
+  /// Opens on 메뉴판 instead of 술병.
+  final bool startOnMenu;
 
   /// Opens a listed drink's fit page.
   final ValueChanged<TasteFitSelection> onSelect;
@@ -104,6 +114,12 @@ class _Looking {
 @visibleForTesting
 class LabelScanFlowState extends State<LabelScanFlow> {
   _Stage _stage = _Stage.camera;
+
+  /// What the camera reads now. Menu photos are only taken here: they go
+  /// to [LabelScanFlow.onMenuPhotos] whole.
+  late LabelCameraMode _mode = widget.startOnMenu
+      ? LabelCameraMode.menu
+      : LabelCameraMode.bottle;
 
   /// The photos taken and not read yet, oldest first.
   List<XFile> _shots = const <XFile>[];
@@ -180,6 +196,13 @@ class LabelScanFlowState extends State<LabelScanFlow> {
 
   void _shot(LabelShot shot) {
     if (_shots.length >= labelCameraShotsMax) return;
+    if (_mode == LabelCameraMode.menu) {
+      setState(() {
+        _shots = <XFile>[..._shots, shot.file];
+        _notice = null;
+      });
+      return;
+    }
     final path = shot.file.path;
     _bottles[path] = _findBottles(shot);
     _looking[path] = _look(path);
@@ -687,11 +710,26 @@ class LabelScanFlowState extends State<LabelScanFlow> {
             LabelCameraScreen(
               shots: _shots,
               notice: _notice,
+              guide: _mode == LabelCameraMode.menu
+                  ? labelCameraMenuGuide
+                  : labelCameraGuide,
+              // The modes stand until the first list: from it, 더 찍기
+              // adds bottles to it.
+              mode: widget.onMenuPhotos == null || _listed ? null : _mode,
+              onMode: _shots.isEmpty
+                  ? (mode) => setState(() {
+                      _mode = mode;
+                      _notice = null;
+                    })
+                  : null,
               onShot: _shot,
               onClose: () => unawaited(_leaveCamera()),
               onBackToResults: _listed ? () => unawaited(_leaveCamera()) : null,
               onReviewShots: () => setState(() => _reviewing = true),
-              onResults: () => unawaited(_read()),
+              onResults: switch ((_mode, widget.onMenuPhotos)) {
+                (LabelCameraMode.menu, final menu?) => () => menu(_shots),
+                _ => () => unawaited(_read()),
+              },
             ),
             // Over the camera, which stays up under it for the next shot.
             if (_reviewing)

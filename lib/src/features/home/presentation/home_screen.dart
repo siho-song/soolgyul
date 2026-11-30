@@ -21,8 +21,7 @@ class HomeScreen extends ConsumerWidget {
     required this.onOpenSoolgyulLetters,
     required this.onOpenTasteFit,
     required this.onStartRecord,
-    this.onScanLabel,
-    this.onFindOnMenu,
+    this.onScanCamera,
     this.onFindInPhoto,
     this.fitJudgments,
     this.onRefresh,
@@ -35,24 +34,20 @@ class HomeScreen extends ConsumerWidget {
   /// Starts a record: 기록하기 at the top right, and the invite's button.
   final VoidCallback onStartRecord;
 
-  /// Opens the taste-fit search straight into a label photo; `null` hides
-  /// the camera button (the web reads no labels).
-  final VoidCallback? onScanLabel;
-
-  /// Under the search field: the drinks a menu shot at a bar names, and
-  /// those a screenshot already on the phone names (a shopping app's
-  /// cart). `null` hides the button.
-  final VoidCallback? onFindOnMenu;
+  /// Under the search field: the camera, which reads a bottle's label or
+  /// a menu as the member picks, and the album, for a screenshot already
+  /// on the phone (a shopping app's cart). `null` hides the tile.
+  final VoidCallback? onScanCamera;
   final VoidCallback? onFindInPhoto;
 
   /// 최근 스캔한 술, under the fit search; it draws nothing while it has no
   /// judgment. `null` leaves it out.
   final Widget? fitJudgments;
 
-  static const String findOnMenuLabel = '메뉴판으로 찾기';
-  static const String findOnMenuNote = '술집 메뉴판을 찍어서';
-  static const String findInPhotoLabel = '앨범 사진으로 찾기';
-  static const String findInPhotoNote = '장바구니·캡처 사진에서';
+  static const String scanCameraLabel = '카메라로 찍기';
+  static const String scanCameraNote = '술·메뉴판 스캔';
+  static const String findInPhotoLabel = '앨범에서 찾기';
+  static const String findInPhotoNote = '장바구니·SNS 캡처도 OK';
 
   /// Pulling home down asks for the letters again, for a card saved on
   /// the web or another device.
@@ -121,25 +116,25 @@ class HomeScreen extends ConsumerWidget {
             style: AppTextStyles.detail,
           ),
           const SizedBox(height: AppSpacing.s14),
-          TasteFitSearchEntry(onOpen: onOpenTasteFit, onScanLabel: onScanLabel),
-          if (onFindOnMenu != null || onFindInPhoto != null) ...<Widget>[
+          TasteFitSearchEntry(onOpen: onOpenTasteFit),
+          if (onScanCamera != null || onFindInPhoto != null) ...<Widget>[
             const SizedBox(height: AppSpacing.s10),
             // Two tiles side by side, each as tall as the taller.
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  if (onFindOnMenu case final open?)
+                  if (onScanCamera case final open?)
                     Expanded(
                       child: _FindTile(
-                        key: const ValueKey<String>('home-find-on-menu'),
+                        key: const ValueKey<String>('home-scan-camera'),
                         icon: AppIconAsset.camera,
-                        label: findOnMenuLabel,
-                        note: findOnMenuNote,
+                        label: scanCameraLabel,
+                        note: scanCameraNote,
                         onPressed: open,
                       ),
                     ),
-                  if (onFindOnMenu != null && onFindInPhoto != null)
+                  if (onScanCamera != null && onFindInPhoto != null)
                     const SizedBox(width: AppSpacing.sm),
                   if (onFindInPhoto case final open?)
                     Expanded(

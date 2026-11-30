@@ -22,6 +22,7 @@ import 'label_camera_screen.dart';
 import 'label_results_screen.dart';
 import 'label_scan_flow.dart'
     show
+        LabelScanFlow,
         labelCameraLeaveBody,
         labelCameraLeaveTitle,
         labelCameraStayLabel,
@@ -37,7 +38,7 @@ import 'widgets/label_shots_review_screen.dart';
 
 const String photoDrinksMoreLabel = '다른 사진';
 const String photoDrinksNoneNote = '술 이름이 잘 보이는 사진을 고르거나\n이름으로 검색해 보세요.';
-const String menuDrinksGuide = '메뉴판의 술 이름이 잘 보이게 찍어 주세요';
+const String menuDrinksGuide = labelCameraMenuGuide;
 const String menuDrinksNoneNote = '술 이름이 잘 보이게 다시 찍거나\n이름으로 검색해 보세요.';
 const String photoDrinksLeaveTitle = '결과를 닫을까요?';
 const String photoDrinksLeaveBody = labelResultsLeaveBody;
@@ -100,6 +101,59 @@ Future<void> openPhotoDrinksFlow(
     ),
   );
 }
+
+/// The home's camera: one bottle's label at a time, or a menu, as the
+/// member picks over the shutter ([LabelScanFlow]). Without [photoDrinks]
+/// it reads bottles only. A menu's photos go on to the drinks they name
+/// ([PhotoDrinksFlow]) in the camera's place.
+Future<void> openScanCamera(
+  BuildContext context, {
+  required CatalogSearchGateway catalogSearchGateway,
+  required LabelTextRecognizer recognizer,
+  required ListPhotoReader reader,
+  required ValueChanged<TasteFitSelection> onSelect,
+  PhotoDrinksSearch? photoDrinks,
+  TasteFitGateway? tasteFitGateway,
+  DiscoveryEventGateway? discoveryEvents,
+  FitJudgmentLog? judgments,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder: (camera) => LabelScanFlow(
+      catalogSearchGateway: catalogSearchGateway,
+      recognizer: recognizer,
+      onSelect: onSelect,
+      tasteFitGateway: tasteFitGateway,
+      discoveryEvents: discoveryEvents,
+      judgments: judgments,
+      onMenuPhotos: switch (photoDrinks) {
+        final photoDrinks? => (photos) {
+          // Taken before the camera's page goes.
+          final navigator = Navigator.of(camera);
+          navigator.pushReplacement(
+            MaterialPageRoute<void>(
+              fullscreenDialog: true,
+              builder: (_) => PhotoDrinksFlow(
+                list: PhotoList.menu,
+                photos: photos,
+                catalogSearchGateway: catalogSearchGateway,
+                photoDrinks: photoDrinks,
+                reader: reader,
+                pickPhotos: ({bool more = false}) =>
+                    shootMenu(navigator, more: more),
+                onSelect: onSelect,
+                tasteFitGateway: tasteFitGateway,
+                discoveryEvents: discoveryEvents,
+                judgments: judgments,
+              ),
+            ),
+          );
+        },
+        null => null,
+      },
+    ),
+  ),
+);
 
 /// The album, for a screenshot or a photo already on the phone.
 Future<List<XFile>> pickPhotoFromAlbum() async {

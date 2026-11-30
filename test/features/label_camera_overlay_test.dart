@@ -15,6 +15,8 @@ Future<List<String>> _pump(
   bool shutterEnabled = true,
   int shots = 0,
   bool backToResults = false,
+  LabelCameraMode? mode,
+  bool canPickMode = true,
   Size viewport = defaultAppTestViewport,
 }) async {
   final taps = <String>[];
@@ -29,6 +31,8 @@ Future<List<String>> _pump(
       shutterEnabled: shutterEnabled,
       shots: <XFile>[for (var i = 0; i < shots; i++) XFile('/photos/$i.jpg')],
       backToResults: backToResults,
+      mode: mode,
+      onMode: canPickMode ? (mode) => taps.add(mode.name) : null,
       onClose: () => taps.add('close'),
       onToggleFlash: () => taps.add('flash'),
       onOpenSettings: () async => taps.add('settings'),
@@ -144,5 +148,35 @@ void main() {
 
     expect(find.text(labelCameraNoCamera), findsOneWidget);
     expect(_key('settings'), findsNothing);
+  });
+
+  testWidgets('the modes stand over the shutter, the one chosen on its own '
+      'pill; a resting one takes no tap', (tester) async {
+    var taps = await _pump(tester, mode: LabelCameraMode.bottle);
+    expect(find.text('술병'), findsOneWidget);
+    expect(find.text('메뉴판'), findsOneWidget);
+    expect(
+      tester.getBottomLeft(_key('mode-menu')).dy,
+      lessThan(tester.getTopLeft(_key('shoot')).dy),
+    );
+    await tester.tap(_key('mode-menu'));
+    await tester.tap(_key('mode-bottle'));
+    expect(taps, <String>['menu']);
+
+    taps = await _pump(
+      tester,
+      mode: LabelCameraMode.bottle,
+      canPickMode: false,
+    );
+    await tester.tap(_key('mode-menu'));
+    expect(taps, isEmpty);
+  });
+
+  testWidgets('what to shoot is a toast at the foot of the picture, above '
+      'the shutter band', (tester) async {
+    await _pump(tester);
+    final toast = tester.getRect(_key('toast'));
+    expect(find.text(labelCameraGuide), findsOneWidget);
+    expect(toast.bottom, lessThan(tester.getTopLeft(_key('shoot')).dy));
   });
 }
