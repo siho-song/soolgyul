@@ -403,7 +403,8 @@ function withPickTerms(pick: TasteCardGuidePick): TasteCardGuidePick {
 
 /** The view with its paragraphs', tags', guide chips' and gauges' explanations attached. */
 export function withCardTerms(view: TasteCardView): TasteCardView {
-  // The kind of the card's drink, as its product names it (레드 와인).
+  // The kind of the card's drink. A stored card keeps only the kind's name,
+  // which the card took from the dictionary (레드 와인), so the name finds it.
   const kindKey = kindKeyByName(
     (view.product as { style_label?: string | null } | undefined)?.style_label,
   ) ?? undefined;

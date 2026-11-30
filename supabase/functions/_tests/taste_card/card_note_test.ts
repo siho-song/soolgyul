@@ -39,7 +39,7 @@ const red: SensoryProduct = {
   name: "샤또 마고",
   category: "wine",
   styleKey: "red_wine",
-  region: null,
+  regionKey: null,
   abv: 13.5,
   ingredients: [],
   grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
@@ -259,7 +259,7 @@ Deno.test("note: a section nobody answered is empty, and the kind's usual level 
 
 Deno.test("note: each kind has its own rows", () => {
   const base = {
-    region: null,
+    regionKey: null,
     ingredients: [],
     grapeVarietyKeys: [],
     levelRefs: {},

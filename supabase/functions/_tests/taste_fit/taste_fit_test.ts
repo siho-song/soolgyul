@@ -55,10 +55,7 @@ async function readProducts(): Promise<SampleProduct[]> {
     bottle: fit({ ...p, name: p.name_ko, production_process_keys: [] }),
     category_key: p.category_key,
     levels: p.levels,
-    producer: null,
-    grape_variety_keys: [],
-    production_process_keys: [],
-    region_key: null,
+    product: productOf({ ...p, name: p.name_ko, production_process_keys: [] }),
   }));
 }
 
@@ -176,7 +173,7 @@ function productOf(bottle: Bottle): SensoryProduct {
     name: bottle.name,
     category: bottle.category_key as SensoryProduct["category"],
     styleKey: bottle.style_key,
-    region: null,
+    regionKey: null,
     abv: bottle.abv_percent,
     ingredients: [],
     grapeVarietyKeys: [],
@@ -345,11 +342,12 @@ Deno.test("the copy names the bottle's place in its own kind and whose taste it 
 Deno.test("product facts name the producer, grape, region and process with the dictionary's explanation", async () => {
   const [balvenie] = await readProducts();
   const facts = productFacts({
-    ...balvenie,
-    producer: { key: "balvenie", name_ko: null, name_en: "Balvenie" },
-    grape_variety_keys: ["pinot_noir"],
-    production_process_keys: ["cultured_fermentation", "unknown_key"],
-    region_key: "fr",
+    ...balvenie.product,
+    producer: "Balvenie",
+    producerKey: "balvenie",
+    grapeVarietyKeys: ["pinot_noir"],
+    processes: ["cultured_fermentation", "unknown_key"],
+    regionKey: "fr",
   });
   assertEquals(facts.map((f) => [f.kind, f.label]), [
     ["producer", "발베니"],
@@ -366,12 +364,13 @@ Deno.test("product facts name the producer, grape, region and process with the d
     ["region:fr", true],
     ["process:cultured_fermentation", true],
   ]);
-  assertEquals(productFacts(balvenie), []);
+  assertEquals(productFacts(balvenie.product), []);
   // A producer the dictionary does not know keeps its catalog name without an explanation.
   assertEquals(
     productFacts({
-      ...balvenie,
-      producer: { key: "nobody", name_ko: "아무개", name_en: null },
+      ...balvenie.product,
+      producer: "아무개",
+      producerKey: "nobody",
     }),
     [{ kind: "producer", label: "아무개", description: null, key: null }],
   );
@@ -383,10 +382,7 @@ Deno.test("the gauges are the stored levels, as a shelf tag gives them; a whisky
     bottle: fit(bottle),
     category_key: bottle.category_key,
     levels: bottle.levels,
-    producer: null,
-    grape_variety_keys: [],
-    production_process_keys: bottle.production_process_keys,
-    region_key: null,
+    product: productOf(bottle),
   });
   const jammy = wine("잼 같은 레드", "red_wine", {
     sweetness: 1,

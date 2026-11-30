@@ -145,7 +145,7 @@ function bottle(
     name: "병",
     category,
     styleKey,
-    region: null,
+    regionKey: null,
     abv: null,
     levels,
     levelSources: Object.fromEntries(

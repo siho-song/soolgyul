@@ -29,7 +29,6 @@
  * catalog/dictionary/kind_spreads.json, the copy a function starts with.
  */
 import { stringsOf } from "../../json.ts";
-import { regionPath } from "../dictionary/dictionary.ts";
 import { wineRegionKey } from "../bottle.ts";
 import type { SensoryProduct } from "../record/sensory_record.ts";
 import { feltSweetness } from "./felt_sweetness.ts";
@@ -90,7 +89,7 @@ function regionalStyleOf(bottle: CountedBottle): string[] {
   const style = wineRegionKey({
     name: typeof bottle.name_ko === "string" ? bottle.name_ko : "",
     styleKey: bottle.style_key,
-    region: regionPath(bottle.region_key),
+    regionKey: typeof bottle.region_key === "string" ? bottle.region_key : null,
   } as SensoryProduct);
   return style ? [style] : [];
 }

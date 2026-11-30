@@ -106,7 +106,7 @@ export function sampleProduct(
     name: sample.name,
     category: sample.category as SensoryProduct["category"],
     styleKey: sample.style_key,
-    region: null,
+    regionKey: null,
     abv: sample.abv,
     ingredients: [...sample.ingredients],
     processes: [...sample.processes],

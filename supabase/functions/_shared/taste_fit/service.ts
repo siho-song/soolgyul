@@ -102,7 +102,7 @@ export async function fitOfBottlesForUser(
       badge: verdict.badge,
       ...composeCopy(verdict, readerName),
       levels: shownLevels(row),
-      facts: productFacts(row),
+      facts: productFacts(row.product),
     };
   });
   return {

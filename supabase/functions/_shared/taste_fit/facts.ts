@@ -13,7 +13,7 @@ import {
   type Term,
 } from "../record_reading/dictionary/dictionary.ts";
 import { termHelp } from "../record_reading/dictionary/term_help.ts";
-import type { TasteFitProductRow } from "./repository.ts";
+import type { SensoryProduct } from "../record_reading/record/sensory_record.ts";
 
 export type TasteFitFact = {
   kind: "producer" | "grape" | "region" | "process";
@@ -35,35 +35,32 @@ function factOf(kind: TasteFitFact["kind"], term: Term): TasteFitFact {
   };
 }
 
-export function productFacts(row: TasteFitProductRow): TasteFitFact[] {
+export function productFacts(product: SensoryProduct): TasteFitFact[] {
   const facts: TasteFitFact[] = [];
-  if (row.producer) {
-    const term = producerByKey(row.producer.key);
-    const label = term?.names.ko ?? row.producer.name_ko ??
-      row.producer.name_en;
-    if (label) {
-      facts.push(
-        term
-          ? factOf("producer", term)
-          : { kind: "producer", label, description: null, key: null },
-      );
-    }
+  const maker = producerByKey(product.producerKey);
+  const makerName = maker?.names.ko ?? product.producer;
+  if (makerName) {
+    facts.push(
+      maker
+        ? factOf("producer", maker)
+        : { kind: "producer", label: makerName, description: null, key: null },
+    );
   }
   // Two keys of one grape (touriga, touriga_nacional) are one fact.
   const grapes = new Set(
-    row.grape_variety_keys.flatMap((key) => grapeByKey(key) ?? []),
+    (product.grapeVarietyKeys ?? []).flatMap((key) => grapeByKey(key) ?? []),
   );
   for (const term of grapes) facts.push(factOf("grape", term));
-  const region = regionByKey(row.region_key);
+  const region = regionByKey(product.regionKey);
   if (region) {
     const fact = factOf("region", region);
     // A place the dictionary does not explain is told by where it is.
     facts.push({
       ...fact,
-      description: fact.description ?? regionPath(row.region_key),
+      description: fact.description ?? regionPath(product.regionKey),
     });
   }
-  for (const key of row.production_process_keys) {
+  for (const key of product.processes ?? []) {
     const term = caskOrMethodByKey(key);
     if (term) facts.push(factOf("process", term));
   }

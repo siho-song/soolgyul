@@ -7,7 +7,7 @@ import {
 import { type AlcoholCategory, isAlcoholCategory } from "../../contract.ts";
 import { TASTING_LEVEL_COLUMNS } from "../../database/bottles.ts";
 import { senseChoiceByKey, senseChoiceOfTag } from "../dictionary/aromas.ts";
-import { drinkName, regionPath } from "../dictionary/dictionary.ts";
+import { drinkName } from "../dictionary/dictionary.ts";
 import { groupOfAroma } from "../facts/aroma_groups.ts";
 import { normalizeSensoryAnswers } from "./answer_normalization.ts";
 import {
@@ -70,7 +70,7 @@ export function catalogProduct(
     name: firstNonEmptyString(item.name_ko, item.name_en),
     category: alcoholCategory(relatedRecord(item.category).category_key),
     styleKey: optionalNonEmptyString(item.style_key),
-    region: regionPath(item.region_key),
+    regionKey: optionalNonEmptyString(item.region_key),
     abv,
     ingredients: taxonomyKeys.ingredient_keys,
     grapeVarietyKeys: stringArray(item.grape_variety_keys),

@@ -12,12 +12,11 @@
  * 엇갈리지 않게"). So such a cause is named for a taste only when the
  * dictionary's own sentence about it speaks of that taste.
  */
-import researched from "../../../../../catalog/dictionary/causes.json" with {
-  type: "json",
-};
 import {
   caskOrMethodByKey,
   ingredientByKey,
+  researchedMaking,
+  researchedNotMaking,
 } from "../../record_reading/dictionary/dictionary.ts";
 import type { Cause } from "../evidence/evidence.ts";
 import type { GaugeAxis } from "../../record_reading/facts/facts.ts";
@@ -59,22 +58,6 @@ export function givesAroma(cause: Cause, aroma: string): boolean {
       cause.ko.includes(name) || name.includes(cause.ko));
 }
 
-type Made = Readonly<
-  Record<
-    string,
-    Record<string, {
-      how: string;
-      process?: string;
-      why?: string;
-      reason?: string;
-      side?: Side;
-    }>
-  >
->;
-type Denied = Readonly<Record<string, Record<string, string>>>;
-const MADE = researched.made as unknown as Readonly<Record<string, Made>>;
-const DENIED = researched.denied as unknown as Readonly<Record<string, Denied>>;
-
 /** The tables of catalog/dictionary/causes.json a cause's factor is looked up in. */
 const TABLES: Readonly<Record<string, readonly string[]>> = {
   making: ["process", "maturation"],
@@ -100,7 +83,7 @@ type Side = "high" | "low" | "mid";
  */
 function rowOf(cause: Cause, axis: GaugeAxis, side?: Side) {
   for (const table of TABLES[cause.factor] ?? []) {
-    const row = MADE[table]?.[cause.key]?.[axis];
+    const row = researchedMaking(table, cause.key, axis);
     const fits = side === "mid"
       ? row?.side === "mid"
       : !row?.side || !side || row.side === side;
@@ -148,7 +131,7 @@ export function makes(cause: Cause, axis: GaugeAxis): boolean {
   if (howOf(cause, axis)) return true;
   if (!MADE_SO.has(cause.factor)) return true;
   const denied = (TABLES[cause.factor] ?? []).some((table) =>
-    DENIED[table]?.[cause.key]?.[axis] !== undefined
+    researchedNotMaking(table, cause.key, axis)
   );
   if (denied) return false;
   return SPOKEN[axis].test(`${saidOf(cause.key)} ${cause.why ?? ""}`);

@@ -1,4 +1,3 @@
-import { regionPath } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import {
   MOST_OF_A_NAME,
   shareOnSide,
@@ -40,7 +39,7 @@ const told = (keys: string[], product: SensoryProduct) => {
 
 const BURGUNDY = bottle("wine", "red_wine", {
   abv: 13,
-  region: regionPath("fr_bourgogne"),
+  regionKey: "fr_bourgogne",
   grapeVarietyKeys: ["pinot_noir"],
 });
 
@@ -77,7 +76,7 @@ Deno.test("names: no aroma is 특유의 of a place, a grape, a kind or a maker",
     told(
       ["aroma:nose:plum:liked"],
       bottle("wine", "red_wine", {
-        region: regionPath("ar_mendoza"),
+        regionKey: "ar_mendoza",
         grapeVarietyKeys: ["malbec"],
       }),
     ),
@@ -115,7 +114,7 @@ Deno.test("names: a taste is a kind's mark only when most of the kind's bottles 
 Deno.test("names: a grape or a place is a taste's owner only when half its bottles have it", () => {
   const chianti = bottle("wine", "red_wine", {
     abv: 13,
-    region: regionPath("it_chianti"),
+    regionKey: "it_chianti",
     grapeVarietyKeys: ["sangiovese"],
   });
   const card = told(

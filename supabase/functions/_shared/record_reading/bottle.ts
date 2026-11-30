@@ -47,8 +47,8 @@ export type BottleFacts = {
   name: string;
   category: SensoryProduct["category"];
   style_key: string | null;
-  /** The catalog's region path: "샹빠뉴(Champagne) > 꼬뜨 데 블랑(Côte des Blancs)". */
-  region: string | null;
+  /** The catalog's region key, which the dictionary's places are matched by. */
+  region_key: string | null;
   /** The dictionary's wine region entry the bottle falls in (샴페인, 보르도 좌안). */
   region_entry: string | null;
   /** The dictionary's grape entries of the wine, main grape first. */
@@ -73,7 +73,7 @@ export function bottleFacts(product: SensoryProduct): BottleFacts {
     name: product.name,
     category: product.category,
     style_key: product.styleKey,
-    region: product.region ?? null,
+    region_key: product.regionKey ?? null,
     region_entry: wineRegionKey(product),
     grapes: grapesOfWine(wineOf(product)),
     ingredients: unique(product.ingredients ?? []),
@@ -130,7 +130,7 @@ function abvOf(product: SensoryProduct): BottleAbv | null {
 const wineOf = (product: SensoryProduct) => ({
   name: product.name,
   kind_key: product.styleKey ?? null,
-  region_path: product.region ?? null,
+  region_key: product.regionKey ?? null,
   grape_keys: product.grapeVarietyKeys,
 });
 

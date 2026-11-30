@@ -97,7 +97,6 @@ const margaux: CatalogRows = {
     level_sources: { sweetness: 2, acidity: 2, astringency: 2, body: 2 },
   }],
   media: [{ alcohol_item_id: ITEM, media_path: "wine/margaux.jpg" }],
-  styles: [{ term_key: "red_wine", label_ko: "레드 와인" }],
 };
 
 /**
@@ -257,7 +256,6 @@ Deno.test("generation: the look sent with the answers is kept as far as the card
       grape_variety_keys: [],
       category: { category_key: "sake" },
     }],
-    styles: [{ term_key: "junmai", label_ko: "준마이" }],
   };
   same(
     await kept({ appearance: "garnet", appearance_texture: "medium" }, sake),

@@ -58,6 +58,16 @@ def test_rows_are_unique_where_they_are_named(tree):
             assert_unique(keys(drink.get(part, [])), f"{drink['key']} {part}")
 
 
+def test_a_maker_is_one_row_of_its_drink(tree):
+    """A bottle reaches its maker by the catalog's producer key alone, so a
+    second row of the same maker under another key is never read."""
+    for drink in tree["drinks"].values():
+        makers = drink["producers"]
+        assert_unique([re.sub(r"\s+", "", p["ko"]) for p in makers], f"{drink['key']} maker names")
+        assert_unique([re.sub(r"[\s.']", "", p["en"].lower()) for p in makers if p.get("en")],
+                      f"{drink['key']} maker English names")
+
+
 def test_every_link_lands_on_a_row(tree, sheet):
     # A line may name a whole family of aromas (과실, 흙) as well as one aroma.
     aromas = {w["key"] for w, t, *_ in project.senses(tree) if t == "aroma"} | set(keys(tree["senses"]["families"]))
@@ -129,6 +139,18 @@ def test_the_db_term_contract_names_only_rows_the_dictionary_has(tree):
         assert {t[field] for t in tax["production"][part]} <= {i["key"] for i, _ in project.name_tags(tree, name)}
     assert {t["ingredient_key"] for t in tax["ingredients"]["terms"]} <= {
         i["key"] for i, _ in project.name_tags(tree, "ingredients")}
+
+
+def test_the_db_term_contract_calls_each_row_by_the_dictionarys_korean_name(tree):
+    """The contract copies the names the app and the search show; the dictionary's are the ones."""
+    tax = project.taxonomy()
+    kinds = {k["key"]: k["ko"] for d in tree["drinks"].values() for k in d["kinds"]}
+    making = {i["key"]: i["ko"] for part in project.MAKING_PARTS for i, _ in project.name_tags(tree, part)}
+    rows = [(s["style_key"], s["name_ko"], kinds) for s in tax["primary_styles"]]
+    rows += [(t["term_key"], t["name_ko"], making)
+             for part in ("process_terms", "maturation_terms") for t in tax["production"][part]]
+    rows += [(t["ingredient_key"], t["name_ko"], making) for t in tax["ingredients"]["terms"]]
+    assert [(key, name, names[key]) for key, name, names in rows if names[key] != name] == []
 
 
 def test_a_label_spelling_is_what_a_label_prints(tree):

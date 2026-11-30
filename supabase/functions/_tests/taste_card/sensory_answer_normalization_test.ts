@@ -111,7 +111,7 @@ const bottle = (
   name: "시험 병",
   category,
   styleKey,
-  region: null,
+  regionKey: null,
   abv: null,
   levels: {},
   levelRefs: {},
@@ -267,7 +267,7 @@ Deno.test("조회: an empty level or ABV falls back to the kind's and says so; a
   );
   // Grapes, region, process and maker are never guessed.
   same(
-    [empty.grapes, empty.region, empty.processes, empty.producer],
+    [empty.grapes, empty.region_key, empty.processes, empty.producer],
     [[], null, [], null],
   );
   // A drink of no known kind has nothing to fall back to.

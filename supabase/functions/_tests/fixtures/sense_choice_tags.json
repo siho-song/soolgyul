@@ -1,0 +1,481 @@
+{
+  "apple": [
+    "apple",
+    "apple_peel",
+    "baked_apple",
+    "red_apple",
+    "yellow_apple"
+  ],
+  "green_apple": [
+    "green_apple"
+  ],
+  "pear": [
+    "pear"
+  ],
+  "quince": [
+    "quince"
+  ],
+  "peach": [
+    "peach",
+    "white_peach"
+  ],
+  "apricot": [
+    "apricot"
+  ],
+  "plum": [
+    "black_plum",
+    "plum",
+    "ripe_plum"
+  ],
+  "ume": [
+    "ume"
+  ],
+  "cherry": [
+    "candied_cherry",
+    "cherry",
+    "red_cherry",
+    "ripe_cherry",
+    "sour_cherry"
+  ],
+  "black_cherry": [
+    "black_cherry",
+    "ripe_black_cherry"
+  ],
+  "blackcurrant": [
+    "blackcurrant"
+  ],
+  "blackberry": [
+    "blackberry",
+    "ripe_blackberry"
+  ],
+  "raspberry": [
+    "raspberry"
+  ],
+  "omija_bokbunja": [
+    "omija_bokbunja"
+  ],
+  "strawberry": [
+    "ripe_strawberry",
+    "strawberry"
+  ],
+  "cranberry": [
+    "cranberry"
+  ],
+  "blueberry": [
+    "blueberry"
+  ],
+  "passion_fruit": [
+    "passion_fruit"
+  ],
+  "lychee": [
+    "lychee"
+  ],
+  "orange": [
+    "bitter_orange",
+    "orange",
+    "orange_peel"
+  ],
+  "tangerine_mandarin": [
+    "mandarin",
+    "tangerine",
+    "tangerine_mandarin"
+  ],
+  "lemon": [
+    "lemon",
+    "lemon_peel"
+  ],
+  "lime": [
+    "lime"
+  ],
+  "yuzu": [
+    "yuzu"
+  ],
+  "grape": [
+    "grape"
+  ],
+  "green_grape": [
+    "green_grape",
+    "muscat"
+  ],
+  "melon": [
+    "melon"
+  ],
+  "korean_melon": [
+    "korean_melon"
+  ],
+  "watermelon": [
+    "watermelon"
+  ],
+  "fresh_fig": [
+    "fresh_fig"
+  ],
+  "jammy": [
+    "jammy"
+  ],
+  "marmalade": [
+    "marmalade"
+  ],
+  "prune": [
+    "prune"
+  ],
+  "dried_apricot": [
+    "dried_apricot"
+  ],
+  "dried_fig": [
+    "dried_fig"
+  ],
+  "jujube": [
+    "jujube"
+  ],
+  "raisin": [
+    "raisin"
+  ],
+  "banana": [
+    "banana"
+  ],
+  "coconut": [
+    "coconut"
+  ],
+  "kiwi": [
+    "kiwi"
+  ],
+  "mango": [
+    "mango"
+  ],
+  "pineapple": [
+    "pineapple"
+  ],
+  "grapefruit": [
+    "grapefruit"
+  ],
+  "pomegranate": [
+    "pomegranate"
+  ],
+  "violet": [
+    "violet"
+  ],
+  "white_flower": [
+    "elderflower",
+    "orange_blossom",
+    "white_flower"
+  ],
+  "red_flower": [
+    "red_flower"
+  ],
+  "cherry_plum_blossom": [
+    "cherry_plum_blossom"
+  ],
+  "mint": [
+    "mint"
+  ],
+  "eucalyptus": [
+    "eucalyptus"
+  ],
+  "herbal": [
+    "bay_leaf",
+    "dried_herb",
+    "fennel",
+    "fresh_herb",
+    "garrigue",
+    "herbal",
+    "hop",
+    "mediterranean_herb",
+    "oregano",
+    "sage",
+    "thyme"
+  ],
+  "rosemary": [
+    "rosemary"
+  ],
+  "mugwort": [
+    "mugwort"
+  ],
+  "grass": [
+    "grass"
+  ],
+  "hay": [
+    "hay"
+  ],
+  "medicinal_herb": [
+    "medicinal_herb"
+  ],
+  "acacia": [
+    "acacia"
+  ],
+  "jasmine": [
+    "jasmine"
+  ],
+  "rose": [
+    "rose"
+  ],
+  "lavender": [
+    "lavender"
+  ],
+  "chamomile": [
+    "chamomile"
+  ],
+  "green_tea": [
+    "green_tea",
+    "matcha"
+  ],
+  "black_tea": [
+    "black_tea"
+  ],
+  "earl_grey": [
+    "earl_grey"
+  ],
+  "tomato": [
+    "tomato"
+  ],
+  "brioche": [
+    "brioche"
+  ],
+  "custard": [
+    "custard"
+  ],
+  "creme_brulee": [
+    "creme_brulee"
+  ],
+  "toffee": [
+    "toffee"
+  ],
+  "cocoa": [
+    "cocoa"
+  ],
+  "dark_chocolate": [
+    "dark_chocolate"
+  ],
+  "milk_chocolate": [
+    "milk_chocolate"
+  ],
+  "chestnut": [
+    "chestnut"
+  ],
+  "pecan": [
+    "pecan"
+  ],
+  "peanut": [
+    "peanut"
+  ],
+  "sesame": [
+    "sesame"
+  ],
+  "roasted": [
+    "roasted"
+  ],
+  "toast": [
+    "toast"
+  ],
+  "corn": [
+    "corn"
+  ],
+  "rice": [
+    "rice"
+  ],
+  "scorched_rice": [
+    "scorched_rice"
+  ],
+  "barley": [
+    "barley"
+  ],
+  "malt": [
+    "malt"
+  ],
+  "wheat": [
+    "wheat"
+  ],
+  "vanilla": [
+    "vanilla"
+  ],
+  "caramel": [
+    "caramel"
+  ],
+  "brown_sugar": [
+    "brown_sugar"
+  ],
+  "maple_syrup": [
+    "maple_syrup"
+  ],
+  "honey": [
+    "honey"
+  ],
+  "candy": [
+    "candy",
+    "cola_note",
+    "fruit_candy"
+  ],
+  "almond": [
+    "almond"
+  ],
+  "walnut": [
+    "walnut"
+  ],
+  "hazelnut": [
+    "hazelnut"
+  ],
+  "cashew": [
+    "cashew"
+  ],
+  "coffee": [
+    "coffee"
+  ],
+  "mocha": [
+    "mocha"
+  ],
+  "butter": [
+    "butter"
+  ],
+  "cream": [
+    "cream"
+  ],
+  "cheese": [
+    "cheese"
+  ],
+  "cedar": [
+    "cedar"
+  ],
+  "pine": [
+    "pine",
+    "pine_resin"
+  ],
+  "sandalwood": [
+    "sandalwood"
+  ],
+  "smoke": [
+    "smoke",
+    "tar"
+  ],
+  "earth": [
+    "earth",
+    "forest_floor",
+    "wet_earth"
+  ],
+  "mushroom": [
+    "mushroom"
+  ],
+  "wet_stone": [
+    "flint",
+    "graphite",
+    "slate",
+    "wet_stone"
+  ],
+  "mineral": [
+    "chalk",
+    "mineral",
+    "wet_chalk"
+  ],
+  "saline": [
+    "iodine",
+    "saline",
+    "seaweed"
+  ],
+  "savory": [
+    "bacon",
+    "meaty",
+    "savory"
+  ],
+  "olive": [
+    "olive"
+  ],
+  "pepper": [
+    "black_pepper",
+    "pepper",
+    "white_pepper"
+  ],
+  "liquorice": [
+    "liquorice"
+  ],
+  "nutmeg": [
+    "nutmeg"
+  ],
+  "fermentation": [
+    "balsamic",
+    "brett",
+    "fermentation",
+    "wild_fermentation"
+  ],
+  "lactic": [
+    "lactic"
+  ],
+  "yeast": [
+    "yeast"
+  ],
+  "sherry": [
+    "sherry"
+  ],
+  "oak": [
+    "cognac",
+    "oak"
+  ],
+  "tobacco": [
+    "tobacco"
+  ],
+  "peat": [
+    "peat"
+  ],
+  "cinnamon": [
+    "cinnamon"
+  ],
+  "ginger": [
+    "ginger"
+  ],
+  "clove": [
+    "clove"
+  ],
+  "nuruk": [
+    "nuruk"
+  ],
+  "heavy_texture": [
+    "creamy_texture",
+    "juicy_texture",
+    "oily_texture",
+    "sticky_texture",
+    "syrupy_texture",
+    "thick_texture",
+    "unctuous_texture",
+    "viscous_texture"
+  ],
+  "soft_texture": [
+    "pillowy_texture",
+    "refined_texture",
+    "rounded_texture",
+    "satin_texture",
+    "silky_texture",
+    "smooth_texture",
+    "velvety_texture"
+  ],
+  "firm_texture": [
+    "chewy_texture",
+    "firm_structure",
+    "mouthfilling_texture",
+    "taut_texture"
+  ],
+  "astringent_texture": [
+    "chalky_texture",
+    "drying_texture",
+    "gripping_texture",
+    "powdery_texture",
+    "puckering_texture",
+    "rough_texture"
+  ],
+  "light_texture": [
+    "watery_texture"
+  ],
+  "bubbles_texture": [
+    "dense_bubbles",
+    "dissipating_bubbles",
+    "fine_bubbles",
+    "foamy_texture",
+    "prickly_bubbles",
+    "soft_bubbles"
+  ],
+  "spicy_sensation": [
+    "burning_sensation",
+    "tactile_prickle",
+    "tactile_stimulation",
+    "warming_sensation"
+  ],
+  "leather": [
+    "leather"
+  ]
+}
