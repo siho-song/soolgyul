@@ -36,7 +36,9 @@ import '../features/profile/data/account_deletion_gateway.dart';
 import '../features/glossary/data/saved_terms_provider.dart';
 import '../features/glossary/presentation/saved_terms_screen.dart';
 import '../features/profile/presentation/saved_drinks_screen.dart';
-import '../features/taste_fit/data/recent_fit_drinks.dart';
+import '../features/taste_fit/data/fit_judgments.dart';
+import '../features/taste_fit/presentation/fit_judgments_screens.dart';
+import '../features/taste_fit/presentation/widgets/fit_judgments_section.dart';
 import '../features/taste_fit/data/saved_drinks_gateway.dart';
 import '../features/taste_fit/presentation/widgets/taste_fit_save_button.dart';
 import '../features/notifications/data/notification_access.dart';
@@ -362,9 +364,12 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// 술, which stays mounted under it, reloads.
   int _savedDrinksRevision = 0;
 
-  /// Changes when a fit page was noted on 최근 찾은 술, so the home's list
-  /// loads again.
-  int _recentFitRevision = 0;
+  /// 최근 판정한 술, kept on the account through the saved drinks gateway;
+  /// `null` when it keeps none (previews and tests without one).
+  late final FitJudgmentLog? _fitJudgments = switch (_gateways.savedDrinks) {
+    final FitJudgments judgments => FitJudgmentLog(judgments),
+    _ => null,
+  };
 
   /// Bumped when the reader's cards change, so the fit search and a
   /// bottle's fit page, which stay mounted under the record made from them,
@@ -559,6 +564,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
 
   @override
   void dispose() {
+    _fitJudgments?.changes.dispose();
     _watchedRouter?.removeListener(_routeChanged);
     _sensorySkip.dispose();
     _recordPrice?.dispose();

@@ -7,6 +7,8 @@ import '../navigation/app_route.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_icon_button.dart';
 import '../widgets/app_top_bar.dart';
+import '../features/taste_fit/presentation/fit_judgments_screens.dart'
+    show fitJudgmentsTitle;
 
 abstract final class AppHeaderPolicy {
   static AppTopBar _onboardingStepHeader(
@@ -133,6 +135,10 @@ abstract final class AppHeaderPolicy {
         title: '기록 검색',
       ),
       AppRoute.savedDrinks => AppTopBar.back(onPressed: onBack, title: '저장한 술'),
+      AppRoute.fitJudgments => AppTopBar.back(
+        onPressed: onBack,
+        title: fitJudgmentsTitle,
+      ),
       AppRoute.savedTerms => AppTopBar.back(
         onPressed: onBack,
         title: '나의 용어 사전',

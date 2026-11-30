@@ -31,7 +31,8 @@ enum AppRoute {
   tasteFitDetail('/home/fit/detail', 77),
   savedDrinks('/profile/saved-drinks', 78),
   savedTerms('/profile/saved-terms', 79),
-  historySearch('/preference/search', 80);
+  historySearch('/preference/search', 80),
+  fitJudgments('/home/judgments', 81);
 
   const AppRoute(this.path, this.debugScreen);
 
@@ -48,7 +49,8 @@ enum AppRoute {
     home ||
     soolgyulLetters ||
     tasteFitSearch ||
-    tasteFitDetail => AppRouteSection.home,
+    tasteFitDetail ||
+    fitJudgments => AppRouteSection.home,
     preference || historySearch => AppRouteSection.preference,
     explore || editorialArticle => AppRouteSection.explore,
     profile ||
@@ -117,7 +119,7 @@ enum AppRoute {
     // Profile setup follows the app's login.
     profileSetup => appLogin,
     // A record is started from home's 기록하기.
-    soolgyulLetters || tasteFitSearch || recordSearch => home,
+    soolgyulLetters || tasteFitSearch || fitJudgments || recordSearch => home,
     tasteFitDetail => tasteFitSearch,
     savedDrinks || savedTerms || supportInquiry || policy => profile,
     historySearch => preference,
@@ -193,6 +195,7 @@ enum AppRoute {
       'soolgyul-letters' => soolgyulLetters,
       'fit-search' => tasteFitSearch,
       'fit-detail' => tasteFitDetail,
+      'fit-judgments' => fitJudgments,
       // The record tab of the five-tab bar is gone: its name opens the
       // drink search a record starts with.
       'record-start' || 'record-search' || 'record-entry' => recordSearch,
