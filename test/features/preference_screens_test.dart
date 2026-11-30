@@ -528,10 +528,12 @@ void main() {
       find.byKey(const ValueKey<String>('history-record-note-b')),
       findsNothing,
     );
-    await _tapVisible(
-      tester,
+    // The first record's mark is in view; scrolling the carousel to it
+    // with ensureVisible would push it past the left edge.
+    await tester.tap(
       find.byKey(const ValueKey<String>('history-record-note-a')),
     );
+    await tester.pumpAndSettle();
     expect(find.text('총평'), findsOneWidget);
     expect(find.text('다음에 또.'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('term-tooltip-close')));
