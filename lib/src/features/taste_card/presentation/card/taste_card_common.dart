@@ -4,7 +4,7 @@ part of '../taste_card_screen.dart';
 
 abstract final class _TasteCardColors {
   static const canvas = Color(0xFFFCF9F6);
-  static const wine = Color(0xFF66161D);
+  static const wine = AppColors.actionPrimary;
   static const wineDeep = TasteCardGuideColors.wineDeep;
   static const ink = PaperInk.ink;
   static const inkSoft = PaperInk.inkSoft;

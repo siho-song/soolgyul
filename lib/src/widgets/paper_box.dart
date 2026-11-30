@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import 'text_underline.dart';
 
 /// The ink the card boxes (the 술결카드's, the drink page's) write with.
 abstract final class PaperInk {
-  static const ink = Color(0xFF1F2529);
-  static const inkSoft = Color(0xFF34414A);
+  static const ink = AppColors.textPrimary;
+  static const inkSoft = AppColors.textSecondary;
 
   /// Chip fill.
   static const chip = Color(0xFFF7F3EF);
