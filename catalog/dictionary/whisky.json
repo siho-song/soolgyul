@@ -1079,7 +1079,7 @@
    "key": "double_peat", "ko": "더 더블 피트", "en": "Double Peat", "kind": "blend_brand",
    "summary": "스코틀랜드 아일라와 하이랜드의 피트 원액을 더블로 조합해 훈연 향과 모닥불 스모키함을 강조한 피트 위스키 제품이에요",
    "peat": null,
-   "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
+   "taste": {"sweetness": null, "body": null, "spice": null, "peat": 4, "finish_length": null, "finish_character": null},
    "aromas": {}
   },
   {
@@ -3636,7 +3636,7 @@
   {
    "key": "high_rye", "ko": "하이 라이", "label": "High Rye",
    "summary": "호밀 비중을 높여 만든 버번에 붙는 말이에요. 호밀에서 오는 후추 같은 알싸한 향이 도드라지고 단맛은 덜해요.",
-   "taste": {"spice": 4, "sweetness": 2, "finish_character": 2},
+   "taste": {"spice": 4, "sweetness": 2, "finish_character": 3},
    "aromas": {"unsaid": ["pepper", "cinnamon", "clove", "rye", "corn"]},
    "why": "호밀 비율을 높여 레시피를 짠 덕분에 단맛이 줄고 스파이시하고 드라이하게 끊어져요."
   },

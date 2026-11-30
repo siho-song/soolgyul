@@ -766,3 +766,12 @@ Deno.test("card sense: a colourless style is of its kind, a name with inner pare
   equal(labelWords("시험 라타피아 피노 누아"), []);
   equal(labelWords("시험 피노 셰리"), ["sherry_fino"]);
 });
+
+Deno.test("card sense: a cause whose own step is low is not the mark of none (2026-11-30)", () => {
+  const BURGUNDY = bottle("wine", "red_wine", {
+    region: regionPath("fr_bourgogne"),
+  });
+  const text = textOf(card(["level:tannin:1:liked"], BURGUNDY).positive);
+  assert(text.startsWith("• 낮은 타닌은 부르고뉴"), text);
+  assert(!text.includes("거의 없는 건"), text);
+});
