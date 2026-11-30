@@ -9,6 +9,11 @@
  * then what else the reasons explain, then the answers no reason was found
  * for; a middle step is a tag only when a reason is told of it.
  *
+ * A card whose answers give no tag at all, because every one is a middle
+ * step nothing was told of, still names them in its tags and its one line
+ * (적당한 바디감이 기분 좋게 잘 맞았어요), with no reason (the user's
+ * decision, 2026-11-30).
+ *
  * The one line under the tags says the same answers as a sentence: … 잘
  * 맞았지만, … 조금 부담스러웠어요. A minded answer is named as the section
  * names it (mindedName), and what was too little of, or neither here nor
@@ -40,10 +45,11 @@ export function writeTags(
     ref: string,
     section: Section,
     told: boolean,
+    middleToo: boolean,
   ): Named | null => {
     const g = gauges.find((x) => x.answer_ref === ref);
     if (g) {
-      if (g.side === "middle" && !told) return null;
+      if (g.side === "middle" && !told && !middleToo) return null;
       const minded = section === "burden";
       const name = minded
         ? mindedName(g.axis, g.level)
@@ -76,7 +82,7 @@ export function writeTags(
       kind: section === "liked" ? "liked" : "burden",
     };
   };
-  const side = (section: Section): Named[] => {
+  const side = (section: Section, middleToo = false): Named[] => {
     const { reasons, untold } = selection[section];
     const refs: [string, boolean][] = [
       ...reasons.map((r) => [r.answers[0], true] as [string, boolean]),
@@ -87,12 +93,17 @@ export function writeTags(
     ];
     const out: Named[] = [];
     for (const [ref, told] of refs) {
-      const tag = ref ? tagOf(ref, section, told) : null;
+      const tag = ref ? tagOf(ref, section, told, middleToo) : null;
       if (tag && !out.some((t) => t.label === tag.label)) out.push(tag);
     }
     return out;
   };
-  const sides = [side("liked"), side("burden")].filter((s) => s.length);
+  const sidesOf = (middleToo: boolean) =>
+    [side("liked", middleToo), side("burden", middleToo)].filter((s) =>
+      s.length
+    );
+  const told = sidesOf(false);
+  const sides = told.length ? told : sidesOf(true);
   const first = sides.map((s) => s[0]);
   // The second answer of each side before the third of any.
   const rest = [1, 2].flatMap((i) => sides.flatMap((s) => s[i] ?? []));
