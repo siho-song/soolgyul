@@ -1,4 +1,3 @@
-import { regionPath } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import {
   type EvidenceResult,
   findEvidence,
@@ -59,14 +58,14 @@ function told(found: EvidenceResult, reason: Reason): string {
 const MALBEC = bottle("wine", "red_wine", {
   name: "멘델 말벡 2020",
   abv: 14.5,
-  region: regionPath("ar_mendoza"),
+  regionKey: "ar_mendoza",
   grapeVarietyKeys: ["malbec"],
 });
 
 const BAROLO = bottle("wine", "red_wine", {
   name: "바롤로 2019",
   abv: 14,
-  region: regionPath("it_barolo"),
+  regionKey: "it_barolo",
   grapeVarietyKeys: ["nebbiolo"],
 });
 

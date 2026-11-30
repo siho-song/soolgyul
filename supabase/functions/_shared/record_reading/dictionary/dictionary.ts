@@ -14,11 +14,19 @@ import {
 } from "./aromas.ts";
 import {
   type Abv,
+  type AgeNode,
   type Aromas,
+  CAUSES,
   type DrinkFile,
   DRINKS,
+  type GrapeNode,
+  type KindNode,
+  type LabelWordNode,
   type Level,
   type PlaceNode,
+  type ProducerNode,
+  type Relation,
+  type StyleNode,
   type TagGroup,
   type TagNode,
   type Taste,
@@ -576,8 +584,7 @@ const GRAPE_OF_OTHER_KEY: ReadonlyMap<string, string> = new Map(
 
 /** A grape by its key (merlot), or by another key the catalog writes it with (touriga). */
 export function grapeByKey(key: string | null | undefined): Term | null {
-  return termByKey("grape", key) ??
-    termByKey("grape", GRAPE_OF_OTHER_KEY.get(key ?? ""));
+  return key ? termByKey("grape", grapeKeyOf(key)) : null;
 }
 
 /** A producer by its key (laphroaig). */
@@ -609,7 +616,7 @@ export function drinkKeys(): string[] {
 
 /** The Korean name of a drink (와인, 한국 전통주). */
 export function drinkName(key: string): string | null {
-  return DRINKS.find((d) => d.key === key)?.ko ?? null;
+  return fileOf(key)?.ko ?? null;
 }
 
 /** A name without what the dictionary adds in brackets: 산지오베제(키안티·브루넬로) is 산지오베제. */
@@ -671,21 +678,6 @@ export function regionPath(key: unknown): string | null {
     : null;
 }
 
-/**
- * The region lines of the bottles that are read as a regional style without
- * the label naming it: those of its own place, unless the style says other
- * places or none. A country is named by itself: no region line starts with a
- * country, so a style of a whole country (젝트) is read only from the name on
- * a bottle that states no region.
- */
-export function regionPathsOfStyle(style: Term): string[] {
-  const keys = style.read_in_regions ??
-    (style.region_key ? [style.region_key] : []);
-  return keys.map((key) =>
-    regionPath(key) ?? nameWithLatin(regionByKey(key)!.names)
-  );
-}
-
 const REGION_NAMES: ReadonlySet<string> = new Set(
   terms("region").map((t) => plainName(t.names.ko)),
 );
@@ -693,16 +685,6 @@ const REGION_NAMES: ReadonlySet<string> = new Set(
 /** Whether the dictionary keeps a place of that name (보르도, 스페이사이드). */
 export function isRegionName(name: string): boolean {
   return REGION_NAMES.has(name);
-}
-
-/**
- * Whether a bottle's region line is of a place under the given one: the line
- * leaves its country out, so it opens on a place right under a country.
- */
-export function regionLineUnder(line: string, key: string): boolean {
-  return terms("region").some((place) =>
-    place.parent === key && line.startsWith(nameWithLatin(place.names))
-  );
 }
 
 /* ---------------------------------------------------------- usual aromas */
@@ -713,11 +695,150 @@ export function usualAromaOf(
   aroma: string,
 ): (UsualAroma & { kind: string }) | null {
   for (const file of DRINKS) {
-    const kind = file.kinds.find((k) => k.key === kindKey);
+    const kind = kindRow(file.key, kindKey ?? null);
     const usual = kind?.aromas_usually?.[aroma];
     if (kind) return usual ? { ...usual, kind: kind.ko } : null;
   }
   return null;
+}
+
+/* ------------------------------------------------- a drink's rows in full */
+
+// The card's evidence weighs a bottle against its own drink's file and reads
+// what a term leaves out (how a grape is in a warmer place, a distillery's
+// peat, what two rows do together). These give those rows, found by key the
+// same way the terms above are.
+
+export type {
+  AgeNode,
+  Aromas,
+  AromasHow,
+  GrapeNode,
+  KindNode,
+  LabelWordNode,
+  Level,
+  ProducerNode,
+  Relation,
+  Strength,
+  StyleNode,
+  TagNode,
+} from "./files.ts";
+
+const fileOf = (drink: string | null | undefined): DrinkFile | null =>
+  DRINKS.find((d) => d.key === drink) ?? null;
+
+/** The key of a grape's row, for its own key or another the catalog writes it with (touriga → touriga_nacional). */
+export function grapeKeyOf(key: string): string {
+  return GRAPE_OF_OTHER_KEY.get(key) ?? key;
+}
+
+/** A kind of a drink as its file holds it (red_wine of wine). */
+export function kindRow(drink: string, key: string | null): KindNode | null {
+  return fileOf(drink)?.kinds.find((k) => k.key === key) ?? null;
+}
+
+/** A regional style of a drink as its file holds it (barolo_red of wine). */
+export function styleRow(drink: string, key: string | null): StyleNode | null {
+  if (!key) return null;
+  for (const kind of fileOf(drink)?.kinds ?? []) {
+    const style = kind.styles.find((s) => s.key === key);
+    if (style) return style;
+  }
+  return null;
+}
+
+/** A grape of a drink as its file holds it, by its key or another the catalog writes it with. */
+export function grapeRow(drink: string, key: string | null): GrapeNode | null {
+  if (!key) return null;
+  const own = grapeKeyOf(key);
+  return (fileOf(drink)?.grapes ?? []).find((g) => g.key === own) ?? null;
+}
+
+/** A producer of a drink as its file holds it, by the key the catalog links the bottle to. */
+export function producerRow(
+  drink: string,
+  key: string | null,
+): ProducerNode | null {
+  if (!key) return null;
+  return fileOf(drink)?.producers.find((p) => p.key === key) ?? null;
+}
+
+/** An ingredient, process or maturation of a drink as its file holds it, with the part it is of (maturations). */
+export function makingRow(
+  drink: string,
+  key: string,
+): { item: TagNode; part: string } | null {
+  for (const [part, groups] of Object.entries(fileOf(drink)?.making ?? {})) {
+    for (const group of groups) {
+      const item = group.items.find((i) => i.key === key);
+      if (item) return { item, part };
+    }
+  }
+  return null;
+}
+
+/** The age band of a drink's kind that the years fall in (a whisky of 12 years). */
+export function ageRow(
+  drink: string,
+  kind: string | null,
+  years: number | null,
+): AgeNode | null {
+  if (years === null || !kind) return null;
+  return (fileOf(drink)?.ages ?? []).find((a) =>
+    a.kinds.includes(kind) &&
+    (a.years[0] === null || years >= a.years[0]) &&
+    (a.years[1] === null || years <= a.years[1])
+  ) ?? null;
+}
+
+/** Every label word of a drink, as its file holds them. */
+export function labelWordRows(drink: string): readonly LabelWordNode[] {
+  return fileOf(drink)?.label_words ?? [];
+}
+
+/** Every grape of a drink, as its file holds them. */
+export function grapeRows(drink: string): readonly GrapeNode[] {
+  return fileOf(drink)?.grapes ?? [];
+}
+
+/** What two rows of a drink do together, or one past an age or a strength. */
+export function relationRows(drink: string): readonly Relation[] {
+  return fileOf(drink)?.relations ?? [];
+}
+
+/* -------------------------------------------------- research of a cause */
+
+type Researched = {
+  how: string;
+  process?: string;
+  why?: string;
+  reason?: string;
+  side?: "high" | "low" | "mid";
+};
+
+const MADE = CAUSES.made as unknown as Readonly<
+  Record<string, Record<string, Record<string, Researched>>>
+>;
+const DENIED = CAUSES.denied as unknown as Readonly<
+  Record<string, Record<string, Record<string, string>>>
+>;
+
+/** What the research found a row (a table and a key) does to one taste, or null where it found nothing. */
+export function researchedMaking(
+  table: string,
+  key: string,
+  axis: string,
+): Researched | null {
+  return MADE[table]?.[key]?.[axis] ?? null;
+}
+
+/** Whether the research found that a row does not make one taste. */
+export function researchedNotMaking(
+  table: string,
+  key: string,
+  axis: string,
+): boolean {
+  return DENIED[table]?.[key]?.[axis] !== undefined;
 }
 
 /* -------------------------------------------------------------- strength */
@@ -727,7 +848,6 @@ export function usualAbvRange(
   drink: string,
   kindKey: string | null,
 ): number[] | null {
-  const file = DRINKS.find((d) => d.key === drink);
-  const kind = file?.kinds.find((k) => k.key === kindKey);
-  return kind?.abv?.range ?? file?.abv?.range ?? null;
+  return kindRow(drink, kindKey)?.abv?.range ?? fileOf(drink)?.abv?.range ??
+    null;
 }

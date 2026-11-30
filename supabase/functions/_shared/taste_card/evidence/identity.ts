@@ -33,22 +33,27 @@
  * meets: every row a relation is of is the bottle's, and the bottle is old
  * or strong enough where the relation asks.
  */
-import { placesUpFrom } from "../../record_reading/dictionary/dictionary.ts";
 import {
-  type AgeNode,
+  ageRow,
   type Aromas,
   type AromasHow,
-  type DrinkFile,
-  drinkFile,
+  drinkKeys,
+  grapeKeyOf,
   type GrapeNode,
-  type KindNode,
+  grapeRow,
+  grapeRows,
+  kindRow,
   type LabelWordNode,
+  labelWordRows,
   type Level,
-  type ProducerNode,
+  makingRow,
+  placesUpFrom,
+  producerRow,
   type Relation,
-  type StyleNode,
+  relationRows,
+  styleRow,
   type TagNode,
-} from "../../record_reading/dictionary/files.ts";
+} from "../../record_reading/dictionary/dictionary.ts";
 import { alcoholLevelFromAbv } from "../../record_reading/facts/abv_levels.ts";
 import type { BottleFacts } from "../../record_reading/bottle.ts";
 
@@ -225,52 +230,16 @@ function factorOf(
 
 /* ------------------------------------------------------------ lookups */
 
-function kindOf(file: DrinkFile, key: string | null): KindNode | null {
-  return file.kinds.find((k) => k.key === key) ?? null;
-}
-
-function styleOf(file: DrinkFile, key: string | null): StyleNode | null {
-  if (!key) return null;
-  for (const kind of file.kinds) {
-    const style = kind.styles.find((s) => s.key === key);
-    if (style) return style;
-  }
-  return null;
-}
-
-/** A grape by its key or one of the other keys the catalog writes it with. */
-export function grapeOf(file: DrinkFile, key: string): GrapeNode | null {
-  return (file.grapes ?? []).find((g) =>
-    g.key === key || (g.also_keys ?? []).includes(key)
-  ) ?? null;
-}
-
-const fold = (s: string) => s.trim().toLowerCase();
-
-function producerOf(file: DrinkFile, name: string | null): ProducerNode | null {
-  if (!name) return null;
-  const wanted = fold(name);
-  return file.producers.find((p) =>
-    [p.ko, p.en].some((n) => n && fold(n) === wanted)
-  ) ?? null;
-}
-
 /**
  * A making row of the drink as a cause, and the part it belongs to. Null
  * for a row the drink does not have or that every bottle of it has.
  */
-function makingRow(
-  file: DrinkFile,
+function causeRow(
+  drink: string,
   key: string,
 ): { item: TagNode; part: string } | null {
-  for (const [part, groups] of Object.entries(file.making)) {
-    for (const group of groups) {
-      const item = group.items.find((i) => i.key === key);
-      if (!item) continue;
-      return item.given ? null : { item, part };
-    }
-  }
-  return null;
+  const row = makingRow(drink, key);
+  return row && !row.item.given ? row : null;
 }
 
 /**
@@ -325,9 +294,11 @@ function inClimate(
 }
 
 /** The names of casks, as the drink's own rows name them. */
-function caskNames(file: DrinkFile, keys: readonly string[]): string[] {
-  const casks = (file.making.maturations ?? []).flatMap((g) => g.items);
-  return keys.flatMap((key) => casks.find((c) => c.key === key)?.ko ?? []);
+function caskNames(drink: string, keys: readonly string[]): string[] {
+  return keys.flatMap((key) => {
+    const row = makingRow(drink, key);
+    return row?.part === "maturations" ? [row.item.ko] : [];
+  });
 }
 
 /**
@@ -357,15 +328,15 @@ function grownIn(
  * and the bottle is of the kind, the age and the strength it asks.
  */
 function relationsOf(
-  file: DrinkFile,
+  drink: string,
   bottle: BottleFacts,
   factors: readonly Factor[],
 ): Relation[] {
   const has = new Set<string>(factors.map((f) => f.key));
   if (bottle.style_key) has.add(bottle.style_key);
-  for (const key of bottle.grapes) has.add(grapeOf(file, key)?.key ?? key);
+  for (const key of bottle.grapes) has.add(grapeKeyOf(key));
   const abv = bottle.abv?.of === "bottle" ? bottle.abv.percent : null;
-  return (file.relations ?? []).filter((r) =>
+  return relationRows(drink).filter((r) =>
     r.of.every((key) => has.has(key)) &&
     (!r.kinds || r.kinds.includes(bottle.style_key ?? "")) &&
     (r.age_from === undefined ||
@@ -384,6 +355,8 @@ function countryOf(key: string | null): string | null {
 }
 
 /* --------------------------------------------------------- label words */
+
+const fold = (s: string) => s.trim().toLowerCase();
 
 /** A name as a label word is looked for in it: hyphens and slashes are spaces. */
 function labelText(s: string): string {
@@ -413,13 +386,13 @@ function spansOf(text: string, word: string): [number, number][] {
  * Portuguese names (Quinta do) as often as doux.
  */
 export function labelWordsOf(
-  file: DrinkFile,
+  drink: string,
   name: string,
   kind: string | null,
 ): LabelWordNode[] {
   const text = labelText(name);
   const found: { word: LabelWordNode; span: [number, number] }[] = [];
-  for (const word of file.label_words) {
+  for (const word of labelWordRows(drink)) {
     if (word.kinds && (!kind || !word.kinds.includes(kind))) continue;
     const spellings = [word.ko, word.label, ...(word.find ?? [])]
       .filter((s): s is string => !!s && s !== "두");
@@ -430,7 +403,7 @@ export function labelWordsOf(
   // 피노 in 피노 누아 is the grape's name, not the sherry's Fino.
   const grapes = !found.length
     ? []
-    : (file.grapes ?? []).flatMap((g) =>
+    : grapeRows(drink).flatMap((g) =>
       [g.ko, g.label, ...(g.find ?? [])].filter((s): s is string => !!s)
         .flatMap((spelling) => spansOf(text, spelling))
     );
@@ -465,18 +438,15 @@ function withoutFruit(aromas: Aromas | undefined): Aromas {
 
 /* -------------------------------------------------------------- drinks */
 
-function wineIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
-  const kind = kindOf(file, bottle.style_key);
-  const style = styleOf(file, bottle.region_entry);
-  const grapeKey = bottle.grapes[0] ?? null;
-  const grape = grapeKey ? grapeOf(file, grapeKey) : null;
+function wineIdentity(bottle: BottleFacts): Identity {
+  const kind = kindRow("wine", bottle.style_key);
+  const style = styleRow("wine", bottle.region_entry);
+  const grape = grapeRow("wine", bottle.grapes[0] ?? null);
   const fortified = FORTIFIED.has(bottle.style_key ?? "");
   const climate = climateOf(style?.place ?? null);
   const country = countryOf(style?.place ?? null);
   const ownGrape = !!(style && grape &&
-    style.grapes.some((g) =>
-      g === grape.key || (grape.also_keys ?? []).includes(g)
-    ));
+    style.grapes.some((g) => grapeKeyOf(g) === grape.key));
 
   let wineCase: WineCase;
   if (style && grape) {
@@ -497,9 +467,7 @@ function wineIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
       // Fruit the style's row has from one of its grapes (아콩카구아's
       // passion fruit is its Sauvignon Blanc's) is not said of another.
       ...(wineCase !== "other_grape" && grape && style.aromas_of &&
-          !style.aromas_of.some((g) =>
-            g === grape.key || (grape.also_keys ?? []).includes(g)
-          )
+          !style.aromas_of.some((g) => grapeKeyOf(g) === grape.key)
         ? { aromas: withoutFruit(style.aromas) }
         : {}),
     });
@@ -552,16 +520,16 @@ function wineIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
     const g = grapeFactor(styleFirst ? 2 : 1);
     for (const f of styleFirst ? [s, g] : [g, s]) if (f) factors.push(f);
   }
-  for (const word of labelWordsOf(file, bottle.name, bottle.style_key)) {
+  for (const word of labelWordsOf("wine", bottle.name, bottle.style_key)) {
     factors.push(factorOf("label_word", word, 3, "bottle"));
   }
   for (const key of bottle.processes) {
-    const row = makingRow(file, key);
+    const row = causeRow("wine", key);
     if (row) factors.push(factorOf("making", row.item, 3, "bottle"));
   }
   for (const key of style?.making ?? []) {
     if (bottle.processes.includes(key) || wineCase === "other_grape") continue;
-    const row = makingRow(file, key);
+    const row = causeRow("wine", key);
     // What the style's rules require is the bottle's too.
     const ruled = style?.making_by_rule?.includes(key) ?? false;
     if (row) {
@@ -570,7 +538,7 @@ function wineIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
   }
   const abv = abvFactor(bottle, 3);
   if (abv) factors.push(abv);
-  const producer = producerOf(file, bottle.producer);
+  const producer = producerRow("wine", bottle.producer_key);
   if (producer) factors.push(factorOf("producer", producer, 4, "bottle"));
   if (kind && !fortified) factors.push(factorOf("kind", kind, 5, "bottle"));
   return {
@@ -580,22 +548,8 @@ function wineIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
     lead,
     wine_case: wineCase,
     factors,
-    relations: relationsOf(file, bottle, factors),
+    relations: relationsOf("wine", bottle, factors),
   };
-}
-
-/** The age band of a whisky's stated years, for its kind. */
-function ageOf(
-  file: DrinkFile,
-  kind: string | null,
-  years: number | null,
-): AgeNode | null {
-  if (years === null || !kind) return null;
-  return (file.ages ?? []).find((a) =>
-    a.kinds.includes(kind) &&
-    (a.years[0] === null || years >= a.years[0]) &&
-    (a.years[1] === null || years <= a.years[1])
-  ) ?? null;
 }
 
 /** The 전통주 kinds that are distilled. */
@@ -608,18 +562,17 @@ const PEAT_STEP: Readonly<Record<string, number>> = {
   heavy: 4,
 };
 
-function otherIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
-  const drink = file.key;
-  const kind = kindOf(file, bottle.style_key);
+function otherIdentity(drink: string, bottle: BottleFacts): Identity {
+  const kind = kindRow(drink, bottle.style_key);
   const distilled = DISTILLED.has(bottle.style_key ?? "");
   const factors: Factor[] = [];
   if (kind) factors.push(factorOf("kind", kind, 1, "bottle"));
   // What the name prints of the bottle (카라구치, 하이 라이) is its own fact.
-  for (const word of labelWordsOf(file, bottle.name, bottle.style_key)) {
+  for (const word of labelWordsOf(drink, bottle.name, bottle.style_key)) {
     factors.push(factorOf("label_word", word, 2, "bottle"));
   }
   const rows = (keys: readonly string[]) =>
-    keys.map((k) => makingRow(file, k)).filter((
+    keys.map((k) => causeRow(drink, k)).filter((
       r,
     ): r is NonNullable<typeof r> => !!r);
   let casks: string[] = [];
@@ -631,7 +584,7 @@ function otherIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
         factorOf(isCask ? "cask" : "making", item, isCask ? 2 : 3, "bottle"),
       );
     }
-    const age = ageOf(file, bottle.style_key, bottle.age_years);
+    const age = ageRow(drink, bottle.style_key, bottle.age_years);
     if (age) {
       factors.push(factorOf(
         "age",
@@ -642,7 +595,7 @@ function otherIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
         "bottle",
       ));
     }
-    const producer = producerOf(file, bottle.producer);
+    const producer = producerRow(drink, bottle.producer_key);
     if (producer && !producer.bottler) {
       const peat = producer.peat ?? undefined;
       const step = peat ? PEAT_STEP[peat] : undefined;
@@ -657,7 +610,7 @@ function otherIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
           "bottle",
           {
             ...(peat ? { peat } : {}),
-            house_casks: caskNames(file, producer.house_casks ?? []),
+            house_casks: caskNames(drink, producer.house_casks ?? []),
           },
         ),
       );
@@ -669,7 +622,7 @@ function otherIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
     for (const { item } of rows(bottle.processes)) {
       factors.push(factorOf("making", item, 2, "bottle"));
     }
-    const producer = producerOf(file, bottle.producer);
+    const producer = producerRow(drink, bottle.producer_key);
     if (producer) factors.push(factorOf("producer", producer, 3, "bottle"));
     for (const { item } of rows(bottle.ingredients)) {
       factors.push(factorOf("ingredient", item, 4, "bottle"));
@@ -694,7 +647,7 @@ function otherIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
     for (const { item } of rows(bottle.processes)) {
       factors.push(factorOf("making", item, 3, "bottle"));
     }
-    const producer = producerOf(file, bottle.producer);
+    const producer = producerRow(drink, bottle.producer_key);
     if (producer) factors.push(factorOf("producer", producer, 4, "bottle"));
   }
   const abv = abvFactor(bottle, 2);
@@ -712,7 +665,7 @@ function otherIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
     factors,
     // What two ingredients do together is of the taste they no longer give.
     relations: relationsOf(
-      file,
+      drink,
       bottle,
       factors.filter((f) => !(distilled && f.factor === "ingredient")),
     ),
@@ -721,9 +674,7 @@ function otherIdentity(file: DrinkFile, bottle: BottleFacts): Identity {
 
 /** The bottle's causes, from its own drink's file. Null for a bottle of no known drink. */
 export function bottleIdentity(bottle: BottleFacts): Identity | null {
-  const file = bottle.category ? drinkFile(bottle.category) : null;
-  if (!file) return null;
-  return file.key === "wine"
-    ? wineIdentity(file, bottle)
-    : otherIdentity(file, bottle);
+  const drink = bottle.category;
+  if (!drink || !drinkKeys().includes(drink)) return null;
+  return drink === "wine" ? wineIdentity(bottle) : otherIdentity(drink, bottle);
 }

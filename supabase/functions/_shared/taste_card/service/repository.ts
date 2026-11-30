@@ -1,5 +1,6 @@
 import { stableId } from "../../canonical.ts";
 import { catalogProduct } from "../../record_reading/record/record_builder.ts";
+import { kindByKey } from "../../record_reading/dictionary/dictionary.ts";
 import { parseTasteCardResultEnvelope } from "./serialization.ts";
 import { readAccount } from "../../database/accounts.ts";
 import { readPublishedBottles } from "../../database/bottles.ts";
@@ -340,19 +341,12 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
       const media = mediaRows.find((row) =>
         row.alcohol_item_id === alcoholItemId
       );
-      const styleRows = typeof item.style_key === "string"
-        ? await this.rest<Record<string, unknown>[]>(
-          "catalog_taxonomy?term_type=eq.style&term_key=eq." +
-            `${encodeURIComponent(item.style_key)}&select=label_ko&limit=1`,
-        )
-        : [];
-      const styleLabel = styleRows[0]?.label_ko;
       const product = catalogProduct(item, profile);
       // A bottle with no name in either language cannot be shown.
       if (!product.name) return { status: "unidentified" };
-      const label = typeof styleLabel === "string" && styleLabel.trim()
-        ? styleLabel.trim()
-        : null;
+      // The kind's name as the dictionary has it, which a stored card's
+      // help balloons find the kind again by.
+      const label = kindByKey(product.styleKey)?.names.ko ?? null;
       return {
         status: "ready",
         name: product.name,

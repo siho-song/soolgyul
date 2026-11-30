@@ -131,6 +131,18 @@ def test_the_db_term_contract_names_only_rows_the_dictionary_has(tree):
         i["key"] for i, _ in project.name_tags(tree, "ingredients")}
 
 
+def test_the_db_term_contract_calls_each_row_by_the_dictionarys_korean_name(tree):
+    """The contract copies the names the app and the search show; the dictionary's are the ones."""
+    tax = project.taxonomy()
+    kinds = {k["key"]: k["ko"] for d in tree["drinks"].values() for k in d["kinds"]}
+    making = {i["key"]: i["ko"] for part in project.MAKING_PARTS for i, _ in project.name_tags(tree, part)}
+    rows = [(s["style_key"], s["name_ko"], kinds) for s in tax["primary_styles"]]
+    rows += [(t["term_key"], t["name_ko"], making)
+             for part in ("process_terms", "maturation_terms") for t in tax["production"][part]]
+    rows += [(t["ingredient_key"], t["name_ko"], making) for t in tax["ingredients"]["terms"]]
+    assert [(key, name, names[key]) for key, name, names in rows if names[key] != name] == []
+
+
 def test_a_label_spelling_is_what_a_label_prints(tree):
     """`label` is the spelling printed on a label, shown before the Korean name:
     every grape, sparkling style and sake grade has one, and it is never Korean."""

@@ -1,4 +1,3 @@
-import { regionPath } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import {
   bottleFacts,
   wineRegionKey,
@@ -13,7 +12,7 @@ Deno.test("bottle reading: a level copied from the kind is the kind's, a read on
     name: "병",
     category: "wine",
     styleKey: "red_wine",
-    region: null,
+    regionKey: null,
     abv: null,
     levels: { sweetness: 1, acidity: 4 },
     levelSources,
@@ -43,22 +42,22 @@ Deno.test("bottle reading: a level copied from the kind is the kind's, a read on
 });
 
 Deno.test("bottle reading: a sparkling wine from 샹파뉴 reads as 샴페인, the way the catalog stores it", () => {
-  const product = (name: string, region: string | null) => ({
+  const product = (name: string, regionKey: string | null) => ({
     name,
     category: "wine" as const,
     styleKey: "sparkling_wine",
-    region,
+    regionKey,
     abv: null,
     levels: {},
     levelRefs: {},
     descriptors: [],
   });
   const cases: [string, string | null, string | null][] = [
-    // the region label, or a sub-region with its own style
-    ["모엣 샹동 브뤼 임페리얼", "샹빠뉴(Champagne)", "champagne_sparkling"],
+    // the region, or a sub-region with its own style
+    ["모엣 샹동 브뤼 임페리얼", "fr_champagne", "champagne_sparkling"],
     [
       "까띠에르 브뤼 블랑 드 블랑",
-      "샹빠뉴(Champagne) > 꼬뜨 데 블랑(Côte des Blancs)",
+      "fr_cote_des_blancs",
       "cote_des_blancs_sparkling",
     ],
     // an appellation in the name when the region is blank
@@ -66,26 +65,26 @@ Deno.test("bottle reading: a sparkling wine from 샹파뉴 reads as 샴페인, t
     // a new-world traditional-method region
     [
       "글로리아 페레 바 데 비 울트라 뀌베",
-      "캘리포니아(California) > 소노마 카운티(Sonoma County)",
+      "us_sonoma_county",
       "new_world_traditional_sparkling",
     ],
     [
       "미구엘 토레스 에스텔라도 로제",
-      "센트럴 밸리(Central Valley)",
+      "cl_central_valley",
       "chile_central_valley_sparkling",
     ],
     // a sparkling wine from nowhere the table knows stays a plain sparkling wine
-    ["그라함 벡 브뤼", "웨스턴 케이프(Western Cape)", null],
+    ["그라함 벡 브뤼", "za_western_cape", null],
     // a Frizzante of Austria is no Sekt
     [
       "지게티 블랑 드 블랑 브뤼",
-      "부르겐란트(Burgenland)",
+      "at_burgenland",
       "austria_sekt_sparkling",
     ],
-    ["지게티 프리잔테 로제", "부르겐란트(Burgenland)", null],
+    ["지게티 프리잔테 로제", "at_burgenland", null],
     // 람브루스코 is read from the name, wherever in Italy the bottle is from
-    ["람부르스코 만토바", "롬바르디아(Lombardia)", "lambrusco_sparkling"],
-    ["체치 말바시아 브뤼", "에밀리아 로마냐(Emilia-Romagna)", null],
+    ["람부르스코 만토바", "it_lombardia", "lambrusco_sparkling"],
+    ["체치 말바시아 브뤼", "it_emilia_romagna", null],
   ];
   for (const [name, region, expected] of cases) {
     const got = wineRegionKey(product(name, region));
@@ -98,7 +97,7 @@ Deno.test("bottle reading: a place's own style is read for each kind that has on
     name: "병",
     category: "wine" as const,
     styleKey,
-    region: regionPath(place),
+    regionKey: place,
     abv: null,
     levels: {},
     levelRefs: {},

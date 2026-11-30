@@ -21,7 +21,7 @@ const bottle = (
   name: "시험 병",
   category,
   styleKey,
-  region: null,
+  regionKey: null,
   abv: null,
   levels: {},
   levelRefs: {},

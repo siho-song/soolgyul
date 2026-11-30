@@ -4,7 +4,7 @@ import type { BottleFacts } from "../../record_reading/bottle.ts";
 import {
   placesUpFrom,
   regionalStyleByKey,
-  regionLineUnder,
+  regionsUpFrom,
   usualAromaOf,
 } from "../../record_reading/dictionary/dictionary.ts";
 
@@ -33,6 +33,7 @@ export function usualAromaFor(
     ...(climate ? [`climate:${climate}`] : []),
   ]);
   const casks = bottle.processes.filter(namesCask);
+  const places = regionsUpFrom(bottle.region_key);
   return (aroma) => {
     const usual = usualAromaOf(bottle.style_key, aroma);
     if (!usual) return null;
@@ -42,8 +43,8 @@ export function usualAromaFor(
       !usual.casks.some((cask) => casks.includes(cask))
     ) return null;
     if (
-      usual.under && bottle.region &&
-      !regionLineUnder(bottle.region, usual.under)
+      usual.under && places.length &&
+      !places.some((place) => place.key === usual.under)
     ) return null;
     return { kind: usual.kind, from: usual.from };
   };

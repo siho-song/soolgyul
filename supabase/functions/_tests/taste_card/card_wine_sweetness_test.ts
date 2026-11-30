@@ -5,7 +5,6 @@
  * dry, the aromas, soft tannin, low acidity or full body for a dry wine that
  * felt sweet. Where they explain nothing it is told as it was felt.
  */
-import { regionPath } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import { readWineSweetness } from "../../_shared/record_reading/facts/wine_sweetness.ts";
 import type { SensoryProduct } from "../../_shared/record_reading/record/sensory_record.ts";
 import { writeCard } from "../../_shared/taste_card/writing/card_text.ts";
@@ -153,7 +152,7 @@ Deno.test("wine sweetness: the bottle's own traits tell before a place that give
       astringency: 5,
       body: 4,
     }),
-    region: regionPath("it_barolo"),
+    regionKey: "it_barolo",
     grapeVarietyKeys: ["nebbiolo"],
   } as SensoryProduct;
   const lack = written(barolo, [...TOO_WEAK, "level:body:4:liked"]);
@@ -189,7 +188,7 @@ Deno.test("wine sweetness: the bottle's own traits tell before a place that give
       astringency: 2,
       body: 4,
     }),
-    region: regionPath("it_manduria"),
+    regionKey: "it_manduria",
     grapeVarietyKeys: ["primitivo"],
   } as SensoryProduct;
   const gentle = written(primitivo, GENTLE);

@@ -1,4 +1,3 @@
-import { regionPath } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import {
   type Evidence,
   type EvidenceResult,
@@ -8,7 +7,6 @@ import {
   bottleIdentity,
   labelWordsOf,
 } from "../../_shared/taste_card/evidence/identity.ts";
-import { drinkFile } from "../../_shared/record_reading/dictionary/files.ts";
 import {
   bottleFacts,
   wineRegionKey,
@@ -52,7 +50,7 @@ function said(e: Evidence): string {
 const MALBEC = bottle("wine", "red_wine", {
   name: "멘델 말벡 2020",
   abv: 14.5,
-  region: regionPath("ar_mendoza"),
+  regionKey: "ar_mendoza",
   grapeVarietyKeys: ["malbec"],
 });
 
@@ -116,7 +114,7 @@ Deno.test("근거 찾기: an old-world wine of its own grape is led by its style
     ["level:acidity:5:liked"],
     bottle("wine", "white_wine", {
       name: "샤블리 2022",
-      region: regionPath("fr_chablis"),
+      regionKey: "fr_chablis",
       grapeVarietyKeys: ["chardonnay"],
     }),
   );
@@ -137,7 +135,7 @@ Deno.test("근거 찾기: a grape its style is not made of speaks for the taste,
         ["level:body:4:liked"],
         bottle("wine", "red_wine", {
           name: "보르도 시라",
-          region: regionPath("fr_bordeaux"),
+          regionKey: "fr_bordeaux",
           grapeVarietyKeys: ["syrah"],
         }),
       ),
@@ -155,7 +153,7 @@ Deno.test("근거 찾기: a label word on sweetness speaks before a grape that r
     ["level:sweetness:4:liked"],
     bottle("wine", "white_wine", {
       name: "닥터 루젠 리슬링 슈페트레제",
-      region: regionPath("de_mosel"),
+      regionKey: "de_mosel",
       grapeVarietyKeys: ["riesling"],
     }),
   );
@@ -166,7 +164,7 @@ Deno.test("근거 찾기: a label word on sweetness speaks before a grape that r
     ["level:sweetness:4:liked"],
     bottle("wine", "white_wine", {
       name: "어느 리슬링",
-      region: regionPath("de_mosel"),
+      regionKey: "de_mosel",
       grapeVarietyKeys: ["riesling"],
     }),
   );
@@ -198,6 +196,7 @@ Deno.test("근거 찾기: a whisky is read by kind, cask and distillery; a cause
       abv: 43,
       processes: ["ex_sherry_cask"],
       producer: "라프로익",
+      producerKey: "laphroaig",
       ageStatementYears: 10,
     }),
   );
@@ -214,13 +213,35 @@ Deno.test("근거 찾기: a whisky is read by kind, cask and distillery; a cause
   ]);
 });
 
+Deno.test("근거 찾기: the maker is the dictionary's row of the catalog's producer key, never of a name", () => {
+  const causes = (more: Partial<SensoryProduct>) =>
+    bottleIdentity(
+      readRecord(
+        recordFrom(
+          "maker",
+          ["level:body:4:liked"],
+          bottle("whisky", "single_malt_whisky", more),
+        ),
+      ).bottle,
+    )!.factors.filter((f) => f.factor === "producer").map((f) => f.key);
+  // The key alone finds the row, whatever name the catalog shows.
+  same(causes({ producer: "Laphroaig Distillery", producerKey: "laphroaig" }), [
+    "laphroaig",
+  ]);
+  // The dictionary's own name without the key finds nothing.
+  same(causes({ producer: "라프로익" }), []);
+});
+
 Deno.test("근거 찾기: an independent bottler is not a cause", () => {
   const id = bottleIdentity(
     readRecord(
       recordFrom(
         "bottler",
         ["level:body:4:liked"],
-        bottle("whisky", "single_malt_whisky", { producer: "앵거스 던디" }),
+        bottle("whisky", "single_malt_whisky", {
+          producer: "앵거스 던디",
+          producerKey: "angus_dundee",
+        }),
       ),
     ).bottle,
   )!;
@@ -243,7 +264,7 @@ Deno.test("근거 찾기: sake umami felt high on a grade with little of it is e
 });
 
 Deno.test("근거 찾기: label words are read word by word, the longer of two overlapping wins, and sugar beats ripeness", () => {
-  const wine = drinkFile("wine")!;
+  const wine = "wine";
   const keys = (name: string, kind: string) =>
     labelWordsOf(wine, name, kind).map((w) => w.key);
   same(keys("샴페인 엑스트라-브뤼", "sparkling_wine"), [
@@ -393,7 +414,7 @@ Deno.test("근거 찾기: an explanation carries what the reader's other answers
     ["level:tannin:5:disliked", "level:acidity:4:disliked"],
     bottle("wine", "red_wine", {
       name: "시험 바롤로",
-      region: regionPath("it_barolo"),
+      regionKey: "it_barolo",
       grapeVarietyKeys: ["nebbiolo"],
     }),
   );
@@ -412,7 +433,7 @@ Deno.test("근거 찾기: an explanation carries what the reader's other answers
     ["level:tannin:5:disliked"],
     bottle("wine", "red_wine", {
       name: "시험 바롤로",
-      region: regionPath("it_barolo"),
+      regionKey: "it_barolo",
       grapeVarietyKeys: ["nebbiolo"],
     }),
   );
@@ -453,7 +474,7 @@ Deno.test("근거 찾기: a blend meets the relation of its grapes, and a grape 
     ["level:tannin:4:liked"],
     bottle("wine", "red_wine", {
       name: "시험 보르도",
-      region: regionPath("fr_bordeaux"),
+      regionKey: "fr_bordeaux",
       grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
     }),
   );
@@ -477,9 +498,7 @@ Deno.test("근거 찾기: a sake that prints dry or sweet on its name is read by
   ]);
   // The longer word wins: 초카라구치 is not also 카라구치.
   same(
-    labelWordsOf(drinkFile("sake")!, "시험 초카라구치", "junmai").map((w) =>
-      w.key
-    ),
+    labelWordsOf("sake", "시험 초카라구치", "junmai").map((w) => w.key),
     ["chokarakuchi"],
   );
   // The grade is dry, but against the bottle's own word it does not stand.
@@ -505,7 +524,7 @@ Deno.test("근거 찾기: 끝맛의 인상 meets the dictionary and the bottle o
     step: 4,
   });
   const chablis = bottle("wine", "white_wine", {
-    region: regionPath("fr_chablis"),
+    regionKey: "fr_chablis",
     grapeVarietyKeys: ["chardonnay"],
   });
   same(finish(1, chablis).evidence.map(said), [
@@ -555,7 +574,7 @@ Deno.test("근거 찾기: 끝맛의 인상 meets the dictionary and the bottle o
   // A minded rich finish asks for less of it, in the answer's own words.
   const port = evidenceOf(
     ["level:finish_character:5:disliked"],
-    bottle("wine", "port_wine", { region: regionPath("pt_douro") }),
+    bottle("wine", "port_wine", { regionKey: "pt_douro" }),
   );
   same(port.evidence.map((e) => [e.guide.direction, e.guide.axis]), [
     ["reduce", "finish_character"],
@@ -564,7 +583,10 @@ Deno.test("근거 찾기: 끝맛의 인상 meets the dictionary and the bottle o
 
 Deno.test("근거 찾기: a maker's house style explains what its grade or kind does not", () => {
   // A 준마이 다이긴조 is not dry by its grade; 쿠보타 is by its house.
-  const kubota = bottle("sake", "junmai_daiginjo", { producer: "쿠보타" });
+  const kubota = bottle("sake", "junmai_daiginjo", {
+    producer: "쿠보타",
+    producerKey: "kubota",
+  });
   const dry = evidenceOf(
     ["level:sweetness:1:liked", "level:finish_length:1:liked"],
     kubota,
@@ -576,7 +598,10 @@ Deno.test("근거 찾기: a maker's house style explains what its grade or kind 
   assert(dry.evidence[0].causes[0].why, "the house style says why");
   const light = evidenceOf(
     ["level:body:2:liked", "level:finish_length:2:liked"],
-    bottle("whisky", "single_malt_whisky", { producer: "글렌리벳" }),
+    bottle("whisky", "single_malt_whisky", {
+      producer: "글렌리벳",
+      producerKey: "glenlivet",
+    }),
   );
   same(light.evidence.map(said), [
     "body:2 explain/clear producer:glenlivet",
@@ -585,7 +610,10 @@ Deno.test("근거 찾기: a maker's house style explains what its grade or kind 
   // A house that makes it several ways says nothing, and neither does its kind.
   const several = evidenceOf(
     ["level:sweetness:4:liked"],
-    bottle("whisky", "single_malt_whisky", { producer: "벤리악" }),
+    bottle("whisky", "single_malt_whisky", {
+      producer: "벤리악",
+      producerKey: "benriach",
+    }),
   );
   same(several.evidence, []);
   same(several.misses, [{
@@ -673,7 +701,7 @@ Deno.test("근거 찾기: one step off a middle tendency is as expected, one ste
 });
 
 Deno.test("근거 찾기: a sake's dry word is read where the name glues it to another word or spells it 가라구치", () => {
-  const sake = drinkFile("sake")!;
+  const sake = "sake";
   const read = (name: string, kind: string) =>
     labelWordsOf(sake, name, kind).map((w) => w.key);
   same(read("바칸 카라쿠치긴죠", "ginjo"), ["karakuchi"]);
@@ -711,7 +739,7 @@ Deno.test("근거 찾기: with no cause on the answer's side, another answer of 
     ["level:sweetness:1:liked", "level:tannin:5:liked"],
     bottle("wine", "red_wine", {
       name: "바롤로 2019",
-      region: regionPath("it_barolo"),
+      regionKey: "it_barolo",
       grapeVarietyKeys: ["nebbiolo"],
     }),
   );

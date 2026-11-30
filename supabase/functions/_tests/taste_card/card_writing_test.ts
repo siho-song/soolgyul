@@ -5,7 +5,6 @@ import {
   aromaEffect,
 } from "../../_shared/record_reading/facts/aroma_effects.ts";
 import { josa } from "../../_shared/korean.ts";
-import { regionPath } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import {
   catalogSamples,
   recordFrom,
@@ -215,7 +214,7 @@ Deno.test("card writing: a researched why follows its cause, and one that has sa
       name: "시험 병",
       category: "wine",
       styleKey,
-      region: regionPath(region),
+      regionKey: region,
       abv: null,
       ingredients: [],
       processes: [],
@@ -237,5 +236,21 @@ Deno.test("card writing: a researched why follows its cause, and one that has sa
   equal(
     line(wine("sparkling_wine", "it_asti", ["moscato"])),
     "• 깔끔한 끝맛은 모스카토·머스캣 품종에서 나와요. 도수가 낮고 떫은맛이 거의 없어 삼킨 뒤 입안이 산뜻하게 비워져요.",
+  );
+});
+
+Deno.test("dictionary: each offered word folds the same tags as the app folds them (fixtures/sense_choice_tags.json)", async () => {
+  // The app reads senses.json in Dart and folds the words itself; both sides
+  // are held to this one file, so a change to the rule on either side fails.
+  const expected = JSON.parse(
+    await Deno.readTextFile(
+      new URL("../fixtures/sense_choice_tags.json", import.meta.url),
+    ),
+  );
+  equal(
+    Object.fromEntries(
+      senseChoices().map((c) => [c.key, [...c.tags].sort()]),
+    ),
+    expected,
   );
 });

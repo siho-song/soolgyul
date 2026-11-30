@@ -1,9 +1,6 @@
 // A card does not say two things that cannot both be so: its tags, its one
 // line, its two reason sections and 다음 방향 are checked against each other.
-import {
-  grapeByKey,
-  regionPath,
-} from "../../_shared/record_reading/dictionary/dictionary.ts";
+import { grapeByKey } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import { grapesOfWine } from "../../_shared/record_reading/dictionary/wine_label.ts";
 import { kindOfStyle } from "../../_shared/record_reading/facts/kind_of_style.ts";
 import { wordTerm } from "../../_shared/taste_card/writing/help_balloons.ts";
@@ -40,12 +37,12 @@ const RED = bottle("wine", "red_wine");
 const MALT = bottle("whisky", "single_malt_whisky");
 const BURGUNDY = bottle("wine", "red_wine", {
   abv: 13,
-  region: regionPath("fr_bourgogne"),
+  regionKey: "fr_bourgogne",
   grapeVarietyKeys: ["pinot_noir"],
 });
 const BAROLO = bottle("wine", "red_wine", {
   abv: 14,
-  region: regionPath("it_barolo"),
+  regionKey: "it_barolo",
   grapeVarietyKeys: ["nebbiolo"],
 });
 
@@ -328,17 +325,17 @@ Deno.test("card sense: an aroma's origin is said in the row's own words where th
     textOf(card([`aroma:nose:${aroma}:liked`], product).positive);
   const chablis = bottle("wine", "white_wine", {
     abv: 12.5,
-    region: regionPath("fr_chablis"),
+    regionKey: "fr_chablis",
     grapeVarietyKeys: ["chardonnay"],
   });
   const burgundy = bottle("wine", "white_wine", {
     abv: 13,
-    region: regionPath("fr_bourgogne"),
+    regionKey: "fr_bourgogne",
     grapeVarietyKeys: ["chardonnay"],
   });
   const barossa = bottle("wine", "red_wine", {
     abv: 14.5,
-    region: regionPath("au_barossa_valley"),
+    regionKey: "au_barossa_valley",
     grapeVarietyKeys: ["syrah"],
   });
   const said = (aroma: string, product: SensoryProduct, from: string) =>
@@ -355,7 +352,7 @@ Deno.test("card sense: an aroma's origin is said in the row's own words where th
   // A house, by the casks it mostly ages in.
   said(
     "honey",
-    { ...MALT, producer: "글렌알라키" },
+    { ...MALT, producer: "글렌알라키", producerKey: "glenallachie" },
     "꿀 향은 글렌알라키 증류소가 숙성에 쓰는 진한 와인을 담았던 셰리 캐스크에서 깊게 배어 나온",
   );
   // A grape, by the step its row names.
@@ -446,7 +443,7 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
   // The reason is the picked aroma's where the row has one for it: peat
   // smoke tells 라가불린's 요오드 and nothing of a 미네랄. (The row of a 귀부
   // wine tells nothing of a 시트러스 either, which no reader can pick now.)
-  const lagavulin = { ...MALT, producer: "라가불린" };
+  const lagavulin = { ...MALT, producer: "라가불린", producerKey: "lagavulin" };
   said(
     "peat",
     lagavulin,
@@ -470,12 +467,12 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
   // Words with a subject of their own stand around the name, not after 와인이.
   said(
     "peach",
-    bottle("wine", "white_wine", { region: regionPath("fr_sauternes") }),
+    bottle("wine", "white_wine", { regionKey: "fr_sauternes" }),
     "복숭아 향은 껍질에 핀 이로운 곰팡이가 수분을 빼앗아 과즙이 잼처럼 진해진 포도로 빚은 소테른 화이트 와인의",
   );
   said(
     "honey",
-    { ...MALT, producer: "글렌 기어리" },
+    { ...MALT, producer: "글렌 기어리", producerKey: "glen_garioch" },
     "꿀 향은 버번 통의 달큰한 바닐라 내음과 셰리 통의 진한 과일 내음이 글렌 기어리 증류소의 위스키에 함께 밴",
   );
   said(
@@ -511,7 +508,7 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
   );
   said(
     "malt",
-    { ...MALT, producer: "아마하간" },
+    { ...MALT, producer: "아마하간", producerKey: "amahagan" },
     "맥아 향은 여러 증류소의 맥아 원액을 섞어 만드는 아마하간 위스키의",
   );
 });
@@ -570,22 +567,22 @@ Deno.test("card sense: an aroma the bottle's rows tell nothing of is told by wha
   const douro =
     "포트 와인의 자두 향은 도우루 계곡의 뜨거운 햇볕에 농익은 검은 포도를 발효할 때 피어나는";
   usually("plum", port, douro);
-  usually("plum", { ...port, region: regionPath("pt_douro") }, douro);
-  untold("plum", { ...port, region: regionPath("au_barossa_valley") });
+  usually("plum", { ...port, regionKey: "pt_douro" }, douro);
+  untold("plum", { ...port, regionKey: "au_barossa_valley" });
   const white = bottle("wine", "white_wine");
   usually(
     "peach",
     white,
     "화이트 와인의 복숭아 향은 따뜻하고 온화한 햇볕 아래 잘 익은 청포도를 발효할 때 피어나는",
   );
-  untold("peach", { ...white, region: regionPath("fr_chablis") });
+  untold("peach", { ...white, regionKey: "fr_chablis" });
   const sparkling = bottle("wine", "sparkling_wine");
   usually(
     "yeast",
     sparkling,
     "스파클링 와인의 효모 향은 기포를 만드는 2차 발효와 병 속 효모 앙금 접촉 과정에서 배어 나오는",
   );
-  untold("yeast", { ...sparkling, region: regionPath("it_prosecco") });
+  untold("yeast", { ...sparkling, regionKey: "it_prosecco" });
 });
 
 Deno.test("card sense: a cask the bottle's regional style brings and the bottle does not state is told as usual of the style's wine (the user's review, 2026-11-28)", () => {
@@ -595,7 +592,7 @@ Deno.test("card sense: a cask the bottle's regional style brings and the bottle 
   };
   const BAROSSA = bottle("wine", "red_wine", {
     abv: 14.5,
-    region: regionPath("au_barossa_valley"),
+    regionKey: "au_barossa_valley",
     grapeVarietyKeys: ["syrah"],
   });
   equal(
@@ -613,7 +610,7 @@ Deno.test("card sense: a cask the bottle's regional style brings and the bottle 
   // An aroma the style's cask gives is told the same way.
   const JULIEN = bottle("wine", "red_wine", {
     abv: 13.5,
-    region: regionPath("fr_saint_julien"),
+    regionKey: "fr_saint_julien",
     grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
   });
   const oak =
@@ -647,7 +644,7 @@ Deno.test("card sense: two aromas are not told in the same words twice (the user
   );
   const JULIEN = bottle("wine", "red_wine", {
     abv: 13.5,
-    region: regionPath("fr_saint_julien"),
+    regionKey: "fr_saint_julien",
     grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
   });
   // The same cask with different reactions: the second says 도, not the
@@ -685,7 +682,7 @@ Deno.test("card sense: two aromas are not told in the same words twice (the user
 Deno.test("card sense: demi-sec on a still wine is not read as sec, and a grape's other key is the grape", () => {
   const VOUVRAY = bottle("wine", "white_wine", {
     name: "시험 드미 섹 부브레",
-    region: regionPath("fr_vouvray"),
+    regionKey: "fr_vouvray",
     grapeVarietyKeys: ["chenin_blanc"],
   });
   const dry = (product: SensoryProduct) =>
@@ -700,7 +697,7 @@ Deno.test("card sense: demi-sec on a still wine is not read as sec, and a grape'
     grapesOfWine({
       name: "시험",
       kind_key: "red_wine",
-      region_path: null,
+      region_key: null,
       grape_keys: ["touriga", "touriga_nacional", "tempranillo"],
     }),
     ["touriga_nacional", "tempranillo"],
@@ -717,7 +714,7 @@ Deno.test("card sense: what the style's rules require is the bottle's fact; anot
     first(
       ["level:sparkling:4:liked"],
       bottle("wine", "sparkling_wine", {
-        region: regionPath("fr_champagne"),
+        regionKey: "fr_champagne",
         grapeVarietyKeys: ["chardonnay", "pinot_noir"],
       }),
     ),
@@ -726,7 +723,7 @@ Deno.test("card sense: what the style's rules require is the bottle's fact; anot
   // 아콩카구아's passion fruit and grapefruit are its Sauvignon Blanc's.
   const ACONCAGUA = (grape: string) =>
     bottle("wine", "white_wine", {
-      region: regionPath("cl_aconcagua_valley"),
+      regionKey: "cl_aconcagua_valley",
       grapeVarietyKeys: [grape],
     });
   const styleFruit = (grape: string) =>
@@ -741,7 +738,7 @@ Deno.test("card sense: what the style's rules require is the bottle's fact; anot
       ["level:finish_character:4:liked", "level:sweetness:1:liked"],
       bottle("wine", "port_wine", {
         abv: 20,
-        region: regionPath("pt_porto_e_douro"),
+        regionKey: "pt_porto_e_douro",
       }),
     ).positive,
   );
@@ -769,7 +766,7 @@ Deno.test("card sense: a colourless style is of its kind, a name with inner pare
 
 Deno.test("card sense: a cause whose own step is low is not the mark of none (2026-11-30)", () => {
   const BURGUNDY = bottle("wine", "red_wine", {
-    region: regionPath("fr_bourgogne"),
+    regionKey: "fr_bourgogne",
   });
   const text = textOf(card(["level:tannin:1:liked"], BURGUNDY).positive);
   assert(text.startsWith("• 낮은 타닌은 부르고뉴"), text);

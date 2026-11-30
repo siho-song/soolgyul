@@ -7,9 +7,9 @@
 // drink's own.
 //
 // Only the dictionary folder reads the files. Everything else asks
-// dictionary.ts, aromas.ts and term_help.ts; the card's evidence, which
-// weighs one bottle against its own drink's file, reads a drink's rows
-// through drinkFile.
+// dictionary.ts, aromas.ts and term_help.ts, which find every row by its key;
+// the card's evidence reads a drink's rows in full through dictionary.ts too.
+// causes.json holds the research of what a row does to a taste.
 import wine from "../../../../../catalog/dictionary/wine.json" with {
   type: "json",
 };
@@ -23,6 +23,9 @@ import koreanTraditional from "../../../../../catalog/dictionary/korean_traditio
   type: "json",
 };
 import sensesFile from "../../../../../catalog/dictionary/senses.json" with {
+  type: "json",
+};
+import causesFile from "../../../../../catalog/dictionary/causes.json" with {
   type: "json",
 };
 
@@ -352,8 +355,12 @@ export const DRINKS = [
   koreanTraditional,
 ] as unknown as DrinkFile[];
 export const SENSES = sensesFile as unknown as SensesFile;
+export const CAUSES = causesFile as unknown as {
+  made: unknown;
+  denied: unknown;
+};
 
-/** A drink's file as it is: its kinds, styles, grapes, producers, label words, places and making. */
+/** A drink's file as it is, for the tests that check the files themselves. */
 export function drinkFile(key: string): DrinkFile | null {
   return DRINKS.find((d) => d.key === key) ?? null;
 }

@@ -12,7 +12,7 @@
  * makes a row hold on its own. A row only ever says it could be so.
  */
 import { aromaTraits } from "../../record_reading/dictionary/aromas.ts";
-import type { Strength } from "../../record_reading/dictionary/files.ts";
+import type { Strength } from "../../record_reading/dictionary/dictionary.ts";
 import {
   catalogAxis,
   type GaugeAxis,

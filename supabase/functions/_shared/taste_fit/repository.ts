@@ -4,11 +4,11 @@ import {
   TASTING_LEVEL_COLUMNS,
 } from "../database/bottles.ts";
 import { type ServiceRest, serviceRest } from "../database/service_rest.ts";
-import { stringsOf } from "../json.ts";
 import { boundedFetch } from "../supabase.ts";
 import { loadRecordReadings } from "../record_reading/load_record_readings.ts";
 import { bottleFacts } from "../record_reading/bottle.ts";
 import { catalogProduct } from "../record_reading/record/record_builder.ts";
+import type { SensoryProduct } from "../record_reading/record/sensory_record.ts";
 import type { FitBottle } from "./fit_bottle.ts";
 import type { RecordForFit } from "./preferences_from_records.ts";
 
@@ -24,14 +24,8 @@ export type TasteFitProductRow = {
   category_key: string | null;
   /** The stored levels, for the gauges the detail screen draws. */
   levels: Record<string, number>;
-  producer: {
-    key: string | null;
-    name_ko: string | null;
-    name_en: string | null;
-  } | null;
-  grape_variety_keys: string[];
-  production_process_keys: string[];
-  region_key: string | null;
+  /** The bottle as every feature reads a catalog row: its maker, grapes, place and making, for the detail screen's facts. */
+  product: SensoryProduct;
 };
 
 /** Whether the reader's account is active, and their display name (null before the profile is complete). */
@@ -86,27 +80,14 @@ export function productRow(
     if (typeof value === "number") levels[column] = value;
   }
   const category = item.category as Record<string, unknown> | null;
+  const product = catalogProduct(item, profile);
   return {
     id: String(item.id),
-    bottle: bottleFacts(catalogProduct(item, profile)),
+    bottle: bottleFacts(product),
     category_key: typeof category?.category_key === "string"
       ? category.category_key
       : null,
     levels,
-    producer: producerOf(item.producer),
-    grape_variety_keys: stringsOf(item.grape_variety_keys),
-    production_process_keys: stringsOf(item.production_process_keys),
-    region_key: typeof item.region_key === "string" ? item.region_key : null,
-  };
-}
-
-function producerOf(value: unknown): TasteFitProductRow["producer"] {
-  if (!value || typeof value !== "object") return null;
-  const row = value as Record<string, unknown>;
-  const text = (v: unknown) => typeof v === "string" ? v : null;
-  return {
-    key: text(row.producer_key),
-    name_ko: text(row.name_ko),
-    name_en: text(row.name_en),
+    product,
   };
 }

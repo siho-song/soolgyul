@@ -1,12 +1,12 @@
 /**
- * What a wine's name and region line say of it: the grapes it is made of and
- * the regional style it falls in (a 바롤로, a 샤블리), as the dictionary's
- * rows are matched to a bottle.
+ * What a wine's name and region say of it: the grapes it is made of and the
+ * regional style it falls in (a 바롤로, a 샤블리), as the dictionary's rows
+ * are matched to a bottle.
  */
 import {
   COLOR_OF_KIND,
-  grapeByKey,
-  regionPathsOfStyle,
+  grapeKeyOf,
+  regionsUpFrom,
   type Term,
   terms,
 } from "./dictionary.ts";
@@ -16,8 +16,8 @@ export type WineBottle = {
   name: string;
   /** red_wine, white_wine … */
   kind_key: string | null;
-  /** '부르고뉴(Bourgogne) > 샤블리(Chablis)', or null. */
-  region_path: string | null;
+  /** The catalog's region key (fr_bourgogne_chablis), or null. */
+  region_key: string | null;
   /** The grapes the catalog states for it. */
   grape_keys?: readonly string[];
 };
@@ -25,10 +25,28 @@ export type WineBottle = {
 const GRAPES: readonly Term[] = terms("grape");
 const GRAPE_BY_KEY = new Map(GRAPES.map((grape) => [grape.key, grape]));
 const GRAPE_SPELLINGS = GRAPES.flatMap((g) => g.names.label_patterns ?? []);
-const STYLES = terms("regional_style").map((style) => ({
-  style,
-  region_paths: regionPathsOfStyle(style),
-}));
+
+/**
+ * The places from the one right under a country down to the given one, by
+ * key: bourgogne, chablis. Empty for a country and for a key the dictionary
+ * does not know.
+ */
+function placesBelowCountry(key: string | null | undefined): string[] {
+  return regionsUpFrom(key).filter((place) => place.parent)
+    .map((place) => place.key).reverse();
+}
+
+/**
+ * The places whose bottles are read as the style without the label naming
+ * it: its own place, unless the style says other places or none. A style of
+ * a whole country (젝트) has no place below its country, so it is read only
+ * from the name, and only on a bottle that states no region.
+ */
+const STYLES = terms("regional_style").map((style) => {
+  const keys = style.read_in_regions ??
+    (style.region_key ? [style.region_key] : []);
+  return { style, places: keys.map(placesBelowCountry) };
+});
 
 /**
  * The grapes a wine is made of: the grapes the catalog states for it, or
@@ -39,11 +57,7 @@ export function grapesOfWine(wine: WineBottle): string[] {
   const color = COLOR_OF_KIND[wine.kind_key ?? ""];
   if (!color) return [];
   // A key the catalog writes a grape with (touriga) is that grape's row.
-  const stated = [
-    ...new Set(
-      (wine.grape_keys ?? []).map((key) => grapeByKey(key)?.key ?? key),
-    ),
-  ];
+  const stated = [...new Set((wine.grape_keys ?? []).map(grapeKeyOf))];
   if (stated.length) {
     return stated.filter((key) =>
       GRAPE_BY_KEY.get(key)?.colors?.includes(color)
@@ -83,16 +97,16 @@ function namesOutsideGrapes(name: string, pattern: string): boolean {
 
 /**
  * The narrowest regional style a wine falls in: one whose place its region
- * line is in, or one its name spells unless its region is elsewhere. A style
+ * is in, or one its name spells unless its region is elsewhere. A style
  * spelled inside a grape's name is not read ("melon de bourgogne").
  */
 export function regionalStyleOfWine(wine: WineBottle): string | null {
   const kind = wine.kind_key ?? "";
   const color = COLOR_OF_KIND[kind];
-  const region = wine.region_path ?? "";
+  const region = placesBelowCountry(wine.region_key);
   const label = wine.name.toLowerCase();
   let best: { depth: number; key: string } | null = null;
-  for (const { style, region_paths } of STYLES) {
+  for (const { style, places } of STYLES) {
     if (style.kind_keys) {
       if (!style.kind_keys.includes(kind)) continue;
     } else if (!color || (style.color !== color && style.color !== "any")) {
@@ -103,14 +117,12 @@ export function regionalStyleOfWine(wine: WineBottle): string | null {
     if ((style.not_named ?? []).some((word) => label.includes(word))) continue;
     let depth = Math.max(
       0,
-      ...region_paths.filter((l) =>
-        region === l || region.startsWith(`${l} > `)
-      )
-        .map((l) => l.split(" > ").length),
+      ...places.filter((place) =>
+        place.length > 0 && place.every((key, i) => region[i] === key)
+      ).map((place) => place.length),
     );
-    const top = region.split(" > ")[0];
-    const elsewhere = region !== "" && region_paths.length > 0 &&
-      region_paths.every((l) => l.split(" > ")[0] !== top);
+    const elsewhere = region.length > 0 && places.length > 0 &&
+      places.every((place) => place[0] !== region[0]);
     if (
       !elsewhere &&
       (style.names.label_patterns ?? []).some((p) =>

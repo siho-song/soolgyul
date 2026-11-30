@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
 import 'package:soolgyul/src/features/onboarding/data/aroma_chip_names.dart';
+import 'package:soolgyul/src/features/onboarding/data/dictionary_views.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 
 /// Real bundled JSON definitions, without depending on a running Flutter app.
@@ -146,6 +148,29 @@ void main() {
     });
     expect(data.registry.aromaKeys, isNotEmpty);
     expect(data.registry.aromaKeys, containsAll(data.aromaMenu.keys));
+  });
+
+  test('each offered word folds the same tags as the server folds them '
+      '(supabase/functions/_tests/fixtures/sense_choice_tags.json)', () async {
+    // The server reads senses.json in TypeScript and folds the words itself;
+    // both sides are held to this one file.
+    final senses =
+        jsonDecode(await File('catalog/dictionary/senses.json').readAsString())
+            as Map<String, dynamic>;
+    final expected =
+        jsonDecode(
+              await File(
+                'supabase/functions/_tests/fixtures/sense_choice_tags.json',
+              ).readAsString(),
+            )
+            as Map<String, dynamic>;
+    final groups = serviceVocabularyView(senses)['groups'] as List;
+    expect({
+      for (final group in groups.cast<Map<String, dynamic>>())
+        group['key'] as String: [
+          ...(group['source_keys'] as List).cast<String>(),
+        ]..sort(),
+    }, expected);
   });
 
   test(

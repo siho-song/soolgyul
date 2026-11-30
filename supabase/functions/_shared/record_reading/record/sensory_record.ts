@@ -50,8 +50,8 @@ export type SensoryProduct = {
   /** null when the catalog item carries no category key. */
   category: AlcoholCategory | null;
   styleKey: string | null;
-  /** The catalog region path, e.g. "샹빠뉴(Champagne) > 꼬뜨 데 블랑(Côte des Blancs)". */
-  region?: string | null;
+  /** The catalog's region key (fr_champagne_cote_des_blancs), which every reading of the place goes by. */
+  regionKey?: string | null;
   abv: number | null;
   ingredients?: readonly string[];
   /** Grape varieties the catalog states for a wine, main grape first. */

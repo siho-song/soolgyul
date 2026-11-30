@@ -38,8 +38,10 @@ import {
   lineNamesAroma,
   namesAroma,
 } from "../../record_reading/dictionary/aromas.ts";
-import { usualAbvRange } from "../../record_reading/dictionary/dictionary.ts";
-import type { Relation } from "../../record_reading/dictionary/files.ts";
+import {
+  type Relation,
+  usualAbvRange,
+} from "../../record_reading/dictionary/dictionary.ts";
 import {
   catalogAxis,
   catalogLevelOf,

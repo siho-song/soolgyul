@@ -52,21 +52,41 @@ Deno.test("folders: 기록 읽기 imports nothing of the card, the taste letters
 });
 
 Deno.test("folders: the dictionary's files are read through the dictionary folder", async () => {
-  // Everything asks dictionary.ts, aromas.ts, term_help.ts or wine_label.ts.
-  // The card's evidence alone weighs a bottle against its drink's own file.
-  const reading = [
-    ...await importsOf("record_reading/"),
-    ...await importsOf("taste_card/"),
-    ...await importsOf("taste_letters/"),
-    ...await importsOf("taste_fit/"),
-    ...await importsOf("glossary/"),
-  ].filter(([, to]) => to === "record_reading/dictionary/files.ts")
-    .map(([from]) => from)
-    .filter((from) =>
-      !from.startsWith("record_reading/dictionary/") &&
-      !from.startsWith("taste_card/evidence/")
-    );
+  // Everything asks dictionary.ts, aromas.ts, term_help.ts or wine_label.ts,
+  // which find each row by its key: the card's evidence, the fit and the
+  // glossary alike, so no feature keeps a lookup of its own.
+  const reading = (await importsOf("")).filter(([, to]) =>
+    to === "record_reading/dictionary/files.ts"
+  ).map(([from]) => from)
+    .filter((from) => !from.startsWith("record_reading/dictionary/"));
   equal(reading, []);
+});
+
+Deno.test("folders: the files of catalog/dictionary are opened only in the dictionary folder", async () => {
+  // kind_spreads.json is no row of the dictionary: it counts the catalog's
+  // bottles of each kind, and its one reader is kind_place.ts.
+  const opening: string[] = [];
+  const walk = async (dir: URL) => {
+    for await (const entry of Deno.readDir(dir)) {
+      const url = new URL(entry.name + (entry.isDirectory ? "/" : ""), dir);
+      if (entry.isDirectory) await walk(url);
+      else if (entry.name.endsWith(".ts")) {
+        const text = await Deno.readTextFile(url);
+        const from = url.pathname.slice(shared.pathname.length);
+        for (
+          const [, file] of text.matchAll(
+            /from\s*"[./]*\/catalog\/dictionary\/([^"]+\.json)/g,
+          )
+        ) {
+          if (from.startsWith("record_reading/dictionary/")) continue;
+          if (file === "kind_spreads.json") continue;
+          opening.push(`${from} → ${file}`);
+        }
+      }
+    }
+  };
+  await walk(shared);
+  equal(opening, []);
 });
 
 Deno.test("folders: 나의 용어 사전 imports nothing of the card, the taste letters or the fit", async () => {
