@@ -7,7 +7,7 @@
    "on_labels": ["탁주", "막걸리", "생막걸리", "살균탁주", "Takju", "Makgeolli"],
    "summary": "막걸리로 익숙한 탁주는 찐 쌀에 누룩과 물을 섞어 발효한 뒤 맑게 여과하지 않고 굵은 체에 성기게 걸러 낸 술이에요. 발효 중에 다 삭지 않고 남은 고운 쌀 알갱이가 그대로 섞여 있어서 뽀얗고, 입안을 감싸 부드럽게 느껴져요.",
    "abv": {"bounds": [5, 6, 8.5, 12.5], "range": [6.0, 14.0], "bounds_from": "보통 6도, 프리미엄 8~12도, 17도까지 — 마리끌레르 코리아"},
-   "taste": {"sweetness": "mid", "acidity": "mid", "body": "mid", "carbonation": "low", "finish_length": "mid", "finish_character": "mid"},
+   "taste": {"sweetness": "mid", "acidity": "mid", "body": "mid", "carbonation": "varies", "finish_length": "mid", "finish_character": "mid"},
    "aroma_strength": "mid",
    "aromas": {"nuruk": ["nuruk", "fermentation"], "material": ["rice"]},
    "aromas_usually": {

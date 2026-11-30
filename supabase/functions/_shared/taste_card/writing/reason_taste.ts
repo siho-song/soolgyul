@@ -549,8 +549,11 @@ export function tellReason(
   // step. And a peat the reader found faint, from a cause that uses none
   // (피트를 쓰지 않은 맥아로 빚어 피트 향이 없어), opens as none.
   const answered = sideOf(g.axis, g.level);
-  const opened: Side = link && answered === "none" &&
-      /은은|약하게|살짝|소량/.test(link)
+  // Nor is a cause whose own step is low the mark of none (타닌이 거의 없는
+  // 건 부르고뉴의 특징이에요: its reds have some): it opens on the low step.
+  const opened: Side = answered === "none" &&
+      (stepOn(first, told) >= 2 ||
+        (link && /은은|약하게|살짝|소량/.test(link)))
     ? "low"
     : link && g.axis === "peat" && answered === "low" &&
         /쓰지 않|없어서|없이|배제/.test(link)
