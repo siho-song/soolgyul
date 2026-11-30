@@ -29,8 +29,8 @@ type CardText = {
 
 /**
  * The one line of a card whose answers name nothing the summary can say:
- * no sensation at all (only 다시 마시고 싶은지), or only steps the summary
- * has no words for (a middle 바디, 끝맛의 인상), which the note still shows.
+ * no sensation at all (only 다시 마시고 싶은지), or answers the reading
+ * set aside, which the note still shows.
  */
 const NOTHING_CHOSEN = "이번 기록에는 고른 감각이 없어요.";
 const KEPT_IN_NOTE = "이번에 고른 감각은 테이스팅 노트에 담았어요.";

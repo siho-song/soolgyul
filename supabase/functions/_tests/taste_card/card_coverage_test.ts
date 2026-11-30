@@ -66,14 +66,12 @@ function sweep(
       // The one answer is told in the section of its side where the bottle
       // gives a ground for it. One with none is said by the summary alone:
       // a line would only say the answer again (the user's decision,
-      // 2026-11-29). A middle step may be left to the note: the card then
-      // says so in its summary. An aroma with no cause to give is not told
-      // at all.
+      // 2026-11-29), and so is a middle step no row explains (2026-11-30).
+      // An aroma with no cause to give is not told at all.
       const told = label.endsWith(":liked") ? card.positive : card.burden;
-      const middle = /^level:\w+:3:/.test(label);
       const aroma = label.startsWith("aroma:");
       const leftToNote = card.summary.includes("테이스팅 노트에 담았어요");
-      if (asked && !aroma && !middle && leftToNote) {
+      if (asked && !aroma && leftToNote) {
         problems.push(`${c.name} / ${label}: 요약에 답 없음`);
       }
       if (told.some((p) => /^• 이 [^.]*에서는 /.test(p.text))) {

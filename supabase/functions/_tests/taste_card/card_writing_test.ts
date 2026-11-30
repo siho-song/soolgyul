@@ -206,6 +206,14 @@ Deno.test("card writing: 끝맛의 인상 with nothing of the bottle behind it i
     "적당한 바디감이 기분 좋게 잘 맞았어요.",
     [{ label: "적당한바디감", kind: "liked" }],
   ]);
+  // Minded, it is a middle nothing stood out of: missed, not weighed.
+  const mindedMiddle = writeCard(
+    recordFrom("middle", ["level:acidity:3:disliked"], wine),
+  );
+  equal([mindedMiddle.burden.length, mindedMiddle.summary], [
+    0,
+    "애매한 산미는 조금 아쉬웠어요.",
+  ]);
 });
 
 Deno.test("card writing: a researched why follows its cause, and one that has said the feel ends the sentence", () => {
