@@ -293,7 +293,7 @@
      "summary": "남부 론의 산기슭 밭에서 키운 그르나슈를 절반 이상 넣어 만드는 드라이 레드예요. 뜨거운 햇볕에 포도가 푹 익어 도수가 높고 묵직하며, 함께 섞는 시라 품종과 밭 주변 허브 덤불의 영향으로 검은 과일·허브 향이 더해져요.",
      "place": "fr_gigondas", "find": ["gigondas", "지공다스", "지공다쓰"], "grapes": ["grenache", "syrah", "mourvedre"], "grapes_by_rule": true,
      "making": ["oak_wood"],
-     "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 3, "finish_length": 4, "finish_character": 4},
+     "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 4},
      "aroma_strength": 4,
      "aromas": {"ripeness": ["liquorice"], "material": ["blackberry", "pepper"], "surroundings": ["medicinal_herb"]},
      "aromas_how": {"surroundings": "{곳}의 포도밭을 둘러싼 야생 허브 덤불의 기운을 머금은 포도에서 오는"}
@@ -1911,7 +1911,7 @@
      "key": "fr_chambolle_musigny_red", "ko": "샹볼 뮈지니",
      "summary": "꼬뜨 드 뉘의 샹볼 뮈지니에서 피노 누아로 빚는 섬세한 레드예요. 얇은 석회암 겉흙 덕에 바디와 타닌이 가볍고 매끄러우며 꽃 향이 화사해요",
      "place": "fr_chambolle_musigny", "grapes": ["pinot_noir"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 5, "finish_character": 3},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 5, "finish_character": 3},
      "aromas": {"material": ["raspberry", "rose", "forest_floor", "strawberry"], "soil": ["wet_stone"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
@@ -1921,7 +1921,7 @@
      "place": "fr_margaux",
      "grapes": ["cabernet_sauvignon", "merlot", "cabernet_franc", "petit_verdot"],
      "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 5, "finish_character": 3},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 5, "finish_character": 3},
      "aromas": {"material": ["violet", "blackcurrant"], "cask": ["cedar"]}
     },
     {
@@ -1938,7 +1938,7 @@
      "key": "fr_pommard_red", "ko": "뽀마르",
      "summary": "부르고뉴 꼬뜨 드 본 뽀마르의 철분이 섞인 점토·석회암 밭에서 피노 누아로 빚는 레드예요. 부드러운 마을 와인과 달리 바디가 묵직하고 타닌이 단단해 힘 있는 여운이 남아요.",
      "place": "fr_pommard", "grapes": ["pinot_noir"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 5, "finish_character": 4},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["black_cherry", "plum", "earth"], "ageing": ["leather"]},
      "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
     },
@@ -3717,7 +3717,7 @@
      "place": "fr_southern_france",
      "grapes": ["viognier", "grenache_blanc", "marsanne", "roussanne"],
      "making": [],
-     "taste": {"sweetness": 1, "acidity": 2, "body": 3, "finish_length": 3, "finish_character": 3},
+     "taste": {"sweetness": 1, "acidity": 2, "body": 4, "finish_length": 3, "finish_character": 3},
      "aromas": {"material": ["peach", "apricot", "acacia", "fennel", "pear", "quince"]}
     },
     {
@@ -3867,7 +3867,7 @@
      "key": "cataluna_white", "ko": "페네데스",
      "summary": "스페인 까탈루냐 페네데스에서 토착 청포도 자렐로로 빚는 상큼한 거품 없는 화이트와 오크 숙성 샤르도네의 고소하고 도톰한 화이트가 대표적이에요.",
      "place": "es_cataluna", "grapes": ["xarel_lo", "macabeo", "parellada", "chardonnay"], "making": [],
-     "taste": {"sweetness": 2, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
+     "taste": {"sweetness": 2, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["green_apple", "pear", "lemon_lime", "grapefruit", "acacia"]}
     },
     {
@@ -4607,7 +4607,7 @@
      "place": "gr_peloponnese",
      "grapes": ["moschofilero", "roditis", "malagousia", "chardonnay"],
      "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["lemon", "peach", "white_flower"]}
     },
     {
@@ -5017,7 +5017,7 @@
      "key": "ro_dobrogea_white", "ko": "도브루자",
      "summary": "흑해와 다뉴브강 사이 일조량이 풍부한 도브루자에서 샤르도네와 소비뇽 블랑 등으로 빚는 화이트예요. 산뜻한 과실 향과 해풍에서 온 미네랄이 깔끔해요",
      "place": "ro_dobrogea", "grapes": ["sauvignon_blanc", "chardonnay", "pinot_grigio"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 3, "body": 2, "finish_length": 3, "finish_character": 2},
+     "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["peach", "apple", "lemon"]}
     },
     {
@@ -10253,7 +10253,7 @@
    "summary": "더운 남프랑스와 스페인에서 많이 기르는 레드 품종이에요. 껍질이 얇아 우러나는 색과 타닌은 옅지만, 늦게까지 익히면서 당이 많이 쌓여 발효하면 도수가 높아지고 딸기 같은 붉은 과일 향이 나요",
    "styles": ["rhone_red", "cotes_du_rhone_red", "chateauneuf_du_pape_red", "gigondas_red", "provence_rose", "southern_france_rose", "priorat_red"],
    "abv": {"range": [12.5, 15.0]},
-   "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 2, "finish_length": 4, "finish_character": 4},
+   "taste": {"sweetness": 1, "acidity": 2, "body": 4, "astringency": 2, "finish_length": 4, "finish_character": 4},
    "aromas": {"material": ["strawberry", "raspberry", "pepper", "medicinal_herb"]},
    "also_keys": ["grenache_noir", "garnacha_tinta"],
    "by_climate": {"cooler": "산미가 살아 있고 바디가 가벼우며, 새콤달콤한 딸기·라즈베리와 흰 후추 향이 남", "warmer": "알코올 도수와 바디감이 매우 묵직해지고, 딸기 잼·건자두·감초처럼 달콤하고 진한 풍미가 강해짐", "strength": "strong", "line": "온화한 곳에서는 새콤한 베리와 은은한 후추 향이 경쾌하고, 더운 곳에서는 높은 도수와 함께 딸기 잼처럼 묵직하고 달콤한 과실 풍미가 폭발해요."},
@@ -10291,7 +10291,7 @@
    "on_labels": ["Condrieu", "Château-Grillet", "꽁드리유"], "colors": ["white"],
    "summary": "프랑스 론 밸리가 본고장인 화이트 품종이에요. 살구·복숭아와 향긋한 흰 꽃 향이 풍성하며, 산미는 낮고 질감이 기름지듯 도톰하고 부드러워 입안을 묵직하게 채워줘요.",
    "styles": ["cote_rotie_red"], "abv": {"range": [12.0, 14.4]},
-   "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 3, "finish_character": 4},
+   "taste": {"sweetness": 1, "acidity": 2, "body": 4, "finish_length": 3, "finish_character": 4},
    "aroma_strength": 4,
    "aromas": {"material": ["apricot", "peach", "acacia", "jasmine", "honeysuckle"]},
    "by_climate": {"cooler": "산미가 비교적 유지되고 바디가 단단하며, 흰 복숭아·배·흰 꽃 향이 산뜻함", "warmer": "산미가 낮고 질감이 오일리하며, 잘 익은 살구·망고·아카시아 꿀 향이 짙어짐", "strength": "mid", "line": "서늘한 곳의 비오니에는 산뜻한 흰 복숭아와 흰 꽃 향이 돋보이고, 따뜻한 곳에서는 오일리한 질감과 농익은 살구·꿀 향이 풍성하게 살아나요.", "unverified": true},
@@ -10745,7 +10745,7 @@
   {
    "key": "arneis", "ko": "아르네이스", "label": "Arneis", "find": ["arneis", "아르네이스"], "colors": ["white"],
    "summary": "이탈리아 피에몬테 로에로 지역에서 자라는 청포도로, 서양배와 흰 꽃, 아몬드 향이 부드럽게 어우러진 화이트를 빚어요.",
-   "taste": {"sweetness": 2, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 3},
+   "taste": {"sweetness": 2, "acidity": 2, "body": 3, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["pear", "apricot", "acacia", "chamomile", "almond"]},
    "by_climate": {"cooler": "산미가 선명하고 바디가 날렵하며, 청사과·서양배·흰 꽃 향이 섬세함", "warmer": "산미가 온화해지고 질감이 둥글어지며, 잘 익은 복숭아·살구·아몬드 향이 풍부함", "strength": "mid", "line": "서늘한 곳의 아르네이스는 선명한 산미와 섬세한 배·흰 꽃 향이 돋보이고, 따뜻한 곳에서는 둥근 질감과 잘 익은 복숭아·아몬드 향이 살아나요.", "unverified": true},
    "aroma_strength": 3

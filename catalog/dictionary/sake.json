@@ -7,7 +7,7 @@
    "find": ["준마이슈", "junmai-shu", "도쿠베츠 준마이", "Tokubetsu junmai", "특별 준마이", "tokubetsu junmai-shu"],
    "on_labels": ["Junmai", "Junmai-shu", "純米酒", "純米", "Tokubetsu Junmai", "特別純米酒", "特別純米", "준마이", "준마이슈", "토쿠베츠준마이슈", "토쿠베츠 준마이"],
    "summary": "쌀·쌀누룩·물만으로 빚고 양조 알코올을 넣지 않아서 쌀맛과 감칠맛이 또렷한 사케예요", "abv": {"range": [13.0, 17.0]},
-   "taste": {"sweetness": "low", "acidity": "high", "umami": 4, "body": "mid", "finish_length": "mid", "finish_character": "mid"},
+   "taste": {"sweetness": "mid", "acidity": "high", "umami": 4, "body": "mid", "finish_length": "mid", "finish_character": "mid"},
    "aroma_strength": "mid", "aromas": {"material": ["rice"], "nuruk": ["cereal"]},
    "aromas_usually": {
     "fermentation": {"from": "찐 쌀의 전분을 당으로 바꾸는 누룩곰팡이와 효모가 함께 발효하며 생기는"},
@@ -211,7 +211,7 @@
    "on_labels": ["Junmai Daiginjo", "Junmai Daiginjo-shu", "純米大吟醸酒", "純米大吟醸", "준마이 다이긴죠", "준마이다이긴죠", "준마이다이긴조"],
    "summary": "쌀 겉부분을 절반 이상 깎아 내고 양조 알코올 없이 쌀·누룩·물만으로 빚는 사케예요. 잡맛을 내는 겉부분을 덜어 내고 낮은 온도에서 천천히 발효해서, 효모가 만든 과일 향이 또렷하고 맛이 깨끗해요",
    "abv": {"range": [14.0, 16.0]},
-   "taste": {"sweetness": "mid", "acidity": "low", "umami": 3, "body": "low", "finish_length": "mid", "finish_character": "low"},
+   "taste": {"sweetness": "mid", "acidity": "low", "umami": 2, "body": "low", "finish_length": "mid", "finish_character": "low"},
    "aroma_strength": "mid",
    "aromas": {"yeast": ["melon", "pear", "acacia", "white_flower", "peach", "green_apple", "pineapple", "lychee"]},
    "aromas_how": {"yeast": "쌀 겉부분을 깎아 내고 낮은 온도에서 천천히 발효하는 {술}에서 효모가 빚어낸 화사한"},
