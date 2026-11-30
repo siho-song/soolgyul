@@ -306,6 +306,44 @@ Deno.test("결과 선정: one of a section's two reasons is the bottle's where o
   same(picked.liked.untold, ["level:tannin:4:liked"]);
 });
 
+Deno.test("결과 선정: an answer on a taste the bottle stands out on among its kind comes first", () => {
+  const keys = [
+    "level:acidity:1:liked",
+    "level:body:4:liked",
+    "level:sweetness:4:liked",
+  ];
+  // A 약주 like most: the end-step acidity was felt most and the kind explains it.
+  const usual = selected(keys, YAKJU);
+  same(
+    usual.picked.liked.reasons.map((r) => r.answers[0]),
+    ["level:acidity:1:liked", "level:sweetness:4:liked"],
+  );
+  same(usual.picked.liked.reasons.map((r) => r.apart), [false, false]);
+  // Few 약주 are as heavy or as sweet as this one: the answers on those
+  // tastes come first, before the acidity felt more and the reason the kind
+  // would give the bottle.
+  const { found, picked } = selected(
+    keys,
+    bottle("korean_traditional", "yakju", {
+      name: "진하고 단 약주",
+      levels: { body: 5, sweetness: 5 },
+    }),
+  );
+  same(
+    picked.liked.reasons.map((r) => r.answers[0]),
+    ["level:sweetness:4:liked", "level:body:4:liked"],
+  );
+  same(picked.liked.reasons.map((r) => r.apart), [true, true]);
+  same(picked.liked.untold, ["level:acidity:1:liked"]);
+  assert(
+    found.evidence.some((e) =>
+      e.answer.kind === "gauge" && e.answer.axis === "acidity" &&
+      e.causes.some((c) => c.factor === "kind")
+    ),
+    "the kind still explains the acidity",
+  );
+});
+
 Deno.test("결과 선정: every reason points at evidence of its own section, and no answer is told twice", () => {
   const { found, picked } = selected(
     [

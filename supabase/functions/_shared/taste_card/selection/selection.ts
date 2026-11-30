@@ -7,16 +7,16 @@
  * A reason is chosen from the reader's side (the user's word, 2026-11-21:
  * "사용자에게 가장 잘 맞는 근거"):
  *
- *   what was felt most     an end step (1 or 5), before a step beside the
- *                          middle or an aroma; the middle step comes
+ *   what sets the bottle   a step on the side the bottle stands out on among
+ *   apart                  its kind (selection/standing.ts) comes first:
+ *                          liking the smoke of a whisky far smokier than
+ *                          most says more of the reader than liking a taste
+ *                          every bottle of the kind has
+ *   what was felt most     then an end step (1 or 5), before a step beside
+ *                          the middle or an aroma; the middle step comes
  *                          last. An end step most bottles of the kind sit on
  *                          (a red wine that was not sweet) is the kind's
  *                          usual way and comes last with the middle
- *   what sets the bottle   a step on the side the bottle stands out on among
- *   apart                  its kind (selection/standing.ts) counts a step
- *                          more: liking the smoke of a whisky far smokier
- *                          than most says more of the reader than liking a
- *                          taste every bottle of the kind has
  *   a cause of the bottle  among answers that say as much, one a cause of
  *                          the bottle explains before one only the kind, or
  *                          only the surroundings in the glass, explains; an
@@ -32,7 +32,8 @@
  * reason whether or not a cause was found for it, so a reason with a cause
  * does not push out what the reader felt more. One of a section's two
  * reasons is still the bottle's where one can be: when the first has no
- * cause of the bottle, the second is the best one that has.
+ * cause of the bottle, the second is the best one that has, after any
+ * answer left on a taste the bottle stands out on.
  *
  * A reason speaks of one answer and is told by one cause. For a taste it is
  * the first cause that is the bottle's own (its cask, its maker, its
@@ -341,8 +342,13 @@ function toldBy(
   ) ?? first;
 }
 
-/** How much an answer says of the reader: how much it was felt, a step more where the bottle stands apart. */
-const says = (c: Candidate) => c.answered.felt + Number(c.apart);
+/**
+ * How much an answer says of the reader, the most first: on a taste the
+ * bottle stands out on among its kind before any other, then how much it
+ * was felt.
+ */
+const bySaying = (a: Candidate, b: Candidate) =>
+  Number(b.apart) - Number(a.apart) || b.answered.felt - a.answered.felt;
 
 /** Whether a cause of the bottle, or its kind, meets the answer. */
 const hasCause = (c: Candidate) => c.closeness >= 2;
@@ -355,8 +361,7 @@ function rankSection(
   return candidates
     .filter((c) => c.answered.section === section)
     .sort((a, b) =>
-      says(b) - says(a) ||
-      Number(b.apart) - Number(a.apart) ||
+      bySaying(a, b) ||
       Number(hasCause(b)) - Number(hasCause(a)) ||
       Number(b.lead !== null) - Number(a.lead !== null) ||
       b.closeness - a.closeness ||
@@ -405,13 +410,15 @@ function selectSection(
     });
   };
   while (reasons.length < LINES_PER_SECTION) {
-    // One of the two reasons is the bottle's where one can be.
+    // One of the two reasons is the bottle's where one can be, after the
+    // answers on a taste the bottle stands out on.
     const wantsCause = reasons.length === 1 && reasons[0].closeness < 2;
+    const bottles = (c: Candidate) => hasCause(c) && c.answered.felt >= 2;
     const pool = wantsCause
-      ? [
-        ...ranked.filter((c) => hasCause(c) && c.answered.felt >= 2),
-        ...ranked,
-      ]
+      ? [...ranked].sort((a, b) =>
+        Number(b.apart) - Number(a.apart) ||
+        Number(bottles(b)) - Number(bottles(a))
+      )
       : ranked;
     const open = (c: Candidate) =>
       !used.has(c) &&
@@ -436,7 +443,7 @@ function selectSection(
       );
     };
     const fresh = reasons.length && !brings(best)
-      ? pool.find((c) => open(c) && says(c) === says(best) && brings(c))
+      ? pool.find((c) => open(c) && !bySaying(c, best) && brings(c))
       : undefined;
     tell(fresh ?? best);
   }
