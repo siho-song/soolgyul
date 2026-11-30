@@ -60,6 +60,8 @@ export type SensoryProduct = {
   processes?: readonly string[];
   /** The maker's name, the year of the harvest and the stated age, when the catalog states them. */
   producer?: string | null;
+  /** The maker's dictionary key, where the catalog links one. */
+  producerKey?: string | null;
   vintageYear?: number | null;
   ageStatementYears?: number | null;
   levels: Readonly<Partial<Record<SensoryDimension, SensoryScore>>>;

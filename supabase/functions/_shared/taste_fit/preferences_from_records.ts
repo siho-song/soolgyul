@@ -4,28 +4,30 @@
  * about.
  *
  * - A gauge the catalog has a number for (단맛, 산미, 바디, 타닌, 탄산, 여운의
- *   길이) becomes one line on the catalog's 1 to 5 numbers, counted from the
- *   drunk bottle's own number where the catalog read one, because that is the
- *   scale other bottles are read on; the reader's step stands in where it has
- *   none.
+ *   길이) becomes one line at the drunk bottle's expected number
+ *   (fit_bottle.ts), because that is the scale other bottles are read on; the
+ *   reader's step stands in where only the maker or the kind says a number.
  * - A liked step is a preferred range of one step either side of it.
  * - A step marked 아쉬웠어요 closes a side by the step felt: 4–5 was too much
  *   (that number and higher), 1–2 too little (that number and lower), the
  *   middle only that number. When that side holds nearly the whole kind, it
  *   closes only what lies clearly beyond the drunk bottle.
- * - A like weighs less the commoner the bottle's value is in its kind: nearly
- *   every red wine sits on sweetness 1, so enjoying one says little about
- *   sweetness. A burden keeps its weight whatever the value, because the
- *   reader met it and minded.
- * - 다시 마시고 싶은지 scales the record: a like from a drink the reader would
- *   not have again counts half, a burden from one they would have again a
- *   little less.
+ * - A like and a burden keep the weight of the record's 다시 마시고 싶은지: a
+ *   like from a drink the reader would not have again counts half, a burden
+ *   from one they would have again a little less. A like also keeps how
+ *   common the drunk bottle's value is in its kind: nearly every red wine
+ *   sits on sweetness 1, so enjoying one tells bottles apart by little. That
+ *   lowers what the like says for or against another bottle, never what it
+ *   weighs against a burden on the same value.
  * - 피트 and 스파이시 have no number in the catalog. They are kept as whether
  *   the reader wants the aroma in a bottle or not.
- * - Aromas are kept by family (what the aroma does, aroma_effects.ts) with
- *   where each was picked (nose, mouth, after swallowing), together with
- *   every family the reader has met in the kind, liked or not: a family never
- *   met is what the verdict calls unfamiliar.
+ * - Aromas are kept by family (what the aroma does, aroma_effects.ts),
+ *   together with every family the reader has met in the kind, liked or not:
+ *   a family never met is what the verdict calls unfamiliar.
+ * - 다시 마시고 싶은지 also says how the reader took the bottle as a whole.
+ *   Its facts (the place and grape of a wine, the distillery and cask of a
+ *   whisky …) are kept with that, so a bottle that shares them is "like the
+ *   one you wanted again" or "like the one you would not have again".
  *
  * Preferences carry the group of kinds they were drunk in (와인, 위스키, 탁주
  * …); a bottle is only held against the preferences of its own group.
@@ -34,27 +36,33 @@ import { GAUGE_LEVEL_DIMENSION } from "../record_reading/facts/facts.ts";
 import {
   type AromaFamily,
   familiesOfAroma,
-  familiesOfBottle,
   kindGroup,
   type Place,
   type PlaceAxis,
   type PlaceDimension,
   placeOfLevel,
 } from "../record_reading/facts/kind_place.ts";
-import type { BottleFacts } from "../record_reading/bottle.ts";
 import {
   type Answers,
   answerWeight,
   type GaugeLine,
+  type Revisit,
 } from "../record_reading/answers.ts";
+import {
+  expectedLevels,
+  type Fact,
+  factsOf,
+  familiesCarried,
+  type FitBottle,
+  isOwnLevel,
+  placedBottle,
+  smokyByCharacter,
+} from "./fit_bottle.ts";
 
 /** What the preferences are read from: the answers of one record and its bottle. */
 export type RecordForFit = {
   answers: Pick<Answers, "revisit" | "gauges" | "aromas">;
-  bottle: Pick<
-    BottleFacts,
-    "category" | "style_key" | "region_entry" | "levels" | "tags" | "processes"
-  >;
+  bottle: FitBottle;
 };
 
 /** Which places an answer speaks for, seen from the drunk bottle's place. */
@@ -66,12 +74,20 @@ export type TastePreference = {
   side: "like" | "burden";
   reach: Reach;
   /**
-   * The drunk bottle's number on the catalog's 1 to 5 scale, or the step felt
-   * where the catalog read none. A like covers the numbers next to it, a
+   * The drunk bottle's expected number on the 1 to 5 scale, or the step felt
+   * where only its kind says one. A like covers the numbers next to it, a
    * burden the side it named from it on.
    */
   level: number;
+  /** What the answer weighs by the record's 다시 마시고 싶은지. */
   weight: number;
+  /**
+   * A like: the part of the kind's bottles that share the drunk bottle's
+   * number. Enjoying what nearly every bottle of the kind has says little,
+   * so a like tells bottles apart by this much less; against a burden on the
+   * same number it keeps its whole weight.
+   */
+  share?: number;
   /** A burden's side holds most of the kind (kind-wide), so it cannot tell the kind's bottles apart at the drunk bottle's own place. */
   kindWide?: true;
 };
@@ -96,6 +112,16 @@ export type PeatSpicePreference = {
   weight: number;
 };
 
+/** How the reader took a whole bottle (다시 마시고 싶은지), with the facts it is known by and the aromas it carried. */
+export type BottlePreference = {
+  /** The bottle's name, so the very bottle is known when it is asked about. */
+  name: string;
+  facts: readonly Fact[];
+  families: ReadonlySet<AromaFamily>;
+  side: "like" | "burden";
+  weight: number;
+};
+
 /** The preferences in one group of kinds. */
 export type KindPreferences = {
   /** The group's name as the reader would say it: 위스키, 와인, 탁주. */
@@ -103,6 +129,7 @@ export type KindPreferences = {
   tastes: TastePreference[];
   aromas: AromaPreference[];
   peat_spice: PeatSpicePreference[];
+  bottles: BottlePreference[];
   /** Every aroma family the reader's bottles of this group carried or the reader named. */
   met: Set<AromaFamily>;
 };
@@ -117,29 +144,6 @@ export type Preferences = Map<string, KindPreferences>;
  * read the same.
  */
 const KIND_WIDE = 0.8;
-
-/** The bottle a record was about, as the kind counts take it. */
-function bottleOf({ bottle }: RecordForFit) {
-  return {
-    // A wine of a place the dictionary knows is counted among that place's wines.
-    style_key: bottle.region_entry ?? bottle.style_key,
-    category_key: bottle.category,
-    // A kind's usual value copied into the bottle is not a reading of it.
-    levels: Object.fromEntries(
-      Object.entries(bottle.levels).flatMap(([name, read]) =>
-        read.of === "bottle" ? [[name, read.level]] : []
-      ),
-    ) as Record<string, number>,
-    aroma_tags: [
-      ...new Set(
-        bottle.tags.filter((tag) => tag.section === "aroma").map((tag) =>
-          tag.key
-        ),
-      ),
-    ].sort(),
-    production_process_keys: bottle.processes,
-  };
-}
 
 /**
  * A burden on the side it named, seen from the drunk bottle's place. One
@@ -172,17 +176,21 @@ function burdenOn(
 /** The preference a gauge the catalog has a level for says. */
 function tastePreference(
   gauge: GaugeLine,
-  bottle: ReturnType<typeof bottleOf>,
+  bottle: FitBottle,
   revisit: string,
 ): TastePreference | null {
   const axis = GAUGE_LEVEL_DIMENSION[gauge.axis] as PlaceDimension | null;
   if (!axis) return null;
-  // The bottle's own number where the catalog read one, else the step felt.
-  const level = bottle.levels[axis] ?? gauge.level;
+  // The bottle's expected number where its own or its style's is known, else the step felt.
+  const expected = expectedLevels(bottle)[axis];
+  const level = expected && isOwnLevel(expected.of)
+    ? expected.level
+    : gauge.level;
+  const placed = placedBottle(bottle);
   const place = placeOfLevel(
     axis,
-    bottle.style_key,
-    bottle.category_key,
+    placed.style_key,
+    placed.category_key,
     level,
   );
   if (!place) return null;
@@ -192,7 +200,8 @@ function tastePreference(
       side: "like",
       reach: "near",
       level,
-      weight: (1 - place.share) * (answerWeight(revisit, "liked")),
+      weight: answerWeight(revisit, "liked"),
+      share: place.share,
     };
   }
   const reach = gauge.level > 3 ? "up" : gauge.level < 3 ? "down" : "near";
@@ -256,27 +265,89 @@ function aromasNamed(answers: RecordForFit["answers"]): Picked[] {
   return found.sort(byName);
 }
 
+/** How a whole bottle counts by 다시 마시고 싶은지; 잘 모르겠어요 says nothing of it. */
+const BOTTLE_WEIGHT: Readonly<
+  Partial<Record<Revisit, Pick<BottlePreference, "side" | "weight">>>
+> = {
+  want_again: { side: "like", weight: 1 },
+  would_accept_again: { side: "like", weight: 0.5 },
+  do_not_want_again: { side: "burden", weight: 1 },
+};
+
+/**
+ * What a bottle wanted again says of a dimension its gauges left unsaid: the
+ * reader liked it as it was, less surely than an answer.
+ */
+const IMPLIED = 0.4;
+
+/** A like at the bottle's expected number on every dimension its gauges left unsaid. */
+function impliedLikes(
+  mine: KindPreferences,
+  bottle: FitBottle,
+  answers: RecordForFit["answers"],
+  weight: number,
+) {
+  const said = new Set<string | null>(
+    answers.gauges.map((gauge) => GAUGE_LEVEL_DIMENSION[gauge.axis]),
+  );
+  const placed = placedBottle(bottle);
+  const expected = expectedLevels(bottle);
+  for (const axis of Object.keys(expected) as PlaceDimension[]) {
+    const known = expected[axis];
+    if (said.has(axis) || !known || !isOwnLevel(known.of)) continue;
+    const place = placeOfLevel(
+      axis,
+      placed.style_key,
+      placed.category_key,
+      known.level,
+    );
+    if (!place) continue;
+    mine.tastes.push({
+      axis,
+      side: "like",
+      reach: "near",
+      level: known.level,
+      weight: weight * IMPLIED,
+      share: place.share,
+    });
+  }
+}
+
 function readRecord(mine: KindPreferences, record: RecordForFit) {
-  const { answers } = record;
-  const bottle = bottleOf(record);
-  for (
-    const family of familiesOfBottle(
-      bottle.aroma_tags,
-      bottle.production_process_keys,
-    )
-  ) mine.met.add(family);
+  const { answers, bottle } = record;
+  const families = familiesCarried(bottle);
+  // A touch of smoke among a bottle's notes is not meeting a peated malt.
+  for (const family of families) {
+    if (family !== "effect_smoke" || smokyByCharacter(bottle)) {
+      mine.met.add(family);
+    }
+  }
+  const whole = BOTTLE_WEIGHT[answers.revisit as Revisit];
+  if (whole) {
+    mine.bottles.push({
+      ...whole,
+      name: bottle.name,
+      facts: factsOf(bottle),
+      families,
+    });
+  }
   for (const gauge of answers.gauges) {
     const taste = tastePreference(gauge, bottle, answers.revisit);
     if (taste) mine.tastes.push(taste);
     const peatSpice = peatSpicePreference(gauge, answers.revisit);
     if (peatSpice) mine.peat_spice.push(peatSpice);
   }
-  // One aroma taken one way is one preference.
+  if (whole?.side === "like") impliedLikes(mine, bottle, answers, whole.weight);
+  // One family taken one way is one preference of a record, however many
+  // of its aromas were picked.
+  const taken = new Set<string>();
   for (const { aroma, reaction, byGauge } of aromasNamed(answers)) {
     for (const family of familiesOfAroma(aroma)) mine.met.add(family);
     // Named by the 피트 gauge alone: met, and kept as a peat preference above.
     if (byGauge) continue;
     for (const family of familiesOfAroma(aroma)) {
+      if (taken.has(`${family}:${reaction}`)) continue;
+      taken.add(`${family}:${reaction}`);
       mine.aromas.push({
         family,
         side: reaction === "liked" ? "like" : "burden",
@@ -294,7 +365,7 @@ export function preferencesFromRecords(
   for (const record of records) {
     const { bottle } = record;
     const group = kindGroup(
-      bottle.region_entry ?? bottle.style_key,
+      bottle.style_key ?? bottle.region_entry,
       bottle.category,
     );
     if (!group) continue;
@@ -304,6 +375,7 @@ export function preferencesFromRecords(
         tastes: [],
         aromas: [],
         peat_spice: [],
+        bottles: [],
         met: new Set(),
       });
     }

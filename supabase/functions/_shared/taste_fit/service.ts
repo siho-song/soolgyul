@@ -96,7 +96,7 @@ export async function fitOfBottlesForUser(
         facts: [],
       };
     }
-    const verdict = badgeForBottle(row, preferences);
+    const verdict = badgeForBottle(row.bottle, preferences);
     return {
       product_id: id,
       badge: verdict.badge,

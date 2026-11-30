@@ -76,6 +76,9 @@ export function catalogProduct(
     grapeVarietyKeys: stringArray(item.grape_variety_keys),
     processes: taxonomyKeys.production_process_keys,
     producer: producerName(item.producer),
+    producerKey: optionalNonEmptyString(
+      relatedRecord(item.producer).producer_key,
+    ),
     vintageYear: wholeNumber(item.vintage_year),
     ageStatementYears: wholeNumber(item.age_statement_years),
     levels,
