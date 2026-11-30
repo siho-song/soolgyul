@@ -15,7 +15,7 @@ class AssetWarmup extends StatefulWidget {
 
   final Widget child;
 
-  /// Room for the home letters, the onboarding art and the card papers on top
+  /// Room for the home letters, the onboarding art and the page paper on top
   /// of the photos a session loads; the framework's default is 100 MB.
   static const imageCacheBytes = 200 << 20;
 
@@ -24,7 +24,7 @@ class AssetWarmup extends StatefulWidget {
       RegExp(r'\.(png|webp|jpe?g)$').hasMatch(asset) &&
       asset.startsWith('assets/');
 
-  /// Every bundled SVG: the line icons, the guide's tags and flags, the logo.
+  /// Every bundled SVG: the line icons and the card's tag icons.
   static bool warmsSvg(String asset) =>
       asset.endsWith('.svg') && asset.startsWith('assets/');
 

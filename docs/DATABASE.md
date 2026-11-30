@@ -19,8 +19,6 @@
 | `users` | `auth.users`와 1:1인 제품 계정·프로필 | 닉네임·성인 확인·생년월일·계정 상태. 활성 owner 조회와 RPC-only 수정 |
 | `user_consents` | 약관·개인정보·마케팅 정책 version별 동의/철회 이력 | 기존 동의를 덮어쓰지 않는 append-only 이력 |
 | `user_drink_interests` | 사용자와 관심 주종(`alcohol_categories.interest_key`)의 다대다 관계 | FK, 사용자당 1~5개, owner read와 RPC-only mutation |
-| `user_liked_drink_cards` | 본인에게 발급된 술결카드의 private 좋아요 보관함 | `(user_id, drink_record_id)` PK, 활성 owner만 select/insert/delete, 계정·카드 purge cascade |
-| `user_saved_articles` | 사용자의 private 저장한 정보글 | `(user_id, article_id)` PK, 활성 owner만 select/insert/delete, 계정·글 삭제 cascade |
 | `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 활성 owner만 select, 쓰기는 `soolgyul_save_my_drink`·`soolgyul_unsave_my_drink` RPC만, 목록은 `soolgyul_my_saved_drinks`, 계정·상품 삭제 cascade |
 | `user_saved_terms` | 회원이 풀이 말풍선에서 저장한 용어의 사전 키(`aroma:cherry`) | `(user_id, term_key)` PK, table은 service-only이고 `saved-terms` 함수가 사전에 있는 키만 쓴다. 이름·풀이·주종은 저장하지 않고 사전에서 읽는다. 계정 삭제 cascade |
 | `user_push_devices` | 알림을 켠 기기의 알림 주소(FCM token)와 기기 종류 | token PK, 기기 하나는 한 계정에만 속하고 회원당 최근 10대, client는 등록·삭제 RPC만 쓰고 table은 service-only, 계정 삭제 cascade |
@@ -54,7 +52,7 @@
 | `admin_access_logs` | 관리자가 문의를 읽거나 답변 상태를 바꾼 기록 (누가·언제·어디서·어느 문의) | 문의 RPC만 쓰고 client 읽기 없음. 2년 보관 뒤 삭제 |
 | `marketing_pushes` | 관리자가 보낸 마케팅 알림 기록 (누가·언제·제목과 내용·보낸 기기 수와 전달된 수) | 관리자 웹이 정한 id가 PK라 같은 발송은 한 번만 시작됨. 시작·조회는 admin RPC, 대상 기기 조회와 마감은 service 전용, client 읽기 없음 |
 | `sign_in_records` | 로그인한 시각·IP 주소·기기 정보 | `auth.sessions` trigger만 쓰고 client 읽기 없음. 3개월 뒤 삭제하며 탈퇴 계정의 행도 그 기간 동안 남는다 |
-| `retained_drink_records` | 회원이 지운 카드와 탈퇴 회원의 카드를 주인 없이 보존하는 익명 기록 | 아래 "탈퇴와 30일 보존" 절 참조 |
+| `retained_drink_records` | 회원이 지운 카드와 탈퇴 회원의 카드를 주인 없이 보존하는 익명 기록 | 아래 "탈퇴와 7일 보존" 절 참조 |
 | `drink_discovery_events` | 검색 선택·빈 검색·라벨 일치/불일치/선택(읽은 글자와 함께)·취향 핏 열람 이벤트 | 쓰기는 `soolgyul_record_discovery_event` RPC만, client 읽기 없음. 회원 행은 13개월 뒤나 계정 purge 때 계정 연결을 끊고 KST 날짜·출생연도 5년 구간·동의한 성별만 남긴다. 비회원 행은 처음부터 계정이 없다 |
 
 ### 감각 프로필
@@ -177,7 +175,6 @@
 - 모든 개인 table은 RLS를 쓴다. `soolgyul_account_active(user_id)`가 활성 계정인지 확인한다.
 - 권한은 명시적 grant만 쓴다. `postgres`의 기본 권한에서 `anon`·`authenticated`를 제거했고, client가 호출하는 RPC와 정책·제약에서 실행되는 검증 함수만 허용한다. 새 함수와 table은 필요한 역할에 직접 grant해야 노출된다.
 - 회원 record, answer, 공개 result는 활성 owner만 읽는다. private semantic snapshot은 client가 직접 읽지 않는다.
-- `user_liked_drink_cards`는 본인의 삭제되지 않은 record만 추가·조회한다. update, anon 접근, 공개 반응 수, 타인 카드 관계는 허용하지 않는다.
 - 검수된 published catalog projection만 비로그인 공개 읽기를 허용한다. 미공개 상품·media·tasting은 service-only다.
 - 검색 RPC `soolgyul_search_catalog`와 `soolgyul_search_alcohol_catalog`는 `search_path`를 고정한 `SECURITY DEFINER` 함수다. active·published 상품만 고정 SQL로 골라 공개 column(ID, 이름, 주종, style과 그 한글 이름, ABV, 사진 경로, 국가, 산지 한글 이름)만 반환한다. `PUBLIC` execute는 회수하고 `anon`·`authenticated`·`service_role`에만 허용한다.
 - 서비스 이미지는 공개 버킷 `alcohol-product-images`의 `{category_key}/{상품ID}.webp`에 둔다. 버킷은 코드에 고정하고 `catalog_media_assets.media_path`가 파일 경로를 연결한다. 상품당 하나이며 원본·썸네일을 따로 만들지 않는다. 전용 이미지가 없는 상품은 앱의 주종 기본 이미지를 쓴다.
@@ -192,11 +189,11 @@
 - 첫 접수 후 30일이 지난 미귀속 비회원 기록·답변·카드·시도 행은 매시간 도는 pg_cron 작업 `soolgyul-anonymous-retention`이 삭제한다. 그 안에 앱에서 로그인한 계정이 전환 티켓으로 가져가면 회원 기록이 된다.
 - 기록은 Storage object를 갖지 않으므로 Storage 정리는 없다. 집계 table은 만들지 않는다.
 
-## 탈퇴와 30일 보존
+## 탈퇴와 7일 보존
 
 1. 탈퇴 요청·복구는 소유자 RPC로 `users`의 현재 상태만 갱신하며 별도 탈퇴 이력 table은 없다.
 2. 요청 즉시 앱 로그인/조회, 추천·개인화·분석 사용을 차단한다.
-3. 30일 동안 삭제 대기 상태로 보관하고 그 안에 복구할 수 있다.
+3. 7일 동안 삭제 대기 상태로 보관하고 그 안에 복구할 수 있다.
 4. 기간이 끝나면 `retained_drink_records`에 출생연도 5년 구간·동의한 성별·제품·고른 답·카드 해석·구입 가격만 별도 보존한다. 원본 회원/기록 ID, 세션 증명, 메모와 자유문장은 옮기지 않고 구조적인 이름·사진 연결도 제거한 익명정보다. 같은 단계에서 그 계정의 `drink_discovery_events`도 계정 연결을 끊는다. 회원이 카드를 직접 지울 때도 같은 방식으로 그 기록 하나를 바로 옮기고 원본을 삭제한다.
 5. Storage 삭제 확인 후 보존과 서비스 기록 제거를 원자적으로 수행하고 계정을 `purged`로 잠근다. 이후 Auth Admin 삭제가 계정·연락처·관계를 최종 제거한다. 외부 삭제가 실패하면 재시도하며 보존 자료를 중복 생성하지 않는다.
 6. `account-deletion`은 Auth 서버로 요청자를 확인하고 신선한 소셜 증명의 소유자를 검증한 뒤 연결을 해제한다. 토큰은 저장하지 않고 재로그인 시 해제 표시를 무효화한다. `account-retention-purge`는 전용 예약 비밀값으로만 호출되며, 기한이 지난 계정은 대기 중 재로그인으로 해제 표시가 무효화됐더라도 모두 처리한다.

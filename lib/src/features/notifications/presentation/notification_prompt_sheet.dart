@@ -28,18 +28,17 @@ class NotificationPromptSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           const Text(
-            '오늘 마실 술,\n실패 없이 고르고 싶을 때',
+            '내 입에 딱 맞는 술,\n놓치지 않게 알려드릴까요?',
             style: AppTextStyles.sheetTitle,
           ),
           const SizedBox(height: AppSpacing.sm),
           const Text(
-            '한 주를 마무리하는 기분 좋은 한 잔,\n'
-            '실패하지 않도록 내 취향의 술을 챙겨드릴게요.',
+            '취향 추천과 새로운 술 이야기를 가장 먼저 받아보세요.',
             style: AppTextStyles.sheetBody,
           ),
           const SizedBox(height: AppSpacing.xs),
           const Text(
-            '알림을 받으면 광고성 정보(혜택·추천) 수신에 동의해요',
+            '알림을 받으면 광고성 정보(혜택·추천) 수신에 동의하게 돼요.',
             style: AppTextStyles.caption,
           ),
           const SizedBox(height: AppSpacing.xxxl),

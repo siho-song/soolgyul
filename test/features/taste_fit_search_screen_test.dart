@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
@@ -16,6 +17,12 @@ import 'package:soolgyul/src/widgets/app_state_view.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
+import '../support/page_boxes.dart';
+
+/// The list of often recorded drinks under the field.
+final _suggestions = find.byKey(
+  const ValueKey<String>('taste-fit-suggestions'),
+);
 
 const _balvenie = CatalogDrink(
   id: 'balvenie-12',
@@ -288,9 +295,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(tasteFitSuggestionsTitle), findsOneWidget);
+    expect(_suggestions, findsOneWidget);
     expect(find.text(_balvenie.displayName), findsOneWidget);
     expect(_badge('취향 저격'), findsOneWidget);
+    // The list has no name over it, and its rows lie on the page with no
+    // box around them.
+    expect(find.text('많이 기록하는 술'), findsNothing);
+    expect(paintedBoxes(tester, _suggestions), isEmpty);
     expect(fit.requests, <List<String>>[
       <String>[_balvenie.id],
     ]);
@@ -302,10 +313,10 @@ void main() {
 
     // A search replaces the list; clearing it brings the suggestions back.
     await typeSearch(tester, '아드벡');
-    expect(find.text(tasteFitSuggestionsTitle), findsNothing);
+    expect(_suggestions, findsNothing);
     await tester.tap(find.byTooltip('입력 내용 삭제'));
     await tester.pump();
-    expect(find.text(tasteFitSuggestionsTitle), findsOneWidget);
+    expect(_suggestions, findsOneWidget);
   });
 
   testWidgets('a suggestion tapped before its badge is handed over unjudged', (
@@ -538,7 +549,7 @@ void main() {
 
     await tester.tap(find.byTooltip('입력 내용 삭제'));
     await tester.pumpAndSettle();
-    expect(find.text(tasteFitSuggestionsTitle), findsOneWidget);
+    expect(_suggestions, findsOneWidget);
     expect(_badge('취향 저격'), findsOneWidget);
   });
 
@@ -699,6 +710,21 @@ void main() {
       expect(left, 1);
     },
   );
+
+  testWidgets('a typed search the connection failed says the connection', (
+    tester,
+  ) async {
+    final catalog = FlakyCatalog(const <CatalogDrink>[_balvenie])
+      ..cause = ConnectionFailure('no route');
+    await pumpTestScreen(
+      tester,
+      TasteFitSearchScreen(catalogSearchGateway: catalog, onSelect: (_) {}),
+    );
+    await typeSearch(tester, '발베니');
+    await tester.pumpAndSettle();
+    expect(find.text('네트워크 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.text('검색 서버 연결이 원활하지 않아요.'), findsNothing);
+  });
 
   testWidgets('retrying a typed search the server failed searches it again', (
     tester,

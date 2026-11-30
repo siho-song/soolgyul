@@ -299,14 +299,18 @@ Deno.test("card sense: an aroma is said to come only from where the dictionary s
     liked("apple", twelve),
     "• 싱글 몰트 위스키의 사과 향은 보리 맥아를 효모와 함께 발효할 때 자연스럽게 만들어지는 향인 경우가 많아요. 싱그럽게 퍼지면서 술이 한결 산뜻하게 느껴져요.",
   );
-  // 곡물 on a row is not the 쌀 a reader picked; it is the 곡물 one picked.
+  // 곡물 on a row is not the 보리 a reader picked: a wider word names no
+  // narrower one. A row's own word is what was picked: 맥아 on a blend,
+  // which names no 쌀.
+  const soju = bottle("korean_traditional", "distilled_soju");
+  assert(!liked("barley", soju).includes("향은"), liked("barley", soju));
   const blend = bottle("whisky", "blended_whisky");
   assert(!liked("rice", blend).includes("향은"), liked("rice", blend));
   assert(
-    liked("cereal", blend).includes(
+    liked("malt", blend).includes(
       "블렌디드 위스키의 주원료인 곡물에서 우러나는 향",
     ),
-    liked("cereal", blend),
+    liked("malt", blend),
   );
   // A grape has no soil of its own.
   const riesling = bottle("wine", "white_wine", {
@@ -350,9 +354,9 @@ Deno.test("card sense: an aroma's origin is said in the row's own words where th
   );
   // A house, by the casks it mostly ages in.
   said(
-    "chocolate",
+    "honey",
     { ...MALT, producer: "글렌알라키" },
-    "초콜릿 향은 글렌알라키 증류소가 숙성에 쓰는 진한 와인을 담았던 셰리 캐스크에서 깊게 배어 나온",
+    "꿀 향은 글렌알라키 증류소가 숙성에 쓰는 진한 와인을 담았던 셰리 캐스크에서 깊게 배어 나온",
   );
   // A grape, by the step its row names.
   said(
@@ -440,9 +444,8 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
     "계피 향은 버번 위스키가 안쪽을 불에 구운 새 오크통에서 계피나 정향처럼 알싸한 내음이 밴",
   );
   // The reason is the picked aroma's where the row has one for it: peat
-  // smoke tells 라가불린's 요오드 and nothing of a 미네랄; a sweetness that
-  // thickened tells nothing of a 시트러스 said to be light and fresh, which
-  // is told by what it usually comes from in a white wine.
+  // smoke tells 라가불린's 요오드 and nothing of a 미네랄. (The row of a 귀부
+  // wine tells nothing of a 시트러스 either, which no reader can pick now.)
   const lagavulin = { ...MALT, producer: "라가불린" };
   said(
     "peat",
@@ -454,14 +457,9 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
     name: "시험 Beerenauslese",
   });
   said(
-    "spice",
+    "cinnamon",
     beerenauslese,
-    "향신료 향은 포도 껍질에 핀 이로운 곰팡이가 수분을 빼앗아 껍질 속 매콤한 풍미까지 진하게 농축된",
-  );
-  said(
-    "citrus",
-    beerenauslese,
-    "화이트 와인의 시트러스 향은 청포도 과즙이 발효될 때 상큼하게 피어나는",
+    "계피 향은 포도 껍질에 핀 이로운 곰팡이가 수분을 빼앗아 껍질 속 매콤한 풍미까지 진하게 농축된",
   );
   // 포도로 빚은 향 would have the aroma brewed: the wine is, the aroma comes of it.
   said(
@@ -481,9 +479,9 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
     "꿀 향은 버번 통의 달큰한 바닐라 내음과 셰리 통의 진한 과일 내음이 글렌 기어리 증류소의 위스키에 함께 밴",
   );
   said(
-    "citrus",
+    "orange",
     bottle("wine", "madeira_wine"),
-    "시트러스 향은 신맛이 강한 포도로 빚어 따뜻하게 숙성한 마데이라 와인 속에서도 줄어들지 않고 상큼하게 살아남은",
+    "오렌지 향은 신맛이 강한 포도로 빚어 따뜻하게 숙성한 마데이라 와인 속에서도 줄어들지 않고 상큼하게 살아남은",
   );
   // ○○의 주원료에서 우러나는 named nothing; the row now says what the
   // drink is made of and how (res/3_1_109 (1).md).
@@ -502,9 +500,9 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
   );
   // A label word is said without its quotes; a spirit's house distils.
   said(
-    "wood",
+    "cedar",
     bottle("sake", "junmai", { name: "시험 樽酒" }),
-    "나무 향은 타루자케에서 오는",
+    "삼나무 향은 타루자케에서 오는",
   );
   said(
     "honey",
@@ -558,14 +556,15 @@ Deno.test("card sense: an aroma the bottle's rows tell nothing of is told by wha
     }),
   );
   // Casks the words name: said of a bottle that names none, or one of them.
-  const dessert =
-    "싱글 몰트 위스키의 디저트 향은 버번이나 셰리를 담았던 오크통에서 숙성하며 나무의 달큰한 기운이 배어든";
-  usually("dessert_aromatic", MALT, dessert);
-  usually("dessert_aromatic", {
-    ...MALT,
+  const BLENDED_MALT = bottle("whisky", "blended_malt_whisky");
+  const caramel =
+    "블렌디드 몰트 위스키의 캐러멜 향은 안쪽을 불에 구운 버번·셰리 오크통에서 숙성한 몰트 원액에서 배어 나온";
+  usually("caramel", BLENDED_MALT, caramel);
+  usually("caramel", {
+    ...BLENDED_MALT,
     processes: ["ex_sherry_cask", "ex_wine_cask"],
-  }, dessert);
-  untold("dessert_aromatic", { ...MALT, processes: ["ex_wine_cask"] });
+  }, caramel);
+  untold("caramel", { ...BLENDED_MALT, processes: ["ex_wine_cask"] });
   // A place the words are of, and a climate or a making they do not fit.
   const port = bottle("wine", "port_wine");
   const douro =
@@ -620,15 +619,15 @@ Deno.test("card sense: a cask the bottle's regional style brings and the bottle 
   const oak =
     "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 진하게 배어든 향";
   equal(
-    first(["aroma:nose:wood:liked"], JULIEN),
-    `• 보르도 좌안 레드 와인의 나무 향은 ${oak}인 경우가 많아요`,
+    first(["aroma:nose:oak:liked"], JULIEN),
+    `• 보르도 좌안 레드 와인의 오크 향은 ${oak}인 경우가 많아요`,
   );
   equal(
-    first(["aroma:nose:wood:liked"], {
+    first(["aroma:nose:oak:liked"], {
       ...JULIEN,
       processes: ["new_oak_cask"],
     }),
-    `• 나무 향은 ${oak}이에요`,
+    `• 오크 향은 ${oak}이에요`,
   );
 });
 
@@ -651,28 +650,33 @@ Deno.test("card sense: two aromas are not told in the same words twice (the user
     region: regionPath("fr_saint_julien"),
     grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
   });
-  const wood = textOf(
-    card(["aroma:nose:wood:disliked", "aroma:nose:oak:disliked"], JULIEN)
+  // The same cask with different reactions: the second says 도, not the
+  // cask's words as if they were new.
+  const cask = textOf(
+    card(["aroma:nose:vanilla:disliked", "aroma:nose:oak:disliked"], JULIEN)
       .burden,
   );
   assert(
-    wood.startsWith("• 보르도 좌안 레드 와인의 오크 향과 나무 향은 ") &&
-      !wood.includes("\n"),
-    wood,
+    cask.startsWith("• 보르도 좌안 레드 와인의 오크 향은 ") &&
+      cask.includes("\n\n• 보르도 좌안 레드 와인의 바닐라 향도 "),
+    cask,
   );
   // Where they come from differs and what they did is the same: that is
   // said once, of both.
   const faint = textOf(
     card(
-      ["aroma:nose:apple:disliked", "aroma:nose:citrus:disliked"],
+      ["aroma:nose:apple:disliked", "aroma:nose:pear:disliked"],
       bottle("wine", "white_wine", { abv: 13.5 }),
     ).burden,
   ).split("\n\n");
   equal(faint.length, 2);
-  assert(faint[0].endsWith("상큼하게 피어나는 향인 경우가 많아요."), faint[0]);
+  assert(
+    faint[0].endsWith("신선하게 피어나는 향인 경우가 많아요."),
+    faint[0],
+  );
   assert(
     faint[1].endsWith(
-      "신선하게 피어나는 향인 경우가 많아요. 두 향 모두 가볍게만 스치면서 전체적인 인상이 다소 허전하게 느껴져요.",
+      "은은하고 싱그럽게 생기는 향인 경우가 많아요. 두 향 모두 가볍게만 스치면서 전체적인 인상이 다소 허전하게 느껴져요.",
     ),
     faint[1],
   );

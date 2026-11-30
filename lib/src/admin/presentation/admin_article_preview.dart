@@ -66,7 +66,7 @@ class _AdminArticlePreviewState extends State<AdminArticlePreview> {
         showSelectedIcon: false,
         segments: const <ButtonSegment<_Mode>>[
           ButtonSegment<_Mode>(value: _Mode.article, label: Text('게시글')),
-          ButtonSegment<_Mode>(value: _Mode.feed, label: Text('탐색 탭')),
+          ButtonSegment<_Mode>(value: _Mode.feed, label: Text('피드 탭')),
         ],
         selected: <_Mode>{_mode},
         onSelectionChanged: (value) => setState(() => _mode = value.first),
@@ -134,10 +134,7 @@ class _ArticleScreen extends StatelessWidget {
         null => null,
       },
     ),
-    child: EditorialArticleDetailScreen(
-      article: article,
-      gateway: _PreviewArticleGateway(article),
-    ),
+    child: EditorialArticleDetailScreen(article: article),
   );
 }
 
@@ -151,12 +148,7 @@ class _ExploreFeedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppScreen(
     appBar: _header(AppRoute.explore),
-    bottomNavigationBar: AppBottomNav(
-      activeTab: AppTab.explore,
-      onTab: (_) {},
-      onRecord: (_) {},
-      recordIntent: AppRecordIntent.startFlow,
-    ),
+    bottomNavigationBar: AppBottomNav(activeTab: AppTab.explore, onTab: (_) {}),
     child: ExploreScreen(
       onOpenArticle: (_) {},
       gateway: _PreviewArticleGateway(article),
@@ -171,10 +163,9 @@ PreferredSizeWidget? _header(
   route: route,
   onBack: () {},
   onEditorialInstagram: onEditorialInstagram,
-  onEditorialSave: (_) {},
 );
 
-/// Serves the previewed post as the only published one; saving is a no-op.
+/// Serves the previewed post as the only published one.
 class _PreviewArticleGateway implements EditorialArticleGateway {
   const _PreviewArticleGateway(this.article);
 
@@ -183,14 +174,4 @@ class _PreviewArticleGateway implements EditorialArticleGateway {
   @override
   Future<List<EditorialArticle>> fetchPublishedArticles() async =>
       <EditorialArticle>[article];
-
-  @override
-  Future<List<EditorialArticle>> fetchSavedArticles() async =>
-      const <EditorialArticle>[];
-
-  @override
-  Future<void> saveArticle(String articleId) async {}
-
-  @override
-  Future<void> unsaveArticle(String articleId) async {}
 }

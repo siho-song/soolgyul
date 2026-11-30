@@ -12,7 +12,7 @@ const String otherCandidatesTitle = '비슷한 다른 술';
 
 /// The chosen product, shown once the result list closes so the visitor can
 /// check it is the bottle they drank before answering about it; also the
-/// likeliest bottle a label photo found.
+/// likeliest bottle a label photo found. It lies on the page with no box.
 class SelectedDrinkCard extends StatelessWidget {
   const SelectedDrinkCard({
     required this.drink,
@@ -41,12 +41,7 @@ class SelectedDrinkCard extends StatelessWidget {
       ?drink.abvLabel,
     ].join(' · ');
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xxl,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
@@ -82,11 +77,7 @@ class SelectedDrinkCard extends StatelessWidget {
         ],
       ),
     );
-    return AppSurface(
-      borderRadius: AppRadii.compactCard,
-      variant: AppSurfaceVariant.elevated,
-      backgroundColor: Colors.white.withValues(alpha: .88),
-      boxShadow: AppShadows.searchResults,
+    return AppSection(
       child: onTap == null
           ? content
           : Material(
@@ -100,7 +91,7 @@ class SelectedDrinkCard extends StatelessWidget {
                     const Positioned(
                       top: 0,
                       bottom: 0,
-                      right: AppSpacing.lg,
+                      right: 0,
                       child: Center(
                         child: AppIcon(
                           AppIconAsset.next,

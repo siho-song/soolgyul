@@ -56,7 +56,7 @@ void main() {
     expect(draft.canComplete, isTrue);
     expect(draft.copyWith(birthYear: 2001).canComplete, isFalse);
     expect(draft.copyWith(birthMonth: 4, birthDay: 31).canComplete, isFalse);
-    expect(draft.copyWith(clearBirthDay: true).canComplete, isFalse);
+    expect(draft.copyWith(clearBirthDate: true).canComplete, isFalse);
     final json = CompleteAccountRequest.fromDraft(
       idempotencyKey: createUuidV4(),
       displayName: '테스터',
@@ -156,7 +156,7 @@ void main() {
       // The agreements are not asked before the birth date and gender.
       expect(tester.widget<OnboardingPrimaryButton>(next).onPressed, isNull);
 
-      await pickEligibleBirthDate(tester);
+      await typeEligibleBirthDate(tester);
       await pickGender(tester);
       expect(start, findsNothing);
       await showNextSetupStep(tester);
@@ -279,13 +279,16 @@ void main() {
     expect(account.adultAgeConfirmed, isTrue);
 
     // The save did not go through: the page is still here.
-    final failure = find.byKey(
-      const ValueKey<String>('profile-setup-save-feedback'),
-    );
+    final failure = find.byKey(const ValueKey<String>('app-notice-on-top'));
     expect(failure, findsNothing);
     setHost(() => submitting = false);
     await tester.pumpAndSettle();
     expect(failure, findsOneWidget);
+    // At the bottom, resting on the sheet: it covers none of the sheet.
+    expect(
+      tester.getRect(failure).bottom,
+      lessThanOrEqualTo(tester.getRect(find.text('약관에 동의해 주세요')).top),
+    );
     expect(find.text('술결 시작하기'), findsOneWidget);
     expect(tester.widget<AppButton>(start).onPressed, isNotNull);
 
@@ -315,7 +318,9 @@ void main() {
       );
     }
 
-    final nickname = find.byType(TextFormField);
+    final nickname = find.byKey(
+      const ValueKey<String>('profile-setup-nickname-field'),
+    );
     final birthDate = find.byKey(const ValueKey<String>('birth-date-field'));
     final agreements = find.byKey(const ValueKey<String>('all-agreements-row'));
 
@@ -335,7 +340,7 @@ void main() {
       await tester.pump();
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await pickEligibleBirthDate(tester);
+      await typeEligibleBirthDate(tester);
       expect(find.text('생년월일과 성별을 알려 주세요'), findsOneWidget);
       expect(top(birthDate), lessThan(top(nickname)));
       expect(find.text('와인'), findsNothing);
@@ -357,27 +362,61 @@ void main() {
       expect(find.text('관심 있는 주종을 골라 주세요'), findsOneWidget);
     });
 
-    testWidgets('the birth date picker opens by itself when its step '
-        'appears, and only then', (tester) async {
-      await pumpFresh(tester);
+    testWidgets('the birth date is typed: the keyboard comes up on it when '
+        'its step appears, and six digits read as a date', (tester) async {
+      var account = const AccountCompletionDraft();
+      var profile = ProfileSetupDraft(displayName: '');
+      await pumpTestScreen(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => ProfileSetupScreen(
+            profileDraft: profile,
+            onProfileChanged: (updated) => setState(() => profile = updated),
+            accountDraft: account,
+            onAccountChanged: (updated) => setState(() => account = updated),
+            onComplete: () {},
+            onOpenTerms: () {},
+            onOpenPrivacy: () {},
+          ),
+        ),
+      );
       await tester.enterText(nickname, '민지');
       await tester.pump();
-      expect(find.byType(DatePickerDialog), findsNothing);
-
       await showNextSetupStep(tester);
-      expect(find.byType(DatePickerDialog), findsOneWidget);
+      final field = find.descendant(
+        of: birthDate,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+      expect(
+        tester.widget<EditableText>(field).keyboardType,
+        TextInputType.number,
+      );
+      String shown() => tester.widget<EditableText>(field).controller.text;
+      const feedback = ValueKey<String>('birth-date-feedback');
 
-      // Closed without a date, it waits for a press on the field.
-      await tester.tap(find.text('취소'));
-      await tester.pumpAndSettle();
-      await tester.enterText(nickname, '민지야');
-      await tester.pumpAndSettle();
-      expect(find.byType(DatePickerDialog), findsNothing);
-      expect(birthDate, findsOneWidget);
+      // Dots come in as the digits do; what is not a digit stays out.
+      await tester.enterText(field, '9710');
+      await tester.pump();
+      expect(shown(), '97.10');
+      expect(account.birthDate, isNull);
+      await tester.enterText(field, '97-10-02x');
+      await tester.pump();
+      expect(shown(), '97.10.02');
+      expect(account.birthDate, DateTime(1997, 10, 2));
+      expect(find.byKey(feedback), findsNothing);
 
-      await tester.tap(birthDate);
-      await tester.pumpAndSettle();
-      expect(find.byType(DatePickerDialog), findsOneWidget);
+      // No such day.
+      await tester.enterText(field, '971340');
+      await tester.pump();
+      expect(account.birthDate, isNull);
+      expect(find.text('생년월일을 다시 확인해 주세요.'), findsOneWidget);
+
+      // A year up to this one is of this century: under nineteen here.
+      await tester.enterText(field, '200101');
+      await tester.pump();
+      expect(account.birthYear, 2020);
+      expect(find.text('만 19세 이상만 가입할 수 있어요.'), findsOneWidget);
     });
 
     testWidgets('a page opened with a draft starts where the draft stops', (
@@ -402,8 +441,8 @@ void main() {
       expect(find.text('닉네임을 알려 주세요'), findsOneWidget);
       expect(birthDate, findsNothing);
 
-      // A birth date picked before: its step is asked, and the picker
-      // stays closed.
+      // A birth date given before: its step is asked, with the date in the
+      // field.
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpTestScreen(
         tester,
@@ -423,7 +462,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('생년월일과 성별을 알려 주세요'), findsOneWidget);
-      expect(find.byType(DatePickerDialog), findsNothing);
+      final yy = '${AccountCompletionDraft.latestEligibleBirthYear() % 100}'
+          .padLeft(2, '0');
+      expect(find.text('$yy.01.01'), findsOneWidget);
       expect(find.text('와인'), findsNothing);
     });
   });
@@ -468,39 +509,52 @@ void main() {
     testWidgets('the name field updates the draft', (tester) async {
       final draft = await pumpSetup(tester);
 
-      await tester.enterText(find.byType(TextFormField), '민지');
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+        '민지',
+      );
       await tester.pump();
 
       expect(draft().displayName, '민지');
     });
 
-    testWidgets('a name the backend would refuse stays as typed, and the '
-        'reason is under the field', (tester) async {
+    testWidgets('a space or a mark does not go into the name; a name too '
+        'short only turns 다음 off', (tester) async {
       final draft = await pumpSetup(tester);
       final next = find.byKey(
         const ValueKey<String>('profile-setup-next-button'),
       );
       Future<void> type(String name) async {
-        await tester.enterText(find.byType(TextFormField), name);
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+          name,
+        );
         await tester.pump();
       }
 
       bool canGoOn() =>
           tester.widget<OnboardingPrimaryButton>(next).onPressed != null;
 
+      // A name too short turns 다음 off and says nothing.
       await type('민');
-      expect(find.text('2자 이상으로 입력해 주세요.'), findsOneWidget);
+      expect(find.text('2자 이상으로 입력해 주세요.'), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('profile-setup-nickname-feedback')),
+        findsNothing,
+      );
       expect(canGoOn(), isFalse);
 
       await type('민지!');
-      expect(draft().displayName, '민지!');
-      expect(find.text('한글, 영문, 숫자만 사용할 수 있어요.'), findsOneWidget);
-      expect(find.text('3/12자'), findsOneWidget);
-      expect(canGoOn(), isFalse);
+      expect(draft().displayName, '민지');
+      expect(find.text('한글, 영문, 숫자만 사용할 수 있어요.'), findsNothing);
+      // As in My Page's popup, no count of the letters.
+      expect(find.textContaining('/12'), findsNothing);
+      expect(canGoOn(), isTrue);
 
-      await type('민 지');
-      expect(find.text('띄어쓰기 없이 입력해 주세요.'), findsOneWidget);
-      expect(canGoOn(), isFalse);
+      await type('민 지 2');
+      expect(draft().displayName, '민지2');
+      expect(find.text('띄어쓰기 없이 입력해 주세요.'), findsNothing);
+      expect(canGoOn(), isTrue);
 
       await type('민지');
       expect(
@@ -515,8 +569,17 @@ void main() {
       final draft = await pumpSetup(tester);
 
       // ㅅ, then ㆍ and ㅣ make 서.
-      for (final typed in <String>['ㅅㆍ', 'ㅇᆢ']) {
-        await tester.enterText(find.byType(TextFormField), typed);
+      for (final typed in <String>[
+        'ㅅㆍ',
+        'ㅇᆢ',
+        'ㅅ\u119E',
+        'ㅅ\u00B7',
+        'ㅇ\u2025',
+      ]) {
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+          typed,
+        );
         await tester.pump();
         expect(draft().displayName, typed);
         // Still being typed: nothing is said about it.
@@ -526,9 +589,27 @@ void main() {
         );
       }
 
-      await tester.enterText(find.byType(TextFormField), '서연');
+      // 완료 on the keyboard over a name a dot was left in says why, and
+      // the next key takes the line away.
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+        '서ㆍ연',
+      );
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(find.text('한글, 영문, 숫자만 사용할 수 있어요.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+        '서연',
+      );
       await tester.pump();
       expect(draft().displayName, '서연');
+      expect(
+        find.byKey(const ValueKey<String>('profile-setup-nickname-feedback')),
+        findsNothing,
+      );
     });
 
     testWidgets('drink-interest tiles update the draft', (tester) async {

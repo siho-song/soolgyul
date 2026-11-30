@@ -4,13 +4,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../widgets/app_dialog.dart';
+import '../../widgets/failure_words.dart';
 
 import '../../features/auth/data/social_auth_service.dart';
 import '../../features/catalog/data/suggested_drinks.dart';
 import '../../features/profile/data/account_completion_draft.dart';
 import '../../features/profile/data/account_completion_gateway.dart';
 import '../../features/profile/data/ad_consent_notice.dart';
-import '../../features/profile/data/profile_summary_provider.dart';
+import '../../features/records/data/card_count.dart';
 import '../../features/profile/presentation/account_deleting_dialog.dart';
 import '../../features/profile/data/profile_setup_draft.dart';
 import '../../navigation/app_route.dart';
@@ -35,10 +36,9 @@ class AccountCoordinator {
     this._record,
     this._tasteCard,
     this._claim,
-    this._summary, {
+    this._cardCount, {
     required this.onSignedOut,
     required this.onLanded,
-    this.homeTourOver,
   });
 
   final FlowHost _host;
@@ -47,17 +47,13 @@ class AccountCoordinator {
   final RecordCoordinator _record;
   final TasteCardCoordinator _tasteCard;
   final ClaimCoordinator _claim;
-  final ProfileSummaryNotifier _summary;
+  final CardCountNotifier _cardCount;
 
   /// Forgets what the app holds of the account that signed out.
   final VoidCallback onSignedOut;
 
   /// The signed-in account has just landed on home.
   final VoidCallback onLanded;
-
-  /// Ends once the home tour is not, or no longer, over the home. Without
-  /// it nothing waits for the tour.
-  final Future<void> Function()? homeTourOver;
 
   /// Empty until the profile is read, as after a sign-out.
   String nickname = '';
@@ -67,6 +63,10 @@ class AccountCoordinator {
   /// guest or before the profile is read.
   ProfileGender? gender;
   bool profileSetupSaving = false;
+
+  /// What the last save of the profile setup failed with; null while none
+  /// has. The setup page says it over its button.
+  Object? profileSetupSaveError;
 
   StreamSubscription<SocialAuthSessionEvent>? _sessionSubscription;
   Future<void> _sessionEventHandling = Future<void>.value();
@@ -140,10 +140,15 @@ class AccountCoordinator {
   /// login that came back from the provider's page. The second is said, so
   /// the login screen is not left without a word.
   void _handleSessionError(Object error, StackTrace stack) {
-    reportError(error, stack, where: 'session');
-    if (!_host.mounted || !worthReporting(error)) return;
+    final returned = error is ReturnedLoginFailure;
+    reportError(returned ? error.cause : error, stack, where: 'session');
+    // A renewal that failed offline is not a login that failed: telling of
+    // it would send a signed-in member to the login page on every start
+    // without a connection. A login that came back and could not be
+    // finished is always said, a dead connection as one.
+    if (!_host.mounted || (!returned && !worthReporting(error))) return;
     if (!_appEntryRoutes.contains(_host.router.currentRoute)) return;
-    _host.showFeedback('로그인을 완료하지 못했어요. 다시 시도해 주세요.');
+    _host.showFeedback(failureLine(error, '로그인을 완료하지 못했어요. 다시 시도해 주세요.'));
     _leaveLoadingFor(AppRoute.appLogin);
   }
 
@@ -246,7 +251,7 @@ class AccountCoordinator {
     _setupWaiting = false;
     _appEntryFallback?.cancel();
     if (withdrew) {
-      _host.showFeedback('탈퇴가 접수됐어요. 30일 이내에 다시 로그인하면 복구돼요.', success: true);
+      _host.showFeedback('계정 삭제가 접수됐어요. 7일 이내에 다시 로그인하면 복구돼요.', success: true);
     } else if (!asked) {
       _host.showFeedback('로그아웃됐어요. 다시 로그인해 주세요.');
     }
@@ -288,9 +293,11 @@ class AccountCoordinator {
       if (statusRequest != null) {
         try {
           accountStatus = await statusRequest;
-        } catch (_) {
+        } catch (error) {
           if (!_host.mounted) return;
-          _host.showFeedback('가입 상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.');
+          _host.showFeedback(
+            failureLine(error, '가입 상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'),
+          );
           _leaveLoadingFor(AppRoute.appLogin);
           return;
         }
@@ -298,7 +305,7 @@ class AccountCoordinator {
       if (!_host.mounted) return;
       if (accountStatus?.deletionState == 'scheduled') {
         _continuationCompleted = true;
-        _host.showFeedback('탈퇴 대기 중인 계정이에요. 계정 복구 후 다시 시도해 주세요.');
+        _host.showFeedback('삭제 대기 중인 계정이에요. 계정 복구 후 다시 시도해 주세요.');
         _leaveLoadingFor(AppRoute.appLogin);
         return;
       }
@@ -368,7 +375,7 @@ class AccountCoordinator {
       gender = kept.gender;
     });
     _continuationCompleted = true;
-    _summary.refresh();
+    _cardCount.refresh();
     _host.router.replaceRoot(AppRoute.home);
     onLanded();
     unawaited(_confirmAccountBehindHome());
@@ -402,7 +409,7 @@ class AccountCoordinator {
     if (!_host.mounted || !_continuationCompleted) return;
     if (accountStatus?.deletionState == 'scheduled') {
       unawaited(_gateways.savedViews?.remove(_enteredName));
-      _host.showFeedback('탈퇴 대기 중인 계정이에요. 계정 복구 후 다시 시도해 주세요.');
+      _host.showFeedback('삭제 대기 중인 계정이에요. 계정 복구 후 다시 시도해 주세요.');
       _host.router.replaceRoot(AppRoute.appLogin);
       return;
     }
@@ -464,9 +471,8 @@ class AccountCoordinator {
       onLanded();
       return;
     }
-    // The counts tell 기록하기 whether this is the first record, and stay
-    // for My Page.
-    _summary.refresh();
+    // The count tells 기록하기 whether this is the first record.
+    _cardCount.refresh();
     await alongside;
     if (!_host.mounted) return;
     _host.router.replaceRoot(AppRoute.home);
@@ -484,12 +490,12 @@ class AccountCoordinator {
       final status = await gateway.fetchStatus();
       if (!_host.mounted) return _DeletionCheck.stopped;
       if (status.state == 'active') return _DeletionCheck.active;
-      // Signing in again within the 30 days is the restore: the account
+      // Signing in again within the 7 days is the restore: the account
       // goes on like any signed-in one, and is only told so.
       if (status.canRestore) {
         await gateway.restore();
         if (!_host.mounted) return _DeletionCheck.stopped;
-        _host.showFeedback('탈퇴가 취소되고 계정이 복구됐어요.', success: true);
+        _host.showFeedback('삭제가 취소되고 계정이 복구됐어요.', success: true);
         return _DeletionCheck.restored;
       }
       // The host's own context sits above the Navigator; a popup needs
@@ -503,10 +509,12 @@ class AccountCoordinator {
       );
       await signOut();
       return _DeletionCheck.stopped;
-    } catch (_) {
+    } catch (error) {
       if (!tellFailure) return _DeletionCheck.unreachable;
       if (_host.mounted) {
-        _host.showFeedback('계정 상태를 확인하지 못했어요. 다시 로그인해 주세요.');
+        _host.showFeedback(
+          failureLine(error, '계정 상태를 확인하지 못했어요. 다시 로그인해 주세요.'),
+        );
       }
       return _DeletionCheck.stopped;
     }
@@ -560,11 +568,13 @@ class AccountCoordinator {
         );
       }
       return true;
-    } catch (_) {
+    } catch (error) {
       if (tellFailure &&
           _host.mounted &&
           hydrationRequest == _hydrationRequest) {
-        _host.showFeedback('프로필 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+        _host.showFeedback(
+          failureLine(error, '프로필 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+        );
       }
       return false;
     }
@@ -595,7 +605,10 @@ class AccountCoordinator {
         !accountDraft.canComplete) {
       return;
     }
-    _host.refresh(() => profileSetupSaving = true);
+    _host.refresh(() {
+      profileSetupSaving = true;
+      profileSetupSaveError = null;
+    });
     try {
       var savedDisplayName = profileDraft.displayName;
       var agreedToAds = false;
@@ -636,11 +649,10 @@ class AccountCoordinator {
       _rememberEntered();
       unawaited(hydrateProfilePreferences(tellFailure: false));
       await _finishSignedInEntry();
-      if (agreedToAds) unawaited(_tellAdConsent(on: DateTime.now()));
-    } catch (_) {
-      if (_host.mounted) {
-        _host.showFeedback('프로필 설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
-      }
+      if (agreedToAds) _tellAdConsent(on: DateTime.now());
+    } catch (error) {
+      // The setup page says it, over its agreements sheet.
+      profileSetupSaveError = error;
     } finally {
       if (_host.mounted) {
         _host.refresh(() => profileSetupSaving = false);
@@ -651,16 +663,13 @@ class AccountCoordinator {
   }
 
   /// Said on the page the member lands on: the setup page is gone by now.
-  /// A new member is shown the home tour, which would cover the notice, so
-  /// it waits until the tour is out of the way.
-  Future<void> _tellAdConsent({required DateTime on}) async {
-    await homeTourOver?.call();
+  void _tellAdConsent({required DateTime on}) {
     if (!_host.mounted || _accountLeft) return;
     _host.showFeedback(adConsentNotice(accepted: true, on: on), success: true);
   }
 
   /// Saves the nickname from the My Page sheet; the sheet closes on true
-  /// and shows the failure itself on false.
+  /// and shows the failure itself, which is thrown on to it.
   Future<bool> saveNickname(String updated) async {
     final profileGateway = _gateways.profilePreferences;
     if (profileGateway == null) {
@@ -670,21 +679,17 @@ class AccountCoordinator {
       });
       return true;
     }
-    try {
-      final savedDisplayName = await profileGateway.updateDisplayName(updated);
-      if (!_host.mounted) return false;
-      _host.refresh(() {
-        _mutationRevision += 1;
-        nickname = savedDisplayName;
-      });
-      return true;
-    } catch (_) {
-      return false;
-    }
+    final savedDisplayName = await profileGateway.updateDisplayName(updated);
+    if (!_host.mounted) return false;
+    _host.refresh(() {
+      _mutationRevision += 1;
+      nickname = savedDisplayName;
+    });
+    return true;
   }
 
   /// Stores the drink interests from the My Page sheet; the sheet stays
-  /// open and says so when this returns false.
+  /// open and says so when this fails, with what it failed with.
   Future<bool> saveProfileInterests(Set<DrinkType> updated) async {
     final profileGateway = _gateways.profilePreferences;
     if (profileGateway == null) {
@@ -694,19 +699,13 @@ class AccountCoordinator {
       });
       return true;
     }
-    try {
-      final savedInterests = await profileGateway.replaceDrinkInterests(
-        updated,
-      );
-      if (!_host.mounted) return false;
-      _host.refresh(() {
-        _mutationRevision += 1;
-        interests = Set<DrinkType>.of(savedInterests);
-      });
-      return true;
-    } catch (_) {
-      return false;
-    }
+    final savedInterests = await profileGateway.replaceDrinkInterests(updated);
+    if (!_host.mounted) return false;
+    _host.refresh(() {
+      _mutationRevision += 1;
+      interests = Set<DrinkType>.of(savedInterests);
+    });
+    return true;
   }
 }
 

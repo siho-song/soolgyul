@@ -36,19 +36,19 @@ class _BiteSection extends StatelessWidget {
   }
 }
 
-/// The 한지 note both halves of 술결 한입 sit on.
+/// What both halves of 술결 한입 sit in: the page itself, no box, the text
+/// in line with the page's sides.
 class _CardBox extends StatelessWidget {
   const _CardBox({required this.children, super.key});
 
   final List<Widget> children;
 
-  /// How far a box stands in from the page's sides.
-  static const inset = 18.0;
-
   @override
   Widget build(BuildContext context) {
-    return PaperBox(
-      margin: const EdgeInsets.symmetric(horizontal: inset),
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppLayout.contentHorizontalPadding,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,

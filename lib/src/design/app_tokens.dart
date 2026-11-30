@@ -16,6 +16,12 @@ class AppColors {
   static const borderSubtle = Color(0xFFE7E1DC);
   static const borderStrong = Color(0xFFD9CFC8);
 
+  /// The border of a field while it is typed in.
+  static const borderFocused = textPrimary;
+
+  /// The blinking cursor of every field, and the marks of a selection.
+  static const inputCursor = Color(0xFF007AFF);
+
   static const actionPrimary = Color(0xFF654434);
   static const actionPrimaryStrong = Color(0xFF4C3327);
   static const actionDestructive = Color(0xFFA3402E);
@@ -25,12 +31,17 @@ class AppColors {
   static const statusError = actionDestructive;
   static const controlInactive = Color(0xFFD6D2CF);
 
+  /// The chosen step of a sensory gauge.
+  static const gaugeChosen = Color(0xFF5B3A2E);
+
   // Shared app-header and help reference-screen colors.
   static const headerTitle = Color(0xFF4C3327);
   static const supportPlaceholder = textHint;
   static const supportIconWarm = Color(0xFF8C7A69);
 
-  static const surfaceCanvas = Color.fromRGBO(251, 246, 240, 1);
+  /// The average colour of the page's paper (`AppPaper`): what a part
+  /// painted in one colour takes to match the page.
+  static const surfaceCanvas = Color.fromRGBO(251, 248, 244, 1);
   static const surfacePrimary = Color(0xFFFFFFFF);
 
   /// 앱 전역 기본 카드 배경색입니다. 베이지 화면 위에서 흰색으로 구분됩니다.
@@ -38,9 +49,6 @@ class AppColors {
   static const surfaceSoft = Color(0xFFF8F3EE);
   static const surfaceMuted = Color(0xFFF0ECE8);
   static const scrim = Color(0x94000000);
-
-  /// The sheet the home tour dims the screen with, around the lit part.
-  static const spotlightScrim = Color(0xB8000000);
 
   // Profile interest selection.
   static const profileInterestSelectedSurface = Color(0xFFF7F1EE);
@@ -119,8 +127,6 @@ class AppSpacing {
   static const screenX = 22.0;
   static const sheetX = 24.0;
   static const navHeight = 58.0;
-
-  static const pageDescriptionToContent = 18.0;
 }
 
 class AppSizes {
@@ -135,7 +141,6 @@ class AppSizes {
   static const iconSm = 16.0;
   static const iconMd = 20.0;
   static const iconLg = 24.0;
-  static const iconXl = 28.0;
   static const iconXxl = 32.0;
 }
 
@@ -173,9 +178,5 @@ class AppShadows {
       blurRadius: 8,
       offset: Offset(0, 3),
     ),
-  ];
-
-  static const searchResults = <BoxShadow>[
-    BoxShadow(color: Color(0x0D000000), blurRadius: 20, offset: Offset(0, 8)),
   ];
 }

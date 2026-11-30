@@ -214,7 +214,7 @@ void main() {
     expect(find.text('#와인'), findsOneWidget);
     expect(find.text(_article.body), findsOneWidget);
 
-    await tester.tap(find.text('탐색 탭'));
+    await tester.tap(find.text('피드 탭'));
     await tester.pumpAndSettle();
 
     // The explore page is the app's own feed with this post on it.
@@ -239,7 +239,7 @@ void main() {
       find.byKey(ValueKey<String>('admin-preview-${_published.id}')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('탐색 탭'));
+    await tester.tap(find.text('피드 탭'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ExploreArticleCard), findsOneWidget);
@@ -770,7 +770,7 @@ void main() {
     await tester.pump();
     // The preview shows what the server adds around the words.
     expect(find.text('(광고) 주말 한 잔'), findsOneWidget);
-    expect(find.text('새 글이 올라왔어요\n수신거부: 마이페이지 > 약관 및 정책'), findsOneWidget);
+    expect(find.text('새 글이 올라왔어요\n수신거부: 내 정보 > 약관 및 정책'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('admin-push-send')));
     await tester.pumpAndSettle();

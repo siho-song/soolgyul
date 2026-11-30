@@ -101,18 +101,17 @@ const margaux: CatalogRows = {
 };
 
 /**
- * One record of 샤또 마고 with every question answered: cherry by the nose,
- * a bright acidity, tannin that gripped, cherry again in the mouth, a long finish
- * and oak that bothered after swallowing.
+ * One record of 샤또 마고 with every question answered: cherry by the nose
+ * and oak that bothered, a bright acidity, tannin that gripped and a long
+ * finish.
  */
 const cherryAnswers = [
   "aroma:nose:cherry:liked",
+  "aroma:nose:oak:disliked",
   "level:acidity:4:liked",
   "level:tannin:4:disliked",
-  "aroma:palate:cherry:liked",
   "level:finish_length:4:liked",
   "level:finish_character:4:liked",
-  "aroma:finish:oak:disliked",
 ];
 const answer = (
   question_key: string,
@@ -181,19 +180,15 @@ Deno.test("generation: a catalog match becomes a three-part card written from th
     [
       view.note?.nose.length,
       view.note?.balance.map((row) => row.key),
-      view.note?.flavor?.length,
       view.note?.texture,
       view.note?.finish_balance?.map((row) => row.key),
-      view.note?.finish.length,
       view.note?.revisit,
     ],
     [
-      1,
+      2,
       ["sweetness", "acidity", "body", "tannin"],
-      1,
       [],
       ["finish_length", "finish_character"],
-      1,
       "있음",
     ],
   );
@@ -225,6 +220,98 @@ Deno.test("generation: a catalog match becomes a three-part card written from th
   same(withNoteWords(withCardTerms(repository.finalized!.rendered_view)), view);
   assert(repository.finalized!.rendered_view.note?.words === undefined);
   assert(repository.catalogReads >= 1, "the catalog was read");
+});
+
+Deno.test("generation: the look sent with the answers is kept as far as the card's kind offers it", async () => {
+  const kept = async (
+    look: Record<string, string> | undefined,
+    catalog: CatalogRows = margaux,
+  ) => {
+    const repository = new MemoryTasteCardRepository(catalog);
+    const outcome = await createTasteCardResult(
+      testDependencies(repository),
+      request(cherryAnswers, look === undefined ? {} : { look }),
+      null,
+    );
+    assert(outcome.state === "final", "the card is written whatever the look");
+    return repository.finalized!.look;
+  };
+  // A red wine's colour and how it clings to the glass.
+  same(await kept({ appearance: "garnet", appearance_texture: "medium" }), {
+    appearance: "garnet",
+    appearance_texture: "medium",
+  });
+  same(await kept({ appearance_texture: "heavy" }), {
+    appearance_texture: "heavy",
+  });
+  // A whisky's colour and a 탁주's cloudiness are no red wine's: dropped.
+  same(await kept({ appearance: "mahogany", appearance_texture: "milky" }), {});
+  // Nothing sent, nothing kept.
+  same(await kept(undefined), {});
+  // A kind that notes no look keeps none.
+  const sake: CatalogRows = {
+    ...margaux,
+    items: [{
+      ...margaux.items![0],
+      style_key: "junmai",
+      grape_variety_keys: [],
+      category: { category_key: "sake" },
+    }],
+    styles: [{ term_key: "junmai", label_ko: "준마이" }],
+  };
+  same(
+    await kept({ appearance: "garnet", appearance_texture: "medium" }, sake),
+    {},
+  );
+});
+
+Deno.test("generation: the look kept with a visitor's card is marked on the note of the card as it is sent, made, replayed and claimed", async () => {
+  const repository = new MemoryTasteCardRepository(margaux);
+  const deps = testDependencies(repository);
+  const asked = request(cherryAnswers, {
+    look: { appearance: "garnet", appearance_texture: "heavy" },
+  });
+  const chosen = (view: { note?: unknown }) =>
+    (view.note as {
+      appearance: { groups: { key: string; chosen?: string }[] };
+    }).appearance.groups.map((group) => [group.key, group.chosen]);
+  const marked = [["appearance", "garnet"], ["appearance_texture", "heavy"]];
+
+  const created = await createTasteCardResult(deps, asked, null);
+  assert(created.state === "final" && created.result.conversion !== null);
+  same(chosen(created.result.view), marked);
+  // The card as stored holds none: the note is kept apart from it.
+  same(chosen(repository.finalized!.rendered_view), [
+    ["appearance", undefined],
+    ["appearance_texture", undefined],
+  ]);
+  // What is sent reads back through the public parser.
+  const sent = JSON.parse(JSON.stringify(created.result));
+  same(parseTasteCardResultEnvelope(sent), created.result);
+
+  const replayed = await createTasteCardResult(deps, asked, null);
+  assert(replayed.state === "final");
+  same(chosen(replayed.result.view), marked);
+
+  const claimed = await convertAnonymousTasteCard(deps, {
+    anonymous_session_id: "anonymous-session-one",
+    result_id: created.result.result_id,
+    conversion_token: created.result.conversion.conversion_token,
+    idempotency_key: CONVERT,
+  }, { user_id: "user-one" });
+  same(chosen(claimed.view), marked);
+
+  // A card made with no look marks nothing.
+  const plain = await createTasteCardResult(
+    testDependencies(new MemoryTasteCardRepository(margaux)),
+    request(cherryAnswers),
+    null,
+  );
+  assert(plain.state === "final");
+  same(chosen(plain.result.view), [
+    ["appearance", undefined],
+    ["appearance_texture", undefined],
+  ]);
 });
 
 Deno.test("generation: the same request replays the stored card without reading or writing again", async () => {
@@ -543,7 +630,7 @@ Deno.test("revision: corrected answers write the member's card again in place", 
     view.note?.nose.flatMap((group) =>
       group.marks.map((mark) => `${group.label}:${mark.label}`)
     );
-  same(nose(card.view), ["마음에 들었어요:체리"]);
+  same(nose(card.view), ["마음에 들었어요:체리", "부담됐어요:오크"]);
   const aroma = (keys: string[]) => [answer("sensory_nose_aroma", keys)];
 
   // What the member is shown to correct is what the record holds.
@@ -580,7 +667,7 @@ Deno.test("revision: corrected answers write the member's card again in place", 
   same(repository.revisions, 1);
   same(nose(revised.view), ["부담됐어요:체리"]);
   same(revised.view.note?.balance, card.view.note?.balance);
-  same(revised.view.note?.flavor, card.view.note?.flavor);
+  same(revised.view.note?.finish_balance, card.view.note?.finish_balance);
   same(
     [revised.result_id, revised.record_id, revised.created_at],
     [card.result_id, card.record_id, card.created_at],
@@ -603,14 +690,14 @@ Deno.test("revision: corrected answers write the member's card again in place", 
   assert(repository.letters.has("user-one"), "letters recomputed");
 
   // A part answered again sends its questions, an emptied one with nothing:
-  // the finish gauges are cleared and its aroma stays.
+  // the finish gauges are cleared and the nose stays.
   const emptied = await reviseOwnedTasteCard(deps, card.result_id, [
     answer("sensory_finish_level", []),
   ], user);
   same(emptied.view.note?.finish_balance?.map((row) => row.said), [
     null,
   ]);
-  same(emptied.view.note?.finish, card.view.note?.finish);
+  same(emptied.view.note?.nose, revised.view.note?.nose);
   same(
     (await repository.loadRecordAnswers(card.record_id!))?.answers.some((a) =>
       a.question_key === "sensory_finish_level"
@@ -649,9 +736,7 @@ Deno.test("revision: corrected answers write the member's card again in place", 
         [
           "sensory_nose_aroma",
           "sensory_palate_level",
-          "sensory_palate_aroma",
           "sensory_finish_level",
-          "sensory_finish_aroma",
         ].map((question) => answer(question, [])),
         user,
       ),
@@ -890,11 +975,14 @@ Deno.test("wire: the public parser accepts exactly the stored envelope and fails
 
 Deno.test("wire: the generator's envelope has exactly the shared fixture's key structure", async () => {
   // fixtures/taste_card_envelope_v3.json is the contract Flutter's parser tests read too;
-  // only the keys are pinned, so copy changes never touch it.
+  // only the keys are pinned, so copy changes never touch it. The fixture
+  // is a card whose look was chosen, so the note's groups carry `chosen`.
   const repository = new MemoryTasteCardRepository(margaux);
   const created = await createTasteCardResult(
     testDependencies(repository),
-    request(cherryAnswers),
+    request(cherryAnswers, {
+      look: { appearance: "ruby", appearance_texture: "heavy" },
+    }),
     null,
   );
   assert(created.state === "final");

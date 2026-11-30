@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
+import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../widgets/app_top_bar.dart';
 import '../../data/saved_drinks_gateway.dart';
@@ -85,16 +86,19 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
         if (next) {
           showAppSnackBar(
             context,
-            '저장한 술에 담았어요. 마이페이지에서 다시 볼 수 있어요.',
+            '저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.',
             success: true,
           );
         } else {
           hideAppSnackBar(context);
         }
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted && request == _request) {
-        showAppSnackBar(context, '저장을 변경하지 못했어요. 다시 시도해 주세요.');
+        showAppSnackBar(
+          context,
+          failureLine(error, '저장을 변경하지 못했어요. 다시 시도해 주세요.'),
+        );
       }
     } finally {
       if (mounted && request == _request) setState(() => _busy = false);
@@ -104,9 +108,9 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
   @override
   Widget build(BuildContext context) {
     final saved = _saved == true;
-    return AppTopBarMaterialAction(
+    return AppTopBarIconAction(
       key: const ValueKey<String>('taste-fit-save-button'),
-      icon: saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+      icon: saved ? AppIconAsset.heartFill : AppIconAsset.heart,
       color: saved ? AppColors.actionPrimary : AppColors.textPrimary,
       onPressed: _busy
           ? null

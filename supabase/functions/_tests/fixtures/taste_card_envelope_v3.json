@@ -2,7 +2,7 @@
   "wire_schema_version": "taste-card-result-wire-v3",
   "result_id": "90000000-0000-4000-8000-000000000002",
   "record_id": "90000000-0000-4000-8000-000000000001",
-  "snapshot_ref": "taste-card-snapshot-v3:c63f8fc1e1dc1c19a126a2243963f53a8ab537719bc9715dec238eb645baa286",
+  "snapshot_ref": "taste-card-snapshot-v3:6895ff56e87c8c9e552e1541df47cb470d044a857e7852bf67ee98e3cba14f1b",
   "ownership_state": "anonymous",
   "alcohol_identification": {
     "mode": "catalog_match",
@@ -23,13 +23,8 @@
       "abv_percent": 13.5
     },
     "bite": {
-      "nickname": "선명한 시트러스 러버",
+      "nickname": "롱 피니쉬 프루티 러버",
       "tags": [
-        {
-          "label": "체리향",
-          "kind": "liked",
-          "term": null
-        },
         {
           "label": "높은산미",
           "kind": "liked",
@@ -38,8 +33,13 @@
             "key": "axis:acidity",
             "label": "산미",
             "kind": "맛",
-            "description": "레몬이나 풋사과를 깨물었을 때처럼 입안 가득 침이 고이게 만드는 새콤하고 청량한 맛의 강도예요. 술의 활력을 결정해요"
+            "description": "레몬이나 풋사과를 깨물었을 때처럼 입안 가득 침이 고이게 만드는 새콤하고 청량한 맛의 강도예요. 술의 산뜻함과 생기를 결정해요."
           }
+        },
+        {
+          "label": "체리향",
+          "kind": "liked",
+          "term": null
         },
         {
           "label": "높은타닌",
@@ -49,54 +49,54 @@
             "key": "axis:astringency",
             "label": "떫음",
             "kind": "질감",
-            "description": "덜 익은 감이나 진한 홍차를 마신 뒤처럼 혀 표면이 매트하게 마르고 잇몸을 팽팽하게 조여오는 정도예요"
+            "description": "덜 익은 감이나 진한 홍차를 마신 뒤처럼 혀 표면의 물기가 싹 가시며 잇몸을 팽팽하게 조여오는 정도예요."
           }
         }
       ],
-      "summary": "체리 향과 높은 산미는 잘 맞았지만, 높은 타닌은 조금 부담스러웠어요.",
-      "brief": "체리 향과 높은 산미는 잘 맞았지만, 높은 타닌은 조금 부담스러웠어요.",
+      "summary": "높은 산미와 체리 향은 잘 맞았지만, 높은 타닌은 조금 부담스러웠어요.",
+      "brief": "높은 산미와 체리 향은 잘 맞았지만, 높은 타닌은 조금 부담스러웠어요.",
       "guide": null
     },
     "positive": [
       {
-        "answer": "새콤달콤하게 퍼지는 체리 향과 산뜻하게 살아난 산미",
-        "text": "• **체리 향**은 **까베르네 소비뇽** 품종 특유의 향이에요. 새콤달콤하게 퍼지면서 술이 한결 경쾌하게 느껴져요.\n\n• 높은 **산미**도 **까베르네 소비뇽** 품종에서 나와요. 두꺼운 껍질과 늦은 수확 특성 속에 탄탄한 산미를 간직해, 입안을 깨워 다음 모금을 더 산뜻하게 받아들이게 해 줘요.",
+        "answer": "높은 산미, 체리 향",
+        "text": "• 이 **까베르네 소비뇽** 레드 와인은 늦게까지 천천히 익는 동안에도 과육 속 천연 **산도**가 탄탄하게 유지되는 품종이라, 입안을 산뜻하게 깨워 다음 모금도 기분 좋게 넘어가요.\n\n• **체리 향**도 껍질과 과육에 향긋한 기운이 풍부한 **까베르네 소비뇽** 품종을 발효할 때 피어나는 향이에요. 새콤달콤하게 퍼지면서 술에 생기를 더해 줘요.",
         "terms": [
           {
             "word": "까베르네 소비뇽",
             "key": "grape:cabernet_sauvignon",
             "label": "까베르네 소비뇽",
             "kind": "품종",
-            "description": "껍질이 두껍고 알이 작은 검은 포도 품종이에요. 즙에 비해 껍질과 씨가 많아 껍질째 발효하면 타닌이 많이 우러나 떫고 묵직하고, 껍질에 든 블랙커런트 같은 향 성분도 함께 나와요"
+            "description": "껍질이 두껍고 알이 작은 검은 포도 품종이에요. 즙에 비해 껍질과 씨가 많아 껍질째 발효하면 타닌이 많이 우러나 떫고 묵직하고, 껍질에 든 블랙커런트 같은 진한 과일 내음도 함께 나와요."
           },
           {
-            "word": "산미",
+            "word": "산도",
             "key": "axis:acidity",
             "label": "산미",
             "kind": "맛",
-            "description": "레몬이나 풋사과를 깨물었을 때처럼 입안 가득 침이 고이게 만드는 새콤하고 청량한 맛의 강도예요. 술의 활력을 결정해요"
+            "description": "레몬이나 풋사과를 깨물었을 때처럼 입안 가득 침이 고이게 만드는 새콤하고 청량한 맛의 강도예요. 술의 산뜻함과 생기를 결정해요."
           }
         ]
       }
     ],
     "burden": [
       {
-        "answer": "입안을 마르게 하는 타닌",
-        "text": "• 높은 **타닌**은 **까베르네 소비뇽** 품종에서 나와요. 두꺼운 껍질과 씨에서 타닌이 풍부하게 우러나, 입안을 떫게 조이고 마르게 하며 맛보다 먼저 느껴져요.",
+        "answer": "높은 타닌",
+        "text": "• 이 **까베르네 소비뇽** 레드 와인은 두꺼운 껍질과 씨에서 **타닌**이 풍부하게 우러나, 입안을 떫게 조이고 마르게 하며 맛보다 먼저 느껴져요.",
         "terms": [
-          {
-            "word": "타닌",
-            "key": "axis:astringency",
-            "label": "떫음",
-            "kind": "질감",
-            "description": "덜 익은 감이나 진한 홍차를 마신 뒤처럼 혀 표면이 매트하게 마르고 잇몸을 팽팽하게 조여오는 정도예요"
-          },
           {
             "word": "까베르네 소비뇽",
             "key": "grape:cabernet_sauvignon",
             "label": "까베르네 소비뇽",
             "kind": "품종",
-            "description": "껍질이 두껍고 알이 작은 검은 포도 품종이에요. 즙에 비해 껍질과 씨가 많아 껍질째 발효하면 타닌이 많이 우러나 떫고 묵직하고, 껍질에 든 블랙커런트 같은 향 성분도 함께 나와요"
+            "description": "껍질이 두껍고 알이 작은 검은 포도 품종이에요. 즙에 비해 껍질과 씨가 많아 껍질째 발효하면 타닌이 많이 우러나 떫고 묵직하고, 껍질에 든 블랙커런트 같은 진한 과일 내음도 함께 나와요."
+          },
+          {
+            "word": "타닌",
+            "key": "axis:astringency",
+            "label": "떫음",
+            "kind": "질감",
+            "description": "덜 익은 감이나 진한 홍차를 마신 뒤처럼 혀 표면의 물기가 싹 가시며 잇몸을 팽팽하게 조여오는 정도예요."
           }
         ]
       }
@@ -119,6 +119,15 @@
               "felt": "liked"
             }
           ]
+        },
+        {
+          "label": "부담됐어요",
+          "marks": [
+            {
+              "label": "오크",
+              "felt": "burden"
+            }
+          ]
         }
       ],
       "balance": [
@@ -128,7 +137,11 @@
           "mark": 1,
           "word": "드라이",
           "felt": null,
-          "said": null
+          "said": null,
+          "ends": [
+            "드라이",
+            "스위트"
+          ]
         },
         {
           "key": "acidity",
@@ -137,34 +150,35 @@
           "word": "조금 높은 산도",
           "felt": "liked",
           "said": "미디엄 하이",
-          "level": 4
+          "level": 4,
+          "ends": [
+            "로우",
+            "하이"
+          ]
         },
         {
           "key": "body",
-          "label": "바디감",
+          "label": "바디",
           "mark": 4,
           "word": "미디엄-풀 바디",
           "felt": null,
-          "said": null
+          "said": null,
+          "ends": [
+            "라이트",
+            "풀바디"
+          ]
         },
         {
           "key": "tannin",
-          "label": "타닌",
+          "label": "탄닌",
           "mark": 4,
           "word": "탄탄한 타닌",
           "felt": "less",
-          "said": "퍼미",
-          "level": 4
-        }
-      ],
-      "flavor": [
-        {
-          "label": "마음에 들었어요",
-          "marks": [
-            {
-              "label": "체리",
-              "felt": "liked"
-            }
+          "said": "단단함",
+          "level": 4,
+          "ends": [
+            "실키",
+            "풀탄닌"
           ]
         }
       ],
@@ -172,35 +186,28 @@
       "finish_balance": [
         {
           "key": "finish_length",
-          "label": "여운의 길이",
+          "label": "여운",
           "mark": 4,
           "word": null,
           "felt": "liked",
           "said": "미디엄 롱",
-          "level": 4
+          "level": 4,
+          "ends": [
+            "쇼트",
+            "롱 피니시"
+          ]
         },
         {
           "key": "finish_character",
-          "label": "끝맛의 인상",
+          "label": "끝맛",
           "mark": null,
           "word": null,
           "felt": "liked",
           "said": "풍미 중심",
           "level": 4,
           "ends": [
-            "드라이·미네랄",
-            "과실·오크 풍미"
-          ]
-        }
-      ],
-      "finish": [
-        {
-          "label": "부담됐어요",
-          "marks": [
-            {
-              "label": "오크",
-              "felt": "burden"
-            }
+            "깔끔함",
+            "진함"
           ]
         }
       ],
@@ -253,7 +260,8 @@
                 "label": "갈색",
                 "swatch": "#55351E"
               }
-            ]
+            ],
+            "chosen": "ruby"
           },
           {
             "key": "appearance_texture",
@@ -275,7 +283,8 @@
                 "label": "진득하고 오일리함",
                 "icon": "legs_heavy"
               }
-            ]
+            ],
+            "chosen": "heavy"
           }
         ]
       },
@@ -324,12 +333,12 @@
           "revisit:wantAgain": "있음",
           "revisit:wouldAcceptAgain": "무난",
           "revisit:doNotWantAgain": "없음",
-          "revisit:unsure": "모르겠음"
+          "revisit:unsure": "애매해요"
         }
       }
     },
     "metadata": {
-      "snapshot_ref": "taste-card-snapshot-v3:c63f8fc1e1dc1c19a126a2243963f53a8ab537719bc9715dec238eb645baa286",
+      "snapshot_ref": "taste-card-snapshot-v3:6895ff56e87c8c9e552e1541df47cb470d044a857e7852bf67ee98e3cba14f1b",
       "schema_version": 3,
       "engine_version": "card-facts-v3",
       "generated_at": "2026-09-05T00:00:00.000Z",
@@ -338,7 +347,7 @@
   },
   "conversion": {
     "anonymous_session_id": "anonymous-session-one",
-    "conversion_token": "eyJhbGdvcml0aG0iOiJIUzI1NiIsImtleV92ZXJzaW9uIjoibG9jYWwifQ.eyJ2ZXJzaW9uIjoxLCJrZXlfdmVyc2lvbiI6ImxvY2FsIiwicmVzdWx0X2lkIjoiOTAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAyIiwic25hcHNob3RfcmVmIjoidGFzdGUtY2FyZC1zbmFwc2hvdC12MzpjNjNmOGZjMWUxZGMxYzE5YTEyNmEyMjQzOTYzZjUzYThhYjUzNzcxOWJjOTcxNWRlYzIzOGViNjQ1YmFhMjg2IiwiYW5vbnltb3VzX3Nlc3Npb25fZGlnZXN0IjoiYjA2NDYwNWI2ZDQ4YjVkNzMzNDE0ZWI4NjJiNTAzOGZlN2EwNWU2YzA1MzUzMjViMjc3NjM4ZTZhOTZkNzE5NiIsImV4cGlyZXNfYXRfZXBvY2hfc2Vjb25kcyI6MTc4ODU2NzMwMH0.wl0GUFGkZWw56r4TtyIt-oWhPapaH9DXmLO-bpFBvjU"
+    "conversion_token": "eyJhbGdvcml0aG0iOiJIUzI1NiIsImtleV92ZXJzaW9uIjoibG9jYWwifQ.eyJ2ZXJzaW9uIjoxLCJrZXlfdmVyc2lvbiI6ImxvY2FsIiwicmVzdWx0X2lkIjoiOTAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAyIiwic25hcHNob3RfcmVmIjoidGFzdGUtY2FyZC1zbmFwc2hvdC12Mzo2ODk1ZmY1NmU4N2M4YzllNTUyZTE1NDFkZjQ3Y2I0NzBkMDQ0YTg1N2U3ODUyYmY2N2VlOThlM2NiYTE0ZjFiIiwiYW5vbnltb3VzX3Nlc3Npb25fZGlnZXN0IjoiYjA2NDYwNWI2ZDQ4YjVkNzMzNDE0ZWI4NjJiNTAzOGZlN2EwNWU2YzA1MzUzMjViMjc3NjM4ZTZhOTZkNzE5NiIsImV4cGlyZXNfYXRfZXBvY2hfc2Vjb25kcyI6MTc4ODU2NzMwMH0.N6nT7TdEUK1M-75ftlzJkwXJngu4d86iUXQ185Qt4xE"
   },
   "created_at": "2026-09-05T00:00:00.000Z"
 }

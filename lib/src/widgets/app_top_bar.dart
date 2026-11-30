@@ -6,7 +6,7 @@ import '../design/app_typography.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 
-enum _AppTopBarLeading { back, none }
+enum _AppTopBarLeading { back, close, none }
 
 /// 앱 전역의 단일 헤더 규격입니다.
 ///
@@ -34,6 +34,17 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
        _center = center,
        logoAlignment = Alignment.center,
        _leading = _AppTopBarLeading.back;
+
+  /// An X at the left that closes the page, and nothing at the centre.
+  const AppTopBar.close({
+    required this.onPressed,
+    super.key,
+    this.actions = const <Widget>[],
+  }) : title = null,
+       _center = const SizedBox.shrink(),
+       showDivider = false,
+       logoAlignment = Alignment.center,
+       _leading = _AppTopBarLeading.close;
 
   const AppTopBar.logo({
     required Widget logo,
@@ -67,8 +78,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       bottom: false,
       child: Container(
         height: AppSizes.headerHeight,
+        // No colour of its own: the page's paper runs on under the header.
         decoration: BoxDecoration(
-          color: AppColors.surfaceCanvas,
           border: showDivider
               ? const Border(bottom: BorderSide(color: AppColors.borderSubtle))
               : null,
@@ -86,9 +97,16 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                   left: 0,
                   top: 0,
                   child: AppIconButton(
-                    icon: AppIconAsset.previous,
+                    key: _leading == _AppTopBarLeading.close
+                        ? const ValueKey<String>('app-top-bar-close')
+                        : null,
+                    icon: _leading == _AppTopBarLeading.close
+                        ? AppIconAsset.close
+                        : AppIconAsset.previous,
                     onPressed: onPressed,
-                    tooltip: '이전 화면으로 이동',
+                    tooltip: _leading == _AppTopBarLeading.close
+                        ? '닫기'
+                        : '이전 화면으로 이동',
                     size: AppIconButtonSize.medium,
                     tone: AppIconButtonTone.ink,
                   ),
@@ -144,9 +162,10 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Material 아이콘을 쓰는 헤더 액션도 공통 48/24 규격으로 맞춥니다.
-class AppTopBarMaterialAction extends StatelessWidget {
-  const AppTopBarMaterialAction({
+/// A header action drawn with one of the app's icons, in the header's
+/// 48 button and 24 icon.
+class AppTopBarIconAction extends StatelessWidget {
+  const AppTopBarIconAction({
     required this.icon,
     required this.onPressed,
     required this.tooltip,
@@ -154,7 +173,7 @@ class AppTopBarMaterialAction extends StatelessWidget {
     this.color = AppColors.textPrimary,
   });
 
-  final IconData icon;
+  final AppIconAsset icon;
   final VoidCallback? onPressed;
   final String tooltip;
   final Color color;
@@ -170,7 +189,7 @@ class AppTopBarMaterialAction extends StatelessWidget {
         fixedSize: const Size.square(AppSizes.headerButton),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      icon: Icon(icon, size: AppSizes.headerIcon, color: color),
+      icon: AppIcon(icon, size: AppSizes.headerIcon, color: color),
     ),
   );
 }
@@ -208,14 +227,19 @@ class AppTopBarTextAction extends StatelessWidget {
   );
 }
 
+/// One action's place: a header button's height and at least its width,
+/// wider for an action that holds more than one button.
 class _AppTopBarActionSlot extends StatelessWidget {
   const _AppTopBarActionSlot({required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: AppSizes.headerButton,
-    child: Center(child: child),
+  Widget build(BuildContext context) => SizedBox(
+    height: AppSizes.headerButton,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: AppSizes.headerButton),
+      child: Center(child: child),
+    ),
   );
 }

@@ -39,24 +39,14 @@ List<SoolgyulLetter> tilesForState(TasteLettersState? state) => [
 
 /// The home card. Without a gateway it reads as an account with no record.
 class SoolgyulLettersCard extends ConsumerWidget {
-  const SoolgyulLettersCard({super.key, required this.onOpen, this.example});
+  const SoolgyulLettersCard({super.key, required this.onOpen});
 
   final VoidCallback onOpen;
-
-  /// Made-up letters drawn in place of the member's own (the home tour).
-  final TasteLettersState? example;
 
   static const _emptyMessage = '첫 술결을 남기면 내 취향 조각이 채워져요.';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (example case final example?) {
-      return _SoolgyulLettersCardBody(
-        onOpen: onOpen,
-        letters: tilesForState(example),
-        supporting: example.overviewStatement,
-      );
-    }
     if (ref.watch(tasteLettersGatewayProvider) == null) {
       return _SoolgyulLettersCardBody(
         onOpen: onOpen,
@@ -76,6 +66,7 @@ class SoolgyulLettersCard extends ConsumerWidget {
           : letters.hasError && !letters.isLoading
           ? AppCardError(
               message: '취향 조각을 불러오지 못했어요.',
+              error: letters.error,
               onRetry: () => ref.invalidate(tasteLettersProvider),
             )
           : const AppLoadingView(
@@ -102,15 +93,9 @@ class _SoolgyulLettersCardBody extends StatelessWidget {
   final Widget? status;
 
   @override
-  Widget build(BuildContext context) => AppPanel(
+  Widget build(BuildContext context) => AppSection(
     onPressed: onOpen,
     semanticLabel: '취향 조각 자세히 보기',
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl,
-      AppSpacing.xl,
-      AppSpacing.xl,
-      AppSpacing.xl,
-    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[

@@ -22,14 +22,13 @@
  * middle step minded is a burden that names no direction; "none" liked or
  * minded is kept as said.
  *
- * An aroma is one line for each place it was picked (nose, mouth, after
- * swallowing). The lines are not merged, and nothing the reader did not say
- * is added.
+ * An aroma is one line for each one picked on the nose, and nothing the
+ * reader did not say is added.
  *
  * 다시 마시고 싶은지 never changes what an answer means, only how much it
  * weighs. The weights are provisional: they were set by hand, not counted.
  */
-import type { AromaStage, GaugeAxis } from "./facts/facts.ts";
+import type { GaugeAxis } from "./facts/facts.ts";
 import type { SensoryRecord } from "./record/sensory_record.ts";
 
 type Reaction = "liked" | "burden";
@@ -91,7 +90,6 @@ export type GaugeLine = {
 };
 
 export type AromaLine = {
-  stage: AromaStage;
   aroma: string;
   reaction: Reaction;
   weight: number;
@@ -105,7 +103,7 @@ export type Answers = {
   weight: Readonly<Record<Reaction, number>>;
   /** One line per answered gauge, in the order of the axes. */
   gauges: readonly GaugeLine[];
-  /** One line per aroma and place it was picked: nose, mouth, finish; by name within a place. */
+  /** One line per aroma picked, by name. */
   aromas: readonly AromaLine[];
 };
 
@@ -127,8 +125,7 @@ export function readAnswers(
       weight: weight[reaction],
       answer_ref: answerRef,
     })),
-    aromas: record.aromas.map(({ stage, key, reaction, answerRef }) => ({
-      stage,
+    aromas: record.aromas.map(({ key, reaction, answerRef }) => ({
       aroma: key,
       reaction,
       weight: weight[reaction],

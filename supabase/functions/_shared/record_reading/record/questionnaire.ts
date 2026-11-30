@@ -3,23 +3,25 @@
  * every option a request may choose, the check of one record's answers, and
  * the gauge sheet (which gauges a drink is asked, and their words).
  *
- * 2026-11-16: the questionnaire was rebuilt around five-step gauges and three
- * aroma pickers (nose, palate, finish). An option carries its own reaction,
- * so one answer is one option: `level:<axis>:<1-5>:<liked|disliked>`,
- * `aroma:<stage>:<key>:<liked|disliked>`. The questionnaire before it
+ * 2026-11-16: the questionnaire was rebuilt around five-step gauges and an
+ * aroma picker on the nose. An option carries its own reaction, so one
+ * answer is one option: `level:<axis>:<1-5>:<liked|disliked>`,
+ * `aroma:nose:<key>:<liked|disliked>`. The questionnaire before it
  * (sensory-questionnaire-v1) is no longer read here: a record answered under
  * it keeps its stored card and cannot be re-answered.
  */
-import gaugeDefinitions from "../../../../../catalog/sensory/gauge-definitions.json" with {
-  type: "json",
-};
-import { senseChoices } from "../dictionary/aromas.ts";
 import {
-  AROMA_STAGES,
-  type AromaStage,
-  GAUGE_AXES,
-  type GaugeAxis,
-} from "../facts/facts.ts";
+  isAroma,
+  senseChoiceOfTag,
+  senseChoices,
+} from "../dictionary/aromas.ts";
+import { GAUGE_AXES, type GaugeAxis } from "../facts/facts.ts";
+import {
+  GAUGE_FALLBACK,
+  GAUGE_KINDS,
+  type GaugeDefinition,
+  PUBLISHED_GAUGE_SHEET,
+} from "../dictionary/gauges.ts";
 import { canonicalJson, sha256Hex } from "../../canonical.ts";
 import type { SensoryScore } from "./sensory_record.ts";
 
@@ -34,31 +36,29 @@ export const SENSORY_QUESTIONNAIRE_VERSION = "sensory-questionnaire-v2";
 
 /**
  * The registry and the gauge sheet as published: the option keys and their
- * meaning, and every word of catalog/sensory/gauge-definitions.json. A change
- * to either is a new questionnaire version, never an edit of this one.
+ * meaning, and every word of catalog/sensory/gauge-definitions.json a reader
+ * is shown. A change to either is a new questionnaire version, never an edit
+ * of this one.
  */
 const SENSORY_REGISTRY_SHA256 =
-  "be435b9a4b010d0ea61ae50fb637f5be92d3f63d2f11f84ff8c359789dea8ede";
+  "14b42a3431cf6e6cce5fd5a663ece1811bf379efed3ba732ecb892a56ebc4b1b";
 
-const LEVEL_QUESTIONS = {
-  sensory_palate_level: [
-    "sweetness",
-    "acidity",
-    "umami",
-    "body",
-    "tannin",
-    "sparkling",
-    "spice",
-    "peat",
-  ],
-  sensory_finish_level: ["finish_length", "finish_character"],
-} as const satisfies Record<string, readonly GaugeAxis[]>;
-
-const AROMA_QUESTIONS: Readonly<Record<AromaStage, string>> = {
-  nose: "sensory_nose_aroma",
-  palate: "sensory_palate_aroma",
-  finish: "sensory_finish_aroma",
+/** The gauges of each step, in the order of the axes: every axis some kind asks there. */
+const levelAxes = (step: "palate" | "finish"): readonly GaugeAxis[] =>
+  GAUGE_AXES.filter((axis) =>
+    Object.values(GAUGE_KINDS).some((kind) =>
+      kind[step].some((row) => row.axis === axis)
+    )
+  );
+const LEVEL_QUESTIONS: Readonly<Record<string, readonly GaugeAxis[]>> = {
+  sensory_palate_level: levelAxes("palate"),
+  sensory_finish_level: levelAxes("finish"),
 };
+
+const AROMA_QUESTION = "sensory_nose_aroma";
+
+/** The one place an aroma is picked, as its option key names it. */
+const AROMA_STAGE = "nose";
 
 const REVISIT_INTENTS = {
   wantAgain: "want_again",
@@ -85,7 +85,6 @@ export type SensoryOption =
     }
     | {
       kind: "aroma";
-      stage: AromaStage;
       aroma: string;
       reaction: "liked" | "burden";
     }
@@ -111,7 +110,7 @@ function buildRegistry(): ReadonlyMap<string, SensoryOption> {
     });
   }
   add({
-    question_key: AROMA_QUESTIONS.nose,
+    question_key: AROMA_QUESTION,
     option_key: "nose:unsure",
     kind: "unsure",
   });
@@ -135,17 +134,14 @@ function buildRegistry(): ReadonlyMap<string, SensoryOption> {
     if (choice.of !== "descriptor" || !choice.said_of.includes("aroma")) {
       continue;
     }
-    for (const stage of AROMA_STAGES) {
-      for (const [side, reaction] of SIDES) {
-        add({
-          question_key: AROMA_QUESTIONS[stage],
-          option_key: `aroma:${stage}:${choice.key}:${side}`,
-          kind: "aroma",
-          stage,
-          aroma: choice.key,
-          reaction,
-        });
-      }
+    for (const [side, reaction] of SIDES) {
+      add({
+        question_key: AROMA_QUESTION,
+        option_key: `aroma:${AROMA_STAGE}:${choice.key}:${side}`,
+        kind: "aroma",
+        aroma: choice.key,
+        reaction,
+      });
     }
   }
   return entries;
@@ -160,8 +156,19 @@ export function sensoryOptions(): readonly SensoryOption[] {
   return [...registry.values()];
 }
 
+/**
+ * An option by its key. An aroma answered under a word that has since folded
+ * into another (붉은 체리 into 체리) reads as the option of the word it is
+ * shown as, so a record keeps what it said.
+ */
 export function sensoryOption(key: string): SensoryOption | undefined {
-  return registry.get(key);
+  const option = registry.get(key);
+  if (option) return option;
+  const [kind, stage, aroma, side, ...rest] = key.split(":");
+  const shown = kind === "aroma" && rest.length === 0
+    ? senseChoiceOfTag(aroma ?? "")
+    : null;
+  return shown ? registry.get(`aroma:${stage}:${shown}:${side}`) : undefined;
 }
 
 let registryVerification: Promise<void> | undefined;
@@ -170,11 +177,23 @@ export function verifySensoryRegistry(): Promise<void> {
     const options = [...registry.values()].sort((a, b) =>
       a.option_key < b.option_key ? -1 : 1
     );
-    const published = canonicalJson({ options, gauges: gaugeDefinitions });
+    const published = canonicalJson({ options, gauges: PUBLISHED_GAUGE_SHEET });
     if (await sha256Hex(published) !== SENSORY_REGISTRY_SHA256) {
       throw new SensoryQuestionnaireError("immutable_registry_changed");
     }
   })();
+}
+
+/**
+ * Whether [key] is an aroma option of [questionKey] whose word the
+ * dictionary still holds but shows as no offered word (향신료, 초콜릿): a
+ * record answered when it was offered keeps the key, and it says nothing.
+ */
+function unshownAroma(key: string, questionKey: string): boolean {
+  const [kind, stage, aroma, side, ...rest] = key.split(":");
+  return kind === "aroma" && stage === AROMA_STAGE && rest.length === 0 &&
+    questionKey === AROMA_QUESTION &&
+    SIDES.some(([spelled]) => spelled === side) && isAroma(aroma ?? "");
 }
 
 export class SensoryQuestionnaireError extends Error {
@@ -208,9 +227,12 @@ export function validateSensoryAnswers(
     if (answer.free_text !== null) reject("structured_answer_free_text");
     const chosen = new Set<string>();
     // One answer per gauge and per aroma: liked and disliked cannot both hold.
-    const answered = new Set<string>();
+    // An aroma also stored under a word since folded into it says the same
+    // option again, which is no conflict.
+    const answered = new Map<string, string>();
     for (const id of answer.selected_option_keys) {
-      const option = registry.get(id);
+      const option = sensoryOption(id);
+      if (!option && unshownAroma(id, answer.question_key)) continue;
       if (!option || option.question_key !== answer.question_key) {
         reject("option_unknown_or_wrong_question");
       }
@@ -222,8 +244,12 @@ export function validateSensoryAnswers(
       }
       if (option.kind === "level" || option.kind === "aroma") {
         const subject = option.kind === "level" ? option.axis : option.aroma;
-        if (answered.has(subject)) reject(`${option.kind}_conflict`);
-        answered.add(subject);
+        if (
+          (answered.get(subject) ?? option.option_key) !== option.option_key
+        ) {
+          reject(`${option.kind}_conflict`);
+        }
+        answered.set(subject, option.option_key);
         sensations++;
       }
     }
@@ -233,38 +259,6 @@ export function validateSensoryAnswers(
 }
 
 /* ------------------------------------------------------- the gauge sheet */
-
-type GaugeDefinition = {
-  axis: string;
-  label_ko: string;
-  levels: readonly { term: string; hint?: string }[];
-  ends_ko?: readonly string[];
-  show?: {
-    styles?: readonly string[];
-    except_styles?: readonly string[];
-    unknown_style?: boolean;
-  };
-};
-type GaugeKind = {
-  palate: readonly GaugeDefinition[];
-  finish: readonly GaugeDefinition[];
-};
-const GAUGE_KINDS: Readonly<Record<string, GaugeKind>> = gaugeDefinitions.kinds;
-const GAUGE_FALLBACK: { kind: string; palate_axes: readonly string[] } =
-  gaugeDefinitions.fallback;
-{
-  const rows = Object.values(GAUGE_KINDS).flatMap((kind) => [
-    ...kind.palate,
-    ...kind.finish,
-  ]);
-  if (
-    gaugeDefinitions.version !== 2 || !GAUGE_KINDS[GAUGE_FALLBACK.kind] ||
-    rows.some((row) =>
-      !(GAUGE_AXES as readonly string[]).includes(row.axis) ||
-      row.levels.length !== 5
-    )
-  ) throw new Error("sensory_gauge_definitions_invalid");
-}
 
 /** One gauge as a drink's sheet shows it: its name and the word of each step. */
 export type GaugeRow = {

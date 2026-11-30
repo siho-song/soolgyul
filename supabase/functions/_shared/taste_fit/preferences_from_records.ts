@@ -237,8 +237,8 @@ const byName = (a: Picked, b: Picked) =>
   b.reaction.localeCompare(a.reaction);
 
 /**
- * The aromas a record names, each taken one way once, at whichever moment it
- * was picked. A 피트 gauge that says there was some names the 피트 aroma.
+ * The aromas a record names, each taken one way once. A 피트 gauge that says
+ * there was some names the 피트 aroma.
  */
 function aromasNamed(answers: RecordForFit["answers"]): Picked[] {
   const found: Picked[] = [];
@@ -271,7 +271,7 @@ function readRecord(mine: KindPreferences, record: RecordForFit) {
     const peatSpice = peatSpicePreference(gauge, answers.revisit);
     if (peatSpice) mine.peat_spice.push(peatSpice);
   }
-  // One aroma taken one way is one preference, wherever it was picked.
+  // One aroma taken one way is one preference.
   for (const { aroma, reaction, byGauge } of aromasNamed(answers)) {
     for (const family of familiesOfAroma(aroma)) mine.met.add(family);
     // Named by the 피트 gauge alone: met, and kept as a peat preference above.

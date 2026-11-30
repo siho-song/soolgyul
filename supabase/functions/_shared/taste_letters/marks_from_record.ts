@@ -52,19 +52,20 @@ const NEIGHBOUR_WEIGHT = 0.3;
 /** 다시 마시고 싶은지 moves a mark's weight this far up or down. */
 const VERDICT_SHIFT = 0.25;
 
-// 향: fresh groups lift, rich ones settle. 떼루아·세이보리 are neither and put no mark.
-const FRESH_GROUPS = new Set(["fruity", "floral", "herbal", "vegetable"]);
+// 향: fresh families lift, rich ones settle. 흙·낙엽·버섯, 바다·미네랄 and
+// 음식·동물성 are neither and put no mark.
+const FRESH_GROUPS = new Set(["fruit", "floral", "green_herbal", "vegetal"]);
 const RICH_GROUPS = new Set([
-  "bakery",
-  "sweet_aroma",
+  "grain_bakery",
+  "sweet_aromatic",
   "nutty",
-  "mocha",
-  "milky",
-  "woody",
-  "smoky",
+  "roasted_chocolate",
+  "dairy",
+  "wood_resin",
+  "smoke_peat",
+  "fermentation",
   "spice",
-  "fermented",
-  "leathery",
+  "wine_spirit",
 ]);
 
 function aromaSide(aroma: string): "fresh" | "rich" | null {
@@ -170,8 +171,8 @@ function spiceMarks(gauge: GaugeLine | undefined): Toned[] {
 }
 
 /**
- * The aromas a record names, each once at whichever moment it was picked;
- * a 피트 gauge that says there was some is the 피트 aroma.
+ * The aromas a record names, each once; a 피트 gauge that says there was
+ * some is the 피트 aroma.
  */
 function aromaMarks(answers: RecordForLetters["answers"]): Toned[] {
   const named = new Set(

@@ -8,7 +8,6 @@ import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
-import 'package:soolgyul/src/features/home/data/next_drink_guides.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/features/profile/data/profile_preferences_gateway.dart';
@@ -55,7 +54,7 @@ Future<SensoryQuestionnaireData> loadTestSensoryQuestionnaire(
       'style_key': style,
       'aroma_keys': selection.category == DrinkCategory.whisky
           ? ['peat', 'smoke', 'oak', 'vanilla']
-          : ['cherry', 'apple', 'floral'],
+          : ['cherry', 'apple', 'rose'],
       'sensory_scale': 5,
       'levels': <String, int>{},
     },
@@ -64,6 +63,25 @@ Future<SensoryQuestionnaireData> loadTestSensoryQuestionnaire(
 
 Future<void> tapSensoryOption(WidgetTester tester, String key) async {
   final option = find.byKey(ValueKey(key));
+  // An aroma of the menu stands under one of its tabs, perhaps behind its
+  // 더보기: the tabs are tried in turn, each opened, until it shows.
+  for (var tab = 0; option.evaluate().isEmpty; tab++) {
+    final next = find.byKey(ValueKey('aroma-tab:$tab'));
+    if (next.evaluate().isEmpty) break;
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    final more = find.byKey(ValueKey('aroma-more:$tab'));
+    if (option.evaluate().isEmpty &&
+        more.evaluate().isNotEmpty &&
+        find.text('더보기').evaluate().isNotEmpty) {
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+    }
+  }
   await tester.ensureVisible(option);
   await tester.pumpAndSettle();
   await tester.tap(option);
@@ -71,14 +89,13 @@ Future<void> tapSensoryOption(WidgetTester tester, String key) async {
 }
 
 /// Answers as little as a record takes after 재음용 의사: the nose is left
-/// by the header's SKIP and the palate by 다음, the finish takes the one
-/// sensation a record needs (여운의 길이 3), and the review's 저장 sends
+/// by the header's SKIP, the palate page takes the one sensation a record
+/// needs on the finish's gauges under it (여운의 길이 3), and the review's 저장 sends
 /// the record with that answer liked.
 Future<void> completeSensoryQuestionsWithOneAnswer(WidgetTester tester) async {
   await tapSensoryOption(tester, 'nose:unsure');
   expect(find.byKey(const ValueKey('sensory-step:palate')), findsOneWidget);
-  await tapSensoryOption(tester, 'sensory-next');
-  expect(find.byKey(const ValueKey('sensory-step:finish')), findsOneWidget);
+  // The finish's gauges stand under the palate's, on the same page.
   await tapSensoryOption(tester, 'gauge:finish_length:3');
   await tapSensoryOption(tester, 'sensory-next');
   expect(find.byKey(const ValueKey('sensory-step:review')), findsOneWidget);
@@ -89,7 +106,11 @@ class FakeSocialAuthGateway implements SocialAuthGateway {
   FakeSocialAuthGateway({
     this.result = SocialAuthResult.authenticated,
     this.signedInProvider,
+    this.signedInEmail,
   });
+
+  @override
+  String? signedInEmail;
 
   final SocialAuthResult result;
 
@@ -200,7 +221,6 @@ Future<void> pumpAppAtDebugScreen(
   TasteCardGateway? tasteCardGateway,
   AccountCompletionGateway? accountCompletionGateway,
   RecordNoteGateway? recordNoteGateway,
-  NextDrinkGuidesGateway? nextDrinkGuidesGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
 ]) async {
@@ -225,7 +245,6 @@ Future<void> pumpAppAtDebugScreen(
       tasteCardGateway: tasteCardGateway,
       accountCompletionGateway: accountCompletionGateway,
       recordNoteGateway: recordNoteGateway,
-      nextDrinkGuidesGateway: nextDrinkGuidesGateway,
       accountDeletionGateway: accountDeletionGateway,
       preferenceHistoryGateway: preferenceHistoryGateway,
       sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
@@ -243,7 +262,6 @@ Future<void> pumpAppAtRoute(
   TasteCardGateway? tasteCardGateway,
   AccountCompletionGateway? accountCompletionGateway,
   RecordNoteGateway? recordNoteGateway,
-  NextDrinkGuidesGateway? nextDrinkGuidesGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
 ]) {
@@ -256,7 +274,6 @@ Future<void> pumpAppAtRoute(
     tasteCardGateway,
     accountCompletionGateway,
     recordNoteGateway,
-    nextDrinkGuidesGateway,
     accountDeletionGateway,
     preferenceHistoryGateway,
   );
@@ -277,21 +294,18 @@ Future<void> pumpAppAtRecordEntry(
     null,
     recordNoteGateway,
   );
-  await tester.tap(find.text('기록'));
+  await tester.tap(find.byKey(const ValueKey<String>('home-record-chip')));
   await tester.pumpAndSettle();
 }
 
-/// Accepts the birth date picker's initial, eligible date. The picker opens
-/// by itself when its step appears after the nickname; when it is not open,
-/// the field is pressed first.
-Future<void> pickEligibleBirthDate(WidgetTester tester) async {
-  if (find.text('확인').evaluate().isEmpty) {
-    final field = find.byKey(const ValueKey<String>('birth-date-field'));
-    await tester.ensureVisible(field);
-    await tester.tap(field);
-    await tester.pumpAndSettle();
-  }
-  await tester.tap(find.text('확인').last);
+/// Types an eligible birth date, 971002, which the field draws as 97.10.02.
+Future<void> typeEligibleBirthDate(WidgetTester tester) async {
+  final field = find.byKey(const ValueKey<String>('birth-date-field'));
+  await tester.ensureVisible(field);
+  await tester.enterText(
+    find.descendant(of: field, matching: find.byType(EditableText)),
+    '971002',
+  );
   await tester.pumpAndSettle();
 }
 
@@ -322,11 +336,14 @@ Future<void> completeProfileSetup(
   required String name,
   bool advertising = false,
 }) async {
-  await tester.enterText(find.byType(TextFormField), name);
+  await tester.enterText(
+    find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+    name,
+  );
   await tester.pump();
   // The birth date picker opens with the step.
   await showNextSetupStep(tester);
-  await pickEligibleBirthDate(tester);
+  await typeEligibleBirthDate(tester);
   // The second answer of the two brings the interests by itself.
   await pickGender(tester);
   await tester.ensureVisible(find.text('와인'));
