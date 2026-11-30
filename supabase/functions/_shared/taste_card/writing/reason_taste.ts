@@ -5,7 +5,6 @@ import {
   GAUGE_LEVEL_DIMENSION,
   type GaugeAxis,
 } from "../../record_reading/facts/facts.ts";
-import { aromaEffect } from "../../record_reading/facts/aroma_effects.ts";
 import { type Carried } from "../../record_reading/facts/kind_place.ts";
 import { mostlyOnSide } from "../../record_reading/facts/name_counts.ts";
 import { readsSweet } from "../../record_reading/facts/wine_sweetness.ts";
@@ -30,7 +29,6 @@ import { rowSentence, rowWords } from "./reason_glass.ts";
 import { type Card, type Gauge, type Point, type Told } from "./reason_told.ts";
 import { tellWineSweetness } from "./reason_wine_sweetness.ts";
 import {
-  aromaLabel,
   AXIS,
   mindedName,
   nameOf,
@@ -405,32 +403,11 @@ export function tellReason(
     if (first.type !== "aroma_effect") {
       return tellAroma(key, aromaCause(told, first.causes), card);
     }
-    // What in the glass let the aroma through. A taste the reader put on the
-    // other side is not what did it: a low tannin they minded is not thanked
-    // for the aroma they liked.
-    const rule = rulesOf(first).find((rule) =>
-      rule.by.every((b) => !onOtherSide(b.said, section, prepared.answers))
-    );
-    const abv = rule?.by.find((b) => b.said.startsWith("abv:"))?.said
-      .split(":")[1];
-    const aroma = `**${short(key)} 향**`;
-    const body = rule?.name.startsWith("떫음이 적어")
-      ? `타닌이 낮은 덕분에, ${aroma}{이} 가려지지 않고 또렷하게 피어올라요`
-      : rule?.name.startsWith("도수가 높지 않아") && abv && !card.strong
-      ? `도수가 ${abv}%로 높지 않은 덕분에, ${aroma}{이} 알코올에 묻히지 않고 또렷하게 피어올라요`
-      : null;
-    return body
-      ? {
-        name: aromaLabel(key),
-        brief: `${short(key)} 향`,
-        body,
-        whole: false,
-        causes: [],
-        marks: [],
-        lack: false,
-        of: { aroma: aromaEffect(key) ?? undefined, side: "high" },
-      }
-      : null;
+    // What in the glass let it through (타닌이 낮은 덕분에 … 또렷하게
+    // 피어올라요) is how it sat in the glass, which the answer does not say:
+    // an aroma says where it comes from or nothing (the user's decision,
+    // 2026-12-01).
+    return tellAroma(key, null, card);
   }
 
   const gauges = all.filter((e) => e.answer.kind === "gauge");
