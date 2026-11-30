@@ -121,7 +121,7 @@ class HomeScreen extends ConsumerWidget {
           const ScanShowcase(),
           if (onScanCamera != null || onFindInPhoto != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xl),
-            // Two tiles side by side, each as tall as the taller.
+            // Two white cards side by side, each as tall as the taller.
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -130,7 +130,7 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(
                       child: _FindTile(
                         key: const ValueKey<String>('home-scan-camera'),
-                        icon: AppIconAsset.camera,
+                        picture: 'assets/images/home/scan_camera.webp',
                         label: scanCameraLabel,
                         note: scanCameraNote,
                         onPressed: open,
@@ -142,7 +142,7 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(
                       child: _FindTile(
                         key: const ValueKey<String>('home-find-in-photo'),
-                        icon: AppIconAsset.photoUpload,
+                        picture: 'assets/images/home/scan_album.webp',
                         label: findInPhotoLabel,
                         note: findInPhotoNote,
                         onPressed: open,
@@ -179,62 +179,84 @@ class _HomeLogo extends StatelessWidget {
   );
 }
 
-/// A way to find drinks by photo, as a tile: its icon on top, then its name
-/// and what it is for.
+/// A way to find drinks by photo, as a white card: its picture, then its
+/// name and what it is for, in the middle, with a chevron at the top right.
 class _FindTile extends StatelessWidget {
   const _FindTile({
-    required this.icon,
+    required this.picture,
     required this.label,
     required this.note,
     required this.onPressed,
     super.key,
   });
 
-  final AppIconAsset icon;
+  /// The picture's side.
+  static const double size = 64;
+
+  final String picture;
   final String label;
   final String note;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadii.control);
+    final radius = BorderRadius.circular(AppRadii.card);
     return Semantics(
       button: true,
       label: '$label, $note',
       excludeSemantics: true,
-      child: Material(
-        color: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: radius,
-          side: const BorderSide(color: AppColors.actionPrimary),
+          boxShadow: AppShadows.homeScanTile,
         ),
-        child: InkWell(
+        child: Material(
+          color: AppColors.surfaceCard,
           borderRadius: radius,
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.md,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onPressed,
+            child: Stack(
               children: <Widget>[
-                AppIcon(
-                  icon,
-                  size: AppSizes.iconLg,
-                  color: AppColors.actionPrimary,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  label,
-                  style: AppTextStyles.menuItemTitle.copyWith(
-                    color: AppColors.actionPrimaryStrong,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Center(
+                        child: Image.asset(picture, width: size, height: size),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.menuItemTitle.copyWith(
+                          color: AppColors.actionPrimaryStrong,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      // One line; a narrow card shrinks it a little.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(note, style: AppTextStyles.caption),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(note, style: AppTextStyles.caption),
+                const Positioned(
+                  top: AppSpacing.sm,
+                  right: AppSpacing.sm,
+                  child: AppIcon(
+                    AppIconAsset.next,
+                    size: AppSizes.iconMd,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),
