@@ -181,13 +181,9 @@ void main() {
 
       expect(find.text(fitJudgmentsTitle), findsOneWidget);
       final first = find.byKey(const ValueKey<String>('fit-judgment-menu-1'));
-      expect(
-        find.descendant(of: first, matching: find.text('몬테스 알파 시라')),
-        findsOneWidget,
-      );
-      for (final mark in <String>['메뉴판', '11.30', '3병']) {
+      for (final line in <String>['몬테스 알파 시라 외 2병', '메뉴판 · 2026.11.30']) {
         expect(
-          find.descendant(of: first, matching: find.text(mark)),
+          find.descendant(of: first, matching: find.text(line)),
           findsOneWidget,
         );
       }
