@@ -114,7 +114,8 @@ begin
 end
 $function$;
 
-create function public.soolgyul_delete_my_fit_judgment(p_judgment_id uuid) returns void
+-- Takes out the judgments the member picked; one not there is no error.
+create function public.soolgyul_delete_my_fit_judgments(p_judgment_ids uuid[]) returns void
 language plpgsql
 security definer
 set search_path to ''
@@ -128,9 +129,8 @@ begin
   if not public.soolgyul_account_active(target_user_id) then
     raise exception using errcode = '42501', message = 'active_account_required';
   end if;
-  -- Taking out one that is not there is no error.
   delete from public.user_fit_judgments
-  where id = p_judgment_id and user_id = target_user_id;
+  where id = any (p_judgment_ids) and user_id = target_user_id;
 end
 $function$;
 
@@ -243,10 +243,10 @@ as $function$
 $function$;
 
 revoke all on function public.soolgyul_keep_my_fit_judgment(text, uuid[], uuid) from public, anon;
-revoke all on function public.soolgyul_delete_my_fit_judgment(uuid) from public, anon;
+revoke all on function public.soolgyul_delete_my_fit_judgments(uuid[]) from public, anon;
 revoke all on function public.soolgyul_clear_my_fit_judgments() from public, anon;
 revoke all on function public.soolgyul_my_fit_judgments(text, integer, integer) from public, anon;
 grant execute on function public.soolgyul_keep_my_fit_judgment(text, uuid[], uuid) to authenticated, service_role;
-grant execute on function public.soolgyul_delete_my_fit_judgment(uuid) to authenticated, service_role;
+grant execute on function public.soolgyul_delete_my_fit_judgments(uuid[]) to authenticated, service_role;
 grant execute on function public.soolgyul_clear_my_fit_judgments() to authenticated, service_role;
 grant execute on function public.soolgyul_my_fit_judgments(text, integer, integer) to authenticated, service_role;

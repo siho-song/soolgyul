@@ -6,7 +6,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 /// The line icons of the app. Each value is one file in
 /// `assets/icons/line/`, drawn in ink and coloured where it is used.
 enum AppIconAsset {
-  bell('bell'),
   bookmark('bookmark'),
   bookmarkFill('bookmark_fill'),
   calendar('calendar'),

@@ -42,16 +42,21 @@ void main() {
     expect(groupWon(1), '1');
   });
 
-  test('stars are read in halves from 0.5 to 5', () {
+  test('stars are read in halves from 0.5 to 5, rounded to a half', () {
     expect(parseRating('3'), 3.0);
+    expect(parseRating('3.2'), 3.0);
+    expect(parseRating('3.3'), 3.5);
+    expect(parseRating('3.25'), 3.5);
+    expect(parseRating('5.2'), 5.0);
     expect(parseRating('3.0'), 3.0);
     expect(parseRating('3.50'), 3.5);
     expect(parseRating('.5'), .5);
     expect(parseRating(' 5 '), 5.0);
     for (final wrong in [
-      '3.3',
       '6',
       '0',
+      '0.2',
+      '5.3',
       '5.5',
       'abc',
       '3..5',
@@ -60,6 +65,37 @@ void main() {
       '-1',
     ]) {
       expect(parseRating(wrong), isNull, reason: wrong);
+    }
+  });
+
+  test('a day being typed takes only digits that can still make a day', () {
+    for (final open in [
+      '2',
+      '26',
+      '2609',
+      '260901',
+      '20',
+      '2026',
+      '202609',
+      '20260901',
+      '19990228',
+      '000229',
+    ]) {
+      expect(canBecomeDay(open), isTrue, reason: open);
+    }
+    for (final shut in [
+      '263',
+      '2613',
+      '260932',
+      '260230',
+      '20262',
+      '2026130',
+      '20260230',
+      '010229',
+      '999999999',
+      '2a',
+    ]) {
+      expect(canBecomeDay(shut), isFalse, reason: shut);
     }
   });
 }

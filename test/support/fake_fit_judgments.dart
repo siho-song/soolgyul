@@ -78,9 +78,9 @@ class FakeFitJudgments implements FitJudgments {
   }
 
   @override
-  Future<void> deleteJudgment(String judgmentId) async {
+  Future<void> deleteJudgments(List<String> judgmentIds) async {
     if (failWrite) throw StateError('offline');
-    stored.removeWhere((one) => one.id == judgmentId);
+    stored.removeWhere((one) => judgmentIds.contains(one.id));
   }
 
   @override

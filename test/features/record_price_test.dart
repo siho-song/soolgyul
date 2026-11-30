@@ -396,9 +396,9 @@ void main() {
     expect(find.text('테이스팅 노트를 채웠어요.'), findsNothing);
   });
 
-  testWidgets('지금 적기 opens the note in edit mode', (tester) async {
+  testWidgets('작성하기 opens the note in edit mode', (tester) async {
     final opener = await _open(tester, notes: _Notes(), justMade: true);
-    await tester.tap(find.text('지금 적기'));
+    await tester.tap(find.text('작성하기'));
     await tester.pumpAndSettle();
     expect(opener.editing, isTrue);
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsOneWidget);
@@ -562,7 +562,8 @@ void main() {
     final notes = _Notes();
     final opener = await _open(tester, notes: notes);
     await _edit(tester, opener);
-    await tester.enterText(_box('purchased_on'), '어제');
+    // Only digits go in, and four make no day yet.
+    await tester.enterText(_box('purchased_on'), '2026');
     // Leaving the box says nothing.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
@@ -791,13 +792,13 @@ void main() {
     expect(notes.saves.last, {'rating': null});
   });
 
-  testWidgets('a rating off the half steps is wrong at 완료, and the topmost '
-      'wrong box is focused', (tester) async {
+  testWidgets('a rating past 5 is wrong at 완료, and the topmost wrong box is '
+      'focused', (tester) async {
     final notes = _Notes();
     final opener = await _open(tester, notes: notes);
     await _edit(tester, opener);
-    await tester.enterText(_box('rating'), '3.3');
-    await tester.enterText(_box('purchased_on'), '어제');
+    await tester.enterText(_box('rating'), '6');
+    await tester.enterText(_box('purchased_on'), '2026');
     final done = opener.done();
     await tester.pumpAndSettle();
     expect(await done, isFalse);
@@ -818,16 +819,50 @@ void main() {
     await _edit(tester, opener);
     expect(find.text('마신 날짜'), findsNothing);
     for (final hint in [
-      '예) 2026.09.01',
-      '예) 3.5',
-      '예) 50,000',
-      '예) 와인샵',
-      '예) 친구와 집에서',
-      '예) 스테이크, 치즈',
+      '20260901',
+      '3.5',
+      '50,000',
+      '와인샵',
+      '친구와 집에서',
+      '스테이크, 치즈',
       '선택해 주세요',
     ]) {
       expect(find.text(hint), findsWidgets, reason: hint);
     }
+    expect(find.textContaining('예)'), findsNothing);
+  });
+
+  testWidgets('the day takes the birth date\'s rule: digits that can make a '
+      'day, six or eight written out as the day once left; stars are rounded '
+      'to a half', (tester) async {
+    final opener = await _open(tester, notes: _Notes());
+    await _edit(tester, opener);
+    String shown(String box) =>
+        tester.widget<EditableText>(_box(box)).controller.text;
+    Future<void> leave() async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(_box('purchased_on'), '2609');
+    await tester.enterText(_box('purchased_on'), '26093');
+    await tester.enterText(_box('purchased_on'), '260932');
+    expect(shown('purchased_on'), '26093');
+    await tester.enterText(_box('purchased_on'), '2a');
+    expect(shown('purchased_on'), '26093');
+    await tester.enterText(_box('purchased_on'), '260901');
+    await leave();
+    expect(shown('purchased_on'), '2026.09.01');
+    await tester.enterText(_box('purchased_on'), '20250901');
+    await leave();
+    expect(shown('purchased_on'), '2025.09.01');
+
+    await tester.enterText(_box('rating'), '3.2');
+    await leave();
+    expect(shown('rating'), '3.0');
+    await tester.enterText(_box('rating'), '3.3');
+    await leave();
+    expect(shown('rating'), '3.5');
   });
 
   testWidgets('완료 keeps everything at once and the note is read again', (

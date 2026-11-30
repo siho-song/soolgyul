@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../catalog/data/catalog_drink.dart';
+import 'taste_fit_verdict.dart';
 
 /// Where the photos of a judgment came from: a bottle's label through the
 /// label camera, a menu through the menu camera, or a photo from the album.
@@ -63,7 +64,7 @@ abstract interface class FitJudgments {
     String? judgmentId,
   });
 
-  Future<void> deleteJudgment(String judgmentId);
+  Future<void> deleteJudgments(List<String> judgmentIds);
 
   Future<void> clearJudgments();
 }
@@ -81,8 +82,8 @@ class FitJudgmentLog {
   FitJudgmentRecord start(FitJudgmentSource source) =>
       FitJudgmentRecord._(this, source);
 
-  Future<void> delete(String judgmentId) async {
-    await gateway.deleteJudgment(judgmentId);
+  Future<void> delete(List<String> judgmentIds) async {
+    await gateway.deleteJudgments(judgmentIds);
     changes.value++;
   }
 
@@ -103,10 +104,17 @@ class FitJudgmentRecord {
   String? _id;
   Future<void> _writing = Future<void>.value();
 
-  /// Keeps [finds], the judgment's whole list in the order found.
-  void keep(List<CatalogDrink> finds) {
-    if (finds.isEmpty) return;
-    final ids = <String>[for (final drink in finds) drink.id];
+  /// Keeps the drinks of [finds], the judgment's whole list in the order
+  /// found, that [fit] gave a face: the ones its ranking shows.
+  void keep(List<CatalogDrink> finds, TasteFitResponse? fit) {
+    final ids = <String>[
+      for (final drink in finds)
+        if (fit != null && fit.hasCards)
+          if (fit.verdictFor(drink.id)?.badge case final badge?
+              when badge != TasteFitBadge.noInfo)
+            drink.id,
+    ];
+    if (ids.isEmpty) return;
     _writing = _writing.then((_) async {
       try {
         final id = await _log.gateway.keepJudgment(

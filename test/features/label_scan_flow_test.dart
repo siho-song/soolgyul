@@ -230,9 +230,17 @@ Future<void> _tap(WidgetTester tester, String key) async {
 double _top(WidgetTester tester, CatalogDrink drink) =>
     tester.getTopLeft(find.text(drink.displayName)).dy;
 
+/// Every drink row the results list.
+final Finder _listed = find.byWidgetPredicate((widget) {
+  final key = widget.key;
+  return key is ValueKey<String> && key.value.startsWith('label-find:');
+});
+
+Finder _row(CatalogDrink drink) => _key('label-find:${drink.id}');
+
 void main() {
   testWidgets('photos are read together and their drinks listed best fit '
-      'first, the ones without a face apart', (tester) async {
+      'first, the ones without a face left out', (tester) async {
     final events = FakeDiscoveryEvents();
     final selected = await _open(
       tester,
@@ -256,13 +264,14 @@ void main() {
 
     expect(find.byType(LabelResultsScreen), findsOneWidget);
     expect(find.text(labelResultsRankTitle), findsOneWidget);
-    expect(find.text(labelResultsFoundNote(4)), findsOneWidget);
-    // Smile, plain, frown; then the wine nobody has a record to judge by.
+    expect(find.text(labelResultsRankNote), findsOneWidget);
+    // Smile, plain, frown; the wine nobody has a record to judge by is not
+    // listed.
+    expect(_listed, findsNWidgets(3));
     expect(_top(tester, _glenfiddich), lessThan(_top(tester, _jameson)));
     expect(_top(tester, _jameson), lessThan(_top(tester, _ardbeg)));
-    final note = tester.getTopLeft(find.text(labelResultsUnjudgedNote)).dy;
-    expect(_top(tester, _ardbeg), lessThan(note));
-    expect(note, lessThan(_top(tester, _montes)));
+    expect(_row(_montes), findsNothing);
+    expect(find.text(_montes.displayName), findsNothing);
     // The rows run to the page's sides, in line with the title above them.
     expect(
       tester.getTopLeft(_key('label-find:${_glenfiddich.id}')).dx,
@@ -295,8 +304,9 @@ void main() {
     ]);
   });
 
-  testWidgets('a member with no records sees the finds unranked under the '
-      'reason', (tester) async {
+  testWidgets('a member with no records sees no finds, only the reason', (
+    tester,
+  ) async {
     await _open(
       tester,
       photos: <String, List<BottleCut>>{
@@ -309,10 +319,13 @@ void main() {
     await _shoot(tester, 'b.jpg');
     await _tap(tester, 'label-camera-results');
 
-    expect(find.text(labelResultsFoundTitle), findsOneWidget);
-    expect(find.text(labelResultsRankTitle), findsNothing);
+    expect(find.text(labelResultsUnjudgedTitle), findsOneWidget);
     expect(find.text(labelResultsUnjudgedNote), findsOneWidget);
+    expect(find.text(labelResultsRankTitle), findsNothing);
     expect(_key('label-results-ranked'), findsNothing);
+    expect(_listed, findsNothing);
+    expect(find.text(_ardbeg.displayName), findsNothing);
+    expect(find.text(_glenfiddich.displayName), findsNothing);
   });
 
   testWidgets('photos that show no drink say so, with 더 찍기 and 검색 above', (
@@ -375,14 +388,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
     expect(find.byType(LabelResultsScreen), findsOneWidget);
-    expect(find.text(labelResultsFoundNote(2)), findsOneWidget);
+    expect(_listed, findsNWidgets(2));
     expect(find.text(labelResultsCheckingNote(1)), findsOneWidget);
     expect(find.text(_glenfiddich.displayName), findsNothing);
 
     catalog.slow[_glenfiddich.id]!.complete();
     await tester.pump();
     await tester.pump();
-    expect(find.text(labelResultsFoundNote(3)), findsOneWidget);
+    expect(_listed, findsNWidgets(3));
     expect(_key('label-results-checking'), findsNothing);
     expect(
       _top(tester, _glenfiddich),
@@ -520,13 +533,13 @@ void main() {
     await _shoot(tester, 'a.jpg');
     await _shoot(tester, 'b.jpg');
     await _tap(tester, 'label-camera-results');
-    expect(find.text(labelResultsFoundNote(2)), findsOneWidget);
+    expect(_listed, findsNWidgets(2));
 
     await _tap(tester, 'label-results-more');
     expect(_key('label-camera-shots'), findsNothing);
     // The way back with nothing taken asks nothing.
     await _tap(tester, 'label-camera-close');
-    expect(find.text(labelResultsFoundNote(2)), findsOneWidget);
+    expect(_listed, findsNWidgets(2));
 
     await _tap(tester, 'label-results-more');
     photos.read.clear();
@@ -535,7 +548,7 @@ void main() {
     await _tap(tester, 'label-camera-results');
     // Only the new photos are read.
     expect(photos.read.toSet(), <String>{'c.jpg', 'd.jpg'});
-    expect(find.text(labelResultsFoundNote(3)), findsOneWidget);
+    expect(_listed, findsNWidgets(3));
     expect(find.text(_glenfiddich.displayName), findsOneWidget);
     expect(_top(tester, _glenfiddich), lessThan(_top(tester, _jameson)));
     expect(_top(tester, _jameson), lessThan(_top(tester, _ardbeg)));
@@ -563,7 +576,9 @@ void main() {
 
     await _tap(tester, 'label-camera-close');
     await _tap(tester, 'label-leave');
-    expect(find.text(labelResultsFoundNote(1)), findsOneWidget);
+    expect(_listed, findsOneWidget);
+    expect(_row(_ardbeg), findsOneWidget);
+    expect(_row(_jameson), findsNothing);
     await _tap(tester, 'label-results-more');
     expect(_key('label-camera-shots'), findsNothing);
   });
@@ -670,8 +685,11 @@ void main() {
 
     await _tap(tester, 'label-camera-results');
     expect(photos.read, <String>['b.jpg', 'a.jpg']);
-    expect(find.text(labelResultsFoundNote(2)), findsOneWidget);
-    expect(find.text(_glenfiddich.displayName), findsOneWidget);
+    // The wine of the first photo has no face, so only the bottle in the
+    // middle of the second is listed.
+    expect(_listed, findsOneWidget);
+    expect(_row(_glenfiddich), findsOneWidget);
+    expect(_row(_montes), findsNothing);
     expect(find.text(_ardbeg.displayName), findsNothing);
     expect(find.text(_jameson.displayName), findsNothing);
   });
@@ -742,7 +760,7 @@ void main() {
       findsOneWidget,
     );
     expect(_top(tester, _glenfiddich), lessThan(_top(tester, _ardbeg)));
-    expect(find.text(labelResultsFoundNote(2)), findsOneWidget);
+    expect(_listed, findsNWidgets(2));
 
     await _tap(tester, 'label-results-search');
     await typeSearch(tester, '아드벡');
@@ -750,12 +768,12 @@ void main() {
     await tester.tap(find.text(_ardbeg.displayName).last);
     await tester.pumpAndSettle();
     expect(find.text(labelSearchListedNotice), findsOneWidget);
-    expect(find.text(labelResultsFoundNote(2)), findsOneWidget);
+    expect(_listed, findsNWidgets(2));
 
     // Leaving the search adds nothing.
     await _tap(tester, 'label-results-search');
     await tester.tap(find.byTooltip('이전 화면으로 이동'));
     await tester.pumpAndSettle();
-    expect(find.text(labelResultsFoundNote(2)), findsOneWidget);
+    expect(_listed, findsNWidgets(2));
   });
 }

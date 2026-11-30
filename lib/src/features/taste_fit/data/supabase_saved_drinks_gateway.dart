@@ -134,11 +134,11 @@ class SupabaseSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
   }
 
   @override
-  Future<void> deleteJudgment(String judgmentId) async {
+  Future<void> deleteJudgments(List<String> judgmentIds) async {
     _userId;
     await _client.rpc(
-      'soolgyul_delete_my_fit_judgment',
-      params: {'p_judgment_id': judgmentId},
+      'soolgyul_delete_my_fit_judgments',
+      params: {'p_judgment_ids': judgmentIds},
     );
   }
 

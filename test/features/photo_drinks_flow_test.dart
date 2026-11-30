@@ -173,10 +173,18 @@ Finder _key(String key) => find.byKey(ValueKey<String>(key));
 double _top(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
 
+/// Every drink row the results list.
+final Finder _listed = find.byWidgetPredicate((widget) {
+  final key = widget.key;
+  return key is ValueKey<String> && key.value.startsWith('label-find:');
+});
+
+Finder _row(CatalogDrink drink) => _key('label-find:${drink.id}');
+
 void main() {
-  testWidgets('a picked photo lists the drinks it names best fit first and '
-      'the names no drink was found for under them; another photo adds '
-      'its own', (tester) async {
+  testWidgets('a picked photo lists the drinks it names best fit first, '
+      'without the names no drink was found for; another photo adds its '
+      'own', (tester) async {
     final catalog = _Catalog();
     final selected = await _open(
       tester,
@@ -186,24 +194,21 @@ void main() {
 
     expect(find.byType(LabelResultsScreen), findsOneWidget);
     expect(find.text(labelResultsRankTitle), findsOneWidget);
-    expect(find.text(photoDrinksFoundNote(2)), findsOneWidget);
+    expect(find.text(labelResultsRankNote), findsOneWidget);
+    expect(_listed, findsNWidgets(2));
     expect(
       _top(tester, _kubota.displayName),
       lessThan(_top(tester, _dassai.displayName)),
     );
-    expect(find.text(labelResultsMissedTitle), findsOneWidget);
-    expect(
-      _top(tester, '츠루우메 나츠미캉'),
-      greaterThan(_top(tester, _dassai.displayName)),
-    );
+    expect(find.text('츠루우메 나츠미캉'), findsNothing);
 
     await tester.tap(find.text(photoDrinksMoreLabel));
     await tester.pumpAndSettle();
-    expect(find.text(photoDrinksFoundNote(3)), findsOneWidget);
-    expect(find.text(_kubota.displayName), findsOneWidget);
-    expect(find.text(_montes.displayName), findsOneWidget);
-    expect(find.text('츠루우메 나츠미캉'), findsOneWidget);
-    expect(find.text('돈블랑 1001 소비뇽'), findsOneWidget);
+    expect(_listed, findsNWidgets(3));
+    expect(_row(_kubota), findsOneWidget);
+    expect(_row(_montes), findsOneWidget);
+    expect(find.text('츠루우메 나츠미캉'), findsNothing);
+    expect(find.text('돈블랑 1001 소비뇽'), findsNothing);
 
     await tester.tap(find.text(_montes.displayName));
     await tester.pumpAndSettle();
@@ -244,18 +249,19 @@ void main() {
       list: PhotoList.menu,
       catalog: catalog,
     );
-    expect(find.text(menuDrinksFoundNote(2)), findsOneWidget);
+    expect(find.text(labelResultsRankNote), findsOneWidget);
+    expect(_listed, findsNWidgets(2));
     expect(find.text(photoDrinksMoreLabel), findsNothing);
 
     await tester.tap(find.text(labelResultsMoreLabel));
     await tester.pumpAndSettle();
-    expect(find.text(menuDrinksFoundNote(3)), findsOneWidget);
+    expect(_listed, findsNWidgets(3));
     expect(catalog.asked, <PhotoList>[PhotoList.menu, PhotoList.menu]);
   });
 
   testWidgets('several menu photos taken at once are read together: their '
-      'drinks listed once each and every name not found under them; 더 찍기 '
-      'asks the camera from the list', (tester) async {
+      'drinks listed once each and no name that was not found; 더 찍기 asks '
+      'the camera from the list', (tester) async {
     final catalog = _Catalog();
     final reader = _Reader();
     final asks = <bool>[];
@@ -272,16 +278,16 @@ void main() {
     );
     expect(reader.read, <String>['cart', 'deal']);
     expect(catalog.asked, <PhotoList>[PhotoList.menu, PhotoList.menu]);
-    expect(find.text(menuDrinksFoundNote(3)), findsOneWidget);
-    expect(find.text(_kubota.displayName), findsOneWidget);
-    expect(find.text('츠루우메 나츠미캉'), findsOneWidget);
-    expect(find.text('돈블랑 1001 소비뇽'), findsOneWidget);
+    expect(_listed, findsNWidgets(3));
+    expect(_row(_kubota), findsOneWidget);
+    expect(find.text('츠루우메 나츠미캉'), findsNothing);
+    expect(find.text('돈블랑 1001 소비뇽'), findsNothing);
 
     await tester.tap(find.text(labelResultsMoreLabel));
     await tester.pumpAndSettle();
     expect(asks, <bool>[false, true]);
-    expect(find.text('모르는 술'), findsOneWidget);
-    expect(find.text(menuDrinksFoundNote(3)), findsOneWidget);
+    expect(find.text('모르는 술'), findsNothing);
+    expect(_listed, findsNWidgets(3));
   });
 
   testWidgets('one of several photos whose answer did not come fails the '
@@ -300,7 +306,7 @@ void main() {
     await tester.tap(_key('label-reading-retry'));
     await tester.pumpAndSettle();
     expect(reader.read, <String>['cart', 'deal', 'cart', 'deal']);
-    expect(find.text(menuDrinksFoundNote(3)), findsOneWidget);
+    expect(_listed, findsNWidgets(3));
   });
 
   testWidgets('the menu camera closed without a photo hands over none, and '
@@ -369,19 +375,19 @@ void main() {
     expect(find.text(_dassai.displayName), findsOneWidget);
   });
 
-  testWidgets('a photo that names no catalog drink says so, and lists the '
+  testWidgets('a photo that names no catalog drink says so, without the '
       'names it did read', (tester) async {
     await _open(tester, photos: <String>['none']);
     expect(find.text(labelResultsNoneTitle), findsOneWidget);
     expect(find.text(photoDrinksNoneNote), findsOneWidget);
-    expect(find.text('모르는 술'), findsOneWidget);
+    expect(find.text('모르는 술'), findsNothing);
   });
 
   testWidgets('a photo with no text read names nothing', (tester) async {
     await _open(tester, photos: <String>['blank']);
     expect(find.text(labelResultsNoneTitle), findsOneWidget);
     expect(find.text(photoDrinksNoneNote), findsOneWidget);
-    expect(_key('label-results-missed'), findsNothing);
+    expect(_listed, findsNothing);
   });
 
   testWidgets('closing the list asks first', (tester) async {
