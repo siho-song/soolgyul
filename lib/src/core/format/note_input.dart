@@ -53,6 +53,48 @@ String? normalizeDay(String input, {DateTime? today}) {
   return dotDay(date);
 }
 
+/// Whether [digits], the first digits of a day as they are typed, can still
+/// end in a day of the calendar, read either way [normalizeDay] reads
+/// digits: YYMMDD of this century, or YYYYMMDD of a year from 1900. A
+/// digit that leaves neither is not let in (13 as the month, 32 as the day).
+bool canBecomeDay(String digits) {
+  if (digits.isEmpty) return true;
+  if (!RegExp(r'^\d+$').hasMatch(digits) || digits.length > 8) return false;
+  bool fits(String yearDigits, String rest, int Function(String) yearOf) {
+    if (rest.isNotEmpty && rest[0].compareTo('1') > 0) return false;
+    if (rest.length >= 2) {
+      final month = int.parse(rest.substring(0, 2));
+      if (month < 1 || month > 12) return false;
+    }
+    if (rest.length >= 3 && rest[2].compareTo('3') > 0) return false;
+    if (rest.length == 4) {
+      final year = yearOf(yearDigits);
+      final month = int.parse(rest.substring(0, 2));
+      final day = int.parse(rest.substring(2, 4));
+      final date = DateTime(year, month, day);
+      return day > 0 && date.month == month && date.day == day;
+    }
+    return true;
+  }
+
+  final short =
+      digits.length <= 6 &&
+      (digits.length <= 2 ||
+          fits(
+            digits.substring(0, 2),
+            digits.substring(2),
+            (y) => 2000 + int.parse(y),
+          ));
+  final long =
+      (digits[0] == '1' || digits[0] == '2') &&
+      (digits.length < 2 ||
+          digits.substring(0, 2) == '19' ||
+          digits.substring(0, 2) == '20') &&
+      (digits.length <= 4 ||
+          fits(digits.substring(0, 4), digits.substring(4), int.parse));
+  return short || long;
+}
+
 /// A day as the form shows it: 2020.01.05.
 String dotDay(DateTime date) {
   String two(int value) => value.toString().padLeft(2, '0');
@@ -89,12 +131,13 @@ String groupWon(int won) {
   return out.toString();
 }
 
-/// [input] as stars, 0.5 to 5 in halves (3, 3.0, 3.50 and .5 are read),
-/// or null when it is not such a number.
+/// [input] as stars, 0.5 to 5 in halves: a number between halves is
+/// rounded to the nearest half (3.2 is 3.0, 3.3 is 3.5). Null when it is
+/// not a number, or rounds to less than 0.5 or more than 5.
 double? parseRating(String input) {
   final text = input.trim();
   if (!RegExp(r'^(\d+(\.\d*)?|\.\d+)$').hasMatch(text)) return null;
-  final value = double.parse(text);
-  if (value < .5 || value > 5 || (value * 2) % 1 != 0) return null;
+  final value = (double.parse(text) * 2).round() / 2;
+  if (value < .5 || value > 5) return null;
   return value;
 }

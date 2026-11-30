@@ -239,7 +239,8 @@ Future<String?> _showNoteRevisitSheet(
 
 /// A sheet of chips under a name and what it asks, closed by 완료 with the
 /// keys of the chips left on, in the sheet's order; closed any other way
-/// it gives null and changes nothing. With [several] each chip is touched
+/// it gives null and changes nothing. 완료 is a chip at the title's right.
+/// With [several] each chip is touched
 /// on or off and none may be left on; otherwise touching one turns the
 /// others off, and 완료 waits for one.
 class _NoteChipSheet extends StatefulWidget {
@@ -278,44 +279,56 @@ class _NoteChipSheetState extends State<_NoteChipSheet> {
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: appSheetPadding(context),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        AppSheetHeading(title: widget.title, description: widget.description),
-        const SizedBox(height: AppSpacing.xl),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: <Widget>[
+  Widget build(BuildContext context) {
+    final done = widget.several || _on.isNotEmpty
+        ? () => Navigator.of(context).pop(<String>[
             for (final option in widget.options)
-              _NoteOptionChip(
-                key: _noteChipKey(widget.field, option.key),
-                option: option,
-                chosen: _on.contains(option.key),
-                onTap: () => _touch(option.key),
-                outlined: true,
+              if (_on.contains(option.key)) option.key,
+          ])
+        : null;
+    return Padding(
+      padding: appSheetPadding(context),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // 완료 is a chip at the right of the title.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(child: AppSheetHeading(title: widget.title)),
+              const SizedBox(width: AppSpacing.sm),
+              AppChip(
+                key: ValueKey<String>('taste-card-note-${widget.field}-done'),
+                label: '완료',
+                onPressed: done,
               ),
+            ],
+          ),
+          if (widget.description case final description?) ...<Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            KeptText(description, style: AppTextStyles.sheetBody),
           ],
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        AppButton(
-          key: ValueKey<String>('taste-card-note-${widget.field}-done'),
-          label: '완료',
-          onPressed: widget.several || _on.isNotEmpty
-              ? () => Navigator.of(context).pop(<String>[
-                  for (final option in widget.options)
-                    if (_on.contains(option.key)) option.key,
-                ])
-              : null,
-          variant: AppButtonVariant.accent,
-          size: AppButtonSize.sheet,
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: AppSpacing.xl),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: <Widget>[
+              for (final option in widget.options)
+                _NoteOptionChip(
+                  key: _noteChipKey(widget.field, option.key),
+                  option: option,
+                  chosen: _on.contains(option.key),
+                  onTap: () => _touch(option.key),
+                  outlined: true,
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+      ),
+    );
+  }
 }
 
 /// 재음용 의사 in the questionnaire's own words (있음, 애매해요, 없음): the

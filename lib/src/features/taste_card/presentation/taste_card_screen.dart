@@ -22,6 +22,7 @@ import '../../../widgets/app_surface.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_term_tooltip.dart';
 import '../../../widgets/app_text_field.dart';
+import '../../../widgets/app_chip.dart';
 import '../../../widgets/kept_text.dart';
 import '../../../widgets/level_gauge.dart';
 import '../../../widgets/paper_box.dart';
