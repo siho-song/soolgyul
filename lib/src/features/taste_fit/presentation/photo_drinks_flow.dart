@@ -250,7 +250,7 @@ class PhotoDrinksFlow extends StatefulWidget {
 
   final DiscoveryEventGateway? discoveryEvents;
 
-  /// Keeps the list on 최근 판정한 술 as it grows; `null` keeps nothing.
+  /// Keeps the list on 최근 스캔한 술 as it grows; `null` keeps nothing.
   final FitJudgmentLog? judgments;
 
   @override
@@ -275,7 +275,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   /// Goes up with every reading, so a reading left behind lists nothing.
   int _run = 0;
 
-  /// This judgment on 최근 판정한 술.
+  /// This judgment on 최근 스캔한 술.
   late final FitJudgmentRecord? _judgment = widget.judgments?.start(
     widget.list == PhotoList.menu
         ? FitJudgmentSource.menu

@@ -8,9 +8,11 @@ import '../../../../widgets/app_section_action.dart';
 import '../../../../widgets/app_surface.dart';
 import '../../data/fit_judgments.dart';
 import '../fit_judgments_screens.dart';
+import 'fit_judgments_carousel.dart';
 
-/// 최근 판정한 술 on the home: the last few camera or album judgments, each
-/// opening its list again, and 더보기 to all of them. With none to show
+/// 최근 스캔한 술 on the home: the last few camera or album scans as cards
+/// to swipe through ([FitJudgmentsCarousel]), each opening its list again,
+/// and 더보기 to all of them. With none to show
 /// (none yet, not signed in, or the list did not load) the section and its
 /// line are not there at all.
 class FitJudgmentsSection extends StatefulWidget {
@@ -26,7 +28,7 @@ class FitJudgmentsSection extends StatefulWidget {
   final VoidCallback onMore;
 
   /// How many the home shows.
-  static const int shown = 3;
+  static const int shown = 10;
 
   @override
   State<FitJudgmentsSection> createState() => _FitJudgmentsSectionState();
@@ -102,16 +104,11 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              for (final (index, judgment) in _judgments.indexed) ...<Widget>[
-                if (index > 0)
-                  const Divider(height: 1, color: AppColors.borderSubtle),
-                FitJudgmentRow(
-                  judgment: judgment,
-                  onTap: () => widget.onOpen(judgment),
-                  trailing: fitJudgmentChevron,
-                ),
-              ],
+              const SizedBox(height: AppSpacing.md),
+              FitJudgmentsCarousel(
+                judgments: _judgments,
+                onOpen: widget.onOpen,
+              ),
             ],
           ),
         ),

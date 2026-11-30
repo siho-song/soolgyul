@@ -273,7 +273,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     if (previous == AppRoute.onboardingResult && previous != current) {
       _newRepeatCard = false;
     }
-    // Leaving 최근 판정한 술 ends the picking.
+    // Leaving 최근 스캔한 술 ends the picking.
     if (current != AppRoute.fitJudgments) _judgmentsEditing.stop();
     if (ask) unawaited(_notificationPrompt.offer());
   }
@@ -366,14 +366,14 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// 술, which stays mounted under it, reloads.
   int _savedDrinksRevision = 0;
 
-  /// 최근 판정한 술, kept on the account through the saved drinks gateway;
+  /// 최근 스캔한 술, kept on the account through the saved drinks gateway;
   /// `null` when it keeps none (previews and tests without one).
   late final FitJudgmentLog? _fitJudgments = switch (_gateways.savedDrinks) {
     final FitJudgments judgments => FitJudgmentLog(judgments),
     _ => null,
   };
 
-  /// Whether 최근 판정한 술 is picking rows to delete; its header chip and
+  /// Whether 최근 스캔한 술 is picking rows to delete; its header chip and
   /// list share it.
   final FitJudgmentsEditing _judgmentsEditing = FitJudgmentsEditing();
 

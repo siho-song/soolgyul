@@ -71,7 +71,7 @@ class LabelScanFlow extends StatefulWidget {
 
   final DiscoveryEventGateway? discoveryEvents;
 
-  /// Keeps the list on 최근 판정한 술 as it grows; `null` keeps nothing.
+  /// Keeps the list on 최근 스캔한 술 as it grows; `null` keeps nothing.
   final FitJudgmentLog? judgments;
 
   @override
@@ -139,7 +139,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   /// Whether a list stands behind the camera (더 찍기).
   bool _listed = false;
 
-  /// This judgment on 최근 판정한 술.
+  /// This judgment on 최근 스캔한 술.
   late final FitJudgmentRecord? _judgment = widget.judgments?.start(
     FitJudgmentSource.bottle,
   );
