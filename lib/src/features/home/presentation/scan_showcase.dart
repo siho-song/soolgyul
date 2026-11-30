@@ -62,6 +62,9 @@ class ScanShowcase extends StatefulWidget {
   static const Duration sceneTime = Duration(seconds: 3);
   static const Duration sweepTime = Duration(seconds: 2);
 
+  /// The square frame's side, as a share of the page's width.
+  static const double frameWidth = .55;
+
   @override
   State<ScanShowcase> createState() => _ScanShowcaseState();
 }
@@ -104,38 +107,42 @@ class _ScanShowcaseState extends State<ScanShowcase> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        ClipRRect(
-          key: const ValueKey<String>('home-scan-showcase'),
-          borderRadius: BorderRadius.circular(AppRadii.largeCard),
-          child: AspectRatio(
-            aspectRatio: 1,
-            child: ColoredBox(
-              color: AppColors.surfaceMuted,
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  AnimatedSwitcher(
-                    duration: AppDurations.standard,
-                    child: Image(
-                      key: ValueKey<ScanScene>(_scene),
-                      image: AssetImage(_scene.picture),
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      height: double.infinity,
+        FractionallySizedBox(
+          // A little over half the width, in the middle.
+          widthFactor: ScanShowcase.frameWidth,
+          child: ClipRRect(
+            key: const ValueKey<String>('home-scan-showcase'),
+            borderRadius: BorderRadius.circular(AppRadii.largeCard),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: ColoredBox(
+                color: AppColors.surfaceMuted,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    AnimatedSwitcher(
+                      duration: AppDurations.standard,
+                      child: Image(
+                        key: ValueKey<ScanScene>(_scene),
+                        image: AssetImage(_scene.picture),
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                      ),
                     ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.all(AppSpacing.lg),
-                    child: CustomPaint(painter: _CornersPainter()),
-                  ),
-                  _Sweep(key: ValueKey<ScanScene>(_scene)),
-                  if (_scene.fromAlbum)
-                    const Positioned(
-                      right: AppSpacing.xxl,
-                      bottom: AppSpacing.xxl,
-                      child: _UploadMark(),
+                    const Padding(
+                      padding: EdgeInsets.all(AppSpacing.lg),
+                      child: CustomPaint(painter: _CornersPainter()),
                     ),
-                ],
+                    _Sweep(key: ValueKey<ScanScene>(_scene)),
+                    if (_scene.fromAlbum)
+                      const Positioned(
+                        right: AppSpacing.lg,
+                        bottom: AppSpacing.lg,
+                        child: _UploadMark(),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
