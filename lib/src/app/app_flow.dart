@@ -273,6 +273,8 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     if (previous == AppRoute.onboardingResult && previous != current) {
       _newRepeatCard = false;
     }
+    // Leaving 최근 판정한 술 ends the picking.
+    if (current != AppRoute.fitJudgments) _judgmentsEditing.stop();
     if (ask) unawaited(_notificationPrompt.offer());
   }
 
@@ -370,6 +372,10 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     final FitJudgments judgments => FitJudgmentLog(judgments),
     _ => null,
   };
+
+  /// Whether 최근 판정한 술 is picking rows to delete; its header chip and
+  /// list share it.
+  final FitJudgmentsEditing _judgmentsEditing = FitJudgmentsEditing();
 
   /// Bumped when the reader's cards change, so the fit search and a
   /// bottle's fit page, which stay mounted under the record made from them,
@@ -565,6 +571,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   @override
   void dispose() {
     _fitJudgments?.changes.dispose();
+    _judgmentsEditing.dispose();
     _watchedRouter?.removeListener(_routeChanged);
     _sensorySkip.dispose();
     _recordPrice?.dispose();

@@ -6,8 +6,10 @@ import '../../../core/format/dates.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_filter_chip.dart';
+import '../../../widgets/app_dialog.dart';
+import '../../../widgets/app_chip.dart';
+import '../../../widgets/app_button.dart';
 import '../../../widgets/app_icon.dart';
-import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_tap_slop.dart';
@@ -21,16 +23,14 @@ import 'taste_fit_search_screen.dart' show TasteFitSelection;
 
 const String fitJudgmentsTitle = '최근 판정한 술';
 const String fitJudgmentsMoreLabel = '더보기';
+const String fitJudgmentsDeleteLabel = '지우기';
+const String fitJudgmentsCancelLabel = '취소';
 const String fitJudgmentsClearLabel = '전체 지우기';
+String fitJudgmentsDeletePickedLabel(int picked) =>
+    picked > 0 ? '선택 지우기 ($picked)' : '선택 지우기';
+const String fitJudgmentsClearTitle = '판정한 술을 모두 지울까요?';
+const String fitJudgmentsClearBody = '지운 판정은 되돌릴 수 없어요.';
 const String fitJudgmentsEmpty = '카메라나 앨범 사진으로 판정한 술이 여기에 쌓여요.';
-
-/// What a judgment found, under the title of its list.
-String fitJudgmentFoundNote(FitJudgmentSource source, int found) =>
-    switch (source) {
-      FitJudgmentSource.bottle => '찍은 사진에서 $found병을 찾았어요.',
-      FitJudgmentSource.menu => '메뉴판에서 $found개를 찾았어요.',
-      FitJudgmentSource.album => '사진에서 $found개를 찾았어요.',
-    };
 
 /// A judgment's first drink, and how many more: 몬테스 알파 시라 외 5병.
 String fitJudgmentHeadline(FitJudgment judgment) {
@@ -116,7 +116,7 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
   Widget build(BuildContext context) => LabelResultsScreen(
     finds: widget.judgment.drinks,
     fit: _fit,
-    foundNote: (found) => fitJudgmentFoundNote(widget.judgment.source, found),
+    closeAsBack: true,
     onClose: () => Navigator.of(context).pop(),
     onSelect: _select,
   );
@@ -188,16 +188,75 @@ const _chevron = AppIcon(
 /// The chevron at a row's right end.
 Widget get fitJudgmentChevron => _chevron;
 
-/// 최근 판정한 술 in full: the chips over the list keep one source; each row
-/// opens its list again, and its trash takes it out. 전체 지우기 empties it.
+/// What the header's 지우기 chip and the 더보기 list share: whether rows are
+/// being picked to delete, and whether there is any row to pick.
+class FitJudgmentsEditing extends ChangeNotifier {
+  bool _selecting = false;
+  bool _hasJudgments = false;
+
+  bool get selecting => _selecting;
+  bool get hasJudgments => _hasJudgments;
+
+  void toggle() => _set(selecting: !_selecting);
+  void stop() => _set(selecting: false);
+
+  set hasJudgments(bool value) {
+    if (value == _hasJudgments) return;
+    _hasJudgments = value;
+    // With nothing left there is nothing to pick.
+    if (!value) _selecting = false;
+    notifyListeners();
+  }
+
+  void _set({required bool selecting}) {
+    if (selecting == _selecting) return;
+    _selecting = selecting;
+    notifyListeners();
+  }
+}
+
+/// The chip at the header's right: 지우기 starts picking, 취소 ends it. Not
+/// there while the list is empty.
+class FitJudgmentsDeleteChip extends StatelessWidget {
+  const FitJudgmentsDeleteChip({required this.editing, super.key});
+
+  final FitJudgmentsEditing editing;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: editing,
+    builder: (context, _) {
+      if (!editing.hasJudgments) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(right: AppSpacing.md),
+        child: Center(
+          child: AppChip(
+            key: const ValueKey<String>('fit-judgments-delete-chip'),
+            label: editing.selecting
+                ? fitJudgmentsCancelLabel
+                : fitJudgmentsDeleteLabel,
+            leadingIcon: editing.selecting ? null : AppIconAsset.trash,
+            onPressed: editing.toggle,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// 최근 판정한 술 in full: the chips over the list keep one source; a row
+/// opens its list again. While [editing] picks, a row is checked instead,
+/// and the bar at the bottom takes out the checked ones or all of them.
 class FitJudgmentsScreen extends StatefulWidget {
   const FitJudgmentsScreen({
     required this.log,
+    required this.editing,
     required this.onOpen,
     super.key,
   });
 
   final FitJudgmentLog log;
+  final FitJudgmentsEditing editing;
   final ValueChanged<FitJudgment> onOpen;
 
   /// The judgments kept on the account; one page holds them all.
@@ -212,21 +271,42 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
   List<FitJudgment>? _judgments;
   Object? _loadError;
   int _request = 0;
+  final Set<String> _picked = <String>{};
+  bool _deleting = false;
 
   @override
   void initState() {
     super.initState();
     widget.log.changes.addListener(_reload);
+    widget.editing.addListener(_editingChanged);
     unawaited(_load());
   }
 
   @override
   void dispose() {
     widget.log.changes.removeListener(_reload);
+    widget.editing.removeListener(_editingChanged);
     super.dispose();
   }
 
   void _reload() => unawaited(_load());
+
+  /// Picking ended: nothing stays checked.
+  void _editingChanged() {
+    if (!widget.editing.selecting && _picked.isNotEmpty) {
+      setState(_picked.clear);
+    } else {
+      setState(() {});
+    }
+  }
+
+  void _show(List<FitJudgment>? judgments) {
+    _judgments = judgments;
+    if (judgments != null) {
+      _picked.retainAll(<String>{for (final one in judgments) one.id});
+      widget.editing.hasJudgments = judgments.isNotEmpty;
+    }
+  }
 
   Future<void> _load() async {
     final request = ++_request;
@@ -237,7 +317,7 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
         limit: FitJudgmentsScreen.pageSize,
       );
       if (!mounted || request != _request) return;
-      setState(() => _judgments = page.judgments);
+      setState(() => _show(page.judgments));
     } catch (error) {
       if (!mounted || request != _request) return;
       setState(() {
@@ -255,80 +335,148 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
     unawaited(_load());
   }
 
-  /// Takes [judgment] out at once; a failure brings it back and says so.
-  Future<void> _delete(FitJudgment judgment) async {
-    final shown = _judgments;
-    setState(() {
-      _judgments = <FitJudgment>[
-        for (final one in shown ?? const <FitJudgment>[])
-          if (one.id != judgment.id) one,
-      ];
-    });
+  void _toggle(FitJudgment judgment) => setState(() {
+    if (!_picked.remove(judgment.id)) _picked.add(judgment.id);
+  });
+
+  /// Takes out the checked ones; a failure leaves them and says so.
+  Future<void> _deletePicked() async {
+    if (_picked.isEmpty || _deleting) return;
+    setState(() => _deleting = true);
     try {
-      await widget.log.delete(judgment.id);
-    } catch (error) {
+      await widget.log.delete(_picked.toList());
       if (!mounted) return;
-      setState(() => _judgments = shown);
-      showAppSnackBar(
-        context,
-        failureLine(error, '지우지 못했어요. 잠시 후 다시 시도해 주세요.'),
-      );
+      widget.editing.stop();
+    } catch (error) {
+      if (mounted) {
+        showAppSnackBar(
+          context,
+          failureLine(error, '지우지 못했어요. 잠시 후 다시 시도해 주세요.'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
+  /// Asks first, then takes out every judgment, of every source.
   Future<void> _clear() async {
-    final shown = _judgments;
-    setState(() => _judgments = const <FitJudgment>[]);
+    if (_deleting) return;
+    final clear = await showAppDialog<bool>(
+      context: context,
+      builder: (context) => AppDialogBody(
+        title: fitJudgmentsClearTitle,
+        body: fitJudgmentsClearBody,
+        actions: <Widget>[
+          AppButton(
+            label: fitJudgmentsCancelLabel,
+            onPressed: () => Navigator.of(context).pop(false),
+            variant: AppButtonVariant.neutral,
+            size: AppButtonSize.popup,
+          ),
+          AppButton(
+            key: const ValueKey<String>('fit-judgments-clear-confirm'),
+            label: fitJudgmentsClearLabel,
+            onPressed: () => Navigator.of(context).pop(true),
+            variant: AppButtonVariant.destructive,
+            size: AppButtonSize.popup,
+          ),
+        ],
+      ),
+    );
+    if (!(clear ?? false) || !mounted) return;
+    setState(() => _deleting = true);
     try {
       await widget.log.clear();
+      if (mounted) widget.editing.stop();
     } catch (error) {
-      if (!mounted) return;
-      setState(() => _judgments = shown);
-      showAppSnackBar(
-        context,
-        failureLine(error, '지우지 못했어요. 잠시 후 다시 시도해 주세요.'),
-      );
+      if (mounted) {
+        showAppSnackBar(
+          context,
+          failureLine(error, '지우지 못했어요. 잠시 후 다시 시도해 주세요.'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: <Widget>[
-      const SizedBox(height: AppSpacing.sm),
-      AppTapSlop(
-        slop: AppFilterChip.rowTapSlop,
-        along: Axis.horizontal,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenX),
-          child: Row(
-            children: <Widget>[
-              for (final (source, label) in <(FitJudgmentSource?, String)>[
-                (null, '전체'),
-                for (final source in FitJudgmentSource.values)
-                  (source, source.label),
-              ]) ...<Widget>[
-                AppFilterChip(
-                  key: ValueKey<String>(
-                    'fit-judgments-filter-${source?.wire ?? 'all'}',
+  Widget build(BuildContext context) {
+    final selecting = widget.editing.selecting;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: AppSpacing.sm),
+        AppTapSlop(
+          slop: AppFilterChip.rowTapSlop,
+          along: Axis.horizontal,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenX),
+            child: Row(
+              children: <Widget>[
+                for (final (source, label) in <(FitJudgmentSource?, String)>[
+                  (null, '전체'),
+                  for (final source in FitJudgmentSource.values)
+                    (source, source.label),
+                ]) ...<Widget>[
+                  AppFilterChip(
+                    key: ValueKey<String>(
+                      'fit-judgments-filter-${source?.wire ?? 'all'}',
+                    ),
+                    label: label,
+                    selected: _source == source,
+                    onPressed: () => _choose(source),
                   ),
-                  label: label,
-                  selected: _source == source,
-                  onPressed: () => _choose(source),
-                ),
-                const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
               ],
-            ],
+            ),
           ),
         ),
+        const SizedBox(height: AppSpacing.md),
+        Expanded(child: _list(selecting)),
+        if (selecting) _deleteBar(),
+      ],
+    );
+  }
+
+  Widget _deleteBar() => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenX,
+        AppSpacing.sm,
+        AppSpacing.screenX,
+        AppSpacing.lg,
       ),
-      const SizedBox(height: AppSpacing.md),
-      Expanded(child: _list()),
-    ],
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: AppButton(
+              key: const ValueKey<String>('fit-judgments-clear'),
+              label: fitJudgmentsClearLabel,
+              variant: AppButtonVariant.secondary,
+              onPressed: _deleting ? null : () => unawaited(_clear()),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: AppButton(
+              key: const ValueKey<String>('fit-judgments-delete-picked'),
+              label: fitJudgmentsDeletePickedLabel(_picked.length),
+              onPressed: _picked.isEmpty || _deleting
+                  ? null
+                  : () => unawaited(_deletePicked()),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 
-  Widget _list() {
+  Widget _list(bool selecting) {
     if (_loadError case final error?) {
       return Center(
         child: AppErrorView(
@@ -357,43 +505,52 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
         AppSpacing.xxxl,
       ),
       children: <Widget>[
-        // 전체 지우기 clears every source, so it stands over 전체 only.
-        if (_source == null)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              key: const ValueKey<String>('fit-judgments-clear'),
-              onPressed: () => unawaited(_clear()),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.textTertiary,
-                minimumSize: const Size(0, 36),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: const Text(
-                fitJudgmentsClearLabel,
-                style: AppTextStyles.caption,
-              ),
-            ),
-          ),
         for (final (index, judgment) in judgments.indexed) ...<Widget>[
           if (index > 0)
             const Divider(height: 1, color: AppColors.borderSubtle),
           FitJudgmentRow(
             judgment: judgment,
-            onTap: () => widget.onOpen(judgment),
-            trailing: AppIconButton(
-              key: ValueKey<String>('fit-judgment-delete-${judgment.id}'),
-              tooltip: '지우기',
-              onPressed: () => unawaited(_delete(judgment)),
-              child: const AppIcon(
-                AppIconAsset.trash,
-                size: AppSizes.iconMd,
-                color: AppColors.textSecondary,
-              ),
-            ),
+            onTap: selecting
+                ? () => _toggle(judgment)
+                : () => widget.onOpen(judgment),
+            trailing: selecting
+                ? _PickMark(picked: _picked.contains(judgment.id))
+                : fitJudgmentChevron,
           ),
         ],
       ],
     );
   }
+}
+
+/// A row's check while judgments are picked: an empty ring, or filled with
+/// a check once picked.
+class _PickMark extends StatelessWidget {
+  const _PickMark({required this.picked});
+
+  final bool picked;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    checked: picked,
+    child: Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: picked ? AppColors.actionPrimary : Colors.transparent,
+        border: Border.all(
+          color: picked ? AppColors.actionPrimary : AppColors.borderStrong,
+          width: 1.5,
+        ),
+      ),
+      child: picked
+          ? const AppIcon(
+              AppIconAsset.checkMark,
+              size: 16,
+              color: AppColors.textOnPrimary,
+            )
+          : null,
+    ),
+  );
 }

@@ -14,12 +14,12 @@ const String labelResultsMoreLabel = '더 찍기';
 const String labelResultsSearchLabel = '검색';
 const String labelResultsRankTitle = '잘 맞는 술 순위';
 
-/// The title when no find has a face to rank by.
-const String labelResultsFoundTitle = '찾은 술';
-String labelResultsFoundNote(int found) => '찍은 사진에서 $found병을 찾았어요.';
+/// Under the title of the ranking: what it leaves out.
+const String labelResultsRankNote = '주종의 기록이 없거나 찾지 못한 상품들을 제외한 기록이에요.';
 
-/// Over the finds without a face, which stand apart from the ranked ones.
-const String labelResultsUnjudgedNote = '해당 주종의 기록이 없어서 판정할 수 없어요';
+/// When drinks were found but none of a kind the member has recorded.
+const String labelResultsUnjudgedTitle = '판정할 수 있는 술이 없어요';
+const String labelResultsUnjudgedNote = '기록한 적 있는 주종의 술만 판정할 수 있어요.';
 
 /// Under the count while some bottles' answers are still out.
 String labelResultsCheckingNote(int bottles) => '$bottles병은 아직 확인하고 있어요.';
@@ -27,11 +27,6 @@ const String labelResultsCheckingTitle = '술을 확인하고 있어요';
 const String labelResultsCheckingWait = '조금만 기다려 주세요.';
 const String labelResultsNoneTitle = '술을 찾지 못했어요';
 const String labelResultsNoneNote = '라벨이 잘 보이게 가까이에서 다시 찍거나\n이름으로 검색해 보세요.';
-
-/// Over the names a photo of a list printed that the catalog holds no sure
-/// drink for.
-const String labelResultsMissedTitle = '찾지 못한 술';
-const String labelResultsMissedNote = '술결에 아직 없거나 어느 술인지 확실하지 않아요.';
 
 /// [finds] best fit first, each with its face; drinks of one face keep the
 /// order they are in. A drink without a face is left out.
@@ -57,38 +52,31 @@ List<(CatalogDrink, TasteFitBadge)> labelFindsRanked(
   ];
 }
 
-/// The drinks the photos showed, on a screen of their own: the ones with a
-/// fit face ranked best first, then the ones the reader has no record of
-/// their kind to judge by, under the sentence that says so. 더 찍기 and 검색
-/// stand at the top left and the ✕ that closes the finds at the top right.
-/// A row opens the drink's fit page. A photo of a list adds the names it
-/// printed that no drink was found for ([missed]), under the finds.
+/// The drinks the photos showed, on a screen of their own: only the ones
+/// with a fit face, ranked best first, under a line that says what is left
+/// out (drinks of a kind the reader has not recorded, and names no drink
+/// was found for). 더 찍기 and 검색 stand at the top left and the ✕ that
+/// closes the finds at the top right; a list opened again ([closeAsBack])
+/// has only a back arrow at the top left. A row opens the drink's fit page.
 class LabelResultsScreen extends StatelessWidget {
   const LabelResultsScreen({
     required this.finds,
     required this.fit,
     required this.onClose,
+    required this.onSelect,
     this.onMore,
     this.onSearch,
-    required this.onSelect,
+    this.closeAsBack = false,
     this.checking = 0,
-    this.missed = const <String>[],
     this.moreLabel = labelResultsMoreLabel,
     this.moreIcon = AppIconAsset.camera,
-    this.foundNote = labelResultsFoundNote,
     this.noneNote = labelResultsNoneNote,
     super.key,
   });
 
-  /// Names printed on the photo that no drink was found for.
-  final List<String> missed;
-
   /// The chip that adds more photos.
   final String moreLabel;
   final AppIconAsset moreIcon;
-
-  /// Under the title: how many drinks were found.
-  final String Function(int found) foundNote;
 
   /// What to do when nothing was found.
   final String noneNote;
@@ -106,16 +94,14 @@ class LabelResultsScreen extends StatelessWidget {
   final VoidCallback? onMore;
   final VoidCallback? onSearch;
   final VoidCallback onClose;
+
+  /// [onClose] is a back arrow at the top left instead of the ✕.
+  final bool closeAsBack;
   final ValueChanged<CatalogDrink> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final ranked = labelFindsRanked(finds, fit);
-    final rankedIds = <String>{for (final (drink, _) in ranked) drink.id};
-    final unjudged = <CatalogDrink>[
-      for (final drink in finds)
-        if (!rankedIds.contains(drink.id)) drink,
-    ];
     return AppPaperScaffold(
       body: SafeArea(
         bottom: false,
@@ -126,7 +112,20 @@ class LabelResultsScreen extends StatelessWidget {
               height: 48,
               child: Row(
                 children: <Widget>[
-                  const SizedBox(width: AppSpacing.sheetX),
+                  if (closeAsBack) ...<Widget>[
+                    const SizedBox(width: AppSpacing.sm),
+                    AppIconButton(
+                      key: const ValueKey<String>('label-results-back'),
+                      tooltip: '이전 화면으로 이동',
+                      onPressed: onClose,
+                      child: const AppIcon(
+                        AppIconAsset.previous,
+                        size: AppSizes.iconLg,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ] else
+                    const SizedBox(width: AppSpacing.sheetX),
                   if (onMore case final more?) ...<Widget>[
                     AppChip(
                       key: const ValueKey<String>('label-results-more'),
@@ -148,23 +147,31 @@ class LabelResultsScreen extends StatelessWidget {
                       onPressed: search,
                     ),
                   const Spacer(),
-                  AppIconButton(
-                    key: const ValueKey<String>('label-results-close'),
-                    tooltip: '닫기',
-                    onPressed: onClose,
-                    child: const AppIcon(
-                      AppIconAsset.close,
-                      size: AppSizes.iconLg,
-                      color: AppColors.textPrimary,
+                  if (!closeAsBack) ...<Widget>[
+                    AppIconButton(
+                      key: const ValueKey<String>('label-results-close'),
+                      tooltip: '닫기',
+                      onPressed: onClose,
+                      child: const AppIcon(
+                        AppIconAsset.close,
+                        size: AppSizes.iconLg,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
+                    const SizedBox(width: AppSpacing.md),
+                  ],
                 ],
               ),
             ),
             Expanded(
-              child: finds.isEmpty && missed.isEmpty
-                  ? _NothingFound(checking: checking > 0, note: noneNote)
+              child: ranked.isEmpty
+                  ? _NothingFound(
+                      checking: checking > 0,
+                      title: finds.isEmpty
+                          ? labelResultsNoneTitle
+                          : labelResultsUnjudgedTitle,
+                      note: finds.isEmpty ? noneNote : labelResultsUnjudgedNote,
+                    )
                   : ListView(
                       padding: EdgeInsets.fromLTRB(
                         AppSpacing.sheetX,
@@ -173,17 +180,14 @@ class LabelResultsScreen extends StatelessWidget {
                         AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
                       ),
                       children: <Widget>[
-                        Text(
-                          finds.isEmpty
-                              ? labelResultsNoneTitle
-                              : ranked.isEmpty
-                              ? labelResultsFoundTitle
-                              : labelResultsRankTitle,
+                        const Text(
+                          labelResultsRankTitle,
                           style: AppTextStyles.sheetTitle,
                         ),
                         const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          finds.isEmpty ? noneNote : foundNote(finds.length),
+                        const Text(
+                          labelResultsRankNote,
+                          key: ValueKey<String>('label-results-note'),
                           style: AppTextStyles.sheetBody,
                         ),
                         if (checking > 0) ...<Widget>[
@@ -203,57 +207,20 @@ class LabelResultsScreen extends StatelessWidget {
                           ),
                         ],
                         const SizedBox(height: AppSpacing.lg),
-                        if (ranked.isNotEmpty)
-                          _Rows(
-                            key: const ValueKey<String>('label-results-ranked'),
-                            rows: <_FindRow>[
-                              for (final (index, (drink, badge))
-                                  in ranked.indexed)
-                                _FindRow(
-                                  drink: drink,
-                                  // One find has nothing to be placed among.
-                                  place: ranked.length > 1 ? index + 1 : null,
-                                  badge: badge,
-                                  onTap: () => onSelect(drink),
-                                ),
-                            ],
-                          ),
-                        if (unjudged.isNotEmpty) ...<Widget>[
-                          if (ranked.isNotEmpty)
-                            const SizedBox(height: AppSpacing.xxl),
-                          const Text(
-                            labelResultsUnjudgedNote,
-                            key: ValueKey<String>('label-results-unjudged'),
-                            style: AppTextStyles.sheetBody,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          _Rows(
-                            rows: <_FindRow>[
-                              for (final drink in unjudged)
-                                _FindRow(
-                                  drink: drink,
-                                  place: null,
-                                  badge: null,
-                                  onTap: () => onSelect(drink),
-                                ),
-                            ],
-                          ),
-                        ],
-                        if (missed.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: AppSpacing.xxl),
-                          const Text(
-                            labelResultsMissedTitle,
-                            key: ValueKey<String>('label-results-missed'),
-                            style: AppTextStyles.sectionTitle,
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          const Text(
-                            labelResultsMissedNote,
-                            style: AppTextStyles.sheetBody,
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          _MissedNames(missed),
-                        ],
+                        _Rows(
+                          key: const ValueKey<String>('label-results-ranked'),
+                          rows: <_FindRow>[
+                            for (final (index, (drink, badge))
+                                in ranked.indexed)
+                              _FindRow(
+                                drink: drink,
+                                // One find has nothing to be placed among.
+                                place: ranked.length > 1 ? index + 1 : null,
+                                badge: badge,
+                                onTap: () => onSelect(drink),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
             ),
@@ -267,10 +234,15 @@ class LabelResultsScreen extends StatelessWidget {
 /// The page when the photos gave no drink: what happened and what to do,
 /// with 더 찍기 and 검색 in the header above it.
 class _NothingFound extends StatelessWidget {
-  const _NothingFound({required this.checking, required this.note});
+  const _NothingFound({
+    required this.checking,
+    required this.title,
+    required this.note,
+  });
 
   /// Whether some bottles' answers are still out.
   final bool checking;
+  final String title;
   final String note;
 
   @override
@@ -290,7 +262,7 @@ class _NothingFound extends StatelessWidget {
           SizedBox(height: AppSpacing.md),
         ],
         Text(
-          checking ? labelResultsCheckingTitle : labelResultsNoneTitle,
+          checking ? labelResultsCheckingTitle : title,
           textAlign: TextAlign.center,
           style: AppTextStyles.sheetTitle,
         ),
@@ -302,35 +274,6 @@ class _NothingFound extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-/// The names no drink was found for, one a row on the page, as printed.
-class _MissedNames extends StatelessWidget {
-  const _MissedNames(this.names);
-
-  final List<String> names;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: <Widget>[
-      for (final (index, name) in names.indexed) ...<Widget>[
-        if (index != 0) const Divider(height: 1, color: AppColors.borderSubtle),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodyMuted,
-            ),
-          ),
-        ),
-      ],
-    ],
   );
 }
 

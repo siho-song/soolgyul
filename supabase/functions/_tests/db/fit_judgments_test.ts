@@ -79,8 +79,10 @@ async function list(
   );
   return rows[0].page;
 }
-const remove = (db: PGlite, judgment: string) =>
-  db.query("select public.soolgyul_delete_my_fit_judgment($1)", [judgment]);
+const remove = (db: PGlite, ...judgments: string[]) =>
+  db.query("select public.soolgyul_delete_my_fit_judgments($1::uuid[])", [
+    judgments,
+  ]);
 const clear = (db: PGlite) =>
   db.query("select public.soolgyul_clear_my_fit_judgments()");
 const judgedAt = (db: PGlite, judgment: string, at: string) =>
@@ -161,6 +163,11 @@ Deno.test("a judgment keeps its drinks in order, grows, and reads as search rows
       await remove(db, menu);
       await remove(db, menu);
       same((await list(db)).judgments.map((j) => j.id), [album], "taken out");
+      // Several picked go together.
+      const third = (await keep(db, "bottle", [SECOND]))!;
+      await remove(db, album!, third);
+      same((await list(db)).total, 0, "picked ones taken out");
+      await keep(db, "menu", [SHOWN]);
       await clear(db);
       same((await list(db)).total, 0, "cleared");
     });

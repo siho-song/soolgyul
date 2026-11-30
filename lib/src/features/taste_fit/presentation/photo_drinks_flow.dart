@@ -35,10 +35,8 @@ import 'widgets/label_reading_screen.dart';
 import 'widgets/label_shots_review_screen.dart';
 
 const String photoDrinksMoreLabel = '다른 사진';
-String photoDrinksFoundNote(int found) => '사진에서 $found개를 찾았어요.';
 const String photoDrinksNoneNote = '술 이름이 잘 보이는 사진을 고르거나\n이름으로 검색해 보세요.';
 const String menuDrinksGuide = '메뉴판의 술 이름이 잘 보이게 찍어 주세요';
-String menuDrinksFoundNote(int found) => '메뉴판에서 $found개를 찾았어요.';
 const String menuDrinksNoneNote = '술 이름이 잘 보이게 다시 찍거나\n이름으로 검색해 보세요.';
 const String photoDrinksLeaveTitle = '결과를 닫을까요?';
 const String photoDrinksLeaveBody = '닫으면 찾은 술 목록이 사라져요.';
@@ -272,7 +270,6 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   bool _listed = false;
 
   List<CatalogDrink> _finds = const <CatalogDrink>[];
-  List<String> _missed = const <String>[];
   TasteFitResponse? _fit;
 
   /// Goes up with every reading, so a reading left behind lists nothing.
@@ -325,10 +322,6 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       }
       setState(() {
         _add(added);
-        _missed = <String>{
-          ..._missed,
-          for (final one in named) ...one.missed,
-        }.toList();
         _listed = true;
         _reading = false;
       });
@@ -385,7 +378,6 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   /// Puts [known] at the end of the list; called while the state is set.
   void _add(({List<CatalogDrink> drinks, TasteFitResponse? fit}) known) {
     _finds = <CatalogDrink>[..._finds, ...known.drinks];
-    _judgment?.keep(_finds);
     if (known.fit case final judged?) {
       _fit = TasteFitResponse(
         hasCards: judged.hasCards,
@@ -394,6 +386,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
         ),
       );
     }
+    _judgment?.keep(_finds, _fit);
   }
 
   Future<void> _more() async {
@@ -516,10 +509,8 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
           : LabelResultsScreen(
               finds: _finds,
               fit: _fit,
-              missed: _missed,
               moreLabel: menu ? labelResultsMoreLabel : photoDrinksMoreLabel,
               moreIcon: menu ? AppIconAsset.camera : AppIconAsset.photoUpload,
-              foundNote: menu ? menuDrinksFoundNote : photoDrinksFoundNote,
               noneNote: menu ? menuDrinksNoneNote : photoDrinksNoneNote,
               onMore: () => unawaited(_more()),
               onSearch: () => unawaited(_search()),

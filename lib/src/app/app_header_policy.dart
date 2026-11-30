@@ -60,6 +60,7 @@ abstract final class AppHeaderPolicy {
     ValueListenable<SensorySkip?>? sensorySkip,
     List<Widget> resultActions = const <Widget>[],
     List<Widget> tasteFitActions = const <Widget>[],
+    List<Widget> fitJudgmentsActions = const <Widget>[],
     bool resultShowsSavedCard = false,
     VoidCallback? resultOnClose,
     VoidCallback? resultEditBack,
@@ -138,6 +139,7 @@ abstract final class AppHeaderPolicy {
       AppRoute.fitJudgments => AppTopBar.back(
         onPressed: onBack,
         title: fitJudgmentsTitle,
+        actions: fitJudgmentsActions,
       ),
       AppRoute.savedTerms => AppTopBar.back(
         onPressed: onBack,

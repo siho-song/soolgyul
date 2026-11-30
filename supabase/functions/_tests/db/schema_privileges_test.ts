@@ -34,7 +34,7 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_admin_start_marketing_push",
     "soolgyul_clear_my_fit_judgments",
     "soolgyul_complete_my_profile",
-    "soolgyul_delete_my_fit_judgment",
+    "soolgyul_delete_my_fit_judgments",
     "soolgyul_editorial_object_editable",
     "soolgyul_get_marketing_consent",
     "soolgyul_get_my_deletion_state",

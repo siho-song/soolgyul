@@ -467,7 +467,6 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       for (final drink in known.drinks)
         if (listed.add(drink.id)) drink,
     ];
-    _judgment?.keep(_finds);
     if (known.fit case final judged?) {
       _fit = TasteFitResponse(
         hasCards: judged.hasCards,
@@ -476,6 +475,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         ),
       );
     }
+    _judgment?.keep(_finds, _fit);
   }
 
   /// Lists [drinks] once their verdicts are known. A drink

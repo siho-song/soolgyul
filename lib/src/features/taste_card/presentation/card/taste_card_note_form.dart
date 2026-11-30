@@ -78,6 +78,16 @@ class _NoteDraft extends ChangeNotifier {
         _changed();
       });
     }
+    // A day or stars left in a form that reads are written out as kept
+    // (260901 and 20260901 as 2026.09.01, 3.2 as 3.0).
+    box(_DraftBox.purchasedOn).focus.addListener(() {
+      if (!box(_DraftBox.purchasedOn).focus.hasFocus) {
+        _checkDay(_DraftBox.purchasedOn);
+      }
+    });
+    box(_DraftBox.rating).focus.addListener(() {
+      if (!box(_DraftBox.rating).focus.hasFocus) _checkRating();
+    });
     _opening = opening;
     servings = List<String>.of(entries.servings);
     appearance = entries.valueOf(TastingNoteField.appearance);
@@ -299,7 +309,8 @@ class _Box {
 
 /// 기본 정보's form in edit mode: 평점 | 구입 날짜, 가격 (KRW) | 구입처, then
 /// across the line 재음용 의사, 음용 방식, 누구와 어디서, 페어링 and 총평. The day is
-/// typed (2020.01.05, 20200105 or 200105) and written out on 완료; the price
+/// typed as digits (20200105 or 200105, an impossible month or day not let
+/// in) and written out as 2020.01.05 once the box is left; the price
 /// shows its commas as it is typed. 음용 방식 and 재음용 의사 open their
 /// choices.
 class _NoteEditForm extends StatelessWidget {
@@ -481,15 +492,16 @@ class _NoteEditForm extends StatelessWidget {
             _text(
               _DraftBox.rating,
               '평점',
-              '예) 3.5',
+              '3.5',
               keyboard: const TextInputType.numberWithOptions(decimal: true),
               maxLength: 4,
             ),
             _text(
               _DraftBox.purchasedOn,
               '구입 날짜',
-              '예) 2026.09.01',
-              keyboard: TextInputType.datetime,
+              '20260901',
+              keyboard: TextInputType.number,
+              formatters: const <TextInputFormatter>[_DayFormatter()],
               maxLength: 10,
             ),
           ),
@@ -498,20 +510,20 @@ class _NoteEditForm extends StatelessWidget {
             _text(
               _DraftBox.price,
               '가격 (KRW)',
-              '예) 50,000',
+              '50,000',
               keyboard: TextInputType.number,
               formatters: const <TextInputFormatter>[_WonFormatter()],
               maxLength: 10,
             ),
-            _text(_DraftBox.place, '구입처', '예) 와인샵'),
+            _text(_DraftBox.place, '구입처', '와인샵'),
           ),
           gap,
           revisitBox,
           gap,
           if (servingBox != null) ...<Widget>[servingBox, gap],
-          _text(_DraftBox.companionPlace, '누구와 어디서', '예) 친구와 집에서'),
+          _text(_DraftBox.companionPlace, '누구와 어디서', '친구와 집에서'),
           gap,
-          _text(_DraftBox.pairing, '페어링', '예) 스테이크, 치즈'),
+          _text(_DraftBox.pairing, '페어링', '스테이크, 치즈'),
           gap,
           _text(
             _DraftBox.overall,
@@ -546,6 +558,25 @@ class _NoteFormField extends StatelessWidget {
 
 /// Keeps the digits of a price and writes them with commas as they are
 /// typed: 80000 shows as 80,000, the cursor kept after the same digit.
+/// The day box as it is typed, the rule of the birth date's: digits only,
+/// and none that leaves no month or day to come (13 as the month, 32 as the
+/// day); the box keeps what it had. A day already written out with its
+/// dots is let be until it is read.
+class _DayFormatter extends TextInputFormatter {
+  const _DayFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    if (RegExp(r'[^0-9.]').hasMatch(text)) return oldValue;
+    if (text.contains('.')) return newValue;
+    return canBecomeDay(text) ? newValue : oldValue;
+  }
+}
+
 class _WonFormatter extends TextInputFormatter {
   const _WonFormatter();
 

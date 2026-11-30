@@ -47,7 +47,9 @@ class _HistoryDayCardState extends State<HistoryDayCard> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(viewportFraction: .84);
+    _pageController = PageController(
+      viewportFraction: _HistoryRecordSlide.pageFraction,
+    );
   }
 
   @override
@@ -114,7 +116,8 @@ class _HistoryDayCardState extends State<HistoryDayCard> {
         LayoutBuilder(
           builder: (context, constraints) {
             final cardWidth =
-                constraints.maxWidth * .84 - _HistoryRecordSlide.gap;
+                constraints.maxWidth * _HistoryRecordSlide.pageFraction -
+                _HistoryRecordSlide.gap;
             final scaler = MediaQuery.textScalerOf(context);
             final style = _HistoryRecordSummary.drawnStyle(context);
             // Every card is as tall as one whose line takes three lines and
@@ -221,8 +224,13 @@ class _HistoryRecordSlide extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onTap;
 
-  /// The room between two records, which lie on the page with no box.
-  static const gap = AppSpacing.xl;
+  /// The room between two records, which lie on the page with no box; the
+  /// thin line stands in its middle.
+  static const gap = AppSpacing.xl * 2;
+
+  /// How much of the width one record and its gap take; the next record
+  /// shows past it.
+  static const pageFraction = .88;
   static const _imageAspect = 708 / 459;
   static const _chipHeight = 28.0;
 
