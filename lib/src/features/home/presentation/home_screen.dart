@@ -121,34 +121,35 @@ class HomeScreen extends ConsumerWidget {
           const ScanShowcase(),
           if (onScanCamera != null || onFindInPhoto != null) ...<Widget>[
             const SizedBox(height: AppSpacing.xl),
-            // Two pictures side by side in the middle, their names under.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                if (onScanCamera case final open?)
-                  Flexible(
-                    child: _FindTile(
-                      key: const ValueKey<String>('home-scan-camera'),
-                      picture: 'assets/images/home/scan_camera.webp',
-                      label: scanCameraLabel,
-                      note: scanCameraNote,
-                      onPressed: open,
+            // Two white cards side by side, each as tall as the taller.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (onScanCamera case final open?)
+                    Expanded(
+                      child: _FindTile(
+                        key: const ValueKey<String>('home-scan-camera'),
+                        picture: 'assets/images/home/scan_camera.webp',
+                        label: scanCameraLabel,
+                        note: scanCameraNote,
+                        onPressed: open,
+                      ),
                     ),
-                  ),
-                if (onScanCamera != null && onFindInPhoto != null)
-                  const SizedBox(width: AppSpacing.md),
-                if (onFindInPhoto case final open?)
-                  Flexible(
-                    child: _FindTile(
-                      key: const ValueKey<String>('home-find-in-photo'),
-                      picture: 'assets/images/home/scan_album.webp',
-                      label: findInPhotoLabel,
-                      note: findInPhotoNote,
-                      onPressed: open,
+                  if (onScanCamera != null && onFindInPhoto != null)
+                    const SizedBox(width: AppSpacing.sm),
+                  if (onFindInPhoto case final open?)
+                    Expanded(
+                      child: _FindTile(
+                        key: const ValueKey<String>('home-find-in-photo'),
+                        picture: 'assets/images/home/scan_album.webp',
+                        label: findInPhotoLabel,
+                        note: findInPhotoNote,
+                        onPressed: open,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
         ],
@@ -178,8 +179,8 @@ class _HomeLogo extends StatelessWidget {
   );
 }
 
-/// A way to find drinks by photo: its picture, then its name and what it
-/// is for under it, all in the middle.
+/// A way to find drinks by photo, as a white card: its picture, then its
+/// name and what it is for, in the middle, with a chevron at the top right.
 class _FindTile extends StatelessWidget {
   const _FindTile({
     required this.picture,
@@ -189,8 +190,8 @@ class _FindTile extends StatelessWidget {
     super.key,
   });
 
-  /// The picture's side; the names may run a little wider.
-  static const double size = 112;
+  /// The picture's side.
+  static const double size = 64;
 
   final String picture;
   final String label;
@@ -199,40 +200,65 @@ class _FindTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadii.control);
+    final radius = BorderRadius.circular(AppRadii.card);
     return Semantics(
       button: true,
       label: '$label, $note',
       excludeSemantics: true,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onPressed,
-        child: Container(
-          // Both as wide, with room for the note on one line; narrower on
-          // a small phone.
-          width: double.infinity,
-          constraints: const BoxConstraints(
-            maxWidth: size + AppSpacing.xxxl + AppSpacing.xxl,
-          ),
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Column(
-            children: <Widget>[
-              Image.asset(picture, width: size, height: size),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.menuItemTitle.copyWith(
-                  color: AppColors.actionPrimaryStrong,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: AppShadows.homeScanTile,
+        ),
+        child: Material(
+          color: AppColors.surfaceCard,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onPressed,
+            child: Stack(
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Center(
+                        child: Image.asset(picture, width: size, height: size),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.menuItemTitle.copyWith(
+                          color: AppColors.actionPrimaryStrong,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      // One line; a narrow card shrinks it a little.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(note, style: AppTextStyles.caption),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xxs),
-              Text(
-                note,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.caption,
-              ),
-            ],
+                const Positioned(
+                  top: AppSpacing.sm,
+                  right: AppSpacing.sm,
+                  child: AppIcon(
+                    AppIconAsset.next,
+                    size: AppSizes.iconMd,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
