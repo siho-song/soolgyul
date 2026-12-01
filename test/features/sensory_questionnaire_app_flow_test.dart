@@ -12,8 +12,6 @@ import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_parser.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
@@ -67,7 +65,11 @@ class _Gateway implements TasteCardGateway {
     if (createFailure case final failure?) throw failure;
     if (card case final card?) {
       if ((notes, card.recordId) case (final notes?, final recordId?)) {
-        notes.saved[recordId] = {...request.look};
+        notes.saved[recordId] = {
+          if (request.look case final look?)
+            for (final MapEntry(:key, :value) in look.toJson().entries)
+              key: value as String,
+        };
       }
       return TasteCardFinalOutcome(card);
     }
@@ -183,12 +185,10 @@ const _everyPageAnswers = [
   {
     'question_key': 'sensory_revisit',
     'selected_option_keys': ['revisit:wantAgain'],
-    'free_text': null,
   },
   {
     'question_key': 'sensory_nose_aroma',
     'selected_option_keys': ['aroma:nose:black_cherry:liked'],
-    'free_text': null,
   },
   {
     'question_key': 'sensory_palate_level',
@@ -199,7 +199,6 @@ const _everyPageAnswers = [
       'level:body:3:liked',
       'level:tannin:4:disliked',
     ],
-    'free_text': null,
   },
   {
     'question_key': 'sensory_finish_level',
@@ -207,7 +206,6 @@ const _everyPageAnswers = [
       'level:finish_length:4:liked',
       'level:finish_character:3:liked',
     ],
-    'free_text': null,
   },
 ];
 
@@ -363,7 +361,7 @@ void main() {
       recordId: '30000000-0000-4000-8000-000000000001',
       snapshotRef: 'snapshot-v3',
       ownership: TasteCardOwnership.saved,
-      viewData: TasteCardWireParser.parseResult(envelope).viewData,
+      viewData: readCard(envelope).viewData,
     );
     // The first record walks the onboarding's pages, a later one the
     // record's own.
@@ -396,7 +394,7 @@ void main() {
       expect(screen.offerNoteForm, isTrue, reason: '$first');
       // The look chosen goes with the answers, which the server keeps on
       // the record's note with the card: the app saves nothing apart.
-      expect(gateway.requests.last.look, {
+      expect(gateway.requests.last.look?.toJson(), {
         'appearance_texture': 'medium',
       }, reason: '$first');
       expect(notes.saves, isEmpty, reason: '$first');
@@ -432,7 +430,6 @@ void main() {
     await _answerEveryPage(tester, revisitTitle: '재음용 의사');
     final request = gateway.requests.single;
     expect(request.anonymousSessionId, isNull);
-    expect(request.q7FreeText, isNull);
     expect(request.questionnaireVersion, 'sensory-questionnaire-v2');
     expect(request.answers.map((answer) => answer.toJson()), _everyPageAnswers);
     expect(tester.takeException(), isNull);
@@ -503,12 +500,10 @@ void main() {
       {
         'question_key': 'sensory_revisit',
         'selected_option_keys': ['revisit:unsure'],
-        'free_text': null,
       },
       {
         'question_key': 'sensory_nose_aroma',
         'selected_option_keys': ['nose:unsure'],
-        'free_text': null,
       },
       {
         'question_key': 'sensory_palate_level',
@@ -518,7 +513,6 @@ void main() {
           'level:body:3:liked',
           'level:tannin:3:liked',
         ],
-        'free_text': null,
       },
       {
         'question_key': 'sensory_finish_level',
@@ -526,7 +520,6 @@ void main() {
           'level:finish_length:4:liked',
           'level:finish_character:3:liked',
         ],
-        'free_text': null,
       },
     ]);
     expect(tester.takeException(), isNull);
@@ -637,8 +630,6 @@ void main() {
         expect(gateway.requests, hasLength(1));
         final request = gateway.requests.single;
         expect(request.anonymousSessionId, isNull);
-        expect(request.q7FreeText, isNull);
-        expect(request.photoAssetId, isNull);
         expect(
           request.alcoholIdentification.alcoholNameSnapshot,
           '테스트 드라이 화이트 와인',

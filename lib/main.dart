@@ -172,13 +172,17 @@ Widget _app(
   SavedViewFiles savedViews,
   SocialAuthService socialAuth,
 ) {
-  // One gateway makes and opens the cards and corrects their answers.
-  final tasteCard = SupabaseTasteCardGateway(supabaseClient, saved: savedViews);
   // The server's operations as the contract (contracts/openapi.yaml) names
   // them.
   final api = SoolgyulApi(
     supabaseApiCall(supabaseClient),
     server: Uri.parse(AppConfig.supabaseUrl),
+  );
+  // One gateway makes and opens the cards and corrects their answers.
+  final tasteCard = SupabaseTasteCardGateway(
+    supabaseClient,
+    api,
+    saved: savedViews,
   );
   final app = App(
     incomingLinks: _incomingLinks(),

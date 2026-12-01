@@ -938,8 +938,8 @@ Deno.test("wire: the public parser accepts exactly the stored envelope and fails
     copy.view as Record<string, unknown>;
   for (
     const [code, mutate] of [
-      ["unknown_wire_schema_version", (c) => {
-        c.wire_schema_version = "taste-card-result-wire-v2";
+      ["wire_keys_mismatch", (c) => {
+        c.wire_schema_version = "taste-card-result-wire-v3";
       }],
       ["wire_keys_mismatch", (c) => {
         c.semantic_snapshot = {};
@@ -991,7 +991,6 @@ Deno.test("wire: the generator's envelope has exactly the shared fixture's key s
     "envelope key structure",
   );
   same(parseTasteCardResultEnvelope(envelopeFixture), envelopeFixture);
-  assert(envelopeFixture.wire_schema_version === "taste-card-result-wire-v3");
 });
 
 Deno.test("generation: a member's look goes with the answers and is on the note of the card made", async () => {

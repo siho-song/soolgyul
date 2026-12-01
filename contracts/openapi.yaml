@@ -132,6 +132,133 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Questionnaire' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-generations:
+    post:
+      operationId: createTasteCard
+      summary: Writes the card of one record from its answers, for a visitor or a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idempotency_key, anonymous_session_id, questionnaire_version, alcohol_identification, answers]
+              additionalProperties: false
+              properties:
+                idempotency_key: { type: string, format: uuid, description: 'A v4 UUID; the same key sent again gives the same card.' }
+                anonymous_session_id: { type: [string, 'null'], maxLength: 512, description: "A visitor's session; null for a member." }
+                questionnaire_version: { type: string, maxLength: 64 }
+                alcohol_identification: { $ref: '#/components/schemas/DrinkIdentification' }
+                answers:
+                  type: array
+                  minItems: 1
+                  maxItems: 64
+                  items: { $ref: '#/components/schemas/QuestionAnswer' }
+                q7_free_text: { type: [string, 'null'], maxLength: 2000, description: A note sent with the answers; null or left out for none. }
+                photo_asset_id: { type: [string, 'null'], format: uuid, description: The member's own photo of the bottle; null or left out for none. }
+                look:
+                  anyOf: [{ $ref: '#/components/schemas/RecordLook' }, { type: 'null' }]
+                  description: The look chosen with the answers, kept on the record's note in the same write as the card; null or left out for none.
+      responses:
+        '200':
+          description: The card, or when to ask again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCardOutcome' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-conversions:
+    post:
+      operationId: convertTasteCard
+      summary: Moves a card a visitor made to the member who signed in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [anonymous_session_id, result_id, conversion_token, idempotency_key]
+              additionalProperties: false
+              properties:
+                anonymous_session_id: { type: string }
+                result_id: { type: string, format: uuid }
+                conversion_token: { type: string }
+                idempotency_key: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The card, now the member's.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCard' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-results:
+    parameters:
+      - { name: result_id, in: query, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getTasteCard
+      summary: One of the member's cards.
+      responses:
+        '200':
+          description: The card.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCard' }
+        default: { $ref: '#/components/responses/Failure' }
+    patch:
+      operationId: reviseTasteCard
+      summary: Writes one of the member's cards again with the questions given answered anew; the others stay.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrectedAnswers' }
+      responses:
+        '200':
+          description: The card as written again; it keeps its id, record and date.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCard' }
+        default: { $ref: '#/components/responses/Failure' }
+    delete:
+      operationId: deleteTasteCard
+      summary: Deletes the record behind one of the member's cards.
+      responses:
+        '200':
+          description: The record is gone.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCardDeletion' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-results/answers:
+    parameters:
+      - { name: result_id, in: query, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getTasteCardAnswers
+      summary: What the record behind one of the member's cards was answered with.
+      responses:
+        '200':
+          description: The answers.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCardAnswers' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-results/note:
+    parameters:
+      - { name: result_id, in: query, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: previewTasteCardNote
+      summary: The note one of the member's cards would have with the questions given answered anew; nothing is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrectedAnswers' }
+      responses:
+        '200':
+          description: The note.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCardNotePreview' }
+        default: { $ref: '#/components/responses/Failure' }
 components:
   securitySchemes:
     memberToken: { type: http, scheme: bearer }
@@ -150,7 +277,7 @@ components:
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found]
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -345,3 +472,460 @@ components:
         label: { type: string }
         swatch: { type: [string, 'null'], description: 'The colour shown beside the name, #RRGGBB; null for none.' }
         icon: { type: [string, 'null'], description: The drawing that shows a state of the liquid; null for none. }
+    DrinkIdentification:
+      type: object
+      description: The catalog drink a record is of; a drink cannot be entered by name.
+      required: [mode, alcohol_item_id, alcohol_name_snapshot, category]
+      additionalProperties: false
+      properties:
+        mode: { const: catalog_match }
+        alcohol_item_id: { type: string, format: uuid }
+        alcohol_name_snapshot: { type: string, description: The drink's name as the member saw it. }
+        category:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardCategory' }, { type: 'null' }]
+    TasteCardCategory:
+      description: The drink's 주종, as the card engine tells them apart.
+      type: string
+      enum: [wine, whisky, korean_traditional, sake]
+    QuestionAnswer:
+      type: object
+      description: One question as answered, by its key and the chosen options' keys.
+      required: [question_key, selected_option_keys]
+      additionalProperties: false
+      properties:
+        question_key: { type: string }
+        selected_option_keys:
+          type: array
+          items: { type: string }
+        free_text: { type: [string, 'null'], maxLength: 2000, description: Words written with the answer; null or left out for none. }
+    CorrectedAnswers:
+      type: object
+      description: The questions of a saved record answered anew; the others stay as they were.
+      required: [answers]
+      additionalProperties: false
+      properties:
+        answers:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items: { $ref: '#/components/schemas/QuestionAnswer' }
+    RecordLook:
+      type: object
+      description: How the drink looked, chosen with the answers, by the field of the record's note it is kept under; a part not chosen is left out.
+      additionalProperties: false
+      properties:
+        appearance: { type: string }
+        appearance_texture: { type: string }
+    TasteCardOutcome:
+      description: What asking for a card gives, by `state`.
+      oneOf:
+        - { $ref: '#/components/schemas/TasteCardFinal' }
+        - { $ref: '#/components/schemas/TasteCardRetry' }
+      discriminator: { propertyName: state }
+    TasteCardFinal:
+      type: object
+      description: The card is written.
+      required: [state, result]
+      additionalProperties: false
+      properties:
+        state: { const: final }
+        result: { $ref: '#/components/schemas/TasteCard' }
+    TasteCardRetry:
+      type: object
+      description: The card could not be written now; the same request may be sent again.
+      required: [state, idempotency_key, attempt_ref, error_code, retry_after_ms]
+      additionalProperties: false
+      properties:
+        state: { const: retryable }
+        idempotency_key: { type: string }
+        attempt_ref: { type: string }
+        error_code: { $ref: '#/components/schemas/TasteCardRetryCode' }
+        retry_after_ms: { type: [integer, 'null'], minimum: 0, description: How long to wait first; null for no advice. }
+    TasteCardRetryCode:
+      description: Why the card could not be written now.
+      type: string
+      enum: [catalog_unavailable, engine_temporarily_unavailable]
+    TasteCard:
+      type: object
+      description: One card, as a visitor or its member is shown it.
+      required: [result_id, record_id, snapshot_ref, ownership_state, alcohol_identification, view, conversion, created_at]
+      additionalProperties: false
+      properties:
+        result_id: { type: string, format: uuid }
+        record_id: { type: [string, 'null'], format: uuid }
+        snapshot_ref: { type: string, description: 'Names the card as written; the same as `view.metadata.snapshot_ref`.' }
+        ownership_state: { $ref: '#/components/schemas/TasteCardOwnership' }
+        alcohol_identification: { $ref: '#/components/schemas/DrinkIdentification' }
+        view: { $ref: '#/components/schemas/TasteCardView' }
+        conversion:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardConversion' }, { type: 'null' }]
+          description: What moves a visitor's card to a member; null exactly when the card is saved.
+        created_at: { type: string, format: date-time }
+    TasteCardOwnership:
+      type: string
+      enum: [anonymous, saved]
+    TasteCardConversion:
+      type: object
+      required: [anonymous_session_id, conversion_token]
+      additionalProperties: false
+      properties:
+        anonymous_session_id: { type: string }
+        conversion_token: { type: string }
+    TasteCardDeletion:
+      type: object
+      required: [deleted]
+      additionalProperties: false
+      properties:
+        deleted: { type: boolean }
+    TasteCardAnswers:
+      type: object
+      description: What a saved record was answered with.
+      required: [revisable, answers]
+      additionalProperties: false
+      properties:
+        revisable: { type: boolean, description: False for a record answered under an older questionnaire, whose answers cannot be corrected; it then has none. }
+        answers:
+          type: array
+          items: { $ref: '#/components/schemas/QuestionAnswer' }
+    TasteCardNotePreview:
+      type: object
+      required: [note]
+      additionalProperties: false
+      properties:
+        note:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNote' }, { type: 'null' }]
+          description: Null for a card without a note.
+    TasteCardView:
+      type: object
+      description: >
+        The card as the reader sees it: the product, 술결 한입, 왜 잘 맞았을까요,
+        왜 부담이었을까요 and the 테이스팅 노트. A section with nothing to say is
+        an empty list.
+      required: [product, bite, positive, burden, balanced, metadata]
+      additionalProperties: false
+      properties:
+        product: { $ref: '#/components/schemas/TasteCardProduct' }
+        bite: { $ref: '#/components/schemas/TasteCardBite' }
+        positive:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/TasteCardParagraph' }
+        burden:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/TasteCardParagraph' }
+        balanced:
+          type: array
+          maxItems: 12
+          description: 왜 편안했을까요, filled only on a card stored while 적당했어요 was an answer.
+          items: { $ref: '#/components/schemas/TasteCardParagraph' }
+        note:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNote' }, { type: 'null' }]
+          description: 테이스팅 노트, the card's second tab; absent or null on a card stored before it.
+        metadata: { $ref: '#/components/schemas/TasteCardMetadata' }
+    TasteCardProduct:
+      type: object
+      required: [drink_name_snapshot, user_name, image_reference, category_label]
+      additionalProperties: false
+      properties:
+        drink_name_snapshot: { type: string }
+        user_name: { type: [string, 'null'] }
+        image_reference:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardImage' }, { type: 'null' }]
+        category_label: { type: [string, 'null'] }
+        style_label: { type: [string, 'null'], description: '준마이 긴조, 레드 와인; absent on a card made before it was kept.' }
+        abv_percent: { type: [number, 'null'], minimum: 0, maximum: 100 }
+    TasteCardImage:
+      type: object
+      required: [source, reference]
+      additionalProperties: false
+      properties:
+        source: { $ref: '#/components/schemas/TasteCardImageSource' }
+        reference: { type: string }
+    TasteCardImageSource:
+      type: string
+      enum: [user_photo, catalog, category_fallback]
+    TasteCardBite:
+      type: object
+      description: 술결 한입.
+      required: [nickname, tags, summary, guide]
+      additionalProperties: false
+      properties:
+        nickname: { type: string }
+        tags:
+          type: array
+          description: 핵심 요약, the tags over the one line.
+          items: { $ref: '#/components/schemas/TasteCardTag' }
+        summary: { type: string }
+        brief: { type: [string, 'null'], description: "The summary's sentence without its dressing, for the 취향 tab; absent or null on a card made before it was written." }
+        guide:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardGuide' }, { type: 'null' }]
+          description: The 다음 술 가이드 of a card written before 2026-11-21; null on a card written since.
+    TasteCardTag:
+      type: object
+      required: [label, kind]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        kind: { $ref: '#/components/schemas/CardTagKind' }
+        term:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardTerm' }, { type: 'null' }]
+          description: The dictionary's explanation of the tag's sensation.
+    TasteCardTerm:
+      type: object
+      description: A word the card uses, the dictionary's name for it, and its explanation.
+      required: [word, label, kind, description]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: 'The dictionary term as type:key (aroma:cherry), which 나의 용어 사전 keeps; absent on an older card.' }
+        word: { type: string, description: The word as the card writes it. }
+        label: { type: string, description: "The dictionary's name." }
+        kind: { type: string, description: '향, 맛, 질감, 여운: what kind of term it is.' }
+        description: { type: string }
+    TasteCardParagraph:
+      type: object
+      description: One paragraph of a reason section, the reader's answer then the sentences.
+      required: [answer, text]
+      additionalProperties: false
+      properties:
+        answer: { type: string }
+        text: { type: string }
+        terms:
+          type: array
+          description: The explanations of the words the text sets in bold.
+          items: { $ref: '#/components/schemas/TasteCardTerm' }
+    TasteCardGuide:
+      type: object
+      description: 다음 술은 이렇게 골라보세요, as a card written before 2026-11-21 has it.
+      required: [head, picks, tip, levels, directions]
+      additionalProperties: false
+      properties:
+        head: { type: string }
+        picks:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardGuidePick' }
+        tip: { type: [string, 'null'] }
+        levels:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardGuideLevel' }
+        directions:
+          type: array
+          description: Not drawn; kept for the cards stored with them.
+          items: { $ref: '#/components/schemas/TasteCardGuideDirection' }
+        profile:
+          type: [array, 'null']
+          description: The drink to look for said in words (AROMA, FLAVOR, FINISH); absent or null for a kind shown by gauges.
+          items: { $ref: '#/components/schemas/TasteCardGuideProfileLine' }
+    TasteCardGuidePick:
+      type: object
+      required: [country, place, keyword, note]
+      additionalProperties: false
+      properties:
+        country: { type: [string, 'null'], description: ISO 3166-1 alpha-2 of the flag that leads the chip. }
+        place: { type: [string, 'null'] }
+        keyword: { type: string, description: "The chip's words in one line." }
+        words:
+          type: array
+          description: The same words one by one; absent on an older card.
+          items: { $ref: '#/components/schemas/TasteCardGuideWord' }
+        labelWord: { type: boolean, description: True for words printed on the label, false for what the bottle is. }
+        note: { type: [string, 'null'] }
+        term:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardTerm' }, { type: 'null' }]
+    TasteCardGuideWord:
+      type: object
+      required: [text]
+      additionalProperties: false
+      properties:
+        text: { type: string }
+        term:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardTerm' }, { type: 'null' }]
+    TasteCardGuideLevel:
+      type: object
+      required: [label, mark, range]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        mark: { type: integer, minimum: 1, maximum: 5 }
+        range: { type: string }
+        word: { type: [string, 'null'] }
+        term:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardTerm' }, { type: 'null' }]
+    TasteCardGuideDirection:
+      type: object
+      required: [word, change]
+      additionalProperties: false
+      properties:
+        word: { type: string }
+        change: { $ref: '#/components/schemas/TasteCardGuideChange' }
+    TasteCardGuideChange:
+      type: string
+      enum: [keep, lower, higher]
+    TasteCardGuideProfileLine:
+      type: object
+      required: [label, words]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        words:
+          type: array
+          items: { type: string }
+    TasteCardMetadata:
+      type: object
+      required: [snapshot_ref, schema_version, engine_version, generated_at, generated_from_record_ref]
+      additionalProperties: false
+      properties:
+        snapshot_ref: { type: string }
+        schema_version: { const: 3 }
+        engine_version: { type: string }
+        generated_at: { type: string, format: date-time, description: When the card was written. }
+        generated_from_record_ref: { type: string }
+    TasteCardNote:
+      type: object
+      description: >
+        테이스팅 노트: the record as a tasting sheet of its kind of drink. Only
+        what the reader answered and what the catalog states of the bottle.
+      required: [original_name, facts, nose, balance, texture, revisit, appearance, serving]
+      additionalProperties: false
+      properties:
+        original_name: { type: [string, 'null'], description: "The drink's name in its own language." }
+        facts:
+          type: array
+          description: 생산자 · 품종 · 산지 · 빈티지 …
+          items: { $ref: '#/components/schemas/TasteCardNoteFact' }
+        nose:
+          type: array
+          description: 향, by how each aroma was taken.
+          items: { $ref: '#/components/schemas/TasteCardNoteGroup' }
+        balance:
+          type: array
+          description: 맛 밸런스.
+          items: { $ref: '#/components/schemas/TasteCardNoteGauge' }
+        texture:
+          type: array
+          description: 질감; filled only on a card stored before 2026-11-16.
+          items: { $ref: '#/components/schemas/TasteCardNoteGroup' }
+        finish_balance:
+          type: array
+          description: 여운 밸런스; absent on a card stored before 2026-11-16.
+          items: { $ref: '#/components/schemas/TasteCardNoteGauge' }
+        revisit: { type: [string, 'null'], description: 재음용 의사. }
+        appearance:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNoteAppearance' }, { type: 'null' }]
+          description: 외관, by the drink's kind; null for a kind with none.
+        serving:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNoteServing' }, { type: 'null' }]
+          description: 음용 방식 or 음용 온도; null for a kind with none.
+        words:
+          $ref: '#/components/schemas/TasteCardNoteWords'
+    TasteCardNoteFact:
+      type: object
+      required: [label, value]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        value: { type: string }
+    TasteCardNoteGroup:
+      type: object
+      required: [label, marks]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        marks:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteMark' }
+    TasteCardNoteMark:
+      type: object
+      required: [label, felt]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        felt: { $ref: '#/components/schemas/TasteCardNoteFelt' }
+    TasteCardNoteFelt:
+      description: How the reader took a thing of the note; noticed for one named without saying.
+      type: string
+      enum: [liked, less, burden, more, fine, noticed]
+    TasteCardNoteGauge:
+      type: object
+      description: One 맛 밸런스 or 여운 밸런스 row.
+      required: [key, label, mark, word, felt, said]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: The gauge's axis as it was answered. }
+        label: { type: string }
+        mark: { type: [integer, 'null'], minimum: 1, maximum: 5, description: The level the catalog read for the bottle. }
+        word: { type: [string, 'null'], description: "The level in a shop's word." }
+        felt:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNoteFelt' }, { type: 'null' }]
+        said: { type: [string, 'null'], description: "The reader's answer in words." }
+        level: { type: integer, minimum: 1, maximum: 5, description: The step the reader set; absent when left unset. }
+        ends:
+          type: array
+          minItems: 2
+          maxItems: 2
+          description: The words under the gauge's two ends, low then high.
+          items: { type: string }
+    TasteCardNoteAppearance:
+      type: object
+      required: [label, groups]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteLook' }
+    TasteCardNoteLook:
+      type: object
+      required: [key, label, prompt, options]
+      additionalProperties: false
+      properties:
+        key: { $ref: '#/components/schemas/LookField' }
+        label: { type: string }
+        prompt: { type: string }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteOption' }
+        chosen: { type: string, description: "The option the record's note holds, when it is one of the options." }
+    TasteCardNoteServing:
+      type: object
+      required: [label, prompt, options]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        prompt: { type: string }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteOption' }
+    TasteCardNoteOption:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        label: { type: string }
+        swatch: { type: [string, 'null'], description: 'The colour shown beside the name, #RRGGBB.' }
+        icon: { type: string, description: A small drawing of a state of the liquid. }
+        short: { type: string, description: The term alone, shown once chosen. }
+    TasteCardNoteWords:
+      type: object
+      description: The note's words; only a card that can be re-answered carries them.
+      required: [groups, revisit]
+      additionalProperties: false
+      properties:
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteWordGroup' }
+        revisit:
+          type: object
+          description: 재음용 의사 in words, by the answer's option key.
+          additionalProperties: { type: string }
+    TasteCardNoteWordGroup:
+      type: object
+      required: [felt, label]
+      additionalProperties: false
+      properties:
+        felt: { $ref: '#/components/schemas/TasteCardNoteWordFelt' }
+        label: { type: string }
+    TasteCardNoteWordFelt:
+      type: string
+      enum: [liked, missed]

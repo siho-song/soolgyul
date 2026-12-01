@@ -11,7 +11,6 @@ import {
   type CreateTasteCardResultRequest,
   type QuestionnaireAnswerInput,
   type RecordLook,
-  TASTE_CARD_WIRE_SCHEMA_VERSION,
   type TasteCardGuide,
   type TasteCardGuideDirection,
   type TasteCardNext,
@@ -46,10 +45,8 @@ export function parseCreateTasteCardResultRequest(
       "questionnaire_version",
       "alcohol_identification",
       "answers",
-      "q7_free_text",
-      "photo_asset_id",
     ],
-    ["look"],
+    ["q7_free_text", "photo_asset_id", "look"],
     "$request",
   );
   const answers = array(object.answers, "$request.answers");
@@ -57,7 +54,7 @@ export function parseCreateTasteCardResultRequest(
     fail("answer_count_invalid", "$request.answers");
   }
   const q7FreeText = nullableString(
-    object.q7_free_text,
+    object.q7_free_text ?? null,
     "$request.q7_free_text",
   );
   if (q7FreeText !== null && q7FreeText.length > maximumNoteLength) {
@@ -92,12 +89,12 @@ export function parseCreateTasteCardResultRequest(
     ),
     q7_free_text: q7FreeText,
     photo_asset_id: nullableUuid(
-      object.photo_asset_id,
+      object.photo_asset_id ?? null,
       "$request.photo_asset_id",
     ),
-    // Left out when not sent: the request's digest stays what it was for an
-    // app that sends none.
-    ...("look" in object
+    // Left out when none is sent (absent or null): the request's digest
+    // stays what it is for a request without a look.
+    ...(object.look != null
       ? { look: parseRecordLook(object.look, "$request.look") }
       : {}),
   };
@@ -166,7 +163,7 @@ export function parseAnonymousTasteCardConversionRequest(
   };
 }
 
-/** The public envelope, exactly as the app parses it: unknown keys fail. */
+/** The card as the contract states it (TasteCard): unknown keys fail. */
 export function parseTasteCardResultEnvelope(
   value: unknown,
 ): TasteCardResultEnvelope {
@@ -174,7 +171,6 @@ export function parseTasteCardResultEnvelope(
   exactKeys(
     object,
     [
-      "wire_schema_version",
       "result_id",
       "record_id",
       "snapshot_ref",
@@ -186,9 +182,6 @@ export function parseTasteCardResultEnvelope(
     ],
     "$result",
   );
-  if (object.wire_schema_version !== TASTE_CARD_WIRE_SCHEMA_VERSION) {
-    fail("unknown_wire_schema_version", "$result.wire_schema_version");
-  }
   const ownershipState = string(
     object.ownership_state,
     "$result.ownership_state",
@@ -203,7 +196,6 @@ export function parseTasteCardResultEnvelope(
     fail("conversion_ownership_mismatch", "$result.conversion");
   }
   const result: TasteCardResultEnvelope = {
-    wire_schema_version: TASTE_CARD_WIRE_SCHEMA_VERSION,
     result_id: nonEmpty(object.result_id, "$result.result_id"),
     record_id: nullableString(object.record_id, "$result.record_id"),
     snapshot_ref: nonEmpty(object.snapshot_ref, "$result.snapshot_ref"),
@@ -687,9 +679,10 @@ const maximumAnswerOptions = 2000;
 
 function parseQuestionnaireAnswer(value: unknown, path: string) {
   const object = record(value, path);
-  exactKeys(
+  optionalKeys(
     object,
-    ["question_key", "selected_option_keys", "free_text"],
+    ["question_key", "selected_option_keys"],
+    ["free_text"],
     path,
   );
   const optionKeys = stringArray(
@@ -699,7 +692,10 @@ function parseQuestionnaireAnswer(value: unknown, path: string) {
   if (optionKeys.length > maximumAnswerOptions) {
     fail("answer_options_invalid", path);
   }
-  const freeText = nullableString(object.free_text, `${path}.free_text`);
+  const freeText = nullableString(
+    object.free_text ?? null,
+    `${path}.free_text`,
+  );
   if (freeText !== null && freeText.length > maximumNoteLength) {
     fail("free_text_too_long", `${path}.free_text`);
   }

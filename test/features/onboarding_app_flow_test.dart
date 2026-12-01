@@ -8,7 +8,6 @@ import 'package:soolgyul/src/features/onboarding/presentation/widgets/onboarding
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/onboarding_layout.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/widgets/app_brand_logo.dart';
@@ -375,7 +374,7 @@ void main() {
     await answerRevisit(tester, 'revisit:wantAgain');
     await completeSensoryQuestionsWithOneAnswer(tester);
 
-    expect(tasteGateway.createRequests.single.toJson()['look'], {
+    expect(tasteGateway.createRequests.single.look?.toJson(), {
       'appearance_texture': 'medium',
     });
   });

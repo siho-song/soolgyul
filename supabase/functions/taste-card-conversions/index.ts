@@ -1,3 +1,5 @@
+// A visitor's card moved to the member who signed in (contract
+// convertTasteCard).
 import {
   answerBeforeWork,
   jsonResponse,
@@ -16,6 +18,7 @@ import {
 import { tasteCardDependenciesFromEnv } from "../_shared/taste_card/service/dependencies.ts";
 import { parseAnonymousTasteCardConversionRequest } from "../_shared/taste_card/service/serialization.ts";
 import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
+import type { ConvertTasteCardResponse } from "../_shared/contract/api.g.ts";
 
 export async function handleTasteCardConversionRequest(
   request: Request,
@@ -32,7 +35,7 @@ export async function handleTasteCardConversionRequest(
       resolveAuth(request),
     ]);
     const auth = requireSignedIn(caller);
-    const result = await convertAnonymousTasteCard(
+    const result: ConvertTasteCardResponse = await convertAnonymousTasteCard(
       resolved,
       parseAnonymousTasteCardConversionRequest(body),
       auth,
