@@ -14731,7 +14731,8 @@
       "summary": "병 안에 효모와 설탕을 넣어 2차 발효를 일으키고 그 탄산을 병에 가두는 방식이에요. 효모 찌꺼기와 오래 닿아 있어서 빵·비스킷 같은 고소한 향과 크리미한 질감이 생겨요.",
       "stage": "carbonation", "same_lines_under": ["sake"],
       "taste": {"carbonation": "high", "body": "high", "sweetness": "low", "acidity": "high", "finish_character": "low"},
-      "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]}, "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"}
+      "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]},
+      "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"}
      },
      {
       "key": "tank_secondary_fermentation", "ko": "탱크 2차 발효", "en": "Tank secondary fermentation", "find": ["샤르마 방식"],
