@@ -164,11 +164,6 @@ class AppShadows {
     BoxShadow(color: Color(0x16000000), blurRadius: 18, offset: Offset(0, 6)),
   ];
 
-  /// The home's two photo ways in, white cards lifted a little.
-  static const homeScanTile = <BoxShadow>[
-    BoxShadow(color: Color(0x12372819), blurRadius: 14, offset: Offset(0, 4)),
-  ];
-
   static const homeLetterStrip = <BoxShadow>[
     BoxShadow(color: Color(0x26000000), blurRadius: 5, offset: Offset(0, 2)),
   ];
