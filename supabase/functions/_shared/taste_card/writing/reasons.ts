@@ -179,6 +179,25 @@ function linkOf(a: Told, b: Told, section: Section): string | null {
 }
 
 /**
+ * The why and what it did, said once where the why ends on the words the
+ * second half opens with: … 탄산 기포를 가둬 혀를 톡톡 두드려, 혀를 톡톡
+ * 두드리며 맛을 … becomes … 기포를 가둬 혀를 톡톡 두드리며 맛을 … (the
+ * user's review, 2026-12-01). Two words or more, the last by its stem.
+ */
+export function sharedEnd(why: string, act: string): string | null {
+  const w = why.replace(/서$/, "").split(" ");
+  const a = act.split(" ");
+  for (let k = Math.min(w.length - 1, a.length - 1); k >= 2; k--) {
+    const tail = w.slice(-k);
+    const head = a.slice(0, k);
+    const same = tail.slice(0, -1).every((x, i) => x === head[i]) &&
+      tail[k - 1].slice(0, 2) === head[k - 1].slice(0, 2);
+    if (same) return `${w.slice(0, -k).join(" ")} ${act}`;
+  }
+  return null;
+}
+
+/**
  * 글쓰기: the reasons 결과 선정 chose, as one subtitle and one text for each
  * section. Pure.
  */
@@ -320,9 +339,11 @@ function writeSection(
       const again = p.cause !== null && told_of(p.cause);
       if (p.cause) named.add(causeKey(p.cause));
       // A why that has said the feel ends the sentence (… 씻어 줘요).
-      const rest = !p.act && !link && p.why.endsWith("서")
-        ? `${p.why.slice(0, -1)}요`
-        : [p.why, link ?? p.act].filter(Boolean).join(", ");
+      const shared = !link && p.act ? sharedEnd(p.why, p.act) : null;
+      const rest = shared ??
+        (!p.act && !link && p.why.endsWith("서")
+          ? `${p.why.slice(0, -1)}요`
+          : [p.why, link ?? p.act].filter(Boolean).join(", "));
       // 단맛이 거의 없는 것은 is said as it is spoken: 없는 건.
       const topic = again
         ? `${p.open?.taste}도`

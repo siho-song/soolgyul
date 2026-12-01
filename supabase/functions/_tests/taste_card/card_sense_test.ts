@@ -234,7 +234,7 @@ Deno.test("card sense: the subtitle alone calls the first two steps by one name;
 
 Deno.test("card sense: the wording the review returned (2026-11-24)", () => {
   // A strength is high for its kind, in two words.
-  equal(thing("abv:14.5")?.[0], "14.5% 도수");
+  equal(thing("abv:14.5")?.[0], "비교적 높은 도수");
   // 온기 alone at the head of a sentence reads cut off.
   equal(
     actAfter("", "도수에서 나와서", "그 온기가 향과 맛을 실어 줘요", []),

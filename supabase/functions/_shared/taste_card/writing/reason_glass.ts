@@ -17,6 +17,9 @@ export const MADE_THING: Readonly<Record<string, string>> = {
   coarse_filtered: "성글게 거른 술",
 };
 
+/** A bottle's strength, high for its kind: said after the kind (화이트 와인에서는 비교적 높은 도수가 …). */
+const RELATIVE_ABV = "비교적 높은 도수";
+
 /** What made a row hold, as a thing and as the bare sense it is of: ["강한 탄산", "탄산"]. */
 export type Thing = readonly [thing: string, sense: string];
 
@@ -30,7 +33,9 @@ export function thing(said: string): Thing | null {
     short(key) === key ? null : [`${short(key)} 향`, `${short(key)} 향`];
   if (p[0] === "answer") return ofAxis(p[1] as GaugeAxis, Number(p[2]));
   if (p[0] === "abv") {
-    return p[1] === "high" ? ["높은 도수", "도수"] : [`${p[1]}% 도수`, "도수"];
+    // 13.5% 도수가 read as a number to a reader who knows 13.5% as an ordinary
+    // wine: it is high for its kind (the user's wording, 2026-12-01).
+    return p[1] === "high" ? ["높은 도수", "도수"] : [RELATIVE_ABV, "도수"];
   }
   // A sparkling kind as a fact of the bottle (kind:sparkling_wine). A kind's
   // tendency on a gauge (kind:whisky:sweetness:low) or its aroma
@@ -153,8 +158,12 @@ const SWEET_ONLY: Readonly<Record<string, (key: string) => boolean>> = {
  * A row that held as the first half of its sentence, or null when it names
  * nothing sayable.
  */
-export function rowWords(rule: PerceptionRow): string | null {
-  const words = ROWS[rule.name];
+export function rowWords(
+  rule: PerceptionRow,
+  kind: string | null = null,
+  section: "liked" | "burden" = "liked",
+): string | null {
+  const words = ROW_ENDS[rule.name]?.[section]?.first ?? ROWS[rule.name];
   if (!words) return null;
   const seen = new Set<string>();
   const sweet = SWEET_ONLY[rule.name];
@@ -167,11 +176,40 @@ export function rowWords(rule: PerceptionRow): string | null {
     return t && !seen.has(t[0]) && seen.add(t[0]) ? [t] : [];
   }).slice(0, 2);
   if (!things.length) return null;
-  return words(
+  // The strength first, after the kind it is high for.
+  const relative = things.findIndex((t) => t[0] === RELATIVE_ABV);
+  if (relative > 0) things.unshift(...things.splice(relative, 1));
+  const said = words(
     andJoin(things.map((t) => t[0])),
     andJoin([...new Set(things.map((t) => t[1]))]),
   );
+  return relative >= 0 && kind ? `${kind}에서는 ${said}` : said;
 }
+
+/**
+ * Rows whose sentence reads otherwise on one side: 탄산이 단맛을 덜 느끼게
+ * 해서, 술이 메마르고 심심하게 said bubbles were dull, and 묵직한 바디감이
+ * … 입안을 가볍게 깨워 줘요 said heavy and light at once (the user's review,
+ * 2026-12-01).
+ */
+export const ROW_ENDS: Readonly<
+  Record<
+    string,
+    Partial<
+      Record<"liked" | "burden", { first?: RowWords; act: string }>
+    >
+  >
+> = {
+  "탄산이 단맛을 가림": {
+    burden: {
+      first: (t) => `${t} 기포가 단맛을 씻어 내어`,
+      act: "달콤함 대신 톡 쏘고 메마른 느낌이 도드라져요",
+    },
+  },
+  "단맛·묵직함이 탄산을 둥글림": {
+    liked: { act: "따갑지 않게 입안을 깨워 줘요" },
+  },
+};
 
 /**
  * What the row did and what that came to, as one sentence. The second half

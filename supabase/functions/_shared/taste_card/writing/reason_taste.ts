@@ -25,7 +25,7 @@ import {
   word,
 } from "./reason_causes.ts";
 import { type Feel, feelOf, notably } from "./reason_feel.ts";
-import { rowSentence, rowWords } from "./reason_glass.ts";
+import { ROW_ENDS, rowSentence, rowWords } from "./reason_glass.ts";
 import { type Card, type Gauge, type Point, type Told } from "./reason_told.ts";
 import { tellWineSweetness } from "./reason_wine_sweetness.ts";
 import {
@@ -113,6 +113,14 @@ export function pointOf(
       side === "high" ? "high" : "low",
     )
     : "uncounted";
+  // 이 까베르네 소비뇽 레드 와인은 … 유지되는 품종이라 calls the wine a
+  // grape: a clause about the grape has the grape as its subject.
+  if (
+    borne === "no" && c.factor === "grape" && after &&
+    /품종(이라|이지만|으로)/.test(after)
+  ) {
+    return { cause: c, open: null, why: `${word(c)}{은} ${after}` };
+  }
   if (borne === "no" && (after || apart)) {
     const drink = c.factor === "kind" ||
         (c.factor === "region_style" && !namedByPlace(c))
@@ -432,7 +440,9 @@ export function tellReason(
       !own.has(b.said.split(":").slice(0, 2).join(":")) &&
       !onOtherSide(b.said, section, prepared.answers)
     );
-    const first = said.length ? rowWords({ ...rule, by: said }) : null;
+    const first = said.length
+      ? rowWords({ ...rule, by: said }, card.kind, section)
+      : null;
     return first ? [{ rule, first }] : [];
   })[0];
 
@@ -440,7 +450,11 @@ export function tellReason(
   const inGlass: Told | null = row
     ? {
       ...base,
-      body: rowSentence(row.first, feel.short, marks),
+      body: rowSentence(
+        row.first,
+        ROW_ENDS[row.rule.name]?.[section]?.act ?? feel.short,
+        marks,
+      ),
       whole: false,
       causes: [],
       glass: {
