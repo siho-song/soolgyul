@@ -47,7 +47,10 @@ void main() {
       );
     }, userId: owner);
     await signInFake(client);
-    api = SoolgyulApi(supabaseApiCall(client));
+    api = SoolgyulApi(
+      supabaseApiCall(client),
+      server: Uri.parse('https://example.supabase.co'),
+    );
   });
   tearDown(() => client.dispose());
 

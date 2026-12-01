@@ -258,7 +258,7 @@ HistoryRecord _record(String id, {RecordPrice? price}) => HistoryRecord(
 );
 
 void main() {
-  test('a price reads with thousands separators and the place in words', () {
+  test('a price reads with thousands separators and the place', () {
     expect(formatWon(1), '1');
     expect(formatWon(38000), '38,000');
     expect(formatWon(10000000), '10,000,000');
@@ -266,10 +266,7 @@ void main() {
       const RecordPrice(amount: 38000, place: '와인샵').line,
       '구매 정보 : 38,000원 · 와인샵',
     );
-    // A place stored as one of the old choices reads in words.
-    expect(RecordPrice.fromStored(38000, 'bar')!.place, '바');
-    expect(RecordPrice.fromStored(null, '와인샵')!.infoLine, '와인샵');
-    expect(RecordPrice.fromStored(null, null), isNull);
+    expect(const RecordPrice(place: '와인샵').infoLine, '와인샵');
   });
 
   testWidgets('read, the note shows what is written as cells and offers '

@@ -43,6 +43,33 @@ export type TastingNotePatch = {
   memo?: string | null;
 };
 
+export type RecordSummary = {
+  card_count: number;
+  latest_recorded_at: string | null;
+};
+
+export type DrinkHistoryEntry = {
+  card_id: string;
+  recorded_at: string;
+  drink_id: string;
+  name: string;
+  category_key: string | null;
+  category_label: string;
+  photo_url: string | null;
+  one_line: string | null;
+  memo: string | null;
+  price_won: number | null;
+  purchase_place: string | null;
+  tags: CardTag[];
+};
+
+export type CardTag = {
+  label: string;
+  kind: CardTagKind;
+};
+
+export type CardTagKind = "liked" | "less" | "burden" | "more" | "fine";
+
 export type GetMyTastingNoteRequest = {
   p_record_id: string;
 };
@@ -53,3 +80,17 @@ export type SaveMyTastingNoteRequest = {
   p_note: TastingNotePatch;
 };
 export type SaveMyTastingNoteResponse = TastingNote;
+
+export type GetMyRecordSummaryRequest = Record<string, never>;
+export type GetMyRecordSummaryResponse = RecordSummary;
+
+export type GetMyDrinkHistoryRequest = {
+  p_from?: string | null;
+  p_to?: string | null;
+};
+export type GetMyDrinkHistoryResponse = DrinkHistoryEntry[];
+
+export type IsMyDrinkSavedRequest = {
+  p_drink_id: string;
+};
+export type IsMyDrinkSavedResponse = boolean;

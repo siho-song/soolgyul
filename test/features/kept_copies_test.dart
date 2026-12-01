@@ -4,7 +4,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:soolgyul/src/features/editorial/data/supabase_editorial_article_gateway.dart';
-import 'package:soolgyul/src/features/preferences/data/supabase_preference_history_gateway.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart';
+import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
+import 'package:soolgyul/src/features/preferences/data/contract_preference_history_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/supabase_profile_preferences_gateway.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -16,16 +18,18 @@ import '../support/memory_saved_views.dart';
 
 const _historyRows = <Object?>[
   <String, Object?>{
-    'result_id': 'card-1',
+    'card_id': 'card-1',
     'recorded_at': '2026-10-01T03:00:00Z',
-    'alcohol_item_id': 'item-1',
+    'drink_id': 'item-1',
     'name': '발베니 더블우드 12년',
     'category_key': 'whisky',
     'category_label': '위스키',
-    'media_path': 'whisky/item-1.webp',
-    'note': '부드러웠어요',
-    'summary': '**바닐라**가 좋았어요.',
-    'brief': '바닐라가 좋았어요.',
+    'photo_url':
+        '/storage/v1/object/public/alcohol-product-images/whisky/item-1.webp',
+    'one_line': '바닐라가 좋았어요.',
+    'memo': '부드러웠어요',
+    'price_won': null,
+    'purchase_place': null,
     'tags': <Object?>[
       <String, Object?>{'label': '바닐라', 'kind': 'liked'},
     ],
@@ -46,6 +50,7 @@ const _postRows = <Object?>[
 
 void main() {
   late SupabaseClient client;
+  late SoolgyulApi api;
   late MemorySavedViews phone;
   late int serverCalls;
 
@@ -56,10 +61,12 @@ void main() {
       serverCalls += 1;
       final path = request.url.path;
       final Object body = switch (path) {
-        _ when path.endsWith('/soolgyul_my_drink_history') => _historyRows,
-        _ when path.endsWith('/drink_records') => <Object?>[
-          <String, Object?>{'created_at': '2026-10-01T03:00:00Z'},
-        ],
+        _ when path.endsWith('/soolgyul_get_my_drink_history') => _historyRows,
+        _ when path.endsWith('/soolgyul_get_my_record_summary') =>
+          <String, Object?>{
+            'card_count': 1,
+            'latest_recorded_at': '2026-10-01T03:00:00Z',
+          },
         _ when path.endsWith('/editorial_articles') => _postRows,
         _ => <Object?>[],
       };
@@ -71,6 +78,10 @@ void main() {
       );
     });
     await signInFake(client);
+    api = SoolgyulApi(
+      supabaseApiCall(client),
+      server: Uri.parse('https://example.supabase.co'),
+    );
   });
   tearDown(() => client.dispose());
 
@@ -81,7 +92,7 @@ void main() {
     'a month of records and the newest date come back from the phone',
     () async {
       final month = DateTime(2026, 10);
-      final gateway = SupabasePreferenceHistoryGateway(client, saved: phone);
+      final gateway = ContractPreferenceHistoryGateway(api, saved: phone);
       expect(await gateway.keptMonth(month), isNull);
       expect(await gateway.keptLatest(), isNull);
 
@@ -89,7 +100,7 @@ void main() {
       final latest = await gateway.latestRecordedAt();
       await written();
       final asked = serverCalls;
-      final again = SupabasePreferenceHistoryGateway(client, saved: phone);
+      final again = ContractPreferenceHistoryGateway(api, saved: phone);
       final kept = await again.keptMonth(month);
 
       expect(serverCalls, asked);
@@ -148,14 +159,14 @@ void main() {
 
   test('another account on the same phone gets none of it', () async {
     final month = DateTime(2026, 10);
-    final gateway = SupabasePreferenceHistoryGateway(client, saved: phone);
+    final gateway = ContractPreferenceHistoryGateway(api, saved: phone);
     await gateway.loadMonth(month);
     await gateway.latestRecordedAt();
     await written();
     expect(await gateway.keptLatest(), isNotNull);
 
     phone.account = 'user-2';
-    final other = SupabasePreferenceHistoryGateway(client, saved: phone);
+    final other = ContractPreferenceHistoryGateway(api, saved: phone);
     expect(await other.keptMonth(month), isNull);
     expect(await other.keptLatest(), isNull);
   });

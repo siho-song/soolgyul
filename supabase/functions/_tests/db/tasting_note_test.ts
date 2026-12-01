@@ -286,16 +286,16 @@ Deno.test("tasting note", async (t) => {
       await asUser(db, OWNER, async () => {
         await save(db, RECORD, { purchase_place: "bar" });
         const { rows } = await db.query<{ history: Record<string, unknown>[] }>(
-          "select public.soolgyul_my_drink_history(now() - interval '1 day', now() + interval '1 day') as history",
+          "select public.soolgyul_get_my_drink_history(now() - interval '1 day', now() + interval '1 day') as history",
         );
         const byCard = new Map(
-          rows[0].history.map((entry) => [entry.result_id, entry]),
+          rows[0].history.map((entry) => [entry.card_id, entry]),
         );
         const priced = byCard.get(CARD);
         const plain = byCard.get(OTHER_CARD);
         if (
-          priced?.price_won !== 38000 || priced?.price_unit !== "bottle" ||
-          priced?.purchase_place !== "bar" || priced?.note !== "지울 메모"
+          priced?.price_won !== 38000 || priced?.purchase_place !== "바" ||
+          priced?.memo !== "지울 메모"
         ) {
           throw new Error(`history lost the price: ${JSON.stringify(priced)}`);
         }

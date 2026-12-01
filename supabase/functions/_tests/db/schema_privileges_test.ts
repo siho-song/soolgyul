@@ -38,13 +38,15 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_editorial_object_editable",
     "soolgyul_get_marketing_consent",
     "soolgyul_get_my_deletion_state",
+    "soolgyul_get_my_drink_history",
     "soolgyul_get_my_profile_preferences",
     "soolgyul_get_my_profile_status",
+    "soolgyul_get_my_record_summary",
     "soolgyul_get_my_tasting_note",
     "soolgyul_get_sensory_question_context",
+    "soolgyul_is_my_drink_saved",
     "soolgyul_keep_my_fit_judgment",
     "soolgyul_my_account_ready",
-    "soolgyul_my_drink_history",
     "soolgyul_my_fit_judgments",
     "soolgyul_my_saved_drinks",
     "soolgyul_private_upload_allowed",
@@ -78,12 +80,10 @@ const CLIENT_TABLE_PRIVILEGES: Record<string, Record<string, string>> = {
   authenticated: {
     admin_user_roles: "SELECT",
     app_gates: "SELECT",
-    drink_records: "SELECT",
     editorial_article_interests: "DELETE,INSERT,SELECT",
     editorial_article_media_assets: "DELETE,INSERT,SELECT,UPDATE",
     editorial_articles: "DELETE,INSERT,SELECT,UPDATE",
     site_posts: "DELETE,INSERT,SELECT,UPDATE",
-    user_saved_drinks: "SELECT",
   },
 };
 
@@ -296,7 +296,7 @@ Deno.test("applied migrations expose only the intended privileges and policies",
         );
         assertEquals(
           cardColumns.rows.map((row) => row.column_name),
-          ["drink_record_id", "id"],
+          [],
           "authenticated taste_cards columns",
         );
       },
@@ -689,100 +689,100 @@ Deno.test("applied migrations expose only the intended privileges and policies",
       },
     );
 
-    await t.step("owners read only their own active records", async () => {
-      await insertRecord(db, {
-        id: "f0000000-0000-4000-8000-000000000001",
-        userId: ids.activeUser,
-        anonymousSessionId: null,
-        idempotencyKey: "key-active",
-      });
-      await insertRecord(db, {
-        id: "f0000000-0000-4000-8000-000000000002",
-        userId: ids.scheduledUser,
-        anonymousSessionId: null,
-        idempotencyKey: "key-scheduled",
-      });
-      await asRole(db, "authenticated", ids.activeUser, async () => {
-        assertEquals(
-          await rowCount(db, "select id from public.drink_records"),
-          1,
-          "active owner records",
-        );
-        // The app reads these through functions, never as tables.
-        for (
-          const table of [
-            "drink_record_answers",
-            "users",
-            "user_consents",
-            "user_drink_interests",
-            "support_inquiries",
-          ]
-        ) {
-          await assertRejects(
-            () => db.query(`select * from public.${table}`),
-            "permission denied",
-            `owner reading ${table} directly`,
+    await t.step(
+      "owners read their records only through functions",
+      async () => {
+        await insertRecord(db, {
+          id: "f0000000-0000-4000-8000-000000000001",
+          userId: ids.activeUser,
+          anonymousSessionId: null,
+          idempotencyKey: "key-active",
+        });
+        await insertRecord(db, {
+          id: "f0000000-0000-4000-8000-000000000002",
+          userId: ids.scheduledUser,
+          anonymousSessionId: null,
+          idempotencyKey: "key-scheduled",
+        });
+        await asRole(db, "authenticated", ids.activeUser, async () => {
+          // The app reads these through functions, never as tables.
+          for (
+            const table of [
+              "drink_records",
+              "drink_record_answers",
+              "taste_cards",
+              "user_saved_drinks",
+              "users",
+              "user_consents",
+              "user_drink_interests",
+              "support_inquiries",
+            ]
+          ) {
+            await assertRejects(
+              () => db.query(`select * from public.${table}`),
+              "permission denied",
+              `owner reading ${table} directly`,
+            );
+          }
+          const probe = (id: string) =>
+            db.query<{ active: boolean }>(
+              "select public.soolgyul_account_active($1) as active",
+              [id],
+            ).then((result) => result.rows[0].active);
+          assertEquals(
+            await probe(ids.activeUser),
+            true,
+            "asking about oneself",
           );
-        }
-        const probe = (id: string) =>
-          db.query<{ active: boolean }>(
-            "select public.soolgyul_account_active($1) as active",
-            [id],
-          ).then((result) => result.rows[0].active);
-        assertEquals(await probe(ids.activeUser), true, "asking about oneself");
-        assertEquals(await probe(ids.editor), false, "asking about another");
-        await assertRejects(
-          () =>
-            db.query(
-              `insert into public.drink_records (user_id, questionnaire_version,
+          assertEquals(await probe(ids.editor), false, "asking about another");
+          await assertRejects(
+            () =>
+              db.query(
+                `insert into public.drink_records (user_id, questionnaire_version,
                  alcohol_item_id)
                values ($1, $2, $3)`,
-              [ids.activeUser, ids.questionnaire, ids.item],
-            ),
-          "permission denied",
-          "owner insert",
-        );
-      });
-      await asRole(db, "authenticated", ids.scheduledUser, async () => {
-        assertEquals(
-          await rowCount(db, "select id from public.drink_records"),
-          0,
-          "scheduled owner records",
-        );
+                [ids.activeUser, ids.questionnaire, ids.item],
+              ),
+            "permission denied",
+            "owner insert",
+          );
+        });
+        await asRole(db, "authenticated", ids.scheduledUser, async () => {
+          assertEquals(
+            (await db.query<{ active: boolean }>(
+              "select public.soolgyul_account_active($1) as active",
+              [ids.scheduledUser],
+            )).rows[0].active,
+            false,
+            "a leaving account is not active",
+          );
+        });
+        await asRole(db, "anon", null, async () => {
+          await assertRejects(
+            () => db.query("select id from public.drink_records"),
+            "permission denied",
+            "anon records",
+          );
+          await assertRejects(
+            () =>
+              db.query("select public.soolgyul_account_active($1)", [
+                ids.activeUser,
+              ]),
+            "permission denied",
+            "anon account probe",
+          );
+        });
+        // The server has no member of its own and asks about any account.
         assertEquals(
           (await db.query<{ active: boolean }>(
             "select public.soolgyul_account_active($1) as active",
-            [ids.scheduledUser],
+            [ids.activeUser],
           )).rows[0].active,
-          false,
-          "a leaving account is not active",
+          true,
+          "the server asking about a member",
         );
-      });
-      await asRole(db, "anon", null, async () => {
-        await assertRejects(
-          () => db.query("select id from public.drink_records"),
-          "permission denied",
-          "anon records",
-        );
-        await assertRejects(
-          () =>
-            db.query("select public.soolgyul_account_active($1)", [
-              ids.activeUser,
-            ]),
-          "permission denied",
-          "anon account probe",
-        );
-      });
-      // The server has no member of its own and asks about any account.
-      assertEquals(
-        (await db.query<{ active: boolean }>(
-          "select public.soolgyul_account_active($1) as active",
-          [ids.activeUser],
-        )).rows[0].active,
-        true,
-        "the server asking about a member",
-      );
-    });
+      },
+    );
 
     await t.step(
       "the catalog is reached through the search, not read as tables",

@@ -488,7 +488,10 @@ Deno.test("ownership and deletion", async (t) => {
           "consent while scheduled",
         );
         same(
-          await count(db, "select 1 from public.drink_records"),
+          (await one<{ card_count: number }>(
+            db,
+            "select public.soolgyul_get_my_record_summary() as v",
+          )).card_count,
           0,
           "records hidden while scheduled",
         );
@@ -498,7 +501,10 @@ Deno.test("ownership and deletion", async (t) => {
         );
         same(restored.deletion_state, "active", "restored");
         same(
-          await count(db, "select 1 from public.drink_records"),
+          (await one<{ card_count: number }>(
+            db,
+            "select public.soolgyul_get_my_record_summary() as v",
+          )).card_count,
           1,
           "records back after restore",
         );
