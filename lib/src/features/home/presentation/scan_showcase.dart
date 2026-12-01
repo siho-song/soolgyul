@@ -9,51 +9,79 @@ import '../../taste_fit/data/taste_fit_verdict.dart';
 import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 
 /// One of the ways in the showcase plays: a real photo of what is shot,
-/// cut square, what it does, and what it finds.
+/// cut square, what it does, and the drink it finds there, as its detail
+/// would show it. The kinds are the drinks' own: from the catalog, or for
+/// the two bottles not in it, from the maker's listing and the label.
 enum ScanScene {
   menu(
     'assets/images/home/scan_menu.webp',
-    '메뉴판의 술을 내 입맛에 맞는 순서로 알려 줘요.',
-    <(String, TasteFitBadge)>[
-      ('글렌피딕 15년', TasteFitBadge.star),
-      ('발베니 12년 더블우드', TasteFitBadge.neutral),
-      ('탈리스커 10년', TasteFitBadge.caution),
-    ],
+    '메뉴판의 술들을 내 취향에 맞는 순으로',
+    ScanPick(
+      name: '글렌피딕 15년',
+      badge: TasteFitBadge.star,
+      headline: '딱 맞는 PICK',
+      kind: '싱글 몰트 위스키',
+    ),
   ),
   bottle(
     'assets/images/home/scan_bottle.webp',
-    '술병 라벨만 찍어도 나와 맞는지 알려 줘요.',
-    <(String, TasteFitBadge)>[('포지오 알라 과르디아', TasteFitBadge.star)],
+    '술들의 라벨만 찍어도 내 취향에 맞는 순으로',
+    ScanPick(
+      name: '포지오 알라 과르디아',
+      badge: TasteFitBadge.neutral,
+      headline: '무난한 PICK',
+      kind: '레드 와인 · 토스카나',
+    ),
   ),
   cart(
     'assets/images/home/scan_cart.webp',
-    '장바구니 캡처를 올리면 담긴 술을 찾아 줘요.',
-    <(String, TasteFitBadge)>[
-      ('닷사이 준마이 다이긴죠 39', TasteFitBadge.star),
-      ('쿠보타 만쥬', TasteFitBadge.neutral),
-      ('츠루우메 나츠미캉', TasteFitBadge.unfamiliar),
-    ],
+    '앱 장바구니 캡처를 올리면 내 취향에 맞는 순으로',
+    ScanPick(
+      name: '닷사이 39',
+      badge: TasteFitBadge.star,
+      headline: '딱 맞는 PICK',
+      kind: '준마이 다이긴죠 · 야마구치',
+    ),
   ),
   photo(
     'assets/images/home/scan_photo.webp',
-    'SNS · 쇼핑몰의 술 사진에서도 술을 찾아 줘요.',
-    <(String, TasteFitBadge)>[('비치 로제', TasteFitBadge.neutral)],
+    '추천 받은 술 사진들에서도 내 취향에 맞는 순으로',
+    ScanPick(
+      name: '비치 로제',
+      badge: TasteFitBadge.unfamiliar,
+      headline: '낯선 PICK',
+      kind: '로제 와인 · 코트 드 프로방스',
+    ),
   );
 
-  const ScanScene(this.picture, this.note, this.found);
+  const ScanScene(this.picture, this.note, this.pick);
 
   final String picture;
   final String note;
+  final ScanPick pick;
+}
 
-  /// The drinks the scan finds, best fit first, with how each fits.
-  final List<(String, TasteFitBadge)> found;
+/// The drink a scene finds: its name, how it fits, and what kind it is.
+class ScanPick {
+  const ScanPick({
+    required this.name,
+    required this.badge,
+    required this.headline,
+    required this.kind,
+  });
+
+  final String name;
+  final TasteFitBadge badge;
+  final String headline;
+  final String kind;
 }
 
 /// The top of the home: a square scan frame that plays the ways to find a
 /// drink by photo in turn on real photos (a menu shot, a bottle shot, a
 /// cart and a drink photo from the album). A line sweeps down each as if it
-/// were being read; then the photo steps aside to the left and what it found
-/// comes in on the right, a row at a time, with its fit. What each does is
+/// were being read; then the photo steps aside to the left and a white card
+/// floats in on the right with the drink it found, a line at a time: how it
+/// fits, its name, its kind and its strength. What each does is
 /// written under it. It only shows; the cards under it open them.
 class ScanShowcase extends StatefulWidget {
   const ScanShowcase({super.key});
@@ -185,7 +213,8 @@ class _Stage extends StatelessWidget {
           final aside = Curves.easeInOutCubic.transform(_step(t, .45, .6));
           final side = big + (small - big) * aside;
           final left = (width - big) / 2 * (1 - aside);
-          final panelLeft = small + AppSpacing.md;
+          // Clear of the stack's top right, with room before the card.
+          final panelLeft = small + AppSpacing.md + AppSpacing.xl;
           return Stack(
             children: <Widget>[
               Positioned(
@@ -206,11 +235,10 @@ class _Stage extends StatelessWidget {
                 width: width - panelLeft,
                 child: Opacity(
                   opacity: aside,
-                  child: _Found(
-                    found: scene.found,
+                  child: _PickCard(
+                    pick: scene.pick,
                     width: width - panelLeft,
-                    shown: (index) =>
-                        _step(t, .62 + index * .1, .72 + index * .1),
+                    shown: (line) => _step(t, .6 + line * .07, .7 + line * .07),
                   ),
                 ),
               ),
@@ -231,7 +259,25 @@ class _Photo extends StatelessWidget {
   final double? sweep;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    clipBehavior: Clip.none,
+    children: <Widget>[
+      // Two more photos under it, peeking out at the top right, as a
+      // camera stacks the shots taken.
+      for (final (shift, shade) in const <(double, Color)>[
+        (AppSpacing.md, AppColors.surfaceMuted),
+        (AppSpacing.s6, AppColors.surfaceCard),
+      ])
+        Transform.translate(
+          offset: Offset(shift, -shift),
+          child: _UnderPhoto(shade: shade),
+        ),
+      _top(),
+    ],
+  );
+
+  Widget _top() => ClipRRect(
     borderRadius: BorderRadius.circular(AppRadii.largeCard),
     child: ColoredBox(
       color: AppColors.surfaceMuted,
@@ -290,72 +336,108 @@ class _Photo extends StatelessWidget {
   );
 }
 
-/// What the scan found, a row each: the fit's face, the drink's name and
-/// the fit in words. Each row slides up into place as [shown] reaches 1.
-class _Found extends StatelessWidget {
-  const _Found({required this.found, required this.width, required this.shown});
+/// A blank photo under the top one, in [shade], with a thin line round it.
+class _UnderPhoto extends StatelessWidget {
+  const _UnderPhoto({required this.shade});
 
-  final List<(String, TasteFitBadge)> found;
-  final double width;
-  final double Function(int index) shown;
+  final Color shade;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.centerLeft,
-    // Large text shrinks the rows rather than spilling out.
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: shade,
+      borderRadius: BorderRadius.circular(AppRadii.largeCard),
+      border: Border.all(color: AppColors.borderStrong),
+    ),
+  );
+}
+
+/// The drink the scan found, on a white card with a thin line round it:
+/// the fit's words and face, the name and the kind. Each line
+/// slides up into place as [shown] for it reaches 1.
+class _PickCard extends StatelessWidget {
+  const _PickCard({
+    required this.pick,
+    required this.width,
+    required this.shown,
+  });
+
+  final ScanPick pick;
+  final double width;
+  final double Function(int line) shown;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = <Widget>[
+      Row(
+        children: <Widget>[
+          Flexible(
+            child: Text(
+              pick.headline,
+              style: AppTextStyles.cardTitle.copyWith(
+                color: TasteFitColors.titleOf(pick.badge),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          TasteFitBadgeIcon(pick.badge, size: AppSizes.iconLg),
+        ],
+      ),
+      KeptText(
+        pick.name,
+        style: AppTextStyles.sectionAction.copyWith(
+          color: AppColors.textPrimary,
+        ),
+      ),
+      KeptText(
+        pick.kind,
+        style: AppTextStyles.labelSmall.copyWith(
+          color: AppColors.textSecondary,
+        ),
+      ),
+    ];
+    return Align(
       alignment: Alignment.centerLeft,
-      child: SizedBox(
-        width: width,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            for (final (index, (name, badge)) in found.indexed)
-              Opacity(
-                opacity: shown(index),
-                child: Transform.translate(
-                  offset: Offset(0, AppSpacing.md * (1 - shown(index))),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.xs,
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        TasteFitBadgeIcon(badge, size: AppSizes.iconLg),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.labelSmall.copyWith(
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              Text(
-                                TasteFitRowBadge.labelOf(badge) ?? '',
-                                style: AppTextStyles.caption.copyWith(
-                                  color: TasteFitColors.titleOf(badge),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+      // Large text shrinks the card rather than spilling out.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Container(
+          width: width,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          // On the page paper, held by a line that reads at a glance.
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            border: Border.all(color: AppColors.textHint),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (final (index, line) in lines.indexed)
+                Opacity(
+                  opacity: shown(index),
+                  child: Transform.translate(
+                    offset: Offset(0, AppSpacing.sm * (1 - shown(index))),
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        top: index == 0 ? 0 : AppSpacing.xxs,
+                      ),
+                      child: line,
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The four corners of a viewfinder, in the brand colour.
