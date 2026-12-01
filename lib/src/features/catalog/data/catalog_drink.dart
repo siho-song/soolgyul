@@ -14,7 +14,7 @@ extension DrinkCategoryType on DrinkCategory {
     DrinkCategory.whisky => DrinkType.whisky,
     DrinkCategory.sake => DrinkType.sake,
     DrinkCategory.koreanTraditional => DrinkType.koreanTraditional,
-    DrinkCategory.other => null,
+    DrinkCategory.other || DrinkCategory.unknown => null,
   };
 }
 

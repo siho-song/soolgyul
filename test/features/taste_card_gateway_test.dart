@@ -365,17 +365,20 @@ void main() {
       rejects((e) => viewOf(e).remove('balanced'));
       rejects((e) => objectAt(viewOf(e), 'bite').remove('tags'));
       rejects((e) => objectAt(viewOf(e), 'bite')['tags'] = '산미');
-      rejects(
-        (e) => objectAt(viewOf(e), 'bite')['tags'] = <Object?>[
-          <String, Object?>{'label': '산미', 'kind': 'surprising'},
-        ],
-      );
-      rejects((e) => e['ownership_state'] = 'shared');
       rejects((e) => objectAt(viewOf(e), 'bite')['nickname'] = null);
       expect(
         () => readOutcome(<String, Object?>{'state': 'queued'}),
         throwsFormatException,
       );
+    });
+
+    test('a value the app does not know yet reads as the plainest one', () {
+      final envelope = validEnvelope();
+      objectAt(viewOf(envelope), 'bite')['tags'] = <Object?>[
+        <String, Object?>{'label': '산미', 'kind': 'surprising'},
+      ];
+      envelope['ownership_state'] = 'shared';
+      expect(() => readCard(envelope), returnsNormally);
     });
 
     test('a field the app does not know yet is left alone', () {

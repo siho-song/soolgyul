@@ -9,7 +9,8 @@ import '../../core/format/dates.dart';
 String adminDateLabel(DateTime value) => formatDotDate(value.toLocal());
 
 Color adminStatusColor(AdminArticleStatus status) => switch (status) {
-  AdminArticleStatus.draft => AppColors.textTertiary,
+  AdminArticleStatus.draft ||
+  AdminArticleStatus.unknown => AppColors.textTertiary,
   AdminArticleStatus.published => AppColors.preferencePrimary,
   AdminArticleStatus.withdrawn => AppColors.actionDestructive,
 };

@@ -77,7 +77,8 @@ Future<void> openPhotoDrinksFlow(
           navigator,
           more: more,
         ),
-        PhotoList.cart => ({bool more = false}) => pickPhotoFromAlbum(),
+        PhotoList.cart ||
+        PhotoList.unknown => ({bool more = false}) => pickPhotoFromAlbum(),
       };
   final photos = await pick();
   if (photos.isEmpty || !context.mounted) return;

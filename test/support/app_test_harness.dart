@@ -35,7 +35,7 @@ Future<SensoryQuestionnaireData> loadTestSensoryQuestionnaire(
     DrinkCategory.whisky => ('whisky', 'single_malt_whisky'),
     DrinkCategory.sake => ('sake', 'junmai'),
     DrinkCategory.koreanTraditional => ('korean_traditional', 'takju'),
-    DrinkCategory.other => ('wine', null),
+    DrinkCategory.other || DrinkCategory.unknown => ('wine', null),
   };
   final data = questionnaireData(category, style);
   // As the app's loader does, the questionnaire names the aroma pictures.

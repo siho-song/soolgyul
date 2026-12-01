@@ -194,7 +194,7 @@ class _AdminArticleListPageState extends State<AdminArticleListPage> {
                   selected: _status == null,
                   onTap: () => setState(() => _status = null),
                 ),
-                for (final status in AdminArticleStatus.values)
+                for (final status in AdminArticleStatus.known)
                   _StatCard(
                     label: status.label,
                     count: _count(status),

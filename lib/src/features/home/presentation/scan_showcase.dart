@@ -126,7 +126,7 @@ class _ScanShowcaseState extends State<ScanShowcase> {
     for (final scene in ScanScene.values) {
       precacheImage(AssetImage(scene.picture), context);
     }
-    for (final badge in TasteFitBadge.values) {
+    for (final badge in TasteFitBadge.known) {
       if (TasteFitBadgeIcon.assetOf(badge) case final face?) {
         precacheImage(AssetImage(face), context);
       }

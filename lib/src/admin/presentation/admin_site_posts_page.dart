@@ -107,7 +107,7 @@ class _AdminSitePostsPageState extends State<AdminSitePostsPage> {
         const SizedBox(height: AppSpacing.xl),
         SegmentedButton<AdminSitePostKind>(
           segments: <ButtonSegment<AdminSitePostKind>>[
-            for (final kind in AdminSitePostKind.values)
+            for (final kind in AdminSitePostKind.known)
               ButtonSegment<AdminSitePostKind>(
                 value: kind,
                 label: Text(kind.label),
