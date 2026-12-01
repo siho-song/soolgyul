@@ -205,8 +205,9 @@ Deno.test("card writing: 끝맛의 인상 with nothing of the bottle behind it i
     0,
     "애매한 산미는 조금 아쉬웠어요.",
   ]);
-  // The one line reads back every answer: a middle step beside others, and
-  // answers past the third tag (the user's decision, 2026-11-30).
+  // The one line says the tags and nothing past them: a middle step beside
+  // others and the answers past the third tag are on the tasting note (the
+  // user's decision, 2026-12-02).
   const all = writeCard(
     recordFrom("all", [
       "level:acidity:5:liked",
@@ -216,10 +217,14 @@ Deno.test("card writing: 끝맛의 인상 with nothing of the bottle behind it i
       "aroma:nose:cherry:disliked",
     ], wine),
   );
-  assert(all.tags.length <= 3, JSON.stringify(all.tags));
-  for (const word of ["산미", "바디감", "단맛", "여운", "체리 향"]) {
-    assert(all.summary.includes(word), `${word}: ${all.summary}`);
-  }
+  equal([all.tags, all.summary], [
+    [
+      { label: "높은산미", kind: "liked" },
+      { label: "긴여운", kind: "liked" },
+      { label: "체리향", kind: "burden" },
+    ],
+    "높은 산미와 긴 여운은 잘 맞았지만, 체리 향은 조금 아쉬웠어요.",
+  ]);
 });
 
 Deno.test("card writing: a researched why follows its cause, and one that has said the feel ends the sentence", () => {

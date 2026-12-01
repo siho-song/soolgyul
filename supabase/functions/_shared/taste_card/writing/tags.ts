@@ -14,10 +14,10 @@
  * (적당한 바디감이 기분 좋게 잘 맞았어요), with no reason (the user's
  * decision, 2026-11-30).
  *
- * The one line under the tags reads back every answer as a sentence, the
- * middle steps and those past the third tag too: … 잘 맞았지만, … 조금
- * 부담스러웠어요. It is the answers said again, nothing more (the user's
- * decision, 2026-11-30). A minded answer is named as the section
+ * The one line under the tags says the tags as a sentence, nothing more:
+ * … 잘 맞았지만, … 조금 부담스러웠어요. The answers past the third tag are
+ * on the tasting note, not in the line (the user's decision, 2026-12-02:
+ * the core in short). A minded answer is named as the section
  * names it (mindedName), and what was too little of, or neither here nor
  * there, is said to be missed (아쉬웠어요), not to weigh (부담스러웠어요).
  *
@@ -116,7 +116,10 @@ export function writeTags(
       label: t.label.replace(/향 향$/, "향").replaceAll(" ", ""),
       kind: t.kind,
     })),
-    line: lineOf(side("liked", true), side("burden", true)),
+    line: lineOf(
+      kept.filter((t) => t.kind === "liked"),
+      kept.filter((t) => t.kind !== "liked"),
+    ),
   };
 }
 

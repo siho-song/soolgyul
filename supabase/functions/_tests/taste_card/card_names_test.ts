@@ -122,8 +122,9 @@ Deno.test("names: a grape or a place is a taste's owner only when half its bottl
     chianti,
   );
   // More than half the 키안티 reds are high in acid: the place's mark.
+  // 레드 와인 is a kind everyone knows: no word to open.
   assert(
-    card.burden.includes("**키안티** 지역 **레드 와인**의 특징이에요"),
+    card.burden.includes("**키안티** 지역 레드 와인의 특징이에요"),
     card.burden,
   );
   // A quarter of the 산지오베제 reds are high in tannin: told of this bottle.

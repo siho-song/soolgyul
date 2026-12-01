@@ -147,10 +147,10 @@ void main() {
       expect(result.viewData.product.abvPercent, 13.5);
       expect(result.viewData.recordedAt, isNotNull);
       expect(result.viewData.bite.tags, hasLength(3));
-      // An aroma everyone knows (체리 향) opens nothing; a taste does.
+      // A word everyone knows (산미, 체리 향) opens nothing; 타닌 does.
       expect(
         result.viewData.bite.tags.map((tag) => (tag.label, tag.term != null)),
-        [('높은산미', true), ('체리향', false), ('높은타닌', true)],
+        [('높은산미', false), ('체리향', false), ('높은타닌', true)],
       );
       expect(result.viewData.bite.guide, isNull);
       expect(result.viewData.positive.single.terms, isNotEmpty);

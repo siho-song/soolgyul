@@ -18,23 +18,44 @@ const opened = (word: string) => {
   return term && `${term.kind}: ${term.label}`;
 };
 
-Deno.test("bold sensation words carry the dictionary's explanation, verdict words do not", () => {
+Deno.test("bold words a reader may not know carry the dictionary's explanation; known words and verdicts do not", () => {
   const text =
     "이 와인은 향이 짙어서 **피트 향**이 또렷하게 피어올라요. 단맛이 거의 없어서 **산미** 특유의 산뜻함이 드러나요. " +
-    "**떫은 조임**이 혀를 붙들어요. 이 특징이 **기분 좋은 매력**으로 다가온 것 같아요.";
+    "**타닌**이 혀를 붙들고 **떫은 조임**이 남아요. **긴 여운**과 **끝맛**, **바디감**까지. **열감**도 있어요. " +
+    "이 특징이 **기분 좋은 매력**으로 다가온 것 같아요.";
   const terms = textTerms(text);
   assertEquals(terms.map((t) => [t.word, t.label, t.kind]), [
     ["피트 향", "피트", "향"],
-    ["산미", "산미", "맛"],
-    ["떫은 조임", "떫음", "질감"],
+    ["타닌", "타닌", "질감"],
+    ["긴 여운", "여운 길이", "여운"],
+    ["끝맛", "끝맛", "여운"],
+    ["바디감", "바디", "질감"],
   ]);
   assert(terms.every((t) => t.description.length > 20));
+  // 타닌 is the substance, not 떫음, the feel it gives.
+  assert(terms[1].description.includes("성분"));
+});
+
+Deno.test("an ingredient or a kind opens only when its name alone does not say what it is", () => {
+  const words = (text: string) => textTerms(text).map((t) => t.word);
+  assertEquals(
+    words("**쌀**과 **찹쌀**, **배**, **꿀**에 **누룩**과 **백국**, **맥아**"),
+    ["누룩", "백국", "맥아"],
+  );
+  assertEquals(
+    words("**레드 와인**, **탁주**, **준마이 다이긴조**, **셰리 와인**"),
+    ["준마이 다이긴조", "셰리 와인"],
+  );
+  // A grape, a place and a cask always open.
+  assertEquals(words("**말벡**, **보르도**, **셰리 캐스크**").length, 3);
 });
 
 Deno.test("a word set in bold twice is explained once; a text without marks has none", () => {
   assertEquals(
-    textTerms("**단맛**과 **산미**, 그리고 다시 **단맛**.").map((t) => t.word),
-    ["단맛", "산미"],
+    textTerms("**바디감**과 **여운**, 그리고 다시 **바디감**.").map((t) =>
+      t.word
+    ),
+    ["바디감", "여운"],
   );
   assertEquals(textTerms("아무 표시가 없는 글이에요."), []);
 });
@@ -43,13 +64,21 @@ Deno.test("an aroma everyone knows by its name opens nothing, in a text or as a 
   assertEquals(textTerms("**체리 향**과 **자두 향**이 좋았어요."), []);
   assertEquals(tagTerm("자두향"), null);
   assertEquals(textTerms("**누룩 향**")[0]?.kind, "향");
+  // The aroma's other name opens it too.
+  assertEquals(textTerms("**누룩·코지 향**")[0]?.label, "누룩");
 });
 
-Deno.test("tags are looked up without their spaces; an unknown tag has no term", () => {
+Deno.test("tags are looked up without their spaces; a known or unknown tag has no term", () => {
   assertEquals(tagTerm("피트향")?.label, "피트");
-  assertEquals(tagTerm("떫은맛")?.label, "떫음");
+  assertEquals(tagTerm("높은타닌")?.label, "타닌");
   assertEquals(tagTerm("긴여운")?.kind, "여운");
-  assertEquals(tagTerm("산미")?.kind, "맛");
+  // 끝맛 opens 끝맛, however it ended.
+  assertEquals(tagTerm("깔끔한끝맛")?.label, "끝맛");
+  assertEquals(tagTerm("진한끝맛")?.label, "끝맛");
+  assertEquals(tagTerm("묵직한바디감")?.label, "바디");
+  for (const known of ["떫은맛", "높은산미", "적은단맛", "강한탄산"]) {
+    assertEquals(tagTerm(known), null, known);
+  }
   assertEquals(tagTerm("기분좋은매력"), null);
 });
 
