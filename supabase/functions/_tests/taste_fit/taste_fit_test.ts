@@ -22,9 +22,17 @@ import {
   type TasteFitRepository,
 } from "../../_shared/taste_fit/repository.ts";
 import { handleTasteFitRequest } from "../../taste-fit/index.ts";
+import type {
+  FitRowsCatalog,
+  SearchPage,
+} from "../../_shared/taste_fit/rows.ts";
 import { handleSaveDrinkRequest } from "../../save-drink/index.ts";
 import { SupabaseSavedDrinksRepository } from "../../_shared/taste_fit/save_drink.ts";
-import type { TasteFitBadge } from "../../_shared/contract/api.g.ts";
+import type {
+  Drink,
+  FitListRow,
+  TasteFitBadge,
+} from "../../_shared/contract/api.g.ts";
 
 const fixtures = new URL("../fixtures/", import.meta.url);
 
@@ -1065,4 +1073,119 @@ Deno.test("the saved drinks repository saves with the service role and words a r
     [refused?.status, refused?.code],
     [404, "drink_not_found"],
   );
+});
+
+/** The contract's Drink for [id], named after it. */
+function drinkNamed(id: string): Drink {
+  return {
+    id,
+    name: id,
+    name_en: null,
+    category: "whisky",
+    category_key: "whisky",
+    style_key: null,
+    style_label: null,
+    abv: null,
+    country_code: null,
+    region: null,
+    photo_url: null,
+  };
+}
+
+/** A catalog that answers every list with [ids] and keeps what it was asked. */
+class FakeRowsCatalog implements FitRowsCatalog {
+  readonly asked: unknown[][] = [];
+  constructor(private readonly ids: string[]) {}
+  search(query: string, offset: number): Promise<SearchPage> {
+    this.asked.push(["search", query, offset]);
+    return Promise.resolve({
+      drinks: this.ids.map(drinkNamed),
+      note: "비슷한 술이에요.",
+      has_more: true,
+    });
+  }
+  suggested(userId: string): Promise<Drink[]> {
+    this.asked.push(["suggested", userId]);
+    return Promise.resolve(this.ids.map(drinkNamed));
+  }
+  saved(userId: string, offset: number, kind: string | null) {
+    this.asked.push(["saved", userId, offset, kind]);
+    return Promise.resolve({ total: 7, drinks: this.ids.map(drinkNamed) });
+  }
+}
+
+Deno.test("the search, the suggestions and the saved list come with each drink's verdict, in the list's own order", async () => {
+  const [balvenie] = await readProducts();
+  const repository = new FakeRepository([BALVENIE_LIKED], [{
+    ...balvenie,
+    id: ID_A,
+  }]);
+  const catalog = new FakeRowsCatalog([ID_B, ID_A]);
+  const signedIn = () => Promise.resolve({ user_id: "user" });
+  const call = (path: string, init: RequestInit = { method: "POST" }) =>
+    handleTasteFitRequest(
+      new Request(`https://edge.test/functions/v1/taste-fit${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...init,
+      }),
+      repository,
+      signedIn,
+      catalog,
+    );
+
+  const searched = await call("/search", {
+    method: "POST",
+    body: JSON.stringify({ query: " 발베니 ", offset: 20 }),
+  });
+  assertEquals(searched.status, 200);
+  const page = await searched.json();
+  assertEquals(page.rows.map((row: FitListRow) => row.drink.id), [ID_B, ID_A]);
+  assertEquals(page.rows[0].verdict.badge, "no_info");
+  assertEquals([page.note, page.has_more, page.has_cards], [
+    "비슷한 술이에요.",
+    true,
+    true,
+  ]);
+
+  const suggested = await (await call("/suggested", {
+    method: "POST",
+    body: "{}",
+  })).json();
+  assertEquals(suggested.rows.length, 2);
+
+  const saved = await (await call("/saved?offset=30&kind=whisky", {
+    method: "GET",
+  })).json();
+  assertEquals(saved.total, 7);
+  assertEquals(catalog.asked, [
+    ["search", "발베니", 20],
+    ["suggested", "user"],
+    ["saved", "user", 30, "whisky"],
+  ]);
+
+  // Nothing typed searches nothing.
+  const empty = await (await call("/search", {
+    method: "POST",
+    body: JSON.stringify({ query: "  " }),
+  })).json();
+  assertEquals(empty.rows, []);
+  assertEquals(catalog.asked.length, 3);
+
+  for (
+    const [path, init, code] of [
+      ["/saved?kind=beer", { method: "GET" }, "kind_invalid"],
+      [
+        "/search",
+        { method: "POST", body: JSON.stringify({ query: "x".repeat(201) }) },
+        "query_invalid",
+      ],
+    ] as [string, RequestInit, string][]
+  ) {
+    const refused = await call(path, init);
+    assertEquals([refused.status, (await refused.json()).error_code], [
+      400,
+      code,
+    ]);
+  }
+  assertEquals((await call("/saved", { method: "POST" })).status, 405);
 });

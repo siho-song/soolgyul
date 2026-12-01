@@ -20,6 +20,7 @@ class CatalogSearchSession extends ChangeNotifier {
   CatalogSearchSession(
     this._gateway, {
     this.onPage,
+    this.pageOf,
     this.events,
     this.surface = DiscoverySurface.record,
   });
@@ -33,6 +34,19 @@ class CatalogSearchSession extends ChangeNotifier {
   /// returns a future, the page shows only once that has completed, so what
   /// it fetched for the page comes with it; the spinner stays meanwhile.
   final FutureOr<void> Function(List<CatalogDrink> page, int search)? onPage;
+
+  /// Asks for a page of a typed name in place of the catalog's own search,
+  /// for a screen whose server answers more with each drink.
+  final Future<CatalogMatches> Function(String query, int offset)? pageOf;
+
+  Future<CatalogMatches> _page(
+    CatalogSearchGateway gateway,
+    String query,
+    int offset,
+  ) => switch (pageOf) {
+    final ask? => ask(query, offset),
+    null => gateway.search(query, offset: offset),
+  };
 
   List<CatalogDrink> matches = const <CatalogDrink>[];
 
@@ -131,7 +145,7 @@ class CatalogSearchSession extends ChangeNotifier {
         requestInFlight = true;
         _update();
         try {
-          final found = await gateway.search(query);
+          final found = await _page(gateway, query, 0);
           if (!isCurrent(search)) return;
           await _hold(found, search);
           if (!isCurrent(search)) return;
@@ -190,7 +204,7 @@ class CatalogSearchSession extends ChangeNotifier {
     _update();
     CatalogMatches page;
     try {
-      page = await gateway.search(query, offset: matches.length);
+      page = await _page(gateway, query, matches.length);
     } catch (_) {
       if (isCurrent(search)) {
         loadingMore = false;

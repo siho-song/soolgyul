@@ -17,14 +17,25 @@ import {
   type TasteFitRepository,
 } from "../_shared/taste_fit/repository.ts";
 import {
-  fitOfBottlesForUser,
+  fitJudgeForUser,
   TASTE_FIT_MAX_PRODUCTS,
 } from "../_shared/taste_fit/service.ts";
+import {
+  DRINK_KINDS,
+  type FitRowsCatalog,
+  savedWithFit,
+  searchWithFit,
+  suggestedWithFit,
+  SupabaseFitRowsCatalog,
+} from "../_shared/taste_fit/rows.ts";
 import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
 import type {
   JudgeTasteFitRequest,
-  JudgeTasteFitResponse,
+  SearchDrinksWithFitRequest,
 } from "../_shared/contract/api.g.ts";
+
+/** The contract's limit on the words searched. */
+const MAX_QUERY_LENGTH = 200;
 
 function drinkIdsFrom(body: unknown): string[] {
   const ids = body && typeof body === "object"
@@ -45,23 +56,109 @@ function repositoryFromEnv(): TasteFitRepository {
   return new SupabaseTasteFitRepository(url, key);
 }
 
+function catalogFromEnv(): FitRowsCatalog {
+  const { url, key } = serviceRoleEnv();
+  return new SupabaseFitRowsCatalog(url, key);
+}
+
+function offsetOf(value: unknown): number {
+  const offset = typeof value === "string" ? Number(value) : value;
+  return typeof offset === "number" && Number.isInteger(offset) && offset > 0
+    ? offset
+    : 0;
+}
+
+function searchFrom(body: unknown): { query: string; offset: number } {
+  const fields = (body && typeof body === "object" ? body : {}) as Partial<
+    Record<keyof SearchDrinksWithFitRequest, unknown>
+  >;
+  if (
+    typeof fields.query !== "string" ||
+    fields.query.length > MAX_QUERY_LENGTH
+  ) {
+    throw new SoolgyulHttpError(400, "query_invalid");
+  }
+  return { query: fields.query, offset: offsetOf(fields.offset) };
+}
+
+function kindOf(value: string | null): string | null {
+  if (value === null || value === "") return null;
+  if (!DRINK_KINDS.includes(value)) {
+    throw new SoolgyulHttpError(400, "kind_invalid");
+  }
+  return value;
+}
+
+/** The route after the function's name: "", "/search", "/suggested" or "/saved". */
+function routeOf(request: Request): string {
+  const path = new URL(request.url).pathname;
+  const at = path.indexOf("/taste-fit");
+  return at < 0 ? "" : path.slice(at + "/taste-fit".length).replace(/\/$/, "");
+}
+
 export async function handleTasteFitRequest(
   request: Request,
   repository?: TasteFitRepository,
   resolveAuth: (request: Request) => Promise<TasteCardAuthContext | null> =
     resolveCaller,
+  catalog?: FitRowsCatalog,
 ): Promise<Response> {
-  const early = answerBeforeWork(request, ["POST"]);
+  const route = routeOf(request);
+  const early = answerBeforeWork(request, [
+    route === "/saved" ? "GET" : "POST",
+  ]);
   if (early !== null) return early;
   try {
     const auth = requireSignedIn(await resolveAuth(request));
-    const drinkIds = drinkIdsFrom(await readJsonBody(request));
-    const result: JudgeTasteFitResponse = await fitOfBottlesForUser(
+    const judge = fitJudgeForUser(
       repository ?? repositoryFromEnv(),
       auth.user_id,
-      drinkIds,
     );
-    return jsonResponse(request, 200, result);
+    switch (route) {
+      case "": {
+        const drinkIds = drinkIdsFrom(await readJsonBody(request));
+        return jsonResponse(request, 200, await judge(drinkIds));
+      }
+      case "/search": {
+        const { query, offset } = searchFrom(await readJsonBody(request));
+        return jsonResponse(
+          request,
+          200,
+          await searchWithFit(
+            catalog ?? catalogFromEnv(),
+            judge,
+            query,
+            offset,
+          ),
+        );
+      }
+      case "/suggested":
+        return jsonResponse(
+          request,
+          200,
+          await suggestedWithFit(
+            catalog ?? catalogFromEnv(),
+            judge,
+            auth.user_id,
+          ),
+        );
+      case "/saved": {
+        const params = new URL(request.url).searchParams;
+        return jsonResponse(
+          request,
+          200,
+          await savedWithFit(
+            catalog ?? catalogFromEnv(),
+            judge,
+            auth.user_id,
+            offsetOf(params.get("offset")),
+            kindOf(params.get("kind")),
+          ),
+        );
+      }
+      default:
+        throw new SoolgyulHttpError(404, "not_found");
+    }
   } catch (error) {
     return errorResponse(request, error);
   }

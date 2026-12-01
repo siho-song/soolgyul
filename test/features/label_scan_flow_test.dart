@@ -138,7 +138,7 @@ class _Photos implements LabelTextRecognizer, LabelBottleReader {
       Uint8List.fromList(const <int>[0xFF, 0xD8]);
 }
 
-class _FailingFit implements TasteFitGateway {
+class _FailingFit with FitRowsByJudging {
   int fails = 1;
 
   @override
@@ -181,7 +181,7 @@ Future<List<TasteFitSelection>> _open(
 }) async {
   final selected = <TasteFitSelection>[];
   final search = catalog ?? _Catalog();
-  final fitCheck = fit ?? FakeTasteFit(_whiskyFit);
+  final fitCheck = fit ?? FakeTasteFit(_whiskyFit, catalog: search);
   final judgments = FitJudgmentLog(
     FakeFitJudgments(
       catalog: search,

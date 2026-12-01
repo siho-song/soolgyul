@@ -369,12 +369,21 @@ def operations(spec: dict):
 
 
 def query_parameters(op: dict) -> list[dict]:
-    """The operation's parameters sent in the URL's query; each is a string."""
+    """The operation's parameters sent in the URL's query; each a string or
+    an integer, which the URL carries as its digits."""
     query = [p for p in op.get("parameters", []) if p["in"] == "query"]
     for parameter in query:
-        if parameter["schema"].get("type") != "string":
-            raise SystemExit(f"query parameter {parameter['name']} must be a string")
+        if parameter["schema"].get("type") not in ("string", "integer"):
+            raise SystemExit(f"query parameter {parameter['name']} must be a string or an integer")
     return query
+
+
+def query_dart_type(parameter: dict) -> str:
+    return "int" if parameter["schema"]["type"] == "integer" else "String"
+
+
+def query_dart_value(parameter: dict, value: str) -> str:
+    return f"{value}.toString()" if parameter["schema"]["type"] == "integer" else value
 
 
 def dart_operation(model: Model, op: dict, method: str, route: tuple, body: dict, ok: dict | None) -> str:
@@ -382,7 +391,8 @@ def dart_operation(model: Model, op: dict, method: str, route: tuple, body: dict
     required = set(body.get("required", []))
     query = query_parameters(op)
     params = [
-        f"required String {param_name(q['name'])}" if q.get("required") else f"String? {param_name(q['name'])}"
+        f"required {query_dart_type(q)} {param_name(q['name'])}" if q.get("required")
+        else f"{query_dart_type(q)}? {param_name(q['name'])}"
         for q in query
     ]
     for k, p in props.items():
@@ -398,8 +408,9 @@ def dart_operation(model: Model, op: dict, method: str, route: tuple, body: dict
     result = dart_type(model, ok) if ok else "void"
     kind, target = route
     asks = ", ".join(
-        f"'{q['name']}': {param_name(q['name'])}" if q.get("required")
-        else f"if ({param_name(q['name'])} != null) '{q['name']}': {param_name(q['name'])}!"
+        f"'{q['name']}': {query_dart_value(q, param_name(q['name']))}" if q.get("required")
+        else (f"if ({param_name(q['name'])} != null) '{q['name']}': {query_dart_value(q, param_name(q['name']))}"
+              if q["schema"]["type"] == "integer" else f"'{q['name']}': ?{param_name(q['name'])}")
         for q in query
     )
     in_url = f", query: <String, String>{{{asks}}}" if query else ""

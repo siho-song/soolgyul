@@ -82,6 +82,7 @@ void main() {
       _neutral,
       _noInfo,
     ]);
+    fit.catalog = catalog;
     await pumpTestScreen(
       tester,
       TasteFitSearchScreen(
@@ -143,6 +144,7 @@ void main() {
           'drink-25': _verdict('drink-25', TasteFitBadge.star),
         },
       ),
+      catalog: catalog,
     );
     await pumpTestScreen(
       tester,
@@ -167,7 +169,7 @@ void main() {
     expect(fit.requests.last, <String>[
       for (var n = 21; n <= 25; n++) 'drink-$n',
     ]);
-    expect(find.byType(TasteFitRowBadge), findsOneWidget);
+    expect(_badge('취향 저격'), findsOneWidget);
 
     // A short page is the last one: scrolling further asks for nothing.
     await tester.drag(find.byType(ListView), const Offset(0, -300));
@@ -183,6 +185,7 @@ void main() {
       TasteFitSearchScreen(
         catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
         tasteFitGateway: FakeTasteFit(
+          catalog: FakeCatalog(const <CatalogDrink>[_balvenie]),
           TasteFitResponse(
             hasCards: false,
             noCardsNote: noCardsNote,
@@ -203,7 +206,8 @@ void main() {
     expect(_badge('취향 저격'), findsNothing);
   });
 
-  testWidgets('a failed fit call still lists the results', (tester) async {
+  testWidgets('a search whose faces could not be had fails as a search, '
+      'and can be tried again', (tester) async {
     await pumpTestScreen(
       tester,
       TasteFitSearchScreen(
@@ -215,9 +219,8 @@ void main() {
 
     await typeSearch(tester, '발베니');
 
-    expect(find.text('발베니 12년 더블우드'), findsOneWidget);
-    expect(find.byType(TasteFitRowBadge), findsNothing);
-    expect(find.text(noCardsNote), findsNothing);
+    expect(find.text('검색 서버 연결이 원활하지 않아요.'), findsOneWidget);
+    expect(find.text('발베니 12년 더블우드'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -230,6 +233,7 @@ void main() {
       TasteFitSearchScreen(
         catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
         tasteFitGateway: FakeTasteFit(
+          catalog: FakeCatalog(const <CatalogDrink>[_balvenie]),
           TasteFitResponse(
             hasCards: true,
             verdicts: <String, TasteFitVerdict>{
@@ -283,6 +287,8 @@ void main() {
           _balvenie.id: _verdict(_balvenie.id, TasteFitBadge.star),
         },
       ),
+      catalog: catalog,
+      suggestions: const <CatalogDrink>[_balvenie],
     );
     TasteFitSelection? picked;
     await pumpTestScreen(
@@ -320,144 +326,18 @@ void main() {
     expect(_suggestions, findsOneWidget);
   });
 
-  testWidgets('a suggestion tapped before its badge is handed over unjudged', (
-    tester,
-  ) async {
-    addTearDown(SuggestedDrinks.clear);
-    TasteFitSelection? picked;
+  testWidgets('without a fit call the rows show at once', (tester) async {
     await pumpTestScreen(
       tester,
       TasteFitSearchScreen(
         catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
-        tasteFitGateway: _SlowFitGateway(),
-        suggestions: const SuggestedDrinksFor.everyone(),
-        onSelect: (selection) => picked = selection,
+        onSelect: (_) {},
       ),
     );
-    await tester.pumpAndSettle();
-    // The list waits a second for its faces, then shows without them.
-    expect(find.text(_balvenie.displayName), findsNothing);
-    await tester.pump(const Duration(seconds: 1));
+    await typeSearch(tester, '발베니');
+
     expect(find.text(_balvenie.displayName), findsOneWidget);
-    expect(_badge('취향 저격'), findsNothing);
-
-    await tester.tap(find.text(_balvenie.displayName));
-    expect(picked?.verdict, isNull);
-    expect(picked?.judged, isFalse);
-  });
-
-  group('a list waits for its faces', () {
-    final starred = TasteFitResponse(
-      hasCards: true,
-      verdicts: <String, TasteFitVerdict>{
-        _balvenie.id: _verdict(_balvenie.id, TasteFitBadge.star),
-      },
-    );
-
-    Future<_GatedFitGateway> pumpSearch(
-      WidgetTester tester, {
-      SuggestedDrinksFor? suggestions,
-    }) async {
-      final fit = _GatedFitGateway();
-      await pumpTestScreen(
-        tester,
-        TasteFitSearchScreen(
-          catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
-          tasteFitGateway: fit,
-          suggestions: suggestions,
-          onSelect: (_) {},
-        ),
-      );
-      return fit;
-    }
-
-    testWidgets('a fast answer shows the rows and their faces together', (
-      tester,
-    ) async {
-      final fit = await pumpSearch(tester);
-      await typeSearch(tester, '발베니');
-
-      // Searching still shows while the faces are on the way.
-      expect(fit.calls, hasLength(1));
-      expect(find.text(_balvenie.displayName), findsNothing);
-      expect(find.byType(AppSmallSpinner), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text(_balvenie.displayName), findsNothing);
-
-      fit.calls.single.complete(starred);
-      await tester.pump();
-      expect(find.text(_balvenie.displayName), findsOneWidget);
-      expect(_badge('취향 저격'), findsOneWidget);
-      expect(find.byType(AppSmallSpinner), findsNothing);
-    });
-
-    testWidgets('a slow answer shows the rows after a second, then the faces', (
-      tester,
-    ) async {
-      final fit = await pumpSearch(tester);
-      await typeSearch(tester, '발베니');
-
-      await tester.pump(const Duration(milliseconds: 900));
-      expect(find.text(_balvenie.displayName), findsNothing);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text(_balvenie.displayName), findsOneWidget);
-      expect(find.byType(TasteFitRowBadge), findsNothing);
-
-      fit.calls.single.complete(starred);
-      await tester.pump();
-      expect(_badge('취향 저격'), findsOneWidget);
-    });
-
-    testWidgets('the suggestions wait for their faces too', (tester) async {
-      addTearDown(SuggestedDrinks.clear);
-      final fit = await pumpSearch(
-        tester,
-        suggestions: const SuggestedDrinksFor.everyone(),
-      );
-      await tester.pump();
-      expect(fit.calls, hasLength(1));
-      expect(find.text(_balvenie.displayName), findsNothing);
-
-      fit.calls.single.complete(starred);
-      await tester.pump();
-      expect(find.text(_balvenie.displayName), findsOneWidget);
-      expect(_badge('취향 저격'), findsOneWidget);
-    });
-
-    testWidgets('a reader without cards waits no more once that is known', (
-      tester,
-    ) async {
-      final fit = await pumpSearch(tester);
-      await typeSearch(tester, '발베니');
-      fit.calls.single.complete(
-        const TasteFitResponse(
-          hasCards: false,
-          noCardsNote: noCardsNote,
-          verdicts: <String, TasteFitVerdict>{},
-        ),
-      );
-      await tester.pump();
-      expect(find.text(_balvenie.displayName), findsOneWidget);
-
-      await typeSearch(tester, '발베니 12');
-      expect(fit.calls, hasLength(2));
-      expect(find.text(_balvenie.displayName), findsOneWidget);
-      expect(find.byType(AppSmallSpinner), findsNothing);
-    });
-
-    testWidgets('without a fit call the rows show at once', (tester) async {
-      await pumpTestScreen(
-        tester,
-        TasteFitSearchScreen(
-          catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
-          onSelect: (_) {},
-        ),
-      );
-      await typeSearch(tester, '발베니');
-
-      expect(find.text(_balvenie.displayName), findsOneWidget);
-      expect(find.byType(AppSmallSpinner), findsNothing);
-    });
+    expect(find.byType(AppSmallSpinner), findsNothing);
   });
 
   testWidgets('without a recognizer there is no label button', (tester) async {
@@ -521,6 +401,7 @@ void main() {
         verdicts: <String, TasteFitVerdict>{},
       ),
     );
+    // The suggestions and the search both find the one bottle.
     Widget screen(int revision) => TasteFitSearchScreen(
       catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
       tasteFitGateway: fit,
@@ -701,6 +582,7 @@ void main() {
       TasteFitSearchScreen(
         catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
         tasteFitGateway: FakeTasteFit(
+          catalog: FakeCatalog(const <CatalogDrink>[_balvenie]),
           TasteFitResponse(
             hasCards: true,
             verdicts: <String, TasteFitVerdict>{
@@ -724,28 +606,16 @@ void main() {
   });
 }
 
-class _SlowFitGateway implements TasteFitGateway {
-  @override
-  Future<TasteFitResponse> judge(List<String> productIds) =>
-      Completer<TasteFitResponse>().future;
-}
-
-/// Answers each call only when the test completes its completer.
-class _GatedFitGateway implements TasteFitGateway {
-  final calls = <Completer<TasteFitResponse>>[];
-
-  @override
-  Future<TasteFitResponse> judge(List<String> productIds) {
-    final call = Completer<TasteFitResponse>();
-    calls.add(call);
-    return call.future;
-  }
-}
-
 /// Answers every fit call with [response], which the test may change, and
 /// keeps the product ids asked.
-class _ChangingFit implements TasteFitGateway {
+class _ChangingFit with FitRowsByJudging {
   _ChangingFit(this.response);
+
+  @override
+  CatalogSearchGateway get rowsCatalog =>
+      FakeCatalog(const <CatalogDrink>[_balvenie]);
+  @override
+  List<CatalogDrink> get suggestedRows => const <CatalogDrink>[_balvenie];
 
   TasteFitResponse response;
   final List<List<String>> requests = <List<String>>[];
@@ -773,7 +643,11 @@ class _GatedCatalog with SearchManyByOne {
   }
 }
 
-class _FailingFitGateway implements TasteFitGateway {
+class _FailingFitGateway with FitRowsByJudging {
+  @override
+  CatalogSearchGateway get rowsCatalog =>
+      FakeCatalog(const <CatalogDrink>[_balvenie]);
+
   @override
   Future<TasteFitResponse> judge(List<String> productIds) async {
     throw const TasteFitGatewayException();

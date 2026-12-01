@@ -17,15 +17,6 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
   final SoolgyulApi _api;
 
   @override
-  Future<SavedDrinksPage> fetch({int offset = 0}) async {
-    final page = await _api.getMySavedDrinks(offset: offset);
-    return SavedDrinksPage(
-      total: page.total,
-      drinks: [for (final drink in page.drinks) CatalogDrink.of(drink, _api)],
-    );
-  }
-
-  @override
   Future<bool> isSaved(String drinkId) => _api.isMyDrinkSaved(drinkId: drinkId);
 
   @override

@@ -150,8 +150,7 @@ extension _AppFlowPages on _AppFlowState {
       onSaveInterests: _account.saveProfileInterests,
     ),
     AppRoute.savedDrinks => SavedDrinksScreen(
-      gateway: _gateways.savedDrinks,
-      tasteFitGateway: _gateways.tasteFit,
+      gateway: _gateways.tasteFit,
       revision: _savedDrinksRevision,
       recordsRevision: _recordsRevision,
       // The fit page asks for the verdict itself.

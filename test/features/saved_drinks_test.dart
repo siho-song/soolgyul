@@ -9,6 +9,7 @@ import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/profile/presentation/saved_drinks_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/data/saved_drinks_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/contract_saved_drinks_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/data/contract_taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_detail_screen.dart';
@@ -92,16 +93,21 @@ List<String> _chosenChips(WidgetTester tester) => <String>[
     if (chip.selected) chip.label,
 ];
 
-/// Keeps the saved bottles in a list, newest first, and what was asked.
-class _Saved implements SavedDrinksGateway {
+/// Keeps the saved bottles in a list, newest first, and lists them as the
+/// server does, each with its face in [badges] (none for one not in it),
+/// keeping what was asked.
+class _Saved with FitRowsByJudging implements SavedDrinksGateway {
   _Saved([List<CatalogDrink> drinks = const <CatalogDrink>[]])
     : drinks = <CatalogDrink>[...drinks];
 
   final List<CatalogDrink> drinks;
   final List<int> offsets = <int>[];
+  final List<String?> kinds = <String?>[];
   int pageSize = 30;
   bool failFetch = false;
   bool failWrite = false;
+  bool hasCards = true;
+  Map<String, TasteFitBadge> badges = const <String, TasteFitBadge>{};
 
   /// What a failed save or unsave fails with.
   Object writeFailure = StateError('offline');
@@ -110,13 +116,27 @@ class _Saved implements SavedDrinksGateway {
   CatalogDrink? shown;
 
   @override
-  Future<SavedDrinksPage> fetch({int offset = 0}) async {
+  List<CatalogDrink> get savedRows => drinks;
+  @override
+  int get savedPageSize => pageSize;
+
+  @override
+  Future<TasteFitResponse> judge(List<String> productIds) async =>
+      TasteFitResponse(
+        hasCards: hasCards,
+        verdicts: <String, TasteFitVerdict>{
+          for (final id in productIds)
+            if (badges[id] case final badge?)
+              id: fitVerdict(id, badge, headline: '딱 맞는 PICK !'),
+        },
+      );
+
+  @override
+  Future<SavedFitPage> saved({int offset = 0, String? kind}) {
     offsets.add(offset);
-    if (failFetch) throw StateError('offline');
-    return SavedDrinksPage(
-      drinks: drinks.skip(offset).take(pageSize).toList(),
-      total: drinks.length,
-    );
+    kinds.add(kind);
+    if (failFetch) throw const TasteFitGatewayException();
+    return super.saved(offset: offset, kind: kind);
   }
 
   @override
@@ -133,43 +153,6 @@ class _Saved implements SavedDrinksGateway {
   Future<void> unsave(String drinkId) async {
     if (failWrite) throw writeFailure;
     drinks.removeWhere((drink) => drink.id == drinkId);
-  }
-}
-
-class _Fit implements TasteFitGateway {
-  @override
-  Future<TasteFitResponse> judge(List<String> productIds) async =>
-      TasteFitResponse(
-        hasCards: true,
-        verdicts: <String, TasteFitVerdict>{
-          for (final id in productIds)
-            id: fitVerdict(id, TasteFitBadge.star, headline: '딱 맞는 PICK !'),
-        },
-      );
-}
-
-/// Answers each bottle with the face in [badges], which the test may
-/// change, and keeps the bottles asked in each call.
-class _FacesFit implements TasteFitGateway {
-  _FacesFit(this.badges);
-
-  Map<String, TasteFitBadge> badges;
-  bool hasCards = true;
-  bool fail = false;
-  final List<List<String>> calls = <List<String>>[];
-
-  @override
-  Future<TasteFitResponse> judge(List<String> productIds) async {
-    calls.add(productIds);
-    if (fail) throw const TasteFitGatewayException();
-    return TasteFitResponse(
-      hasCards: hasCards,
-      verdicts: <String, TasteFitVerdict>{
-        for (final id in productIds)
-          if (badges[id] case final badge?)
-            id: fitVerdict(id, badge, headline: ''),
-      },
-    );
   }
 }
 
@@ -208,47 +191,61 @@ void main() {
       );
     });
 
-    test('a page comes through the contract as Drinks', () async {
-      reply = <String, Object?>{
-        'total': 31,
-        'drinks': <Object?>[
-          <String, Object?>{
-            'id': 'balvenie-12',
-            'name': '발베니 더블우드 12년',
-            'name_en': 'Balvenie DoubleWood 12',
-            'category': 'whisky',
-            'category_key': 'whisky',
-            'style_key': 'single_malt',
-            'style_label': '싱글 몰트 위스키',
-            'abv': 40,
-            'country_code': 'GB',
-            'region': '스페이사이드',
-            'photo_url':
-                '/storage/v1/object/public/alcohol-product-images/whisky/balvenie.webp',
-          },
-        ],
-      };
-      final page = await gateway.fetch(offset: 30);
+    test(
+      'a page comes through the contract as Drinks with their verdicts',
+      () async {
+        final asked = <(String, Map<String, String>)>[];
+        final fit = ContractTasteFitGateway(
+          SoolgyulApi((route, body, {query = const {}}) async {
+            asked.add((route.name, query));
+            return <String, Object?>{
+              'has_cards': true,
+              'no_cards_note': null,
+              'total': 31,
+              'rows': <Object?>[
+                <String, Object?>{
+                  'drink': <String, Object?>{
+                    'id': 'balvenie-12',
+                    'name': '발베니 더블우드 12년',
+                    'name_en': 'Balvenie DoubleWood 12',
+                    'category': 'whisky',
+                    'category_key': 'whisky',
+                    'style_key': 'single_malt',
+                    'style_label': '싱글 몰트 위스키',
+                    'abv': 40,
+                    'country_code': 'GB',
+                    'region': '스페이사이드',
+                    'photo_url':
+                        '/storage/v1/object/public/alcohol-product-images/whisky/balvenie.webp',
+                  },
+                  'verdict': fitVerdict(
+                    'balvenie-12',
+                    TasteFitBadge.star,
+                  ).toJson(),
+                },
+              ],
+            };
+          }, server: Uri.parse('https://example.supabase.co')),
+        );
+        final page = await fit.saved(offset: 30, kind: 'whisky');
 
-      expect(page.total, 31);
-      final drink = page.drinks.single;
-      expect(drink.id, 'balvenie-12');
-      expect(drink.displayName, '발베니 더블우드 12년');
-      expect(drink.category, DrinkCategory.whisky);
-      expect(drink.styleLabel, '싱글 몰트 위스키');
-      expect(drink.abvPercent, 40);
-      expect(
-        drink.photoUrl,
-        'https://example.supabase.co/storage/v1/object/public/'
-        'alcohol-product-images/whisky/balvenie.webp',
-      );
-      expect(
-        calls.single,
-        _call('soolgyul_get_my_saved_drinks', <String, Object?>{
-          'p_offset': 30,
-        }),
-      );
-    });
+        expect(page.total, 31);
+        final row = page.rows.single;
+        expect(row.drink.id, 'balvenie-12');
+        expect(row.drink.category, DrinkCategory.whisky);
+        expect(
+          row.drink.photoUrl,
+          'https://example.supabase.co/storage/v1/object/public/'
+          'alcohol-product-images/whisky/balvenie.webp',
+        );
+        expect(row.verdict.badge, TasteFitBadge.star);
+        expect(asked.single.$1, 'taste-fit/saved');
+        expect(asked.single.$2, <String, String>{
+          'offset': '30',
+          'kind': 'whisky',
+        });
+      },
+    );
 
     test('a save sends only the drink; the server judges its badge', () async {
       await gateway.save('balvenie-12');
@@ -373,17 +370,14 @@ void main() {
     });
 
     testWidgets('each row shows its face left of the chevron', (tester) async {
-      final fit = _FacesFit(<String, TasteFitBadge>{
-        _dassai.id: TasteFitBadge.star,
-        _balvenie.id: TasteFitBadge.caution,
-      });
+      final saved = _Saved(const <CatalogDrink>[_dassai, _balvenie])
+        ..badges = <String, TasteFitBadge>{
+          _dassai.id: TasteFitBadge.star,
+          _balvenie.id: TasteFitBadge.caution,
+        };
       await pumpTestScreen(
         tester,
-        SavedDrinksScreen(
-          gateway: _Saved(const <CatalogDrink>[_dassai, _balvenie]),
-          tasteFitGateway: fit,
-          onOpen: (_) {},
-        ),
+        SavedDrinksScreen(gateway: saved, onOpen: (_) {}),
       );
       await tester.pumpAndSettle();
 
@@ -412,13 +406,10 @@ void main() {
     testWidgets('the faces follow the cards after a new record', (
       tester,
     ) async {
-      final saved = _Saved(const <CatalogDrink>[_balvenie]);
-      final fit = _FacesFit(<String, TasteFitBadge>{
-        _balvenie.id: TasteFitBadge.star,
-      });
+      final saved = _Saved(const <CatalogDrink>[_balvenie])
+        ..badges = <String, TasteFitBadge>{_balvenie.id: TasteFitBadge.star};
       Widget screen(int recordsRevision) => SavedDrinksScreen(
         gateway: saved,
-        tasteFitGateway: fit,
         recordsRevision: recordsRevision,
         onOpen: (_) {},
       );
@@ -426,59 +417,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(_faceOf(tester, _balvenie.displayName), TasteFitBadge.star);
 
-      fit.badges = <String, TasteFitBadge>{_balvenie.id: TasteFitBadge.neutral};
+      saved.badges = <String, TasteFitBadge>{
+        _balvenie.id: TasteFitBadge.neutral,
+      };
       await pumpTestScreen(tester, screen(1));
       await tester.pumpAndSettle();
       expect(_faceOf(tester, _balvenie.displayName), TasteFitBadge.neutral);
-      // The list itself was not asked for again.
-      expect(saved.offsets, <int>[0]);
-    });
-
-    testWidgets('a page is handed to the fit call whole', (tester) async {
-      final fit = _FacesFit(const <String, TasteFitBadge>{});
-      await pumpTestScreen(
-        tester,
-        SavedDrinksScreen(
-          gateway: _Saved(<CatalogDrink>[
-            for (var index = 0; index < 25; index++)
-              CatalogDrink(
-                id: 'drink-$index',
-                displayName: '테스트 술 $index',
-                category: DrinkCategory.whisky,
-              ),
-          ]),
-          tasteFitGateway: fit,
-          onOpen: (_) {},
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(fit.calls.map((ids) => ids.length), <int>[25]);
+      // The list came again, with the faces on it.
+      expect(saved.offsets, <int>[0, 0]);
     });
 
     testWidgets('rows stay without faces when there is nothing to show', (
       tester,
     ) async {
-      for (final fit in <_FacesFit>[
+      for (final saved in <_Saved>[
         // No cards to judge by.
-        _FacesFit(<String, TasteFitBadge>{_balvenie.id: TasteFitBadge.star})
+        _Saved(const <CatalogDrink>[_balvenie])
+          ..badges = <String, TasteFitBadge>{_balvenie.id: TasteFitBadge.star}
           ..hasCards = false,
         // A kind the reader never recorded.
-        _FacesFit(<String, TasteFitBadge>{_balvenie.id: TasteFitBadge.noInfo}),
-        // The fit call failed.
-        _FacesFit(const <String, TasteFitBadge>{})..fail = true,
+        _Saved(
+          const <CatalogDrink>[_balvenie],
+        )..badges = <String, TasteFitBadge>{_balvenie.id: TasteFitBadge.noInfo},
       ]) {
         await pumpTestScreen(
           tester,
-          SavedDrinksScreen(
-            key: UniqueKey(),
-            gateway: _Saved(const <CatalogDrink>[_balvenie]),
-            tasteFitGateway: fit,
-            onOpen: (_) {},
-          ),
+          SavedDrinksScreen(key: UniqueKey(), gateway: saved, onOpen: (_) {}),
         );
         await tester.pumpAndSettle();
         expect(find.text(_balvenie.displayName), findsOneWidget);
-        expect(find.byType(TasteFitRowBadge), findsNothing);
+        expect(find.byType(TasteFitBadgeIcon), findsNothing);
       }
     });
 
@@ -630,36 +598,10 @@ void main() {
       expect(find.byType(AppFilterChip), findsNWidgets(5));
     });
 
-    testWidgets('a chosen 주종 is looked for on the pages not yet asked for', (
-      tester,
-    ) async {
+    testWidgets('a chosen 주종 is asked of the server, and asked again when '
+        'it did not come', (tester) async {
       final gateway = _Saved(<CatalogDrink>[
         for (var index = 0; index < 45; index++)
-          CatalogDrink(
-            id: 'drink-$index',
-            displayName: '테스트 술 $index',
-            category: DrinkCategory.whisky,
-          ),
-        _dassai,
-      ])..pageSize = 20;
-      await pumpTestScreen(
-        tester,
-        SavedDrinksScreen(gateway: gateway, onOpen: (_) {}),
-      );
-      await tester.pumpAndSettle();
-      expect(gateway.offsets, <int>[0]);
-
-      // The one sake was saved first, so it is on the last page.
-      await _chooseChip(tester, 'sake');
-      expect(gateway.offsets, <int>[0, 20, 40]);
-      expect(_listed(tester), <String>[_dassai.displayName]);
-    });
-
-    testWidgets('a page that fails under a chosen 주종 can be asked for again', (
-      tester,
-    ) async {
-      final gateway = _Saved(<CatalogDrink>[
-        for (var index = 0; index < 25; index++)
           CatalogDrink(
             id: 'drink-$index',
             displayName: '테스트 술 $index',
@@ -675,14 +617,16 @@ void main() {
 
       gateway.failFetch = true;
       await _chooseChip(tester, 'sake');
-      // Not "nothing saved": its bottle may be on the page that failed.
       expect(find.textContaining('저장한 술이 아직 없어요.'), findsNothing);
       expect(find.text('저장한 술을 불러오지 못했어요'), findsOneWidget);
 
       gateway.failFetch = false;
       await tester.tap(find.text('다시 시도'));
       await tester.pumpAndSettle();
+      // The one sake was saved first; the server finds it at once.
       expect(_listed(tester), <String>[_dassai.displayName]);
+      expect(gateway.kinds, <String?>[null, 'sake', 'sake']);
+      expect(gateway.offsets, <int>[0, 0, 0]);
     });
 
     testWidgets('a bottle taken out leaves the list under its chip too', (
@@ -738,13 +682,15 @@ void main() {
   testWidgets('a bottle saved on its fit page shows in 저장한 술, with its count', (
     tester,
   ) async {
-    final gateway = _Saved(const <CatalogDrink>[_balvenie])..shown = _balvenie;
+    final gateway = _Saved(const <CatalogDrink>[_balvenie])
+      ..shown = _balvenie
+      ..badges = <String, TasteFitBadge>{_balvenie.id: TasteFitBadge.star};
     final router = AppRouter(
       initialRoute: AppRoute.profile,
       child: AppFlow(
         initialRoute: AppRoute.profile,
         savedDrinksGateway: gateway,
-        tasteFitGateway: _Fit(),
+        tasteFitGateway: gateway,
       ),
     );
     addTearDown(router.dispose);
