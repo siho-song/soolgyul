@@ -53,7 +53,6 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_get_my_profile_preferences",
     "soolgyul_get_my_profile_status",
     "soolgyul_get_my_record_summary",
-    "soolgyul_get_my_saved_drinks",
     "soolgyul_get_my_tasting_note",
     "soolgyul_get_published_posts",
     "soolgyul_get_suggested_drinks",

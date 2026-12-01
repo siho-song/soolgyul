@@ -17,6 +17,7 @@ export type FailureCode =
   | "authorization_required"
   | "drink_not_found"
   | "drink_ids_invalid"
+  | "query_invalid"
   | "lines_invalid"
   | "kind_invalid"
   | "photo_drinks_unavailable"
@@ -505,11 +506,6 @@ export type PhotoLine = {
   top: number;
 };
 
-export type SavedDrinksAnswer = {
-  total: number;
-  drinks: Drink[];
-};
-
 export type FitJudgmentSource = "bottle" | "menu" | "album";
 
 export type FitJudgmentEntry = {
@@ -527,6 +523,27 @@ export type FitJudgmentsAnswer = {
 export type FitListRow = {
   drink: Drink;
   verdict: TasteFitVerdict;
+};
+
+export type FitRows = {
+  has_cards: boolean;
+  no_cards_note: string | null;
+  rows: FitListRow[];
+};
+
+export type FitSearchAnswer = {
+  has_cards: boolean;
+  no_cards_note: string | null;
+  rows: FitListRow[];
+  note: string | null;
+  has_more: boolean;
+};
+
+export type SavedFitDrinks = {
+  has_cards: boolean;
+  no_cards_note: string | null;
+  rows: FitListRow[];
+  total: number;
 };
 
 export type FitList = {
@@ -845,17 +862,28 @@ export type JudgeTasteFitRequest = {
 };
 export type JudgeTasteFitResponse = TasteFitAnswer;
 
+export type SearchDrinksWithFitRequest = {
+  query: string;
+  offset?: number;
+};
+export type SearchDrinksWithFitResponse = FitSearchAnswer;
+
+export type GetSuggestedDrinksWithFitRequest = Record<string, never>;
+export type GetSuggestedDrinksWithFitResponse = FitRows;
+
+export type GetMySavedDrinksWithFitRequest = Record<string, never>;
+export type GetMySavedDrinksWithFitQuery = {
+  offset?: string;
+  kind?: string;
+};
+export type GetMySavedDrinksWithFitResponse = SavedFitDrinks;
+
 export type AddPhotoToFitListRequest = {
   judgment_id: string;
   kind: PhotoList;
   lines: PhotoLine[];
 };
 export type AddPhotoToFitListResponse = FitList;
-
-export type GetMySavedDrinksRequest = {
-  p_offset?: number;
-};
-export type GetMySavedDrinksResponse = SavedDrinksAnswer;
 
 export type SaveMyDrinkRequest = {
   drink_id: string;

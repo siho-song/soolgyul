@@ -5,8 +5,9 @@ import { same } from "../helpers/assert.ts";
 
 // 저장한 술: the save-drink function saves a published bottle for a member
 // who finished signing up, with the badge it judged; the member takes it out
-// again and reads the list as the contract's Drinks, newest first. Nobody
-// else reads it, and no client writes the table or saves directly.
+// again. The taste-fit function reads the list for the member as the
+// contract's Drinks, newest first, of one 주종 or all. Nobody else reads it,
+// and no client reads or writes the table or saves directly.
 
 const OWNER = "a0000000-0000-4000-8000-000000000071";
 const STRANGER = "a0000000-0000-4000-8000-000000000072";
@@ -69,10 +70,16 @@ async function isSaved(db: PGlite, item: string): Promise<boolean> {
   );
   return rows[0].saved;
 }
-async function list(db: PGlite, offset = 0): Promise<Page> {
+/** [user]'s list as the taste-fit function reads it. */
+async function list(
+  db: PGlite,
+  user: string,
+  offset = 0,
+  kind: string | null = null,
+): Promise<Page> {
   const { rows } = await db.query<{ page: Page }>(
-    "select public.soolgyul_get_my_saved_drinks($1) as page",
-    [offset],
+    "select public.soolgyul_get_saved_drinks_for($1, $2, $3) as page",
+    [user, offset, kind],
   );
   return rows[0].page;
 }
@@ -99,59 +106,64 @@ Deno.test("a member saves a bottle with its badge, lists it and takes it out", a
       { item: SECOND, fit_badge: null },
     ], "kept rows");
 
-    await asUser(db, OWNER, async () => {
-      const page = await list(db);
-      same(page.total, 2, "total");
-      same(
-        page.drinks.map((drink) => drink.id),
-        [SECOND, SHOWN],
-        "newest first",
-      );
-      // jsonb hands the keys back in its own order.
-      same(
-        sortedJson(page.drinks[1]),
-        sortedJson({
-          id: SHOWN,
-          name: "샤토 테스트",
-          name_en: "Chateau Test",
-          category: "other",
-          category_key: "wine",
-          style_key: null,
-          style_label: "와인",
-          abv: 13.5,
-          country_code: "FR",
-          region: null,
-          photo_url:
-            `/storage/v1/object/public/alcohol-product-images/wine/${SHOWN}.webp`,
-        }),
-        "a Drink",
-      );
-      same(
-        (await list(db, 1)).drinks.map((drink) => drink.id),
-        [SHOWN],
-        "second page",
-      );
+    const page = await list(db, OWNER);
+    same(page.total, 2, "total");
+    same(
+      page.drinks.map((drink) => drink.id),
+      [SECOND, SHOWN],
+      "newest first",
+    );
+    // jsonb hands the keys back in its own order.
+    same(
+      sortedJson(page.drinks[1]),
+      sortedJson({
+        id: SHOWN,
+        name: "샤토 테스트",
+        name_en: "Chateau Test",
+        category: "other",
+        category_key: "wine",
+        style_key: null,
+        style_label: "와인",
+        abv: 13.5,
+        country_code: "FR",
+        region: null,
+        photo_url:
+          `/storage/v1/object/public/alcohol-product-images/wine/${SHOWN}.webp`,
+      }),
+      "a Drink",
+    );
+    same(
+      (await list(db, OWNER, 1)).drinks.map((drink) => drink.id),
+      [SHOWN],
+      "second page",
+    );
+    // One 주종 at a time, counted on its own.
+    same((await list(db, OWNER, 0, "wine")).total, 2, "the wines");
+    same((await list(db, OWNER, 0, "whisky")).total, 0, "no whisky");
 
+    await asUser(db, OWNER, async () => {
       // The heart asks whether one drink is saved.
       same(await isSaved(db, SHOWN), true, "a saved drink");
       same(await isSaved(db, DRAFT), false, "a drink not saved");
 
       await unsave(db, SECOND);
       await unsave(db, SECOND);
-      same(
-        (await list(db)).drinks.map((drink) => drink.id),
-        [SHOWN],
-        "taken out",
-      );
     });
+    same(
+      (await list(db, OWNER)).drinks.map((drink) => drink.id),
+      [SHOWN],
+      "taken out",
+    );
 
     // A bottle taken off the shelf leaves the list and comes back with it.
     await db.exec(
       `update public.alcohol_items set publish_status = 'withdrawn' where id = '${SHOWN}'`,
     );
-    await asUser(db, OWNER, async () => {
-      same((await list(db)).total, 0, "an unpublished bottle is not listed");
-    });
+    same(
+      (await list(db, OWNER)).total,
+      0,
+      "an unpublished bottle is not listed",
+    );
   } finally {
     await db.close();
   }
@@ -169,8 +181,8 @@ Deno.test("saved bottles are the owner's alone, and only a finished sign-up save
     same(kept.rows.map((row) => row.fit_badge), ["unfamiliar"], "kept");
     await asUser(db, STRANGER, () => unsave(db, SHOWN));
 
+    same((await list(db, STRANGER)).total, 0, "a stranger's list is empty");
     await asUser(db, STRANGER, async () => {
-      same((await list(db)).total, 0, "a stranger's list is empty");
       same(await isSaved(db, SHOWN), false, "another's save is not theirs");
       const refused = await refusal(() =>
         db.query("select * from public.user_saved_drinks")
@@ -206,6 +218,8 @@ Deno.test("saved bottles are the owner's alone, and only a finished sign-up save
         const [call, message] of [
           // A member saves only through the function, which judges the badge.
           [() => save(db, OWNER, SECOND, "star"), "permission denied"],
+          // and reads the list only through the fit function.
+          [() => list(db, OWNER), "permission denied"],
           // The table takes no write from a client, only the functions do.
           [
             () =>
@@ -233,7 +247,7 @@ Deno.test("saved bottles are the owner's alone, and only a finished sign-up save
         const call of [
           () => save(db, OWNER, SHOWN),
           () => unsave(db, SHOWN),
-          () => list(db),
+          () => list(db, OWNER),
           () => db.query("select * from public.user_saved_drinks"),
         ]
       ) {

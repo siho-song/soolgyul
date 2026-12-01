@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/catalog/data/discovery_events.dart';
@@ -240,12 +241,101 @@ class FakeBottleReader implements LabelTextRecognizer, LabelBottleReader {
   }
 }
 
-/// Answers every fit call with [response] and keeps the product ids asked.
-class FakeTasteFit implements TasteFitGateway {
-  FakeTasteFit(this.response);
+/// Answers the fit lists as the server does: a search from [rowsCatalog],
+/// the 자주 찾는 술 and the saved drinks from their lists, each drink with
+/// what [judge] says of it, in the list's order. A search or a judging that
+/// fails fails the list.
+mixin FitRowsByJudging implements TasteFitGateway {
+  CatalogSearchGateway? get rowsCatalog => null;
+  List<CatalogDrink> get suggestedRows => const <CatalogDrink>[];
+  List<CatalogDrink> get savedRows => const <CatalogDrink>[];
+  int get savedPageSize => 30;
+
+  Future<FitRowsView> _rows(List<CatalogDrink> drinks) async {
+    final fit = await judge(<String>[for (final drink in drinks) drink.id]);
+    return FitRowsView(
+      rows: <FitListRowView>[
+        for (final drink in drinks)
+          FitListRowView(
+            drink: drink,
+            verdict:
+                fit.verdictFor(drink.id) ??
+                fitVerdict(drink.id, TasteFitBadge.noInfo),
+          ),
+      ],
+      hasCards: fit.hasCards,
+      noCardsNote: fit.noCardsNote,
+    );
+  }
+
+  @override
+  Future<FitSearchPage> search(String query, {int offset = 0}) async {
+    final CatalogMatches page;
+    try {
+      page = await (rowsCatalog ?? FakeCatalog(const <CatalogDrink>[])).search(
+        query,
+        offset: offset,
+      );
+    } on CatalogSearchException catch (error) {
+      throw TasteFitGatewayException(cause: error.cause ?? error);
+    }
+    final rows = await _rows(page.toList());
+    return FitSearchPage(
+      rows: rows.rows,
+      hasCards: rows.hasCards,
+      noCardsNote: rows.noCardsNote,
+      note: page.note,
+      hasMore: page.hasMore,
+    );
+  }
+
+  @override
+  Future<FitRowsView> suggested() => _rows(suggestedRows);
+
+  @override
+  Future<SavedFitPage> saved({int offset = 0, String? kind}) async {
+    final kept = <CatalogDrink>[
+      for (final drink in savedRows)
+        if (kind == null ||
+            (DrinkType.fromKey(drink.categoryKey) ?? drink.category.type)
+                    ?.key ==
+                kind)
+          drink,
+    ];
+    final rows = await _rows(kept.skip(offset).take(savedPageSize).toList());
+    return SavedFitPage(
+      rows: rows.rows,
+      hasCards: rows.hasCards,
+      noCardsNote: rows.noCardsNote,
+      total: kept.length,
+    );
+  }
+}
+
+/// Answers every fit call with [response] and keeps the product ids asked;
+/// its lists are [catalog]'s search, [suggestions] and [savedDrinks].
+class FakeTasteFit with FitRowsByJudging {
+  FakeTasteFit(
+    this.response, {
+    this.catalog,
+    this.suggestions = const <CatalogDrink>[],
+    this.savedDrinks = const <CatalogDrink>[],
+  });
 
   final TasteFitResponse response;
+
+  /// What [search] searches; a test may hand it in after the fact.
+  CatalogSearchGateway? catalog;
+  final List<CatalogDrink> suggestions;
+  final List<CatalogDrink> savedDrinks;
   final List<List<String>> requests = <List<String>>[];
+
+  @override
+  CatalogSearchGateway? get rowsCatalog => catalog;
+  @override
+  List<CatalogDrink> get suggestedRows => suggestions;
+  @override
+  List<CatalogDrink> get savedRows => savedDrinks;
 
   @override
   Future<TasteFitResponse> judge(List<String> productIds) async {

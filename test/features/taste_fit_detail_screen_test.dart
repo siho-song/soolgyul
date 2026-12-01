@@ -539,7 +539,7 @@ void main() {
 }
 
 /// Answers each fit call with the next of [answers].
-class _ScriptedGateway implements TasteFitGateway {
+class _ScriptedGateway with FitRowsByJudging {
   _ScriptedGateway(this.answers);
 
   final List<Future<TasteFitResponse> Function()> answers;
@@ -552,7 +552,7 @@ class _ScriptedGateway implements TasteFitGateway {
   }
 }
 
-class _Gateway implements TasteFitGateway {
+class _Gateway with FitRowsByJudging {
   _Gateway(this.answer);
 
   final Future<TasteFitResponse> answer;

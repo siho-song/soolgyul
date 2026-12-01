@@ -328,6 +328,58 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TasteFitAnswer' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/search:
+    post:
+      operationId: searchDrinksWithFit
+      summary: One page of the catalog drinks a typed name finds, each with how it fits the member's cards, in the search's order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              additionalProperties: false
+              properties:
+                query: { type: string, maxLength: 200, description: The words as typed. }
+                offset: { type: integer, minimum: 0, description: 'The drinks already shown, for the next page.' }
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitSearchAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/suggested:
+    post:
+      operationId: getSuggestedDrinksWithFit
+      summary: The 자주 찾는 술 the member is shown before anything is typed, each with how it fits their cards.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: The drinks, in the order shown.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitRows' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/saved:
+    get:
+      operationId: getMySavedDrinksWithFit
+      summary: One page of the member's saved drinks, newest first, of one 주종 or all, each with how it fits their cards now.
+      parameters:
+        - { name: offset, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: kind, in: query, required: false, schema: { type: string, description: 'The 주종 key (wine, whisky, sake, korean_traditional); left out for all.' } }
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedFitDrinks' }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/photo-drinks:
     post:
       operationId: addPhotoToFitList
@@ -357,26 +409,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/FitList' }
-        default: { $ref: '#/components/responses/Failure' }
-  /rest/v1/rpc/soolgyul_get_my_saved_drinks:
-    post:
-      operationId: getMySavedDrinks
-      summary: One page of the member's saved drinks, newest first.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                p_offset: { type: integer, minimum: 0, description: The drinks already shown. }
-      responses:
-        '200':
-          description: The page and how many there are in all.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/SavedDrinksAnswer' }
         default: { $ref: '#/components/responses/Failure' }
   /functions/v1/save-drink:
     post:
@@ -1241,7 +1273,7 @@ components:
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable]
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, query_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -1987,13 +2019,6 @@ components:
         text: { type: string, maxLength: 200 }
         left: { type: number, minimum: 0, maximum: 1 }
         top: { type: number, minimum: 0, maximum: 1 }
-    SavedDrinksAnswer:
-      type: object
-      required: [total, drinks]
-      additionalProperties: false
-      properties:
-        total: { type: integer, minimum: 0 }
-        drinks: { type: array, items: { $ref: '#/components/schemas/Drink' } }
     FitJudgmentSource:
       description: Where a judgment's photos came from.
       type: string
@@ -2022,6 +2047,36 @@ components:
       properties:
         drink: { $ref: '#/components/schemas/Drink' }
         verdict: { $ref: '#/components/schemas/TasteFitVerdict' }
+    FitRows:
+      type: object
+      description: Drinks each with how it fits the member's cards, in the order the server gives them.
+      required: [has_cards, no_cards_note, rows]
+      additionalProperties: false
+      properties:
+        has_cards: { type: boolean, description: Whether the member has a card to judge by. }
+        no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
+        rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+    FitSearchAnswer:
+      type: object
+      required: [has_cards, no_cards_note, rows, note, has_more]
+      additionalProperties: false
+      properties:
+        has_cards: { type: boolean }
+        no_cards_note: { type: [string, 'null'] }
+        rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+        note:
+          type: [string, 'null']
+          description: The line shown with the answer, that the catalog does not carry the drink or that the drinks are only like it; null for none.
+        has_more: { type: boolean, description: Another page follows. }
+    SavedFitDrinks:
+      type: object
+      required: [has_cards, no_cards_note, rows, total]
+      additionalProperties: false
+      properties:
+        has_cards: { type: boolean }
+        no_cards_note: { type: [string, 'null'] }
+        rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+        total: { type: integer, minimum: 0, description: The saved drinks of the 주종 asked for, on every page. }
     FitList:
       type: object
       description: >

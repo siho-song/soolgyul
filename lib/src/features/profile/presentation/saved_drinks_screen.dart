@@ -11,32 +11,28 @@ import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_tap_slop.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
-import '../../taste_fit/data/saved_drinks_gateway.dart';
 import '../../taste_fit/data/taste_fit_gateway.dart';
-import '../../taste_fit/data/taste_fit_verdict.dart';
 import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 
 /// 저장한 술: the bottles the reader saved from the fit page, newest first,
-/// listed like search results. The chips over the list keep the bottles of
-/// one 주종. Each row carries the face the bottle gets from the reader's
-/// cards as they stand now, not the one it had when it was saved. A row
-/// opens the bottle's fit page, where the heart takes it out again.
+/// listed like search results. The chips over the list ask the server for
+/// the bottles of one 주종. Each row carries the face the server gives the
+/// bottle from the reader's cards as they stand now, not the one it had
+/// when it was saved. A row opens the bottle's fit page, where the heart
+/// takes it out again.
 class SavedDrinksScreen extends StatefulWidget {
   const SavedDrinksScreen({
     required this.onOpen,
     this.gateway,
-    this.tasteFitGateway,
     this.revision = 0,
     this.recordsRevision = 0,
     super.key,
   });
 
-  /// `null` shows an empty list (previews and tests).
-  final SavedDrinksGateway? gateway;
+  /// The saved drinks with their faces; `null` shows an empty list
+  /// (previews and tests).
+  final TasteFitGateway? gateway;
   final ValueChanged<CatalogDrink> onOpen;
-
-  /// Judges the rows against the reader's cards; `null` shows no faces.
-  final TasteFitGateway? tasteFitGateway;
 
   /// Changes when a bottle was saved or taken out on its fit page, so the
   /// list loads again.
@@ -51,8 +47,10 @@ class SavedDrinksScreen extends StatefulWidget {
 }
 
 class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
-  List<CatalogDrink>? _drinks;
+  /// The rows of the 주종 chosen, newest first, each with its face.
+  List<FitListRowView>? _rows;
   int _total = 0;
+  bool _hasCards = true;
 
   /// The 주종 whose bottles are listed; `null` lists them all.
   DrinkType? _type;
@@ -61,12 +59,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
   Object? _loadError;
   bool _loadingMore = false;
 
-  /// What the last next page failed with; null once a page has come.
-  Object? _moreError;
   int _request = 0;
-
-  /// The face of each judged bottle. Old faces stay until new ones arrive.
-  Map<String, TasteFitBadge> _badges = const <String, TasteFitBadge>{};
 
   @override
   void initState() {
@@ -77,38 +70,11 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
   @override
   void didUpdateWidget(SavedDrinksScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // A bottle saved or taken out, or a record that changes the faces.
     if (widget.gateway != oldWidget.gateway ||
-        widget.revision != oldWidget.revision) {
-      _load();
-    } else if (widget.tasteFitGateway != oldWidget.tasteFitGateway ||
+        widget.revision != oldWidget.revision ||
         widget.recordsRevision != oldWidget.recordsRevision) {
-      unawaited(_judge(_drinks ?? const <CatalogDrink>[]));
-    }
-  }
-
-  /// Asks for the faces of [drinks] as the reader's cards stand now. A call
-  /// that fails leaves the rows as they are.
-  Future<void> _judge(List<CatalogDrink> drinks) async {
-    final gateway = widget.tasteFitGateway;
-    if (gateway == null || drinks.isEmpty) return;
-    final request = _request;
-    try {
-      final response = await gateway.judge(<String>[
-        for (final drink in drinks) drink.id,
-      ]);
-      if (!mounted || request != _request) return;
-      setState(() {
-        // A reader without cards has no faces at all.
-        _badges = response.hasCards
-            ? <String, TasteFitBadge>{
-                ..._badges,
-                for (final verdict in response.verdicts.values)
-                  verdict.drinkId: verdict.badge,
-              }
-            : const <String, TasteFitBadge>{};
-      });
-    } on TasteFitGatewayException {
-      // The rows stay as they are.
+      _load();
     }
   }
 
@@ -116,80 +82,61 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
     final gateway = widget.gateway;
     final request = ++_request;
     if (gateway == null) {
-      setState(() => _drinks = const <CatalogDrink>[]);
+      setState(() => _rows = const <FitListRowView>[]);
       return;
     }
     setState(() {
       _loadError = null;
-      _moreError = null;
       _loadingMore = false;
     });
     try {
-      final page = await gateway.fetch();
+      final page = await gateway.saved(kind: _type?.key);
       if (!mounted || request != _request) return;
       setState(() {
-        _drinks = page.drinks;
+        _rows = page.rows;
         _total = page.total;
+        _hasCards = page.hasCards;
       });
-      unawaited(_judge(page.drinks));
-      _fillChosenType();
     } catch (error) {
       if (!mounted || request != _request) return;
       setState(() {
-        _drinks = null;
+        _rows = null;
         _loadError = error;
       });
     }
   }
 
-  bool get _hasMore => (_drinks?.length ?? 0) < _total;
-
-  /// The 주종 a bottle is listed under: the catalog's own key for it, which
-  /// a rosé carries too, and without one the category it was given.
-  static DrinkType? _typeOf(CatalogDrink drink) =>
-      DrinkType.fromKey(drink.categoryKey) ?? drink.category.type;
+  bool get _hasMore => (_rows?.length ?? 0) < _total;
 
   void _choose(DrinkType? type) {
-    setState(() => _type = type);
-    _fillChosenType();
-  }
-
-  /// The bottles of one 주종 are picked out of the pages that have come, so
-  /// with one chosen the pages left are asked for one after another: a
-  /// bottle saved long ago is not missing from its 주종. A page that fails
-  /// stops it.
-  void _fillChosenType() {
-    if (_type != null && _hasMore) unawaited(_loadMore());
+    if (type == _type) return;
+    setState(() {
+      _type = type;
+      _rows = null;
+    });
+    _load();
   }
 
   /// The next page; a failure leaves the rows shown and asks again the next
   /// time the end is reached.
   Future<void> _loadMore() async {
     final gateway = widget.gateway;
-    final shown = _drinks;
+    final shown = _rows;
     if (gateway == null || shown == null || _loadingMore || !_hasMore) return;
     final request = _request;
-    setState(() {
-      _loadingMore = true;
-      _moreError = null;
-    });
+    setState(() => _loadingMore = true);
     try {
-      final page = await gateway.fetch(offset: shown.length);
+      final page = await gateway.saved(offset: shown.length, kind: _type?.key);
       if (!mounted || request != _request) return;
       setState(() {
         // A page that brings nothing ends the list, whatever the total says.
-        _total = page.drinks.isEmpty ? shown.length : page.total;
-        _drinks = <CatalogDrink>[...shown, ...page.drinks];
+        _total = page.rows.isEmpty ? shown.length : page.total;
+        _rows = <FitListRowView>[...shown, ...page.rows];
       });
-      unawaited(_judge(page.drinks));
-    } catch (error) {
-      // Shown rows stay.
-      if (mounted && request == _request) _moreError = error;
+    } catch (_) {
+      // Shown rows stay; the next scroll to the end asks again.
     } finally {
       if (mounted && request == _request) setState(() => _loadingMore = false);
-    }
-    if (mounted && request == _request && _moreError == null) {
-      _fillChosenType();
     }
   }
 
@@ -201,8 +148,16 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
       size: AppSizes.iconMd,
       color: AppColors.textSecondary,
     );
-    final badge = _badges[drink.id];
-    if (badge == null || badge == TasteFitBadge.noInfo) return chevron;
+    final badge = !_hasCards
+        ? null
+        : _rows
+              ?.where((row) => row.drink.id == drink.id)
+              .firstOrNull
+              ?.verdict
+              .badge;
+    if (badge == null || TasteFitRowBadge.labelOf(badge) == null) {
+      return chevron;
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -252,7 +207,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
   );
 
   Widget _list() {
-    final all = _drinks;
+    final rows = _rows;
     if (_loadError case final error?) {
       return Center(
         child: AppErrorView(
@@ -262,27 +217,8 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
         ),
       );
     }
-    if (all == null) return const Center(child: AppLoadingView());
-    final type = _type;
-    final drinks = type == null
-        ? all
-        : <CatalogDrink>[
-            for (final drink in all)
-              if (_typeOf(drink) == type) drink,
-          ];
-    if (drinks.isEmpty && _hasMore) {
-      // Its bottles may be on a page that has not come yet.
-      return Center(
-        child: switch (_moreError) {
-          final error? when !_loadingMore => AppErrorView(
-            title: '저장한 술을 불러오지 못했어요',
-            error: error,
-            onRetry: _loadMore,
-          ),
-          _ => const AppLoadingView(),
-        },
-      );
-    }
+    if (rows == null) return const Center(child: AppLoadingView());
+    final drinks = <CatalogDrink>[for (final row in rows) row.drink];
     if (drinks.isEmpty) {
       // The same words whether nothing is saved or nothing of this 주종.
       return const Center(

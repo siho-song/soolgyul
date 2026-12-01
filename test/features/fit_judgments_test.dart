@@ -7,7 +7,6 @@ import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/fit_judgments.dart';
 import 'package:soolgyul/src/features/taste_fit/data/saved_drinks_gateway.dart';
-import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/fit_judgments_screens.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_scan_flow.dart';
@@ -70,7 +69,7 @@ final _older = _judgment(
   const <CatalogDrink>[_montes],
 );
 
-class _Faces implements TasteFitGateway {
+class _Faces with FitRowsByJudging {
   @override
   Future<TasteFitResponse> judge(List<String> productIds) async =>
       TasteFitResponse(
@@ -89,10 +88,6 @@ class _Faces implements TasteFitGateway {
 /// The saved drinks gateway as the app has it: it keeps the judgments too.
 class _Account extends FakeFitJudgments implements SavedDrinksGateway {
   _Account({super.stored}) : super(fit: _Faces());
-
-  @override
-  Future<SavedDrinksPage> fetch({int offset = 0}) async =>
-      const SavedDrinksPage(drinks: <CatalogDrink>[], total: 0);
 
   @override
   Future<bool> isSaved(String drinkId) async => false;

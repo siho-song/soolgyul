@@ -30,6 +30,7 @@ enum FailureCode {
   authorizationRequired('authorization_required'),
   drinkNotFound('drink_not_found'),
   drinkIdsInvalid('drink_ids_invalid'),
+  queryInvalid('query_invalid'),
   linesInvalid('lines_invalid'),
   kindInvalid('kind_invalid'),
   photoDrinksUnavailable('photo_drinks_unavailable'),
@@ -2384,30 +2385,6 @@ class PhotoLine {
   };
 }
 
-class SavedDrinksAnswer {
-  const SavedDrinksAnswer({required this.total, required this.drinks});
-
-  factory SavedDrinksAnswer.fromJson(Map<String, Object?> json) =>
-      SavedDrinksAnswer(
-        total: json['total'] as int,
-        drinks: [
-          for (final item in json['drinks'] as List<Object?>)
-            Drink.fromJson(item as Map<String, Object?>),
-        ],
-      );
-
-  static const totalMin = 0;
-
-  final int total;
-
-  final List<Drink> drinks;
-
-  Map<String, Object?> toJson() => <String, Object?>{
-    'total': total,
-    'drinks': drinks.map((item) => item.toJson()).toList(),
-  };
-}
-
 /// Where a judgment's photos came from.
 enum FitJudgmentSource {
   bottle('bottle'),
@@ -2503,6 +2480,117 @@ class FitListRow {
   Map<String, Object?> toJson() => <String, Object?>{
     'drink': drink.toJson(),
     'verdict': verdict.toJson(),
+  };
+}
+
+/// Drinks each with how it fits the member's cards, in the order the server gives them.
+class FitRows {
+  const FitRows({
+    required this.hasCards,
+    required this.noCardsNote,
+    required this.rows,
+  });
+
+  factory FitRows.fromJson(Map<String, Object?> json) => FitRows(
+    hasCards: json['has_cards'] as bool,
+    noCardsNote: json['no_cards_note'] as String?,
+    rows: [
+      for (final item in json['rows'] as List<Object?>)
+        FitListRow.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  /// Whether the member has a card to judge by.
+  final bool hasCards;
+
+  /// What a page says in place of a verdict without a card; null with one.
+  final String? noCardsNote;
+
+  final List<FitListRow> rows;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'has_cards': hasCards,
+    'no_cards_note': noCardsNote,
+    'rows': rows.map((item) => item.toJson()).toList(),
+  };
+}
+
+class FitSearchAnswer {
+  const FitSearchAnswer({
+    required this.hasCards,
+    required this.noCardsNote,
+    required this.rows,
+    required this.note,
+    required this.hasMore,
+  });
+
+  factory FitSearchAnswer.fromJson(Map<String, Object?> json) =>
+      FitSearchAnswer(
+        hasCards: json['has_cards'] as bool,
+        noCardsNote: json['no_cards_note'] as String?,
+        rows: [
+          for (final item in json['rows'] as List<Object?>)
+            FitListRow.fromJson(item as Map<String, Object?>),
+        ],
+        note: json['note'] as String?,
+        hasMore: json['has_more'] as bool,
+      );
+
+  final bool hasCards;
+
+  final String? noCardsNote;
+
+  final List<FitListRow> rows;
+
+  /// The line shown with the answer, that the catalog does not carry the drink or that the drinks are only like it; null for none.
+  final String? note;
+
+  /// Another page follows.
+  final bool hasMore;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'has_cards': hasCards,
+    'no_cards_note': noCardsNote,
+    'rows': rows.map((item) => item.toJson()).toList(),
+    'note': note,
+    'has_more': hasMore,
+  };
+}
+
+class SavedFitDrinks {
+  const SavedFitDrinks({
+    required this.hasCards,
+    required this.noCardsNote,
+    required this.rows,
+    required this.total,
+  });
+
+  factory SavedFitDrinks.fromJson(Map<String, Object?> json) => SavedFitDrinks(
+    hasCards: json['has_cards'] as bool,
+    noCardsNote: json['no_cards_note'] as String?,
+    rows: [
+      for (final item in json['rows'] as List<Object?>)
+        FitListRow.fromJson(item as Map<String, Object?>),
+    ],
+    total: json['total'] as int,
+  );
+
+  static const totalMin = 0;
+
+  final bool hasCards;
+
+  final String? noCardsNote;
+
+  final List<FitListRow> rows;
+
+  /// The saved drinks of the 주종 asked for
+  final int total;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'has_cards': hasCards,
+    'no_cards_note': noCardsNote,
+    'rows': rows.map((item) => item.toJson()).toList(),
+    'total': total,
   };
 }
 
@@ -3727,8 +3815,9 @@ class SoolgyulApi {
   static const previewTasteCardNoteAnswersMaxItems = 16;
   static const searchCatalogOffsetMin = 0;
   static const judgeTasteFitDrinkIdsMaxItems = 400;
+  static const searchDrinksWithFitQueryMaxLength = 200;
+  static const searchDrinksWithFitOffsetMin = 0;
   static const addPhotoToFitListLinesMaxItems = 400;
-  static const getMySavedDrinksOffsetMin = 0;
   static const getMyFitJudgmentsOffsetMin = 0;
   static const getMyFitJudgmentsLimitMin = 1;
   static const getMyFitJudgmentsLimitMax = 50;
@@ -3959,6 +4048,43 @@ class SoolgyulApi {
     return TasteFitAnswer.fromJson(answer as Map<String, Object?>);
   }
 
+  /// One page of the catalog drinks a typed name finds, each with how it fits the member's cards, in the search's order.
+  Future<FitSearchAnswer> searchDrinksWithFit({
+    required String query,
+    int? offset,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit/search', 'POST'),
+      <String, Object?>{'query': query, 'offset': offset},
+    );
+    return FitSearchAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The 자주 찾는 술 the member is shown before anything is typed, each with how it fits their cards.
+  Future<FitRows> getSuggestedDrinksWithFit() async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit/suggested', 'POST'),
+      <String, Object?>{},
+    );
+    return FitRows.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// One page of the member's saved drinks, newest first, of one 주종 or all, each with how it fits their cards now.
+  Future<SavedFitDrinks> getMySavedDrinksWithFit({
+    int? offset,
+    String? kind,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit/saved', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{
+        if (offset != null) 'offset': offset.toString(),
+        'kind': ?kind,
+      },
+    );
+    return SavedFitDrinks.fromJson(answer as Map<String, Object?>);
+  }
+
   /// Adds the catalog drinks a photo of a list of drinks names (a menu, a shopping app's cart) to the member's list of one judgment, from the lines the phone read off it; the list as it stands after.
   Future<FitList> addPhotoToFitList({
     required String judgmentId,
@@ -3974,15 +4100,6 @@ class SoolgyulApi {
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);
-  }
-
-  /// One page of the member's saved drinks, newest first.
-  Future<SavedDrinksAnswer> getMySavedDrinks({int? offset}) async {
-    final answer = await _call(
-      const ApiRoute.rpc('soolgyul_get_my_saved_drinks', 'POST'),
-      <String, Object?>{'p_offset': offset},
-    );
-    return SavedDrinksAnswer.fromJson(answer as Map<String, Object?>);
   }
 
   /// Saves a drink to the member's list, with the verdict its fit page shows now.
