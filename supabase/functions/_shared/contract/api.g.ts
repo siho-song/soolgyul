@@ -13,7 +13,16 @@ export type FailureCode =
   | "catalog_item_not_found"
   | "result_not_found"
   | "revision_conflict"
-  | "anonymous_generation_limit_reached";
+  | "anonymous_generation_limit_reached"
+  | "authorization_required"
+  | "drink_not_found"
+  | "drink_ids_invalid"
+  | "lines_invalid"
+  | "kind_invalid"
+  | "photo_drinks_unavailable"
+  | "judgment_source_invalid"
+  | "judgment_not_found"
+  | "discovery_event_invalid";
 
 export type TastingNote = {
   appearance: string | null;
@@ -399,6 +408,125 @@ export type TasteCardNoteWordGroup = {
 
 export type TasteCardNoteWordFelt = "liked" | "missed";
 
+export type Drink = {
+  id: string;
+  name: string;
+  name_en: string | null;
+  category: DrinkCategory;
+  category_key: string;
+  style_key: string | null;
+  style_label: string | null;
+  abv: number | null;
+  country_code: string | null;
+  region: string | null;
+  photo_url: string | null;
+};
+
+export type DrinkCategory =
+  | "red_wine"
+  | "white_wine"
+  | "sparkling_wine"
+  | "whisky"
+  | "sake"
+  | "korean_traditional"
+  | "other";
+
+export type CatalogSearchAnswer = {
+  drinks: Drink[];
+  note: string | null;
+  guesses: boolean;
+  has_more: boolean;
+};
+
+export type LabelLineDrink = {
+  line: number;
+  drink: Drink;
+  label_facts: unknown;
+};
+
+export type LabelWordDrink = {
+  drink: Drink;
+  label_facts: unknown;
+  name_rarity: Record<string, number>;
+  found: number;
+};
+
+export type TasteFitBadge =
+  | "star"
+  | "neutral"
+  | "unfamiliar"
+  | "caution"
+  | "no_info";
+
+export type TasteFitFactKind = "producer" | "grape" | "region" | "process";
+
+export type TasteFitFact = {
+  kind: TasteFitFactKind;
+  label: string;
+  description: string | null;
+  key: string | null;
+};
+
+export type TasteFitVerdict = {
+  drink_id: string;
+  badge: TasteFitBadge;
+  shown: boolean;
+  rank: number;
+  headline: string;
+  tags: string[];
+  sentence: string;
+  levels: Record<string, number>;
+  facts: TasteFitFact[];
+};
+
+export type TasteFitAnswer = {
+  has_cards: boolean;
+  no_cards_note: string | null;
+  verdicts: TasteFitVerdict[];
+};
+
+export type PhotoList = "menu" | "cart";
+
+export type PhotoLine = {
+  text: string;
+  left: number;
+  top: number;
+};
+
+export type PhotoDrinksAnswer = {
+  found: Drink[];
+  missed: string[];
+};
+
+export type SavedDrinksAnswer = {
+  total: number;
+  drinks: Drink[];
+};
+
+export type FitJudgmentSource = "bottle" | "menu" | "album";
+
+export type FitJudgmentEntry = {
+  id: string;
+  source: FitJudgmentSource;
+  judged_at: string;
+  drinks: Drink[];
+};
+
+export type FitJudgmentsAnswer = {
+  total: number;
+  judgments: FitJudgmentEntry[];
+};
+
+export type DiscoveryEvent =
+  | "search_pick"
+  | "search_empty"
+  | "label_match"
+  | "label_miss"
+  | "label_pick"
+  | "fit_view";
+
+export type DiscoverySurface = "record" | "taste_fit";
+
 export type GetMyTastingNoteRequest = {
   p_record_id: string;
 };
@@ -482,3 +610,82 @@ export type PreviewTasteCardNoteQuery = {
   result_id: string;
 };
 export type PreviewTasteCardNoteResponse = TasteCardNotePreview;
+
+export type SearchCatalogRequest = {
+  p_query: string;
+  p_offset?: number;
+};
+export type SearchCatalogResponse = CatalogSearchAnswer;
+
+export type GetSuggestedDrinksRequest = {
+  p_for_everyone?: boolean;
+};
+export type GetSuggestedDrinksResponse = Drink[];
+
+export type FindLabelLineDrinksRequest = {
+  p_lines: string[];
+};
+export type FindLabelLineDrinksResponse = LabelLineDrink[];
+
+export type FindLabelWordDrinksRequest = {
+  p_words: string[];
+  p_also_ids: string[];
+  p_limit: number;
+};
+export type FindLabelWordDrinksResponse = LabelWordDrink[];
+
+export type JudgeTasteFitRequest = {
+  drink_ids: string[];
+};
+export type JudgeTasteFitResponse = TasteFitAnswer;
+
+export type FindDrinksOnPhotoRequest = {
+  kind: PhotoList;
+  lines: PhotoLine[];
+};
+export type FindDrinksOnPhotoResponse = PhotoDrinksAnswer;
+
+export type GetMySavedDrinksRequest = {
+  p_offset?: number;
+};
+export type GetMySavedDrinksResponse = SavedDrinksAnswer;
+
+export type SaveMyDrinkRequest = {
+  drink_id: string;
+};
+export type SaveMyDrinkResponse = void;
+
+export type UnsaveMyDrinkRequest = {
+  p_drink_id: string;
+};
+export type UnsaveMyDrinkResponse = void;
+
+export type GetMyFitJudgmentsRequest = {
+  p_source?: FitJudgmentSource;
+  p_offset?: number;
+  p_limit?: number;
+};
+export type GetMyFitJudgmentsResponse = FitJudgmentsAnswer;
+
+export type KeepMyFitJudgmentRequest = {
+  p_source: FitJudgmentSource;
+  p_drink_ids: string[];
+  p_judgment_id?: string | null;
+};
+export type KeepMyFitJudgmentResponse = string | null;
+
+export type DeleteMyFitJudgmentsRequest = {
+  p_judgment_ids: string[];
+};
+export type DeleteMyFitJudgmentsResponse = void;
+
+export type ClearMyFitJudgmentsRequest = Record<string, never>;
+export type ClearMyFitJudgmentsResponse = void;
+
+export type RecordDiscoveryEventRequest = {
+  event_kind: DiscoveryEvent;
+  event_surface: DiscoverySurface;
+  target_alcohol_item_id?: string | null;
+  event_query?: string | null;
+};
+export type RecordDiscoveryEventResponse = void;

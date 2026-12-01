@@ -1,36 +1,35 @@
 /**
- * The fit check as the client sees it: for each requested product, a badge,
- * what it says, and the levels the detail screen draws.
+ * The fit check as the contract's TasteFitAnswer: for each requested drink, a
+ * badge, what it says, the levels the detail screen draws, and where a list
+ * puts it and whether it shows it.
  */
 import { composeCopy } from "./copy.ts";
-import { productFacts, type TasteFitFact } from "./facts.ts";
-import {
-  badgeForBottle,
-  type TasteFitBadge,
-  type Verdict,
-} from "./badge_for_bottle.ts";
+import { productFacts } from "./facts.ts";
+import { badgeForBottle, type Verdict } from "./badge_for_bottle.ts";
 import { preferencesFromRecords } from "./preferences_from_records.ts";
 import { SoolgyulHttpError } from "../http.ts";
 import { GAUGE_LEVEL_DIMENSION } from "../record_reading/facts/facts.ts";
 import type { TasteFitProductRow, TasteFitRepository } from "./repository.ts";
+import type {
+  TasteFitAnswer,
+  TasteFitBadge,
+  TasteFitVerdict,
+} from "../contract/api.g.ts";
 
-const TASTE_FIT_SCHEMA_VERSION = "taste-fit-v1";
-export const TASTE_FIT_MAX_PRODUCTS = 20;
+/** The most drinks one call judges: the contract's maxItems of drink_ids. */
+export const TASTE_FIT_MAX_PRODUCTS = 400;
 
-type TasteFitProductVerdict = {
-  product_id: string;
-  badge: TasteFitBadge;
-  headline: string;
-  tags: readonly string[];
-  sentence: string;
-  levels: Record<string, number>;
-  facts: TasteFitFact[];
-};
+/** What a page says in place of a verdict when the member has no card yet. */
+export const TASTE_FIT_NO_CARDS_NOTE =
+  "첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.";
 
-type TasteFitResponse = {
-  schema_version: typeof TASTE_FIT_SCHEMA_VERSION;
-  has_cards: boolean;
-  products: TasteFitProductVerdict[];
+/** Where a list puts a drink of each badge: the best fit first. */
+const RANK: Record<TasteFitBadge, number> = {
+  star: 0,
+  neutral: 1,
+  unfamiliar: 2,
+  caution: 3,
+  no_info: 4,
 };
 
 /** The levels the detail screen shows: those a gauge is compared with. */
@@ -61,11 +60,17 @@ export function shownLevels(
   return levels;
 }
 
+/** What a verdict says, as the contract carries it. */
+function copyOf(verdict: Verdict, readerName: string | null) {
+  const { headline, tags, sentence } = composeCopy(verdict, readerName);
+  return { headline, tags: [...tags], sentence };
+}
+
 export async function fitOfBottlesForUser(
   repository: TasteFitRepository,
   userId: string,
   productIds: readonly string[],
-): Promise<TasteFitResponse> {
+): Promise<TasteFitAnswer> {
   const [reader, records, rows] = await Promise.all([
     repository.loadReader(userId),
     repository.loadRecords(userId),
@@ -78,7 +83,8 @@ export async function fitOfBottlesForUser(
   const readerName = reader.display_name;
   const preferences = preferencesFromRecords(records);
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const products = productIds.map((id): TasteFitProductVerdict => {
+  const hasCards = records.length > 0;
+  const verdicts = productIds.map((id): TasteFitVerdict => {
     const row = byId.get(id);
     if (!row) {
       const missing: Verdict = {
@@ -89,25 +95,31 @@ export async function fitOfBottlesForUser(
         aromas: [],
       };
       return {
-        product_id: id,
-        ...composeCopy(missing, readerName),
+        drink_id: id,
+        ...copyOf(missing, readerName),
         badge: "no_info",
+        shown: false,
+        rank: RANK.no_info,
         levels: {},
         facts: [],
       };
     }
     const verdict = badgeForBottle(row.bottle, preferences);
     return {
-      product_id: id,
+      drink_id: id,
       badge: verdict.badge,
-      ...composeCopy(verdict, readerName),
+      // A list shows a drink with its face, which a member without a card
+      // has none of.
+      shown: hasCards && verdict.badge !== "no_info",
+      rank: RANK[verdict.badge],
+      ...copyOf(verdict, readerName),
       levels: shownLevels(row),
       facts: productFacts(row.product),
     };
   });
   return {
-    schema_version: TASTE_FIT_SCHEMA_VERSION,
-    has_cards: records.length > 0,
-    products,
+    has_cards: hasCards,
+    no_cards_note: hasCards ? null : TASTE_FIT_NO_CARDS_NOTE,
+    verdicts,
   };
 }

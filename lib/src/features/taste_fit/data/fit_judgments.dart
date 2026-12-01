@@ -2,27 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/contract/api.g.dart';
 import '../../catalog/data/catalog_drink.dart';
 import 'taste_fit_verdict.dart';
 
-/// Where the photos of a judgment came from: a bottle's label through the
-/// label camera, a menu through the menu camera, or a photo from the album.
-enum FitJudgmentSource {
-  bottle('bottle', '술병'),
-  menu('menu', '메뉴판'),
-  album('album', '앨범');
+export '../../../core/contract/api.g.dart' show FitJudgmentSource;
 
-  const FitJudgmentSource(this.wire, this.label);
-
-  final String wire;
-  final String label;
-
-  static FitJudgmentSource? fromWire(Object? wire) {
-    for (final source in values) {
-      if (source.wire == wire) return source;
-    }
-    return null;
-  }
+/// Where the photos of a judgment came from, as a list names it: a
+/// bottle's label through the label camera, a menu through the menu
+/// camera, or a photo from the album.
+extension FitJudgmentSourceLabel on FitJudgmentSource {
+  String get label => switch (this) {
+    FitJudgmentSource.bottle => '술병',
+    FitJudgmentSource.menu => '메뉴판',
+    FitJudgmentSource.album => '앨범',
+  };
 }
 
 /// One camera or album judgment: the drinks it found, in the order found.
@@ -105,14 +99,11 @@ class FitJudgmentRecord {
   Future<void> _writing = Future<void>.value();
 
   /// Keeps the drinks of [finds], the judgment's whole list in the order
-  /// found, that [fit] gave a face: the ones its ranking shows.
+  /// found, that the server's verdicts in [fit] show: the list on screen.
   void keep(List<CatalogDrink> finds, TasteFitResponse? fit) {
     final ids = <String>[
       for (final drink in finds)
-        if (fit != null && fit.hasCards)
-          if (fit.verdictFor(drink.id)?.badge case final badge?
-              when badge != TasteFitBadge.noInfo)
-            drink.id,
+        if (fit?.verdictFor(drink.id)?.shown ?? false) drink.id,
     ];
     if (ids.isEmpty) return;
     _writing = _writing.then((_) async {

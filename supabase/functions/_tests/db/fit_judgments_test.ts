@@ -5,7 +5,7 @@ import { same } from "../helpers/assert.ts";
 
 // 최근 판정한 술: each camera or album judgment keeps the drinks it found, in
 // the order found; more found later joins the same judgment. The list reads
-// newest first, one source or all, each drink as a search row; the member
+// newest first, one source or all, each drink as the contract's Drink; the member
 // takes one out or all. The last fifty stay. Nobody else reads them, and no
 // client touches the table itself.
 
@@ -74,7 +74,7 @@ async function list(
   limit = 20,
 ): Promise<Page> {
   const { rows } = await db.query<{ page: Page }>(
-    "select public.soolgyul_my_fit_judgments($1, $2, $3) as page",
+    "select public.soolgyul_get_my_fit_judgments($1, $2, $3) as page",
     [source, offset, limit],
   );
   return rows[0].page;
@@ -90,7 +90,7 @@ const judgedAt = (db: PGlite, judgment: string, at: string) =>
     `update public.user_fit_judgments set judged_at = '${at}' where id = '${judgment}'`,
   );
 
-Deno.test("a judgment keeps its drinks in order, grows, and reads as search rows", async () => {
+Deno.test("a judgment keeps its drinks in order, grows, and reads as Drinks", async () => {
   const db = await setUp();
   try {
     const menu = await asUser(db, OWNER, async () => {
@@ -118,17 +118,19 @@ Deno.test("a judgment keeps its drinks in order, grows, and reads as search rows
         sortedJson(page.judgments[0].drinks[0]),
         sortedJson({
           id: SHOWN,
-          name_ko: "샤토 테스트",
+          name: "샤토 테스트",
           name_en: "Chateau Test",
+          category: "other",
           category_key: "wine",
           style_key: null,
           style_label: "와인",
-          abv_percent: 13.5,
-          media_path: `wine/${SHOWN}.webp`,
+          abv: 13.5,
           country_code: "FR",
           region: null,
+          photo_url:
+            `/storage/v1/object/public/alcohol-product-images/wine/${SHOWN}.webp`,
         }),
-        "a search row",
+        "a Drink",
       );
       same(
         (await list(db, "menu")).judgments.map((j) => j.id),

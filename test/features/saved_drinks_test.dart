@@ -1,18 +1,14 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/contract/api.g.dart';
-import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
-import 'package:http/http.dart' as http;
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/profile/presentation/saved_drinks_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/data/saved_drinks_gateway.dart';
-import 'package:soolgyul/src/features/taste_fit/data/supabase_saved_drinks_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/data/contract_saved_drinks_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_detail_screen.dart';
@@ -23,8 +19,8 @@ import 'package:soolgyul/src/navigation/app_router.dart';
 import 'package:soolgyul/src/widgets/app_filter_chip.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
 
+import '../support/fake_search.dart';
 import '../support/app_test_harness.dart';
-import '../support/fake_supabase.dart';
 import '../support/app_icon_finder.dart';
 
 const _balvenie = CatalogDrink(
@@ -102,7 +98,6 @@ class _Saved implements SavedDrinksGateway {
     : drinks = <CatalogDrink>[...drinks];
 
   final List<CatalogDrink> drinks;
-  final Map<String, TasteFitBadge?> badges = <String, TasteFitBadge?>{};
   final List<int> offsets = <int>[];
   int pageSize = 30;
   bool failFetch = false;
@@ -129,9 +124,8 @@ class _Saved implements SavedDrinksGateway {
       drinks.any((drink) => drink.id == drinkId);
 
   @override
-  Future<void> save(String drinkId, {TasteFitBadge? badge}) async {
+  Future<void> save(String drinkId) async {
     if (failWrite) throw writeFailure;
-    badges[drinkId] = badge;
     drinks.insert(0, shown!);
   }
 
@@ -149,11 +143,7 @@ class _Fit implements TasteFitGateway {
         hasCards: true,
         verdicts: <String, TasteFitVerdict>{
           for (final id in productIds)
-            id: TasteFitVerdict(
-              productId: id,
-              badge: TasteFitBadge.star,
-              headline: '딱 맞는 PICK !',
-            ),
+            id: fitVerdict(id, TasteFitBadge.star, headline: '딱 맞는 PICK !'),
         },
       );
 }
@@ -177,7 +167,7 @@ class _FacesFit implements TasteFitGateway {
       verdicts: <String, TasteFitVerdict>{
         for (final id in productIds)
           if (badges[id] case final badge?)
-            id: TasteFitVerdict(productId: id, badge: badge, headline: ''),
+            id: fitVerdict(id, badge, headline: ''),
       },
     );
   }
@@ -202,52 +192,40 @@ Finder get _heart =>
     find.byKey(const ValueKey<String>('taste-fit-save-button'));
 
 void main() {
-  group('SupabaseSavedDrinksGateway', () {
-    late List<http.Request> requests;
-    late SupabaseSavedDrinksGateway gateway;
-    Object reply = const <Object?>[];
+  group('ContractSavedDrinksGateway', () {
+    late List<(String, Map<String, Object?>)> calls;
+    late ContractSavedDrinksGateway gateway;
+    Object? reply;
 
-    setUp(() async {
-      requests = <http.Request>[];
-      final client = fakeSupabaseClient((request) async {
-        requests.add(request);
-        return http.Response(
-          jsonEncode(reply),
-          200,
-          request: request,
-          headers: {'content-type': 'application/json; charset=utf-8'},
-        );
-      }, userId: 'owner');
-      addTearDown(client.dispose);
-      await signInFake(client);
-      gateway = SupabaseSavedDrinksGateway(
-        client,
-        SoolgyulApi(
-          supabaseApiCall(client),
-          server: Uri.parse('https://example.supabase.co'),
-        ),
+    setUp(() {
+      calls = <(String, Map<String, Object?>)>[];
+      reply = null;
+      gateway = ContractSavedDrinksGateway(
+        SoolgyulApi((route, body, {query = const {}}) async {
+          calls.add((route.name, body));
+          return reply;
+        }, server: Uri.parse('https://example.supabase.co')),
       );
     });
 
-    test('a page comes through the owner function as search rows', () async {
+    test('a page comes through the contract as Drinks', () async {
       reply = <String, Object?>{
         'total': 31,
         'drinks': <Object?>[
           <String, Object?>{
             'id': 'balvenie-12',
-            'saved_at': '2026-11-12T03:00:00Z',
-            'name_ko': '발베니 더블우드 12년',
+            'name': '발베니 더블우드 12년',
             'name_en': 'Balvenie DoubleWood 12',
+            'category': 'whisky',
             'category_key': 'whisky',
             'style_key': 'single_malt',
             'style_label': '싱글 몰트 위스키',
-            'abv_percent': 40,
-            'media_path': 'whisky/balvenie.webp',
+            'abv': 40,
             'country_code': 'GB',
             'region': '스페이사이드',
+            'photo_url':
+                '/storage/v1/object/public/alcohol-product-images/whisky/balvenie.webp',
           },
-          // A row without a name is left out; the rest still shows.
-          <String, Object?>{'id': 'broken', 'category_key': 'whisky'},
         ],
       };
       final page = await gateway.fetch(offset: 30);
@@ -259,46 +237,40 @@ void main() {
       expect(drink.category, DrinkCategory.whisky);
       expect(drink.styleLabel, '싱글 몰트 위스키');
       expect(drink.abvPercent, 40);
-      expect(drink.photoUrl, contains('whisky/balvenie.webp'));
-      final call = requests.single;
-      expect(call.url.path, '/rest/v1/rpc/soolgyul_my_saved_drinks');
-      expect(jsonDecode(call.body), {'p_offset': 30, 'p_limit': 30});
+      expect(
+        drink.photoUrl,
+        'https://example.supabase.co/storage/v1/object/public/'
+        'alcohol-product-images/whisky/balvenie.webp',
+      );
+      expect(
+        calls.single,
+        _call('soolgyul_get_my_saved_drinks', <String, Object?>{
+          'p_offset': 30,
+        }),
+      );
     });
 
-    test(
-      'a save carries the badge the fit page shows, by its server name',
-      () async {
-        await gateway.save('balvenie-12', badge: TasteFitBadge.noInfo);
-        await gateway.save('dassai-45');
-        await gateway.unsave('balvenie-12');
+    test('a save sends only the drink; the server judges its badge', () async {
+      await gateway.save('balvenie-12');
+      await gateway.unsave('balvenie-12');
 
-        expect(requests.map((request) => request.url.path), [
-          '/rest/v1/rpc/soolgyul_save_my_drink',
-          '/rest/v1/rpc/soolgyul_save_my_drink',
-          '/rest/v1/rpc/soolgyul_unsave_my_drink',
-        ]);
-        expect(jsonDecode(requests[0].body), {
-          'p_alcohol_item_id': 'balvenie-12',
-          'p_fit_badge': 'no_info',
-        });
-        expect(jsonDecode(requests[1].body), {
-          'p_alcohol_item_id': 'dassai-45',
-          'p_fit_badge': null,
-        });
-        expect(jsonDecode(requests[2].body), {
-          'p_alcohol_item_id': 'balvenie-12',
-        });
-      },
-    );
+      expect(calls, [
+        _call('save-drink', <String, Object?>{'drink_id': 'balvenie-12'}),
+        _call('soolgyul_unsave_my_drink', <String, Object?>{
+          'p_drink_id': 'balvenie-12',
+        }),
+      ]);
+    });
 
     test('whether a bottle is saved is asked of the server by name', () async {
       reply = true;
       expect(await gateway.isSaved('balvenie-12'), isTrue);
       expect(
-        requests.single.url.path,
-        '/rest/v1/rpc/soolgyul_is_my_drink_saved',
+        calls.single,
+        _call('soolgyul_is_my_drink_saved', <String, Object?>{
+          'p_drink_id': 'balvenie-12',
+        }),
       );
-      expect(jsonDecode(requests.single.body), {'p_drink_id': 'balvenie-12'});
 
       reply = false;
       expect(await gateway.isSaved('dassai-45'), isFalse);
@@ -309,7 +281,6 @@ void main() {
     Future<void> pumpButton(
       WidgetTester tester,
       _Saved gateway, {
-      TasteFitBadge? badge,
       VoidCallback? onChanged,
     }) async {
       gateway.shown = _balvenie;
@@ -318,30 +289,21 @@ void main() {
         TasteFitSaveButton(
           drinkId: _balvenie.id,
           gateway: gateway,
-          badge: badge,
           onChanged: onChanged,
         ),
       );
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the heart saves with the shown badge and takes out again', (
-      tester,
-    ) async {
+    testWidgets('the heart saves and takes out again', (tester) async {
       final gateway = _Saved();
       var changes = 0;
-      await pumpButton(
-        tester,
-        gateway,
-        badge: TasteFitBadge.star,
-        onChanged: () => changes++,
-      );
+      await pumpButton(tester, gateway, onChanged: () => changes++);
       expect(find.byTooltip('술 저장하기'), findsOneWidget);
 
       await tester.tap(_heart);
       await tester.pumpAndSettle();
       expect(gateway.drinks.single.id, _balvenie.id);
-      expect(gateway.badges[_balvenie.id], TasteFitBadge.star);
       expect(find.byTooltip('저장 취소'), findsOneWidget);
       // The reader is told where the bottle went; cancelling says nothing
       // and takes that notice down.
@@ -814,10 +776,10 @@ void main() {
     await tester.tap(_heart);
     await tester.pumpAndSettle();
     expect(gateway.drinks, isEmpty);
-    // Saved again, the verdict the page came to show goes with it.
+    // Saved again; the server judges the verdict kept with it.
     await tester.tap(_heart);
     await tester.pumpAndSettle();
-    expect(gateway.badges[_balvenie.id], TasteFitBadge.star);
+    expect(gateway.drinks.single.id, _balvenie.id);
     await tester.tap(_heart);
     await tester.pumpAndSettle();
 
@@ -827,3 +789,9 @@ void main() {
     expect(find.textContaining('저장한 술이 아직 없어요.'), findsOneWidget);
   });
 }
+
+/// A call sent through the contract: the operation's route and its body.
+Matcher _call(String name, Map<String, Object?> body) =>
+    isA<(String, Map<String, Object?>)>()
+        .having((call) => call.$1, 'route', name)
+        .having((call) => call.$2, 'body', body);

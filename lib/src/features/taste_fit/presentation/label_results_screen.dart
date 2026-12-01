@@ -28,27 +28,23 @@ const String labelResultsCheckingWait = '조금만 기다려 주세요.';
 const String labelResultsNoneTitle = '술을 찾지 못했어요';
 const String labelResultsNoneNote = '라벨이 잘 보이게 가까이에서 다시 찍거나\n이름으로 검색해 보세요.';
 
-/// [finds] best fit first, each with its face; drinks of one face keep the
-/// order they are in. A drink without a face is left out.
+/// [finds] in the server's order, each with its face: the drinks its
+/// verdicts show, lowest rank first, drinks of one rank in the order found.
 List<(CatalogDrink, TasteFitBadge)> labelFindsRanked(
   List<CatalogDrink> finds,
   TasteFitResponse? fit,
 ) {
-  if (fit == null || !fit.hasCards) {
-    return const <(CatalogDrink, TasteFitBadge)>[];
-  }
-  final faced = <(int, CatalogDrink, TasteFitBadge)>[
+  final shown = <(int, CatalogDrink, TasteFitVerdict)>[
     for (final (index, drink) in finds.indexed)
-      if (fit.verdictFor(drink.id)?.badge case final badge?
-          when badge != TasteFitBadge.noInfo)
-        (index, drink, badge),
+      if (fit?.verdictFor(drink.id) case final verdict? when verdict.shown)
+        (index, drink, verdict),
   ];
-  faced.sort((a, b) {
-    final byFit = a.$3.index.compareTo(b.$3.index);
-    return byFit != 0 ? byFit : a.$1.compareTo(b.$1);
+  shown.sort((a, b) {
+    final byRank = a.$3.rank.compareTo(b.$3.rank);
+    return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
   });
   return <(CatalogDrink, TasteFitBadge)>[
-    for (final (_, drink, badge) in faced) (drink, badge),
+    for (final (_, drink, verdict) in shown) (drink, verdict.badge),
   ];
 }
 

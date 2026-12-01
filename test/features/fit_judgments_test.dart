@@ -76,16 +76,12 @@ class _Faces implements TasteFitGateway {
       TasteFitResponse(
         hasCards: true,
         verdicts: <String, TasteFitVerdict>{
-          _montes.id: TasteFitVerdict(
-            productId: _montes.id,
-            badge: TasteFitBadge.caution,
+          _montes.id: fitVerdict(
+            _montes.id,
+            TasteFitBadge.caution,
             headline: '',
           ),
-          _dassai.id: TasteFitVerdict(
-            productId: _dassai.id,
-            badge: TasteFitBadge.star,
-            headline: '',
-          ),
+          _dassai.id: fitVerdict(_dassai.id, TasteFitBadge.star, headline: ''),
         },
       );
 }
@@ -456,11 +452,8 @@ void main() {
 /// A catalog that can name drinks on a photo, as the app's has.
 class _PhotoCatalog with SearchManyByOne implements PhotoDrinksSearch {
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) async => const <CatalogDrink>[];
+  Future<CatalogMatches> search(String query, {int offset = 0}) async =>
+      CatalogMatches(const <CatalogDrink>[]);
 
   @override
   Future<PhotoDrinks> drinksOnPhoto(

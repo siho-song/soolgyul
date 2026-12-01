@@ -81,19 +81,15 @@ class _Catalog with SearchManyByOne implements LabelPhotoJudge {
   final Map<String, Completer<void>> slow = <String, Completer<void>>{};
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) async {
+  Future<CatalogMatches> search(String query, {int offset = 0}) async {
     if (fails > 0) {
       fails -= 1;
       throw const CatalogSearchException();
     }
-    return <CatalogDrink>[
+    return CatalogMatches(<CatalogDrink>[
       for (final MapEntry(:key, :value) in _byName.entries)
         if (query.contains(key)) value,
-    ];
+    ]);
   }
 
   @override
@@ -156,7 +152,7 @@ TasteFitResponse _fit(Map<String, TasteFitBadge> badges, {bool cards = true}) =>
       hasCards: cards,
       verdicts: <String, TasteFitVerdict>{
         for (final MapEntry(:key, :value) in badges.entries)
-          key: TasteFitVerdict(productId: key, badge: value, headline: 'h'),
+          key: fitVerdict(key, value, headline: 'h'),
       },
     );
 

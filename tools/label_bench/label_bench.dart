@@ -12,7 +12,9 @@
 //       is worth before changing it in `label_score.dart`
 //   SB_URL=… SB_KEY=… dart run tools/label_bench/label_bench.dart --record
 //       also asks the catalog for searches the recording lacks, and keeps
-//       the answers (needed after a change to which lines are searched)
+//       the answers (needed after a change to which lines are searched);
+//       SB_KEY is the project's secret key, since the row search the
+//       bench reads is the server's alone
 //
 // `test/features/label_bench_test.dart` runs the same scores as a test
 // and fails when one falls below what it holds.
@@ -155,18 +157,17 @@ class RecordedCatalog implements CatalogSearchGateway {
   }
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = catalogSearchPageSize,
-    int offset = 0,
-  }) => throw UnimplementedError('the bench searches by label only');
+  Future<CatalogMatches> search(String query, {int offset = 0}) =>
+      throw UnimplementedError('the bench searches by label only');
 
   @override
-  Future<List<List<CatalogDrink>>> searchMany(
-    List<String> queries, {
-    int limit = 10,
-    bool readOffLabel = false,
-  }) async {
+  Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false}) =>
+      throw UnimplementedError('the bench searches by label only');
+
+  @override
+  Future<List<List<CatalogDrink>>> searchLabelLines(
+    List<String> queries,
+  ) async {
     final missing = queries.where((line) => !_answers.containsKey(line));
     if (missing.isNotEmpty) {
       if (!record) {
@@ -182,7 +183,7 @@ class RecordedCatalog implements CatalogSearchGateway {
     return <List<CatalogDrink>>[
       for (final line in queries)
         _answers[line]!
-            .take(limit)
+            .take(catalogSearchPageSize)
             .map((index) => _drink(_drinks[index]))
             .toList(),
     ];

@@ -103,7 +103,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
             ? <String, TasteFitBadge>{
                 ..._badges,
                 for (final verdict in response.verdicts.values)
-                  verdict.productId: verdict.badge,
+                  verdict.drinkId: verdict.badge,
               }
             : const <String, TasteFitBadge>{};
       });

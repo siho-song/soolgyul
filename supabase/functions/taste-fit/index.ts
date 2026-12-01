@@ -21,19 +21,23 @@ import {
   TASTE_FIT_MAX_PRODUCTS,
 } from "../_shared/taste_fit/service.ts";
 import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
+import type {
+  JudgeTasteFitRequest,
+  JudgeTasteFitResponse,
+} from "../_shared/contract/api.g.ts";
 
-function productIdsFrom(body: unknown): string[] {
+function drinkIdsFrom(body: unknown): string[] {
   const ids = body && typeof body === "object"
-    ? (body as Record<string, unknown>).product_ids
+    ? (body as Partial<JudgeTasteFitRequest>).drink_ids
     : undefined;
   if (
     !Array.isArray(ids) || ids.length === 0 ||
     ids.length > TASTE_FIT_MAX_PRODUCTS ||
     !ids.every((id) => typeof id === "string" && UUID_PATTERN.test(id))
   ) {
-    throw new SoolgyulHttpError(400, "product_ids_invalid");
+    throw new SoolgyulHttpError(400, "drink_ids_invalid");
   }
-  return [...new Set(ids as string[])];
+  return [...new Set(ids)];
 }
 
 function repositoryFromEnv(): TasteFitRepository {
@@ -51,11 +55,11 @@ export async function handleTasteFitRequest(
   if (early !== null) return early;
   try {
     const auth = requireSignedIn(await resolveAuth(request));
-    const productIds = productIdsFrom(await readJsonBody(request));
-    const result = await fitOfBottlesForUser(
+    const drinkIds = drinkIdsFrom(await readJsonBody(request));
+    const result: JudgeTasteFitResponse = await fitOfBottlesForUser(
       repository ?? repositoryFromEnv(),
       auth.user_id,
-      productIds,
+      drinkIds,
     );
     return jsonResponse(request, 200, result);
   } catch (error) {

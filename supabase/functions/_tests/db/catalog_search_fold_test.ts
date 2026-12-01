@@ -378,7 +378,7 @@ Deno.test("catalog search", async (t) => {
               results: { name_ko: string; match_kind: string }[];
             };
           }
-        >("select public.soolgyul_search_catalog($1) as answer", [query]))
+        >("select public.soolgyul_catalog_name_search($1) as answer", [query]))
           .rows[0].answer;
       const whiskies = await screen("발렌타인");
       expect(whiskies.not_carried, null, "a carried drink is not announced");
@@ -916,7 +916,7 @@ Deno.test("catalog search", async (t) => {
         const { rows } = await db.query<{
           found: { results: { name_ko: string; match_kind: string }[] };
         }>(
-          "select public.soolgyul_search_catalog($1, 20, $2) as found",
+          "select public.soolgyul_catalog_name_search($1, 20, $2) as found",
           [query, offset],
         );
         return rows[0].found.results.map((row) =>

@@ -3,10 +3,10 @@ import { createSupabaseLikeDatabase } from "../helpers/pglite_supabase.ts";
 import { asRole, asUser, refusal, sortedJson } from "../helpers/db_session.ts";
 import { same } from "../helpers/assert.ts";
 
-// 저장한 술: a member who finished signing up saves a published bottle with
-// the badge the fit page showed, takes it out again, and reads the list as
-// search rows, newest first. Nobody else reads it, and no client writes the
-// table itself.
+// 저장한 술: the save-drink function saves a published bottle for a member
+// who finished signing up, with the badge it judged; the member takes it out
+// again and reads the list as the contract's Drinks, newest first. Nobody
+// else reads it, and no client writes the table or saves directly.
 
 const OWNER = "a0000000-0000-4000-8000-000000000071";
 const STRANGER = "a0000000-0000-4000-8000-000000000072";
@@ -46,22 +46,20 @@ async function setUp(): Promise<PGlite> {
   return db;
 }
 
-type Page = {
-  total: number;
-  drinks: {
-    id: string;
-    name_ko: string;
-    name_en: string | null;
-    category_key: string;
-    style_label: string;
-    abv_percent: number | null;
-    media_path: string | null;
-    country_code: string | null;
-  }[];
-};
+type Page = { total: number; drinks: { id: string }[] };
 
-const save = (db: PGlite, item: string, badge: string | null = null) =>
-  db.query("select public.soolgyul_save_my_drink($1, $2)", [item, badge]);
+/** Saves as the save-drink function does, with the service role. */
+const save = (
+  db: PGlite,
+  user: string,
+  item: string,
+  badge: string | null = null,
+) =>
+  db.query("select public.soolgyul_save_drink_for($1, $2, $3)", [
+    user,
+    item,
+    badge,
+  ]);
 const unsave = (db: PGlite, item: string) =>
   db.query("select public.soolgyul_unsave_my_drink($1)", [item]);
 async function isSaved(db: PGlite, item: string): Promise<boolean> {
@@ -71,10 +69,10 @@ async function isSaved(db: PGlite, item: string): Promise<boolean> {
   );
   return rows[0].saved;
 }
-async function list(db: PGlite, offset = 0, limit = 30): Promise<Page> {
+async function list(db: PGlite, offset = 0): Promise<Page> {
   const { rows } = await db.query<{ page: Page }>(
-    "select public.soolgyul_my_saved_drinks($1, $2) as page",
-    [offset, limit],
+    "select public.soolgyul_get_my_saved_drinks($1) as page",
+    [offset],
   );
   return rows[0].page;
 }
@@ -82,12 +80,10 @@ async function list(db: PGlite, offset = 0, limit = 30): Promise<Page> {
 Deno.test("a member saves a bottle with its badge, lists it and takes it out", async () => {
   const db = await setUp();
   try {
-    await asUser(db, OWNER, async () => {
-      await save(db, SHOWN, "star");
-      // Saving again changes neither the day nor the badge shown first.
-      await save(db, SHOWN, "caution");
-      await save(db, SECOND);
-    });
+    await save(db, OWNER, SHOWN, "star");
+    // Saving again changes neither the day nor the badge judged first.
+    await save(db, OWNER, SHOWN, "caution");
+    await save(db, OWNER, SECOND);
     await db.exec(`
       update public.user_saved_drinks set created_at = '2026-11-01T00:00:00Z'
         where alcohol_item_id = '${SHOWN}';
@@ -116,22 +112,22 @@ Deno.test("a member saves a bottle with its badge, lists it and takes it out", a
         sortedJson(page.drinks[1]),
         sortedJson({
           id: SHOWN,
-          saved_at:
-            (page.drinks[1] as unknown as { saved_at: string }).saved_at,
-          name_ko: "샤토 테스트",
+          name: "샤토 테스트",
           name_en: "Chateau Test",
+          category: "other",
           category_key: "wine",
           style_key: null,
           style_label: "와인",
-          abv_percent: 13.5,
-          media_path: `wine/${SHOWN}.webp`,
+          abv: 13.5,
           country_code: "FR",
           region: null,
+          photo_url:
+            `/storage/v1/object/public/alcohol-product-images/wine/${SHOWN}.webp`,
         }),
-        "a search row",
+        "a Drink",
       );
       same(
-        (await list(db, 1, 1)).drinks.map((drink) => drink.id),
+        (await list(db, 1)).drinks.map((drink) => drink.id),
         [SHOWN],
         "second page",
       );
@@ -164,11 +160,9 @@ Deno.test("a member saves a bottle with its badge, lists it and takes it out", a
 Deno.test("saved bottles are the owner's alone, and only a finished sign-up saves", async () => {
   const db = await setUp();
   try {
-    await asUser(db, OWNER, () => save(db, SHOWN, "neutral"));
+    await save(db, OWNER, SHOWN, "neutral");
     // The fifth verdict, 낯설 수 있음, is kept like the others.
-    await asUser(db, STRANGER, async () => {
-      await save(db, SHOWN, "unfamiliar");
-    });
+    await save(db, STRANGER, SHOWN, "unfamiliar");
     const kept = await db.query<{ fit_badge: string }>(
       `select fit_badge from public.user_saved_drinks where user_id = '${STRANGER}'`,
     );
@@ -190,15 +184,28 @@ Deno.test("saved bottles are the owner's alone, and only a finished sign-up save
     const still = await db.query("select 1 from public.user_saved_drinks");
     same(still.rows.length, 1, "the owner's row is still there");
 
+    for (
+      const [call, message] of [
+        [() => save(db, OWNER, DRAFT), "drink_not_found"],
+        [
+          () => save(db, OWNER, "b0000000-0000-4000-8000-0000000000ff"),
+          "drink_not_found",
+        ],
+        [() => save(db, OWNER, SHOWN, "great"), "fit_badge_invalid"],
+        [() => save(db, UNFINISHED, SHOWN), "active_account_required"],
+      ] as [() => Promise<unknown>, string][]
+    ) {
+      const refused = await refusal(call);
+      if (!refused?.includes(message)) {
+        throw new Error(`expected ${message}, got ${refused}`);
+      }
+    }
+
     await asUser(db, OWNER, async () => {
       for (
         const [call, message] of [
-          [() => save(db, DRAFT), "drink_not_found"],
-          [
-            () => save(db, "b0000000-0000-4000-8000-0000000000ff"),
-            "drink_not_found",
-          ],
-          [() => save(db, SHOWN, "great"), "fit_badge_invalid"],
+          // A member saves only through the function, which judges the badge.
+          [() => save(db, OWNER, SECOND, "star"), "permission denied"],
           // The table takes no write from a client, only the functions do.
           [
             () =>
@@ -221,17 +228,10 @@ Deno.test("saved bottles are the owner's alone, and only a finished sign-up save
       }
     });
 
-    await asUser(db, UNFINISHED, async () => {
-      const refused = await refusal(() => save(db, SHOWN));
-      if (!refused?.includes("active_account_required")) {
-        throw new Error(`an unfinished sign-up saved: ${refused}`);
-      }
-    });
-
     await asRole(db, "anon", null, async () => {
       for (
         const call of [
-          () => save(db, SHOWN),
+          () => save(db, OWNER, SHOWN),
           () => unsave(db, SHOWN),
           () => list(db),
           () => db.query("select * from public.user_saved_drinks"),

@@ -5,7 +5,6 @@ import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../widgets/app_top_bar.dart';
 import '../../data/saved_drinks_gateway.dart';
-import '../../data/taste_fit_verdict.dart';
 
 /// The heart at the right end of a bottle's fit page: filled while the
 /// bottle is among 저장한 술.
@@ -13,16 +12,12 @@ class TasteFitSaveButton extends StatefulWidget {
   const TasteFitSaveButton({
     required this.drinkId,
     required this.gateway,
-    this.badge,
     this.onChanged,
     super.key,
   });
 
   final String drinkId;
   final SavedDrinksGateway gateway;
-
-  /// The verdict the page shows for the bottle now; kept with the save.
-  final TasteFitBadge? badge;
 
   /// Called after the server took a save or its removal.
   final VoidCallback? onChanged;
@@ -76,7 +71,7 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
     setState(() => _busy = true);
     try {
       if (next) {
-        await widget.gateway.save(widget.drinkId, badge: widget.badge);
+        await widget.gateway.save(widget.drinkId);
       } else {
         await widget.gateway.unsave(widget.drinkId);
       }

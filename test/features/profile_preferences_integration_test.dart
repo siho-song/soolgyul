@@ -108,12 +108,16 @@ void main() {
   });
 
   // 자주 찾는 술 on the three search pages, for a signed-in woman: the two
-  // member pages follow her gender, onboarding keeps its one list.
-  for (final (route, expected) in <(AppRoute, List<String>)>[
-    (AppRoute.recordSearch, femaleSuggestedDrinkNames),
-    (AppRoute.tasteFitSearch, femaleSuggestedDrinkNames),
-    (AppRoute.onboardingSearch, maleSuggestedDrinkNames),
-  ]) {
+  // member pages ask for hers again once her gender is known, onboarding
+  // keeps its one list.
+  const woman = SuggestedDrinksFor.member(ProfileGender.female);
+  const everyone = SuggestedDrinksFor.everyone();
+  for (final (route, before, expected)
+      in <(AppRoute, SuggestedDrinksFor, SuggestedDrinksFor)>[
+        (AppRoute.recordSearch, const SuggestedDrinksFor.member(null), woman),
+        (AppRoute.tasteFitSearch, const SuggestedDrinksFor.member(null), woman),
+        (AppRoute.onboardingSearch, everyone, everyone),
+      ]) {
     testWidgets('a woman member on ${route.name} sees its 자주 찾는 술', (
       tester,
     ) async {
@@ -134,17 +138,17 @@ void main() {
         authGateway,
         profileGateway,
       );
-      List<String> shown() => route == AppRoute.tasteFitSearch
+      SuggestedDrinksFor? shown() => route == AppRoute.tasteFitSearch
           ? tester
                 .widget<TasteFitSearchScreen>(find.byType(TasteFitSearchScreen))
-                .suggestedDrinkNames
+                .suggestions
           : tester
                 .widget<RecordDrinkSearchScreen>(
                   find.byType(RecordDrinkSearchScreen),
                 )
-                .suggestedDrinkNames;
+                .suggestions;
       // Before the profile is read the member counts as a guest.
-      expect(shown(), maleSuggestedDrinkNames);
+      expect(shown(), before);
 
       authGateway.emit(SocialAuthSessionEvent.initialSession);
       await tester.pumpAndSettle();

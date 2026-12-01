@@ -18,6 +18,7 @@ import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/widgets/level_gauge.dart';
 import 'package:soolgyul/src/widgets/app_surface.dart';
 
+import '../support/fake_search.dart';
 import '../support/app_test_harness.dart';
 import '../support/sensory_fixtures.dart';
 
@@ -36,9 +37,9 @@ const _drink = CatalogDrink(
 /// own bundle.
 Future<SensoryGaugeDefinitions> _sheet() async => gaugeDefinitions();
 
-const _star = TasteFitVerdict(
-  productId: 'croisade-sb',
-  badge: TasteFitBadge.star,
+final _star = fitVerdict(
+  'croisade-sb',
+  TasteFitBadge.star,
   headline: '딱 맞는 PICK',
   tags: <String>['#상큼한_과일향', '#침고이는_산미', '#부드러운_목넘김'],
   sentence: '평소 민지님께서 좋아하신 상큼한 과일 향, 산뜻한 산미, 부드러운 목넘김을 갖고 있는 술이라 시도해 보셔도 괜찮아요.',
@@ -51,11 +52,17 @@ const _star = TasteFitVerdict(
   },
   facts: <TasteFitFact>[
     TasteFitFact(
-      kind: 'grape',
+      kind: TasteFitFactKind.grape,
       label: '소비뇽 블랑',
       description: '향이 또렷한 청포도 품종이에요.',
+      key: null,
     ),
-    TasteFitFact(kind: 'region', label: '랑그독'),
+    TasteFitFact(
+      kind: TasteFitFactKind.region,
+      label: '랑그독',
+      description: null,
+      key: null,
+    ),
   ],
 );
 
@@ -70,7 +77,7 @@ void main() {
         selection: (
           drink: _drink,
           verdict: _star,
-          hasCards: true,
+          noCardsNote: null,
           judged: true,
         ),
       ),
@@ -218,7 +225,7 @@ void main() {
         selection: (
           drink: _drink,
           verdict: _star,
-          hasCards: true,
+          noCardsNote: null,
           judged: true,
         ),
       ),
@@ -286,13 +293,13 @@ void main() {
         selection: (
           drink: _drink,
           verdict: _star,
-          hasCards: false,
+          noCardsNote: noCardsNote,
           judged: true,
         ),
       ),
     );
 
-    expect(find.text(tasteFitNoCardsHint), findsOneWidget);
+    expect(find.text(noCardsNote), findsOneWidget);
     expect(find.byType(TasteFitPaperCard), findsNothing);
     expect(find.text('딱 맞는 PICK'), findsNothing);
     expect(find.byType(TasteFitLevelCard), findsOneWidget);
@@ -301,9 +308,9 @@ void main() {
   testWidgets('a caution verdict shows the empty heart and its level', (
     tester,
   ) async {
-    const caution = TasteFitVerdict(
-      productId: 'croisade-sb',
-      badge: TasteFitBadge.caution,
+    final caution = fitVerdict(
+      'croisade-sb',
+      TasteFitBadge.caution,
       headline: '아쉬운 PICK',
       tags: <String>['#침고이는_산미'],
       sentence: '산미가 강한 편이라 부담스러우실 수 있어요.',
@@ -316,7 +323,7 @@ void main() {
         selection: (
           drink: _drink,
           verdict: caution,
-          hasCards: true,
+          noCardsNote: null,
           judged: true,
         ),
       ),
@@ -355,7 +362,7 @@ void main() {
         selection: (
           drink: _drink,
           verdict: null,
-          hasCards: true,
+          noCardsNote: null,
           judged: false,
         ),
         gateway: gateway,
@@ -394,7 +401,12 @@ void main() {
       tester,
       TasteFitDetailScreen(
         gaugeSheet: _sheet,
-        selection: (drink: _drink, verdict: null, hasCards: true, judged: true),
+        selection: (
+          drink: _drink,
+          verdict: null,
+          noCardsNote: null,
+          judged: true,
+        ),
         gateway: gateway,
       ),
     );
@@ -423,7 +435,7 @@ void main() {
         selection: (
           drink: _drink,
           verdict: null,
-          hasCards: false,
+          noCardsNote: null,
           judged: false,
         ),
         gateway: gateway,
@@ -434,7 +446,7 @@ void main() {
     expect(find.text(tasteFitJudgeFailedMessage), findsOneWidget);
     expect(find.text('다시 시도'), findsOneWidget);
     // The first-record hint is for a reader the server said has no cards.
-    expect(find.text(tasteFitNoCardsHint), findsNothing);
+    expect(find.text(noCardsNote), findsNothing);
 
     await tester.tap(find.text('다시 시도'));
     await tester.pumpAndSettle();
@@ -455,13 +467,13 @@ void main() {
         selection: (
           drink: _drink,
           verdict: null,
-          hasCards: false,
+          noCardsNote: null,
           judged: false,
         ),
       ),
     );
 
-    expect(find.text(tasteFitNoCardsHint), findsNothing);
+    expect(find.text(noCardsNote), findsNothing);
   });
 
   testWidgets('a saved record asks for the verdict again', (tester) async {
@@ -474,13 +486,18 @@ void main() {
     final judged = <TasteFitVerdict?>[];
     Widget page(int revision) => TasteFitDetailScreen(
       gaugeSheet: _sheet,
-      selection: (drink: _drink, verdict: null, hasCards: false, judged: true),
+      selection: (
+        drink: _drink,
+        verdict: null,
+        noCardsNote: noCardsNote,
+        judged: true,
+      ),
       gateway: gateway,
       revision: revision,
       onJudged: (verdict, _) => judged.add(verdict),
     );
     await pumpTestScreen(tester, page(0));
-    expect(find.text(tasteFitNoCardsHint), findsOneWidget);
+    expect(find.text(noCardsNote), findsOneWidget);
     expect(gateway.asked, isEmpty);
 
     // The reader recorded their first drink from here and came back.
@@ -488,7 +505,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(gateway.asked, hasLength(1));
-    expect(find.text(tasteFitNoCardsHint), findsNothing);
+    expect(find.text(noCardsNote), findsNothing);
     expect(find.text(_star.headline), findsOneWidget);
     expect(find.byType(TasteFitPaperCard), findsOneWidget);
     expect(judged, <TasteFitVerdict?>[_star]);
@@ -502,7 +519,12 @@ void main() {
     ]);
     Widget page(int revision) => TasteFitDetailScreen(
       gaugeSheet: _sheet,
-      selection: (drink: _drink, verdict: _star, hasCards: true, judged: true),
+      selection: (
+        drink: _drink,
+        verdict: _star,
+        noCardsNote: null,
+        judged: true,
+      ),
       gateway: gateway,
       revision: revision,
     );

@@ -21,16 +21,26 @@ import {
   type PhotoKind,
   type ReadLine,
 } from "../_shared/photo_drinks/model.ts";
-import { findPhotoDrinks } from "../_shared/photo_drinks/service.ts";
+import {
+  findPhotoDrinks,
+  type PhotoDrink,
+} from "../_shared/photo_drinks/service.ts";
+import type {
+  FindDrinksOnPhotoRequest,
+  FindDrinksOnPhotoResponse,
+} from "../_shared/contract/api.g.ts";
 
-/** A long menu reads as 300 lines; a cart screenshot as 40 to 60. */
+/**
+ * The contract's limits on a photo's lines. A long menu reads as 300 lines;
+ * a cart screenshot as 40 to 60.
+ */
 const MAX_LINES = 400;
 const MAX_LINE_LENGTH = 200;
 const MAX_BODY_BYTES = 120 * 1024;
 
 function linesFrom(body: unknown): ReadLine[] {
   const lines = body && typeof body === "object"
-    ? (body as Record<string, unknown>).lines
+    ? (body as Partial<FindDrinksOnPhotoRequest>).lines as unknown
     : undefined;
   if (!Array.isArray(lines) || lines.length === 0 || lines.length > MAX_LINES) {
     throw new SoolgyulHttpError(400, "lines_invalid");
@@ -51,7 +61,7 @@ function linesFrom(body: unknown): ReadLine[] {
 
 function kindFrom(body: unknown): PhotoKind {
   const kind = body && typeof body === "object"
-    ? (body as Record<string, unknown>).kind
+    ? (body as Partial<FindDrinksOnPhotoRequest>).kind as unknown
     : undefined;
   if (kind !== "menu" && kind !== "cart") {
     throw new SoolgyulHttpError(400, "kind_invalid");
@@ -72,6 +82,26 @@ function modelFromEnv(): PhotoDrinkModel {
   const key = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
   if (!key) throw new SoolgyulHttpError(503, "service_configuration_missing");
   return new AnthropicPhotoDrinkModel(key);
+}
+
+/**
+ * The contract's answer from the drinks a photo names: the catalog drinks
+ * found, in the order listed and each once, and the names nothing sure was
+ * found for, each once.
+ */
+async function answerOf(
+  catalog: PhotoDrinkCatalog,
+  named: readonly PhotoDrink[],
+): Promise<FindDrinksOnPhotoResponse> {
+  const ids = named.flatMap(({ drink }) => drink ? [drink.id] : []);
+  const missed = [
+    ...new Set(
+      named.flatMap(({ name, drink }) =>
+        drink === null && name.trim() ? [name.trim()] : []
+      ),
+    ),
+  ];
+  return { found: await catalog.drinks(ids), missed };
 }
 
 /**
@@ -120,7 +150,8 @@ export async function handlePhotoDrinksRequest(
       ms: Date.now() - started,
       ...found.trace,
     }));
-    return jsonResponse(request, 200, { drinks: found.drinks });
+    const answer = await answerOf(catalog ?? catalogFromEnv(), found.drinks);
+    return jsonResponse(request, 200, answer);
   } catch (error) {
     return errorResponse(request, error);
   }

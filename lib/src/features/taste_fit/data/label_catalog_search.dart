@@ -333,10 +333,8 @@ Future<List<(LabelGroup, LabelSearch)>> _searchListEntries(
   final flat = <String>[for (final list in queries) ...list];
   final calls = <Future<List<List<CatalogDrink>>>>[
     for (var i = 0; i < flat.length; i += _listLinesPerCall)
-      gateway.searchMany(
+      gateway.searchLabelLines(
         flat.skip(i).take(_listLinesPerCall).toList(growable: false),
-        limit: catalogSearchPageSize,
-        readOffLabel: true,
       ),
   ];
   final hits = <List<CatalogDrink>>[
@@ -425,10 +423,8 @@ Future<List<List<CatalogDrink>>> _searchAll(
 ) async {
   final calls = <Future<List<List<CatalogDrink>>>>[
     for (var i = 0; i < queries.length; i += _queriesPerCall)
-      gateway.searchMany(
+      gateway.searchLabelLines(
         queries.skip(i).take(_queriesPerCall).toList(growable: false),
-        limit: catalogSearchPageSize,
-        readOffLabel: true,
       ),
   ];
   return <List<CatalogDrink>>[

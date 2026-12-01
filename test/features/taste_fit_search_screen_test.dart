@@ -61,7 +61,7 @@ Finder _badge(String label) => find.byWidgetPredicate(
 );
 
 TasteFitVerdict _verdict(String id, TasteFitBadge badge) =>
-    TasteFitVerdict(productId: id, badge: badge, headline: 'headline');
+    fitVerdict(id, badge, headline: 'headline');
 
 void main() {
   testWidgets('results carry the badge of each verdict', (tester) async {
@@ -121,7 +121,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text(tasteFitNoCardsHint), findsNothing);
+    expect(find.text(noCardsNote), findsNothing);
   });
 
   testWidgets('scrolling to the end loads the next page of matches', (
@@ -185,6 +185,7 @@ void main() {
         tasteFitGateway: FakeTasteFit(
           TasteFitResponse(
             hasCards: false,
+            noCardsNote: noCardsNote,
             verdicts: <String, TasteFitVerdict>{
               _balvenie.id: _verdict(_balvenie.id, TasteFitBadge.star),
             },
@@ -197,7 +198,7 @@ void main() {
     await typeSearch(tester, '발베니');
 
     expect(find.text('발베니 12년 더블우드'), findsOneWidget);
-    expect(find.text(tasteFitNoCardsHint), findsOneWidget);
+    expect(find.text(noCardsNote), findsOneWidget);
     expect(find.byType(TasteFitRowBadge), findsNothing);
     expect(_badge('취향 저격'), findsNothing);
   });
@@ -216,7 +217,7 @@ void main() {
 
     expect(find.text('발베니 12년 더블우드'), findsOneWidget);
     expect(find.byType(TasteFitRowBadge), findsNothing);
-    expect(find.text(tasteFitNoCardsHint), findsNothing);
+    expect(find.text(noCardsNote), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -247,7 +248,7 @@ void main() {
     expect(selections, hasLength(1));
     expect(selections.single.drink.id, _balvenie.id);
     expect(selections.single.verdict?.badge, TasteFitBadge.star);
-    expect(selections.single.hasCards, isTrue);
+    expect(selections.single.noCardsNote, isNull);
   });
 
   testWidgets('no match says so and an empty query shows the prompt', (
@@ -289,7 +290,7 @@ void main() {
       TasteFitSearchScreen(
         catalogSearchGateway: catalog,
         tasteFitGateway: fit,
-        suggestedDrinkNames: <String>[_balvenie.displayName],
+        suggestions: const SuggestedDrinksFor.everyone(),
         onSelect: (selection) => picked = selection,
       ),
     );
@@ -329,7 +330,7 @@ void main() {
       TasteFitSearchScreen(
         catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
         tasteFitGateway: _SlowFitGateway(),
-        suggestedDrinkNames: <String>[_balvenie.displayName],
+        suggestions: const SuggestedDrinksFor.everyone(),
         onSelect: (selection) => picked = selection,
       ),
     );
@@ -355,7 +356,7 @@ void main() {
 
     Future<_GatedFitGateway> pumpSearch(
       WidgetTester tester, {
-      List<String> suggestedDrinkNames = const <String>[],
+      SuggestedDrinksFor? suggestions,
     }) async {
       final fit = _GatedFitGateway();
       await pumpTestScreen(
@@ -363,7 +364,7 @@ void main() {
         TasteFitSearchScreen(
           catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
           tasteFitGateway: fit,
-          suggestedDrinkNames: suggestedDrinkNames,
+          suggestions: suggestions,
           onSelect: (_) {},
         ),
       );
@@ -411,7 +412,7 @@ void main() {
       addTearDown(SuggestedDrinks.clear);
       final fit = await pumpSearch(
         tester,
-        suggestedDrinkNames: <String>[_balvenie.displayName],
+        suggestions: const SuggestedDrinksFor.everyone(),
       );
       await tester.pump();
       expect(fit.calls, hasLength(1));
@@ -431,6 +432,7 @@ void main() {
       fit.calls.single.complete(
         const TasteFitResponse(
           hasCards: false,
+          noCardsNote: noCardsNote,
           verdicts: <String, TasteFitVerdict>{},
         ),
       );
@@ -515,13 +517,14 @@ void main() {
     final fit = _ChangingFit(
       const TasteFitResponse(
         hasCards: false,
+        noCardsNote: noCardsNote,
         verdicts: <String, TasteFitVerdict>{},
       ),
     );
     Widget screen(int revision) => TasteFitSearchScreen(
       catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_balvenie]),
       tasteFitGateway: fit,
-      suggestedDrinkNames: <String>[_balvenie.displayName],
+      suggestions: const SuggestedDrinksFor.everyone(),
       revision: revision,
       onSelect: (_) {},
     );
@@ -529,7 +532,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TasteFitRowBadge), findsNothing);
     await typeSearch(tester, '발베니');
-    expect(find.text(tasteFitNoCardsHint), findsOneWidget);
+    expect(find.text(noCardsNote), findsOneWidget);
     expect(fit.requests, hasLength(2));
 
     // The reader's first record was saved over this page.
@@ -544,7 +547,7 @@ void main() {
 
     // The suggestions and the results each asked again.
     expect(fit.requests, hasLength(4));
-    expect(find.text(tasteFitNoCardsHint), findsNothing);
+    expect(find.text(noCardsNote), findsNothing);
     expect(_badge('취향 저격'), findsOneWidget);
 
     await tester.tap(find.byTooltip('입력 내용 삭제'));
@@ -616,7 +619,9 @@ void main() {
       tester,
       TasteFitSearchScreen(
         catalogSearchGateway: FakeCatalog(
-          CatalogMatches(const <CatalogDrink>[_balvenie], guesses: true),
+          CatalogMatches(const <CatalogDrink>[
+            _balvenie,
+          ], note: '입력하신 이름과 비슷한 술이에요.'),
         ),
         onSelect: (_) {},
       ),
@@ -635,7 +640,10 @@ void main() {
       tester,
       TasteFitSearchScreen(
         catalogSearchGateway: FakeCatalog(
-          CatalogMatches(const <CatalogDrink>[], notCarried: 'beer'),
+          CatalogMatches(
+            const <CatalogDrink>[],
+            note: '술결은 와인, 위스키, 사케, 전통주를 다뤄요. 맥주는 다루지 않아요.',
+          ),
         ),
         onSelect: (_) {},
       ),
@@ -757,15 +765,11 @@ class _GatedCatalog with SearchManyByOne {
   final calls = <Completer<void>>[];
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) async {
+  Future<CatalogMatches> search(String query, {int offset = 0}) async {
     final call = Completer<void>();
     calls.add(call);
     await call.future;
-    return results;
+    return CatalogMatches(results);
   }
 }
 

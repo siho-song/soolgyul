@@ -259,6 +259,298 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TasteCardNotePreview' }
         default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_search_catalog:
+    post:
+      operationId: searchCatalog
+      summary: One page of the catalog drinks a typed name finds, with the line to show with them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_query]
+              additionalProperties: false
+              properties:
+                p_query: { type: string, description: The words as typed. }
+                p_offset: { type: integer, minimum: 0, description: 'The drinks already shown, for the next page.' }
+      responses:
+        '200':
+          description: The page; no drinks for words that find none.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogSearchAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_suggested_drinks:
+    post:
+      operationId: getSuggestedDrinks
+      summary: The 자주 찾는 술 listed under a search field before anything is typed, chosen for the caller.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                p_for_everyone: { type: boolean, description: The one list shown to whoever opens the first record's search. }
+      responses:
+        '200':
+          description: The drinks, in the order shown.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Drink' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_find_label_line_drinks:
+    post:
+      operationId: findLabelLineDrinks
+      summary: The drinks each line read off a label names, as a typed name finds them and a letter or two off.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_lines]
+              additionalProperties: false
+              properties:
+                p_lines: { type: array, maxItems: 8, items: { type: string } }
+      responses:
+        '200':
+          description: Each line's drinks, line by line, likeliest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LabelLineDrink' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_find_label_word_drinks:
+    post:
+      operationId: findLabelWordDrinks
+      summary: The drinks one of whose name words looks like a word read off a label, most found first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_words, p_also_ids, p_limit]
+              additionalProperties: false
+              properties:
+                p_words: { type: array, items: { type: string } }
+                p_also_ids:
+                  type: array
+                  description: Drinks answered whatever their words.
+                  items: { type: string, format: uuid }
+                p_limit: { type: integer, minimum: 1, maximum: 300 }
+      responses:
+        '200':
+          description: The drinks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LabelWordDrink' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit:
+    post:
+      operationId: judgeTasteFit
+      summary: How each drink fits the member's cards, for a list of drinks shown together.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [drink_ids]
+              additionalProperties: false
+              properties:
+                drink_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 400
+                  items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: A verdict for every drink asked about, in the order asked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteFitAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/photo-drinks:
+    post:
+      operationId: findDrinksOnPhoto
+      summary: The catalog drinks a photo of a list of drinks names, from the lines the phone read off it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, lines]
+              additionalProperties: false
+              properties:
+                kind: { $ref: '#/components/schemas/PhotoList' }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 400
+                  items: { $ref: '#/components/schemas/PhotoLine' }
+      responses:
+        '200':
+          description: The drinks found and the names nothing sure was found for.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PhotoDrinksAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_saved_drinks:
+    post:
+      operationId: getMySavedDrinks
+      summary: One page of the member's saved drinks, newest first.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                p_offset: { type: integer, minimum: 0, description: The drinks already shown. }
+      responses:
+        '200':
+          description: The page and how many there are in all.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedDrinksAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/save-drink:
+    post:
+      operationId: saveMyDrink
+      summary: Saves a drink to the member's list, with the verdict its fit page shows now.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [drink_id]
+              additionalProperties: false
+              properties:
+                drink_id: { type: string, format: uuid }
+      responses:
+        '204': { description: Saved; saving a saved drink again keeps the first. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_unsave_my_drink:
+    post:
+      operationId: unsaveMyDrink
+      summary: Takes a drink out of the member's saved drinks.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_drink_id]
+              additionalProperties: false
+              properties:
+                p_drink_id: { type: string, format: uuid }
+      responses:
+        '204': { description: Taken out; one that was not there is no error. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_fit_judgments:
+    post:
+      operationId: getMyFitJudgments
+      summary: One page of the member's 최근 스캔한 술, newest first, of one source or all.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                p_source: { $ref: '#/components/schemas/FitJudgmentSource' }
+                p_offset: { type: integer, minimum: 0 }
+                p_limit: { type: integer, minimum: 1, maximum: 50, description: How many the screen lists at once. }
+      responses:
+        '200':
+          description: The page and how many there are in all.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitJudgmentsAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_keep_my_fit_judgment:
+    post:
+      operationId: keepMyFitJudgment
+      summary: Keeps the drinks a camera or album judgment shows, as a new judgment or as the given one's grown list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_source, p_drink_ids]
+              additionalProperties: false
+              properties:
+                p_source: { $ref: '#/components/schemas/FitJudgmentSource' }
+                p_drink_ids:
+                  type: array
+                  description: The drinks whose verdict the list shows, in the order found.
+                  items: { type: string, format: uuid }
+                p_judgment_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: The judgment's id; null when none of the drinks could be kept.
+          content:
+            application/json:
+              schema: { type: [string, 'null'], format: uuid }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_delete_my_fit_judgments:
+    post:
+      operationId: deleteMyFitJudgments
+      summary: Takes judgments out of 최근 스캔한 술.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_judgment_ids]
+              additionalProperties: false
+              properties:
+                p_judgment_ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '204': { description: Taken out. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_clear_my_fit_judgments:
+    post:
+      operationId: clearMyFitJudgments
+      summary: Empties 최근 스캔한 술.
+      responses:
+        '204': { description: Emptied. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_record_discovery_event:
+    post:
+      operationId: recordDiscoveryEvent
+      summary: Counts one thing a reader did while looking for a drink.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_kind, event_surface]
+              additionalProperties: false
+              properties:
+                event_kind: { $ref: '#/components/schemas/DiscoveryEvent' }
+                event_surface: { $ref: '#/components/schemas/DiscoverySurface' }
+                target_alcohol_item_id: { type: [string, 'null'], format: uuid }
+                event_query: { type: [string, 'null'], description: The words typed or read; the server keeps the first 120 characters. }
+      responses:
+        '204': { description: Counted. }
+        default: { $ref: '#/components/responses/Failure' }
 components:
   securitySchemes:
     memberToken: { type: http, scheme: bearer }
@@ -277,7 +569,7 @@ components:
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached]
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -353,7 +645,7 @@ components:
         one_line: { type: [string, 'null'], description: The card's one line for a list; null when it has none. }
         memo: { type: [string, 'null'], description: 총평; null when blank. }
         price_won: { type: [integer, 'null'] }
-        purchase_place: { type: [string, 'null'], description: Where it was bought, in words. }
+        purchase_place: { type: [string, 'null'], description: 'Where it was bought, in words.' }
         tags:
           type: array
           description: The card's 핵심 요약 tags.
@@ -929,3 +1221,168 @@ components:
     TasteCardNoteWordFelt:
       type: string
       enum: [liked, missed]
+    Drink:
+      type: object
+      description: A catalog drink as every list and page shows it.
+      required: [id, name, name_en, category, category_key, style_key, style_label, abv, country_code, region, photo_url]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: Its Korean name. }
+        name_en: { type: [string, 'null'] }
+        category: { $ref: '#/components/schemas/DrinkCategory' }
+        category_key: { type: string, description: 'Its 주종''s key (wine, whisky, sake, korean_traditional).' }
+        style_key: { type: [string, 'null'], description: 'Its kind within the 주종 (red_wine, single_malt_whisky).' }
+        style_label: { type: [string, 'null'], description: Its kind in words; the 주종's name when it has no kind. }
+        abv: { type: [number, 'null'], description: 'Alcohol by volume, in percent.' }
+        country_code: { type: [string, 'null'], description: ISO 3166-1 alpha-2 code of the producing country. }
+        region: { type: [string, 'null'], description: The Korean name of its region. }
+        photo_url: { $ref: '#/components/schemas/PhotoUrl' }
+    DrinkCategory:
+      description: What the drink is, as the record questions tell drinks apart; other for a kind they do not.
+      type: string
+      enum: [red_wine, white_wine, sparkling_wine, whisky, sake, korean_traditional, other]
+    CatalogSearchAnswer:
+      type: object
+      required: [drinks, note, guesses, has_more]
+      additionalProperties: false
+      properties:
+        drinks: { type: array, items: { $ref: '#/components/schemas/Drink' } }
+        note:
+          type: [string, 'null']
+          description: The line shown with the answer, that the catalog does not carry the drink or that the drinks are only like it; null for none.
+        guesses: { type: boolean, description: No name holds the words as typed; the drinks only sound or look alike. }
+        has_more: { type: boolean, description: Another page follows. }
+    LabelLineDrink:
+      type: object
+      description: A drink one line read off a label names.
+      required: [line, drink, label_facts]
+      additionalProperties: false
+      properties:
+        line: { type: integer, minimum: 0, description: 'The line''s place among those asked, from 0.' }
+        drink: { $ref: '#/components/schemas/Drink' }
+        label_facts: { description: What the catalog knows of the bottle that its label can show. }
+    LabelWordDrink:
+      type: object
+      description: A drink whose name words look like words read off a label.
+      required: [drink, label_facts, name_rarity, found]
+      additionalProperties: false
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+        label_facts: { description: What the catalog knows of the bottle that its label can show. }
+        name_rarity:
+          type: object
+          description: How rare each word of its names is.
+          additionalProperties: { type: number }
+        found: { type: number, description: How much of it the words read found. }
+    TasteFitBadge:
+      description: How a drink compares with the member's cards.
+      type: string
+      enum: [star, neutral, unfamiliar, caution, no_info]
+    TasteFitFactKind:
+      type: string
+      enum: [producer, grape, region, process]
+    TasteFitFact:
+      type: object
+      description: One of the bottle's own facts, with the dictionary's short explanation when it has one.
+      required: [kind, label, description, key]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/TasteFitFactKind' }
+        label: { type: string }
+        description: { type: [string, 'null'] }
+        key: { type: [string, 'null'], description: The dictionary term 나의 용어 사전 saves; null when there is none. }
+    TasteFitVerdict:
+      type: object
+      description: How one drink fits the member's cards.
+      required: [drink_id, badge, shown, rank, headline, tags, sentence, levels, facts]
+      additionalProperties: false
+      properties:
+        drink_id: { type: string, format: uuid }
+        badge: { $ref: '#/components/schemas/TasteFitBadge' }
+        shown: { type: boolean, description: Whether a list shows the drink with its face; a drink without one is left out. }
+        rank:
+          type: integer
+          minimum: 0
+          description: Where a list of verdicts puts the drink, the best fit lowest; drinks of one rank keep the order they were found in.
+        headline: { type: string }
+        tags: { type: array, items: { type: string } }
+        sentence: { type: string }
+        levels:
+          type: object
+          description: The bottle's levels 1 to 5 by gauge key, only those it has.
+          additionalProperties: { type: integer }
+        facts:
+          type: array
+          description: Producer, grape, region and process, in the order shown.
+          items: { $ref: '#/components/schemas/TasteFitFact' }
+    TasteFitAnswer:
+      type: object
+      required: [has_cards, no_cards_note, verdicts]
+      additionalProperties: false
+      properties:
+        has_cards: { type: boolean, description: Whether the member has a card to judge by. }
+        no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
+        verdicts: { type: array, items: { $ref: '#/components/schemas/TasteFitVerdict' } }
+    PhotoList:
+      description: What a photo of drinks is a list of, which the server reads each its own way.
+      type: string
+      enum: [menu, cart]
+    PhotoLine:
+      type: object
+      description: One line the phone read off a photo, with where it starts (fractions of the photo's width and height from its top left).
+      required: [text, left, top]
+      additionalProperties: false
+      properties:
+        text: { type: string, maxLength: 200 }
+        left: { type: number, minimum: 0, maximum: 1 }
+        top: { type: number, minimum: 0, maximum: 1 }
+    PhotoDrinksAnswer:
+      type: object
+      required: [found, missed]
+      additionalProperties: false
+      properties:
+        found:
+          type: array
+          description: The drinks, in the order the photo lists them, each once.
+          items: { $ref: '#/components/schemas/Drink' }
+        missed:
+          type: array
+          description: The names the catalog holds no sure drink for, each once.
+          items: { type: string }
+    SavedDrinksAnswer:
+      type: object
+      required: [total, drinks]
+      additionalProperties: false
+      properties:
+        total: { type: integer, minimum: 0 }
+        drinks: { type: array, items: { $ref: '#/components/schemas/Drink' } }
+    FitJudgmentSource:
+      description: Where a judgment's photos came from.
+      type: string
+      enum: [bottle, menu, album]
+    FitJudgmentEntry:
+      type: object
+      description: One camera or album judgment, with its drinks still in the catalog in the order found.
+      required: [id, source, judged_at, drinks]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        source: { $ref: '#/components/schemas/FitJudgmentSource' }
+        judged_at: { type: string, format: date-time }
+        drinks: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Drink' } }
+    FitJudgmentsAnswer:
+      type: object
+      required: [total, judgments]
+      additionalProperties: false
+      properties:
+        total: { type: integer, minimum: 0 }
+        judgments: { type: array, items: { $ref: '#/components/schemas/FitJudgmentEntry' } }
+    DiscoveryEvent:
+      description: What a reader did while looking for a drink.
+      type: string
+      enum: [search_pick, search_empty, label_match, label_miss, label_pick, fit_view]
+    DiscoverySurface:
+      description: The screen the reader looked from.
+      type: string
+      enum: [record, taste_fit]

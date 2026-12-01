@@ -19,14 +19,14 @@
 | `users` | `auth.users`와 1:1인 제품 계정·프로필 | 닉네임·성인 확인·생년월일·계정 상태. 활성 owner 조회와 RPC-only 수정 |
 | `user_consents` | 약관·개인정보·마케팅 정책 version별 동의/철회 이력 | 기존 동의를 덮어쓰지 않는 append-only 이력 |
 | `user_drink_interests` | 사용자와 관심 주종(`alcohol_categories.interest_key`)의 다대다 관계 | FK, 사용자당 1~5개, owner read와 RPC-only mutation |
-| `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 앱은 테이블을 읽지 않고 저장 여부는 `soolgyul_is_my_drink_saved`, 쓰기는 `soolgyul_save_my_drink`·`soolgyul_unsave_my_drink` RPC만, 목록은 `soolgyul_my_saved_drinks`, 계정·상품 삭제 cascade |
-| `user_fit_judgments` | 회원이 카메라·앨범 사진으로 판정할 때 찾은 상품 목록(술병·메뉴판·앨범), 최근 50개 | `id` PK, client 직접 읽기·쓰기 없음, 기록은 `soolgyul_keep_my_fit_judgment`(같은 판정은 목록만 갱신), 목록은 `soolgyul_my_fit_judgments`, 지우기는 `soolgyul_delete_my_fit_judgments`(고른 것)·`soolgyul_clear_my_fit_judgments`, 계정 삭제 cascade |
+| `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 앱은 테이블을 읽지 않고 저장 여부는 `soolgyul_is_my_drink_saved`, 저장은 `save-drink` 함수가 그때의 판정을 붙여 `soolgyul_save_drink_for`(service-only)로, 해제는 `soolgyul_unsave_my_drink`, 목록은 `soolgyul_get_my_saved_drinks`, 계정·상품 삭제 cascade |
+| `user_fit_judgments` | 회원이 카메라·앨범 사진으로 판정할 때 찾은 상품 목록(술병·메뉴판·앨범), 최근 50개 | `id` PK, client 직접 읽기·쓰기 없음, 기록은 `soolgyul_keep_my_fit_judgment`(같은 판정은 목록만 갱신), 목록은 `soolgyul_get_my_fit_judgments`, 지우기는 `soolgyul_delete_my_fit_judgments`(고른 것)·`soolgyul_clear_my_fit_judgments`, 계정 삭제 cascade |
 | `user_saved_terms` | 회원이 풀이 말풍선에서 저장한 용어의 사전 키(`aroma:cherry`) | `(user_id, term_key)` PK, table은 service-only이고 `saved-terms` 함수가 사전에 있는 키만 쓴다. 이름·풀이·주종은 저장하지 않고 사전에서 읽는다. 계정 삭제 cascade |
 | `user_push_devices` | 알림을 켠 기기의 알림 주소(FCM token)와 기기 종류 | token PK, 기기 하나는 한 계정에만 속하고 회원당 최근 10대, client는 등록·삭제 RPC만 쓰고 table은 service-only, 계정 삭제 cascade |
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
 | `catalog_unlisted_terms` | 카탈로그가 다루지 않는 술을 가리키는 낱말과 그 종류 | 공백·부호 없는 소문자 낱말 PK. 종류 `mass_market`은 일부러 다루지 않는 대중 막걸리·청주·매실주, `not_listed`는 다루는 주종인데 아직 카탈로그에 없는 알려진 술이다. service-only |
 | `catalog_search_other_names` | 카탈로그 이름에 없는, 사람들이 부르는 이름과 그 뜻 | 별명("와턱"), 달리 읽은 이름("겟케이칸"), 시장 표기("빌라엠"). 검색은 질의 전체나 낱말이 이 이름이면 뜻으로 바꿔 찾는다. service-only |
-| `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다 |
+| `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다(앱은 `soolgyul_find_label_word_drinks`로) |
 | `catalog_label_name_rarity` | 상품마다 그 이름 낱말들의 드문 정도를 미리 적어 둔 것(materialized view) | 공개 상품 id와 `{낱말: 드문 정도}`. 낱말 검색이 답할 때마다 다시 세지 않도록 `catalog_label_words`와 함께 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다 |
 | `catalog_kind_spreads` | 카드 엔진이 읽는 주종별 집계 한 줄 | 공개 상품을 주종별로 센 값(수치 분포, 도수 분포, 품종·산지·제법마다 몇 병인지와 그 병들의 수치·향 분포)을 통째로 담는다. 밤마다 저장소의 집계 작업이 `soolgyul_kind_spreads_bottles`로 상품을 읽고 `soolgyul_store_kind_spreads`로 바꿔 넣는다. 두 함수는 작업 전용 비밀값이 있어야 열리고, 병 수가 절반 아래로 준 집계는 받지 않는다. table은 service-only이고 카드·궁합 함수가 읽는다 |
 | `admin_user_roles` | 별도 관리자 웹의 backend-owned 권한 grant | 계정당 `editor` 또는 `admin` 하나, client는 본인 role만 읽고 grant 변경 불가 |
@@ -139,7 +139,7 @@
 
 `drink_records`는 항상 `alcohol_item_id`를 갖는다. 이름을 직접 적은 기록은 없으며, 상품 이름과 주종은 카탈로그에서 읽는다.
 
-이름 검색은 화면이 부르는 `soolgyul_search_catalog(text, integer, integer)`와 그 안의 `soolgyul_search_alcohol_catalog(text, integer, integer)` RPC만 쓴다. 앞의 것은 결과(`results`)와, 낱말이 카탈로그가 다루지 않는 술을 가리킬 때 그 종류(`not_carried`)를 함께 준다.
+이름 검색은 화면이 부르는 `soolgyul_search_catalog(text, integer)`, 그 안의 `soolgyul_catalog_name_search(text, integer, integer)`(서버 전용, `photo-drinks`도 쓴다)와 `soolgyul_search_alcohol_catalog(text, integer, integer)`만 쓴다. `soolgyul_catalog_name_search`는 결과(`results`)와, 낱말이 카탈로그가 다루지 않는 술을 가리킬 때 그 종류(`not_carried`)를 함께 준다. 화면이 부르는 것은 한 쪽 20개의 술(계약의 `Drink`), 화면에 보일 안내 문장, 비슷한 술뿐인지, 다음 쪽이 있는지를 준다.
 
 - active·published 상품을 한글명, 영문명, 생산자 이름으로 찾고 최대 20개를 반환한다.
 - 질의와 이름을 `soolgyul_fold_korean_sound`로 접어서 비교한다. 된소리→예사소리, ㅐ=ㅔ, ㅛ=ㅗ 같은 모음 짝, 끼어든 르·이 제거, 공백·부호 제거, 라틴 악센트 접기가 포함된다. 일본어 가나·한자는 그대로 남긴다.
@@ -147,7 +147,7 @@
 - 숙성 연수를 메뉴판이나 라벨처럼 적은 말("12y", "12yo", "12 years old", "21년산")은 먼저 숫자("12", "21년")로 바꿔 찾고, 그렇게 찾은 상품이 없을 때만 친 그대로 찾는다. "single malt"는 한 낱말로 본다.
 - 그런 상품이 없으면 같은 말을 달리 적어 다시 찾는다. 숫자 뒤의 "도"·"년산"을 떼고, 글자와 숫자를 띄우고, 한글로 읽은 알파벳("엠")을 글자로 바꾼다.
 - 그래도 없을 때만 비슷한 상품을 돌려준다. 비슷하다는 것은 질의의 낱말마다 첫 글자가 같고, trigram 유사도가 0.45 이상이거나 한 글자만 다른 이름·생산자 낱말이 있다는 뜻이다. 비슷한 상품도 없고 질의가 붙여 쓴 한글 한 낱말이면, 둘로 갈라 각 토막이 이름 낱말의 첫머리인 상품("조니블랙")을 준다.
-- 화면이 부르는 `soolgyul_search_catalog`는 그래도 아무것도 없고 다루지 않는 술도 아닐 때, `soolgyul_catalog_partial_matches`가 고른 상품을 `near`로 한 쪽만 준다. 이름 낱말 하나하나를 `catalog_label_words`의 드문 정도로 세어, 친 말이 이름의 절반 이상을 말한 상품만, 많이 말한 것부터 주고, 같으면 친 숫자가 이름에 든 것을 앞에 둔다("돔 페리뇽 2012"). 숫자는 앞자리 수가 같으면 같은 말이고("12"와 "12년"), 붙여 친 말은 그 이름에 이웃한 두 낱말이면 둘로 읽는다("조니워커블루"). 친 말 가운데 숫자도 아니고 수천 개 이름에 든 낱말("샤또")도 아닌 첫 낱말은 이름에 있어야 한다. 이 첫 낱말 조건은 끌 수 있다(`first_word_held` false): 메뉴판 한 줄처럼 품종이나 산지로 시작하는 글을 찾을 때 쓴다.
+- `soolgyul_catalog_name_search`는 그래도 아무것도 없고 다루지 않는 술도 아닐 때, `soolgyul_catalog_partial_matches`가 고른 상품을 `near`로 한 쪽만 준다. 이름 낱말 하나하나를 `catalog_label_words`의 드문 정도로 세어, 친 말이 이름의 절반 이상을 말한 상품만, 많이 말한 것부터 주고, 같으면 친 숫자가 이름에 든 것을 앞에 둔다("돔 페리뇽 2012"). 숫자는 앞자리 수가 같으면 같은 말이고("12"와 "12년"), 붙여 친 말은 그 이름에 이웃한 두 낱말이면 둘로 읽는다("조니워커블루"). 친 말 가운데 숫자도 아니고 수천 개 이름에 든 낱말("샤또")도 아닌 첫 낱말은 이름에 있어야 한다. 이 첫 낱말 조건은 끌 수 있다(`first_word_held` false): 메뉴판 한 줄처럼 품종이나 산지로 시작하는 글을 찾을 때 쓴다.
 - 주종을 가리키는 낱말(위스키, 와인, 사케, 전통주)과 나라 이름은 이름에서 찾지 않고 그 주종·나라로 좁힌다. 좁힌 결과가 없거나 질의 전체가 어떤 상품의 이름이면 모든 낱말을 이름에서 찾는다. 주종·나라 낱말만 있으면 그 안의 알려진 상품을 기본 병부터, 생산자마다 한 병씩 돌아가며 준다.
 - style을 가리키는 낱말(막걸리, 싱글몰트, 레드, single malt, bourbon, blended 등)을 다른 낱말과 함께 치면, 나머지 낱말이 이름 낱말의 첫머리이거나 영문 이름 안에 든 라틴 낱말인 그 style 상품도 찾는다.
 - 각 행의 `match_kind`는 `exact`(친 그대로의 철자가 이름에 있음), `sound`(소리만 같음), `near`(비슷함)이다.
@@ -157,7 +157,7 @@
 - 친 철자는 `alcohol_items.search_typed_text` generated column(두 이름에서 공백·부호·악센트를 빼고 소문자로)에 둔다.
 - `catalog_unlisted_terms`의 낱말이 질의 전체이거나 첫 낱말이고, 그 낱말로 시작하는 상품 이름이 카탈로그에 없으면 다루지 않는 술로 본다. 이때는 `exact` 행만 주고, 그 낱말이 질의 전체이면 행을 주지 않는다.
 - Flutter는 이 RPC가 돌려주는 공개 column만 기록 선택 계약으로 받는다.
-- 라벨 사진에서 읽은 줄은 `soolgyul_search_alcohol_catalog_by_label(text[], integer)`로 찾는다. 모든 낱말이 들어 있는 상품이 없을 때, 접은 이름이 줄 전체를 한 덩어리로 거의 담고 있는(trigram 낱말 유사도 0.55 이상) 상품을 먼저, 낱말별 유사 상품을 그 뒤에 돌려준다. 한두 글자 틀리게 읽힌 이름과 띄어쓰기가 다른 이름을 찾기 위한 것이고, 손으로 친 이름 검색에는 쓰지 않는다. 각 행은 목록에 그리는 값과 함께 `label_facts`를 준다: 라벨에 적히는 사실(빈티지, 숙성 연수, 품종 key, 산지와 그 위 산지들의 이름, 생산자 이름, 알려진 상품과 기본 병 여부)이고, 앱이 라벨에서 읽은 글자와 맞춰 후보를 가린다.
+- 라벨 사진에서 읽은 줄은 `soolgyul_search_alcohol_catalog_by_label(text[], integer)`로 찾는다(앱은 그 행을 `Drink`로 주는 `soolgyul_find_label_line_drinks`를 부른다). 모든 낱말이 들어 있는 상품이 없을 때, 접은 이름이 줄 전체를 한 덩어리로 거의 담고 있는(trigram 낱말 유사도 0.55 이상) 상품을 먼저, 낱말별 유사 상품을 그 뒤에 돌려준다. 한두 글자 틀리게 읽힌 이름과 띄어쓰기가 다른 이름을 찾기 위한 것이고, 손으로 친 이름 검색에는 쓰지 않는다. 각 행은 목록에 그리는 값과 함께 `label_facts`를 준다: 라벨에 적히는 사실(빈티지, 숙성 연수, 품종 key, 산지와 그 위 산지들의 이름, 생산자 이름, 알려진 상품과 기본 병 여부)이고, 앱이 라벨에서 읽은 글자와 맞춰 후보를 가린다.
 
 ## 술결카드 저장 구조
 
@@ -175,8 +175,8 @@
 - 권한은 명시적 grant만 쓴다. `postgres`의 기본 권한에서 `anon`·`authenticated`를 제거했고, client가 호출하는 RPC와 정책·제약에서 실행되는 검증 함수만 허용한다. 새 함수와 table은 필요한 역할에 직접 grant해야 노출된다.
 - 회원 record, answer, 공개 result는 활성 owner만 읽는다. private semantic snapshot은 client가 직접 읽지 않는다.
 - 검수된 published catalog projection만 비로그인 공개 읽기를 허용한다. 미공개 상품·media·tasting은 service-only다.
-- 검색 RPC `soolgyul_search_catalog`와 `soolgyul_search_alcohol_catalog`는 `search_path`를 고정한 `SECURITY DEFINER` 함수다. active·published 상품만 고정 SQL로 골라 공개 column(ID, 이름, 주종, style과 그 한글 이름, ABV, 사진 경로, 국가, 산지 한글 이름)만 반환한다. `PUBLIC` execute는 회수하고 `anon`·`authenticated`·`service_role`에만 허용한다.
-- 서비스 이미지는 공개 버킷 `alcohol-product-images`의 `{category_key}/{상품ID}.webp`에 둔다. 버킷은 코드에 고정하고 `catalog_media_assets.media_path`가 파일 경로를 연결한다. 상품당 하나이며 원본·썸네일을 따로 만들지 않는다. 전용 이미지가 없는 상품은 앱의 주종 기본 이미지를 쓴다.
+- 검색 RPC `soolgyul_search_catalog`와 `soolgyul_search_alcohol_catalog`는 `search_path`를 고정한 `SECURITY DEFINER` 함수다. active·published 상품만 고정 SQL로 골라 공개 값(ID, 이름, 주종, style과 그 한글 이름, ABV, 사진, 국가, 산지 한글 이름)만 반환한다. 앱이 받는 상품은 모두 `soolgyul_drink_json`이 만든 계약의 `Drink`이고, 기록 질문이 쓰는 분류(`category`)와 서버 주소 기준 사진 URL을 서버가 정한다. `PUBLIC` execute는 회수한다.
+- 서비스 이미지는 공개 버킷 `alcohol-product-images`의 `{category_key}/{상품ID}.webp`에 둔다. 버킷은 서버 코드(`soolgyul_catalog_photo_url`)에 고정하고 `catalog_media_assets.media_path`가 파일 경로를 연결한다. 상품당 하나이며 원본·썸네일을 따로 만들지 않는다. 전용 이미지가 없는 상품은 앱의 주종 기본 이미지를 쓴다.
 - `soolgyul-private` Storage bucket은 비공개이며 문의 첨부 사진을 둔다. object path 첫 segment가 owner UUID이며 활성 owner의 read/insert/update/delete만 허용한다.
 - 게시글 사진은 공개 버킷 `soolgyul-editorial`에 두고, 쓰기는 관리자 role(admin·editor)만 할 수 있다.
 - 카탈로그 수집 원문, 출처, 추정 여부와 DB에서 걷어낸 행·컬럼은 serving DB가 아니라 비공개 버킷 `soolgyul-catalog-snapshots`의 `catalog-archive/latest/`에만 보관한다. 다시 수집할 수 없는 자료이므로 지우지 않고, client policy 없이 service role로만 읽는다.

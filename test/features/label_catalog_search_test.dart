@@ -32,28 +32,18 @@ class _Catalog with SearchManyByOne {
   final Set<String> failing;
   final List<String> queries = <String>[];
   int calls = 0;
-  int labelCalls = 0;
 
   @override
-  Future<List<List<CatalogDrink>>> searchMany(
-    List<String> queries, {
-    int limit = 10,
-    bool readOffLabel = false,
-  }) {
+  Future<List<List<CatalogDrink>>> searchLabelLines(List<String> lines) {
     calls += 1;
-    labelCalls += readOffLabel ? 1 : 0;
-    return super.searchMany(queries, limit: limit);
+    return super.searchLabelLines(lines);
   }
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) async {
+  Future<CatalogMatches> search(String query, {int offset = 0}) async {
     queries.add(query);
     if (failing.contains(query)) throw const CatalogSearchException();
-    return resultsByQuery[query] ?? const <CatalogDrink>[];
+    return CatalogMatches(resultsByQuery[query] ?? const <CatalogDrink>[]);
   }
 }
 
@@ -184,7 +174,6 @@ void main() {
       ]);
 
       expect(catalog.calls, 1, reason: 'eight queries or fewer go in one call');
-      expect(catalog.labelCalls, 1, reason: 'asked as lines read off a label');
       expect(found.queries, <String>['MONTES ALPHA', 'CABERNET SAUVIGNON']);
       expect(found.matches.first, cabernet);
     });

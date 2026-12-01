@@ -87,7 +87,7 @@ Widget _app(Widget body, {SavedTermsGateway? gateway, bool scoped = true}) {
 Widget _grapeChip({String? key = 'grape:pinot_noir'}) => TasteFitFactChips(
   facts: <TasteFitFact>[
     TasteFitFact(
-      kind: 'grape',
+      kind: TasteFitFactKind.grape,
       label: '피노 누아',
       description: _pinot.description,
       key: key,
@@ -344,14 +344,14 @@ void main() {
       'kind': 'grape',
       'label': '피노 누아',
       'description': '포도 품종이에요.',
-      'key': ?key,
+      'key': key,
     };
     expect(
-      TasteFitFact.fromJson(fact('grape:pinot_noir'))?.key,
+      TasteFitFact.fromJson(fact('grape:pinot_noir')).key,
       'grape:pinot_noir',
     );
-    // A server from before the key: the fact is explained but not saved.
-    expect(TasteFitFact.fromJson(fact())?.key, isNull);
+    // A fact the dictionary does not explain is explained but not saved.
+    expect(TasteFitFact.fromJson(fact()).key, isNull);
 
     Map<String, Object?> pick([String? key]) => <String, Object?>{
       'country': null,

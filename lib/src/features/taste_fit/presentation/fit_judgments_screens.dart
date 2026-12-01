@@ -107,7 +107,7 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
     widget.onSelect((
       drink: drink,
       verdict: fit?.verdictFor(drink.id),
-      hasCards: fit?.hasCards ?? true,
+      noCardsNote: fit?.noCardsNote,
       judged: fit != null,
     ));
   }

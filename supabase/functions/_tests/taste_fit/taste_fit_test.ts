@@ -22,6 +22,9 @@ import {
   type TasteFitRepository,
 } from "../../_shared/taste_fit/repository.ts";
 import { handleTasteFitRequest } from "../../taste-fit/index.ts";
+import { handleSaveDrinkRequest } from "../../save-drink/index.ts";
+import { SupabaseSavedDrinksRepository } from "../../_shared/taste_fit/save_drink.ts";
+import type { TasteFitBadge } from "../../_shared/contract/api.g.ts";
 
 const fixtures = new URL("../fixtures/", import.meta.url);
 
@@ -717,31 +720,50 @@ Deno.test("the service answers every requested id in order and says whether card
     id: ID_A,
   }]);
   const response = await fitOfBottlesForUser(repository, "user", [ID_B, ID_A]);
-  assertEquals(response.schema_version, "taste-fit-v1");
   assertEquals(response.has_cards, true);
-  assertEquals(response.products.map((p) => p.product_id), [ID_B, ID_A]);
-  assertEquals(response.products[0].badge, "no_info");
+  assertEquals(response.no_cards_note, null);
+  assertEquals(response.verdicts.map((p) => p.drink_id), [ID_B, ID_A]);
+  assertEquals(response.verdicts[0].badge, "no_info");
+  // A drink without a face is left out of a list; the rest are ranked by
+  // their face, the best first.
+  assertEquals(
+    [response.verdicts[0].shown, response.verdicts[0].rank],
+    [false, 4],
+  );
+  const rank = { star: 0, neutral: 1, unfamiliar: 2, caution: 3 } as Record<
+    string,
+    number
+  >;
   assert(
     ["star", "neutral", "unfamiliar", "caution"].includes(
-      response.products[1].badge,
+      response.verdicts[1].badge,
     ),
   );
+  assertEquals(
+    [response.verdicts[1].shown, response.verdicts[1].rank],
+    [true, rank[response.verdicts[1].badge]],
+  );
   // A whisky's gauges leave sweetness out.
-  assertEquals(response.products[1].levels, {
+  assertEquals(response.verdicts[1].levels, {
     acidity: 1,
     body: 3,
     finish_length: 4,
   });
-  assert(response.products[1].sentence.includes("민지님"));
-  assertEquals(response.products[1].facts, []);
+  assert(response.verdicts[1].sentence.includes("민지님"));
+  assertEquals(response.verdicts[1].facts, []);
   const empty = await fitOfBottlesForUser(
     new FakeRepository([], [{ ...balvenie, id: ID_A }]),
     "user",
     [ID_A],
   );
   assertEquals(empty.has_cards, false);
+  assertEquals(
+    empty.no_cards_note,
+    "첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.",
+  );
   // Without a record there is nothing of any kind to compare with.
-  assertEquals(empty.products[0].badge, "no_info");
+  assertEquals(empty.verdicts[0].badge, "no_info");
+  assertEquals(empty.verdicts[0].shown, false);
 });
 
 Deno.test("the service counts a record answered on the gauges", async () => {
@@ -757,7 +779,7 @@ Deno.test("the service counts a record answered on the gauges", async () => {
     [ID_A],
   );
   assertEquals(response.has_cards, true);
-  assert(["star", "neutral"].includes(response.products[0].badge));
+  assert(["star", "neutral"].includes(response.verdicts[0].badge));
 });
 
 Deno.test("the endpoint requires a session and a valid id list", async () => {
@@ -772,7 +794,7 @@ Deno.test("the endpoint requires a session and a valid id list", async () => {
   const anonymous = () => Promise.resolve(null);
 
   const unauthorized = await handleTasteFitRequest(
-    post({ product_ids: [ID_A] }),
+    post({ drink_ids: [ID_A] }),
     repository,
     anonymous,
   );
@@ -783,22 +805,29 @@ Deno.test("the endpoint requires a session and a valid id list", async () => {
   );
 
   const badIds = await handleTasteFitRequest(
-    post({ product_ids: ["not-a-uuid"] }),
+    post({ drink_ids: ["not-a-uuid"] }),
     repository,
     signedIn,
   );
   assertEquals(badIds.status, 400);
-  assertEquals((await badIds.json()).error_code, "product_ids_invalid");
+  assertEquals((await badIds.json()).error_code, "drink_ids_invalid");
 
+  // A whole list is judged in one call, up to the contract's limit.
+  const many = await handleTasteFitRequest(
+    post({ drink_ids: Array.from({ length: 400 }, () => ID_A) }),
+    repository,
+    signedIn,
+  );
+  assertEquals(many.status, 200);
   const tooMany = await handleTasteFitRequest(
-    post({ product_ids: Array.from({ length: 21 }, () => ID_A) }),
+    post({ drink_ids: Array.from({ length: 401 }, () => ID_A) }),
     repository,
     signedIn,
   );
   assertEquals(tooMany.status, 400);
 
   const inactive = await handleTasteFitRequest(
-    post({ product_ids: [ID_A] }),
+    post({ drink_ids: [ID_A] }),
     new FakeRepository([], [], "민지", false),
     signedIn,
   );
@@ -806,27 +835,29 @@ Deno.test("the endpoint requires a session and a valid id list", async () => {
   assertEquals((await inactive.json()).error_code, "active_account_required");
 
   const ok = await handleTasteFitRequest(
-    post({ product_ids: [ID_A] }),
+    post({ drink_ids: [ID_A] }),
     repository,
     signedIn,
   );
   assertEquals(ok.status, 200);
   const body = await ok.json();
   assertEquals(body.has_cards, false);
-  assertEquals(body.products.length, 1);
-  const [product] = body.products;
+  assertEquals(body.verdicts.length, 1);
+  const [product] = body.verdicts;
   assertEquals(Object.keys(product).sort(), [
     "badge",
+    "drink_id",
     "facts",
     "headline",
     "levels",
-    "product_id",
+    "rank",
     "sentence",
+    "shown",
     "tags",
   ]);
   assertEquals(
     [
-      product.product_id,
+      product.drink_id,
       product.badge,
       product.tags,
       product.levels,
@@ -942,4 +973,96 @@ Deno.test("the store reads the reader's records from their answers and today's c
     "http_503",
     true,
   ]);
+});
+
+Deno.test("saving a drink keeps the verdict judged then, never one the app sends", async () => {
+  const [balvenie] = await readProducts();
+  const kept: [string, string, string | null][] = [];
+  const saved = {
+    save(user: string, drink: string, badge: TasteFitBadge | null) {
+      kept.push([user, drink, badge]);
+      return Promise.resolve();
+    },
+  };
+  const post = (body: unknown) =>
+    new Request("https://edge.test/save-drink", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const signedIn = () => Promise.resolve({ user_id: "user" });
+  const withCards = new FakeRepository([BALVENIE_LIKED], [{
+    ...balvenie,
+    id: ID_A,
+  }]);
+
+  const ok = await handleSaveDrinkRequest(
+    post({ drink_id: ID_A, fit_badge: "star" }),
+    { fit: withCards, saved },
+    signedIn,
+  );
+  assertEquals(ok.status, 204);
+  const judged = await fitOfBottlesForUser(withCards, "user", [ID_A]);
+  assertEquals(kept, [["user", ID_A, judged.verdicts[0].badge]]);
+
+  // A member without a card has no verdict to keep.
+  kept.length = 0;
+  await handleSaveDrinkRequest(
+    post({ drink_id: ID_A }),
+    { fit: new FakeRepository([], [{ ...balvenie, id: ID_A }]), saved },
+    signedIn,
+  );
+  assertEquals(kept, [["user", ID_A, null]]);
+
+  const anonymous = await handleSaveDrinkRequest(
+    post({ drink_id: ID_A }),
+    { fit: withCards, saved },
+    () => Promise.resolve(null),
+  );
+  assertEquals(anonymous.status, 401);
+  const badId = await handleSaveDrinkRequest(
+    post({ drink_id: "nope" }),
+    { fit: withCards, saved },
+    signedIn,
+  );
+  assertEquals(
+    [badId.status, (await badId.json()).error_code],
+    [404, "drink_not_found"],
+  );
+  const inactive = await handleSaveDrinkRequest(
+    post({ drink_id: ID_A }),
+    { fit: new FakeRepository([], [], "민지", false), saved },
+    signedIn,
+  );
+  assertEquals(inactive.status, 403);
+});
+
+Deno.test("the saved drinks repository saves with the service role and words a refusal", async () => {
+  const calls: [string, unknown][] = [];
+  let answer: Response = new Response(null, { status: 204 });
+  const repository = new SupabaseSavedDrinksRepository(
+    "https://project.test",
+    "service-key",
+    ((input: string | URL | Request, init?: RequestInit) => {
+      calls.push([String(input), JSON.parse(String(init?.body))]);
+      return Promise.resolve(answer);
+    }) as typeof fetch,
+  );
+  await repository.save("user", ID_A, "star");
+  assertEquals(calls, [[
+    "https://project.test/rest/v1/rpc/soolgyul_save_drink_for",
+    { p_user_id: "user", p_drink_id: ID_A, p_fit_badge: "star" },
+  ]]);
+  answer = new Response(
+    JSON.stringify({ code: "P0002", message: "drink_not_found" }),
+    { status: 404 },
+  );
+  const refused = await repository.save("user", ID_A, null).then(
+    () => null,
+    (error) => error,
+  );
+  assertEquals(
+    [refused?.status, refused?.code],
+    [404, "drink_not_found"],
+  );
 });

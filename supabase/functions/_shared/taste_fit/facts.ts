@@ -15,14 +15,8 @@ import {
 import { termHelp } from "../record_reading/dictionary/term_help.ts";
 import type { SensoryProduct } from "../record_reading/record/sensory_record.ts";
 
-export type TasteFitFact = {
-  kind: "producer" | "grape" | "region" | "process";
-  label: string;
-  /** The dictionary's summary, or null when the term has no explanation. */
-  description: string | null;
-  /** The dictionary term the reader can save from the explanation, if any. */
-  key: string | null;
-};
+import type { TasteFitFact } from "../contract/api.g.ts";
+export type { TasteFitFact };
 
 /** A term of the dictionary as a fact of the bottle. */
 function factOf(kind: TasteFitFact["kind"], term: Term): TasteFitFact {

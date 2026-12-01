@@ -49,7 +49,7 @@ class CatalogSearchSession extends ChangeNotifier {
   bool get failed => failure != null;
   bool hasMore = false;
 
-  /// The line to show with the answer on screen: see [catalogSearchNote].
+  /// The line the server says to show with the answer on screen.
   String? note;
   bool loadingMore = false;
 
@@ -143,13 +143,8 @@ class CatalogSearchSession extends ChangeNotifier {
           matches = found;
           searching = false;
           requestInFlight = false;
-          hasMore = found.length == catalogSearchPageSize;
-          note = found is CatalogMatches
-              ? catalogSearchNote(
-                  notCarried: found.notCarried,
-                  guesses: found.guesses,
-                )
-              : null;
+          hasMore = found.hasMore;
+          note = found.note;
           _update();
           if (found.isEmpty) {
             events?.call()?.record(
@@ -198,7 +193,7 @@ class CatalogSearchSession extends ChangeNotifier {
     final search = _search;
     loadingMore = true;
     _update();
-    List<CatalogDrink> page;
+    CatalogMatches page;
     try {
       page = await gateway.search(query, offset: matches.length);
     } catch (_) {
@@ -217,7 +212,7 @@ class CatalogSearchSession extends ChangeNotifier {
       ...matches,
       ...added,
     ]);
-    hasMore = page.length == catalogSearchPageSize;
+    hasMore = page.hasMore;
     loadingMore = false;
     _update();
   }

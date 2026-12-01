@@ -2,8 +2,9 @@ import '../../../core/errors/connection_failure.dart';
 import 'taste_fit_verdict.dart';
 
 abstract interface class TasteFitGateway {
-  /// Judges catalog products, however many, against the signed-in reader's
-  /// cards. Fails as a whole when any of them could not be judged.
+  /// Judges catalog drinks, a whole list in one call, against the
+  /// signed-in reader's cards. Fails as a whole when any of them could not
+  /// be judged.
   Future<TasteFitResponse> judge(List<String> productIds);
 }
 

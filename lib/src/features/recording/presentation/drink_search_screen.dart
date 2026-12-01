@@ -32,7 +32,7 @@ class RecordDrinkSearchScreen extends StatefulWidget {
     this.description = '술의 특징을 바탕으로\n내 취향을 더 섬세하게 분석해 드려요.',
     this.searchHintText = '술 이름이나 브랜드 검색',
     this.topContentBuilder,
-    this.suggestedDrinkNames = const <String>[],
+    this.suggestions,
     this.labelTextRecognizer,
     this.pickLabelPhoto,
     super.key,
@@ -51,9 +51,10 @@ class RecordDrinkSearchScreen extends StatefulWidget {
   /// Shown above the question until the visitor starts typing.
   final OnboardingContentBuilder? topContentBuilder;
 
-  /// Exact catalog names listed under the field while nothing is typed.
-  /// Tapping one selects it the same way a search result does.
-  final List<String> suggestedDrinkNames;
+  /// Whose 자주 찾는 술 are listed under the field while nothing is typed;
+  /// null lists none. Tapping one selects it the same way a search result
+  /// does.
+  final SuggestedDrinksFor? suggestions;
 
   /// With a recognizer the field carries the label camera button: the
   /// photo's lines are read on the device and searched as one, and the
@@ -123,24 +124,14 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   void didUpdateWidget(covariant RecordDrinkSearchScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     // The member's gender can arrive after the screen opens.
-    if (!listEquals(
-      oldWidget.suggestedDrinkNames,
-      widget.suggestedDrinkNames,
-    )) {
+    if (oldWidget.suggestions != widget.suggestions) {
       unawaited(_loadSuggestedDrinks());
     }
   }
 
-  @override
-  void reassemble() {
-    super.reassemble();
-    // Hot reload keeps this state; pick up an edited suggestion list.
-    unawaited(_loadSuggestedDrinks());
-  }
-
   Future<void> _loadSuggestedDrinks() async {
-    final names = widget.suggestedDrinkNames;
-    if (names.isEmpty) {
+    final whose = widget.suggestions;
+    if (whose == null) {
       return;
     }
     final gateway = widget.catalogSearchGateway;
@@ -148,14 +139,14 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
       return;
     }
     // Usually prefetched on the page before, so this is already in memory.
-    final cached = SuggestedDrinks.cached(names);
+    final cached = SuggestedDrinks.cached(whose);
     if (cached != null) {
       _suggestedDrinks = cached;
       return;
     }
-    final resolved = await SuggestedDrinks.load(gateway, names);
+    final resolved = await SuggestedDrinks.load(gateway, whose);
     // A list asked for before the member's gender arrived is dropped.
-    if (!mounted || !identical(names, widget.suggestedDrinkNames)) {
+    if (!mounted || whose != widget.suggestions) {
       return;
     }
     setState(() => _suggestedDrinks = resolved);
