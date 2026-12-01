@@ -32,10 +32,14 @@ async function setUp() {
   return db;
 }
 
-const list = (db: PGlite) =>
-  db.query<{ id: string; answered_at: string | null }>(
-    "select id, answered_at from public.soolgyul_admin_list_support_inquiries()",
-  );
+type Listed = { id: string; answered_at: string | null; photo_count: number };
+
+/** The inbox as the admin web gets it, one row per inquiry. */
+const list = async (db: PGlite) => ({
+  rows: (await db.query<{ inbox: Listed[] }>(
+    "select public.soolgyul_admin_list_support_inquiries() as inbox",
+  )).rows[0].inbox,
+});
 
 Deno.test("an admin lists open inquiries first and every read is logged", async () => {
   const db = await setUp();
@@ -45,6 +49,9 @@ Deno.test("an admin lists open inquiries first and every read is logged", async 
   const first = await asUser(db, ADMIN, () => list(db));
   if (first.rows.map((row) => row.id).join() !== `${NEW},${OLD}`) {
     throw new Error(`newest first, got ${first.rows.map((row) => row.id)}`);
+  }
+  if (first.rows.map((row) => row.photo_count).join() !== "0,1") {
+    throw new Error("the inbox counts each inquiry's photos");
   }
   await asUser(db, ADMIN, () =>
     db.query(
@@ -151,22 +158,39 @@ Deno.test("a member or an editor cannot read the inbox or the log", async () => 
   if (log === null) throw new Error("an admin reads the access log");
 });
 
-Deno.test("an admin may open inquiry photos, not other private files", async () => {
+Deno.test("an admin gets an inquiry's photo keys; no client reads the files", async () => {
   const db = await setUp();
   await db.exec(`
     insert into storage.objects (bucket_id, name) values
       ('soolgyul-private', '${MEMBER}/inquiries/${OLD}/0-a.jpg'),
       ('soolgyul-private', '${MEMBER}/other/x.jpg');
   `);
+  const keys = (user: string, inquiry: string) =>
+    asUser(db, user, () =>
+      db.query<{ keys: string[] }>(
+        "select public.soolgyul_admin_support_inquiry_photo_keys($1) as keys",
+        [inquiry],
+      ));
+  const read = await keys(ADMIN, OLD);
+  if (read.rows[0].keys.join() !== `${MEMBER}/inquiries/${OLD}/0-a.jpg`) {
+    throw new Error(`admin keys ${read.rows[0].keys}`);
+  }
+  const editor = await refusal(() => keys(EDITOR, OLD));
+  if (!editor?.includes("admin_role_required")) {
+    throw new Error(`an editor reads the keys: ${editor}`);
+  }
+  const missing = await refusal(() =>
+    keys(ADMIN, "b0000000-0000-4000-8000-000000000099")
+  );
+  if (!missing?.includes("support_inquiry_not_found")) {
+    throw new Error(`a missing inquiry: ${missing}`);
+  }
   const names = (user: string) =>
     asUser(db, user, async () =>
       (await db.query<{ name: string }>(
-        "select name from storage.objects order by name",
-      )).rows.map((row) => row.name).join());
-  if (await names(ADMIN) !== `${MEMBER}/inquiries/${OLD}/0-a.jpg`) {
-    throw new Error(`admin sees ${await names(ADMIN)}`);
-  }
-  if (await names(EDITOR) !== "") {
-    throw new Error(`editor sees ${await names(EDITOR)}`);
+        "select name from storage.objects where name like '%/inquiries/%'",
+      )).rows.length);
+  if (await names(ADMIN) !== 0 || await names(EDITOR) !== 0) {
+    throw new Error("the photo files are read only through signed links");
   }
 });

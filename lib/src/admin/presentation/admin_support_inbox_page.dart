@@ -108,7 +108,7 @@ class _AdminSupportInboxPageState extends State<AdminSupportInboxPage> {
                 ),
                 subtitle: Text(
                   '${inquiry.type.label} · ${adminDateLabel(inquiry.createdAt)}'
-                  '${inquiry.attachmentPaths.isEmpty ? '' : ' · 사진 ${inquiry.attachmentPaths.length}장'}',
+                  '${inquiry.photoCount == 0 ? '' : ' · 사진 ${inquiry.photoCount}장'}',
                   style: AppTextStyles.caption,
                 ),
                 trailing: _AnsweredChip(answered: inquiry.answeredAt != null),
@@ -163,7 +163,7 @@ class _InquiryDialog extends StatefulWidget {
 
 class _InquiryDialogState extends State<_InquiryDialog> {
   late final Future<List<String>> _photos = widget.gateway.inquiryPhotoUrls(
-    widget.inquiry.attachmentPaths,
+    widget.inquiry.id,
   );
   bool _busy = false;
   String? _error;
@@ -242,7 +242,7 @@ class _InquiryDialogState extends State<_InquiryDialog> {
               ),
               const SizedBox(height: AppSpacing.md),
               SelectableText(inquiry.content, style: AppTextStyles.body),
-              if (inquiry.attachmentPaths.isNotEmpty) ...<Widget>[
+              if (inquiry.photoCount > 0) ...<Widget>[
                 const SizedBox(height: AppSpacing.lg),
                 FutureBuilder<List<String>>(
                   future: _photos,

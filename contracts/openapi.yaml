@@ -871,6 +871,306 @@ paths:
       responses:
         '204': { description: Forgotten. }
         default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_get_my_role:
+    post:
+      operationId: getMyAdminRole
+      summary: The signed-in account's role in the administrator web.
+      responses:
+        '200':
+          description: The role; null for an account that has none.
+          content:
+            application/json:
+              schema:
+                anyOf: [{ $ref: '#/components/schemas/AdminRole' }, { type: 'null' }]
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_list_editorial_articles:
+    post:
+      operationId: listAdminArticles
+      summary: Every post, whatever its status, the last changed first; editors and admins.
+      responses:
+        '200':
+          description: The posts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminArticle' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_save_editorial_article:
+    post:
+      operationId: saveAdminArticle
+      summary: Writes a post's text, status, interests and Instagram link; a new post without an id. An editor saves drafts only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [article_id, article_body, article_status, interest_keys, instagram_link]
+              additionalProperties: false
+              properties:
+                article_id: { type: [string, 'null'], format: uuid, description: The post to write over; null for a new one. }
+                article_body: { type: string }
+                article_status: { $ref: '#/components/schemas/AdminArticleStatus' }
+                interest_keys: { type: array, items: { type: string } }
+                instagram_link: { type: [string, 'null'] }
+      responses:
+        '200':
+          description: The post's id.
+          content:
+            application/json:
+              schema: { type: string, format: uuid }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_change_editorial_status:
+    post:
+      operationId: changeAdminArticleStatus
+      summary: Publishes or withdraws a post; admins only, and a post is published only with a photo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [article_id, next_status]
+              additionalProperties: false
+              properties:
+                article_id: { type: string, format: uuid }
+                next_status: { $ref: '#/components/schemas/AdminArticleStatus' }
+      responses:
+        '204': { description: Changed. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_delete_editorial_draft:
+    post:
+      operationId: deleteAdminArticleDraft
+      summary: Deletes a draft that was never published; admins only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [article_id]
+              additionalProperties: false
+              properties:
+                article_id: { type: string, format: uuid }
+      responses:
+        '204': { description: Deleted. }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/admin-article-photos:
+    post:
+      operationId: startAdminPhotoUpload
+      summary: Where a new photo of a post is uploaded; the file is then added with addAdminArticlePhoto.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [article_id, format]
+              additionalProperties: false
+              properties:
+                article_id: { type: string, format: uuid }
+                format: { $ref: '#/components/schemas/AdminPhotoFormat' }
+      responses:
+        '200':
+          description: The upload's address and key.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPhotoUpload' }
+        default: { $ref: '#/components/responses/Failure' }
+    delete:
+      operationId: deleteAdminArticlePhoto
+      summary: Takes a photo off its post and removes the stored file.
+      parameters:
+        - { name: photo_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_add_editorial_photo:
+    post:
+      operationId: addAdminArticlePhoto
+      summary: Adds an uploaded photo at the end of the post's gallery; adding it again gives the same photo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_article_id, p_upload_key]
+              additionalProperties: false
+              properties:
+                p_article_id: { type: string, format: uuid }
+                p_upload_key: { type: string, description: The key startAdminPhotoUpload gave. }
+      responses:
+        '200':
+          description: The photo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminArticlePhoto' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_reorder_editorial_photos:
+    post:
+      operationId: reorderAdminArticlePhotos
+      summary: Sets the post's gallery order; the first photo is the cover.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_article_id, p_photo_ids]
+              additionalProperties: false
+              properties:
+                p_article_id: { type: string, format: uuid }
+                p_photo_ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '204': { description: Reordered. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_list_site_posts:
+    post:
+      operationId: listAdminSitePosts
+      summary: Every notice and FAQ answer of soolgyul.com, whatever its status.
+      responses:
+        '200':
+          description: The posts, FAQ order first, then the last changed.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminSitePost' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_save_site_post:
+    post:
+      operationId: saveAdminSitePost
+      summary: Writes a notice or FAQ answer; a new one without an id. An editor writes drafts only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_id, p_kind, p_title, p_body, p_sort_order, p_status]
+              additionalProperties: false
+              properties:
+                p_id: { type: [string, 'null'], format: uuid }
+                p_kind: { $ref: '#/components/schemas/AdminSitePostKind' }
+                p_title: { type: string }
+                p_body: { type: string }
+                p_sort_order: { type: integer }
+                p_status: { $ref: '#/components/schemas/AdminArticleStatus' }
+      responses:
+        '200':
+          description: The post's id.
+          content:
+            application/json:
+              schema: { type: string, format: uuid }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_delete_site_post:
+    post:
+      operationId: deleteAdminSitePost
+      summary: Deletes a notice or FAQ answer; admins only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_id]
+              additionalProperties: false
+              properties:
+                p_id: { type: string, format: uuid }
+      responses:
+        '204': { description: Deleted. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_list_support_inquiries:
+    post:
+      operationId: listAdminSupportInquiries
+      summary: The newest 200 support inquiries, open ones first; admins only, and every read is logged.
+      responses:
+        '200':
+          description: The inquiries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminSupportInquiry' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_set_support_inquiry_answered:
+    post:
+      operationId: setAdminSupportInquiryAnswered
+      summary: Marks an inquiry answered, or open again; admins only, and logged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inquiry_id, answered]
+              additionalProperties: false
+              properties:
+                inquiry_id: { type: string, format: uuid }
+                answered: { type: boolean }
+      responses:
+        '204': { description: Marked. }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/admin-inquiry-photos:
+    post:
+      operationId: getAdminInquiryPhotos
+      summary: Short-lived links to an inquiry's photos; admins only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inquiry_id]
+              additionalProperties: false
+              properties:
+                inquiry_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The links.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminInquiryPhotos' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_marketing_push_overview:
+    post:
+      operationId: getAdminMarketingPushOverview
+      summary: Whom a marketing notification reaches now, and the sends so far; admins only.
+      responses:
+        '200':
+          description: The overview.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminMarketingPushOverview' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/marketing-push:
+    post:
+      operationId: sendAdminMarketingPush
+      summary: >
+        Sends a marketing notification to the members who agreed to marketing
+        and have notifications on; admins only. The same id is never sent
+        twice, and nothing is sent from 9 at night to 8 in the morning.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, title, body]
+              additionalProperties: false
+              properties:
+                id: { type: string, format: uuid, description: Names the send. }
+                title: { type: string, maxLength: 30 }
+                body: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: How the send ended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminMarketingPushResult' }
+        default: { $ref: '#/components/responses/Failure' }
 components:
   securitySchemes:
     memberToken: { type: http, scheme: bearer }
@@ -889,7 +1189,7 @@ components:
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited]
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -1882,3 +2182,119 @@ components:
       description: The phone's system.
       type: string
       enum: [ios, android]
+    AdminRole:
+      description: What an account may do in the administrator web; an admin also publishes, withdraws and deletes.
+      type: string
+      enum: [editor, admin]
+    AdminArticleStatus:
+      type: string
+      enum: [draft, published, withdrawn]
+    AdminArticle:
+      type: object
+      description: A post as the administrator web lists and edits it.
+      required: [id, body, instagram_url, status, published_at, updated_at, photos, interest_keys]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        body: { type: string }
+        instagram_url: { type: [string, 'null'], description: The same post on Instagram. }
+        status: { $ref: '#/components/schemas/AdminArticleStatus' }
+        published_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: string, format: date-time }
+        photos:
+          type: array
+          description: In gallery order; the first is the cover.
+          items: { $ref: '#/components/schemas/AdminArticlePhoto' }
+        interest_keys: { type: array, items: { type: string } }
+    AdminArticlePhoto:
+      type: object
+      required: [id, url, app_asset]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        url: { $ref: '#/components/schemas/PhotoUrl' }
+        app_asset: { type: [string, 'null'], description: The path of a photo shipped with the app; such a photo has no URL and is not deleted. }
+    AdminPhotoFormat:
+      type: string
+      enum: [jpeg, png, webp]
+    AdminPhotoUpload:
+      type: object
+      description: Where the photo's bytes are sent (a PUT with the photo's content type), and the key that adds it to the post.
+      required: [upload_url, upload_key]
+      additionalProperties: false
+      properties:
+        upload_url: { type: string, format: uri-reference, description: Relative to the server's address; good for two hours. }
+        upload_key: { type: string }
+    AdminSitePostKind:
+      description: What a site post is on soolgyul.com, a notice or one FAQ answer.
+      type: string
+      enum: [notice, faq]
+    AdminSitePost:
+      type: object
+      description: A notice or an FAQ answer.
+      required: [id, kind, title, body, sort_order, status, published_at, updated_at]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/AdminSitePostKind' }
+        title: { type: string, description: "An FAQ answer's question." }
+        body: { type: string }
+        sort_order: { type: integer, description: "An FAQ answer's place in the list." }
+        status: { $ref: '#/components/schemas/AdminArticleStatus' }
+        published_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: string, format: date-time }
+    AdminSupportInquiryType:
+      type: string
+      enum: [bug, usage, suggestion, other]
+    AdminSupportInquiry:
+      type: object
+      description: A member's question from the app's support form.
+      required: [id, type, reply_email, content, photo_count, created_at, answered_at]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/AdminSupportInquiryType' }
+        reply_email: { type: string }
+        content: { type: string }
+        photo_count: { type: integer, minimum: 0, description: getAdminInquiryPhotos gives their links. }
+        created_at: { type: string, format: date-time }
+        answered_at: { type: [string, 'null'], format: date-time }
+    AdminInquiryPhotos:
+      type: object
+      required: [urls]
+      additionalProperties: false
+      properties:
+        urls:
+          type: array
+          description: Relative to the server's address, in the order sent, for ten minutes; a photo gone from storage is left out.
+          items: { type: string, format: uri-reference }
+    AdminMarketingPushOverview:
+      type: object
+      description: How many members and phones a marketing notification reaches now, and the sends so far, newest first.
+      required: [member_count, device_count, pushes]
+      additionalProperties: false
+      properties:
+        member_count: { type: integer, minimum: 0 }
+        device_count: { type: integer, minimum: 0 }
+        pushes: { type: array, items: { $ref: '#/components/schemas/AdminMarketingPush' } }
+    AdminMarketingPush:
+      type: object
+      description: One marketing notification an admin sent, with the words as typed.
+      required: [id, title, body, started_at, finished_at, device_count, sent_count]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time, description: Null when the send was cut short; the counts are then unknown. }
+        device_count: { type: [integer, 'null'] }
+        sent_count: { type: [integer, 'null'] }
+    AdminMarketingPushResult:
+      type: object
+      description: How a send ended, the phones it went to and how many the notification service took.
+      required: [device_count, sent_count]
+      additionalProperties: false
+      properties:
+        device_count: { type: integer, minimum: 0 }
+        sent_count: { type: integer, minimum: 0 }

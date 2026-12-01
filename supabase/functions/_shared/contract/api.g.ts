@@ -32,7 +32,22 @@ export type FailureCode =
   | "linked_provider_review_required"
   | "provider_reauthentication_required"
   | "provider_verification_failed"
-  | "inquiry_rate_limited";
+  | "inquiry_rate_limited"
+  | "admin_role_required"
+  | "article_not_found"
+  | "article_not_editable"
+  | "article_photo_required"
+  | "photo_format_invalid"
+  | "photo_upload_not_found"
+  | "photo_not_found"
+  | "editors_save_drafts_only"
+  | "site_post_not_editable"
+  | "site_post_not_found"
+  | "support_inquiry_not_found"
+  | "marketing_push_invalid"
+  | "marketing_push_night_hours"
+  | "marketing_push_already_sent"
+  | "marketing_push_unavailable";
 
 export type TastingNote = {
   appearance: string | null;
@@ -643,6 +658,84 @@ export type SupportPhotoUpload = {
 
 export type PushPlatform = "ios" | "android";
 
+export type AdminRole = "editor" | "admin";
+
+export type AdminArticleStatus = "draft" | "published" | "withdrawn";
+
+export type AdminArticle = {
+  id: string;
+  body: string;
+  instagram_url: string | null;
+  status: AdminArticleStatus;
+  published_at: string | null;
+  updated_at: string;
+  photos: AdminArticlePhoto[];
+  interest_keys: string[];
+};
+
+export type AdminArticlePhoto = {
+  id: string;
+  url: string | null;
+  app_asset: string | null;
+};
+
+export type AdminPhotoFormat = "jpeg" | "png" | "webp";
+
+export type AdminPhotoUpload = {
+  upload_url: string;
+  upload_key: string;
+};
+
+export type AdminSitePostKind = "notice" | "faq";
+
+export type AdminSitePost = {
+  id: string;
+  kind: AdminSitePostKind;
+  title: string;
+  body: string;
+  sort_order: number;
+  status: AdminArticleStatus;
+  published_at: string | null;
+  updated_at: string;
+};
+
+export type AdminSupportInquiryType = "bug" | "usage" | "suggestion" | "other";
+
+export type AdminSupportInquiry = {
+  id: string;
+  type: AdminSupportInquiryType;
+  reply_email: string;
+  content: string;
+  photo_count: number;
+  created_at: string;
+  answered_at: string | null;
+};
+
+export type AdminInquiryPhotos = {
+  urls: string[];
+};
+
+export type AdminMarketingPushOverview = {
+  member_count: number;
+  device_count: number;
+  pushes: AdminMarketingPush[];
+};
+
+export type AdminMarketingPush = {
+  id: string;
+  title: string;
+  body: string;
+  started_at: string;
+  finished_at: string | null;
+  device_count: number | null;
+  sent_count: number | null;
+};
+
+export type AdminMarketingPushResult = {
+  device_count: number;
+  sent_count: number;
+};
+
 export type GetMyTastingNoteRequest = {
   p_record_id: string;
 };
@@ -898,3 +991,95 @@ export type ForgetMyPushDeviceRequest = {
   p_token: string;
 };
 export type ForgetMyPushDeviceResponse = void;
+
+export type GetMyAdminRoleRequest = Record<string, never>;
+export type GetMyAdminRoleResponse = AdminRole | null;
+
+export type ListAdminArticlesRequest = Record<string, never>;
+export type ListAdminArticlesResponse = AdminArticle[];
+
+export type SaveAdminArticleRequest = {
+  article_id: string | null;
+  article_body: string;
+  article_status: AdminArticleStatus;
+  interest_keys: string[];
+  instagram_link: string | null;
+};
+export type SaveAdminArticleResponse = string;
+
+export type ChangeAdminArticleStatusRequest = {
+  article_id: string;
+  next_status: AdminArticleStatus;
+};
+export type ChangeAdminArticleStatusResponse = void;
+
+export type DeleteAdminArticleDraftRequest = {
+  article_id: string;
+};
+export type DeleteAdminArticleDraftResponse = void;
+
+export type StartAdminPhotoUploadRequest = {
+  article_id: string;
+  format: AdminPhotoFormat;
+};
+export type StartAdminPhotoUploadResponse = AdminPhotoUpload;
+
+export type DeleteAdminArticlePhotoRequest = Record<string, never>;
+export type DeleteAdminArticlePhotoQuery = {
+  photo_id: string;
+};
+export type DeleteAdminArticlePhotoResponse = void;
+
+export type AddAdminArticlePhotoRequest = {
+  p_article_id: string;
+  p_upload_key: string;
+};
+export type AddAdminArticlePhotoResponse = AdminArticlePhoto;
+
+export type ReorderAdminArticlePhotosRequest = {
+  p_article_id: string;
+  p_photo_ids: string[];
+};
+export type ReorderAdminArticlePhotosResponse = void;
+
+export type ListAdminSitePostsRequest = Record<string, never>;
+export type ListAdminSitePostsResponse = AdminSitePost[];
+
+export type SaveAdminSitePostRequest = {
+  p_id: string | null;
+  p_kind: AdminSitePostKind;
+  p_title: string;
+  p_body: string;
+  p_sort_order: number;
+  p_status: AdminArticleStatus;
+};
+export type SaveAdminSitePostResponse = string;
+
+export type DeleteAdminSitePostRequest = {
+  p_id: string;
+};
+export type DeleteAdminSitePostResponse = void;
+
+export type ListAdminSupportInquiriesRequest = Record<string, never>;
+export type ListAdminSupportInquiriesResponse = AdminSupportInquiry[];
+
+export type SetAdminSupportInquiryAnsweredRequest = {
+  inquiry_id: string;
+  answered: boolean;
+};
+export type SetAdminSupportInquiryAnsweredResponse = void;
+
+export type GetAdminInquiryPhotosRequest = {
+  inquiry_id: string;
+};
+export type GetAdminInquiryPhotosResponse = AdminInquiryPhotos;
+
+export type GetAdminMarketingPushOverviewRequest = Record<string, never>;
+export type GetAdminMarketingPushOverviewResponse = AdminMarketingPushOverview;
+
+export type SendAdminMarketingPushRequest = {
+  id: string;
+  title: string;
+  body: string;
+};
+export type SendAdminMarketingPushResponse = AdminMarketingPushResult;

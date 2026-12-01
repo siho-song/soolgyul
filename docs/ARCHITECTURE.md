@@ -31,7 +31,7 @@ admin.soolgyul.com  -> lib/admin_main.dart  별도 관리자 Flutter Web
                   Auth + RLS + Postgres + Storage
 ```
 
-`tools/deploy_web.sh site|app|admin`이 세 표면을 Vercel에 배포한다. 관리자 웹 주소를 아는 것만으로 권한을 얻을 수 없다. backend가 소유한 role, RLS와 role을 검사하는 RPC가 정보글 작성·수정·media 업로드·발행·철회를 허용한다.
+`tools/deploy_web.sh site|app|admin`이 세 표면을 Vercel에 배포한다. 관리자 웹 주소를 아는 것만으로 권한을 얻을 수 없다. backend가 소유한 role과 그 role을 검사하는 RPC가 정보글 작성·수정·media 업로드·발행·철회를 허용한다. 관리자 웹은 테이블과 Storage에 직접 닿지 않고 계약의 관리자 operation만 부른다.
 
 ### Flutter (`lib/`)
 
@@ -86,6 +86,7 @@ Flutter는 repository 원천 자료나 Supabase table을 임의로 읽지 않고
   - `saved-terms`: 회원이 저장한 용어의 조회·저장·해제. 사전에 있는 키만 받고, 목록에 이름·종류·주종·풀이를 지금 사전에서 붙여 답한다.
   - `complete-profile`: 가입 확인(만 19세, 약관·개인정보·마케팅 동의)과 profile 상태 조회.
   - `account-deletion`, `account-retention-purge`: 탈퇴 요청과 만료 후 영구 삭제.
+  - `admin-article-photos`, `admin-inquiry-photos`: 관리자 웹의 사진. 게시글 사진은 DB가 준 key로 서명된 업로드 주소를 주고, 삭제는 행을 지운 뒤 파일을 지운다. 문의 사진은 admin에게만 10분짜리 서명 링크를 준다. 권한은 호출자 세션으로 부른 RPC가 판단한다.
   - `marketing-push`: 관리자 웹의 마케팅 알림 발송. 마케팅 수신에 동의하고 알림을 켠 활성 회원의 기기에만 보내며, "(광고)" 표시와 수신거부 안내를 붙이고 21시~8시(한국 시각)에는 거절한다.
   - `_shared/`: 공통 HTTP·인증·오류·계약(`http.ts`, `auth.ts`, `errors.ts`, `supabase.ts`, `contract.ts`), `database/`(service role로 DB를 부르는 한 가지 방법 `service_rest.ts`와, 여러 기능이 함께 읽는 표의 읽기: 계정 `accounts.ts`, 공개된 병과 그 감각 프로필 `bottles.ts`. 이 표들은 여기서만 읽는다), `profile/`(프로필 완성과 저장소), `catalog/`(분류 키 계약과 `assignment.ts`), `record_reading/`(기록 읽기와 사전), `taste_card/`(카드 엔진), `glossary/`(나의 용어 사전: 저장한 용어의 목록과 그 주종), `taste_fit/`(맞는 술 찾기: 기록에서 읽은 취향과 병마다의 판정).
 - Postgres RPC: 마이페이지 표시 이름·관심 주종은 active owner 검증, 사용자별 lock, 1~5개 제한을 가진 `soolgyul_*_my_*` 함수가 유일한 변경 경로다. 로그인 직후 profile setup도 같은 RPC를 쓴다. 카탈로그 검색은 `soolgyul_search_catalog`가 맡고, 정보글 저장은 admin 전용 RPC가 본문과 관련 주종을 한 transaction으로 처리한다.

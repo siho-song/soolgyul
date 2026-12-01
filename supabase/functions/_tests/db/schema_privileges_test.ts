@@ -23,18 +23,27 @@ const CLIENT_FUNCTIONS = {
   ],
   authenticated: [
     "soolgyul_account_active",
+    "soolgyul_admin_add_editorial_photo",
     "soolgyul_admin_change_editorial_status",
     "soolgyul_admin_delete_editorial_draft",
+    "soolgyul_admin_delete_editorial_photo",
+    "soolgyul_admin_delete_site_post",
+    "soolgyul_admin_get_my_role",
     "soolgyul_admin_has_role",
+    "soolgyul_admin_list_editorial_articles",
+    "soolgyul_admin_list_site_posts",
     "soolgyul_admin_list_support_inquiries",
     "soolgyul_admin_marketing_push_overview",
+    "soolgyul_admin_new_editorial_photo_key",
+    "soolgyul_admin_reorder_editorial_photos",
     "soolgyul_admin_save_editorial_article",
+    "soolgyul_admin_save_site_post",
     "soolgyul_admin_set_support_inquiry_answered",
     "soolgyul_admin_start_marketing_push",
+    "soolgyul_admin_support_inquiry_photo_keys",
     "soolgyul_clear_my_fit_judgments",
     "soolgyul_complete_my_profile",
     "soolgyul_delete_my_fit_judgments",
-    "soolgyul_editorial_object_editable",
     "soolgyul_get_app_gate",
     "soolgyul_get_marketing_consent",
     "soolgyul_get_my_deletion_state",
@@ -70,13 +79,7 @@ const CLIENT_TABLE_PRIVILEGES: Record<string, Record<string, string>> = {
   anon: {
     site_posts: "SELECT",
   },
-  authenticated: {
-    admin_user_roles: "SELECT",
-    editorial_article_interests: "DELETE,INSERT,SELECT",
-    editorial_article_media_assets: "DELETE,INSERT,SELECT,UPDATE",
-    editorial_articles: "DELETE,INSERT,SELECT,UPDATE",
-    site_posts: "DELETE,INSERT,SELECT,UPDATE",
-  },
+  authenticated: {},
 };
 
 const ids = {
@@ -995,113 +998,83 @@ Deno.test("applied migrations expose only the intended privileges and policies",
     );
 
     await t.step(
-      "only the administrator web sees the post pictures' rows",
+      "no client lists the post pictures' files",
       async () => {
         const listed = () =>
           rowCount(
             db,
             "select name from storage.objects where bucket_id = 'soolgyul-editorial'",
           );
-        await asRole(db, "anon", null, async () => {
-          assertEquals(await listed(), 0, "a visitor listing");
-        });
-        await asRole(db, "authenticated", ids.activeUser, async () => {
-          assertEquals(await listed(), 0, "a member listing");
-        });
-        await asRole(db, "authenticated", ids.editor, async () => {
-          assertEquals(await listed(), 3, "an editor listing");
-        });
+        for (const user of [null, ids.activeUser, ids.editor, ids.admin]) {
+          await asRole(
+            db,
+            user === null ? "anon" : "authenticated",
+            user,
+            async () => {
+              assertEquals(await listed(), 0, `${user} listing`);
+            },
+          );
+        }
       },
     );
 
     await t.step(
-      "editors change only unpublished articles, media and objects",
+      "signed-in clients read published posts only through the function and write none",
       async () => {
-        const update = (table: string, column: string, id: string) =>
-          affectedRows(
-            db,
-            `update public.${table} set ${column} = ${column} where ${
-              table === "editorial_articles" ? "id" : "article_id"
-            } = '${id}' returning id`,
-          );
-        const deleteObject = (name: string) =>
-          affectedRows(
-            db,
-            `delete from storage.objects where name = '${name}' returning id`,
-          );
-        await asRole(db, "authenticated", ids.editor, async () => {
-          assertEquals(
-            await update("editorial_articles", "body", ids.publishedArticle),
-            0,
-            "editor published article",
-          );
-          assertEquals(
-            await update("editorial_articles", "body", ids.draftArticle),
-            1,
-            "editor draft article",
-          );
-          assertEquals(
-            await update(
-              "editorial_article_media_assets",
-              "sort_order",
-              ids.publishedArticle,
-            ),
-            0,
-            "editor published media",
-          );
-          assertEquals(
-            await update(
-              "editorial_article_media_assets",
-              "sort_order",
-              ids.draftArticle,
-            ),
-            1,
-            "editor draft media",
-          );
-          assertEquals(
-            await deleteObject("articles/published/cover.webp"),
-            0,
-            "editor published object",
-          );
-          assertEquals(
-            await deleteObject("articles/orphan.webp"),
-            1,
-            "editor orphan object",
-          );
-        });
-        await asRole(db, "authenticated", ids.admin, async () => {
-          assertEquals(
-            await update("editorial_articles", "body", ids.publishedArticle),
-            1,
-            "admin published article",
-          );
-          assertEquals(
-            await update(
-              "editorial_article_media_assets",
-              "sort_order",
-              ids.publishedArticle,
-            ),
-            1,
-            "admin published media",
-          );
-          assertEquals(
-            await deleteObject("articles/published/cover.webp"),
-            1,
-            "admin published object",
-          );
-        });
-        await asRole(db, "authenticated", ids.activeUser, async () => {
-          assertEquals(
-            await update("editorial_articles", "body", ids.draftArticle),
-            0,
-            "member article",
-          );
-          assertEquals(
-            await deleteObject("articles/draft/cover.webp"),
-            0,
-            "member object",
-          );
-        });
+        const changed = (sql: string) => affectedRows(db, sql);
+        for (const user of [ids.activeUser, ids.editor, ids.admin]) {
+          await asRole(db, "authenticated", user, async () => {
+            const posts = await db.query<{ posts: { id: string }[] }>(
+              "select public.soolgyul_get_published_posts() as posts",
+            );
+            assertEquals(
+              posts.rows[0].posts.map((post) => post.id),
+              [ids.publishedArticle],
+              `${user} reads published posts`,
+            );
+            for (
+              const table of [
+                "editorial_articles",
+                "editorial_article_media_assets",
+                "editorial_article_interests",
+              ]
+            ) {
+              await assertRejects(
+                () => db.query(`select 1 from public.${table}`),
+                "permission denied",
+                `${user} reading ${table}`,
+              );
+            }
+            for (
+              const sql of [
+                `update public.editorial_articles set body = body where id = '${ids.draftArticle}' returning id`,
+                `update public.editorial_article_media_assets set sort_order = 0 returning id`,
+                `delete from public.editorial_article_interests returning article_id`,
+              ]
+            ) {
+              await assertRejects(
+                () => changed(sql),
+                "permission denied",
+                `${user}: ${sql}`,
+              );
+            }
+            assertEquals(
+              await changed(
+                "delete from storage.objects where bucket_id = 'soolgyul-editorial' returning id",
+              ),
+              0,
+              `${user} deleting post files`,
+            );
+            await assertRejects(
+              () =>
+                db.query(
+                  "insert into storage.objects (bucket_id, name) values ('soolgyul-editorial', 'x.jpg')",
+                ),
+              "row-level security",
+              `${user} uploading a post file`,
+            );
+          });
+        }
       },
     );
 

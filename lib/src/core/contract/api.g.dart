@@ -45,7 +45,22 @@ enum FailureCode {
   linkedProviderReviewRequired('linked_provider_review_required'),
   providerReauthenticationRequired('provider_reauthentication_required'),
   providerVerificationFailed('provider_verification_failed'),
-  inquiryRateLimited('inquiry_rate_limited');
+  inquiryRateLimited('inquiry_rate_limited'),
+  adminRoleRequired('admin_role_required'),
+  articleNotFound('article_not_found'),
+  articleNotEditable('article_not_editable'),
+  articlePhotoRequired('article_photo_required'),
+  photoFormatInvalid('photo_format_invalid'),
+  photoUploadNotFound('photo_upload_not_found'),
+  photoNotFound('photo_not_found'),
+  editorsSaveDraftsOnly('editors_save_drafts_only'),
+  sitePostNotEditable('site_post_not_editable'),
+  sitePostNotFound('site_post_not_found'),
+  supportInquiryNotFound('support_inquiry_not_found'),
+  marketingPushInvalid('marketing_push_invalid'),
+  marketingPushNightHours('marketing_push_night_hours'),
+  marketingPushAlreadySent('marketing_push_already_sent'),
+  marketingPushUnavailable('marketing_push_unavailable');
 
   const FailureCode(this.wire);
   final String wire;
@@ -3023,6 +3038,414 @@ enum PushPlatform {
       values.firstWhere((value) => value.wire == wire);
 }
 
+/// What an account may do in the administrator web; an admin also publishes, withdraws and deletes.
+enum AdminRole {
+  editor('editor'),
+  admin('admin');
+
+  const AdminRole(this.wire);
+  final String wire;
+
+  static AdminRole fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+enum AdminArticleStatus {
+  draft('draft'),
+  published('published'),
+  withdrawn('withdrawn');
+
+  const AdminArticleStatus(this.wire);
+  final String wire;
+
+  static AdminArticleStatus fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// A post as the administrator web lists and edits it.
+class AdminArticle {
+  const AdminArticle({
+    required this.id,
+    required this.body,
+    required this.instagramUrl,
+    required this.status,
+    required this.publishedAt,
+    required this.updatedAt,
+    required this.photos,
+    required this.interestKeys,
+  });
+
+  factory AdminArticle.fromJson(Map<String, Object?> json) => AdminArticle(
+    id: json['id'] as String,
+    body: json['body'] as String,
+    instagramUrl: json['instagram_url'] as String?,
+    status: AdminArticleStatus.fromWire(json['status'] as String),
+    publishedAt: (json['published_at'] == null
+        ? null
+        : DateTime.parse(json['published_at'] as String)),
+    updatedAt: DateTime.parse(json['updated_at'] as String),
+    photos: [
+      for (final item in json['photos'] as List<Object?>)
+        AdminArticlePhoto.fromJson(item as Map<String, Object?>),
+    ],
+    interestKeys: [
+      for (final item in json['interest_keys'] as List<Object?>) item as String,
+    ],
+  );
+
+  final String id;
+
+  final String body;
+
+  /// The same post on Instagram.
+  final String? instagramUrl;
+
+  final AdminArticleStatus status;
+
+  final DateTime? publishedAt;
+
+  final DateTime updatedAt;
+
+  /// In gallery order; the first is the cover.
+  final List<AdminArticlePhoto> photos;
+
+  final List<String> interestKeys;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'body': body,
+    'instagram_url': instagramUrl,
+    'status': status.wire,
+    'published_at': publishedAt?.toUtc().toIso8601String(),
+    'updated_at': updatedAt.toUtc().toIso8601String(),
+    'photos': photos.map((item) => item.toJson()).toList(),
+    'interest_keys': interestKeys,
+  };
+}
+
+class AdminArticlePhoto {
+  const AdminArticlePhoto({
+    required this.id,
+    required this.url,
+    required this.appAsset,
+  });
+
+  factory AdminArticlePhoto.fromJson(Map<String, Object?> json) =>
+      AdminArticlePhoto(
+        id: json['id'] as String,
+        url: json['url'] as String?,
+        appAsset: json['app_asset'] as String?,
+      );
+
+  final String id;
+
+  /// A product photo, relative to the server's address; null without one.
+  final String? url;
+
+  /// The path of a photo shipped with the app; such a photo has no URL and is not deleted.
+  final String? appAsset;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'url': url,
+    'app_asset': appAsset,
+  };
+}
+
+enum AdminPhotoFormat {
+  jpeg('jpeg'),
+  png('png'),
+  webp('webp');
+
+  const AdminPhotoFormat(this.wire);
+  final String wire;
+
+  static AdminPhotoFormat fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// Where the photo's bytes are sent (a PUT with the photo's content type), and the key that adds it to the post.
+class AdminPhotoUpload {
+  const AdminPhotoUpload({required this.uploadUrl, required this.uploadKey});
+
+  factory AdminPhotoUpload.fromJson(Map<String, Object?> json) =>
+      AdminPhotoUpload(
+        uploadUrl: json['upload_url'] as String,
+        uploadKey: json['upload_key'] as String,
+      );
+
+  /// Relative to the server's address; good for two hours.
+  final String uploadUrl;
+
+  final String uploadKey;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'upload_url': uploadUrl,
+    'upload_key': uploadKey,
+  };
+}
+
+/// What a site post is on soolgyul.com, a notice or one FAQ answer.
+enum AdminSitePostKind {
+  notice('notice'),
+  faq('faq');
+
+  const AdminSitePostKind(this.wire);
+  final String wire;
+
+  static AdminSitePostKind fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// A notice or an FAQ answer.
+class AdminSitePost {
+  const AdminSitePost({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.body,
+    required this.sortOrder,
+    required this.status,
+    required this.publishedAt,
+    required this.updatedAt,
+  });
+
+  factory AdminSitePost.fromJson(Map<String, Object?> json) => AdminSitePost(
+    id: json['id'] as String,
+    kind: AdminSitePostKind.fromWire(json['kind'] as String),
+    title: json['title'] as String,
+    body: json['body'] as String,
+    sortOrder: json['sort_order'] as int,
+    status: AdminArticleStatus.fromWire(json['status'] as String),
+    publishedAt: (json['published_at'] == null
+        ? null
+        : DateTime.parse(json['published_at'] as String)),
+    updatedAt: DateTime.parse(json['updated_at'] as String),
+  );
+
+  final String id;
+
+  final AdminSitePostKind kind;
+
+  /// An FAQ answer's question.
+  final String title;
+
+  final String body;
+
+  /// An FAQ answer's place in the list.
+  final int sortOrder;
+
+  final AdminArticleStatus status;
+
+  final DateTime? publishedAt;
+
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'kind': kind.wire,
+    'title': title,
+    'body': body,
+    'sort_order': sortOrder,
+    'status': status.wire,
+    'published_at': publishedAt?.toUtc().toIso8601String(),
+    'updated_at': updatedAt.toUtc().toIso8601String(),
+  };
+}
+
+enum AdminSupportInquiryType {
+  bug('bug'),
+  usage('usage'),
+  suggestion('suggestion'),
+  other('other');
+
+  const AdminSupportInquiryType(this.wire);
+  final String wire;
+
+  static AdminSupportInquiryType fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// A member's question from the app's support form.
+class AdminSupportInquiry {
+  const AdminSupportInquiry({
+    required this.id,
+    required this.type,
+    required this.replyEmail,
+    required this.content,
+    required this.photoCount,
+    required this.createdAt,
+    required this.answeredAt,
+  });
+
+  factory AdminSupportInquiry.fromJson(Map<String, Object?> json) =>
+      AdminSupportInquiry(
+        id: json['id'] as String,
+        type: AdminSupportInquiryType.fromWire(json['type'] as String),
+        replyEmail: json['reply_email'] as String,
+        content: json['content'] as String,
+        photoCount: json['photo_count'] as int,
+        createdAt: DateTime.parse(json['created_at'] as String),
+        answeredAt: (json['answered_at'] == null
+            ? null
+            : DateTime.parse(json['answered_at'] as String)),
+      );
+
+  static const photoCountMin = 0;
+
+  final String id;
+
+  final AdminSupportInquiryType type;
+
+  final String replyEmail;
+
+  final String content;
+
+  /// getAdminInquiryPhotos gives their links.
+  final int photoCount;
+
+  final DateTime createdAt;
+
+  final DateTime? answeredAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'type': type.wire,
+    'reply_email': replyEmail,
+    'content': content,
+    'photo_count': photoCount,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'answered_at': answeredAt?.toUtc().toIso8601String(),
+  };
+}
+
+class AdminInquiryPhotos {
+  const AdminInquiryPhotos({required this.urls});
+
+  factory AdminInquiryPhotos.fromJson(Map<String, Object?> json) =>
+      AdminInquiryPhotos(
+        urls: [
+          for (final item in json['urls'] as List<Object?>) item as String,
+        ],
+      );
+
+  /// Relative to the server's address, in the order sent, for ten minutes; a photo gone from storage is left out.
+  final List<String> urls;
+
+  Map<String, Object?> toJson() => <String, Object?>{'urls': urls};
+}
+
+/// How many members and phones a marketing notification reaches now, and the sends so far, newest first.
+class AdminMarketingPushOverview {
+  const AdminMarketingPushOverview({
+    required this.memberCount,
+    required this.deviceCount,
+    required this.pushes,
+  });
+
+  factory AdminMarketingPushOverview.fromJson(Map<String, Object?> json) =>
+      AdminMarketingPushOverview(
+        memberCount: json['member_count'] as int,
+        deviceCount: json['device_count'] as int,
+        pushes: [
+          for (final item in json['pushes'] as List<Object?>)
+            AdminMarketingPush.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  static const memberCountMin = 0;
+  static const deviceCountMin = 0;
+
+  final int memberCount;
+
+  final int deviceCount;
+
+  final List<AdminMarketingPush> pushes;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'member_count': memberCount,
+    'device_count': deviceCount,
+    'pushes': pushes.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// One marketing notification an admin sent, with the words as typed.
+class AdminMarketingPush {
+  const AdminMarketingPush({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.startedAt,
+    required this.finishedAt,
+    required this.deviceCount,
+    required this.sentCount,
+  });
+
+  factory AdminMarketingPush.fromJson(Map<String, Object?> json) =>
+      AdminMarketingPush(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        body: json['body'] as String,
+        startedAt: DateTime.parse(json['started_at'] as String),
+        finishedAt: (json['finished_at'] == null
+            ? null
+            : DateTime.parse(json['finished_at'] as String)),
+        deviceCount: json['device_count'] as int?,
+        sentCount: json['sent_count'] as int?,
+      );
+
+  final String id;
+
+  final String title;
+
+  final String body;
+
+  final DateTime startedAt;
+
+  /// Null when the send was cut short; the counts are then unknown.
+  final DateTime? finishedAt;
+
+  final int? deviceCount;
+
+  final int? sentCount;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'title': title,
+    'body': body,
+    'started_at': startedAt.toUtc().toIso8601String(),
+    'finished_at': finishedAt?.toUtc().toIso8601String(),
+    'device_count': deviceCount,
+    'sent_count': sentCount,
+  };
+}
+
+/// How a send ended, the phones it went to and how many the notification service took.
+class AdminMarketingPushResult {
+  const AdminMarketingPushResult({
+    required this.deviceCount,
+    required this.sentCount,
+  });
+
+  factory AdminMarketingPushResult.fromJson(Map<String, Object?> json) =>
+      AdminMarketingPushResult(
+        deviceCount: json['device_count'] as int,
+        sentCount: json['sent_count'] as int,
+      );
+
+  static const deviceCountMin = 0;
+  static const sentCountMin = 0;
+
+  final int deviceCount;
+
+  final int sentCount;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'device_count': deviceCount,
+    'sent_count': sentCount,
+  };
+}
+
 /// The server's operations, as the contract names them.
 class SoolgyulApi {
   SoolgyulApi(this._call, {required this.server});
@@ -3065,6 +3488,8 @@ class SoolgyulApi {
   static const submitSupportInquiryAttachmentPathsMaxItems = 5;
   static const registerMyPushDeviceTokenMaxLength = 4096;
   static const forgetMyPushDeviceTokenMaxLength = 4096;
+  static const sendAdminMarketingPushTitleMaxLength = 30;
+  static const sendAdminMarketingPushBodyMaxLength = 100;
 
   /// The member's tasting note on one of their records.
   Future<TastingNote> getMyTastingNote({required String recordId}) async {
@@ -3627,5 +4052,212 @@ class SoolgyulApi {
       const ApiRoute.rpc('soolgyul_unregister_push_device', 'POST'),
       <String, Object?>{'p_token': token},
     );
+  }
+
+  /// The signed-in account's role in the administrator web.
+  Future<AdminRole?> getMyAdminRole() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_admin_get_my_role', 'POST'),
+      <String, Object?>{},
+    );
+    return (answer == null ? null : AdminRole.fromWire(answer as String));
+  }
+
+  /// Every post, whatever its status, the last changed first; editors and admins.
+  Future<List<AdminArticle>> listAdminArticles() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_admin_list_editorial_articles', 'POST'),
+      <String, Object?>{},
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        AdminArticle.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
+  /// Writes a post's text, status, interests and Instagram link; a new post without an id. An editor saves drafts only.
+  Future<String> saveAdminArticle({
+    required String? articleId,
+    required String articleBody,
+    required AdminArticleStatus articleStatus,
+    required List<String> interestKeys,
+    required String? instagramLink,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_admin_save_editorial_article', 'POST'),
+      <String, Object?>{
+        'article_id': articleId,
+        'article_body': articleBody,
+        'article_status': articleStatus.wire,
+        'interest_keys': interestKeys,
+        'instagram_link': instagramLink,
+      },
+    );
+    return answer as String;
+  }
+
+  /// Publishes or withdraws a post; admins only, and a post is published only with a photo.
+  Future<void> changeAdminArticleStatus({
+    required String articleId,
+    required AdminArticleStatus nextStatus,
+  }) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_admin_change_editorial_status', 'POST'),
+      <String, Object?>{
+        'article_id': articleId,
+        'next_status': nextStatus.wire,
+      },
+    );
+  }
+
+  /// Deletes a draft that was never published; admins only.
+  Future<void> deleteAdminArticleDraft({required String articleId}) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_admin_delete_editorial_draft', 'POST'),
+      <String, Object?>{'article_id': articleId},
+    );
+  }
+
+  /// Where a new photo of a post is uploaded; the file is then added with addAdminArticlePhoto.
+  Future<AdminPhotoUpload> startAdminPhotoUpload({
+    required String articleId,
+    required AdminPhotoFormat format,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('admin-article-photos', 'POST'),
+      <String, Object?>{'article_id': articleId, 'format': format.wire},
+    );
+    return AdminPhotoUpload.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Takes a photo off its post and removes the stored file.
+  Future<void> deleteAdminArticlePhoto({required String photoId}) async {
+    await _call(
+      const ApiRoute.function('admin-article-photos', 'DELETE'),
+      <String, Object?>{},
+      query: <String, String>{'photo_id': photoId},
+    );
+  }
+
+  /// Adds an uploaded photo at the end of the post's gallery; adding it again gives the same photo.
+  Future<AdminArticlePhoto> addAdminArticlePhoto({
+    required String articleId,
+    required String uploadKey,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_admin_add_editorial_photo', 'POST'),
+      <String, Object?>{'p_article_id': articleId, 'p_upload_key': uploadKey},
+    );
+    return AdminArticlePhoto.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Sets the post's gallery order; the first photo is the cover.
+  Future<void> reorderAdminArticlePhotos({
+    required String articleId,
+    required List<String> photoIds,
+  }) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_admin_reorder_editorial_photos', 'POST'),
+      <String, Object?>{'p_article_id': articleId, 'p_photo_ids': photoIds},
+    );
+  }
+
+  /// Every notice and FAQ answer of soolgyul.com, whatever its status.
+  Future<List<AdminSitePost>> listAdminSitePosts() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_admin_list_site_posts', 'POST'),
+      <String, Object?>{},
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        AdminSitePost.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
+  /// Writes a notice or FAQ answer; a new one without an id. An editor writes drafts only.
+  Future<String> saveAdminSitePost({
+    required String? id,
+    required AdminSitePostKind kind,
+    required String title,
+    required String body,
+    required int sortOrder,
+    required AdminArticleStatus status,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_admin_save_site_post', 'POST'),
+      <String, Object?>{
+        'p_id': id,
+        'p_kind': kind.wire,
+        'p_title': title,
+        'p_body': body,
+        'p_sort_order': sortOrder,
+        'p_status': status.wire,
+      },
+    );
+    return answer as String;
+  }
+
+  /// Deletes a notice or FAQ answer; admins only.
+  Future<void> deleteAdminSitePost({required String id}) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_admin_delete_site_post', 'POST'),
+      <String, Object?>{'p_id': id},
+    );
+  }
+
+  /// The newest 200 support inquiries, open ones first; admins only, and every read is logged.
+  Future<List<AdminSupportInquiry>> listAdminSupportInquiries() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_admin_list_support_inquiries', 'POST'),
+      <String, Object?>{},
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        AdminSupportInquiry.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
+  /// Marks an inquiry answered, or open again; admins only, and logged.
+  Future<void> setAdminSupportInquiryAnswered({
+    required String inquiryId,
+    required bool answered,
+  }) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_admin_set_support_inquiry_answered', 'POST'),
+      <String, Object?>{'inquiry_id': inquiryId, 'answered': answered},
+    );
+  }
+
+  /// Short-lived links to an inquiry's photos; admins only.
+  Future<AdminInquiryPhotos> getAdminInquiryPhotos({
+    required String inquiryId,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('admin-inquiry-photos', 'POST'),
+      <String, Object?>{'inquiry_id': inquiryId},
+    );
+    return AdminInquiryPhotos.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Whom a marketing notification reaches now, and the sends so far; admins only.
+  Future<AdminMarketingPushOverview> getAdminMarketingPushOverview() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_admin_marketing_push_overview', 'POST'),
+      <String, Object?>{},
+    );
+    return AdminMarketingPushOverview.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Sends a marketing notification to the members who agreed to marketing and have notifications on; admins only. The same id is never sent twice, and nothing is sent from 9 at night to 8 in the morning.
+  Future<AdminMarketingPushResult> sendAdminMarketingPush({
+    required String id,
+    required String title,
+    required String body,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('marketing-push', 'POST'),
+      <String, Object?>{'id': id, 'title': title, 'body': body},
+    );
+    return AdminMarketingPushResult.fromJson(answer as Map<String, Object?>);
   }
 }
