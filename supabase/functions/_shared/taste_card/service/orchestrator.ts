@@ -29,6 +29,7 @@ import {
   verifySensoryRegistry,
 } from "../../record_reading/record/questionnaire.ts";
 import {
+  ConversionTokenError,
   TasteCardOrchestrationError,
   TasteCardRepositoryError,
 } from "./errors.ts";
@@ -54,6 +55,12 @@ export type TasteCardOrchestratorDependencies = {
 
 /** Anonymous results live 30 days from the first server receipt. */
 const ANONYMOUS_RESULT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** What the store answers a claim of a card it will not hand over. */
+const CLAIM_REFUSALS = new Set([
+  "anonymous_result_claimed",
+  "anonymous_result_expired",
+]);
 
 /** How long a caller waits before retrying after a transient catalog failure. */
 const RETRY_AFTER_MS = 30_000;
@@ -534,7 +541,17 @@ export async function convertAnonymousTasteCard(
   );
   const claims = await dependencies.token_signer.verify(
     request.conversion_token,
-  );
+  ).catch((error) => {
+    // A week past the card the ticket no longer opens: the member is told
+    // so, not that something failed.
+    if (
+      error instanceof ConversionTokenError &&
+      error.code === "conversion_token_expired"
+    ) {
+      throw new TasteCardOrchestrationError("anonymous_result_expired");
+    }
+    throw error;
+  });
   if (
     claims.result_id !== request.result_id ||
     claims.anonymous_session_digest !== sessionDigest
@@ -547,6 +564,16 @@ export async function convertAnonymousTasteCard(
     snapshot_ref: claims.snapshot_ref,
     anonymous_session_digest: sessionDigest,
     idempotency_key: request.idempotency_key,
+  }).catch((error) => {
+    // The store's two refusals the member is told apart: another account
+    // took the card already, or its week to be taken has passed.
+    if (
+      error instanceof TasteCardRepositoryError &&
+      CLAIM_REFUSALS.has(error.message)
+    ) {
+      throw new TasteCardOrchestrationError(error.message);
+    }
+    throw error;
   });
   if (result.snapshot_ref !== claims.snapshot_ref) {
     throw new TasteCardOrchestrationError("converted_snapshot_mismatch");

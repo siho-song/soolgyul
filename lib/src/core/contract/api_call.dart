@@ -38,11 +38,15 @@ typedef ApiUpload =
 
 /// A refusal from the server, by the code the contract lists for it.
 class ApiFailure implements Exception {
-  const ApiFailure(this.code);
+  const ApiFailure(this.code, {this.retryAt});
 
   /// The contract's code, such as `record_not_found`; null when the call
   /// failed before the server answered.
   final String? code;
+
+  /// When the refused call may be made again, as the server said (a
+  /// visitor past the card limit); null when it did not say.
+  final DateTime? retryAt;
 
   @override
   String toString() => 'ApiFailure($code)';

@@ -215,6 +215,13 @@ export class MemoryTasteCardRepository extends SupabaseTasteCardRepository {
     if (!result || result.snapshot_ref !== input.snapshot_ref) {
       return Promise.reject(new Error("missing anonymous result"));
     }
+    // As the store does: a card another account took is not handed over.
+    const owner = this.owners.get(input.result_id);
+    if (owner !== undefined && owner !== input.user_id) {
+      return Promise.reject(
+        new TasteCardRepositoryError("P0001", "anonymous_result_claimed"),
+      );
+    }
     const saved: TasteCardResultEnvelope = {
       ...result,
       ownership_state: "saved",

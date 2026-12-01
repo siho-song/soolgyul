@@ -88,11 +88,13 @@ Deno.test("the role is the caller's own, and only staff list the posts", async (
       {
         id: "e0000000-0000-4000-8000-000000000082",
         url: null,
+        alt_text: null,
         app_asset: "assets/editorial/a.jpg",
       },
       {
         id: "e0000000-0000-4000-8000-000000000081",
         url: `/storage/v1/object/public/soolgyul-editorial/${PUBLISHED}/b.jpg`,
+        alt_text: null,
         app_asset: null,
       },
     ], "photos in gallery order, URLs made here");

@@ -882,6 +882,43 @@ Deno.test("generation: conversion keeps the card, rejects tampering, and ends th
   );
 });
 
+Deno.test("generation: a card another account took, or one past its ticket's time, is refused with its own code", async () => {
+  const repository = new MemoryTasteCardRepository(margaux);
+  const deps = testDependencies(repository);
+  const created = await createTasteCardResult(
+    deps,
+    request(cherryAnswers),
+    null,
+  );
+  assert(created.state === "final" && created.result.conversion !== null);
+  const conversion = {
+    anonymous_session_id: "anonymous-session-one",
+    result_id: created.result.result_id,
+    conversion_token: created.result.conversion.conversion_token,
+    idempotency_key: CONVERT,
+  };
+  await convertAnonymousTasteCard(deps, conversion, { user_id: "user-one" });
+  await rejects(
+    () => convertAnonymousTasteCard(deps, conversion, { user_id: "user-two" }),
+    "anonymous_result_claimed",
+  );
+  // The owner's own retry still opens the card.
+  const again = await convertAnonymousTasteCard(deps, conversion, {
+    user_id: "user-one",
+  });
+  assert(again.ownership_state === "saved");
+
+  const later = testDependencies(
+    new MemoryTasteCardRepository(margaux),
+    // An hour on: past the 15 minutes these tests sign a ticket for.
+    new Date("2026-09-05T01:00:00.000Z"),
+  );
+  await rejects(
+    () => convertAnonymousTasteCard(later, conversion, { user_id: "user-two" }),
+    "anonymous_result_expired",
+  );
+});
+
 Deno.test("generation: anonymous replays never extend the 30 day retention window", async () => {
   const repository = new MemoryTasteCardRepository(margaux);
   const created = await createTasteCardResult(

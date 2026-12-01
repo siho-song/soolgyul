@@ -113,6 +113,9 @@ function sessionKeysFromEnv(): JWTVerifyGetKey {
   return projectSessionKeys;
 }
 
+/** The keys session tokens are checked with, for a check of its own. */
+export const sessionKeys = (): JWTVerifyGetKey => sessionKeysFromEnv();
+
 /** The key set in `SUPABASE_JWKS`; `null` when the function was handed none. */
 function handedSessionKeys(): JWTVerifyGetKey | null {
   try {

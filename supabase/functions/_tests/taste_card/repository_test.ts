@@ -1,7 +1,10 @@
 // The card store over HTTP: what a failed or odd PostgREST answer becomes,
 // and that long lists are read whole.
 import { errorResponse } from "../../_shared/errors.ts";
-import { TasteCardRepositoryError } from "../../_shared/taste_card/service/errors.ts";
+import {
+  AnonymousGenerationLimitError,
+  TasteCardRepositoryError,
+} from "../../_shared/taste_card/service/errors.ts";
 import { SupabaseTasteCardRepository } from "../../_shared/taste_card/service/repository.ts";
 import { serviceRest } from "../../_shared/database/service_rest.ts";
 import { loadRecordReadings } from "../../_shared/record_reading/load_record_readings.ts";
@@ -94,6 +97,44 @@ Deno.test("repository: a refusal keeps the database code and is not transient", 
   );
   assert(unreadable instanceof TasteCardRepositoryError);
   same(unreadable.code, "response_invalid");
+});
+
+Deno.test("repository: a visitor at the limit is told when the next card may be made", async () => {
+  const begin = (details?: string) =>
+    failureOf(() =>
+      storeAnswering(() =>
+        json({
+          code: "P0001",
+          message: "anonymous_generation_limit_reached",
+          details,
+        }, 400)
+      ).repository.beginAttempt(
+        {
+          attempt_ref: "ref",
+          idempotency_key: "key",
+          principal: {
+            kind: "anonymous",
+            anonymous_session_digest: "a".repeat(64),
+            client_address_digest: "b".repeat(64),
+          },
+          request_digest: "c".repeat(64),
+          reserved_record_id: "record",
+          reserved_result_summary_id: "summary",
+        } as Parameters<SupabaseTasteCardRepository["beginAttempt"]>[0],
+      )
+    );
+  const told = await begin("2026-12-03T06:20:00Z");
+  assert(told instanceof AnonymousGenerationLimitError, `${told}`);
+  same(
+    [told.code, told.retry_at],
+    ["anonymous_generation_limit_reached", "2026-12-03T06:20:00.000Z"],
+  );
+  // A database that gives no moment, or one that does not read: none.
+  for (const details of [undefined, "soon"]) {
+    const untold = await begin(details);
+    assert(untold instanceof AnonymousGenerationLimitError, `${untold}`);
+    same(untold.retry_at, null, String(details));
+  }
 });
 
 Deno.test("repository: a stored card that does not read is an internal error, not the caller's", async () => {

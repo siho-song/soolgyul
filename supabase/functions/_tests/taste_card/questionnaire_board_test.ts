@@ -153,6 +153,11 @@ Deno.test("questionnaire: the kind decides the gauges and the look", () => {
   equal(look("wine", "red_wine"), ["appearance", "appearance_texture"]);
   equal(look("korean_traditional", "takju"), ["appearance_texture"]);
   equal(look("sake", "junmai"), []);
+  // The groups are named as the questionnaire and the note name them.
+  const labels = (category: string, kind: string | null) =>
+    questionnaireFor(DRINK, category, kind).look.map((choice) => choice.label);
+  equal(labels("wine", "red_wine"), ["색상", "점성"]);
+  equal(labels("korean_traditional", "takju"), ["탁도"]);
   // A sparkling wine is noted on the white wine's colours.
   equal(
     questionnaireFor(DRINK, "wine", "sparkling_wine").look[0].options,

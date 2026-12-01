@@ -95,7 +95,7 @@ export const TURBIDITY_CHOICES: readonly State[] = appearance.turbidity
 type Serving = readonly [key: string, label: string, short: string];
 const WINE_SERVING = {
   label: "음용 방식",
-  prompt: "마신 방식을 모두 골라주세요",
+  prompt: "마신 방식을 모두 골라 주세요",
   choices: [
     ["open_now", "바로 오픈", "바로 오픈"],
     ["breathing", "미리 열어둠(브리딩)", "브리딩"],
@@ -114,7 +114,7 @@ export const SERVING: Readonly<
   sparkling: WINE_SERVING,
   whisky: {
     label: "음용 방식",
-    prompt: "마신 방식을 모두 골라주세요",
+    prompt: "마신 방식을 모두 골라 주세요",
     choices: [
       ["neat", "원액 그대로(니트)", "니트"],
       ["rocks", "얼음과 함께(온더락)", "온더락"],
@@ -124,7 +124,7 @@ export const SERVING: Readonly<
   },
   distilled: {
     label: "음용 방식",
-    prompt: "마신 방식을 모두 골라주세요",
+    prompt: "마신 방식을 모두 골라 주세요",
     choices: [
       ["neat", "원액 그대로(스트레이트)", "스트레이트"],
       ["rocks", "얼음과 함께(온더락)", "온더락"],
@@ -134,7 +134,7 @@ export const SERVING: Readonly<
   },
   sake: {
     label: "음용 온도",
-    prompt: "마신 온도를 모두 골라주세요",
+    prompt: "마신 온도를 모두 골라 주세요",
     choices: [
       ["chilled", "차갑게(레이슈)", "레이슈"],
       ["room", "상온", "상온"],
@@ -144,7 +144,7 @@ export const SERVING: Readonly<
   },
   brewed: {
     label: "음용 온도",
-    prompt: "마신 온도를 모두 골라주세요",
+    prompt: "마신 온도를 모두 골라 주세요",
     choices: [
       ["chilled", "차갑게", "차갑게"],
       ["room", "상온", "상온"],

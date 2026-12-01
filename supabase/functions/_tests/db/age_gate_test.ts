@@ -74,3 +74,38 @@ Deno.test("sign-up age gate uses the Korean date", async () => {
     await db.close();
   }
 });
+
+Deno.test("sign-up refuses a nickname with a Hangul letter standing alone", async () => {
+  const db = await createSupabaseLikeDatabase();
+  const member = "a0000000-0000-4000-8000-000000000064";
+  try {
+    await db.exec(`
+      insert into auth.users (id, email, raw_app_meta_data) values
+        ('${member}', 'd@example.test', '{"provider":"kakao"}');
+    `);
+    const complete = (name: string) =>
+      db.query<{ result: { display_name: string } }>(
+        `select public.soolgyul_complete_my_profile(
+           gen_random_uuid(), $1, '1990-01-01'::date, true, 'soolgyul-terms-v1',
+           'soolgyul-privacy-v1', 'soolgyul-marketing-v1', true, true, false
+         ) as result`,
+        [name],
+      );
+    await asUser(db, member, async () => {
+      for (const loose of ["ㅋㅋ", "ㅇㅇ", "술ㄱ"]) {
+        await rejects(
+          () => complete(loose),
+          "display_name_invalid",
+          `loose letter in ${loose}`,
+        );
+      }
+      same(
+        (await complete("술결1")).rows[0].result.display_name,
+        "술결1",
+        "whole letters are taken",
+      );
+    });
+  } finally {
+    await db.close();
+  }
+});

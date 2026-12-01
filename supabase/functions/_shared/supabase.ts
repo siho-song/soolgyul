@@ -19,12 +19,18 @@ const transientDatabaseCodes = ["57014", "08006"];
  * [failure] with the database's code (SQLSTATE), else `http_<status>`. A
  * timeout, a dropped connection, a 502/503/504 and any 5xx without a database
  * code are transient; so are a cancelled statement and a lost connection.
+ * A refusal's detail, when the database gave one, goes with it.
  */
 export async function postgrestJson<T>(
   fetchImpl: typeof fetch,
   url: string,
   init: RequestInit,
-  failure: (code: string, message: string, transient: boolean) => Error,
+  failure: (
+    code: string,
+    message: string,
+    transient: boolean,
+    details?: string,
+  ) => Error,
 ): Promise<T> {
   let response: Response;
   let text: string;
@@ -60,6 +66,7 @@ export async function postgrestJson<T>(
       [502, 503, 504].includes(response.status) ||
         (response.status >= 500 && databaseCode === null) ||
         transientDatabaseCodes.includes(databaseCode ?? ""),
+      typeof error.details === "string" ? error.details : undefined,
     );
   }
   if (!readable) {

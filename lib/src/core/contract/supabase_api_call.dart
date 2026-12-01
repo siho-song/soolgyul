@@ -29,10 +29,17 @@ ApiCall supabaseApiCall(
   } on PostgrestException catch (error) {
     throw ApiFailure(error.message);
   } on FunctionException catch (error) {
-    throw ApiFailure(switch (error.details) {
-      {'error_code': final String code} => code,
-      _ => null,
-    });
+    final details = error.details;
+    throw ApiFailure(
+      switch (details) {
+        {'error_code': final String code} => code,
+        _ => null,
+      },
+      retryAt: switch (details) {
+        {'retry_at': final String at} => DateTime.tryParse(at),
+        _ => null,
+      },
+    );
   }
 };
 

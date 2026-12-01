@@ -41,7 +41,12 @@ export function serviceRest(
   supabaseUrl: string,
   serviceRoleKey: string,
   fetchImpl: typeof fetch = boundedFetch,
-  failure: (code: string, message: string, transient: boolean) => Error = (
+  failure: (
+    code: string,
+    message: string,
+    transient: boolean,
+    details?: string,
+  ) => Error = (
     code,
     message,
     transient,

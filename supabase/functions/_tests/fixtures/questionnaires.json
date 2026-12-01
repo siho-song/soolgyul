@@ -775,8 +775,8 @@
     "look": [
       {
         "field": "appearance",
-        "label": "색",
-        "prompt": "색상을 선택해주세요",
+        "label": "색상",
+        "prompt": "색상을 선택해 주세요",
         "options": [
           {
             "key": "purple",
@@ -831,7 +831,7 @@
       {
         "field": "appearance_texture",
         "label": "점성",
-        "prompt": "점성을 선택해주세요",
+        "prompt": "점성을 선택해 주세요",
         "options": [
           {
             "key": "light",
@@ -1602,8 +1602,8 @@
     "look": [
       {
         "field": "appearance",
-        "label": "색",
-        "prompt": "색상을 선택해주세요",
+        "label": "색상",
+        "prompt": "색상을 선택해 주세요",
         "options": [
           {
             "key": "water",
@@ -1670,7 +1670,7 @@
       {
         "field": "appearance_texture",
         "label": "점성",
-        "prompt": "점성을 선택해주세요",
+        "prompt": "점성을 선택해 주세요",
         "options": [
           {
             "key": "light",
@@ -2471,8 +2471,8 @@
     "look": [
       {
         "field": "appearance",
-        "label": "색",
-        "prompt": "색상을 선택해주세요",
+        "label": "색상",
+        "prompt": "색상을 선택해 주세요",
         "options": [
           {
             "key": "water",
@@ -2539,7 +2539,7 @@
       {
         "field": "appearance_texture",
         "label": "점성",
-        "prompt": "점성을 선택해주세요",
+        "prompt": "점성을 선택해 주세요",
         "options": [
           {
             "key": "light",
@@ -3342,8 +3342,8 @@
     "look": [
       {
         "field": "appearance",
-        "label": "색",
-        "prompt": "색상을 선택해주세요",
+        "label": "색상",
+        "prompt": "색상을 선택해 주세요",
         "options": [
           {
             "key": "clear",
@@ -3392,7 +3392,7 @@
       {
         "field": "appearance_texture",
         "label": "점성",
-        "prompt": "점성을 선택해주세요",
+        "prompt": "점성을 선택해 주세요",
         "options": [
           {
             "key": "light",
@@ -4944,7 +4944,7 @@
       {
         "field": "appearance_texture",
         "label": "탁도",
-        "prompt": "탁도를 선택해주세요",
+        "prompt": "탁도를 선택해 주세요",
         "options": [
           {
             "key": "clear",
@@ -5715,7 +5715,7 @@
       {
         "field": "appearance_texture",
         "label": "점성",
-        "prompt": "점성을 선택해주세요",
+        "prompt": "점성을 선택해 주세요",
         "options": [
           {
             "key": "light",
