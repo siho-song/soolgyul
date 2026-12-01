@@ -8,6 +8,7 @@ import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
 
 import '../support/app_test_harness.dart';
+import '../support/test_catalog.dart';
 
 // The app counts each screen as it comes to the front and the steps a
 // visitor reaches, by name only.
@@ -62,4 +63,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(counted.screens, hasLength(before));
   });
+
+  testWidgets(
+    'each questionnaire page is counted the first time it is reached',
+    (tester) async {
+      useTestViewport(tester);
+      openAppAtDebugRoute(AppRoute.home);
+      final counted = _Counted();
+      await tester.pumpWidget(
+        App(
+          analytics: counted,
+          catalogSearchGateway: const TestCatalogGateway(),
+          sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('home-record-chip')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '테스트 드라이');
+      await pumpCatalogSearch(tester);
+      await tester.tap(find.text('테스트 드라이 화이트 와인'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('다음'));
+      await tester.tap(find.text('다음'));
+      await tester.pumpAndSettle();
+      await tapSensoryOption(tester, 'revisit:wantAgain');
+      await tapSensoryOption(tester, 'sensory-next');
+      await tapSensoryOption(tester, 'nose:unsure');
+      // Back to the nose and on again: the palate is not counted twice.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('sensory-step:nose')), findsOneWidget);
+      await tapSensoryOption(tester, 'nose:unsure');
+
+      expect(
+        counted.screens.where((name) => name.startsWith('recordQuestions')),
+        <String>[
+          'recordQuestions',
+          'recordQuestions_nose',
+          'recordQuestions_palate',
+        ],
+      );
+    },
+  );
 }

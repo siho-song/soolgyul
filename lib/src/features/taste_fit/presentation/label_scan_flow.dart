@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/analytics.dart';
 import '../../../core/errors/error_report.dart';
 import '../../../core/format/korean_particles.dart';
 import '../../../core/ids.dart';
@@ -42,6 +43,27 @@ String labelSearchAddedNotice(String name) =>
 
 enum _Stage { camera, reading, results }
 
+/// Counts a member leaving the finding of drinks by photo, so the counts
+/// show where they give up: [kind] is what the photos were of (`bottle`,
+/// `menu`, `cart`), [stage] where they left (`camera`, `reading`,
+/// `results`), [photos] how many were taken and not read yet, [found] how
+/// many drinks the list held (0 is 찾지 못했어요), and [opened] how many of
+/// them were opened.
+void countPhotoFindLeft(
+  Analytics analytics, {
+  required String kind,
+  required String stage,
+  int photos = 0,
+  int? found,
+  int opened = 0,
+}) => analytics.event('photo_find_left', <String, Object>{
+  'kind': kind,
+  'stage': stage,
+  'photos': photos,
+  'found': ?found,
+  'opened': opened,
+});
+
 /// Finding drinks by their labels, from the camera to the list: photos are
 /// taken one after another and read on the phone as they are taken; when
 /// the list is asked for, each photo still there goes to the server once,
@@ -62,6 +84,7 @@ class LabelScanFlow extends StatefulWidget {
     this.discoveryEvents,
     this.onMenuPhotos,
     this.startOnMenu = false,
+    this.analytics = const NoAnalytics(),
     super.key,
   });
 
@@ -84,6 +107,9 @@ class LabelScanFlow extends StatefulWidget {
   final TasteFitGateway? tasteFitGateway;
 
   final DiscoveryEventGateway? discoveryEvents;
+
+  /// Counts where the member leaves ([countPhotoFindLeft]).
+  final Analytics analytics;
 
   /// The judgment's list, held by the server, which 최근 스캔한 술 shows.
   final FitJudgmentLog judgments;
@@ -155,6 +181,9 @@ class LabelScanFlowState extends State<LabelScanFlow> {
 
   /// Whether a list stands behind the camera (더 찍기).
   bool _listed = false;
+
+  /// How many listed drinks the member opened.
+  int _opened = 0;
 
   /// How many of the photos being read the phone has read.
   int get _readCount =>
@@ -426,6 +455,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   }
 
   void _select(FitListRowView row) {
+    _opened += 1;
     widget.discoveryEvents?.record(
       DiscoveryEvent.fitView,
       DiscoverySurface.tasteFit,
@@ -527,6 +557,12 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     }
     if (!mounted) return;
     if (!_listed) {
+      countPhotoFindLeft(
+        widget.analytics,
+        kind: _mode.name,
+        stage: 'camera',
+        photos: _shots.length,
+      );
       Navigator.of(context).pop();
       return;
     }
@@ -547,7 +583,15 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     )) {
       return;
     }
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    countPhotoFindLeft(
+      widget.analytics,
+      kind: LabelCameraMode.bottle.name,
+      stage: 'results',
+      found: _list?.rows.length ?? 0,
+      opened: _opened,
+    );
+    Navigator.of(context).pop();
   }
 
   /// The system back.

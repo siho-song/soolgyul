@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:soolgyul/src/core/analytics.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
@@ -169,6 +170,18 @@ final _whiskyFit = _fit(<String, TasteFitBadge>{
 
 final _flowKey = GlobalKey<LabelScanFlowState>();
 
+/// The events counted, each with its details.
+class _Counted implements Analytics {
+  final List<String> events = <String>[];
+
+  @override
+  void screen(String name) {}
+
+  @override
+  void event(String name, [Map<String, Object> details = const {}]) =>
+      events.add('$name $details');
+}
+
 /// A page with a button that opens the flow over it, as the search does.
 Future<List<TasteFitSelection>> _open(
   WidgetTester tester, {
@@ -178,6 +191,7 @@ Future<List<TasteFitSelection>> _open(
   FakeDiscoveryEvents? events,
   LabelTextRecognizer? recognizer,
   ValueChanged<List<XFile>>? onMenuPhotos,
+  Analytics analytics = const NoAnalytics(),
 }) async {
   final selected = <TasteFitSelection>[];
   final search = catalog ?? _Catalog();
@@ -208,6 +222,7 @@ Future<List<TasteFitSelection>> _open(
                     discoveryEvents: events,
                     onSelect: selected.add,
                     onMenuPhotos: onMenuPhotos,
+                    analytics: analytics,
                   ),
                 ),
               ),
@@ -577,17 +592,41 @@ void main() {
     expect(_key('label-camera-shots'), findsNothing);
   });
 
+  testWidgets('leaving 찾지 못했어요 is counted with nothing found', (tester) async {
+    final counted = _Counted();
+    await _open(
+      tester,
+      photos: const <String, List<BottleCut>>{},
+      analytics: counted,
+    );
+    await _shoot(tester, 'empty.jpg');
+    await _tap(tester, 'label-camera-results');
+    expect(find.text(labelResultsNoneTitle), findsOneWidget);
+    await _tap(tester, 'label-results-close');
+    await _tap(tester, 'label-leave');
+    expect(counted.events, <String>[
+      'photo_find_left {kind: bottle, stage: results, photos: 0, found: 0, '
+          'opened: 0}',
+    ]);
+  });
+
   testWidgets('closing the camera asks only when photos were taken, and '
       'closing the finds always asks', (tester) async {
+    final counted = _Counted();
     await _open(
       tester,
       photos: <String, List<BottleCut>>{
         'a.jpg': <BottleCut>[_ardbegCut(.05)],
       },
+      analytics: counted,
     );
     await _tap(tester, 'label-camera-close');
     expect(find.text('open'), findsOneWidget);
     expect(find.byType(LabelScanFlow), findsNothing);
+    // The camera left with no photo is counted.
+    expect(counted.events, <String>[
+      'photo_find_left {kind: bottle, stage: camera, photos: 0, opened: 0}',
+    ]);
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -610,6 +649,12 @@ void main() {
     expect(find.text(labelResultsLeaveTitle), findsOneWidget);
     await _tap(tester, 'label-leave');
     expect(find.byType(LabelScanFlow), findsNothing);
+    // Staying is not leaving: only the two ways out are counted.
+    expect(counted.events, <String>[
+      'photo_find_left {kind: bottle, stage: camera, photos: 0, opened: 0}',
+      'photo_find_left {kind: bottle, stage: results, photos: 0, found: 1, '
+          'opened: 0}',
+    ]);
   });
 
   testWidgets('a reading that failed says so, keeps the photos and reads '
