@@ -13,8 +13,6 @@ import '../../features/notifications/data/notification_prompt_memory.dart';
 import '../../features/profile/data/marketing_consent_gateway.dart';
 import '../../features/profile/data/profile_preferences_gateway.dart';
 import '../../features/profile/data/support_inquiry_gateway.dart';
-import '../../features/records/data/record_note_gateway.dart';
-import '../../features/records/data/record_price.dart';
 import '../../features/records/data/tasting_note_gateway.dart';
 import '../../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../../features/taste_card/data/taste_card_gateway.dart';
@@ -36,8 +34,6 @@ class AppGateways {
     this.socialAuth,
     this.profilePreferences,
     this.savedDrinks,
-    this.recordNote,
-    this.recordPrice,
     this.tastingNote,
     this.supportInquiry,
     this.marketingConsent,
@@ -69,8 +65,6 @@ class AppGateways {
   final SocialAuthGateway? socialAuth;
   final ProfilePreferencesGateway? profilePreferences;
   final SavedDrinksGateway? savedDrinks;
-  final RecordNoteGateway? recordNote;
-  final RecordPriceGateway? recordPrice;
   final TastingNoteGateway? tastingNote;
   final SupportInquiryGateway? supportInquiry;
   final MarketingConsentGateway? marketingConsent;

@@ -50,8 +50,6 @@ import '../features/records/data/card_count.dart';
 import '../features/profile/data/support_inquiry_gateway.dart';
 import '../features/profile/presentation/legal_document_link.dart';
 import '../features/profile/presentation/profile_screens.dart';
-import '../features/records/data/record_note_gateway.dart';
-import '../features/records/data/record_price.dart';
 import '../features/records/data/tasting_note_gateway.dart';
 import '../features/records/presentation/widgets/record_memo_editor.dart';
 import '../features/records/presentation/widgets/record_price_editor.dart';
@@ -107,8 +105,6 @@ class AppFlow extends ConsumerStatefulWidget {
     this.socialAuthGateway,
     this.profilePreferencesGateway,
     this.savedDrinksGateway,
-    this.recordNoteGateway,
-    this.recordPriceGateway,
     this.tastingNoteGateway,
     this.supportInquiryGateway,
     this.marketingConsentGateway,
@@ -125,7 +121,7 @@ class AppFlow extends ConsumerStatefulWidget {
     this.labelPhotoPicker,
     this.savedViews,
     this.analytics = const NoAnalytics(),
-    this.sensoryQuestionnaireLoader = loadSensoryQuestionnaireData,
+    this.sensoryQuestionnaireLoader = noSensoryQuestionnaire,
     super.key,
   });
 
@@ -139,8 +135,6 @@ class AppFlow extends ConsumerStatefulWidget {
   final SocialAuthGateway? socialAuthGateway;
   final ProfilePreferencesGateway? profilePreferencesGateway;
   final SavedDrinksGateway? savedDrinksGateway;
-  final RecordNoteGateway? recordNoteGateway;
-  final RecordPriceGateway? recordPriceGateway;
   final TastingNoteGateway? tastingNoteGateway;
   final SupportInquiryGateway? supportInquiryGateway;
   final MarketingConsentGateway? marketingConsentGateway;
@@ -167,8 +161,6 @@ class AppFlow extends ConsumerStatefulWidget {
     socialAuth: socialAuthGateway,
     profilePreferences: profilePreferencesGateway,
     savedDrinks: savedDrinksGateway,
-    recordNote: recordNoteGateway,
-    recordPrice: recordPriceGateway,
     tastingNote: tastingNoteGateway,
     supportInquiry: supportInquiryGateway,
     marketingConsent: marketingConsentGateway,
@@ -432,27 +424,15 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   }
 
   RecordPriceEditor? _recordPriceFor(String recordId) {
-    final gateway = _gateways.recordPrice;
-    if (gateway == null) return null;
-    _editRecord(recordId);
-    return _recordPrice ??= RecordPriceEditor(
-      recordId: recordId,
-      gateway: gateway,
-      // The 기록 tab's record card shows the price too.
-      onSaved: () => ref.invalidate(historyMonthProvider),
-    );
+    final note = _noteEntriesFor(recordId);
+    if (note == null) return null;
+    return _recordPrice ??= RecordPriceEditor(note: note);
   }
 
   RecordMemoEditor? _recordMemoFor(String recordId) {
-    final gateway = _gateways.recordNote;
-    if (gateway == null) return null;
-    _editRecord(recordId);
-    return _recordMemo ??= RecordMemoEditor(
-      recordId: recordId,
-      gateway: gateway,
-      // The 기록 tab's card shows the 총평 too.
-      onSaved: () => ref.invalidate(historyMonthProvider),
-    );
+    final note = _noteEntriesFor(recordId);
+    if (note == null) return null;
+    return _recordMemo ??= RecordMemoEditor(note: note);
   }
 
   TastingNoteEditor? _noteEntriesFor(String recordId) {
@@ -462,6 +442,8 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     return _noteEntries ??= TastingNoteEditor(
       recordId: recordId,
       gateway: gateway,
+      // The 기록 tab's record card shows the price and the 총평 too.
+      onListedSaved: () => ref.invalidate(historyMonthProvider),
     );
   }
 

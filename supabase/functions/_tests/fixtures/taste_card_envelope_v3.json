@@ -1,5 +1,4 @@
 {
-  "wire_schema_version": "taste-card-result-wire-v3",
   "result_id": "90000000-0000-4000-8000-000000000002",
   "record_id": "90000000-0000-4000-8000-000000000001",
   "snapshot_ref": "taste-card-snapshot-v3:6895ff56e87c8c9e552e1541df47cb470d044a857e7852bf67ee98e3cba14f1b",

@@ -2,8 +2,7 @@
 /// keeps it: a day as 2020.01.05 and a price in whole won.
 library;
 
-/// The most won a price may hold.
-const maxWon = 10000000;
+import '../contract/api.g.dart';
 
 /// [input] as a day, 2020.01.05, or null when it is not one.
 ///
@@ -112,12 +111,14 @@ DateTime? dayOfDot(String dotted) {
 }
 
 /// The whole won typed into [input], its digits only; null with none or
-/// more than [maxWon].
+/// outside the bounds the contract keeps a price within.
 int? parseWon(String input) {
   final digits = input.replaceAll(RegExp('[^0-9]'), '');
   if (digits.isEmpty || digits.length > 8) return null;
   final won = int.parse(digits);
-  return won < 1 || won > maxWon ? null : won;
+  return won < TastingNote.priceWonMin || won > TastingNote.priceWonMax
+      ? null
+      : won;
 }
 
 /// 80000 as 80,000.

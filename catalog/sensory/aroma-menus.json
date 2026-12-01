@@ -1,0 +1,675 @@
+{
+ "version": 1,
+ "_doc": "The aroma question's menus: nine hand-picked lists, each a few plain headings over the dictionary keys of their aromas in the order shown. The server chooses one by the drink's category and kind (taste_card/questions/questionnaire.ts) and names each aroma by the dictionary. The app draws a picture for every key here (assets/icons/aromas/<key>.webp).",
+ "menus": {
+  "wine_red": {
+   "label": "레드 와인",
+   "groups": [
+    {
+     "title": "과일",
+     "aromas": [
+      "blackberry",
+      "blackcurrant",
+      "raspberry",
+      "blueberry",
+      "cranberry",
+      "strawberry",
+      "black_cherry",
+      "cherry",
+      "plum",
+      "pomegranate",
+      "jammy",
+      "orange",
+      "fresh_fig",
+      "dried_fig",
+      "raisin",
+      "prune"
+     ]
+    },
+    {
+     "title": "꽃·허브",
+     "aromas": [
+      "rose",
+      "red_flower",
+      "violet",
+      "lavender",
+      "herbal",
+      "rosemary",
+      "mint",
+      "eucalyptus",
+      "grass",
+      "hay",
+      "tomato",
+      "black_tea"
+     ]
+    },
+    {
+     "title": "달콤·견과",
+     "aromas": [
+      "vanilla",
+      "honey",
+      "caramel",
+      "brown_sugar",
+      "dark_chocolate",
+      "milk_chocolate",
+      "cocoa",
+      "mocha",
+      "coffee",
+      "almond",
+      "hazelnut",
+      "walnut"
+     ]
+    },
+    {
+     "title": "오크·스파이스",
+     "aromas": [
+      "oak",
+      "cedar",
+      "sandalwood",
+      "toast",
+      "roasted",
+      "cinnamon",
+      "clove",
+      "nutmeg",
+      "pepper",
+      "liquorice",
+      "smoke",
+      "tobacco",
+      "leather",
+      "earth",
+      "mushroom",
+      "mineral",
+      "wet_stone",
+      "fermentation",
+      "savory",
+      "olive"
+     ]
+    }
+   ]
+  },
+  "wine_white_sparkling_rose": {
+   "label": "화이트·스파클링·로제 와인",
+   "groups": [
+    {
+     "title": "과일",
+     "aromas": [
+      "raspberry",
+      "cranberry",
+      "strawberry",
+      "cherry",
+      "pomegranate",
+      "lemon",
+      "lime",
+      "yuzu",
+      "grapefruit",
+      "orange",
+      "tangerine_mandarin",
+      "apple",
+      "green_apple",
+      "pear",
+      "quince",
+      "peach",
+      "apricot",
+      "dried_apricot",
+      "grape",
+      "green_grape",
+      "melon",
+      "watermelon",
+      "pineapple",
+      "mango",
+      "passion_fruit",
+      "lychee",
+      "kiwi",
+      "candy"
+     ]
+    },
+    {
+     "title": "꽃·허브",
+     "aromas": [
+      "white_flower",
+      "acacia",
+      "jasmine",
+      "chamomile",
+      "rose",
+      "herbal",
+      "mint",
+      "grass",
+      "hay",
+      "green_tea",
+      "earl_grey",
+      "sandalwood",
+      "pepper",
+      "ginger"
+     ]
+    },
+    {
+     "title": "달콤·빵",
+     "aromas": [
+      "vanilla",
+      "honey",
+      "custard",
+      "creme_brulee",
+      "brioche",
+      "toast",
+      "butter",
+      "cream",
+      "cheese",
+      "almond",
+      "hazelnut",
+      "cashew"
+     ]
+    },
+    {
+     "title": "미네랄·발효",
+     "aromas": [
+      "yeast",
+      "oak",
+      "earth",
+      "mineral",
+      "wet_stone",
+      "saline",
+      "fermentation"
+     ]
+    }
+   ]
+  },
+  "wine_fortified": {
+   "label": "주정강화 와인",
+   "groups": [
+    {
+     "title": "과일",
+     "aromas": [
+      "blackberry",
+      "plum",
+      "orange",
+      "marmalade",
+      "apple",
+      "pear",
+      "dried_apricot",
+      "fresh_fig",
+      "dried_fig",
+      "raisin",
+      "prune"
+     ]
+    },
+    {
+     "title": "달콤·견과",
+     "aromas": [
+      "vanilla",
+      "honey",
+      "caramel",
+      "toffee",
+      "brown_sugar",
+      "dark_chocolate",
+      "milk_chocolate",
+      "mocha",
+      "coffee",
+      "almond",
+      "hazelnut",
+      "walnut",
+      "pecan"
+     ]
+    },
+    {
+     "title": "오크·숙성",
+     "aromas": [
+      "oak",
+      "cinnamon",
+      "clove",
+      "nutmeg",
+      "liquorice",
+      "smoke",
+      "tobacco",
+      "leather",
+      "fermentation"
+     ]
+    }
+   ]
+  },
+  "whisky_malt_blended": {
+   "label": "위스키",
+   "groups": [
+    {
+     "title": "과일·꽃",
+     "aromas": [
+      "cherry",
+      "plum",
+      "lemon",
+      "orange",
+      "tangerine_mandarin",
+      "marmalade",
+      "apple",
+      "green_apple",
+      "pear",
+      "peach",
+      "apricot",
+      "dried_apricot",
+      "banana",
+      "pineapple",
+      "coconut",
+      "fresh_fig",
+      "dried_fig",
+      "raisin",
+      "prune",
+      "herbal",
+      "mint",
+      "grass"
+     ]
+    },
+    {
+     "title": "달콤·디저트",
+     "aromas": [
+      "vanilla",
+      "honey",
+      "caramel",
+      "toffee",
+      "brown_sugar",
+      "maple_syrup",
+      "custard",
+      "creme_brulee",
+      "dark_chocolate",
+      "milk_chocolate",
+      "cocoa",
+      "mocha",
+      "coffee",
+      "sherry",
+      "toast",
+      "roasted",
+      "butter"
+     ]
+    },
+    {
+     "title": "오크·곡물",
+     "aromas": [
+      "malt",
+      "barley",
+      "wheat",
+      "oak",
+      "cedar",
+      "sandalwood",
+      "almond",
+      "hazelnut",
+      "walnut",
+      "pecan",
+      "peanut"
+     ]
+    },
+    {
+     "title": "스모키·스파이스",
+     "aromas": [
+      "cinnamon",
+      "clove",
+      "nutmeg",
+      "pepper",
+      "ginger",
+      "liquorice",
+      "smoke",
+      "peat",
+      "tobacco",
+      "leather",
+      "mineral",
+      "wet_stone",
+      "saline"
+     ]
+    }
+   ]
+  },
+  "whisky_american": {
+   "label": "버번·라이 위스키",
+   "groups": [
+    {
+     "title": "달콤·디저트",
+     "aromas": [
+      "vanilla",
+      "honey",
+      "caramel",
+      "toffee",
+      "brown_sugar",
+      "maple_syrup",
+      "custard",
+      "creme_brulee",
+      "dark_chocolate",
+      "cocoa",
+      "butter"
+     ]
+    },
+    {
+     "title": "오크·곡물",
+     "aromas": [
+      "corn",
+      "oak",
+      "cedar",
+      "toast",
+      "roasted",
+      "almond",
+      "hazelnut",
+      "walnut",
+      "pecan",
+      "peanut",
+      "smoke"
+     ]
+    },
+    {
+     "title": "과일·꽃",
+     "aromas": [
+      "cherry",
+      "orange",
+      "apple",
+      "peach",
+      "banana",
+      "coconut",
+      "fresh_fig",
+      "raisin",
+      "prune",
+      "white_flower",
+      "rose",
+      "lavender"
+     ]
+    },
+    {
+     "title": "스파이스·허브",
+     "aromas": [
+      "herbal",
+      "mint",
+      "cinnamon",
+      "clove",
+      "nutmeg",
+      "pepper",
+      "ginger",
+      "liquorice",
+      "tobacco",
+      "leather"
+     ]
+    }
+   ]
+  },
+  "sake": {
+   "label": "사케",
+   "groups": [
+    {
+     "title": "과일",
+     "aromas": [
+      "strawberry",
+      "plum",
+      "lemon",
+      "lime",
+      "grapefruit",
+      "apple",
+      "green_apple",
+      "pear",
+      "peach",
+      "apricot",
+      "grape",
+      "green_grape",
+      "melon",
+      "korean_melon",
+      "watermelon",
+      "banana",
+      "pineapple",
+      "mango",
+      "lychee",
+      "candy"
+     ]
+    },
+    {
+     "title": "쌀·달콤",
+     "aromas": [
+      "rice",
+      "scorched_rice",
+      "barley",
+      "wheat",
+      "honey",
+      "cream",
+      "cheese",
+      "almond",
+      "chestnut",
+      "sesame"
+     ]
+    },
+    {
+     "title": "꽃·허브",
+     "aromas": [
+      "white_flower",
+      "acacia",
+      "jasmine",
+      "cherry_plum_blossom",
+      "herbal",
+      "grass",
+      "ginger",
+      "mushroom",
+      "mineral",
+      "wet_stone"
+     ]
+    },
+    {
+     "title": "발효·감칠맛",
+     "aromas": [
+      "nuruk",
+      "yeast",
+      "fermentation",
+      "savory"
+     ]
+    }
+   ]
+  },
+  "korean_takju_yakju": {
+   "label": "탁주·약주",
+   "groups": [
+    {
+     "title": "쌀·발효",
+     "aromas": [
+      "rice",
+      "scorched_rice",
+      "nuruk",
+      "yeast",
+      "barley",
+      "wheat",
+      "corn",
+      "cream",
+      "lactic",
+      "fermentation"
+     ]
+    },
+    {
+     "title": "과일",
+     "aromas": [
+      "omija_bokbunja",
+      "strawberry",
+      "plum",
+      "yuzu",
+      "tangerine_mandarin",
+      "apple",
+      "green_apple",
+      "pear",
+      "quince",
+      "peach",
+      "apricot",
+      "grape",
+      "green_grape",
+      "melon",
+      "korean_melon",
+      "watermelon",
+      "banana",
+      "jujube",
+      "ume"
+     ]
+    },
+    {
+     "title": "꽃·약초",
+     "aromas": [
+      "white_flower",
+      "acacia",
+      "cherry_plum_blossom",
+      "chamomile",
+      "herbal",
+      "mint",
+      "medicinal_herb",
+      "mugwort",
+      "pine",
+      "grass",
+      "green_tea",
+      "cinnamon",
+      "ginger",
+      "liquorice",
+      "mushroom"
+     ]
+    },
+    {
+     "title": "달콤·견과",
+     "aromas": [
+      "vanilla",
+      "honey",
+      "caramel",
+      "brown_sugar",
+      "walnut",
+      "peanut",
+      "chestnut",
+      "sesame"
+     ]
+    }
+   ]
+  },
+  "korean_distilled_soju": {
+   "label": "증류식 소주",
+   "groups": [
+    {
+     "title": "쌀·발효",
+     "aromas": [
+      "rice",
+      "scorched_rice",
+      "nuruk",
+      "barley",
+      "wheat",
+      "corn",
+      "toast",
+      "roasted",
+      "almond",
+      "peanut",
+      "chestnut",
+      "sesame"
+     ]
+    },
+    {
+     "title": "과일·꽃",
+     "aromas": [
+      "lemon",
+      "yuzu",
+      "tangerine_mandarin",
+      "apple",
+      "green_apple",
+      "pear",
+      "peach",
+      "grape",
+      "melon",
+      "ume",
+      "white_flower",
+      "acacia",
+      "cherry_plum_blossom"
+     ]
+    },
+    {
+     "title": "오크·달콤",
+     "aromas": [
+      "vanilla",
+      "honey",
+      "caramel",
+      "brown_sugar",
+      "maple_syrup",
+      "dark_chocolate",
+      "cocoa",
+      "coffee",
+      "oak",
+      "cedar",
+      "sandalwood",
+      "smoke"
+     ]
+    },
+    {
+     "title": "약초·스파이스",
+     "aromas": [
+      "herbal",
+      "mint",
+      "medicinal_herb",
+      "pine",
+      "grass",
+      "cinnamon",
+      "nutmeg",
+      "pepper",
+      "ginger",
+      "liquorice",
+      "earth",
+      "mineral",
+      "wet_stone",
+      "savory"
+     ]
+    }
+   ]
+  },
+  "korean_fruit_wine": {
+   "label": "과실주",
+   "groups": [
+    {
+     "title": "과일",
+     "aromas": [
+      "omija_bokbunja",
+      "blackberry",
+      "raspberry",
+      "blueberry",
+      "cranberry",
+      "strawberry",
+      "cherry",
+      "plum",
+      "pomegranate",
+      "jammy",
+      "lemon",
+      "yuzu",
+      "orange",
+      "tangerine_mandarin",
+      "apple",
+      "pear",
+      "quince",
+      "peach",
+      "apricot",
+      "grape",
+      "green_grape",
+      "fresh_fig",
+      "raisin",
+      "jujube",
+      "ume"
+     ]
+    },
+    {
+     "title": "꽃·스파이스",
+     "aromas": [
+      "white_flower",
+      "acacia",
+      "cherry_plum_blossom",
+      "chamomile",
+      "rose",
+      "lavender",
+      "herbal",
+      "mint",
+      "medicinal_herb",
+      "mugwort",
+      "pine",
+      "clove",
+      "pepper",
+      "ginger"
+     ]
+    },
+    {
+     "title": "달콤·오크",
+     "aromas": [
+      "vanilla",
+      "honey",
+      "caramel",
+      "brown_sugar",
+      "oak",
+      "cinnamon",
+      "fermentation"
+     ]
+    }
+   ]
+  }
+ }
+}

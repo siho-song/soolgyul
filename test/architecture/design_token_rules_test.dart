@@ -19,7 +19,7 @@ void main() {
     'preferences/presentation/history/preference_history_calendar.dart': 6,
     'preferences/presentation/history/preference_history_daily_records.dart': 1,
     'profile/presentation/widgets/drink_select_card.dart': 1,
-    'taste_card/data/taste_card_wire_reading.dart': 1,
+    'taste_card/data/taste_card_wire.dart': 1,
     'taste_card/presentation/card/taste_card_bite_section.dart': 7,
     'taste_card/presentation/card/taste_card_common.dart': 11,
     'taste_card/presentation/card/taste_card_drink_header.dart': 3,

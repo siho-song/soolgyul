@@ -4,60 +4,38 @@ import 'package:flutter/widgets.dart';
 
 import '../../../../widgets/app_sheet.dart';
 import '../../../../widgets/app_snack_bar.dart';
-import '../../data/record_note_gateway.dart';
+import '../../data/tasting_note_gateway.dart';
 import 'record_memo_sheet.dart';
+import 'tasting_note_editor.dart';
 
 /// The 총평 of the record a saved card shows, written on its tasting note;
-/// the card's ⋮ menu leads there. The 기록 tab shows it too. It reads the
-/// 총평 once when made.
+/// the card's ⋮ menu leads there. The 기록 tab shows it too. It is the
+/// tasting note's own, read once for the whole card.
 class RecordMemoEditor extends ChangeNotifier {
-  RecordMemoEditor({
-    required this.recordId,
-    required this.gateway,
-    this.onSaved,
-  }) {
-    unawaited(load());
+  RecordMemoEditor({required this.note}) {
+    note.addListener(notifyListeners);
   }
 
-  final String recordId;
-  final RecordNoteGateway gateway;
-
-  /// Called after a changed memo is stored, so lists showing it reload.
-  final VoidCallback? onSaved;
-
-  String? _memo;
-  bool _disposed = false;
+  /// The record's tasting note.
+  final TastingNoteEditor note;
 
   /// The stored memo, blank without one; null until it has been read.
-  String? get memo => _memo;
+  String? get memo => switch (note.note) {
+    final kept? => (kept.memo ?? '').trim(),
+    null => null,
+  };
 
-  /// What the last read failed with; null when it went through.
-  Object? _loadError;
-
-  /// Reads the memo again; false when it could not be read.
-  Future<bool> load() async {
-    try {
-      final memo = (await gateway.loadNote(recordId)).trim();
-      if (_disposed) return false;
-      _memo = memo;
-      _loadError = null;
-      notifyListeners();
-      return true;
-    } catch (error) {
-      // Choosing the memo reads it again.
-      _loadError = error;
-      return false;
-    }
-  }
+  /// Reads the memo when it has not been read; false when it could not be.
+  Future<bool> load() => note.read();
 
   /// Opens the sheet, named [title], filled with the stored memo, reading
   /// it first when it has not been read. The sheet stays open while its memo is stored: it
   /// closes once the memo is saved, which a notice then says.
   Future<void> edit(BuildContext context, {String title = '총평'}) async {
     if (!context.mounted) return;
-    if (_memo == null && !await load()) {
+    if (!await load()) {
       if (context.mounted) {
-        showAppSnackBar(context, failureLine(_loadError, _loadFailure));
+        showAppSnackBar(context, failureLine(note.readError, _loadFailure));
       }
       return;
     }
@@ -67,8 +45,8 @@ class RecordMemoEditor extends ChangeNotifier {
       context: context,
       builder: (_) => RecordMemoSheet(
         title: title,
-        initial: _memo ?? '',
-        maxLength: 2000,
+        initial: memo ?? '',
+        maxLength: TastingNote.memoMaxLength,
         hintText: '예) 첫맛은 강렬했는데 은은한 단맛이 남아 좋았어요.',
         onSave: (memo) async {
           final failure = await _save(context, memo);
@@ -85,20 +63,16 @@ class RecordMemoEditor extends ChangeNotifier {
 
   /// Stores [memo] and says it was saved; an unchanged memo is not sent.
   /// Returns what went wrong, or null.
-  Future<String?> _save(BuildContext context, String memo) async {
-    final trimmed = memo.trim();
-    if (trimmed == (_memo ?? '')) return null;
-    try {
-      await gateway.saveNote(recordId: recordId, note: memo);
-    } on RecordNoteException catch (error) {
-      return error.message;
-    } catch (error) {
-      return failureLine(error, '총평을 저장하지 못했어요. 다시 시도해 주세요.');
-    }
-    if (_disposed) return null;
-    _memo = trimmed;
-    notifyListeners();
-    onSaved?.call();
+  Future<String?> _save(BuildContext context, String text) async {
+    final trimmed = text.trim();
+    if (trimmed == (memo ?? '')) return null;
+    final failure = await note.save(
+      // A blank memo clears it.
+      TastingNotePatch(memo: ToSet(trimmed)),
+      failed: '총평을 저장하지 못했어요. 다시 시도해 주세요.',
+      readFailed: _loadFailure,
+    );
+    if (failure != null) return failure;
     if (context.mounted) {
       showAppSnackBar(
         context,
@@ -109,30 +83,11 @@ class RecordMemoEditor extends ChangeNotifier {
     return null;
   }
 
-  /// Stores [memo] without a sheet or a notice; an unchanged memo is not
-  /// sent. Returns what went wrong, or null.
-  Future<String?> saveText(String memo) async {
-    final trimmed = memo.trim();
-    if (trimmed == (_memo ?? '')) return null;
-    try {
-      await gateway.saveNote(recordId: recordId, note: trimmed);
-    } on RecordNoteException catch (error) {
-      return error.message;
-    } catch (error) {
-      return failureLine(error, '총평을 저장하지 못했어요. 다시 시도해 주세요.');
-    }
-    if (_disposed) return null;
-    _memo = trimmed;
-    notifyListeners();
-    onSaved?.call();
-    return null;
-  }
-
   static const _loadFailure = '총평을 불러오지 못했어요. 다시 시도해 주세요.';
 
   @override
   void dispose() {
-    _disposed = true;
+    note.removeListener(notifyListeners);
     super.dispose();
   }
 }

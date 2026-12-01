@@ -201,7 +201,7 @@ void main() {
       calls = <(String, Map<String, Object?>)>[];
       reply = null;
       gateway = ContractSavedDrinksGateway(
-        SoolgyulApi((route, body) async {
+        SoolgyulApi((route, body, {query = const {}}) async {
           calls.add((route.name, body));
           return reply;
         }, server: Uri.parse('https://example.supabase.co')),

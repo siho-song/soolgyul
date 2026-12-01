@@ -15,7 +15,8 @@ import flutterWire from "../fixtures/sensory_flutter_wire_v2.json" with {
 };
 import { assert as check, same as equal } from "../helpers/assert.ts";
 import { answersOf } from "../helpers/card_fixture_record.ts";
-import { tasteCardRequest } from "../helpers/taste_card_service.ts";
+import { ITEM, tasteCardRequest } from "../helpers/taste_card_service.ts";
+import { questionnaireFor } from "../../_shared/taste_card/questions/questionnaire.ts";
 
 const answer = (
   question_key: string,
@@ -58,13 +59,11 @@ Deno.test("sensory registry is the published one, and the app sends its version"
   // Ten gauges of five steps, each liked or not.
   equal(options.filter((item) => item.kind === "level").length, 10 * 5 * 2);
   equal(options.filter((item) => item.kind === "revisit").length, 4);
-  const submission = await Deno.readTextFile(
-    new URL(
-      "../../../../lib/src/features/taste_card/data/sensory_submission.dart",
-      import.meta.url,
-    ),
+  // The app sends the version its questionnaire was served with.
+  equal(
+    questionnaireFor(ITEM, "wine", "red_wine").version,
+    SENSORY_QUESTIONNAIRE_VERSION,
   );
-  check(submission.includes(`'${SENSORY_QUESTIONNAIRE_VERSION}'`));
   equal(SENSORY_QUESTIONNAIRE_VERSION, "sensory-questionnaire-v2");
 });
 

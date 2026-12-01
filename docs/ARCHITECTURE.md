@@ -76,7 +76,8 @@ Flutter는 repository 원천 자료나 Supabase table을 임의로 읽지 않고
 - Edge Functions (`functions/`): 서버 판정이 필요한 application boundary다. `tools/deploy_functions.sh`가 커밋된 tree의 사본에서 함수가 import하는 JSON(사전 등)을 gzip 모듈로 묶고 Deno test를 거친 뒤 배포한다.
   - `taste-card-generations`: 술결카드 생성(익명 첫 기록과 인증 반복 기록).
   - `taste-card-conversions`: 익명 첫 결과를 계정으로 한 번만 전환.
-  - `taste-card-results`: 저장된 결과의 owner 조회.
+  - `taste-card-results`: 저장된 결과의 owner 조회, 고친 답으로 다시 쓰기와 그 전에 보여 줄 노트 미리보기, 삭제.
+  - `questionnaires`: 한 술의 질문판. 술의 주종과 종류로 향 메뉴, 맛·여운 눈금, 외관 선지를 골라 방문자와 회원에게 똑같이 준다.
   - `taste-fit`: 함께 보이는 상품들이 사용자의 저장된 술결과 맞는지 판정(뱃지·태그·한 문장·맛 수치, 목록에서의 순서와 보일지).
   - `save-drink`: 회원이 상품을 저장한 술에 넣는다. 그때 보이는 판정을 서버가 다시 내려 함께 저장한다.
   - `label-pick`: 회원이 찍은 병 사진이 앱이 고른 후보 가운데 어느 상품인지 판정. 후보의 이름·생산자·상품 사진은 catalog에서 읽고, Claude Haiku가 라벨을 직접 읽어 고른다. 모델이 확신한 상품, 확신하지 못했지만 catalog 상품 사진과 같은 상품, 모델이 반박하지 않은 앱의 확실 판단만 답하고 나머지는 답하지 않는다. 회원인지는 Auth에 묻지 않고 세션 토큰의 서명과 만료만으로 확인한다: 답이 catalog 상품 ID뿐이고 사진마다 그 확인을 기다리기 때문이다.
@@ -166,7 +167,7 @@ authenticated record ─┘
 - 입력은 설문 답변과 상품 하나뿐이다. 과거 기록과 메모는 카드에 쓰지 않는다. 엔진은 Supabase, Flutter, HTTP, clock, random, filesystem을 모르는 순수 함수다. Dart와 TypeScript에 규칙을 중복 구현하지 않는다. runtime에서 LLM을 호출하지 않으며 제품명별 분기도 두지 않는다.
 - 카탈로그가 더 이상 내주지 않는 상품(검색 뒤 비공개된 경우)은 카드를 쓰지 않고 거절한다. timeout과 read failure는 근거가 아니며, 카탈로그가 이 상태이면 final 대신 재시도 가능한 상태로 남긴다.
 - 카드의 두 이유 칸은 기록 읽기 → `evidence` → `selection`이 고른 이유를 `writing/reasons.ts`가 쓰고(맛·향·잔 안의 관계·원인 이름·낱말·밑줄은 `writing/reason_*.ts`로 나뉜다), 태그와 한 줄 요약은 `writing/tags.ts`가 쓴다. 감각·종류·향을 부르는 낱말은 `writing/words.ts`가 소유하고 조사는 `_shared/korean.ts`가 붙인다. 별명은 답에서 `nickname/`이 고른다. `card_text.ts`가 이들을 한 장으로 모은다.
-- 공개 view는 `TasteCardResultEnvelope` 하나이며 `service/types.ts`와 `service/serialization.ts`가 wire를 소유한다. Flutter는 `lib/src/features/taste_card/data/taste_card_wire_parser.dart`로 parse한다. 기록(private snapshot)은 Flutter에 노출하지 않는다.
+- 공개 카드는 계약(`contracts/openapi.yaml`)의 `TasteCard` 하나이며, 서버는 생성된 타입을 `service/types.ts`에서 이름 붙여 쓰고 저장된 카드는 `service/serialization.ts`가 검증한다. Flutter는 생성된 `fromJson`으로 읽고 `taste_card_wire.dart`가 화면의 view data로 옮긴다. 기록(private snapshot)은 Flutter에 노출하지 않는다.
 - 기록 완료 시 당시 카드를 다시 쓸 수 있는 snapshot(그날의 답과 술의 값)을 기록에 연결한다. 이후 기록·catalog·rule이 바뀌어도 과거 카드를 자동 재계산해 덮어쓰지 않는다.
 
 ## 핵심 흐름

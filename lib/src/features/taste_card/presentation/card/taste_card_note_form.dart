@@ -37,8 +37,6 @@ abstract final class _DraftBox {
 class _NoteDraft extends ChangeNotifier {
   _NoteDraft({
     required this.entries,
-    required this.price,
-    required this.memo,
     required this.opener,
     this.answers,
     this.flow,
@@ -46,7 +44,6 @@ class _NoteDraft extends ChangeNotifier {
     if (flow case final flow?) {
       _openingAnswers = answers!.questions!.registry.readAnswers(flow);
     }
-    final stored = price?.price;
     final note = entries.note;
     final opening = <String, String>{
       _DraftBox.rating: switch (note?.rating) {
@@ -59,12 +56,12 @@ class _NoteDraft extends ChangeNotifier {
       },
       _DraftBox.companionPlace: note?.companionPlace ?? '',
       _DraftBox.pairing: note?.pairing ?? '',
-      _DraftBox.price: switch (stored?.amount) {
+      _DraftBox.price: switch (note?.priceWon) {
         final won? => groupWon(won),
         null => '',
       },
-      _DraftBox.place: stored?.place ?? '',
-      _DraftBox.overall: memo?.memo ?? '',
+      _DraftBox.place: note?.purchasePlace ?? '',
+      _DraftBox.overall: note?.memo?.trim() ?? '',
     };
     for (final key in _DraftBox.all) {
       final box = _Box(opening[key]!);
@@ -93,9 +90,8 @@ class _NoteDraft extends ChangeNotifier {
     texture = note?.appearanceTexture;
   }
 
+  /// The record's tasting note, the price and the 총평 among its fields.
   final TastingNoteEditor entries;
-  final RecordPriceEditor? price;
-  final RecordMemoEditor? memo;
   final TasteCardNoteOpener opener;
 
   /// The record's answers, which 완료 corrects; null where they cannot be.
@@ -256,16 +252,18 @@ class _NoteDraft extends ChangeNotifier {
       appearanceTexture: texture != entries.note?.appearanceTexture
           ? ToSet(texture)
           : null,
+      // The price and where it was bought are kept together.
+      priceWon: changed(_DraftBox.price) || changed(_DraftBox.place)
+          ? ToSet(parseWon(text(_DraftBox.price)))
+          : null,
+      purchasePlace: changed(_DraftBox.price) || changed(_DraftBox.place)
+          ? ToSet(_words(text(_DraftBox.place)))
+          : null,
+      memo: changed(_DraftBox.overall)
+          ? ToSet(_words(text(_DraftBox.overall)))
+          : null,
     );
-    final failures = <String?>[
-      await entries.save(patch),
-      await price?.save(
-        amount: parseWon(text(_DraftBox.price)),
-        place: _words(text(_DraftBox.place)),
-      ),
-      await memo?.saveText(text(_DraftBox.overall)),
-    ];
-    final failure = failures.nonNulls.firstOrNull;
+    final failure = await entries.save(patch);
     // The answers are kept as corrections, which the card is written again
     // from when it is shown or left.
     if (failure == null && _answersChanged) answers!.keep(_answered!);
@@ -341,7 +339,7 @@ class _NoteEditForm extends StatelessWidget {
     String hint, {
     TextInputType keyboard = TextInputType.text,
     List<TextInputFormatter>? formatters,
-    int maxLength = 100,
+    required int maxLength,
     int maxLines = 1,
   }) {
     final box = draft.box(key);
@@ -510,21 +508,36 @@ class _NoteEditForm extends StatelessWidget {
               formatters: const <TextInputFormatter>[_WonFormatter()],
               maxLength: 10,
             ),
-            _text(_DraftBox.place, '구입처', '와인샵'),
+            _text(
+              _DraftBox.place,
+              '구입처',
+              '와인샵',
+              maxLength: TastingNote.purchasePlaceMaxLength,
+            ),
           ),
           gap,
           revisitBox,
           gap,
           if (servingBox != null) ...<Widget>[servingBox, gap],
-          _text(_DraftBox.companionPlace, '누구와 어디서', '친구와 집에서'),
+          _text(
+            _DraftBox.companionPlace,
+            '누구와 어디서',
+            '친구와 집에서',
+            maxLength: TastingNote.companionPlaceMaxLength,
+          ),
           gap,
-          _text(_DraftBox.pairing, '페어링', '스테이크, 치즈'),
+          _text(
+            _DraftBox.pairing,
+            '페어링',
+            '스테이크, 치즈',
+            maxLength: TastingNote.pairingMaxLength,
+          ),
           gap,
           _text(
             _DraftBox.overall,
             '총평',
             '이 술을 한 줄로 남겨 보세요',
-            maxLength: 2000,
+            maxLength: TastingNote.memoMaxLength,
             maxLines: 5,
           ),
         ],
@@ -583,7 +596,7 @@ class _WonFormatter extends TextInputFormatter {
     final digits = newValue.text.replaceAll(RegExp('[^0-9]'), '');
     if (digits.isEmpty) return const TextEditingValue();
     final won = int.parse(digits);
-    if (won > maxWon) return oldValue;
+    if (won > TastingNote.priceWonMax) return oldValue;
     final text = groupWon(won);
     // The digits before the cursor stay before it.
     final cursor = newValue.selection.baseOffset.clamp(0, newValue.text.length);

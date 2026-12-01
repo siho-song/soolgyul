@@ -37,7 +37,7 @@ class _Server {
       <(String, Map<String, Object?>)>[];
   Object? Function(String name) answer = (_) => null;
 
-  SoolgyulApi get api => SoolgyulApi((route, body) async {
+  SoolgyulApi get api => SoolgyulApi((route, body, {query = const {}}) async {
     calls.add((route.name, body));
     final reply = answer(route.name);
     if (reply is Exception || reply is Error) throw reply!;

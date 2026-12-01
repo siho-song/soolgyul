@@ -1,3 +1,5 @@
+// One record's card (contract createTasteCard): POST the answers, get the
+// card or when to ask again. A visitor and a member are asked alike.
 import {
   answerBeforeWork,
   jsonResponse,
@@ -15,6 +17,7 @@ import {
 } from "../_shared/taste_card/service/dependencies.ts";
 import { parseCreateTasteCardResultRequest } from "../_shared/taste_card/service/serialization.ts";
 import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
+import type { CreateTasteCardResponse } from "../_shared/contract/api.g.ts";
 
 export async function handleTasteCardGenerationRequest(
   request: Request,
@@ -31,7 +34,7 @@ export async function handleTasteCardGenerationRequest(
       resolveAuth(request),
       clientAddressDigest(request),
     ]);
-    const result = await createTasteCardResult(
+    const result: CreateTasteCardResponse = await createTasteCardResult(
       resolved,
       parseCreateTasteCardResultRequest(body),
       auth,

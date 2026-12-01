@@ -7,13 +7,10 @@ import 'package:soolgyul/src/app/flows/flow_host.dart';
 import 'package:soolgyul/src/app/flows/taste_card_coordinator.dart';
 import 'package:soolgyul/src/app/state/sensory_session.dart';
 import 'package:soolgyul/src/app/state/taste_card_flow_state.dart';
-import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
-import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
 
@@ -91,12 +88,16 @@ CreateTasteCardResultRequest _request({
   idempotencyKey: idempotencyKey,
   anonymousSessionId: anonymousSessionId,
   questionnaireVersion: 'test',
-  alcoholIdentification: const AlcoholIdentificationInput.catalogMatch(
+  alcoholIdentification: const DrinkIdentification(
     alcoholItemId: 'drink',
     alcoholNameSnapshot: '테스트 와인',
+    category: null,
   ),
-  answers: const <QuestionnaireAnswerInput>[],
-  look: look,
+  answers: const <QuestionAnswer>[],
+  look: RecordLook(
+    appearance: look['appearance'],
+    appearanceTexture: look['appearance_texture'],
+  ),
 );
 
 final _card = TasteCardResult(
@@ -209,26 +210,20 @@ void main() {
           note: const {'appearance': 'ruby', 'appearance_texture': 'medium'},
         );
 
-    test(
-      'are kept on the record\'s tasting note before its card shows',
-      () async {
-        final notes = _Notes();
-        final coordinator = withNotes(notes);
-        unawaited(submitWith(coordinator));
-        cards.answers.single.complete(TasteCardFinalOutcome(_card));
-        await pumpEventQueue();
-        expect(notes.saved, {
-          _card.recordId: {
-            'appearance': 'ruby',
-            'appearance_texture': 'medium',
-          },
-        });
-        expect(coordinator.state.result, _card);
-        // A member's are saved to the note, not sent with the answers.
-        expect(cards.requests.single.look, isEmpty);
-        expect(cards.requests.single.toJson().containsKey('look'), isFalse);
-      },
-    );
+    test('of a member\'s card go with its request, which the server saves '
+        'with the card: nothing is saved apart', () async {
+      final notes = _Notes();
+      final coordinator = withNotes(notes);
+      unawaited(submitWith(coordinator));
+      expect(cards.requests.single.look?.toJson(), {
+        'appearance': 'ruby',
+        'appearance_texture': 'medium',
+      });
+      cards.answers.single.complete(TasteCardFinalOutcome(_card));
+      await pumpEventQueue();
+      expect(notes.saved, isEmpty);
+      expect(coordinator.state.result, _card);
+    });
 
     test('of a visitor\'s card go with its request, so the card carries '
         'them to whoever claims it, and a claim saves nothing again', () async {
@@ -245,7 +240,7 @@ void main() {
       );
       final sent = cards.requests.single;
       expect(sent.anonymousSessionId, isNotNull);
-      expect(sent.toJson()['look'], {
+      expect(sent.look?.toJson(), {
         'appearance': 'ruby',
         'appearance_texture': 'medium',
       });
@@ -387,17 +382,13 @@ void main() {
     expect(coordinator.state.phase, TasteCardFlowPhase.failure);
   });
 
-  test('a look changed is another request for a visitor, whose look is '
-      'sent with the answers; a member\'s is saved apart', () async {
-    final data = SensoryQuestionnaireData(
-      registry: sensoryRegistry(),
-      aromaMenu: OnboardingAromaMenu.forDrink('wine', 'red_wine'),
-      gauges: gaugesFor('wine', 'red_wine'),
-    );
+  test('a look changed is another request, as the look is sent with the '
+      'answers', () async {
+    final data = questionnaireData('wine', 'red_wine');
     final session = SensorySession()
       ..data = data
       ..flow = data.registry.createFlow(data.gauges);
-    for (final (signedIn, changes) in [(true, isFalse), (false, isTrue)]) {
+    for (final signedIn in [true, false]) {
       cards.signedIn = signedIn;
       session.look.clear();
       coordinator
@@ -417,7 +408,7 @@ void main() {
 
       session.look['appearance'] = 'ruby';
       coordinator.noteSensoryAnswersChanged(session);
-      expect(coordinator.state.idempotencyKey != key, changes);
+      expect(coordinator.state.idempotencyKey, isNot(key));
     }
   });
 

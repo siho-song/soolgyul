@@ -6,11 +6,15 @@ export type Failure = {
 
 export type FailureCode =
   | "authentication_required"
-  | "authorization_required"
   | "record_id_required"
   | "active_account_required"
   | "note_invalid"
   | "record_not_found"
+  | "catalog_item_not_found"
+  | "result_not_found"
+  | "revision_conflict"
+  | "anonymous_generation_limit_reached"
+  | "authorization_required"
   | "drink_not_found"
   | "drink_ids_invalid"
   | "lines_invalid"
@@ -78,6 +82,331 @@ export type CardTag = {
 };
 
 export type CardTagKind = "liked" | "less" | "burden" | "more" | "fine";
+
+export type Questionnaire = {
+  drink_id: string;
+  version: string;
+  aromas: QuestionnaireAroma[];
+  aroma_menu: AromaMenuGroup[];
+  gauges: GaugeSheet;
+  look: LookChoice[];
+};
+
+export type QuestionnaireAroma = {
+  key: string;
+  label: string;
+};
+
+export type AromaMenuGroup = {
+  title: string;
+  aroma_keys: string[];
+};
+
+export type GaugeSheet = {
+  palate: QuestionGauge[];
+  finish: QuestionGauge[];
+};
+
+export type QuestionGauge = {
+  axis: string;
+  label: string;
+  levels: GaugeStep[];
+  ends: string[] | null;
+};
+
+export type GaugeStep = {
+  term: string;
+  hint: string | null;
+};
+
+export type LookChoice = {
+  field: LookField;
+  label: string;
+  prompt: string;
+  options: LookOption[];
+};
+
+export type LookField = "appearance" | "appearance_texture";
+
+export type LookOption = {
+  key: string;
+  label: string;
+  swatch: string | null;
+  icon: string | null;
+};
+
+export type DrinkIdentification = {
+  mode: "catalog_match";
+  alcohol_item_id: string;
+  alcohol_name_snapshot: string;
+  category: TasteCardCategory | null;
+};
+
+export type TasteCardCategory =
+  | "wine"
+  | "whisky"
+  | "korean_traditional"
+  | "sake";
+
+export type QuestionAnswer = {
+  question_key: string;
+  selected_option_keys: string[];
+  free_text?: string | null;
+};
+
+export type CorrectedAnswers = {
+  answers: QuestionAnswer[];
+};
+
+export type RecordLook = {
+  appearance?: string;
+  appearance_texture?: string;
+};
+
+export type TasteCardOutcome = TasteCardFinal | TasteCardRetry;
+
+export type TasteCardFinal = {
+  state: "final";
+  result: TasteCard;
+};
+
+export type TasteCardRetry = {
+  state: "retryable";
+  idempotency_key: string;
+  attempt_ref: string;
+  error_code: TasteCardRetryCode;
+  retry_after_ms: number | null;
+};
+
+export type TasteCardRetryCode =
+  | "catalog_unavailable"
+  | "engine_temporarily_unavailable";
+
+export type TasteCard = {
+  result_id: string;
+  record_id: string | null;
+  snapshot_ref: string;
+  ownership_state: TasteCardOwnership;
+  alcohol_identification: DrinkIdentification;
+  view: TasteCardView;
+  conversion: TasteCardConversion | null;
+  created_at: string;
+};
+
+export type TasteCardOwnership = "anonymous" | "saved";
+
+export type TasteCardConversion = {
+  anonymous_session_id: string;
+  conversion_token: string;
+};
+
+export type TasteCardDeletion = {
+  deleted: boolean;
+};
+
+export type TasteCardAnswers = {
+  revisable: boolean;
+  answers: QuestionAnswer[];
+};
+
+export type TasteCardNotePreview = {
+  note: TasteCardNote | null;
+};
+
+export type TasteCardView = {
+  product: TasteCardProduct;
+  bite: TasteCardBite;
+  positive: TasteCardParagraph[];
+  burden: TasteCardParagraph[];
+  balanced: TasteCardParagraph[];
+  note?: TasteCardNote | null;
+  metadata: TasteCardMetadata;
+};
+
+export type TasteCardProduct = {
+  drink_name_snapshot: string;
+  user_name: string | null;
+  image_reference: TasteCardImage | null;
+  category_label: string | null;
+  style_label?: string | null;
+  abv_percent?: number | null;
+};
+
+export type TasteCardImage = {
+  source: TasteCardImageSource;
+  reference: string;
+};
+
+export type TasteCardImageSource =
+  | "user_photo"
+  | "catalog"
+  | "category_fallback";
+
+export type TasteCardBite = {
+  nickname: string;
+  tags: TasteCardTag[];
+  summary: string;
+  brief?: string | null;
+  guide: TasteCardGuide | null;
+};
+
+export type TasteCardTag = {
+  label: string;
+  kind: CardTagKind;
+  term?: TasteCardTerm | null;
+};
+
+export type TasteCardTerm = {
+  key?: string;
+  word: string;
+  label: string;
+  kind: string;
+  description: string;
+};
+
+export type TasteCardParagraph = {
+  answer: string;
+  text: string;
+  terms?: TasteCardTerm[];
+};
+
+export type TasteCardGuide = {
+  head: string;
+  picks: TasteCardGuidePick[];
+  tip: string | null;
+  levels: TasteCardGuideLevel[];
+  directions: TasteCardGuideDirection[];
+  profile?: TasteCardGuideProfileLine[] | null;
+};
+
+export type TasteCardGuidePick = {
+  country: string | null;
+  place: string | null;
+  keyword: string;
+  words?: TasteCardGuideWord[];
+  labelWord?: boolean;
+  note: string | null;
+  term?: TasteCardTerm | null;
+};
+
+export type TasteCardGuideWord = {
+  text: string;
+  term?: TasteCardTerm | null;
+};
+
+export type TasteCardGuideLevel = {
+  label: string;
+  mark: number;
+  range: string;
+  word?: string | null;
+  term?: TasteCardTerm | null;
+};
+
+export type TasteCardGuideDirection = {
+  word: string;
+  change: TasteCardGuideChange;
+};
+
+export type TasteCardGuideChange = "keep" | "lower" | "higher";
+
+export type TasteCardGuideProfileLine = {
+  label: string;
+  words: string[];
+};
+
+export type TasteCardMetadata = {
+  snapshot_ref: string;
+  schema_version: 3;
+  engine_version: string;
+  generated_at: string;
+  generated_from_record_ref: string;
+};
+
+export type TasteCardNote = {
+  original_name: string | null;
+  facts: TasteCardNoteFact[];
+  nose: TasteCardNoteGroup[];
+  balance: TasteCardNoteGauge[];
+  texture: TasteCardNoteGroup[];
+  finish_balance?: TasteCardNoteGauge[];
+  revisit: string | null;
+  appearance: TasteCardNoteAppearance | null;
+  serving: TasteCardNoteServing | null;
+  words?: TasteCardNoteWords;
+};
+
+export type TasteCardNoteFact = {
+  label: string;
+  value: string;
+};
+
+export type TasteCardNoteGroup = {
+  label: string;
+  marks: TasteCardNoteMark[];
+};
+
+export type TasteCardNoteMark = {
+  label: string;
+  felt: TasteCardNoteFelt;
+};
+
+export type TasteCardNoteFelt =
+  | "liked"
+  | "less"
+  | "burden"
+  | "more"
+  | "fine"
+  | "noticed";
+
+export type TasteCardNoteGauge = {
+  key: string;
+  label: string;
+  mark: number | null;
+  word: string | null;
+  felt: TasteCardNoteFelt | null;
+  said: string | null;
+  level?: number;
+  ends?: string[];
+};
+
+export type TasteCardNoteAppearance = {
+  label: string;
+  groups: TasteCardNoteLook[];
+};
+
+export type TasteCardNoteLook = {
+  key: LookField;
+  label: string;
+  prompt: string;
+  options: TasteCardNoteOption[];
+  chosen?: string;
+};
+
+export type TasteCardNoteServing = {
+  label: string;
+  prompt: string;
+  options: TasteCardNoteOption[];
+};
+
+export type TasteCardNoteOption = {
+  key: string;
+  label: string;
+  swatch?: string | null;
+  icon?: string;
+  short?: string;
+};
+
+export type TasteCardNoteWords = {
+  groups: TasteCardNoteWordGroup[];
+  revisit: Record<string, string>;
+};
+
+export type TasteCardNoteWordGroup = {
+  felt: TasteCardNoteWordFelt;
+  label: string;
+};
+
+export type TasteCardNoteWordFelt = "liked" | "missed";
 
 export type Drink = {
   id: string;
@@ -222,6 +551,65 @@ export type IsMyDrinkSavedRequest = {
   p_drink_id: string;
 };
 export type IsMyDrinkSavedResponse = boolean;
+
+export type GetQuestionnaireRequest = {
+  drink_id: string;
+};
+export type GetQuestionnaireResponse = Questionnaire;
+
+export type CreateTasteCardRequest = {
+  idempotency_key: string;
+  anonymous_session_id: string | null;
+  questionnaire_version: string;
+  alcohol_identification: DrinkIdentification;
+  answers: QuestionAnswer[];
+  q7_free_text?: string | null;
+  photo_asset_id?: string | null;
+  look?: RecordLook | null;
+};
+export type CreateTasteCardResponse = TasteCardOutcome;
+
+export type ConvertTasteCardRequest = {
+  anonymous_session_id: string;
+  result_id: string;
+  conversion_token: string;
+  idempotency_key: string;
+};
+export type ConvertTasteCardResponse = TasteCard;
+
+export type GetTasteCardRequest = Record<string, never>;
+export type GetTasteCardQuery = {
+  result_id: string;
+};
+export type GetTasteCardResponse = TasteCard;
+
+export type ReviseTasteCardRequest = {
+  answers: QuestionAnswer[];
+};
+export type ReviseTasteCardQuery = {
+  result_id: string;
+};
+export type ReviseTasteCardResponse = TasteCard;
+
+export type DeleteTasteCardRequest = Record<string, never>;
+export type DeleteTasteCardQuery = {
+  result_id: string;
+};
+export type DeleteTasteCardResponse = TasteCardDeletion;
+
+export type GetTasteCardAnswersRequest = Record<string, never>;
+export type GetTasteCardAnswersQuery = {
+  result_id: string;
+};
+export type GetTasteCardAnswersResponse = TasteCardAnswers;
+
+export type PreviewTasteCardNoteRequest = {
+  answers: QuestionAnswer[];
+};
+export type PreviewTasteCardNoteQuery = {
+  result_id: string;
+};
+export type PreviewTasteCardNoteResponse = TasteCardNotePreview;
 
 export type SearchCatalogRequest = {
   p_query: string;

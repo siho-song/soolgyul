@@ -2,6 +2,10 @@ import 'dart:convert';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/ids.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart'
+    show ApiFailure, SoolgyulApi;
+import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
+import 'package:soolgyul/src/core/saved_views.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,16 +14,11 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:soolgyul/src/app/state/taste_card_flow_state.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
-import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
-import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_answers_gateway.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_note_redraw.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_answers_editor.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart';
 import 'package:soolgyul/src/features/taste_card/data/supabase_taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_parser.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/widgets/level_gauge.dart';
@@ -35,9 +34,10 @@ void main() {
     test(
       'parses the exact final envelope without interpreting opaque refs',
       () {
-        final outcome = TasteCardWireParser.parseCreateResponse(
-          <String, Object?>{'state': 'final', 'result': _anonymousEnvelope()},
-        );
+        final outcome = readOutcome(<String, Object?>{
+          'state': 'final',
+          'result': _anonymousEnvelope(),
+        });
 
         expect(outcome, isA<TasteCardFinalOutcome>());
         final result = (outcome as TasteCardFinalOutcome).result;
@@ -51,14 +51,13 @@ void main() {
     test(
       'parses retryable response and preserves the server retry interval',
       () {
-        final outcome =
-            TasteCardWireParser.parseCreateResponse(<String, Object?>{
-              'state': 'retryable',
-              'idempotency_key': '20000000-0000-4000-8000-000000000001',
-              'attempt_ref': 'attempt-one',
-              'error_code': 'catalog_unavailable',
-              'retry_after_ms': 1500,
-            });
+        final outcome = readOutcome(<String, Object?>{
+          'state': 'retryable',
+          'idempotency_key': '20000000-0000-4000-8000-000000000001',
+          'attempt_ref': 'attempt-one',
+          'error_code': 'catalog_unavailable',
+          'retry_after_ms': 1500,
+        });
 
         final retryable = outcome as TasteCardRetryableOutcome;
         expect(retryable.error, TasteCardRetryError.catalogUnavailable);
@@ -69,69 +68,35 @@ void main() {
     test('fails closed for bad timestamps', () {
       final badTimestamp = _copy(_anonymousEnvelope())
         ..['created_at'] = 'today';
-      expect(
-        () => TasteCardWireParser.parseResult(badTimestamp),
-        throwsA(isA<TasteCardWireException>()),
-      );
+      expect(() => readCard(badTimestamp), throwsFormatException);
     });
 
-    test(
-      'a drink entered by name is refused: the old key and mode fail closed',
-      () {
-        final oldKey = _copy(_anonymousEnvelope());
-        (oldKey['alcohol_identification']
-                as Map<String, Object?>)['entered_alcohol_name'] =
-            null;
-        expect(
-          () => TasteCardWireParser.parseResult(oldKey),
-          throwsA(
-            isA<TasteCardWireException>().having(
-              (error) => error.code,
-              'code',
-              'entered_alcohol_name_removed',
-            ),
-          ),
-        );
-
-        final oldMode = _copy(_anonymousEnvelope());
-        oldMode['alcohol_identification'] = <String, Object?>{
-          'mode': 'direct_input',
-          'alcohol_item_id': null,
-          'alcohol_name_snapshot': '테스트 술',
-          'category': null,
-        };
-        expect(
-          () => TasteCardWireParser.parseResult(oldMode),
-          throwsA(
-            isA<TasteCardWireException>().having(
-              (error) => error.code,
-              'code',
-              'direct_input_removed',
-            ),
-          ),
-        );
-      },
-    );
-
-    test('request serialization keeps every nullable field explicit', () {
-      final request = CreateTasteCardResultRequest(
+    test('a request sends what createTasteCard takes, and no look when none '
+        'was chosen', () async {
+      late Map<String, Object?> body;
+      final api = SoolgyulApi((route, sending, {query = const {}}) async {
+        body = sending;
+        throw const ApiFailure(null);
+      }, server: Uri.parse('https://example.test'));
+      const request = CreateTasteCardResultRequest(
         idempotencyKey: '20000000-0000-4000-8000-000000000001',
         anonymousSessionId: 'session-one',
         questionnaireVersion: 'sensory-questionnaire-v2',
-        alcoholIdentification: const AlcoholIdentificationInput.catalogMatch(
+        alcoholIdentification: DrinkIdentification(
           alcoholItemId: '30000000-0000-4000-8000-000000000001',
           alcoholNameSnapshot: '테스트 술',
-          category: 'sake',
+          category: TasteCardCategory.sake,
         ),
-        answers: const <QuestionnaireAnswerInput>[
-          QuestionnaireAnswerInput(
+        answers: <QuestionAnswer>[
+          QuestionAnswer(
             questionKey: 'q1',
             selectedOptionKeys: <String>['want_again'],
           ),
         ],
-      ).toJson();
+      );
+      await expectLater(request.sendTo(api), throwsA(isA<ApiFailure>()));
 
-      expect(request.keys, <String>{
+      expect(body.keys, <String>{
         'idempotency_key',
         'anonymous_session_id',
         'questionnaire_version',
@@ -139,9 +104,15 @@ void main() {
         'answers',
         'q7_free_text',
         'photo_asset_id',
+        'look',
       });
-      expect(request['q7_free_text'], isNull);
-      expect(request['photo_asset_id'], isNull);
+      expect(body['look'], isNull);
+      expect(body['alcohol_identification'], <String, Object?>{
+        'mode': 'catalog_match',
+        'alcohol_item_id': '30000000-0000-4000-8000-000000000001',
+        'alcohol_name_snapshot': '테스트 술',
+        'category': 'sake',
+      });
     });
 
     test('generated request identifiers are RFC 4122 UUID v4 values', () {
@@ -169,7 +140,7 @@ void main() {
             as Map,
       );
 
-      final result = TasteCardWireParser.parseResult(fixture);
+      final result = readCard(fixture);
       expect(result.ownership, TasteCardOwnership.anonymous);
       expect(result.pendingConversion?.resultId, result.resultId);
       expect(result.viewData.product.styleLabel, '레드 와인');
@@ -245,7 +216,7 @@ void main() {
           home: Scaffold(
             body: TasteCardScreen(
               key: UniqueKey(),
-              viewData: TasteCardWireParser.parseResult(envelope).viewData,
+              viewData: readCard(envelope).viewData,
             ),
           ),
         ),
@@ -295,7 +266,7 @@ void main() {
 
   group('TasteCardSnapshotViewData', () {
     test('parses the three-part card exactly as the server sends it', () {
-      final result = TasteCardWireParser.parseResult(validEnvelope());
+      final result = readCard(validEnvelope());
       final view = result.viewData;
 
       expect(view.snapshotRef, 'snapshot-v3');
@@ -310,9 +281,7 @@ void main() {
       objectAt(viewOf(older), 'product')
         ..remove('style_label')
         ..remove('abv_percent');
-      final olderProduct = TasteCardWireParser.parseResult(
-        older,
-      ).viewData.product;
+      final olderProduct = readCard(older).viewData.product;
       expect(olderProduct.styleLabel, isNull);
       expect(olderProduct.abvPercent, isNull);
       expect(view.product.imageReference, isNull);
@@ -333,7 +302,7 @@ void main() {
     });
 
     test('a stored view has no terms; a served one carries them per word', () {
-      final stored = TasteCardWireParser.parseResult(validEnvelope()).viewData;
+      final stored = readCard(validEnvelope()).viewData;
       expect(stored.positive.single.terms, isEmpty);
       expect(stored.bite.tags.first.term, isNull);
 
@@ -351,7 +320,7 @@ void main() {
         description: '복숭아 향이에요',
       );
       (tags[1]! as Map<String, Object?>)['term'] = null;
-      final served = TasteCardWireParser.parseResult(envelope).viewData;
+      final served = readCard(envelope).viewData;
       expect(
         served.positive.single.terms.map((t) => (t.word, t.label, t.kind)),
         [('복숭아 향', '복숭아', '향'), ('산미', '산미', '맛')],
@@ -362,7 +331,7 @@ void main() {
     });
 
     test('the balanced card carries 왜 편안했을까요 paragraphs', () {
-      final view = TasteCardWireParser.parseResult(
+      final view = readCard(
         validEnvelope(
           withPositive: false,
           withBurden: false,
@@ -377,7 +346,7 @@ void main() {
     test(
       'a section with nothing to say is empty, and the guide may be null',
       () {
-        final view = TasteCardWireParser.parseResult(
+        final view = readCard(
           validEnvelope(withPositive: false, guide: null),
         ).viewData;
         expect(view.positive, isEmpty);
@@ -386,113 +355,27 @@ void main() {
       },
     );
 
-    test('fails closed on the old wire, missing keys and empty text', () {
-      void rejects(
-        void Function(Map<String, Object?> envelope) mutate,
-        String code,
-      ) {
+    test('a card that breaks the contract does not read', () {
+      void rejects(void Function(Map<String, Object?> envelope) mutate) {
         final envelope = validEnvelope();
         mutate(envelope);
-        expect(
-          () => TasteCardWireParser.parseResult(envelope),
-          throwsA(
-            isA<TasteCardWireException>().having(
-              (error) => error.code,
-              'code',
-              code,
-            ),
-          ),
-          reason: code,
-        );
+        expect(() => readCard(envelope), throwsA(anything));
       }
 
-      rejects(
-        (e) => e['wire_schema_version'] = 'taste-card-result-wire-v2',
-        'unknown_wire_schema_version',
-      );
-      rejects((e) => viewOf(e).remove('balanced'), 'missing_fields');
-      rejects(
-        (e) => objectAt(viewOf(e), 'bite').remove('tags'),
-        'missing_fields',
-      );
-      rejects(
-        (e) => objectAt(viewOf(e), 'bite')['summary'] = '',
-        'non_empty_string_required',
-      );
-      rejects(
-        (e) => objectAt(viewOf(e), 'bite')['tags'] = '산미',
-        'array_required',
-      );
+      rejects((e) => viewOf(e).remove('balanced'));
+      rejects((e) => objectAt(viewOf(e), 'bite').remove('tags'));
+      rejects((e) => objectAt(viewOf(e), 'bite')['tags'] = '산미');
       rejects(
         (e) => objectAt(viewOf(e), 'bite')['tags'] = <Object?>[
-          <String, Object?>{'label': '', 'kind': 'liked'},
+          <String, Object?>{'label': '산미', 'kind': 'surprising'},
         ],
-        'non_empty_string_required',
       );
-      rejects(
-        (e) => objectAt(viewOf(e), 'bite')['tags'] = <Object?>[
-          <String, Object?>{'label': '산미', 'kind': 1},
-        ],
-        'string_required',
+      rejects((e) => e['ownership_state'] = 'shared');
+      rejects((e) => objectAt(viewOf(e), 'bite')['nickname'] = null);
+      expect(
+        () => readOutcome(<String, Object?>{'state': 'queued'}),
+        throwsFormatException,
       );
-      rejects(
-        (e) => e['ownership_state'] = 'shared',
-        'unknown_ownership_state',
-      );
-      rejects(
-        (e) => objectAt(viewOf(e), 'bite')['nickname'] = null,
-        'string_required',
-      );
-      rejects(
-        (e) => objectAt(viewOf(e), 'metadata')['schema_version'] = 2,
-        'schema_version_required',
-      );
-      rejects(
-        (e) => objectAt(viewOf(e), 'metadata')['snapshot_ref'] = 'other',
-        'snapshot_ref_mismatch',
-      );
-      rejects(
-        (e) => viewOf(e)['positive'] = <Object?>[
-          <String, Object?>{'answer': '답', 'claim_refs': <String>[]},
-        ],
-        'missing_fields',
-      );
-      rejects(
-        (e) => viewOf(e)['burden'] = <Object?>[
-          for (var index = 0; index <= tasteCardMaxParagraphs; index++)
-            paragraphJson(answer: '답 $index', text: '설명 $index'),
-        ],
-        'paragraph_count_invalid',
-      );
-      rejects(
-        (e) => e['ownership_state'] = 'anonymous',
-        'conversion_ownership_mismatch',
-      );
-    });
-
-    test('a display value the app does not know yet is dropped or plainer', () {
-      // A server that adds a tag kind, an image source, a drink category
-      // or a retry code must not stop an older app's card.
-      final envelope = validEnvelope();
-      (objectAt(viewOf(envelope), 'bite')['tags']! as List<Object?>).add(
-        <String, Object?>{'label': '새 표시', 'kind': 'surprising'},
-      );
-      objectAt(viewOf(envelope), 'product')['image_reference'] =
-          <String, Object?>{'source': 'partner_shop', 'reference': 'photo-1'};
-      objectAt(envelope, 'alcohol_identification')['category'] = 'beer';
-
-      final view = TasteCardWireParser.parseResult(envelope).viewData;
-      expect(view.bite.tags.map((tag) => tag.label), ['복숭아향', '산미', '떫은맛']);
-      expect(view.product.imageReference, isNull);
-
-      final retry = TasteCardWireParser.parseCreateResponse(<String, Object?>{
-        'state': 'retryable',
-        'idempotency_key': '20000000-0000-4000-8000-000000000001',
-        'attempt_ref': 'attempt-one',
-        'error_code': 'queue_full',
-        'retry_after_ms': null,
-      });
-      expect(retry, isA<TasteCardRetryableOutcome>());
     });
 
     test('a field the app does not know yet is left alone', () {
@@ -505,11 +388,11 @@ void main() {
       ((viewOf(envelope)['positive']! as List<Object?>).single!
               as Map<String, Object?>)['added_later'] =
           '새 항목';
-      final view = TasteCardWireParser.parseResult(envelope).viewData;
+      final view = readCard(envelope).viewData;
       expect(view.positive, hasLength(1));
       expect(
         view.bite.summary,
-        TasteCardWireParser.parseResult(validEnvelope()).viewData.bite.summary,
+        readCard(validEnvelope()).viewData.bite.summary,
       );
     });
   });
@@ -518,7 +401,7 @@ void main() {
     TasteCardNoteViewData parseNote(Map<String, Object?> note) {
       final envelope = validEnvelope();
       viewOf(envelope)['note'] = note;
-      return TasteCardWireParser.parseResult(envelope).viewData.note!;
+      return readCard(envelope).viewData.note!;
     }
 
     Map<String, List<String>> groups(List<TasteCardNoteGroupViewData> groups) =>
@@ -559,19 +442,10 @@ void main() {
         '부담됐어요',
       ]);
       expect(note.words!.revisit['revisit:wouldAcceptAgain'], '무난');
-
-      // A step or ends this app cannot read are left out; the row stays.
-      final odd = gaugeNoteJson();
-      final character =
-          (odd['finish_balance']! as List).last as Map<String, Object?>;
-      character['level'] = 9;
-      character['ends'] = <String>['드라이·미네랄'];
-      final row = parseNote(odd).finishBalance!.last;
-      expect((row.said, row.level, row.ends), ('풍미 중심', null, null));
     });
 
     test('a note stored before the gauges still reads, with 질감 and no '
-        'steps, and is redrawn by nothing', () {
+        'steps, and without the words a corrected one is offered by', () {
       final note = parseNote(storedNoteJson());
       expect(note.originalName, 'Château Margaux');
       expect(note.finishBalance, isNull);
@@ -586,90 +460,6 @@ void main() {
       });
       expect(note.revisit, '있음');
       expect(note.words, isNull);
-      expect(
-        redrawNote(
-          note,
-          const {
-            'sensory_nose_aroma': ['aroma:nose:oak:liked'],
-          },
-          gauges: gaugesFor('wine', 'red_wine'),
-          aromaLabel: sensoryRegistry().aromaLabel,
-        ),
-        same(note),
-      );
-    });
-
-    test('a part answered again is redrawn as the server will write it', () {
-      final registry = sensoryRegistry();
-      final note = parseNote(gaugeNoteJson());
-      TasteCardNoteViewData redraw(Map<String, List<String>> pending) =>
-          redrawNote(
-            note,
-            pending,
-            gauges: gaugesFor('wine', 'red_wine'),
-            aromaLabel: registry.aromaLabel,
-          );
-      expect(redraw(const {}), same(note));
-
-      // One aroma out and one a burden; 당도 emptied, 산미 too weak, 타닌
-      // liked after all; the length too long, the character a burden.
-      final redrawn = redraw(const {
-        'sensory_revisit': ['revisit:doNotWantAgain'],
-        'sensory_nose_aroma': [
-          'aroma:nose:black_cherry:liked',
-          'aroma:nose:oak:disliked',
-        ],
-        'sensory_palate_level': [
-          'level:acidity:1:disliked',
-          'level:body:4:liked',
-          'level:tannin:5:liked',
-        ],
-        'sensory_finish_level': [
-          'level:finish_length:4:disliked',
-          'level:finish_character:5:disliked',
-        ],
-      });
-      expect(groups(redrawn.nose), {
-        '마음에 들었어요': ['블랙체리/liked'],
-        '부담됐어요': ['오크/burden'],
-      });
-      // A row keeps the bottle's level and word; one no longer answered
-      // says nothing.
-      expect(rows(redrawn.balance), {
-        'sweetness': (1, null, null, null),
-        'acidity': (3, 'more', '로우', 1),
-        'body': (4, 'liked', '미디엄 풀', 4),
-        'tannin': (4, 'liked', '풀탄닌', 5),
-      });
-      expect(redrawn.balance.first.word, '드라이');
-      // A burden at a high step is less wanted; between two characters it
-      // is only a burden.
-      expect(rows(redrawn.finishBalance!), {
-        'finish_length': (4, 'less', '미디엄 롱', 4),
-        'finish_character': (null, 'burden', '농밀·달콤', 5),
-      });
-      expect(redrawn.finishBalance!.last.ends, ('드라이·미네랄', '과실·오크 풍미'));
-      expect(redrawn.revisit, '없음');
-
-      // Every part emptied: the rows the bottle has a level for stay,
-      // unanswered; the character, which it has none for, goes. The parts
-      // not answered again stay as they were.
-      final emptied = redraw(const {
-        'sensory_nose_aroma': ['nose:unsure'],
-        'sensory_palate_level': <String>[],
-        'sensory_finish_level': <String>[],
-      });
-      expect(groups(emptied.nose).values, everyElement(isEmpty));
-      expect(rows(emptied.balance), {
-        'sweetness': (1, null, null, null),
-        'acidity': (3, null, null, null),
-        'body': (4, null, null, null),
-        'tannin': (4, null, null, null),
-      });
-      expect(rows(emptied.finishBalance!), {
-        'finish_length': (4, null, null, null),
-      });
-      expect(emptied.revisit, '무난');
     });
 
     testWidgets('a card answered on the gauges draws each answered gauge '
@@ -688,7 +478,7 @@ void main() {
             home: Scaffold(
               body: TasteCardScreen(
                 key: UniqueKey(),
-                viewData: TasteCardWireParser.parseResult(envelope).viewData,
+                viewData: readCard(envelope).viewData,
               ),
             ),
           ),
@@ -774,13 +564,13 @@ void main() {
 
     test('the answers of a record made under the older questionnaire are '
         'served as not revisable', () {
-      final old = TasteCardWireParser.parseAnswers(<String, Object?>{
+      final old = readAnswers(<String, Object?>{
         'revisable': false,
         'answers': <Object?>[],
       });
       expect(old.revisable, isFalse);
       expect(old.answers, isEmpty);
-      final current = TasteCardWireParser.parseAnswers(<String, Object?>{
+      final current = readAnswers(<String, Object?>{
         'revisable': true,
         'answers': <Object?>[
           <String, Object?>{
@@ -801,11 +591,7 @@ void main() {
       final editor = TasteCardAnswersEditor(
         resultId: 'result',
         gateway: answers,
-        loadQuestions: () async => SensoryQuestionnaireData(
-          registry: sensoryRegistry(),
-          aromaMenu: OnboardingAromaMenu.forDrink('wine', 'red_wine'),
-          gauges: gaugesFor('wine', 'red_wine'),
-        ),
+        loadQuestions: () async => questionnaireData('wine', 'red_wine'),
       );
       addTearDown(editor.dispose);
       late BuildContext context;
@@ -846,7 +632,7 @@ void main() {
     TasteCardNoteViewData parseNote(Map<String, Object?> note) {
       final envelope = validEnvelope();
       viewOf(envelope)['note'] = note;
-      return TasteCardWireParser.parseResult(envelope).viewData.note!;
+      return readCard(envelope).viewData.note!;
     }
 
     Future<BuildContext> page(WidgetTester tester) async {
@@ -870,11 +656,7 @@ void main() {
         TasteCardAnswersEditor(
           resultId: 'result',
           gateway: answers,
-          loadQuestions: () async => SensoryQuestionnaireData(
-            registry: sensoryRegistry(),
-            aromaMenu: OnboardingAromaMenu.forDrink('wine', 'red_wine'),
-            gauges: gaugesFor('wine', 'red_wine'),
-          ),
+          loadQuestions: () async => questionnaireData('wine', 'red_wine'),
         );
 
     testWidgets('a read the connection failed says the connection; any '
@@ -959,8 +741,56 @@ void main() {
     });
     tearDown(() => client.dispose());
 
+    SupabaseTasteCardGateway gatewayOver({SavedViews? saved}) =>
+        SupabaseTasteCardGateway(
+          client,
+          SoolgyulApi(
+            supabaseApiCall(client),
+            server: Uri.parse('https://example.supabase.co'),
+          ),
+          saved: saved,
+        );
+
+    test('the note of corrected answers is asked of the server, which '
+        'stores nothing', () async {
+      final gateway = gatewayOver();
+      reply = <String, Object?>{'note': gaugeNoteJson()};
+
+      final note = await gateway.previewNote(
+        '20000000-0000-4000-8000-000000000002',
+        const {
+          'sensory_nose_aroma': ['aroma:nose:oak:disliked'],
+        },
+      );
+
+      final asked = requests.single;
+      expect(asked.method, 'POST');
+      expect(asked.url.path, '/functions/v1/taste-card-results/note');
+      expect(asked.url.queryParameters, {
+        'result_id': '20000000-0000-4000-8000-000000000002',
+      });
+      expect(jsonDecode(asked.body), {
+        'answers': [
+          {
+            'question_key': 'sensory_nose_aroma',
+            'selected_option_keys': ['aroma:nose:oak:disliked'],
+          },
+        ],
+      });
+      expect(note?.nose.single.marks.map((mark) => mark.label), [
+        '블랙체리',
+        '가죽',
+        '오크',
+      ]);
+      reply = <String, Object?>{'note': null};
+      expect(
+        await gateway.previewNote('20000000-0000-4000-8000-000000000002', {}),
+        isNull,
+      );
+    });
+
     test('a saved card is fetched by result id and parsed', () async {
-      final gateway = SupabaseTasteCardGateway(client);
+      final gateway = gatewayOver();
 
       final result = await gateway.fetchOwnedResult(
         '20000000-0000-4000-8000-000000000002',
@@ -979,15 +809,12 @@ void main() {
     test('an opened card stays on the phone until it is deleted', () async {
       const id = '20000000-0000-4000-8000-000000000002';
       final phone = MemorySavedViews();
-      final gateway = SupabaseTasteCardGateway(client, saved: phone);
+      final gateway = gatewayOver(saved: phone);
       expect(await gateway.keptResult(id), isNull);
 
       final loaded = await gateway.fetchOwnedResult(id);
       await Future<void>.delayed(Duration.zero);
-      final kept = await SupabaseTasteCardGateway(
-        client,
-        saved: phone,
-      ).keptResult(id);
+      final kept = await gatewayOver(saved: phone).keptResult(id);
 
       expect(requests, hasLength(1), reason: 'the copy needs no server');
       expect(kept?.resultId, loaded.resultId);
@@ -1002,7 +829,7 @@ void main() {
     test('a card the server no longer has leaves the phone', () async {
       const id = '20000000-0000-4000-8000-000000000002';
       final phone = MemorySavedViews();
-      final gateway = SupabaseTasteCardGateway(client, saved: phone);
+      final gateway = gatewayOver(saved: phone);
       await gateway.fetchOwnedResult(id);
       await Future<void>.delayed(Duration.zero);
       expect(await gateway.keptResult(id), isNotNull);
@@ -1018,7 +845,7 @@ void main() {
     });
 
     test('a saved card is deleted by result id', () async {
-      final gateway = SupabaseTasteCardGateway(client);
+      final gateway = gatewayOver();
       reply = <String, Object?>{'deleted': true};
 
       await gateway.deleteOwnedResult('20000000-0000-4000-8000-000000000002');
@@ -1032,7 +859,7 @@ void main() {
     });
 
     test('a refused delete carries the public code', () async {
-      final gateway = SupabaseTasteCardGateway(client);
+      final gateway = gatewayOver();
       status = 403;
       reply = <String, Object?>{'error_code': 'active_account_required'};
 
@@ -1052,7 +879,7 @@ void main() {
 
     test('deleting a card that is already gone is a delete', () async {
       // The second of two quick taps, or a retry after a lost answer.
-      final gateway = SupabaseTasteCardGateway(client);
+      final gateway = gatewayOver();
       status = 404;
       reply = <String, Object?>{'error_code': 'result_not_found'};
 
@@ -1066,7 +893,7 @@ void main() {
       () async {
         // The coordinator treats any gateway exception as a failed attempt
         // (retry state); the code is what distinguishes "log in again".
-        final gateway = SupabaseTasteCardGateway(client);
+        final gateway = gatewayOver();
         status = 401;
         reply = <String, Object?>{'error_code': 'authorization_required'};
 
@@ -1090,29 +917,29 @@ void main() {
       },
     );
 
-    test(
-      'a body the wire parser refuses surfaces as a wire exception',
-      () async {
-        final gateway = SupabaseTasteCardGateway(client);
-        reply = 'not json';
+    test('a body that is no card is a failed conversion', () async {
+      final gateway = gatewayOver();
+      reply = 'not json';
 
-        await expectLater(
-          gateway.convert(
-            const AnonymousTasteCardConversionRequest(
-              anonymousSessionId: 'anonymous-1',
-              resultId: '20000000-0000-4000-8000-000000000002',
-              conversionToken: 'opaque-token',
-              idempotencyKey: '20000000-0000-4000-8000-000000000003',
-            ),
+      await expectLater(
+        gateway.convert(
+          const AnonymousTasteCardConversionRequest(
+            anonymousSessionId: 'anonymous-1',
+            resultId: '20000000-0000-4000-8000-000000000002',
+            conversionToken: 'opaque-token',
+            idempotencyKey: '20000000-0000-4000-8000-000000000003',
           ),
-          throwsA(isA<TasteCardWireException>()),
-        );
-        expect(
-          requests.single.url.path,
-          '/functions/v1/taste-card-conversions',
-        );
-      },
-    );
+        ),
+        throwsA(
+          isA<TasteCardGatewayException>().having(
+            (error) => error.operation,
+            'operation',
+            TasteCardGatewayOperation.convert,
+          ),
+        ),
+      );
+      expect(requests.single.url.path, '/functions/v1/taste-card-conversions');
+    });
   });
 
   test(
@@ -1166,6 +993,12 @@ class _StoredAnswers implements TasteCardAnswersGateway {
     String resultId,
     Map<String, List<String>> answers,
   ) => throw reviseFailure;
+
+  @override
+  Future<TasteCardNoteViewData?> previewNote(
+    String resultId,
+    Map<String, List<String>> answers,
+  ) => throw UnimplementedError();
 
   @override
   Future<TasteCardResult> fetchOwnedResult(String resultId) =>

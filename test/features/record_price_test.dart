@@ -8,21 +8,18 @@ import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/preferences/presentation/history/preference_history_daily_records.dart';
-import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
 import 'package:soolgyul/src/features/records/data/record_price.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/record_memo_editor.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/record_price_editor.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/tasting_note_editor.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_parser.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_note_opener.dart';
 import 'package:soolgyul/src/widgets/app_text_field.dart';
 
-import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
-import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/sensory_inputs.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_answers_gateway.dart';
+import 'package:soolgyul/src/features/taste_card/data/taste_card_note_view_data.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_answers_editor.dart';
 
@@ -35,25 +32,10 @@ import '../support/tasting_notes.dart';
 // The 테이스팅 노트 is read until the header's 수정 turns it into one form,
 // which the header's 완료 keeps at once; and the price as lists show it.
 
-class _Prices implements RecordPriceGateway {
-  _Prices([this.stored]);
-
-  RecordPrice? stored;
-  final saves = <(int?, String?)>[];
-
-  @override
-  Future<RecordPrice?> loadPrice(String recordId) async => stored;
-
-  @override
-  Future<void> save({
-    required String recordId,
-    int? amount,
-    String? place,
-  }) async => saves.add((amount, place));
-}
-
+/// A record's tasting note, whose 총평 is 진한 시라 unless [stored] says
+/// otherwise.
 class _Notes extends FakeTastingNotes {
-  _Notes([super.stored]);
+  _Notes([Map<String, Object?>? stored]) : super({'memo': '진한 시라', ...?stored});
   set fail(bool value) => fails = value;
 }
 
@@ -83,6 +65,18 @@ class _Answers implements TasteCardAnswersGateway {
     throw UnimplementedError();
   }
 
+  /// The corrections the note was asked for, in order.
+  final previews = <Map<String, List<String>>>[];
+
+  @override
+  Future<TasteCardNoteViewData?> previewNote(
+    String resultId,
+    Map<String, List<String>> answers,
+  ) async {
+    previews.add(answers);
+    return null;
+  }
+
   @override
   Future<TasteCardResult> fetchOwnedResult(String resultId) =>
       throw UnimplementedError();
@@ -92,11 +86,7 @@ TasteCardAnswersEditor _answersEditor(_Answers gateway) {
   return TasteCardAnswersEditor(
     resultId: 'result',
     gateway: gateway,
-    loadQuestions: () async => SensoryQuestionnaireData(
-      registry: sensoryRegistry(),
-      aromaMenu: OnboardingAromaMenu.forDrink('wine', 'red_wine'),
-      gauges: gaugesFor('wine', 'red_wine'),
-    ),
+    loadQuestions: () async => questionnaireData('wine', 'red_wine'),
   );
 }
 
@@ -110,30 +100,17 @@ Future<void> _editWithAnswers(
   await tester.pumpAndSettle();
 }
 
-class _Memo implements RecordNoteGateway {
-  final saves = <String>[];
-
-  @override
-  Future<String> loadNote(String recordId) async => '진한 시라';
-
-  @override
-  Future<void> saveNote({
-    required String recordId,
-    required String note,
-  }) async => saves.add(note);
-}
-
 const _filled = <String, Object?>{
   'pairing': '양갈비 스테이크',
   'companion_place': '친구와 집에서',
   'purchased_on': '2026-09-01',
 };
 
+const _priced = <String, Object?>{'price_won': 89000, 'purchase_place': '와인샵'};
+
 Future<TasteCardNoteOpener> _open(
   WidgetTester tester, {
   required _Notes notes,
-  _Prices? prices,
-  _Memo? memo,
   bool header = false,
   bool justMade = false,
   bool openNote = true,
@@ -176,14 +153,8 @@ Future<TasteCardNoteOpener> _open(
     ];
   }
   final entries = TastingNoteEditor(recordId: 'record', gateway: notes);
-  final price = RecordPriceEditor(
-    recordId: 'record',
-    gateway: prices ?? _Prices(),
-  );
-  final memoEditor = RecordMemoEditor(
-    recordId: 'record',
-    gateway: memo ?? _Memo(),
-  );
+  final price = RecordPriceEditor(note: entries);
+  final memoEditor = RecordMemoEditor(note: entries);
   final opener = TasteCardNoteOpener();
   addTearDown(entries.dispose);
   addTearDown(price.dispose);
@@ -202,7 +173,7 @@ Future<TasteCardNoteOpener> _open(
               )
             : null,
         body: TasteCardScreen(
-          viewData: TasteCardWireParser.parseResult(envelope).viewData,
+          viewData: readCard(envelope).viewData,
           noteEntries: entries,
           recordPrice: price,
           recordMemo: memoEditor,
@@ -271,11 +242,7 @@ void main() {
 
   testWidgets('read, the note shows what is written as cells and offers '
       'nothing to change', (tester) async {
-    await _open(
-      tester,
-      notes: _Notes(_filled),
-      prices: _Prices(const RecordPrice(amount: 89000, place: '와인샵')),
-    );
+    await _open(tester, notes: _Notes({..._filled, ..._priced}));
     for (final text in [
       '2026.09.01',
       '친구와 집에서',
@@ -526,11 +493,7 @@ void main() {
   });
 
   testWidgets('수정 turns the whole note into one form', (tester) async {
-    final opener = await _open(
-      tester,
-      notes: _Notes(_filled),
-      prices: _Prices(const RecordPrice(amount: 89000, place: '와인샵')),
-    );
+    final opener = await _open(tester, notes: _Notes({..._filled, ..._priced}));
     await _edit(tester, opener);
     expect(opener.editing, isTrue);
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsOneWidget);
@@ -855,14 +818,7 @@ void main() {
     tester,
   ) async {
     final notes = _Notes();
-    final prices = _Prices();
-    final memo = _Memo();
-    final opener = await _open(
-      tester,
-      notes: notes,
-      prices: prices,
-      memo: memo,
-    );
+    final opener = await _open(tester, notes: notes);
     await _edit(tester, opener);
     await tester.enterText(_box('purchased_on'), '200115');
     await tester.enterText(_box('pairing'), ' 양갈비 ');
@@ -874,12 +830,14 @@ void main() {
     await tester.runAsync(() async => saved = await opener.done());
     await tester.pumpAndSettle();
     expect(saved, isTrue);
+    // One save of the one note: the price and the 총평 are its fields.
     expect(notes.saves.single, {
       'purchased_on': '2020-01-15',
       'pairing': '양갈비',
+      'price_won': 80000,
+      'purchase_place': '와인샵',
+      'memo': '또 마실래요',
     });
-    expect(prices.saves.single, (80000, '와인샵'));
-    expect(memo.saves.single, '또 마실래요');
     expect(opener.editing, isFalse);
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsNothing);
     expect(find.text('2020.01.15'), findsOneWidget);
