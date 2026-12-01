@@ -14,6 +14,8 @@ import 'src/app/app.dart';
 import 'src/app/app_start.dart';
 import 'src/app/asset_warmup.dart';
 import 'src/config/app_config.dart';
+import 'src/core/contract/api.g.dart';
+import 'src/core/contract/supabase_api_call.dart';
 import 'src/core/errors/error_report.dart';
 import 'src/core/google_analytics.dart';
 import 'src/core/saved_views.dart';
@@ -42,9 +44,7 @@ import 'src/features/notifications/data/notification_prompt_memory.dart';
 import 'src/features/profile/data/marketing_consent_gateway.dart';
 import 'src/features/profile/data/supabase_account_completion_gateway.dart';
 import 'src/features/profile/data/account_deletion_gateway.dart';
-import 'src/features/records/data/supabase_record_note_gateway.dart';
-import 'src/features/records/data/supabase_record_price_gateway.dart';
-import 'src/features/records/data/supabase_tasting_note_gateway.dart';
+import 'src/features/records/data/contract_tasting_note_gateway.dart';
 import 'src/features/taste_card/data/supabase_taste_card_gateway.dart';
 import 'src/features/taste_fit/data/supabase_taste_fit_gateway.dart';
 import 'src/widgets/browser_safe_area.dart';
@@ -175,6 +175,9 @@ Widget _app(
 ) {
   // One gateway makes and opens the cards and corrects their answers.
   final tasteCard = SupabaseTasteCardGateway(supabaseClient, saved: savedViews);
+  // The server's operations as the contract (contracts/openapi.yaml) names
+  // them.
+  final api = SoolgyulApi(supabaseApiCall(supabaseClient));
   final app = App(
     incomingLinks: _incomingLinks(),
     installReferrer: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
@@ -188,9 +191,9 @@ Widget _app(
     cardCountLoader: SupabaseCardCount(supabaseClient).load,
     savedDrinksGateway: SupabaseSavedDrinksGateway(supabaseClient),
     savedTermsGateway: SupabaseSavedTermsGateway(supabaseClient),
-    recordNoteGateway: SupabaseRecordNoteGateway(supabaseClient),
-    recordPriceGateway: SupabaseRecordPriceGateway(supabaseClient),
-    tastingNoteGateway: SupabaseTastingNoteGateway(supabaseClient),
+    recordNoteGateway: ContractRecordNoteGateway(api),
+    recordPriceGateway: ContractRecordPriceGateway(api),
+    tastingNoteGateway: ContractTastingNoteGateway(api),
     supportInquiryGateway: SupabaseSupportInquiryGateway(supabaseClient),
     marketingConsentGateway: SupabaseMarketingConsentGateway(supabaseClient),
     notificationAccess: _notifications(supabaseClient),

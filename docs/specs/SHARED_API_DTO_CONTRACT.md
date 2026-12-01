@@ -1,5 +1,9 @@
 # Shared API·DTO 계약
 
+`contracts/openapi.yaml`에 옮긴 operation은 그 파일이 정본이다. 앱의 Dart
+entity·호출과 서버의 TypeScript type은 `tools/contracts/generate.py`가 만들고 손으로
+고치지 않는다. 아직 옮기지 않은 것은 아래를 따른다.
+
 정확한 request·response 형태와 검증은 `supabase/functions/_shared/contract.ts`가
 소유하고 `supabase/functions/_tests/`의 endpoint 테스트가 검증한다. 술결카드 결과
 envelope와 공개 view의 형태는 `supabase/functions/_shared/taste_card/service/types.ts`가 소유한다.

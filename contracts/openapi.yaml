@@ -1,0 +1,128 @@
+openapi: 3.1.0
+info:
+  title: 술결 앱 API
+  version: 0.1.0
+  description: >
+    The one definition of what the app and the server exchange. The app's
+    Dart entities and the server's TypeScript types are generated from this
+    file (tools/contracts/generate.py); neither is edited by hand.
+servers:
+  - url: '{supabaseUrl}'
+    variables:
+      supabaseUrl: { default: 'https://project.supabase.co' }
+security:
+  - memberToken: []
+paths:
+  /rest/v1/rpc/soolgyul_get_my_tasting_note:
+    post:
+      operationId: getMyTastingNote
+      summary: The member's tasting note on one of their records.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_record_id]
+              additionalProperties: false
+              properties:
+                p_record_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The note; every field is null on a record nothing was written on.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TastingNote' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_save_my_tasting_note:
+    post:
+      operationId: saveMyTastingNote
+      summary: Sets the fields named in the patch and returns the note as saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_record_id, p_note]
+              additionalProperties: false
+              properties:
+                p_record_id: { type: string, format: uuid }
+                p_note: { $ref: '#/components/schemas/TastingNotePatch' }
+      responses:
+        '200':
+          description: The note as saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TastingNote' }
+        default: { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes:
+    memberToken: { type: http, scheme: bearer }
+  responses:
+    Failure:
+      description: A refusal; `message` is the error code the app words.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Failure' }
+  schemas:
+    Failure:
+      type: object
+      required: [message]
+      properties:
+        message: { $ref: '#/components/schemas/FailureCode' }
+    FailureCode:
+      description: Why the server refused; the app words each code.
+      type: string
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found]
+    TastingNote:
+      type: object
+      description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
+      required: [appearance, appearance_texture, serving, aroma_memo, palate_memo, finish_memo, pairing, companion_place, rating, purchased_on, price_won, purchase_place, memo]
+      additionalProperties: false
+      properties:
+        appearance: { type: [string, 'null'], description: Colour option key. }
+        appearance_texture: { type: [string, 'null'], description: Texture option key. }
+        serving:
+          type: array
+          description: The ways it was drunk, in the order chosen; empty for none.
+          items: { type: string }
+        aroma_memo: { $ref: '#/components/schemas/SectionMemo' }
+        palate_memo: { $ref: '#/components/schemas/SectionMemo' }
+        finish_memo: { $ref: '#/components/schemas/SectionMemo' }
+        pairing: { $ref: '#/components/schemas/OccasionWords' }
+        companion_place: { $ref: '#/components/schemas/OccasionWords' }
+        rating:
+          type: [number, 'null']
+          description: Stars, 0.5 to 5 in halves.
+          minimum: 0.5
+          maximum: 5
+          multipleOf: 0.5
+        purchased_on: { type: [string, 'null'], format: date }
+        price_won: { type: [integer, 'null'], minimum: 1, maximum: 10000000 }
+        purchase_place:
+          type: [string, 'null']
+          maxLength: 100
+          description: Where it was bought, in words (an old stored choice comes back named).
+        memo: { type: [string, 'null'], maxLength: 2000, description: 총평. }
+    TastingNotePatch:
+      type: object
+      description: The fields to set; a field left out stays as it is, a null clears it.
+      x-patch: true
+      additionalProperties: false
+      properties:
+        appearance: { type: [string, 'null'] }
+        appearance_texture: { type: [string, 'null'] }
+        serving: { type: [array, 'null'], items: { type: string } }
+        aroma_memo: { $ref: '#/components/schemas/SectionMemo' }
+        palate_memo: { $ref: '#/components/schemas/SectionMemo' }
+        finish_memo: { $ref: '#/components/schemas/SectionMemo' }
+        pairing: { $ref: '#/components/schemas/OccasionWords' }
+        companion_place: { $ref: '#/components/schemas/OccasionWords' }
+        rating: { type: [number, 'null'], minimum: 0.5, maximum: 5, multipleOf: 0.5 }
+        purchased_on: { type: [string, 'null'], format: date }
+        price_won: { type: [integer, 'null'], minimum: 1, maximum: 10000000 }
+        purchase_place: { type: [string, 'null'], maxLength: 100 }
+        memo: { type: [string, 'null'], maxLength: 2000 }
+    SectionMemo: { type: [string, 'null'], maxLength: 200 }
+    OccasionWords: { type: [string, 'null'], maxLength: 100 }

@@ -48,9 +48,10 @@ class _NoteHead extends StatelessWidget {
   /// written.
   List<_NoteFactCell> _writtenCells() {
     final entries = this.entries;
-    if (entries == null || !entries.settled) return const <_NoteFactCell>[];
-    _NoteFactCell? day(String field, String label) =>
-        switch (TastingNoteField.dayOf(entries.valueOf(field))) {
+    final written = entries?.note;
+    if (entries == null || written == null) return const <_NoteFactCell>[];
+    _NoteFactCell? day(String field, DateTime? day, String label) =>
+        switch (day) {
           final day? => _NoteFactCell(
             key: ValueKey<String>('taste-card-note-$field'),
             label: label,
@@ -58,8 +59,8 @@ class _NoteHead extends StatelessWidget {
           ),
           null => null,
         };
-    _NoteFactCell? words(String field, String label) =>
-        switch (entries.valueOf(field)) {
+    _NoteFactCell? words(String field, String? text, String label) =>
+        switch (text) {
           final text? => _NoteFactCell(
             key: ValueKey<String>('taste-card-note-$field'),
             label: label,
@@ -77,7 +78,7 @@ class _NoteHead extends StatelessWidget {
           ].join(' · ');
     // As the form has them: two to a line, then the long ones across it.
     return <_NoteFactCell>[
-      ?day(TastingNoteField.purchasedOn, '구입 날짜'),
+      ?day('purchased_on', written.purchasedOn, '구입 날짜'),
       ?_revisitCell(),
       if (recordPrice?.price?.amount case final won?)
         _NoteFactCell(label: '가격', value: '${formatWon(won)}원'),
@@ -90,8 +91,8 @@ class _NoteHead extends StatelessWidget {
           value: ways,
           wide: true,
         ),
-      ?words(TastingNoteField.companionPlace, '누구와 어디서'),
-      ?words(TastingNoteField.pairing, '페어링'),
+      ?words('companion_place', written.companionPlace, '누구와 어디서'),
+      ?words('pairing', written.pairing, '페어링'),
     ];
   }
 
@@ -152,13 +153,13 @@ class _NoteHead extends StatelessWidget {
                   Text(line, style: _DrinkHeaderText.category),
                 // The member's stars, when the note is read and has some.
                 if (draft == null)
-                  if (double.tryParse(
-                        entries?.valueOf(TastingNoteField.rating) ?? '',
-                      )
-                      case final stars?)
+                  if (entries?.note?.rating case final stars?)
                     Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                      child: _NoteStars(rating: stars, size: AppSizes.iconSm),
+                      child: _NoteStars(
+                        rating: stars.toDouble(),
+                        size: AppSizes.iconSm,
+                      ),
                     ),
               ],
             ),

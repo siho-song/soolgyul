@@ -10,7 +10,6 @@ import 'package:soolgyul/src/features/preferences/data/preference_history_conten
 import 'package:soolgyul/src/features/preferences/presentation/history/preference_history_daily_records.dart';
 import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
 import 'package:soolgyul/src/features/records/data/record_price.dart';
-import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/record_memo_editor.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/record_price_editor.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/tasting_note_editor.dart';
@@ -31,6 +30,7 @@ import '../support/sensory_fixtures.dart';
 import '../support/taste_card_envelopes.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
 import '../support/app_icon_finder.dart';
+import '../support/tasting_notes.dart';
 
 // The 테이스팅 노트 is read until the header's 수정 turns it into one form,
 // which the header's 완료 keeps at once; and the price as lists show it.
@@ -52,20 +52,9 @@ class _Prices implements RecordPriceGateway {
   }) async => saves.add((amount, place));
 }
 
-class _Notes implements TastingNoteGateway {
-  _Notes([Map<String, String>? stored]) : stored = {...?stored};
-  final Map<String, String> stored;
-  final saves = <Map<String, Object?>>[];
-  bool fail = false;
-
-  @override
-  Future<Map<String, String>> load(String recordId) async => {...stored};
-
-  @override
-  Future<void> save(String recordId, Map<String, Object?> patch) async {
-    if (fail) throw const TastingNoteException('테이스팅 노트를 저장하지 못했어요.');
-    saves.add(patch);
-  }
+class _Notes extends FakeTastingNotes {
+  _Notes([super.stored]);
+  set fail(bool value) => fails = value;
 }
 
 class _Answers implements TasteCardAnswersGateway {
@@ -134,7 +123,7 @@ class _Memo implements RecordNoteGateway {
   }) async => saves.add(note);
 }
 
-const _filled = <String, String>{
+const _filled = <String, Object?>{
   'pairing': '양갈비 스테이크',
   'companion_place': '친구와 집에서',
   'purchased_on': '2026-09-01',
@@ -586,7 +575,7 @@ void main() {
 
   testWidgets('read, the stars show under the drink\'s line, a half for a '
       'half, with no number', (tester) async {
-    await _open(tester, notes: _Notes({'rating': '4.5'}));
+    await _open(tester, notes: _Notes({'rating': 4.5}));
     final stars = find.byKey(const ValueKey('taste-card-note-rating'));
     expect(stars, findsOneWidget);
     Finder icon(AppIconAsset star) =>
@@ -766,7 +755,7 @@ void main() {
 
   testWidgets('in edit mode the rating is a number box: 3.50 is kept as '
       '3.5, emptied it clears', (tester) async {
-    final notes = _Notes({'rating': '2'});
+    final notes = _Notes({'rating': 2});
     final opener = await _open(tester, notes: notes);
     await _edit(tester, opener);
     expect(findAppIcon(AppIconAsset.starFill), findsNothing);
@@ -775,7 +764,7 @@ void main() {
     final saved = opener.done();
     await tester.pumpAndSettle();
     expect(await saved, isTrue);
-    expect(notes.saves.single, {'rating': '3.5'});
+    expect(notes.saves.single, {'rating': 3.5});
     // Read again: the stars, a half for the half.
     expect(
       find.descendant(

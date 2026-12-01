@@ -3,8 +3,9 @@ import { createSupabaseLikeDatabase } from "../helpers/pglite_supabase.ts";
 import { asUser, failsWith } from "../helpers/db_session.ts";
 
 // 테이스팅 노트 is written by the record's owner after the card, through one
-// RPC that changes only the fields it is given; the price stays with a
-// record kept without its owner.
+// RPC that changes only the fields it is given and answers with the note as
+// saved; it is read through another, never from the table. The price stays
+// with a record kept without its owner.
 
 const OWNER = "a0000000-0000-4000-8000-000000000051";
 const STRANGER = "a0000000-0000-4000-8000-000000000052";
@@ -46,7 +47,17 @@ const save = (db: PGlite, record: string, note: unknown) =>
     JSON.stringify(note),
   ]);
 
+const read = async (db: PGlite, record: string) =>
+  (await db.query<{ note: Record<string, unknown> }>(
+    "select public.soolgyul_get_my_tasting_note($1) as note",
+    [record],
+  )).rows[0].note;
+
+/** The stored row, read as the database owner whatever role is set. */
 async function note(db: PGlite, record = RECORD) {
+  const role = (await db.query<{ role: string }>("select current_user as role"))
+    .rows[0].role;
+  await db.exec("reset role;");
   const { rows } = await db.query<Record<string, unknown>>(
     `select purchase_price_won, purchase_price_unit, purchase_place, appearance,
        appearance_texture, serving, aroma_memo, palate_memo, finish_memo,
@@ -54,6 +65,7 @@ async function note(db: PGlite, record = RECORD) {
      from public.tasting_notes where drink_record_id = $1`,
     [record],
   );
+  if (role !== "postgres") await db.exec(`set role ${role};`);
   return rows[0] ?? null;
 }
 
@@ -86,9 +98,15 @@ Deno.test("tasting note", async (t) => {
       await asUser(db, OWNER, async () => {
         await save(db, RECORD, {
           price_won: 38000,
-          price_unit: "bottle",
           purchase_place: "smart_order_shop",
         });
+        // An older app stored a unit with the price.
+        await db.exec("reset role;");
+        await db.exec(
+          `update public.tasting_notes set purchase_price_unit = 'bottle'
+           where drink_record_id = '${RECORD}'`,
+        );
+        await db.exec("set role authenticated;");
         expectNote(await note(db), {
           ...EMPTY,
           purchase_price_won: 38000,
@@ -145,12 +163,16 @@ Deno.test("tasting note", async (t) => {
   await t.step(
     "the occasion and a place in words are written alone, cleared alone, and kept in bounds",
     async () => {
-      const occasion = async () =>
-        (await db.query<Record<string, unknown>>(
+      const occasion = async () => {
+        await db.exec("reset role;");
+        const row = (await db.query<Record<string, unknown>>(
           `select pairing, companion_place, purchased_on::text, rating::text
            from public.tasting_notes where drink_record_id = $1`,
           [OTHER_RECORD],
         )).rows[0] ?? null;
+        await db.exec("set role authenticated;");
+        return row;
+      };
       await asUser(db, OWNER, async () => {
         await save(db, OTHER_RECORD, {
           pairing: " 양갈비 스테이크 ",
@@ -189,16 +211,17 @@ Deno.test("tasting note", async (t) => {
           price_won: 89000,
           purchase_place: " 와인샵 ",
         });
-        const { rows } = await db.query<Record<string, unknown>>(
-          `select purchase_price_won, purchase_price_unit, purchase_place
-           from public.tasting_notes where drink_record_id = $1`,
-          [OTHER_RECORD],
+        const { purchase_price_won, purchase_price_unit, purchase_place } =
+          await note(db, OTHER_RECORD) ?? {};
+        expectNote(
+          { purchase_price_won, purchase_price_unit, purchase_place },
+          {
+            purchase_price_won: 89000,
+            purchase_price_unit: null,
+            purchase_place: "와인샵",
+          },
+          "price and place in words",
         );
-        expectNote(rows[0], {
-          purchase_price_won: 89000,
-          purchase_price_unit: null,
-          purchase_place: "와인샵",
-        }, "price and place in words");
         await save(db, OTHER_RECORD, { price_won: null, purchase_place: null });
         expectNote(await occasion(), null, "price cleared");
       });
@@ -206,15 +229,44 @@ Deno.test("tasting note", async (t) => {
   );
 
   await t.step(
-    "the owner reads the note; a stranger neither reads nor writes it",
+    "the owner reads the note through its function; a stranger neither reads nor writes it",
     async () => {
       await asUser(db, OWNER, async () => {
-        if ((await note(db)) === null) throw new Error("the owner cannot read");
+        const got = await read(db, RECORD);
+        if (
+          got.price_won !== 38000 || got.appearance !== "ruby" ||
+          got.memo !== "지울 메모" || got.purchase_place !== null ||
+          JSON.stringify(got.serving) !== JSON.stringify(["neat", "rocks"])
+        ) {
+          throw new Error(`the owner read ${JSON.stringify(got)}`);
+        }
+        // A record nothing was written on reads as every field empty.
+        const blank = await read(db, OTHER_RECORD);
+        if (
+          blank.memo !== null || JSON.stringify(blank.serving) !== "[]"
+        ) {
+          throw new Error(`an empty note read ${JSON.stringify(blank)}`);
+        }
+        // An old stored place comes back named, and the save answers with it.
+        const saved = (await db.query<{ note: Record<string, unknown> }>(
+          "select public.soolgyul_save_my_tasting_note($1, $2::jsonb) as note",
+          [
+            OTHER_RECORD,
+            JSON.stringify({ purchase_place: "duty_free_abroad" }),
+          ],
+        )).rows[0].note;
+        if (saved.purchase_place !== "면세·해외") {
+          throw new Error(`the save answered ${JSON.stringify(saved)}`);
+        }
+        await save(db, OTHER_RECORD, { purchase_place: null });
+        // The table itself is not the member's to read.
+        await failsWith(
+          () => db.query("select * from public.tasting_notes"),
+          "permission denied",
+        );
       });
       await asUser(db, STRANGER, async () => {
-        if ((await note(db)) !== null) {
-          throw new Error("a stranger read the note");
-        }
+        await failsWith(() => read(db, RECORD), "record_not_found");
         await failsWith(
           () => save(db, RECORD, { serving: ["rocks"] }),
           "record_not_found",
@@ -260,10 +312,10 @@ Deno.test("tasting note", async (t) => {
       await asUser(db, OWNER, async () => {
         for (
           const bad of [
-            { price_won: 0, price_unit: "bottle" },
-            { price_won: 10000001, price_unit: "bottle" },
-            { price_won: 1000.5, price_unit: "bottle" },
-            { price_won: 1000, price_unit: "can" },
+            { price_won: 0 },
+            { price_won: 10000001 },
+            { price_won: 1000.5 },
+            { price_unit: "bottle" },
             { purchase_place: "가".repeat(101) },
             { purchased_on: 20260905 },
             { appearance: "Ruby Red" },

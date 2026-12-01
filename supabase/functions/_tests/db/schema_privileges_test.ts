@@ -40,6 +40,7 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_get_my_deletion_state",
     "soolgyul_get_my_profile_preferences",
     "soolgyul_get_my_profile_status",
+    "soolgyul_get_my_tasting_note",
     "soolgyul_get_sensory_question_context",
     "soolgyul_keep_my_fit_judgment",
     "soolgyul_my_account_ready",
@@ -82,7 +83,6 @@ const CLIENT_TABLE_PRIVILEGES: Record<string, Record<string, string>> = {
     editorial_article_media_assets: "DELETE,INSERT,SELECT,UPDATE",
     editorial_articles: "DELETE,INSERT,SELECT,UPDATE",
     site_posts: "DELETE,INSERT,SELECT,UPDATE",
-    tasting_notes: "SELECT",
     user_saved_drinks: "SELECT",
   },
 };

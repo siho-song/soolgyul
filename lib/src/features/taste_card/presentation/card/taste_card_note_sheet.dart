@@ -93,13 +93,13 @@ class _NoteSheet extends StatelessWidget {
     // note where the reader may read it (a member's record), and otherwise
     // what the server sent with the card (a visitor's card, a card just
     // claimed), which is only read.
-    String? chosenLook(TasteCardNoteChoiceViewData group) => draft != null
-        ? (group.field == TastingNoteField.appearance
-              ? draft.appearance
-              : draft.texture)
-        : entries != null
-        ? entries.valueOf(group.field)
-        : group.chosenKey;
+    String? lookOf(TasteCardNoteChoiceViewData group) =>
+        switch ((draft, entries?.note)) {
+          (final draft?, _) =>
+            group.field == 'appearance' ? draft.appearance : draft.texture,
+          (null, final written?) => chosenLook(written, group.field),
+          _ => group.chosenKey,
+        };
     return <Widget>[
       _NoteHead(
         number: number(),
@@ -119,7 +119,7 @@ class _NoteSheet extends StatelessWidget {
           if (note.appearance case final appearance?
               when entries == null || entries.settled)
             for (final group in appearance.groups)
-              if (draft != null || chosenLook(group) != null)
+              if (draft != null || lookOf(group) != null)
                 (
                   key: 'appearance-${group.field}',
                   label: group.label,
@@ -127,7 +127,7 @@ class _NoteSheet extends StatelessWidget {
                   wrong: false,
                   content: _NoteChoice(
                     choice: group,
-                    chosenKey: chosenLook(group),
+                    chosenKey: lookOf(group),
                     onChoose: draft == null
                         ? null
                         : (key) => draft.setAppearance(group.field, key),

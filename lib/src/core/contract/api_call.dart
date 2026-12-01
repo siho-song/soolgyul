@@ -1,0 +1,38 @@
+/// Where an operation of the contract goes: a database function or an Edge
+/// Function, by name.
+class ApiRoute {
+  const ApiRoute.rpc(this.name, this.method) : kind = ApiRouteKind.rpc;
+  const ApiRoute.function(this.name, this.method)
+    : kind = ApiRouteKind.function;
+
+  final ApiRouteKind kind;
+  final String name;
+  final String method;
+}
+
+enum ApiRouteKind { rpc, function }
+
+/// Sends one operation's body and gives back the decoded answer. The
+/// generated [SoolgyulApi] calls it; how it reaches the server lives in
+/// one place ([supabaseApiCall]).
+typedef ApiCall =
+    Future<Object?> Function(ApiRoute route, Map<String, Object?> body);
+
+/// A refusal from the server, by the code the contract lists for it.
+class ApiFailure implements Exception {
+  const ApiFailure(this.code);
+
+  /// The contract's code, such as `record_not_found`; null when the call
+  /// failed before the server answered.
+  final String? code;
+
+  @override
+  String toString() => 'ApiFailure($code)';
+}
+
+/// A field a patch sets: `ToSet(null)` clears it, leaving the field out
+/// keeps it as it is.
+class ToSet<T> {
+  const ToSet(this.value);
+  final T value;
+}
