@@ -34,7 +34,7 @@ class SensoryReview extends StatelessWidget {
 
   static const _titles = {
     SensoryReviewSection.nose: '향(Aroma)',
-    SensoryReviewSection.palate: '맛 · 질감(Palate)',
+    SensoryReviewSection.palate: '맛과 질감(Palate)',
     SensoryReviewSection.finish: '여운(Finish)',
   };
 

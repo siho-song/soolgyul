@@ -125,7 +125,7 @@ class _KakaoLoginButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: onPressed != null,
-      label: '카카오로 시작하기',
+      label: '카카오 로그인',
       child: Opacity(
         opacity: onPressed == null ? .55 : 1,
         child: SizedBox(

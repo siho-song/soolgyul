@@ -22,10 +22,19 @@ enum TasteCardGatewayOperation {
 }
 
 class TasteCardGatewayException implements Exception, RewordedFailure {
-  const TasteCardGatewayException(this.operation, {this.code, this.cause});
+  const TasteCardGatewayException(
+    this.operation, {
+    this.code,
+    this.cause,
+    this.retryAt,
+  });
 
   final TasteCardGatewayOperation operation;
   final String? code;
+
+  /// When a visitor past the limit may make a card again, as the server
+  /// said; null when it did not say.
+  final DateTime? retryAt;
 
   /// What the call failed with, when it was not a refusal with a [code].
   @override

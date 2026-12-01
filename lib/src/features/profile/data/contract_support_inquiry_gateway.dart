@@ -24,7 +24,9 @@ class ContractSupportInquiryGateway implements SupportInquiryGateway {
   @override
   Future<void> submit(SupportInquiryDraft draft) async {
     final userId = account();
-    if (userId == null) throw const SupportInquiryException('로그인 후 문의를 보내주세요.');
+    if (userId == null) {
+      throw const SupportInquiryException('로그인 후 문의를 보내 주세요.');
+    }
     final type = SupportInquiryDraft.typeKeys[draft.type];
     if (type == null ||
         draft.images.length >
@@ -81,7 +83,7 @@ class ContractSupportInquiryGateway implements SupportInquiryGateway {
       if (error is ApiFailure &&
           error.code == FailureCode.inquiryRateLimited.wire) {
         throw const SupportInquiryException(
-          '짧은 시간에 문의가 여러 번 접수되었어요. 잠시 후 다시 시도해 주세요.',
+          '짧은 시간에 문의가 여러 번 접수됐어요. 잠시 후 다시 시도해 주세요.',
         );
       }
       // Nothing uploaded is removed on an unclear failure: the inquiry may

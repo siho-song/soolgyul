@@ -65,7 +65,11 @@ class HistoryCalendar extends StatelessWidget {
                     : Semantics(
                         button: true,
                         selected: cell.selected,
-                        label: '${date.month}월 ${date.day}일',
+                        label: cell.spokenLabel,
+                        // The cell is read as its label alone, not also as
+                        // the bare day number drawn inside it.
+                        excludeSemantics: true,
+                        onTap: () => select(date),
                         child: InkWell(
                           key: ValueKey<String>('history-day-${date.day}'),
                           onTap: () => select(date),

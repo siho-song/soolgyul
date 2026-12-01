@@ -172,6 +172,11 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   }
 
   /// Reads the stored answers and the questionnaire, as far as they have
+  /// not been read, for the note's form to open with. Gives what the
+  /// reading failed with, or null.
+  Future<Object?> ensureRead() => _load();
+
+  /// Reads the stored answers and the questionnaire, as far as they have
   /// not been read. Gives what the reading failed with, or null.
   Future<Object?> _load() async {
     try {

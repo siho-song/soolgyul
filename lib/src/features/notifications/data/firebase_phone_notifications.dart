@@ -67,6 +67,9 @@ class FirebasePhoneNotifications implements PhoneNotifications {
   @override
   Future<void> openSettings() =>
       AppSettings.openAppSettings(type: AppSettingsType.notification);
+
+  @override
+  Future<void> dropAddress() async => (await _messaging()).deleteToken();
 }
 
 /// [PushDeviceRegistry] through the contract's registerMyPushDevice and

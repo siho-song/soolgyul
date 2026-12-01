@@ -5,8 +5,7 @@ import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
 import 'package:soolgyul/src/widgets/app_icon_button.dart';
 import 'package:soolgyul/src/widgets/app_surface.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart'
-    show TasteCardTagKind;
+import 'package:soolgyul/src/features/records/data/record_price.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_providers.dart';
 import 'package:soolgyul/src/features/preferences/presentation/history/preference_history_screen.dart';
@@ -27,19 +26,21 @@ HistoryRecord _record(
   String? category = 'wine',
   String label = '와인',
   String? note,
-  String? summary,
-  List<HistoryTag> tags = const <HistoryTag>[
-    HistoryTag('산뜻함', TasteCardTagKind.liked),
-  ],
+  RecordPrice? price,
+  String? companionPlace,
+  String? pairing,
+  double? rating,
 }) => HistoryRecord(
   resultId: id,
   title: title,
   categoryKey: category,
   categoryLabel: label,
   recordedAt: at,
-  tags: tags,
-  summary: summary,
   note: note,
+  price: price,
+  companionPlace: companionPlace,
+  pairing: pairing,
+  rating: rating,
 );
 
 class _History implements PreferenceHistoryGateway {
@@ -413,7 +414,7 @@ void main() {
     expect(find.text('6월의 기록'), findsOneWidget);
   });
 
-  testWidgets('a picked day shows the way back to the whole month', (
+  testWidgets('a picked day goes back to the whole month by a second tap', (
     tester,
   ) async {
     await pumpTestScreen(
@@ -430,38 +431,27 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final wholeMonth = find.text('6월 전체 보기');
     final selected = find.byKey(const ValueKey<String>('history-selected-day'));
+    final day20 = find.byKey(const ValueKey<String>('history-day-20'));
     expect(find.text('6월의 기록'), findsOneWidget);
-    expect(wholeMonth, findsNothing);
 
-    // Beside the day's title, on its line.
-    await _tapVisible(
-      tester,
-      find.byKey(const ValueKey<String>('history-day-20')),
-    );
+    // No words lead back to the month: the picked day itself does.
+    await _tapVisible(tester, day20);
     expect(find.text('6월 20일의 기록'), findsOneWidget);
-    expect(wholeMonth, findsOneWidget);
-    expect(
-      tester.getCenter(wholeMonth).dy,
-      moreOrLessEquals(
-        tester.getCenter(find.text('6월 20일의 기록')).dy,
-        epsilon: 2,
-      ),
-    );
-    await _tapVisible(tester, wholeMonth);
+    expect(find.text('총 1개'), findsOneWidget);
+    expect(find.textContaining('전체 보기'), findsNothing);
+    await _tapVisible(tester, day20);
     expect(find.text('6월의 기록'), findsOneWidget);
     expect(find.text('총 2개'), findsOneWidget);
     expect(selected, findsNothing);
-    expect(wholeMonth, findsNothing);
 
-    // Under the line of a day without a record.
-    await _tapVisible(
-      tester,
-      find.byKey(const ValueKey<String>('history-day-5')),
-    );
+    // A day without a record: the line alone, the day still picked.
+    final day5 = find.byKey(const ValueKey<String>('history-day-5'));
+    await _tapVisible(tester, day5);
     expect(find.text('6월 5일에는 남긴 기록이 없어요.'), findsOneWidget);
-    await _tapVisible(tester, wholeMonth);
+    expect(find.textContaining('전체 보기'), findsNothing);
+    expect(selected, findsOneWidget);
+    await _tapVisible(tester, day5);
     expect(find.text('6월의 기록'), findsOneWidget);
     expect(selected, findsNothing);
   });
@@ -498,7 +488,7 @@ void main() {
     expect(opened, isEmpty, reason: 'the card under the mark is not opened');
   });
 
-  testWidgets('a record shows its card\'s line, its note opens from a mark', (
+  testWidgets('a record shows only its facts; its note opens from a mark', (
     tester,
   ) async {
     await pumpTestScreen(
@@ -507,11 +497,14 @@ void main() {
         history: _History([
           _record(
             'a',
-            DateTime(2026, 6, 1, 20),
-            summary: '향긋한 바닐라 향과 깔끔한 마무리까지 마음에 쏙 들었어요.',
+            DateTime(2026, 6, 1, 20, 10),
             note: '다음에 또.',
+            price: const RecordPrice(amount: 52000, place: '와인샵'),
+            companionPlace: '친구와 집에서',
+            pairing: '스테이크',
+            rating: 4.5,
           ),
-          _record('b', DateTime(2026, 6, 2, 20), summary: '산미가 반가웠어요.'),
+          _record('b', DateTime(2026, 6, 2, 20)),
         ]),
         child: PreferenceHistoryScreen(
           onOpenCard: (_) {},
@@ -520,7 +513,42 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('향긋한 바닐라 향과 깔끔한 마무리까지 마음에 쏙 들었어요.'), findsOneWidget);
+    expect(find.text('와인 · 2026.06.01 8:10 PM'), findsOneWidget);
+    for (final (name, written) in const <(String, String)>[
+      ('구매 정보', '52,000원 · 와인샵'),
+      ('누구와 어디서', '친구와 집에서'),
+      ('페어링', '스테이크'),
+    ]) {
+      final label = find.text(name);
+      expect(label, findsOneWidget, reason: name);
+      // The value stands beside its grey name, on the same line.
+      expect(
+        tester.getCenter(find.text(written)).dy,
+        moreOrLessEquals(tester.getCenter(label).dy, epsilon: 1),
+      );
+    }
+    expect(
+      find.byKey(const ValueKey<String>('history-record-rating-a')),
+      findsOneWidget,
+    );
+    // Four and a half of five, as the 테이스팅 노트 draws them.
+    Finder stars(AppIconAsset icon) => find.descendant(
+      of: find.byKey(const ValueKey<String>('history-record-rating-a')),
+      matching: find.byWidgetPredicate((w) => w is AppIcon && w.icon == icon),
+    );
+    expect(stars(AppIconAsset.starFill), findsNWidgets(4));
+    expect(stars(AppIconAsset.starHalf), findsOneWidget);
+    expect(stars(AppIconAsset.star), findsNothing);
+    // A record with nothing written shows the kind and time alone.
+    expect(find.text('와인 · 2026.06.02 8:00 PM'), findsOneWidget);
+    for (final key in <String>[
+      'history-record-rating-b',
+      'history-record-facts-b',
+    ]) {
+      expect(find.byKey(ValueKey<String>(key)), findsNothing);
+    }
+    // Neither tags nor the card's line nor a way to unfold one.
+    expect(find.textContaining('더 보기', findRichText: true), findsNothing);
 
     // The note is off the card; only the record that has one gets the mark.
     expect(find.text('다음에 또.'), findsNothing);
@@ -541,105 +569,55 @@ void main() {
     expect(find.text('다음에 또.'), findsNothing);
   });
 
-  testWidgets('a line past three lines folds behind 더보기 and unfolds in place', (
-    tester,
-  ) async {
-    const long =
-        '싱그러운 체리 향과 침샘을 자극하는 깔끔한 산미는 반갑지만, 입안을 꽉 조이는 떫은맛과 '
-        '입안을 꽉 채우는 묵직함, 확 올라오는 알코올 열감은 아직 조금 버거워요. 다음엔 떫은맛이 '
-        '한 톤 부드러운 술로 가볼까요? 마무리는 깔끔하게 떨어져서 좋았어요.';
-    final opened = <String>[];
-    await pumpTestScreen(
-      tester,
-      withProviders(
-        history: _History([
-          _record('a', DateTime(2026, 6, 1, 20), summary: long),
-        ]),
-        child: PreferenceHistoryScreen(
-          onOpenCard: opened.add,
-          today: DateTime(2026, 6, 18),
+  testWidgets(
+    'every record is as tall as the day\'s fullest and ends inside it',
+    (tester) async {
+      await pumpTestScreen(
+        tester,
+        withProviders(
+          history: _History([
+            _record('a', DateTime(2026, 6, 1, 20)),
+            _record(
+              'b',
+              DateTime(2026, 6, 1, 21),
+              price: const RecordPrice(place: '편의점'),
+              companionPlace: '혼자 집에서, 비 오는 날 창가에 앉아 오래 천천히 마셨어요',
+              pairing: '치즈',
+              rating: 3,
+            ),
+          ]),
+          child: PreferenceHistoryScreen(
+            onOpenCard: (_) {},
+            today: DateTime(2026, 6, 18),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final summary = find.byKey(
-      const ValueKey<String>('history-record-summary'),
-    );
-    final carousel = find.byKey(const ValueKey<String>('history-day-carousel'));
-    final folded = tester.getSize(carousel).height;
-    expect(find.textContaining('… 더 보기', findRichText: true), findsOneWidget);
-    expect(find.text(long, findRichText: true), findsNothing);
-    expect(
-      tester.getSize(summary).height,
-      lessThan(4 * 12 * 1.55), // three lines, not four
-    );
-
-    await _tapVisible(
-      tester,
-      find.byKey(const ValueKey<String>('history-record-summary-toggle')),
-    );
-    expect(opened, isEmpty, reason: 'unfolding is not opening the card');
-    expect(
-      find.textContaining('조금 버거워요. 다음엔', findRichText: true),
-      findsOneWidget,
-    );
-    expect(find.textContaining('접기', findRichText: true), findsOneWidget);
-    expect(tester.getSize(carousel).height, greaterThan(folded));
-
-    await _tapVisible(
-      tester,
-      find.byKey(const ValueKey<String>('history-record-summary-toggle')),
-    );
-    expect(find.textContaining('… 더 보기', findRichText: true), findsOneWidget);
-    expect(tester.getSize(carousel).height, folded);
-  });
-
-  testWidgets('chips that wrap to a second row leave the line whole', (
-    tester,
-  ) async {
-    const line = '싱그러운 체리 향과 침샘을 자극하는 깔끔한 산미는 반갑지만 떫은맛은 아직 조금 버거워요.';
-    const tags = <HistoryTag>[
-      HistoryTag('탄산감', TasteCardTagKind.liked),
-      HistoryTag('바디감', TasteCardTagKind.liked),
-      HistoryTag('여운', TasteCardTagKind.liked),
-      HistoryTag('곡물향', TasteCardTagKind.liked),
-      HistoryTag('산뜻함', TasteCardTagKind.liked),
-      HistoryTag('떫은맛', TasteCardTagKind.burden),
-    ];
-    await pumpTestScreen(
-      tester,
-      withProviders(
-        history: _History([
-          _record('a', DateTime(2026, 6, 1, 20), summary: line, tags: tags),
-        ]),
-        child: PreferenceHistoryScreen(
-          onOpenCard: (_) {},
-          today: DateTime(2026, 6, 18),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final first = tester.getTopLeft(
-      find.byKey(const ValueKey<String>('history-record-tag-탄산감')),
-    );
-    final last = tester.getTopLeft(
-      find.byKey(const ValueKey<String>('history-record-tag-떫은맛')),
-    );
-    expect(last.dy, greaterThan(first.dy), reason: 'the chips wrap');
-    final summary = tester.getRect(
-      find.byKey(const ValueKey<String>('history-record-summary')),
-    );
-    // The slide clips its content to the card; the line must end inside.
-    final clip = tester.getRect(
-      find
-          .descendant(
-            of: find.byKey(const ValueKey<String>('history-record-a')),
-            matching: find.byType(ClipRect),
-          )
-          .first,
-    );
-    expect(summary.bottom, lessThanOrEqualTo(clip.bottom));
-  });
+      );
+      await tester.pumpAndSettle();
+      final carousel = find.byKey(
+        const ValueKey<String>('history-day-carousel'),
+      );
+      final facts = find.byKey(
+        const ValueKey<String>('history-record-facts-b'),
+      );
+      await tester.drag(carousel, const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      final clip = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey<String>('history-record-b')),
+              matching: find.byType(ClipRect),
+            )
+            .first,
+      );
+      // The slide clips its content to the card; the last fact ends inside.
+      expect(tester.getRect(facts).bottom, lessThanOrEqualTo(clip.bottom));
+      // A long line stays on one line, cut short.
+      expect(
+        tester.getSize(find.textContaining('혼자 집에서')).height,
+        lessThan(2 * 13 * 1.5),
+      );
+    },
+  );
 
   testWidgets('without a gateway every month is empty', (tester) async {
     await pumpTestScreen(
@@ -654,5 +632,54 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('6월에는 남긴 기록이 없어요.'), findsOneWidget);
+  });
+
+  test(
+    'a day cell tells a screen reader whether it has records and their kinds',
+    () {
+      final days = historyMonthDays(DateTime(2026, 6), [
+        _record('a', DateTime(2026, 6, 3, 20)),
+        _record('b', DateTime(2026, 6, 3, 21)),
+        _record(
+          'c',
+          DateTime(2026, 6, 3, 22),
+          category: 'whisky',
+          label: '위스키',
+        ),
+      ]);
+      expect(days[3].spokenLabel, '6월 3일, 기록 3개(와인, 위스키)');
+      expect(days[4].spokenLabel, '6월 4일, 기록 없음');
+      expect(days.first.spokenLabel, isNull);
+    },
+  );
+
+  testWidgets('a failed pull keeps the month and says it could not read it', (
+    tester,
+  ) async {
+    final history = _History([_record('r', DateTime(2026, 6, 18, 20))]);
+    late ProviderContainer container;
+    await pumpTestScreen(
+      tester,
+      withProviders(
+        history: history,
+        child: PreferenceHistoryScreen(
+          onOpenCard: (_) {},
+          today: DateTime(2026, 6, 18),
+          onRefresh: () async => container.invalidate(historyMonthProvider),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    container = ProviderScope.containerOf(
+      tester.element(find.byType(PreferenceHistoryScreen)),
+    );
+    expect(find.text('6월의 기록'), findsOneWidget);
+    expect(find.bySemanticsLabel('6월 18일, 기록 1개(와인)'), findsOneWidget);
+
+    history.fail = true;
+    await tester.fling(find.text('6월의 기록'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('6월의 기록'), findsOneWidget);
+    expect(find.text('기록을 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
   });
 }

@@ -187,7 +187,8 @@ class _CardRewriting extends StatelessWidget {
 }
 
 /// Over the screen while leaving it waits for the card to be written
-/// again: a small spinner, and nothing under it takes a tap.
+/// again, or the note's form for what it opens with: a small spinner, and
+/// nothing under it takes a tap.
 class _LeaveHeld extends StatelessWidget {
   const _LeaveHeld();
 

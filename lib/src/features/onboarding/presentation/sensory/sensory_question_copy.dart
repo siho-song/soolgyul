@@ -17,7 +17,7 @@ class SensoryQuestionCopy {
     SensoryPage.nose => '향(Aroma)',
     SensoryPage.palate => '맛과 질감(Palate)',
     SensoryPage.finish => '여운(Finish)',
-    SensoryPage.review => '아쉬웠던 부분이 있으면 골라주세요.',
+    SensoryPage.review => '아쉬웠던 부분이 있으면 골라 주세요.',
     // The flow leaves for the card on reaching this step; nothing is shown.
     SensoryPage.complete => '',
   };

@@ -94,7 +94,7 @@ abstract final class _DrinkHeaderText {
   );
 }
 
-/// 구매 정보 : 38,000원 · 와인샵, once the price has been read and when the
+/// 구매 정보: 38,000원 · 와인샵, once the price has been read and when the
 /// record has one; it is written on the 테이스팅 노트's form.
 class _DrinkPriceLine extends StatelessWidget {
   const _DrinkPriceLine({required this.editor});

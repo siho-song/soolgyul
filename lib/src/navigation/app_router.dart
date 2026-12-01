@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 
 import 'app_route.dart';
@@ -56,6 +57,11 @@ class AppRouter extends RouterDelegate<AppRoutePath>
   /// it, asks the reader, and takes it away again when the page goes.
   Future<bool> Function()? leaveGuard;
   bool _askingToLeave = false;
+
+  /// Asked when the browser's back leaves the page on top for one under
+  /// it: whether the page took it as a step back within itself (a question
+  /// to the one before), and stays.
+  bool Function()? browserStepBack;
 
   @override
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -176,6 +182,22 @@ class AppRouter extends RouterDelegate<AppRoutePath>
     return navigator.maybePop();
   }
 
+  /// Whether the pages were put in place of those the start address asked
+  /// for, by [resumeAt].
+  bool _resumed = false;
+
+  /// Opens on [routes] instead of the pages the start address asks for: a
+  /// web visitor's page load going on from where they were. The browser's
+  /// first address, read again as the app starts, then changes nothing.
+  void resumeAt(List<AppRoute> routes) {
+    replaceStack(routes);
+    _resumed = true;
+  }
+
+  @override
+  Future<void> setInitialRoutePath(AppRoutePath configuration) =>
+      _resumed ? SynchronousFuture<void>(null) : setNewRoutePath(configuration);
+
   /// The browser's back, forward or address bar chose a page. The change is
   /// announced like any other, so the screen is counted.
   @override
@@ -188,6 +210,11 @@ class AppRouter extends RouterDelegate<AppRoutePath>
     }
     final nextStack = _redirected(configuration.route.canonicalStack, redirect);
     if (_sameRoutes(_stack, nextStack)) {
+      return;
+    }
+    if (_isBelow(nextStack) && (browserStepBack?.call() ?? false)) {
+      // The page stays, and its address goes back into the history.
+      _notifyRouteChanged();
       return;
     }
     _stack
@@ -216,6 +243,11 @@ class AppRouter extends RouterDelegate<AppRoutePath>
     }
     return redirect(routes.last).canonicalStack;
   }
+
+  /// Whether [routes] are the stack's own lower pages: a way back.
+  bool _isBelow(List<AppRoute> routes) =>
+      routes.length < _stack.length &&
+      _sameRoutes(routes, _stack.sublist(0, routes.length));
 
   static bool _sameRoutes(List<AppRoute> left, List<AppRoute> right) {
     if (left.length != right.length) {

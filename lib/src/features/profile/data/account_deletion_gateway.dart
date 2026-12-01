@@ -27,21 +27,44 @@ abstract interface class AccountDeletionGateway {
   Future<AccountDeletionStatus> fetchStatus();
   Future<void> requestDeletion();
   Future<void> restore();
+
+  /// Tells, on every call the server refused, that this phone's sign-in
+  /// began before the account's deletion was asked for on another phone.
+  Stream<void> get requestedElsewhere;
+
+  /// After a sign-out the app did not ask for: whether the account is now
+  /// set to be deleted. Asked with the token the ended session last held.
+  Future<bool> scheduledAfterSignOut();
 }
 
 /// The withdrawal through the contract's getMyDeletionState,
 /// requestMyAccountDeletion and restoreMyAccount.
 class ContractAccountDeletionGateway implements AccountDeletionGateway {
+  /// [refusedSessions] is what the app's server connection heard refused
+  /// (see `RefusedSessionWatch`); [sessionTokens] the access token of each
+  /// session the phone held, which is gone from the client once it ended.
   ContractAccountDeletionGateway(
     this._api, {
     required this.loadProviderProof,
     required this.signOutHere,
-  });
+    Stream<void>? refusedSessions,
+    Stream<String?>? sessionTokens,
+  }) : requestedElsewhere = refusedSessions ?? const Stream<void>.empty() {
+    sessionTokens?.listen((token) {
+      if (token != null) _lastToken = token;
+    }, onError: (Object _) {});
+  }
   final SoolgyulApi _api;
   final Future<Map<String, dynamic>> Function() loadProviderProof;
 
   /// Drops this phone's copy of the session.
   final Future<void> Function() signOutHere;
+
+  @override
+  final Stream<void> requestedElsewhere;
+
+  /// The access token of the last session the phone held.
+  String? _lastToken;
 
   Future<AccountDeletionStatus> _changed(
     Future<AccountDeletionState> Function() change,
@@ -56,16 +79,16 @@ class ContractAccountDeletionGateway implements AccountDeletionGateway {
           '계정 복구 가능 기간이 만료되었어요.',
         final code?
             when code == FailureCode.providerConfigurationMissing.wire =>
-          '소셜 계정 연동 해제에 실패했어요. 문의하기를 이용해 주세요.',
+          '로그인 연결을 끊지 못했어요. 문의하기로 알려 주세요.',
         final code? when code == FailureCode.providerIdentityMismatch.wire =>
           '현재 로그인된 소셜 계정과 일치하지 않아요.',
         final code?
             when code == FailureCode.linkedProviderReviewRequired.wire =>
-          '복수의 소셜 계정이 연결되어 있어 계정을 바로 삭제하기 어려워요. 문의하기를 이용해 주세요.',
+          '여러 로그인 방법이 연결된 계정이라 바로 삭제할 수 없어요. 문의하기로 알려 주세요.',
         final code?
             when code == FailureCode.providerReauthenticationRequired.wire ||
                 code == FailureCode.providerVerificationFailed.wire =>
-          '본인 확인을 위해 소셜 로그인을 다시 진행해 주세요.',
+          '본인 확인을 위해 한 번 더 로그인해 주세요.',
         _ => '계정 삭제를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
       });
     }
@@ -111,6 +134,22 @@ class ContractAccountDeletionGateway implements AccountDeletionGateway {
   @override
   Future<void> restore() async {
     await _changed(_api.restoreMyAccount);
+  }
+
+  /// False when it cannot be told: no session was held, or the server did
+  /// not answer.
+  @override
+  Future<bool> scheduledAfterSignOut() async {
+    final token = _lastToken;
+    if (token == null) return false;
+    try {
+      final answer = await _api.getDeletionStateAfterSignOut(
+        accessToken: token,
+      );
+      return answer.deletionState == DeletionState.scheduled;
+    } catch (_) {
+      return false;
+    }
   }
 }
 

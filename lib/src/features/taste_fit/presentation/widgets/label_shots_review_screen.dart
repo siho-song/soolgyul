@@ -4,10 +4,15 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_icon.dart';
+import '../../../../widgets/app_tap_slop.dart';
 import '../label_camera_screen.dart';
 
-const String labelShotsDeleteLabel = '사진 지우기';
 const String labelShotsBackLabel = '카메라로 돌아가기';
+
+/// What a screen reader says of the small photo at [number] (from 1), and
+/// of its ✕.
+String labelShotsThumbLabel(int number) => '$number번째 사진';
+String labelShotsDeleteLabel(int number) => '$number번째 사진 지우기';
 
 final TextStyle _backStyle = AppTextStyles.itemTitle.copyWith(
   color: Colors.white,
@@ -126,6 +131,7 @@ class _LabelShotsReviewScreenState extends State<LabelShotsReviewScreen> {
                   for (final (index, shot) in shots.indexed)
                     _Thumb(
                       key: ValueKey<String>(shot.path),
+                      number: index + 1,
                       shot: shot,
                       shown: index == _shown,
                       onShow: () => _show(index),
@@ -146,6 +152,7 @@ class _LabelShotsReviewScreenState extends State<LabelShotsReviewScreen> {
 /// One photo small, with the ✕ at its corner that takes it out.
 class _Thumb extends StatelessWidget {
   const _Thumb({
+    required this.number,
     required this.shot,
     required this.shown,
     required this.onShow,
@@ -154,6 +161,8 @@ class _Thumb extends StatelessWidget {
     super.key,
   });
 
+  /// Its place in the stack, from 1.
+  final int number;
   final XFile shot;
   final bool shown;
   final VoidCallback onShow;
@@ -161,6 +170,11 @@ class _Thumb extends StatelessWidget {
   final Key deleteKey;
 
   static const double _x = 24;
+
+  /// How far beyond the ✕, down and to the left over the photo's corner,
+  /// a tap still takes the photo out: the ✕ with it as large as a tap
+  /// target, as on an inquiry's attached photo.
+  static const double _xSlop = AppSizes.minimumTapTarget - _x + AppSpacing.xs;
 
   @override
   Widget build(BuildContext context) {
@@ -174,46 +188,57 @@ class _Thumb extends StatelessWidget {
             Positioned(
               left: 0,
               bottom: 0,
-              child: GestureDetector(
-                onTap: onShow,
-                child: Container(
-                  width: 66,
-                  height: 88,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadii.sm),
-                  ),
-                  foregroundDecoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadii.sm),
-                    border: Border.all(
-                      color: shown ? Colors.white : Colors.white24,
-                      width: 2,
+              child: Semantics(
+                button: true,
+                selected: shown,
+                label: labelShotsThumbLabel(number),
+                child: GestureDetector(
+                  onTap: onShow,
+                  child: Container(
+                    width: 66,
+                    height: 88,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadii.sm),
                     ),
+                    foregroundDecoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadii.sm),
+                      border: Border.all(
+                        color: shown ? Colors.white : Colors.white24,
+                        width: 2,
+                      ),
+                    ),
+                    child: LabelShotImage(shot),
                   ),
-                  child: LabelShotImage(shot),
                 ),
               ),
             ),
             Positioned(
               right: 0,
               top: 0,
-              child: GestureDetector(
-                key: deleteKey,
-                behavior: HitTestBehavior.opaque,
-                onTap: onDelete,
-                child: Container(
-                  width: _x,
-                  height: _x,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: const AppIcon(
-                    AppIconAsset.close,
-                    size: 16,
-                    color: Colors.black,
-                    semanticLabel: labelShotsDeleteLabel,
+              child: AppTapSlop(
+                slop: const EdgeInsets.only(left: _xSlop, bottom: _xSlop),
+                child: Semantics(
+                  button: true,
+                  label: labelShotsDeleteLabel(number),
+                  child: GestureDetector(
+                    key: deleteKey,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onDelete,
+                    child: Container(
+                      width: _x,
+                      height: _x,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: const AppIcon(
+                        AppIconAsset.close,
+                        size: 16,
+                        color: Colors.black,
+                      ),
+                    ),
                   ),
                 ),
               ),

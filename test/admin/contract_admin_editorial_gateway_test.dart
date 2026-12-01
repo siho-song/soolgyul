@@ -123,6 +123,7 @@ void main() {
                       'url':
                           '/storage/v1/object/public/soolgyul-editorial/a/b.jpg',
                       'app_asset': null,
+                      'alt_text': '잔 모양 세 가지',
                     },
                     <String, Object?>{
                       'id': 'e0000000-0000-4000-8000-000000000002',
@@ -143,7 +144,9 @@ void main() {
         article.coverMedia!.publicUrl,
         'https://example.supabase.co/storage/v1/object/public/soolgyul-editorial/a/b.jpg',
       );
+      expect(article.coverMedia!.altText, '잔 모양 세 가지');
       final shipped = article.gallery.last;
+      expect(shipped.altText, isNull);
       expect(shipped.isBundledAsset, isTrue);
       expect(shipped.assetPath, 'assets/editorial/cover.jpg');
       expect(shipped.sortOrder, 1);
@@ -262,6 +265,42 @@ void main() {
         '/rest/v1/rpc/soolgyul_admin_add_editorial_photo',
         '/functions/v1/admin-article-photos/upload',
       ]);
+    });
+
+    test('photo descriptions go to the post in one call', () async {
+      await gateway.describeMedia(_article, <String, String?>{
+        _photo: '잔 모양 세 가지',
+        'e0000000-0000-4000-8000-000000000002': null,
+      });
+      expect(
+        requests.single.url.path,
+        '/rest/v1/rpc/soolgyul_admin_describe_editorial_photos',
+      );
+      expect(sent(requests.single), <String, Object?>{
+        'p_article_id': _article,
+        'p_alt_texts': <String, Object?>{
+          _photo: '잔 모양 세 가지',
+          'e0000000-0000-4000-8000-000000000002': null,
+        },
+      });
+    });
+
+    test('a refused description is a describe failure', () async {
+      answer = (request) => <String, Object?>{
+        'error_code': 'x',
+        'message': 'article_not_editable',
+      };
+      await expectLater(
+        gateway.describeMedia(_article, <String, String?>{_photo: '설명'}),
+        throwsA(
+          isA<AdminEditorialException>().having(
+            (error) => error.operation,
+            'operation',
+            AdminEditorialOperation.describeMedia,
+          ),
+        ),
+      );
+      expect(reported, <String>['admin:describeMedia']);
     });
 
     test('a photo is deleted by its id alone', () async {

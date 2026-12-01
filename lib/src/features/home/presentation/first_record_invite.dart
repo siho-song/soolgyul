@@ -37,10 +37,10 @@ class FirstRecordInvite extends StatefulWidget {
       rows: <({String label, String value})>[
         (label: '이름', value: '발베니 더블우드 12년'),
         (label: '종류', value: '싱글 몰트 위스키'),
-        (label: '궁합', value: '딱 맞는 PICK !'),
+        (label: '궁합', value: '딱 맞는 PICK'),
       ],
-      headline: '라벨만 찍으면 나와 맞는지 알려드려요',
-      description: '취향 기록을 바탕으로 잘 맞는 술을 판정해\n실패 없는 한 잔을 만들어드려요',
+      headline: '라벨만 찍으면 나와 맞는지 알려 드려요',
+      description: '취향 기록을 바탕으로 잘 맞는 술을 판정해\n실패 없는 한 잔을 만들어 드려요',
     ),
   ];
 

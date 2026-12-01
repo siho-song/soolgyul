@@ -23,6 +23,7 @@ class ProfileScreen extends StatefulWidget {
     required this.nickname,
     required this.interests,
     this.email,
+    this.onLoadProfile,
     super.key,
   });
 
@@ -35,6 +36,12 @@ class ProfileScreen extends StatefulWidget {
   /// The signed-in account's email; null for an account without one.
   final String? email;
 
+  /// Reads the nickname and drinks of interest again, and says so itself
+  /// when it cannot; true once they are read. The nickname and 관심 주종
+  /// rows ask it first while the profile is unread (the nickname is
+  /// empty), so neither opens empty and saves that over the account.
+  final Future<bool> Function()? onLoadProfile;
+
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -45,10 +52,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// comes over that bar so the clock is not read through the content.
   final ValueNotifier<double> _scrolled = ValueNotifier<double>(0);
 
+  /// The unread profile is being read for a row that was tapped.
+  bool _loadingProfile = false;
+
   @override
   void dispose() {
     _scrolled.dispose();
     super.dispose();
+  }
+
+  /// Runs [open] with the profile at hand: read first when it is not yet,
+  /// and not opened at all when that read fails.
+  Future<void> _openWithProfile(VoidCallback open) async {
+    final load = widget.onLoadProfile;
+    if (widget.nickname.isEmpty && load != null) {
+      if (_loadingProfile) return;
+      setState(() => _loadingProfile = true);
+      final loaded = await load();
+      if (!mounted) return;
+      setState(() => _loadingProfile = false);
+      if (!loaded) return;
+      // What was read reaches this page with its next build; the editor
+      // opens after it, on the values just read.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) open();
+      });
+      return;
+    }
+    open();
   }
 
   @override
@@ -56,7 +87,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final ProfileScreen(
       :nickname,
       :email,
-      :interests,
       :onNavigate,
       :onSaveNickname,
       :onSaveInterests,
@@ -93,10 +123,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           key: const ValueKey<String>('profile-nickname-edit'),
                           icon: ProfileMenuIcon.nickname,
                           title: '닉네임 변경',
-                          onPressed: () => showNicknameEditPopup(
-                            context,
-                            initialNickname: nickname,
-                            onSave: onSaveNickname,
+                          onPressed: () => _openWithProfile(
+                            () => showNicknameEditPopup(
+                              context,
+                              initialNickname: widget.nickname,
+                              onSave: onSaveNickname,
+                            ),
                           ),
                         ),
                         ProfileMenuItem(
@@ -105,10 +137,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           icon: ProfileMenuIcon.interests,
                           title: '관심 주종',
-                          onPressed: () => showDrinkInterestSheet(
-                            context,
-                            initialSelection: interests,
-                            onSave: onSaveInterests,
+                          onPressed: () => _openWithProfile(
+                            () => showDrinkInterestSheet(
+                              context,
+                              initialSelection: widget.interests,
+                              onSave: onSaveInterests,
+                            ),
                           ),
                         ),
                       ],
@@ -145,7 +179,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       items: <ProfileMenuItem>[
                         ProfileMenuItem(
                           icon: ProfileMenuIcon.policy,
-                          title: '약관 및 정책',
+                          title: '설정',
                           onPressed: () =>
                               onNavigate(ProfileDestination.policy),
                         ),

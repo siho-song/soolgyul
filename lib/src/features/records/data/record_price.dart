@@ -16,8 +16,8 @@ class RecordPrice {
     ?place,
   ].join(' · ');
 
-  /// '구매 정보 : 38,000원 · 와인샵'
-  String get line => '구매 정보 : $infoLine';
+  /// '구매 정보: 38,000원 · 와인샵'
+  String get line => '구매 정보: $infoLine';
 
   @override
   bool operator ==(Object other) =>

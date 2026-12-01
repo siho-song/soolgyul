@@ -197,4 +197,8 @@ class FitJudgmentLog {
     await gateway.clearJudgments();
     changes.value++;
   }
+
+  /// Lists on screen load again, for judgments kept or taken out meanwhile
+  /// on another phone or the web.
+  void reread() => changes.value++;
 }

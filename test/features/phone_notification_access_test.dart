@@ -44,6 +44,17 @@ class _Phone implements PhoneNotifications {
 
   @override
   Future<void> openSettings() async => settingsOpened++;
+
+  /// The notification service cannot be reached to throw an address away.
+  bool dropFails = false;
+  final dropped = <String>[];
+
+  @override
+  Future<void> dropAddress() async {
+    if (dropFails) throw StateError('offline');
+    dropped.add(current);
+    current = 'address-${dropped.length + 1}';
+  }
 }
 
 class _Registry implements PushDeviceRegistry {
@@ -216,6 +227,58 @@ void main() {
     await access.forgetThisPhone();
     phone.hasAddress = false;
     await access.forgetThisPhone();
+  });
+
+  test('a sign-out the server did not hear throws the phone\'s address away, '
+      'and the next sign-in registers the new one', () async {
+    await access.turnOn();
+    registry.offline = true;
+    await access.forgetThisPhone();
+    await pumpEventQueue();
+    expect(phone.dropped, ['address-1']);
+
+    // The new address arrives while the session is still ending.
+    phone.changes.add('address-2');
+    await pumpEventQueue();
+    registry.offline = false;
+    expect(registry.known, {'address-1'});
+
+    await access.resume();
+    expect(registry.known, {'address-1', 'address-2'});
+    expect(phone.dropped, ['address-1']);
+  });
+
+  test('an address that could not be thrown away is tried again on the next '
+      'run', () async {
+    await access.turnOn();
+    registry.offline = true;
+    phone.dropFails = true;
+    await access.forgetThisPhone();
+    await pumpEventQueue();
+    expect(phone.dropped, isEmpty);
+
+    phone.dropFails = false;
+    account = null;
+    final nextRun = PhoneNotificationAccess(
+      phone: phone,
+      registry: registry,
+      accountId: () => account,
+      addressWait: Duration.zero,
+    );
+    addTearDown(nextRun.dispose);
+    await pumpEventQueue();
+    expect(phone.dropped, ['address-1']);
+
+    // Thrown away once only.
+    await nextRun.resume();
+    expect(phone.dropped, ['address-1']);
+  });
+
+  test('a sign-out the server heard keeps the address', () async {
+    await access.turnOn();
+    await access.forgetThisPhone();
+    await access.resume();
+    expect(phone.dropped, isEmpty);
   });
 
   test('arriving registers nothing for a member who has them off', () async {

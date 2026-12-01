@@ -47,12 +47,21 @@ class _History implements PreferenceHistoryGateway {
 class _Cards implements TasteCardGateway {
   final opened = <String>[];
 
+  /// Cards deleted on another phone: the server has them no longer.
+  final gone = <String>{};
+
   @override
   bool get isAuthenticated => true;
 
   @override
   Future<TasteCardResult> fetchOwnedResult(String resultId) async {
     opened.add(resultId);
+    if (gone.contains(resultId)) {
+      throw const TasteCardGatewayException(
+        TasteCardGatewayOperation.detail,
+        code: 'result_not_found',
+      );
+    }
     return TasteCardResult(
       resultId: resultId,
       recordId: '30000000-0000-4000-8000-000000000009',
@@ -136,5 +145,40 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('내 정보'), findsOneWidget);
+  });
+
+  testWidgets('a record deleted on another phone says so, leads back to '
+      'where it was opened, and the list reads again', (tester) async {
+    useTestViewport(tester);
+    openAppAtDebugRoute(AppRoute.preference);
+    final history = _History();
+    final cards = _Cards()..gone.add('card-wine');
+    await tester.pumpWidget(
+      App(
+        sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+        preferenceHistoryGateway: history,
+        cardCountLoader: () async => 2,
+        tasteCardGateway: cards,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('history-search-chip')));
+    await tester.pumpAndSettle();
+    expect(history.allLoads, 1);
+
+    await tester.tap(find.text('와인 · 2026.06.18'));
+    await tester.pumpAndSettle();
+    expect(find.text('삭제된 기록이에요.'), findsOneWidget);
+    expect(find.text('다시 시도'), findsNothing);
+    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
+
+    await tester.tap(find.text('돌아가기'));
+    await tester.pumpAndSettle();
+    expect(find.text('삭제된 기록이에요.'), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('history-search-field')),
+      findsOneWidget,
+    );
+    expect(history.allLoads, 2, reason: 'the deleted record is asked away');
   });
 }

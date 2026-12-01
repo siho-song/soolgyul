@@ -11,8 +11,11 @@ import '../../features/catalog/data/suggested_drinks.dart';
 import '../../features/profile/data/account_completion_draft.dart';
 import '../../features/profile/data/account_completion_gateway.dart';
 import '../../features/profile/data/ad_consent_notice.dart';
+import '../../features/notifications/data/notification_access.dart';
 import '../../features/records/data/card_count.dart';
 import '../../features/profile/presentation/account_deleting_dialog.dart';
+import '../../features/profile/presentation/legal_document_link.dart';
+import '../../features/profile/presentation/policy_update_dialog.dart';
 import '../../features/profile/data/profile_setup_draft.dart';
 import '../../navigation/app_route.dart';
 import 'app_gateways.dart';
@@ -69,10 +72,15 @@ class AccountCoordinator {
   Object? profileSetupSaveError;
 
   StreamSubscription<SocialAuthSessionEvent>? _sessionSubscription;
+  StreamSubscription<void>? _deletionElsewhereSubscription;
   Future<void> _sessionEventHandling = Future<void>.value();
   int _hydrationRequest = 0;
   int _mutationRevision = 0;
   String? _completionIdempotencyKey;
+
+  /// The terms and privacy versions the server last said are in force,
+  /// which sign-up agrees to.
+  AccountPolicies _policies = AccountPolicies.app;
 
   /// The app itself asked for the sign-out that is about to be announced.
   bool _signOutAsked = false;
@@ -83,6 +91,14 @@ class AccountCoordinator {
 
   /// The app has left the account and no session has started since.
   bool _accountLeft = false;
+
+  /// The record whose save found the login ended, and the account that was
+  /// making it: its answers stay while the member logs in again, and its
+  /// questions open again once that account has landed.
+  ({TasteCardViewContext context, String? account})? _recordWaiting;
+
+  /// The account that last landed on home.
+  String? _landedAccount;
   bool _continuationInProgress = false;
   bool _continuationCompleted = false;
 
@@ -95,6 +111,10 @@ class AccountCoordinator {
 
   /// The entry ended at profile setup, which the account has not finished.
   bool _setupWaiting = false;
+
+  /// A login of another account than the one whose setup was waiting is
+  /// under way.
+  bool _setupLeftByOther = false;
   Timer? _appEntryFallback;
 
   /// The app entry routes; the web never shows them.
@@ -108,6 +128,10 @@ class AccountCoordinator {
       _handleSessionEvent,
       onError: _handleSessionError,
     );
+    _deletionElsewhereSubscription = _gateways
+        .accountDeletion
+        ?.requestedElsewhere
+        .listen((_) => _leaveDeletedElsewhere());
   }
 
   /// Leaves the loading screen once the saved session is known. Without an
@@ -133,6 +157,7 @@ class AccountCoordinator {
   void dispose() {
     _appEntryFallback?.cancel();
     unawaited(_sessionSubscription?.cancel());
+    unawaited(_deletionElsewhereSubscription?.cancel());
   }
 
   /// The auth client could not do something on its own: renew the sign-in
@@ -199,14 +224,87 @@ class AccountCoordinator {
       return;
     }
     _continuationCompleted = false;
-    final result = await authGateway.signIn(provider);
-    if (_host.mounted && result == SocialAuthResult.authenticated) {
-      _accountLeft = false;
-      _gateways.analytics.event('login', <String, Object>{
-        'method': provider.name,
-      });
-      await _enterSignedInApp();
+    // The setup waits for an account of another provider: what was typed
+    // there is not this login's, once it goes through.
+    _setupLeftByOther = _setupWaiting && authGateway.signedInProvider != null;
+    try {
+      final result = await authGateway.signIn(provider);
+      if (_host.mounted && result == SocialAuthResult.authenticated) {
+        _accountLeft = false;
+        _gateways.analytics.event('login', <String, Object>{
+          'method': provider.name,
+        });
+        await _enterSignedInApp();
+      }
+    } finally {
+      _setupLeftByOther = false;
     }
+  }
+
+  /// A record could not be saved because the login has ended: the member
+  /// is told and sent to log in, the record's answers kept for [context]
+  /// to open again after. A sign-in the client still holds, which the
+  /// server refused, is let go first, without the sign-out's own notice.
+  Future<void> recordSessionEnded(TasteCardViewContext context) async {
+    _recordWaiting = (context: context, account: _landedAccount);
+    _host.showFeedback('로그인이 풀렸어요. 다시 로그인해 주세요.');
+    final authGateway = _gateways.socialAuth;
+    if (authGateway != null && authGateway.signedInProvider != null) {
+      _signOutAsked = true;
+      try {
+        await authGateway.signOut();
+      } catch (_) {
+        // The login screen opens all the same; a new login replaces it.
+      } finally {
+        _signOutAsked = false;
+      }
+    }
+    if (!_host.mounted) return;
+    _continuationCompleted = false;
+    _host.router.replaceRoot(AppRoute.appLogin);
+  }
+
+  /// Opens the account on home, and over it the questions of a record
+  /// that was waiting for this login, as they were left.
+  void _openHome() {
+    final waiting = _takeWaitingRecord();
+    _host.router.replaceStack(switch (waiting) {
+      TasteCardViewContext.repeatRecord => const <AppRoute>[
+        AppRoute.home,
+        AppRoute.recordSearch,
+        AppRoute.recordQuestions,
+      ],
+      TasteCardViewContext.firstOnboarding => const <AppRoute>[
+        AppRoute.home,
+        AppRoute.onboardingSearch,
+        AppRoute.onboardingQuestions,
+      ],
+      null => const <AppRoute>[AppRoute.home],
+    });
+  }
+
+  /// The record left waiting for this login, when the account that has
+  /// landed is the one that was making it. The sign-out forgot what the
+  /// phone kept of it, so it is kept again for the account. Another
+  /// account's login drops its answers: they were not this account's.
+  TasteCardViewContext? _takeWaitingRecord() {
+    final waiting = _recordWaiting;
+    _recordWaiting = null;
+    final account = _gateways.socialAuth?.signedInAccountId;
+    _landedAccount = account;
+    if (waiting == null) return null;
+    if (account != null && account == waiting.account) {
+      switch (waiting.context) {
+        case TasteCardViewContext.repeatRecord:
+          _record.keep();
+        case TasteCardViewContext.firstOnboarding:
+          _onboarding.keep();
+      }
+      return waiting.context;
+    }
+    _onboarding.resetAfterSignOut();
+    _record.resetAfterSignOut();
+    return null;
   }
 
   /// Asks for the sign-out. What follows it happens in [_leaveAccount], when
@@ -226,10 +324,44 @@ class AccountCoordinator {
     }
   }
 
+  /// What a member is told whose sign-in ended because the account's
+  /// deletion was asked for on another phone.
+  static const _deletedElsewhereLine =
+      '계정 삭제가 접수돼 로그아웃됐어요. 7일 이내에 다시 로그인하면 복구돼요.';
+
+  /// The server refused this phone's sign-in: the account's deletion was
+  /// asked for on another phone after it began. The account is left at
+  /// once, as a sign-out would leave it, rather than read as empty; this
+  /// phone's copy of the session goes after it. A withdrawal of this
+  /// phone's own, or an account already left, is not left again.
+  void _leaveDeletedElsewhere() {
+    if (!_host.mounted || _accountLeft || _withdrawing) return;
+    _leaveAccount(deletedElsewhere: true);
+    unawaited(
+      _gateways.socialAuth?.signOut().catchError((Object _) {}) ??
+          Future<void>.value(),
+    );
+  }
+
+  /// A sign-out the member did not ask for: the server is asked whether the
+  /// account was set to be deleted meanwhile, and the member told so, or
+  /// told only that they were signed out. Nothing is said once another
+  /// sign-in has started.
+  Future<void> _tellWhySignedOut() async {
+    final deletedElsewhere =
+        await _gateways.accountDeletion?.scheduledAfterSignOut() ?? false;
+    if (!_host.mounted || !_accountLeft) return;
+    _host.showFeedback(
+      deletedElsewhere ? _deletedElsewhereLine : '로그아웃됐어요. 다시 로그인해 주세요.',
+    );
+  }
+
   /// The session ended: nothing of the account stays in the app or on the
   /// phone, and the entry screen opens. A member who did not ask for it (the
-  /// server refused to renew the sign-in, or another tab signed out) is told.
-  void _leaveAccount() {
+  /// server refused to renew the sign-in, or another tab signed out) is told
+  /// why. [deletedElsewhere] is the server refusing the sign-in because the
+  /// account's deletion was asked for on another phone.
+  void _leaveAccount({bool deletedElsewhere = false}) {
     final withdrew = _withdrawing;
     final asked = _signOutAsked || withdrew;
     _signOutAsked = false;
@@ -241,9 +373,12 @@ class AccountCoordinator {
     interests = <DrinkType>{};
     gender = null;
     _completionIdempotencyKey = null;
+    _policies = AccountPolicies.app;
     _tasteCard.reset();
-    _onboarding.resetAfterSignOut();
-    _record.resetAfterSignOut();
+    if (_recordWaiting == null) {
+      _onboarding.resetAfterSignOut();
+      _record.resetAfterSignOut();
+    }
     _claim.resetAfterSignOut();
     onSignedOut();
     _continuationCompleted = false;
@@ -252,8 +387,10 @@ class AccountCoordinator {
     _appEntryFallback?.cancel();
     if (withdrew) {
       _host.showFeedback('계정 삭제가 접수됐어요. 7일 이내에 다시 로그인하면 복구돼요.', success: true);
+    } else if (deletedElsewhere) {
+      _host.showFeedback(_deletedElsewhereLine);
     } else if (!asked) {
-      _host.showFeedback('로그아웃됐어요. 다시 로그인해 주세요.');
+      unawaited(_tellWhySignedOut());
     }
     _host.router.replaceRoot(
       _gateways.isWeb ? AppRoute.onboardingWelcome : AppRoute.appLogin,
@@ -272,6 +409,11 @@ class AccountCoordinator {
   }
 
   Future<void> _continueSignedIn() async {
+    if (_setupLeftByOther) {
+      _setupLeftByOther = false;
+      _completionIdempotencyKey = null;
+      _onboarding.state.clearSetupAnswers();
+    }
     _setupWaiting = false;
     _host.refresh(() => _continuationInProgress = true);
     try {
@@ -293,6 +435,7 @@ class AccountCoordinator {
       if (statusRequest != null) {
         try {
           accountStatus = await statusRequest;
+          _policies = accountStatus.policies;
         } catch (error) {
           if (!_host.mounted) return;
           _host.showFeedback(
@@ -305,9 +448,18 @@ class AccountCoordinator {
       if (!_host.mounted) return;
       if (accountStatus?.deletionState == 'scheduled') {
         _continuationCompleted = true;
-        _host.showFeedback('삭제 대기 중인 계정이에요. 계정 복구 후 다시 시도해 주세요.');
+        _host.showFeedback('계정 상태를 확인하지 못했어요. 다시 로그인해 주세요.');
         _leaveLoadingFor(AppRoute.appLogin);
         return;
+      }
+      if (accountStatus != null && accountStatus.policyUpdateRequired) {
+        final agreed = await _askPolicyUpdate(accountStatus);
+        if (!_host.mounted) return;
+        if (agreed == null) {
+          _leaveLoadingFor(AppRoute.appLogin);
+          return;
+        }
+        accountStatus = agreed;
       }
       if (accountStatus == null || accountStatus.isReady) {
         _continuationCompleted = true;
@@ -376,7 +528,7 @@ class AccountCoordinator {
     });
     _continuationCompleted = true;
     _cardCount.refresh();
-    _host.router.replaceRoot(AppRoute.home);
+    _openHome();
     onLanded();
     unawaited(_confirmAccountBehindHome());
     return true;
@@ -405,13 +557,20 @@ class AccountCoordinator {
     } catch (_) {
       return;
     }
+    if (accountStatus != null) _policies = accountStatus.policies;
     // The member may have left while the account was being asked about.
     if (!_host.mounted || !_continuationCompleted) return;
     if (accountStatus?.deletionState == 'scheduled') {
       unawaited(_gateways.savedViews?.remove(_enteredName));
-      _host.showFeedback('삭제 대기 중인 계정이에요. 계정 복구 후 다시 시도해 주세요.');
+      _host.showFeedback('계정 상태를 확인하지 못했어요. 다시 로그인해 주세요.');
       _host.router.replaceRoot(AppRoute.appLogin);
       return;
+    }
+    if (accountStatus != null && accountStatus.policyUpdateRequired) {
+      // Over home, which waits behind the popup until the member answers.
+      final agreed = await _askPolicyUpdate(accountStatus);
+      if (agreed == null || !_host.mounted) return;
+      accountStatus = agreed;
     }
     if (accountStatus != null && !accountStatus.isReady) {
       unawaited(_gateways.savedViews?.remove(_enteredName));
@@ -424,6 +583,51 @@ class AccountCoordinator {
       return;
     }
     await hydrateProfilePreferences(tellFailure: false);
+  }
+
+  /// Asks a member who signed up under an earlier version of the terms or
+  /// the privacy policy to agree to the versions in [status], and nothing
+  /// else. The status after agreeing, or null when the member chose
+  /// 로그아웃, and is signed out, or no popup could open.
+  Future<AccountCompletionStatus?> _askPolicyUpdate(
+    AccountCompletionStatus status,
+  ) async {
+    final gateway = _gateways.accountCompletion;
+    // The host's own context sits above the Navigator; a popup needs one
+    // from inside it.
+    final context = _host.router.navigatorKey.currentContext;
+    if (gateway == null || context == null || !context.mounted) return null;
+    AccountCompletionStatus? agreed;
+    final stayed = await showAppDialog<bool>(
+      context: context,
+      dismissible: false,
+      builder: (dialogContext) => PolicyUpdateDialog(
+        changes: status.policies.changes,
+        onOpenDocument: (document) =>
+            unawaited(openLegalDocument(dialogContext, document)),
+        onAgree: () async {
+          try {
+            agreed = await gateway.acceptPolicyUpdate(status.policies);
+          } catch (error) {
+            _host.showFeedback(
+              failureLine(error, '약관 동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'),
+            );
+            rethrow;
+          }
+        },
+      ),
+    );
+    if (!_host.mounted) return null;
+    if (stayed == true && agreed != null) return agreed;
+    // 로그아웃, unless the account has been left meanwhile.
+    if (!_accountLeft) {
+      try {
+        await signOut();
+      } catch (error, stack) {
+        reportError(error, stack, where: 'policy update sign-out');
+      }
+    }
+    return null;
   }
 
   /// Schedules the withdrawal and leaves the account. Once the server has
@@ -463,6 +667,9 @@ class AccountCoordinator {
   /// landing page opens once [alongside] has finished too.
   Future<void> _landSignedIn({Future<void>? alongside}) async {
     if (await _claim.claimPending()) {
+      // The claimed card is shown instead of a record left waiting, which
+      // the phone keeps for home to offer again.
+      _takeWaitingRecord();
       await alongside;
       if (!_host.mounted) return;
       _host.router
@@ -475,7 +682,7 @@ class AccountCoordinator {
     _cardCount.refresh();
     await alongside;
     if (!_host.mounted) return;
-    _host.router.replaceRoot(AppRoute.home);
+    _openHome();
     onLanded();
   }
 
@@ -511,7 +718,9 @@ class AccountCoordinator {
       return _DeletionCheck.stopped;
     } catch (error) {
       if (!tellFailure) return _DeletionCheck.unreachable;
-      if (_host.mounted) {
+      // Refused because the deletion was asked for on another phone: the
+      // account has been left, and the member told why.
+      if (_host.mounted && !_accountLeft) {
         _host.showFeedback(
           failureLine(error, '계정 상태를 확인하지 못했어요. 다시 로그인해 주세요.'),
         );
@@ -628,6 +837,7 @@ class AccountCoordinator {
             idempotencyKey: _completionIdempotencyKey!,
             displayName: profileDraft.displayName,
             draft: accountDraft,
+            policies: _policies,
           ),
         );
         savedDisplayName = status.displayName ?? profileDraft.displayName;
@@ -652,7 +862,7 @@ class AccountCoordinator {
       _rememberEntered();
       unawaited(hydrateProfilePreferences(tellFailure: false));
       await _finishSignedInEntry();
-      if (agreedToAds) _tellAdConsent(on: DateTime.now());
+      if (agreedToAds) await _startAgreedNotifications(on: DateTime.now());
     } catch (error) {
       // The setup page says it, over its agreements sheet.
       profileSetupSaveError = error;
@@ -665,10 +875,33 @@ class AccountCoordinator {
     }
   }
 
-  /// Said on the page the member lands on: the setup page is gone by now.
-  void _tellAdConsent({required DateTime on}) {
+  /// Agreeing at sign-up asks the phone right away, as 「알림 받기」 in 설정
+  /// does. The agreement stays as chosen whatever the phone answers, and
+  /// the sheet after a record never asks this member again.
+  Future<void> _startAgreedNotifications({required DateTime on}) async {
     if (!_host.mounted || _accountLeft) return;
-    _host.showFeedback(adConsentNotice(accepted: true, on: on), success: true);
+    final access = _gateways.isWeb ? null : _gateways.notifications;
+    var phoneOn = false;
+    if (access != null) {
+      try {
+        phoneOn = await access.turnOn() == NotificationStatus.on;
+      } catch (error, stack) {
+        reportError(error, stack, where: 'sign-up notifications');
+      }
+      try {
+        await _gateways.notificationPromptMemory?.stopAsking();
+      } catch (error, stack) {
+        reportError(error, stack, where: 'sign-up notifications');
+      }
+    }
+    _tellAdConsent(on: on, phoneOn: phoneOn);
+  }
+
+  /// Said on the page the member lands on: the setup page is gone by now.
+  void _tellAdConsent({required DateTime on, required bool phoneOn}) {
+    if (!_host.mounted || _accountLeft) return;
+    final notice = adConsentNotice(accepted: true, on: on);
+    _host.showFeedback(phoneOn ? '알림을 켰어요. $notice' : notice, success: true);
   }
 
   /// Saves the nickname from the My Page sheet; the sheet closes on true

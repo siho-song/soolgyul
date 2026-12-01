@@ -120,8 +120,8 @@ class LabelScanFlow extends StatefulWidget {
 
 /// What sending one photo came to: the list after it (`null` when the
 /// photo read nothing to send), or that sending failed ([failed]) or
-/// something broke.
-typedef _Sent = ({FitListView? list, bool failed, bool broke});
+/// something broke, with what it failed with.
+typedef _Sent = ({FitListView? list, bool failed, bool broke, Object? error});
 
 /// One photo being read on the phone, and then sent.
 class _Looking {
@@ -132,6 +132,9 @@ class _Looking {
   /// could not be read ([broke] when for no ordinary reason).
   late final Future<LabelPhotoRead?> photoRead;
   bool broke = false;
+
+  /// What reading it broke on; null when it did not.
+  Object? error;
 
   /// The photo's answer, once sent; a failed sending is let go, so it is
   /// sent again when the list is asked for again.
@@ -189,6 +192,9 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   int get _readCount =>
       _shots.where((shot) => _looking[shot.path]?.read ?? false).length;
   bool _failed = false;
+
+  /// What the reading failed with, which says whether the connection did.
+  Object? _failure;
 
   /// Goes up with every reading, so a reading left behind lists nothing.
   int _run = 0;
@@ -289,6 +295,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       } catch (error, stack) {
         reportError(error, stack, where: 'label scan');
         looking.broke = true;
+        looking.error = error;
         return null;
       } finally {
         if (!read.isCompleted) read.complete();
@@ -303,9 +310,11 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   /// is asked for; a failed sending is tried again the next time.
   Future<_Sent> _send(_Looking looking) => looking.sent ??= () async {
     final read = await looking.photoRead;
-    if (looking.broke) return (list: null, failed: false, broke: true);
+    if (looking.broke) {
+      return (list: null, failed: false, broke: true, error: looking.error);
+    }
     if (read == null || read.lines.isEmpty) {
-      return (list: null, failed: false, broke: false);
+      return (list: null, failed: false, broke: false, error: null);
     }
     try {
       final list = await widget.judgments.addLabel(
@@ -314,14 +323,14 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         cut: read.cut,
         photo: await read.bottlePhoto,
       );
-      return (list: list, failed: false, broke: false);
-    } on FitListException {
+      return (list: list, failed: false, broke: false, error: null);
+    } on FitListException catch (error) {
       looking.sent = null;
-      return (list: null, failed: true, broke: false);
+      return (list: null, failed: true, broke: false, error: error);
     } catch (error, stack) {
       looking.sent = null;
       reportError(error, stack, where: 'label scan');
-      return (list: null, failed: false, broke: true);
+      return (list: null, failed: false, broke: true, error: error);
     }
   }();
 
@@ -365,6 +374,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       _stage = _Stage.reading;
       _reviewing = false;
       _failed = false;
+      _failure = null;
     });
     try {
       final answers = <Future<_Sent>>[
@@ -391,7 +401,11 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       final sent = answered.nonNulls.toList();
       if (sent.any((one) => one.broke) ||
           (sent.length == shots.length && sent.every((one) => one.failed))) {
-        setState(() => _failed = true);
+        setState(
+          () => _fail(
+            sent.firstWhere((one) => one.broke, orElse: () => sent.first).error,
+          ),
+        );
         return;
       }
       final slow = <String>[
@@ -422,8 +436,14 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       });
     } catch (error, stack) {
       reportError(error, stack, where: 'label scan');
-      if (_current(run)) setState(() => _failed = true);
+      if (_current(run)) setState(() => _fail(error));
     }
+  }
+
+  /// The reading stopped on [error]; called while the state is set.
+  void _fail(Object? error) {
+    _failed = true;
+    _failure = error;
   }
 
   /// Takes the list a photo answered after the list opened, unless its
@@ -451,6 +471,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     setState(() {
       _stage = _Stage.camera;
       _failed = false;
+      _failure = null;
     });
   }
 
@@ -517,7 +538,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
 
   Future<bool> _ask({
     required String title,
-    required String body,
+    required String? body,
     required String stay,
   }) async {
     final leave = await showAppDialog<bool>(
@@ -578,7 +599,8 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   Future<void> _leaveResults() async {
     if (!await _ask(
       title: labelResultsLeaveTitle,
-      body: labelResultsLeaveBody,
+      // Only a list kept on 최근 스캔한 술 can be seen there again.
+      body: (_list?.rows.isNotEmpty ?? false) ? labelResultsLeaveBody : null,
       stay: labelResultsStayLabel,
     )) {
       return;
@@ -658,6 +680,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
           shots: _shots,
           read: _readCount,
           failed: _failed,
+          failure: _failure,
           onBack: _backToCamera,
           onRetry: () => unawaited(_read()),
         ),

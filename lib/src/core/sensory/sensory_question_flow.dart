@@ -240,6 +240,12 @@ class SensoryQuestionFlow {
     _current = path[path.indexOf(_current) + 1];
   }
 
+  /// Stands the flow on [page], where answers kept on the phone or in the
+  /// browser were left; a page the flow does not ask leaves it where it is.
+  void resumeAt(SensoryPage page) {
+    if (pages.contains(page)) _current = page;
+  }
+
   void back() {
     final path = pages;
     final index = path.indexOf(_current);

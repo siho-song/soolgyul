@@ -3,11 +3,9 @@ import 'dart:async';
 import '../../../core/contract/api.g.dart';
 import '../../../core/saved_views.dart';
 import '../../records/data/record_price.dart';
-import '../../taste_card/data/taste_card_snapshot_view_data.dart'
-    show TasteCardTagKind;
 import 'preference_history_content.dart';
 
-/// The 취향 tab's records through the contract's getMyDrinkHistory, and
+/// The 기록 tab's records through the contract's getMyDrinkHistory, and
 /// the newest record's date through getMyRecordSummary.
 class ContractPreferenceHistoryGateway
     implements PreferenceHistoryGateway, KeepsHistory {
@@ -84,15 +82,13 @@ class ContractPreferenceHistoryGateway
     categoryKey: entry.categoryKey,
     categoryLabel: entry.categoryLabel,
     recordedAt: entry.recordedAt.toLocal(),
-    tags: <HistoryTag>[
-      for (final tag in entry.tags)
-        HistoryTag(tag.label, TasteCardTagKind.values.byName(tag.kind.wire)),
-    ],
-    summary: entry.oneLine,
     note: entry.memo,
     price: entry.priceWon == null && entry.purchasePlace == null
         ? null
         : RecordPrice(amount: entry.priceWon, place: entry.purchasePlace),
+    companionPlace: entry.companionPlace,
+    pairing: entry.pairing,
+    rating: entry.rating?.toDouble(),
     imageUrl: _api.url(entry.photoUrl),
   );
 }

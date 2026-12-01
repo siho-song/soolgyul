@@ -1,6 +1,10 @@
 part of 'admin_article_editor.dart';
 
-// The editor's header, photo drop zone and gallery strip.
+// The editor's header, photo drop zone, gallery strip and photo
+// descriptions.
+
+/// Where a photo stands in the gallery, as the strip names it.
+String _galleryLabel(int index) => index == 0 ? '표지' : '${index + 1}번째';
 
 /// Title, status and the actions: back, preview (narrow screens), save,
 /// publish or withdraw, delete.
@@ -234,7 +238,7 @@ class _GalleryStrip extends StatelessWidget {
             ),
             child: _GalleryTile(
               media: value,
-              label: index == 0 ? '표지' : '${index + 1}번째',
+              label: _galleryLabel(index),
               enabled: enabled,
               index: index,
               canMoveLeft: index > 0,
@@ -365,4 +369,63 @@ class _GalleryTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One description per photo, in gallery order, for phone screen readers:
+/// they cannot read the title and text drawn inside a card-news photo.
+class _AltTextFields extends StatelessWidget {
+  const _AltTextFields({
+    required this.media,
+    required this.enabled,
+    required this.controllerFor,
+  });
+
+  static const _thumbHeight = 64.0;
+
+  final List<EditorialMediaAsset> media;
+  final bool enabled;
+  final TextEditingController Function(EditorialMediaAsset media) controllerFor;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      Text('사진 설명 (화면 읽기용)', style: AppTextStyles.sectionTitleSm),
+      const SizedBox(height: AppSpacing.xs),
+      Text(
+        '화면에는 보이지 않고, 화면 읽기 기능이 사진 대신 읽어 줘요. 사진 안에 적힌 제목과 내용을 옮겨 적어 주세요. 비워 두면 몇 번째 사진인지만 읽어요.',
+        style: AppTextStyles.caption,
+      ),
+      for (final (index, value) in media.indexed) ...<Widget>[
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.control),
+              child: SizedBox(
+                width: _thumbHeight * editorialPhotoAspectRatio,
+                height: _thumbHeight,
+                child: EditorialMediaImage(media: value),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: TextFormField(
+                key: ValueKey<String>('admin-media-alt-${value.id}'),
+                controller: controllerFor(value),
+                enabled: enabled,
+                minLines: 1,
+                maxLines: null,
+                keyboardType: TextInputType.multiline,
+                decoration: InputDecoration(
+                  labelText: '${_galleryLabel(index)} 사진 설명 (화면 읽기용)',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ],
+  );
 }

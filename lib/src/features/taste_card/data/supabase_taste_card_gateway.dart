@@ -56,7 +56,11 @@ class SupabaseTasteCardGateway
     try {
       return await ask();
     } on wire.ApiFailure catch (error) {
-      throw TasteCardGatewayException(operation, code: error.code);
+      throw TasteCardGatewayException(
+        operation,
+        code: error.code,
+        retryAt: error.retryAt,
+      );
     } catch (error) {
       throw TasteCardGatewayException(operation, cause: error);
     }
@@ -147,8 +151,6 @@ class SupabaseTasteCardGateway
 
   @override
   Future<void> deleteOwnedResult(String resultId) async {
-    // Gone from the phone whatever the server says next.
-    unawaited(saved?.remove(_savedName(resultId)));
     try {
       await _ask(
         TasteCardGatewayOperation.delete,
@@ -160,5 +162,8 @@ class SupabaseTasteCardGateway
       // asked for.
       if (error.code != wire.FailureCode.resultNotFound.wire) rethrow;
     }
+    // Gone from the phone once the server has let it go: a delete that
+    // failed leaves the copy, which still opens without a connection.
+    unawaited(saved?.remove(_savedName(resultId)));
   }
 }

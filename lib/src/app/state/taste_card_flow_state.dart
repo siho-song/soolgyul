@@ -10,6 +10,18 @@ enum TasteCardFlowPhase {
   /// A visitor without an account has made every card a day allows: trying
   /// again would be refused again.
   visitorLimit,
+
+  /// A saved card opened again that the server no longer has: its record
+  /// was deleted, on this phone or another.
+  deleted,
+
+  /// A web card's link was opened after another account had taken the card
+  /// into the app; it will not be taken again.
+  claimTaken,
+
+  /// A web card's link was opened after the week in which it may be taken
+  /// into the app.
+  claimExpired,
 }
 
 class TasteCardFlowState {
@@ -17,6 +29,10 @@ class TasteCardFlowState {
   String? idempotencyKey;
   String? anonymousSessionId;
   TasteCardResult? result;
+
+  /// When a visitor past the limit may make a card again; null when the
+  /// server did not say.
+  DateTime? visitorRetryAt;
 
   bool get isBusy => phase == TasteCardFlowPhase.submitting;
 
@@ -48,8 +64,21 @@ class TasteCardFlowState {
     phase = TasteCardFlowPhase.failure;
   }
 
-  void markVisitorLimit() {
+  void markVisitorLimit(DateTime? retryAt) {
+    visitorRetryAt = retryAt;
     phase = TasteCardFlowPhase.visitorLimit;
+  }
+
+  void markDeleted() {
+    phase = TasteCardFlowPhase.deleted;
+  }
+
+  void markClaimTaken() {
+    phase = TasteCardFlowPhase.claimTaken;
+  }
+
+  void markClaimExpired() {
+    phase = TasteCardFlowPhase.claimExpired;
   }
 
   void startNewSubmission() {

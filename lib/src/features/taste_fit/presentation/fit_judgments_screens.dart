@@ -16,18 +16,21 @@ import '../../../widgets/app_tap_slop.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../data/fit_judgments.dart';
 import 'label_results_screen.dart';
-import 'taste_fit_search_screen.dart' show TasteFitSelection;
+import 'taste_fit_search_screen.dart'
+    show TasteFitSelection, tasteFitJudgeFailedMessage;
 
 const String fitJudgmentsTitle = '최근 스캔한 술';
-const String fitJudgmentsMoreLabel = '더보기';
+const String fitJudgmentsMoreLabel = '더 보기';
 const String fitJudgmentsDeleteLabel = '삭제';
 const String fitJudgmentsCancelLabel = '취소';
 const String fitJudgmentsClearLabel = '전체 삭제';
 String fitJudgmentsDeletePickedLabel(int picked) =>
     picked > 0 ? '선택 삭제 ($picked)' : '선택 삭제';
 const String fitJudgmentsClearTitle = '스캔한 술을 모두 삭제할까요?';
-const String fitJudgmentsClearBody = '삭제한 기록은 되돌릴 수 없어요.';
+const String fitJudgmentsClearBody = '삭제한 스캔 기록은 되돌릴 수 없어요.';
 const String fitJudgmentsEmpty = '카메라나 앨범 사진으로 스캔한 술이 여기에 쌓여요.';
+const String fitJudgmentsKindEmpty = '선택한 종류로 스캔한 술이 없어요.';
+const String fitJudgmentsLoadFailed = '스캔한 술을 불러오지 못했어요.';
 
 /// A judgment's first drink, and how many more: 몬테스 알파 시라 외 5병.
 String fitJudgmentHeadline(FitJudgment judgment) {
@@ -75,7 +78,9 @@ class FitJudgmentResults extends StatefulWidget {
 
 class _FitJudgmentResultsState extends State<FitJudgmentResults> {
   FitListView? _list;
-  bool _failed = false;
+
+  /// What reading the list failed with: the page says so with the retry.
+  FitListException? _failure;
 
   @override
   void initState() {
@@ -83,12 +88,17 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
     unawaited(_load());
   }
 
+  void _retry() {
+    setState(() => _failure = null);
+    unawaited(_load());
+  }
+
   Future<void> _load() async {
     try {
       final list = await widget.log.list(widget.judgment.id);
       if (mounted) setState(() => _list = list);
-    } on FitListException {
-      if (mounted) setState(() => _failed = true);
+    } on FitListException catch (error) {
+      if (mounted) setState(() => _failure = error);
     }
   }
 
@@ -102,10 +112,21 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
   @override
   Widget build(BuildContext context) => LabelResultsScreen(
     rows: _list?.rows ?? const <FitListRowView>[],
-    // A list that could not be read says no drink could be judged.
-    leftOut: _failed || (_list?.leftOut ?? false),
-    checking: _list == null && !_failed ? 1 : 0,
+    leftOut: _list?.leftOut ?? false,
+    checking: _list == null && _failure == null ? 1 : 0,
     closeAsBack: true,
+    failure: switch (_failure) {
+      final failure? => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sheetX),
+        child: AppCardError(
+          key: const ValueKey<String>('fit-judgment-results-failed'),
+          message: tasteFitJudgeFailedMessage,
+          error: failure,
+          onRetry: _retry,
+        ),
+      ),
+      null => null,
+    },
     onClose: () => Navigator.of(context).pop(),
     onSelect: _select,
   );
@@ -288,24 +309,34 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
     }
   }
 
-  void _show(List<FitJudgment>? judgments) {
+  /// Shows [judgments], the list of the chosen kind; [anyKept] is whether
+  /// the account keeps any judgment at all, of whatever kind. A checked
+  /// judgment of another kind stays checked while a kind is chosen; one
+  /// gone from the whole list is let go.
+  void _show(List<FitJudgment> judgments, {required bool anyKept}) {
     _judgments = judgments;
-    if (judgments != null) {
+    if (_source == null) {
       _picked.retainAll(<String>{for (final one in judgments) one.id});
-      widget.editing.hasJudgments = judgments.isNotEmpty;
     }
+    widget.editing.hasJudgments = anyKept;
   }
 
   Future<void> _load() async {
     final request = ++_request;
     setState(() => _loadError = null);
     try {
-      final page = await widget.log.gateway.judgments(
+      final gateway = widget.log.gateway;
+      final page = await gateway.judgments(
         source: _source,
         limit: FitJudgmentsScreen.pageSize,
       );
+      // A kind with none may stand beside others that have some.
+      final anyKept =
+          page.judgments.isNotEmpty ||
+          (_source != null &&
+              (await gateway.judgments(limit: 1)).judgments.isNotEmpty);
       if (!mounted || request != _request) return;
-      setState(() => _show(page.judgments));
+      setState(() => _show(page.judgments, anyKept: anyKept));
     } catch (error) {
       if (!mounted || request != _request) return;
       setState(() {
@@ -480,10 +511,10 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
     final judgments = _judgments;
     if (judgments == null) return const AppLoadingView();
     if (judgments.isEmpty) {
-      return const Center(
+      return Center(
         child: AppEmptyView(
           icon: AppIconAsset.camera,
-          message: fitJudgmentsEmpty,
+          message: _source == null ? fitJudgmentsEmpty : fitJudgmentsKindEmpty,
         ),
       );
     }

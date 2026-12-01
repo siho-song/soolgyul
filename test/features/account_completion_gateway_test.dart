@@ -19,22 +19,31 @@ const _readyStatus = <String, Object?>{
   'privacy_version': 'soolgyul-privacy-v1',
   'marketing_opt_in': false,
   'deletion_state': 'active',
+  'policies': <String, Object?>{
+    'terms_version': 'soolgyul-terms-v1',
+    'privacy_version': 'soolgyul-privacy-v1',
+    'changes': null,
+  },
+  'policy_update_required': false,
 };
+
+AccountCompletionDraft _draft([ProfileGender gender = ProfileGender.female]) =>
+    AccountCompletionDraft(
+      birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
+      birthMonth: 1,
+      birthDay: 1,
+      gender: gender,
+      adultAgeConfirmed: true,
+      termsAccepted: true,
+      privacyAccepted: true,
+    );
 
 CompleteAccountRequest _request([
   ProfileGender gender = ProfileGender.female,
 ]) => CompleteAccountRequest.fromDraft(
   idempotencyKey: createUuidV4(),
   displayName: '민지',
-  draft: AccountCompletionDraft(
-    birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
-    birthMonth: 1,
-    birthDay: 1,
-    gender: gender,
-    adultAgeConfirmed: true,
-    termsAccepted: true,
-    privacyAccepted: true,
-  ),
+  draft: _draft(gender),
 );
 
 void main() {
@@ -172,6 +181,97 @@ void main() {
             .having((error) => error.code, 'code', 'authorization_required'),
       ),
     );
+  });
+
+  ContractAccountCompletionGateway gatewayFor() =>
+      ContractAccountCompletionGateway(
+        SoolgyulApi(
+          supabaseApiCall(client),
+          server: Uri.parse('https://example.supabase.co'),
+        ),
+      );
+
+  test('the status tells the versions in force and a terms update', () async {
+    reply = <String, Object?>{
+      ..._readyStatus,
+      'profile_complete': false,
+      'terms_version': null,
+      'policies': <String, Object?>{
+        'terms_version': 'soolgyul-terms-v2',
+        'privacy_version': 'soolgyul-privacy-v1',
+        'changes': '환불 조항이 바뀌었어요.',
+      },
+      'policy_update_required': true,
+    };
+
+    final result = await gatewayFor().fetchStatus();
+
+    expect(result.policyUpdateRequired, isTrue);
+    expect(result.policies.termsVersion, 'soolgyul-terms-v2');
+    expect(result.policies.changes, '환불 조항이 바뀌었어요.');
+  });
+
+  test('without a change the status tells the versions alone', () async {
+    final result = await gatewayFor().fetchStatus();
+
+    expect(result.policyUpdateRequired, isFalse);
+    expect(result.policies.termsVersion, AccountPolicyVersions.terms);
+    expect(result.policies.changes, isNull);
+  });
+
+  test('agreeing to new terms sends the versions shown', () async {
+    final result = await gatewayFor().acceptPolicyUpdate(
+      const AccountPolicies(
+        termsVersion: 'soolgyul-terms-v2',
+        privacyVersion: 'soolgyul-privacy-v1',
+      ),
+    );
+
+    expect(
+      requests.single.url.path,
+      '/rest/v1/rpc/soolgyul_accept_policy_update',
+    );
+    expect(jsonDecode(requests.single.body), <String, Object?>{
+      'p_terms_version': 'soolgyul-terms-v2',
+      'p_privacy_version': 'soolgyul-privacy-v1',
+    });
+    expect(result.isReady, isTrue);
+  });
+
+  test('a refused agreement carries the public error code', () async {
+    status = 400;
+    reply = <String, Object?>{'message': 'policy_version_invalid'};
+
+    await expectLater(
+      gatewayFor().acceptPolicyUpdate(AccountPolicies.app),
+      throwsA(
+        isA<AccountCompletionException>()
+            .having(
+              (error) => error.operation,
+              'operation',
+              AccountCompletionOperation.acceptPolicyUpdate,
+            )
+            .having((error) => error.code, 'code', 'policy_version_invalid'),
+      ),
+    );
+  });
+
+  test('sign-up agrees to the versions the server gave', () async {
+    await gatewayFor().complete(
+      CompleteAccountRequest.fromDraft(
+        idempotencyKey: createUuidV4(),
+        displayName: '민지',
+        draft: _draft(),
+        policies: const AccountPolicies(
+          termsVersion: 'soolgyul-terms-v2',
+          privacyVersion: 'soolgyul-privacy-v2',
+        ),
+      ),
+    );
+
+    final body = jsonDecode(requests.single.body) as Map<String, Object?>;
+    expect(body['terms_version'], 'soolgyul-terms-v2');
+    expect(body['privacy_version'], 'soolgyul-privacy-v2');
   });
 
   test('a refused status read is a fetchStatus failure', () async {

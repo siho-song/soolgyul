@@ -3,8 +3,8 @@
  "_doc": "외관: the colour and texture a member may note of a drink. Read by the app (questions) and the server (테이스팅 노트). Colours run from young or pale to aged or dark; a sparkling wine is read on white_wine.",
  "label": "외관(Appearance)",
  "color": {
-  "label": "색",
-  "prompt": "색상을 선택해주세요",
+  "label": "색상",
+  "prompt": "색상을 선택해 주세요",
   "palettes": {
    "red_wine": [
     ["purple", "보랏빛", "#4E1D3B"],
@@ -51,7 +51,7 @@
  },
  "viscosity": {
   "label": "점성",
-  "prompt": "점성을 선택해주세요",
+  "prompt": "점성을 선택해 주세요",
   "choices": [
    ["light", "가볍고 산뜻함", "legs_light"],
    ["medium", "매끄럽고 적당함", "legs_medium"],
@@ -60,7 +60,7 @@
  },
  "turbidity": {
   "label": "탁도",
-  "prompt": "탁도를 선택해주세요",
+  "prompt": "탁도를 선택해 주세요",
   "choices": [
    ["clear", "맑고 가벼움", "sediment_low"],
    ["milky", "뽀얗고 부드러움", "sediment_mid"],

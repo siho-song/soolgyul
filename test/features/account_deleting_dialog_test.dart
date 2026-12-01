@@ -188,6 +188,60 @@ void main() {
       expect(spinner(), findsNothing);
     });
 
+    testWidgets('a sign-out or deletion that fails after the page was left '
+        'still says so', (tester) async {
+      final signOut = Completer<void>();
+      final deletion = Completer<void>();
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          home: const Scaffold(body: Text('내 정보')),
+        ),
+      );
+      Future<void> openPolicy() async {
+        unawaited(
+          navigator.currentState!.push(
+            MaterialPageRoute<void>(
+              builder: (_) => Scaffold(
+                body: PolicyScreen(
+                  onSignOut: () => signOut.future,
+                  onRequestAccountDeletion: () => deletion.future,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> askAndLeave(String row, String confirm) async {
+        await openPolicy();
+        final entry = find.byKey(ValueKey<String>(row));
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey<String>(confirm)));
+        await tester.pump();
+        navigator.currentState!.pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(PolicyScreen), findsNothing);
+      }
+
+      await askAndLeave('policy-sign-out', 'policy-sign-out-confirm');
+      signOut.completeError(StateError('server'));
+      await tester.pumpAndSettle();
+      expect(find.text('로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+
+      await askAndLeave(
+        'policy-account-deletion',
+        'policy-account-deletion-request',
+      );
+      deletion.completeError(const AccountDeletionException('연결 해제 실패'));
+      await tester.pumpAndSettle();
+      expect(find.text('연결 해제 실패'), findsOneWidget);
+    });
+
     test(
       'documents use public HTTPS URLs without account or token parameters',
       () {

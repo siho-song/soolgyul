@@ -31,9 +31,15 @@ class TasteCardResult {
     this.recordId,
     this.catalogItemId,
     this.pendingConversion,
+    this.wire,
   });
 
   final String resultId;
+
+  /// The server's answer the card was read from, as JSON: a web visitor's
+  /// browser keeps it to show the card again after the page loads anew.
+  /// `null` on a card made here and not read.
+  final Object? wire;
 
   /// The drink record behind the card.
   final String? recordId;

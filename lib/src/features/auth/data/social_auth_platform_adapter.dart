@@ -201,7 +201,7 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
       idToken: idToken,
       nonce: rawNonce,
     );
-    await _saveAppleNameIfProvided(credential);
+    await saveAppleNameIfProvided(credential);
     return SocialAuthResult.authenticated;
   }
 
@@ -271,7 +271,21 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
     throw StateError('unsupported sign-in provider');
   }
 
-  Future<void> _saveAppleNameIfProvided(
+  /// The name Apple hands over on the first login is written to the
+  /// account once the login is done. A failure to write it is no failed
+  /// login: the member is in, and is not told otherwise.
+  @visibleForTesting
+  Future<void> saveAppleNameIfProvided(
+    AuthorizationCredentialAppleID credential,
+  ) async {
+    try {
+      await _writeAppleName(credential);
+    } catch (error, stack) {
+      reportError(error, stack, where: 'apple name');
+    }
+  }
+
+  Future<void> _writeAppleName(
     AuthorizationCredentialAppleID credential,
   ) async {
     final givenName = credential.givenName?.trim();

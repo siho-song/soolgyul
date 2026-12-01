@@ -27,6 +27,17 @@ class RecordPriceEditor extends ChangeNotifier {
   /// empty.
   bool get settled => note.readEnded;
 
+  /// What the price failed to be read with, while it is not read and no
+  /// read is on its way; null otherwise.
+  Object? get loadError => note.loadError;
+
+  /// Reads the price again after a failed read.
+  void reload() => note.reload();
+
+  /// Reads the price when the last read failed; gives what that failed
+  /// with, or null once it is read.
+  Future<Object?> ensureRead() => note.ensureRead();
+
   @override
   void dispose() {
     note.removeListener(notifyListeners);

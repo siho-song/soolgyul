@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/format/dates.dart';
 import 'package:soolgyul/src/widgets/kept_text.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
@@ -53,7 +54,7 @@ void main() {
     );
     await pump(savedCard: false);
     expect(find.text('네트워크 연결이 불안정해요'), findsOneWidget);
-    expect(find.text('작성한 내용은 안전하게 보관 중이에요. 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.text('작성한 내용은 안전하게 보관 중이에요.\n다시 시도해 주세요.'), findsOneWidget);
     await pump(savedCard: true);
     expect(find.text('네트워크 연결이 불안정해요'), findsOneWidget);
     expect(find.text('연결을 확인한 뒤 다시 시도해 주세요.'), findsOneWidget);
@@ -61,29 +62,64 @@ void main() {
     expect(find.text('다시 시도'), findsOneWidget);
   });
 
-  testWidgets('a visitor past the day\'s cards is told so and led on, with '
-      'no 다시 시도: to the app on the web, to the login in the app', (
-    tester,
-  ) async {
+  testWidgets('a saved card whose record was deleted says so and leads '
+      'back, with no 다시 시도', (tester) async {
     final pressed = <String>[];
-    Future<void> pump({required bool web}) => tester.pumpWidget(
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: TasteCardStatusScreen(
+          state: TasteCardLoadState.deleted,
+          savedCard: true,
+          onRetry: () => pressed.add('retry'),
+          onBack: () => pressed.add('back'),
+        ),
+      ),
+    );
+    expect(find.text('삭제된 기록이에요.'), findsOneWidget);
+    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
+    expect(find.text('다시 시도'), findsNothing);
+    await tester.tap(find.text('돌아가기'));
+    expect(pressed, ['back']);
+  });
+
+  testWidgets('a visitor past the limit is told when a card may be made '
+      'again and led on, with no 다시 시도: to the app on the web, to the '
+      'login in the app', (tester) async {
+    final pressed = <String>[];
+    final retryAt = DateTime.now().add(const Duration(hours: 5));
+    Future<void> pump({required bool web, DateTime? at}) => tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
         home: TasteCardStatusScreen(
           state: TasteCardLoadState.visitorLimit,
+          retryAt: at,
           onRetry: () => pressed.add('retry'),
           onOpenApp: web ? () => pressed.add('app') : null,
           onLogin: () => pressed.add('login'),
         ),
       ),
     );
-    await pump(web: true);
-    expect(find.text('오늘 만들 수 있는 카드를 모두 만들었어요'), findsOneWidget);
-    expect(find.text('술결 앱에서는 계속 기록하고 카드를 모아둘 수 있어요.'), findsOneWidget);
+    await pump(web: true, at: retryAt);
+    expect(find.text('지금은 카드를 더 만들 수 없어요'), findsOneWidget);
+    final when = formatKoreanMoment(retryAt, DateTime.now());
+    expect(when, matches(RegExp(r'^(오늘|내일) 오[전후] \d{1,2}시( \d{1,2}분)?$')));
+    expect(find.text('$when부터 다시 만들 수 있어요.'), findsOneWidget);
+    expect(find.text('술결 앱에서는 계속 기록하고\n카드를 모아둘 수 있어요.'), findsOneWidget);
+    // The time comes first, the app's invitation under it.
+    expect(
+      tester.getTopLeft(find.text('$when부터 다시 만들 수 있어요.')).dy,
+      lessThan(
+        tester.getTopLeft(find.text('술결 앱에서는 계속 기록하고\n카드를 모아둘 수 있어요.')).dy,
+      ),
+    );
     expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
     expect(find.text('다시 시도'), findsNothing);
     await tester.tap(find.text('앱에서 계속하기'));
+    // A server that does not say when asks for a while.
     await pump(web: false);
+    expect(find.text('잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.textContaining('부터 다시 만들 수 있어요.'), findsNothing);
     expect(find.text('앱에서 계속하기'), findsNothing);
     expect(find.text('다시 시도'), findsNothing);
     await tester.tap(find.text('로그인하고 계속하기'));

@@ -17,9 +17,19 @@ import '../../../../core/kept_first.dart';
 /// The explore tab: a row of drink hashtags, then every post (or the posts
 /// of the chosen tag) as their covers in two columns, newest first.
 class ExploreScreen extends StatefulWidget {
-  const ExploreScreen({required this.onOpenArticle, this.gateway, super.key});
+  const ExploreScreen({
+    required this.onOpenArticle,
+    this.gateway,
+    this.firstTag,
+    super.key,
+  });
 
   final ValueChanged<EditorialArticle> onOpenArticle;
+
+  /// The chip chosen when the tab first opens: the member's 관심 주종 when
+  /// they chose just one; `null` starts on 전체. The tab stays built for
+  /// the session, so the reader's own choice stays after that.
+  final ExploreTag? firstTag;
 
   /// `null` shows an empty feed (previews and tests).
   final EditorialArticleGateway? gateway;
@@ -29,9 +39,13 @@ class ExploreScreen extends StatefulWidget {
 }
 
 class _ExploreScreenState extends State<ExploreScreen> {
-  ExploreTag? _tag;
+  late ExploreTag? _tag = widget.firstTag;
   List<EditorialArticle>? _articles;
   Object? _loadError;
+
+  /// A cover was tapped and its post is being asked after.
+  bool _opening = false;
+  static const _checkWait = Duration(seconds: 2);
 
   @override
   void initState() {
@@ -97,6 +111,36 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
+  /// The list may have been read a while ago: a post is asked after before
+  /// it opens, and one withdrawn since leaves the list instead. Without an
+  /// answer in time it opens, as the kept posts do offline.
+  Future<void> _open(EditorialArticle article) async {
+    if (_opening) return;
+    final checker = switch (widget.gateway) {
+      final ChecksPublishedArticle checker => checker,
+      _ => null,
+    };
+    if (checker == null) return widget.onOpenArticle(article);
+    _opening = true;
+    bool published;
+    try {
+      published = await checker.isPublished(article.id).timeout(_checkWait);
+    } catch (_) {
+      published = true;
+    } finally {
+      _opening = false;
+    }
+    if (!mounted) return;
+    if (published) return widget.onOpenArticle(article);
+    setState(
+      () => _articles = <EditorialArticle>[
+        for (final kept in _articles ?? const <EditorialArticle>[])
+          if (kept.id != article.id) kept,
+      ],
+    );
+    showAppSnackBar(context, '내려간 이야기라 열 수 없어요.');
+  }
+
   /// 전체 clears the tag, and so does tapping the chosen tag again.
   void _selectTag(ExploreTag? tag) =>
       setState(() => _tag = _tag == tag ? null : tag);
@@ -122,7 +166,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
         message: _tag == null ? '아직 등록된 이야기가 없어요.' : '선택한 주종에 등록된 이야기가 없어요.',
       );
     }
-    return ExploreArticleGrid(articles: visible, onOpen: widget.onOpenArticle);
+    return ExploreArticleGrid(
+      articles: visible,
+      onOpen: (article) => unawaited(_open(article)),
+    );
   }
 
   @override

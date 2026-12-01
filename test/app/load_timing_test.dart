@@ -223,6 +223,27 @@ void main() {
 
       await _tab(tester, '기록');
       expect(_drain(), isEmpty, reason: 'the month was already there');
+
+      // Put down on 기록 and brought back: what another phone or the web
+      // may have changed meanwhile is asked again; home reads the same
+      // newest record, so it asks nothing more.
+      for (final state in <AppLifecycleState>[
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(
+        _drain(),
+        unorderedEquals(<String>['card count', 'latest', 'month']),
+      );
+      await _tab(tester, '홈');
+      expect(_drain(), isEmpty);
     },
   );
 

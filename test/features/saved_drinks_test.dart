@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,12 +110,19 @@ class _Saved with FitRowsByJudging implements SavedDrinksGateway {
   bool failWrite = false;
   bool hasCards = true;
   Map<String, TasteFitBadge> badges = const <String, TasteFitBadge>{};
+  bool failLoad = false;
+
+  /// Holds a save until it is completed.
+  Completer<void>? hold;
 
   /// What a failed save or unsave fails with.
   Object writeFailure = StateError('offline');
 
   /// The bottle the fit page is showing, to save by its id.
   CatalogDrink? shown;
+
+  /// The bottles taken out, to save again by their id.
+  final Map<String, CatalogDrink> _taken = <String, CatalogDrink>{};
 
   @override
   List<CatalogDrink> get savedRows => drinks;
@@ -140,18 +149,24 @@ class _Saved with FitRowsByJudging implements SavedDrinksGateway {
   }
 
   @override
-  Future<bool> isSaved(String drinkId) async =>
-      drinks.any((drink) => drink.id == drinkId);
+  Future<bool> isSaved(String drinkId) async {
+    if (failLoad) throw StateError('offline');
+    return drinks.any((drink) => drink.id == drinkId);
+  }
 
   @override
   Future<void> save(String drinkId) async {
+    await hold?.future;
     if (failWrite) throw writeFailure;
-    drinks.insert(0, shown!);
+    drinks.insert(0, _taken.remove(drinkId) ?? shown!);
   }
 
   @override
   Future<void> unsave(String drinkId) async {
     if (failWrite) throw writeFailure;
+    for (final drink in drinks.where((drink) => drink.id == drinkId)) {
+      _taken[drink.id] = drink;
+    }
     drinks.removeWhere((drink) => drink.id == drinkId);
   }
 }
@@ -173,6 +188,12 @@ TasteFitBadge? _faceOf(WidgetTester tester, String name) {
 
 Finder get _heart =>
     find.byKey(const ValueKey<String>('taste-fit-save-button'));
+
+/// The filled heart on the row of [drink] in 저장한 술.
+Finder _rowHeart(CatalogDrink drink) =>
+    find.byKey(ValueKey<String>('saved-drinks-remove-${drink.id}'));
+
+const _emptyWords = '저장한 술이 아직 없어요.\n마음에 드는 술을 찾아 하트를 눌러 담아 보세요.';
 
 void main() {
   group('ContractSavedDrinksGateway', () {
@@ -296,28 +317,29 @@ void main() {
       final gateway = _Saved();
       var changes = 0;
       await pumpButton(tester, gateway, onChanged: () => changes++);
-      expect(find.byTooltip('술 저장하기'), findsOneWidget);
+      expect(find.byTooltip('저장한 술에 담기'), findsOneWidget);
 
       await tester.tap(_heart);
       await tester.pumpAndSettle();
       expect(gateway.drinks.single.id, _balvenie.id);
-      expect(find.byTooltip('저장 취소'), findsOneWidget);
-      // The reader is told where the bottle went; cancelling says nothing
-      // and takes that notice down.
+      expect(find.byTooltip('저장한 술에서 빼기'), findsOneWidget);
+      // The reader is told where the bottle went, and that it was taken
+      // out again.
       const kept = '저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.';
       expect(find.text(kept), findsOneWidget);
 
       await tester.tap(_heart);
       await tester.pumpAndSettle();
       expect(find.text(kept), findsNothing);
+      expect(find.text('저장한 술에서 뺐어요.'), findsOneWidget);
       expect(gateway.drinks, isEmpty);
-      expect(find.byTooltip('술 저장하기'), findsOneWidget);
+      expect(find.byTooltip('저장한 술에 담기'), findsOneWidget);
       expect(changes, 2);
     });
 
     testWidgets('a saved bottle opens with a filled heart', (tester) async {
       await pumpButton(tester, _Saved(const <CatalogDrink>[_balvenie]));
-      expect(find.byTooltip('저장 취소'), findsOneWidget);
+      expect(find.byTooltip('저장한 술에서 빼기'), findsOneWidget);
       expect(findAppIcon(AppIconAsset.heartFill), findsOneWidget);
     });
 
@@ -330,8 +352,8 @@ void main() {
 
         await tester.tap(_heart);
         await tester.pumpAndSettle();
-        expect(find.text('저장을 변경하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
-        expect(find.byTooltip('술 저장하기'), findsOneWidget);
+        expect(find.text('담지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+        expect(find.byTooltip('저장한 술에 담기'), findsOneWidget);
         expect(changes, 0);
 
         // The same save over a dead connection says the connection.
@@ -342,9 +364,110 @@ void main() {
           find.text('네트워크 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.'),
           findsOneWidget,
         );
-        expect(find.textContaining('저장을 변경하지'), findsNothing);
+        expect(find.textContaining('담지 못했어요'), findsNothing);
       },
     );
+
+    testWidgets(
+      'a removal the server refuses says so and leaves the heart filled',
+      (tester) async {
+        final gateway = _Saved(const <CatalogDrink>[_balvenie])
+          ..failWrite = true;
+        await pumpButton(tester, gateway);
+
+        await tester.tap(_heart);
+        await tester.pumpAndSettle();
+        expect(find.text('빼지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+        expect(find.byTooltip('저장한 술에서 빼기'), findsOneWidget);
+        expect(gateway.drinks, hasLength(1));
+      },
+    );
+
+    testWidgets('a heart whose state could not be read reads it again when '
+        'pressed and saves the bottle, or says it could not', (tester) async {
+      final gateway = _Saved()..failLoad = true;
+      await pumpButton(tester, gateway);
+      expect(find.byTooltip('저장 상태 다시 확인'), findsOneWidget);
+
+      await tester.tap(_heart);
+      await tester.pumpAndSettle();
+      expect(find.text('담지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(find.byTooltip('저장 상태 다시 확인'), findsOneWidget);
+      expect(gateway.drinks, isEmpty);
+
+      gateway.failLoad = false;
+      await tester.tap(_heart);
+      await tester.pumpAndSettle();
+      expect(gateway.drinks.single.id, _balvenie.id);
+      expect(find.byTooltip('저장한 술에서 빼기'), findsOneWidget);
+      expect(find.text('저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.'), findsOneWidget);
+    });
+
+    testWidgets('a heart whose state could not be read, pressed on a saved '
+        'bottle, only fills', (tester) async {
+      final gateway = _Saved(const <CatalogDrink>[_balvenie])..failLoad = true;
+      await pumpButton(tester, gateway);
+      gateway.failLoad = false;
+      await tester.tap(_heart);
+      await tester.pumpAndSettle();
+      expect(gateway.drinks, hasLength(1));
+      expect(find.byTooltip('저장한 술에서 빼기'), findsOneWidget);
+    });
+
+    for (final fails in <bool>[false, true]) {
+      testWidgets('a save answered after the page was left is still told '
+          '(${fails ? 'failed' : 'saved'})', (tester) async {
+        final gateway = _Saved()
+          ..shown = _balvenie
+          ..hold = Completer<void>()
+          ..failWrite = fails;
+        useTestViewport(tester);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(
+                            actions: <Widget>[
+                              TasteFitSaveButton(
+                                drinkId: _balvenie.id,
+                                gateway: gateway,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    child: const Text('open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        await tester.tap(_heart);
+        await tester.pump();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('open'), findsOneWidget);
+
+        gateway.hold!.complete();
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            fails ? '담지 못했어요. 다시 시도해 주세요.' : '저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.',
+          ),
+          findsOneWidget,
+        );
+      });
+    }
   });
 
   group('SavedDrinksScreen', () {
@@ -369,7 +492,7 @@ void main() {
       expect(opened.single.id, _balvenie.id);
     });
 
-    testWidgets('each row shows its face left of the chevron', (tester) async {
+    testWidgets('each row shows its face left of its heart', (tester) async {
       final saved = _Saved(const <CatalogDrink>[_dassai, _balvenie])
         ..badges = <String, TasteFitBadge>{
           _dassai.id: TasteFitBadge.star,
@@ -377,7 +500,7 @@ void main() {
         };
       await pumpTestScreen(
         tester,
-        SavedDrinksScreen(gateway: saved, onOpen: (_) {}),
+        SavedDrinksScreen(gateway: saved, savedDrinks: saved, onOpen: (_) {}),
       );
       await tester.pumpAndSettle();
 
@@ -391,15 +514,21 @@ void main() {
         of: row.first,
         matching: find.byType(TasteFitRowBadge),
       );
-      final chevron = find.descendant(
+      final heart = find.descendant(
         of: row.first,
-        matching: find.byWidgetPredicate(
-          (widget) => widget is AppIcon && widget.icon == AppIconAsset.next,
-        ),
+        matching: _rowHeart(_dassai),
       );
       expect(
         tester.getTopRight(face).dx,
-        lessThan(tester.getTopLeft(chevron).dx),
+        lessThanOrEqualTo(tester.getTopLeft(heart).dx),
+      );
+      // The heart ends the row, in place of the chevron.
+      expect(
+        find.descendant(
+          of: row.first,
+          matching: findAppIcon(AppIconAsset.next),
+        ),
+        findsNothing,
       );
     });
 
@@ -450,13 +579,234 @@ void main() {
       }
     });
 
-    testWidgets('an empty list says where the heart is', (tester) async {
+    testWidgets('an empty list says where the heart is and goes there', (
+      tester,
+    ) async {
+      var found = 0;
       await pumpTestScreen(
         tester,
-        SavedDrinksScreen(gateway: _Saved(), onOpen: (_) {}),
+        SavedDrinksScreen(
+          gateway: _Saved(),
+          onOpen: (_) {},
+          onFindDrinks: () => found++,
+        ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('저장한 술이 아직 없어요.'), findsOneWidget);
+      expect(find.text(_emptyWords), findsOneWidget);
+      expect(find.text('총 0개'), findsOneWidget);
+      final button = find.byKey(const ValueKey<String>('saved-drinks-find'));
+      expect(
+        find.descendant(of: button, matching: find.text('내게 맞는 술 찾기')),
+        findsOneWidget,
+      );
+      // The button sits under the words.
+      expect(
+        tester.getTopLeft(button).dy,
+        greaterThan(tester.getBottomLeft(find.text(_emptyWords)).dy),
+      );
+      await tester.tap(button);
+      expect(found, 1);
+    });
+
+    testWidgets('the count line counts every bottle, or those of the chip', (
+      tester,
+    ) async {
+      final gateway = _Saved(<CatalogDrink>[
+        _dassai,
+        for (var index = 0; index < 24; index++)
+          CatalogDrink(
+            id: 'drink-$index',
+            displayName: '테스트 술 $index',
+            category: DrinkCategory.whisky,
+          ),
+      ])..pageSize = 20;
+      await pumpTestScreen(
+        tester,
+        SavedDrinksScreen(gateway: gateway, onOpen: (_) {}),
+      );
+      await tester.pumpAndSettle();
+      // 전체 counts the pages not yet asked for too.
+      expect(find.text('총 25개'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('총 25개')).dy,
+        lessThan(tester.getTopLeft(find.text(_dassai.displayName)).dy),
+      );
+
+      await _chooseChip(tester, 'sake');
+      expect(find.text('총 1개'), findsOneWidget);
+      await _chooseChip(tester, 'wine');
+      expect(find.text('총 0개'), findsOneWidget);
+      expect(find.text(_emptyWords), findsOneWidget);
+    });
+
+    testWidgets('a row\'s heart takes the bottle out and 실행 취소 puts it '
+        'back', (tester) async {
+      final gateway = _Saved(const <CatalogDrink>[_dassai, _balvenie])
+        ..badges = <String, TasteFitBadge>{_balvenie.id: TasteFitBadge.caution};
+      final opened = <CatalogDrink>[];
+      await pumpTestScreen(
+        tester,
+        SavedDrinksScreen(
+          gateway: gateway,
+          savedDrinks: gateway,
+          onOpen: opened.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('총 2개'), findsOneWidget);
+      expect(find.byTooltip('저장한 술에서 빼기'), findsNWidgets(2));
+
+      await tester.tap(_rowHeart(_balvenie));
+      await tester.pumpAndSettle();
+      // Asked nothing, and the row did not open.
+      expect(opened, isEmpty);
+      expect(gateway.drinks.map((drink) => drink.id), <String>[_dassai.id]);
+      expect(_listed(tester), <String>[_dassai.displayName]);
+      expect(find.text('총 1개'), findsOneWidget);
+      expect(find.text('저장한 술에서 뺐어요.'), findsOneWidget);
+
+      await tester.tap(find.text('실행 취소'));
+      await tester.pumpAndSettle();
+      expect(find.text('저장한 술에 다시 담았어요.'), findsOneWidget);
+      // Saved again, it comes back as the newest, with its face.
+      expect(_faceOf(tester, _balvenie.displayName), TasteFitBadge.caution);
+      expect(_listed(tester), <String>[
+        _balvenie.displayName,
+        _dassai.displayName,
+      ]);
+      expect(find.text('총 2개'), findsOneWidget);
+    });
+
+    testWidgets('a removal or an undo the server refuses says which', (
+      tester,
+    ) async {
+      final gateway = _Saved(const <CatalogDrink>[_dassai, _balvenie])
+        ..failWrite = true;
+      await pumpTestScreen(
+        tester,
+        SavedDrinksScreen(
+          gateway: gateway,
+          savedDrinks: gateway,
+          onOpen: (_) {},
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(_rowHeart(_balvenie));
+      await tester.pumpAndSettle();
+      expect(find.text('빼지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(_listed(tester), hasLength(2));
+
+      gateway.failWrite = false;
+      await tester.tap(_rowHeart(_balvenie));
+      await tester.pumpAndSettle();
+      expect(_listed(tester), <String>[_dassai.displayName]);
+      gateway.failWrite = true;
+      await tester.tap(find.text('실행 취소'));
+      await tester.pumpAndSettle();
+      expect(find.text('담지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(_listed(tester), <String>[_dassai.displayName]);
+    });
+
+    testWidgets('실행 취소 still puts the bottle back after the screen is left', (
+      tester,
+    ) async {
+      final gateway = _Saved(const <CatalogDrink>[_dassai, _balvenie]);
+      useTestViewport(tester, defaultAppTestViewport);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                        body: SavedDrinksScreen(
+                          gateway: gateway,
+                          savedDrinks: gateway,
+                          onOpen: (_) {},
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: const Text('열기'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('열기'));
+      await tester.pumpAndSettle();
+      await tester.tap(_rowHeart(_balvenie));
+      await tester.pumpAndSettle();
+      expect(find.text('저장한 술에서 뺐어요.'), findsOneWidget);
+
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(SavedDrinksScreen), findsNothing);
+      await tester.tap(find.text('실행 취소'));
+      await tester.pumpAndSettle();
+      expect(gateway.drinks.map((drink) => drink.id), contains(_balvenie.id));
+      expect(find.text('저장한 술에 다시 담았어요.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('pulling the list down reads it again, keeping the rows when '
+        'it cannot', (tester) async {
+      final gateway = _Saved(const <CatalogDrink>[_balvenie]);
+      await pumpTestScreen(
+        tester,
+        SavedDrinksScreen(gateway: gateway, onOpen: (_) {}),
+      );
+      await tester.pumpAndSettle();
+      expect(gateway.offsets, <int>[0]);
+
+      // Saved elsewhere meanwhile.
+      gateway.drinks.insert(0, _dassai);
+      await tester.fling(
+        find.text(_balvenie.displayName),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(gateway.offsets, <int>[0, 0]);
+      expect(_listed(tester), <String>[
+        _dassai.displayName,
+        _balvenie.displayName,
+      ]);
+      expect(find.text('총 2개'), findsOneWidget);
+
+      gateway.failFetch = true;
+      await tester.fling(
+        find.text(_balvenie.displayName),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(_listed(tester), hasLength(2));
+      expect(
+        find.text('저장한 술을 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+        findsOneWidget,
+      );
+
+      // An empty list can be pulled too.
+      gateway
+        ..failFetch = false
+        ..drinks.clear();
+      await tester.fling(
+        find.text(_balvenie.displayName),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_emptyWords), findsOneWidget);
+      gateway.drinks.add(_balvenie);
+      await tester.fling(find.text(_emptyWords), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(_listed(tester), <String>[_balvenie.displayName]);
     });
 
     testWidgets('a list that did not load can be asked for again', (
@@ -569,7 +919,7 @@ void main() {
     testWidgets('a chip with no bottle says what an empty list says', (
       tester,
     ) async {
-      const empty = '저장한 술이 아직 없어요.\n내게 맞는 술 찾기에서 하트를 눌러 담아 보세요.';
+      const empty = _emptyWords;
       await pumpTestScreen(
         tester,
         SavedDrinksScreen(
@@ -629,6 +979,51 @@ void main() {
       expect(gateway.offsets, <int>[0, 0, 0]);
     });
 
+    testWidgets('a later page that fails under shown bottles says so and '
+        'retries', (tester) async {
+      final gateway = _Saved(<CatalogDrink>[
+        _dassai,
+        for (var index = 0; index < 25; index++)
+          CatalogDrink(
+            id: 'drink-$index',
+            displayName: '테스트 술 $index',
+            category: DrinkCategory.sake,
+          ),
+      ])..pageSize = 20;
+      await pumpTestScreen(
+        tester,
+        SavedDrinksScreen(gateway: gateway, onOpen: (_) {}),
+      );
+      await tester.pumpAndSettle();
+
+      gateway.failFetch = true;
+      await tester.dragUntilVisible(
+        find.text('테스트 술 18'),
+        find.ancestor(
+          of: find.byKey(const ValueKey<String>('saved-drinks-list')),
+          matching: find.byType(Scrollable),
+        ),
+        const Offset(0, -400),
+        maxIteration: 30,
+      );
+      await tester.pumpAndSettle();
+      // The end of the list asks for the next page, each time it is reached.
+      expect(gateway.offsets.first, 0);
+      expect(gateway.offsets.skip(1), isNotEmpty);
+      expect(gateway.offsets.skip(1), everyElement(20));
+      final notice = find.byKey(
+        const ValueKey<String>('saved-drinks-more-error'),
+      );
+      await tester.ensureVisible(notice);
+      expect(find.text('저장한 술을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+
+      gateway.failFetch = false;
+      await tester.tap(find.text('다시 시도'));
+      await tester.pumpAndSettle();
+      expect(notice, findsNothing);
+      expect(find.text('테스트 술 24', skipOffstage: false), findsOneWidget);
+    });
+
     testWidgets('a bottle taken out leaves the list under its chip too', (
       tester,
     ) async {
@@ -652,15 +1047,22 @@ void main() {
       expect(find.textContaining('저장한 술이 아직 없어요.'), findsOneWidget);
     });
 
-    testWidgets('the chips fit a narrow phone and large letters', (
+    testWidgets('the chips and rows fit a narrow phone and large letters', (
       tester,
     ) async {
       tester.platformDispatcher.textScaleFactorTestValue = 1.6;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final saved = _Saved(const <CatalogDrink>[_dassai, _balvenie])
+        ..badges = <String, TasteFitBadge>{
+          _dassai.id: TasteFitBadge.unfamiliar,
+          _balvenie.id: TasteFitBadge.caution,
+        };
       await pumpTestScreen(
         tester,
         SavedDrinksScreen(
-          gateway: _Saved(const <CatalogDrink>[_dassai, _balvenie]),
+          // Each row ends on a face and a heart.
+          gateway: saved,
+          savedDrinks: saved,
           onOpen: (_) {},
         ),
         viewport: const Size(360, 640),
@@ -717,7 +1119,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.currentRoute, AppRoute.tasteFitDetail);
     expect(find.byType(TasteFitDetailScreen), findsOneWidget);
-    expect(find.byTooltip('저장 취소'), findsOneWidget);
+    expect(find.byTooltip('저장한 술에서 빼기'), findsOneWidget);
 
     await tester.tap(_heart);
     await tester.pumpAndSettle();
@@ -733,6 +1135,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.currentRoute, AppRoute.savedDrinks);
     expect(find.textContaining('저장한 술이 아직 없어요.'), findsOneWidget);
+
+    // The empty list's button opens the search the home's 술 검색 opens,
+    // and back comes here again.
+    await tester.tap(find.byKey(const ValueKey<String>('saved-drinks-find')));
+    await tester.pumpAndSettle();
+    expect(router.currentRoute, AppRoute.tasteFitSearch);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(router.currentRoute, AppRoute.savedDrinks);
   });
 }
 

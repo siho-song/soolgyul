@@ -18,7 +18,7 @@ class RevisitQuestion {
   static const recordTitle = '재음용 의사';
   static const recordOptions = <(RevisitIntent, String)>[
     (RevisitIntent.wantAgain, '있음'),
-    (RevisitIntent.wouldAcceptAgain, '애매해요'),
+    (RevisitIntent.wouldAcceptAgain, '애매함'),
     (RevisitIntent.doNotWantAgain, '없음'),
   ];
 

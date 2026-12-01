@@ -20,6 +20,11 @@ class TasteCardNoteOpener extends ChangeNotifier {
   /// Whether the form differs from what is stored.
   bool get dirty => _editing && _dirty;
 
+  /// Whether 완료 is keeping the form: the header turns in its place, the
+  /// form takes no touch, and neither 완료 nor back does anything more.
+  bool get saving => _saving;
+  bool _saving = false;
+
   void open(TasteCardNoteSlot slot) {
     _pending = slot;
     notifyListeners();
@@ -71,8 +76,16 @@ class TasteCardNoteOpener extends ChangeNotifier {
   /// 완료: saves the form and, once saved, leaves edit mode.
   Future<bool> done() async {
     final commit = _commit;
-    if (commit == null) return false;
-    final saved = await commit();
+    if (commit == null || _saving) return false;
+    _saving = true;
+    notifyListeners();
+    final bool saved;
+    try {
+      saved = await commit();
+    } finally {
+      _saving = false;
+      notifyListeners();
+    }
     if (saved) endEditing();
     return saved;
   }

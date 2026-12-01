@@ -331,9 +331,9 @@ class _NoteChipSheetState extends State<_NoteChipSheet> {
   }
 }
 
-/// 재음용 의사 in the questionnaire's own words (있음, 애매해요, 없음): the
+/// 재음용 의사 in the questionnaire's own words (있음, 애매함, 없음): the
 /// card's word for it read back to the answer it was written from, a
-/// skipped question as 애매해요. A word no answer has stays as the card has
+/// skipped question as 애매함. A word no answer has stays as the card has
 /// it.
 String? _noteRevisitLabel(TasteCardNoteViewData note) {
   final word = note.revisit;

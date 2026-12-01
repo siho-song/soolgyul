@@ -22,11 +22,19 @@ class TastingNoteEditor extends ChangeNotifier {
   final TastingNoteGateway gateway;
 
   /// Called after a save that changed what lists of records show (the
-  /// price, where it was bought, the 총평), so they reload.
+  /// price, where it was bought, the 총평, with whom and where, the pairing
+  /// and the stars), so they reload.
   final VoidCallback? onListedSaved;
 
   /// The fields of the note a list of records shows.
-  static const _listed = {'price_won', 'purchase_place', 'memo'};
+  static const _listed = {
+    'price_won',
+    'purchase_place',
+    'memo',
+    'companion_place',
+    'pairing',
+    'rating',
+  };
 
   /// The note as the server last gave it; null before it has answered.
   TastingNote? get note => _note;
@@ -50,12 +58,36 @@ class TastingNoteEditor extends ChangeNotifier {
   /// Reads the note when it has not been read; false when it could not be.
   Future<bool> read() async => _note != null || await _load();
 
-  Future<bool> _load() =>
-      _reading ??= _read().whenComplete(() => _reading = null);
+  Future<bool> _load() => _reading ??= _read().whenComplete(() {
+    _reading = null;
+    // A failed read is told once it has ended.
+    if (!_disposed) notifyListeners();
+  });
 
   /// What the last read failed with; null when it went through.
   Object? get readError => _loadError;
   Object? _loadError;
+
+  /// What the note failed to be read with, while it is not read and no
+  /// read is on its way; null otherwise.
+  Object? get loadError =>
+      _note != null || _reading != null ? null : _loadError;
+
+  /// Reads the note again: after a failed read, or once it was kept from
+  /// elsewhere.
+  void reload() {
+    _loadError = null;
+    final reading = _load();
+    notifyListeners();
+    unawaited(reading);
+  }
+
+  /// Reads the note when it has not been read; gives what that failed
+  /// with, or null once it is read.
+  Future<Object?> ensureRead() async {
+    if (_note != null) return null;
+    return await _load() ? null : _loadError ?? StateError('not read');
+  }
 
   Future<bool> _read() async {
     try {
@@ -65,7 +97,7 @@ class TastingNoteEditor extends ChangeNotifier {
       _loadError = null;
       return true;
     } catch (error) {
-      // The next change reads it again.
+      // The next change, or the note's 다시 시도, reads it again.
       _loadError = error;
       return false;
     } finally {

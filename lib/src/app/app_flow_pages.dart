@@ -61,6 +61,7 @@ extension _AppFlowPages on _AppFlowState {
     AppRoute.home => HomeScreen(
       onOpenTasteFit: () => router.push(AppRoute.tasteFitSearch),
       onStartRecord: () => unawaited(_startRecord()),
+      startingRecord: _startingRecord,
       // Reading photos is on-device; the web has no reader. The list a
       // photo makes is kept on the account.
       onScanCamera: switch ((_gateways.catalogSearch, _fitJudgments)) {
@@ -132,6 +133,10 @@ extension _AppFlowPages on _AppFlowState {
     // Explore
     AppRoute.explore => ExploreScreen(
       gateway: _gateways.editorialArticle,
+      // A member who chose one 관심 주종 starts on its chip.
+      firstTag: _account.interests.length == 1
+          ? _account.interests.single
+          : null,
       onOpenArticle: _openEditorialArticle,
     ),
     AppRoute.editorialArticle => switch (_selectedEditorialArticle) {
@@ -148,9 +153,12 @@ extension _AppFlowPages on _AppFlowState {
       onNavigate: _openProfileDestination,
       onSaveNickname: _account.saveNickname,
       onSaveInterests: _account.saveProfileInterests,
+      onLoadProfile: _account.hydrateProfilePreferences,
     ),
     AppRoute.savedDrinks => SavedDrinksScreen(
       gateway: _gateways.tasteFit,
+      savedDrinks: _gateways.savedDrinks,
+      onFindDrinks: () => router.push(AppRoute.tasteFitSearch),
       revision: _savedDrinksRevision,
       recordsRevision: _recordsRevision,
       // The fit page asks for the verdict itself.
@@ -164,6 +172,7 @@ extension _AppFlowPages on _AppFlowState {
     AppRoute.savedTerms => const SavedTermsScreen(),
     AppRoute.supportInquiry => SupportInquiryScreen(
       gateway: _gateways.supportInquiry,
+      kept: _keptInquiry,
     ),
     AppRoute.policy => PolicyScreen(
       onSignOut: _account.signOut,
@@ -201,7 +210,11 @@ extension _AppFlowPages on _AppFlowState {
       );
     }
     return OnboardingWelcomeScreen(
-      onStart: () => router.push(AppRoute.onboardingSearch),
+      onStart: _onboarding.startFlow,
+      // A card the visitor made within the day opens again from here.
+      onReopenCard: _onboarding.hasVisitorCard
+          ? _onboarding.reopenVisitorCard
+          : null,
     );
   }
 
@@ -224,7 +237,7 @@ extension _AppFlowPages on _AppFlowState {
     pickLabelPhoto: _gateways.labelPhotoPicker,
     catalogSearchGateway: _gateways.catalogSearch,
     discoveryEvents: _gateways.discoveryEvents,
-    title: '기록하고자 하는 술을 골라주세요.',
+    title: '기록하고자 하는 술을 골라 주세요.',
     description: '정확한 이름이 떠오르지 않아도 괜찮아요.',
     searchHintText: '술 이름이나 브랜드 검색',
     onDrinkSelection: onDrinkSelection,
@@ -243,6 +256,10 @@ extension _AppFlowPages on _AppFlowState {
         recordMemo: _shownRecordMemo(),
         answers: _shownAnswers(),
         noteOpener: _shownNoteOpener(),
+        keptNote: switch (_shownOwnRecordId()) {
+          final recordId? => _keptNoteFor(recordId),
+          null => null,
+        },
         // A card just made offers its note's form once, where it can be
         // written.
         offerNoteForm: !_tasteCard.showsSavedCard && _shownNoteOpener() != null,
@@ -252,18 +269,28 @@ extension _AppFlowPages on _AppFlowState {
       TasteCardFlowPhase.submitting => TasteCardLoadState.loading,
       TasteCardFlowPhase.retryable => TasteCardLoadState.retryable,
       TasteCardFlowPhase.visitorLimit => TasteCardLoadState.visitorLimit,
+      TasteCardFlowPhase.deleted => TasteCardLoadState.deleted,
+      TasteCardFlowPhase.claimTaken => TasteCardLoadState.claimTaken,
+      TasteCardFlowPhase.claimExpired => TasteCardLoadState.claimExpired,
       TasteCardFlowPhase.idle ||
       TasteCardFlowPhase.failure ||
       TasteCardFlowPhase.finalResult => TasteCardLoadState.failure,
     };
     return TasteCardStatusScreen(
       state: loadState,
+      retryAt: state.visitorRetryAt,
       onRetry: () => unawaited(_tasteCard.retry()),
       // Past the visitor's limit the web hands over to the app as its card
       // does. In the app only a member records, so a visitor there is one
       // whose login ended: the login is the way on.
       onOpenApp: widget.isWeb ? _openClaimLink : null,
       onLogin: () => router.replaceRoot(AppRoute.appLogin),
+      onBack: router.pop,
+      // A web card that will not come into the app: back to where the
+      // member was when its link opened.
+      onClose: () {
+        if (!router.pop()) router.replaceRoot(AppRoute.home);
+      },
       savedCard: _tasteCard.showsSavedCard,
     );
   }
@@ -340,13 +367,21 @@ extension _AppFlowPages on _AppFlowState {
     return <Widget>[
       ListenableBuilder(
         listenable: opener,
-        builder: (context, _) => opener.editing
-            ? AppTopBarTextAction(
-                key: const ValueKey<String>('taste-card-note-done'),
-                label: '완료',
-                onPressed: () => unawaited(opener.done()),
-              )
-            : actions,
+        builder: (context, _) => switch (opener) {
+          // 완료 turns while the form is kept.
+          TasteCardNoteOpener(editing: true, saving: true) =>
+            const SizedBox.square(
+              key: ValueKey<String>('taste-card-note-saving'),
+              dimension: AppSizes.headerButton,
+              child: Center(child: AppSmallSpinner(semanticsLabel: '저장하는 중')),
+            ),
+          TasteCardNoteOpener(editing: true) => AppTopBarTextAction(
+            key: const ValueKey<String>('taste-card-note-done'),
+            label: '완료',
+            onPressed: () => unawaited(opener.done()),
+          ),
+          _ => actions,
+        },
       ),
     ];
   }
@@ -361,7 +396,18 @@ extension _AppFlowPages on _AppFlowState {
         state.result == null) {
       return null;
     }
-    return _tasteCard.showsSavedCard ? back : _tasteCard.save;
+    return _tasteCard.showsSavedCard ? back : () => unawaited(_closeNewCard());
+  }
+
+  /// The X of a card just made: home, once the card on screen allows it to
+  /// be left, as its back does (corrected answers are written into the card
+  /// first, and one that cannot be written asks).
+  Future<void> _closeNewCard() async {
+    if (router.leaveGuard case final mayLeave?) {
+      if (!await mayLeave()) return;
+    }
+    if (!mounted || _route != AppRoute.onboardingResult) return;
+    _tasteCard.save();
   }
 
   /// The heart at the right end of a bottle's fit page, for a member.
@@ -460,44 +506,52 @@ extension _AppFlowPages on _AppFlowState {
   ) {
     final session = sensory.session;
     var flow = session.flow;
-    if (flow == null) {
-      flow = data.registry.createFlow(data.gauges)..startGaugesInTheMiddle();
-      session.data = data;
-      session.flow = flow;
-    }
+    // Answers taken up from the phone or a web visitor's browser go in.
+    flow ??= session.startFlow(data);
     if (_route == sensory.questionsRoute &&
         flow.current == SensoryPage.complete) {
       // Browser history may return without invoking the in-app back action.
       flow.back();
     }
     _countSensoryPage(flow);
+    final stepsBack = _canGoBackInSensoryFlow(sensory);
     return PopScope<Object?>(
-      canPop: !_canGoBackInSensoryFlow(sensory),
+      canPop: !stepsBack,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) back();
       },
-      child: SensoryQuestionnaireScreen(
-        flow: flow,
-        registry: data.registry,
-        aromaMenu: data.aromaMenu,
-        skip: _sensorySkip,
-        recordLook: SensoryRecordLook(
-          choices: data.appearance,
-          chosen: session.look,
-          onChoose: (field, option) => option == null
-              ? session.look.remove(field)
-              : session.look[field] = option,
-          picker: (choice, chosen, onChoose) => TasteCardAppearancePicker(
-            choice: choice,
-            chosen: chosen,
-            onChoose: onChoose,
+      // The page's own swipe is off while a question goes back to the one
+      // before: on the iPhone the swipe does that instead.
+      child: EdgeSwipeBack(
+        enabled:
+            stepsBack &&
+            !kIsWeb &&
+            Theme.of(context).platform == TargetPlatform.iOS,
+        onBack: back,
+        child: SensoryQuestionnaireScreen(
+          flow: flow,
+          registry: data.registry,
+          aromaMenu: data.aromaMenu,
+          skip: _sensorySkip,
+          recordLook: SensoryRecordLook(
+            choices: data.appearance,
+            chosen: session.look,
+            onChoose: (field, option) => option == null
+                ? session.look.remove(field)
+                : session.look[field] = option,
+            picker: (choice, chosen, onChoose) => TasteCardAppearancePicker(
+              choice: choice,
+              chosen: chosen,
+              onChoose: onChoose,
+            ),
           ),
+          onChanged: () {
+            _tasteCard.noteSensoryAnswersChanged(session);
+            _countSensoryPage(flow!);
+            sensory.keep();
+          },
+          onComplete: () => unawaited(sensory.submit()),
         ),
-        onChanged: () {
-          _tasteCard.noteSensoryAnswersChanged(session);
-          _countSensoryPage(flow!);
-        },
-        onComplete: () => unawaited(sensory.submit()),
       ),
     );
   }

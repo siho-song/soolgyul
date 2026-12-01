@@ -9,6 +9,7 @@ import 'package:soolgyul/src/core/saved_views.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/notifications/data/notification_access.dart';
+import 'package:soolgyul/src/features/notifications/data/notification_prompt_memory.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_deletion_gateway.dart';
 import 'package:soolgyul/src/features/records/data/card_count.dart';
@@ -17,12 +18,13 @@ import 'package:soolgyul/src/features/profile/presentation/account_deleting_dial
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
 import 'package:soolgyul/src/widgets/app_bottom_nav.dart';
+import 'package:soolgyul/src/widgets/app_state_view.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_account_deletion.dart';
 import '../support/memory_saved_views.dart';
 
-const _loginHeadline = '내 취향을 발견하고,\n딱 맞는 한 잔을 찾아보세요.';
+const _loginHeadline = '내 취향을 발견하고,\n딱 맞는 한 잔을 찾아 보세요.';
 const _loading = ValueKey<String>('app-loading');
 
 AppRoute _currentRoute(WidgetTester tester) =>
@@ -31,12 +33,28 @@ AppRoute _currentRoute(WidgetTester tester) =>
 CardCountLoader _cardCount(int cards) =>
     () async => cards;
 
+/// A count that fails when read at sign-in; each read after it waits in
+/// [asked] for the test to answer.
+CardCountLoader _countAfterFailedSignIn(List<Completer<int>> asked) {
+  var signedIn = false;
+  return () {
+    if (!signedIn) {
+      signedIn = true;
+      return Future<int>.error(Exception('offline'));
+    }
+    asked.add(Completer<int>());
+    return asked.last.future;
+  };
+}
+
 Future<FakeSocialAuthGateway> _pumpApp(
   WidgetTester tester, {
   AccountCompletionGateway? accountCompletion,
   CardCountLoader? cardCount,
   AccountDeletionGateway? accountDeletion,
   SavedViews? savedViews,
+  NotificationAccess? notifications,
+  NotificationPromptMemory? notificationPromptMemory,
 }) async {
   useTestViewport(tester);
   final gateway = newAuthGateway();
@@ -47,6 +65,8 @@ Future<FakeSocialAuthGateway> _pumpApp(
       cardCountLoader: cardCount,
       accountDeletionGateway: accountDeletion,
       savedViews: savedViews,
+      notificationAccess: notifications,
+      notificationPromptMemory: notificationPromptMemory,
     ),
   );
   await tester.pump();
@@ -67,6 +87,21 @@ class _PhoneNotifications extends PretendNotificationAccess {
   Future<void> resume() async => steps.add('resume');
 }
 
+/// Notes when the sheet after a record is told never to ask again.
+class _PromptMemory implements NotificationPromptMemory {
+  bool stopped = false;
+
+  @override
+  Future<NotificationPromptRecord?> read() async =>
+      const NotificationPromptRecord();
+
+  @override
+  Future<void> rememberAsked(DateTime at) async {}
+
+  @override
+  Future<void> stopAsking() async => stopped = true;
+}
+
 /// Announces the new session before the login call returns, as the auth
 /// client does.
 class _AnnouncingAuthGateway extends FakeSocialAuthGateway {
@@ -78,6 +113,19 @@ class _AnnouncingAuthGateway extends FakeSocialAuthGateway {
 }
 
 /// Answers the sign-up state when the test lets it.
+/// Holds the sign-up's save until [saved] completes.
+class _SlowSaveGateway extends FakeAccountCompletionGateway {
+  final saved = Completer<void>();
+
+  @override
+  Future<AccountCompletionStatus> complete(
+    CompleteAccountRequest request,
+  ) async {
+    await saved.future;
+    return super.complete(request);
+  }
+}
+
 class _SlowAccountCompletionGateway extends FakeAccountCompletionGateway {
   final answer = Completer<AccountCompletionStatus>();
 
@@ -100,7 +148,7 @@ void main() {
       expect(_currentRoute(tester), AppRoute.appLogin);
       expect(find.text(_loginHeadline), findsOneWidget);
       expect(find.byTooltip('이전 화면으로 이동'), findsNothing);
-      expect(find.text('기록하고자 하는 술을 골라주세요.'), findsNothing);
+      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsNothing);
     });
 
     testWidgets('a saved session with a saved card opens home', (tester) async {
@@ -148,6 +196,67 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_currentRoute(tester), AppRoute.home);
+    });
+
+    testWidgets('기록하기 turns while the card count is asked again, and opens '
+        'the record only from home', (tester) async {
+      // The count read at sign-in failed; each one after waits for the test.
+      final asked = <Completer<int>>[];
+      final gateway = await _pumpApp(
+        tester,
+        accountCompletion: FakeAccountCompletionGateway(
+          status: readyAccountStatus,
+        ),
+        cardCount: _countAfterFailedSignIn(asked),
+      );
+      gateway.emit(SocialAuthSessionEvent.initialSession);
+      await tester.pumpAndSettle();
+      final chip = find.byKey(const ValueKey<String>('home-record-chip'));
+
+      await tester.tap(chip);
+      await tester.pump();
+      expect(
+        find.descendant(of: chip, matching: find.byType(AppSmallSpinner)),
+        findsOneWidget,
+      );
+      // A second tap while it waits asks nothing more.
+      await tester.tap(chip);
+      await tester.pump();
+      expect(asked, hasLength(1));
+
+      asked.single.complete(1);
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.recordSearch);
+      await tester.tap(find.byTooltip('이전 화면으로 이동'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('기록하기 opens nothing over the tab the member went to while '
+        'it waited', (tester) async {
+      final asked = <Completer<int>>[];
+      final gateway = await _pumpApp(
+        tester,
+        accountCompletion: FakeAccountCompletionGateway(
+          status: readyAccountStatus,
+        ),
+        cardCount: _countAfterFailedSignIn(asked),
+      );
+      gateway.emit(SocialAuthSessionEvent.initialSession);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('home-record-chip')));
+      await tester.pump();
+      final bar = find.byType(AppBottomNav);
+      await tester.tap(find.descendant(of: bar, matching: find.text('피드')));
+      await tester.pumpAndSettle();
+      asked.single.complete(0);
+      await tester.pumpAndSettle();
+
+      expect(_currentRoute(tester), AppRoute.explore);
+      expect(
+        AppRouterScope.of(tester.element(find.byType(AppFlow))).stack,
+        <AppRoute>[AppRoute.explore],
+      );
     });
 
     testWidgets('기록하기 on an account with a card opens the record search', (
@@ -244,10 +353,76 @@ void main() {
       expect(
         find.text(
           '술결의 광고성 정보 수신 동의가 '
-          '${today.year}년 ${today.month}월 ${today.day}일 처리되었어요.',
+          '${today.year}년 ${today.month}월 ${today.day}일 처리됐어요.',
         ),
         findsOneWidget,
       );
+    });
+
+    for (final (phoneAnswer, said) in <(NotificationStatus, String)>[
+      (NotificationStatus.on, '알림을 켰어요. 술결의 광고성 정보 수신 동의가 '),
+      (NotificationStatus.blocked, '술결의 광고성 정보 수신 동의가 '),
+    ]) {
+      testWidgets('agreeing at sign-up asks the phone at once and the sheet '
+          'never asks again (phone answers ${phoneAnswer.name})', (
+        tester,
+      ) async {
+        final phone = PretendNotificationAccess(
+          status: phoneAnswer == NotificationStatus.blocked
+              ? NotificationStatus.blocked
+              : NotificationStatus.off,
+        );
+        final memory = _PromptMemory();
+        final gateway = await _pumpApp(
+          tester,
+          accountCompletion: FakeAccountCompletionGateway(),
+          cardCount: _cardCount(0),
+          notifications: phone,
+          notificationPromptMemory: memory,
+        );
+        gateway.emit(SocialAuthSessionEvent.noSession);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('google-login-button')),
+        );
+        await tester.pumpAndSettle();
+
+        await completeProfileSetup(tester, name: '테스터', advertising: true);
+
+        expect(_currentRoute(tester), AppRoute.home);
+        expect(phone.status, phoneAnswer);
+        expect(memory.stopped, isTrue);
+        final today = DateTime.now();
+        expect(
+          find.text('$said${today.year}년 ${today.month}월 ${today.day}일 처리됐어요.'),
+          findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('signing up without the agreement leaves the phone alone', (
+      tester,
+    ) async {
+      final phone = PretendNotificationAccess();
+      final memory = _PromptMemory();
+      final gateway = await _pumpApp(
+        tester,
+        accountCompletion: FakeAccountCompletionGateway(),
+        cardCount: _cardCount(0),
+        notifications: phone,
+        notificationPromptMemory: memory,
+      );
+      gateway.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('google-login-button')),
+      );
+      await tester.pumpAndSettle();
+
+      await completeProfileSetup(tester, name: '테스터');
+
+      expect(phone.status, NotificationStatus.off);
+      expect(memory.stopped, isFalse);
     });
 
     testWidgets('login with an unfinished account continues to profile setup', (
@@ -318,6 +493,74 @@ void main() {
         SocialAuthProvider.google,
       ]);
       expect(_currentRoute(tester), AppRoute.profileSetup);
+      // The other account's answers are not carried over.
+      expect(
+        tester.widget<TextFormField>(find.byType(TextFormField)).initialValue,
+        '',
+      );
+    });
+
+    testWidgets('while the sign-up saves, neither back leaves the setup, and '
+        'the save lands on home', (tester) async {
+      final completion = _SlowSaveGateway();
+      final gateway = await _pumpApp(
+        tester,
+        accountCompletion: completion,
+        cardCount: _cardCount(0),
+      );
+      gateway.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('google-login-button')),
+      );
+      await tester.pumpAndSettle();
+      await completeProfileSetup(tester, name: '테스터');
+      expect(find.text('가입하는 중...'), findsWidgets);
+
+      // The system back closes neither the sheet nor the page.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.profileSetup);
+      expect(
+        find.byKey(const ValueKey<String>('complete-signup-button')),
+        findsOneWidget,
+      );
+
+      completion.saved.complete();
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.home);
+    });
+
+    testWidgets('while the sign-up saves, the header\'s back stays on the '
+        'setup', (tester) async {
+      final completion = _SlowSaveGateway();
+      final gateway = await _pumpApp(
+        tester,
+        accountCompletion: completion,
+        cardCount: _cardCount(0),
+      );
+      gateway.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('google-login-button')),
+      );
+      await tester.pumpAndSettle();
+      await completeProfileSetup(tester, name: '테스터');
+
+      // The sheet put away by a drag leaves the page and its back.
+      final sheet = find.byKey(
+        const ValueKey<String>('complete-signup-button'),
+      );
+      await tester.drag(sheet, const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      await tester.tap(find.byTooltip('이전 화면으로 이동'));
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.profileSetup);
+
+      completion.saved.complete();
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.home);
     });
 
     testWidgets('after a login went through, the login buttons stay busy '
@@ -414,7 +657,7 @@ void main() {
   });
 
   group('account deletion', () {
-    /// Opens 약관 및 정책 with [notifications] and asks for the withdrawal.
+    /// Opens 설정 with [notifications] and asks for the withdrawal.
     Future<void> withdraw(
       WidgetTester tester,
       FakeSocialAuthGateway auth,
@@ -621,7 +864,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('로그아웃 확인'), findsOneWidget);
       expect(find.text('로그인 상태가 해제돼요.'), findsOneWidget);
-      expect(find.text('확인'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('policy-sign-out-confirm')),
+          matching: find.text('로그아웃'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('확인'), findsNothing);
       expect(find.text('취소'), findsOneWidget);
 
       await tester.tap(

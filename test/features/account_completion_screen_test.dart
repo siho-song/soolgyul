@@ -178,7 +178,7 @@ void main() {
       ),
     );
     await showNextSetupStep(tester);
-    expect(find.text('[선택] 광고성 정보 앱 알림 수신 동의'), findsOneWidget);
+    expect(find.text('[선택] 광고성 정보 알림 받기'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('all-agreements-row')));
     await tester.pumpAndSettle();
@@ -186,6 +186,85 @@ void main() {
     expect(draft().hasRequiredAgreements, isTrue);
     expect(draft().marketingOptIn, isTrue);
     expect(draft().canComplete, isTrue);
+  });
+
+  testWidgets('약관 전체 동의 is checked only while all four are, and a '
+      'tap then clears all four', (tester) async {
+    final draft = await pumpAccountSetup(
+      tester,
+      AccountCompletionDraft(
+        birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
+        birthMonth: 1,
+        birthDay: 1,
+        gender: ProfileGender.male,
+      ),
+    );
+    final all = find.byKey(const ValueKey<String>('all-agreements-row'));
+    bool checked() => tester
+        .widget<Checkbox>(
+          find.descendant(of: all, matching: find.byType(Checkbox)),
+        )
+        .value!;
+    await showNextSetupStep(tester);
+
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    expect(checked(), isTrue);
+
+    // Only the 선택 one let go: the required three stay, 전체 does not.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('marketing-agreement-row')),
+    );
+    await tester.pumpAndSettle();
+    expect(draft().hasRequiredAgreements, isTrue);
+    expect(checked(), isFalse);
+
+    // A tap now checks all four again.
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    expect(draft().marketingOptIn, isTrue);
+    expect(checked(), isTrue);
+
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    expect(draft().hasRequiredAgreements, isFalse);
+    expect(draft().marketingOptIn, isFalse);
+  });
+
+  testWidgets('a screen reader names each check box by its row, and each '
+      'document by what it opens', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpAccountSetup(
+      tester,
+      AccountCompletionDraft(
+        birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
+        birthMonth: 1,
+        birthDay: 1,
+        gender: ProfileGender.male,
+      ),
+    );
+    await showNextSetupStep(tester);
+
+    final terms = find.byKey(const ValueKey<String>('terms-agreement-row'));
+    expect(
+      tester.getSemantics(
+        find.descendant(of: terms, matching: find.byType(Checkbox)),
+      ),
+      matchesSemantics(
+        label: '[필수] 서비스 이용약관 동의',
+        hasCheckedState: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+    expect(find.byTooltip('서비스 이용약관 보기'), findsOneWidget);
+    expect(find.byTooltip('개인정보 처리방침 보기'), findsOneWidget);
+    expect(find.byTooltip('약관 전문 보기'), findsNothing);
+    expect(find.bySemanticsLabel('[필수] 서비스 이용약관 동의'), findsOneWidget);
+    handle.dispose();
   });
 
   testWidgets('closing the agreements sheet leaves the page as it was, and '
@@ -623,6 +702,52 @@ void main() {
         find.byKey(const ValueKey<String>('profile-setup-nickname-feedback')),
         findsNothing,
       );
+    });
+
+    testWidgets('다음 over a name with a consonant or vowel standing alone '
+        'says so in a notice and asks nothing further', (tester) async {
+      final draft = await pumpSetup(tester);
+      final nameField = find.byKey(
+        const ValueKey<String>('profile-setup-nickname-field'),
+      );
+      final next = find.byKey(
+        const ValueKey<String>('profile-setup-next-button'),
+      );
+      final notice = find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.textContaining('한글은 완성된 글자로 입력해 주세요.'),
+      );
+
+      await tester.enterText(nameField, 'ㅋㅋ');
+      await tester.pump();
+      expect(draft().displayName, 'ㅋㅋ');
+      // 다음 is on, so the press can say why.
+      expect(tester.widget<OnboardingPrimaryButton>(next).onPressed, isNotNull);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(notice, findsOneWidget);
+      expect(find.text('기본 정보'), findsNothing);
+      // The notice rests over 다음, and nothing is written under the field.
+      expect(
+        tester.getRect(notice).bottom,
+        lessThanOrEqualTo(tester.getRect(next).top),
+      );
+      expect(
+        find.byKey(const ValueKey<String>('profile-setup-nickname-feedback')),
+        findsNothing,
+      );
+
+      // 완료 on the keyboard is 다음 too.
+      await tester.enterText(nameField, '민ㅈ');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text('기본 정보'), findsNothing);
+
+      await tester.enterText(nameField, '민지');
+      await tester.pump();
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('기본 정보'), findsOneWidget);
     });
 
     testWidgets('drink-interest tiles update the draft', (tester) async {

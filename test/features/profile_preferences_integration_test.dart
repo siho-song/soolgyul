@@ -295,6 +295,43 @@ void main() {
     expect(find.textContaining('프로필 정보를 불러오지 못했어요.'), findsOneWidget);
   });
 
+  testWidgets('an unread profile is read again before its rows open, and '
+      'nothing opens empty when that fails', (tester) async {
+    final profileGateway = _FakeProfilePreferencesGateway(
+      preferences: ProfilePreferences(
+        displayName: '서버민지',
+        interests: const <DrinkType>{DrinkType.wine},
+      ),
+      failFetch: true,
+    );
+    await pumpSignedInProfile(tester, profileGateway);
+    expect(profileGateway.fetchCount, 1);
+    ScaffoldMessenger.of(
+      tester.element(find.byType(AppFlow)),
+    ).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    for (final row in <String>[
+      'profile-nickname-edit',
+      'profile-interest-settings',
+    ]) {
+      final asked = profileGateway.fetchCount;
+      await tester.tap(find.byKey(ValueKey<String>(row)));
+      await tester.pumpAndSettle();
+      expect(profileGateway.fetchCount, asked + 1);
+      expect(find.byType(DrinkSelectCard), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('profile-nickname-field')),
+        findsNothing,
+      );
+      expect(find.textContaining('프로필 정보를 불러오지 못했어요.'), findsOneWidget);
+    }
+
+    profileGateway.failFetch = false;
+    expect(await chosenInterests(tester), {'와인'});
+    expect(find.text('서버민지'), findsOneWidget);
+  });
+
   testWidgets(
     'nickname save waits for the server before updating and closing',
     (tester) async {
@@ -574,7 +611,7 @@ class _FakeProfilePreferencesGateway implements ProfilePreferencesGateway {
 
   final ProfilePreferences preferences;
   final String? storedDisplayName;
-  final bool failFetch;
+  bool failFetch;
   final bool failDisplayNameUpdate;
   final bool failInterestReplacement;
   final Completer<String>? pendingDisplayNameUpdate;

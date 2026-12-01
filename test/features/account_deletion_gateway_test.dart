@@ -14,6 +14,7 @@ import '../support/fake_supabase.dart';
 const _statePath = '/rest/v1/rpc/soolgyul_get_my_deletion_state';
 const _functionPath = '/functions/v1/account-deletion';
 const _restorePath = '/rest/v1/rpc/soolgyul_restore_my_account';
+const _afterSignOutPath = '/functions/v1/account-deletion/after-sign-out';
 
 http.Response _json(http.Request request, Object? body, [int status = 200]) =>
     http.Response(
@@ -65,13 +66,18 @@ void main() {
           return <String, dynamic>{'provider': 'kakao', 'token': 'proof'};
         },
     signOutHere: () => client.auth.signOut(scope: SignOutScope.local),
+    sessionTokens: client.auth.onAuthStateChange.map(
+      (state) => state.session?.accessToken,
+    ),
   );
 
   Future<http.Response> respond(http.Request request) async {
     requests.add(request);
     return switch (request.url.path) {
       _statePath => _json(request, state),
-      _functionPath || _restorePath => functionReply(request),
+      _functionPath ||
+      _restorePath ||
+      _afterSignOutPath => functionReply(request),
       _ => _json(request, <String, Object?>{}, 404),
     };
   }
@@ -228,12 +234,12 @@ void main() {
       const messages = <String?, String>{
         'restore_window_closed': '계정 복구 가능 기간이 만료되었어요.',
         'account_restore_unavailable': '계정 복구 가능 기간이 만료되었어요.',
-        'provider_configuration_missing': '소셜 계정 연동 해제에 실패했어요. 문의하기를 이용해 주세요.',
+        'provider_configuration_missing': '로그인 연결을 끊지 못했어요. 문의하기로 알려 주세요.',
         'provider_identity_mismatch': '현재 로그인된 소셜 계정과 일치하지 않아요.',
         'linked_provider_review_required':
-            '복수의 소셜 계정이 연결되어 있어 계정을 바로 삭제하기 어려워요. 문의하기를 이용해 주세요.',
-        'provider_reauthentication_required': '본인 확인을 위해 소셜 로그인을 다시 진행해 주세요.',
-        'provider_verification_failed': '본인 확인을 위해 소셜 로그인을 다시 진행해 주세요.',
+            '여러 로그인 방법이 연결된 계정이라 바로 삭제할 수 없어요. 문의하기로 알려 주세요.',
+        'provider_reauthentication_required': '본인 확인을 위해 한 번 더 로그인해 주세요.',
+        'provider_verification_failed': '본인 확인을 위해 한 번 더 로그인해 주세요.',
         'something_else': '계정 삭제를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
         null: '계정 삭제를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
       };
@@ -278,5 +284,48 @@ void main() {
         ),
       ),
     );
+  });
+
+  group('scheduledAfterSignOut', () {
+    test('asks with the token of the session that ended, which the client '
+        'no longer holds', () async {
+      final client = await signedInClient();
+      final gateway = gatewayFor(client);
+      await client.auth.signOut();
+      expect(client.auth.currentSession, isNull);
+      functionReply = (request) =>
+          _json(request, <String, Object?>{'deletion_state': 'scheduled'});
+
+      expect(await gateway.scheduledAfterSignOut(), isTrue);
+
+      final call = requests.singleWhere((r) => r.url.path == _afterSignOutPath);
+      expect(call.method, 'POST');
+      expect(jsonDecode(call.body), <String, Object?>{
+        'access_token': 'test-token',
+      });
+    });
+
+    test('an account not set to be deleted, or no answer, is false', () async {
+      final client = await signedInClient();
+      final gateway = gatewayFor(client);
+      await client.auth.signOut();
+
+      functionReply = (request) =>
+          _json(request, <String, Object?>{'deletion_state': 'active'});
+      expect(await gateway.scheduledAfterSignOut(), isFalse);
+
+      functionReply = (request) => _json(request, <String, Object?>{
+        'error_code': 'authorization_rejected',
+      }, 401);
+      expect(await gateway.scheduledAfterSignOut(), isFalse);
+    });
+
+    test('with no session ever held nothing is asked', () async {
+      final client = fakeSupabaseClient(respond);
+      addTearDown(client.dispose);
+
+      expect(await gatewayFor(client).scheduledAfterSignOut(), isFalse);
+      expect(requests, isEmpty);
+    });
   });
 }

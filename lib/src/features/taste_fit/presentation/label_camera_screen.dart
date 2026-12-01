@@ -33,7 +33,7 @@ const String labelCameraMenuGuide = '메뉴판의 술 이름이 잘 보이게 �
 
 /// What the camera reads: one bottle's label at a time, or a menu's list.
 enum LabelCameraMode {
-  bottle('술'),
+  bottle('술병'),
   menu('메뉴판');
 
   const LabelCameraMode(this.label);
@@ -45,6 +45,9 @@ const String labelCameraDarkHint = '주변이 어두워요. 플래시를 켜 보
 
 /// After a photo that shows several bottles, of which one is read.
 const String labelCameraSeveralHint = '한 병만 가까이에서 찍어 주세요.';
+
+/// After the shutter took no photo.
+const String labelCameraShotFailedHint = '사진을 찍지 못했어요. 다시 찍어 주세요.';
 
 /// The photos read together at most; the shutter rests at this many.
 const int labelCameraShotsMax = 5;
@@ -132,6 +135,9 @@ class _LabelCameraScreenState extends State<LabelCameraScreen>
   bool _dark = false;
   bool _textDetected = false;
   bool _capturing = false;
+
+  /// The last press of the shutter took no photo.
+  bool _shotFailed = false;
   bool _frameBusy = false;
   DateTime _lastFrame = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -301,7 +307,10 @@ class _LabelCameraScreenState extends State<LabelCameraScreen>
   Future<void> _shoot() async {
     final controller = _controller;
     if (controller == null || _capturing) return;
-    setState(() => _capturing = true);
+    setState(() {
+      _capturing = true;
+      _shotFailed = false;
+    });
     try {
       if (controller.value.isStreamingImages) {
         await controller.stopImageStream();
@@ -314,7 +323,9 @@ class _LabelCameraScreenState extends State<LabelCameraScreen>
       if (mounted) await _watchAgain(controller);
     } catch (error, stack) {
       if (error is! CameraException) reportError(error, stack, where: 'camera');
-      if (mounted) await _watchAgain(controller, error);
+      if (!mounted) return;
+      setState(() => _shotFailed = true);
+      await _watchAgain(controller, error);
     }
   }
 
@@ -381,6 +392,8 @@ class _LabelCameraScreenState extends State<LabelCameraScreen>
               status: _status,
               hint: full
                   ? labelCameraFullHint
+                  : _shotFailed
+                  ? labelCameraShotFailedHint
                   : _dark
                   ? labelCameraDarkHint
                   : widget.notice,

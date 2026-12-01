@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/profile/presentation/account_deleting_dialog.dart';
+import 'package:soolgyul/src/features/profile/presentation/legal_document_link.dart';
+import 'package:soolgyul/src/features/profile/presentation/policy_update_dialog.dart';
 import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/record_delete_dialog.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
@@ -256,4 +258,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CupertinoAlertDialog), findsNothing);
   }, variant: _iPhone);
+
+  testWidgets(
+    'the terms popup links its documents under the sentence',
+    (tester) async {
+      final opened = <LegalDocument>[];
+      final answers = <bool?>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => answers.add(
+                await showAppDialog<bool>(
+                  context: context,
+                  dismissible: false,
+                  builder: (_) => PolicyUpdateDialog(
+                    changes: null,
+                    onAgree: () async {},
+                    onOpenDocument: opened.add,
+                  ),
+                ),
+              ),
+              child: const Text('열기'),
+            ),
+          ),
+        ),
+      );
+      await _open(tester);
+      expect(find.text('약관이 바뀌었어요'), findsOneWidget);
+      expect(
+        find.textContaining('서비스 이용약관과 개인정보 처리방침이 바뀌었어요.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('서비스 이용약관 보기'));
+      await tester.tap(find.text('개인정보 처리방침 보기'));
+      await tester.pumpAndSettle();
+      expect(opened, <LegalDocument>[
+        LegalDocument.terms,
+        LegalDocument.privacy,
+      ]);
+
+      await tester.tap(find.byKey(const ValueKey('policy-update-agree')));
+      await tester.pumpAndSettle();
+      expect(answers, <bool?>[true]);
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 }

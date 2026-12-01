@@ -6,12 +6,11 @@ import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
 import 'package:soolgyul/src/features/preferences/data/contract_preference_history_gateway.dart';
 import 'package:soolgyul/src/features/records/data/record_price.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/fake_supabase.dart';
 
-// The 취향 tab's records come through the contract's getMyDrinkHistory and
+// The 기록 tab's records come through the contract's getMyDrinkHistory and
 // the newest date through getMyRecordSummary; the app reads no table and
 // words nothing the server sends.
 
@@ -24,13 +23,12 @@ Map<String, Object?> _entry(String card, String at, {String? place}) =>
       'category_key': 'whisky',
       'category_label': '위스키',
       'photo_url': '/storage/v1/object/public/alcohol-product-images/a.webp',
-      'one_line': '바닐라가 좋았어요.',
       'memo': null,
       'price_won': place == null ? null : 38000,
       'purchase_place': place,
-      'tags': <Object?>[
-        <String, Object?>{'label': '바닐라', 'kind': 'liked'},
-      ],
+      'companion_place': place == null ? null : '친구와 집에서',
+      'pairing': place == null ? null : '스테이크',
+      'rating': place == null ? null : 4.5,
     };
 
 void main() {
@@ -81,13 +79,14 @@ void main() {
     });
     final record = records.single;
     expect(record.resultId, 'card-1');
-    expect(record.summary, '바닐라가 좋았어요.');
     expect(record.price, const RecordPrice(amount: 38000, place: '면세·해외'));
     expect(
       record.imageUrl,
       'https://example.supabase.co/storage/v1/object/public/alcohol-product-images/a.webp',
     );
-    expect(record.tags.single.kind, TasteCardTagKind.liked);
+    expect(record.companionPlace, '친구와 집에서');
+    expect(record.pairing, '스테이크');
+    expect(record.rating, 4.5);
   });
 
   test('every record is one call without a span, newest first', () async {
@@ -103,6 +102,7 @@ void main() {
       ['card-2', 'card-1'],
     );
     expect(records.first.price, isNull);
+    expect(records.first.rating, isNull);
   });
 
   test('the newest date comes from the record summary', () async {

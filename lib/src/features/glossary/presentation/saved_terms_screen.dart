@@ -35,6 +35,7 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
   /// style of a place, or a place with every style saved under it.
   Future<void> _remove(String id, List<String> keys) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final providers = ProviderScope.containerOf(context, listen: false);
     final terms = ref.read(savedTermsProvider.notifier);
     setState(() => _removing.add(id));
     try {
@@ -46,24 +47,29 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
           appSnackBar(
             '나의 용어 사전에서 뺐어요.',
             actionLabel: '실행 취소',
-            onAction: () => _restore(id, keys),
+            onAction: () => _restore(id, keys, providers, messenger),
           ),
         );
     } catch (error) {
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          appSnackBar(failureLine(error, '저장을 변경하지 못했어요. 다시 시도해 주세요.')),
-        );
+        ..showSnackBar(appSnackBar(failureLine(error, '빼지 못했어요. 다시 시도해 주세요.')));
     } finally {
       if (mounted) setState(() => _removing.remove(id));
     }
   }
 
-  Future<void> _restore(String id, List<String> keys) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final terms = ref.read(savedTermsProvider.notifier);
-    setState(() => _removing.add(id));
+  /// Puts back what [_remove] took out. The notice outlives the screen, so
+  /// this works through the [providers] and [messenger] it was handed, and
+  /// only marks the row while the screen is still there.
+  Future<void> _restore(
+    String id,
+    List<String> keys,
+    ProviderContainer providers,
+    ScaffoldMessengerState? messenger,
+  ) async {
+    final terms = providers.read(savedTermsProvider.notifier);
+    if (mounted) setState(() => _removing.add(id));
     try {
       for (final key in keys) {
         await terms.setSaved(key, saved: true);
@@ -74,11 +80,25 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
     } catch (error) {
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          appSnackBar(failureLine(error, '저장을 변경하지 못했어요. 다시 시도해 주세요.')),
-        );
+        ..showSnackBar(appSnackBar(failureLine(error, '담지 못했어요. 다시 시도해 주세요.')));
     } finally {
       if (mounted) setState(() => _removing.remove(id));
+    }
+  }
+
+  /// Pulled down: the terms on screen stay while the list is read again,
+  /// and stay if it cannot be, with a notice saying so. With nothing on
+  /// screen the page shows its own failure and retry.
+  Future<void> _refresh() async {
+    try {
+      ref.invalidate(savedTermsProvider);
+      await ref.read(savedTermsProvider.future);
+    } catch (error) {
+      if (!mounted || shownValue(ref.read(savedTermsProvider)) == null) return;
+      showAppSnackBar(
+        context,
+        failureLine(error, '나의 용어 사전을 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+      );
     }
   }
 
@@ -94,7 +114,7 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
           ];
     return AppPageScrollView(
       bottomPadding: AppSpacing.xxxl,
-      onRefresh: () => ref.refresh(savedTermsProvider.future),
+      onRefresh: _refresh,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -215,7 +235,7 @@ class _SavedTermSection extends StatelessWidget {
               AppIconButton(
                 onPressed: onRemove,
                 tooltip: '나의 용어 사전에서 빼기',
-                size: AppIconButtonSize.small,
+                size: AppIconButtonSize.compact,
                 child: const AppIcon(
                   AppIconAsset.bookmarkFill,
                   size: 20,
@@ -246,7 +266,7 @@ class _SavedTermSection extends StatelessWidget {
                 AppIconButton(
                   onPressed: onRemovePart(part),
                   tooltip: '${part.label} 설명 빼기',
-                  size: AppIconButtonSize.small,
+                  size: AppIconButtonSize.compact,
                   child: const AppIcon(
                     AppIconAsset.bookmarkFill,
                     size: 18,

@@ -33,14 +33,18 @@ abstract final class _DraftBox {
 /// the ways it was drunk, the look chosen, and the record's answers (재음용
 /// 의사, the aromas, the gauges) in a questionnaire flow. It knows what was stored when
 /// it opened, so it can say whether anything changed, and 완료 sends only
-/// what did.
+/// what did. What it holds apart from that is kept on the phone ([kept])
+/// until 완료 keeps it or 그만두기 drops it: the app closed meanwhile, the
+/// form opens on it again. [resumed] is what the phone had kept.
 class _NoteDraft extends ChangeNotifier {
   _NoteDraft({
     required this.entries,
     required this.opener,
     this.answers,
-    this.flow,
-  }) {
+    SensoryQuestionFlow? flow,
+    this.kept,
+    Object? resumed,
+  }) : flow = _resumedFlow(answers, flow, resumed) {
     if (flow case final flow?) {
       _openingAnswers = answers!.questions!.registry.readAnswers(flow);
     }
@@ -101,6 +105,53 @@ class _NoteDraft extends ChangeNotifier {
   final SensoryQuestionFlow? flow;
   Map<String, List<String>>? _openingAnswers;
 
+  /// Where the form's changes are kept on the phone.
+  final KeptDraft? kept;
+
+  /// The answers the phone kept in place of the stored ones in [stored],
+  /// in a flow of their own; [stored] when none were kept.
+  static SensoryQuestionFlow? _resumedFlow(
+    TasteCardAnswersEditor? answers,
+    SensoryQuestionFlow? stored,
+    Object? resumed,
+  ) {
+    final questions = answers?.questions;
+    final keptAnswers = resumed is Map ? resumed['answers'] : null;
+    if (stored == null || questions == null || keptAnswers is! List) {
+      return stored;
+    }
+    final flow = questions.registry.createFlow(questions.gauges);
+    questions.registry.restoreAnswers(flow, keptAnswers.whereType<String>());
+    return flow;
+  }
+
+  /// Puts back into the boxes and choices what the phone kept of them.
+  void resume(Object? resumed) {
+    if (resumed is! Map) return;
+    final boxes = resumed['boxes'];
+    if (boxes is Map) {
+      for (final key in _DraftBox.all) {
+        if (boxes[key] case final String text) box(key).controller.text = text;
+      }
+    }
+    if (resumed['servings'] case final List ways) {
+      servings = <String>[...ways.whereType<String>()];
+    }
+    if (resumed['appearance'] case final String? key) appearance = key;
+    if (resumed['texture'] case final String? key) texture = key;
+    _changed();
+  }
+
+  /// What the phone keeps of the form.
+  Map<String, Object?> _toJson() => <String, Object?>{
+    'boxes': <String, String>{for (final key in _DraftBox.all) key: text(key)},
+    'servings': servings,
+    'appearance': appearance,
+    'texture': texture,
+    if (_answered case final answered?)
+      'answers': <String>[for (final chosen in answered.values) ...chosen],
+  };
+
   /// Where 향 stands, which the page is brought to when nothing sensed is
   /// left.
   final sensesKey = GlobalKey();
@@ -152,7 +203,9 @@ class _NoteDraft extends ChangeNotifier {
       texture != entries.note?.appearanceTexture;
 
   void _changed() {
+    final dirty = this.dirty;
     opener.markDirty(dirty);
+    dirty ? kept?.keep(_toJson()) : kept?.forget();
     notifyListeners();
   }
 
@@ -207,6 +260,8 @@ class _NoteDraft extends ChangeNotifier {
   /// the topmost to its top and focuses it, and one notice says so. Says
   /// what was kept or what went wrong.
   Future<bool> commit(BuildContext context) async {
+    // What is typed from here on would not be kept: the box lets go.
+    FocusManager.instance.primaryFocus?.unfocus();
     _wrong
       ..clear()
       ..addAll([
@@ -267,6 +322,7 @@ class _NoteDraft extends ChangeNotifier {
     // The answers are kept as corrections, which the card is written again
     // from when it is shown or left.
     if (failure == null && _answersChanged) answers!.keep(_answered!);
+    if (failure == null) kept?.forget();
     if (context.mounted) {
       failure == null
           ? showAppSnackBar(context, '수정한 내용을 저장했어요.', success: true)
@@ -300,7 +356,7 @@ class _Box {
   }
 }
 
-/// 기본 정보's form in edit mode: 평점 | 구입 날짜, 가격 (KRW) | 구입처, then
+/// 기본 정보's form in edit mode: 평점 | 구매 날짜, 가격(원) | 구매처, then
 /// across the line 재음용 의사, 음용 방식, 누구와 어디서, 페어링 and 총평. The day is
 /// typed as digits (20200105 or 200105, an impossible month or day not let
 /// in) and written out as 2020.01.05 once the box is left; the price
@@ -323,7 +379,7 @@ class _NoteEditForm extends StatelessWidget {
   final String? revisit;
 
   /// 재음용 의사 as the form holds it: the questionnaire's short answer, a
-  /// skipped question as 애매해요, the same as the note reads it.
+  /// skipped question as 애매함, the same as the note reads it.
   String _revisitShown() {
     final flow = draft.flow;
     if (flow == null) return revisit ?? '';
@@ -357,7 +413,11 @@ class _NoteEditForm extends StatelessWidget {
         maxLines: maxLines,
         minLines: maxLines > 1 ? 3 : null,
         keyboardType: maxLines > 1 ? TextInputType.multiline : keyboard,
-        inputFormatters: formatters,
+        // Counted as the server counts it, which a flag or ❤️ fills more.
+        inputFormatters: <TextInputFormatter>[
+          ...?formatters,
+          ServerLengthFormatter(maxLength),
+        ],
         hasError: wrong,
         textInputAction: maxLines > 1
             ? TextInputAction.newline
@@ -368,12 +428,13 @@ class _NoteEditForm extends StatelessWidget {
   }
 
   /// A box that is chosen, not typed: the chosen words, or 선택해 주세요,
-  /// and a chevron; touched, it opens the choices.
+  /// and a chevron; touched, it opens the choices. Without [onTap] it is
+  /// only read: no edge and no chevron, on a muted ground.
   Widget _choice(String key, String label, String shown, VoidCallback? onTap) =>
       _NoteFormField(
         label: label,
         child: Semantics(
-          button: true,
+          button: onTap != null,
           label: label,
           value: shown,
           child: GestureDetector(
@@ -382,9 +443,13 @@ class _NoteEditForm extends StatelessWidget {
             onTap: onTap,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.surfacePrimary,
+                color: onTap == null
+                    ? AppColors.surfaceMuted
+                    : AppColors.surfacePrimary,
                 borderRadius: BorderRadius.circular(AppRadii.control),
-                border: Border.all(color: AppColors.borderSubtle),
+                border: onTap == null
+                    ? null
+                    : Border.all(color: AppColors.borderSubtle),
               ),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -407,11 +472,15 @@ class _NoteEditForm extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const AppIcon(
-                      AppIconAsset.expand,
-                      size: AppSizes.iconLg,
-                      color: AppColors.textTertiary,
-                    ),
+                    if (onTap != null)
+                      const AppIcon(
+                        AppIconAsset.expand,
+                        size: AppSizes.iconLg,
+                        color: AppColors.textTertiary,
+                      )
+                    else
+                      // As tall as a box with its chevron.
+                      const SizedBox.square(dimension: AppSizes.iconLg),
                   ],
                 ),
               ),
@@ -458,7 +527,7 @@ class _NoteEditForm extends StatelessWidget {
         draft.flow == null
             ? null
             : () async {
-                // A skipped question opens on 애매해요, as the form shows it.
+                // A skipped question opens on 애매함, as the form shows it.
                 final shown = switch (draft.flow!.revisit) {
                   final intent? => RevisitQuestion.recordAnswer(intent),
                   null => null,
@@ -491,7 +560,7 @@ class _NoteEditForm extends StatelessWidget {
             ),
             _text(
               _DraftBox.purchasedOn,
-              '구입 날짜',
+              '구매 날짜',
               '20260901',
               keyboard: TextInputType.number,
               formatters: const <TextInputFormatter>[_DayFormatter()],
@@ -502,7 +571,7 @@ class _NoteEditForm extends StatelessWidget {
           pair(
             _text(
               _DraftBox.price,
-              '가격 (KRW)',
+              '가격(원)',
               '50,000',
               keyboard: TextInputType.number,
               formatters: const <TextInputFormatter>[_WonFormatter()],
@@ -510,7 +579,7 @@ class _NoteEditForm extends StatelessWidget {
             ),
             _text(
               _DraftBox.place,
-              '구입처',
+              '구매처',
               '와인샵',
               maxLength: TastingNote.purchasePlaceMaxLength,
             ),

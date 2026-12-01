@@ -14,7 +14,9 @@ typedef NicknameSaver = Future<bool> Function(String nickname);
 
 /// Opens the nickname popup over 내 정보, just over the keyboard. 저장
 /// closes it only after the save went through; a failed save keeps it open
-/// with the message under the field. 취소 closes it as it is.
+/// with the message under the field. A name with a Hangul consonant or
+/// vowel standing alone is not saved: a notice over the popup says so.
+/// 취소 closes it as it is.
 Future<void> showNicknameEditPopup(
   BuildContext context, {
   required String initialNickname,
@@ -97,8 +99,27 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
     }
   }
 
+  /// How far the popup's top edge is from the screen's bottom, so a notice
+  /// can rest on it, clear of the keyboard under the popup.
+  double get _popupHeight {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return 0;
+    return MediaQuery.sizeOf(context).height -
+        box.localToGlobal(Offset.zero).dy;
+  }
+
   Future<void> _save() async {
     if (!_canSave) return;
+    // A name with a consonant or vowel standing alone is not sent; the
+    // notice says why, over the popup.
+    if (_controller.text.contains(nicknameLooseJamo)) {
+      showAppNoticeOnTop(
+        context,
+        nicknameLooseJamoNotice,
+        liftBy: _popupHeight,
+      );
+      return;
+    }
     setState(() {
       _saving = true;
       _saveFailed = false;
@@ -149,7 +170,7 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
         children: <Widget>[
           const Text('닉네임 변경', style: AppTextStyles.popupTitle),
           const SizedBox(height: AppSpacing.xs),
-          const Text('술결에서 사용할 닉네임을 입력해주세요.', style: AppTextStyles.sheetBody),
+          const Text('술결에서 사용할 닉네임을 입력해 주세요.', style: AppTextStyles.sheetBody),
           const SizedBox(height: AppSpacing.lg),
           // More than twelve letters are not taken, so no count is shown.
           AppTextField(

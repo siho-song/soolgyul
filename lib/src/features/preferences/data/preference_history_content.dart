@@ -4,14 +4,13 @@ import '../../../core/catalog/drink_type.dart';
 import '../../../design/app_tokens.dart';
 import '../../../core/format/dates.dart';
 import '../../records/data/record_price.dart';
-import '../../taste_card/data/taste_card_snapshot_view_data.dart'
-    show TasteCardTagKind;
 
 class HistoryDay {
   const HistoryDay(
     this.text,
     this.rings, {
     this.date,
+    this.kinds = const <String>[],
     this.muted = false,
     this.selected = false,
   });
@@ -19,10 +18,24 @@ class HistoryDay {
   final String text;
   final List<Color> rings;
 
+  /// The kind of each record of the day, in the order of [rings].
+  final List<String> kinds;
+
   /// The cell's day in the shown month; `null` for adjacent-month padding.
   final DateTime? date;
   final bool muted;
   final bool selected;
+
+  /// What a screen reader says for the cell: the day, then whether it has
+  /// records and of which kinds, since the marks show that only in colour.
+  String? get spokenLabel {
+    final day = date;
+    if (day == null) return null;
+    final when = '${day.month}월 ${day.day}일';
+    if (kinds.isEmpty) return '$when, 기록 없음';
+    final named = <String>{...kinds}.join(', ');
+    return '$when, 기록 ${kinds.length}개($named)';
+  }
 }
 
 /// Whether [a] and [b] fall on the same calendar day.
@@ -37,10 +50,11 @@ class HistoryRecord {
     required this.categoryKey,
     required this.categoryLabel,
     required this.recordedAt,
-    this.tags = const <HistoryTag>[],
-    this.summary,
     this.note,
     this.price,
+    this.companionPlace,
+    this.pairing,
+    this.rating,
     this.imageUrl,
   });
 
@@ -53,18 +67,21 @@ class HistoryRecord {
   /// Local time of the record.
   final DateTime recordedAt;
 
-  /// The card's 핵심 요약 tags.
-  final List<HistoryTag> tags;
-
-  /// The card's one line for a record: its brief, or on a card made before
-  /// the brief its long line as plain text; `null` when the card has none.
-  final String? summary;
-
   /// The reader's one-line note; `null` without one.
   final String? note;
 
   /// The 구매 정보 the reader noted; `null` without one.
   final RecordPrice? price;
+
+  /// With whom and where it was drunk, in the member's words; `null`
+  /// without.
+  final String? companionPlace;
+
+  /// What was eaten with it, in the member's words; `null` without.
+  final String? pairing;
+
+  /// The member's stars, a half to five; `null` without.
+  final double? rating;
 
   /// Public catalog photo of the bottle; `null` without one.
   final String? imageUrl;
@@ -79,14 +96,6 @@ class HistoryRecord {
     return '$categoryLabel · ${formatDotDate(recordedAt)} '
         '$hour:$minute $period';
   }
-}
-
-/// One 핵심 요약 tag of a card: the sensation and which way it went.
-class HistoryTag {
-  const HistoryTag(this.label, this.kind);
-
-  final String label;
-  final TasteCardTagKind kind;
 }
 
 /// The calendar's mark colour for a category key.
@@ -107,10 +116,12 @@ List<HistoryDay> historyMonthDays(
   final daysInMonth = DateUtils.getDaysInMonth(month.year, month.month);
   final cellCount = ((daysBefore + daysInMonth + 6) ~/ 7) * 7;
   final marks = <int, List<Color>>{};
+  final kinds = <int, List<String>>{};
   for (final record in records) {
     final at = record.recordedAt;
     if (at.year != month.year || at.month != month.month) continue;
     (marks[at.day] ??= <Color>[]).add(record.color);
+    (kinds[at.day] ??= <String>[]).add(record.categoryLabel);
   }
   return List<HistoryDay>.generate(cellCount, (index) {
     final date = DateTime(
@@ -123,6 +134,7 @@ List<HistoryDay> historyMonthDays(
       '${date.day}',
       inMonth ? marks[date.day] ?? const <Color>[] : const <Color>[],
       date: inMonth ? date : null,
+      kinds: inMonth ? kinds[date.day] ?? const <String>[] : const <String>[],
       muted: !inMonth,
       selected: inMonth && selected != null && historySameDay(date, selected),
     );

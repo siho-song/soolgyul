@@ -49,10 +49,10 @@ class TasteFitRowBadge extends StatelessWidget {
   const TasteFitRowBadge(this.badge, {super.key});
 
   static String? labelOf(TasteFitBadge badge) => switch (badge) {
-    TasteFitBadge.star => '취향 저격',
-    TasteFitBadge.neutral => '편안해요',
-    TasteFitBadge.unfamiliar => '낯설 수 있어요',
-    TasteFitBadge.caution => '아쉬울 수 있어요',
+    TasteFitBadge.star => '딱 맞는 PICK',
+    TasteFitBadge.neutral => '무난한 PICK',
+    TasteFitBadge.unfamiliar => '낯선 PICK',
+    TasteFitBadge.caution => '아쉬운 PICK',
     TasteFitBadge.noInfo || TasteFitBadge.unknown => null,
   };
 

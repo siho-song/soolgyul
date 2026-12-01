@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../design/app_layout.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
+import '../../../../navigation/app_router.dart';
 import '../../../../widgets/app_button.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_sheet.dart';
@@ -99,6 +100,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   /// The agreements sheet, measured so a notice can rest on its top edge.
   final _sheetKey = GlobalKey();
 
+  /// The bar 다음 sits in, measured so a notice can rest over it.
+  final _nextBarKey = GlobalKey();
+
   /// How far the open sheet's top edge is from the screen's bottom; 0 with
   /// no sheet open.
   double get _sheetHeight {
@@ -180,8 +184,29 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     });
   }
 
+  AppRouter? _router;
+
+  /// The header's back and the system back ask here first: while the
+  /// sign-up is being saved the page stays, and with it what the save ends
+  /// in (home, or what went wrong).
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final router = AppRouterScope.maybeOf(context);
+    if (router == _router) return;
+    _stopGuardingLeave();
+    _router = router?..leaveGuard = _mayLeave;
+  }
+
+  Future<bool> _mayLeave() async => !submitting;
+
+  void _stopGuardingLeave() {
+    if (_router?.leaveGuard == _mayLeave) _router?.leaveGuard = null;
+  }
+
   @override
   void dispose() {
+    _stopGuardingLeave();
     _agreementsShown.dispose();
     _answers.dispose();
     _nicknameFocus.dispose();
@@ -193,6 +218,17 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   /// agreements open.
   void _showNext() {
     if (!_shownAnswered) return;
+    // The name can still be changed on a later step; one with a consonant
+    // or vowel standing alone goes no further, and a notice over 다음 says
+    // why.
+    if (profileDraft.displayName.contains(nicknameLooseJamo)) {
+      showAppSnackBar(
+        context,
+        nicknameLooseJamoNotice,
+        liftBy: _nextBarKey.currentContext?.size?.height ?? 0,
+      );
+      return;
+    }
     _nicknameFocus.unfocus();
     if (_asked == _SetupStep.values.last) {
       unawaited(_openAgreements());
@@ -243,16 +279,20 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       context: context,
       builder: (context) => ValueListenableBuilder<_AgreementsShown>(
         valueListenable: _agreementsShown,
-        builder: (context, shown, _) => _AgreementsSheet(
-          key: _sheetKey,
-          account: shown.account,
-          submitting: shown.submitting,
-          // From the page's own draft: two rows pressed within one frame
-          // both count.
-          onChanged: (change) => onAccountChanged(change(accountDraft)),
-          onStart: _start,
-          onOpenTerms: () => widget.onOpenTerms(),
-          onOpenPrivacy: () => widget.onOpenPrivacy(),
+        // Nor does the sheet close by the system back or a tap beside it.
+        builder: (context, shown, _) => PopScope<Object?>(
+          canPop: !shown.submitting,
+          child: _AgreementsSheet(
+            key: _sheetKey,
+            account: shown.account,
+            submitting: shown.submitting,
+            // From the page's own draft: two rows pressed within one frame
+            // both count.
+            onChanged: (change) => onAccountChanged(change(accountDraft)),
+            onStart: _start,
+            onOpenTerms: () => widget.onOpenTerms(),
+            onOpenPrivacy: () => widget.onOpenPrivacy(),
+          ),
         ),
       ),
     );
@@ -308,6 +348,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               ),
             ),
             SafeArea(
+              key: _nextBarKey,
               top: false,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
@@ -601,7 +642,8 @@ class _AgreementsSheet extends StatelessWidget {
           _AgreementRow(
             key: const ValueKey<String>('all-agreements-row'),
             label: '약관 전체 동의',
-            value: account.hasRequiredAgreements,
+            // Checked only when every row is, the 선택 one too.
+            value: account.hasRequiredAgreements && account.marketingOptIn,
             emphasized: true,
             onChanged: _agreement(
               (draft, value) => draft.withAllAgreements(value),
@@ -624,6 +666,7 @@ class _AgreementsSheet extends StatelessWidget {
               (draft, value) => draft.copyWith(termsAccepted: value),
             ),
             onOpenDocument: onOpenTerms,
+            documentName: '서비스 이용약관 보기',
           ),
           _AgreementRow(
             key: const ValueKey<String>('privacy-agreement-row'),
@@ -633,10 +676,11 @@ class _AgreementsSheet extends StatelessWidget {
               (draft, value) => draft.copyWith(privacyAccepted: value),
             ),
             onOpenDocument: onOpenPrivacy,
+            documentName: '개인정보 처리방침 보기',
           ),
           _AgreementRow(
             key: const ValueKey<String>('marketing-agreement-row'),
-            label: '[선택] 광고성 정보 앱 알림 수신 동의',
+            label: '[선택] 광고성 정보 알림 받기',
             value: account.marketingOptIn,
             onChanged: _agreement(
               (draft, value) => draft.copyWith(marketingOptIn: value),
@@ -665,6 +709,7 @@ class _AgreementRow extends StatelessWidget {
     required this.onChanged,
     this.emphasized = false,
     this.onOpenDocument,
+    this.documentName,
     super.key,
   });
 
@@ -674,9 +719,15 @@ class _AgreementRow extends StatelessWidget {
   final bool emphasized;
   final VoidCallback? onOpenDocument;
 
+  /// What the screen reader calls the button that opens the document.
+  final String? documentName;
+
+  /// A screen reader hears the check box by the row's words, once; the row
+  /// itself is no second button.
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      excludeFromSemantics: true,
       onTap: onChanged == null ? null : () => onChanged!(!value),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -687,27 +738,32 @@ class _AgreementRow extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            Checkbox(
-              value: value,
-              onChanged: onChanged == null
-                  ? null
-                  : (next) => onChanged!(next ?? false),
-              activeColor: AppColors.actionPrimary,
+            Semantics(
+              label: label,
+              child: Checkbox(
+                value: value,
+                onChanged: onChanged == null
+                    ? null
+                    : (next) => onChanged!(next ?? false),
+                activeColor: AppColors.actionPrimary,
+              ),
             ),
             Expanded(
-              child: Text(
-                label,
-                style: AppTextStyle(
-                  fontSize: emphasized ? 15 : 14,
-                  fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
-                  color: AppColors.textPrimary,
+              child: ExcludeSemantics(
+                child: Text(
+                  label,
+                  style: AppTextStyle(
+                    fontSize: emphasized ? 15 : 14,
+                    fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ),
             if (onOpenDocument != null)
               IconButton(
                 onPressed: onOpenDocument,
-                tooltip: '약관 전문 보기',
+                tooltip: documentName,
                 icon: const AppIcon(
                   AppIconAsset.next,
                   color: AppColors.textTertiary,

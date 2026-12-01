@@ -7,6 +7,7 @@ import '../../../widgets/app_brand_logo.dart';
 import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_page_scroll_view.dart';
+import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_surface.dart';
 import '../../preferences/data/preference_history_providers.dart';
 import 'first_record_invite.dart';
@@ -18,6 +19,7 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({
     required this.onOpenTasteFit,
     required this.onStartRecord,
+    this.startingRecord = false,
     this.onScanCamera,
     this.onFindInPhoto,
     this.fitJudgments,
@@ -29,6 +31,10 @@ class HomeScreen extends ConsumerWidget {
 
   /// Starts a record: 기록하기 at the top right, and the invite's button.
   final VoidCallback onStartRecord;
+
+  /// 기록하기 was pressed and waits for the server before the record opens:
+  /// the chip turns and takes no second tap.
+  final bool startingRecord;
 
   /// Under the search field: the camera, which reads a bottle's label or
   /// a menu as the member picks, and the album, for a screenshot already
@@ -42,7 +48,7 @@ class HomeScreen extends ConsumerWidget {
 
   static const String searchChipLabel = '술 검색';
   static const String scanCameraLabel = '카메라로 찍기';
-  static const String scanCameraNote = '술 · 메뉴판';
+  static const String scanCameraNote = '술병 · 메뉴판';
   static const String findInPhotoLabel = '앨범에서 찾기';
   static const String findInPhotoNote = '장바구니 · 캡처';
 
@@ -91,8 +97,16 @@ class HomeScreen extends ConsumerWidget {
                     AppChip(
                       key: const ValueKey<String>('home-record-chip'),
                       label: '기록하기',
-                      leadingIcon: AppIconAsset.edit,
-                      onPressed: onStartRecord,
+                      leading: startingRecord
+                          ? const SizedBox.square(
+                              dimension: AppSizes.iconXs,
+                              child: AppSmallSpinner(
+                                semanticsLabel: '기록을 준비하는 중',
+                              ),
+                            )
+                          : null,
+                      leadingIcon: startingRecord ? null : AppIconAsset.edit,
+                      onPressed: startingRecord ? null : onStartRecord,
                     ),
                   ],
                 ),

@@ -53,7 +53,7 @@ Future<void> tapSensoryOption(WidgetTester tester, String key) async {
     final more = find.byKey(ValueKey('aroma-more:$tab'));
     if (option.evaluate().isEmpty &&
         more.evaluate().isNotEmpty &&
-        find.text('더보기').evaluate().isNotEmpty) {
+        find.text('더 보기').evaluate().isNotEmpty) {
       await tester.ensureVisible(more);
       await tester.pumpAndSettle();
       await tester.tap(more);
@@ -85,10 +85,14 @@ class FakeSocialAuthGateway implements SocialAuthGateway {
     this.result = SocialAuthResult.authenticated,
     this.signedInProvider,
     this.signedInEmail,
+    this.signedInAccountId,
   });
 
   @override
   String? signedInEmail;
+
+  @override
+  String? signedInAccountId;
 
   final SocialAuthResult result;
 
@@ -125,6 +129,7 @@ class FakeSocialAuthGateway implements SocialAuthGateway {
 class FakeAccountCompletionGateway implements AccountCompletionGateway {
   FakeAccountCompletionGateway({
     this.failureCode,
+    this.policyUpdateFailure,
     AccountCompletionStatus? status,
   }) : status =
            status ??
@@ -139,8 +144,12 @@ class FakeAccountCompletionGateway implements AccountCompletionGateway {
            );
 
   final String? failureCode;
+
+  /// What agreeing to new terms fails with; null while it succeeds.
+  Object? policyUpdateFailure;
   final AccountCompletionStatus status;
   final List<CompleteAccountRequest> requests = <CompleteAccountRequest>[];
+  final List<AccountPolicies> acceptedPolicies = <AccountPolicies>[];
   int statusRequests = 0;
 
   @override
@@ -168,6 +177,24 @@ class FakeAccountCompletionGateway implements AccountCompletionGateway {
       privacyVersion: AccountPolicyVersions.privacy,
       marketingOptIn: request.marketingOptIn,
       deletionState: 'active',
+    );
+  }
+
+  @override
+  Future<AccountCompletionStatus> acceptPolicyUpdate(
+    AccountPolicies policies,
+  ) async {
+    if (policyUpdateFailure case final failure?) throw failure;
+    acceptedPolicies.add(policies);
+    return AccountCompletionStatus(
+      profileComplete: true,
+      displayName: status.displayName,
+      adultAgeConfirmed: true,
+      termsVersion: policies.termsVersion,
+      privacyVersion: policies.privacyVersion,
+      marketingOptIn: status.marketingOptIn,
+      deletionState: 'active',
+      policies: policies,
     );
   }
 }

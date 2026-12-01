@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
@@ -7,6 +8,43 @@ import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_surface.dart';
 import '../../../../widgets/app_state_view.dart';
 import '../../../../widgets/app_tap_slop.dart';
+
+/// Keeps a field to [max] code points, the way the server counts its
+/// length, where a field's own maxLength counts what is seen as one letter:
+/// a flag or a skin-toned emoji is one letter but several code points. A
+/// longer text is cut at its end, never in the middle of a letter.
+class CodePointLimit extends TextInputFormatter {
+  const CodePointLimit(this.max);
+
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    // A letter still being composed is let be; it is cut once it is done.
+    if (newValue.composing.isValid || newValue.text.runes.length <= max) {
+      return newValue;
+    }
+    // A full field takes nothing more, rather than losing its end.
+    if (oldValue.text.runes.length == max && !oldValue.composing.isValid) {
+      return oldValue;
+    }
+    var kept = 0;
+    final text = StringBuffer();
+    for (final letter in newValue.text.characters) {
+      kept += letter.runes.length;
+      if (kept > max) break;
+      text.write(letter);
+    }
+    final cut = text.toString();
+    return TextEditingValue(
+      text: cut,
+      selection: TextSelection.collapsed(offset: cut.length),
+    );
+  }
+}
 
 /// The photos attached so far, each with its own remove mark, and a tile
 /// that adds more until there are [max]. Another pick adds to the ones
@@ -69,8 +107,10 @@ class InquiryAttachments extends StatelessWidget {
                   if (picking)
                     const AppSmallSpinner()
                   else
+                    // The album opens, so the mark is the photo one, not
+                    // the camera.
                     const AppIcon(
-                      AppIconAsset.camera,
+                      AppIconAsset.photoUpload,
                       size: AppSizes.iconLg,
                       color: AppColors.supportIconWarm,
                     ),

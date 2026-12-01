@@ -5,14 +5,16 @@ import 'package:flutter/material.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_section_action.dart';
+import '../../../../widgets/app_state_view.dart';
 import '../../../../widgets/app_surface.dart';
 import '../../data/fit_judgments.dart';
 import '../fit_judgments_screens.dart';
 
 /// 최근 스캔한 술 on the home: the last few camera or album scans, each
 /// opening its list again, and 더보기 to all of them. With none to show
-/// (none yet, not signed in, or the list did not load) the section and its
-/// line are not there at all.
+/// (none yet, or not signed in) the section and its line are not there at
+/// all. A list that did not load says so under the title, with the retry,
+/// under what it showed before.
 class FitJudgmentsSection extends StatefulWidget {
   const FitJudgmentsSection({
     required this.log,
@@ -34,6 +36,7 @@ class FitJudgmentsSection extends StatefulWidget {
 
 class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
   List<FitJudgment> _judgments = const <FitJudgment>[];
+  Object? _loadError;
   int _request = 0;
 
   @override
@@ -69,16 +72,22 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
         limit: FitJudgmentsSection.shown,
       );
       if (mounted && request == _request) {
-        setState(() => _judgments = page.judgments);
+        setState(() {
+          _judgments = page.judgments;
+          _loadError = null;
+        });
       }
-    } catch (_) {
-      // The home goes on without it.
+    } catch (error) {
+      if (mounted && request == _request) {
+        setState(() => _loadError = error);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_judgments.isEmpty) return const SizedBox.shrink();
+    final failure = _loadError;
+    if (_judgments.isEmpty && failure == null) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -103,6 +112,15 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
+              if (failure != null) ...<Widget>[
+                AppCardError(
+                  key: const ValueKey<String>('home-judgments-failed'),
+                  message: fitJudgmentsLoadFailed,
+                  error: failure,
+                  onRetry: _reload,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               for (final (index, judgment) in _judgments.indexed) ...<Widget>[
                 if (index > 0)
                   const Divider(height: 1, color: AppColors.borderSubtle),

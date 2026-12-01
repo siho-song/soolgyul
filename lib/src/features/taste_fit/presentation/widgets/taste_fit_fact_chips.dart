@@ -17,7 +17,7 @@ class TasteFitFactChips extends StatefulWidget {
   final List<TasteFitFact> facts;
 
   static String kindLabel(TasteFitFactKind kind) => switch (kind) {
-    TasteFitFactKind.producer => '생산자(와이너리)',
+    TasteFitFactKind.producer => '생산자',
     TasteFitFactKind.grape => '품종',
     TasteFitFactKind.region => '산지',
     TasteFitFactKind.process => '제조·숙성',

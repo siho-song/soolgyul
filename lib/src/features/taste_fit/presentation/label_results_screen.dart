@@ -16,7 +16,7 @@ const String labelResultsSearchLabel = '검색';
 const String labelResultsRankTitle = '잘 맞는 술 순위';
 
 /// Under the title of the ranking: what it leaves out.
-const String labelResultsRankNote = '주종의 기록이 없거나 찾지 못한 상품들을 제외한 기록이에요.';
+const String labelResultsRankNote = '찾지 못했거나 기록한 적 없는 주종의 술은 빼고 보여 드려요.';
 
 /// When drinks were found but none of a kind the member has recorded.
 const String labelResultsUnjudgedTitle = '판정할 수 있는 술이 없어요';
@@ -48,8 +48,13 @@ class LabelResultsScreen extends StatelessWidget {
     this.moreLabel = labelResultsMoreLabel,
     this.moreIcon = AppIconAsset.camera,
     this.noneNote = labelResultsNoneNote,
+    this.failure,
     super.key,
   });
+
+  /// Stands in the page's place when the fits could not be asked, with
+  /// its retry; `null` while there is no such failure.
+  final Widget? failure;
 
   /// The chip that adds more photos.
   final String moreLabel;
@@ -142,7 +147,9 @@ class LabelResultsScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: rows.isEmpty
+              child: rows.isEmpty && failure != null
+                  ? Center(child: failure)
+                  : rows.isEmpty
                   ? _NothingFound(
                       checking: checking > 0,
                       title: leftOut

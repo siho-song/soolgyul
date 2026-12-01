@@ -14,11 +14,15 @@ import '../../core/errors/error_report.dart';
 /// install referrer. A signed-in account claims it at once; otherwise the
 /// ticket waits for the sign-in and is claimed on the way to home.
 class ClaimCoordinator {
-  ClaimCoordinator(this._host, this._gateways, this._tasteCard);
+  ClaimCoordinator(this._host, this._gateways, this._tasteCard, {this.mayOpen});
 
   final FlowHost _host;
   final AppGateways _gateways;
   final TasteCardCoordinator _tasteCard;
+
+  /// Asked before the card opens over the app: false leaves the link, which
+  /// can be opened again while its ticket lasts.
+  final Future<bool> Function()? mayOpen;
 
   TasteCardPendingConversion? _pending;
   StreamSubscription<Uri>? _links;
@@ -72,6 +76,15 @@ class ClaimCoordinator {
         route == AppRoute.appLogin ||
         route == AppRoute.profileSetup) {
       return;
+    }
+    if (mayOpen case final ask?) {
+      final open = await ask();
+      if (!identical(_pending, ticket)) return;
+      if (!open) {
+        _pending = null;
+        return;
+      }
+      if (!_host.mounted) return;
     }
     final current = _host.router.currentRoute;
     if (current != AppRoute.onboardingResult) {

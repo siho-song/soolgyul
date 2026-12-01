@@ -101,4 +101,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('잠시 점검 중이에요'), findsOneWidget);
   });
+
+  testWidgets('다시 확인 says when the pause goes on, and when it could not '
+      'ask', (tester) async {
+    Object? failure;
+    await _pump(tester, () async {
+      if (failure case final error?) throw error;
+      return const AppGate(state: AppGateState.maintenance, notice: '점검 중이에요.');
+    });
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('app-gate-ask-again')));
+    await tester.pumpAndSettle();
+    expect(find.text('아직 점검 중이에요. 잠시 후 다시 확인해 주세요.'), findsOneWidget);
+
+    failure = StateError('server');
+    await tester.tap(find.byKey(const ValueKey<String>('app-gate-ask-again')));
+    await tester.pumpAndSettle();
+    expect(find.text('잠시 점검 중이에요'), findsOneWidget);
+    expect(find.text('점검이 끝났는지 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+
+    failure = TimeoutException('offline');
+    await tester.tap(find.byKey(const ValueKey<String>('app-gate-ask-again')));
+    await tester.pumpAndSettle();
+    expect(find.text('네트워크 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.'), findsOneWidget);
+  });
 }

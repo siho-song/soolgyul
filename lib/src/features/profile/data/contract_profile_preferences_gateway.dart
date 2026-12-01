@@ -50,9 +50,11 @@ class ContractProfilePreferencesGateway
   @override
   Future<String> updateDisplayName(String displayName) async {
     try {
-      return (await _api.updateMyDisplayName(
+      final stored = (await _api.updateMyDisplayName(
         displayName: displayName,
       )).displayName;
+      await _keepSaved('display_name', stored);
+      return stored;
     } catch (error) {
       throw ProfilePreferencesException(
         ProfilePreferencesOperation.updateDisplayName,
@@ -75,12 +77,32 @@ class ContractProfilePreferencesGateway
             if (interests.contains(interest)) interest.key,
         ],
       );
+      await _keepSaved('interest_group_keys', answer.interestGroupKeys);
       return _interests(answer.interestGroupKeys);
     } catch (error) {
       throw ProfilePreferencesException(
         ProfilePreferencesOperation.replaceDrinkInterests,
         cause: error,
       );
+    }
+  }
+
+  /// Writes what a save just stored into the copy the phone keeps, so the
+  /// next launch opens on it instead of what it was before. Without a copy
+  /// there is nothing to bring up to date; a copy that cannot be written
+  /// is left as it is, since the save itself went through.
+  Future<void> _keepSaved(String field, Object value) async {
+    final store = saved;
+    if (store == null) return;
+    try {
+      final copy = await store.read(_savedName);
+      if (copy is! Map) return;
+      await store.write(_savedName, <String, Object?>{
+        ...Map<String, Object?>.from(copy),
+        field: value,
+      });
+    } catch (_) {
+      // The server's answer comes again on the next read.
     }
   }
 

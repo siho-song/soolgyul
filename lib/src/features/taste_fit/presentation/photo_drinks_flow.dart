@@ -46,13 +46,18 @@ const String photoDrinksLeaveBody = labelResultsLeaveBody;
 
 /// Hands over the photos of a list, none when the member closed without
 /// any; [more] when they are asked for from the list, which then stands
-/// behind the camera.
-typedef PhotoListPicker = Future<List<XFile>> Function({bool more});
+/// behind the camera. [kept] are photos taken before, back from their
+/// reading: the camera opens with them in its stack.
+typedef PhotoListPicker =
+    Future<List<XFile>> Function({bool more, List<XFile> kept});
 
 /// [pick], which stands in for the camera with one photo at a time (tests
 /// and probes), as photos of a list.
 PhotoListPicker? onePhotoEach(LabelPhotoPicker? pick) => switch (pick) {
-  final pick? => ({bool more = false}) async => <XFile>[?await pick()],
+  final pick? =>
+    ({bool more = false, List<XFile> kept = const <XFile>[]}) async => <XFile>[
+      ?await pick(),
+    ],
   null => null,
 };
 
@@ -76,12 +81,12 @@ Future<void> openPhotoDrinksFlow(
   final PhotoListPicker pick =
       pickPhotos ??
       switch (list) {
-        PhotoList.menu => ({bool more = false}) => shootMenu(
-          navigator,
-          more: more,
-        ),
-        PhotoList.cart ||
-        PhotoList.unknown => ({bool more = false}) => pickPhotoFromAlbum(),
+        PhotoList.menu =>
+          ({bool more = false, List<XFile> kept = const <XFile>[]}) =>
+              shootMenu(navigator, more: more, kept: kept),
+        PhotoList.cart || PhotoList.unknown =>
+          ({bool more = false, List<XFile> kept = const <XFile>[]}) =>
+              pickPhotoFromAlbum(),
       };
   final photos = await pick();
   if (photos.isEmpty) {
@@ -143,8 +148,9 @@ Future<void> openScanCamera(
               photos: photos,
               catalogSearchGateway: catalogSearchGateway,
               reader: reader,
-              pickPhotos: ({bool more = false}) =>
-                  shootMenu(navigator, more: more),
+              pickPhotos:
+                  ({bool more = false, List<XFile> kept = const <XFile>[]}) =>
+                      shootMenu(navigator, more: more, kept: kept),
               onSelect: onSelect,
               tasteFitGateway: tasteFitGateway,
               discoveryEvents: discoveryEvents,
@@ -168,11 +174,12 @@ Future<List<XFile>> pickPhotoFromAlbum() async {
 Future<List<XFile>> shootMenu(
   NavigatorState navigator, {
   bool more = false,
+  List<XFile> kept = const <XFile>[],
 }) async =>
     await navigator.push<List<XFile>>(
       MaterialPageRoute<List<XFile>>(
         fullscreenDialog: true,
-        builder: (_) => MenuCamera(more: more),
+        builder: (_) => MenuCamera(more: more, kept: kept),
       ),
     ) ??
     const <XFile>[];
@@ -181,17 +188,21 @@ Future<List<XFile>> shootMenu(
 /// at the left of the shutter, up to [labelCameraShotsMax], and 결과 보기
 /// hands them all over. Closing with photos taken asks first.
 class MenuCamera extends StatefulWidget {
-  const MenuCamera({this.more = false, super.key});
+  const MenuCamera({this.more = false, this.kept = const <XFile>[], super.key});
 
   /// Opened from the list (더 찍기): the top left is the way back to it.
   final bool more;
+
+  /// The photos in the stack as it opens: taken before, back from their
+  /// reading.
+  final List<XFile> kept;
 
   @override
   State<MenuCamera> createState() => _MenuCameraState();
 }
 
 class _MenuCameraState extends State<MenuCamera> {
-  List<XFile> _shots = const <XFile>[];
+  late List<XFile> _shots = widget.kept;
   bool _reviewing = false;
 
   void _shot(LabelShot shot) {
@@ -328,6 +339,9 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   bool _reading = true;
   bool _failed = false;
 
+  /// What the reading failed with, which says whether the connection did.
+  Object? _failure;
+
   /// Whether a list stands behind the reading (다른 사진).
   bool _listed = false;
 
@@ -352,7 +366,9 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   bool _current(int run) => mounted && run == _run;
 
   /// Reads [photos] and sends each to the server as soon as it is read;
-  /// the list shows the newest answer once all are answered.
+  /// the list shows the newest answer once all are answered. A photo the
+  /// server gave no answer for is left out, as a bottle's is: the reading
+  /// fails only when no photo was answered.
   Future<void> _read(List<XFile> photos) async {
     final run = ++_run;
     setState(() {
@@ -360,9 +376,10 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       _readCount = 0;
       _reading = true;
       _failed = false;
+      _failure = null;
     });
     try {
-      final asked = <Future<FitListView?>>[];
+      final asked = <Future<Object?>>[];
       for (final photo in photos) {
         final lines = await _lines(photo);
         if (!_current(run)) return;
@@ -372,6 +389,10 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       }
       final lists = await Future.wait(asked);
       if (!_current(run)) return;
+      if (lists.isNotEmpty && lists.every((list) => list == _unanswered)) {
+        setState(() => _failed = true);
+        return;
+      }
       setState(() {
         for (final list in lists) {
           _take(list);
@@ -379,11 +400,14 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
         _listed = true;
         _reading = false;
       });
-    } on FitListException {
-      if (_current(run)) setState(() => _failed = true);
     } catch (error, stack) {
       reportError(error, stack, where: 'photo drinks');
-      if (_current(run)) setState(() => _failed = true);
+      if (_current(run)) {
+        setState(() {
+          _failed = true;
+          _failure = error;
+        });
+      }
     }
   }
 
@@ -396,20 +420,30 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     }
   }
 
+  /// Stands for the answer to a photo the server gave none for.
+  static const Object _unanswered = Object();
+
   /// The list after the photo read as [lines]; `null` for a photo that
-  /// read nothing.
-  Future<FitListView?> _send(List<ReadLine> lines) async {
+  /// read nothing, [_unanswered] for one the server gave no answer for,
+  /// [_failure] then saying why.
+  Future<Object?> _send(List<ReadLine> lines) async {
     if (lines.isEmpty) return null;
-    return widget.judgments.addPhoto(_judgmentId, widget.list, <PhotoLine>[
-      for (final line in lines)
-        PhotoLine(text: line.text, left: line.left, top: line.top),
-    ]);
+    try {
+      return await widget.judgments
+          .addPhoto(_judgmentId, widget.list, <PhotoLine>[
+            for (final line in lines)
+              PhotoLine(text: line.text, left: line.left, top: line.top),
+          ]);
+    } on FitListException catch (error) {
+      _failure = error;
+      return _unanswered;
+    }
   }
 
   /// Takes [list] when it is newer than the one held; called while the
   /// state is set.
-  void _take(FitListView? list) {
-    if (list == null) return;
+  void _take(Object? list) {
+    if (list is! FitListView) return;
     _list = _list?.newer(list) ?? list;
   }
 
@@ -484,7 +518,8 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       context: context,
       builder: (context) => AppDialogBody(
         title: photoDrinksLeaveTitle,
-        body: photoDrinksLeaveBody,
+        // Only a list kept on 최근 스캔한 술 can be seen there again.
+        body: (_list?.rows.isNotEmpty ?? false) ? photoDrinksLeaveBody : null,
         actions: <Widget>[
           AppButton(
             label: labelResultsStayLabel,
@@ -512,9 +547,21 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     Navigator.of(context).pop();
   }
 
-  /// From the reading back to the list, or out when there is none yet.
-  void _backFromReading() {
+  /// From the reading of a menu back to its camera, the photos kept in its
+  /// stack, as from a bottle's; closed from there, back to the list, or
+  /// out when there is none yet. From the reading of an album's photo,
+  /// straight back to the list or out.
+  Future<void> _backFromReading() async {
     _run += 1;
+    setState(() => _failed = false);
+    if (widget.list == PhotoList.menu) {
+      final photos = await widget.pickPhotos(more: _listed, kept: _photos);
+      if (!mounted) return;
+      if (photos.isNotEmpty) {
+        await _read(photos);
+        return;
+      }
+    }
     if (!_listed) {
       countPhotoFindLeft(
         widget.analytics,
@@ -525,10 +572,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       Navigator.of(context).pop();
       return;
     }
-    setState(() {
-      _reading = false;
-      _failed = false;
-    });
+    setState(() => _reading = false);
   }
 
   @override
@@ -539,7 +583,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (_reading) {
-          _backFromReading();
+          unawaited(_backFromReading());
         } else {
           unawaited(_leave());
         }
@@ -549,7 +593,8 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
               shots: _photos,
               read: _photos.length > 1 ? _readCount : null,
               failed: _failed,
-              onBack: _backFromReading,
+              failure: _failure,
+              onBack: () => unawaited(_backFromReading()),
               onRetry: () => unawaited(_read(_photos)),
             )
           : LabelResultsScreen(

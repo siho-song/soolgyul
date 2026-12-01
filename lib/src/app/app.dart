@@ -34,6 +34,8 @@ import '../features/taste_fit/data/taste_fit_gateway.dart';
 import '../navigation/app_route.dart';
 import '../navigation/app_router.dart';
 import 'app_flow.dart';
+import 'state/visitor_keep.dart';
+import '../core/browser_keep.dart';
 import '../core/saved_views.dart';
 
 const _designQa = bool.fromEnvironment('SOOL_DESIGN_QA');
@@ -66,6 +68,7 @@ class App extends StatefulWidget {
     this.isWeb = kIsWeb && !_designQa,
     this.incomingLinks,
     this.installReferrer,
+    this.browserKeep,
     super.key,
   });
 
@@ -78,6 +81,10 @@ class App extends StatefulWidget {
   /// web card's claim ticket. The web has neither.
   final Stream<Uri>? incomingLinks;
   final Future<String?> Function()? installReferrer;
+
+  /// The web visitor's own browser, which keeps their answers and card so
+  /// a page loaded anew goes on from where they were. The app has none.
+  final BrowserKeep? browserKeep;
 
   final SocialAuthGateway? socialAuthGateway;
   final ProfilePreferencesGateway? profilePreferencesGateway;
@@ -133,12 +140,17 @@ class _AppState extends State<App> {
         : nativeRequested.isEmpty
         ? AppRoute.appLoading
         : entryRoute;
+    final keep = widget.browserKeep;
+    final visitor = widget.isWeb && keep != null ? VisitorKeep(keep) : null;
+    final resume = visitor?.resume();
     _router = AppRouter(
       initialRoute: _initialRoute,
       redirect: widget.isWeb ? (route) => route.webRoute : null,
       child: AppFlow(
         initialRoute: _initialRoute,
         isWeb: widget.isWeb,
+        visitorKeep: visitor,
+        visitorResume: resume,
         incomingLinks: widget.incomingLinks,
         installReferrer: widget.installReferrer,
         socialAuthGateway: widget.socialAuthGateway,
@@ -163,6 +175,7 @@ class _AppState extends State<App> {
         sensoryQuestionnaireLoader: widget.sensoryQuestionnaireLoader,
       ),
     );
+    if (resume != null) _router.resumeAt(resume.stack);
     _router.addListener(_countScreen);
     _countScreen();
   }

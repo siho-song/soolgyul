@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../../../core/format/server_length.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_button.dart';
@@ -88,6 +90,10 @@ class _RecordMemoSheetState extends State<RecordMemoSheet>
             minLines: 1,
             maxLines: 3,
             maxLength: widget.maxLength,
+            // Counted as the server counts it, which a flag or ❤️ fills more.
+            inputFormatters: <TextInputFormatter>[
+              ServerLengthFormatter(widget.maxLength),
+            ],
             hintText: widget.hintText,
             hasError: _failure != null,
             textInputAction: TextInputAction.done,
