@@ -76,10 +76,14 @@ const CLIENT_FUNCTIONS = {
 
 // Table privileges per client role; tables that are absent carry none.
 const CLIENT_TABLE_PRIVILEGES: Record<string, Record<string, string>> = {
+  // app_gates: the 1.0 store apps read the gate as a table.
   anon: {
+    app_gates: "SELECT",
     site_posts: "SELECT",
   },
-  authenticated: {},
+  authenticated: {
+    app_gates: "SELECT",
+  },
 };
 
 const ids = {
@@ -685,7 +689,7 @@ Deno.test("applied migrations expose only the intended privileges and policies",
     );
 
     await t.step(
-      "the server decides the update and maintenance gate; no client reads or changes the table",
+      "the server decides the update and maintenance gate; the 1.0 apps still read the table, no client changes it",
       async () => {
         const gate = async (platform: string, version: string | null) =>
           (await db.query<{ gate: { state: string; notice: string | null } }>(
@@ -705,18 +709,19 @@ Deno.test("applied migrations expose only the intended privileges and policies",
             role,
             role === "anon" ? null : ids.activeUser,
             async () => {
-              for (
-                const sql of [
-                  "select * from public.app_gates",
-                  "update public.app_gates set minimum_version = '9.0.0'",
-                ]
-              ) {
-                await assertRejects(
-                  () => db.query(sql),
-                  "permission denied",
-                  `${role}: ${sql}`,
-                );
-              }
+              assertEquals(
+                await rowCount(db, "select * from public.app_gates"),
+                3,
+                `${role} reads the table`,
+              );
+              await assertRejects(
+                () =>
+                  db.query(
+                    "update public.app_gates set minimum_version = '9.0.0'",
+                  ),
+                "permission denied",
+                `${role} changes the table`,
+              );
               assertEquals(
                 await gate("ios", "1.2.0"),
                 { state: "open", notice: null },
