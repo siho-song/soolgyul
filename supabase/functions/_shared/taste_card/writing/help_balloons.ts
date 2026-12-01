@@ -26,13 +26,7 @@ import {
   type TermHelp,
   termHelp,
 } from "../../record_reading/dictionary/term_help.ts";
-import {
-  aromaShort,
-  EMPHASIS_FALLBACK,
-  EMPHASIS_WORDS,
-  SUBJECT_LABEL,
-  SUMMARY_LABEL,
-} from "./words.ts";
+import { aromaShort } from "./words.ts";
 import type {
   TasteCardGuidePick,
   TasteCardParagraph,
@@ -42,25 +36,52 @@ import type {
 } from "../service/types.ts";
 
 /**
- * The dictionary term that explains a sensation the card names. Sensations
- * without an explained term (warmth, off_flavor) are left out.
+ * The words of taste and feel a card explains, to the term that explains
+ * each. A word everyone knows (단맛, 산미, 떫은맛, 탄산, 깔끔한, 묵직한,
+ * 열감) opens nothing, as the familiar aromas open nothing (the user's
+ * decision, 2026-12-02). 타닌 is the substance and opens its own term, not
+ * 떫음, the feel it gives.
  */
-const SUBJECT_TERMS: Readonly<
+const SENSE_WORDS: Readonly<
   Record<string, readonly [type: string, key: string]>
 > = {
-  sweetness: ["axis", "sweetness"],
-  acidity: ["axis", "acidity"],
-  bitterness: ["axis", "bitterness"],
-  drying: ["axis", "astringency"],
-  light: ["texture", "light_texture"],
-  heavy: ["texture", "heavy_texture"],
-  smooth: ["texture", "smooth_texture"],
-  bubbles: ["axis", "carbonation"],
-  persistence: ["axis", "finish_length"],
-  lingering: ["axis", "finish_length"],
-  aroma_echo: ["axis", "finish_length"],
-  clean: ["axis", "finish_cleanliness"],
+  여운: ["axis", "finish_length"],
+  "긴 여운": ["axis", "finish_length"],
+  // A card written before 2026-11-16 says 잔향.
+  잔향: ["axis", "finish_length"],
+  끝맛: ["axis", "finish_cleanliness"],
+  바디감: ["axis", "body"],
+  타닌: ["texture", "tannin"],
+  "피트·스모키 향": ["axis", "peat"],
 };
+
+/**
+ * The ingredients a card explains: the ones whose name alone does not say
+ * what they are. 쌀, 배, 꿀 open nothing.
+ */
+const UNFAMILIAR_INGREDIENTS: ReadonlySet<string> = new Set([
+  "누룩",
+  "코지",
+  "백국",
+  "황국",
+  "맥아",
+  "오마치 쌀",
+  "홉",
+]);
+
+/** The kinds everyone knows by name: 레드 와인 or 막걸리 opens nothing, 준마이 긴조 does. */
+const FAMILIAR_KINDS: ReadonlySet<string> = new Set([
+  "레드 와인",
+  "화이트 와인",
+  "로제 와인",
+  "스파클링 와인",
+  "탁주",
+  "약주",
+  "청주",
+  "과실주",
+  "증류식 소주",
+  "희석식 소주",
+]);
 
 /**
  * The guide's gauges by name, to the axis each one marks. 도수 has no term,
@@ -79,30 +100,6 @@ const GAUGE_AXIS: Readonly<Record<string, string>> = {
 
 /** Words compare without spaces: the tag 체리향 is the text's 체리 향. */
 const fold = (word: string) => word.replace(/\s+/g, "");
-
-/**
- * Words a card written before 2026-11-16 set in bold or tagged and a card
- * written now does not: 쓴맛 and 잔향 are no longer asked. A stored card
- * keeps their explanations.
- */
-const RETIRED_WORDS: Readonly<Record<string, readonly string[]>> = {
-  bitterness: ["쌉쌀함", "쓴맛"],
-  aroma_echo: ["잔향"],
-};
-
-/** The gauge names a reason sets in bold (묵직한 바디감, 깔끔한 끝맛), to the axis that explains each. */
-const AXIS_WORDS: Readonly<Record<string, string>> = {
-  바디감: "body",
-  산도: "acidity",
-  감칠맛: "umami",
-  끝맛: "finish_cleanliness",
-  "알싸한 자극": "spice",
-  열감: "spice",
-  자극: "spice",
-  "피트·스모키 향": "peat",
-};
-
-const IN_TEXT_ONLY: ReadonlySet<string> = new Set(["열감", "자극"]);
 
 /**
  * The aromas a card explains. An aroma everyone knows by its name (자두,
@@ -149,26 +146,16 @@ const WORDS: ReadonlyMap<string, TermHelp> = (() => {
     const key = fold(word);
     if (e && key.length > 1 && !map.has(key)) map.set(key, e);
   };
-  for (const [subject, [type, key]] of Object.entries(SUBJECT_TERMS)) {
-    const e = termHelp(termByKey(type, key));
-    for (
-      const word of [
-        ...(EMPHASIS_WORDS[subject] ?? []),
-        ...(EMPHASIS_FALLBACK[subject] ?? []),
-        ...(RETIRED_WORDS[subject] ?? []),
-        SUBJECT_LABEL[subject] ?? "",
-        SUMMARY_LABEL[subject] ?? "",
-      ]
-    ) put(word, e);
-  }
-  // The names the reasons call a gauge by, where no sensation above has them.
-  for (const [word, axis] of Object.entries(AXIS_WORDS)) {
-    put(word, termHelp(termByKey("axis", axis)));
+  for (const [word, [type, key]] of Object.entries(SENSE_WORDS)) {
+    put(word, termHelp(termByKey(type, key)));
   }
   for (const t of terms("aroma", "aroma_family")) {
     if (!UNFAMILIAR_AROMAS.has(t.key)) continue;
     const e = termHelp(t);
-    for (const name of [aromaShort(t.key), t.names.ko]) {
+    // 누룩·코지 향 is the 누룩 a reason names.
+    for (
+      const name of [aromaShort(t.key), t.names.ko, ...(t.names.aliases ?? [])]
+    ) {
       put(name, e);
       put(`${name} 향`, e);
     }
@@ -200,7 +187,7 @@ export function textTerms(text: string, kindKey?: string): TasteCardTerm[] {
 
 /**
  * What explains a word, as a name to tell two words of one explanation by
- * (타닌 and 떫은맛 open the same balloon), or null when nothing explains it.
+ * (여운 and 긴 여운 open the same balloon), or null when nothing explains it.
  */
 export function explainedBy(word: string, kindKey?: string): string | null {
   const e = WORDS.get(fold(word)) ?? causeTerm(word, kindKey);
@@ -210,14 +197,11 @@ export function explainedBy(word: string, kindKey?: string): string | null {
 /** A tag's explanation, or null when the dictionary has none for it. */
 export function tagTerm(label: string): TasteCardTerm | null {
   const word = fold(label);
-  // A tag names the step too (묵직한바디감, 단맛없음): it is explained by the
-  // longest known word it ends on, 없음 aside. A tag of an older card that
-  // names no known word (알코올열감) stays unexplained.
+  // A tag names the step too (묵직한바디감, 긴여운): it is explained by the
+  // longest known word it ends on. A tag that names no explained word
+  // (적은단맛, 강한떫은맛) opens nothing.
   const named = word.replace(/없음$/, "");
   for (let from = 0; from < named.length - 1; from++) {
-    // 열감 and 자극 name the gauge in a sentence only: an older card's tag
-    // 알코올열감 is not that gauge.
-    if (IN_TEXT_ONLY.has(named.slice(from))) continue;
     const e = WORDS.get(named.slice(from));
     if (e) return { word: label, ...e };
   }
@@ -374,10 +358,20 @@ export function wordTerm(text: string): TasteCardTerm | null {
   return e ? { word: text, ...e } : null;
 }
 
+/** Whether a cause's row needs explaining: an ingredient or a kind only when its name alone does not say what it is. */
+function unfamiliar(term: Term): boolean {
+  if (term.type === "ingredient") {
+    return UNFAMILIAR_INGREDIENTS.has(term.names.ko);
+  }
+  if (term.type === "kind") return !FAMILIAR_KINDS.has(term.names.ko);
+  return true;
+}
+
 /** A cause's explanation by the name the text gives it; a verdict (부담) names no row. */
 function causeTerm(word: string, kindKey?: string): TermHelp | null {
   const hit = namedRow([word]);
-  if (hit?.term.type !== "regional_style") return hit?.entry ?? null;
+  if (!hit || !unfamiliar(hit.term)) return null;
+  if (hit.term.type !== "regional_style") return hit.entry;
   const own = styleOfKind(word, kindKey);
   return own && own !== hit.term ? termHelp(own) ?? hit.entry : hit.entry;
 }

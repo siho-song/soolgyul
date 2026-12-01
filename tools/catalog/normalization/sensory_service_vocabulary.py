@@ -221,8 +221,11 @@ def vocabulary_views(tree: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str,
     pending += [{"key": w["key"], "label_ko": w["pending"]["label"], "reason": w["pending"]["reason"]}
                 for w, *_ in words if "pending" in w]
     held_back = {p["key"] for p in pending}
+    # A word kept for its meaning alone and offered as no choice (타닌) is no
+    # tag at all: it is neither a source nor hidden.
     hidden = [w["key"] for w, *_ in words
-              if w["key"] not in shown and w["key"] not in held_back and targets[w["key"]] not in shown]
+              if w["key"] not in shown and w["key"] not in held_back and targets[w["key"]] not in shown
+              and not w.get("meaning_only")]
     choice = tree["senses"]["choice"]
     spec = {
         "schema_version": choice["version"], "taxonomy_version": choice["taxonomy_version"],
