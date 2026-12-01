@@ -2,8 +2,10 @@
 -- itself, embedded the post tables and made the photos' storage URLs. Both
 -- are now operations of the contract (getAppGate, getPublishedPosts): the
 -- server decides whether an app goes on and hands out each photo's URL. No
--- visitor reads these tables any more; signed-in reads of the post tables
--- stay for the administrator web, which edits them.
+-- visitor reads the post tables any more; signed-in reads of them stay for
+-- the administrator web, which edits them. The gate table stays readable:
+-- the 1.0 apps in the stores read it directly, and it is the only way to
+-- tell them to update.
 set local lock_timeout = '5s';
 
 -- Whether an app of [p_platform] at [p_installed_version] may go on: a pause
@@ -46,9 +48,6 @@ $function$;
 
 revoke all on function public.soolgyul_get_app_gate(text, text) from public;
 grant execute on function public.soolgyul_get_app_gate(text, text) to anon, authenticated, service_role;
-
-drop policy app_gates_public_read on public.app_gates;
-revoke all on table public.app_gates from anon, authenticated;
 
 -- The address of a post's photo, relative to the server; null for a photo
 -- shipped inside the app, which is named by its asset path instead.
