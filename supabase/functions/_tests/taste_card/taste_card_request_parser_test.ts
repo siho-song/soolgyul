@@ -85,11 +85,13 @@ Deno.test("the look chosen with the answers may come with the request, as option
   });
   same(look({ appearance_texture: "milky" }), { appearance_texture: "milky" });
   same(look({}), {});
-  // An app that sends none sends the request it always did.
+  // A request without a look, or with a null one, reads as it always did.
   const plain = parseCreateTasteCardResultRequest(structuredClone(flutterWire));
   if ("look" in plain) throw new Error("a look appeared from nowhere");
+  if (
+    "look" in parseCreateTasteCardResultRequest(withLook(null))
+  ) throw new Error("a null look became one");
   // Nothing but the two fields, and nothing but an option key in them.
-  expectCode(rejectionCode(withLook(null)), "object_required");
   expectCode(
     rejectionCode(withLook({ appearance: "garnet", serving: "neat" })),
     "wire_keys_mismatch",

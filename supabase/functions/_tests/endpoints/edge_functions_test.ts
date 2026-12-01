@@ -263,9 +263,10 @@ Deno.test("taste-card HTTP endpoints handle CORS and fail closed before reposito
 
   // Correcting a record's answers needs a session, a JSON body of answers,
   // and asks for no part; a part other than the answers is not read.
-  // A preview of the corrected note is a POST of part=note.
-  const card =
-    "https://example.test/functions/v1/taste-card-results?result_id=00000000-0000-4000-8000-000000000001";
+  // A preview of the corrected note is a POST to /note.
+  const results = "https://example.test/functions/v1/taste-card-results";
+  const id = "?result_id=00000000-0000-4000-8000-000000000001";
+  const card = `${results}${id}`;
   const patch = (body: unknown, url = card) =>
     new Request(url, {
       method: "PATCH",
@@ -282,15 +283,15 @@ Deno.test("taste-card HTTP endpoints handle CORS and fail closed before reposito
     const refused of [
       patch({}),
       patch({ answers: [] }),
-      patch({ answers: [] }, `${card}&part=answers`),
-      new Request(`${card}&part=snapshot`),
-      // The note of corrected answers is asked by POST with part=note alone.
+      patch({ answers: [] }, `${results}/answers${id}`),
+      new Request(`${results}/snapshot${id}`),
+      // The note of corrected answers is asked by POST to /note alone.
       new Request(card, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ answers: [] }),
       }),
-      new Request(`${card}&part=note`),
+      new Request(`${results}/note${id}`),
     ]
   ) {
     const response = await handleTasteCardResultRequest(

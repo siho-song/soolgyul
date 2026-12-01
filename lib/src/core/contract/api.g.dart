@@ -23,7 +23,10 @@ enum FailureCode {
   activeAccountRequired('active_account_required'),
   noteInvalid('note_invalid'),
   recordNotFound('record_not_found'),
-  catalogItemNotFound('catalog_item_not_found');
+  catalogItemNotFound('catalog_item_not_found'),
+  resultNotFound('result_not_found'),
+  revisionConflict('revision_conflict'),
+  anonymousGenerationLimitReached('anonymous_generation_limit_reached');
 
   const FailureCode(this.wire);
   final String wire;
@@ -577,6 +580,1344 @@ class LookOption {
   };
 }
 
+/// The catalog drink a record is of; a drink cannot be entered by name.
+class DrinkIdentification {
+  const DrinkIdentification({
+    required this.alcoholItemId,
+    required this.alcoholNameSnapshot,
+    required this.category,
+  });
+
+  factory DrinkIdentification.fromJson(Map<String, Object?> json) =>
+      DrinkIdentification(
+        alcoholItemId: json['alcohol_item_id'] as String,
+        alcoholNameSnapshot: json['alcohol_name_snapshot'] as String,
+        category: (json['category'] == null
+            ? null
+            : TasteCardCategory.fromWire(json['category'] as String)),
+      );
+
+  final String alcoholItemId;
+
+  /// The drink's name as the member saw it.
+  final String alcoholNameSnapshot;
+
+  final TasteCardCategory? category;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'mode': 'catalog_match',
+    'alcohol_item_id': alcoholItemId,
+    'alcohol_name_snapshot': alcoholNameSnapshot,
+    'category': category?.wire,
+  };
+}
+
+/// The drink's 주종, as the card engine tells them apart.
+enum TasteCardCategory {
+  wine('wine'),
+  whisky('whisky'),
+  koreanTraditional('korean_traditional'),
+  sake('sake');
+
+  const TasteCardCategory(this.wire);
+  final String wire;
+
+  static TasteCardCategory fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// One question as answered, by its key and the chosen options' keys.
+class QuestionAnswer {
+  const QuestionAnswer({
+    required this.questionKey,
+    required this.selectedOptionKeys,
+    this.freeText,
+  });
+
+  factory QuestionAnswer.fromJson(Map<String, Object?> json) => QuestionAnswer(
+    questionKey: json['question_key'] as String,
+    selectedOptionKeys: [
+      for (final item in json['selected_option_keys'] as List<Object?>)
+        item as String,
+    ],
+    freeText: json['free_text'] as String?,
+  );
+
+  static const freeTextMaxLength = 2000;
+
+  final String questionKey;
+
+  final List<String> selectedOptionKeys;
+
+  /// Words written with the answer; null or left out for none.
+  final String? freeText;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'question_key': questionKey,
+    'selected_option_keys': selectedOptionKeys,
+    if (freeText != null) 'free_text': freeText,
+  };
+}
+
+/// The questions of a saved record answered anew; the others stay as they were.
+class CorrectedAnswers {
+  const CorrectedAnswers({required this.answers});
+
+  factory CorrectedAnswers.fromJson(Map<String, Object?> json) =>
+      CorrectedAnswers(
+        answers: [
+          for (final item in json['answers'] as List<Object?>)
+            QuestionAnswer.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  static const answersMaxItems = 16;
+
+  final List<QuestionAnswer> answers;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'answers': answers.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// How the drink looked, chosen with the answers, by the field of the record's note it is kept under; a part not chosen is left out.
+class RecordLook {
+  const RecordLook({this.appearance, this.appearanceTexture});
+
+  factory RecordLook.fromJson(Map<String, Object?> json) => RecordLook(
+    appearance: json['appearance'] as String?,
+    appearanceTexture: json['appearance_texture'] as String?,
+  );
+
+  final String? appearance;
+
+  final String? appearanceTexture;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    if (appearance != null) 'appearance': appearance,
+    if (appearanceTexture != null) 'appearance_texture': appearanceTexture,
+  };
+}
+
+/// What asking for a card gives, by `state`.
+sealed class TasteCardOutcome {
+  const TasteCardOutcome();
+
+  factory TasteCardOutcome.fromJson(Map<String, Object?> json) =>
+      switch (json['state']) {
+        'final' => TasteCardFinal.fromJson(json),
+        'retryable' => TasteCardRetry.fromJson(json),
+        final other => throw FormatException(
+          'TasteCardOutcome: unknown state $other',
+        ),
+      };
+
+  Map<String, Object?> toJson();
+}
+
+/// The card is written.
+class TasteCardFinal extends TasteCardOutcome {
+  const TasteCardFinal({required this.result});
+
+  factory TasteCardFinal.fromJson(Map<String, Object?> json) => TasteCardFinal(
+    result: TasteCard.fromJson(json['result'] as Map<String, Object?>),
+  );
+
+  final TasteCard result;
+
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{
+    'state': 'final',
+    'result': result.toJson(),
+  };
+}
+
+/// The card could not be written now; the same request may be sent again.
+class TasteCardRetry extends TasteCardOutcome {
+  const TasteCardRetry({
+    required this.idempotencyKey,
+    required this.attemptRef,
+    required this.errorCode,
+    required this.retryAfterMs,
+  });
+
+  factory TasteCardRetry.fromJson(Map<String, Object?> json) => TasteCardRetry(
+    idempotencyKey: json['idempotency_key'] as String,
+    attemptRef: json['attempt_ref'] as String,
+    errorCode: TasteCardRetryCode.fromWire(json['error_code'] as String),
+    retryAfterMs: json['retry_after_ms'] as int?,
+  );
+
+  static const retryAfterMsMin = 0;
+
+  final String idempotencyKey;
+
+  final String attemptRef;
+
+  final TasteCardRetryCode errorCode;
+
+  /// How long to wait first; null for no advice.
+  final int? retryAfterMs;
+
+  @override
+  Map<String, Object?> toJson() => <String, Object?>{
+    'state': 'retryable',
+    'idempotency_key': idempotencyKey,
+    'attempt_ref': attemptRef,
+    'error_code': errorCode.wire,
+    'retry_after_ms': retryAfterMs,
+  };
+}
+
+/// Why the card could not be written now.
+enum TasteCardRetryCode {
+  catalogUnavailable('catalog_unavailable'),
+  engineTemporarilyUnavailable('engine_temporarily_unavailable');
+
+  const TasteCardRetryCode(this.wire);
+  final String wire;
+
+  static TasteCardRetryCode fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// One card, as a visitor or its member is shown it.
+class TasteCard {
+  const TasteCard({
+    required this.resultId,
+    required this.recordId,
+    required this.snapshotRef,
+    required this.ownershipState,
+    required this.alcoholIdentification,
+    required this.view,
+    required this.conversion,
+    required this.createdAt,
+  });
+
+  factory TasteCard.fromJson(Map<String, Object?> json) => TasteCard(
+    resultId: json['result_id'] as String,
+    recordId: json['record_id'] as String?,
+    snapshotRef: json['snapshot_ref'] as String,
+    ownershipState: TasteCardOwnership.fromWire(
+      json['ownership_state'] as String,
+    ),
+    alcoholIdentification: DrinkIdentification.fromJson(
+      json['alcohol_identification'] as Map<String, Object?>,
+    ),
+    view: TasteCardView.fromJson(json['view'] as Map<String, Object?>),
+    conversion: (json['conversion'] == null
+        ? null
+        : TasteCardConversion.fromJson(
+            json['conversion'] as Map<String, Object?>,
+          )),
+    createdAt: DateTime.parse(json['created_at'] as String),
+  );
+
+  final String resultId;
+
+  final String? recordId;
+
+  /// Names the card as written; the same as `view.metadata.snapshot_ref`.
+  final String snapshotRef;
+
+  final TasteCardOwnership ownershipState;
+
+  final DrinkIdentification alcoholIdentification;
+
+  final TasteCardView view;
+
+  /// What moves a visitor's card to a member; null exactly when the card is saved.
+  final TasteCardConversion? conversion;
+
+  final DateTime createdAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'result_id': resultId,
+    'record_id': recordId,
+    'snapshot_ref': snapshotRef,
+    'ownership_state': ownershipState.wire,
+    'alcohol_identification': alcoholIdentification.toJson(),
+    'view': view.toJson(),
+    'conversion': conversion?.toJson(),
+    'created_at': createdAt.toUtc().toIso8601String(),
+  };
+}
+
+enum TasteCardOwnership {
+  anonymous('anonymous'),
+  saved('saved');
+
+  const TasteCardOwnership(this.wire);
+  final String wire;
+
+  static TasteCardOwnership fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+class TasteCardConversion {
+  const TasteCardConversion({
+    required this.anonymousSessionId,
+    required this.conversionToken,
+  });
+
+  factory TasteCardConversion.fromJson(Map<String, Object?> json) =>
+      TasteCardConversion(
+        anonymousSessionId: json['anonymous_session_id'] as String,
+        conversionToken: json['conversion_token'] as String,
+      );
+
+  final String anonymousSessionId;
+
+  final String conversionToken;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'anonymous_session_id': anonymousSessionId,
+    'conversion_token': conversionToken,
+  };
+}
+
+class TasteCardDeletion {
+  const TasteCardDeletion({required this.deleted});
+
+  factory TasteCardDeletion.fromJson(Map<String, Object?> json) =>
+      TasteCardDeletion(deleted: json['deleted'] as bool);
+
+  final bool deleted;
+
+  Map<String, Object?> toJson() => <String, Object?>{'deleted': deleted};
+}
+
+/// What a saved record was answered with.
+class TasteCardAnswers {
+  const TasteCardAnswers({required this.revisable, required this.answers});
+
+  factory TasteCardAnswers.fromJson(Map<String, Object?> json) =>
+      TasteCardAnswers(
+        revisable: json['revisable'] as bool,
+        answers: [
+          for (final item in json['answers'] as List<Object?>)
+            QuestionAnswer.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  /// False for a record answered under an older questionnaire
+  final bool revisable;
+
+  final List<QuestionAnswer> answers;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'revisable': revisable,
+    'answers': answers.map((item) => item.toJson()).toList(),
+  };
+}
+
+class TasteCardNotePreview {
+  const TasteCardNotePreview({required this.note});
+
+  factory TasteCardNotePreview.fromJson(Map<String, Object?> json) =>
+      TasteCardNotePreview(
+        note: (json['note'] == null
+            ? null
+            : TasteCardNote.fromJson(json['note'] as Map<String, Object?>)),
+      );
+
+  /// Null for a card without a note.
+  final TasteCardNote? note;
+
+  Map<String, Object?> toJson() => <String, Object?>{'note': note?.toJson()};
+}
+
+/// The card as the reader sees it: the product, 술결 한입, 왜 잘 맞았을까요, 왜 부담이었을까요 and the 테이스팅 노트. A section with nothing to say is an empty list.
+class TasteCardView {
+  const TasteCardView({
+    required this.product,
+    required this.bite,
+    required this.positive,
+    required this.burden,
+    required this.balanced,
+    this.note,
+    required this.metadata,
+  });
+
+  factory TasteCardView.fromJson(Map<String, Object?> json) => TasteCardView(
+    product: TasteCardProduct.fromJson(json['product'] as Map<String, Object?>),
+    bite: TasteCardBite.fromJson(json['bite'] as Map<String, Object?>),
+    positive: [
+      for (final item in json['positive'] as List<Object?>)
+        TasteCardParagraph.fromJson(item as Map<String, Object?>),
+    ],
+    burden: [
+      for (final item in json['burden'] as List<Object?>)
+        TasteCardParagraph.fromJson(item as Map<String, Object?>),
+    ],
+    balanced: [
+      for (final item in json['balanced'] as List<Object?>)
+        TasteCardParagraph.fromJson(item as Map<String, Object?>),
+    ],
+    note: (json['note'] == null
+        ? null
+        : TasteCardNote.fromJson(json['note'] as Map<String, Object?>)),
+    metadata: TasteCardMetadata.fromJson(
+      json['metadata'] as Map<String, Object?>,
+    ),
+  );
+
+  static const positiveMaxItems = 12;
+  static const burdenMaxItems = 12;
+  static const balancedMaxItems = 12;
+
+  final TasteCardProduct product;
+
+  final TasteCardBite bite;
+
+  final List<TasteCardParagraph> positive;
+
+  final List<TasteCardParagraph> burden;
+
+  /// 왜 편안했을까요, filled only on a card stored while 적당했어요 was an answer.
+  final List<TasteCardParagraph> balanced;
+
+  /// 테이스팅 노트, the card's second tab; absent or null on a card stored before it.
+  final TasteCardNote? note;
+
+  final TasteCardMetadata metadata;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'product': product.toJson(),
+    'bite': bite.toJson(),
+    'positive': positive.map((item) => item.toJson()).toList(),
+    'burden': burden.map((item) => item.toJson()).toList(),
+    'balanced': balanced.map((item) => item.toJson()).toList(),
+    if (note != null) 'note': note?.toJson(),
+    'metadata': metadata.toJson(),
+  };
+}
+
+class TasteCardProduct {
+  const TasteCardProduct({
+    required this.drinkNameSnapshot,
+    required this.userName,
+    required this.imageReference,
+    required this.categoryLabel,
+    this.styleLabel,
+    this.abvPercent,
+  });
+
+  factory TasteCardProduct.fromJson(Map<String, Object?> json) =>
+      TasteCardProduct(
+        drinkNameSnapshot: json['drink_name_snapshot'] as String,
+        userName: json['user_name'] as String?,
+        imageReference: (json['image_reference'] == null
+            ? null
+            : TasteCardImage.fromJson(
+                json['image_reference'] as Map<String, Object?>,
+              )),
+        categoryLabel: json['category_label'] as String?,
+        styleLabel: json['style_label'] as String?,
+        abvPercent: json['abv_percent'] as num?,
+      );
+
+  static const abvPercentMin = 0;
+  static const abvPercentMax = 100;
+
+  final String drinkNameSnapshot;
+
+  final String? userName;
+
+  final TasteCardImage? imageReference;
+
+  final String? categoryLabel;
+
+  /// 준마이 긴조, 레드 와인; absent on a card made before it was kept.
+  final String? styleLabel;
+
+  final num? abvPercent;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drink_name_snapshot': drinkNameSnapshot,
+    'user_name': userName,
+    'image_reference': imageReference?.toJson(),
+    'category_label': categoryLabel,
+    if (styleLabel != null) 'style_label': styleLabel,
+    if (abvPercent != null) 'abv_percent': abvPercent,
+  };
+}
+
+class TasteCardImage {
+  const TasteCardImage({required this.source, required this.reference});
+
+  factory TasteCardImage.fromJson(Map<String, Object?> json) => TasteCardImage(
+    source: TasteCardImageSource.fromWire(json['source'] as String),
+    reference: json['reference'] as String,
+  );
+
+  final TasteCardImageSource source;
+
+  final String reference;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'source': source.wire,
+    'reference': reference,
+  };
+}
+
+enum TasteCardImageSource {
+  userPhoto('user_photo'),
+  catalog('catalog'),
+  categoryFallback('category_fallback');
+
+  const TasteCardImageSource(this.wire);
+  final String wire;
+
+  static TasteCardImageSource fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// 술결 한입.
+class TasteCardBite {
+  const TasteCardBite({
+    required this.nickname,
+    required this.tags,
+    required this.summary,
+    this.brief,
+    required this.guide,
+  });
+
+  factory TasteCardBite.fromJson(Map<String, Object?> json) => TasteCardBite(
+    nickname: json['nickname'] as String,
+    tags: [
+      for (final item in json['tags'] as List<Object?>)
+        TasteCardTag.fromJson(item as Map<String, Object?>),
+    ],
+    summary: json['summary'] as String,
+    brief: json['brief'] as String?,
+    guide: (json['guide'] == null
+        ? null
+        : TasteCardGuide.fromJson(json['guide'] as Map<String, Object?>)),
+  );
+
+  final String nickname;
+
+  /// 핵심 요약, the tags over the one line.
+  final List<TasteCardTag> tags;
+
+  final String summary;
+
+  /// The summary's sentence without its dressing, for the 취향 tab; absent or null on a card made before it was written.
+  final String? brief;
+
+  /// The 다음 술 가이드 of a card written before 2026-11-21; null on a card written since.
+  final TasteCardGuide? guide;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'nickname': nickname,
+    'tags': tags.map((item) => item.toJson()).toList(),
+    'summary': summary,
+    if (brief != null) 'brief': brief,
+    'guide': guide?.toJson(),
+  };
+}
+
+class TasteCardTag {
+  const TasteCardTag({required this.label, required this.kind, this.term});
+
+  factory TasteCardTag.fromJson(Map<String, Object?> json) => TasteCardTag(
+    label: json['label'] as String,
+    kind: CardTagKind.fromWire(json['kind'] as String),
+    term: (json['term'] == null
+        ? null
+        : TasteCardTerm.fromJson(json['term'] as Map<String, Object?>)),
+  );
+
+  final String label;
+
+  final CardTagKind kind;
+
+  /// The dictionary's explanation of the tag's sensation.
+  final TasteCardTerm? term;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'kind': kind.wire,
+    if (term != null) 'term': term?.toJson(),
+  };
+}
+
+/// A word the card uses, the dictionary's name for it, and its explanation.
+class TasteCardTerm {
+  const TasteCardTerm({
+    this.key,
+    required this.word,
+    required this.label,
+    required this.kind,
+    required this.description,
+  });
+
+  factory TasteCardTerm.fromJson(Map<String, Object?> json) => TasteCardTerm(
+    key: json['key'] as String?,
+    word: json['word'] as String,
+    label: json['label'] as String,
+    kind: json['kind'] as String,
+    description: json['description'] as String,
+  );
+
+  /// The dictionary term as type:key (aroma:cherry), which 나의 용어 사전 keeps; absent on an older card.
+  final String? key;
+
+  /// The word as the card writes it.
+  final String word;
+
+  /// The dictionary's name.
+  final String label;
+
+  /// 향, 맛, 질감, 여운: what kind of term it is.
+  final String kind;
+
+  final String description;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    if (key != null) 'key': key,
+    'word': word,
+    'label': label,
+    'kind': kind,
+    'description': description,
+  };
+}
+
+/// One paragraph of a reason section, the reader's answer then the sentences.
+class TasteCardParagraph {
+  const TasteCardParagraph({
+    required this.answer,
+    required this.text,
+    this.terms,
+  });
+
+  factory TasteCardParagraph.fromJson(Map<String, Object?> json) =>
+      TasteCardParagraph(
+        answer: json['answer'] as String,
+        text: json['text'] as String,
+        terms: (json['terms'] == null
+            ? null
+            : [
+                for (final item in json['terms'] as List<Object?>)
+                  TasteCardTerm.fromJson(item as Map<String, Object?>),
+              ]),
+      );
+
+  final String answer;
+
+  final String text;
+
+  /// The explanations of the words the text sets in bold.
+  final List<TasteCardTerm>? terms;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'answer': answer,
+    'text': text,
+    if (terms != null) 'terms': terms?.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// 다음 술은 이렇게 골라보세요, as a card written before 2026-11-21 has it.
+class TasteCardGuide {
+  const TasteCardGuide({
+    required this.head,
+    required this.picks,
+    required this.tip,
+    required this.levels,
+    required this.directions,
+    this.profile,
+  });
+
+  factory TasteCardGuide.fromJson(Map<String, Object?> json) => TasteCardGuide(
+    head: json['head'] as String,
+    picks: [
+      for (final item in json['picks'] as List<Object?>)
+        TasteCardGuidePick.fromJson(item as Map<String, Object?>),
+    ],
+    tip: json['tip'] as String?,
+    levels: [
+      for (final item in json['levels'] as List<Object?>)
+        TasteCardGuideLevel.fromJson(item as Map<String, Object?>),
+    ],
+    directions: [
+      for (final item in json['directions'] as List<Object?>)
+        TasteCardGuideDirection.fromJson(item as Map<String, Object?>),
+    ],
+    profile: (json['profile'] == null
+        ? null
+        : [
+            for (final item in json['profile'] as List<Object?>)
+              TasteCardGuideProfileLine.fromJson(item as Map<String, Object?>),
+          ]),
+  );
+
+  final String head;
+
+  final List<TasteCardGuidePick> picks;
+
+  final String? tip;
+
+  final List<TasteCardGuideLevel> levels;
+
+  /// Not drawn; kept for the cards stored with them.
+  final List<TasteCardGuideDirection> directions;
+
+  /// The drink to look for said in words (AROMA, FLAVOR, FINISH); absent or null for a kind shown by gauges.
+  final List<TasteCardGuideProfileLine>? profile;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'head': head,
+    'picks': picks.map((item) => item.toJson()).toList(),
+    'tip': tip,
+    'levels': levels.map((item) => item.toJson()).toList(),
+    'directions': directions.map((item) => item.toJson()).toList(),
+    if (profile != null)
+      'profile': profile?.map((item) => item.toJson()).toList(),
+  };
+}
+
+class TasteCardGuidePick {
+  const TasteCardGuidePick({
+    required this.country,
+    required this.place,
+    required this.keyword,
+    this.words,
+    this.labelWord,
+    required this.note,
+    this.term,
+  });
+
+  factory TasteCardGuidePick.fromJson(Map<String, Object?> json) =>
+      TasteCardGuidePick(
+        country: json['country'] as String?,
+        place: json['place'] as String?,
+        keyword: json['keyword'] as String,
+        words: (json['words'] == null
+            ? null
+            : [
+                for (final item in json['words'] as List<Object?>)
+                  TasteCardGuideWord.fromJson(item as Map<String, Object?>),
+              ]),
+        labelWord: json['labelWord'] as bool?,
+        note: json['note'] as String?,
+        term: (json['term'] == null
+            ? null
+            : TasteCardTerm.fromJson(json['term'] as Map<String, Object?>)),
+      );
+
+  /// ISO 3166-1 alpha-2 of the flag that leads the chip.
+  final String? country;
+
+  final String? place;
+
+  /// The chip's words in one line.
+  final String keyword;
+
+  /// The same words one by one; absent on an older card.
+  final List<TasteCardGuideWord>? words;
+
+  /// True for words printed on the label
+  final bool? labelWord;
+
+  final String? note;
+
+  final TasteCardTerm? term;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'country': country,
+    'place': place,
+    'keyword': keyword,
+    if (words != null) 'words': words?.map((item) => item.toJson()).toList(),
+    if (labelWord != null) 'labelWord': labelWord,
+    'note': note,
+    if (term != null) 'term': term?.toJson(),
+  };
+}
+
+class TasteCardGuideWord {
+  const TasteCardGuideWord({required this.text, this.term});
+
+  factory TasteCardGuideWord.fromJson(Map<String, Object?> json) =>
+      TasteCardGuideWord(
+        text: json['text'] as String,
+        term: (json['term'] == null
+            ? null
+            : TasteCardTerm.fromJson(json['term'] as Map<String, Object?>)),
+      );
+
+  final String text;
+
+  final TasteCardTerm? term;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'text': text,
+    if (term != null) 'term': term?.toJson(),
+  };
+}
+
+class TasteCardGuideLevel {
+  const TasteCardGuideLevel({
+    required this.label,
+    required this.mark,
+    required this.range,
+    this.word,
+    this.term,
+  });
+
+  factory TasteCardGuideLevel.fromJson(Map<String, Object?> json) =>
+      TasteCardGuideLevel(
+        label: json['label'] as String,
+        mark: json['mark'] as int,
+        range: json['range'] as String,
+        word: json['word'] as String?,
+        term: (json['term'] == null
+            ? null
+            : TasteCardTerm.fromJson(json['term'] as Map<String, Object?>)),
+      );
+
+  static const markMin = 1;
+  static const markMax = 5;
+
+  final String label;
+
+  final int mark;
+
+  final String range;
+
+  final String? word;
+
+  final TasteCardTerm? term;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'mark': mark,
+    'range': range,
+    if (word != null) 'word': word,
+    if (term != null) 'term': term?.toJson(),
+  };
+}
+
+class TasteCardGuideDirection {
+  const TasteCardGuideDirection({required this.word, required this.change});
+
+  factory TasteCardGuideDirection.fromJson(Map<String, Object?> json) =>
+      TasteCardGuideDirection(
+        word: json['word'] as String,
+        change: TasteCardGuideChange.fromWire(json['change'] as String),
+      );
+
+  final String word;
+
+  final TasteCardGuideChange change;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'word': word,
+    'change': change.wire,
+  };
+}
+
+enum TasteCardGuideChange {
+  keep('keep'),
+  lower('lower'),
+  higher('higher');
+
+  const TasteCardGuideChange(this.wire);
+  final String wire;
+
+  static TasteCardGuideChange fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+class TasteCardGuideProfileLine {
+  const TasteCardGuideProfileLine({required this.label, required this.words});
+
+  factory TasteCardGuideProfileLine.fromJson(Map<String, Object?> json) =>
+      TasteCardGuideProfileLine(
+        label: json['label'] as String,
+        words: [
+          for (final item in json['words'] as List<Object?>) item as String,
+        ],
+      );
+
+  final String label;
+
+  final List<String> words;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'words': words,
+  };
+}
+
+class TasteCardMetadata {
+  const TasteCardMetadata({
+    required this.snapshotRef,
+    required this.engineVersion,
+    required this.generatedAt,
+    required this.generatedFromRecordRef,
+  });
+
+  factory TasteCardMetadata.fromJson(Map<String, Object?> json) =>
+      TasteCardMetadata(
+        snapshotRef: json['snapshot_ref'] as String,
+        engineVersion: json['engine_version'] as String,
+        generatedAt: DateTime.parse(json['generated_at'] as String),
+        generatedFromRecordRef: json['generated_from_record_ref'] as String,
+      );
+
+  final String snapshotRef;
+
+  final String engineVersion;
+
+  /// When the card was written.
+  final DateTime generatedAt;
+
+  final String generatedFromRecordRef;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'snapshot_ref': snapshotRef,
+    'schema_version': 3,
+    'engine_version': engineVersion,
+    'generated_at': generatedAt.toUtc().toIso8601String(),
+    'generated_from_record_ref': generatedFromRecordRef,
+  };
+}
+
+/// 테이스팅 노트: the record as a tasting sheet of its kind of drink. Only what the reader answered and what the catalog states of the bottle.
+class TasteCardNote {
+  const TasteCardNote({
+    required this.originalName,
+    required this.facts,
+    required this.nose,
+    required this.balance,
+    required this.texture,
+    this.finishBalance,
+    required this.revisit,
+    required this.appearance,
+    required this.serving,
+    this.words,
+  });
+
+  factory TasteCardNote.fromJson(Map<String, Object?> json) => TasteCardNote(
+    originalName: json['original_name'] as String?,
+    facts: [
+      for (final item in json['facts'] as List<Object?>)
+        TasteCardNoteFact.fromJson(item as Map<String, Object?>),
+    ],
+    nose: [
+      for (final item in json['nose'] as List<Object?>)
+        TasteCardNoteGroup.fromJson(item as Map<String, Object?>),
+    ],
+    balance: [
+      for (final item in json['balance'] as List<Object?>)
+        TasteCardNoteGauge.fromJson(item as Map<String, Object?>),
+    ],
+    texture: [
+      for (final item in json['texture'] as List<Object?>)
+        TasteCardNoteGroup.fromJson(item as Map<String, Object?>),
+    ],
+    finishBalance: (json['finish_balance'] == null
+        ? null
+        : [
+            for (final item in json['finish_balance'] as List<Object?>)
+              TasteCardNoteGauge.fromJson(item as Map<String, Object?>),
+          ]),
+    revisit: json['revisit'] as String?,
+    appearance: (json['appearance'] == null
+        ? null
+        : TasteCardNoteAppearance.fromJson(
+            json['appearance'] as Map<String, Object?>,
+          )),
+    serving: (json['serving'] == null
+        ? null
+        : TasteCardNoteServing.fromJson(
+            json['serving'] as Map<String, Object?>,
+          )),
+    words: (json['words'] == null
+        ? null
+        : TasteCardNoteWords.fromJson(json['words'] as Map<String, Object?>)),
+  );
+
+  /// The drink's name in its own language.
+  final String? originalName;
+
+  /// 생산자 · 품종 · 산지 · 빈티지 …
+  final List<TasteCardNoteFact> facts;
+
+  /// 향, by how each aroma was taken.
+  final List<TasteCardNoteGroup> nose;
+
+  /// 맛 밸런스.
+  final List<TasteCardNoteGauge> balance;
+
+  /// 질감; filled only on a card stored before 2026-11-16.
+  final List<TasteCardNoteGroup> texture;
+
+  /// 여운 밸런스; absent on a card stored before 2026-11-16.
+  final List<TasteCardNoteGauge>? finishBalance;
+
+  /// 재음용 의사.
+  final String? revisit;
+
+  /// 외관, by the drink's kind; null for a kind with none.
+  final TasteCardNoteAppearance? appearance;
+
+  /// 음용 방식 or 음용 온도; null for a kind with none.
+  final TasteCardNoteServing? serving;
+
+  final TasteCardNoteWords? words;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'original_name': originalName,
+    'facts': facts.map((item) => item.toJson()).toList(),
+    'nose': nose.map((item) => item.toJson()).toList(),
+    'balance': balance.map((item) => item.toJson()).toList(),
+    'texture': texture.map((item) => item.toJson()).toList(),
+    if (finishBalance != null)
+      'finish_balance': finishBalance?.map((item) => item.toJson()).toList(),
+    'revisit': revisit,
+    'appearance': appearance?.toJson(),
+    'serving': serving?.toJson(),
+    if (words != null) 'words': words?.toJson(),
+  };
+}
+
+class TasteCardNoteFact {
+  const TasteCardNoteFact({required this.label, required this.value});
+
+  factory TasteCardNoteFact.fromJson(Map<String, Object?> json) =>
+      TasteCardNoteFact(
+        label: json['label'] as String,
+        value: json['value'] as String,
+      );
+
+  final String label;
+
+  final String value;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'value': value,
+  };
+}
+
+class TasteCardNoteGroup {
+  const TasteCardNoteGroup({required this.label, required this.marks});
+
+  factory TasteCardNoteGroup.fromJson(Map<String, Object?> json) =>
+      TasteCardNoteGroup(
+        label: json['label'] as String,
+        marks: [
+          for (final item in json['marks'] as List<Object?>)
+            TasteCardNoteMark.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  final String label;
+
+  final List<TasteCardNoteMark> marks;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'marks': marks.map((item) => item.toJson()).toList(),
+  };
+}
+
+class TasteCardNoteMark {
+  const TasteCardNoteMark({required this.label, required this.felt});
+
+  factory TasteCardNoteMark.fromJson(Map<String, Object?> json) =>
+      TasteCardNoteMark(
+        label: json['label'] as String,
+        felt: TasteCardNoteFelt.fromWire(json['felt'] as String),
+      );
+
+  final String label;
+
+  final TasteCardNoteFelt felt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'felt': felt.wire,
+  };
+}
+
+/// How the reader took a thing of the note; noticed for one named without saying.
+enum TasteCardNoteFelt {
+  liked('liked'),
+  less('less'),
+  burden('burden'),
+  more('more'),
+  fine('fine'),
+  noticed('noticed');
+
+  const TasteCardNoteFelt(this.wire);
+  final String wire;
+
+  static TasteCardNoteFelt fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// One 맛 밸런스 or 여운 밸런스 row.
+class TasteCardNoteGauge {
+  const TasteCardNoteGauge({
+    required this.key,
+    required this.label,
+    required this.mark,
+    required this.word,
+    required this.felt,
+    required this.said,
+    this.level,
+    this.ends,
+  });
+
+  factory TasteCardNoteGauge.fromJson(
+    Map<String, Object?> json,
+  ) => TasteCardNoteGauge(
+    key: json['key'] as String,
+    label: json['label'] as String,
+    mark: json['mark'] as int?,
+    word: json['word'] as String?,
+    felt: (json['felt'] == null
+        ? null
+        : TasteCardNoteFelt.fromWire(json['felt'] as String)),
+    said: json['said'] as String?,
+    level: json['level'] as int?,
+    ends: (json['ends'] == null
+        ? null
+        : [for (final item in json['ends'] as List<Object?>) item as String]),
+  );
+
+  static const markMin = 1;
+  static const markMax = 5;
+  static const levelMin = 1;
+  static const levelMax = 5;
+  static const endsMaxItems = 2;
+
+  /// The gauge's axis as it was answered.
+  final String key;
+
+  final String label;
+
+  /// The level the catalog read for the bottle.
+  final int? mark;
+
+  /// The level in a shop's word.
+  final String? word;
+
+  final TasteCardNoteFelt? felt;
+
+  /// The reader's answer in words.
+  final String? said;
+
+  /// The step the reader set; absent when left unset.
+  final int? level;
+
+  /// The words under the gauge's two ends, low then high.
+  final List<String>? ends;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+    'mark': mark,
+    'word': word,
+    'felt': felt?.wire,
+    'said': said,
+    if (level != null) 'level': level,
+    if (ends != null) 'ends': ends,
+  };
+}
+
+class TasteCardNoteAppearance {
+  const TasteCardNoteAppearance({required this.label, required this.groups});
+
+  factory TasteCardNoteAppearance.fromJson(Map<String, Object?> json) =>
+      TasteCardNoteAppearance(
+        label: json['label'] as String,
+        groups: [
+          for (final item in json['groups'] as List<Object?>)
+            TasteCardNoteLook.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  final String label;
+
+  final List<TasteCardNoteLook> groups;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'groups': groups.map((item) => item.toJson()).toList(),
+  };
+}
+
+class TasteCardNoteLook {
+  const TasteCardNoteLook({
+    required this.key,
+    required this.label,
+    required this.prompt,
+    required this.options,
+    this.chosen,
+  });
+
+  factory TasteCardNoteLook.fromJson(Map<String, Object?> json) =>
+      TasteCardNoteLook(
+        key: LookField.fromWire(json['key'] as String),
+        label: json['label'] as String,
+        prompt: json['prompt'] as String,
+        options: [
+          for (final item in json['options'] as List<Object?>)
+            TasteCardNoteOption.fromJson(item as Map<String, Object?>),
+        ],
+        chosen: json['chosen'] as String?,
+      );
+
+  final LookField key;
+
+  final String label;
+
+  final String prompt;
+
+  final List<TasteCardNoteOption> options;
+
+  /// The option the record's note holds, when it is one of the options.
+  final String? chosen;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key.wire,
+    'label': label,
+    'prompt': prompt,
+    'options': options.map((item) => item.toJson()).toList(),
+    if (chosen != null) 'chosen': chosen,
+  };
+}
+
+class TasteCardNoteServing {
+  const TasteCardNoteServing({
+    required this.label,
+    required this.prompt,
+    required this.options,
+  });
+
+  factory TasteCardNoteServing.fromJson(Map<String, Object?> json) =>
+      TasteCardNoteServing(
+        label: json['label'] as String,
+        prompt: json['prompt'] as String,
+        options: [
+          for (final item in json['options'] as List<Object?>)
+            TasteCardNoteOption.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  final String label;
+
+  final String prompt;
+
+  final List<TasteCardNoteOption> options;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'prompt': prompt,
+    'options': options.map((item) => item.toJson()).toList(),
+  };
+}
+
+class TasteCardNoteOption {
+  const TasteCardNoteOption({
+    required this.key,
+    required this.label,
+    this.swatch,
+    this.icon,
+    this.short,
+  });
+
+  factory TasteCardNoteOption.fromJson(Map<String, Object?> json) =>
+      TasteCardNoteOption(
+        key: json['key'] as String,
+        label: json['label'] as String,
+        swatch: json['swatch'] as String?,
+        icon: json['icon'] as String?,
+        short: json['short'] as String?,
+      );
+
+  final String key;
+
+  final String label;
+
+  /// The colour shown beside the name, #RRGGBB.
+  final String? swatch;
+
+  /// A small drawing of a state of the liquid.
+  final String? icon;
+
+  /// The term alone
+  final String? short;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+    if (swatch != null) 'swatch': swatch,
+    if (icon != null) 'icon': icon,
+    if (short != null) 'short': short,
+  };
+}
+
+/// The note's words; only a card that can be re-answered carries them.
+class TasteCardNoteWords {
+  const TasteCardNoteWords({required this.groups, required this.revisit});
+
+  factory TasteCardNoteWords.fromJson(Map<String, Object?> json) =>
+      TasteCardNoteWords(
+        groups: [
+          for (final item in json['groups'] as List<Object?>)
+            TasteCardNoteWordGroup.fromJson(item as Map<String, Object?>),
+        ],
+        revisit: (json['revisit'] as Map<String, Object?>).map(
+          (key, value) => MapEntry(key, value as String),
+        ),
+      );
+
+  final List<TasteCardNoteWordGroup> groups;
+
+  /// 재음용 의사 in words, by the answer's option key.
+  final Map<String, String> revisit;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'groups': groups.map((item) => item.toJson()).toList(),
+    'revisit': revisit,
+  };
+}
+
+class TasteCardNoteWordGroup {
+  const TasteCardNoteWordGroup({required this.felt, required this.label});
+
+  factory TasteCardNoteWordGroup.fromJson(Map<String, Object?> json) =>
+      TasteCardNoteWordGroup(
+        felt: TasteCardNoteWordFelt.fromWire(json['felt'] as String),
+        label: json['label'] as String,
+      );
+
+  final TasteCardNoteWordFelt felt;
+
+  final String label;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'felt': felt.wire,
+    'label': label,
+  };
+}
+
+enum TasteCardNoteWordFelt {
+  liked('liked'),
+  missed('missed');
+
+  const TasteCardNoteWordFelt(this.wire);
+  final String wire;
+
+  static TasteCardNoteWordFelt fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
 /// The server's operations, as the contract names them.
 class SoolgyulApi {
   SoolgyulApi(this._call, {required this.server});
@@ -588,6 +1929,14 @@ class SoolgyulApi {
   /// [reference] (a URL the server sent) as a whole URL; null for null.
   String? url(String? reference) =>
       reference == null ? null : server.resolve(reference).toString();
+
+  // What each operation takes, as the contract limits it.
+  static const createTasteCardAnonymousSessionIdMaxLength = 512;
+  static const createTasteCardQuestionnaireVersionMaxLength = 64;
+  static const createTasteCardAnswersMaxItems = 64;
+  static const createTasteCardQ7FreeTextMaxLength = 2000;
+  static const reviseTasteCardAnswersMaxItems = 16;
+  static const previewTasteCardNoteAnswersMaxItems = 16;
 
   /// The member's tasting note on one of their records.
   Future<TastingNote> getMyTastingNote({required String recordId}) async {
@@ -653,5 +2002,113 @@ class SoolgyulApi {
       <String, Object?>{'drink_id': drinkId},
     );
     return Questionnaire.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Writes the card of one record from its answers, for a visitor or a member.
+  Future<TasteCardOutcome> createTasteCard({
+    required String idempotencyKey,
+    required String? anonymousSessionId,
+    required String questionnaireVersion,
+    required DrinkIdentification alcoholIdentification,
+    required List<QuestionAnswer> answers,
+    String? q7FreeText,
+    String? photoAssetId,
+    RecordLook? look,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-card-generations', 'POST'),
+      <String, Object?>{
+        'idempotency_key': idempotencyKey,
+        'anonymous_session_id': anonymousSessionId,
+        'questionnaire_version': questionnaireVersion,
+        'alcohol_identification': alcoholIdentification.toJson(),
+        'answers': answers.map((item) => item.toJson()).toList(),
+        'q7_free_text': q7FreeText,
+        'photo_asset_id': photoAssetId,
+        'look': look?.toJson(),
+      },
+    );
+    return TasteCardOutcome.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Moves a card a visitor made to the member who signed in.
+  Future<TasteCard> convertTasteCard({
+    required String anonymousSessionId,
+    required String resultId,
+    required String conversionToken,
+    required String idempotencyKey,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-card-conversions', 'POST'),
+      <String, Object?>{
+        'anonymous_session_id': anonymousSessionId,
+        'result_id': resultId,
+        'conversion_token': conversionToken,
+        'idempotency_key': idempotencyKey,
+      },
+    );
+    return TasteCard.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// One of the member's cards.
+  Future<TasteCard> getTasteCard({required String resultId}) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-card-results', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{'result_id': resultId},
+    );
+    return TasteCard.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Writes one of the member's cards again with the questions given answered anew; the others stay.
+  Future<TasteCard> reviseTasteCard({
+    required String resultId,
+    required List<QuestionAnswer> answers,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-card-results', 'PATCH'),
+      <String, Object?>{
+        'answers': answers.map((item) => item.toJson()).toList(),
+      },
+      query: <String, String>{'result_id': resultId},
+    );
+    return TasteCard.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Deletes the record behind one of the member's cards.
+  Future<TasteCardDeletion> deleteTasteCard({required String resultId}) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-card-results', 'DELETE'),
+      <String, Object?>{},
+      query: <String, String>{'result_id': resultId},
+    );
+    return TasteCardDeletion.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// What the record behind one of the member's cards was answered with.
+  Future<TasteCardAnswers> getTasteCardAnswers({
+    required String resultId,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-card-results/answers', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{'result_id': resultId},
+    );
+    return TasteCardAnswers.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The note one of the member's cards would have with the questions given answered anew; nothing is stored.
+  Future<TasteCardNotePreview> previewTasteCardNote({
+    required String resultId,
+    required List<QuestionAnswer> answers,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-card-results/note', 'POST'),
+      <String, Object?>{
+        'answers': answers.map((item) => item.toJson()).toList(),
+      },
+      query: <String, String>{'result_id': resultId},
+    );
+    return TasteCardNotePreview.fromJson(answer as Map<String, Object?>);
   }
 }

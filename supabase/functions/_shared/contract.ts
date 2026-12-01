@@ -2,6 +2,7 @@
 // the id formats requests carry.
 
 import { isJsonObject } from "./json.ts";
+import type { DrinkIdentification } from "./contract/api.g.ts";
 
 type DeletionState = "active" | "scheduled";
 
@@ -22,12 +23,7 @@ export function isAlcoholCategory(value: unknown): value is AlcoholCategory {
 }
 
 /** Every record points at one catalog item; a drink cannot be entered by name. */
-export type AlcoholIdentificationInput = {
-  mode: "catalog_match";
-  alcohol_item_id: string;
-  alcohol_name_snapshot: string;
-  category: AlcoholCategory | null;
-};
+export type AlcoholIdentificationInput = DrinkIdentification;
 
 export type CompleteProfileRequest = {
   gender?: "male" | "female" | "other" | null;

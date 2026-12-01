@@ -11,7 +11,6 @@ import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
 
@@ -89,12 +88,16 @@ CreateTasteCardResultRequest _request({
   idempotencyKey: idempotencyKey,
   anonymousSessionId: anonymousSessionId,
   questionnaireVersion: 'test',
-  alcoholIdentification: const AlcoholIdentificationInput.catalogMatch(
+  alcoholIdentification: const DrinkIdentification(
     alcoholItemId: 'drink',
     alcoholNameSnapshot: '테스트 와인',
+    category: null,
   ),
-  answers: const <QuestionnaireAnswerInput>[],
-  look: look,
+  answers: const <QuestionAnswer>[],
+  look: RecordLook(
+    appearance: look['appearance'],
+    appearanceTexture: look['appearance_texture'],
+  ),
 );
 
 final _card = TasteCardResult(
@@ -212,7 +215,7 @@ void main() {
       final notes = _Notes();
       final coordinator = withNotes(notes);
       unawaited(submitWith(coordinator));
-      expect(cards.requests.single.toJson()['look'], {
+      expect(cards.requests.single.look?.toJson(), {
         'appearance': 'ruby',
         'appearance_texture': 'medium',
       });
@@ -237,7 +240,7 @@ void main() {
       );
       final sent = cards.requests.single;
       expect(sent.anonymousSessionId, isNotNull);
-      expect(sent.toJson()['look'], {
+      expect(sent.look?.toJson(), {
         'appearance': 'ruby',
         'appearance_texture': 'medium',
       });

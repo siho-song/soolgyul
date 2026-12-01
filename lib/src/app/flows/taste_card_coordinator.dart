@@ -1,5 +1,4 @@
 import '../../features/taste_card/data/taste_card_gateway.dart';
-import '../../features/taste_card/data/taste_card_wire_requests.dart';
 import '../../features/taste_card/data/taste_card_result.dart';
 import '../../navigation/app_route.dart';
 import '../state/sensory_session.dart';

@@ -12,7 +12,6 @@ import 'package:soolgyul/src/features/records/data/record_price.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/record_memo_editor.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/record_price_editor.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/tasting_note_editor.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_parser.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_note_opener.dart';
@@ -174,7 +173,7 @@ Future<TasteCardNoteOpener> _open(
               )
             : null,
         body: TasteCardScreen(
-          viewData: TasteCardWireParser.parseResult(envelope).viewData,
+          viewData: readCard(envelope).viewData,
           noteEntries: entries,
           recordPrice: price,
           recordMemo: memoEditor,

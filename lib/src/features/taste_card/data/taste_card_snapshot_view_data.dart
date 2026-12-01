@@ -10,7 +10,8 @@ export 'taste_card_note_view_data.dart';
 /// 적당했어요) 왜 편안했을까요 instead.
 ///
 /// This is the information shape the viewer renders; the JSON wire is parsed
-/// by `TasteCardWireParser` and never read by widgets.
+/// by the generated contract and named for it in `TasteCardWire`; widgets never
+/// read it.
 @immutable
 class TasteCardSnapshotViewData {
   const TasteCardSnapshotViewData({

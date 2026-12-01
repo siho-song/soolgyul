@@ -156,7 +156,6 @@ export class MemoryTasteCardRepository extends SupabaseTasteCardRepository {
     // Like parseStoredEnvelope, validate before the orchestrator attaches the
     // anonymous bearer token. Tokens are never persisted in a snapshot.
     const stored = parseTasteCardResultEnvelope({
-      wire_schema_version: input.wire_schema_version,
       result_id: attempt.reserved_result_summary_id,
       record_id: attempt.reserved_record_id,
       snapshot_ref: input.snapshot_ref,

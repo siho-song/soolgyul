@@ -24,13 +24,10 @@ import {
 } from "../dictionary/gauges.ts";
 import { canonicalJson, sha256Hex } from "../../canonical.ts";
 import type { SensoryScore } from "./sensory_record.ts";
+import type { QuestionAnswer } from "../../contract/api.g.ts";
 
-/** One answered question as a request carries it. */
-export type QuestionnaireAnswerInput = {
-  question_key: string;
-  selected_option_keys: string[];
-  free_text: string | null;
-};
+/** One answered question as a request is parsed: its words null for none. */
+export type QuestionnaireAnswerInput = Required<QuestionAnswer>;
 
 export const SENSORY_QUESTIONNAIRE_VERSION = "sensory-questionnaire-v2";
 

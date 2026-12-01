@@ -438,7 +438,6 @@ function viewWith(
 /** The view as the store returns it: read through the stored envelope's parser. */
 function parsed(view: unknown): TasteCardView {
   return parseTasteCardResultEnvelope({
-    wire_schema_version: "taste-card-result-wire-v3",
     result_id: "result",
     record_id: "record",
     snapshot_ref: "snapshot",

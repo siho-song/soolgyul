@@ -7,8 +7,9 @@ import 'package:soolgyul/src/core/sensory/revisit_intent.dart';
 import 'package:soolgyul/src/core/sensory/sensory_meanings.dart';
 import 'package:soolgyul/src/core/sensory/sensory_question_flow.dart';
 import 'package:soolgyul/src/features/taste_card/data/sensory_submission.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart';
+import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_submission_mapper.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 
 import '../support/sensory_fixtures.dart';
 
@@ -45,10 +46,23 @@ void main() {
     questionnaireVersion: 'sensory-questionnaire-v2',
   );
 
-  QuestionnaireAnswerInput answer(String key) =>
+  QuestionAnswer answer(String key) =>
       submit().answers.singleWhere((answer) => answer.questionKey == key);
 
-  test('the app\'s submission is the wire the server is tested with', () {
+  /// The body [request] goes out with, as createTasteCard sends it.
+  Future<Map<String, Object?>> sent(
+    CreateTasteCardResultRequest request,
+  ) async {
+    late Map<String, Object?> body;
+    final api = SoolgyulApi((route, sending, {query = const {}}) async {
+      body = sending;
+      throw const ApiFailure(null);
+    }, server: Uri.parse('https://example.test'));
+    await expectLater(request.sendTo(api), throwsA(isA<ApiFailure>()));
+    return jsonDecode(jsonEncode(body)) as Map<String, Object?>;
+  }
+
+  test('the app\'s submission is the wire the server is tested with', () async {
     for (final key in ['apple', 'pear']) {
       flow.toggleAroma(key);
     }
@@ -59,14 +73,16 @@ void main() {
     // What the review page marks as a burden.
     flow.toggleBurden(const SensoryAnswerItem.level('acidity'));
 
-    final payload = TasteCardSubmissionMapper.fromSensoryFlow(
-      idempotencyKey: '10000000-0000-4000-8000-000000000001',
-      anonymousSessionId: 'sensory-test',
-      selection: _namedDrink,
-      flow: flow,
-      registry: registry,
-      questionnaireVersion: 'sensory-questionnaire-v2',
-    ).toJson();
+    final payload = await sent(
+      TasteCardSubmissionMapper.fromSensoryFlow(
+        idempotencyKey: '10000000-0000-4000-8000-000000000001',
+        anonymousSessionId: 'sensory-test',
+        selection: _namedDrink,
+        flow: flow,
+        registry: registry,
+        questionnaireVersion: 'sensory-questionnaire-v2',
+      ),
+    );
     expect(payload['questionnaire_version'], 'sensory-questionnaire-v2');
     expect(
       (payload['answers'] as List).map((row) => row['question_key']),
@@ -87,20 +103,16 @@ void main() {
     expect(request.answers, hasLength(1));
     expect(request.answers.single.questionKey, 'sensory_revisit');
     expect(request.answers.single.selectedOptionKeys, ['revisit:wantAgain']);
-    expect(request.q7FreeText, isNull);
-    expect(request.photoAssetId, isNull);
 
     flow.chooseLevel('body', 3);
     expect(submit().answers.map((answer) => answer.toJson()), [
       {
         'question_key': 'sensory_revisit',
         'selected_option_keys': ['revisit:wantAgain'],
-        'free_text': null,
       },
       {
         'question_key': 'sensory_palate_level',
         'selected_option_keys': ['level:body:3:liked'],
-        'free_text': null,
       },
     ]);
   });
@@ -119,9 +131,11 @@ void main() {
     () {
       flow.toggleAroma('vanilla');
       final request = submit();
-      final before = jsonEncode(request.toJson());
+      String answers() =>
+          jsonEncode([for (final answer in request.answers) answer.toJson()]);
+      final before = answers();
       flow.skipNose();
-      expect(jsonEncode(request.toJson()), before);
+      expect(answers(), before);
       expect(() => request.answers.clear(), throwsUnsupportedError);
       expect(
         () => request.answers.last.selectedOptionKeys.clear(),
