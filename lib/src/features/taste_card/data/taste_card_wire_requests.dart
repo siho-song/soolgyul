@@ -71,10 +71,8 @@ class CreateTasteCardResultRequest {
   final String? photoAssetId;
 
   /// The colour and texture chosen with the answers, by the tasting note's
-  /// field. A visitor's card carries them: it has no account to save its
-  /// note afterwards, so the server keeps them with the card and they are
-  /// on its note when it is claimed. A member's are saved to the note once
-  /// the record exists, and none are sent.
+  /// field: the server keeps them on the record's note in the same write as
+  /// the card, and a visitor's go with the card to whoever claims it.
   final Map<String, String> look;
 
   Map<String, Object?> toJson() => <String, Object?>{

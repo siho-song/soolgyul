@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,30 +8,23 @@ import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
+import 'package:soolgyul/src/features/onboarding/data/aroma_chip_names.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/features/profile/data/profile_preferences_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_deletion_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
-import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
+import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 
+import 'sensory_fixtures.dart';
 import 'test_catalog.dart';
 
 const Size defaultAppTestViewport = Size(411, 891);
 
-class _SensoryTestAssets extends CachingAssetBundle {
-  @override
-  Future<String> loadString(String key, {bool cache = true}) async =>
-      File(key).readAsStringSync();
-
-  @override
-  Future<ByteData> load(String key) async =>
-      ByteData.sublistView(File(key).readAsBytesSync());
-}
-
-/// Explicit local catalog evidence for navigation tests; never calls Supabase.
+/// The questionnaire the server serves the drink's kind (the shared
+/// fixture); never calls Supabase.
 Future<SensoryQuestionnaireData> loadTestSensoryQuestionnaire(
   DrinkSelection selection,
 ) {
@@ -45,20 +37,10 @@ Future<SensoryQuestionnaireData> loadTestSensoryQuestionnaire(
     DrinkCategory.koreanTraditional => ('korean_traditional', 'takju'),
     DrinkCategory.other => ('wine', null),
   };
-  return SensoryQuestionnaireDataSource(
-    assets: _SensoryTestAssets(),
-    readContext: (id) async => {
-      'id': id,
-      'name': selection.displayName,
-      'category': category,
-      'style_key': style,
-      'aroma_keys': selection.category == DrinkCategory.whisky
-          ? ['peat', 'smoke', 'oak', 'vanilla']
-          : ['cherry', 'apple', 'rose'],
-      'sensory_scale': 5,
-      'levels': <String, int>{},
-    },
-  ).load(selection);
+  final data = questionnaireData(category, style);
+  // As the app's loader does, the questionnaire names the aroma pictures.
+  nameAromaChips(data.registry.aromaLabel, data.registry.aromaKeys);
+  return Future.value(data);
 }
 
 Future<void> tapSensoryOption(WidgetTester tester, String key) async {
@@ -220,7 +202,7 @@ Future<void> pumpAppAtDebugScreen(
   ProfilePreferencesGateway? profilePreferencesGateway,
   TasteCardGateway? tasteCardGateway,
   AccountCompletionGateway? accountCompletionGateway,
-  RecordNoteGateway? recordNoteGateway,
+  TastingNoteGateway? tastingNoteGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
 ]) async {
@@ -244,7 +226,7 @@ Future<void> pumpAppAtDebugScreen(
       catalogSearchGateway: const TestCatalogGateway(),
       tasteCardGateway: tasteCardGateway,
       accountCompletionGateway: accountCompletionGateway,
-      recordNoteGateway: recordNoteGateway,
+      tastingNoteGateway: tastingNoteGateway,
       accountDeletionGateway: accountDeletionGateway,
       preferenceHistoryGateway: preferenceHistoryGateway,
       sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
@@ -261,7 +243,7 @@ Future<void> pumpAppAtRoute(
   ProfilePreferencesGateway? profilePreferencesGateway,
   TasteCardGateway? tasteCardGateway,
   AccountCompletionGateway? accountCompletionGateway,
-  RecordNoteGateway? recordNoteGateway,
+  TastingNoteGateway? tastingNoteGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
 ]) {
@@ -273,7 +255,7 @@ Future<void> pumpAppAtRoute(
     profilePreferencesGateway,
     tasteCardGateway,
     accountCompletionGateway,
-    recordNoteGateway,
+    tastingNoteGateway,
     accountDeletionGateway,
     preferenceHistoryGateway,
   );
@@ -282,7 +264,7 @@ Future<void> pumpAppAtRoute(
 Future<void> pumpAppAtRecordEntry(
   WidgetTester tester, [
   TasteCardGateway? tasteCardGateway,
-  RecordNoteGateway? recordNoteGateway,
+  TastingNoteGateway? tastingNoteGateway,
 ]) async {
   await pumpAppAtRoute(
     tester,
@@ -292,7 +274,7 @@ Future<void> pumpAppAtRecordEntry(
     null,
     tasteCardGateway,
     null,
-    recordNoteGateway,
+    tastingNoteGateway,
   );
   await tester.tap(find.byKey(const ValueKey<String>('home-record-chip')));
   await tester.pumpAndSettle();

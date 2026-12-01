@@ -28,10 +28,9 @@ export type CreateTasteCardResultRequest = {
   q7_free_text: string | null;
   photo_asset_id: string | null;
   /**
-   * Sent by a visitor without an account, whose card has no member to save
-   * its note afterwards: the look is kept with the card and is on its note
-   * when the card is claimed. Absent from a member's request and from an
-   * app built before it was sent.
+   * The look chosen with the answers, kept on the record's note in the same
+   * write as the card: a member's, and a visitor's, whose card carries it
+   * to whoever claims it. Absent when none was chosen.
    */
   look?: RecordLook;
 };
@@ -259,9 +258,9 @@ export type TasteCardNote = {
 };
 
 /**
- * What the app needs to redraw a section the owner has just re-answered,
- * before the card is written again. A gauge's and an aroma's words are the
- * app's own. Only a card that can be re-answered carries it.
+ * The note's words. Only a card that can be re-answered carries them, and
+ * the app offers the corrections of a note that has them; the note of
+ * corrected answers comes from the server (previewOwnedTasteCardNote).
  */
 export type TasteCardNoteWords = {
   /** The groups a section's marks stand under, in the sheet's order. */

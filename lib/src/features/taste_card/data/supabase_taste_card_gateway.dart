@@ -8,6 +8,7 @@ import '../../../core/saved_views.dart';
 import 'taste_card_answers_gateway.dart';
 import 'taste_card_result.dart';
 import 'taste_card_gateway.dart';
+import 'taste_card_note_view_data.dart';
 import 'taste_card_wire_parser.dart';
 import 'taste_card_wire_requests.dart';
 
@@ -129,6 +130,31 @@ class SupabaseTasteCardGateway
   );
 
   @override
+  Future<TasteCardNoteViewData?> previewNote(
+    String resultId,
+    Map<String, List<String>> answers,
+  ) => _ask(
+    TasteCardGatewayOperation.preview,
+    () => _client.functions.invoke(
+      'taste-card-results',
+      queryParameters: <String, Object?>{'result_id': resultId, 'part': 'note'},
+      body: _answersBody(answers),
+    ),
+    TasteCardWireParser.parseNotePreview,
+  );
+
+  static Map<String, Object?> _answersBody(Map<String, List<String>> answers) =>
+      <String, Object?>{
+        'answers': <Map<String, Object?>>[
+          for (final MapEntry(:key, :value) in answers.entries)
+            QuestionnaireAnswerInput(
+              questionKey: key,
+              selectedOptionKeys: value,
+            ).toJson(),
+        ],
+      };
+
+  @override
   Future<TasteCardResult> reviseAnswers(
     String resultId,
     Map<String, List<String>> answers,
@@ -138,15 +164,7 @@ class SupabaseTasteCardGateway
       'taste-card-results',
       method: HttpMethod.patch,
       queryParameters: <String, Object?>{'result_id': resultId},
-      body: <String, Object?>{
-        'answers': <Map<String, Object?>>[
-          for (final MapEntry(:key, :value) in answers.entries)
-            QuestionnaireAnswerInput(
-              questionKey: key,
-              selectedOptionKeys: value,
-            ).toJson(),
-        ],
-      },
+      body: _answersBody(answers),
     ),
     (data) {
       final result = TasteCardWireParser.parseResult(data);

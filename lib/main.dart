@@ -86,9 +86,9 @@ Future<Widget> _startApp() async {
   if (!kIsWeb) {
     networkImageProvider = (url) => CachedNetworkImageProvider(url);
     // A phone opens a saved card before any questionnaire, and the card
-    // names its aromas' emoji by the dictionary's words. The web shows a
-    // card only after its questionnaire, which has read them.
-    unawaited(readBundledDefinitions());
+    // finds its aromas' pictures by the dictionary's words. The web shows a
+    // card only after its questionnaire, which names them.
+    unawaited(readBundledAromaNames());
   }
 
   await Supabase.initialize(
@@ -193,9 +193,8 @@ Widget _app(
     cardCountLoader: () async => (await api.getMyRecordSummary()).cardCount,
     savedDrinksGateway: SupabaseSavedDrinksGateway(supabaseClient, api),
     savedTermsGateway: SupabaseSavedTermsGateway(supabaseClient),
-    recordNoteGateway: ContractRecordNoteGateway(api),
-    recordPriceGateway: ContractRecordPriceGateway(api),
     tastingNoteGateway: ContractTastingNoteGateway(api),
+    sensoryQuestionnaireLoader: sensoryQuestionnaireFrom(api),
     supportInquiryGateway: SupabaseSupportInquiryGateway(supabaseClient),
     marketingConsentGateway: SupabaseMarketingConsentGateway(supabaseClient),
     notificationAccess: _notifications(supabaseClient),

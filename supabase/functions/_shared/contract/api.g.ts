@@ -9,7 +9,8 @@ export type FailureCode =
   | "record_id_required"
   | "active_account_required"
   | "note_invalid"
-  | "record_not_found";
+  | "record_not_found"
+  | "catalog_item_not_found";
 
 export type TastingNote = {
   appearance: string | null;
@@ -70,6 +71,58 @@ export type CardTag = {
 
 export type CardTagKind = "liked" | "less" | "burden" | "more" | "fine";
 
+export type Questionnaire = {
+  drink_id: string;
+  version: string;
+  aromas: QuestionnaireAroma[];
+  aroma_menu: AromaMenuGroup[];
+  gauges: GaugeSheet;
+  look: LookChoice[];
+};
+
+export type QuestionnaireAroma = {
+  key: string;
+  label: string;
+};
+
+export type AromaMenuGroup = {
+  title: string;
+  aroma_keys: string[];
+};
+
+export type GaugeSheet = {
+  palate: QuestionGauge[];
+  finish: QuestionGauge[];
+};
+
+export type QuestionGauge = {
+  axis: string;
+  label: string;
+  levels: GaugeStep[];
+  ends: string[] | null;
+};
+
+export type GaugeStep = {
+  term: string;
+  hint: string | null;
+};
+
+export type LookChoice = {
+  field: LookField;
+  label: string;
+  prompt: string;
+  options: LookOption[];
+};
+
+export type LookField = "appearance" | "appearance_texture";
+
+export type LookOption = {
+  key: string;
+  label: string;
+  swatch: string | null;
+  icon: string | null;
+};
+
 export type GetMyTastingNoteRequest = {
   p_record_id: string;
 };
@@ -94,3 +147,8 @@ export type IsMyDrinkSavedRequest = {
   p_drink_id: string;
 };
 export type IsMyDrinkSavedResponse = boolean;
+
+export type GetQuestionnaireRequest = {
+  drink_id: string;
+};
+export type GetQuestionnaireResponse = Questionnaire;

@@ -37,3 +37,12 @@ export function kindOfStyle(
   if (!styleKey) return null;
   return KIND_OF_REGIONAL.get(styleKey) ?? REDIRECTS[styleKey] ?? styleKey;
 }
+
+/**
+ * A catalog kind as it is called now: one kept under an older key (a
+ * 도쿠베쓰 준마이) is the kind it has folded into (준마이); any other is
+ * itself.
+ */
+export function kindCalledNow(styleKey: string): string {
+  return REDIRECTS[styleKey] ?? styleKey;
+}

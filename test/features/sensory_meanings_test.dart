@@ -6,28 +6,17 @@ import 'package:soolgyul/src/core/sensory/sensory_question_flow.dart';
 import '../support/sensory_fixtures.dart';
 
 void main() {
-  final vocabulary = serviceVocabulary();
-  final registry = SensoryMeaningRegistry(vocabulary: vocabulary);
+  final offered = offeredAromas();
+  final registry = SensoryMeaningRegistry(aromaLabels: offered);
   final redWine = gaugesFor('wine', 'red_wine');
 
-  test('the aromas offered are the dictionary\'s aroma descriptors, each '
-      'under its own word', () {
-    final aroma = {
-      for (final group in vocabulary['groups'] as List)
-        if (group['domain'] == 'descriptor' &&
-            (group['phases'] as List).contains('aroma'))
-          group['key'] as String: group['label_ko'] as String,
-    };
-    expect(registry.aromaKeys, aroma.keys.toSet());
+  test('the aromas offered are the ones given, each under its own word', () {
+    expect(registry.aromaKeys, offered.keys.toSet());
     // A fruit, a wood note, a smoke note, a flower and a Korean term.
     for (final key in ['cherry', 'vanilla', 'smoke', 'jasmine', 'nuruk']) {
-      expect(registry.aromaLabel(key), aroma[key]);
+      expect(registry.aromaLabel(key), offered[key]);
     }
     expect(registry.aromaLabel('invented'), isNull);
-    expect(
-      () => SensoryMeaningRegistry(vocabulary: {'groups': <Object?>[]}),
-      throwsFormatException,
-    );
   });
 
   test('a flow reads into the stored option keys by question, and nothing '
@@ -91,8 +80,8 @@ void main() {
       'sensory_finish_level': ['level:finish_length:5:liked'],
     });
 
-    // 붉은 체리 was offered once and has folded into 체리: an answer stored
-    // under it is 체리, once.
+    // An aroma no longer offered (the server gives a folded one as the word
+    // it is shown as) is left out.
     final folded = registry.createFlow(redWine);
     registry.restoreAnswers(folded, [
       'aroma:nose:red_cherry:disliked',

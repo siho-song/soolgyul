@@ -1,0 +1,5742 @@
+{
+  "wine/red_wine": {
+    "drink_id": "00000000-0000-4000-8000-000000000001",
+    "version": "sensory-questionnaire-v2",
+    "aromas": [
+      {
+        "key": "apple",
+        "label": "사과"
+      },
+      {
+        "key": "green_apple",
+        "label": "청사과"
+      },
+      {
+        "key": "pear",
+        "label": "배"
+      },
+      {
+        "key": "quince",
+        "label": "모과"
+      },
+      {
+        "key": "peach",
+        "label": "복숭아"
+      },
+      {
+        "key": "apricot",
+        "label": "살구"
+      },
+      {
+        "key": "plum",
+        "label": "자두"
+      },
+      {
+        "key": "ume",
+        "label": "매실"
+      },
+      {
+        "key": "cherry",
+        "label": "체리"
+      },
+      {
+        "key": "black_cherry",
+        "label": "블랙체리"
+      },
+      {
+        "key": "blackcurrant",
+        "label": "블랙커런트"
+      },
+      {
+        "key": "blackberry",
+        "label": "블랙베리"
+      },
+      {
+        "key": "raspberry",
+        "label": "라즈베리"
+      },
+      {
+        "key": "omija_bokbunja",
+        "label": "복분자"
+      },
+      {
+        "key": "strawberry",
+        "label": "딸기"
+      },
+      {
+        "key": "cranberry",
+        "label": "크랜베리"
+      },
+      {
+        "key": "blueberry",
+        "label": "블루베리"
+      },
+      {
+        "key": "passion_fruit",
+        "label": "패션프루트"
+      },
+      {
+        "key": "lychee",
+        "label": "리치"
+      },
+      {
+        "key": "orange",
+        "label": "오렌지"
+      },
+      {
+        "key": "tangerine_mandarin",
+        "label": "감귤"
+      },
+      {
+        "key": "lemon",
+        "label": "레몬"
+      },
+      {
+        "key": "lime",
+        "label": "라임"
+      },
+      {
+        "key": "yuzu",
+        "label": "유자"
+      },
+      {
+        "key": "grape",
+        "label": "포도"
+      },
+      {
+        "key": "green_grape",
+        "label": "청포도"
+      },
+      {
+        "key": "melon",
+        "label": "멜론"
+      },
+      {
+        "key": "korean_melon",
+        "label": "참외"
+      },
+      {
+        "key": "watermelon",
+        "label": "수박"
+      },
+      {
+        "key": "fresh_fig",
+        "label": "무화과"
+      },
+      {
+        "key": "jammy",
+        "label": "과일잼"
+      },
+      {
+        "key": "marmalade",
+        "label": "마멀레이드"
+      },
+      {
+        "key": "prune",
+        "label": "건자두"
+      },
+      {
+        "key": "dried_apricot",
+        "label": "건살구"
+      },
+      {
+        "key": "dried_fig",
+        "label": "건무화과"
+      },
+      {
+        "key": "jujube",
+        "label": "대추"
+      },
+      {
+        "key": "raisin",
+        "label": "건포도"
+      },
+      {
+        "key": "banana",
+        "label": "바나나"
+      },
+      {
+        "key": "coconut",
+        "label": "코코넛"
+      },
+      {
+        "key": "kiwi",
+        "label": "키위"
+      },
+      {
+        "key": "mango",
+        "label": "망고"
+      },
+      {
+        "key": "pineapple",
+        "label": "파인애플"
+      },
+      {
+        "key": "grapefruit",
+        "label": "자몽"
+      },
+      {
+        "key": "pomegranate",
+        "label": "석류"
+      },
+      {
+        "key": "violet",
+        "label": "제비꽃"
+      },
+      {
+        "key": "white_flower",
+        "label": "흰 꽃"
+      },
+      {
+        "key": "red_flower",
+        "label": "붉은 꽃"
+      },
+      {
+        "key": "cherry_plum_blossom",
+        "label": "벚꽃"
+      },
+      {
+        "key": "mint",
+        "label": "민트"
+      },
+      {
+        "key": "eucalyptus",
+        "label": "유칼립투스"
+      },
+      {
+        "key": "herbal",
+        "label": "허브"
+      },
+      {
+        "key": "rosemary",
+        "label": "로즈마리"
+      },
+      {
+        "key": "mugwort",
+        "label": "쑥"
+      },
+      {
+        "key": "grass",
+        "label": "풀"
+      },
+      {
+        "key": "hay",
+        "label": "건초"
+      },
+      {
+        "key": "medicinal_herb",
+        "label": "약초"
+      },
+      {
+        "key": "acacia",
+        "label": "아카시아꽃"
+      },
+      {
+        "key": "jasmine",
+        "label": "자스민"
+      },
+      {
+        "key": "rose",
+        "label": "장미"
+      },
+      {
+        "key": "lavender",
+        "label": "라벤더"
+      },
+      {
+        "key": "chamomile",
+        "label": "캐모마일"
+      },
+      {
+        "key": "green_tea",
+        "label": "녹차"
+      },
+      {
+        "key": "black_tea",
+        "label": "홍차"
+      },
+      {
+        "key": "earl_grey",
+        "label": "얼그레이"
+      },
+      {
+        "key": "tomato",
+        "label": "토마토"
+      },
+      {
+        "key": "brioche",
+        "label": "브리오슈"
+      },
+      {
+        "key": "custard",
+        "label": "커스터드"
+      },
+      {
+        "key": "creme_brulee",
+        "label": "크렘 브륄레"
+      },
+      {
+        "key": "toffee",
+        "label": "토피"
+      },
+      {
+        "key": "cocoa",
+        "label": "코코아"
+      },
+      {
+        "key": "dark_chocolate",
+        "label": "다크초콜릿"
+      },
+      {
+        "key": "milk_chocolate",
+        "label": "밀크초콜릿"
+      },
+      {
+        "key": "chestnut",
+        "label": "밤"
+      },
+      {
+        "key": "pecan",
+        "label": "피칸"
+      },
+      {
+        "key": "peanut",
+        "label": "땅콩"
+      },
+      {
+        "key": "sesame",
+        "label": "참깨"
+      },
+      {
+        "key": "roasted",
+        "label": "로스팅"
+      },
+      {
+        "key": "toast",
+        "label": "토스트"
+      },
+      {
+        "key": "corn",
+        "label": "옥수수"
+      },
+      {
+        "key": "rice",
+        "label": "쌀"
+      },
+      {
+        "key": "scorched_rice",
+        "label": "누룽지"
+      },
+      {
+        "key": "barley",
+        "label": "보리"
+      },
+      {
+        "key": "malt",
+        "label": "맥아"
+      },
+      {
+        "key": "wheat",
+        "label": "밀"
+      },
+      {
+        "key": "vanilla",
+        "label": "바닐라"
+      },
+      {
+        "key": "caramel",
+        "label": "캐러멜"
+      },
+      {
+        "key": "brown_sugar",
+        "label": "흑설탕"
+      },
+      {
+        "key": "maple_syrup",
+        "label": "메이플 시럽"
+      },
+      {
+        "key": "honey",
+        "label": "꿀"
+      },
+      {
+        "key": "candy",
+        "label": "캔디"
+      },
+      {
+        "key": "almond",
+        "label": "아몬드"
+      },
+      {
+        "key": "walnut",
+        "label": "호두"
+      },
+      {
+        "key": "hazelnut",
+        "label": "헤이즐넛"
+      },
+      {
+        "key": "cashew",
+        "label": "캐슈넛"
+      },
+      {
+        "key": "coffee",
+        "label": "커피"
+      },
+      {
+        "key": "mocha",
+        "label": "모카"
+      },
+      {
+        "key": "butter",
+        "label": "버터"
+      },
+      {
+        "key": "cream",
+        "label": "크림"
+      },
+      {
+        "key": "cheese",
+        "label": "치즈"
+      },
+      {
+        "key": "cedar",
+        "label": "삼나무"
+      },
+      {
+        "key": "pine",
+        "label": "솔잎"
+      },
+      {
+        "key": "sandalwood",
+        "label": "백단향"
+      },
+      {
+        "key": "smoke",
+        "label": "스모키"
+      },
+      {
+        "key": "earth",
+        "label": "흙"
+      },
+      {
+        "key": "mushroom",
+        "label": "버섯"
+      },
+      {
+        "key": "wet_stone",
+        "label": "돌"
+      },
+      {
+        "key": "mineral",
+        "label": "미네랄"
+      },
+      {
+        "key": "saline",
+        "label": "바닷바람"
+      },
+      {
+        "key": "savory",
+        "label": "감칠맛"
+      },
+      {
+        "key": "olive",
+        "label": "올리브"
+      },
+      {
+        "key": "pepper",
+        "label": "후추"
+      },
+      {
+        "key": "liquorice",
+        "label": "감초"
+      },
+      {
+        "key": "nutmeg",
+        "label": "육두구"
+      },
+      {
+        "key": "fermentation",
+        "label": "발효향"
+      },
+      {
+        "key": "lactic",
+        "label": "요거트"
+      },
+      {
+        "key": "yeast",
+        "label": "효모"
+      },
+      {
+        "key": "sherry",
+        "label": "셰리"
+      },
+      {
+        "key": "oak",
+        "label": "오크"
+      },
+      {
+        "key": "tobacco",
+        "label": "담배"
+      },
+      {
+        "key": "peat",
+        "label": "피트"
+      },
+      {
+        "key": "cinnamon",
+        "label": "계피"
+      },
+      {
+        "key": "ginger",
+        "label": "생강"
+      },
+      {
+        "key": "clove",
+        "label": "정향"
+      },
+      {
+        "key": "nuruk",
+        "label": "누룩"
+      },
+      {
+        "key": "leather",
+        "label": "가죽"
+      }
+    ],
+    "aroma_menu": [
+      {
+        "title": "과일",
+        "aroma_keys": [
+          "blackberry",
+          "blackcurrant",
+          "raspberry",
+          "blueberry",
+          "cranberry",
+          "strawberry",
+          "black_cherry",
+          "cherry",
+          "plum",
+          "pomegranate",
+          "jammy",
+          "orange",
+          "fresh_fig",
+          "dried_fig",
+          "raisin",
+          "prune"
+        ]
+      },
+      {
+        "title": "꽃·허브",
+        "aroma_keys": [
+          "rose",
+          "red_flower",
+          "violet",
+          "lavender",
+          "herbal",
+          "rosemary",
+          "mint",
+          "eucalyptus",
+          "grass",
+          "hay",
+          "tomato",
+          "black_tea"
+        ]
+      },
+      {
+        "title": "달콤·견과",
+        "aroma_keys": [
+          "vanilla",
+          "honey",
+          "caramel",
+          "brown_sugar",
+          "dark_chocolate",
+          "milk_chocolate",
+          "cocoa",
+          "mocha",
+          "coffee",
+          "almond",
+          "hazelnut",
+          "walnut"
+        ]
+      },
+      {
+        "title": "오크·스파이스",
+        "aroma_keys": [
+          "oak",
+          "cedar",
+          "sandalwood",
+          "toast",
+          "roasted",
+          "cinnamon",
+          "clove",
+          "nutmeg",
+          "pepper",
+          "liquorice",
+          "smoke",
+          "tobacco",
+          "leather",
+          "earth",
+          "mushroom",
+          "mineral",
+          "wet_stone",
+          "fermentation",
+          "savory",
+          "olive"
+        ]
+      }
+    ],
+    "gauges": {
+      "palate": [
+        {
+          "axis": "sweetness",
+          "label": "당도",
+          "levels": [
+            {
+              "term": "본 드라이",
+              "hint": "단맛 없는 깔끔함"
+            },
+            {
+              "term": "드라이",
+              "hint": "산뜻한 기본 드라이"
+            },
+            {
+              "term": "오프드라이",
+              "hint": "은은한 미세한 단맛"
+            },
+            {
+              "term": "세미 스위트",
+              "hint": "기분 좋은 달콤함"
+            },
+            {
+              "term": "스위트",
+              "hint": "디저트처럼 진한 단맛"
+            }
+          ],
+          "ends": [
+            "드라이",
+            "스위트"
+          ]
+        },
+        {
+          "axis": "acidity",
+          "label": "산미",
+          "levels": [
+            {
+              "term": "로우",
+              "hint": "신맛 없는 부드러움"
+            },
+            {
+              "term": "미디엄 로우",
+              "hint": "잔잔하고 둥근 산미"
+            },
+            {
+              "term": "미디엄",
+              "hint": "균형 잡힌 적당한 산미"
+            },
+            {
+              "term": "미디엄 하이",
+              "hint": "입맛 돋우는 상큼함"
+            },
+            {
+              "term": "하이",
+              "hint": "쨍하고 짜릿한 산미"
+            }
+          ],
+          "ends": [
+            "로우",
+            "하이"
+          ]
+        },
+        {
+          "axis": "body",
+          "label": "바디",
+          "levels": [
+            {
+              "term": "라이트",
+              "hint": "물처럼 가벼운 질감"
+            },
+            {
+              "term": "미디엄 라이트",
+              "hint": "가볍지만 결이 있음"
+            },
+            {
+              "term": "미디엄",
+              "hint": "가볍지도 무겁지도 않음"
+            },
+            {
+              "term": "미디엄 풀",
+              "hint": "입안 채우는 진한 무게"
+            },
+            {
+              "term": "풀바디",
+              "hint": "묵직하고 농밀한 존재감"
+            }
+          ],
+          "ends": [
+            "라이트",
+            "풀바디"
+          ]
+        },
+        {
+          "axis": "tannin",
+          "label": "탄닌",
+          "levels": [
+            {
+              "term": "실키",
+              "hint": "떫은맛 없는 매끄러움"
+            },
+            {
+              "term": "소프트",
+              "hint": "부드럽고 은은한 결"
+            },
+            {
+              "term": "미디엄",
+              "hint": "적당한 떫은맛과 구조감"
+            },
+            {
+              "term": "단단함",
+              "hint": "탄탄하고 쫀쫀한 탄닌"
+            },
+            {
+              "term": "풀탄닌",
+              "hint": "진하고 묵직한 떫은맛"
+            }
+          ],
+          "ends": [
+            "실키",
+            "풀탄닌"
+          ]
+        }
+      ],
+      "finish": [
+        {
+          "axis": "finish_length",
+          "label": "여운",
+          "levels": [
+            {
+              "term": "쇼트",
+              "hint": "깔끔하게 뚝 끊기는 끝맛"
+            },
+            {
+              "term": "미디엄 쇼트",
+              "hint": "가볍고 산뜻하게 마무리됨"
+            },
+            {
+              "term": "미디엄",
+              "hint": "적당히 기분 좋게 이어지는 여운"
+            },
+            {
+              "term": "미디엄 롱",
+              "hint": "향긋함이 은은하고 길게 남음"
+            },
+            {
+              "term": "롱 피니시",
+              "hint": "입안 가득 여운이 오래 머무름"
+            }
+          ],
+          "ends": [
+            "쇼트",
+            "롱 피니시"
+          ]
+        },
+        {
+          "axis": "finish_character",
+          "label": "끝맛",
+          "levels": [
+            {
+              "term": "미네랄·깔끔",
+              "hint": null
+            },
+            {
+              "term": "산뜻·드라이",
+              "hint": null
+            },
+            {
+              "term": "밸런스",
+              "hint": null
+            },
+            {
+              "term": "풍미 중심",
+              "hint": null
+            },
+            {
+              "term": "농밀·달콤",
+              "hint": null
+            }
+          ],
+          "ends": [
+            "깔끔함",
+            "진함"
+          ]
+        }
+      ]
+    },
+    "look": [
+      {
+        "field": "appearance",
+        "label": "색",
+        "prompt": "색상을 선택해주세요",
+        "options": [
+          {
+            "key": "purple",
+            "label": "보랏빛",
+            "swatch": "#4E1D3B",
+            "icon": null
+          },
+          {
+            "key": "ruby",
+            "label": "자줏빛",
+            "swatch": "#6E1528",
+            "icon": null
+          },
+          {
+            "key": "deep_ruby",
+            "label": "짙은 루비",
+            "swatch": "#801323",
+            "icon": null
+          },
+          {
+            "key": "garnet",
+            "label": "석류석빛",
+            "swatch": "#932C2A",
+            "icon": null
+          },
+          {
+            "key": "deep_garnet",
+            "label": "짙은 가넷",
+            "swatch": "#741F1A",
+            "icon": null
+          },
+          {
+            "key": "tawny",
+            "label": "벽돌빛",
+            "swatch": "#8A3C1F",
+            "icon": null
+          },
+          {
+            "key": "red_brown",
+            "label": "붉은 갈색",
+            "swatch": "#6E331A",
+            "icon": null
+          },
+          {
+            "key": "brown",
+            "label": "갈색",
+            "swatch": "#55351E",
+            "icon": null
+          }
+        ]
+      },
+      {
+        "field": "appearance_texture",
+        "label": "점성",
+        "prompt": "점성을 선택해주세요",
+        "options": [
+          {
+            "key": "light",
+            "label": "가볍고 산뜻함",
+            "swatch": null,
+            "icon": "legs_light"
+          },
+          {
+            "key": "medium",
+            "label": "매끄럽고 적당함",
+            "swatch": null,
+            "icon": "legs_medium"
+          },
+          {
+            "key": "heavy",
+            "label": "진득하고 오일리함",
+            "swatch": null,
+            "icon": "legs_heavy"
+          }
+        ]
+      }
+    ]
+  },
+  "wine/white_wine": {
+    "drink_id": "00000000-0000-4000-8000-000000000001",
+    "version": "sensory-questionnaire-v2",
+    "aromas": [
+      {
+        "key": "apple",
+        "label": "사과"
+      },
+      {
+        "key": "green_apple",
+        "label": "청사과"
+      },
+      {
+        "key": "pear",
+        "label": "배"
+      },
+      {
+        "key": "quince",
+        "label": "모과"
+      },
+      {
+        "key": "peach",
+        "label": "복숭아"
+      },
+      {
+        "key": "apricot",
+        "label": "살구"
+      },
+      {
+        "key": "plum",
+        "label": "자두"
+      },
+      {
+        "key": "ume",
+        "label": "매실"
+      },
+      {
+        "key": "cherry",
+        "label": "체리"
+      },
+      {
+        "key": "black_cherry",
+        "label": "블랙체리"
+      },
+      {
+        "key": "blackcurrant",
+        "label": "블랙커런트"
+      },
+      {
+        "key": "blackberry",
+        "label": "블랙베리"
+      },
+      {
+        "key": "raspberry",
+        "label": "라즈베리"
+      },
+      {
+        "key": "omija_bokbunja",
+        "label": "복분자"
+      },
+      {
+        "key": "strawberry",
+        "label": "딸기"
+      },
+      {
+        "key": "cranberry",
+        "label": "크랜베리"
+      },
+      {
+        "key": "blueberry",
+        "label": "블루베리"
+      },
+      {
+        "key": "passion_fruit",
+        "label": "패션프루트"
+      },
+      {
+        "key": "lychee",
+        "label": "리치"
+      },
+      {
+        "key": "orange",
+        "label": "오렌지"
+      },
+      {
+        "key": "tangerine_mandarin",
+        "label": "감귤"
+      },
+      {
+        "key": "lemon",
+        "label": "레몬"
+      },
+      {
+        "key": "lime",
+        "label": "라임"
+      },
+      {
+        "key": "yuzu",
+        "label": "유자"
+      },
+      {
+        "key": "grape",
+        "label": "포도"
+      },
+      {
+        "key": "green_grape",
+        "label": "청포도"
+      },
+      {
+        "key": "melon",
+        "label": "멜론"
+      },
+      {
+        "key": "korean_melon",
+        "label": "참외"
+      },
+      {
+        "key": "watermelon",
+        "label": "수박"
+      },
+      {
+        "key": "fresh_fig",
+        "label": "무화과"
+      },
+      {
+        "key": "jammy",
+        "label": "과일잼"
+      },
+      {
+        "key": "marmalade",
+        "label": "마멀레이드"
+      },
+      {
+        "key": "prune",
+        "label": "건자두"
+      },
+      {
+        "key": "dried_apricot",
+        "label": "건살구"
+      },
+      {
+        "key": "dried_fig",
+        "label": "건무화과"
+      },
+      {
+        "key": "jujube",
+        "label": "대추"
+      },
+      {
+        "key": "raisin",
+        "label": "건포도"
+      },
+      {
+        "key": "banana",
+        "label": "바나나"
+      },
+      {
+        "key": "coconut",
+        "label": "코코넛"
+      },
+      {
+        "key": "kiwi",
+        "label": "키위"
+      },
+      {
+        "key": "mango",
+        "label": "망고"
+      },
+      {
+        "key": "pineapple",
+        "label": "파인애플"
+      },
+      {
+        "key": "grapefruit",
+        "label": "자몽"
+      },
+      {
+        "key": "pomegranate",
+        "label": "석류"
+      },
+      {
+        "key": "violet",
+        "label": "제비꽃"
+      },
+      {
+        "key": "white_flower",
+        "label": "흰 꽃"
+      },
+      {
+        "key": "red_flower",
+        "label": "붉은 꽃"
+      },
+      {
+        "key": "cherry_plum_blossom",
+        "label": "벚꽃"
+      },
+      {
+        "key": "mint",
+        "label": "민트"
+      },
+      {
+        "key": "eucalyptus",
+        "label": "유칼립투스"
+      },
+      {
+        "key": "herbal",
+        "label": "허브"
+      },
+      {
+        "key": "rosemary",
+        "label": "로즈마리"
+      },
+      {
+        "key": "mugwort",
+        "label": "쑥"
+      },
+      {
+        "key": "grass",
+        "label": "풀"
+      },
+      {
+        "key": "hay",
+        "label": "건초"
+      },
+      {
+        "key": "medicinal_herb",
+        "label": "약초"
+      },
+      {
+        "key": "acacia",
+        "label": "아카시아꽃"
+      },
+      {
+        "key": "jasmine",
+        "label": "자스민"
+      },
+      {
+        "key": "rose",
+        "label": "장미"
+      },
+      {
+        "key": "lavender",
+        "label": "라벤더"
+      },
+      {
+        "key": "chamomile",
+        "label": "캐모마일"
+      },
+      {
+        "key": "green_tea",
+        "label": "녹차"
+      },
+      {
+        "key": "black_tea",
+        "label": "홍차"
+      },
+      {
+        "key": "earl_grey",
+        "label": "얼그레이"
+      },
+      {
+        "key": "tomato",
+        "label": "토마토"
+      },
+      {
+        "key": "brioche",
+        "label": "브리오슈"
+      },
+      {
+        "key": "custard",
+        "label": "커스터드"
+      },
+      {
+        "key": "creme_brulee",
+        "label": "크렘 브륄레"
+      },
+      {
+        "key": "toffee",
+        "label": "토피"
+      },
+      {
+        "key": "cocoa",
+        "label": "코코아"
+      },
+      {
+        "key": "dark_chocolate",
+        "label": "다크초콜릿"
+      },
+      {
+        "key": "milk_chocolate",
+        "label": "밀크초콜릿"
+      },
+      {
+        "key": "chestnut",
+        "label": "밤"
+      },
+      {
+        "key": "pecan",
+        "label": "피칸"
+      },
+      {
+        "key": "peanut",
+        "label": "땅콩"
+      },
+      {
+        "key": "sesame",
+        "label": "참깨"
+      },
+      {
+        "key": "roasted",
+        "label": "로스팅"
+      },
+      {
+        "key": "toast",
+        "label": "토스트"
+      },
+      {
+        "key": "corn",
+        "label": "옥수수"
+      },
+      {
+        "key": "rice",
+        "label": "쌀"
+      },
+      {
+        "key": "scorched_rice",
+        "label": "누룽지"
+      },
+      {
+        "key": "barley",
+        "label": "보리"
+      },
+      {
+        "key": "malt",
+        "label": "맥아"
+      },
+      {
+        "key": "wheat",
+        "label": "밀"
+      },
+      {
+        "key": "vanilla",
+        "label": "바닐라"
+      },
+      {
+        "key": "caramel",
+        "label": "캐러멜"
+      },
+      {
+        "key": "brown_sugar",
+        "label": "흑설탕"
+      },
+      {
+        "key": "maple_syrup",
+        "label": "메이플 시럽"
+      },
+      {
+        "key": "honey",
+        "label": "꿀"
+      },
+      {
+        "key": "candy",
+        "label": "캔디"
+      },
+      {
+        "key": "almond",
+        "label": "아몬드"
+      },
+      {
+        "key": "walnut",
+        "label": "호두"
+      },
+      {
+        "key": "hazelnut",
+        "label": "헤이즐넛"
+      },
+      {
+        "key": "cashew",
+        "label": "캐슈넛"
+      },
+      {
+        "key": "coffee",
+        "label": "커피"
+      },
+      {
+        "key": "mocha",
+        "label": "모카"
+      },
+      {
+        "key": "butter",
+        "label": "버터"
+      },
+      {
+        "key": "cream",
+        "label": "크림"
+      },
+      {
+        "key": "cheese",
+        "label": "치즈"
+      },
+      {
+        "key": "cedar",
+        "label": "삼나무"
+      },
+      {
+        "key": "pine",
+        "label": "솔잎"
+      },
+      {
+        "key": "sandalwood",
+        "label": "백단향"
+      },
+      {
+        "key": "smoke",
+        "label": "스모키"
+      },
+      {
+        "key": "earth",
+        "label": "흙"
+      },
+      {
+        "key": "mushroom",
+        "label": "버섯"
+      },
+      {
+        "key": "wet_stone",
+        "label": "돌"
+      },
+      {
+        "key": "mineral",
+        "label": "미네랄"
+      },
+      {
+        "key": "saline",
+        "label": "바닷바람"
+      },
+      {
+        "key": "savory",
+        "label": "감칠맛"
+      },
+      {
+        "key": "olive",
+        "label": "올리브"
+      },
+      {
+        "key": "pepper",
+        "label": "후추"
+      },
+      {
+        "key": "liquorice",
+        "label": "감초"
+      },
+      {
+        "key": "nutmeg",
+        "label": "육두구"
+      },
+      {
+        "key": "fermentation",
+        "label": "발효향"
+      },
+      {
+        "key": "lactic",
+        "label": "요거트"
+      },
+      {
+        "key": "yeast",
+        "label": "효모"
+      },
+      {
+        "key": "sherry",
+        "label": "셰리"
+      },
+      {
+        "key": "oak",
+        "label": "오크"
+      },
+      {
+        "key": "tobacco",
+        "label": "담배"
+      },
+      {
+        "key": "peat",
+        "label": "피트"
+      },
+      {
+        "key": "cinnamon",
+        "label": "계피"
+      },
+      {
+        "key": "ginger",
+        "label": "생강"
+      },
+      {
+        "key": "clove",
+        "label": "정향"
+      },
+      {
+        "key": "nuruk",
+        "label": "누룩"
+      },
+      {
+        "key": "leather",
+        "label": "가죽"
+      }
+    ],
+    "aroma_menu": [
+      {
+        "title": "과일",
+        "aroma_keys": [
+          "raspberry",
+          "cranberry",
+          "strawberry",
+          "cherry",
+          "pomegranate",
+          "lemon",
+          "lime",
+          "yuzu",
+          "grapefruit",
+          "orange",
+          "tangerine_mandarin",
+          "apple",
+          "green_apple",
+          "pear",
+          "quince",
+          "peach",
+          "apricot",
+          "dried_apricot",
+          "grape",
+          "green_grape",
+          "melon",
+          "watermelon",
+          "pineapple",
+          "mango",
+          "passion_fruit",
+          "lychee",
+          "kiwi",
+          "candy"
+        ]
+      },
+      {
+        "title": "꽃·허브",
+        "aroma_keys": [
+          "white_flower",
+          "acacia",
+          "jasmine",
+          "chamomile",
+          "rose",
+          "herbal",
+          "mint",
+          "grass",
+          "hay",
+          "green_tea",
+          "earl_grey",
+          "sandalwood",
+          "pepper",
+          "ginger"
+        ]
+      },
+      {
+        "title": "달콤·빵",
+        "aroma_keys": [
+          "vanilla",
+          "honey",
+          "custard",
+          "creme_brulee",
+          "brioche",
+          "toast",
+          "butter",
+          "cream",
+          "cheese",
+          "almond",
+          "hazelnut",
+          "cashew"
+        ]
+      },
+      {
+        "title": "미네랄·발효",
+        "aroma_keys": [
+          "yeast",
+          "oak",
+          "earth",
+          "mineral",
+          "wet_stone",
+          "saline",
+          "fermentation"
+        ]
+      }
+    ],
+    "gauges": {
+      "palate": [
+        {
+          "axis": "sweetness",
+          "label": "당도",
+          "levels": [
+            {
+              "term": "본 드라이",
+              "hint": "단맛 없는 깔끔함"
+            },
+            {
+              "term": "드라이",
+              "hint": "산뜻한 기본 드라이"
+            },
+            {
+              "term": "오프드라이",
+              "hint": "은은한 미세한 단맛"
+            },
+            {
+              "term": "세미 스위트",
+              "hint": "기분 좋은 달콤함"
+            },
+            {
+              "term": "스위트",
+              "hint": "디저트처럼 진한 단맛"
+            }
+          ],
+          "ends": [
+            "드라이",
+            "스위트"
+          ]
+        },
+        {
+          "axis": "acidity",
+          "label": "산미",
+          "levels": [
+            {
+              "term": "로우",
+              "hint": "신맛 없는 부드러움"
+            },
+            {
+              "term": "미디엄 로우",
+              "hint": "잔잔하고 둥근 산미"
+            },
+            {
+              "term": "미디엄",
+              "hint": "균형 잡힌 적당한 산미"
+            },
+            {
+              "term": "미디엄 하이",
+              "hint": "입맛 돋우는 상큼함"
+            },
+            {
+              "term": "하이",
+              "hint": "쨍하고 짜릿한 산미"
+            }
+          ],
+          "ends": [
+            "로우",
+            "하이"
+          ]
+        },
+        {
+          "axis": "body",
+          "label": "바디",
+          "levels": [
+            {
+              "term": "라이트",
+              "hint": "물처럼 가벼운 질감"
+            },
+            {
+              "term": "미디엄 라이트",
+              "hint": "가볍지만 결이 있음"
+            },
+            {
+              "term": "미디엄",
+              "hint": "가볍지도 무겁지도 않음"
+            },
+            {
+              "term": "미디엄 풀",
+              "hint": "입안 채우는 진한 무게"
+            },
+            {
+              "term": "풀바디",
+              "hint": "묵직하고 농밀한 존재감"
+            }
+          ],
+          "ends": [
+            "라이트",
+            "풀바디"
+          ]
+        }
+      ],
+      "finish": [
+        {
+          "axis": "finish_length",
+          "label": "여운",
+          "levels": [
+            {
+              "term": "쇼트",
+              "hint": "깔끔하게 뚝 끊기는 끝맛"
+            },
+            {
+              "term": "미디엄 쇼트",
+              "hint": "가볍고 산뜻하게 마무리됨"
+            },
+            {
+              "term": "미디엄",
+              "hint": "적당히 기분 좋게 이어지는 여운"
+            },
+            {
+              "term": "미디엄 롱",
+              "hint": "향긋함이 은은하고 길게 남음"
+            },
+            {
+              "term": "롱 피니시",
+              "hint": "입안 가득 여운이 오래 머무름"
+            }
+          ],
+          "ends": [
+            "쇼트",
+            "롱 피니시"
+          ]
+        },
+        {
+          "axis": "finish_character",
+          "label": "끝맛",
+          "levels": [
+            {
+              "term": "미네랄·깔끔",
+              "hint": null
+            },
+            {
+              "term": "산뜻·드라이",
+              "hint": null
+            },
+            {
+              "term": "밸런스",
+              "hint": null
+            },
+            {
+              "term": "풍미 중심",
+              "hint": null
+            },
+            {
+              "term": "농밀·달콤",
+              "hint": null
+            }
+          ],
+          "ends": [
+            "깔끔함",
+            "진함"
+          ]
+        }
+      ]
+    },
+    "look": [
+      {
+        "field": "appearance",
+        "label": "색",
+        "prompt": "색상을 선택해주세요",
+        "options": [
+          {
+            "key": "water",
+            "label": "물빛",
+            "swatch": "#F9F9F0",
+            "icon": null
+          },
+          {
+            "key": "green_yellow",
+            "label": "연한 녹황색",
+            "swatch": "#E6EBB2",
+            "icon": null
+          },
+          {
+            "key": "lemon",
+            "label": "레몬색",
+            "swatch": "#EFDB68",
+            "icon": null
+          },
+          {
+            "key": "straw",
+            "label": "짚색",
+            "swatch": "#E2C75E",
+            "icon": null
+          },
+          {
+            "key": "pale_gold",
+            "label": "연한 금빛",
+            "swatch": "#D8B43C",
+            "icon": null
+          },
+          {
+            "key": "gold",
+            "label": "황금색",
+            "swatch": "#C79E2E",
+            "icon": null
+          },
+          {
+            "key": "deep_gold",
+            "label": "짙은 골드",
+            "swatch": "#B28325",
+            "icon": null
+          },
+          {
+            "key": "amber",
+            "label": "호박색",
+            "swatch": "#AA6F1E",
+            "icon": null
+          },
+          {
+            "key": "tawny",
+            "label": "황갈색",
+            "swatch": "#8E561F",
+            "icon": null
+          },
+          {
+            "key": "brown",
+            "label": "갈색",
+            "swatch": "#6A3C16",
+            "icon": null
+          }
+        ]
+      },
+      {
+        "field": "appearance_texture",
+        "label": "점성",
+        "prompt": "점성을 선택해주세요",
+        "options": [
+          {
+            "key": "light",
+            "label": "가볍고 산뜻함",
+            "swatch": null,
+            "icon": "legs_light"
+          },
+          {
+            "key": "medium",
+            "label": "매끄럽고 적당함",
+            "swatch": null,
+            "icon": "legs_medium"
+          },
+          {
+            "key": "heavy",
+            "label": "진득하고 오일리함",
+            "swatch": null,
+            "icon": "legs_heavy"
+          }
+        ]
+      }
+    ]
+  },
+  "wine/sparkling_wine": {
+    "drink_id": "00000000-0000-4000-8000-000000000001",
+    "version": "sensory-questionnaire-v2",
+    "aromas": [
+      {
+        "key": "apple",
+        "label": "사과"
+      },
+      {
+        "key": "green_apple",
+        "label": "청사과"
+      },
+      {
+        "key": "pear",
+        "label": "배"
+      },
+      {
+        "key": "quince",
+        "label": "모과"
+      },
+      {
+        "key": "peach",
+        "label": "복숭아"
+      },
+      {
+        "key": "apricot",
+        "label": "살구"
+      },
+      {
+        "key": "plum",
+        "label": "자두"
+      },
+      {
+        "key": "ume",
+        "label": "매실"
+      },
+      {
+        "key": "cherry",
+        "label": "체리"
+      },
+      {
+        "key": "black_cherry",
+        "label": "블랙체리"
+      },
+      {
+        "key": "blackcurrant",
+        "label": "블랙커런트"
+      },
+      {
+        "key": "blackberry",
+        "label": "블랙베리"
+      },
+      {
+        "key": "raspberry",
+        "label": "라즈베리"
+      },
+      {
+        "key": "omija_bokbunja",
+        "label": "복분자"
+      },
+      {
+        "key": "strawberry",
+        "label": "딸기"
+      },
+      {
+        "key": "cranberry",
+        "label": "크랜베리"
+      },
+      {
+        "key": "blueberry",
+        "label": "블루베리"
+      },
+      {
+        "key": "passion_fruit",
+        "label": "패션프루트"
+      },
+      {
+        "key": "lychee",
+        "label": "리치"
+      },
+      {
+        "key": "orange",
+        "label": "오렌지"
+      },
+      {
+        "key": "tangerine_mandarin",
+        "label": "감귤"
+      },
+      {
+        "key": "lemon",
+        "label": "레몬"
+      },
+      {
+        "key": "lime",
+        "label": "라임"
+      },
+      {
+        "key": "yuzu",
+        "label": "유자"
+      },
+      {
+        "key": "grape",
+        "label": "포도"
+      },
+      {
+        "key": "green_grape",
+        "label": "청포도"
+      },
+      {
+        "key": "melon",
+        "label": "멜론"
+      },
+      {
+        "key": "korean_melon",
+        "label": "참외"
+      },
+      {
+        "key": "watermelon",
+        "label": "수박"
+      },
+      {
+        "key": "fresh_fig",
+        "label": "무화과"
+      },
+      {
+        "key": "jammy",
+        "label": "과일잼"
+      },
+      {
+        "key": "marmalade",
+        "label": "마멀레이드"
+      },
+      {
+        "key": "prune",
+        "label": "건자두"
+      },
+      {
+        "key": "dried_apricot",
+        "label": "건살구"
+      },
+      {
+        "key": "dried_fig",
+        "label": "건무화과"
+      },
+      {
+        "key": "jujube",
+        "label": "대추"
+      },
+      {
+        "key": "raisin",
+        "label": "건포도"
+      },
+      {
+        "key": "banana",
+        "label": "바나나"
+      },
+      {
+        "key": "coconut",
+        "label": "코코넛"
+      },
+      {
+        "key": "kiwi",
+        "label": "키위"
+      },
+      {
+        "key": "mango",
+        "label": "망고"
+      },
+      {
+        "key": "pineapple",
+        "label": "파인애플"
+      },
+      {
+        "key": "grapefruit",
+        "label": "자몽"
+      },
+      {
+        "key": "pomegranate",
+        "label": "석류"
+      },
+      {
+        "key": "violet",
+        "label": "제비꽃"
+      },
+      {
+        "key": "white_flower",
+        "label": "흰 꽃"
+      },
+      {
+        "key": "red_flower",
+        "label": "붉은 꽃"
+      },
+      {
+        "key": "cherry_plum_blossom",
+        "label": "벚꽃"
+      },
+      {
+        "key": "mint",
+        "label": "민트"
+      },
+      {
+        "key": "eucalyptus",
+        "label": "유칼립투스"
+      },
+      {
+        "key": "herbal",
+        "label": "허브"
+      },
+      {
+        "key": "rosemary",
+        "label": "로즈마리"
+      },
+      {
+        "key": "mugwort",
+        "label": "쑥"
+      },
+      {
+        "key": "grass",
+        "label": "풀"
+      },
+      {
+        "key": "hay",
+        "label": "건초"
+      },
+      {
+        "key": "medicinal_herb",
+        "label": "약초"
+      },
+      {
+        "key": "acacia",
+        "label": "아카시아꽃"
+      },
+      {
+        "key": "jasmine",
+        "label": "자스민"
+      },
+      {
+        "key": "rose",
+        "label": "장미"
+      },
+      {
+        "key": "lavender",
+        "label": "라벤더"
+      },
+      {
+        "key": "chamomile",
+        "label": "캐모마일"
+      },
+      {
+        "key": "green_tea",
+        "label": "녹차"
+      },
+      {
+        "key": "black_tea",
+        "label": "홍차"
+      },
+      {
+        "key": "earl_grey",
+        "label": "얼그레이"
+      },
+      {
+        "key": "tomato",
+        "label": "토마토"
+      },
+      {
+        "key": "brioche",
+        "label": "브리오슈"
+      },
+      {
+        "key": "custard",
+        "label": "커스터드"
+      },
+      {
+        "key": "creme_brulee",
+        "label": "크렘 브륄레"
+      },
+      {
+        "key": "toffee",
+        "label": "토피"
+      },
+      {
+        "key": "cocoa",
+        "label": "코코아"
+      },
+      {
+        "key": "dark_chocolate",
+        "label": "다크초콜릿"
+      },
+      {
+        "key": "milk_chocolate",
+        "label": "밀크초콜릿"
+      },
+      {
+        "key": "chestnut",
+        "label": "밤"
+      },
+      {
+        "key": "pecan",
+        "label": "피칸"
+      },
+      {
+        "key": "peanut",
+        "label": "땅콩"
+      },
+      {
+        "key": "sesame",
+        "label": "참깨"
+      },
+      {
+        "key": "roasted",
+        "label": "로스팅"
+      },
+      {
+        "key": "toast",
+        "label": "토스트"
+      },
+      {
+        "key": "corn",
+        "label": "옥수수"
+      },
+      {
+        "key": "rice",
+        "label": "쌀"
+      },
+      {
+        "key": "scorched_rice",
+        "label": "누룽지"
+      },
+      {
+        "key": "barley",
+        "label": "보리"
+      },
+      {
+        "key": "malt",
+        "label": "맥아"
+      },
+      {
+        "key": "wheat",
+        "label": "밀"
+      },
+      {
+        "key": "vanilla",
+        "label": "바닐라"
+      },
+      {
+        "key": "caramel",
+        "label": "캐러멜"
+      },
+      {
+        "key": "brown_sugar",
+        "label": "흑설탕"
+      },
+      {
+        "key": "maple_syrup",
+        "label": "메이플 시럽"
+      },
+      {
+        "key": "honey",
+        "label": "꿀"
+      },
+      {
+        "key": "candy",
+        "label": "캔디"
+      },
+      {
+        "key": "almond",
+        "label": "아몬드"
+      },
+      {
+        "key": "walnut",
+        "label": "호두"
+      },
+      {
+        "key": "hazelnut",
+        "label": "헤이즐넛"
+      },
+      {
+        "key": "cashew",
+        "label": "캐슈넛"
+      },
+      {
+        "key": "coffee",
+        "label": "커피"
+      },
+      {
+        "key": "mocha",
+        "label": "모카"
+      },
+      {
+        "key": "butter",
+        "label": "버터"
+      },
+      {
+        "key": "cream",
+        "label": "크림"
+      },
+      {
+        "key": "cheese",
+        "label": "치즈"
+      },
+      {
+        "key": "cedar",
+        "label": "삼나무"
+      },
+      {
+        "key": "pine",
+        "label": "솔잎"
+      },
+      {
+        "key": "sandalwood",
+        "label": "백단향"
+      },
+      {
+        "key": "smoke",
+        "label": "스모키"
+      },
+      {
+        "key": "earth",
+        "label": "흙"
+      },
+      {
+        "key": "mushroom",
+        "label": "버섯"
+      },
+      {
+        "key": "wet_stone",
+        "label": "돌"
+      },
+      {
+        "key": "mineral",
+        "label": "미네랄"
+      },
+      {
+        "key": "saline",
+        "label": "바닷바람"
+      },
+      {
+        "key": "savory",
+        "label": "감칠맛"
+      },
+      {
+        "key": "olive",
+        "label": "올리브"
+      },
+      {
+        "key": "pepper",
+        "label": "후추"
+      },
+      {
+        "key": "liquorice",
+        "label": "감초"
+      },
+      {
+        "key": "nutmeg",
+        "label": "육두구"
+      },
+      {
+        "key": "fermentation",
+        "label": "발효향"
+      },
+      {
+        "key": "lactic",
+        "label": "요거트"
+      },
+      {
+        "key": "yeast",
+        "label": "효모"
+      },
+      {
+        "key": "sherry",
+        "label": "셰리"
+      },
+      {
+        "key": "oak",
+        "label": "오크"
+      },
+      {
+        "key": "tobacco",
+        "label": "담배"
+      },
+      {
+        "key": "peat",
+        "label": "피트"
+      },
+      {
+        "key": "cinnamon",
+        "label": "계피"
+      },
+      {
+        "key": "ginger",
+        "label": "생강"
+      },
+      {
+        "key": "clove",
+        "label": "정향"
+      },
+      {
+        "key": "nuruk",
+        "label": "누룩"
+      },
+      {
+        "key": "leather",
+        "label": "가죽"
+      }
+    ],
+    "aroma_menu": [
+      {
+        "title": "과일",
+        "aroma_keys": [
+          "raspberry",
+          "cranberry",
+          "strawberry",
+          "cherry",
+          "pomegranate",
+          "lemon",
+          "lime",
+          "yuzu",
+          "grapefruit",
+          "orange",
+          "tangerine_mandarin",
+          "apple",
+          "green_apple",
+          "pear",
+          "quince",
+          "peach",
+          "apricot",
+          "dried_apricot",
+          "grape",
+          "green_grape",
+          "melon",
+          "watermelon",
+          "pineapple",
+          "mango",
+          "passion_fruit",
+          "lychee",
+          "kiwi",
+          "candy"
+        ]
+      },
+      {
+        "title": "꽃·허브",
+        "aroma_keys": [
+          "white_flower",
+          "acacia",
+          "jasmine",
+          "chamomile",
+          "rose",
+          "herbal",
+          "mint",
+          "grass",
+          "hay",
+          "green_tea",
+          "earl_grey",
+          "sandalwood",
+          "pepper",
+          "ginger"
+        ]
+      },
+      {
+        "title": "달콤·빵",
+        "aroma_keys": [
+          "vanilla",
+          "honey",
+          "custard",
+          "creme_brulee",
+          "brioche",
+          "toast",
+          "butter",
+          "cream",
+          "cheese",
+          "almond",
+          "hazelnut",
+          "cashew"
+        ]
+      },
+      {
+        "title": "미네랄·발효",
+        "aroma_keys": [
+          "yeast",
+          "oak",
+          "earth",
+          "mineral",
+          "wet_stone",
+          "saline",
+          "fermentation"
+        ]
+      }
+    ],
+    "gauges": {
+      "palate": [
+        {
+          "axis": "sweetness",
+          "label": "당도",
+          "levels": [
+            {
+              "term": "본 드라이",
+              "hint": "단맛 없는 깔끔함"
+            },
+            {
+              "term": "드라이",
+              "hint": "산뜻한 기본 드라이"
+            },
+            {
+              "term": "오프드라이",
+              "hint": "은은한 미세한 단맛"
+            },
+            {
+              "term": "세미 스위트",
+              "hint": "기분 좋은 달콤함"
+            },
+            {
+              "term": "스위트",
+              "hint": "디저트처럼 진한 단맛"
+            }
+          ],
+          "ends": [
+            "드라이",
+            "스위트"
+          ]
+        },
+        {
+          "axis": "acidity",
+          "label": "산미",
+          "levels": [
+            {
+              "term": "로우",
+              "hint": "신맛 없는 부드러움"
+            },
+            {
+              "term": "미디엄 로우",
+              "hint": "잔잔하고 둥근 산미"
+            },
+            {
+              "term": "미디엄",
+              "hint": "균형 잡힌 적당한 산미"
+            },
+            {
+              "term": "미디엄 하이",
+              "hint": "입맛 돋우는 상큼함"
+            },
+            {
+              "term": "하이",
+              "hint": "쨍하고 짜릿한 산미"
+            }
+          ],
+          "ends": [
+            "로우",
+            "하이"
+          ]
+        },
+        {
+          "axis": "body",
+          "label": "바디",
+          "levels": [
+            {
+              "term": "라이트",
+              "hint": "물처럼 가벼운 질감"
+            },
+            {
+              "term": "미디엄 라이트",
+              "hint": "가볍지만 결이 있음"
+            },
+            {
+              "term": "미디엄",
+              "hint": "가볍지도 무겁지도 않음"
+            },
+            {
+              "term": "미디엄 풀",
+              "hint": "입안 채우는 진한 무게"
+            },
+            {
+              "term": "풀바디",
+              "hint": "묵직하고 농밀한 존재감"
+            }
+          ],
+          "ends": [
+            "라이트",
+            "풀바디"
+          ]
+        },
+        {
+          "axis": "sparkling",
+          "label": "탄산",
+          "levels": [
+            {
+              "term": "젠틀",
+              "hint": "기포 거의 없음"
+            },
+            {
+              "term": "프리잔떼",
+              "hint": "은은하고 부드러운 약탄산"
+            },
+            {
+              "term": "미디엄",
+              "hint": "적당하고 기분 좋은 기포"
+            },
+            {
+              "term": "크리스피",
+              "hint": "경쾌하고 톡 쏘는 탄산"
+            },
+            {
+              "term": "비거러스",
+              "hint": "강렬하고 폭발적인 청량감"
+            }
+          ],
+          "ends": [
+            "잔잔함",
+            "강렬함"
+          ]
+        }
+      ],
+      "finish": [
+        {
+          "axis": "finish_length",
+          "label": "여운",
+          "levels": [
+            {
+              "term": "쇼트",
+              "hint": "깔끔하게 뚝 끊기는 끝맛"
+            },
+            {
+              "term": "미디엄 쇼트",
+              "hint": "가볍고 산뜻하게 마무리됨"
+            },
+            {
+              "term": "미디엄",
+              "hint": "적당히 기분 좋게 이어지는 여운"
+            },
+            {
+              "term": "미디엄 롱",
+              "hint": "향긋함이 은은하고 길게 남음"
+            },
+            {
+              "term": "롱 피니시",
+              "hint": "입안 가득 여운이 오래 머무름"
+            }
+          ],
+          "ends": [
+            "쇼트",
+            "롱 피니시"
+          ]
+        },
+        {
+          "axis": "finish_character",
+          "label": "끝맛",
+          "levels": [
+            {
+              "term": "미네랄·깔끔",
+              "hint": null
+            },
+            {
+              "term": "산뜻·드라이",
+              "hint": null
+            },
+            {
+              "term": "밸런스",
+              "hint": null
+            },
+            {
+              "term": "풍미 중심",
+              "hint": null
+            },
+            {
+              "term": "농밀·달콤",
+              "hint": null
+            }
+          ],
+          "ends": [
+            "깔끔함",
+            "진함"
+          ]
+        }
+      ]
+    },
+    "look": [
+      {
+        "field": "appearance",
+        "label": "색",
+        "prompt": "색상을 선택해주세요",
+        "options": [
+          {
+            "key": "water",
+            "label": "물빛",
+            "swatch": "#F9F9F0",
+            "icon": null
+          },
+          {
+            "key": "green_yellow",
+            "label": "연한 녹황색",
+            "swatch": "#E6EBB2",
+            "icon": null
+          },
+          {
+            "key": "lemon",
+            "label": "레몬색",
+            "swatch": "#EFDB68",
+            "icon": null
+          },
+          {
+            "key": "straw",
+            "label": "짚색",
+            "swatch": "#E2C75E",
+            "icon": null
+          },
+          {
+            "key": "pale_gold",
+            "label": "연한 금빛",
+            "swatch": "#D8B43C",
+            "icon": null
+          },
+          {
+            "key": "gold",
+            "label": "황금색",
+            "swatch": "#C79E2E",
+            "icon": null
+          },
+          {
+            "key": "deep_gold",
+            "label": "짙은 골드",
+            "swatch": "#B28325",
+            "icon": null
+          },
+          {
+            "key": "amber",
+            "label": "호박색",
+            "swatch": "#AA6F1E",
+            "icon": null
+          },
+          {
+            "key": "tawny",
+            "label": "황갈색",
+            "swatch": "#8E561F",
+            "icon": null
+          },
+          {
+            "key": "brown",
+            "label": "갈색",
+            "swatch": "#6A3C16",
+            "icon": null
+          }
+        ]
+      },
+      {
+        "field": "appearance_texture",
+        "label": "점성",
+        "prompt": "점성을 선택해주세요",
+        "options": [
+          {
+            "key": "light",
+            "label": "가볍고 산뜻함",
+            "swatch": null,
+            "icon": "legs_light"
+          },
+          {
+            "key": "medium",
+            "label": "매끄럽고 적당함",
+            "swatch": null,
+            "icon": "legs_medium"
+          },
+          {
+            "key": "heavy",
+            "label": "진득하고 오일리함",
+            "swatch": null,
+            "icon": "legs_heavy"
+          }
+        ]
+      }
+    ]
+  },
+  "whisky/single_malt_whisky": {
+    "drink_id": "00000000-0000-4000-8000-000000000001",
+    "version": "sensory-questionnaire-v2",
+    "aromas": [
+      {
+        "key": "apple",
+        "label": "사과"
+      },
+      {
+        "key": "green_apple",
+        "label": "청사과"
+      },
+      {
+        "key": "pear",
+        "label": "배"
+      },
+      {
+        "key": "quince",
+        "label": "모과"
+      },
+      {
+        "key": "peach",
+        "label": "복숭아"
+      },
+      {
+        "key": "apricot",
+        "label": "살구"
+      },
+      {
+        "key": "plum",
+        "label": "자두"
+      },
+      {
+        "key": "ume",
+        "label": "매실"
+      },
+      {
+        "key": "cherry",
+        "label": "체리"
+      },
+      {
+        "key": "black_cherry",
+        "label": "블랙체리"
+      },
+      {
+        "key": "blackcurrant",
+        "label": "블랙커런트"
+      },
+      {
+        "key": "blackberry",
+        "label": "블랙베리"
+      },
+      {
+        "key": "raspberry",
+        "label": "라즈베리"
+      },
+      {
+        "key": "omija_bokbunja",
+        "label": "복분자"
+      },
+      {
+        "key": "strawberry",
+        "label": "딸기"
+      },
+      {
+        "key": "cranberry",
+        "label": "크랜베리"
+      },
+      {
+        "key": "blueberry",
+        "label": "블루베리"
+      },
+      {
+        "key": "passion_fruit",
+        "label": "패션프루트"
+      },
+      {
+        "key": "lychee",
+        "label": "리치"
+      },
+      {
+        "key": "orange",
+        "label": "오렌지"
+      },
+      {
+        "key": "tangerine_mandarin",
+        "label": "감귤"
+      },
+      {
+        "key": "lemon",
+        "label": "레몬"
+      },
+      {
+        "key": "lime",
+        "label": "라임"
+      },
+      {
+        "key": "yuzu",
+        "label": "유자"
+      },
+      {
+        "key": "grape",
+        "label": "포도"
+      },
+      {
+        "key": "green_grape",
+        "label": "청포도"
+      },
+      {
+        "key": "melon",
+        "label": "멜론"
+      },
+      {
+        "key": "korean_melon",
+        "label": "참외"
+      },
+      {
+        "key": "watermelon",
+        "label": "수박"
+      },
+      {
+        "key": "fresh_fig",
+        "label": "무화과"
+      },
+      {
+        "key": "jammy",
+        "label": "과일잼"
+      },
+      {
+        "key": "marmalade",
+        "label": "마멀레이드"
+      },
+      {
+        "key": "prune",
+        "label": "건자두"
+      },
+      {
+        "key": "dried_apricot",
+        "label": "건살구"
+      },
+      {
+        "key": "dried_fig",
+        "label": "건무화과"
+      },
+      {
+        "key": "jujube",
+        "label": "대추"
+      },
+      {
+        "key": "raisin",
+        "label": "건포도"
+      },
+      {
+        "key": "banana",
+        "label": "바나나"
+      },
+      {
+        "key": "coconut",
+        "label": "코코넛"
+      },
+      {
+        "key": "kiwi",
+        "label": "키위"
+      },
+      {
+        "key": "mango",
+        "label": "망고"
+      },
+      {
+        "key": "pineapple",
+        "label": "파인애플"
+      },
+      {
+        "key": "grapefruit",
+        "label": "자몽"
+      },
+      {
+        "key": "pomegranate",
+        "label": "석류"
+      },
+      {
+        "key": "violet",
+        "label": "제비꽃"
+      },
+      {
+        "key": "white_flower",
+        "label": "흰 꽃"
+      },
+      {
+        "key": "red_flower",
+        "label": "붉은 꽃"
+      },
+      {
+        "key": "cherry_plum_blossom",
+        "label": "벚꽃"
+      },
+      {
+        "key": "mint",
+        "label": "민트"
+      },
+      {
+        "key": "eucalyptus",
+        "label": "유칼립투스"
+      },
+      {
+        "key": "herbal",
+        "label": "허브"
+      },
+      {
+        "key": "rosemary",
+        "label": "로즈마리"
+      },
+      {
+        "key": "mugwort",
+        "label": "쑥"
+      },
+      {
+        "key": "grass",
+        "label": "풀"
+      },
+      {
+        "key": "hay",
+        "label": "건초"
+      },
+      {
+        "key": "medicinal_herb",
+        "label": "약초"
+      },
+      {
+        "key": "acacia",
+        "label": "아카시아꽃"
+      },
+      {
+        "key": "jasmine",
+        "label": "자스민"
+      },
+      {
+        "key": "rose",
+        "label": "장미"
+      },
+      {
+        "key": "lavender",
+        "label": "라벤더"
+      },
+      {
+        "key": "chamomile",
+        "label": "캐모마일"
+      },
+      {
+        "key": "green_tea",
+        "label": "녹차"
+      },
+      {
+        "key": "black_tea",
+        "label": "홍차"
+      },
+      {
+        "key": "earl_grey",
+        "label": "얼그레이"
+      },
+      {
+        "key": "tomato",
+        "label": "토마토"
+      },
+      {
+        "key": "brioche",
+        "label": "브리오슈"
+      },
+      {
+        "key": "custard",
+        "label": "커스터드"
+      },
+      {
+        "key": "creme_brulee",
+        "label": "크렘 브륄레"
+      },
+      {
+        "key": "toffee",
+        "label": "토피"
+      },
+      {
+        "key": "cocoa",
+        "label": "코코아"
+      },
+      {
+        "key": "dark_chocolate",
+        "label": "다크초콜릿"
+      },
+      {
+        "key": "milk_chocolate",
+        "label": "밀크초콜릿"
+      },
+      {
+        "key": "chestnut",
+        "label": "밤"
+      },
+      {
+        "key": "pecan",
+        "label": "피칸"
+      },
+      {
+        "key": "peanut",
+        "label": "땅콩"
+      },
+      {
+        "key": "sesame",
+        "label": "참깨"
+      },
+      {
+        "key": "roasted",
+        "label": "로스팅"
+      },
+      {
+        "key": "toast",
+        "label": "토스트"
+      },
+      {
+        "key": "corn",
+        "label": "옥수수"
+      },
+      {
+        "key": "rice",
+        "label": "쌀"
+      },
+      {
+        "key": "scorched_rice",
+        "label": "누룽지"
+      },
+      {
+        "key": "barley",
+        "label": "보리"
+      },
+      {
+        "key": "malt",
+        "label": "맥아"
+      },
+      {
+        "key": "wheat",
+        "label": "밀"
+      },
+      {
+        "key": "vanilla",
+        "label": "바닐라"
+      },
+      {
+        "key": "caramel",
+        "label": "캐러멜"
+      },
+      {
+        "key": "brown_sugar",
+        "label": "흑설탕"
+      },
+      {
+        "key": "maple_syrup",
+        "label": "메이플 시럽"
+      },
+      {
+        "key": "honey",
+        "label": "꿀"
+      },
+      {
+        "key": "candy",
+        "label": "캔디"
+      },
+      {
+        "key": "almond",
+        "label": "아몬드"
+      },
+      {
+        "key": "walnut",
+        "label": "호두"
+      },
+      {
+        "key": "hazelnut",
+        "label": "헤이즐넛"
+      },
+      {
+        "key": "cashew",
+        "label": "캐슈넛"
+      },
+      {
+        "key": "coffee",
+        "label": "커피"
+      },
+      {
+        "key": "mocha",
+        "label": "모카"
+      },
+      {
+        "key": "butter",
+        "label": "버터"
+      },
+      {
+        "key": "cream",
+        "label": "크림"
+      },
+      {
+        "key": "cheese",
+        "label": "치즈"
+      },
+      {
+        "key": "cedar",
+        "label": "삼나무"
+      },
+      {
+        "key": "pine",
+        "label": "솔잎"
+      },
+      {
+        "key": "sandalwood",
+        "label": "백단향"
+      },
+      {
+        "key": "smoke",
+        "label": "스모키"
+      },
+      {
+        "key": "earth",
+        "label": "흙"
+      },
+      {
+        "key": "mushroom",
+        "label": "버섯"
+      },
+      {
+        "key": "wet_stone",
+        "label": "돌"
+      },
+      {
+        "key": "mineral",
+        "label": "미네랄"
+      },
+      {
+        "key": "saline",
+        "label": "바닷바람"
+      },
+      {
+        "key": "savory",
+        "label": "감칠맛"
+      },
+      {
+        "key": "olive",
+        "label": "올리브"
+      },
+      {
+        "key": "pepper",
+        "label": "후추"
+      },
+      {
+        "key": "liquorice",
+        "label": "감초"
+      },
+      {
+        "key": "nutmeg",
+        "label": "육두구"
+      },
+      {
+        "key": "fermentation",
+        "label": "발효향"
+      },
+      {
+        "key": "lactic",
+        "label": "요거트"
+      },
+      {
+        "key": "yeast",
+        "label": "효모"
+      },
+      {
+        "key": "sherry",
+        "label": "셰리"
+      },
+      {
+        "key": "oak",
+        "label": "오크"
+      },
+      {
+        "key": "tobacco",
+        "label": "담배"
+      },
+      {
+        "key": "peat",
+        "label": "피트"
+      },
+      {
+        "key": "cinnamon",
+        "label": "계피"
+      },
+      {
+        "key": "ginger",
+        "label": "생강"
+      },
+      {
+        "key": "clove",
+        "label": "정향"
+      },
+      {
+        "key": "nuruk",
+        "label": "누룩"
+      },
+      {
+        "key": "leather",
+        "label": "가죽"
+      }
+    ],
+    "aroma_menu": [
+      {
+        "title": "과일·꽃",
+        "aroma_keys": [
+          "cherry",
+          "plum",
+          "lemon",
+          "orange",
+          "tangerine_mandarin",
+          "marmalade",
+          "apple",
+          "green_apple",
+          "pear",
+          "peach",
+          "apricot",
+          "dried_apricot",
+          "banana",
+          "pineapple",
+          "coconut",
+          "fresh_fig",
+          "dried_fig",
+          "raisin",
+          "prune",
+          "herbal",
+          "mint",
+          "grass"
+        ]
+      },
+      {
+        "title": "달콤·디저트",
+        "aroma_keys": [
+          "vanilla",
+          "honey",
+          "caramel",
+          "toffee",
+          "brown_sugar",
+          "maple_syrup",
+          "custard",
+          "creme_brulee",
+          "dark_chocolate",
+          "milk_chocolate",
+          "cocoa",
+          "mocha",
+          "coffee",
+          "sherry",
+          "toast",
+          "roasted",
+          "butter"
+        ]
+      },
+      {
+        "title": "오크·곡물",
+        "aroma_keys": [
+          "malt",
+          "barley",
+          "wheat",
+          "oak",
+          "cedar",
+          "sandalwood",
+          "almond",
+          "hazelnut",
+          "walnut",
+          "pecan",
+          "peanut"
+        ]
+      },
+      {
+        "title": "스모키·스파이스",
+        "aroma_keys": [
+          "cinnamon",
+          "clove",
+          "nutmeg",
+          "pepper",
+          "ginger",
+          "liquorice",
+          "smoke",
+          "peat",
+          "tobacco",
+          "leather",
+          "mineral",
+          "wet_stone",
+          "saline"
+        ]
+      }
+    ],
+    "gauges": {
+      "palate": [
+        {
+          "axis": "sweetness",
+          "label": "단맛",
+          "levels": [
+            {
+              "term": "드라이",
+              "hint": "단맛 없이 깔끔함"
+            },
+            {
+              "term": "라이트 스위트",
+              "hint": "곡물·몰트의 은은한 고소함"
+            },
+            {
+              "term": "미디엄 스위트",
+              "hint": "꿀·바닐라 같은 단맛"
+            },
+            {
+              "term": "리치 스위트",
+              "hint": "캐러멜·토피 같은 진한 단맛"
+            },
+            {
+              "term": "셰리·디저트",
+              "hint": "건과일·초콜릿 농후함"
+            }
+          ],
+          "ends": [
+            "드라이",
+            "스위트"
+          ]
+        },
+        {
+          "axis": "body",
+          "label": "바디",
+          "levels": [
+            {
+              "term": "라이트",
+              "hint": "가볍고 화사한 질감"
+            },
+            {
+              "term": "산뜻함",
+              "hint": "산뜻하고 깔끔한 목넘김"
+            },
+            {
+              "term": "미디엄",
+              "hint": "부드럽고 균형 잡힌 두께"
+            },
+            {
+              "term": "크리미",
+              "hint": "매끄럽고 혀를 감싸는 질감"
+            },
+            {
+              "term": "오일리·헤비",
+              "hint": "진득하고 묵직한 무게감"
+            }
+          ],
+          "ends": [
+            "라이트",
+            "헤비"
+          ]
+        },
+        {
+          "axis": "spice",
+          "label": "자극",
+          "levels": [
+            {
+              "term": "마일드",
+              "hint": "자극 없이 순하고 부드러움"
+            },
+            {
+              "term": "부드러움",
+              "hint": "은은하게 퍼지는 따뜻한 온기"
+            },
+            {
+              "term": "미디엄",
+              "hint": "적당한 알싸함과 생동감"
+            },
+            {
+              "term": "스파이시",
+              "hint": "후추·향신료의 뚜렷한 타격"
+            },
+            {
+              "term": "강렬함",
+              "hint": "화끈하고 강한 타격감"
+            }
+          ],
+          "ends": [
+            "마일드",
+            "강렬함"
+          ]
+        },
+        {
+          "axis": "peat",
+          "label": "피트",
+          "levels": [
+            {
+              "term": "논피트",
+              "hint": "연기 향 없이 깔끔함"
+            },
+            {
+              "term": "은은함",
+              "hint": "스치듯 은은한 훈연 뉘앙스"
+            },
+            {
+              "term": "미디엄 피트",
+              "hint": "기분 좋은 캠프파이어 연기"
+            },
+            {
+              "term": "헤비 피트",
+              "hint": "짙은 훈연과 흙·바다 내음"
+            },
+            {
+              "term": "강한 피트",
+              "hint": "강렬하고 직관적인 훈연"
+            }
+          ],
+          "ends": [
+            "논피트",
+            "강한 피트"
+          ]
+        }
+      ],
+      "finish": [
+        {
+          "axis": "finish_length",
+          "label": "여운",
+          "levels": [
+            {
+              "term": "쇼트",
+              "hint": "깔끔하고 산뜻하게 떨어짐"
+            },
+            {
+              "term": "미디엄 쇼트",
+              "hint": "가볍고 경쾌한 마무리"
+            },
+            {
+              "term": "미디엄",
+              "hint": "부드럽고 균형 잡힌 피니시"
+            },
+            {
+              "term": "롱",
+              "hint": "따뜻한 풍미가 길게 이어짐"
+            },
+            {
+              "term": "익스트림 롱",
+              "hint": "몇 분간 짙게 남는 강렬한 여운"
+            }
+          ],
+          "ends": [
+            "쇼트",
+            "롱 피니시"
+          ]
+        },
+        {
+          "axis": "finish_character",
+          "label": "끝맛",
+          "levels": [
+            {
+              "term": "클린·플로럴",
+              "hint": null
+            },
+            {
+              "term": "부드러운 온기",
+              "hint": null
+            },
+            {
+              "term": "밸런스",
+              "hint": null
+            },
+            {
+              "term": "알싸한 스파이스",
+              "hint": null
+            },
+            {
+              "term": "짙은 스모키·오크",
+              "hint": null
+            }
+          ],
+          "ends": [
+            "깔끔함",
+            "스모키"
+          ]
+        }
+      ]
+    },
+    "look": [
+      {
+        "field": "appearance",
+        "label": "색",
+        "prompt": "색상을 선택해주세요",
+        "options": [
+          {
+            "key": "clear",
+            "label": "맑은 은빛",
+            "swatch": "#F4EFEB",
+            "icon": null
+          },
+          {
+            "key": "pale_straw",
+            "label": "옅은 짚색",
+            "swatch": "#EAD8A7",
+            "icon": null
+          },
+          {
+            "key": "gold",
+            "label": "밝은 금빛",
+            "swatch": "#D8B35B",
+            "icon": null
+          },
+          {
+            "key": "amber",
+            "label": "호박색",
+            "swatch": "#BA7F33",
+            "icon": null
+          },
+          {
+            "key": "copper",
+            "label": "구리색",
+            "swatch": "#9C5824",
+            "icon": null
+          },
+          {
+            "key": "mahogany",
+            "label": "짙은 마호가니",
+            "swatch": "#76341C",
+            "icon": null
+          },
+          {
+            "key": "dark_brown",
+            "label": "어두운 갈색",
+            "swatch": "#4E2114",
+            "icon": null
+          }
+        ]
+      },
+      {
+        "field": "appearance_texture",
+        "label": "점성",
+        "prompt": "점성을 선택해주세요",
+        "options": [
+          {
+            "key": "light",
+            "label": "가볍고 산뜻함",
+            "swatch": null,
+            "icon": "legs_light"
+          },
+          {
+            "key": "medium",
+            "label": "매끄럽고 적당함",
+            "swatch": null,
+            "icon": "legs_medium"
+          },
+          {
+            "key": "heavy",
+            "label": "진득하고 오일리함",
+            "swatch": null,
+            "icon": "legs_heavy"
+          }
+        ]
+      }
+    ]
+  },
+  "sake/junmai": {
+    "drink_id": "00000000-0000-4000-8000-000000000001",
+    "version": "sensory-questionnaire-v2",
+    "aromas": [
+      {
+        "key": "apple",
+        "label": "사과"
+      },
+      {
+        "key": "green_apple",
+        "label": "청사과"
+      },
+      {
+        "key": "pear",
+        "label": "배"
+      },
+      {
+        "key": "quince",
+        "label": "모과"
+      },
+      {
+        "key": "peach",
+        "label": "복숭아"
+      },
+      {
+        "key": "apricot",
+        "label": "살구"
+      },
+      {
+        "key": "plum",
+        "label": "자두"
+      },
+      {
+        "key": "ume",
+        "label": "매실"
+      },
+      {
+        "key": "cherry",
+        "label": "체리"
+      },
+      {
+        "key": "black_cherry",
+        "label": "블랙체리"
+      },
+      {
+        "key": "blackcurrant",
+        "label": "블랙커런트"
+      },
+      {
+        "key": "blackberry",
+        "label": "블랙베리"
+      },
+      {
+        "key": "raspberry",
+        "label": "라즈베리"
+      },
+      {
+        "key": "omija_bokbunja",
+        "label": "복분자"
+      },
+      {
+        "key": "strawberry",
+        "label": "딸기"
+      },
+      {
+        "key": "cranberry",
+        "label": "크랜베리"
+      },
+      {
+        "key": "blueberry",
+        "label": "블루베리"
+      },
+      {
+        "key": "passion_fruit",
+        "label": "패션프루트"
+      },
+      {
+        "key": "lychee",
+        "label": "리치"
+      },
+      {
+        "key": "orange",
+        "label": "오렌지"
+      },
+      {
+        "key": "tangerine_mandarin",
+        "label": "감귤"
+      },
+      {
+        "key": "lemon",
+        "label": "레몬"
+      },
+      {
+        "key": "lime",
+        "label": "라임"
+      },
+      {
+        "key": "yuzu",
+        "label": "유자"
+      },
+      {
+        "key": "grape",
+        "label": "포도"
+      },
+      {
+        "key": "green_grape",
+        "label": "청포도"
+      },
+      {
+        "key": "melon",
+        "label": "멜론"
+      },
+      {
+        "key": "korean_melon",
+        "label": "참외"
+      },
+      {
+        "key": "watermelon",
+        "label": "수박"
+      },
+      {
+        "key": "fresh_fig",
+        "label": "무화과"
+      },
+      {
+        "key": "jammy",
+        "label": "과일잼"
+      },
+      {
+        "key": "marmalade",
+        "label": "마멀레이드"
+      },
+      {
+        "key": "prune",
+        "label": "건자두"
+      },
+      {
+        "key": "dried_apricot",
+        "label": "건살구"
+      },
+      {
+        "key": "dried_fig",
+        "label": "건무화과"
+      },
+      {
+        "key": "jujube",
+        "label": "대추"
+      },
+      {
+        "key": "raisin",
+        "label": "건포도"
+      },
+      {
+        "key": "banana",
+        "label": "바나나"
+      },
+      {
+        "key": "coconut",
+        "label": "코코넛"
+      },
+      {
+        "key": "kiwi",
+        "label": "키위"
+      },
+      {
+        "key": "mango",
+        "label": "망고"
+      },
+      {
+        "key": "pineapple",
+        "label": "파인애플"
+      },
+      {
+        "key": "grapefruit",
+        "label": "자몽"
+      },
+      {
+        "key": "pomegranate",
+        "label": "석류"
+      },
+      {
+        "key": "violet",
+        "label": "제비꽃"
+      },
+      {
+        "key": "white_flower",
+        "label": "흰 꽃"
+      },
+      {
+        "key": "red_flower",
+        "label": "붉은 꽃"
+      },
+      {
+        "key": "cherry_plum_blossom",
+        "label": "벚꽃"
+      },
+      {
+        "key": "mint",
+        "label": "민트"
+      },
+      {
+        "key": "eucalyptus",
+        "label": "유칼립투스"
+      },
+      {
+        "key": "herbal",
+        "label": "허브"
+      },
+      {
+        "key": "rosemary",
+        "label": "로즈마리"
+      },
+      {
+        "key": "mugwort",
+        "label": "쑥"
+      },
+      {
+        "key": "grass",
+        "label": "풀"
+      },
+      {
+        "key": "hay",
+        "label": "건초"
+      },
+      {
+        "key": "medicinal_herb",
+        "label": "약초"
+      },
+      {
+        "key": "acacia",
+        "label": "아카시아꽃"
+      },
+      {
+        "key": "jasmine",
+        "label": "자스민"
+      },
+      {
+        "key": "rose",
+        "label": "장미"
+      },
+      {
+        "key": "lavender",
+        "label": "라벤더"
+      },
+      {
+        "key": "chamomile",
+        "label": "캐모마일"
+      },
+      {
+        "key": "green_tea",
+        "label": "녹차"
+      },
+      {
+        "key": "black_tea",
+        "label": "홍차"
+      },
+      {
+        "key": "earl_grey",
+        "label": "얼그레이"
+      },
+      {
+        "key": "tomato",
+        "label": "토마토"
+      },
+      {
+        "key": "brioche",
+        "label": "브리오슈"
+      },
+      {
+        "key": "custard",
+        "label": "커스터드"
+      },
+      {
+        "key": "creme_brulee",
+        "label": "크렘 브륄레"
+      },
+      {
+        "key": "toffee",
+        "label": "토피"
+      },
+      {
+        "key": "cocoa",
+        "label": "코코아"
+      },
+      {
+        "key": "dark_chocolate",
+        "label": "다크초콜릿"
+      },
+      {
+        "key": "milk_chocolate",
+        "label": "밀크초콜릿"
+      },
+      {
+        "key": "chestnut",
+        "label": "밤"
+      },
+      {
+        "key": "pecan",
+        "label": "피칸"
+      },
+      {
+        "key": "peanut",
+        "label": "땅콩"
+      },
+      {
+        "key": "sesame",
+        "label": "참깨"
+      },
+      {
+        "key": "roasted",
+        "label": "로스팅"
+      },
+      {
+        "key": "toast",
+        "label": "토스트"
+      },
+      {
+        "key": "corn",
+        "label": "옥수수"
+      },
+      {
+        "key": "rice",
+        "label": "쌀"
+      },
+      {
+        "key": "scorched_rice",
+        "label": "누룽지"
+      },
+      {
+        "key": "barley",
+        "label": "보리"
+      },
+      {
+        "key": "malt",
+        "label": "맥아"
+      },
+      {
+        "key": "wheat",
+        "label": "밀"
+      },
+      {
+        "key": "vanilla",
+        "label": "바닐라"
+      },
+      {
+        "key": "caramel",
+        "label": "캐러멜"
+      },
+      {
+        "key": "brown_sugar",
+        "label": "흑설탕"
+      },
+      {
+        "key": "maple_syrup",
+        "label": "메이플 시럽"
+      },
+      {
+        "key": "honey",
+        "label": "꿀"
+      },
+      {
+        "key": "candy",
+        "label": "캔디"
+      },
+      {
+        "key": "almond",
+        "label": "아몬드"
+      },
+      {
+        "key": "walnut",
+        "label": "호두"
+      },
+      {
+        "key": "hazelnut",
+        "label": "헤이즐넛"
+      },
+      {
+        "key": "cashew",
+        "label": "캐슈넛"
+      },
+      {
+        "key": "coffee",
+        "label": "커피"
+      },
+      {
+        "key": "mocha",
+        "label": "모카"
+      },
+      {
+        "key": "butter",
+        "label": "버터"
+      },
+      {
+        "key": "cream",
+        "label": "크림"
+      },
+      {
+        "key": "cheese",
+        "label": "치즈"
+      },
+      {
+        "key": "cedar",
+        "label": "삼나무"
+      },
+      {
+        "key": "pine",
+        "label": "솔잎"
+      },
+      {
+        "key": "sandalwood",
+        "label": "백단향"
+      },
+      {
+        "key": "smoke",
+        "label": "스모키"
+      },
+      {
+        "key": "earth",
+        "label": "흙"
+      },
+      {
+        "key": "mushroom",
+        "label": "버섯"
+      },
+      {
+        "key": "wet_stone",
+        "label": "돌"
+      },
+      {
+        "key": "mineral",
+        "label": "미네랄"
+      },
+      {
+        "key": "saline",
+        "label": "바닷바람"
+      },
+      {
+        "key": "savory",
+        "label": "감칠맛"
+      },
+      {
+        "key": "olive",
+        "label": "올리브"
+      },
+      {
+        "key": "pepper",
+        "label": "후추"
+      },
+      {
+        "key": "liquorice",
+        "label": "감초"
+      },
+      {
+        "key": "nutmeg",
+        "label": "육두구"
+      },
+      {
+        "key": "fermentation",
+        "label": "발효향"
+      },
+      {
+        "key": "lactic",
+        "label": "요거트"
+      },
+      {
+        "key": "yeast",
+        "label": "효모"
+      },
+      {
+        "key": "sherry",
+        "label": "셰리"
+      },
+      {
+        "key": "oak",
+        "label": "오크"
+      },
+      {
+        "key": "tobacco",
+        "label": "담배"
+      },
+      {
+        "key": "peat",
+        "label": "피트"
+      },
+      {
+        "key": "cinnamon",
+        "label": "계피"
+      },
+      {
+        "key": "ginger",
+        "label": "생강"
+      },
+      {
+        "key": "clove",
+        "label": "정향"
+      },
+      {
+        "key": "nuruk",
+        "label": "누룩"
+      },
+      {
+        "key": "leather",
+        "label": "가죽"
+      }
+    ],
+    "aroma_menu": [
+      {
+        "title": "과일",
+        "aroma_keys": [
+          "strawberry",
+          "plum",
+          "lemon",
+          "lime",
+          "grapefruit",
+          "apple",
+          "green_apple",
+          "pear",
+          "peach",
+          "apricot",
+          "grape",
+          "green_grape",
+          "melon",
+          "korean_melon",
+          "watermelon",
+          "banana",
+          "pineapple",
+          "mango",
+          "lychee",
+          "candy"
+        ]
+      },
+      {
+        "title": "쌀·달콤",
+        "aroma_keys": [
+          "rice",
+          "scorched_rice",
+          "barley",
+          "wheat",
+          "honey",
+          "cream",
+          "cheese",
+          "almond",
+          "chestnut",
+          "sesame"
+        ]
+      },
+      {
+        "title": "꽃·허브",
+        "aroma_keys": [
+          "white_flower",
+          "acacia",
+          "jasmine",
+          "cherry_plum_blossom",
+          "herbal",
+          "grass",
+          "ginger",
+          "mushroom",
+          "mineral",
+          "wet_stone"
+        ]
+      },
+      {
+        "title": "발효·감칠맛",
+        "aroma_keys": [
+          "nuruk",
+          "yeast",
+          "fermentation",
+          "savory"
+        ]
+      }
+    ],
+    "gauges": {
+      "palate": [
+        {
+          "axis": "sweetness",
+          "label": "단맛",
+          "levels": [
+            {
+              "term": "드라이",
+              "hint": "단맛 뺀 극도의 드라이"
+            },
+            {
+              "term": "세미 드라이",
+              "hint": "산뜻하고 드라이한 끝맛"
+            },
+            {
+              "term": "미디엄",
+              "hint": "단맛과 드라이함의 균형"
+            },
+            {
+              "term": "세미 스위트",
+              "hint": "쌀의 은은하고 부드러운 단맛"
+            },
+            {
+              "term": "스위트",
+              "hint": "진하고 풍성한 달콤함"
+            }
+          ],
+          "ends": [
+            "드라이",
+            "스위트"
+          ]
+        },
+        {
+          "axis": "acidity",
+          "label": "산미",
+          "levels": [
+            {
+              "term": "로우",
+              "hint": "신맛 없이 둥글고 순함"
+            },
+            {
+              "term": "마일드",
+              "hint": "은은하게 받쳐 주는 산미"
+            },
+            {
+              "term": "미디엄",
+              "hint": "맛을 또렷하게 잡아 주는 산미"
+            },
+            {
+              "term": "프레시",
+              "hint": "산뜻하게 살아 있는 산미"
+            },
+            {
+              "term": "하이",
+              "hint": "입맛을 확 깨우는 신맛"
+            }
+          ],
+          "ends": [
+            "로우",
+            "하이"
+          ]
+        },
+        {
+          "axis": "umami",
+          "label": "풍미",
+          "levels": [
+            {
+              "term": "담백함",
+              "hint": "감칠맛 없이 맑고 깨끗함"
+            },
+            {
+              "term": "은은함",
+              "hint": "섬세하게 스치는 쌀의 감칠맛"
+            },
+            {
+              "term": "적당함",
+              "hint": "편안하게 감도는 감칠맛"
+            },
+            {
+              "term": "풍부함",
+              "hint": "입안을 채우는 깊은 쌀의 감칠맛"
+            },
+            {
+              "term": "농후함",
+              "hint": "진하고 꽉 찬 깊은 감칠맛"
+            }
+          ],
+          "ends": [
+            "담백함",
+            "농후함"
+          ]
+        },
+        {
+          "axis": "body",
+          "label": "바디",
+          "levels": [
+            {
+              "term": "라이트",
+              "hint": "저항감 없이 술술 넘어감"
+            },
+            {
+              "term": "산뜻함",
+              "hint": "가볍고 경쾌한 목넘김"
+            },
+            {
+              "term": "미디엄",
+              "hint": "부드럽고 적당한 두께감"
+            },
+            {
+              "term": "풍성함",
+              "hint": "입안에 꽉 차는 볼륨감"
+            },
+            {
+              "term": "묵직함",
+              "hint": "진득하고 여운이 짙은 바디"
+            }
+          ],
+          "ends": [
+            "라이트",
+            "묵직함"
+          ]
+        }
+      ],
+      "finish": [
+        {
+          "axis": "finish_length",
+          "label": "여운",
+          "levels": [
+            {
+              "term": "초키레",
+              "hint": "칼로 자른 듯 극도로 깔끔한 끊김"
+            },
+            {
+              "term": "키레",
+              "hint": "산뜻하고 군더더기 없는 마무리"
+            },
+            {
+              "term": "미디엄",
+              "hint": "깔끔함과 여운의 균형"
+            },
+            {
+              "term": "은은한 여운",
+              "hint": "쌀의 감칠맛이 부드럽게 이어짐"
+            },
+            {
+              "term": "요인(여운 깊음)",
+              "hint": "풍미와 우마미가 길게 남음"
+            }
+          ],
+          "ends": [
+            "깔끔함",
+            "깊은 여운"
+          ]
+        },
+        {
+          "axis": "finish_character",
+          "label": "끝맛",
+          "levels": [
+            {
+              "term": "맑고 투명한 끝맛",
+              "hint": null
+            },
+            {
+              "term": "산뜻한 키레",
+              "hint": null
+            },
+            {
+              "term": "밸런스",
+              "hint": null
+            },
+            {
+              "term": "깊은 쌀의 감칠맛",
+              "hint": null
+            },
+            {
+              "term": "묵직한 우마미 여운",
+              "hint": null
+            }
+          ],
+          "ends": [
+            "깔끔함",
+            "진함"
+          ]
+        }
+      ]
+    },
+    "look": []
+  },
+  "korean_traditional/takju": {
+    "drink_id": "00000000-0000-4000-8000-000000000001",
+    "version": "sensory-questionnaire-v2",
+    "aromas": [
+      {
+        "key": "apple",
+        "label": "사과"
+      },
+      {
+        "key": "green_apple",
+        "label": "청사과"
+      },
+      {
+        "key": "pear",
+        "label": "배"
+      },
+      {
+        "key": "quince",
+        "label": "모과"
+      },
+      {
+        "key": "peach",
+        "label": "복숭아"
+      },
+      {
+        "key": "apricot",
+        "label": "살구"
+      },
+      {
+        "key": "plum",
+        "label": "자두"
+      },
+      {
+        "key": "ume",
+        "label": "매실"
+      },
+      {
+        "key": "cherry",
+        "label": "체리"
+      },
+      {
+        "key": "black_cherry",
+        "label": "블랙체리"
+      },
+      {
+        "key": "blackcurrant",
+        "label": "블랙커런트"
+      },
+      {
+        "key": "blackberry",
+        "label": "블랙베리"
+      },
+      {
+        "key": "raspberry",
+        "label": "라즈베리"
+      },
+      {
+        "key": "omija_bokbunja",
+        "label": "복분자"
+      },
+      {
+        "key": "strawberry",
+        "label": "딸기"
+      },
+      {
+        "key": "cranberry",
+        "label": "크랜베리"
+      },
+      {
+        "key": "blueberry",
+        "label": "블루베리"
+      },
+      {
+        "key": "passion_fruit",
+        "label": "패션프루트"
+      },
+      {
+        "key": "lychee",
+        "label": "리치"
+      },
+      {
+        "key": "orange",
+        "label": "오렌지"
+      },
+      {
+        "key": "tangerine_mandarin",
+        "label": "감귤"
+      },
+      {
+        "key": "lemon",
+        "label": "레몬"
+      },
+      {
+        "key": "lime",
+        "label": "라임"
+      },
+      {
+        "key": "yuzu",
+        "label": "유자"
+      },
+      {
+        "key": "grape",
+        "label": "포도"
+      },
+      {
+        "key": "green_grape",
+        "label": "청포도"
+      },
+      {
+        "key": "melon",
+        "label": "멜론"
+      },
+      {
+        "key": "korean_melon",
+        "label": "참외"
+      },
+      {
+        "key": "watermelon",
+        "label": "수박"
+      },
+      {
+        "key": "fresh_fig",
+        "label": "무화과"
+      },
+      {
+        "key": "jammy",
+        "label": "과일잼"
+      },
+      {
+        "key": "marmalade",
+        "label": "마멀레이드"
+      },
+      {
+        "key": "prune",
+        "label": "건자두"
+      },
+      {
+        "key": "dried_apricot",
+        "label": "건살구"
+      },
+      {
+        "key": "dried_fig",
+        "label": "건무화과"
+      },
+      {
+        "key": "jujube",
+        "label": "대추"
+      },
+      {
+        "key": "raisin",
+        "label": "건포도"
+      },
+      {
+        "key": "banana",
+        "label": "바나나"
+      },
+      {
+        "key": "coconut",
+        "label": "코코넛"
+      },
+      {
+        "key": "kiwi",
+        "label": "키위"
+      },
+      {
+        "key": "mango",
+        "label": "망고"
+      },
+      {
+        "key": "pineapple",
+        "label": "파인애플"
+      },
+      {
+        "key": "grapefruit",
+        "label": "자몽"
+      },
+      {
+        "key": "pomegranate",
+        "label": "석류"
+      },
+      {
+        "key": "violet",
+        "label": "제비꽃"
+      },
+      {
+        "key": "white_flower",
+        "label": "흰 꽃"
+      },
+      {
+        "key": "red_flower",
+        "label": "붉은 꽃"
+      },
+      {
+        "key": "cherry_plum_blossom",
+        "label": "벚꽃"
+      },
+      {
+        "key": "mint",
+        "label": "민트"
+      },
+      {
+        "key": "eucalyptus",
+        "label": "유칼립투스"
+      },
+      {
+        "key": "herbal",
+        "label": "허브"
+      },
+      {
+        "key": "rosemary",
+        "label": "로즈마리"
+      },
+      {
+        "key": "mugwort",
+        "label": "쑥"
+      },
+      {
+        "key": "grass",
+        "label": "풀"
+      },
+      {
+        "key": "hay",
+        "label": "건초"
+      },
+      {
+        "key": "medicinal_herb",
+        "label": "약초"
+      },
+      {
+        "key": "acacia",
+        "label": "아카시아꽃"
+      },
+      {
+        "key": "jasmine",
+        "label": "자스민"
+      },
+      {
+        "key": "rose",
+        "label": "장미"
+      },
+      {
+        "key": "lavender",
+        "label": "라벤더"
+      },
+      {
+        "key": "chamomile",
+        "label": "캐모마일"
+      },
+      {
+        "key": "green_tea",
+        "label": "녹차"
+      },
+      {
+        "key": "black_tea",
+        "label": "홍차"
+      },
+      {
+        "key": "earl_grey",
+        "label": "얼그레이"
+      },
+      {
+        "key": "tomato",
+        "label": "토마토"
+      },
+      {
+        "key": "brioche",
+        "label": "브리오슈"
+      },
+      {
+        "key": "custard",
+        "label": "커스터드"
+      },
+      {
+        "key": "creme_brulee",
+        "label": "크렘 브륄레"
+      },
+      {
+        "key": "toffee",
+        "label": "토피"
+      },
+      {
+        "key": "cocoa",
+        "label": "코코아"
+      },
+      {
+        "key": "dark_chocolate",
+        "label": "다크초콜릿"
+      },
+      {
+        "key": "milk_chocolate",
+        "label": "밀크초콜릿"
+      },
+      {
+        "key": "chestnut",
+        "label": "밤"
+      },
+      {
+        "key": "pecan",
+        "label": "피칸"
+      },
+      {
+        "key": "peanut",
+        "label": "땅콩"
+      },
+      {
+        "key": "sesame",
+        "label": "참깨"
+      },
+      {
+        "key": "roasted",
+        "label": "로스팅"
+      },
+      {
+        "key": "toast",
+        "label": "토스트"
+      },
+      {
+        "key": "corn",
+        "label": "옥수수"
+      },
+      {
+        "key": "rice",
+        "label": "쌀"
+      },
+      {
+        "key": "scorched_rice",
+        "label": "누룽지"
+      },
+      {
+        "key": "barley",
+        "label": "보리"
+      },
+      {
+        "key": "malt",
+        "label": "맥아"
+      },
+      {
+        "key": "wheat",
+        "label": "밀"
+      },
+      {
+        "key": "vanilla",
+        "label": "바닐라"
+      },
+      {
+        "key": "caramel",
+        "label": "캐러멜"
+      },
+      {
+        "key": "brown_sugar",
+        "label": "흑설탕"
+      },
+      {
+        "key": "maple_syrup",
+        "label": "메이플 시럽"
+      },
+      {
+        "key": "honey",
+        "label": "꿀"
+      },
+      {
+        "key": "candy",
+        "label": "캔디"
+      },
+      {
+        "key": "almond",
+        "label": "아몬드"
+      },
+      {
+        "key": "walnut",
+        "label": "호두"
+      },
+      {
+        "key": "hazelnut",
+        "label": "헤이즐넛"
+      },
+      {
+        "key": "cashew",
+        "label": "캐슈넛"
+      },
+      {
+        "key": "coffee",
+        "label": "커피"
+      },
+      {
+        "key": "mocha",
+        "label": "모카"
+      },
+      {
+        "key": "butter",
+        "label": "버터"
+      },
+      {
+        "key": "cream",
+        "label": "크림"
+      },
+      {
+        "key": "cheese",
+        "label": "치즈"
+      },
+      {
+        "key": "cedar",
+        "label": "삼나무"
+      },
+      {
+        "key": "pine",
+        "label": "솔잎"
+      },
+      {
+        "key": "sandalwood",
+        "label": "백단향"
+      },
+      {
+        "key": "smoke",
+        "label": "스모키"
+      },
+      {
+        "key": "earth",
+        "label": "흙"
+      },
+      {
+        "key": "mushroom",
+        "label": "버섯"
+      },
+      {
+        "key": "wet_stone",
+        "label": "돌"
+      },
+      {
+        "key": "mineral",
+        "label": "미네랄"
+      },
+      {
+        "key": "saline",
+        "label": "바닷바람"
+      },
+      {
+        "key": "savory",
+        "label": "감칠맛"
+      },
+      {
+        "key": "olive",
+        "label": "올리브"
+      },
+      {
+        "key": "pepper",
+        "label": "후추"
+      },
+      {
+        "key": "liquorice",
+        "label": "감초"
+      },
+      {
+        "key": "nutmeg",
+        "label": "육두구"
+      },
+      {
+        "key": "fermentation",
+        "label": "발효향"
+      },
+      {
+        "key": "lactic",
+        "label": "요거트"
+      },
+      {
+        "key": "yeast",
+        "label": "효모"
+      },
+      {
+        "key": "sherry",
+        "label": "셰리"
+      },
+      {
+        "key": "oak",
+        "label": "오크"
+      },
+      {
+        "key": "tobacco",
+        "label": "담배"
+      },
+      {
+        "key": "peat",
+        "label": "피트"
+      },
+      {
+        "key": "cinnamon",
+        "label": "계피"
+      },
+      {
+        "key": "ginger",
+        "label": "생강"
+      },
+      {
+        "key": "clove",
+        "label": "정향"
+      },
+      {
+        "key": "nuruk",
+        "label": "누룩"
+      },
+      {
+        "key": "leather",
+        "label": "가죽"
+      }
+    ],
+    "aroma_menu": [
+      {
+        "title": "쌀·발효",
+        "aroma_keys": [
+          "rice",
+          "scorched_rice",
+          "nuruk",
+          "yeast",
+          "barley",
+          "wheat",
+          "corn",
+          "cream",
+          "lactic",
+          "fermentation"
+        ]
+      },
+      {
+        "title": "과일",
+        "aroma_keys": [
+          "omija_bokbunja",
+          "strawberry",
+          "plum",
+          "yuzu",
+          "tangerine_mandarin",
+          "apple",
+          "green_apple",
+          "pear",
+          "quince",
+          "peach",
+          "apricot",
+          "grape",
+          "green_grape",
+          "melon",
+          "korean_melon",
+          "watermelon",
+          "banana",
+          "jujube",
+          "ume"
+        ]
+      },
+      {
+        "title": "꽃·약초",
+        "aroma_keys": [
+          "white_flower",
+          "acacia",
+          "cherry_plum_blossom",
+          "chamomile",
+          "herbal",
+          "mint",
+          "medicinal_herb",
+          "mugwort",
+          "pine",
+          "grass",
+          "green_tea",
+          "cinnamon",
+          "ginger",
+          "liquorice",
+          "mushroom"
+        ]
+      },
+      {
+        "title": "달콤·견과",
+        "aroma_keys": [
+          "vanilla",
+          "honey",
+          "caramel",
+          "brown_sugar",
+          "walnut",
+          "peanut",
+          "chestnut",
+          "sesame"
+        ]
+      }
+    ],
+    "gauges": {
+      "palate": [
+        {
+          "axis": "sweetness",
+          "label": "단맛",
+          "levels": [
+            {
+              "term": "드라이",
+              "hint": "단맛 없는 담백함"
+            },
+            {
+              "term": "세미 드라이",
+              "hint": "끝맛에 스치는 은은함"
+            },
+            {
+              "term": "미디엄",
+              "hint": "부담 없이 기분 좋은 단맛"
+            },
+            {
+              "term": "스위트",
+              "hint": "부드럽고 달콤하게 감김"
+            },
+            {
+              "term": "딥 스위트",
+              "hint": "디저트처럼 농밀한 단맛"
+            }
+          ],
+          "ends": [
+            "드라이",
+            "스위트"
+          ]
+        },
+        {
+          "axis": "acidity",
+          "label": "산미",
+          "levels": [
+            {
+              "term": "로우",
+              "hint": "신맛 없이 구수함 중심"
+            },
+            {
+              "term": "마일드",
+              "hint": "은은하게 받쳐주는 산미"
+            },
+            {
+              "term": "미디엄",
+              "hint": "새콤달콤 균형 잡힌 산미"
+            },
+            {
+              "term": "프레시",
+              "hint": "요거트·과실처럼 산뜻함"
+            },
+            {
+              "term": "하이",
+              "hint": "입맛을 확 깨우는 신맛"
+            }
+          ],
+          "ends": [
+            "로우",
+            "하이"
+          ]
+        },
+        {
+          "axis": "body",
+          "label": "질감",
+          "levels": [
+            {
+              "term": "가벼움",
+              "hint": "맑은 술처럼 청량한 질감"
+            },
+            {
+              "term": "산뜻함",
+              "hint": "가볍게 술술 넘어가는 두께"
+            },
+            {
+              "term": "적당함",
+              "hint": "적당히 부드럽고 균형 잡힘"
+            },
+            {
+              "term": "크리미",
+              "hint": "우유처럼 부드러운 농도감"
+            },
+            {
+              "term": "걸쭉함",
+              "hint": "곡물이 살아있는 진득함"
+            }
+          ],
+          "ends": [
+            "가벼움",
+            "걸쭉함"
+          ]
+        },
+        {
+          "axis": "sparkling",
+          "label": "탄산",
+          "levels": [
+            {
+              "term": "무탄산",
+              "hint": "기포 없이 매끄럽고 고요함"
+            },
+            {
+              "term": "미탄산",
+              "hint": "혀끝에 살짝 맴도는 기포"
+            },
+            {
+              "term": "적당함",
+              "hint": "적당히 청량하고 경쾌함"
+            },
+            {
+              "term": "청량함",
+              "hint": "샴페인처럼 톡 쏘는 탄산"
+            },
+            {
+              "term": "강탄산",
+              "hint": "목을 시원하게 긁는 강렬함"
+            }
+          ],
+          "ends": [
+            "무탄산",
+            "강탄산"
+          ]
+        }
+      ],
+      "finish": [
+        {
+          "axis": "finish_length",
+          "label": "여운",
+          "levels": [
+            {
+              "term": "깔끔함",
+              "hint": "군더더기 없이 개운하게 떨어짐"
+            },
+            {
+              "term": "산뜻함",
+              "hint": "가볍고 은은하게 마무리됨"
+            },
+            {
+              "term": "미디엄",
+              "hint": "적당히 구수함이 남는 여운"
+            },
+            {
+              "term": "깊은 여운",
+              "hint": "곡물·발효 풍미가 길게 이어짐"
+            },
+            {
+              "term": "진한 여운",
+              "hint": "묵직하고 농후한 끝맛이 오래 남음"
+            }
+          ],
+          "ends": [
+            "짧음",
+            "진한 여운"
+          ]
+        },
+        {
+          "axis": "finish_character",
+          "label": "끝맛",
+          "levels": [
+            {
+              "term": "극도로 개운함",
+              "hint": null
+            },
+            {
+              "term": "담백·산뜻함",
+              "hint": null
+            },
+            {
+              "term": "밸런스",
+              "hint": null
+            },
+            {
+              "term": "구수한 누룩·곡물",
+              "hint": null
+            },
+            {
+              "term": "진하고 달콤한 끝맛",
+              "hint": null
+            }
+          ],
+          "ends": [
+            "담백함",
+            "구수함"
+          ]
+        }
+      ]
+    },
+    "look": [
+      {
+        "field": "appearance_texture",
+        "label": "탁도",
+        "prompt": "탁도를 선택해주세요",
+        "options": [
+          {
+            "key": "clear",
+            "label": "맑고 가벼움",
+            "swatch": null,
+            "icon": "sediment_low"
+          },
+          {
+            "key": "milky",
+            "label": "뽀얗고 부드러움",
+            "swatch": null,
+            "icon": "sediment_mid"
+          },
+          {
+            "key": "thick",
+            "label": "걸쭉하고 묵직함",
+            "swatch": null,
+            "icon": "sediment_high"
+          }
+        ]
+      }
+    ]
+  },
+  "wine/": {
+    "drink_id": "00000000-0000-4000-8000-000000000001",
+    "version": "sensory-questionnaire-v2",
+    "aromas": [
+      {
+        "key": "apple",
+        "label": "사과"
+      },
+      {
+        "key": "green_apple",
+        "label": "청사과"
+      },
+      {
+        "key": "pear",
+        "label": "배"
+      },
+      {
+        "key": "quince",
+        "label": "모과"
+      },
+      {
+        "key": "peach",
+        "label": "복숭아"
+      },
+      {
+        "key": "apricot",
+        "label": "살구"
+      },
+      {
+        "key": "plum",
+        "label": "자두"
+      },
+      {
+        "key": "ume",
+        "label": "매실"
+      },
+      {
+        "key": "cherry",
+        "label": "체리"
+      },
+      {
+        "key": "black_cherry",
+        "label": "블랙체리"
+      },
+      {
+        "key": "blackcurrant",
+        "label": "블랙커런트"
+      },
+      {
+        "key": "blackberry",
+        "label": "블랙베리"
+      },
+      {
+        "key": "raspberry",
+        "label": "라즈베리"
+      },
+      {
+        "key": "omija_bokbunja",
+        "label": "복분자"
+      },
+      {
+        "key": "strawberry",
+        "label": "딸기"
+      },
+      {
+        "key": "cranberry",
+        "label": "크랜베리"
+      },
+      {
+        "key": "blueberry",
+        "label": "블루베리"
+      },
+      {
+        "key": "passion_fruit",
+        "label": "패션프루트"
+      },
+      {
+        "key": "lychee",
+        "label": "리치"
+      },
+      {
+        "key": "orange",
+        "label": "오렌지"
+      },
+      {
+        "key": "tangerine_mandarin",
+        "label": "감귤"
+      },
+      {
+        "key": "lemon",
+        "label": "레몬"
+      },
+      {
+        "key": "lime",
+        "label": "라임"
+      },
+      {
+        "key": "yuzu",
+        "label": "유자"
+      },
+      {
+        "key": "grape",
+        "label": "포도"
+      },
+      {
+        "key": "green_grape",
+        "label": "청포도"
+      },
+      {
+        "key": "melon",
+        "label": "멜론"
+      },
+      {
+        "key": "korean_melon",
+        "label": "참외"
+      },
+      {
+        "key": "watermelon",
+        "label": "수박"
+      },
+      {
+        "key": "fresh_fig",
+        "label": "무화과"
+      },
+      {
+        "key": "jammy",
+        "label": "과일잼"
+      },
+      {
+        "key": "marmalade",
+        "label": "마멀레이드"
+      },
+      {
+        "key": "prune",
+        "label": "건자두"
+      },
+      {
+        "key": "dried_apricot",
+        "label": "건살구"
+      },
+      {
+        "key": "dried_fig",
+        "label": "건무화과"
+      },
+      {
+        "key": "jujube",
+        "label": "대추"
+      },
+      {
+        "key": "raisin",
+        "label": "건포도"
+      },
+      {
+        "key": "banana",
+        "label": "바나나"
+      },
+      {
+        "key": "coconut",
+        "label": "코코넛"
+      },
+      {
+        "key": "kiwi",
+        "label": "키위"
+      },
+      {
+        "key": "mango",
+        "label": "망고"
+      },
+      {
+        "key": "pineapple",
+        "label": "파인애플"
+      },
+      {
+        "key": "grapefruit",
+        "label": "자몽"
+      },
+      {
+        "key": "pomegranate",
+        "label": "석류"
+      },
+      {
+        "key": "violet",
+        "label": "제비꽃"
+      },
+      {
+        "key": "white_flower",
+        "label": "흰 꽃"
+      },
+      {
+        "key": "red_flower",
+        "label": "붉은 꽃"
+      },
+      {
+        "key": "cherry_plum_blossom",
+        "label": "벚꽃"
+      },
+      {
+        "key": "mint",
+        "label": "민트"
+      },
+      {
+        "key": "eucalyptus",
+        "label": "유칼립투스"
+      },
+      {
+        "key": "herbal",
+        "label": "허브"
+      },
+      {
+        "key": "rosemary",
+        "label": "로즈마리"
+      },
+      {
+        "key": "mugwort",
+        "label": "쑥"
+      },
+      {
+        "key": "grass",
+        "label": "풀"
+      },
+      {
+        "key": "hay",
+        "label": "건초"
+      },
+      {
+        "key": "medicinal_herb",
+        "label": "약초"
+      },
+      {
+        "key": "acacia",
+        "label": "아카시아꽃"
+      },
+      {
+        "key": "jasmine",
+        "label": "자스민"
+      },
+      {
+        "key": "rose",
+        "label": "장미"
+      },
+      {
+        "key": "lavender",
+        "label": "라벤더"
+      },
+      {
+        "key": "chamomile",
+        "label": "캐모마일"
+      },
+      {
+        "key": "green_tea",
+        "label": "녹차"
+      },
+      {
+        "key": "black_tea",
+        "label": "홍차"
+      },
+      {
+        "key": "earl_grey",
+        "label": "얼그레이"
+      },
+      {
+        "key": "tomato",
+        "label": "토마토"
+      },
+      {
+        "key": "brioche",
+        "label": "브리오슈"
+      },
+      {
+        "key": "custard",
+        "label": "커스터드"
+      },
+      {
+        "key": "creme_brulee",
+        "label": "크렘 브륄레"
+      },
+      {
+        "key": "toffee",
+        "label": "토피"
+      },
+      {
+        "key": "cocoa",
+        "label": "코코아"
+      },
+      {
+        "key": "dark_chocolate",
+        "label": "다크초콜릿"
+      },
+      {
+        "key": "milk_chocolate",
+        "label": "밀크초콜릿"
+      },
+      {
+        "key": "chestnut",
+        "label": "밤"
+      },
+      {
+        "key": "pecan",
+        "label": "피칸"
+      },
+      {
+        "key": "peanut",
+        "label": "땅콩"
+      },
+      {
+        "key": "sesame",
+        "label": "참깨"
+      },
+      {
+        "key": "roasted",
+        "label": "로스팅"
+      },
+      {
+        "key": "toast",
+        "label": "토스트"
+      },
+      {
+        "key": "corn",
+        "label": "옥수수"
+      },
+      {
+        "key": "rice",
+        "label": "쌀"
+      },
+      {
+        "key": "scorched_rice",
+        "label": "누룽지"
+      },
+      {
+        "key": "barley",
+        "label": "보리"
+      },
+      {
+        "key": "malt",
+        "label": "맥아"
+      },
+      {
+        "key": "wheat",
+        "label": "밀"
+      },
+      {
+        "key": "vanilla",
+        "label": "바닐라"
+      },
+      {
+        "key": "caramel",
+        "label": "캐러멜"
+      },
+      {
+        "key": "brown_sugar",
+        "label": "흑설탕"
+      },
+      {
+        "key": "maple_syrup",
+        "label": "메이플 시럽"
+      },
+      {
+        "key": "honey",
+        "label": "꿀"
+      },
+      {
+        "key": "candy",
+        "label": "캔디"
+      },
+      {
+        "key": "almond",
+        "label": "아몬드"
+      },
+      {
+        "key": "walnut",
+        "label": "호두"
+      },
+      {
+        "key": "hazelnut",
+        "label": "헤이즐넛"
+      },
+      {
+        "key": "cashew",
+        "label": "캐슈넛"
+      },
+      {
+        "key": "coffee",
+        "label": "커피"
+      },
+      {
+        "key": "mocha",
+        "label": "모카"
+      },
+      {
+        "key": "butter",
+        "label": "버터"
+      },
+      {
+        "key": "cream",
+        "label": "크림"
+      },
+      {
+        "key": "cheese",
+        "label": "치즈"
+      },
+      {
+        "key": "cedar",
+        "label": "삼나무"
+      },
+      {
+        "key": "pine",
+        "label": "솔잎"
+      },
+      {
+        "key": "sandalwood",
+        "label": "백단향"
+      },
+      {
+        "key": "smoke",
+        "label": "스모키"
+      },
+      {
+        "key": "earth",
+        "label": "흙"
+      },
+      {
+        "key": "mushroom",
+        "label": "버섯"
+      },
+      {
+        "key": "wet_stone",
+        "label": "돌"
+      },
+      {
+        "key": "mineral",
+        "label": "미네랄"
+      },
+      {
+        "key": "saline",
+        "label": "바닷바람"
+      },
+      {
+        "key": "savory",
+        "label": "감칠맛"
+      },
+      {
+        "key": "olive",
+        "label": "올리브"
+      },
+      {
+        "key": "pepper",
+        "label": "후추"
+      },
+      {
+        "key": "liquorice",
+        "label": "감초"
+      },
+      {
+        "key": "nutmeg",
+        "label": "육두구"
+      },
+      {
+        "key": "fermentation",
+        "label": "발효향"
+      },
+      {
+        "key": "lactic",
+        "label": "요거트"
+      },
+      {
+        "key": "yeast",
+        "label": "효모"
+      },
+      {
+        "key": "sherry",
+        "label": "셰리"
+      },
+      {
+        "key": "oak",
+        "label": "오크"
+      },
+      {
+        "key": "tobacco",
+        "label": "담배"
+      },
+      {
+        "key": "peat",
+        "label": "피트"
+      },
+      {
+        "key": "cinnamon",
+        "label": "계피"
+      },
+      {
+        "key": "ginger",
+        "label": "생강"
+      },
+      {
+        "key": "clove",
+        "label": "정향"
+      },
+      {
+        "key": "nuruk",
+        "label": "누룩"
+      },
+      {
+        "key": "leather",
+        "label": "가죽"
+      }
+    ],
+    "aroma_menu": [
+      {
+        "title": "과일",
+        "aroma_keys": [
+          "blackberry",
+          "blackcurrant",
+          "raspberry",
+          "blueberry",
+          "cranberry",
+          "strawberry",
+          "black_cherry",
+          "cherry",
+          "plum",
+          "pomegranate",
+          "jammy",
+          "orange",
+          "fresh_fig",
+          "dried_fig",
+          "raisin",
+          "prune"
+        ]
+      },
+      {
+        "title": "꽃·허브",
+        "aroma_keys": [
+          "rose",
+          "red_flower",
+          "violet",
+          "lavender",
+          "herbal",
+          "rosemary",
+          "mint",
+          "eucalyptus",
+          "grass",
+          "hay",
+          "tomato",
+          "black_tea"
+        ]
+      },
+      {
+        "title": "달콤·견과",
+        "aroma_keys": [
+          "vanilla",
+          "honey",
+          "caramel",
+          "brown_sugar",
+          "dark_chocolate",
+          "milk_chocolate",
+          "cocoa",
+          "mocha",
+          "coffee",
+          "almond",
+          "hazelnut",
+          "walnut"
+        ]
+      },
+      {
+        "title": "오크·스파이스",
+        "aroma_keys": [
+          "oak",
+          "cedar",
+          "sandalwood",
+          "toast",
+          "roasted",
+          "cinnamon",
+          "clove",
+          "nutmeg",
+          "pepper",
+          "liquorice",
+          "smoke",
+          "tobacco",
+          "leather",
+          "earth",
+          "mushroom",
+          "mineral",
+          "wet_stone",
+          "fermentation",
+          "savory",
+          "olive"
+        ]
+      }
+    ],
+    "gauges": {
+      "palate": [
+        {
+          "axis": "sweetness",
+          "label": "당도",
+          "levels": [
+            {
+              "term": "본 드라이",
+              "hint": "단맛 없는 깔끔함"
+            },
+            {
+              "term": "드라이",
+              "hint": "산뜻한 기본 드라이"
+            },
+            {
+              "term": "오프드라이",
+              "hint": "은은한 미세한 단맛"
+            },
+            {
+              "term": "세미 스위트",
+              "hint": "기분 좋은 달콤함"
+            },
+            {
+              "term": "스위트",
+              "hint": "디저트처럼 진한 단맛"
+            }
+          ],
+          "ends": [
+            "드라이",
+            "스위트"
+          ]
+        },
+        {
+          "axis": "acidity",
+          "label": "산미",
+          "levels": [
+            {
+              "term": "로우",
+              "hint": "신맛 없는 부드러움"
+            },
+            {
+              "term": "미디엄 로우",
+              "hint": "잔잔하고 둥근 산미"
+            },
+            {
+              "term": "미디엄",
+              "hint": "균형 잡힌 적당한 산미"
+            },
+            {
+              "term": "미디엄 하이",
+              "hint": "입맛 돋우는 상큼함"
+            },
+            {
+              "term": "하이",
+              "hint": "쨍하고 짜릿한 산미"
+            }
+          ],
+          "ends": [
+            "로우",
+            "하이"
+          ]
+        },
+        {
+          "axis": "body",
+          "label": "바디",
+          "levels": [
+            {
+              "term": "라이트",
+              "hint": "물처럼 가벼운 질감"
+            },
+            {
+              "term": "미디엄 라이트",
+              "hint": "가볍지만 결이 있음"
+            },
+            {
+              "term": "미디엄",
+              "hint": "가볍지도 무겁지도 않음"
+            },
+            {
+              "term": "미디엄 풀",
+              "hint": "입안 채우는 진한 무게"
+            },
+            {
+              "term": "풀바디",
+              "hint": "묵직하고 농밀한 존재감"
+            }
+          ],
+          "ends": [
+            "라이트",
+            "풀바디"
+          ]
+        }
+      ],
+      "finish": [
+        {
+          "axis": "finish_length",
+          "label": "여운",
+          "levels": [
+            {
+              "term": "쇼트",
+              "hint": "깔끔하게 뚝 끊기는 끝맛"
+            },
+            {
+              "term": "미디엄 쇼트",
+              "hint": "가볍고 산뜻하게 마무리됨"
+            },
+            {
+              "term": "미디엄",
+              "hint": "적당히 기분 좋게 이어지는 여운"
+            },
+            {
+              "term": "미디엄 롱",
+              "hint": "향긋함이 은은하고 길게 남음"
+            },
+            {
+              "term": "롱 피니시",
+              "hint": "입안 가득 여운이 오래 머무름"
+            }
+          ],
+          "ends": [
+            "쇼트",
+            "롱 피니시"
+          ]
+        },
+        {
+          "axis": "finish_character",
+          "label": "끝맛",
+          "levels": [
+            {
+              "term": "미네랄·깔끔",
+              "hint": null
+            },
+            {
+              "term": "산뜻·드라이",
+              "hint": null
+            },
+            {
+              "term": "밸런스",
+              "hint": null
+            },
+            {
+              "term": "풍미 중심",
+              "hint": null
+            },
+            {
+              "term": "농밀·달콤",
+              "hint": null
+            }
+          ],
+          "ends": [
+            "깔끔함",
+            "진함"
+          ]
+        }
+      ]
+    },
+    "look": [
+      {
+        "field": "appearance_texture",
+        "label": "점성",
+        "prompt": "점성을 선택해주세요",
+        "options": [
+          {
+            "key": "light",
+            "label": "가볍고 산뜻함",
+            "swatch": null,
+            "icon": "legs_light"
+          },
+          {
+            "key": "medium",
+            "label": "매끄럽고 적당함",
+            "swatch": null,
+            "icon": "legs_medium"
+          },
+          {
+            "key": "heavy",
+            "label": "진득하고 오일리함",
+            "swatch": null,
+            "icon": "legs_heavy"
+          }
+        ]
+      }
+    ]
+  }
+}

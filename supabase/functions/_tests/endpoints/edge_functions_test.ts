@@ -14,6 +14,7 @@ import { handleTasteCardResultRequest } from "../../taste-card-results/index.ts"
 import { handleCompleteProfileRequest } from "../../complete-profile/index.ts";
 import { handleTasteFitRequest } from "../../taste-fit/index.ts";
 import { handleSavedTermsRequest } from "../../saved-terms/index.ts";
+import { handleQuestionnaireRequest } from "../../questionnaires/index.ts";
 import type { TasteCardOrchestratorDependencies } from "../../_shared/taste_card/service/orchestrator.ts";
 
 Deno.test("JSON transport rejects oversized bodies and malformed JSON", async () => {
@@ -262,6 +263,7 @@ Deno.test("taste-card HTTP endpoints handle CORS and fail closed before reposito
 
   // Correcting a record's answers needs a session, a JSON body of answers,
   // and asks for no part; a part other than the answers is not read.
+  // A preview of the corrected note is a POST of part=note.
   const card =
     "https://example.test/functions/v1/taste-card-results?result_id=00000000-0000-4000-8000-000000000001";
   const patch = (body: unknown, url = card) =>
@@ -282,6 +284,13 @@ Deno.test("taste-card HTTP endpoints handle CORS and fail closed before reposito
       patch({ answers: [] }),
       patch({ answers: [] }, `${card}&part=answers`),
       new Request(`${card}&part=snapshot`),
+      // The note of corrected answers is asked by POST with part=note alone.
+      new Request(card, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers: [] }),
+      }),
+      new Request(`${card}&part=note`),
     ]
   ) {
     const response = await handleTasteCardResultRequest(
@@ -307,7 +316,8 @@ Deno.test("every endpoint answers a method it does not take with 405", async () 
   const cases: Array<[string, (request: Request) => Promise<Response>]> = [
     ["PUT", (r) => handleTasteCardGenerationRequest(r)],
     ["GET", (r) => handleTasteCardConversionRequest(r)],
-    ["POST", (r) => handleTasteCardResultRequest(r)],
+    ["PUT", (r) => handleTasteCardResultRequest(r)],
+    ["GET", (r) => handleQuestionnaireRequest(r)],
     ["DELETE", (r) => handleCompleteProfileRequest(r)],
     ["GET", (r) => handleTasteFitRequest(r)],
     ["DELETE", (r) => handleSavedTermsRequest(r)],

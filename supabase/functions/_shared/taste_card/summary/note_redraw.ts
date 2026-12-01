@@ -1,10 +1,8 @@
 /**
- * What a stored note is served with. The words the app redraws a
- * re-answered section with, before the card is written again
- * (TasteCardNoteWords): the groups a section's marks stand under, and 재음용
- * 의사 by its answer. A gauge's and an aroma's words are the app's own, read
- * from the same gauge sheet and dictionary as the server's. And today's word
- * for a 재음용 의사 stored under one since replaced.
+ * What a stored note is served with: the note's words (TasteCardNoteWords),
+ * the groups a section's marks stand under and 재음용 의사 by its answer,
+ * which only a note that can be re-answered carries; and today's word for a
+ * 재음용 의사 stored under one since replaced.
  */
 import { CARD_ENGINE_VERSION } from "../../record_reading/facts/facts.ts";
 import { sensoryOptions } from "../../record_reading/record/questionnaire.ts";

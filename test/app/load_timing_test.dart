@@ -5,13 +5,14 @@ import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/editorial/data/editorial_article.dart';
 import 'package:soolgyul/src/features/editorial/data/editorial_article_gateway.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
-import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
+import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 
 import '../support/app_test_harness.dart';
+import '../support/tasting_notes.dart';
 import '../support/design_taste_card.dart';
 
 /// Every read the tabs make, in order, so a change in when the app asks the
@@ -89,18 +90,18 @@ class _Cards implements TasteCardGateway {
       throw UnimplementedError();
 }
 
-class _Notes implements RecordNoteGateway {
+class _Notes implements TastingNoteGateway {
   @override
-  Future<String> loadNote(String recordId) async {
+  Future<TastingNote> load(String recordId) async {
     _asked.add('note');
-    return '';
+    return noteOf();
   }
 
   @override
-  Future<void> saveNote({
-    required String recordId,
-    required String note,
-  }) async => _asked.add('save note');
+  Future<TastingNote> save(String recordId, TastingNotePatch patch) async {
+    _asked.add('save note');
+    return noteOf(patch.toJson());
+  }
 }
 
 class _Editorial implements EditorialArticleGateway {
@@ -238,7 +239,7 @@ void main() {
         preferenceHistoryGateway: _oneRecordHistory(),
         cardCountLoader: _cardCount,
         tasteCardGateway: _Cards(),
-        recordNoteGateway: _Notes(),
+        tastingNoteGateway: _Notes(),
       ),
     );
     await tester.pumpAndSettle();

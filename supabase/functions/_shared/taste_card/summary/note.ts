@@ -169,25 +169,36 @@ export function withLookChosen(
 
 /** The look a member may note, for the kinds a sheet asks it of. */
 function appearance(record: SensoryRecord): TasteCardNote["appearance"] {
-  const { category, styleKey } = record.product;
-  type Group = NonNullable<TasteCardNote["appearance"]>["groups"][number];
+  const groups = lookGroups(record.product.category, record.product.styleKey);
+  return groups.length === 0 ? null : { label: APPEARANCE_LABEL, groups };
+}
+
+type LookGroup = NonNullable<TasteCardNote["appearance"]>["groups"][number];
+
+/**
+ * What a drink of [category] and [styleKey] may note of how it looked: a 탁주
+ * its cloudiness alone, a wine and a whisky their colour (where the kind has
+ * a palette) and how they cling to the glass, any other kind nothing. The
+ * record's first question asks the same choices.
+ */
+export function lookGroups(
+  category: string | null,
+  styleKey: string | null,
+): LookGroup[] {
   const state = (
     label: string,
     prompt: string,
     choices: readonly (readonly [string, string, string])[],
-  ): Group => ({
+  ): LookGroup => ({
     key: "appearance_texture",
     label,
     prompt,
     options: choices.map(([key, name, icon]) => ({ key, label: name, icon })),
   });
   if (styleKey === "takju") {
-    return {
-      label: APPEARANCE_LABEL,
-      groups: [state(TURBIDITY_GROUP, TURBIDITY_PROMPT, TURBIDITY_CHOICES)],
-    };
+    return [state(TURBIDITY_GROUP, TURBIDITY_PROMPT, TURBIDITY_CHOICES)];
   }
-  if (category !== "wine" && category !== "whisky") return null;
+  if (category !== "wine" && category !== "whisky") return [];
   // A sparkling wine is read on the white palette.
   const colors = COLOR_CHOICES[
     category === "whisky"
@@ -196,24 +207,21 @@ function appearance(record: SensoryRecord): TasteCardNote["appearance"] {
       ? "white_wine"
       : styleKey ?? ""
   ];
-  return {
-    label: APPEARANCE_LABEL,
-    groups: [
-      ...(colors
-        ? [{
-          key: "appearance" as const,
-          label: COLOR_GROUP,
-          prompt: COLOR_PROMPT,
-          options: colors.map(([key, name, swatch]) => ({
-            key,
-            label: name,
-            swatch,
-          })),
-        }]
-        : []),
-      state(VISCOSITY_GROUP, VISCOSITY_PROMPT, VISCOSITY_CHOICES),
-    ],
-  };
+  return [
+    ...(colors
+      ? [{
+        key: "appearance" as const,
+        label: COLOR_GROUP,
+        prompt: COLOR_PROMPT,
+        options: colors.map(([key, name, swatch]) => ({
+          key,
+          label: name,
+          swatch,
+        })),
+      }]
+      : []),
+    state(VISCOSITY_GROUP, VISCOSITY_PROMPT, VISCOSITY_CHOICES),
+  ];
 }
 
 function serving(sheet: Sheet): TasteCardNote["serving"] {

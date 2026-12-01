@@ -1,3 +1,4 @@
+import 'taste_card_note_view_data.dart';
 import 'taste_card_result.dart';
 
 /// What a saved record was answered with: the chosen option ids of each
@@ -21,6 +22,14 @@ abstract interface class TasteCardAnswersGateway {
   /// other questions as they are. The card keeps its id, its record and
   /// its date.
   Future<TasteCardResult> reviseAnswers(
+    String resultId,
+    Map<String, List<String>> answers,
+  );
+
+  /// The note the card [resultId] would have with the questions in
+  /// [answers] answered anew, as the server would write it; nothing is
+  /// stored. Null for a card without a note.
+  Future<TasteCardNoteViewData?> previewNote(
     String resultId,
     Map<String, List<String>> answers,
   );

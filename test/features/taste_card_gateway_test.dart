@@ -10,10 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:soolgyul/src/app/state/taste_card_flow_state.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
-import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
-import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_answers_gateway.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_note_redraw.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_answers_editor.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart';
 import 'package:soolgyul/src/features/taste_card/data/supabase_taste_card_gateway.dart';
@@ -571,7 +568,7 @@ void main() {
     });
 
     test('a note stored before the gauges still reads, with 질감 and no '
-        'steps, and is redrawn by nothing', () {
+        'steps, and without the words a corrected one is offered by', () {
       final note = parseNote(storedNoteJson());
       expect(note.originalName, 'Château Margaux');
       expect(note.finishBalance, isNull);
@@ -586,90 +583,6 @@ void main() {
       });
       expect(note.revisit, '있음');
       expect(note.words, isNull);
-      expect(
-        redrawNote(
-          note,
-          const {
-            'sensory_nose_aroma': ['aroma:nose:oak:liked'],
-          },
-          gauges: gaugesFor('wine', 'red_wine'),
-          aromaLabel: sensoryRegistry().aromaLabel,
-        ),
-        same(note),
-      );
-    });
-
-    test('a part answered again is redrawn as the server will write it', () {
-      final registry = sensoryRegistry();
-      final note = parseNote(gaugeNoteJson());
-      TasteCardNoteViewData redraw(Map<String, List<String>> pending) =>
-          redrawNote(
-            note,
-            pending,
-            gauges: gaugesFor('wine', 'red_wine'),
-            aromaLabel: registry.aromaLabel,
-          );
-      expect(redraw(const {}), same(note));
-
-      // One aroma out and one a burden; 당도 emptied, 산미 too weak, 타닌
-      // liked after all; the length too long, the character a burden.
-      final redrawn = redraw(const {
-        'sensory_revisit': ['revisit:doNotWantAgain'],
-        'sensory_nose_aroma': [
-          'aroma:nose:black_cherry:liked',
-          'aroma:nose:oak:disliked',
-        ],
-        'sensory_palate_level': [
-          'level:acidity:1:disliked',
-          'level:body:4:liked',
-          'level:tannin:5:liked',
-        ],
-        'sensory_finish_level': [
-          'level:finish_length:4:disliked',
-          'level:finish_character:5:disliked',
-        ],
-      });
-      expect(groups(redrawn.nose), {
-        '마음에 들었어요': ['블랙체리/liked'],
-        '부담됐어요': ['오크/burden'],
-      });
-      // A row keeps the bottle's level and word; one no longer answered
-      // says nothing.
-      expect(rows(redrawn.balance), {
-        'sweetness': (1, null, null, null),
-        'acidity': (3, 'more', '로우', 1),
-        'body': (4, 'liked', '미디엄 풀', 4),
-        'tannin': (4, 'liked', '풀탄닌', 5),
-      });
-      expect(redrawn.balance.first.word, '드라이');
-      // A burden at a high step is less wanted; between two characters it
-      // is only a burden.
-      expect(rows(redrawn.finishBalance!), {
-        'finish_length': (4, 'less', '미디엄 롱', 4),
-        'finish_character': (null, 'burden', '농밀·달콤', 5),
-      });
-      expect(redrawn.finishBalance!.last.ends, ('드라이·미네랄', '과실·오크 풍미'));
-      expect(redrawn.revisit, '없음');
-
-      // Every part emptied: the rows the bottle has a level for stay,
-      // unanswered; the character, which it has none for, goes. The parts
-      // not answered again stay as they were.
-      final emptied = redraw(const {
-        'sensory_nose_aroma': ['nose:unsure'],
-        'sensory_palate_level': <String>[],
-        'sensory_finish_level': <String>[],
-      });
-      expect(groups(emptied.nose).values, everyElement(isEmpty));
-      expect(rows(emptied.balance), {
-        'sweetness': (1, null, null, null),
-        'acidity': (3, null, null, null),
-        'body': (4, null, null, null),
-        'tannin': (4, null, null, null),
-      });
-      expect(rows(emptied.finishBalance!), {
-        'finish_length': (4, null, null, null),
-      });
-      expect(emptied.revisit, '무난');
     });
 
     testWidgets('a card answered on the gauges draws each answered gauge '
@@ -801,11 +714,7 @@ void main() {
       final editor = TasteCardAnswersEditor(
         resultId: 'result',
         gateway: answers,
-        loadQuestions: () async => SensoryQuestionnaireData(
-          registry: sensoryRegistry(),
-          aromaMenu: OnboardingAromaMenu.forDrink('wine', 'red_wine'),
-          gauges: gaugesFor('wine', 'red_wine'),
-        ),
+        loadQuestions: () async => questionnaireData('wine', 'red_wine'),
       );
       addTearDown(editor.dispose);
       late BuildContext context;
@@ -870,11 +779,7 @@ void main() {
         TasteCardAnswersEditor(
           resultId: 'result',
           gateway: answers,
-          loadQuestions: () async => SensoryQuestionnaireData(
-            registry: sensoryRegistry(),
-            aromaMenu: OnboardingAromaMenu.forDrink('wine', 'red_wine'),
-            gauges: gaugesFor('wine', 'red_wine'),
-          ),
+          loadQuestions: () async => questionnaireData('wine', 'red_wine'),
         );
 
     testWidgets('a read the connection failed says the connection; any '
@@ -958,6 +863,46 @@ void main() {
       );
     });
     tearDown(() => client.dispose());
+
+    test('the note of corrected answers is asked of the server, which '
+        'stores nothing', () async {
+      final gateway = SupabaseTasteCardGateway(client);
+      reply = <String, Object?>{'note': gaugeNoteJson()};
+
+      final note = await gateway.previewNote(
+        '20000000-0000-4000-8000-000000000002',
+        const {
+          'sensory_nose_aroma': ['aroma:nose:oak:disliked'],
+        },
+      );
+
+      final asked = requests.single;
+      expect(asked.method, 'POST');
+      expect(asked.url.path, '/functions/v1/taste-card-results');
+      expect(asked.url.queryParameters, {
+        'result_id': '20000000-0000-4000-8000-000000000002',
+        'part': 'note',
+      });
+      expect(jsonDecode(asked.body), {
+        'answers': [
+          {
+            'question_key': 'sensory_nose_aroma',
+            'selected_option_keys': ['aroma:nose:oak:disliked'],
+            'free_text': null,
+          },
+        ],
+      });
+      expect(note?.nose.single.marks.map((mark) => mark.label), [
+        '블랙체리',
+        '가죽',
+        '오크',
+      ]);
+      reply = <String, Object?>{'note': null};
+      expect(
+        await gateway.previewNote('20000000-0000-4000-8000-000000000002', {}),
+        isNull,
+      );
+    });
 
     test('a saved card is fetched by result id and parsed', () async {
       final gateway = SupabaseTasteCardGateway(client);
@@ -1166,6 +1111,12 @@ class _StoredAnswers implements TasteCardAnswersGateway {
     String resultId,
     Map<String, List<String>> answers,
   ) => throw reviseFailure;
+
+  @override
+  Future<TasteCardNoteViewData?> previewNote(
+    String resultId,
+    Map<String, List<String>> answers,
+  ) => throw UnimplementedError();
 
   @override
   Future<TasteCardResult> fetchOwnedResult(String resultId) =>
