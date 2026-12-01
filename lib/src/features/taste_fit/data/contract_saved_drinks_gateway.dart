@@ -1,11 +1,17 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../../../core/contract/api.g.dart';
+import '../../../core/errors/error_report.dart';
 import '../../catalog/data/catalog_drink.dart';
 import 'fit_judgments.dart';
 import 'saved_drinks_gateway.dart';
 
 /// 저장한 술 and 최근 스캔한 술 through the contract: every drink comes as
-/// the contract's Drink, and which drinks a judgment keeps and the verdict
-/// kept with a saved drink are the server's.
+/// the contract's Drink, and what a judgment's list holds, in what order
+/// and with what verdicts, and the verdict kept with a saved drink are the
+/// server's.
 class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
   const ContractSavedDrinksGateway(this._api);
   final SoolgyulApi _api;
@@ -55,16 +61,93 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
     );
   }
 
+  /// How long a label may take: the server gives its model's check of the
+  /// bottle's photo twelve seconds, after a search of a second or two.
+  static const Duration _labelWait = Duration(seconds: 30);
+
+  /// How long a photo of a list may take: a cart answers in three to five
+  /// seconds, a long menu in up to fifteen.
+  static const Duration _photoWait = Duration(seconds: 30);
+
   @override
-  Future<String?> keepJudgment(
-    FitJudgmentSource source,
-    List<String> drinkIds, {
-    String? judgmentId,
-  }) => _api.keepMyFitJudgment(
-    source: source,
-    drinkIds: drinkIds,
-    judgmentId: judgmentId,
+  Future<FitListView> addLabel(
+    String judgmentId,
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
+  }) => _list(
+    _api
+        .addLabelToFitList(
+          judgmentId: judgmentId,
+          lines: lines
+              .take(SoolgyulApi.addLabelToFitListLinesMaxItems)
+              .toList(growable: false),
+          cut: cut,
+          photo: photo == null ? null : base64Encode(photo),
+        )
+        .timeout(_labelWait),
   );
+
+  @override
+  Future<FitListView> addPhoto(
+    String judgmentId,
+    PhotoList kind,
+    List<PhotoLine> lines,
+  ) => _list(
+    _api
+        .addPhotoToFitList(
+          judgmentId: judgmentId,
+          kind: kind,
+          lines: <PhotoLine>[
+            for (final line in lines.take(
+              SoolgyulApi.addPhotoToFitListLinesMaxItems,
+            ))
+              PhotoLine(
+                text: line.text.length > PhotoLine.textMaxLength
+                    ? line.text.substring(0, PhotoLine.textMaxLength)
+                    : line.text,
+                left: line.left.clamp(PhotoLine.leftMin, PhotoLine.leftMax),
+                top: line.top.clamp(PhotoLine.topMin, PhotoLine.topMax),
+              ),
+          ],
+        )
+        .timeout(_photoWait),
+  );
+
+  @override
+  Future<FitListView> addDrink(
+    String judgmentId,
+    FitJudgmentSource source,
+    String drinkId,
+  ) => _list(
+    _api.addDrinkToFitList(
+      judgmentId: judgmentId,
+      source: source,
+      drinkId: drinkId,
+    ),
+  );
+
+  @override
+  Future<FitListView> list(String judgmentId) =>
+      _list(_api.getMyFitList(judgmentId: judgmentId));
+
+  /// [asked]'s list as the app shows it. A refusal, a slow answer or a
+  /// phone without a network is ordinary; anything else is reported.
+  Future<FitListView> _list(Future<FitList> asked) async {
+    try {
+      return FitListView.of(
+        await asked,
+        (drink) => CatalogDrink.of(drink, _api),
+      );
+    } on ApiFailure catch (failure) {
+      throw FitListException(code: failure.code);
+    } on TimeoutException catch (error) {
+      throw FitListException(cause: error);
+    } catch (error, stack) {
+      reportError(error, stack, where: 'fit list');
+      throw FitListException(cause: error);
+    }
+  }
 
   @override
   Future<void> deleteJudgments(List<String> judgmentIds) =>

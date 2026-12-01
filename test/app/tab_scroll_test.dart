@@ -15,7 +15,7 @@ void main() {
       // The status bar's height; without one no page answers its tap.
       tester.view.padding = const FakeViewPadding(top: 47);
       addTearDown(tester.view.resetPadding);
-      await pumpAppAtRoute(tester, AppRoute.profile, const Size(411, 500));
+      await pumpAppAtRoute(tester, AppRoute.profile, const Size(411, 420));
       Finder tab(String label) => find.descendant(
         of: find.byType(AppBottomNav),
         matching: find.text(label),

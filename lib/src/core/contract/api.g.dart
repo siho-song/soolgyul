@@ -2286,32 +2286,6 @@ class PhotoLine {
   };
 }
 
-class PhotoDrinksAnswer {
-  const PhotoDrinksAnswer({required this.found, required this.missed});
-
-  factory PhotoDrinksAnswer.fromJson(Map<String, Object?> json) =>
-      PhotoDrinksAnswer(
-        found: [
-          for (final item in json['found'] as List<Object?>)
-            Drink.fromJson(item as Map<String, Object?>),
-        ],
-        missed: [
-          for (final item in json['missed'] as List<Object?>) item as String,
-        ],
-      );
-
-  /// The drinks, in the order the photo lists them, each once.
-  final List<Drink> found;
-
-  /// The names the catalog holds no sure drink for, each once.
-  final List<String> missed;
-
-  Map<String, Object?> toJson() => <String, Object?>{
-    'found': found.map((item) => item.toJson()).toList(),
-    'missed': missed,
-  };
-}
-
 class SavedDrinksAnswer {
   const SavedDrinksAnswer({required this.total, required this.drinks});
 
@@ -2406,6 +2380,75 @@ class FitJudgmentsAnswer {
   Map<String, Object?> toJson() => <String, Object?>{
     'total': total,
     'judgments': judgments.map((item) => item.toJson()).toList(),
+  };
+}
+
+class FitListRow {
+  const FitListRow({required this.drink, required this.verdict});
+
+  factory FitListRow.fromJson(Map<String, Object?> json) => FitListRow(
+    drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
+    verdict: TasteFitVerdict.fromJson(json['verdict'] as Map<String, Object?>),
+  );
+
+  final Drink drink;
+
+  final TasteFitVerdict verdict;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drink': drink.toJson(),
+    'verdict': verdict.toJson(),
+  };
+}
+
+/// The drinks one camera, menu or album judgment found, as a list shows them: only those with a face, best fit first.
+class FitList {
+  const FitList({
+    required this.judgmentId,
+    required this.revision,
+    required this.hasCards,
+    required this.noCardsNote,
+    required this.rows,
+    required this.leftOut,
+  });
+
+  factory FitList.fromJson(Map<String, Object?> json) => FitList(
+    judgmentId: json['judgment_id'] as String,
+    revision: json['revision'] as int,
+    hasCards: json['has_cards'] as bool,
+    noCardsNote: json['no_cards_note'] as String?,
+    rows: [
+      for (final item in json['rows'] as List<Object?>)
+        FitListRow.fromJson(item as Map<String, Object?>),
+    ],
+    leftOut: json['left_out'] as bool,
+  );
+
+  static const revisionMin = 0;
+
+  final String judgmentId;
+
+  /// Goes up with every drink or photo added; of two answers about one list, the higher is the newer.
+  final int revision;
+
+  /// Whether the member has a card to judge by.
+  final bool hasCards;
+
+  /// What a page says in place of a verdict without a card; null with one.
+  final String? noCardsNote;
+
+  final List<FitListRow> rows;
+
+  /// Drinks were found that the list does not show
+  final bool leftOut;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'judgment_id': judgmentId,
+    'revision': revision,
+    'has_cards': hasCards,
+    'no_cards_note': noCardsNote,
+    'rows': rows.map((item) => item.toJson()).toList(),
+    'left_out': leftOut,
   };
 }
 
@@ -3467,14 +3510,15 @@ class SoolgyulApi {
   static const previewTasteCardNoteAnswersMaxItems = 16;
   static const searchCatalogOffsetMin = 0;
   static const judgeTasteFitDrinkIdsMaxItems = 400;
-  static const findDrinksOnPhotoLinesMaxItems = 400;
+  static const addPhotoToFitListLinesMaxItems = 400;
   static const getMySavedDrinksOffsetMin = 0;
   static const getMyFitJudgmentsOffsetMin = 0;
   static const getMyFitJudgmentsLimitMin = 1;
   static const getMyFitJudgmentsLimitMax = 50;
   static const findLabelDrinksLinesMaxItems = 400;
   static const findLabelDrinksPhotoMaxLength = 286720;
-  static const keepMyFitJudgmentDrinkIdsMaxItems = 400;
+  static const addLabelToFitListLinesMaxItems = 400;
+  static const addLabelToFitListPhotoMaxLength = 286720;
   static const getAppGateInstalledVersionMaxLength = 64;
   static const setMySavedTermKeyMaxLength = 120;
   static const completeMyProfileDisplayNameMaxLength = 12;
@@ -3698,19 +3742,21 @@ class SoolgyulApi {
     return TasteFitAnswer.fromJson(answer as Map<String, Object?>);
   }
 
-  /// The catalog drinks a photo of a list of drinks names, from the lines the phone read off it.
-  Future<PhotoDrinksAnswer> findDrinksOnPhoto({
+  /// Adds the catalog drinks a photo of a list of drinks names (a menu, a shopping app's cart) to the member's list of one judgment, from the lines the phone read off it; the list as it stands after.
+  Future<FitList> addPhotoToFitList({
+    required String judgmentId,
     required PhotoList kind,
     required List<PhotoLine> lines,
   }) async {
     final answer = await _call(
       const ApiRoute.function('photo-drinks', 'POST'),
       <String, Object?>{
+        'judgment_id': judgmentId,
         'kind': kind.wire,
         'lines': lines.map((item) => item.toJson()).toList(),
       },
     );
-    return PhotoDrinksAnswer.fromJson(answer as Map<String, Object?>);
+    return FitList.fromJson(answer as Map<String, Object?>);
   }
 
   /// One page of the member's saved drinks, newest first.
@@ -3806,21 +3852,50 @@ class SoolgyulApi {
     return LabelFindAnswer.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Keeps a camera or album judgment's list, as a new judgment or as the given one's grown list: of the drinks found, those the server's verdicts show.
-  Future<String?> keepMyFitJudgment({
-    required FitJudgmentSource source,
-    required List<String> drinkIds,
-    String? judgmentId,
+  /// Adds the drink a photo of a bottle shows to the member's list of one camera judgment, from the lines the phone read off it and the bottle's photo; the list as it stands after. The server finds the drink, has a model check it against the photo, and keeps it only when it is sure; the photo is kept nowhere.
+  Future<FitList> addLabelToFitList({
+    required String judgmentId,
+    required List<LabelLine> lines,
+    required bool cut,
+    String? photo,
   }) async {
     final answer = await _call(
-      const ApiRoute.function('keep-fit-judgment', 'POST'),
+      const ApiRoute.function('label-find/list', 'POST'),
       <String, Object?>{
-        'source': source.wire,
-        'drink_ids': drinkIds,
         'judgment_id': judgmentId,
+        'lines': lines.map((item) => item.toJson()).toList(),
+        'cut': cut,
+        'photo': photo,
       },
     );
-    return answer as String?;
+    return FitList.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// One of the member's judgments, its list as the cards stand now.
+  Future<FitList> getMyFitList({required String judgmentId}) async {
+    final answer = await _call(
+      const ApiRoute.function('fit-list', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{'judgment_id': judgmentId},
+    );
+    return FitList.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Adds a drink the member picked by name to the list of one judgment; the list as it stands after.
+  Future<FitList> addDrinkToFitList({
+    required String judgmentId,
+    required FitJudgmentSource source,
+    required String drinkId,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('fit-list', 'POST'),
+      <String, Object?>{
+        'judgment_id': judgmentId,
+        'source': source.wire,
+        'drink_id': drinkId,
+      },
+    );
+    return FitList.fromJson(answer as Map<String, Object?>);
   }
 
   /// Whether an app of the platform, at the version installed, may go on; for a visitor or a member.

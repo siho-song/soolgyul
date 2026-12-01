@@ -8,8 +8,7 @@ import 'catalog_search_gateway.dart';
 /// already shown then asks the server nothing. The catalog changes by a
 /// sync a few times a week, so an answer ten minutes old is as good as a
 /// fresh one. A failed search is not kept.
-class RememberedCatalogSearch
-    implements CatalogSearchGateway, PhotoDrinksSearch {
+class RememberedCatalogSearch implements CatalogSearchGateway {
   RememberedCatalogSearch(
     this._inner, {
     this.keptFor = const Duration(minutes: 10),
@@ -54,16 +53,4 @@ class RememberedCatalogSearch
   @override
   Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false}) =>
       _inner.suggestedDrinks(forEveryone: forEveryone);
-
-  /// Passed through, and no answer when the inner catalog cannot be asked.
-  @override
-  Future<PhotoDrinks> drinksOnPhoto(
-    List<PhotoLine> lines,
-    PhotoList list,
-  ) async {
-    if (_inner case final PhotoDrinksSearch inner) {
-      return inner.drinksOnPhoto(lines, list);
-    }
-    throw const PhotoDrinksException();
-  }
 }

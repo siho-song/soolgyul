@@ -61,16 +61,17 @@ extension _AppFlowPages on _AppFlowState {
     AppRoute.home => HomeScreen(
       onOpenTasteFit: () => router.push(AppRoute.tasteFitSearch),
       onStartRecord: () => unawaited(_startRecord()),
-      // Reading photos is on-device; the web has no reader.
-      onScanCamera: switch (_gateways.catalogSearch) {
-        final catalog? when !kIsWeb => () => unawaited(
-          _openScanCamera(catalog),
+      // Reading photos is on-device; the web has no reader. The list a
+      // photo makes is kept on the account.
+      onScanCamera: switch ((_gateways.catalogSearch, _fitJudgments)) {
+        (final catalog?, final log?) when !kIsWeb => () => unawaited(
+          _openScanCamera(catalog, log),
         ),
         _ => null,
       },
-      onFindInPhoto: switch (_gateways.catalogSearch) {
-        final PhotoDrinksSearch photoDrinks when !kIsWeb => () => unawaited(
-          _openPhotoDrinks(photoDrinks, PhotoList.cart),
+      onFindInPhoto: switch ((_gateways.catalogSearch, _fitJudgments)) {
+        (final catalog?, final log?) when !kIsWeb => () => unawaited(
+          _openPhotoDrinks(catalog, log, PhotoList.cart),
         ),
         _ => null,
       },
@@ -567,35 +568,35 @@ extension _AppFlowPages on _AppFlowState {
   BuildContext get _overPages => router.navigatorKey.currentContext ?? context;
 
   /// The camera for a bottle's label or a menu, over home.
-  Future<void> _openScanCamera(CatalogSearchGateway catalog) => openScanCamera(
+  Future<void> _openScanCamera(
+    CatalogSearchGateway catalog,
+    FitJudgmentLog log,
+  ) => openScanCamera(
     _overPages,
     catalogSearchGateway: catalog,
     recognizer: const PlatformLabelTextRecognizer(),
     reader: const PlatformLabelTextRecognizer(),
-    photoDrinks: catalog is PhotoDrinksSearch
-        ? catalog as PhotoDrinksSearch
-        : null,
+    judgments: log,
     onSelect: _openTasteFitDetail,
     tasteFitGateway: _gateways.tasteFit,
     discoveryEvents: _gateways.discoveryEvents,
-    judgments: _fitJudgments,
   );
 
   /// A screenshot from the album, and the drinks it names, over home.
   Future<void> _openPhotoDrinks(
-    PhotoDrinksSearch photoDrinks,
+    CatalogSearchGateway catalog,
+    FitJudgmentLog log,
     PhotoList list,
   ) => openPhotoDrinksFlow(
     _overPages,
     list: list,
-    catalogSearchGateway: _gateways.catalogSearch!,
-    photoDrinks: photoDrinks,
+    catalogSearchGateway: catalog,
     reader: const PlatformLabelTextRecognizer(),
+    judgments: log,
     pickPhotos: onePhotoEach(_gateways.labelPhotoPicker),
     onSelect: _openTasteFitDetail,
     tasteFitGateway: _gateways.tasteFit,
     discoveryEvents: _gateways.discoveryEvents,
-    judgments: _fitJudgments,
   );
 
   void _openTasteFitDetail(TasteFitSelection selection) {
@@ -608,8 +609,8 @@ extension _AppFlowPages on _AppFlowState {
     openFitJudgment(
       _overPages,
       judgment: judgment,
+      log: _fitJudgments!,
       onSelect: _openTasteFitDetail,
-      tasteFitGateway: _gateways.tasteFit,
     ),
   );
 

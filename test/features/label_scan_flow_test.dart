@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/data/fit_judgments.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_layout.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
@@ -19,6 +20,7 @@ import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_readi
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_shots_review_screen.dart';
 
 import '../support/app_test_harness.dart';
+import '../support/fake_fit_judgments.dart';
 import '../support/fake_search.dart';
 
 const _ardbeg = CatalogDrink(
@@ -178,6 +180,15 @@ Future<List<TasteFitSelection>> _open(
   ValueChanged<List<XFile>>? onMenuPhotos,
 }) async {
   final selected = <TasteFitSelection>[];
+  final search = catalog ?? _Catalog();
+  final fitCheck = fit ?? FakeTasteFit(_whiskyFit);
+  final judgments = FitJudgmentLog(
+    FakeFitJudgments(
+      catalog: search,
+      fit: fitCheck,
+      drinks: _byName.values.toList(),
+    ),
+  );
   useTestViewport(tester);
   await tester.pumpWidget(
     MaterialApp(
@@ -190,9 +201,10 @@ Future<List<TasteFitSelection>> _open(
                 MaterialPageRoute<void>(
                   builder: (_) => LabelScanFlow(
                     key: _flowKey,
-                    catalogSearchGateway: catalog ?? _Catalog(),
+                    catalogSearchGateway: search,
                     recognizer: recognizer ?? _Photos(photos),
-                    tasteFitGateway: fit ?? FakeTasteFit(_whiskyFit),
+                    judgments: judgments,
+                    tasteFitGateway: fitCheck,
                     discoveryEvents: events,
                     onSelect: selected.add,
                     onMenuPhotos: onMenuPhotos,
@@ -289,17 +301,14 @@ void main() {
       find.byKey(const ValueKey<String>('label-find-saved')),
       findsNothing,
     );
-    expect(
-      events.events.where((event) => event.startsWith('label_match')).length,
-      4,
-    );
+    // What a label found or missed is counted by the server.
+    expect(events.events, isEmpty);
 
     await _tap(tester, 'label-find:${_glenfiddich.id}');
     expect(selected.single.drink, _glenfiddich);
     expect(selected.single.verdict?.badge, TasteFitBadge.star);
     expect(selected.single.judged, isTrue);
-    expect(events.events.sublist(4), <String>[
-      'label_pick taste_fit ${_glenfiddich.id} null',
+    expect(events.events, <String>[
       'fit_view taste_fit ${_glenfiddich.id} null',
     ]);
   });
@@ -340,8 +349,8 @@ void main() {
     expect(_key('label-results-search'), findsOneWidget);
   });
 
-  testWidgets('a photo is read and searched as it is taken, and judged '
-      'once the list is asked for', (tester) async {
+  testWidgets('a photo is read on the phone as it is taken, and sent once '
+      'the list is asked for', (tester) async {
     final photos = _Photos(<String, List<BottleCut>>{
       'a.jpg': <BottleCut>[_ardbegCut(.05)],
       'b.jpg': <BottleCut>[_glenfiddichCut(.05)],
@@ -356,7 +365,7 @@ void main() {
     await _shoot(tester, 'a.jpg');
     await _shoot(tester, 'b.jpg');
     expect(photos.read, <String>['a.jpg', 'b.jpg']);
-    expect(catalog.judged, 0, reason: 'no photo leaves the phone yet');
+    expect(catalog.judged, 0, reason: 'nothing leaves the phone yet');
 
     await _tap(tester, 'label-camera-results');
     expect(photos.read, <String>['a.jpg', 'b.jpg'], reason: 'not read again');
@@ -467,21 +476,6 @@ void main() {
     await tester.pump();
     expect(find.text(_glenfiddich.displayName), findsOneWidget);
     expect(find.text(_jameson.displayName), findsNothing);
-  });
-
-  testWidgets('a search that failed as the photo was taken is made again '
-      'when the list is asked for', (tester) async {
-    await _open(
-      tester,
-      photos: <String, List<BottleCut>>{
-        'a.jpg': <BottleCut>[_ardbegCut(.05)],
-      },
-      catalog: _Catalog(fails: 1),
-    );
-    await _shoot(tester, 'a.jpg');
-    await _tap(tester, 'label-camera-results');
-    expect(find.text(labelReadingFailedTitle), findsNothing);
-    expect(find.text(_ardbeg.displayName), findsOneWidget);
   });
 
   testWidgets('a photo taken out on its small ✕ is not listed, and the last '
@@ -625,9 +619,7 @@ void main() {
       photos: <String, List<BottleCut>>{
         'a.jpg': <BottleCut>[_ardbegCut(.05)],
       },
-      // The search made as the photo is taken fails, and so does the one
-      // made again when the list is asked for.
-      catalog: _Catalog(fails: 2),
+      catalog: _Catalog(fails: 1),
     );
     await _shoot(tester, 'a.jpg');
     await _tap(tester, 'label-camera-results');

@@ -88,7 +88,7 @@ class _Faces implements TasteFitGateway {
 
 /// The saved drinks gateway as the app has it: it keeps the judgments too.
 class _Account extends FakeFitJudgments implements SavedDrinksGateway {
-  _Account({super.stored});
+  _Account({super.stored}) : super(fit: _Faces());
 
   @override
   Future<SavedDrinksPage> fetch({int offset = 0}) async =>
@@ -106,38 +106,39 @@ class _Account extends FakeFitJudgments implements SavedDrinksGateway {
 
 void main() {
   group('a judgment being made', () {
-    test(
-      'sends its whole list as it grows, under one judgment once the server '
-      'kept one; a failed write is let go and the next carries everything',
-      () async {
-        // The server's verdicts show the wine and the sake, not the whisky.
-        final kept = FakeFitJudgments(shown: <String>{_montes.id, _dassai.id});
-        final log = FitJudgmentLog(kept);
-        final record = log.start(FitJudgmentSource.menu);
+    test('grows on the server under one id; 최근 스캔한 술 hears of it once '
+        'it shows a drink, and the newer of two answers stands', () async {
+      final kept = FakeFitJudgments(
+        drinks: const <CatalogDrink>[_balvenie, _montes, _dassai],
+        fit: _Faces(),
+      );
+      final log = FitJudgmentLog(kept);
 
-        record.keep(const <CatalogDrink>[]);
-        record.keep(const <CatalogDrink>[_balvenie]);
-        await pumpEventQueue();
-        expect(kept.stored, isEmpty);
+      // The whisky has no face: it is only noted as left out.
+      final none = await log.addDrink(
+        'j',
+        FitJudgmentSource.menu,
+        _balvenie.id,
+      );
+      expect(none.rows, isEmpty);
+      expect(none.leftOut, isTrue);
+      expect(log.changes.value, 0);
 
-        record.keep(const <CatalogDrink>[_balvenie, _montes]);
-        await pumpEventQueue();
-        kept.failWrite = true;
-        record.keep(const <CatalogDrink>[_montes, _balvenie, _dassai]);
-        await pumpEventQueue();
-        kept.failWrite = false;
-        record.keep(const <CatalogDrink>[_montes, _balvenie, _dassai]);
-        await pumpEventQueue();
-
-        expect(kept.stored, hasLength(1));
-        expect(kept.stored.single.source, FitJudgmentSource.menu);
-        expect(kept.drinkIdsOf(kept.stored.single.id), <String>[
-          _montes.id,
-          _dassai.id,
-        ]);
-        expect(log.changes.value, 2);
-      },
-    );
+      final first = await log.addDrink('j', FitJudgmentSource.menu, _montes.id);
+      final second = await log.addDrink(
+        'j',
+        FitJudgmentSource.menu,
+        _dassai.id,
+      );
+      expect(
+        <String>[for (final row in second.rows) row.drink.id],
+        <String>[_dassai.id, _montes.id],
+      );
+      expect(log.changes.value, 2);
+      expect(first.newer(second), same(second));
+      expect(second.newer(first), same(second));
+      expect(kept.stored.single.source, FitJudgmentSource.menu);
+    });
   });
 
   group('the home section', () {
@@ -188,12 +189,17 @@ void main() {
 
     testWidgets('is not drawn with none, or when the list fails, and comes '
         'when one is kept', (tester) async {
-      final kept = FakeFitJudgments(catalog: const <CatalogDrink>[_dassai]);
+      final kept = FakeFitJudgments(
+        drinks: const <CatalogDrink>[_dassai],
+        fit: _Faces(),
+      );
       final log = FitJudgmentLog(kept);
       await pump(tester, log);
       expect(find.text(fitJudgmentsTitle), findsNothing);
 
-      log.start(FitJudgmentSource.album).keep(const <CatalogDrink>[_dassai]);
+      await tester.runAsync(
+        () => log.addDrink('album-2', FitJudgmentSource.album, _dassai.id),
+      );
       await tester.pumpAndSettle();
       expect(find.text(fitJudgmentsTitle), findsOneWidget);
       expect(find.text(_dassai.displayName), findsOneWidget);
@@ -333,7 +339,9 @@ void main() {
       tester,
       FitJudgmentResults(
         judgment: _menu,
-        tasteFitGateway: _Faces(),
+        log: FitJudgmentLog(
+          FakeFitJudgments(stored: <FitJudgment>[_menu], fit: _Faces()),
+        ),
         onSelect: selected.add,
       ),
     );
@@ -405,6 +413,7 @@ void main() {
       child: AppFlow(
         initialRoute: AppRoute.home,
         catalogSearchGateway: _PhotoCatalog(),
+        savedDrinksGateway: _Account(),
         // Closed without a photo.
         labelPhotoPicker: () async {
           picks++;
@@ -445,15 +454,9 @@ void main() {
   });
 }
 
-/// A catalog that can name drinks on a photo, as the app's has.
-class _PhotoCatalog with SearchManyByOne implements PhotoDrinksSearch {
+/// A catalog with nothing in it.
+class _PhotoCatalog with SearchManyByOne {
   @override
   Future<CatalogMatches> search(String query, {int offset = 0}) async =>
       CatalogMatches(const <CatalogDrink>[]);
-
-  @override
-  Future<PhotoDrinks> drinksOnPhoto(
-    List<PhotoLine> lines,
-    PhotoList list,
-  ) async => const PhotoDrinks(found: <CatalogDrink>[], missed: <String>[]);
 }

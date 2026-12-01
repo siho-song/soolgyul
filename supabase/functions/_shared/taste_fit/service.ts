@@ -9,7 +9,12 @@ import { badgeForBottle, type Verdict } from "./badge_for_bottle.ts";
 import { preferencesFromRecords } from "./preferences_from_records.ts";
 import { SoolgyulHttpError } from "../http.ts";
 import { GAUGE_LEVEL_DIMENSION } from "../record_reading/facts/facts.ts";
-import type { TasteFitProductRow, TasteFitRepository } from "./repository.ts";
+import type { RecordForFit } from "./preferences_from_records.ts";
+import type {
+  TasteFitProductRow,
+  TasteFitReader,
+  TasteFitRepository,
+} from "./repository.ts";
 import type {
   TasteFitAnswer,
   TasteFitBadge,
@@ -66,20 +71,52 @@ function copyOf(verdict: Verdict, readerName: string | null) {
   return { headline, tags: [...tags], sentence };
 }
 
-export async function fitOfBottlesForUser(
+export function fitOfBottlesForUser(
   repository: TasteFitRepository,
   userId: string,
   productIds: readonly string[],
 ): Promise<TasteFitAnswer> {
-  const [reader, records, rows] = await Promise.all([
+  return fitJudgeForUser(repository, userId)(productIds);
+}
+
+/** Judges drinks for [userId], one list at a time; the member is read once, on the first. */
+export type FitJudge = (
+  productIds: readonly string[],
+) => Promise<TasteFitAnswer>;
+
+export function fitJudgeForUser(
+  repository: TasteFitRepository,
+  userId: string,
+): FitJudge {
+  let member: ReturnType<typeof loadMember> | null = null;
+  return async (productIds) => {
+    member ??= loadMember(repository, userId);
+    const [{ reader, records }, rows] = await Promise.all([
+      member,
+      productIds.length === 0 ? [] : repository.loadProducts(productIds),
+    ]);
+    return judged(reader, records, rows, productIds);
+  };
+}
+
+async function loadMember(repository: TasteFitRepository, userId: string) {
+  const [reader, records] = await Promise.all([
     repository.loadReader(userId),
     repository.loadRecords(userId),
-    repository.loadProducts(productIds),
   ]);
   // Like every signed-in endpoint, only an active account is answered.
   if (!reader.active) {
     throw new SoolgyulHttpError(403, "active_account_required");
   }
+  return { reader, records };
+}
+
+function judged(
+  reader: TasteFitReader,
+  records: RecordForFit[],
+  rows: TasteFitProductRow[],
+  productIds: readonly string[],
+): TasteFitAnswer {
   const readerName = reader.display_name;
   const preferences = preferencesFromRecords(records);
   const byId = new Map(rows.map((row) => [row.id, row]));

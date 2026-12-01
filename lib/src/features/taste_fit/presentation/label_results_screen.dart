@@ -7,6 +7,7 @@ import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_paper.dart';
 import '../../catalog/data/catalog_drink.dart';
+import '../data/fit_judgments.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_badge.dart';
 
@@ -28,26 +29,6 @@ const String labelResultsCheckingWait = '조금만 기다려 주세요.';
 const String labelResultsNoneTitle = '술을 찾지 못했어요';
 const String labelResultsNoneNote = '라벨이 잘 보이게 가까이에서 다시 찍거나\n이름으로 검색해 보세요.';
 
-/// [finds] in the server's order, each with its face: the drinks its
-/// verdicts show, lowest rank first, drinks of one rank in the order found.
-List<(CatalogDrink, TasteFitBadge)> labelFindsRanked(
-  List<CatalogDrink> finds,
-  TasteFitResponse? fit,
-) {
-  final shown = <(int, CatalogDrink, TasteFitVerdict)>[
-    for (final (index, drink) in finds.indexed)
-      if (fit?.verdictFor(drink.id) case final verdict? when verdict.shown)
-        (index, drink, verdict),
-  ];
-  shown.sort((a, b) {
-    final byRank = a.$3.rank.compareTo(b.$3.rank);
-    return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
-  });
-  return <(CatalogDrink, TasteFitBadge)>[
-    for (final (_, drink, verdict) in shown) (drink, verdict.badge),
-  ];
-}
-
 /// The drinks the photos showed, on a screen of their own: only the ones
 /// with a fit face, ranked best first, under a line that says what is left
 /// out (drinks of a kind the reader has not recorded, and names no drink
@@ -56,8 +37,8 @@ List<(CatalogDrink, TasteFitBadge)> labelFindsRanked(
 /// has only a back arrow at the top left. A row opens the drink's fit page.
 class LabelResultsScreen extends StatelessWidget {
   const LabelResultsScreen({
-    required this.finds,
-    required this.fit,
+    required this.rows,
+    required this.leftOut,
     required this.onClose,
     required this.onSelect,
     this.onMore,
@@ -81,9 +62,11 @@ class LabelResultsScreen extends StatelessWidget {
   /// from this count, as their answers come.
   final int checking;
 
-  /// In the order found.
-  final List<CatalogDrink> finds;
-  final TasteFitResponse? fit;
+  /// The drinks with a face, in the server's order: the best fit first.
+  final List<FitListRowView> rows;
+
+  /// Drinks were found that [rows] leave out.
+  final bool leftOut;
 
   /// `null` hides the chip: a judgment opened again from 최근 스캔한 술
   /// takes no more photos and no name search.
@@ -93,11 +76,10 @@ class LabelResultsScreen extends StatelessWidget {
 
   /// [onClose] is a back arrow at the top left instead of the ✕.
   final bool closeAsBack;
-  final ValueChanged<CatalogDrink> onSelect;
+  final ValueChanged<FitListRowView> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final ranked = labelFindsRanked(finds, fit);
     return AppPaperScaffold(
       body: SafeArea(
         bottom: false,
@@ -160,13 +142,13 @@ class LabelResultsScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: ranked.isEmpty
+              child: rows.isEmpty
                   ? _NothingFound(
                       checking: checking > 0,
-                      title: finds.isEmpty
-                          ? labelResultsNoneTitle
-                          : labelResultsUnjudgedTitle,
-                      note: finds.isEmpty ? noneNote : labelResultsUnjudgedNote,
+                      title: leftOut
+                          ? labelResultsUnjudgedTitle
+                          : labelResultsNoneTitle,
+                      note: leftOut ? labelResultsUnjudgedNote : noneNote,
                     )
                   : ListView(
                       padding: EdgeInsets.fromLTRB(
@@ -206,14 +188,13 @@ class LabelResultsScreen extends StatelessWidget {
                         _Rows(
                           key: const ValueKey<String>('label-results-ranked'),
                           rows: <_FindRow>[
-                            for (final (index, (drink, badge))
-                                in ranked.indexed)
+                            for (final (index, row) in rows.indexed)
                               _FindRow(
-                                drink: drink,
+                                drink: row.drink,
                                 // One find has nothing to be placed among.
-                                place: ranked.length > 1 ? index + 1 : null,
-                                badge: badge,
-                                onTap: () => onSelect(drink),
+                                place: rows.length > 1 ? index + 1 : null,
+                                badge: row.verdict.badge,
+                                onTap: () => onSelect(row),
                               ),
                           ],
                         ),

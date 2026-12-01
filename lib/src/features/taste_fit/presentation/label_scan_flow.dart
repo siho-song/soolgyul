@@ -5,18 +5,17 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/errors/error_report.dart';
 import '../../../core/format/korean_particles.dart';
+import '../../../core/ids.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_top_bar.dart';
-import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../data/fit_judgments.dart';
 import '../data/label_photo_finder.dart';
 import '../data/label_text_recognizer.dart';
 import '../data/taste_fit_gateway.dart';
-import '../data/taste_fit_verdict.dart';
 import 'label_camera_screen.dart';
 import 'label_results_screen.dart';
 import 'taste_fit_search_screen.dart';
@@ -44,26 +43,29 @@ String labelSearchAddedNotice(String name) =>
 enum _Stage { camera, reading, results }
 
 /// Finding drinks by their labels, from the camera to the list: photos are
-/// taken one after another, read together on a screen that says how far
-/// the reading is, and the drinks they surely show are listed best fit
-/// first. A photo whose answer is slow does not hold the others back: the
-/// list opens without it, says how many bottles are still being checked,
-/// and takes its drinks in when the answer comes. From the list 더 찍기 returns to the camera with an empty stack and
-/// adds what the new photos show; 검색 adds a drink by its name. Closing the
+/// taken one after another and read on the phone as they are taken; when
+/// the list is asked for, each photo still there goes to the server once,
+/// which finds its drink, checks it and adds it to this judgment's list,
+/// and answers the whole list. A photo whose answer is slow does not hold
+/// the others back: the list opens without it, says how many bottles are
+/// still being checked, and takes the newer list when the answer comes.
+/// From the list 더 찍기 returns to the camera with an empty stack and adds
+/// what the new photos show; 검색 adds a drink by its name. Closing the
 /// camera with photos taken, or the list, asks first.
 class LabelScanFlow extends StatefulWidget {
   const LabelScanFlow({
     required this.catalogSearchGateway,
     required this.recognizer,
+    required this.judgments,
     required this.onSelect,
     this.tasteFitGateway,
     this.discoveryEvents,
-    this.judgments,
     this.onMenuPhotos,
     this.startOnMenu = false,
     super.key,
   });
 
+  /// The name search of 검색.
   final CatalogSearchGateway catalogSearchGateway;
   final LabelTextRecognizer recognizer;
 
@@ -77,44 +79,45 @@ class LabelScanFlow extends StatefulWidget {
 
   /// Opens a listed drink's fit page.
   final ValueChanged<TasteFitSelection> onSelect;
+
+  /// The fit check of 검색's own list.
   final TasteFitGateway? tasteFitGateway;
 
   final DiscoveryEventGateway? discoveryEvents;
 
-  /// Keeps the list on 최근 스캔한 술 as it grows; `null` keeps nothing.
-  final FitJudgmentLog? judgments;
+  /// The judgment's list, held by the server, which 최근 스캔한 술 shows.
+  final FitJudgmentLog judgments;
 
   @override
   State<LabelScanFlow> createState() => LabelScanFlowState();
 }
 
-/// What looking at one photo came to: what it shows, or that its search
-/// failed ([unsearched]) or something broke.
-typedef _Looked = ({LabelDrinks? found, bool unsearched, bool broke});
+/// What sending one photo came to: the list after it (`null` when the
+/// photo read nothing to send), or that sending failed ([failed]) or
+/// something broke.
+typedef _Sent = ({FitListView? list, bool failed, bool broke});
 
-/// Drinks not listed yet, with what is known of them.
-typedef _Known = ({List<CatalogDrink> drinks, TasteFitResponse? fit});
-
-/// One photo being read and searched.
+/// One photo being read on the phone, and then sent.
 class _Looking {
   /// Whether the phone has read it.
   bool read = false;
 
-  /// What was read, with the one bottle's photo for the server's check.
-  LabelPhotoRead? photoRead;
-  late final Future<_Looked> looked;
+  /// What was read, with the one bottle's photo; `null` when the photo
+  /// could not be read ([broke] when for no ordinary reason).
+  late final Future<LabelPhotoRead?> photoRead;
+  bool broke = false;
 
-  /// [looked] once it has ended.
-  _Looked? ended;
-
-  /// What the server's check of the bottle's photo left of [looked], once
-  /// asked.
-  Future<LabelDrinks>? checked;
+  /// The photo's answer, once sent; a failed sending is let go, so it is
+  /// sent again when the list is asked for again.
+  Future<_Sent>? sent;
 }
 
 @visibleForTesting
 class LabelScanFlowState extends State<LabelScanFlow> {
   _Stage _stage = _Stage.camera;
+
+  /// The id this judgment's list is kept under.
+  final String _judgmentId = createUuidV4();
 
   /// What the camera reads now. Menu photos are only taken here: they go
   /// to [LabelScanFlow.onMenuPhotos] whole.
@@ -122,7 +125,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       ? LabelCameraMode.menu
       : LabelCameraMode.bottle;
 
-  /// The photos taken and not read yet, oldest first.
+  /// The photos taken and not listed yet, oldest first.
   List<XFile> _shots = const <XFile>[];
   bool _reviewing = false;
 
@@ -136,12 +139,10 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   final Map<String, Future<List<BottleBox>?>> _bottles =
       <String, Future<List<BottleBox>?>>{};
 
-  /// What each photo shows, being read and searched from the moment it is
-  /// taken, so most of the waiting is over when the member asks for the
-  /// list. The phone reads one photo at a time ([_phoneRead] ends with the
-  /// last one asked for) while their searches run side by side. A bottle's
-  /// photo goes to the server's check only when the list is asked for: a
-  /// photo taken out before that is never sent.
+  /// Each photo, read on the phone from the moment it is taken, one at a
+  /// time ([_phoneRead] ends with the last one asked for), so most of the
+  /// reading is over when the member asks for the list. A photo leaves the
+  /// phone only then: one taken out before that is never sent.
   final Map<String, _Looking> _looking = <String, _Looking>{};
   Future<void> _phoneRead = Future<void>.value();
 
@@ -149,25 +150,16 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   final Set<String> _checked = <String>{};
   final Set<Timer> _timers = <Timer>{};
 
-  /// The drinks listed, in the order found, and what is known of them.
-  List<CatalogDrink> _finds = const <CatalogDrink>[];
-  TasteFitResponse? _fit;
+  /// The judgment's list as the server last answered it.
+  FitListView? _list;
 
   /// Whether a list stands behind the camera (더 찍기).
   bool _listed = false;
-
-  /// This judgment on 최근 스캔한 술.
-  late final FitJudgmentRecord? _judgment = widget.judgments?.start(
-    FitJudgmentSource.bottle,
-  );
 
   /// How many of the photos being read the phone has read.
   int get _readCount =>
       _shots.where((shot) => _looking[shot.path]?.read ?? false).length;
   bool _failed = false;
-
-  /// Found on the photos and not listed yet: their verdicts did not come.
-  List<CatalogDrink>? _unlisted;
 
   /// Goes up with every reading, so a reading left behind lists nothing.
   int _run = 0;
@@ -244,71 +236,65 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     }
   }
 
-  LabelPhotoFinder get _finder =>
-      LabelPhotoFinder(widget.catalogSearchGateway, checksAsFound: false);
-
-  /// Starts reading the photo at [path] and finding its drinks, after the
-  /// photos asked for before it are read.
+  /// Starts reading the photo at [path] on the phone, after the photos
+  /// taken before it are read.
   _Looking _look(String path) {
     final looking = _Looking();
     final before = _phoneRead;
     final read = Completer<void>();
     _phoneRead = read.future;
     final bottles = _bottles[path] ?? Future<List<BottleBox>?>.value();
-    looking.looked = () async {
+    looking.photoRead = () async {
       try {
         final found = await bottles;
         await before;
-        return (
-          found: await _finder.readAndFind(
-            widget.recognizer,
-            path,
-            current: () => mounted && identical(_looking[path], looking),
-            onRead: (read) => looking.photoRead = read,
-            bottles: found,
-            onPhotoRead: () {
-              if (!read.isCompleted) read.complete();
-              looking.read = true;
-              if (mounted && _stage == _Stage.reading) setState(() {});
-            },
-          ),
-          unsearched: false,
-          broke: false,
+        return await const LabelPhotoReader().read(
+          widget.recognizer,
+          path,
+          current: () => mounted && identical(_looking[path], looking),
+          bottles: found,
         );
-      } on CatalogSearchException {
-        return (found: null, unsearched: true, broke: false);
       } on LabelTextRecognitionException {
         // A photo that cannot be read shows no drink.
-        return (found: null, unsearched: false, broke: false);
+        return null;
       } catch (error, stack) {
         reportError(error, stack, where: 'label scan');
-        return (found: null, unsearched: false, broke: true);
+        looking.broke = true;
+        return null;
       } finally {
         if (!read.isCompleted) read.complete();
+        looking.read = true;
+        if (mounted && _stage == _Stage.reading) setState(() {});
       }
     }();
-    unawaited(looking.looked.then((looked) => looking.ended = looked));
     return looking;
   }
 
-  /// What [looking] found, its one bottle put to the server's check, once
-  /// however often the list is asked for.
-  Future<_Looked> _withCheck(_Looking looking) async {
-    final looked = await looking.looked;
-    final found = looked.found;
-    final read = looking.photoRead;
-    if (found == null || read == null) return looked;
-    try {
-      return (
-        found: await (looking.checked ??= _finder.checked(found, read)),
-        unsearched: looked.unsearched,
-        broke: looked.broke,
-      );
-    } catch (error, stack) {
-      reportError(error, stack, where: 'label scan');
-      return (found: null, unsearched: false, broke: true);
+  /// Sends what [looking] read to the server, once however often the list
+  /// is asked for; a failed sending is tried again the next time.
+  Future<_Sent> _send(_Looking looking) => looking.sent ??= () async {
+    final read = await looking.photoRead;
+    if (looking.broke) return (list: null, failed: false, broke: true);
+    if (read == null || read.lines.isEmpty) {
+      return (list: null, failed: false, broke: false);
     }
-  }
+    try {
+      final list = await widget.judgments.addLabel(
+        _judgmentId,
+        read.wire,
+        cut: read.cut,
+        photo: await read.bottlePhoto,
+      );
+      return (list: list, failed: false, broke: false);
+    } on FitListException {
+      looking.sent = null;
+      return (list: null, failed: true, broke: false);
+    } catch (error, stack) {
+      looking.sent = null;
+      reportError(error, stack, where: 'label scan');
+      return (list: null, failed: false, broke: true);
+    }
+  }();
 
   void _forget(Iterable<String> paths) {
     for (final path in paths) {
@@ -332,9 +318,16 @@ class LabelScanFlowState extends State<LabelScanFlow> {
 
   bool _current(int run) => mounted && run == _run;
 
-  /// Reads the photos taken and lists the drinks they surely show: all of
-  /// them when every photo is answered within [labelListWait], and
-  /// otherwise the ones answered by then, the rest as their answers come.
+  /// Takes [list] when it is newer than the one held; called while the
+  /// state is set.
+  void _take(FitListView? list) {
+    if (list == null) return;
+    _list = _list?.newer(list) ?? list;
+  }
+
+  /// Sends the photos taken and lists what the server answers: when every
+  /// photo is answered within [labelListWait], and otherwise with the ones
+  /// answered by then, the rest joining as their answers come.
   Future<void> _read() async {
     final shots = _shots;
     if (shots.isEmpty) return;
@@ -343,23 +336,14 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       _stage = _Stage.reading;
       _reviewing = false;
       _failed = false;
-      _unlisted = null;
     });
-    // A photo whose search failed while it was being taken is tried again.
-    for (final shot in shots) {
-      final ended = _looking[shot.path]?.ended;
-      if (ended == null && _looking.containsKey(shot.path)) continue;
-      if (ended == null || ended.unsearched || ended.broke) {
-        _looking[shot.path] = _look(shot.path);
-      }
-    }
     try {
-      final answers = <Future<_Looked>>[
-        for (final shot in shots) _withCheck(_looking[shot.path]!),
+      final answers = <Future<_Sent>>[
+        for (final shot in shots) _send(_looking[shot.path]!),
       ];
-      final answered = List<_Looked?>.filled(shots.length, null);
+      final answered = List<_Sent?>.filled(shots.length, null);
       for (final (index, answer) in answers.indexed) {
-        unawaited(answer.then((looked) => answered[index] = looked));
+        unawaited(answer.then((sent) => answered[index] = sent));
       }
       final opens = Completer<void>();
       final waited = _after(labelListWait, () {
@@ -375,17 +359,9 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       );
       await opens.future;
       if (!_current(run)) return;
-      final drinks = <CatalogDrink>[];
-      var unsearched = 0;
-      for (final photo in answered.nonNulls) {
-        if (photo.broke) {
-          setState(() => _failed = true);
-          return;
-        }
-        if (photo.unsearched) unsearched += 1;
-        if (photo.found case final found?) drinks.addAll(_sure(found));
-      }
-      if (unsearched == shots.length) {
+      final sent = answered.nonNulls.toList();
+      if (sent.any((one) => one.broke) ||
+          (sent.length == shots.length && sent.every((one) => one.failed))) {
         setState(() => _failed = true);
         return;
       }
@@ -401,29 +377,35 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       if (slow.isNotEmpty) {
         _after(labelLateWait - late.elapsed, () => _giveUp(slow));
       }
-      await _list(drinks, run);
+      // A photo still being checked is read on.
+      _forget(<String>[
+        for (final shot in shots)
+          if (!_checked.contains(shot.path)) shot.path,
+      ]);
+      setState(() {
+        for (final one in sent) {
+          _take(one.list);
+        }
+        _shots = const <XFile>[];
+        _notice = null;
+        _listed = true;
+        _stage = _Stage.results;
+      });
     } catch (error, stack) {
       reportError(error, stack, where: 'label scan');
       if (_current(run)) setState(() => _failed = true);
     }
   }
 
-  /// Takes the drinks of a photo answered after the list opened into it,
-  /// unless its time was over first ([_giveUp]). A late photo that shows
-  /// no drink, or whose verdicts do not come, only stops being waited for.
-  Future<void> _listLate(String path, Future<_Looked> answer) async {
-    final looked = await answer;
-    if (!mounted || !_checked.contains(path)) return;
-    final drinks = switch (looked.found) {
-      final found? => _sure(found),
-      null => const <CatalogDrink>[],
-    };
-    final known = await _knownOf(drinks);
+  /// Takes the list a photo answered after the list opened, unless its
+  /// time was over first ([_giveUp]).
+  Future<void> _listLate(String path, Future<_Sent> answer) async {
+    final sent = await answer;
     if (!mounted || !_checked.contains(path)) return;
     _forget(<String>[path]);
     setState(() {
       _checked.remove(path);
-      if (known != null) _add(known);
+      _take(sent.list);
     });
   }
 
@@ -434,135 +416,26 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     setState(() => paths.forEach(_checked.remove));
   }
 
-  /// The drinks a photo surely shows; the rest of what it found is left
-  /// out, and reported as read with no drink when there is none.
-  List<CatalogDrink> _sure(LabelDrinks found) {
-    final events = widget.discoveryEvents;
-    final sure = <CatalogDrink>[
-      if (found.sure && found.drinks.isNotEmpty) found.drinks.first,
-    ];
-    for (final drink in sure) {
-      events?.record(
-        DiscoveryEvent.labelMatch,
-        DiscoverySurface.tasteFit,
-        drinkId: drink.id,
-        query: found.queries.join(' '),
-      );
-    }
-    if (sure.isEmpty && found.queries.isNotEmpty) {
-      events?.record(
-        DiscoveryEvent.labelMiss,
-        DiscoverySurface.tasteFit,
-        query: found.queries.join(' '),
-      );
-    }
-    return sure;
-  }
-
-  /// The drinks of [drinks] not listed yet with their verdicts;
-  /// `null` when the verdicts did not come.
-  Future<_Known?> _knownOf(List<CatalogDrink> drinks) async {
-    final listed = <String>{for (final drink in _finds) drink.id};
-    final added = <CatalogDrink>[
-      for (final drink in drinks)
-        if (listed.add(drink.id)) drink,
-    ];
-    if (added.isEmpty) {
-      return (drinks: added, fit: null);
-    }
-    final ids = <String>[for (final drink in added) drink.id];
-    TasteFitResponse? fit;
-    if (widget.tasteFitGateway case final gateway?) {
-      try {
-        fit = await gateway.judge(ids);
-      } on TasteFitGatewayException {
-        return null;
-      }
-    }
-    return (drinks: added, fit: fit);
-  }
-
-  /// Puts [known] at the end of the list; called while the state is set.
-  /// A drink listed since it was asked about stays where it is.
-  void _add(_Known known) {
-    final listed = <String>{for (final drink in _finds) drink.id};
-    _finds = <CatalogDrink>[
-      ..._finds,
-      for (final drink in known.drinks)
-        if (listed.add(drink.id)) drink,
-    ];
-    if (known.fit case final judged?) {
-      _fit = judged.after(_fit);
-    }
-    _judgment?.keep(_finds);
-  }
-
-  /// Lists [drinks] once their verdicts are known. A drink
-  /// listed already stays where it is.
-  Future<void> _list(List<CatalogDrink> drinks, int run) async {
-    final known = await _knownOf(drinks);
-    if (!_current(run)) return;
-    if (known == null) {
-      setState(() {
-        _failed = true;
-        _unlisted = drinks;
-      });
-      return;
-    }
-    // A photo still being checked is read on.
-    _forget(<String>[
-      for (final shot in _shots)
-        if (!_checked.contains(shot.path)) shot.path,
-    ]);
-    setState(() {
-      _add(known);
-      _shots = const <XFile>[];
-      _notice = null;
-      _unlisted = null;
-      _listed = true;
-      _stage = _Stage.results;
-    });
-  }
-
-  void _retry() {
-    final unlisted = _unlisted;
-    if (unlisted == null) {
-      unawaited(_read());
-      return;
-    }
-    final run = ++_run;
-    setState(() => _failed = false);
-    unawaited(_list(unlisted, run));
-  }
-
   /// From the reading back to the camera, the photos kept.
   void _backToCamera() {
     _run += 1;
     setState(() {
       _stage = _Stage.camera;
       _failed = false;
-      _unlisted = null;
     });
   }
 
-  void _select(CatalogDrink drink) {
-    final fit = _fit;
-    final events = widget.discoveryEvents;
-    events?.record(
-      DiscoveryEvent.labelPick,
-      DiscoverySurface.tasteFit,
-      drinkId: drink.id,
-    );
-    events?.record(
+  void _select(FitListRowView row) {
+    widget.discoveryEvents?.record(
       DiscoveryEvent.fitView,
       DiscoverySurface.tasteFit,
-      drinkId: drink.id,
+      drinkId: row.drink.id,
     );
     widget.onSelect((
-      drink: drink,
-      verdict: fit?.verdictFor(drink.id),
-      noCardsNote: fit?.noCardsNote,
-      judged: fit != null,
+      drink: row.drink,
+      verdict: row.verdict,
+      noCardsNote: _list?.noCardsNote,
+      judged: true,
     ));
   }
 
@@ -590,23 +463,24 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     );
     if (chosen == null || !mounted) return;
     final drink = chosen.drink;
-    if (_finds.any((find) => find.id == drink.id)) {
+    if (_list?.holds(drink.id) ?? false) {
       showAppSnackBar(context, labelSearchListedNotice);
       return;
     }
-    final run = ++_run;
-    await _list(<CatalogDrink>[drink], run);
-    if (!mounted) return;
-    if (_finds.any((find) => find.id == drink.id)) {
-      showAppSnackBar(context, labelSearchAddedNotice(drink.displayName));
-    } else {
-      // Its verdict did not come; the list stays as it was.
-      setState(() {
-        _failed = false;
-        _unlisted = null;
-      });
-      showAppSnackBar(context, tasteFitJudgeFailedMessage);
+    final FitListView list;
+    try {
+      list = await widget.judgments.addDrink(
+        _judgmentId,
+        FitJudgmentSource.bottle,
+        drink.id,
+      );
+    } on FitListException {
+      if (mounted) showAppSnackBar(context, tasteFitJudgeFailedMessage);
+      return;
     }
+    if (!mounted) return;
+    setState(() => _take(list));
+    showAppSnackBar(context, labelSearchAddedNotice(drink.displayName));
   }
 
   void _more() => setState(() => _stage = _Stage.camera);
@@ -741,11 +615,11 @@ class LabelScanFlowState extends State<LabelScanFlow> {
           read: _readCount,
           failed: _failed,
           onBack: _backToCamera,
-          onRetry: _retry,
+          onRetry: () => unawaited(_read()),
         ),
         _Stage.results => LabelResultsScreen(
-          finds: _finds,
-          fit: _fit,
+          rows: _list?.rows ?? const <FitListRowView>[],
+          leftOut: _list?.leftOut ?? false,
           checking: _checked.length,
           onMore: _more,
           onSearch: () => unawaited(_search()),

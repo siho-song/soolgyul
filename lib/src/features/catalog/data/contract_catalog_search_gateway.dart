@@ -10,15 +10,10 @@ import 'catalog_search_gateway.dart';
 /// The catalog through the contract's operations: every drink comes as the
 /// contract's Drink, and what to say about a search and whether more pages
 /// follow come from the server.
-class ContractCatalogSearchGateway
-    implements CatalogSearchGateway, PhotoDrinksSearch {
+class ContractCatalogSearchGateway implements CatalogSearchGateway {
   ContractCatalogSearchGateway(this._api);
 
   final SoolgyulApi _api;
-
-  /// How long a photo's drinks may take. A cart answers in three to five
-  /// seconds, a long menu in up to fifteen.
-  static const Duration _photoDrinksWait = Duration(seconds: 30);
 
   /// How long a label may take. The server gives its model's check of the
   /// bottle's photo twelve seconds, after a search of a second or two.
@@ -81,43 +76,6 @@ class ContractCatalogSearchGateway
       return [for (final drink in drinks) _drink(drink)];
     } catch (error, stack) {
       _failed(error, stack);
-    }
-  }
-
-  @override
-  Future<PhotoDrinks> drinksOnPhoto(
-    List<PhotoLine> lines,
-    PhotoList list,
-  ) async {
-    if (lines.isEmpty) throw const PhotoDrinksException();
-    try {
-      final answer = await _api
-          .findDrinksOnPhoto(
-            kind: list,
-            lines: <PhotoLine>[
-              for (final line in lines.take(
-                SoolgyulApi.findDrinksOnPhotoLinesMaxItems,
-              ))
-                PhotoLine(
-                  text: line.text.length > PhotoLine.textMaxLength
-                      ? line.text.substring(0, PhotoLine.textMaxLength)
-                      : line.text,
-                  left: line.left.clamp(PhotoLine.leftMin, PhotoLine.leftMax),
-                  top: line.top.clamp(PhotoLine.topMin, PhotoLine.topMax),
-                ),
-            ],
-          )
-          .timeout(_photoDrinksWait);
-      return PhotoDrinks(
-        found: [for (final drink in answer.found) _drink(drink)],
-        missed: answer.missed,
-      );
-    } catch (error, stack) {
-      // A refusal, a slow answer or a phone without a network is ordinary.
-      if (error is! ApiFailure && error is! TimeoutException) {
-        reportError(error, stack, where: 'photo drinks');
-      }
-      throw const PhotoDrinksException();
     }
   }
 

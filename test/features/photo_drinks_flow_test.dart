@@ -55,8 +55,9 @@ class _Reader implements ListPhotoReader {
   }
 }
 
-/// Names what each photo's line says; fails [fails] times first.
-class _Catalog with SearchManyByOne implements PhotoDrinksSearch {
+/// Names what each photo's line says, as the server would; fails [fails]
+/// times first.
+class _Catalog with SearchManyByOne {
   _Catalog({this.fails = 0});
 
   int fails;
@@ -64,35 +65,38 @@ class _Catalog with SearchManyByOne implements PhotoDrinksSearch {
   /// What each photo asked about was said to be a list of.
   final List<PhotoList> asked = <PhotoList>[];
 
-  static const Map<String, PhotoDrinks> _photos = <String, PhotoDrinks>{
-    'cart': PhotoDrinks(
-      found: <CatalogDrink>[_dassai, _kubota],
-      missed: <String>['츠루우메 나츠미캉'],
-    ),
-    'deal': PhotoDrinks(
-      found: <CatalogDrink>[_kubota, _montes],
-      missed: <String>['츠루우메 나츠미캉', '돈블랑 1001 소비뇽'],
-    ),
-    'none': PhotoDrinks(found: <CatalogDrink>[], missed: <String>['모르는 술']),
-  };
+  static const Map<String, List<CatalogDrink>> _photos =
+      <String, List<CatalogDrink>>{
+        'cart': <CatalogDrink>[_dassai, _kubota],
+        'deal': <CatalogDrink>[_kubota, _montes],
+        'none': <CatalogDrink>[],
+      };
 
   @override
   Future<CatalogMatches> search(String query, {int offset = 0}) async =>
       CatalogMatches(const <CatalogDrink>[]);
 
-  @override
-  Future<PhotoDrinks> drinksOnPhoto(
-    List<PhotoLine> lines,
-    PhotoList list,
-  ) async {
+  Future<List<CatalogDrink>> name(List<PhotoLine> lines, PhotoList list) async {
     asked.add(list);
     if (fails > 0) {
       fails -= 1;
-      throw const PhotoDrinksException();
+      throw const FitListException();
     }
     return _photos[lines.first.text]!;
   }
 }
+
+final _sakeFit = FakeTasteFit(
+  _fit(<String, TasteFitBadge>{
+    _dassai.id: TasteFitBadge.neutral,
+    _kubota.id: TasteFitBadge.star,
+    _montes.id: TasteFitBadge.caution,
+  }),
+);
+
+/// The account's judgments, the server naming photos by [catalog].
+FakeFitJudgments _kept(_Catalog catalog) =>
+    FakeFitJudgments(photos: catalog.name, fit: _sakeFit);
 
 TasteFitResponse _fit(Map<String, TasteFitBadge> badges) => TasteFitResponse(
   hasCards: true,
@@ -115,13 +119,13 @@ Future<List<TasteFitSelection>> _open(
   List<bool>? asks,
   FitJudgmentLog? judgments,
 }) async {
+  final search = catalog ?? _Catalog();
   final selected = <TasteFitSelection>[];
   final picks =
       batches?.toList() ??
       <List<String>>[
         for (final photo in photos) <String>[photo],
       ];
-  final search = catalog ?? _Catalog();
   useTestViewport(tester);
   await tester.pumpWidget(
     MaterialApp(
@@ -134,7 +138,6 @@ Future<List<TasteFitSelection>> _open(
                 context,
                 list: list,
                 catalogSearchGateway: search,
-                photoDrinks: search,
                 reader: reader ?? _Reader(),
                 pickPhotos: ({bool more = false}) async {
                   asks?.add(more);
@@ -143,15 +146,9 @@ Future<List<TasteFitSelection>> _open(
                       for (final photo in picks.removeAt(0)) XFile(photo),
                   ];
                 },
-                tasteFitGateway: FakeTasteFit(
-                  _fit(<String, TasteFitBadge>{
-                    _dassai.id: TasteFitBadge.neutral,
-                    _kubota.id: TasteFitBadge.star,
-                    _montes.id: TasteFitBadge.caution,
-                  }),
-                ),
+                tasteFitGateway: _sakeFit,
                 onSelect: selected.add,
-                judgments: judgments,
+                judgments: judgments ?? FitJudgmentLog(_kept(search)),
               ),
               child: const Text('open'),
             ),
@@ -216,9 +213,15 @@ void main() {
 
   testWidgets('the list is kept on 최근 스캔한 술 as one judgment, grown by '
       'another photo', (tester) async {
-    final kept = FakeFitJudgments();
+    final catalog = _Catalog();
+    final kept = _kept(catalog);
     final log = FitJudgmentLog(kept);
-    await _open(tester, photos: <String>['cart', 'deal'], judgments: log);
+    await _open(
+      tester,
+      photos: <String>['cart', 'deal'],
+      catalog: catalog,
+      judgments: log,
+    );
     await tester.pumpAndSettle();
     expect(kept.stored.single.source, FitJudgmentSource.album);
     expect(kept.drinkIdsOf(kept.stored.single.id), <String>[

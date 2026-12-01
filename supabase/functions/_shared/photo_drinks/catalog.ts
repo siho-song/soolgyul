@@ -2,7 +2,6 @@
 // name search members type into, and the search for drinks most of whose
 // name the words say, in any order; and the drinks found, as the
 // contract's Drinks the app is answered with.
-import type { Drink } from "../contract/api.g.ts";
 import {
   boundedFetch,
   postgrestJson,
@@ -39,9 +38,6 @@ export interface PhotoDrinkCatalog {
     limit: number,
     fromFront?: boolean,
   ): Promise<CatalogRow[]>;
-
-  /** The published drinks of [ids] as Drinks, in that order, each once. */
-  drinks(ids: readonly string[]): Promise<Drink[]>;
 }
 
 export class SupabasePhotoDrinkCatalog implements PhotoDrinkCatalog {
@@ -76,14 +72,6 @@ export class SupabasePhotoDrinkCatalog implements PhotoDrinkCatalog {
       { target_query: query, target_limit: limit, first_word_held: fromFront },
     );
     return Array.isArray(rows) ? rows.filter(isRow) : [];
-  }
-
-  async drinks(ids: readonly string[]): Promise<Drink[]> {
-    if (ids.length === 0) return [];
-    const drinks = await this.call<Drink[]>("soolgyul_catalog_drinks", {
-      p_ids: ids,
-    });
-    return Array.isArray(drinks) ? drinks : [];
   }
 
   private call<T>(name: string, parameters: Record<string, unknown>) {
