@@ -8,7 +8,6 @@ import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
-import 'package:soolgyul/src/features/onboarding/data/aroma_chip_names.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/features/profile/data/profile_preferences_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
@@ -37,10 +36,7 @@ Future<SensoryQuestionnaireData> loadTestSensoryQuestionnaire(
     DrinkCategory.koreanTraditional => ('korean_traditional', 'takju'),
     DrinkCategory.other || DrinkCategory.unknown => ('wine', null),
   };
-  final data = questionnaireData(category, style);
-  // As the app's loader does, the questionnaire names the aroma pictures.
-  nameAromaChips(data.registry.aromaLabel, data.registry.aromaKeys);
-  return Future.value(data);
+  return Future.value(questionnaireData(category, style));
 }
 
 Future<void> tapSensoryOption(WidgetTester tester, String key) async {

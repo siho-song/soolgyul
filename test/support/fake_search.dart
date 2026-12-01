@@ -49,7 +49,7 @@ TasteFitVerdict fitVerdict(
   String headline = '',
   List<String> tags = const <String>[],
   String sentence = '',
-  Map<String, int> levels = const <String, int>{},
+  List<TasteFitGauge> gauges = const <TasteFitGauge>[],
   List<TasteFitFact> facts = const <TasteFitFact>[],
 }) => TasteFitVerdict(
   drinkId: drinkId,
@@ -59,7 +59,7 @@ TasteFitVerdict fitVerdict(
   headline: headline,
   tags: tags,
   sentence: sentence,
-  levels: levels,
+  gauges: gauges,
   facts: facts,
 );
 

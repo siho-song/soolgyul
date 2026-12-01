@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soolgyul/src/core/sensory/sensory_gauges.dart';
 import 'package:soolgyul/src/widgets/step_scale.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/widgets/app_chip.dart';
@@ -19,8 +18,8 @@ import 'package:soolgyul/src/widgets/level_gauge.dart';
 import 'package:soolgyul/src/widgets/app_surface.dart';
 
 import '../support/fake_search.dart';
+import '../support/gauge_definitions.dart';
 import '../support/app_test_harness.dart';
-import '../support/sensory_fixtures.dart';
 
 const _drink = CatalogDrink(
   id: 'croisade-sb',
@@ -33,23 +32,19 @@ const _drink = CatalogDrink(
   abvPercent: 12,
 );
 
-/// The bundled gauge sheet, read in place: a test cannot wait on the app's
-/// own bundle.
-Future<SensoryGaugeDefinitions> _sheet() async => gaugeDefinitions();
-
 final _star = fitVerdict(
   'croisade-sb',
   TasteFitBadge.star,
   headline: '딱 맞는 PICK',
   tags: <String>['#상큼한_과일향', '#침고이는_산미', '#부드러운_목넘김'],
   sentence: '평소 민지님께서 좋아하신 상큼한 과일 향, 산뜻한 산미, 부드러운 목넘김을 갖고 있는 술이라 시도해 보셔도 괜찮아요.',
-  levels: <String, int>{
+  gauges: fitGauges('wine', 'white_wine', <String, int>{
     'sweetness': 1,
     'acidity': 5,
     'astringency': 1,
     'body': 4,
     'finish_length': 5,
-  },
+  }),
   facts: <TasteFitFact>[
     TasteFitFact(
       kind: TasteFitFactKind.grape,
@@ -73,7 +68,6 @@ void main() {
     await pumpTestScreen(
       tester,
       TasteFitDetailScreen(
-        gaugeSheet: _sheet,
         selection: (
           drink: _drink,
           verdict: _star,
@@ -158,61 +152,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('the level card lists the gauges of the drink\'s kind for which the '
-      'bottle has a level, and no level its kind is not asked', () {
-    final sheet = gaugeDefinitions();
-    List<(String, int)> rows(
-      String? category,
-      String? style,
-      Map<String, int> levels,
-    ) => [
-      for (final row in TasteFitLevelCard(
-        levels: levels,
-        sheet: sheet,
-        categoryKey: category,
-        styleKey: style,
-      ).rows)
-        (row.label, row.level),
-    ];
-    const all = <String, int>{
-      'sweetness': 1,
-      'acidity': 3,
-      'astringency': 4,
-      'body': 4,
-      'carbonation': 1,
-      'finish_length': 5,
-    };
-    // A red wine is asked 탄닌; 탄산 is a sparkling wine's gauge.
-    expect(rows('wine', 'red_wine', all), [
-      ('당도', 1),
-      ('산미', 3),
-      ('바디', 4),
-      ('탄닌', 4),
-      ('여운', 5),
-    ]);
-    expect(rows('wine', 'sparkling_wine', all).map((row) => row.$1), [
-      '당도',
-      '산미',
-      '바디',
-      '탄산',
-      '여운',
-    ]);
-    // A whisky's sheet names its sweetness 단맛 and has no 산미, 탄닌 or 탄산.
-    expect(rows('whisky', 'single_malt_whisky', all), [
-      ('단맛', 1),
-      ('바디', 4),
-      ('여운', 5),
-    ]);
-    // A 탁주's body is its 질감.
-    expect(rows('korean_traditional', 'takju', {'body': 5, 'carbonation': 2}), [
-      ('질감', 5),
-      ('탄산', 2),
-    ]);
-    // A gauge the bottle has no level for is not listed, a level out of
-    // range is held to the bar's five steps, and a level the app has no
-    // gauge for is not drawn.
-    expect(rows('wine', 'red_wine', {'body': 9, 'bitterness': 3}), [('바디', 5)]);
-    expect(rows(null, null, const {}), isEmpty);
+  test('the level card draws the gauges the server gave, in its order, each '
+      'held to the bar\'s five steps', () {
+    final rows = TasteFitLevelCard(
+      gauges: const <TasteFitGauge>[
+        TasteFitGauge(axis: 'body', label: '바디', level: 9, ends: null),
+        TasteFitGauge(
+          axis: 'finish_character',
+          label: '끝맛의 인상',
+          level: 2,
+          ends: <String>['드라이', '과실'],
+        ),
+      ],
+    ).rows;
+    expect(
+      <(String, int)>[for (final row in rows) (row.label, row.level)],
+      [('바디', 5), ('끝맛의 인상', 2)],
+    );
+    expect(rows.last.ends, ('드라이', '과실'));
+    expect(const TasteFitLevelCard(gauges: <TasteFitGauge>[]).rows, isEmpty);
   });
 
   testWidgets('fact chips open the dictionary explanation in a balloon', (
@@ -221,7 +179,6 @@ void main() {
     await pumpTestScreen(
       tester,
       TasteFitDetailScreen(
-        gaugeSheet: _sheet,
         selection: (
           drink: _drink,
           verdict: _star,
@@ -289,7 +246,6 @@ void main() {
     await pumpTestScreen(
       tester,
       TasteFitDetailScreen(
-        gaugeSheet: _sheet,
         selection: (
           drink: _drink,
           verdict: _star,
@@ -314,12 +270,14 @@ void main() {
       headline: '아쉬운 PICK',
       tags: <String>['#침고이는_산미'],
       sentence: '산미가 강한 편이라 부담스러우실 수 있어요.',
-      levels: <String, int>{'acidity': 5, 'carbonation': 5},
+      gauges: fitGauges('wine', 'white_wine', <String, int>{
+        'acidity': 5,
+        'carbonation': 5,
+      }),
     );
     await pumpTestScreen(
       tester,
       TasteFitDetailScreen(
-        gaugeSheet: _sheet,
         selection: (
           drink: _drink,
           verdict: caution,
@@ -358,7 +316,6 @@ void main() {
     await pumpTestScreen(
       tester,
       TasteFitDetailScreen(
-        gaugeSheet: _sheet,
         selection: (
           drink: _drink,
           verdict: null,
@@ -400,7 +357,6 @@ void main() {
     await pumpTestScreen(
       tester,
       TasteFitDetailScreen(
-        gaugeSheet: _sheet,
         selection: (
           drink: _drink,
           verdict: null,
@@ -431,7 +387,6 @@ void main() {
       tester,
       // As 저장한 술 opens it: nothing is known of the reader's cards yet.
       TasteFitDetailScreen(
-        gaugeSheet: _sheet,
         selection: (
           drink: _drink,
           verdict: null,
@@ -463,7 +418,6 @@ void main() {
     await pumpTestScreen(
       tester,
       TasteFitDetailScreen(
-        gaugeSheet: _sheet,
         selection: (
           drink: _drink,
           verdict: null,
@@ -485,7 +439,6 @@ void main() {
     ]);
     final judged = <TasteFitVerdict?>[];
     Widget page(int revision) => TasteFitDetailScreen(
-      gaugeSheet: _sheet,
       selection: (
         drink: _drink,
         verdict: null,
@@ -518,7 +471,6 @@ void main() {
       () async => throw const TasteFitGatewayException(),
     ]);
     Widget page(int revision) => TasteFitDetailScreen(
-      gaugeSheet: _sheet,
       selection: (
         drink: _drink,
         verdict: _star,

@@ -1,8 +1,3 @@
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-
 import '../../../core/contract/api.g.dart';
 import '../../../core/sensory/sensory_gauges.dart';
 import '../../../core/sensory/sensory_meanings.dart';
@@ -10,8 +5,6 @@ import '../../../core/supabase/time_limited_client.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../taste_card/data/taste_card_note_view_data.dart';
 import '../adaptive/onboarding_aroma_menu.dart';
-import 'aroma_chip_names.dart';
-import 'dictionary_views.dart';
 
 typedef SensoryQuestionnaireLoader =
     Future<SensoryQuestionnaireData> Function(DrinkSelection selection);
@@ -110,58 +103,10 @@ SensoryQuestionnaireLoader sensoryQuestionnaireFrom(SoolgyulApi api) =>
       final questionnaire = await api
           .getQuestionnaire(drinkId: selection.catalogId)
           .timeout(TimeLimitedClient.defaultReadLimit);
-      final data = SensoryQuestionnaireData.fromContract(questionnaire);
-      // A card drawn after it finds its aromas' pictures by these words.
-      nameAromaChips(data.registry.aromaLabel, data.registry.aromaKeys);
-      return data;
+      return SensoryQuestionnaireData.fromContract(questionnaire);
     };
 
 /// The loader of an app given none, which has no server to ask.
 Future<SensoryQuestionnaireData> noSensoryQuestionnaire(
   DrinkSelection selection,
 ) => Future.error(StateError('no questionnaire loader'));
-
-/// The bundled gauge sheet, which a drink's page draws the bottle's levels
-/// by.
-Future<SensoryGaugeDefinitions>? _bundledGauges;
-
-Future<SensoryGaugeDefinitions> bundledGaugeDefinitions() {
-  if (_bundledGauges case final loading?) return loading;
-  final loading = rootBundle
-      .loadString('catalog/sensory/gauge-definitions.json', cache: false)
-      .then(
-        (text) => SensoryGaugeDefinitions.fromJson(
-          Map<String, dynamic>.from(jsonDecode(text) as Map),
-        ),
-      );
-  _bundledGauges = loading;
-  // A failed read is tried again by the next drink page.
-  loading.then<void>((_) {}, onError: (Object _) => _bundledGauges = null);
-  return loading;
-}
-
-/// Names the aroma pictures by the bundled dictionary's words, so a card
-/// opened before any questionnaire draws its aromas with their pictures. A
-/// failed read is left to the first questionnaire, which names them too.
-Future<void> readBundledAromaNames() async {
-  try {
-    final bytes = await rootBundle.load('catalog/dictionary/senses.json');
-    final labels = await compute(_aromaLabels, bytes);
-    nameAromaChips((key) => labels[key], labels.keys);
-  } catch (_) {
-    // Named by the first questionnaire.
-  }
-}
-
-/// The dictionary's word of every aroma a reader may pick, by key.
-/// Top-level so it can run on another isolate.
-Map<String, String> _aromaLabels(ByteData bytes) => offeredAromaLabels(
-  Map<String, dynamic>.from(
-    jsonDecode(
-          utf8.decode(
-            bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
-          ),
-        )
-        as Map,
-  ),
-);

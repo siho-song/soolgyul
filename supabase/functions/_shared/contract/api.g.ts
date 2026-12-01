@@ -374,6 +374,7 @@ export type TasteCardNoteGroup = {
 export type TasteCardNoteMark = {
   label: string;
   felt: TasteCardNoteFelt;
+  aroma_key?: string | null;
 };
 
 export type TasteCardNoteFelt =
@@ -488,8 +489,15 @@ export type TasteFitVerdict = {
   headline: string;
   tags: string[];
   sentence: string;
-  levels: Record<string, number>;
+  gauges: TasteFitGauge[];
   facts: TasteFitFact[];
+};
+
+export type TasteFitGauge = {
+  axis: string;
+  label: string;
+  level: number;
+  ends: string[] | null;
 };
 
 export type TasteFitAnswer = {

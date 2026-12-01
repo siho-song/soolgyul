@@ -8,7 +8,11 @@ import { productFacts } from "./facts.ts";
 import { badgeForBottle, type Verdict } from "./badge_for_bottle.ts";
 import { preferencesFromRecords } from "./preferences_from_records.ts";
 import { SoolgyulHttpError } from "../http.ts";
-import { GAUGE_LEVEL_DIMENSION } from "../record_reading/facts/facts.ts";
+import {
+  catalogLevelOf,
+  GAUGE_LEVEL_DIMENSION,
+} from "../record_reading/facts/facts.ts";
+import { gaugeSheet } from "../record_reading/record/questionnaire.ts";
 import type { RecordForFit } from "./preferences_from_records.ts";
 import type {
   TasteFitProductRow,
@@ -18,6 +22,7 @@ import type {
 import type {
   TasteFitAnswer,
   TasteFitBadge,
+  TasteFitGauge,
   TasteFitVerdict,
 } from "../contract/api.g.ts";
 
@@ -63,6 +68,32 @@ export function shownLevels(
   }
   if (product.category_key === "whisky") delete levels.sweetness;
   return levels;
+}
+
+/**
+ * The gauges a drink's page draws: the bottle's levels ([shownLevels]) on
+ * the gauges a record of its kind is asked, in the questionnaire's order and
+ * words. A gauge the bottle has no level of is left out, as the note lists
+ * no gauge left unanswered; a level on an axis its kind is not asked (a
+ * white wine's 탄닌) is not drawn.
+ */
+export function shownGauges(product: TasteFitProductRow): TasteFitGauge[] {
+  const levels = shownLevels(product);
+  const sheet = gaugeSheet(
+    product.product.category ?? product.category_key,
+    product.product.styleKey ?? null,
+  );
+  return [...sheet.palate, ...sheet.finish].flatMap((gauge) => {
+    const dimension = catalogLevelOf(gauge.axis);
+    const level = dimension === null ? undefined : levels[dimension];
+    if (typeof level !== "number") return [];
+    return [{
+      axis: gauge.axis,
+      label: gauge.label,
+      level: Math.min(5, Math.max(1, Math.round(level))),
+      ends: gauge.ends ? [gauge.ends[0], gauge.ends[1]] : null,
+    }];
+  });
 }
 
 /** What a verdict says, as the contract carries it. */
@@ -137,7 +168,7 @@ function judged(
         badge: "no_info",
         shown: false,
         rank: RANK.no_info,
-        levels: {},
+        gauges: [],
         facts: [],
       };
     }
@@ -150,7 +181,7 @@ function judged(
       shown: hasCards && verdict.badge !== "no_info",
       rank: RANK[verdict.badge],
       ...copyOf(verdict, readerName),
-      levels: shownLevels(row),
+      gauges: shownGauges(row),
       facts: productFacts(row.product),
     };
   });

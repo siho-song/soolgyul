@@ -1,7 +1,12 @@
 import '../../../core/contract/api.g.dart';
 
 export '../../../core/contract/api.g.dart'
-    show TasteFitBadge, TasteFitFact, TasteFitFactKind, TasteFitVerdict;
+    show
+        TasteFitBadge,
+        TasteFitFact,
+        TasteFitFactKind,
+        TasteFitGauge,
+        TasteFitVerdict;
 
 /// What the server answered of the drinks a screen asked about: whether the
 /// reader has cards, what to say in place of a verdict when they have none,

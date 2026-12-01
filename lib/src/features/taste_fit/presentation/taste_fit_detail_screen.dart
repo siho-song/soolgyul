@@ -3,11 +3,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../core/sensory/sensory_gauges.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_page_scroll_view.dart';
-import '../../onboarding/data/sensory_questionnaire_data.dart';
 import '../data/taste_fit_gateway.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../data/taste_fit_verdict.dart';
@@ -31,12 +29,8 @@ class TasteFitDetailScreen extends StatefulWidget {
     this.gateway,
     this.onJudged,
     this.revision = 0,
-    this.gaugeSheet = bundledGaugeDefinitions,
     super.key,
   });
-
-  /// Reads the gauge sheet the levels are named and drawn by.
-  final Future<SensoryGaugeDefinitions> Function() gaugeSheet;
 
   final TasteFitSelection selection;
   final TasteFitGateway? gateway;
@@ -68,9 +62,6 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
   /// Goes up with every fit call, so a late answer to an older one is
   /// dropped.
   int _request = 0;
-
-  /// The gauge sheet, read once for the page.
-  late final Future<SensoryGaugeDefinitions> _sheet = widget.gaugeSheet();
 
   @override
   void initState() {
@@ -158,7 +149,7 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
       ?drink.category.type?.label,
       ?drink.styleLabel,
     ].join(' · ');
-    final levels = verdict?.levels ?? const <String, int>{};
+    final gauges = verdict?.gauges ?? const <TasteFitGauge>[];
     return AppPageScrollView(
       topPadding: AppSpacing.md,
       bottomPadding: AppSpacing.xxxl,
@@ -204,26 +195,12 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
             // A verdict already shown stays while it is asked for again.
             if (_verdictPart(verdict, noCardsNote)
                 case final part?) ...<Widget>[const AppSectionRule(), part],
-            // The levels wait for the sheet that names them.
-            if (levels.isNotEmpty)
-              FutureBuilder<SensoryGaugeDefinitions>(
-                future: _sheet,
-                builder: (context, sheet) {
-                  final data = sheet.data;
-                  if (data == null) return const SizedBox.shrink();
-                  final card = TasteFitLevelCard(
-                    levels: levels,
-                    sheet: data,
-                    categoryKey: drink.categoryKey ?? drink.category.type?.key,
-                    styleKey: drink.styleKey,
-                  );
-                  if (card.rows.isEmpty) return const SizedBox.shrink();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[const AppSectionRule(), card],
-                  );
-                },
-              ),
+            // The bottle's levels on its kind's gauges, as the server
+            // worded them.
+            if (gauges.isNotEmpty) ...<Widget>[
+              const AppSectionRule(),
+              TasteFitLevelCard(gauges: gauges),
+            ],
           ],
         ),
       ),

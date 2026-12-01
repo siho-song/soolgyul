@@ -1716,21 +1716,30 @@ class TasteCardNoteGroup {
 }
 
 class TasteCardNoteMark {
-  const TasteCardNoteMark({required this.label, required this.felt});
+  const TasteCardNoteMark({
+    required this.label,
+    required this.felt,
+    this.aromaKey,
+  });
 
   factory TasteCardNoteMark.fromJson(Map<String, Object?> json) =>
       TasteCardNoteMark(
         label: json['label'] as String,
         felt: TasteCardNoteFelt.fromWire(json['felt'] as String),
+        aromaKey: json['aroma_key'] as String?,
       );
 
   final String label;
 
   final TasteCardNoteFelt felt;
 
+  /// The aroma's dictionary key, whose picture the app draws beside it; null or left out for a mark that is no aroma.
+  final String? aromaKey;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'label': label,
     'felt': felt.wire,
+    if (aromaKey != null) 'aroma_key': aromaKey,
   };
 }
 
@@ -2245,7 +2254,7 @@ class TasteFitVerdict {
     required this.headline,
     required this.tags,
     required this.sentence,
-    required this.levels,
+    required this.gauges,
     required this.facts,
   });
 
@@ -2260,9 +2269,10 @@ class TasteFitVerdict {
           for (final item in json['tags'] as List<Object?>) item as String,
         ],
         sentence: json['sentence'] as String,
-        levels: (json['levels'] as Map<String, Object?>).map(
-          (key, value) => MapEntry(key, value as int),
-        ),
+        gauges: [
+          for (final item in json['gauges'] as List<Object?>)
+            TasteFitGauge.fromJson(item as Map<String, Object?>),
+        ],
         facts: [
           for (final item in json['facts'] as List<Object?>)
             TasteFitFact.fromJson(item as Map<String, Object?>),
@@ -2287,8 +2297,8 @@ class TasteFitVerdict {
 
   final String sentence;
 
-  /// The bottle's levels 1 to 5 by gauge key, only those it has.
-  final Map<String, int> levels;
+  /// The bottle's own levels on the gauges a record of its kind is asked, in the questionnaire's order; a gauge the bottle has no level of is left out.
+  final List<TasteFitGauge> gauges;
 
   /// Producer, grape, region and process, in the order shown.
   final List<TasteFitFact> facts;
@@ -2301,8 +2311,47 @@ class TasteFitVerdict {
     'headline': headline,
     'tags': tags,
     'sentence': sentence,
-    'levels': levels,
+    'gauges': gauges.map((item) => item.toJson()).toList(),
     'facts': facts.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// One gauge of a drink's page, worded for the drink's kind.
+class TasteFitGauge {
+  const TasteFitGauge({
+    required this.axis,
+    required this.label,
+    required this.level,
+    required this.ends,
+  });
+
+  factory TasteFitGauge.fromJson(Map<String, Object?> json) => TasteFitGauge(
+    axis: json['axis'] as String,
+    label: json['label'] as String,
+    level: json['level'] as int,
+    ends: (json['ends'] == null
+        ? null
+        : [for (final item in json['ends'] as List<Object?>) item as String]),
+  );
+
+  static const levelMin = 1;
+  static const levelMax = 5;
+
+  final String axis;
+
+  /// 당도, 질감 · 무게감.
+  final String label;
+
+  final int level;
+
+  /// The words under the bar's two ends, low then high, on an axis that runs between two characters; null otherwise.
+  final List<String>? ends;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'axis': axis,
+    'label': label,
+    'level': level,
+    'ends': ends,
   };
 }
 
