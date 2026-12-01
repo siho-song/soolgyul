@@ -38,13 +38,12 @@ export const OWN_KIND = new Set([
   "small_batch",
 ]);
 
-/** The cause as the one that gives a taste: **누룩**, 12년 숙성, 41% 도수. */
+/** The cause as the one that gives a taste: **누룩**, 12년 숙성, 비교적 높은 도수. */
 export function giver(c: Cause): string {
   if (c.factor === "abv") {
-    // The number alone: 비교적 높은 13.5% read wrong to a reader who knows
-    // 13.5% as an ordinary wine, and the clause after it says what the
-    // strength does (the research, 2026-12-01).
-    return `${c.ko.replace(/^도수\s*/, "")} 도수`;
+    // High or low for its kind, without the number: 13.5% read as an
+    // ordinary wine's (the user's choice, 2026-12-01).
+    return `비교적 ${c.key === "abv_low" ? "낮은" : "높은"} 도수`;
   }
   if (c.factor === "age") {
     return c.ko.includes("없음") ? "짧은 숙성" : `${c.ko} 숙성`;
@@ -74,7 +73,7 @@ export const placed = (c: Cause): boolean =>
 
 /**
  * The cause with what it is: **산 후안** 지역, **말벡** 품종, **라프로익**
- * 증류소, '**브뤼**' 표기, 41% 도수 (the user's word, 2026-11-22: say
+ * 증류소, '**브뤼**' 표기, 비교적 높은 도수 (the user's word, 2026-11-22: say
  * whether it is a place or a grape). A style that is not a place's name
  * (샴페인, 모스카토 다스티) and a producer the dictionary does not say the
  * kind of are named alone.
