@@ -98,8 +98,9 @@ abstract interface class LabelBottleReader {
   /// cut-out.
   Future<List<ReadLine>> readBottle(String imagePath, BottleBox bottle);
 
-  /// The one bottle of [imagePath] as a small JPEG, for the server's judge
-  /// ([LabelPhotoJudge]): [bottle] cut out, or with none given the largest
+  /// The one bottle of [imagePath] as a small JPEG, for the server's check
+  /// ([CatalogSearchGateway.findLabelDrinks]): [bottle] cut out, or with
+  /// none given the largest
   /// thing the detector finds, or the whole photo when it finds nothing.
   Future<Uint8List> bottlePhoto(String imagePath, [BottleBox? bottle]);
 }

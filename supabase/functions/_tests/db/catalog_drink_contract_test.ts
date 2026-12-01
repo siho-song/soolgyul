@@ -186,8 +186,9 @@ Deno.test("the search answers its page, whether more follow and its note", async
         for (
           const sql of [
             "select public.soolgyul_catalog_name_search('세라', 20, 0)",
-            "select * from public.soolgyul_search_alcohol_catalog_batch(array['세라'], 5)",
             "select * from public.soolgyul_search_alcohol_catalog_by_label(array['세라'], 5)",
+            "select public.soolgyul_find_label_line_drinks(array['세라'])",
+            "select public.soolgyul_find_label_word_drinks(array['세라'], '{}', 5)",
           ]
         ) {
           const refused = await refusal(() => db.query(sql));
@@ -230,15 +231,12 @@ Deno.test("the 자주 찾는 술 follow who asks, and the label search answers D
       "a guest's list",
     );
 
-    const { rows } = await asRole(
-      db,
-      "anon",
-      null,
-      () =>
-        db.query<{ found: { line: number; drink: Drink }[] }>(
-          "select public.soolgyul_find_label_line_drinks($1) as found",
-          [["zzzz", "부르고뉴 루즈"]],
-        ),
+    // The label-find function asks with the service role.
+    const { rows } = await db.query<
+      { found: { line: number; drink: Drink }[] }
+    >(
+      "select public.soolgyul_find_label_line_drinks($1) as found",
+      [["zzzz", "부르고뉴 루즈"]],
     );
     const line = rows[0].found.find((row) => row.drink.id === RED);
     same(line?.line, 1, "the drink of the second line");

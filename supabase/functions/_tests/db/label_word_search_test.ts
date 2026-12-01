@@ -1,11 +1,10 @@
 import { createSupabaseLikeDatabase } from "../helpers/pglite_supabase.ts";
-import { asRole } from "../helpers/db_session.ts";
 
 // The label word search folds text as the app and the models' training do
 // (the fixture is the training side's fold), and finds a drink from a word
 // read a letter off, with the rarity of each word of its names.
 
-const FIXTURE = "test/fixtures/label_match.json";
+const FIXTURE = new URL("../fixtures/label_match.json", import.meta.url);
 
 const expect = (actual: unknown, expected: unknown, label: string) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -139,21 +138,20 @@ Deno.test("label word search", async (t) => {
   );
 
   await t.step(
-    "the app's word search answers Drinks with the rarities known",
+    "the label-find function's word search answers Drinks with the rarities known",
     async () => {
-      const { rows } = await asRole(db, "anon", null, () =>
-        db.query<
-          {
-            found: {
-              drink: { id: string; name: string; category: string };
-              name_rarity: Record<string, number>;
-              found: number;
-            }[];
-          }
-        >(
-          "select public.soolgyul_find_label_word_drinks($1, $2, 300) as found",
-          [["CAYMU5"], ["e0000000-0000-4000-8000-000000000004"]],
-        ));
+      const { rows } = await db.query<
+        {
+          found: {
+            drink: { id: string; name: string; category: string };
+            name_rarity: Record<string, number>;
+            found: number;
+          }[];
+        }
+      >(
+        "select public.soolgyul_find_label_word_drinks($1, $2, 300) as found",
+        [["CAYMU5"], ["e0000000-0000-4000-8000-000000000004"]],
+      );
       const found = rows[0].found;
       expect(
         found.map((row) => `${row.drink.name} ${row.drink.category}`).sort(),
@@ -172,11 +170,18 @@ Deno.test("label word search", async (t) => {
     },
   );
 
-  await t.step("only the word search is open to the app", async () => {
-    const { rows: closed } = await db.query<{ granted: boolean }>(
-      "select has_function_privilege('anon', 'public.soolgyul_search_alcohol_catalog_by_label_words(text[], uuid[], integer)', 'execute') as granted",
-    );
-    expect(closed[0].granted, false, "the row search is the server's");
+  await t.step("no word search is open to the app", async () => {
+    for (
+      const name of [
+        "soolgyul_search_alcohol_catalog_by_label_words",
+        "soolgyul_find_label_word_drinks",
+      ]
+    ) {
+      const { rows: closed } = await db.query<{ granted: boolean }>(
+        `select has_function_privilege('authenticated', 'public.${name}(text[], uuid[], integer)', 'execute') as granted`,
+      );
+      expect(closed[0].granted, false, `${name} is the server's`);
+    }
 
     const { rows: keptOpen } = await db.query<{ granted: boolean }>(
       "select has_table_privilege('anon', 'public.catalog_label_name_rarity', 'select') as granted",

@@ -8,7 +8,6 @@ import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../presentation/widgets/label_photo_flow.dart';
-import 'label_catalog_search.dart';
 import 'label_photo_finder.dart';
 import 'label_text_recognizer.dart';
 
@@ -56,9 +55,6 @@ class CatalogSearchSession extends ChangeNotifier {
   /// The label lines the matches came from; empty for a typed search.
   List<String> labelQueries = const <String>[];
 
-  /// The bottle the label photo was taken of, whose candidates are
-  /// [matches]; `null` when the photo named none.
-  LabelFind? _labelFind;
   bool labelScanning = false;
   String? labelHint;
 
@@ -93,7 +89,6 @@ class CatalogSearchSession extends ChangeNotifier {
     note = null;
     loadingMore = false;
     labelQueries = const <String>[];
-    _labelFind = null;
     labelHint = null;
     labelScanning = false;
     labelBackSide = false;
@@ -231,7 +226,7 @@ class CatalogSearchSession extends ChangeNotifier {
 
   /// Finds a label's drinks with [find] and shows them.
   Future<void> _searchLabel(
-    Future<LabelPhotoFound> Function(
+    Future<LabelDrinks> Function(
       LabelPhotoFinder finder,
       bool Function() current,
     )
@@ -246,21 +241,16 @@ class CatalogSearchSession extends ChangeNotifier {
     labelScanning = true;
     _update();
     try {
-      final (:finds, :queries, :backSide) = await find(
-        finder,
-        () => isCurrent(search),
-      );
+      final label = await find(finder, () => isCurrent(search));
       if (!isCurrent(search)) return;
-      // The bottle the photo was taken of, or none.
-      final bottle = finds.firstOrNull;
-      final found = bottle?.search.matches ?? const <CatalogDrink>[];
+      final found = label.drinks;
+      final queries = label.queries;
       if (queries.isNotEmpty) {
-        _labelFind = bottle;
         await _hold(found, search);
         if (!isCurrent(search)) return;
       }
       labelScanning = false;
-      labelBackSide = backSide && found.isEmpty;
+      labelBackSide = label.backSide && found.isEmpty;
       if (queries.isEmpty) {
         labelHint = labelBackSide
             ? tasteFitLabelBackSideHint
@@ -271,17 +261,15 @@ class CatalogSearchSession extends ChangeNotifier {
       labelQueries = queries;
       matches = found;
       // The label names a brand and not which bottle of it.
-      if (bottle != null && bottle.search.tied) {
-        labelHint = tasteFitLabelTiedHint;
-      }
+      if (label.tied) labelHint = tasteFitLabelTiedHint;
       _update();
       final sink = events?.call();
-      if (bottle != null) {
+      if (found.isNotEmpty) {
         sink?.record(
           DiscoveryEvent.labelMatch,
           surface,
-          drinkId: bottle.drink.id,
-          query: bottle.search.queries.join(' '),
+          drinkId: found.first.id,
+          query: queries.join(' '),
         );
       } else {
         sink?.record(
@@ -319,12 +307,11 @@ class CatalogSearchSession extends ChangeNotifier {
   /// label is on screen.
   void recordLabelPick(String drinkId) {
     if (labelQueries.isEmpty) return;
-    final find = _labelFind;
     events?.call()?.record(
       DiscoveryEvent.labelPick,
       surface,
       drinkId: drinkId,
-      query: (find?.search.queries ?? labelQueries).join(' '),
+      query: labelQueries.join(' '),
     );
   }
 

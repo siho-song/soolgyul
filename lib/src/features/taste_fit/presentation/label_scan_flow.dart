@@ -90,7 +90,7 @@ class LabelScanFlow extends StatefulWidget {
 
 /// What looking at one photo came to: what it shows, or that its search
 /// failed ([unsearched]) or something broke.
-typedef _Looked = ({LabelPhotoFound? found, bool unsearched, bool broke});
+typedef _Looked = ({LabelDrinks? found, bool unsearched, bool broke});
 
 /// Drinks not listed yet, with what is known of them.
 typedef _Known = ({List<CatalogDrink> drinks, TasteFitResponse? fit});
@@ -100,15 +100,16 @@ class _Looking {
   /// Whether the phone has read it.
   bool read = false;
 
-  /// What was read, with the one bottle's photo for the judge.
+  /// What was read, with the one bottle's photo for the server's check.
   LabelPhotoRead? photoRead;
   late final Future<_Looked> looked;
 
   /// [looked] once it has ended.
   _Looked? ended;
 
-  /// What the judge left of [looked], once asked.
-  Future<LabelPhotoFound>? judged;
+  /// What the server's check of the bottle's photo left of [looked], once
+  /// asked.
+  Future<LabelDrinks>? checked;
 }
 
 @visibleForTesting
@@ -139,8 +140,8 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   /// taken, so most of the waiting is over when the member asks for the
   /// list. The phone reads one photo at a time ([_phoneRead] ends with the
   /// last one asked for) while their searches run side by side. A bottle's
-  /// photo goes to the judge only when the list is asked for: a photo taken
-  /// out before that is never sent.
+  /// photo goes to the server's check only when the list is asked for: a
+  /// photo taken out before that is never sent.
   final Map<String, _Looking> _looking = <String, _Looking>{};
   Future<void> _phoneRead = Future<void>.value();
 
@@ -244,7 +245,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   }
 
   LabelPhotoFinder get _finder =>
-      LabelPhotoFinder(widget.catalogSearchGateway, judgesAsFound: false);
+      LabelPhotoFinder(widget.catalogSearchGateway, checksAsFound: false);
 
   /// Starts reading the photo at [path] and finding its drinks, after the
   /// photos asked for before it are read.
@@ -290,16 +291,16 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     return looking;
   }
 
-  /// What [looking] found, its one bottle put to the judge, once however
-  /// often the list is asked for.
-  Future<_Looked> _judged(_Looking looking) async {
+  /// What [looking] found, its one bottle put to the server's check, once
+  /// however often the list is asked for.
+  Future<_Looked> _withCheck(_Looking looking) async {
     final looked = await looking.looked;
     final found = looked.found;
     final read = looking.photoRead;
     if (found == null || read == null) return looked;
     try {
       return (
-        found: await (looking.judged ??= _finder.judged(found, read)),
+        found: await (looking.checked ??= _finder.checked(found, read)),
         unsearched: looked.unsearched,
         broke: looked.broke,
       );
@@ -354,7 +355,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     }
     try {
       final answers = <Future<_Looked>>[
-        for (final shot in shots) _judged(_looking[shot.path]!),
+        for (final shot in shots) _withCheck(_looking[shot.path]!),
       ];
       final answered = List<_Looked?>.filled(shots.length, null);
       for (final (index, answer) in answers.indexed) {
@@ -435,17 +436,17 @@ class LabelScanFlowState extends State<LabelScanFlow> {
 
   /// The drinks a photo surely shows; the rest of what it found is left
   /// out, and reported as read with no drink when there is none.
-  List<CatalogDrink> _sure(LabelPhotoFound found) {
+  List<CatalogDrink> _sure(LabelDrinks found) {
     final events = widget.discoveryEvents;
-    final sure = <CatalogDrink>[];
-    for (final find in found.finds) {
-      if (!find.search.sure) continue;
-      sure.add(find.drink);
+    final sure = <CatalogDrink>[
+      if (found.sure && found.drinks.isNotEmpty) found.drinks.first,
+    ];
+    for (final drink in sure) {
       events?.record(
         DiscoveryEvent.labelMatch,
         DiscoverySurface.tasteFit,
-        drinkId: find.drink.id,
-        query: find.search.queries.join(' '),
+        drinkId: drink.id,
+        query: found.queries.join(' '),
       );
     }
     if (sure.isEmpty && found.queries.isNotEmpty) {
@@ -493,7 +494,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     if (known.fit case final judged?) {
       _fit = judged.after(_fit);
     }
-    _judgment?.keep(_finds, _fit);
+    _judgment?.keep(_finds);
   }
 
   /// Lists [drinks] once their verdicts are known. A drink

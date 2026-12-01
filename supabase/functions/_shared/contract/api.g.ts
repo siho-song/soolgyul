@@ -22,7 +22,9 @@ export type FailureCode =
   | "photo_drinks_unavailable"
   | "judgment_source_invalid"
   | "judgment_not_found"
-  | "discovery_event_invalid";
+  | "discovery_event_invalid"
+  | "photo_invalid"
+  | "label_search_unavailable";
 
 export type TastingNote = {
   appearance: string | null;
@@ -438,19 +440,6 @@ export type CatalogSearchAnswer = {
   has_more: boolean;
 };
 
-export type LabelLineDrink = {
-  line: number;
-  drink: Drink;
-  label_facts: unknown;
-};
-
-export type LabelWordDrink = {
-  drink: Drink;
-  label_facts: unknown;
-  name_rarity: Record<string, number>;
-  found: number;
-};
-
 export type TasteFitBadge =
   | "star"
   | "neutral"
@@ -526,6 +515,24 @@ export type DiscoveryEvent =
   | "fit_view";
 
 export type DiscoverySurface = "record" | "taste_fit";
+
+export type LabelLine = {
+  text: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  confidence: number;
+};
+
+export type LabelFindState = "sure" | "brand" | "unsure" | "none";
+
+export type LabelFindAnswer = {
+  state: LabelFindState;
+  drinks: Drink[];
+  queries: string[];
+  back_side: boolean;
+};
 
 export type GetMyTastingNoteRequest = {
   p_record_id: string;
@@ -622,18 +629,6 @@ export type GetSuggestedDrinksRequest = {
 };
 export type GetSuggestedDrinksResponse = Drink[];
 
-export type FindLabelLineDrinksRequest = {
-  p_lines: string[];
-};
-export type FindLabelLineDrinksResponse = LabelLineDrink[];
-
-export type FindLabelWordDrinksRequest = {
-  p_words: string[];
-  p_also_ids: string[];
-  p_limit: number;
-};
-export type FindLabelWordDrinksResponse = LabelWordDrink[];
-
 export type JudgeTasteFitRequest = {
   drink_ids: string[];
 };
@@ -667,13 +662,6 @@ export type GetMyFitJudgmentsRequest = {
 };
 export type GetMyFitJudgmentsResponse = FitJudgmentsAnswer;
 
-export type KeepMyFitJudgmentRequest = {
-  p_source: FitJudgmentSource;
-  p_drink_ids: string[];
-  p_judgment_id?: string | null;
-};
-export type KeepMyFitJudgmentResponse = string | null;
-
 export type DeleteMyFitJudgmentsRequest = {
   p_judgment_ids: string[];
 };
@@ -689,3 +677,17 @@ export type RecordDiscoveryEventRequest = {
   event_query?: string | null;
 };
 export type RecordDiscoveryEventResponse = void;
+
+export type FindLabelDrinksRequest = {
+  lines: LabelLine[];
+  cut: boolean;
+  photo?: string | null;
+};
+export type FindLabelDrinksResponse = LabelFindAnswer;
+
+export type KeepMyFitJudgmentRequest = {
+  source: FitJudgmentSource;
+  drink_ids: string[];
+  judgment_id?: string | null;
+};
+export type KeepMyFitJudgmentResponse = string | null;

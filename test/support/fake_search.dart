@@ -10,12 +10,29 @@ import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart'
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 
-/// Answers a label's lines with one [search] each and lists no 자주 찾는
-/// 술, for a fake catalog that only says what a single search finds.
+/// Answers a label as a server sure of what its lines name: each line is
+/// searched by itself ([search]), and the drinks of the first that finds
+/// any are the answer, the first of them sure. Lists no 자주 찾는 술. For a
+/// fake catalog that only says what a single search finds.
 mixin SearchManyByOne implements CatalogSearchGateway {
   @override
-  Future<List<List<CatalogDrink>>> searchLabelLines(List<String> lines) =>
-      Future.wait(lines.map((line) => search(line)));
+  Future<LabelDrinks> findLabelDrinks(
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
+  }) async {
+    final queries = <String>[for (final line in lines) line.text];
+    for (final query in queries) {
+      final found = await search(query);
+      if (found.isEmpty) continue;
+      return LabelDrinks(
+        state: LabelFindState.sure,
+        drinks: found.toList(growable: false),
+        queries: queries,
+      );
+    }
+    return LabelDrinks(state: LabelFindState.none, queries: queries);
+  }
 
   @override
   Future<List<CatalogDrink>> suggestedDrinks({

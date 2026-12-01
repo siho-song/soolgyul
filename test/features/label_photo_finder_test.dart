@@ -25,40 +25,59 @@ const _doubleWood17 = CatalogDrink(
   category: DrinkCategory.whisky,
 );
 
-/// The front of a Balvenie bottle as a phone reads it, its age unread: the
-/// label match cannot tell the two DoubleWoods apart.
+/// The front of a Balvenie bottle as a phone reads it, its age unread.
 const _balvenieLabel = <String>['THE BALVENIE', 'DoubleWood'];
 
 BottleBox _placed(double left, double top, double bottom) =>
     BottleBox(left: left, top: top, right: left + 0.2, bottom: bottom);
 
-/// Finds both DoubleWoods for every label and judges the bottle's photo as
-/// [answer] says: a drink's id, `null` for none of them, or no answer at
-/// all when it throws.
-class _JudgingCatalog extends FakeCatalog implements LabelPhotoJudge {
-  _JudgingCatalog(this.answer)
+/// A server that finds both DoubleWoods for every label, unsure which; with
+/// the bottle's photo its check names [answer] (a drink's id, `null` for
+/// none), or the call fails when [answer] throws.
+class _Server extends FakeCatalog {
+  _Server(this.answer)
     : super(const <CatalogDrink>[_doubleWood, _doubleWood17]);
 
   final String? Function() answer;
-  final List<({List<String> ids, bool appSure, int photoBytes})> asked =
-      <({List<String> ids, bool appSure, int photoBytes})>[];
+  final List<({List<String> lines, bool cut, int? photoBytes})> asked =
+      <({List<String> lines, bool cut, int? photoBytes})>[];
 
   @override
-  Future<String?> pickByPhoto(
-    Uint8List photo,
-    List<String> candidateIds, {
-    required bool appSure,
+  Future<LabelDrinks> findLabelDrinks(
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
   }) async {
-    asked.add((ids: candidateIds, appSure: appSure, photoBytes: photo.length));
-    return answer();
+    asked.add((
+      lines: <String>[for (final line in lines) line.text],
+      cut: cut,
+      photoBytes: photo?.length,
+    ));
+    final queries = <String>[for (final line in lines) line.text];
+    if (photo == null) {
+      return LabelDrinks(
+        state: LabelFindState.unsure,
+        drinks: results,
+        queries: queries,
+      );
+    }
+    final id = answer();
+    final named = results.where((drink) => drink.id == id).toList();
+    return LabelDrinks(
+      state: named.isEmpty ? LabelFindState.none : LabelFindState.sure,
+      drinks: named,
+      queries: queries,
+    );
   }
 }
 
-Future<LabelPhotoFound> _find(
+Future<LabelDrinks> _find(
   CatalogSearchGateway catalog,
-  LabelTextRecognizer recognizer,
-) => LabelPhotoFinder(
+  LabelTextRecognizer recognizer, {
+  bool checksAsFound = true,
+}) => LabelPhotoFinder(
   catalog,
+  checksAsFound: checksAsFound,
 ).readAndFind(recognizer, labelPhotoPath, current: () => true, onRead: (_) {});
 
 void main() {
@@ -69,7 +88,7 @@ void main() {
   });
 
   test('of a photo of several only the bottle nearest the middle that shows '
-      'text is read', () async {
+      'text is read, and sent as a cut-out', () async {
     final far = bottleCut(0.0, const <String>['아드벡', '10년']);
     final blank = (
       box: const BottleBox(left: 0.35, top: 0.1, right: 0.65, bottom: 0.9),
@@ -77,139 +96,121 @@ void main() {
     );
     final next = bottleCut(0.55, _balvenieLabel);
     final recognizer = FakeBottleReader(<BottleCut>[far, blank, next]);
-    final session = CatalogSearchSession(
-      () => FakeCatalog(const <CatalogDrink>[_doubleWood]),
-    );
-    addTearDown(session.dispose);
+    final server = _Server(() => _doubleWood.id);
 
-    await session.scanLabel(recognizer, XFile(labelPhotoPath));
+    final found = await _find(server, recognizer);
 
     expect(recognizer.read, <BottleBox>[blank.box, next.box]);
     expect(recognizer.wholeReads, 0);
-    expect(session.matches.first.id, _doubleWood.id);
+    expect(recognizer.photographed, <BottleBox?>[next.box]);
+    expect(server.asked.single.lines, _balvenieLabel);
+    expect(server.asked.single.cut, isTrue);
+    expect(found.drinks, <CatalogDrink>[_doubleWood]);
   });
 
-  group('a photo of one bottle is put to the judge', () {
-    test('the drink it names is the one find, and sure', () async {
-      final catalog = _JudgingCatalog(() => _doubleWood17.id);
+  test(
+    'a photo read whole goes with the bottle the phone picks out of it',
+    () async {
       final recognizer = FakeBottleReader(const <BottleCut>[]);
+      final server = _Server(() => _doubleWood17.id);
 
-      final found = await _find(catalog, recognizer);
+      final found = await _find(server, recognizer);
 
-      expect(found.finds.single.search.matches, <CatalogDrink>[_doubleWood17]);
-      expect(found.finds.single.search.sure, isTrue);
-      expect(found.finds.single.search.tied, isFalse);
-      expect(found.queries, isNotEmpty);
-      // Shown the bottle the phone itself picks out of a photo read whole,
-      // and the label match's candidates.
       expect(recognizer.photographed, <BottleBox?>[null]);
-      expect(
-        catalog.asked.single.ids,
-        unorderedEquals(<String>[_doubleWood.id, _doubleWood17.id]),
-      );
-      expect(catalog.asked.single.photoBytes, 2);
-    });
+      expect(server.asked.single.cut, isFalse);
+      expect(server.asked.single.photoBytes, 2);
+      expect(found.sure, isTrue);
+      expect(found.drinks, <CatalogDrink>[_doubleWood17]);
+    },
+  );
 
-    test(
-      'a judge sure of none leaves no find, only what was searched',
-      () async {
-        final catalog = _JudgingCatalog(() => null);
-
-        final found = await _find(
-          catalog,
-          FakeBottleReader(const <BottleCut>[]),
-        );
-
-        expect(found.finds, isEmpty);
-        expect(found.queries, isNotEmpty);
-      },
-    );
-
-    test('a judge that gives no answer leaves the label match\'s '
-        'candidates', () async {
-      final catalog = _JudgingCatalog(
-        () => throw const LabelPhotoJudgeException(),
-      );
-
-      final found = await _find(catalog, FakeBottleReader(const <BottleCut>[]));
-
-      expect(found.finds.single.search.matches, hasLength(2));
-    });
-
-    test('a phone that cannot make the bottle\'s photo asks nothing', () async {
-      final catalog = _JudgingCatalog(() => _doubleWood17.id);
+  test(
+    'a phone that cannot make the bottle\'s photo asks without it',
+    () async {
+      final server = _Server(() => _doubleWood17.id);
 
       final found = await _find(
-        catalog,
+        server,
         FakeBottleReader(const <BottleCut>[], jpeg: null),
       );
 
-      expect(catalog.asked, isEmpty);
-      expect(found.finds.single.search.matches, hasLength(2));
-    });
+      expect(server.asked.single.photoBytes, isNull);
+      expect(found.drinks, hasLength(2));
+    },
+  );
 
-    test('a catalog without a judge has no photo made', () async {
-      final recognizer = FakeBottleReader(const <BottleCut>[]);
+  test('a photo that read nothing asks the server nothing', () async {
+    final server = _Server(() => null);
+    final found = await _find(server, FakeBottleReader(null, wholeTexts: []));
 
-      await _find(
-        FakeCatalog(const <CatalogDrink>[_doubleWood, _doubleWood17]),
-        recognizer,
-      );
+    expect(server.asked, isEmpty);
+    expect(found.state, LabelFindState.none);
+    expect(found.queries, isEmpty);
+  });
 
-      expect(recognizer.photographed, isEmpty);
-    });
+  group('a photo checked only when its drinks are asked for', () {
+    test(
+      'is asked without its photo first, and with it when checked',
+      () async {
+        final server = _Server(() => _doubleWood.id);
+        final finder = LabelPhotoFinder(server, checksAsFound: false);
+        late LabelPhotoRead kept;
+        final found = await finder.readAndFind(
+          FakeBottleReader(const <BottleCut>[]),
+          labelPhotoPath,
+          current: () => true,
+          onRead: (read) => kept = read,
+        );
+        expect(server.asked.single.photoBytes, isNull);
+        expect(found.drinks, hasLength(2));
 
-    test('the bottle read out of several is the one photographed', () async {
-      final catalog = _JudgingCatalog(() => _doubleWood.id);
-      final middle = bottleCut(0.35, _balvenieLabel);
-      final recognizer = FakeBottleReader(<BottleCut>[
-        bottleCut(0.0, const <String>['아드벡', '10년']),
-        middle,
-      ]);
+        final checked = await finder.checked(found, kept);
+        expect(server.asked.last.photoBytes, 2);
+        expect(checked.drinks, <CatalogDrink>[_doubleWood]);
+      },
+    );
 
-      final found = await _find(catalog, recognizer);
-
-      expect(recognizer.photographed, <BottleBox?>[middle.box]);
-      expect(found.finds.single.search.matches, <CatalogDrink>[_doubleWood]);
-    });
-
-    test('a search repeated after a failure judges the same photo '
-        'again', () async {
-      final catalog = _JudgingCatalog(() => _doubleWood.id);
-      final recognizer = FakeBottleReader(const <BottleCut>[]);
-      final finder = LabelPhotoFinder(catalog);
+    test('a check that fails leaves the first answer, and a label that '
+        'found nothing is not checked', () async {
+      final server = _Server(() => throw const CatalogSearchException());
+      final finder = LabelPhotoFinder(server, checksAsFound: false);
       late LabelPhotoRead kept;
-      await finder.readAndFind(
-        recognizer,
+      final found = await finder.readAndFind(
+        FakeBottleReader(const <BottleCut>[]),
         labelPhotoPath,
         current: () => true,
         onRead: (read) => kept = read,
       );
 
-      final again = await finder.find(kept);
-
-      expect(again.finds.single.search.matches, <CatalogDrink>[_doubleWood]);
-      expect(catalog.asked, hasLength(2));
-      expect(recognizer.photographed, hasLength(1));
+      expect(await finder.checked(found, kept), same(found));
+      final asked = server.asked.length;
+      await finder.checked(LabelDrinks.nothing, kept);
+      expect(server.asked, hasLength(asked));
     });
   });
 
-  test('a session shows the judged drink alone, and a miss as a label '
+  test('a session shows the checked drink alone, and a miss as a label '
       'nobody matches', () async {
     String? answer = _doubleWood17.id;
-    final catalog = _JudgingCatalog(() => answer);
+    final server = _Server(() => answer);
     final events = FakeDiscoveryEvents();
-    final session = CatalogSearchSession(() => catalog, events: () => events);
+    final session = CatalogSearchSession(() => server, events: () => events);
     addTearDown(session.dispose);
     final recognizer = FakeBottleReader(const <BottleCut>[]);
 
     await session.scanLabel(recognizer, XFile(labelPhotoPath));
     expect(session.matches, <CatalogDrink>[_doubleWood17]);
+    expect(events.events.last, startsWith('label_match '));
 
     answer = null;
     await session.scanLabel(recognizer, XFile(labelPhotoPath));
     expect(session.matches, isEmpty);
     expect(session.labelQueries, isNotEmpty);
     expect(events.events.last, startsWith('label_miss '));
+
+    // A search repeated after a failure sends the same read again.
+    await session.retry();
+    expect(server.asked, hasLength(3));
+    expect(recognizer.photographed, hasLength(2));
   });
 }

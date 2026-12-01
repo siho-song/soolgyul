@@ -8,20 +8,23 @@
   scores on photos the ranker did not learn from; its threshold is the
   least whose sure answers are right TARGET of the time on those photos.
 
-Grades both on the check units beside the app's line search, then writes
-lib/src/features/taste_fit/data/label_match_model.g.dart, the test fixture
-test/fixtures/label_match.json, and .cache/python_out.json (each unit's
-decision, for grade.py to set the app's port against).
+Grades both on the check units beside the line search, then writes
+catalog/label_find/match_model.json (which the label-find function loads),
+the test fixture supabase/functions/_tests/fixtures/label_match.json, and
+.cache/python_out.json (each unit's decision, for grade.py to set the
+server's port against).
 
 The whole run, from a catalog database with the label word search:
   python3 label_match_tables.py      # when the dictionary changed
   python3 ask_db.py <connection>     # .cache/rows.json.gz
   python3 measures.py                # .cache/measures.pkl
   python3 train.py                   # models, fixture
-  dart run tools/label_bench/match_stage.dart   # the app's port on the same rows
+  bunx deno run --allow-read --allow-write tools/label_bench/match_stage.ts
+                                  # the server's port on the same rows
   python3 grade.py
+  bunx deno fmt supabase/functions/_tests/fixtures/label_match.json
 Needs numpy, scikit-learn and rapidfuzz."""
-import gzip, json, os, pickle, subprocess, zlib
+import gzip, json, os, pickle, zlib
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
@@ -30,8 +33,8 @@ from fold import fold
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-MODEL = f'{ROOT}/lib/src/features/taste_fit/data/label_match_model.g.dart'
-FIXTURE = f'{ROOT}/test/fixtures/label_match.json'
+MODEL = f'{ROOT}/catalog/label_find/match_model.json'
+FIXTURE = f'{ROOT}/supabase/functions/_tests/fixtures/label_match.json'
 FEATURES = ['mass_exact', 'cov_exact', 'miss_exact', 'maxw_exact', 'mass_ocr', 'cov_ocr', 'miss_ocr', 'maxw_ocr', 'big',
             'producer', 'place', 'grape', 'grape_other', 'abv', 'abv_other', 'age', 'age_other', 'age_unread', 'num', 'num_other', 'num_unread',
             'kind_read', 'kind_other', 'known', 'staple', 'pool', 'app_in', 'app_rank', 'app_first', 'app_sure', 'app_tied']
@@ -118,38 +121,30 @@ json.dump(out, open(f'{HERE}/.cache/python_out.json', 'w'), ensure_ascii=False)
 print(f'확실 기준 {tau:.3f} (학습 사진에서 확실 정확도 {TARGET:.0%}가 되는 값)')
 
 
-def num(x):
-    return repr(float(x))
-
-
 def write_model():
-    trees = [[[int(n['feature_idx']), float(n['num_threshold']), int(n['left']), int(n['right']), float(n['value']),
-               int(n['is_leaf']), int(n['missing_go_to_left'])] for n in t[0].nodes] for t in ranker._predictors]
-    names = lambda xs: '<String>[' + ', '.join(f"'{x}'" for x in xs) + ']'
-    nums = lambda xs: '<double>[' + ', '.join(num(x) for x in xs) + ']'
-    lines = ['// Written by tools/label_bench/match/train.py; not edited by hand.', '',
-             '/// What the ranker reads of each candidate, in order; then, for each of',
-             '/// [labelRankerRelative], how far the candidate is below the best.',
-             f'const List<String> labelRankerFeatures = {names(FEATURES)};',
-             f'const List<String> labelRankerRelative = {names(RELATIVE)};', '',
-             '/// The trees start from this log-odds.',
-             f'const double labelRankerBaseline = {num(ranker._baseline_prediction.ravel()[0])};', '',
-             '/// Each tree, seven numbers a node: the feature read, the threshold (a',
-             '/// value at most it goes left), the left and right node, the value of a',
-             '/// leaf, 1 for a leaf, 1 when a missing value goes left.',
-             'const List<List<double>> labelRankerTrees = <List<double>>[']
-    lines += ['  ' + nums(x for node in t for x in node) + ',' for t in trees]
-    lines += ['];', '', '/// The sure decision: logistic regression on these inputs, scaled.',
-              f'const List<String> labelSureInputs = {names(SURE)};',
-              f'const List<double> labelSureMean = {nums(mu)};',
-              f'const List<double> labelSureScale = {nums(sd)};',
-              f'const List<double> labelSureWeights = {nums(decision.coef_[0])};',
-              f'const double labelSureBias = {num(decision.intercept_[0])};', '',
-              f'/// The first drink is said sure from this probability up: sure answers',
-              f'/// were right {TARGET:.0%} of the time from it on photos the models did not learn.',
-              f'const double labelSureThreshold = {num(tau)};', '']
-    open(MODEL, 'w').write('\n'.join(lines))
-    subprocess.run(['dart', 'format', MODEL], check=True, capture_output=True)
+    """The ranker's trees, seven numbers a node (the feature read, the
+    threshold: a value at most it goes left, the left and right node, the
+    value of a leaf, 1 for a leaf, 1 when a missing value goes left), and the
+    sure decision: logistic regression on its inputs, scaled, said sure from
+    its threshold up."""
+    trees = [[x for n in t[0].nodes for x in (int(n['feature_idx']), float(n['num_threshold']), int(n['left']),
+                                               int(n['right']), float(n['value']), int(n['is_leaf']),
+                                               int(n['missing_go_to_left']))] for t in ranker._predictors]
+    model = {
+        'ranker_features': FEATURES,
+        'ranker_relative': RELATIVE,
+        'ranker_baseline': float(ranker._baseline_prediction.ravel()[0]),
+        'ranker_trees': trees,
+        'sure_inputs': SURE,
+        'sure_mean': [float(x) for x in mu],
+        'sure_scale': [float(x) for x in sd],
+        'sure_weights': [float(x) for x in decision.coef_[0]],
+        'sure_bias': float(decision.intercept_[0]),
+        # sure answers were right TARGET of the time from it on photos the models did not learn
+        'sure_threshold': float(tau),
+    }
+    with open(MODEL, 'w') as out:
+        json.dump(model, out, separators=(',', ':'))
     probes, sure = [], []
     for u in check[:8]:
         _, s, o, x = decide(u)

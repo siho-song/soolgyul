@@ -1,6 +1,6 @@
 """What the label match measures of each candidate drink, from the rows
 the database's label word search answered (ask_db.py): the same measures,
-computed the same way, as label_match.dart computes on the phone.
+computed the same way, as the server's match.ts computes them.
 
 Usage: python3 measures.py  ->  .cache/measures.pkl
   {unit id: [(row, is the unit's drink, {measure: value})]}, one row a drink."""

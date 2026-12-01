@@ -20,13 +20,13 @@
 | `user_consents` | 약관·개인정보·마케팅 정책 version별 동의/철회 이력 | 기존 동의를 덮어쓰지 않는 append-only 이력 |
 | `user_drink_interests` | 사용자와 관심 주종(`alcohol_categories.interest_key`)의 다대다 관계 | FK, 사용자당 1~5개, owner read와 RPC-only mutation |
 | `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 앱은 테이블을 읽지 않고 저장 여부는 `soolgyul_is_my_drink_saved`, 저장은 `save-drink` 함수가 그때의 판정을 붙여 `soolgyul_save_drink_for`(service-only)로, 해제는 `soolgyul_unsave_my_drink`, 목록은 `soolgyul_get_my_saved_drinks`, 계정·상품 삭제 cascade |
-| `user_fit_judgments` | 회원이 카메라·앨범 사진으로 판정할 때 찾은 상품 목록(술병·메뉴판·앨범), 최근 50개 | `id` PK, client 직접 읽기·쓰기 없음, 기록은 `soolgyul_keep_my_fit_judgment`(같은 판정은 목록만 갱신), 목록은 `soolgyul_get_my_fit_judgments`, 지우기는 `soolgyul_delete_my_fit_judgments`(고른 것)·`soolgyul_clear_my_fit_judgments`, 계정 삭제 cascade |
+| `user_fit_judgments` | 회원이 카메라·앨범 사진으로 판정할 때 찾은 상품 목록(술병·메뉴판·앨범), 최근 50개 | `id` PK, client 직접 읽기·쓰기 없음, 기록은 `keep-fit-judgment` 함수가 service role로 부르는 `soolgyul_keep_fit_judgment_for`(같은 판정은 목록만 갱신), 목록은 `soolgyul_get_my_fit_judgments`, 지우기는 `soolgyul_delete_my_fit_judgments`(고른 것)·`soolgyul_clear_my_fit_judgments`, 계정 삭제 cascade |
 | `user_saved_terms` | 회원이 풀이 말풍선에서 저장한 용어의 사전 키(`aroma:cherry`) | `(user_id, term_key)` PK, table은 service-only이고 `saved-terms` 함수가 사전에 있는 키만 쓴다. 이름·풀이·주종은 저장하지 않고 사전에서 읽는다. 계정 삭제 cascade |
 | `user_push_devices` | 알림을 켠 기기의 알림 주소(FCM token)와 기기 종류 | token PK, 기기 하나는 한 계정에만 속하고 회원당 최근 10대, client는 등록·삭제 RPC만 쓰고 table은 service-only, 계정 삭제 cascade |
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
 | `catalog_unlisted_terms` | 카탈로그가 다루지 않는 술을 가리키는 낱말과 그 종류 | 공백·부호 없는 소문자 낱말 PK. 종류 `mass_market`은 일부러 다루지 않는 대중 막걸리·청주·매실주, `not_listed`는 다루는 주종인데 아직 카탈로그에 없는 알려진 술이다. service-only |
 | `catalog_search_other_names` | 카탈로그 이름에 없는, 사람들이 부르는 이름과 그 뜻 | 별명("와턱"), 달리 읽은 이름("겟케이칸"), 시장 표기("빌라엠"). 검색은 질의 전체나 낱말이 이 이름이면 뜻으로 바꿔 찾는다. service-only |
-| `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다(앱은 `soolgyul_find_label_word_drinks`로) |
+| `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다(`label-find` 함수가 service role로 `soolgyul_find_label_word_drinks`를 부른다) |
 | `catalog_label_name_rarity` | 상품마다 그 이름 낱말들의 드문 정도를 미리 적어 둔 것(materialized view) | 공개 상품 id와 `{낱말: 드문 정도}`. 낱말 검색이 답할 때마다 다시 세지 않도록 `catalog_label_words`와 함께 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다 |
 | `catalog_kind_spreads` | 카드 엔진이 읽는 주종별 집계 한 줄 | 공개 상품을 주종별로 센 값(수치 분포, 도수 분포, 품종·산지·제법마다 몇 병인지와 그 병들의 수치·향 분포)을 통째로 담는다. 밤마다 저장소의 집계 작업이 `soolgyul_kind_spreads_bottles`로 상품을 읽고 `soolgyul_store_kind_spreads`로 바꿔 넣는다. 두 함수는 작업 전용 비밀값이 있어야 열리고, 병 수가 절반 아래로 준 집계는 받지 않는다. table은 service-only이고 카드·궁합 함수가 읽는다 |
 | `admin_user_roles` | 별도 관리자 웹의 backend-owned 권한 grant | 계정당 `editor` 또는 `admin` 하나, client는 본인 role만 읽고 grant 변경 불가 |
@@ -157,7 +157,7 @@
 - 친 철자는 `alcohol_items.search_typed_text` generated column(두 이름에서 공백·부호·악센트를 빼고 소문자로)에 둔다.
 - `catalog_unlisted_terms`의 낱말이 질의 전체이거나 첫 낱말이고, 그 낱말로 시작하는 상품 이름이 카탈로그에 없으면 다루지 않는 술로 본다. 이때는 `exact` 행만 주고, 그 낱말이 질의 전체이면 행을 주지 않는다.
 - Flutter는 이 RPC가 돌려주는 공개 column만 기록 선택 계약으로 받는다.
-- 라벨 사진에서 읽은 줄은 `soolgyul_search_alcohol_catalog_by_label(text[], integer)`로 찾는다(앱은 그 행을 `Drink`로 주는 `soolgyul_find_label_line_drinks`를 부른다). 모든 낱말이 들어 있는 상품이 없을 때, 접은 이름이 줄 전체를 한 덩어리로 거의 담고 있는(trigram 낱말 유사도 0.55 이상) 상품을 먼저, 낱말별 유사 상품을 그 뒤에 돌려준다. 한두 글자 틀리게 읽힌 이름과 띄어쓰기가 다른 이름을 찾기 위한 것이고, 손으로 친 이름 검색에는 쓰지 않는다. 각 행은 목록에 그리는 값과 함께 `label_facts`를 준다: 라벨에 적히는 사실(빈티지, 숙성 연수, 품종 key, 산지와 그 위 산지들의 이름, 생산자 이름, 알려진 상품과 기본 병 여부)이고, 앱이 라벨에서 읽은 글자와 맞춰 후보를 가린다.
+- 라벨 사진에서 읽은 줄은 `soolgyul_search_alcohol_catalog_by_label(text[], integer)`로 찾는다(`label-find` 함수가 service role로, 그 행을 `Drink`로 주는 `soolgyul_find_label_line_drinks`를 부른다). 모든 낱말이 들어 있는 상품이 없을 때, 접은 이름이 줄 전체를 한 덩어리로 거의 담고 있는(trigram 낱말 유사도 0.55 이상) 상품을 먼저, 낱말별 유사 상품을 그 뒤에 돌려준다. 한두 글자 틀리게 읽힌 이름과 띄어쓰기가 다른 이름을 찾기 위한 것이고, 손으로 친 이름 검색에는 쓰지 않는다. 각 행은 목록에 그리는 값과 함께 `label_facts`를 준다: 라벨에 적히는 사실(빈티지, 숙성 연수, 품종 key, 산지와 그 위 산지들의 이름, 생산자 이름, 알려진 상품과 기본 병 여부)이고, `label-find`가 라벨에서 읽은 글자와 맞춰 후보를 가린다.
 
 ## 술결카드 저장 구조
 

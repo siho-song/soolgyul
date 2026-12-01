@@ -1,15 +1,17 @@
-"""Writes lib/src/features/taste_fit/data/label_match_tables.g.dart: what
-the label match needs to compare text as the models learned it.
+"""Writes catalog/label_find/match_tables.json: what the label match
+(supabase/functions/_shared/label_find/match.ts) needs to compare text as the
+models learned it.
 
 - How each character folds: Unicode compatibility decomposition, marks off,
   lower case (so "Ｃｈâｔｅａｕ" is "chateau" and "が" is "か"), for every
-  character whose fold Dart's lower case alone does not give.
+  character whose fold the match's lower case alone (Dart's, one character
+  to one) does not give.
 - The words that say what kind of drink a label is ("single", "brut"),
   which say little of which drink: the dictionary's label words and kinds.
 - Each grape's names, by the grape key the catalog gives a drink.
 
 Usage: python3 tools/label_bench/match/label_match_tables.py"""
-import os, re, subprocess, sys
+import json, os, re, sys
 
 from fold import KEEP, fold, words
 
@@ -17,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 sys.path.insert(0, ROOT)
 from tools.catalog.dictionary import project  # noqa: E402
 
-OUT = f'{ROOT}/lib/src/features/taste_fit/data/label_match_tables.g.dart'
+OUT = f'{ROOT}/catalog/label_find/match_tables.json'
 # Words the models were taught as kind words beside the dictionary's.
 MORE_KIND_WORDS = ['single', 'malt', 'scotch', 'whisky', 'whiskey', 'bourbon', 'blended', 'aged', 'years', 'year', 'old',
                    'wine', 'red', 'white', 'the', 'de', 'di', 'la', 'le', 'du', 'and', 'of', 'y', 'et', '와인', '레드',
@@ -28,8 +30,8 @@ DART_MARKS = [(0x300, 0x36f), (0x1ab0, 0x1aff), (0x1dc0, 0x1dff), (0x20d0, 0x20f
 
 
 def dart_fold(s):
-    """What label_match.dart makes of s without the table: marks of its
-    few ranges off, lower case, then as fold() goes on."""
+    """What match.ts makes of s without the table: marks of its few ranges
+    off, lower case, then as fold() goes on."""
     s = ''.join('' if any(a <= ord(c) <= b for a, b in DART_MARKS) else c.lower() for c in s)
     s = s.replace('’', "'").replace("'", '')
     return KEEP.sub(' ', s).strip()
@@ -45,10 +47,6 @@ def char_folds():
         want = fold('a' + c + 'b')
         if want != dart_fold('a' + c + 'b'): out[code] = want[1:-1]
     return out
-
-
-def dart_string(s):
-    return "'" + s.replace('\\', '\\\\').replace("'", "\\'").replace('$', '\\$') + "'"
 
 
 def dictionary_words():
@@ -72,19 +70,13 @@ def dictionary_words():
 def main():
     kind_words, grapes = dictionary_words()
     folds = char_folds()
-    lines = ['// Written by tools/label_bench/match/label_match_tables.py; not edited by hand.', '',
-             '/// Each character whose fold is more than its lower case: its letters', '/// once decomposed, marks off.',
-             'const Map<int, String> labelMatchCharFolds = <int, String>{']
-    lines += [f'  {code}: {dart_string(f)},' for code, f in sorted(folds.items())]
-    lines += ['};', '', '/// Words that say what kind of drink a label is, not which.',
-              'const Set<String> labelMatchKindWords = <String>{']
-    lines += [f'  {dart_string(w)},' for w in sorted(kind_words)]
-    lines += ['};', '', "/// Each grape's names, folded, by grape key.",
-              'const Map<String, List<String>> labelMatchGrapeNames = <String, List<String>>{']
-    lines += [f"  {dart_string(k)}: <String>[{', '.join(dart_string(x) for x in sorted(v))}]," for k, v in sorted(grapes.items())]
-    lines += ['};', '']
-    open(OUT, 'w').write('\n'.join(lines))
-    subprocess.run(['dart', 'format', OUT], check=True, capture_output=True)
+    tables = {
+        'char_folds': {str(code): f for code, f in sorted(folds.items())},
+        'kind_words': sorted(kind_words),
+        'grape_names': {k: sorted(v) for k, v in sorted(grapes.items())},
+    }
+    with open(OUT, 'w') as out:
+        json.dump(tables, out, ensure_ascii=False, separators=(',', ':'))
     print(len(folds), 'characters,', len(kind_words), 'kind words,', len(grapes), 'grapes')
 
 

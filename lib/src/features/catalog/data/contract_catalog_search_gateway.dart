@@ -2,55 +2,29 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../../../core/contract/api.g.dart';
 import '../../../core/errors/error_report.dart';
 import 'catalog_drink.dart';
 import 'catalog_search_gateway.dart';
 
-/// Asks the server's label judge: the function's body in, its answer out.
-/// `null` when nobody is signed in, whom alone the function answers.
-typedef LabelPickInvoker = Future<dynamic> Function(Map<String, dynamic> body);
-
-/// The label judge through Supabase, for a signed-in member only.
-LabelPickInvoker? Function() supabaseLabelPick(SupabaseClient client) =>
-    () => client.auth.currentSession == null
-    ? null
-    : (body) async =>
-          (await client.functions.invoke('label-pick', body: body)).data;
-
 /// The catalog through the contract's operations: every drink comes as the
 /// contract's Drink, and what to say about a search and whether more pages
 /// follow come from the server.
 class ContractCatalogSearchGateway
-    implements
-        CatalogSearchGateway,
-        LabelWordSearch,
-        LabelPhotoJudge,
-        PhotoDrinksSearch {
-  ContractCatalogSearchGateway(
-    this._api, {
-    LabelPickInvoker? Function()? labelPickInvoker,
-  }) : _labelPickInvoker = labelPickInvoker ?? (() => null);
+    implements CatalogSearchGateway, PhotoDrinksSearch {
+  ContractCatalogSearchGateway(this._api);
 
   final SoolgyulApi _api;
-  final LabelPickInvoker? Function() _labelPickInvoker;
 
   /// How long a photo's drinks may take. A cart answers in three to five
   /// seconds, a long menu in up to fifteen.
   static const Duration _photoDrinksWait = Duration(seconds: 30);
 
-  /// How long the judge may take before the label match's own answer
-  /// stands. The judge mostly answers in two seconds, and in four to six
-  /// when it also looks at the catalog's photo, at times in more.
-  static const Duration _judgeWait = Duration(seconds: 12);
+  /// How long a label may take. The server gives its model's check of the
+  /// bottle's photo twelve seconds, after a search of a second or two.
+  static const Duration _labelWait = Duration(seconds: 30);
 
-  CatalogDrink _drink(Drink drink, {Object? labelFacts}) => CatalogDrink.of(
-    drink,
-    _api,
-    labelFacts: DrinkLabelFacts.fromJson(labelFacts),
-  );
+  CatalogDrink _drink(Drink drink) => CatalogDrink.of(drink, _api);
 
   @override
   Future<CatalogMatches> search(String query, {int offset = 0}) async {
@@ -72,23 +46,29 @@ class ContractCatalogSearchGateway
   }
 
   @override
-  Future<List<List<CatalogDrink>>> searchLabelLines(List<String> lines) async {
-    final answers = List<List<CatalogDrink>>.generate(
-      lines.length,
-      (_) => <CatalogDrink>[],
-    );
-    if (lines.isEmpty) return answers;
+  Future<LabelDrinks> findLabelDrinks(
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
+  }) async {
     try {
-      final found = await _api.findLabelLineDrinks(
-        lines: lines
-            .take(SoolgyulApi.findLabelLineDrinksLinesMaxItems)
-            .toList(growable: false),
+      final answer = await _api
+          .findLabelDrinks(
+            lines: lines
+                .take(SoolgyulApi.findLabelDrinksLinesMaxItems)
+                .toList(growable: false),
+            cut: cut,
+            photo: photo == null ? null : base64Encode(photo),
+          )
+          .timeout(_labelWait);
+      return LabelDrinks(
+        state: answer.state,
+        drinks: [for (final drink in answer.drinks) _drink(drink)],
+        queries: answer.queries,
+        backSide: answer.backSide,
       );
-      for (final row in found) {
-        if (row.line >= answers.length) continue;
-        answers[row.line].add(_drink(row.drink, labelFacts: row.labelFacts));
-      }
-      return answers;
+    } on TimeoutException catch (error) {
+      throw CatalogSearchException(cause: error);
     } catch (error, stack) {
       _failed(error, stack);
     }
@@ -101,73 +81,6 @@ class ContractCatalogSearchGateway
       return [for (final drink in drinks) _drink(drink)];
     } catch (error, stack) {
       _failed(error, stack);
-    }
-  }
-
-  @override
-  Future<List<LabelCandidate>> searchByLabelWords(
-    List<String> words, {
-    List<String> alsoIds = const <String>[],
-    int most = LabelWordSearch.mostFound,
-  }) async {
-    if (words.isEmpty && alsoIds.isEmpty) return const <LabelCandidate>[];
-    try {
-      final found = await _api.findLabelWordDrinks(
-        words: words,
-        alsoIds: alsoIds,
-        limit: most.clamp(
-          SoolgyulApi.findLabelWordDrinksLimitMin,
-          SoolgyulApi.findLabelWordDrinksLimitMax,
-        ),
-      );
-      return <LabelCandidate>[
-        for (final row in found)
-          LabelCandidate(
-            drink: _drink(row.drink, labelFacts: row.labelFacts),
-            kind: row.drink.categoryKey,
-            nameRarity: <String, double>{
-              for (final MapEntry(:key, :value) in row.nameRarity.entries)
-                key: value.toDouble(),
-            },
-            found: row.found.toDouble(),
-          ),
-      ];
-    } catch (error, stack) {
-      _failed(error, stack);
-    }
-  }
-
-  @override
-  Future<String?> pickByPhoto(
-    Uint8List photo,
-    List<String> candidateIds, {
-    required bool appSure,
-  }) async {
-    final invoke = _labelPickInvoker();
-    if (invoke == null || candidateIds.isEmpty) {
-      throw const LabelPhotoJudgeException();
-    }
-    try {
-      final answer = await invoke(<String, dynamic>{
-        'photo': base64Encode(photo),
-        'candidate_ids': candidateIds
-            .take(LabelPhotoJudge.maxCandidates)
-            .toList(growable: false),
-        'app_sure': appSure,
-      }).timeout(_judgeWait);
-      if (answer is! Map || !answer.containsKey('drink_id')) {
-        throw const FormatException('the label pick names no drink_id');
-      }
-      final drinkId = answer['drink_id'];
-      return drinkId is String ? drinkId : null;
-    } catch (error, stack) {
-      // A refusal, a slow answer or a phone without a network is ordinary.
-      if (error is! FunctionException &&
-          error is! TimeoutException &&
-          error is! AuthException) {
-        reportError(error, stack, where: 'label pick');
-      }
-      throw const LabelPhotoJudgeException();
     }
   }
 
