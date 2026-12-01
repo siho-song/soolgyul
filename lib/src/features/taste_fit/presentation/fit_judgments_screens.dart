@@ -406,7 +406,7 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
               children: <Widget>[
                 for (final (source, label) in <(FitJudgmentSource?, String)>[
                   (null, '전체'),
-                  for (final source in FitJudgmentSource.values)
+                  for (final source in FitJudgmentSource.known)
                     (source, source.label),
                 ]) ...<Widget>[
                   AppFilterChip(

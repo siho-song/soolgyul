@@ -60,13 +60,20 @@ enum FailureCode {
   marketingPushInvalid('marketing_push_invalid'),
   marketingPushNightHours('marketing_push_night_hours'),
   marketingPushAlreadySent('marketing_push_already_sent'),
-  marketingPushUnavailable('marketing_push_unavailable');
+  marketingPushUnavailable('marketing_push_unavailable'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const FailureCode(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<FailureCode> get known =>
+      values.where((value) => value != unknown).toList();
+
   static FailureCode fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -347,13 +354,20 @@ enum CardTagKind {
   less('less'),
   burden('burden'),
   more('more'),
-  fine('fine');
+  fine('fine'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const CardTagKind(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<CardTagKind> get known =>
+      values.where((value) => value != unknown).toList();
+
   static CardTagKind fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// What a record of one drink asks, chosen by the server for the drink's category and kind: the aromas, the gauges of 맛 and 여운, and the look.
@@ -572,13 +586,20 @@ class LookChoice {
 /// The field of the record's tasting note a look is kept under.
 enum LookField {
   appearance('appearance'),
-  appearanceTexture('appearance_texture');
+  appearanceTexture('appearance_texture'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const LookField(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<LookField> get known =>
+      values.where((value) => value != unknown).toList();
+
   static LookField fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 class LookOption {
@@ -651,13 +672,20 @@ enum TasteCardCategory {
   wine('wine'),
   whisky('whisky'),
   koreanTraditional('korean_traditional'),
-  sake('sake');
+  sake('sake'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TasteCardCategory(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TasteCardCategory> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TasteCardCategory fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// One question as answered, by its key and the chosen options' keys.
@@ -806,13 +834,20 @@ class TasteCardRetry extends TasteCardOutcome {
 /// Why the card could not be written now.
 enum TasteCardRetryCode {
   catalogUnavailable('catalog_unavailable'),
-  engineTemporarilyUnavailable('engine_temporarily_unavailable');
+  engineTemporarilyUnavailable('engine_temporarily_unavailable'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TasteCardRetryCode(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TasteCardRetryCode> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TasteCardRetryCode fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// One card, as a visitor or its member is shown it.
@@ -879,13 +914,20 @@ class TasteCard {
 
 enum TasteCardOwnership {
   anonymous('anonymous'),
-  saved('saved');
+  saved('saved'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TasteCardOwnership(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TasteCardOwnership> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TasteCardOwnership fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 class TasteCardConversion {
@@ -1098,13 +1140,20 @@ class TasteCardImage {
 enum TasteCardImageSource {
   userPhoto('user_photo'),
   catalog('catalog'),
-  categoryFallback('category_fallback');
+  categoryFallback('category_fallback'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TasteCardImageSource(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TasteCardImageSource> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TasteCardImageSource fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// 술결 한입.
@@ -1454,13 +1503,20 @@ class TasteCardGuideDirection {
 enum TasteCardGuideChange {
   keep('keep'),
   lower('lower'),
-  higher('higher');
+  higher('higher'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TasteCardGuideChange(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TasteCardGuideChange> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TasteCardGuideChange fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 class TasteCardGuideProfileLine {
@@ -1684,13 +1740,20 @@ enum TasteCardNoteFelt {
   burden('burden'),
   more('more'),
   fine('fine'),
-  noticed('noticed');
+  noticed('noticed'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TasteCardNoteFelt(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TasteCardNoteFelt> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TasteCardNoteFelt fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// One 맛 밸런스 or 여운 밸런스 row.
@@ -1943,13 +2006,20 @@ class TasteCardNoteWordGroup {
 
 enum TasteCardNoteWordFelt {
   liked('liked'),
-  missed('missed');
+  missed('missed'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TasteCardNoteWordFelt(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TasteCardNoteWordFelt> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TasteCardNoteWordFelt fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// A catalog drink as every list and page shows it.
@@ -2035,13 +2105,20 @@ enum DrinkCategory {
   whisky('whisky'),
   sake('sake'),
   koreanTraditional('korean_traditional'),
-  other('other');
+  other('other'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const DrinkCategory(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<DrinkCategory> get known =>
+      values.where((value) => value != unknown).toList();
+
   static DrinkCategory fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 class CatalogSearchAnswer {
@@ -2088,26 +2165,40 @@ enum TasteFitBadge {
   neutral('neutral'),
   unfamiliar('unfamiliar'),
   caution('caution'),
-  noInfo('no_info');
+  noInfo('no_info'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TasteFitBadge(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TasteFitBadge> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TasteFitBadge fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 enum TasteFitFactKind {
   producer('producer'),
   grape('grape'),
   region('region'),
-  process('process');
+  process('process'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TasteFitFactKind(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TasteFitFactKind> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TasteFitFactKind fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// One of the bottle's own facts, with the dictionary's short explanation when it has one.
@@ -2248,13 +2339,20 @@ class TasteFitAnswer {
 /// What a photo of drinks is a list of, which the server reads each its own way.
 enum PhotoList {
   menu('menu'),
-  cart('cart');
+  cart('cart'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const PhotoList(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<PhotoList> get known =>
+      values.where((value) => value != unknown).toList();
+
   static PhotoList fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// One line the phone read off a photo, with where it starts (fractions of the photo's width and height from its top left).
@@ -2314,13 +2412,20 @@ class SavedDrinksAnswer {
 enum FitJudgmentSource {
   bottle('bottle'),
   menu('menu'),
-  album('album');
+  album('album'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const FitJudgmentSource(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<FitJudgmentSource> get known =>
+      values.where((value) => value != unknown).toList();
+
   static FitJudgmentSource fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// One camera or album judgment, with its drinks still in the catalog in the order found.
@@ -2459,25 +2564,39 @@ enum DiscoveryEvent {
   labelMatch('label_match'),
   labelMiss('label_miss'),
   labelPick('label_pick'),
-  fitView('fit_view');
+  fitView('fit_view'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const DiscoveryEvent(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<DiscoveryEvent> get known =>
+      values.where((value) => value != unknown).toList();
+
   static DiscoveryEvent fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// The screen the reader looked from.
 enum DiscoverySurface {
   record('record'),
-  tasteFit('taste_fit');
+  tasteFit('taste_fit'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const DiscoverySurface(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<DiscoverySurface> get known =>
+      values.where((value) => value != unknown).toList();
+
   static DiscoverySurface fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.
@@ -2531,13 +2650,20 @@ enum LabelFindState {
   sure('sure'),
   brand('brand'),
   unsure('unsure'),
-  none('none');
+  none('none'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const LabelFindState(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<LabelFindState> get known =>
+      values.where((value) => value != unknown).toList();
+
   static LabelFindState fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 class LabelFindAnswer {
@@ -2584,26 +2710,40 @@ class LabelFindAnswer {
 enum AppPlatform {
   ios('ios'),
   android('android'),
-  web('web');
+  web('web'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const AppPlatform(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<AppPlatform> get known =>
+      values.where((value) => value != unknown).toList();
+
   static AppPlatform fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// Whether the app may go on: open lets it; update_required asks for a newer version; maintenance shows the notice while the service is paused. A pause comes before an update.
 enum AppGateState {
   open('open'),
   updateRequired('update_required'),
-  maintenance('maintenance');
+  maintenance('maintenance'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const AppGateState(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<AppGateState> get known =>
+      values.where((value) => value != unknown).toList();
+
   static AppGateState fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 class AppGate {
@@ -2728,13 +2868,20 @@ enum TermCategory {
   wine('wine'),
   whisky('whisky'),
   sake('sake'),
-  koreanTraditional('korean_traditional');
+  koreanTraditional('korean_traditional'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const TermCategory(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<TermCategory> get known =>
+      values.where((value) => value != unknown).toList();
+
   static TermCategory fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// A term the member saved, as the dictionary explains it now. A place is one term however many of its styles were saved: its own explanation (intro), then each saved style (parts); description says the same in one text.
@@ -2844,13 +2991,20 @@ class SavedTermStyle {
 enum DeletionState {
   active('active'),
   scheduled('scheduled'),
-  purged('purged');
+  purged('purged'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const DeletionState(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<DeletionState> get known =>
+      values.where((value) => value != unknown).toList();
+
   static DeletionState fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 class AccountDeletionState {
@@ -2900,13 +3054,20 @@ class AccountDeletionState {
 enum Gender {
   male('male'),
   female('female'),
-  other('other');
+  other('other'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const Gender(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<Gender> get known =>
+      values.where((value) => value != unknown).toList();
+
   static Gender fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 class ProfileStatus {
@@ -3026,26 +3187,40 @@ enum SupportInquiryType {
   bug('bug'),
   usage('usage'),
   suggestion('suggestion'),
-  other('other');
+  other('other'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const SupportInquiryType(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<SupportInquiryType> get known =>
+      values.where((value) => value != unknown).toList();
+
   static SupportInquiryType fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// The kind of picture a photo is.
 enum SupportPhotoFormat {
   jpg('jpg'),
   png('png'),
-  webp('webp');
+  webp('webp'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const SupportPhotoFormat(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<SupportPhotoFormat> get known =>
+      values.where((value) => value != unknown).toList();
+
   static SupportPhotoFormat fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 class SupportPhotoUpload {
@@ -3072,37 +3247,58 @@ class SupportPhotoUpload {
 /// The phone's system.
 enum PushPlatform {
   ios('ios'),
-  android('android');
+  android('android'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const PushPlatform(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<PushPlatform> get known =>
+      values.where((value) => value != unknown).toList();
+
   static PushPlatform fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// What an account may do in the administrator web; an admin also publishes, withdraws and deletes.
 enum AdminRole {
   editor('editor'),
-  admin('admin');
+  admin('admin'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const AdminRole(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<AdminRole> get known =>
+      values.where((value) => value != unknown).toList();
+
   static AdminRole fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 enum AdminArticleStatus {
   draft('draft'),
   published('published'),
-  withdrawn('withdrawn');
+  withdrawn('withdrawn'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const AdminArticleStatus(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<AdminArticleStatus> get known =>
+      values.where((value) => value != unknown).toList();
+
   static AdminArticleStatus fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// A post as the administrator web lists and edits it.
@@ -3198,13 +3394,20 @@ class AdminArticlePhoto {
 enum AdminPhotoFormat {
   jpeg('jpeg'),
   png('png'),
-  webp('webp');
+  webp('webp'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const AdminPhotoFormat(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<AdminPhotoFormat> get known =>
+      values.where((value) => value != unknown).toList();
+
   static AdminPhotoFormat fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// Where the photo's bytes are sent (a PUT with the photo's content type), and the key that adds it to the post.
@@ -3231,13 +3434,20 @@ class AdminPhotoUpload {
 /// What a site post is on soolgyul.com, a notice or one FAQ answer.
 enum AdminSitePostKind {
   notice('notice'),
-  faq('faq');
+  faq('faq'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const AdminSitePostKind(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<AdminSitePostKind> get known =>
+      values.where((value) => value != unknown).toList();
+
   static AdminSitePostKind fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// A notice or an FAQ answer.
@@ -3300,13 +3510,20 @@ enum AdminSupportInquiryType {
   bug('bug'),
   usage('usage'),
   suggestion('suggestion'),
-  other('other');
+  other('other'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
 
   const AdminSupportInquiryType(this.wire);
   final String wire;
 
+  /// The values the contract names, without [unknown].
+  static List<AdminSupportInquiryType> get known =>
+      values.where((value) => value != unknown).toList();
+
   static AdminSupportInquiryType fromWire(String wire) =>
-      values.firstWhere((value) => value.wire == wire);
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
 /// A member's question from the app's support form.

@@ -7,11 +7,11 @@ import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_b
 void main() {
   test('each verdict has its own face and words; an unjudged bottle none', () {
     final faces = <TasteFitBadge, String?>{
-      for (final badge in TasteFitBadge.values)
+      for (final badge in TasteFitBadge.known)
         badge: TasteFitBadgeIcon.assetOf(badge),
     };
     final labels = <TasteFitBadge, String?>{
-      for (final badge in TasteFitBadge.values)
+      for (final badge in TasteFitBadge.known)
         badge: TasteFitRowBadge.labelOf(badge),
     };
     expect(labels, <TasteFitBadge, String?>{
@@ -30,7 +30,7 @@ void main() {
   });
 
   test('the server names survive a round trip', () {
-    for (final badge in TasteFitBadge.values) {
+    for (final badge in TasteFitBadge.known) {
       expect(TasteFitBadge.fromWire(badge.wire), badge);
     }
     expect(TasteFitBadge.fromWire('unfamiliar'), TasteFitBadge.unfamiliar);

@@ -21,6 +21,7 @@ class TasteFitFactChips extends StatefulWidget {
     TasteFitFactKind.grape => '품종',
     TasteFitFactKind.region => '산지',
     TasteFitFactKind.process => '제조·숙성',
+    TasteFitFactKind.unknown => '정보',
   };
 
   @override

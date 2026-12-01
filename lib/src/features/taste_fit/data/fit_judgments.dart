@@ -15,6 +15,7 @@ extension FitJudgmentSourceLabel on FitJudgmentSource {
     FitJudgmentSource.bottle => '술병',
     FitJudgmentSource.menu => '메뉴판',
     FitJudgmentSource.album => '앨범',
+    FitJudgmentSource.unknown => '사진',
   };
 }
 

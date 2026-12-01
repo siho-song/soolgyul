@@ -26,7 +26,7 @@ class TasteFitBadgeIcon extends StatelessWidget {
     TasteFitBadge.neutral => 'assets/icons/fit/neutral.png',
     TasteFitBadge.unfamiliar => 'assets/icons/fit/surprised.png',
     TasteFitBadge.caution => 'assets/icons/fit/frown.png',
-    TasteFitBadge.noInfo => null,
+    TasteFitBadge.noInfo || TasteFitBadge.unknown => null,
   };
 
   @override
@@ -53,7 +53,7 @@ class TasteFitRowBadge extends StatelessWidget {
     TasteFitBadge.neutral => '편안해요',
     TasteFitBadge.unfamiliar => '낯설 수 있어요',
     TasteFitBadge.caution => '아쉬울 수 있어요',
-    TasteFitBadge.noInfo => null,
+    TasteFitBadge.noInfo || TasteFitBadge.unknown => null,
   };
 
   final TasteFitBadge badge;

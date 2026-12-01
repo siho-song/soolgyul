@@ -52,6 +52,17 @@ void main() {
     );
   });
 
+  testWidgets('a state newer than the app asks for the update that knows '
+      'it', (tester) async {
+    await _pump(
+      tester,
+      () async => const AppGate(state: AppGateState.unknown, notice: null),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('the app'), findsNothing);
+    expect(find.text('업데이트가 필요해요'), findsOneWidget);
+  });
+
   testWidgets('without a store address the update is still asked for, '
       'without a button that leads nowhere', (tester) async {
     await _pump(tester, () async => _update, store: null);

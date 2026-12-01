@@ -75,7 +75,10 @@ class _AppGateViewState extends State<AppGateView> {
   Widget build(BuildContext context) {
     final state = _gate.state;
     if (state == AppGateState.open) return widget.child;
-    final updating = state == AppGateState.updateRequired;
+    // A state newer than this app is a newer app's to show: it asks for the
+    // update that knows it.
+    final updating =
+        state == AppGateState.updateRequired || state == AppGateState.unknown;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,

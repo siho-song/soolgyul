@@ -18,7 +18,8 @@ abstract final class TasteCardWire {
           error: switch (outcome.errorCode) {
             wire.TasteCardRetryCode.catalogUnavailable =>
               TasteCardRetryError.catalogUnavailable,
-            wire.TasteCardRetryCode.engineTemporarilyUnavailable =>
+            wire.TasteCardRetryCode.engineTemporarilyUnavailable ||
+            wire.TasteCardRetryCode.unknown =>
               TasteCardRetryError.engineTemporarilyUnavailable,
           },
           retryAfter: switch (outcome.retryAfterMs) {
@@ -37,7 +38,8 @@ abstract final class TasteCardWire {
       snapshotRef: card.snapshotRef,
       ownership: switch (card.ownershipState) {
         wire.TasteCardOwnership.anonymous => TasteCardOwnership.anonymous,
-        wire.TasteCardOwnership.saved => TasteCardOwnership.saved,
+        wire.TasteCardOwnership.saved ||
+        wire.TasteCardOwnership.unknown => TasteCardOwnership.saved,
       },
       viewData: _view(card.view),
       pendingConversion: conversion == null
@@ -84,7 +86,8 @@ abstract final class TasteCardWire {
                     TasteCardImageSource.userPhoto,
                   wire.TasteCardImageSource.catalog =>
                     TasteCardImageSource.catalog,
-                  wire.TasteCardImageSource.categoryFallback =>
+                  wire.TasteCardImageSource.categoryFallback ||
+                  wire.TasteCardImageSource.unknown =>
                     TasteCardImageSource.categoryFallback,
                 },
                 reference: image.reference,
@@ -169,7 +172,8 @@ abstract final class TasteCardWire {
           wire.CardTagKind.less => TasteCardTagKind.less,
           wire.CardTagKind.burden => TasteCardTagKind.burden,
           wire.CardTagKind.more => TasteCardTagKind.more,
-          wire.CardTagKind.fine => TasteCardTagKind.fine,
+          wire.CardTagKind.fine ||
+          wire.CardTagKind.unknown => TasteCardTagKind.fine,
         },
         term: _term(tag.term),
       );
@@ -223,6 +227,7 @@ abstract final class TasteCardWire {
               TasteCardNoteFelt.more,
               TasteCardNoteFelt.burden,
             },
+            wire.TasteCardNoteWordFelt.unknown => const <TasteCardNoteFelt>{},
           },
         ),
     ];
@@ -323,7 +328,8 @@ abstract final class TasteCardWire {
     wire.TasteCardNoteFelt.more => TasteCardNoteFelt.more,
     wire.TasteCardNoteFelt.burden => TasteCardNoteFelt.burden,
     wire.TasteCardNoteFelt.fine ||
-    wire.TasteCardNoteFelt.noticed => TasteCardNoteFelt.noticed,
+    wire.TasteCardNoteFelt.noticed ||
+    wire.TasteCardNoteFelt.unknown => TasteCardNoteFelt.noticed,
   };
 
   static final _swatch = RegExp(r'^#[0-9a-fA-F]{6}$');

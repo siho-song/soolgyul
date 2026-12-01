@@ -230,14 +230,23 @@ def dart_enum(name: str, schema: dict) -> str:
     values = schema["enum"]
     lines = dart_doc(schema.get("description"), "")
     lines.append(f"enum {name} {{")
-    lines += [f"  {camel(v)}('{v}')," for v in values[:-1]] + [f"  {camel(values[-1])}('{values[-1]}');"]
+    lines += [f"  {camel(v)}('{v}')," for v in values]
+    # An app already installed meets values added after it was built: they
+    # read as unknown instead of failing the whole answer.
     lines += [
+        "",
+        "  /// A value this app was built without; never sent.",
+        "  unknown('');",
         "",
         f"  const {name}(this.wire);",
         "  final String wire;",
         "",
+        f"  /// The values the contract names, without [unknown].",
+        f"  static List<{name}> get known =>",
+        "      values.where((value) => value != unknown).toList();",
+        "",
         f"  static {name} fromWire(String wire) =>",
-        f"      values.firstWhere((value) => value.wire == wire);",
+        "      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);",
         "}",
     ]
     return "\n".join(lines)

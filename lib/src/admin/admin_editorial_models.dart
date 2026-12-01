@@ -24,6 +24,7 @@ extension AdminArticleStatusLabel on AdminArticleStatus {
     AdminArticleStatus.draft => '초안',
     AdminArticleStatus.published => '발행',
     AdminArticleStatus.withdrawn => '철회',
+    AdminArticleStatus.unknown => '알 수 없음',
   };
 }
 
@@ -117,6 +118,7 @@ extension AdminSitePostKindLabel on AdminSitePostKind {
   String get label => switch (this) {
     AdminSitePostKind.notice => '공지사항',
     AdminSitePostKind.faq => 'FAQ',
+    AdminSitePostKind.unknown => '알 수 없음',
   };
 }
 
@@ -143,6 +145,6 @@ extension AdminSupportInquiryTypeLabel on AdminSupportInquiryType {
     AdminSupportInquiryType.bug => '오류 신고',
     AdminSupportInquiryType.usage => '이용 문의',
     AdminSupportInquiryType.suggestion => '기능 제안',
-    AdminSupportInquiryType.other => '기타',
+    AdminSupportInquiryType.other || AdminSupportInquiryType.unknown => '기타',
   };
 }
