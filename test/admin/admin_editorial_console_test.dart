@@ -732,7 +732,7 @@ void main() {
     await tester.tap(find.text('기록 저장이 안 돼요'));
     await tester.pumpAndSettle();
     expect(find.text('member@example.test'), findsOneWidget);
-    expect(gateway.signedPhotos, <List<String>>[_inquiry.attachmentPaths]);
+    expect(gateway.signedPhotos, <String>[_inquiry.id]);
     await tester.tap(
       find.byKey(const ValueKey<String>('admin-inquiry-answered')),
     );
@@ -967,12 +967,8 @@ final _published = AdminEditorialArticle(
   updatedAt: DateTime(2026, 9, 1),
 );
 
-EditorialMediaAsset _photo(String id, int order) => EditorialMediaAsset(
-  id: id,
-  storageBucket: 'soolgyul-editorial',
-  storageObjectPath: 'articles/$id.webp',
-  sortOrder: order,
-);
+EditorialMediaAsset _photo(String id, int order) =>
+    EditorialMediaAsset(id: id, sortOrder: order);
 
 final _articleWithPhotos = AdminEditorialArticle(
   id: '72000000-0000-4000-8000-000000000002',
@@ -1079,9 +1075,8 @@ class _FakeAdminGateway implements AdminEditorialGateway {
   Future<void> deleteDraft(String articleId) async {}
 
   @override
-  Future<EditorialMediaAsset> uploadMedia(AdminMediaUpload upload) async {
+  Future<void> uploadMedia(AdminMediaUpload upload) async {
     uploads.add(upload);
-    return _photo('upload-${uploads.length}', uploads.length - 1);
   }
 
   @override
@@ -1108,7 +1103,7 @@ class _FakeAdminGateway implements AdminEditorialGateway {
 
   List<AdminSupportInquiry> inquiries = <AdminSupportInquiry>[_inquiry];
   final List<(String, bool)> answeredMarks = <(String, bool)>[];
-  final List<List<String>> signedPhotos = <List<String>>[];
+  final List<String> signedPhotos = <String>[];
 
   @override
   Future<List<AdminSupportInquiry>> fetchSupportInquiries() async => inquiries;
@@ -1122,8 +1117,8 @@ class _FakeAdminGateway implements AdminEditorialGateway {
   }
 
   @override
-  Future<List<String>> inquiryPhotoUrls(List<String> paths) async {
-    signedPhotos.add(paths);
+  Future<List<String>> inquiryPhotoUrls(String inquiryId) async {
+    signedPhotos.add(inquiryId);
     return const <String>[];
   }
 
@@ -1151,6 +1146,9 @@ class _FakeAdminGateway implements AdminEditorialGateway {
             title: '끊긴 알림',
             body: '끊긴 내용',
             startedAt: DateTime(2026, 11, 9, 12, 30),
+            finishedAt: null,
+            deviceCount: null,
+            sentCount: null,
           ),
         ],
       );
@@ -1172,8 +1170,9 @@ final _inquiry = AdminSupportInquiry(
   type: AdminSupportInquiryType.bug,
   replyEmail: 'member@example.test',
   content: '기록 저장이 안 돼요',
-  attachmentPaths: const <String>['member/inquiries/inquiry-1/0-a.jpg'],
+  photoCount: 1,
   createdAt: DateTime.utc(2026, 11, 9),
+  answeredAt: null,
 );
 
 final _notice = AdminSitePost(
@@ -1194,5 +1193,6 @@ final _faq = AdminSitePost(
   body: '탈퇴 후 30일 안에 다시 로그인하면 그대로 복구돼요.',
   sortOrder: 4,
   status: AdminArticleStatus.published,
+  publishedAt: null,
   updatedAt: DateTime.utc(2026, 11, 9),
 );

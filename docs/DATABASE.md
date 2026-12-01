@@ -29,11 +29,11 @@
 | `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다(`label-find` 함수가 service role로 `soolgyul_find_label_word_drinks`를 부른다) |
 | `catalog_label_name_rarity` | 상품마다 그 이름 낱말들의 드문 정도를 미리 적어 둔 것(materialized view) | 공개 상품 id와 `{낱말: 드문 정도}`. 낱말 검색이 답할 때마다 다시 세지 않도록 `catalog_label_words`와 함께 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다 |
 | `catalog_kind_spreads` | 카드 엔진이 읽는 주종별 집계 한 줄 | 공개 상품을 주종별로 센 값(수치 분포, 도수 분포, 품종·산지·제법마다 몇 병인지와 그 병들의 수치·향 분포)을 통째로 담는다. 밤마다 저장소의 집계 작업이 `soolgyul_kind_spreads_bottles`로 상품을 읽고 `soolgyul_store_kind_spreads`로 바꿔 넣는다. 두 함수는 작업 전용 비밀값이 있어야 열리고, 병 수가 절반 아래로 준 집계는 받지 않는다. table은 service-only이고 카드·궁합 함수가 읽는다 |
-| `admin_user_roles` | 별도 관리자 웹의 backend-owned 권한 grant | 계정당 `editor` 또는 `admin` 하나, client는 본인 role만 읽고 grant 변경 불가 |
-| `editorial_articles` | 탐색·보관함에서 쓰는 게시글(사진 갤러리 + 줄바꿈 있는 일반 글) | 본문, `instagram_url`(있으면 글 머리글의 인스타그램 버튼이 여는 주소), draft/published/withdrawn 상태. 피드는 공개 시각 최신순 |
+| `admin_user_roles` | 별도 관리자 웹의 backend-owned 권한 grant | 계정당 `editor` 또는 `admin` 하나, client는 `soolgyul_admin_get_my_role`로 본인 role만 받고 테이블을 읽거나 바꾸지 않는다 |
+| `editorial_articles` | 탐색·보관함에서 쓰는 게시글(사진 갤러리 + 줄바꿈 있는 일반 글) | 본문, `instagram_url`(있으면 글 머리글의 인스타그램 버튼이 여는 주소), draft/published/withdrawn 상태. 피드는 공개 시각 최신순. client는 테이블을 읽지 않고 `soolgyul_get_published_posts`와 관리자 RPC로만 다룬다 |
 | `editorial_article_media_assets` | 게시글 소유 사진 | `sort_order`가 갤러리 순서이고 맨 앞 사진이 표지, Storage 경로 |
 | `editorial_article_interests` | 게시글이 다루는 관심 주종 | `(article_id, interest_key)` PK, `alcohol_categories.interest_key` FK. 줄이 없는 글은 특정 주종과 무관한 글 |
-| `site_posts` | soolgyul.com 공지사항·자주 묻는 질문 글(관리자 웹에서 작성) | `kind` notice/faq, 제목·줄바꿈 있는 본문, FAQ 순서 `sort_order`, draft/published/withdrawn. 발행본은 public read, editor는 초안만 쓰고 admin이 발행·삭제 |
+| `site_posts` | soolgyul.com 공지사항·자주 묻는 질문 글(관리자 웹에서 작성) | `kind` notice/faq, 제목·줄바꿈 있는 본문, FAQ 순서 `sort_order`, draft/published/withdrawn. 발행본은 소개 사이트가 publishable key로 읽는다. 관리자 웹은 `soolgyul_admin_*_site_post*` RPC로만 쓰며 editor는 초안만 쓰고 admin이 발행·삭제 |
 | `app_gates` | 플랫폼별(ios·android·web) 앱 출입 조건 | 이 버전 미만이면 업데이트 안내(`minimum_version`), 값이 있으면 점검 안내(`maintenance_message`). client는 table을 읽지 않고 판정 RPC의 답만 받으며, 바꾸는 것은 SQL로만 |
 | `alcohol_categories` | primary 주종 정본 | 활성 row는 public read, service-managed write. `interest_key`는 그 주종을 사용자 관심 주종으로 내보이는 unique 키이며 모든 주종이 가진다 |
 | `producers` | 생산자(와이너리·증류소·양조장·브랜드) | `producer_key` unique, 한글·영문 이름, 라벨에 찍힌 원어 이름 `name_native`(사케는 일본어), 다른 브랜드 이름 `other_names`, 이름들을 접은 검색 generated column |
@@ -178,7 +178,7 @@
 - 검색 RPC `soolgyul_search_catalog`와 `soolgyul_search_alcohol_catalog`는 `search_path`를 고정한 `SECURITY DEFINER` 함수다. active·published 상품만 고정 SQL로 골라 공개 값(ID, 이름, 주종, style과 그 한글 이름, ABV, 사진, 국가, 산지 한글 이름)만 반환한다. 앱이 받는 상품은 모두 `soolgyul_drink_json`이 만든 계약의 `Drink`이고, 기록 질문이 쓰는 분류(`category`)와 서버 주소 기준 사진 URL을 서버가 정한다. `PUBLIC` execute는 회수한다.
 - 서비스 이미지는 공개 버킷 `alcohol-product-images`의 `{category_key}/{상품ID}.webp`에 둔다. 버킷은 서버 코드(`soolgyul_catalog_photo_url`)에 고정하고 `catalog_media_assets.media_path`가 파일 경로를 연결한다. 상품당 하나이며 원본·썸네일을 따로 만들지 않는다. 전용 이미지가 없는 상품은 앱의 주종 기본 이미지를 쓴다.
 - `soolgyul-private` Storage bucket은 비공개이며 문의 첨부 사진을 둔다. object path 첫 segment가 owner UUID이며 활성 owner의 read/insert/update/delete만 허용한다.
-- 게시글 사진은 공개 버킷 `soolgyul-editorial`에 두고, 쓰기는 관리자 role(admin·editor)만 할 수 있다.
+- 게시글 사진은 공개 버킷 `soolgyul-editorial`에 두고, client policy 없이 `admin-article-photos`가 관리자 role(admin·editor)이 고칠 수 있는 글에만 서명된 업로드를 준다.
 - 카탈로그 수집 원문, 출처, 추정 여부와 DB에서 걷어낸 행·컬럼은 serving DB가 아니라 비공개 버킷 `soolgyul-catalog-snapshots`의 `catalog-archive/latest/`에만 보관한다. 다시 수집할 수 없는 자료이므로 지우지 않고, client policy 없이 service role로만 읽는다.
 - service-role 작업은 client policy와 분리하며 service key를 앱이나 evidence에 넣지 않는다.
 - Security Advisor의 공개 view `security_definer_view` ERROR와 함수 mutable `search_path` WARN은 허용하지 않는다. service-only table의 `RLS enabled, no policy` WARN은 의도된 deny-by-default이므로 없애려고 client read policy나 raw column grant를 추가하지 않는다.

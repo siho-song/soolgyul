@@ -23,7 +23,8 @@ abstract interface class AdminEditorialGateway {
 
   Future<void> deleteDraft(String articleId);
 
-  Future<EditorialMediaAsset> uploadMedia(AdminMediaUpload upload);
+  /// Uploads a photo and adds it at the end of the post's gallery.
+  Future<void> uploadMedia(AdminMediaUpload upload);
 
   Future<void> deleteMedia(EditorialMediaAsset media);
 
@@ -46,8 +47,8 @@ abstract interface class AdminEditorialGateway {
   /// Marks an inquiry answered, or open again.
   Future<void> setSupportInquiryAnswered(String id, {required bool answered});
 
-  /// Short-lived links to an inquiry's photos, in the given order.
-  Future<List<String>> inquiryPhotoUrls(List<String> paths);
+  /// Short-lived links to an inquiry's photos, in the order sent.
+  Future<List<String>> inquiryPhotoUrls(String inquiryId);
 
   /// Whom a marketing notification reaches now, and the sends so far.
   /// Admins only.

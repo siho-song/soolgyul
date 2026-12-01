@@ -40,8 +40,6 @@ class EditorialMediaAsset {
     this.publicUrl,
     this.assetPath,
     this.sortOrder = 0,
-    this.storageBucket = '',
-    this.storageObjectPath = '',
   });
 
   final String id;
@@ -55,11 +53,6 @@ class EditorialMediaAsset {
   /// Its place among the post's photos, as the administrator web orders
   /// them; a reader's posts come in order already.
   final int sortOrder;
-
-  /// Where the administrator web keeps the file; a reader's posts carry
-  /// neither.
-  final String storageBucket;
-  final String storageObjectPath;
 
   bool get isBundledAsset => assetPath != null;
 }

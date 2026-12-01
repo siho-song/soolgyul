@@ -15,8 +15,11 @@ Deno.test("the save RPC stores a post's Instagram address", async () => {
     insert into public.admin_user_roles (user_id, role) values ('${USER}', 'admin');
   `);
   const instagramUrl = async (id: string) => {
+    // Read back as the administrator web lists it.
     const { rows } = await db.query<{ instagram_url: string | null }>(
-      "select instagram_url from public.editorial_articles where id = $1",
+      `select article ->> 'instagram_url' as instagram_url
+       from jsonb_array_elements(public.soolgyul_admin_list_editorial_articles()) article
+       where article ->> 'id' = $1`,
       [id],
     );
     return rows[0].instagram_url;
