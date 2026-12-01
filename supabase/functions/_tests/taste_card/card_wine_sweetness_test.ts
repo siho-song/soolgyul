@@ -115,12 +115,12 @@ Deno.test("wine sweetness: a dry wine that felt sweet is told by its aromas and 
   const soft = { sweetness: 1, acidity: 3, astringency: 2, body: 3 };
   equal(
     written(bottle("red_wine", dry, ["vanilla"]), PRONOUNCED).text,
-    "진한 단맛: • 이 레드 와인은 바닐라 향을 지니고 있어, 코로 들어온 달콤한 향이 단맛과 하나로 묶여 실제보다 더 달게 느껴져요.",
+    "진한 단맛: • 이 레드 와인은 바닐라 향을 지니고 있어, 그 달콤한 내음이 단맛과 하나로 묶여 실제보다 더 달게 느껴져요.",
   );
   const minded = written(bottle("red_wine", dry, ["vanilla"]), TOO_STRONG);
   equal(
     minded.text,
-    "진한 단맛: • 이 레드 와인은 바닐라 향을 지니고 있어, 코로 들어온 달콤한 향이 단맛과 하나로 묶여 실제보다 훨씬 달게 느껴져요.",
+    "진한 단맛: • 이 레드 와인은 바닐라 향을 지니고 있어, 그 달콤한 내음이 단맛과 하나로 묶여 실제보다 훨씬 달게 느껴져요.",
   );
   // The aroma opens its explanation, and the sweetness is the word marked.
   assert(minded.marked.includes("**바닐라 향**"), minded.marked);
@@ -139,7 +139,7 @@ Deno.test("wine sweetness: a dry wine that felt sweet is told by its aromas and 
   }
   equal(
     written(bottle("red_wine", soft), PRONOUNCED).text,
-    "진한 단맛: • 이 레드 와인은 같은 종류 가운데 타닌이 순한 편이라, 단맛을 누르는 맛이 적어 단맛이 가려지지 않고 또렷하게 드러나요.",
+    "진한 단맛: • 이 레드 와인은 같은 종류 가운데 타닌이 순한 편이라, 단맛이 눌리지 않고 또렷하게 드러나요.",
   );
 });
 

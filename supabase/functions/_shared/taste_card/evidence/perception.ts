@@ -40,7 +40,6 @@ const ROW_STRENGTH: Readonly<Record<string, Strength>> = {
   "가-6": "mid",
   "가-7": "strong",
   "가-9": "strong",
-  "가-10": "weak",
   "가-11": "mid",
   "나-1": "strong",
   "나-2": "strong",
@@ -62,6 +61,15 @@ const ROW_STRENGTH: Readonly<Record<string, Strength>> = {
   "마-7": "strong",
   "마-8": "strong",
   "마-9": "strong",
+  "바-1": "strong",
+  "바-2": "strong",
+  "바-3": "mid",
+  "바-4": "strong",
+  "바-5": "strong",
+  "바-6": "mid",
+  "바-7": "mid",
+  "바-8": "mid",
+  "바-9": "strong",
 };
 
 /** Which way the feeling went from the bottle's tendency. */
@@ -182,6 +190,8 @@ const FIZZ_DRINK = (ctx: PerceptionContext) =>
 const TANNIC_DRINK = (ctx: PerceptionContext) =>
   ctx.drink === "wine" || ctx.drink === "korean_traditional";
 const fact = (said: string): By => ({ said, strength: 2 });
+/** What an oak cask gives: its wood, its vanilla, its toast. */
+const OAK_AROMAS = new Set(["oak", "wood", "wood_vanilla", "vanilla", "toast"]);
 
 /* --------------------------------------------------------------- rows */
 
@@ -292,24 +302,6 @@ const ROWS: readonly Row[] = [
     ],
   },
   {
-    row: "가-10",
-    name: "탄 오크 향 → 피트",
-    felt: "peat",
-    direction: "higher",
-    applies: (ctx) => ctx.drink === "whisky",
-    check: (ctx) => [
-      ...(ctx.processes.includes("charred_cask")
-        ? [fact("making:charred_cask")]
-        : []),
-      ...ctx.identity.factors.filter((f) => f.factor === "cask").flatMap((f) =>
-        Object.values(f.aromas).flat().filter(
-          hasTrait(["smoky_scent", "toasted_scent"]),
-        )
-          .map((key): By => ({ said: `cask:${f.key}:${key}`, strength: 3 }))
-      ),
-    ],
-  },
-  {
     row: "가-11",
     name: "진한 향 → 긴 여운",
     felt: "finish_length",
@@ -354,13 +346,6 @@ const ROWS: readonly Row[] = [
         ? [{ said: `answer:sparkling:${line.level}`, strength: 1 }]
         : [];
     },
-  },
-  {
-    row: "마-3",
-    name: "단맛이 적음 → 짧은 여운",
-    felt: "finish_length",
-    direction: "lower",
-    check: (ctx) => sideSaid(ctx, "sweetness", LOW),
   },
   {
     row: "마-3",
@@ -436,6 +421,90 @@ const ROWS: readonly Row[] = [
     row: "마-9",
     name: "피트 → 긴 여운",
     felt: "finish_length",
+    direction: "higher",
+    applies: (ctx) => ctx.drink === "whisky",
+    check: (ctx) => sideSaid(ctx, "peat", HIGH),
+  },
+  // 끝맛: what makes the end of a sip clean or full (조사 2026-12-01: WSET
+  // Level 3, Jackson *Wine Science*, Ribéreau-Gayon *Handbook of Enology*,
+  // Broom *The World Atlas of Whisky*).
+  {
+    row: "바-1",
+    name: "높은 산미 → 깔끔한 끝맛",
+    felt: "finish_character",
+    direction: "lower",
+    applies: (ctx) => ctx.drink !== "whisky",
+    check: (ctx) => sideSaid(ctx, "acidity", HIGH),
+  },
+  {
+    row: "바-2",
+    name: "탄산이 입을 씻어 줌 → 깔끔한 끝맛",
+    felt: "finish_character",
+    direction: "lower",
+    applies: (ctx) => ctx.drink !== "whisky",
+    check: (ctx) => {
+      const line = answered(ctx, "sparkling");
+      if (line) {
+        return line.side === "high"
+          ? [{ said: `answer:sparkling:${line.level}`, strength: 1 }]
+          : [];
+      }
+      return FIZZ_DRINK(ctx) ? [fact(`kind:${ctx.kind}`)] : [];
+    },
+  },
+  {
+    row: "바-3",
+    name: "단맛이 적음 → 깔끔한 끝맛",
+    felt: "finish_character",
+    direction: "lower",
+    applies: (ctx) => ctx.drink !== "whisky",
+    check: (ctx) => sideSaid(ctx, "sweetness", LOW),
+  },
+  {
+    row: "바-4",
+    name: "단맛 → 진한 끝맛",
+    felt: "finish_character",
+    direction: "higher",
+    applies: (ctx) => ctx.drink !== "whisky",
+    check: (ctx) => sideSaid(ctx, "sweetness", HIGH),
+  },
+  {
+    row: "바-5",
+    name: "떫음 → 진한 끝맛",
+    felt: "finish_character",
+    direction: "higher",
+    applies: TANNIC_DRINK,
+    check: (ctx) => sideSaid(ctx, "tannin", HIGH),
+  },
+  {
+    row: "바-6",
+    name: "높은 도수 → 진한 끝맛",
+    felt: "finish_character",
+    direction: "higher",
+    check: (ctx) => ctx.strong ? [fact(`abv:${ctx.abv ?? "high"}`)] : [],
+  },
+  {
+    row: "바-7",
+    name: "오크 향 → 진한 끝맛",
+    felt: "finish_character",
+    direction: "higher",
+    applies: (ctx) => ctx.drink !== "sake",
+    check: (ctx) =>
+      ctx.answers.aromas.filter((a) => OAK_AROMAS.has(a.aroma))
+        .map((a): By => ({ said: `aroma:${a.aroma}`, strength: 1 })),
+  },
+  {
+    row: "바-8",
+    name: "감칠맛 → 진한 끝맛",
+    felt: "finish_character",
+    direction: "higher",
+    applies: (ctx) => ctx.drink !== "whisky",
+    check: (ctx) => sideSaid(ctx, "umami", HIGH),
+  },
+  {
+    row: "바-9",
+    name: "피트 → 진한 끝맛",
+    felt: "finish_character",
     direction: "higher",
     applies: (ctx) => ctx.drink === "whisky",
     check: (ctx) => sideSaid(ctx, "peat", HIGH),

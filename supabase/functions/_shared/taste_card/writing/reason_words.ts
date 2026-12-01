@@ -48,7 +48,8 @@ export const AXIS: Readonly<Record<GaugeAxis, AxisWords>> = {
       mid: ha("산미가 적당"),
       high: ["산미가 높고", "산미가 높은", "산미가 높아서"],
     },
-    // 산도 is how the reviewed clauses name it (천연 산도가 그대로 남아).
+    // A clause says 산미 (천연 산미가 그대로 남아); 산도 is left for the
+    // number a sake label prints.
     marks: ["산미", "새콤함", "신맛", "새콤한 맛", "산도"],
   },
   umami: {

@@ -141,7 +141,7 @@ Deno.test("card sense: what held in the glass is one plain clause", () => {
   const text = textOf(sweet.positive);
   assert(!/함께 있어|덕분에|탓에/.test(text), text);
   assert(
-    /입안을 묵직하게 감싸는 질감이 단맛을 한층 돋보이게 해서,/.test(text),
+    /입안을 묵직하게 감싸는 질감이 단맛을 한층 크게 느끼게 해서,/.test(text),
     text,
   );
   // A kind's own tendency is named as what it is, never as bubbles.
@@ -234,7 +234,7 @@ Deno.test("card sense: the subtitle alone calls the first two steps by one name;
 
 Deno.test("card sense: the wording the review returned (2026-11-24)", () => {
   // A strength is high for its kind, in two words.
-  equal(thing("abv:14.5")?.[0], "비교적 높은 14.5% 도수");
+  equal(thing("abv:14.5")?.[0], "14.5% 도수");
   // 온기 alone at the head of a sentence reads cut off.
   equal(
     actAfter("", "도수에서 나와서", "그 온기가 향과 맛을 실어 줘요", []),
@@ -414,7 +414,7 @@ Deno.test("card sense: an aroma's origin is said in the row's own words where th
   said(
     "oak",
     { ...MALT, processes: ["new_oak_cask"] },
-    "오크 향은 한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 진하게 배어든",
+    "오크 향은 한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 배어든",
   );
   equal(liked("oak", BAROLO), "");
   // What a drink is made of and how is said of the aroma of that name too.
@@ -459,7 +459,7 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
   said(
     "peat",
     lagavulin,
-    "피트 향은 이탄(피트) 연기로 말린 보리로 증류한 라가불린 증류소 위스키에 깊게 배어든",
+    "피트 향은 이탄(피트) 연기로 말린 보리로 증류한 라가불린 증류소 위스키에 배어든",
   );
   untold("mineral", lagavulin);
   const beerenauslese = bottle("wine", "white_wine", {
@@ -498,14 +498,14 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
   said(
     "rice",
     junmai,
-    "쌀 향은 준마이의 주원료인 찐 쌀과 누룩이 발효되며 은은하게 배어 나오는 구수한",
+    "쌀 향은 준마이의 주원료인 찐 쌀과 누룩이 발효되며 배어 나오는 구수한",
   );
   // A kind whose row has no words of its own for the aroma tells what it
   // usually comes from (res/3_151.md, 2026-11-28).
   said(
     "rice",
     bottle("sake", "futsushu"),
-    "후쓰슈의 쌀 향은 찐 쌀과 쌀누룩이 함께 발효되며 우러나는 친근하고 구수한",
+    "후쓰슈의 쌀 향은 찐 쌀과 쌀누룩이 함께 발효되며 우러나는 구수한",
   );
   // A label word is said without its quotes; a spirit's house distils.
   said(
@@ -585,7 +585,7 @@ Deno.test("card sense: an aroma the bottle's rows tell nothing of is told by wha
   usually(
     "peach",
     white,
-    "화이트 와인의 복숭아 향은 따뜻하고 온화한 햇볕 아래 잘 익은 청포도를 발효할 때 피어나는",
+    "화이트 와인의 복숭아 향은 따뜻한 햇볕 아래 잘 익은 청포도를 발효할 때 피어나는",
   );
   untold("peach", { ...white, regionKey: "fr_chablis" });
   const sparkling = bottle("wine", "sparkling_wine");
@@ -627,7 +627,7 @@ Deno.test("card sense: a cask the bottle's regional style brings and the bottle 
     grapeVarietyKeys: ["cabernet_sauvignon", "merlot"],
   });
   const oak =
-    "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 진하게 배어든 향";
+    "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 배어든 향";
   equal(
     first(["aroma:nose:oak:liked"], JULIEN),
     `• 보르도 좌안 레드 와인의 오크 향은 ${oak}인 경우가 많아요`,
@@ -679,7 +679,7 @@ Deno.test("card sense: two aromas are not told in the same words twice (the user
     two[0],
   );
   assert(
-    two[1].endsWith("은은하고 싱그럽게 생기는 향인 경우가 많아요."),
+    two[1].endsWith("발효될 때 생기는 향인 경우가 많아요."),
     two[1],
   );
 });

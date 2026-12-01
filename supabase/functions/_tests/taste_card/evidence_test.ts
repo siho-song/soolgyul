@@ -769,7 +769,6 @@ Deno.test("근거 찾기: what the reader answered elsewhere says why a finish f
     ]),
     [
       "가벼운 바디 → 짧은 여운",
-      "단맛이 적음 → 짧은 여운",
       "떫음이 적음 → 짧은 여운",
     ],
   );
@@ -789,6 +788,45 @@ Deno.test("근거 찾기: what the reader answered elsewhere says why a finish f
       bottle("whisky", "blended_whisky", { name: "블렌디드" }),
     ),
     ["묵직한 바디 → 긴 여운", "피트 → 긴 여운"],
+  );
+});
+
+Deno.test("근거 찾기: what the reader answered elsewhere says why the end of a sip felt clean or full (조사 2026-12-01)", () => {
+  const red = bottle("wine", "red_wine", { name: "이름만 있는 병" });
+  const rows = (keys: string[], product = red) =>
+    evidenceOf(keys, product).evidence
+      .filter((e) =>
+        e.answer.kind === "gauge" && e.answer.axis === "finish_character"
+      )
+      .flatMap((e) => e.perception?.rules ?? [])
+      .filter((rule) => rule.by.some((b) => b.strength === 1))
+      .map((rule) => rule.name);
+  // Acidity and dryness wash the mouth: a clean end.
+  same(
+    rows([
+      "level:finish_character:1:liked",
+      "level:acidity:5:liked",
+      "level:sweetness:1:liked",
+    ]),
+    ["높은 산미 → 깔끔한 끝맛", "단맛이 적음 → 깔끔한 끝맛"],
+  );
+  // Grip, sweetness and an oak aroma stay on the tongue: a full end.
+  same(
+    rows([
+      "level:finish_character:5:liked",
+      "level:tannin:5:liked",
+      "level:sweetness:5:liked",
+      "aroma:nose:vanilla:liked",
+    ]),
+    ["단맛 → 진한 끝맛", "떫음 → 진한 끝맛", "오크 향 → 진한 끝맛"],
+  );
+  // A whisky's peat stays; its acidity is not asked.
+  same(
+    rows(
+      ["level:finish_character:5:liked", "level:peat:5:liked"],
+      bottle("whisky", "blended_whisky", { name: "블렌디드" }),
+    ),
+    ["피트 → 진한 끝맛"],
   );
 });
 

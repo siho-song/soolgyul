@@ -497,8 +497,9 @@ export function tellReason(
   // middle (the user's decision, 2026-11-30); one that was minded has none.
   const side = g.level > 3 ? "high" : g.level < 3 ? "low" : "mid";
   const kindOfReason = reasonKindOf(told, g.axis, side);
-  const why = told.factor !== "abv" &&
-      !(side === "mid" && section === "burden") &&
+  // A strength's clause says what the alcohol does (도수가 높은 만큼 알코올
+  // 특유의 진득한 점성이 더해져 …), as the research found (2026-12-01).
+  const why = !(side === "mid" && section === "burden") &&
       kindOfReason !== null && kindOfReason !== "style_only"
     ? howOf(told, g.axis, side)
     : null;
