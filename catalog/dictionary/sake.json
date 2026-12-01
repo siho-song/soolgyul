@@ -154,7 +154,7 @@
     }
    ],
    "why": "양조알코올 없이 쌀·누룩·물만으로 빚고 쌀을 과하게 깎지 않아, 쌀 본연의 구수한 감칠맛과 탄탄한 산미, 둥근 바디감이 잘 살아나요.",
-   "aromas_how": {"material": "{술}의 주원료인 찐 쌀과 누룩이 발효되며 은은하게 배어 나오는 구수한"}
+   "aromas_how": {"material": "{술}의 주원료인 찐 쌀과 누룩이 발효되며 배어 나오는 구수한"}
   },
   {
    "key": "ginjo", "ko": "긴조", "en": "Ginjo", "label": "吟醸", "find": ["긴죠", "ginjo-shu"],
@@ -166,7 +166,7 @@
    "aromas": {"yeast": ["melon", "pear", "green_apple", "banana", "peach"]},
    "aromas_how": {"yeast": "쌀 겉부분을 깎아 내고 낮은 온도에서 천천히 발효하는 {술}에서 효모가 빚어낸 화사한"},
    "aromas_usually": {
-    "rice": {"from": "겉부분을 40% 이상 깎아 낸 맑은 속살 쌀과 쌀누룩이 천천히 발효되며 우러나는 은은한"}
+    "rice": {"from": "겉부분을 40% 이상 깎아 낸 맑은 속살 쌀과 쌀누룩이 천천히 발효되며 우러나는"}
    },
    "styles": [],
    "why": "쌀을 40% 이상 정미하고 소량의 양조알코올을 더해 향을 살렸기 때문에, 가볍고 산뜻한 바디감 속에 화사한 과일 아로마가 깔끔하게 드러나요."
@@ -181,7 +181,7 @@
    "aromas": {"yeast": ["melon", "pear", "floral", "green_apple", "peach", "banana"]},
    "aromas_how": {"yeast": "쌀 겉부분을 깎아 내고 낮은 온도에서 천천히 발효하는 {술}에서 효모가 빚어낸 화사한"},
    "aromas_usually": {
-    "rice": {"from": "겉부분을 절반 이상 깎아 낸 순수한 쌀 심지와 누룩이 낮은 온도에서 발효되며 우러나는 맑은"}
+    "rice": {"from": "겉부분을 절반 이상 깎아 낸 쌀의 속살과 누룩이 낮은 온도에서 발효되며 우러나는 맑은"}
    },
    "styles": [],
    "why": "쌀을 50% 이상 깎아낸 원액에 소량의 양조알코올을 더해 향기 성분을 끌어올렸기 때문에, 매우 가볍고 투명한 목넘김과 화려한 과일 향이 특징이에요."
@@ -200,7 +200,7 @@
     "floral": {"from": "쌀 겉부분을 40% 이상 깎아 내고 낮은 온도에서 천천히 발효할 때 효모가 피워 올리는"},
     "fermentation": {"from": "쌀누룩곰팡이와 효모가 낮은 온도에서 천천히 함께 발효하며 생기는"},
     "grape": {"from": "깎아 낸 쌀을 낮은 온도에서 천천히 발효할 때 효모가 만들어 내는 상큼한"},
-    "cereal": {"from": "양조 알코올 없이 찐 쌀과 쌀누룩만으로 천천히 발효하며 우러나는 은은한"},
+    "cereal": {"from": "양조 알코올 없이 찐 쌀과 쌀누룩만으로 천천히 발효하며 우러나는"},
     "ginjo_aroma": {"from": "쌀 겉부분을 40% 이상 깎아 내고 낮은 온도에서 천천히 발효할 때 효모가 만들어 내는"}
    },
    "styles": [],
@@ -234,7 +234,7 @@
    "aroma_strength": "low", "aromas": {"material": ["rice"], "nuruk": ["cereal"]},
    "aromas_usually": {
     "rice": {"from": "겉부분을 30% 이상 깎아 낸 쌀과 쌀누룩이 발효되며 우러나는 깔끔하고 담백한"},
-    "cereal": {"from": "찐 쌀과 쌀누룩이 발효되며 우러나는 담백하고 구수한"}, "melon": {"from": "깎아 낸 쌀을 낮은 온도에서 발효할 때 효모가 은은하게 만들어 내는"}
+    "cereal": {"from": "찐 쌀과 쌀누룩이 발효되며 우러나는 담백하고 구수한"}, "melon": {"from": "깎아 낸 쌀을 낮은 온도에서 발효할 때 효모가 만들어 내는"}
    },
    "styles": [],
    "why": "쌀을 30% 이상 깎고 소량의 양조알코올을 더해 빚어, 끈적임 없이 가볍고 깔끔하게 떨어지는 드라이한 목넘김이 특징이에요."
@@ -247,9 +247,9 @@
    "taste": {"sweetness": "low", "acidity": "mid", "umami": 3, "body": "mid", "finish_length": "mid", "finish_character": "low"},
    "aroma_strength": "low", "aromas": {"material": ["rice"]},
    "aromas_usually": {
-    "rice": {"from": "찐 쌀과 쌀누룩이 함께 발효되며 우러나는 친근하고 구수한"},
+    "rice": {"from": "찐 쌀과 쌀누룩이 함께 발효되며 우러나는 구수한"},
     "fermentation": {"from": "쌀누룩곰팡이와 효모가 함께 발효하는 과정에서 자연스럽게 생기는"},
-    "melon": {"from": "쌀과 쌀누룩을 발효할 때 효모가 은은하게 만들어 내는"}, "cereal": {"from": "겉부분을 덜 깎은 쌀과 쌀누룩이 발효되며 우러나는 구수한"},
+    "melon": {"from": "쌀과 쌀누룩을 발효할 때 효모가 만들어 내는"}, "cereal": {"from": "겉부분을 덜 깎은 쌀과 쌀누룩이 발효되며 우러나는 구수한"},
     "banana": {"from": "쌀과 쌀누룩을 발효할 때 효모가 만들어 내는 부드러운"}, "pear": {"from": "쌀과 쌀누룩이 발효될 때 효모가 자연스럽게 만들어 내는"},
     "apple": {"from": "쌀과 쌀누룩이 발효될 때 효모가 만들어 내는 상큼한"}
    },
@@ -1254,7 +1254,7 @@
       "summary": "병 안에 효모와 설탕을 넣어 2차 발효를 일으키고 그 탄산을 병에 가두는 방식이에요. 효모 찌꺼기와 오래 닿아 있어서 빵·비스킷 같은 고소한 향과 크리미한 질감이 생겨요.",
       "stage": "carbonation", "same_lines_under": ["wine"],
       "taste": {"body": "high", "sweetness": "low", "acidity": "high"},
-      "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]}, "aromas_how": {"unsaid": "빵 발효에 쓰는 효모와 함께 병에서 오래 숙성돼 구수해진"}
+      "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]}, "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"}
      },
      {
       "key": "tank_secondary_fermentation", "ko": "탱크 2차 발효", "en": "Tank secondary fermentation", "find": ["샤르마 방식"],
