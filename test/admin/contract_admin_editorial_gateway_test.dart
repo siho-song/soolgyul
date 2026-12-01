@@ -223,8 +223,45 @@ void main() {
         ),
         throwsA(isA<AdminEditorialException>()),
       );
-      expect(requests, hasLength(1));
+      // The key handed out is discarded, so no file is left unused.
+      expect(requests, hasLength(2));
+      expect(requests.last.method, 'DELETE');
+      expect(
+        requests.last.url.path,
+        '/functions/v1/admin-article-photos/upload',
+      );
+      expect(requests.last.url.queryParameters, <String, String>{
+        'upload_key': '$_article/y.jpg',
+      });
       expect(reported, <String>['admin:upload']);
+    });
+
+    test('a photo that arrived but was not added is discarded', () async {
+      answer = (request) => request.url.path.endsWith('add_editorial_photo')
+          ? <String, Object?>{'error_code': 'article_not_editable'}
+          : <String, Object?>{
+              'answer': <String, Object?>{
+                'upload_url': '/storage/v1/object/upload/sign/x/y.jpg?token=t',
+                'upload_key': '$_article/y.jpg',
+              },
+            };
+      await expectLater(
+        gateway.uploadMedia(
+          const AdminMediaUpload(
+            articleId: _article,
+            fileName: 'one.jpg',
+            mediaType: 'image/jpeg',
+            bytes: <int>[1],
+          ),
+        ),
+        throwsA(isA<AdminEditorialException>()),
+      );
+      expect(puts, hasLength(1));
+      expect(requests.map((request) => request.url.path), <String>[
+        '/functions/v1/admin-article-photos',
+        '/rest/v1/rpc/soolgyul_admin_add_editorial_photo',
+        '/functions/v1/admin-article-photos/upload',
+      ]);
     });
 
     test('a photo is deleted by its id alone', () async {

@@ -1030,6 +1030,12 @@ export type DeleteAdminArticlePhotoQuery = {
 };
 export type DeleteAdminArticlePhotoResponse = void;
 
+export type DiscardAdminPhotoUploadRequest = Record<string, never>;
+export type DiscardAdminPhotoUploadQuery = {
+  upload_key: string;
+};
+export type DiscardAdminPhotoUploadResponse = void;
+
 export type AddAdminArticlePhotoRequest = {
   p_article_id: string;
   p_upload_key: string;

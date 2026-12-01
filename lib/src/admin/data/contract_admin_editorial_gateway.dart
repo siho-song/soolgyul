@@ -151,15 +151,23 @@ class ContractAdminEditorialGateway implements AdminEditorialGateway {
           articleId: upload.articleId,
           format: _photoFormat(upload.mediaType),
         );
-        await _putPhoto(
-          Uri.parse(_api.url(target.uploadUrl)!),
-          upload.bytes,
-          upload.mediaType,
-        );
-        await _api.addAdminArticlePhoto(
-          articleId: upload.articleId,
-          uploadKey: target.uploadKey,
-        );
+        try {
+          await _putPhoto(
+            Uri.parse(_api.url(target.uploadUrl)!),
+            upload.bytes,
+            upload.mediaType,
+          );
+          await _api.addAdminArticlePhoto(
+            articleId: upload.articleId,
+            uploadKey: target.uploadKey,
+          );
+        } catch (_) {
+          // A file that arrived but was never added would stay unused.
+          await _api
+              .discardAdminPhotoUpload(uploadKey: target.uploadKey)
+              .then<void>((_) {}, onError: (Object _) {});
+          rethrow;
+        }
       });
 
   @override

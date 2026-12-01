@@ -134,6 +134,32 @@ Deno.test("a deleted photo's file is removed; a shipped photo has none", async (
   }
 });
 
+Deno.test("an upload never added is removed once the database frees it", async () => {
+  for (const [key, removals] of [[KEY, 1], [null, 0]] as const) {
+    const server = backend((call) =>
+      call.url.includes("/rpc/") ? json(200, key) : json(200, [])
+    );
+    const response = await handleAdminArticlePhotos(
+      ask(
+        "DELETE",
+        `admin-article-photos/upload?upload_key=${encodeURIComponent(KEY)}`,
+      ),
+      env,
+      server.fetcher,
+    );
+    same(response.status, 204);
+    same(
+      server.calls[0].url,
+      "https://project.test/rest/v1/rpc/soolgyul_admin_discard_editorial_photo_upload",
+    );
+    same(server.calls[0].headers.get("Authorization"), "Bearer admin-session");
+    same(JSON.parse(server.calls[0].body), { p_upload_key: KEY });
+    const removed = server.calls.filter((call) => call.method === "DELETE");
+    same(removed.length, removals);
+    if (removals) same(JSON.parse(removed[0].body), { prefixes: [KEY] });
+  }
+});
+
 Deno.test("a file that will not go leaves the photo deleted", async () => {
   const server = backend((call) =>
     call.url.includes("/rpc/") ? json(200, KEY) : json(500, {})

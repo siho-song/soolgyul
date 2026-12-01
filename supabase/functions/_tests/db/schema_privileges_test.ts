@@ -28,6 +28,7 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_admin_delete_editorial_draft",
     "soolgyul_admin_delete_editorial_photo",
     "soolgyul_admin_delete_site_post",
+    "soolgyul_admin_discard_editorial_photo_upload",
     "soolgyul_admin_get_my_role",
     "soolgyul_admin_has_role",
     "soolgyul_admin_list_editorial_articles",
