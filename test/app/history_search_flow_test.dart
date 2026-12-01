@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/app/app.dart';
-import 'package:soolgyul/src/features/home/data/taste_letters.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
@@ -13,13 +12,6 @@ import '../support/app_test_harness.dart';
 import '../support/design_taste_card.dart';
 
 // 취향 → 기록 검색 → a record's card → back to the search as it was.
-
-class _Letters implements TasteLettersGateway {
-  @override
-  Future<TasteLettersSnapshot> load() async => const TasteLettersSnapshot(
-    state: TasteLettersState(axes: {}, recordCount: 2),
-  );
-}
 
 class _History implements PreferenceHistoryGateway {
   int allLoads = 0;
@@ -50,7 +42,7 @@ class _History implements PreferenceHistoryGateway {
       const <HistoryRecord>[];
 
   @override
-  Future<DateTime?> latestRecordedAt() async => null;
+  Future<DateTime?> latestRecordedAt() async => DateTime(2026, 11, 3, 21);
 }
 
 class _Cards implements TasteCardGateway {
@@ -93,7 +85,6 @@ void main() {
     await tester.pumpWidget(
       App(
         sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
-        tasteLettersGateway: _Letters(),
         preferenceHistoryGateway: history,
         cardCountLoader: () async => 2,
         tasteCardGateway: cards,

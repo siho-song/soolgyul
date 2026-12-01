@@ -28,7 +28,7 @@ final _timedOut = isA<ConnectionFailure>().having(
 );
 
 void main() {
-  final read = Uri.parse('https://example.test/rest/v1/taste_letters');
+  final read = Uri.parse('https://example.test/rest/v1/drink_records');
   final call = Uri.parse('https://example.test/rest/v1/rpc/any');
   final photo = Uri.parse(
     'https://example.test/storage/v1/object/bucket/photo.jpg',
@@ -88,7 +88,7 @@ void main() {
       );
       Object? failure;
       database
-          .from('taste_letters')
+          .from('drink_records')
           .select()
           .then(
             (_) {},
@@ -122,7 +122,7 @@ void main() {
           }),
         ),
       );
-      database.from('taste_letters').select().then((_) {});
+      database.from('drink_records').select().then((_) {});
       async.elapse(const Duration(seconds: 5));
       expect(sends, 2);
     });

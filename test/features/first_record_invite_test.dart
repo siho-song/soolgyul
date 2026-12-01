@@ -3,29 +3,30 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
-import 'package:soolgyul/src/features/home/data/taste_letters.dart';
 import 'package:soolgyul/src/features/home/presentation/first_record_invite_slide.dart';
 import 'package:soolgyul/src/features/home/presentation/home_screens.dart';
+import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/widgets/app_page_indicator.dart';
 
 import '../support/provider_harness.dart';
 
-/// Letters that arrive when the test says so.
-class _Letters implements TasteLettersGateway {
-  final _answer = Completer<TasteLettersSnapshot>();
+/// Records whose newest date arrives when the test says so.
+class _History implements PreferenceHistoryGateway {
+  final _latest = Completer<DateTime?>();
 
   @override
-  Future<TasteLettersSnapshot> load() => _answer.future;
+  Future<DateTime?> latestRecordedAt() => _latest.future;
 
-  void arrive({required int records, bool row = true}) => _answer.complete(
-    row
-        ? TasteLettersSnapshot(
-            state: TasteLettersState(axes: const {}, recordCount: records),
-          )
-        : const TasteLettersSnapshot(),
-  );
+  @override
+  Future<List<HistoryRecord>> loadMonth(DateTime month) async =>
+      const <HistoryRecord>[];
 
-  void fail() => _answer.completeError(StateError('no network'));
+  @override
+  Future<List<HistoryRecord>> loadAll() async => const <HistoryRecord>[];
+
+  void arrive({required DateTime? latest}) => _latest.complete(latest);
+
+  void fail() => _latest.completeError(StateError('no network'));
 }
 
 const _invite = ValueKey<String>('first-record-invite');
@@ -61,25 +62,24 @@ Future<void> _pump(
   );
 }
 
-/// The home of a member whose letters are still on their way.
-Future<({_Letters letters, List<String> taps})> _pumpHome(
+/// The home of a member whose newest record's date is still on its way.
+Future<({_History history, List<String> taps})> _pumpHome(
   WidgetTester tester,
 ) async {
-  final letters = _Letters();
+  final history = _History();
   final taps = <String>[];
   await _pump(
     tester,
     withProviders(
-      letters: letters,
+      history: history,
       child: HomeScreen(
-        onOpenSoolgyulLetters: () => taps.add('letters'),
         onOpenTasteFit: () => taps.add('fit'),
         onStartRecord: () => taps.add('record'),
       ),
     ),
   );
   await tester.pump();
-  return (letters: letters, taps: taps);
+  return (history: history, taps: taps);
 }
 
 Future<List<String>> _pumpInvite(
@@ -140,8 +140,6 @@ double _check(WidgetTester tester, int slide, int row) => tester
 
 void _expectBoxes(Matcher matcher) {
   expect(find.byType(ScanShowcase), matcher);
-  expect(find.byType(ScanShowcase), matcher);
-  expect(find.byType(SoolgyulLettersCard), matcher);
 }
 
 void main() {
@@ -155,7 +153,7 @@ void main() {
       expect(find.byKey(_invite), findsNothing);
       _expectBoxes(findsOneWidget);
 
-      home.letters.arrive(records: 0);
+      home.history.arrive(latest: null);
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey<String>('home-logo')), findsOneWidget);
@@ -168,39 +166,27 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('who has no letters row yet is shown the invite too', (
-      tester,
-    ) async {
-      final home = await _pumpHome(tester);
-      home.letters.arrive(records: 0, row: false);
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(_invite), findsOneWidget);
-      _expectBoxes(findsNothing);
-    });
-
     testWidgets('with a record keeps its boxes', (tester) async {
       final home = await _pumpHome(tester);
-      home.letters.arrive(records: 1);
+      home.history.arrive(latest: DateTime(2026, 11, 30));
       await tester.pumpAndSettle();
 
       expect(find.byKey(_invite), findsNothing);
       _expectBoxes(findsOneWidget);
     });
 
-    testWidgets('whose letters failed to load keeps its boxes', (tester) async {
+    testWidgets('whose records failed to load keeps its boxes', (tester) async {
       final home = await _pumpHome(tester);
-      home.letters.fail();
+      home.history.fail();
       await tester.pumpAndSettle();
 
       expect(find.byKey(_invite), findsNothing);
       _expectBoxes(findsOneWidget);
-      expect(find.text('취향 조각을 불러오지 못했어요.'), findsOneWidget);
     });
 
     testWidgets('starts a record from the invite\'s button', (tester) async {
       final home = await _pumpHome(tester);
-      home.letters.arrive(records: 0);
+      home.history.arrive(latest: null);
       await tester.pumpAndSettle();
 
       expect(find.text('첫 한 잔 기록하기'), findsOneWidget);

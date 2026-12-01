@@ -49,11 +49,6 @@ class OnboardingWelcomeScreen extends StatefulWidget {
       title: '모르는 단어만 톡 눌러서 확인',
       asset: 'assets/images/onboarding/onboarding_preview_term.webp',
     ),
-    OnboardingPreviewSlide(
-      lead: '기록이 쌓일수록',
-      title: '나만의 취향 카드 완성',
-      asset: 'assets/images/onboarding/onboarding_preview_taste.webp',
-    ),
   ];
 
   /// Below this the page scrolls instead of shrinking the phone further.

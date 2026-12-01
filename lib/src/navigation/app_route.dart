@@ -22,7 +22,6 @@ enum AppRoute {
   policy('/profile/policy', 24),
   recordQuestions('/record/questions', 43),
   recordSearch('/record/search', 51),
-  soolgyulLetters('/home/letters', 53),
   supportInquiry('/profile/support/inquiry', 55),
   editorialArticle('/explore/article', 58),
   appLoading('/loading', 74),
@@ -47,7 +46,6 @@ enum AppRoute {
     onboardingResult ||
     profileSetup => AppRouteSection.onboarding,
     home ||
-    soolgyulLetters ||
     tasteFitSearch ||
     tasteFitDetail ||
     fitJudgments => AppRouteSection.home,
@@ -119,7 +117,7 @@ enum AppRoute {
     // Profile setup follows the app's login.
     profileSetup => appLogin,
     // A record is started from home's 기록하기.
-    soolgyulLetters || tasteFitSearch || fitJudgments || recordSearch => home,
+    tasteFitSearch || fitJudgments || recordSearch => home,
     tasteFitDetail => tasteFitSearch,
     savedDrinks || savedTerms || supportInquiry || policy => profile,
     historySearch => preference,
@@ -181,7 +179,8 @@ enum AppRoute {
       'post-name' ||
       'post-pref' ||
       'post-confirmation' => profileSetup,
-      'main' => home,
+      // 나의 취향 조각 is gone: its name opens home, where it was.
+      'main' || 'soolgyul-letters' => home,
       'preference' => preference,
       'explore' => explore,
       'my' => profile,
@@ -192,7 +191,6 @@ enum AppRoute {
       'support' || 'support-inquiry' => supportInquiry,
       'terms' => policy,
       'editorial-article' => editorialArticle,
-      'soolgyul-letters' => soolgyulLetters,
       'fit-search' => tasteFitSearch,
       'fit-detail' => tasteFitDetail,
       'fit-judgments' => fitJudgments,

@@ -291,70 +291,6 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
 
-  // --- Home ---
-
-  /// 취향 조각 요약 카드의 사용자 이름을 포함한 제목에 사용합니다.
-  static const homeLettersOverviewTitle = TextStyle(
-    fontFamily: AppFonts.body,
-    fontSize: 16,
-    height: 1.35,
-    fontWeight: FontWeight.w800,
-    color: AppColors.actionPrimaryStrong,
-  );
-
-  /// 취향 조각 요약 카드의 한 문장 해석에 사용하는 기본 스타일입니다.
-  static const homeLettersOverviewStatement = TextStyle(
-    fontFamily: AppFonts.body,
-    fontSize: 16,
-    height: 1.55,
-    fontWeight: FontWeight.w800,
-    color: AppColors.textPrimary,
-  );
-
-  /// 취향 조각 요약 문장에서 I 방향을 강조할 때 사용합니다.
-  static const homeLettersOverviewWine = TextStyle(
-    color: AppColors.homeLetterWine,
-  );
-
-  /// 취향 조각 요약 문장에서 S 방향을 강조할 때 사용합니다.
-  static const homeLettersOverviewOlive = TextStyle(
-    color: AppColors.homeLetterOlive,
-  );
-
-  /// 술결 글자 타일 아래의 축 이름(향·단맛·무게·여운)에 사용합니다.
-  static const homeLetterCaption = TextStyle(
-    fontFamily: AppFonts.body,
-    fontSize: 12,
-    height: 1.2,
-    fontWeight: FontWeight.w500,
-    color: AppColors.homeLetterUnknown,
-  );
-
-  /// 술결 글자 타일의 크기와 색상에 맞는 글자 스타일을 만듭니다.
-  static TextStyle homeLetter({
-    required double fontSize,
-    required Color color,
-  }) {
-    return TextStyle(
-      fontFamily: AppFonts.body,
-      fontSize: fontSize,
-      height: 1,
-      fontWeight: FontWeight.w700,
-      color: color,
-    );
-  }
-
-  /// 나의 취향 조각 의미 카드의 제목 스타일을 만듭니다.
-  static TextStyle homeLetterMeaningTitle(Color color) {
-    return TextStyle(
-      fontFamily: AppFonts.body,
-      fontSize: 17,
-      height: 1.3,
-      fontWeight: FontWeight.w800,
-      color: color,
-    );
-  }
-
   /// 카드 안의 작은 설명 문단에 사용합니다.
   static const detail = TextStyle(
     fontFamily: AppFonts.body,
@@ -364,17 +300,7 @@ class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
-  /// 「나의 취향 조각」의 작은 설명에 사용합니다. 이 카드와 상세 화면은
-  /// 디자인한 크기를 그대로 두어, 다른 작은 설명보다 작습니다.
-  static const lettersDetail = TextStyle(
-    fontFamily: AppFonts.body,
-    fontSize: 13,
-    height: 1.55,
-    fontWeight: FontWeight.w500,
-    color: AppColors.textSecondary,
-  );
-
-  /// 취향 조각 막대 위 양쪽 비율('가벼움 (Light) 100%'): 설명 문단의 각주.
+  /// 설명 문단의 각주처럼 작게 붙는 이름에 사용합니다.
   static const shareLabel = TextStyle(
     fontFamily: AppFonts.body,
     fontSize: 11,

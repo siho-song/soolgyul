@@ -4,7 +4,6 @@ import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/editorial/data/editorial_article.dart';
 import 'package:soolgyul/src/features/editorial/data/editorial_article_gateway.dart';
-import 'package:soolgyul/src/features/home/data/taste_letters.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
@@ -18,17 +17,6 @@ import '../support/design_taste_card.dart';
 /// Every read the tabs make, in order, so a change in when the app asks the
 /// server (on each visit, once per session, after a change) shows here.
 final _asked = <String>[];
-
-class _Letters implements TasteLettersGateway {
-  @override
-  Future<TasteLettersSnapshot> load() async {
-    _asked.add('letters');
-    // One record, as [_cardCount] says: the home shows its boxes.
-    return const TasteLettersSnapshot(
-      state: TasteLettersState(axes: {}, recordCount: 1),
-    );
-  }
-}
 
 /// 기록 with [records] in the month shown.
 class _History implements PreferenceHistoryGateway {
@@ -51,7 +39,9 @@ class _History implements PreferenceHistoryGateway {
   @override
   Future<DateTime?> latestRecordedAt() async {
     _asked.add('latest');
-    return null;
+    // One record, as [_cardCount] says, made today: the home shows its boxes.
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day, 12);
   }
 }
 
@@ -157,7 +147,6 @@ void main() {
     await tester.pumpWidget(
       App(
         sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
-        tasteLettersGateway: _Letters(),
         preferenceHistoryGateway: _History(),
         cardCountLoader: _cardCount,
         editorialArticleGateway: _Editorial(),
@@ -189,8 +178,10 @@ void main() {
     steps['open a post'] = _drain();
 
     expect(steps, <String, List<String>>{
-      'open home': ['letters'],
-      'to 기록': ['latest', 'month'],
+      // Home reads the newest record's date (a member without a record is
+      // shown the invite), which 기록 then opens on.
+      'open home': ['latest'],
+      'to 기록': ['month'],
       'to 마이': [],
       'back to 홈': [],
       'back to 기록': [],
@@ -212,7 +203,6 @@ void main() {
         App(
           socialAuthGateway: auth,
           sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
-          tasteLettersGateway: _Letters(),
           preferenceHistoryGateway: _History(),
           cardCountLoader: _cardCount,
           editorialArticleGateway: _Editorial(),
@@ -222,18 +212,13 @@ void main() {
       auth.emit(SocialAuthSessionEvent.initialSession);
       await tester.pumpAndSettle();
 
-      // Home's own data, how many cards the account has (기록하기 asks whether
-      // a record is the first), and already the newest month of 기록 and the
-      // posts of 피드, though neither tab has been opened.
+      // Home's own data (the newest record's date), how many cards the
+      // account has (기록하기 asks whether a record is the first), and already
+      // the newest month of 기록 and the posts of 피드, though neither tab has
+      // been opened.
       expect(
         _drain(),
-        unorderedEquals(<String>[
-          'card count',
-          'letters',
-          'latest',
-          'month',
-          'articles',
-        ]),
+        unorderedEquals(<String>['card count', 'latest', 'month', 'articles']),
       );
 
       await _tab(tester, '기록');
@@ -250,7 +235,6 @@ void main() {
     await tester.pumpWidget(
       App(
         sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
-        tasteLettersGateway: _Letters(),
         preferenceHistoryGateway: _oneRecordHistory(),
         cardCountLoader: _cardCount,
         tasteCardGateway: _Cards(),
@@ -309,9 +293,9 @@ void main() {
       'open the note': [],
       'save the note': ['save note'],
       'back to 기록 after the note': ['month'],
-      // The home itself reads the letters (a member without a record is
-      // shown the invite), so it asks for them before 기록 asks.
-      'delete the card': ['delete', 'card count', 'letters', 'latest', 'month'],
+      // The home itself reads the newest record's date (a member without a
+      // record is shown the invite), as 기록 does.
+      'delete the card': ['delete', 'card count', 'latest', 'month'],
       'to 홈 after the delete': [],
     });
   });

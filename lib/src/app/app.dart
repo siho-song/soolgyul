@@ -14,10 +14,8 @@ import '../features/catalog/data/discovery_events.dart';
 import '../features/editorial/data/editorial_article_gateway.dart';
 import '../features/glossary/data/saved_terms.dart';
 import '../features/glossary/data/saved_terms_provider.dart';
-import '../features/home/data/home_providers.dart';
 import '../features/preferences/data/preference_history_content.dart';
 import '../features/preferences/data/preference_history_providers.dart';
-import '../features/home/data/taste_letters.dart';
 import '../features/onboarding/data/sensory_questionnaire_data.dart';
 import '../features/profile/data/profile_preferences_gateway.dart';
 import '../features/records/data/card_count.dart';
@@ -64,7 +62,6 @@ class App extends StatefulWidget {
     this.tasteCardGateway,
     this.tasteCardAnswersGateway,
     this.tasteFitGateway,
-    this.tasteLettersGateway,
     this.labelPhotoPicker,
     this.savedViews,
     this.analytics = const NoAnalytics(),
@@ -108,7 +105,6 @@ class App extends StatefulWidget {
   final TasteCardGateway? tasteCardGateway;
   final TasteCardAnswersGateway? tasteCardAnswersGateway;
   final TasteFitGateway? tasteFitGateway;
-  final TasteLettersGateway? tasteLettersGateway;
   final LabelPhotoPicker? labelPhotoPicker;
   final SavedViews? savedViews;
 
@@ -204,9 +200,6 @@ class _AppState extends State<App> {
       overrides: [
         cardCountLoaderProvider.overrideWithValue(widget.cardCountLoader),
         savedTermsGatewayProvider.overrideWithValue(widget.savedTermsGateway),
-        tasteLettersGatewayProvider.overrideWithValue(
-          widget.tasteLettersGateway,
-        ),
         preferenceHistoryGatewayProvider.overrideWithValue(
           widget.preferenceHistoryGateway,
         ),

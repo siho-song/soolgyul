@@ -45,7 +45,6 @@ import '../features/notifications/data/notification_access.dart';
 import '../features/notifications/data/notification_prompt_memory.dart';
 import '../features/profile/data/marketing_consent_gateway.dart';
 import '../features/profile/data/profile_preferences_gateway.dart';
-import '../features/home/data/home_providers.dart';
 import '../features/preferences/data/preference_history_providers.dart';
 import '../features/records/data/card_count.dart';
 import '../features/profile/data/support_inquiry_gateway.dart';
@@ -282,7 +281,6 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   void _recordsChanged() {
     // Read when the pages rebuild on the way back to them.
     _recordsRevision++;
-    ref.invalidate(tasteLettersProvider);
     ref.invalidate(historyLatestProvider);
     ref.invalidate(historyMonthProvider);
     ref.invalidate(historyAllProvider);
@@ -291,13 +289,15 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
 
   /// Home or the 기록 tab was pulled down: what [_recordsChanged] reloads
   /// is asked again, for a card saved on the web or another device. Ends
-  /// when home's part has arrived; a failure shows where it always does.
+  /// when the newest record's date, which home reads, has arrived; a
+  /// failure shows where it always does.
   Future<void> _reloadRecords() async {
     _recordsChanged();
+    if (ref.read(preferenceHistoryGatewayProvider) == null) return;
     try {
-      await ref.read(tasteLettersProvider.future);
+      await ref.read(historyLatestProvider.future);
     } catch (_) {
-      // The card shows its own failure.
+      // Home stays as it is.
     }
   }
 
@@ -325,7 +325,6 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   void _forgetAccount() {
     unawaited(_gateways.savedViews?.clear());
     _cardCounter.clear();
-    ref.invalidate(tasteLettersProvider, asReload: true);
     ref.invalidate(historyLatestProvider, asReload: true);
     ref.invalidate(historyMonthProvider, asReload: true);
     ref.invalidate(savedTermsProvider, asReload: true);

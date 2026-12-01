@@ -28,10 +28,6 @@ void main() {
       AppRoute.fromUri(Uri.parse('/?screen=record-start')),
       AppRoute.recordSearch,
     );
-    expect(
-      AppRoute.fromUri(Uri.parse('/?screen=main#/home/letters')),
-      AppRoute.soolgyulLetters,
-    );
     expect(AppRoute.fromUri(Uri.parse('/home/fit')), AppRoute.tasteFitSearch);
     expect(
       AppRoute.fromUri(Uri.parse('/home/fit/detail')),
@@ -41,10 +37,20 @@ void main() {
     expect(AppRoute.fromLegacyName('fit-detail'), AppRoute.tasteFitDetail);
     expect(AppRoute.fromDebugScreen(76), AppRoute.tasteFitSearch);
     expect(AppRoute.fromDebugScreen(77), AppRoute.tasteFitDetail);
-    expect(AppRoute.fromDebugScreen(53), AppRoute.soolgyulLetters);
+    // 나의 취향 조각 is gone: its name opens home, where it was; its address
+    // and its number open what an unknown one does.
+    expect(AppRoute.fromLegacyName('soolgyul-letters'), AppRoute.home);
     expect(
-      AppRoute.fromUri(Uri.parse('/home/letters')),
-      AppRoute.soolgyulLetters,
+      AppRoute.fromUri(Uri.parse('/?screen=soolgyul-letters')),
+      AppRoute.home,
+    );
+    expect(
+      AppRoute.fromUri(Uri.parse('/home/letters'), fallback: AppRoute.home),
+      AppRoute.home,
+    );
+    expect(
+      AppRoute.fromDebugScreen(53, fallback: AppRoute.home),
+      AppRoute.home,
     );
     // 저장한 이야기 and 보관한 술결 카드 are gone: an old link to either
     // opens where an unknown address does.
@@ -132,10 +138,6 @@ void main() {
 
   test('detail routes provide a canonical back stack for direct links', () {
     expect(AppRoute.home.canonicalStack, <AppRoute>[AppRoute.home]);
-    expect(AppRoute.soolgyulLetters.canonicalStack, <AppRoute>[
-      AppRoute.home,
-      AppRoute.soolgyulLetters,
-    ]);
     expect(AppRoute.tasteFitDetail.canonicalStack, <AppRoute>[
       AppRoute.home,
       AppRoute.tasteFitSearch,
@@ -212,9 +214,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    router.push(AppRoute.soolgyulLetters);
+    router.push(AppRoute.tasteFitSearch);
     await tester.pumpAndSettle();
-    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.soolgyulLetters]);
+    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.tasteFitSearch]);
 
     expect(await router.popRoute(), isTrue);
     await tester.pumpAndSettle();
@@ -235,12 +237,12 @@ void main() {
     var announced = 0;
     router.addListener(() => announced++);
 
-    await router.setNewRoutePath(const AppRoutePath(AppRoute.soolgyulLetters));
-    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.soolgyulLetters]);
+    await router.setNewRoutePath(const AppRoutePath(AppRoute.tasteFitSearch));
+    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.tasteFitSearch]);
     expect(announced, 1);
 
     // The same page again changes nothing.
-    await router.setNewRoutePath(const AppRoutePath(AppRoute.soolgyulLetters));
+    await router.setNewRoutePath(const AppRoutePath(AppRoute.tasteFitSearch));
     expect(announced, 1);
 
     // An address the phone does not know, such as /claim, parses to the
@@ -250,7 +252,7 @@ void main() {
     ).parseRouteInformation(RouteInformation(uri: Uri.parse('/claim?r=1')));
     expect(parsed.route, AppRoute.appLoading);
     await router.setNewRoutePath(parsed);
-    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.soolgyulLetters]);
+    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.tasteFitSearch]);
     expect(announced, 1);
   });
 

@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// feature file may start.
 void main() {
   const allowed = <String, int>{
-    'home/presentation/soolgyul_letters_detail_sections.dart': 4,
     'onboarding/presentation/auth/app_loading_screen.dart': 2,
     'onboarding/presentation/auth/login_screen.dart': 2,
     'onboarding/presentation/auth/profile_setup_screen.dart': 6,
