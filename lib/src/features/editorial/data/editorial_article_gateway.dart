@@ -12,6 +12,13 @@ abstract interface class RereadsPublishedArticles {
   Future<List<EditorialArticle>> rereadPublishedArticles();
 }
 
+/// A gateway that can ask whether one post is still published, before a
+/// cover from a list read a while ago is opened.
+abstract interface class ChecksPublishedArticle {
+  /// `false` once the post was withdrawn.
+  Future<bool> isPublished(String articleId);
+}
+
 /// The published posts could not be read.
 class EditorialArticleGatewayException implements Exception, RewordedFailure {
   const EditorialArticleGatewayException({this.cause});

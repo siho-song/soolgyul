@@ -3,10 +3,12 @@ import { createSupabaseLikeDatabase } from "../helpers/pglite_supabase.ts";
 import { asUser } from "../helpers/db_session.ts";
 import { same } from "../helpers/assert.ts";
 
-// The 취향 tab reads the owner's records through the contract's
+// The 기록 tab reads the owner's records through the contract's
 // getMyDrinkHistory: oldest first, other people's records left out, with the
-// card to open, its one line, the 핵심 요약 tags and the photo URL. Home and
-// 기록하기 count the same records through getMyRecordSummary.
+// card to open, the photo URL and what the member wrote of the drinking (with
+// whom and where, the pairing, the stars); the card's tags and one line are
+// not sent. Home and 기록하기 count the same records through
+// getMyRecordSummary.
 
 const OWNER = "a0000000-0000-4000-8000-000000000051";
 const STRANGER = "a0000000-0000-4000-8000-000000000052";
@@ -18,7 +20,7 @@ async function record(
   db: PGlite,
   user: string,
   createdAt: string,
-  options: { note?: string; brief?: boolean } = {},
+  options: { note?: string; occasion?: boolean } = {},
 ): Promise<string> {
   seq += 1;
   const id = String(seq).padStart(12, "0");
@@ -32,8 +34,12 @@ async function record(
   );
   if (options.note) {
     await db.query(
-      "insert into public.tasting_notes (drink_record_id, one_line_note) values ($1, $2)",
-      [recordId, options.note],
+      `insert into public.tasting_notes
+         (drink_record_id, one_line_note, companion_place, pairing, rating)
+       values ($1, $2, $3, $4, $5)`,
+      options.occasion
+        ? [recordId, options.note, "친구와 집에서", "스테이크", 4.5]
+        : [recordId, options.note, null, null, null],
     );
   }
   await db.query(
@@ -51,8 +57,7 @@ async function record(
             kind: "liked",
           }],
           summary: "**산뜻함**이 마음에 쏙 들었어요.",
-          // A card made before the brief was written has no such key.
-          ...(options.brief ? { brief: "산뜻함이 마음에 쏙 들었어요." } : {}),
+          brief: "산뜻함이 마음에 쏙 들었어요.",
         },
       }),
     ],
@@ -66,10 +71,13 @@ type Entry = {
   photo_url: string | null;
   category_key: string;
   category_label: string;
-  one_line: string | null;
   memo: string | null;
   purchase_place: string | null;
-  tags: { label: string; kind: string }[];
+  companion_place: string | null;
+  pairing: string | null;
+  rating: number | null;
+  one_line?: unknown;
+  tags?: unknown;
 };
 
 Deno.test("the history lists the owner's records with a card, and the summary counts the same", async () => {
@@ -88,7 +96,7 @@ Deno.test("the history lists the owner's records with a card, and the summary co
   const second = await record(db, OWNER, "2026-06-20T12:00:00Z");
   const first = await record(db, OWNER, "2026-06-03T12:00:00Z", {
     note: "부드러웠어요",
-    brief: true,
+    occasion: true,
   });
   const july = await record(db, OWNER, "2026-07-01T12:00:00Z");
   await record(db, STRANGER, "2026-06-05T12:00:00Z");
@@ -113,10 +121,12 @@ Deno.test("the history lists the owner's records with a card, and the summary co
         name: entry.name,
         category_key: entry.category_key,
         category_label: entry.category_label,
-        one_line: entry.one_line,
         memo: entry.memo,
         purchase_place: entry.purchase_place,
-        tags: entry.tags,
+        companion_place: entry.companion_place,
+        pairing: entry.pairing,
+        rating: entry.rating,
+        card_words: entry.one_line !== undefined || entry.tags !== undefined,
       })),
       [
         {
@@ -124,21 +134,24 @@ Deno.test("the history lists the owner's records with a card, and the summary co
           name: "샤토 테스트",
           category_key: "wine",
           category_label: "와인",
-          one_line: "산뜻함이 마음에 쏙 들었어요.",
           memo: "부드러웠어요",
           purchase_place: null,
-          tags: [{ kind: "liked", label: "산뜻함" }],
+          companion_place: "친구와 집에서",
+          pairing: "스테이크",
+          rating: 4.5,
+          card_words: false,
         },
         {
           card_id: second,
           name: "샤토 테스트",
           category_key: "wine",
           category_label: "와인",
-          // A card made before the brief shows its summary without marks.
-          one_line: "산뜻함이 마음에 쏙 들었어요.",
           memo: null,
           purchase_place: "면세·해외",
-          tags: [{ kind: "liked", label: "산뜻함" }],
+          companion_place: null,
+          pairing: null,
+          rating: null,
+          card_words: false,
         },
       ],
       "june",

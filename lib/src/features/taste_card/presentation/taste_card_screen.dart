@@ -7,8 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/format/abv.dart';
+import '../../../core/kept_draft.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/format/note_input.dart';
+import '../../../core/format/server_length.dart';
 import '../../../core/sensory/revisit_intent.dart';
 import '../../../core/sensory/sensory_question_flow.dart';
 import '../../../design/app_typography.dart';
@@ -20,6 +22,7 @@ import '../../../widgets/app_sheet.dart';
 import '../../../design/app_layout.dart';
 import '../../../widgets/app_surface.dart';
 import '../../../widgets/app_snack_bar.dart';
+import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_term_tooltip.dart';
 import '../../../widgets/app_text_field.dart';
 import '../../../widgets/app_chip.dart';
@@ -66,6 +69,15 @@ enum TasteCardLoadState {
 
   /// A visitor without an account has made every card allowed for now.
   visitorLimit,
+
+  /// A saved card whose record was deleted, here or on another phone.
+  deleted,
+
+  /// The web card the link carries is already another account's.
+  claimTaken,
+
+  /// The web card the link carries can no longer be taken into the app.
+  claimExpired,
 }
 
 class TasteCardStatusScreen extends StatelessWidget {
@@ -74,18 +86,33 @@ class TasteCardStatusScreen extends StatelessWidget {
     this.onRetry,
     this.onOpenApp,
     this.onLogin,
+    this.onBack,
+    this.onClose,
     this.savedCard = false,
+    this.retryAt,
     super.key,
   });
 
   final TasteCardLoadState state;
+
+  /// Past the visitor's limit, when a card may be made again; null when
+  /// the server did not say.
+  final DateTime? retryAt;
   final VoidCallback? onRetry;
+
+  /// A deleted record cannot be tried again: the one button leads back
+  /// where it was opened from.
+  final VoidCallback? onBack;
 
   /// Past the visitor's limit trying again is refused again, so the one
   /// button leads on instead: on the web to the app ([onOpenApp]), in the
   /// app, which has no [onOpenApp], to its login ([onLogin]).
   final VoidCallback? onOpenApp;
   final VoidCallback? onLogin;
+
+  /// A web card that will not come into the app says so with one 확인,
+  /// which closes the page.
+  final VoidCallback? onClose;
 
   /// Whether a saved card is being opened rather than a new one made.
   final bool savedCard;
@@ -102,23 +129,35 @@ class TasteCardStatusScreen extends StatelessWidget {
         ConnectionFailureWords.title,
         ConnectionFailureWords.description,
       ),
+      TasteCardLoadState.deleted => ('삭제된 기록이에요.', null),
       _ when savedCard => ('술결 카드를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.'),
       // A card being made says only that: the title stands alone.
       TasteCardLoadState.loading => ('나만의 술결을 분석하고 있어요', null),
       // The server asked to be tried again, or the connection failed.
       TasteCardLoadState.retryable => (
         ConnectionFailureWords.title,
-        '작성한 내용은 안전하게 보관 중이에요. 다시 시도해 주세요.',
+        '작성한 내용은 안전하게 보관 중이에요.\n다시 시도해 주세요.',
       ),
       TasteCardLoadState.failure => (
         '술결 카드를 완성하지 못했어요',
-        '입력한 내용은 저장되어 있어요. 잠시 후 다시 시도해 주세요.',
+        '입력한 내용은 저장되어 있어요.\n잠시 후 다시 시도해 주세요.',
       ),
       TasteCardLoadState.visitorLimit => (
-        '오늘 만들 수 있는 카드를 모두 만들었어요',
-        '술결 앱에서는 계속 기록하고 카드를 모아둘 수 있어요.',
+        '지금은 카드를 더 만들 수 없어요',
+        '술결 앱에서는 계속 기록하고\n카드를 모아둘 수 있어요.',
       ),
+      TasteCardLoadState.claimTaken => ('이미 다른 계정을 통해\n앱으로 가져간 카드예요.', null),
+      TasteCardLoadState.claimExpired => ('앱으로 가져올 수 있는\n기간이 지난 카드예요.', null),
     };
+    // Past the visitor's limit, when the next card may be made comes first.
+    final retryLine = state == TasteCardLoadState.visitorLimit
+        ? switch (retryAt) {
+            final at? =>
+              '${formatKoreanMoment(at, DateTime.now())}부터 다시 만들 수 있어요.',
+            null => '잠시 후 다시 시도해 주세요.',
+          }
+        : null;
+    final lines = <String>[?retryLine, ?body];
     final (actionKey, actionLabel, onAction) = switch (state) {
       TasteCardLoadState.visitorLimit when onOpenApp != null => (
         'taste-card-limit-open-app',
@@ -129,6 +168,12 @@ class TasteCardStatusScreen extends StatelessWidget {
         'taste-card-limit-login',
         '로그인하고 계속하기',
         onLogin,
+      ),
+      TasteCardLoadState.deleted => ('taste-card-deleted-back', '돌아가기', onBack),
+      TasteCardLoadState.claimTaken || TasteCardLoadState.claimExpired => (
+        'taste-card-claim-close',
+        '확인',
+        onClose,
       ),
       _ => ('taste-card-retry', '다시 시도', onRetry),
     };
@@ -157,13 +202,16 @@ class TasteCardStatusScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: _TasteCardText.headline,
                 ),
-                if (body != null) ...<Widget>[
+                if (lines.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 14),
-                  KeptText(
-                    body,
-                    textAlign: TextAlign.center,
-                    style: _TasteCardText.body,
-                  ),
+                  for (final (index, line) in lines.indexed) ...<Widget>[
+                    if (index > 0) const SizedBox(height: AppSpacing.sm),
+                    KeptText(
+                      line,
+                      textAlign: TextAlign.center,
+                      style: _TasteCardText.body,
+                    ),
+                  ],
                 ],
                 if (state != TasteCardLoadState.loading) ...<Widget>[
                   const SizedBox(height: 30),
@@ -191,9 +239,14 @@ class TasteCardScreen extends StatefulWidget {
     this.recordMemo,
     this.answers,
     this.noteOpener,
+    this.keptNote,
     this.offerNoteForm = false,
     super.key,
   });
+
+  /// Where the note's changes not yet kept by 완료 wait on the phone, so
+  /// that the note's form opens on them again; null keeps none.
+  final KeptDraft? keptNote;
 
   /// On a card just made that its owner may write on: the first visit to
   /// the 테이스팅 노트 offers to fill in the rest of it now.
@@ -353,10 +406,12 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
   /// and 그만두기 drops them.
   Future<void> _backToView() async {
     final opener = widget.noteOpener;
-    if (opener == null || !opener.editing) return;
+    // While 완료 keeps the form there is nothing to go back from yet.
+    if (opener == null || !opener.editing || opener.saving) return;
     if (opener.dirty && (!mounted || !await confirmDiscardNote(context))) {
       return;
     }
+    widget.keptNote?.forget();
     opener.endEditing();
   }
 
@@ -393,11 +448,16 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     _selectTab(_CardTab.note);
   }
 
+  /// Whether the form waits for what it opens with; a spinner stands over
+  /// the page meanwhile.
   bool _starting = false;
 
-  /// Turns the note into its form. The record's answers are read first; a
-  /// record whose answers cannot be changed (one answered under an older
-  /// questionnaire) still has the rest of its note written.
+  /// Turns the note into its form. Everything it opens with is read first
+  /// (the entries, the price, the 총평 and the record's answers): a box
+  /// opened blank because its words could not be read would be kept over
+  /// them. One that cannot be read leaves the note as it is, and the notice
+  /// tries again. A record whose answers cannot be changed (one answered
+  /// under an older questionnaire) still has the rest of its note written.
   Future<void> _startEditing() async {
     final opener = widget.noteOpener;
     final entries = widget.noteEntries;
@@ -406,24 +466,65 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     }
     // Written once, the note needs no offer to write it.
     _offered = true;
-    _starting = true;
+    setState(() => _starting = true);
     final answers = widget.answers;
     final note = _viewData.note;
+    final failure = await _readForForm(entries, answers, note);
+    if (!mounted) return;
+    if (failure != null) {
+      setState(() => _starting = false);
+      showAppSnackBar(
+        context,
+        failureLine(failure, '테이스팅 노트를 불러오지 못했어요. 다시 시도해 주세요.'),
+        actionLabel: '다시 시도',
+        onAction: () {
+          if (!mounted) return;
+          unawaited(_startEditing());
+          _selectTab(_CardTab.note);
+        },
+      );
+      return;
+    }
     final flow = answers == null || note == null
         ? null
         : await answers.startFlow(context, note);
-    _starting = false;
-    if (!mounted || _draft != null) return;
+    if (!mounted) return;
+    // Changes the form held when the app was last closed come back.
+    final resumed = await widget.keptNote?.read();
+    if (!mounted) return;
+    setState(() => _starting = false);
+    if (_draft != null) return;
     final draft = _NoteDraft(
       entries: entries,
       opener: opener,
       answers: flow == null ? null : answers,
       flow: flow,
+      kept: widget.keptNote,
+      resumed: resumed,
     );
     setState(() => _draft = draft);
     opener
       ..onBack = _backToView
       ..beginEditing(() => draft.commit(context));
+    draft.resume(resumed);
+  }
+
+  /// Reads what the form opens with, as far as it is not read; gives what
+  /// the first read that failed failed with, or null.
+  Future<Object?> _readForForm(
+    TastingNoteEditor entries,
+    TasteCardAnswersEditor? answers,
+    TasteCardNoteViewData? note,
+  ) async {
+    final failures = await Future.wait<Object?>(<Future<Object?>>[
+      entries.ensureRead(),
+      ?widget.recordPrice?.ensureRead(),
+      ?widget.recordMemo?.ensureRead(),
+      // Answers without the note's words cannot be corrected, and are not
+      // read.
+      if (answers != null && note?.words != null) answers.ensureRead(),
+    ]);
+    return failures.nonNulls.firstOrNull;
   }
 
   void _selectTab(_CardTab tab) {
@@ -452,6 +553,12 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
         showAppSnackBar(
           context,
           TasteCardAnswersEditor.rewriteFailure(rewrite?.error),
+          actionLabel: '다시 시도',
+          onAction: () {
+            if (mounted && _tab == _CardTab.card) {
+              unawaited(_rewriteForCardTab());
+            }
+          },
         );
       case TasteCardRewriteStatus.conflicted:
         showAppSnackBar(context, TasteCardAnswersEditor.conflictNotice);
@@ -615,8 +722,12 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
       },
       child: Stack(
         children: <Widget>[
-          page,
-          if (_leaving && !_askingToRetry)
+          // The form takes no touch while 완료 keeps it.
+          AbsorbPointer(
+            absorbing: widget.noteOpener?.saving ?? false,
+            child: page,
+          ),
+          if ((_leaving && !_askingToRetry) || _starting)
             const Positioned.fill(child: _LeaveHeld()),
         ],
       ),

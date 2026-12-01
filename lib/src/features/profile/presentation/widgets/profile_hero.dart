@@ -6,7 +6,8 @@ import '../../../../widgets/edge_fade.dart';
 /// The top of the 내 정보 tab, which has no header bar and no title: the
 /// picture across the page, reaching under the status bar and fading into
 /// the page, then whose page it is: the nickname, and under it the
-/// account's email. An account without an email has no such line. The
+/// account's email. An account without an email has no such line, and
+/// neither has one whose address Apple made up to hide the real one. The
 /// nickname is changed from the 계정 rows below.
 class ProfileHero extends StatelessWidget {
   const ProfileHero({super.key, required this.nickname, this.email});
@@ -15,6 +16,13 @@ class ProfileHero extends StatelessWidget {
 
   /// The signed-in account's email; null for an account without one.
   final String? email;
+
+  /// The address the member would know as theirs: Apple's stand-in for a
+  /// hidden email was never chosen by them, so it is not shown.
+  static String? shownEmail(String? email) =>
+      email == null || email.toLowerCase().endsWith('@privaterelay.appleid.com')
+      ? null
+      : email;
 
   static const _pictureHeight = 154.0;
 
@@ -60,7 +68,7 @@ class ProfileHero extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.profileName,
               ),
-            if (email case final email?) ...<Widget>[
+            if (shownEmail(email) case final email?) ...<Widget>[
               if (nickname.isNotEmpty) const SizedBox(height: AppSpacing.xs),
               Text(
                 email,

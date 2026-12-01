@@ -79,14 +79,180 @@ void main() {
     expect(card(_whiskyGlass), findsOneWidget);
     expect(card(_dry), findsOneWidget);
     expect(card(_sakeTemperature), findsNothing);
-    expect(card(_naturalWine), findsNothing);
+    // A post that names no 주종 suits every reader, under every chip.
+    expect(card(_naturalWine), findsOneWidget);
 
     await tapTag(tester, ExploreTag.whisky);
     expect(card(_sakeTemperature), findsOneWidget);
     expect(card(_naturalWine), findsOneWidget);
 
     await tapTag(tester, ExploreTag.koreanTraditional);
+    expect(card(_naturalWine), findsOneWidget);
+    expect(card(_whiskyGlass), findsNothing);
+  });
+
+  testWidgets('the feed starts on the chip it is first given, then keeps '
+      'the reader\'s own', (tester) async {
+    Widget feed(ExploreTag? firstTag) => ExploreScreen(
+      gateway: _FakeEditorialGateway(_posts),
+      firstTag: firstTag,
+      onOpenArticle: (_) {},
+    );
+    await pumpTestScreen(tester, feed(ExploreTag.sake));
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppFilterChip>(tag(ExploreTag.sake)).selected, isTrue);
+    expect(card(_sakeTemperature), findsOneWidget);
+    expect(card(_whiskyGlass), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('explore-tag-all')));
+    await tester.pumpAndSettle();
+    expect(card(_whiskyGlass), findsOneWidget);
+    // Given another later, the screen keeps what the reader chose.
+    await pumpTestScreen(tester, feed(ExploreTag.wine));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<AppFilterChip>(tag(ExploreTag.wine)).selected,
+      isFalse,
+    );
+    expect(card(_whiskyGlass), findsOneWidget);
+  });
+
+  testWidgets('a 주종 with no post of its own says so', (tester) async {
+    await pumpTestScreen(
+      tester,
+      ExploreScreen(
+        gateway: _FakeEditorialGateway(<EditorialArticle>[_whiskyGlass]),
+        onOpenArticle: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapTag(tester, ExploreTag.koreanTraditional);
     expect(find.text('선택한 주종에 등록된 이야기가 없어요.'), findsOneWidget);
+  });
+
+  testWidgets('a screen reader names each cover by its post', (tester) async {
+    final handle = tester.ensureSemantics();
+    final photosOnly = _post(
+      '07',
+      '',
+      interests: const <String>['whisky', 'wine'],
+      photos: 1,
+    );
+    await pumpTestScreen(
+      tester,
+      ExploreScreen(
+        gateway: _FakeEditorialGateway(<EditorialArticle>[
+          _whiskyGlass,
+          photosOnly,
+        ]),
+        onOpenArticle: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSemantics(card(_whiskyGlass)),
+      matchesSemantics(
+        label: '같은 위스키도 잔에 따라 맛이 달라져요',
+        hint: '이야기 열기',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(find.bySemanticsLabel('8월 18일에 올린 와인, 위스키 이야기'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('a cover is read with its photo\'s description, when it has '
+      'one', (tester) async {
+    final handle = tester.ensureSemantics();
+    final described = _post(
+      '08',
+      '',
+      interests: const <String>['whisky'],
+      photos: 2,
+      altTexts: const <String?>['  튤립 잔에 담긴 위스키  ', '두 번째 사진'],
+    );
+    final titled = _post(
+      '09',
+      '같은 위스키도 잔에 따라 맛이 달라져요',
+      interests: const <String>['whisky'],
+      photos: 1,
+      altTexts: const <String?>['튤립 잔'],
+    );
+    final blank = _post(
+      '10',
+      '',
+      interests: const <String>['wine'],
+      photos: 2,
+      altTexts: const <String?>['  ', '두 번째 사진'],
+    );
+    await pumpTestScreen(
+      tester,
+      ExploreScreen(
+        gateway: _FakeEditorialGateway(<EditorialArticle>[
+          described,
+          titled,
+          blank,
+        ]),
+        onOpenArticle: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.bySemanticsLabel('8월 18일에 올린 위스키 이야기. 튤립 잔에 담긴 위스키'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('같은 위스키도 잔에 따라 맛이 달라져요. 튤립 잔'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('8월 18일에 올린 와인 이야기'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('a post withdrawn since the list was read does not open and '
+      'leaves the list', (tester) async {
+    final gateway = _CheckingGateway(_posts)..withdrawn.add(_dry.id);
+    final opened = <String>[];
+    await pumpTestScreen(
+      tester,
+      ExploreScreen(
+        gateway: gateway,
+        onOpenArticle: (article) => opened.add(article.id),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(card(_dry));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+    expect(find.text('내려간 이야기라 열 수 없어요.'), findsOneWidget);
+    expect(card(_dry), findsNothing);
+
+    await tester.tap(card(_whiskyGlass));
+    await tester.pumpAndSettle();
+    expect(opened, <String>[_whiskyGlass.id]);
+  });
+
+  testWidgets('a post that cannot be asked after opens all the same', (
+    tester,
+  ) async {
+    final gateway = _CheckingGateway(_posts)..offline = true;
+    final opened = <String>[];
+    await pumpTestScreen(
+      tester,
+      ExploreScreen(
+        gateway: gateway,
+        onOpenArticle: (article) => opened.add(article.id),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(card(_dry));
+    await tester.pumpAndSettle();
+    expect(opened, <String>[_dry.id]);
   });
 
   testWidgets('the chips read as over 나의 용어 사전: 전체 first, then the 주종', (
@@ -227,6 +393,74 @@ void main() {
     expect(find.byType(ExploreArticleCard), findsNothing);
   });
 
+  testWidgets('a screen reader hears each photo with its place, once', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final cards = _post('98', '', interests: const <String>['wine'], photos: 3);
+    await pumpTestScreen(tester, EditorialArticleDetailScreen(article: cards));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('사진 3장 중 1번째'), findsOneWidget);
+    expect(find.bySemanticsLabel('1/3'), findsNothing);
+    expect(find.bySemanticsLabel('1 / 3'), findsNothing);
+    expect(find.bySemanticsLabel('1번째 페이지'), findsNothing);
+
+    await pumpTestScreen(
+      tester,
+      EditorialArticleDetailScreen(article: _article),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('사진'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('a photo with a description is read with it, never shown', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final cards = _post(
+      '97',
+      '',
+      interests: const <String>['wine'],
+      photos: 3,
+      altTexts: const <String?>['잔에 따라 달라지는 위스키의 향', null, '  '],
+    );
+    await pumpTestScreen(tester, EditorialArticleDetailScreen(article: cards));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('사진 1/3. 잔에 따라 달라지는 위스키의 향'), findsOneWidget);
+    expect(find.text('잔에 따라 달라지는 위스키의 향'), findsNothing);
+    handle.dispose();
+  });
+
+  test('a photo without a description is read by its place alone', () {
+    expect(
+      editorialPhotoSemanticsLabel(index: 1, count: 3, altText: '  '),
+      '사진 3장 중 2번째',
+    );
+    expect(
+      editorialPhotoSemanticsLabel(index: 1, count: 3, altText: '잔 모양'),
+      '사진 2/3. 잔 모양',
+    );
+    expect(editorialPhotoSemanticsLabel(index: 0, count: 1), '사진');
+    expect(
+      editorialPhotoSemanticsLabel(index: 0, count: 1, altText: '잔 모양'),
+      '사진. 잔 모양',
+    );
+  });
+
+  testWidgets('a post that names no 주종 shows no hashtag of its own', (
+    tester,
+  ) async {
+    await pumpTestScreen(
+      tester,
+      EditorialArticleDetailScreen(article: _naturalWine),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('#'), findsNothing);
+  });
+
   testWidgets('the card viewer counts pages only when there are several', (
     tester,
   ) async {
@@ -284,6 +518,7 @@ EditorialArticle _post(
   String body, {
   required List<String> interests,
   int photos = 0,
+  List<String?> altTexts = const <String?>[],
 }) => EditorialArticle(
   id: '72000000-0000-4000-8000-0000000000$id',
   body: body,
@@ -294,6 +529,7 @@ EditorialArticle _post(
         id: '73000000-0000-4000-8000-0000000000$id$index',
         assetPath: 'assets/images/login/login_hero.png',
         sortOrder: index,
+        altText: index < altTexts.length ? altTexts[index] : null,
       ),
   ],
   interestKeys: interests,
@@ -363,6 +599,22 @@ class _RecentReadGateway extends _FakeEditorialGateway
   Future<List<EditorialArticle>> rereadPublishedArticles() async {
     rereads++;
     return atServer;
+  }
+}
+
+/// Answers whether a post is still published, as the real gateway asks the
+/// server before a cover opens.
+class _CheckingGateway extends _FakeEditorialGateway
+    implements ChecksPublishedArticle {
+  _CheckingGateway(super.published);
+
+  final withdrawn = <String>{};
+  bool offline = false;
+
+  @override
+  Future<bool> isPublished(String articleId) async {
+    if (offline) throw StateError('offline');
+    return !withdrawn.contains(articleId);
   }
 }
 

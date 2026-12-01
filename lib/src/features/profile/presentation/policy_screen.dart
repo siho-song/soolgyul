@@ -10,7 +10,6 @@ import '../../notifications/data/notification_prompt_memory.dart';
 import '../../notifications/presentation/widgets/notification_setting_row.dart';
 import '../data/marketing_consent_gateway.dart';
 import '../data/account_deletion_gateway.dart';
-import 'widgets/marketing_consent_control.dart';
 import 'legal_document_link.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
@@ -31,7 +30,7 @@ class PolicyScreen extends StatefulWidget {
   final Future<void> Function()? onRequestAccountDeletion;
   final MarketingConsentGateway? marketingConsentGateway;
 
-  /// `null` hides the row that turns notifications on and off.
+  /// `null` (the web) leaves 「알림 받기」 the advertising agreement alone.
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
   final bool isActive;
@@ -78,35 +77,11 @@ class _PolicyScreenState extends State<PolicyScreen> {
         const SizedBox(height: AppSpacing.md),
         AppSection(
           key: const ValueKey<String>('policy-marketing-section'),
-          child: Column(
-            children: <Widget>[
-              if (widget.notificationAccess case final access?) ...<Widget>[
-                NotificationSettingRow(
-                  access: access,
-                  memory: widget.notificationPromptMemory,
-                  isActive: widget.isActive,
-                ),
-                const Divider(height: 1, color: AppColors.borderSubtle),
-              ],
-              SizedBox(
-                height: AppSizes.menuRowHeight,
-                child: Row(
-                  children: <Widget>[
-                    const Expanded(
-                      child: Text(
-                        '광고성 정보 수신 동의',
-                        style: AppTextStyles.menuItemTitle,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    MarketingConsentControl(
-                      gateway: widget.marketingConsentGateway,
-                      isActive: widget.isActive,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          child: NotificationSettingRow(
+            access: widget.notificationAccess,
+            consent: widget.marketingConsentGateway,
+            memory: widget.notificationPromptMemory,
+            isActive: widget.isActive,
           ),
         ),
         const AppSectionRule(),
@@ -163,7 +138,7 @@ class _PolicyScreenState extends State<PolicyScreen> {
           ),
           AppButton(
             key: const ValueKey<String>('policy-sign-out-confirm'),
-            label: '확인',
+            label: '로그아웃',
             size: AppButtonSize.popup,
             onPressed: () => Navigator.of(context).pop(true),
           ),
@@ -174,16 +149,14 @@ class _PolicyScreenState extends State<PolicyScreen> {
       return;
     }
 
+    // The reader may leave this page while the request is on its way; a
+    // failure is still told, on whatever page they are on.
+    final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _signOutPending = true);
     try {
       await widget.onSignOut();
     } catch (error) {
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          failureLine(error, '로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.'),
-        );
-      }
+      _tell(messenger, failureLine(error, '로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
       if (mounted) {
         setState(() => _signOutPending = false);
@@ -227,6 +200,7 @@ class _PolicyScreenState extends State<PolicyScreen> {
 
   Future<void> _submitDeletion() async {
     if (_deletionPending) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _deletionPending = true);
     try {
       await widget.onRequestAccountDeletion!();
@@ -234,19 +208,23 @@ class _PolicyScreenState extends State<PolicyScreen> {
       if (error is! AccountDeletionException) {
         reportError(error, stack, where: 'withdrawal');
       }
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          error is AccountDeletionException
-              ? error.message
-              : failureLine(error, '계정 삭제 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.'),
-        );
-      }
+      _tell(
+        messenger,
+        error is AccountDeletionException
+            ? error.message
+            : failureLine(error, '계정 삭제 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.'),
+      );
     } finally {
       if (mounted) setState(() => _deletionPending = false);
     }
   }
 }
+
+/// Shows [message] through [messenger], the app's own, which stays when
+/// the page that asked has been left.
+void _tell(ScaffoldMessengerState? messenger, String message) => messenger
+  ?..hideCurrentSnackBar()
+  ..showSnackBar(appSnackBar(message));
 
 class _PolicyDocumentRow extends StatelessWidget {
   const _PolicyDocumentRow({

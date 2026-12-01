@@ -114,7 +114,7 @@ class _NoteSheet extends StatelessWidget {
       _NoteSensesSection(
         number: number(),
         rows: <_NoteSenseRow>[
-          // 색 and 점성 come first where the drink's look is noted: the one
+          // 색상 and 점성 come first where the drink's look is noted: the one
           // chosen when read, every option in edit mode.
           if (note.appearance case final appearance?
               when entries == null || entries.settled)
@@ -158,7 +158,7 @@ class _NoteSheet extends StatelessWidget {
               ),
             ),
             for (final (key, label, gauges) in [
-              ('palate', '맛', questions.gauges.palate),
+              ('palate', '맛과 질감', questions.gauges.palate),
               ('finish', '여운', questions.gauges.finish),
             ])
               if (gauges.isNotEmpty)
@@ -184,7 +184,7 @@ class _NoteSheet extends StatelessWidget {
             ),
             (
               key: 'palate',
-              label: '맛',
+              label: '맛과 질감',
               wide: false,
               wrong: false,
               content: Column(
@@ -244,7 +244,7 @@ typedef _NoteSenseRow = ({
   bool wrong,
 });
 
-/// 상세 기록: 색 and 점성, then 향, 맛 and 여운, in one box, as a two-column table: a small grey name at
+/// 상세 기록: 색상 and 점성, then 향, 맛과 질감 and 여운, in one box, as a two-column table: a small grey name at
 /// the left, what the reader answered at the right, a thin rule between
 /// rows.
 class _NoteSensesSection extends StatelessWidget {
@@ -253,7 +253,7 @@ class _NoteSensesSection extends StatelessWidget {
   final String number;
   final List<_NoteSenseRow> rows;
 
-  static const labelWidth = 44.0;
+  static const labelWidth = 72.0;
 
   Widget _row(_NoteSenseRow row, {required bool first}) {
     final label = Text(row.label, style: _NoteText.muted);

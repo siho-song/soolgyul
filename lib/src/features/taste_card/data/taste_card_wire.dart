@@ -50,6 +50,7 @@ abstract final class TasteCardWire {
               snapshotRef: card.snapshotRef,
               conversionToken: conversion.conversionToken,
             ),
+      wire: card.toJson(),
     );
   }
 

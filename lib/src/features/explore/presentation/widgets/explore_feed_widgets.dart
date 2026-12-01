@@ -65,7 +65,10 @@ class ExploreArticleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: '이야기 열기',
+    label: articleSpokenName(article),
+    hint: '이야기 열기',
+    excludeSemantics: true,
+    onTap: onPressed,
     child: ClipRRect(
       key: ValueKey<String>('explore-article-${article.id}'),
       borderRadius: BorderRadius.circular(AppRadii.compactCard),

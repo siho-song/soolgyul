@@ -90,6 +90,9 @@ class SocialAuthService implements SocialAuthGateway {
   }
 
   @override
+  String? get signedInAccountId => _client.auth.currentUser?.id;
+
+  @override
   String? get signedInEmail {
     final email = _client.auth.currentUser?.email?.trim() ?? '';
     return email.isEmpty ? null : email;

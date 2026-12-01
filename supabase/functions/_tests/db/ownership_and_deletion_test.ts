@@ -274,7 +274,7 @@ Deno.test("ownership and deletion", async (t) => {
     async () => {
       await rejects(
         () => convert(ids.owner, "0".repeat(64)),
-        "proof is invalid or expired",
+        "proof is invalid",
         "wrong session digest",
       );
       // An account scheduled for deletion cannot claim a card.
@@ -316,7 +316,7 @@ Deno.test("ownership and deletion", async (t) => {
       );
       await rejects(
         () => convert(ids.other),
-        "owned by another account",
+        "anonymous_result_claimed",
         "another account converting",
       );
     },
@@ -381,6 +381,13 @@ Deno.test("ownership and deletion", async (t) => {
           "display_name_invalid",
           "punctuation",
         );
+        for (const loose of ["ㅋㅋ", "ㅇㅇ", "민ㅈ", "ㅏㅏ"]) {
+          await rejects(
+            () => rename(loose),
+            "display_name_invalid",
+            `loose letter in ${loose}`,
+          );
+        }
 
         const inquiry = (content: string) =>
           one<string>(

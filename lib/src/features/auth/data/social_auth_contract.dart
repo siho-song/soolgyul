@@ -15,6 +15,9 @@ abstract interface class SocialAuthGateway {
   /// The provider of the current session, or null when signed out.
   SocialAuthProvider? get signedInProvider;
 
+  /// The id of the signed-in account, or null when signed out.
+  String? get signedInAccountId;
+
   /// The email of the signed-in account; null when signed out, and for an
   /// account that has none (some Kakao accounts give no email).
   String? get signedInEmail;

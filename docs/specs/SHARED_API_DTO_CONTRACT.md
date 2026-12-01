@@ -25,7 +25,7 @@ endpoint, field, enum을 바꾸면 TypeScript, Dart, fixture를 한 변경으로
 | `taste-card-results` | 저장된 술결카드 한 건 조회·다시 쓰기·삭제, `/answers`로 그 답, `/note`로 고친 답의 노트 미리보기 |
 | `taste-card-conversions` | 익명 final 결과를 로그인한 계정으로 전환 |
 | `complete-profile` | 필수 프로필과 약관 동의 제출 |
-| `account-deletion` | 탈퇴 상태 조회, 탈퇴 요청, 유예 기간 내 복구 |
+| `account-deletion` | 탈퇴 요청, 로그인이 끝난 폰에 그 계정이 탈퇴 예정인지 알려 주기 (`/after-sign-out`) |
 | `account-retention-purge` | 예약 작업 전용. 유예 기간이 끝난 탈퇴 계정의 보존·삭제 처리 |
 | `taste-fit` | 검색 결과 상품마다 사용자의 기록(답)으로 취향 적합도 판정 |
 | `admin-article-photos` | 관리자 웹 전용. 게시글 사진의 서명된 업로드 주소 발급과 사진 삭제 |

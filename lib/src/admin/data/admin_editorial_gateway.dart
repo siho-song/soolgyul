@@ -32,6 +32,10 @@ abstract interface class AdminEditorialGateway {
   /// sort order 0 and is the cover, the next 1, and so on.
   Future<void> reorderMedia(String articleId, List<String> mediaIds);
 
+  /// Stores what a screen reader says for each named photo of an article;
+  /// `null` clears it.
+  Future<void> describeMedia(String articleId, Map<String, String?> altTexts);
+
   /// Every notice and FAQ answer, whatever its status.
   Future<List<AdminSitePost>> fetchSitePosts();
 
@@ -76,6 +80,7 @@ enum AdminEditorialOperation {
   upload,
   deleteMedia,
   reorderMedia,
+  describeMedia,
 }
 
 class AdminEditorialException implements Exception {

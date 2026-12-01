@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 
 import '../../../../core/sensory/sensory_gauges.dart';
@@ -76,6 +77,28 @@ class _SensoryGaugeRowState extends State<SensoryGaugeRow> {
   /// The step the drag under way last chose, so each is handed over once.
   int? _dragged;
 
+  /// Where the finger of the drag under way came down.
+  Offset? _dragDown;
+
+  /// Whether the drag under way moves the choice: null until the finger
+  /// has moved far enough to tell, then true only for a sideways drag. On a
+  /// page that does not scroll the drag is given even an up-and-down
+  /// movement, which must leave the choice as it is.
+  bool? _dragSideways;
+
+  /// Moves the choice to the step under [position] once the drag that
+  /// came down at [_dragDown] has gone clearly sideways.
+  void _dragAt(Offset position, int Function(double x) stepAt) {
+    final down = _dragDown;
+    if (down == null) return;
+    final moved = position - down;
+    if (_dragSideways == null) {
+      if (moved.distance < kTouchSlop) return;
+      _dragSideways = moved.dx.abs() > moved.dy.abs();
+    }
+    if (_dragSideways!) _dragTo(stepAt(position.dx));
+  }
+
   void _dragTo(int step) {
     if (step == _dragged) return;
     _dragged = step;
@@ -94,12 +117,15 @@ class _SensoryGaugeRowState extends State<SensoryGaugeRow> {
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
         // Sideways only, so the page under it still scrolls up and down.
-        onHorizontalDragStart: (details) {
+        onHorizontalDragDown: (details) {
+          _dragDown = details.localPosition;
+          _dragSideways = null;
           _dragged = widget.level;
-          _dragTo(stepAt(details.localPosition.dx));
         },
+        onHorizontalDragStart: (details) =>
+            _dragAt(details.localPosition, stepAt),
         onHorizontalDragUpdate: (details) =>
-            _dragTo(stepAt(details.localPosition.dx)),
+            _dragAt(details.localPosition, stepAt),
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minHeight: AppSizes.minimumTapTarget,

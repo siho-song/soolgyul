@@ -264,7 +264,10 @@ class _Balloon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Header: the term and its kind on the left, then the header action
-    // and ✕ at the right edge.
+    // and ✕ at the right edge, each taking a tap in its own 44 box so a
+    // touch meant for one does not land on the other. The boxes reach into
+    // the room the balloon's padding left above and right of them, so the
+    // marks sit where they always did.
     final header = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
@@ -288,7 +291,7 @@ class _Balloon extends StatelessWidget {
           key: const ValueKey<String>('term-tooltip-close'),
           onPressed: onClose,
           tooltip: '설명 닫기',
-          size: AppIconButtonSize.mini,
+          size: AppIconButtonSize.compact,
           // The app's own ✕, as the header's close and the search field's
           // clear; at this size it spans the 12 points the balloon allows.
           child: const AppIcon(
@@ -302,8 +305,8 @@ class _Balloon extends StatelessWidget {
     final body = Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.md,
+        0,
+        AppSpacing.xs,
         AppSpacing.md + AppSpacing.xxs,
       ),
       child: Column(
@@ -311,15 +314,17 @@ class _Balloon extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           header,
-          const SizedBox(height: AppSpacing.xs),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              padding: const EdgeInsets.only(
+                right: AppSpacing.sm + AppSpacing.xs,
+              ),
               child: KeptText(text, style: AppTextStyles.modalBody),
             ),
           ),
           if (action case (final label, final run))
-            Align(
+            Container(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
               alignment: Alignment.centerRight,
               child: TextButton(
                 key: const ValueKey<String>('term-tooltip-action'),
@@ -356,6 +361,9 @@ class _BalloonPainter extends CustomPainter {
 
   final double tailX;
   final bool above;
+
+  static const _fill = Color(0xFFFFFDF9);
+  static final _edge = AppColors.actionPrimary.withValues(alpha: .45);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -421,7 +429,7 @@ class _BalloonPainter extends CustomPainter {
         )
         ..close();
     }
-    for (final shadow in AppShadows.floatingControl) {
+    for (final shadow in AppShadows.balloon) {
       canvas.drawPath(
         path.shift(shadow.offset),
         Paint()
@@ -429,13 +437,15 @@ class _BalloonPainter extends CustomPainter {
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadow.blurSigma),
       );
     }
-    canvas.drawPath(path, Paint()..color = AppColors.surfaceCanvas);
+    // A shade lighter than the paper, edged in the app's brown, so the
+    // balloon stands apart from the card's own text.
+    canvas.drawPath(path, Paint()..color = _fill);
     canvas.drawPath(
       path,
       Paint()
-        ..color = AppColors.borderSubtle
+        ..color = _edge
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
+        ..strokeWidth = 1.2,
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:soolgyul/src/core/analytics.dart';
+import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
@@ -19,6 +20,7 @@ import 'package:soolgyul/src/features/taste_fit/presentation/label_scan_flow.dar
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_reading_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_shots_review_screen.dart';
+import 'package:soolgyul/src/widgets/failure_words.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_fit_judgments.dart';
@@ -74,10 +76,11 @@ BottleCut _montesCut(double left) =>
 /// Finds each drink by the word of its name a query holds, and its check
 /// of the bottle's photo is sure of the first candidate.
 class _Catalog with SearchManyByOne {
-  _Catalog({this.fails = 0});
+  _Catalog({this.fails = 0, this.cause});
 
-  /// How many searches fail before they answer.
+  /// How many searches fail before they answer, and with what.
   int fails;
+  final Object? cause;
   int judged = 0;
 
   /// The drinks the check answers of only when its completer is completed.
@@ -87,7 +90,7 @@ class _Catalog with SearchManyByOne {
   Future<CatalogMatches> search(String query, {int offset = 0}) async {
     if (fails > 0) {
       fails -= 1;
-      throw const CatalogSearchException();
+      throw CatalogSearchException(cause: cause);
     }
     return CatalogMatches(<CatalogDrink>[
       for (final MapEntry(:key, :value) in _byName.entries)
@@ -678,6 +681,68 @@ void main() {
 
     await _tap(tester, 'label-camera-results');
     expect(find.text(_ardbeg.displayName), findsOneWidget);
+  });
+
+  testWidgets('a reading whose connection failed says so', (tester) async {
+    await _open(
+      tester,
+      photos: <String, List<BottleCut>>{
+        'a.jpg': <BottleCut>[_ardbegCut(.05)],
+      },
+      catalog: _Catalog(fails: 2, cause: ConnectionFailure('no route')),
+    );
+    await _shoot(tester, 'a.jpg');
+    await _tap(tester, 'label-camera-results');
+    expect(find.text(ConnectionFailureWords.title), findsOneWidget);
+    expect(find.text(ConnectionFailureWords.description), findsOneWidget);
+    expect(find.text(labelReadingFailedTitle), findsNothing);
+  });
+
+  testWidgets('closing the finds says they can be seen again only when some '
+      'were kept on 최근 스캔한 술', (tester) async {
+    final photos = <String, List<BottleCut>>{
+      'a.jpg': <BottleCut>[_ardbegCut(.05)],
+      'm.jpg': <BottleCut>[_montesCut(.05)],
+    };
+    await _open(tester, photos: photos);
+    await _shoot(tester, 'a.jpg');
+    await _tap(tester, 'label-camera-results');
+    await _tap(tester, 'label-results-close');
+    expect(find.text(labelResultsLeaveTitle), findsOneWidget);
+    expect(find.text(labelResultsLeaveBody), findsOneWidget);
+    await _tap(tester, 'label-leave');
+
+    // A bottle without a face is not kept.
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await _shoot(tester, 'm.jpg');
+    await _tap(tester, 'label-camera-results');
+    await _tap(tester, 'label-results-close');
+    expect(find.text(labelResultsLeaveTitle), findsOneWidget);
+    expect(find.text(labelResultsLeaveBody), findsNothing);
+  });
+
+  testWidgets('a small photo and its ✕ are named by their place, and a tap '
+      'just beside the ✕ still takes the photo out', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _open(
+      tester,
+      photos: <String, List<BottleCut>>{
+        'a.jpg': <BottleCut>[_ardbegCut(.05)],
+        'b.jpg': <BottleCut>[_glenfiddichCut(.05)],
+      },
+    );
+    await _shoot(tester, 'a.jpg');
+    await _shoot(tester, 'b.jpg');
+    await _tap(tester, 'label-camera-shots');
+    expect(find.bySemanticsLabel(labelShotsThumbLabel(2)), findsOneWidget);
+    expect(find.bySemanticsLabel(labelShotsDeleteLabel(2)), findsOneWidget);
+
+    final x = tester.getCenter(_key('label-shot-delete-1'));
+    await tester.tapAt(x + const Offset(-16, 16));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 1'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('verdicts that did not come are asked for again without '

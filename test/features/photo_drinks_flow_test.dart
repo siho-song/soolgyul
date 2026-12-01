@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:soolgyul/src/core/analytics.dart';
+import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
@@ -10,9 +11,12 @@ import 'package:soolgyul/src/features/taste_fit/data/label_layout.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_results_screen.dart';
+import 'package:soolgyul/src/features/taste_fit/presentation/label_scan_flow.dart'
+    show labelCameraLeaveTitle;
 import 'package:soolgyul/src/features/taste_fit/presentation/photo_drinks_flow.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_reading_screen.dart';
+import 'package:soolgyul/src/widgets/failure_words.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_fit_judgments.dart';
@@ -57,11 +61,13 @@ class _Reader implements ListPhotoReader {
 }
 
 /// Names what each photo's line says, as the server would; fails [fails]
-/// times first.
+/// times first, and always on the photos of [failing], with [cause].
 class _Catalog with SearchManyByOne {
-  _Catalog({this.fails = 0});
+  _Catalog({this.fails = 0, this.failing = const <String>{}, this.cause});
 
   int fails;
+  final Set<String> failing;
+  final Object? cause;
 
   /// What each photo asked about was said to be a list of.
   final List<PhotoList> asked = <PhotoList>[];
@@ -79,9 +85,9 @@ class _Catalog with SearchManyByOne {
 
   Future<List<CatalogDrink>> name(List<PhotoLine> lines, PhotoList list) async {
     asked.add(list);
-    if (fails > 0) {
-      fails -= 1;
-      throw const FitListException();
+    if (fails > 0 || failing.contains(lines.first.text)) {
+      if (fails > 0) fails -= 1;
+      throw FitListException(cause: cause);
     }
     return _photos[lines.first.text]!;
   }
@@ -109,7 +115,8 @@ TasteFitResponse _fit(Map<String, TasteFitBadge> badges) => TasteFitResponse(
 
 /// A page with a button that opens the flow over it, as home does; each
 /// pick hands over the next of [photos], or the next batch of [batches];
-/// [asks] records whether each pick was asked for from the list.
+/// [asks] records whether each pick was asked for from the list, and
+/// [kept] the photos each pick opened with.
 Future<List<TasteFitSelection>> _open(
   WidgetTester tester, {
   List<String> photos = const <String>[],
@@ -118,6 +125,7 @@ Future<List<TasteFitSelection>> _open(
   _Catalog? catalog,
   _Reader? reader,
   List<bool>? asks,
+  List<List<String>>? kept,
   FitJudgmentLog? judgments,
   Analytics analytics = const NoAnalytics(),
 }) async {
@@ -128,6 +136,7 @@ Future<List<TasteFitSelection>> _open(
       <List<String>>[
         for (final photo in photos) <String>[photo],
       ];
+  final keptLog = kept;
   useTestViewport(tester);
   await tester.pumpWidget(
     MaterialApp(
@@ -141,13 +150,20 @@ Future<List<TasteFitSelection>> _open(
                 list: list,
                 catalogSearchGateway: search,
                 reader: reader ?? _Reader(),
-                pickPhotos: ({bool more = false}) async {
-                  asks?.add(more);
-                  return <XFile>[
-                    if (picks.isNotEmpty)
-                      for (final photo in picks.removeAt(0)) XFile(photo),
-                  ];
-                },
+                pickPhotos:
+                    ({
+                      bool more = false,
+                      List<XFile> kept = const <XFile>[],
+                    }) async {
+                      asks?.add(more);
+                      keptLog?.add(<String>[
+                        for (final photo in kept) photo.path,
+                      ]);
+                      return <XFile>[
+                        if (picks.isNotEmpty)
+                          for (final photo in picks.removeAt(0)) XFile(photo),
+                      ];
+                    },
                 tasteFitGateway: _sakeFit,
                 onSelect: selected.add,
                 judgments: judgments ?? FitJudgmentLog(_kept(search)),
@@ -305,8 +321,24 @@ void main() {
     expect(_listed, findsNWidgets(3));
   });
 
-  testWidgets('one of several photos whose answer did not come fails the '
-      'reading, and trying again reads them all', (tester) async {
+  testWidgets('one of several photos whose answer did not come is left '
+      'out, and the others are listed', (tester) async {
+    await _open(
+      tester,
+      batches: <List<String>>[
+        <String>['cart', 'deal'],
+      ],
+      list: PhotoList.menu,
+      catalog: _Catalog(failing: <String>{'deal'}),
+    );
+    expect(find.text(labelReadingFailedTitle), findsNothing);
+    expect(_listed, findsNWidgets(2));
+    expect(_row(_dassai), findsOneWidget);
+    expect(_row(_montes), findsNothing);
+  });
+
+  testWidgets('photos none of which was answered fail the reading, and '
+      'trying again reads them all', (tester) async {
     final reader = _Reader();
     await _open(
       tester,
@@ -314,14 +346,87 @@ void main() {
         <String>['cart', 'deal'],
       ],
       list: PhotoList.menu,
-      catalog: _Catalog(fails: 1),
+      catalog: _Catalog(fails: 2),
       reader: reader,
     );
     expect(find.text(labelReadingFailedTitle), findsOneWidget);
+    expect(find.text(labelReadingFailedNote), findsOneWidget);
     await tester.tap(_key('label-reading-retry'));
     await tester.pumpAndSettle();
     expect(reader.read, <String>['cart', 'deal', 'cart', 'deal']);
     expect(_listed, findsNWidgets(3));
+  });
+
+  testWidgets('a reading whose connection failed says so', (tester) async {
+    await _open(
+      tester,
+      photos: <String>['cart'],
+      catalog: _Catalog(
+        fails: 1,
+        cause: ConnectionFailure(StateError('offline')),
+      ),
+    );
+    expect(find.text(ConnectionFailureWords.title), findsOneWidget);
+    expect(find.text(ConnectionFailureWords.description), findsOneWidget);
+    expect(find.text(labelReadingFailedTitle), findsNothing);
+  });
+
+  testWidgets('back from the reading of a menu opens its camera with the '
+      'photos kept, whose photos are read; from 더 찍기 the camera closed '
+      'leads back to the list', (tester) async {
+    final reader = _Reader();
+    final kept = <List<String>>[];
+    final asks = <bool>[];
+    final catalog = _Catalog(fails: 2, failing: <String>{'lost'});
+    await _open(
+      tester,
+      batches: <List<String>>[
+        <String>['cart', 'deal'],
+        <String>['cart', 'deal', 'none'],
+        <String>['lost'],
+        <String>[],
+      ],
+      list: PhotoList.menu,
+      catalog: catalog,
+      reader: reader,
+      kept: kept,
+      asks: asks,
+    );
+    expect(find.text(labelReadingFailedTitle), findsOneWidget);
+
+    await tester.tap(find.byTooltip('이전 화면으로 이동'));
+    await tester.pumpAndSettle();
+    expect(kept.last, <String>['cart', 'deal']);
+    expect(asks.last, isFalse);
+    expect(_listed, findsNWidgets(3));
+    expect(reader.read.skip(2), <String>['cart', 'deal', 'none']);
+
+    await tester.tap(find.text(labelResultsMoreLabel));
+    await tester.pumpAndSettle();
+    expect(find.text(labelReadingFailedTitle), findsOneWidget);
+    await tester.tap(find.byTooltip('이전 화면으로 이동'));
+    await tester.pumpAndSettle();
+    expect(kept.last, <String>['lost']);
+    expect(asks.last, isTrue);
+    expect(find.byType(LabelResultsScreen), findsOneWidget);
+    expect(_listed, findsNWidgets(3));
+  });
+
+  testWidgets('back from the first reading of a menu, the camera closed leaves '
+      'for home', (tester) async {
+    await _open(
+      tester,
+      batches: <List<String>>[
+        <String>['cart'],
+        <String>[],
+      ],
+      list: PhotoList.menu,
+      catalog: _Catalog(fails: 1),
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+    expect(find.byType(PhotoDrinksFlow), findsNothing);
   });
 
   testWidgets('the menu camera closed without a photo hands over none, and '
@@ -364,6 +469,37 @@ void main() {
     await tester.tap(find.byTooltip('결과로 돌아가기'));
     await tester.pumpAndSettle();
     expect(find.text('more'), findsOneWidget);
+  });
+
+  testWidgets('the menu camera opened with photos kept shows them in its '
+      'stack, and closing asks first', (tester) async {
+    useTestViewport(tester);
+    List<XFile>? handed;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async => handed = await shootMenu(
+                Navigator.of(context),
+                kept: <XFile>[XFile('cart'), XFile('deal')],
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(_key('label-camera-shots'), findsOneWidget);
+    await tester.tap(find.byTooltip('촬영 닫기'));
+    await tester.pumpAndSettle();
+    expect(find.text(labelCameraLeaveTitle), findsOneWidget);
+    await tester.tap(_key('menu-camera-leave'));
+    await tester.pumpAndSettle();
+    expect(handed, isEmpty);
   });
 
   testWidgets('a photo that names no catalog drink says on a menu to shoot '
@@ -416,13 +552,16 @@ void main() {
     expect(_listed, findsNothing);
   });
 
-  testWidgets('closing the list asks first, and is counted with what it '
-      'held', (tester) async {
+  testWidgets('closing the list asks first, saying it can be seen again '
+      'only when it was kept, and is counted with what it held', (
+    tester,
+  ) async {
     final counted = _Counted();
     await _open(tester, photos: <String>['cart'], analytics: counted);
     await tester.tap(_key('label-results-close'));
     await tester.pumpAndSettle();
     expect(find.text(photoDrinksLeaveTitle), findsOneWidget);
+    expect(find.text(photoDrinksLeaveBody), findsOneWidget);
     await tester.tap(_key('photo-drinks-leave'));
     await tester.pumpAndSettle();
     expect(find.text('open'), findsOneWidget);
@@ -434,5 +573,12 @@ void main() {
         'found: ',
       ),
     );
+
+    // Nothing kept: a list with no drink.
+    await _open(tester, photos: <String>['none']);
+    await tester.tap(_key('label-results-close'));
+    await tester.pumpAndSettle();
+    expect(find.text(photoDrinksLeaveTitle), findsOneWidget);
+    expect(find.text(photoDrinksLeaveBody), findsNothing);
   });
 }

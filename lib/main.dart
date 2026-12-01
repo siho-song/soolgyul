@@ -19,7 +19,9 @@ import 'src/core/contract/supabase_api_call.dart';
 import 'src/core/errors/error_report.dart';
 import 'src/core/google_analytics.dart';
 import 'src/core/saved_views.dart';
+import 'src/core/browser_keep.dart';
 import 'src/core/secure_session_storage.dart';
+import 'src/core/supabase/refused_session_watch.dart';
 import 'src/core/supabase/time_limited_client.dart';
 import 'src/widgets/app_input_popup.dart';
 import 'src/widgets/app_network_image.dart';
@@ -74,6 +76,11 @@ Future<void> main() => runWithErrorReporting(
 
 const _keyboardHeightKey = 'keyboard_height';
 
+/// The app's connection to its server, which also hears a session refused
+/// because the account's deletion was asked for on another phone. One for
+/// the run: a start tried again keeps it.
+final _serverConnection = RefusedSessionWatch(TimeLimitedClient());
+
 /// Everything the app needs before its first screen. A step that fails
 /// leaves the member on [AppStart]'s retry, which runs this again.
 Future<Widget> _startApp() async {
@@ -90,7 +97,7 @@ Future<Widget> _startApp() async {
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabasePublishableKey,
-    httpClient: TimeLimitedClient(),
+    httpClient: _serverConnection,
     authOptions: FlutterAuthClientOptions(
       authFlowType: AuthFlowType.pkce,
       // On a phone the app finishes its own login links (SocialAuthService);
@@ -158,7 +165,15 @@ Future<Widget> _startApp() async {
         'https://play.google.com/store/apps/details?id=${installed.packageName}',
       _ => null,
     },
-    child: _app(supabaseClient, api, savedViews, socialAuth),
+    child: _app(
+      supabaseClient,
+      api,
+      savedViews,
+      socialAuth,
+      // A web visitor's answers and card stay in their browser for a page
+      // loaded anew.
+      browserKeep: kIsWeb ? LocalBrowserKeep(preferences) : null,
+    ),
   );
 }
 
@@ -176,8 +191,9 @@ Widget _app(
   SupabaseClient supabaseClient,
   SoolgyulApi api,
   SavedViewFiles savedViews,
-  SocialAuthService socialAuth,
-) {
+  SocialAuthService socialAuth, {
+  BrowserKeep? browserKeep,
+}) {
   // One gateway makes and opens the cards and corrects their answers.
   final tasteCard = SupabaseTasteCardGateway(
     supabaseClient,
@@ -194,6 +210,10 @@ Widget _app(
       api,
       loadProviderProof: socialAuth.prepareDeletionProof,
       signOutHere: () => supabaseClient.auth.signOut(scope: SignOutScope.local),
+      refusedSessions: _serverConnection.refused,
+      sessionTokens: supabaseClient.auth.onAuthStateChange.map(
+        (state) => state.session?.accessToken,
+      ),
     ),
     cardCountLoader: () async => (await api.getMyRecordSummary()).cardCount,
     savedDrinksGateway: ContractSavedDrinksGateway(api),
@@ -235,6 +255,7 @@ Widget _app(
       saved: savedViews,
     ),
     savedViews: savedViews,
+    browserKeep: browserKeep,
   );
   // Warming on the web downloads every bundled picture (some 10 MB) to
   // show the few its onboarding draws; those load as they are shown.

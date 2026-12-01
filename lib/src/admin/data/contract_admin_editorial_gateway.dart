@@ -186,6 +186,16 @@ class ContractAdminEditorialGateway implements AdminEditorialGateway {
   );
 
   @override
+  Future<void> describeMedia(String articleId, Map<String, String?> altTexts) =>
+      _run(
+        AdminEditorialOperation.describeMedia,
+        () => _api.describeAdminArticlePhotos(
+          articleId: articleId,
+          altTexts: altTexts,
+        ),
+      );
+
+  @override
   Future<List<AdminSitePost>> fetchSitePosts() =>
       _run(AdminEditorialOperation.load, _api.listAdminSitePosts);
 
@@ -313,6 +323,7 @@ class ContractAdminEditorialGateway implements AdminEditorialGateway {
       assetPath: appAsset,
       sortOrder: order,
       publicUrl: _api.url(photo.url),
+      altText: photo.altText,
     );
   }
 

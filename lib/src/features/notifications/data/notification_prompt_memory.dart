@@ -39,8 +39,9 @@ abstract interface class NotificationPromptMemory {
   /// The member was asked at [at] and did not turn notifications on.
   Future<void> rememberAsked(DateTime at);
 
-  /// The member turned notifications off by hand: no more asking.
-  Future<void> rememberTurnedOff();
+  /// The member turned notifications off by hand, or answered at sign-up:
+  /// no more asking.
+  Future<void> stopAsking();
 }
 
 class DeviceNotificationPromptMemory implements NotificationPromptMemory {
@@ -85,7 +86,7 @@ class DeviceNotificationPromptMemory implements NotificationPromptMemory {
   }
 
   @override
-  Future<void> rememberTurnedOff() async {
+  Future<void> stopAsking() async {
     final asksKey = _asksKey;
     if (asksKey == null) return;
     final preferences = await SharedPreferences.getInstance();

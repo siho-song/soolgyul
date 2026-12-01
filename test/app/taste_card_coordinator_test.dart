@@ -356,7 +356,16 @@ void main() {
   });
 
   test('a saved card the connection kept from opening says so; one the '
-      'server could not give is the card not read', () async {
+      'server no longer has was deleted, and the lists read again', () async {
+    var gone = 0;
+    coordinator = TasteCardCoordinator(
+      _Host(router),
+      AppGateways(
+        sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+        tasteCard: cards,
+      ),
+      onRecordGone: () => gone++,
+    );
     unawaited(coordinator.open(_card.resultId));
     await pumpEventQueue();
     cards.opened.completeError(
@@ -379,7 +388,102 @@ void main() {
       ),
     );
     await pumpEventQueue();
-    expect(coordinator.state.phase, TasteCardFlowPhase.failure);
+    expect(coordinator.state.phase, TasteCardFlowPhase.deleted);
+    expect(gone, 1);
+  });
+
+  group('a record whose login has ended', () {
+    late List<TasteCardViewContext> ended;
+
+    TasteCardCoordinator coordinatorFor({bool isWeb = false}) =>
+        TasteCardCoordinator(
+          _Host(router),
+          AppGateways(
+            sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+            tasteCard: cards,
+            isWeb: isWeb,
+          ),
+          onSessionEnded: ended.add,
+        );
+
+    setUp(() => ended = <TasteCardViewContext>[]);
+
+    test('in the app is not sent without the login, and waits for it, '
+        'first record or not', () async {
+      coordinator = coordinatorFor();
+      cards.signedIn = false;
+      await submit();
+      await coordinator.submit(
+        context: TasteCardViewContext.firstOnboarding,
+        requireAuthenticated: false,
+        buildRequest: _request,
+      );
+      expect(cards.requests, isEmpty);
+      expect(ended, <TasteCardViewContext>[
+        TasteCardViewContext.repeatRecord,
+        TasteCardViewContext.firstOnboarding,
+      ]);
+      expect(coordinator.state.phase, TasteCardFlowPhase.idle);
+      expect(router.currentRoute, AppRoute.recordQuestions);
+    });
+
+    test('in the app, refused by the server or met by the visitors\' '
+        'limit, waits for the login; another failure is said', () async {
+      coordinator = coordinatorFor();
+      for (final code in <String>[
+        'authorization_rejected',
+        'authorization_required',
+        'anonymous_generation_limit_reached',
+      ]) {
+        unawaited(submit());
+        cards.answers.last.completeError(
+          TasteCardGatewayException(
+            TasteCardGatewayOperation.create,
+            code: code,
+          ),
+        );
+        await pumpEventQueue();
+        expect(coordinator.state.phase, TasteCardFlowPhase.idle);
+      }
+      expect(ended, hasLength(3));
+
+      unawaited(submit());
+      cards.answers.last.completeError(
+        const TasteCardGatewayException(
+          TasteCardGatewayOperation.create,
+          code: 'catalog_item_not_found',
+        ),
+      );
+      await pumpEventQueue();
+      expect(coordinator.state.phase, TasteCardFlowPhase.failure);
+      expect(ended, hasLength(3));
+    });
+
+    test('on the web a visitor past the limit is told so, with when a card '
+        'may be made again', () async {
+      coordinator = coordinatorFor(isWeb: true);
+      cards.signedIn = false;
+      unawaited(
+        coordinator.submit(
+          context: TasteCardViewContext.firstOnboarding,
+          requireAuthenticated: false,
+          buildRequest: _request,
+        ),
+      );
+      await pumpEventQueue();
+      final retryAt = DateTime.utc(2026, 12, 3, 6, 20);
+      cards.answers.last.completeError(
+        TasteCardGatewayException(
+          TasteCardGatewayOperation.create,
+          code: 'anonymous_generation_limit_reached',
+          retryAt: retryAt,
+        ),
+      );
+      await pumpEventQueue();
+      expect(coordinator.state.phase, TasteCardFlowPhase.visitorLimit);
+      expect(coordinator.state.visitorRetryAt, retryAt);
+      expect(ended, isEmpty);
+    });
   });
 
   test('a look changed is another request, as the look is sent with the '

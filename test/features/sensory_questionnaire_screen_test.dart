@@ -470,6 +470,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('on a page too short to scroll, a drag up or down that starts '
+      'on a gauge leaves its choice; a sideways one still moves it', (
+    tester,
+  ) async {
+    final flow = flowAt(SensoryPage.palate);
+    await pump(tester, flow);
+    final scrollables = tester.stateList<ScrollableState>(
+      find.byType(Scrollable),
+    );
+    expect(
+      scrollables.every((state) => state.position.maxScrollExtent == 0),
+      isTrue,
+      reason: 'the page must not scroll for this check',
+    );
+    await tap(tester, 'gauge:body:2');
+    expect(flow.level('body'), 2);
+
+    // Straight down, and down with a little sideways, from another step.
+    for (final move in const [Offset(0, 80), Offset(12, -70)]) {
+      final drag = await tester.startGesture(stop(tester, 'body', 4));
+      for (var part = 1; part <= 4; part++) {
+        await drag.moveBy(move / 4);
+        await tester.pump();
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(flow.level('body'), 2, reason: 'moved by $move');
+    }
+
+    // Sideways, the choice follows the finger.
+    final drag = await tester.startGesture(stop(tester, 'body', 2));
+    await drag.moveBy(const Offset(24, 4));
+    await drag.moveTo(stop(tester, 'body', 5));
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(flow.level('body'), 5);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (name, category, style, axes) in [
     (
       'a sparkling wine',
@@ -530,7 +569,7 @@ void main() {
     var completed = 0;
     await pump(tester, flow, complete: () => completed++);
 
-    expect(find.text('아쉬웠던 부분이 있으면 골라주세요.'), findsOneWidget);
+    expect(find.text('아쉬웠던 부분이 있으면 골라 주세요.'), findsOneWidget);
     // No description under it: the sections follow the title.
     expect(find.textContaining('없다면 바로 저장'), findsNothing);
     expect(find.text('SKIP'), findsNothing);
@@ -539,7 +578,7 @@ void main() {
     // The three groups, top to bottom, each with its answers as chips.
     final groups = {
       'nose': ('향(Aroma)', ['aroma:nose:$first', 'aroma:nose:oak']),
-      'palate': ('맛 · 질감(Palate)', ['level:sweetness', 'level:tannin']),
+      'palate': ('맛과 질감(Palate)', ['level:sweetness', 'level:tannin']),
       'finish': (
         '여운(Finish)',
         ['level:finish_length', 'level:finish_character'],
@@ -663,7 +702,7 @@ void main() {
     expect(flow.current, SensoryPage.review);
     await pump(tester, flow);
     expect(find.byKey(const ValueKey('review-section:palate')), findsOneWidget);
-    expect(find.text('맛 · 질감(Palate)'), findsOneWidget);
+    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
     for (final (name, title) in [
       ('nose', '향(Aroma)'),
       ('finish', '여운(Finish)'),
@@ -760,7 +799,7 @@ void main() {
     Finder more(int tab) => find.byKey(ValueKey('aroma-more:$tab'));
 
     expect(more(0), findsOneWidget);
-    expect(find.text('더보기'), findsOneWidget);
+    expect(find.text('더 보기'), findsOneWidget);
     expect(
       find.descendant(of: more(0), matching: findAppIcon(AppIconAsset.expand)),
       findsOneWidget,
@@ -771,7 +810,7 @@ void main() {
     await tester.ensureVisible(more(0));
     await tester.pumpAndSettle();
     expect(
-      tester.getCenter(find.text('더보기')).dx,
+      tester.getCenter(find.text('더 보기')).dx,
       lessThan(tester.getCenter(find.byType(AromaPicker)).dx),
     );
     expect(
@@ -779,9 +818,9 @@ void main() {
       greaterThanOrEqualTo(tester.getBottomLeft(chip(first.chips[19].key)).dy),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('더보기')),
+      tester.getSemantics(find.bySemanticsLabel('더 보기')),
       isSemantics(
-        label: '더보기',
+        label: '더 보기',
         isButton: true,
         isExpanded: false,
         hasTapAction: true,
@@ -793,7 +832,7 @@ void main() {
       expect(chip(each.key), findsOneWidget);
     }
     expect(find.text('접기'), findsOneWidget);
-    expect(find.text('더보기'), findsNothing);
+    expect(find.text('더 보기'), findsNothing);
     expect(
       find.descendant(
         of: more(0),
@@ -819,7 +858,7 @@ void main() {
     // 접기 hides the rest again; a pick it hides stays picked.
     await tap(tester, 'aroma-more:0');
     expect(chip(first.chips.last.key), findsNothing);
-    expect(find.text('더보기'), findsOneWidget);
+    expect(find.text('더 보기'), findsOneWidget);
     expect(flow.aromas, {first.chips.last.key});
     expect(tester.takeException(), isNull);
   });

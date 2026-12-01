@@ -1,6 +1,10 @@
 // Schedules the signed-in member's withdrawal (the contract's
-// requestMyAccountDeletion) after checking each linked social login.
+// requestMyAccountDeletion) after checking each linked social login, and
+// tells a phone whose sign-in has ended whether that was the account's
+// deletion (getDeletionStateAfterSignOut).
+import { jwtVerify, type JWTVerifyGetKey } from "npm:jose@6.2.18";
 import { allowedOrigin, corsHeaders } from "../_shared/http.ts";
+import { sessionKeys } from "../_shared/auth.ts";
 import {
   DeletionError,
   type Environment,
@@ -13,6 +17,8 @@ import {
   serviceRoleHeaders,
 } from "../_shared/supabase.ts";
 import type {
+  GetDeletionStateAfterSignOutRequest,
+  GetDeletionStateAfterSignOutResponse,
   RequestMyAccountDeletionRequest,
   RequestMyAccountDeletionResponse,
 } from "../_shared/contract/api.g.ts";
@@ -21,6 +27,7 @@ export async function handleAccountDeletion(
   request: Request,
   env: Environment = Deno.env.get,
   fetcher: typeof fetch = boundedFetch,
+  keys?: JWTVerifyGetKey,
 ): Promise<Response> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -39,15 +46,25 @@ export async function handleAccountDeletion(
     return reply(405, { error_code: "method_not_allowed" });
   }
   try {
-    const account = await signedInAccount(request, env, fetcher);
-    const raw = await request.text();
-    if (raw.length > 16384) throw new DeletionError("request_too_large", 413);
-    let body: Partial<RequestMyAccountDeletionRequest>;
-    try {
-      body = JSON.parse(raw);
-    } catch {
-      throw new DeletionError("invalid_request");
+    // A phone whose sign-in has just ended asks why with the token it
+    // last held, which Auth no longer takes.
+    if (new URL(request.url).pathname.endsWith("/after-sign-out")) {
+      const asked = await jsonBody<GetDeletionStateAfterSignOutRequest>(
+        request,
+      );
+      if (typeof asked?.access_token !== "string") {
+        throw new DeletionError("invalid_request");
+      }
+      const answer: GetDeletionStateAfterSignOutResponse = await signedOutState(
+        asked.access_token,
+        env,
+        fetcher,
+        keys,
+      );
+      return reply(200, answer);
     }
+    const account = await signedInAccount(request, env, fetcher);
+    const body = await jsonBody<RequestMyAccountDeletionRequest>(request);
     if (!body || typeof body !== "object" || typeof body.proof !== "object") {
       throw new DeletionError("invalid_request");
     }
@@ -66,6 +83,75 @@ export async function handleAccountDeletion(
         : "account_service_unavailable",
     });
   }
+}
+
+/** The request's JSON body; a body too large or not JSON is refused. */
+async function jsonBody<T>(request: Request): Promise<Partial<T>> {
+  const raw = await request.text();
+  if (raw.length > 16384) throw new DeletionError("request_too_large", 413);
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new DeletionError("invalid_request");
+  }
+}
+
+/**
+ * How long after its expiry a session token still tells whose it was: the
+ * seven days a deletion can be taken back, and one more.
+ */
+const SIGNED_OUT_LOOKBACK_SECONDS = 8 * 24 * 60 * 60;
+
+/**
+ * Whether the account of a session that has ended is set to be deleted:
+ * the only thing told on a token Auth has stopped taking. Its signature
+ * must still hold, and it may have expired within the lookback.
+ */
+async function signedOutState(
+  token: string,
+  env: Environment,
+  fetcher: typeof fetch,
+  keys?: JWTVerifyGetKey,
+): Promise<GetDeletionStateAfterSignOutResponse> {
+  const url = env("SUPABASE_URL");
+  const service = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !service) {
+    throw new DeletionError("server_configuration_missing", 503);
+  }
+  let userId: string;
+  try {
+    const { payload } = await jwtVerify(
+      token,
+      keys ?? sessionKeys(),
+      {
+        audience: "authenticated",
+        algorithms: ["ES256", "RS256"],
+        clockTolerance: SIGNED_OUT_LOOKBACK_SECONDS,
+      },
+    );
+    if (payload.role !== "authenticated" || typeof payload.sub !== "string") {
+      throw new Error("not a member's session");
+    }
+    userId = payload.sub;
+  } catch {
+    throw new DeletionError("authorization_rejected", 401);
+  }
+  const response = await fetcher(
+    url + "/rest/v1/users?select=deletion_requested_at,purged_at&id=eq." +
+      encodeURIComponent(userId),
+    { headers: serviceRoleHeaders(service) },
+  );
+  if (!response.ok) {
+    throw new DeletionError("account_service_unavailable", 503);
+  }
+  const [account] = await response.json();
+  return {
+    deletion_state: !account || account.purged_at
+      ? "purged"
+      : account.deletion_requested_at
+      ? "scheduled"
+      : "active",
+  };
 }
 
 /** The caller's account: who they are, and the calls made in their name. */
@@ -114,6 +200,8 @@ async function signedInAccount(
     if (!response.ok) {
       const failure = await response.json().catch(() => ({}));
       const known = [
+        // This session began before the deletion was asked for elsewhere.
+        "account_deletion_requested",
         "restore_window_closed",
         "active_account_required",
         "account_restore_unavailable",

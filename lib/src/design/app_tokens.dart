@@ -159,6 +159,13 @@ class AppShadows {
     BoxShadow(color: Color(0x16000000), blurRadius: 18, offset: Offset(0, 6)),
   ];
 
+  /// A term's balloon floats over the text it explains: a clear drop and a
+  /// tight contact shadow, so it reads as lifted off the page.
+  static const balloon = <BoxShadow>[
+    BoxShadow(color: Color(0x2E3A2418), blurRadius: 24, offset: Offset(0, 10)),
+    BoxShadow(color: Color(0x1F3A2418), blurRadius: 4, offset: Offset(0, 1)),
+  ];
+
   static const profileInterestCard = <BoxShadow>[
     BoxShadow(
       color: AppColors.profileInterestShadow,

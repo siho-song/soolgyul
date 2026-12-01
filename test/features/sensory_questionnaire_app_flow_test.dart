@@ -11,6 +11,8 @@ import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
+import 'package:soolgyul/src/features/taste_card/data/taste_card_answers_gateway.dart';
+import 'package:soolgyul/src/features/taste_card/data/taste_card_note_view_data.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
@@ -31,6 +33,35 @@ SensoryQuestionnaireData _data() {
 
 /// Keeps what is saved to a record's tasting note and gives it back.
 class _Notes extends FakeTastingNotes {}
+
+/// The answers of the record of [gaugeNoteJson]; writing the card again
+/// from corrections fails.
+class _UnrevisableAnswers implements TasteCardAnswersGateway {
+  int revisions = 0;
+
+  @override
+  Future<TasteCardAnswers> loadAnswers(String resultId) async =>
+      const TasteCardAnswers(revisable: true, answers: gaugeNoteAnswers);
+
+  @override
+  Future<TasteCardResult> reviseAnswers(
+    String resultId,
+    Map<String, List<String>> answers,
+  ) async {
+    revisions++;
+    throw Exception('offline');
+  }
+
+  @override
+  Future<TasteCardNoteViewData?> previewNote(
+    String resultId,
+    Map<String, List<String>> answers,
+  ) async => null;
+
+  @override
+  Future<TasteCardResult> fetchOwnedResult(String resultId) =>
+      throw UnimplementedError();
+}
 
 class _Gateway implements TasteCardGateway {
   @override
@@ -96,6 +127,7 @@ Future<void> _pump(
   required _Gateway gateway,
   required SensoryQuestionnaireLoader loader,
   TastingNoteGateway? notes,
+  TasteCardAnswersGateway? answers,
 }) async {
   tester.view.physicalSize = const Size(411, 891);
   tester.view.devicePixelRatio = 1;
@@ -105,6 +137,9 @@ Future<void> _pump(
     initialRoute: initial,
     child: AppFlow(
       initialRoute: initial,
+      // Only the web records for a visitor: in the app a record without the
+      // login waits for it.
+      isWeb: !gateway.isAuthenticated,
       catalogSearchGateway: FakeCatalog(const <CatalogDrink>[
         CatalogDrink(
           id: '11111111-1111-4111-8111-111111111111',
@@ -114,6 +149,7 @@ Future<void> _pump(
       ]),
       tasteCardGateway: gateway,
       tastingNoteGateway: notes,
+      tasteCardAnswersGateway: answers,
       sensoryQuestionnaireLoader: loader,
     ),
   );
@@ -153,7 +189,7 @@ Future<void> _selectDrink(
   await _tap(tester, find.text('다음'));
 }
 
-const _reviewTitle = '아쉬웠던 부분이 있으면 골라주세요.';
+const _reviewTitle = '아쉬웠던 부분이 있으면 골라 주세요.';
 
 /// Answers something on every page of a red wine's questions, marks the
 /// tannin as a burden on the review and presses 저장.
@@ -417,6 +453,44 @@ void main() {
     }
   });
 
+  testWidgets('the X of a card just made waits for corrected answers to be '
+      'written into it, and asks when they cannot be', (tester) async {
+    addTearDown(captureErrorReports((_, _, _) {}));
+    final envelope = validEnvelope();
+    viewOf(envelope)['note'] = gaugeNoteJson();
+    final card = TasteCardResult(
+      resultId: '20000000-0000-4000-8000-000000000001',
+      recordId: '30000000-0000-4000-8000-000000000001',
+      catalogItemId: '11111111-1111-4111-8111-111111111111',
+      snapshotRef: 'snapshot-v3',
+      ownership: TasteCardOwnership.saved,
+      viewData: readCard(envelope).viewData,
+    );
+    final answers = _UnrevisableAnswers();
+    await _pump(
+      tester,
+      initial: AppRoute.recordSearch,
+      gateway: _Gateway(isAuthenticated: true, card: card),
+      loader: (_) async => data,
+      notes: _Notes(),
+      answers: answers,
+    );
+    await _selectDrink(tester, onboarding: false);
+    await _answerEveryPage(tester);
+    await _tap(tester, find.byKey(const ValueKey('taste-card-tab-note')));
+    await _tap(tester, find.text('작성하기'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.byKey(const ValueKey('gauge:sweetness:4')));
+    await _tap(tester, find.byKey(const ValueKey('taste-card-note-done')));
+
+    await _tap(tester, find.byTooltip('닫기'));
+
+    expect(answers.revisions, 1);
+    expect(find.text('고친 답을 반영하지 못했어요.'), findsOneWidget);
+    expect(find.byType(TasteCardScreen), findsOneWidget);
+  });
+
   testWidgets('a repeat record asks the same pages as the first record and '
       'sends the same answers', (tester) async {
     final gateway = _Gateway(isAuthenticated: true);
@@ -446,7 +520,7 @@ void main() {
     );
     await _selectDrink(tester, onboarding: false);
     expect(find.text('재음용 의사'), findsOneWidget);
-    final answers = ['있음', '애매해요', '없음'].map(find.text).toList();
+    final answers = ['있음', '애매함', '없음'].map(find.text).toList();
     for (final answer in answers) {
       expect(answer, findsOneWidget);
     }
@@ -456,11 +530,11 @@ void main() {
       expect(tester.getTopLeft(answer).dy, top);
     }
     expect(find.text('색상'), findsOneWidget);
-    expect(find.text('질감'), findsOneWidget);
-    // Below the answers: 색상, then 질감.
+    expect(find.text('점성'), findsOneWidget);
+    // Below the answers: 색상, then 점성.
     expect(tester.getTopLeft(find.text('색상')).dy, greaterThan(top));
     expect(
-      tester.getTopLeft(find.text('질감')).dy,
+      tester.getTopLeft(find.text('점성')).dy,
       greaterThan(tester.getTopLeft(find.text('색상')).dy),
     );
     expect(find.text('자줏빛'), findsOneWidget);
@@ -531,7 +605,7 @@ void main() {
     ) async {
       await pumpAppAtRecordEntry(tester);
 
-      expect(find.text('기록하고자 하는 술을 골라주세요.'), findsOneWidget);
+      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
       expect(find.text('건너뛸게요'), findsNothing);
 
       await _enterFixtureDrink(tester);
@@ -540,7 +614,7 @@ void main() {
 
       await tester.tap(find.byTooltip('이전 화면으로 이동'));
       await tester.pumpAndSettle();
-      expect(find.text('기록하고자 하는 술을 골라주세요.'), findsOneWidget);
+      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
     });
 
     testWidgets('the same drink chosen again finds its answers as they '
@@ -562,7 +636,7 @@ void main() {
         await tester.tap(find.byTooltip('이전 화면으로 이동'));
         await tester.pumpAndSettle();
       }
-      expect(find.text('기록하고자 하는 술을 골라주세요.'), findsOneWidget);
+      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
 
       // The drink is still chosen there; 다음 goes on with it.
       await tester.tap(find.text('다음'));
@@ -604,7 +678,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TasteCardScreen), findsNothing);
       expect(find.byKey(const ValueKey('sensory-next')), findsNothing);
-      expect(find.text('기록하고자 하는 술을 골라주세요.'), findsNothing);
+      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsNothing);
       expect(gateway.requests, hasLength(1));
     });
 

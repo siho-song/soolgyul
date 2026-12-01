@@ -55,6 +55,7 @@ import '../features/records/presentation/widgets/record_memo_editor.dart';
 import '../features/records/presentation/widgets/record_price_editor.dart';
 import '../features/records/presentation/widgets/tasting_note_editor.dart';
 import '../features/recording/presentation/drink_search_screen.dart';
+import '../features/recording/presentation/widgets/record_in_progress_dialogs.dart';
 import '../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../features/taste_card/data/taste_card_gateway.dart';
 import '../features/taste_card/data/taste_card_result.dart';
@@ -73,6 +74,7 @@ import '../navigation/app_router.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/edge_swipe_back.dart';
 import '../widgets/app_top_bar.dart';
 import 'app_header_policy.dart';
 import 'flows/account_coordinator.dart';
@@ -82,13 +84,16 @@ import 'flows/flow_host.dart';
 import 'flows/notification_prompt_coordinator.dart';
 import 'flows/onboarding_coordinator.dart';
 import 'flows/record_coordinator.dart';
+import 'flows/record_keeper.dart';
 import 'flows/taste_card_coordinator.dart';
 import 'state/sensory_session.dart';
 import 'state/taste_card_flow_state.dart';
+import 'state/visitor_keep.dart';
 import '../widgets/app_state_view.dart';
 import '../widgets/app_snack_bar.dart';
 import '../core/analytics.dart';
 import '../core/saved_views.dart';
+import '../core/kept_draft.dart';
 import '../core/open_link.dart';
 
 part 'app_flow_debug.dart';
@@ -100,6 +105,8 @@ class AppFlow extends ConsumerStatefulWidget {
   const AppFlow({
     required this.initialRoute,
     this.isWeb = false,
+    this.visitorKeep,
+    this.visitorResume,
     this.incomingLinks,
     this.installReferrer,
     this.socialAuthGateway,
@@ -130,6 +137,11 @@ class AppFlow extends ConsumerStatefulWidget {
   /// The web shows the first-record onboarding only; its result sends the
   /// visitor to the mobile app.
   final bool isWeb;
+
+  /// A web visitor's answers and card, kept in their browser; `null` in the
+  /// app. [visitorResume] is what this page load goes on from.
+  final VisitorKeep? visitorKeep;
+  final VisitorResume? visitorResume;
   final Stream<Uri>? incomingLinks;
   final Future<String?> Function()? installReferrer;
   final SocialAuthGateway? socialAuthGateway;
@@ -195,6 +207,8 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     this,
     _gateways,
     onRecordSaved: _cardSaved,
+    onRecordGone: _recordsChanged,
+    onSessionEnded: (record) => unawaited(_account.recordSessionEnded(record)),
   );
   final _leavingPages = LeavingPagesObserver();
   late final NotificationPromptCoordinator _notificationPrompt =
@@ -203,15 +217,25 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
         _gateways,
         pagesSettled: _leavingPages.settled,
       );
+
+  /// The record being answered, kept on the phone.
+  late final RecordKeeper _recordKeeper = RecordKeeper(_gateways.savedViews);
   late final OnboardingCoordinator _onboarding = OnboardingCoordinator(
     this,
     _tasteCard,
+    _recordKeeper,
+    visitor: widget.visitorKeep,
   );
-  late final RecordCoordinator _record = RecordCoordinator(this, _tasteCard);
+  late final RecordCoordinator _record = RecordCoordinator(
+    this,
+    _tasteCard,
+    _recordKeeper,
+  );
   late final ClaimCoordinator _claim = ClaimCoordinator(
     this,
     _gateways,
     _tasteCard,
+    mayOpen: _mayOpenClaimedCard,
   );
   late final AccountCoordinator _account = AccountCoordinator(
     this,
@@ -269,8 +293,17 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     if (previous == AppRoute.onboardingResult && previous != current) {
       _newRepeatCard = false;
     }
+    // Back out of a record's drink search to home gives the record up.
+    if ((previous == AppRoute.recordSearch ||
+            previous == AppRoute.onboardingSearch) &&
+        current == AppRoute.home &&
+        !router.stack.contains(previous)) {
+      _recordKeeper.forget();
+    }
+    if (current == AppRoute.home) unawaited(_offerKeptRecord());
     // Leaving 최근 스캔한 술 ends the picking.
     if (current != AppRoute.fitJudgments) _judgmentsEditing.stop();
+    _onboarding.keepVisitorProgress(current);
     if (ask) unawaited(_notificationPrompt.offer());
   }
 
@@ -286,11 +319,12 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   }
 
   /// Home or the 기록 tab was pulled down: what [_recordsChanged] reloads
-  /// is asked again, for a card saved on the web or another device. Ends
-  /// when the newest record's date, which home reads, has arrived; a
-  /// failure shows where it always does.
+  /// is asked again, for a card saved on the web or another device, and
+  /// 최근 스캔한 술 too. Ends when the newest record's date, which home
+  /// reads, has arrived; a failure shows where it always does.
   Future<void> _reloadRecords() async {
     _recordsChanged();
+    _fitJudgments?.reread();
     if (ref.read(preferenceHistoryGatewayProvider) == null) return;
     try {
       await ref.read(historyLatestProvider.future);
@@ -299,11 +333,32 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     }
   }
 
+  /// Whether an account has landed on home and not signed out since.
+  bool _accountLanded = false;
+
+  /// Brought back to the screen: what the account keeps on the server is
+  /// read again, for a card, a term or a scan saved meanwhile on another
+  /// phone or the web. What is on screen stays until it arrives.
+  late final AppLifecycleListener _lifecycle;
+
+  void _rereadAccount() {
+    if (!_accountLanded) return;
+    ref.invalidate(historyLatestProvider);
+    ref.invalidate(historyMonthProvider);
+    ref.invalidate(historyAllProvider);
+    ref.invalidate(savedTermsProvider);
+    _cardCounter.refresh();
+    _fitJudgments?.reread();
+  }
+
   /// Home has just opened for a signed-in account. What the 기록 and 피드
   /// tabs show first is asked for now, behind home, so each tab is there the
   /// moment it is first opened: the month of the newest record, and the
   /// published posts. A failure here is left for the tab to show and retry.
   void _warmOtherTabs() {
+    _accountLanded = true;
+    _keptRecordOffered = false;
+    unawaited(_offerKeptRecord());
     if (!_gateways.isWeb) unawaited(_gateways.notifications?.resume());
     // Whatever was read of 나의 용어 사전 before this account landed (as a
     // visitor, or while the last one signed out) is not this account's.
@@ -319,8 +374,68 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _gateways.editorialArticle?.fetchPublishedArticles().ignore();
   }
 
+  /// Whether home has asked about the record kept on the phone since the
+  /// account landed: once a launch, and once more after a web card opened
+  /// over a record being answered.
+  bool _keptRecordOffered = true;
+
+  /// On home, a record the phone kept for the account (the app was closed
+  /// while it was answered) is offered to go on with: 이어서 하기 opens it
+  /// where it was left, 지우기 gives it up. Closed with neither, it waits
+  /// for the next launch.
+  Future<void> _offerKeptRecord() async {
+    if (_keptRecordOffered || !_accountLanded || _gateways.isWeb) return;
+    final kept = await _recordKeeper.read();
+    // One frame for the navigator to take home in, then the wait for the
+    // page left: a popup over a page on its way out would go with it.
+    await WidgetsBinding.instance.endOfFrame;
+    await _leavingPages.settled().timeout(
+      const Duration(seconds: 3),
+      onTimeout: () {},
+    );
+    if (!mounted ||
+        _keptRecordOffered ||
+        _route != AppRoute.home ||
+        router.canPop) {
+      return;
+    }
+    _keptRecordOffered = true;
+    if (kept == null) return;
+    final over = _overPages;
+    if (!over.mounted) return;
+    final goOn = await askToContinueKeptRecord(over);
+    if (!mounted || goOn == null) return;
+    if (!goOn) return _recordKeeper.forget();
+    // Home may have been left while the question was up.
+    if (_route != AppRoute.home || router.canPop) return;
+    unawaited(kept.first ? _onboarding.resume(kept) : _record.resume(kept));
+  }
+
+  /// A web card's link arrived. Over a record being answered, or a note
+  /// whose changes are not kept yet, it asks first: 계속 작성 leaves the
+  /// link (it can be opened again), 카드 보기 opens the card, and what was
+  /// being written waits on the phone. A record's pages give way to the
+  /// card over home, which offers the record again when it is back.
+  Future<bool> _mayOpenClaimedCard() async {
+    final stack = router.stack;
+    final recording =
+        stack.contains(AppRoute.recordQuestions) ||
+        stack.contains(AppRoute.onboardingQuestions);
+    final noting = _noteOpener?.dirty ?? false;
+    if (!recording && !noting) return true;
+    final over = _overPages;
+    final see = await askToSeeCardOverRecord(over);
+    if (!mounted || see != true) return false;
+    if (recording) {
+      _keptRecordOffered = false;
+      router.replaceStack(const <AppRoute>[AppRoute.home]);
+    }
+    return true;
+  }
+
   /// The account signed out: nothing of it may show to the next one.
   void _forgetAccount() {
+    _accountLanded = false;
     unawaited(_gateways.savedViews?.clear());
     _cardCounter.clear();
     ref.invalidate(historyLatestProvider, asReload: true);
@@ -349,14 +464,27 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// a visitor who has not decided to record yet. Every record after it is
   /// the ordinary one.
   Future<void> _startRecord() async {
+    // A second tap while the count is asked for starts nothing more.
+    if (_startingRecord) return;
+    final asking = ref.read(cardCountProvider) == null;
+    // The chip turns while the server is asked how many cards there are.
+    if (asking) setState(() => _startingRecord = true);
     final first = await _isFirstRecord();
     if (!mounted) return;
+    if (asking) {
+      setState(() => _startingRecord = false);
+      // Left home meanwhile: the record does not open over where they went.
+      if (router.canPop || _route != AppRoute.home) return;
+    }
     if (first) {
-      router.push(AppRoute.onboardingSearch);
+      _onboarding.startFlow();
     } else {
       _record.startFlow();
     }
   }
+
+  /// 기록하기 was pressed and the account's card count is being asked for.
+  bool _startingRecord = false;
 
   /// Bumped when a bottle is saved or taken out on its fit page, so 저장한
   /// 술, which stays mounted under it, reloads.
@@ -390,6 +518,9 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   TasteCardAnswersEditor? _answers;
   TasteCardNoteOpener? _noteOpener;
 
+  /// The note's changes not yet kept by 완료, kept on the phone.
+  KeptDraft? _keptNote;
+
   /// Lets go of the editors of a record other than [recordId].
   void _editRecord(String recordId) {
     if (_editedRecordId == recordId) return;
@@ -412,7 +543,23 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _noteEntries = null;
     _answers = null;
     _noteOpener = null;
+    _keptNote = null;
   }
+
+  KeptDraft _keptNoteFor(String recordId) {
+    _editRecord(recordId);
+    return _keptNote ??= KeptDraft(
+      _gateways.savedViews,
+      'note_draft-${recordId.toLowerCase()}',
+      keepNewest: 20,
+    );
+  }
+
+  /// What was being written in 문의하기, kept on the phone.
+  late final KeptDraft _keptInquiry = KeptDraft(
+    _gateways.savedViews,
+    'inquiry_draft',
+  );
 
   bool _noteEditing = false;
 
@@ -448,7 +595,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     return _noteEntries ??= TastingNoteEditor(
       recordId: recordId,
       gateway: gateway,
-      // The 기록 tab's record card shows the price and the 총평 too.
+      // The 기록 tab's record card shows the price, the 총평 and the occasion.
       onListedSaved: () => ref.invalidate(historyMonthProvider),
     );
   }
@@ -522,8 +669,12 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
       return;
     }
     _recordsChanged();
-    // Answers corrected on the deleted record have no card to be sent for.
+    // Answers corrected on the deleted record have no card to be sent for,
+    // and its note's changes no note to go to.
     _answers?.discard();
+    _keptNote?.forget();
+    // A card just made and deleted at once is no moment to offer alerts.
+    _newRepeatCard = false;
     if (!router.pop()) router.replaceRoot(AppRoute.home);
     // Only now that the result route has gone: forgotten earlier, the card
     // would turn into the failure screen while the popup closes.
@@ -549,13 +700,23 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   void initState() {
     super.initState();
     _seedRequiredDrinkForDebug(widget.initialRoute);
+    switch (widget.visitorResume) {
+      case ResumeAnswers(:final kept):
+        _onboarding.resumeAnswers(kept);
+      case ResumeCard(:final card):
+        _tasteCard.showVisitorCard(card);
+      case null:
+        break;
+    }
     _account.listenToSession();
+    _lifecycle = AppLifecycleListener(onResume: _rereadAccount);
     if (widget.initialRoute == AppRoute.appLoading) _account.startAppEntry();
     _claim.start();
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _fitJudgments?.changes.dispose();
     _judgmentsEditing.dispose();
     _watchedRouter?.removeListener(_routeChanged);
@@ -575,7 +736,9 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     super.didChangeDependencies();
     if (_watchedRouter != router) {
       _watchedRouter?.removeListener(_routeChanged);
-      _watchedRouter = router..addListener(_routeChanged);
+      _watchedRouter = router
+        ..addListener(_routeChanged)
+        ..browserStepBack = _browserStepBack;
       _lastRoute = router.currentRoute;
     }
     _requestNativeDebugScreenOnce();
@@ -598,11 +761,20 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     return context != null && _canGoBackInSensoryFlow(context);
   }
 
+  /// The browser's back on a question page goes back one question, as the
+  /// page's own back does: the questions share one address.
+  bool _browserStepBack() {
+    if (!_sensoryHandlesSystemBack()) return false;
+    back();
+    return true;
+  }
+
   @override
   void back() {
     final sensory = _sensoryContextFor(_route);
     if (sensory != null && _canGoBackInSensoryFlow(sensory)) {
       setState(() => sensory.session.flow!.back());
+      sensory.keep();
       return;
     }
     router.pop();
@@ -668,13 +840,15 @@ class _SensoryContext {
     : session = onboarding.state.sensory,
       resolveSelection = (() => onboarding.selectedDrink),
       questionsRoute = AppRoute.onboardingQuestions,
-      submit = onboarding.submitTasteCard;
+      submit = onboarding.submitTasteCard,
+      keep = onboarding.keepAnswers;
 
   _SensoryContext.record(RecordCoordinator record)
     : session = record.state.sensory,
       resolveSelection = (() => record.state.drinkSelection!),
       questionsRoute = AppRoute.recordQuestions,
-      submit = record.submitTasteCard;
+      submit = record.submitTasteCard,
+      keep = record.keep;
 
   final SensorySession session;
   final DrinkSelection Function() resolveSelection;
@@ -683,6 +857,10 @@ class _SensoryContext {
   /// The completed questionnaire submits the record straight away; the
   /// result route it opens shows the card.
   final Future<void> Function() submit;
+
+  /// Keeps the answers as they now stand: on the phone for a member, in
+  /// the browser for a web visitor.
+  final void Function() keep;
 }
 
 /// The tab pages, under one page of the Navigator. A tab that was opened

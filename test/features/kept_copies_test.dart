@@ -7,7 +7,9 @@ import 'package:soolgyul/src/features/editorial/data/contract_editorial_article_
 import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
 import 'package:soolgyul/src/features/preferences/data/contract_preference_history_gateway.dart';
+import 'package:soolgyul/src/features/records/data/record_price.dart';
 import 'package:soolgyul/src/features/profile/data/contract_profile_preferences_gateway.dart';
+import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/fake_supabase.dart';
@@ -26,13 +28,12 @@ const _historyRows = <Object?>[
     'category_label': '위스키',
     'photo_url':
         '/storage/v1/object/public/alcohol-product-images/whisky/item-1.webp',
-    'one_line': '바닐라가 좋았어요.',
     'memo': '부드러웠어요',
-    'price_won': null,
-    'purchase_place': null,
-    'tags': <Object?>[
-      <String, Object?>{'label': '바닐라', 'kind': 'liked'},
-    ],
+    'price_won': 52000,
+    'purchase_place': '와인샵',
+    'companion_place': '친구와 집에서',
+    'pairing': null,
+    'rating': 4.5,
   },
 ];
 const _postRows = <Object?>[
@@ -71,6 +72,15 @@ void main() {
             'display_name': '민지',
             'interest_group_keys': <String>['wine', 'sake'],
             'gender': 'female',
+          },
+        _ when path.endsWith('/soolgyul_update_my_display_name') =>
+          <String, Object?>{
+            'display_name': (jsonDecode(request.body) as Map)['p_display_name'],
+          },
+        _ when path.endsWith('/soolgyul_replace_my_drink_interests') =>
+          <String, Object?>{
+            'interest_group_keys':
+                (jsonDecode(request.body) as Map)['p_interest_group_keys'],
           },
         _ => <Object?>[],
       };
@@ -112,6 +122,14 @@ void main() {
       expect(kept?.single.title, '발베니 더블우드 12년');
       expect(kept?.single.imageUrl, loaded.single.imageUrl);
       expect(kept?.single.note, '부드러웠어요');
+      // What the member wrote of the drinking.
+      expect(
+        kept?.single.price,
+        const RecordPrice(amount: 52000, place: '와인샵'),
+      );
+      expect(kept?.single.companionPlace, '친구와 집에서');
+      expect(kept?.single.pairing, isNull);
+      expect(kept?.single.rating, 4.5);
       expect(await again.keptLatest(), latest);
       expect(await again.keptMonth(DateTime(2026, 9)), isNull);
     },
@@ -148,6 +166,25 @@ void main() {
     expect(serverCalls, asked);
     expect(kept?.displayName, '민지');
     expect(kept?.interests, <DrinkType>{DrinkType.wine, DrinkType.sake});
+  });
+
+  test('a saved nickname and 관심 주종 replace the phone\'s copy', () async {
+    final gateway = ContractProfilePreferencesGateway(api, saved: phone);
+    // Without a copy kept there is nothing to bring up to date.
+    await gateway.updateDisplayName('새이름');
+    expect(await gateway.kept(), isNull);
+
+    await gateway.fetchProfilePreferences();
+    await written();
+    await gateway.updateDisplayName('새이름');
+    await gateway.replaceDrinkInterests(<DrinkType>{
+      DrinkType.whisky,
+      DrinkType.sake,
+    });
+    final kept = await gateway.kept();
+    expect(kept?.displayName, '새이름');
+    expect(kept?.interests, <DrinkType>{DrinkType.whisky, DrinkType.sake});
+    expect(kept?.gender, ProfileGender.female);
   });
 
   test('another account on the same phone gets none of it', () async {

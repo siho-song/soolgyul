@@ -137,6 +137,7 @@ void main() {
 
     expect(find.text(labelCameraDenied), findsOneWidget);
     expect(find.text(labelCameraGuide), findsNothing);
+    expect(_key('flash'), findsNothing);
     await tester.tap(_key('settings'));
     expect(taps, <String>['settings']);
   });
@@ -148,12 +149,13 @@ void main() {
 
     expect(find.text(labelCameraNoCamera), findsOneWidget);
     expect(_key('settings'), findsNothing);
+    expect(_key('flash'), findsNothing);
   });
 
   testWidgets('the modes stand over the shutter, the one chosen on its own '
       'pill; a resting one takes no tap', (tester) async {
     var taps = await _pump(tester, mode: LabelCameraMode.bottle);
-    expect(find.text('술'), findsOneWidget);
+    expect(find.text('술병'), findsOneWidget);
     expect(find.text('메뉴판'), findsOneWidget);
     expect(
       tester.getBottomLeft(_key('mode-menu')).dy,

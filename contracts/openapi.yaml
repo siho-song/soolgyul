@@ -711,6 +711,27 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AccountDeletionState' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/account-deletion/after-sign-out:
+    post:
+      operationId: getDeletionStateAfterSignOut
+      summary: After a sign-out the app did not ask for, whether the account of the session that ended is set to be deleted. The session's last token is sent, which Auth no longer takes; its signature must hold, and it may have expired within the seven days a deletion can be taken back and one more.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [access_token]
+              additionalProperties: false
+              properties:
+                access_token: { type: string, description: The access token the ended session last held. }
+      responses:
+        '200':
+          description: The account's state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SignedOutDeletionState' }
+        default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_restore_my_account:
     post:
       operationId: restoreMyAccount
@@ -764,6 +785,28 @@ paths:
       responses:
         '200':
           description: The finished sign-up's state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileStatus' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_accept_policy_update:
+    post:
+      operationId: acceptMyPolicyUpdate
+      summary: Records a signed-up member's agreement to the versions of the terms and the privacy policy in force, the ones the app showed; a version raised meanwhile is refused.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_terms_version, p_privacy_version]
+              additionalProperties: false
+              properties:
+                p_terms_version: { type: string }
+                p_privacy_version: { type: string }
+      responses:
+        '200':
+          description: The member's state after agreeing.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ProfileStatus' }
@@ -1110,6 +1153,27 @@ paths:
       responses:
         '204': { description: Reordered. }
         default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_describe_editorial_photos:
+    post:
+      operationId: describeAdminArticlePhotos
+      summary: Sets what a screen reader says for each named photo of the post; null clears it, other posts' photos are passed over.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_article_id, p_alt_texts]
+              additionalProperties: false
+              properties:
+                p_article_id: { type: string, format: uuid }
+                p_alt_texts:
+                  type: object
+                  description: A photo id to its description, or to null to clear it; blank words are refused.
+                  additionalProperties: { type: [string, 'null'] }
+      responses:
+        '204': { description: Described. }
+        default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_admin_list_site_posts:
     post:
       operationId: listAdminSitePosts
@@ -1270,10 +1334,11 @@ components:
       required: [message]
       properties:
         message: { $ref: '#/components/schemas/FailureCode' }
+        retry_at: { type: string, format: date-time, description: 'When the refused call may be made again: a visitor past the card limit is told when the next card may be made. Left out when the server does not say.' }
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, query_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable]
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, query_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable, photo_description_invalid, account_deletion_requested, policy_version_invalid, signup_required]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -1335,8 +1400,8 @@ components:
         latest_recorded_at: { type: [string, 'null'], format: date-time, description: When the newest was made; null with none. }
     DrinkHistoryEntry:
       type: object
-      description: One record as the 취향 tab lists it.
-      required: [card_id, recorded_at, drink_id, name, category_key, category_label, photo_url, one_line, memo, price_won, purchase_place, tags]
+      description: One record as the 기록 tab lists it, with what the member wrote of the drinking.
+      required: [card_id, recorded_at, drink_id, name, category_key, category_label, photo_url, memo, price_won, purchase_place, companion_place, pairing, rating]
       additionalProperties: false
       properties:
         card_id: { type: string, format: uuid, description: The card the record opens. }
@@ -1346,21 +1411,12 @@ components:
         category_key: { type: [string, 'null'] }
         category_label: { type: string, description: The category's name; 기타 주류 for none. }
         photo_url: { $ref: '#/components/schemas/PhotoUrl' }
-        one_line: { type: [string, 'null'], description: The card's one line for a list; null when it has none. }
         memo: { type: [string, 'null'], description: 총평; null when blank. }
         price_won: { type: [integer, 'null'] }
         purchase_place: { type: [string, 'null'], description: 'Where it was bought, in words.' }
-        tags:
-          type: array
-          description: The card's 핵심 요약 tags.
-          items: { $ref: '#/components/schemas/CardTag' }
-    CardTag:
-      type: object
-      required: [label, kind]
-      additionalProperties: false
-      properties:
-        label: { type: string }
-        kind: { $ref: '#/components/schemas/CardTagKind' }
+        companion_place: { type: [string, 'null'], description: With whom and where it was drunk; null when blank. }
+        pairing: { type: [string, 'null'], description: What was eaten with it; null when blank. }
+        rating: { type: [number, 'null'], description: 'Stars, 0.5 to 5 in halves; null without.' }
     CardTagKind:
       description: How the member felt about what the tag names.
       type: string
@@ -2186,12 +2242,16 @@ components:
     PostPhoto:
       type: object
       description: One photo of a post, either at an address or shipped inside the app.
-      required: [id, url, asset_path]
+      required: [id, url, asset_path, alt_text]
       additionalProperties: false
       properties:
         id: { type: string, format: uuid }
         url: { type: [string, 'null'], format: uri-reference, description: 'The photo, relative to the server''s address; null for a photo shipped inside the app.' }
         asset_path: { type: [string, 'null'], description: The picture inside the app the photo is; null for one at an address. }
+        alt_text: { $ref: '#/components/schemas/PhotoDescription' }
+    PhotoDescription:
+      type: [string, 'null']
+      description: What a screen reader says for the photo, written by the editor and never shown; null without.
     SavedTermsAnswer:
       type: object
       required: [terms]
@@ -2251,6 +2311,12 @@ components:
         scheduled_deletion_at: { type: [string, 'null'], format: date-time, description: When the account is deleted; null when none is asked. }
         restore_available: { type: boolean, description: The withdrawal can still be taken back. }
         provider_revoked: { type: boolean, description: Every linked social login was unlinked. }
+    SignedOutDeletionState:
+      type: object
+      required: [deletion_state]
+      additionalProperties: false
+      properties:
+        deletion_state: { $ref: '#/components/schemas/DeletionState' }
     ProviderProof:
       type: object
       description: What the phone's social login gave to confirm who asks; its fields are the login provider's.
@@ -2260,7 +2326,7 @@ components:
       enum: [male, female, other]
     ProfileStatus:
       type: object
-      required: [profile_complete, display_name, age_19_or_over_confirmed, terms_version, privacy_version, marketing_opt_in, deletion_state]
+      required: [profile_complete, display_name, age_19_or_over_confirmed, terms_version, privacy_version, marketing_opt_in, deletion_state, policies, policy_update_required]
       additionalProperties: false
       properties:
         profile_complete: { type: boolean }
@@ -2270,6 +2336,17 @@ components:
         privacy_version: { type: [string, 'null'] }
         marketing_opt_in: { type: boolean }
         deletion_state: { $ref: '#/components/schemas/DeletionState' }
+        policies: { $ref: '#/components/schemas/PolicyVersions' }
+        policy_update_required: { type: boolean, description: 'Signed up under an earlier version of the terms or the privacy policy: only agreeing to the versions in force is asked (acceptMyPolicyUpdate).' }
+    PolicyVersions:
+      type: object
+      description: The versions of the terms and the privacy policy in force, which sign-up and acceptMyPolicyUpdate send back.
+      required: [terms_version, privacy_version, changes]
+      additionalProperties: false
+      properties:
+        terms_version: { type: string }
+        privacy_version: { type: string }
+        changes: { type: [string, 'null'], description: A line or two on what changed, shown to a member who agreed to an earlier version; null for none. }
     ProfilePreferences:
       type: object
       required: [display_name, gender, interest_group_keys]
@@ -2340,12 +2417,13 @@ components:
         interest_keys: { type: array, items: { type: string } }
     AdminArticlePhoto:
       type: object
-      required: [id, url, app_asset]
+      required: [id, url, app_asset, alt_text]
       additionalProperties: false
       properties:
         id: { type: string, format: uuid }
         url: { $ref: '#/components/schemas/PhotoUrl' }
         app_asset: { type: [string, 'null'], description: The path of a photo shipped with the app; such a photo has no URL and is not deleted. }
+        alt_text: { $ref: '#/components/schemas/PhotoDescription' }
     AdminPhotoFormat:
       type: string
       enum: [jpeg, png, webp]

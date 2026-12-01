@@ -227,7 +227,7 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
       ),
       for (final choice in look.choices) ...[
         const SizedBox(height: _lookSectionGap),
-        heading(choice.field == 'appearance' ? '색상' : '질감'),
+        heading(choice.label),
         KeyedSubtree(
           key: ValueKey('look:${choice.field}'),
           child: look.picker(

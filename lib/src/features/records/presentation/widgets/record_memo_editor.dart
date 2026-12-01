@@ -28,6 +28,17 @@ class RecordMemoEditor extends ChangeNotifier {
   /// Reads the memo when it has not been read; false when it could not be.
   Future<bool> load() => note.read();
 
+  /// What the memo failed to be read with, while it is not read and no
+  /// read is on its way; null otherwise.
+  Object? get loadError => note.loadError;
+
+  /// Reads the memo again after a failed read.
+  void reload() => note.reload();
+
+  /// Reads the memo when it has not been read; gives what that failed
+  /// with, or null once it is read.
+  Future<Object?> ensureRead() => note.ensureRead();
+
   /// Opens the sheet, named [title], filled with the stored memo, reading
   /// it first when it has not been read. The sheet stays open while its memo is stored: it
   /// closes once the memo is saved, which a notice then says.

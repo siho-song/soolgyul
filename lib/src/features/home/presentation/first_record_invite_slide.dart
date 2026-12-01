@@ -6,6 +6,7 @@ import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/kept_text.dart';
+import 'scan_showcase.dart';
 
 /// One slide of the first-record invite: a picture, the things read from
 /// it (none when the picture says it all), and what that gives the member.
@@ -222,8 +223,8 @@ class _FirstRecordInviteSlideViewState extends State<FirstRecordInviteSlideView>
   }
 }
 
-/// The slide's picture in its rounded box: the card's paper filling it, or
-/// the bottle inside the camera's corner brackets.
+/// The slide's picture: the card's paper in its rounded corners, or the
+/// bottle inside the camera's corner brackets.
 class _Picture extends StatelessWidget {
   const _Picture({
     required this.slide,
@@ -262,56 +263,43 @@ class _Picture extends StatelessWidget {
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
     );
-    final box = Container(
-      width: width,
-      height: width / (slide.scanned ? _aspectRatio : _cardAspectRatio),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(AppRadii.largeCard),
-        boxShadow: AppShadows.card,
-      ),
-      child: !slide.scanned
-          ? image
-          : Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: _frameAspectRatio,
-                  child: CustomPaint(
-                    foregroundPainter: _ViewfinderPainter(scan),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.s14),
-                      child: image,
-                    ),
-                  ),
+    if (!slide.scanned) {
+      return Container(
+        width: width,
+        height: width / _cardAspectRatio,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadii.largeCard),
+        ),
+        child: image,
+      );
+    }
+    // The label shot as the home's scan scene draws its photos: on the
+    // paper, the brand's corner brackets round the bottle, and more shots
+    // peeking out at the top right, as photos taken one after another
+    // stack up.
+    return CustomPaint(
+      key: const ValueKey<String>('first-record-invite-shots'),
+      painter: const _ShotsPainter(),
+      child: SizedBox(
+        width: width,
+        height: width / _aspectRatio,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: _frameAspectRatio,
+              child: CustomPaint(
+                foregroundPainter: _ViewfinderPainter(scan),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.s14),
+                  child: image,
                 ),
               ),
             ),
-    );
-    if (!slide.scanned) return box;
-    // More shots peek out at the top right, as photos taken one after
-    // another stack up.
-    return Stack(
-      children: <Widget>[
-        for (final (shift, shade) in const <(double, Color)>[
-          (AppSpacing.md, AppColors.surfaceMuted),
-          (AppSpacing.s6, AppColors.surfaceCard),
-        ])
-          Transform.translate(
-            offset: Offset(shift, -shift),
-            child: Container(
-              width: width,
-              height: width / _aspectRatio,
-              decoration: BoxDecoration(
-                color: shade,
-                borderRadius: BorderRadius.circular(AppRadii.largeCard),
-                border: Border.all(color: AppColors.borderStrong),
-              ),
-            ),
           ),
-        box,
-      ],
+        ),
+      ),
     );
   }
 
@@ -356,13 +344,12 @@ class _Picture extends StatelessWidget {
   }
 }
 
-/// The four corner brackets of a camera's frame, and the line that reads
-/// the label from the top of the frame to its foot while [scan] runs.
+/// The scan scene's corner brackets round a camera's frame, and the line
+/// that reads the label from the top of the frame to its foot while [scan]
+/// runs.
 class _ViewfinderPainter extends CustomPainter {
   _ViewfinderPainter(this.scan) : super(repaint: scan);
 
-  static const _arm = AppSpacing.xl;
-  static const _corner = AppRadii.sm;
   static const _stroke = 3.0;
   static const _trail = AppSpacing.xxxl;
 
@@ -370,33 +357,7 @@ class _ViewfinderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final brackets = Paint()
-      ..color = AppColors.textPrimary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _stroke
-      ..strokeCap = StrokeCap.round;
-    // One corner drawn at the top left, then mirrored to the other three.
-    final corner = Path()
-      ..moveTo(0, _arm)
-      ..lineTo(0, _corner)
-      ..arcToPoint(
-        const Offset(_corner, 0),
-        radius: const Radius.circular(_corner),
-      )
-      ..lineTo(_arm, 0);
-    for (final (flipX, flipY) in const <(bool, bool)>[
-      (false, false),
-      (true, false),
-      (false, true),
-      (true, true),
-    ]) {
-      canvas
-        ..save()
-        ..translate(flipX ? size.width : 0, flipY ? size.height : 0)
-        ..scale(flipX ? -1 : 1, flipY ? -1 : 1)
-        ..drawPath(corner, brackets)
-        ..restore();
-    }
+    const ScanCornersPainter().paint(canvas, size);
 
     final at = scan.value;
     if (at <= 0 || at >= 1) return;
@@ -427,6 +388,53 @@ class _ViewfinderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ViewfinderPainter old) => old.scan != scan;
+}
+
+/// The label shot's frame and the two shots under it, as the scan scene's
+/// photos: the front one a thin grey-brown line on the paper, the ones
+/// under it peeking out at the top right in the scene's shades, each drawn
+/// only where nothing in front of it stands.
+class _ShotsPainter extends CustomPainter {
+  const _ShotsPainter();
+
+  /// How far each shot under the front one stands up and to the right,
+  /// nearest first, and its shade.
+  static const _under = <(double, Color)>[
+    (AppSpacing.s6, AppColors.surfaceCard),
+    (AppSpacing.md, AppColors.surfaceMuted),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    RRect shot(double shift) => RRect.fromRectAndRadius(
+      (Offset.zero & size).shift(Offset(shift, -shift)),
+      const Radius.circular(AppRadii.largeCard),
+    );
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final front = shot(0);
+    var covered = Path()..addRRect(front);
+    for (final (shift, shade) in _under) {
+      final under = shot(shift);
+      final outline = Path()..addRRect(under.inflate(1));
+      canvas
+        ..save()
+        ..clipPath(Path.combine(PathOperation.difference, outline, covered))
+        ..drawRRect(under, Paint()..color = shade)
+        ..drawRRect(under, line..color = AppColors.borderStrong)
+        ..restore();
+      covered = Path.combine(
+        PathOperation.union,
+        covered,
+        Path()..addRRect(under),
+      );
+    }
+    canvas.drawRRect(front.deflate(.5), line..color = AppColors.textHint);
+  }
+
+  @override
+  bool shouldRepaint(_ShotsPainter oldDelegate) => false;
 }
 
 /// One thing read from the picture: its small grey name, what was read,
@@ -469,10 +477,10 @@ class _Row extends StatelessWidget {
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
           ),
+          // On the paper, held by the scan card's thin line.
           decoration: BoxDecoration(
-            color: AppColors.surfaceCard,
             borderRadius: BorderRadius.circular(AppRadii.chip),
-            border: Border.all(color: AppColors.borderSubtle),
+            border: Border.all(color: AppColors.textHint),
           ),
           child: Row(
             children: <Widget>[

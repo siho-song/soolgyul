@@ -3,6 +3,7 @@ import { resolveCaller } from "../../_shared/auth.ts";
 import { errorResponse } from "../../_shared/errors.ts";
 import { readJsonBody } from "../../_shared/http.ts";
 import {
+  AnonymousGenerationLimitError,
   TasteCardContractError,
   TasteCardOrchestrationError,
   TasteCardRepositoryError,
@@ -54,6 +55,11 @@ Deno.test("error responses use an explicit status table and hide unknown codes",
       410,
       "anonymous_result_expired",
     ],
+    [
+      new TasteCardOrchestrationError("anonymous_result_claimed"),
+      409,
+      "anonymous_result_claimed",
+    ],
     [new TasteCardRepositoryError("P0002"), 404, "result_not_found"],
     [
       new TasteCardRepositoryError("42501", "owned by another account"),
@@ -90,6 +96,27 @@ Deno.test("error responses use an explicit status table and hide unknown codes",
     assertEquals(response.status, status);
     assertEquals(await response.json(), { error_code: code });
   }
+});
+
+Deno.test("a visitor's limit answers 429 with when the next card may be made", async () => {
+  const request = new Request("https://example.com");
+  const told = errorResponse(
+    request,
+    new AnonymousGenerationLimitError("2026-12-03T06:20:00.000Z"),
+  );
+  assertEquals(told.status, 429);
+  assertEquals(await told.json(), {
+    error_code: "anonymous_generation_limit_reached",
+    retry_at: "2026-12-03T06:20:00.000Z",
+  });
+  const untold = errorResponse(
+    request,
+    new AnonymousGenerationLimitError(null),
+  );
+  assertEquals(untold.status, 429);
+  assertEquals(await untold.json(), {
+    error_code: "anonymous_generation_limit_reached",
+  });
 });
 
 Deno.test("anonymous callers must present the anon key and unknown bearers are checked", async () => {

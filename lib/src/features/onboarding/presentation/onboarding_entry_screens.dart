@@ -29,25 +29,43 @@ class OnboardingPreviewSlide {
 /// can start without swiping through. The slides move on by themselves;
 /// a touch starts the wait again.
 class OnboardingWelcomeScreen extends StatefulWidget {
-  const OnboardingWelcomeScreen({required this.onStart, super.key});
+  const OnboardingWelcomeScreen({
+    required this.onStart,
+    this.onReopenCard,
+    super.key,
+  });
 
   final VoidCallback onStart;
 
+  /// Opens the card the visitor made within the day again, from a button
+  /// under 시작하기; `null` when there is none.
+  final VoidCallback? onReopenCard;
+
   static const slides = <OnboardingPreviewSlide>[
     OnboardingPreviewSlide(
-      lead: '마신 술 한 잔만 기록하면',
-      title: '내 취향 분석부터 다음 술 가이드까지',
-      asset: 'assets/images/onboarding/onboarding_preview_card.webp',
+      lead: '뭘 마실지 고민될 때',
+      title: '앱 장바구니, 캡처 사진을 올리면\n내 입에 잘 맞는 순서대로',
+      asset: 'assets/images/onboarding/onboarding_preview_cart.webp',
     ),
     OnboardingPreviewSlide(
-      lead: '취향 데이터가 쌓이면',
-      title: '라벨만 찍어도 내 입맛인지 바로 확인',
-      asset: 'assets/images/onboarding/onboarding_preview_fit.webp',
+      lead: '이 술, 나랑 맞을까?',
+      title: '메뉴판이나 라벨을 찍으면\n내 입에 잘 맞는 순서대로',
+      asset: 'assets/images/onboarding/onboarding_preview_menu.webp',
+    ),
+    OnboardingPreviewSlide(
+      lead: '마신 술을 기록하면',
+      title: '좋았던 점, 아쉬웠던 점의 이유까지',
+      asset: 'assets/images/onboarding/onboarding_preview_card.webp',
     ),
     OnboardingPreviewSlide(
       lead: '어려운 술 용어, 검색할 필요 없이',
       title: '모르는 단어만 톡 눌러서 확인',
       asset: 'assets/images/onboarding/onboarding_preview_term.webp',
+    ),
+    OnboardingPreviewSlide(
+      lead: '결과 카드와 함께 완성되는 테이스팅 노트',
+      title: '그날의 디테일만 더해 한 잔의 기억으로',
+      asset: 'assets/images/onboarding/onboarding_preview_note.webp',
     ),
   ];
 
@@ -67,9 +85,17 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
   Timer? _nextSlide;
   var _page = 0;
 
+  /// Whether the phone asks for reduced motion; `null` before it is read.
+  /// Then the slides stay until swiped, as the home's first-record invite
+  /// does.
+  bool? _still;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.disableAnimationsOf(context);
+    if (still == _still) return;
+    _still = still;
     _waitForNextSlide();
   }
 
@@ -80,28 +106,22 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
     super.dispose();
   }
 
+  /// Waits a slide's time, from now, before the next.
   void _waitForNextSlide() {
     _nextSlide?.cancel();
-    _nextSlide = Timer.periodic(
-      OnboardingWelcomeScreen.slideInterval,
-      (_) => _showNextSlide(),
-    );
+    if (_still ?? false) return;
+    _nextSlide = Timer(OnboardingWelcomeScreen.slideInterval, _showNextSlide);
   }
 
-  /// After the last slide the first comes again. With reduced motion the
-  /// slide changes without sliding.
+  /// After the last slide the first comes again.
   void _showNextSlide() {
     if (!mounted || !_pageController.hasClients) return;
     final next = (_page + 1) % OnboardingWelcomeScreen.slides.length;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _pageController.jumpToPage(next);
-    } else {
-      _pageController.animateToPage(
-        next,
-        duration: AppDurations.slow,
-        curve: Curves.easeInOut,
-      );
-    }
+    _pageController.animateToPage(
+      next,
+      duration: AppDurations.slow,
+      curve: Curves.easeInOut,
+    );
   }
 
   @override
@@ -134,11 +154,12 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
                       key: const ValueKey<String>('onboarding-welcome-slides'),
                       controller: _pageController,
                       itemCount: slides.length,
-                      onPageChanged: (page) => setState(() => _page = page),
-                      itemBuilder: (context, index) => Padding(
-                        padding: EdgeInsets.symmetric(horizontal: padding),
-                        child: _PreviewSlide(slide: slides[index]),
-                      ),
+                      onPageChanged: (page) {
+                        setState(() => _page = page);
+                        _waitForNextSlide();
+                      },
+                      itemBuilder: (context, index) =>
+                          _PreviewSlide(slide: slides[index], padding: padding),
                     ),
                   ),
                 ),
@@ -149,11 +170,29 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
                     padding,
                     AppSpacing.xxl,
                   ),
-                  child: AppButton(
-                    key: const ValueKey<String>('onboarding-welcome-start'),
-                    label: '시작하기',
-                    size: AppButtonSize.prominent,
-                    onPressed: widget.onStart,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      AppButton(
+                        key: const ValueKey<String>('onboarding-welcome-start'),
+                        label: '시작하기',
+                        size: AppButtonSize.prominent,
+                        onPressed: widget.onStart,
+                      ),
+                      if (widget.onReopenCard case final reopen?) ...<Widget>[
+                        const SizedBox(height: AppSpacing.xs),
+                        AppButton(
+                          key: const ValueKey<String>(
+                            'onboarding-welcome-reopen-card',
+                          ),
+                          label: '만든 카드 다시 보기',
+                          variant: AppButtonVariant.tertiary,
+                          size: AppButtonSize.popup,
+                          onPressed: reopen,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
@@ -165,35 +204,52 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
   }
 }
 
-/// The two lines, each kept on one line and shrunk to fit, then the phone
-/// filling the room left, top-aligned so its faded foot sits on the button.
+/// The lead and the title (a long title breaks where its text says), each
+/// shrunk to fit the width, then the phone filling the room left,
+/// top-aligned so its faded foot sits on the button.
 class _PreviewSlide extends StatelessWidget {
-  const _PreviewSlide({required this.slide});
+  const _PreviewSlide({required this.slide, required this.padding});
 
   final OnboardingPreviewSlide slide;
+  final double padding;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(slide.lead, style: AppTextStyles.onboardingBody),
-      ),
-      const SizedBox(height: AppSpacing.xs),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(slide.title, style: AppTextStyles.onboardingTitle),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: padding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(slide.lead, style: AppTextStyles.onboardingBody),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                slide.title,
+                style: AppTextStyles.onboardingTitle,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
       ),
       const SizedBox(height: AppSpacing.xxl),
       Expanded(
-        child: Image.asset(
-          slide.asset,
-          key: ValueKey<String>('onboarding-welcome-image:${slide.asset}'),
-          fit: BoxFit.contain,
-          alignment: Alignment.topCenter,
-          filterQuality: FilterQuality.medium,
-          excludeFromSemantics: true,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: padding),
+          child: Image.asset(
+            slide.asset,
+            key: ValueKey<String>('onboarding-welcome-image:${slide.asset}'),
+            fit: BoxFit.contain,
+            alignment: Alignment.topCenter,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+          ),
         ),
       ),
     ],

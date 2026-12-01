@@ -21,7 +21,7 @@ Future<bool> _systemBack(WidgetTester tester) async {
   return taken;
 }
 
-/// 약관 및 정책 opened from 마이페이지, so there is a page to go back to.
+/// 설정 opened from 마이페이지, so there is a page to go back to.
 Future<AppRouter> _openPolicy(WidgetTester tester) async {
   await pumpAppAtRoute(tester, AppRoute.profile);
   final router = _router(tester)..push(AppRoute.policy);

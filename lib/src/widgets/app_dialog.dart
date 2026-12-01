@@ -41,7 +41,8 @@ Future<T?> showAppDialog<T>({
 /// fills the width.
 ///
 /// A [centered] popup tells something rather than asks, and centers its
-/// words.
+/// words. [below] sits under the sentence, such as links to the documents
+/// the popup asks about.
 ///
 /// On an iPhone the same title, sentence and buttons are drawn as the
 /// phone's own alert, which always centres its words. There a popup whose
@@ -52,6 +53,7 @@ class AppDialogBody extends StatelessWidget {
     required this.title,
     required this.actions,
     this.body,
+    this.below,
     this.centered = false,
     this.destructive = false,
     super.key,
@@ -59,6 +61,7 @@ class AppDialogBody extends StatelessWidget {
 
   final String title;
   final String? body;
+  final Widget? below;
   final List<Widget> actions;
   final bool centered;
   final bool destructive;
@@ -92,6 +95,10 @@ class AppDialogBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               KeptText(body, style: AppTextStyles.sheetBody, textAlign: align),
             ],
+            if (below case final below?) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              below,
+            ],
             const SizedBox(height: AppSpacing.xxl + AppSpacing.xs),
             Row(
               children: <Widget>[
@@ -111,9 +118,19 @@ class AppDialogBody extends StatelessWidget {
   /// buttons side by side under a hairline.
   Widget _buildCupertino() => CupertinoAlertDialog(
     title: KeptText(title, style: _appFont),
-    content: switch (body) {
-      final body? => KeptText(body, style: _appFont),
-      null => null,
+    content: switch ((body, below)) {
+      (null, null) => null,
+      (final body?, null) => KeptText(body, style: _appFont),
+      (final body, final below) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (body != null) KeptText(body, style: _appFont),
+          if (below != null) ...<Widget>[
+            if (body != null) const SizedBox(height: AppSpacing.sm),
+            below,
+          ],
+        ],
+      ),
     },
     actions: <Widget>[
       for (final action in actions)

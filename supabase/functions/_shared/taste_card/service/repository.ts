@@ -30,7 +30,11 @@ import type {
 } from "./types.ts";
 import { TASTE_CARD_WIRE_SCHEMA_VERSION } from "./types.ts";
 import { boundedFetch } from "../../supabase.ts";
-import { TasteCardContractError, TasteCardRepositoryError } from "./errors.ts";
+import {
+  AnonymousGenerationLimitError,
+  TasteCardContractError,
+  TasteCardRepositoryError,
+} from "./errors.ts";
 
 export type TasteCardPrincipal =
   | { kind: "authenticated"; user_id: string }
@@ -196,6 +200,16 @@ type FetchLike = typeof fetch;
 
 const CATALOG_IMAGE_BUCKET = "alcohol-product-images";
 
+/**
+ * When a visitor at the limit may make a card again, read from the
+ * database's refusal (ISO 8601, UTC); null when it gave none that reads.
+ */
+export function retryMoment(details: string | undefined): string | null {
+  if (!details) return null;
+  const moment = new Date(details);
+  return Number.isNaN(moment.getTime()) ? null : moment.toISOString();
+}
+
 export class SupabaseTasteCardRepository implements TasteCardRepository {
   private readonly rest: ServiceRest;
 
@@ -208,8 +222,8 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
       supabase_url,
       serviceRoleKey,
       fetchImpl,
-      (code, message, transient) =>
-        new TasteCardRepositoryError(code, message, transient),
+      (code, message, transient, details) =>
+        new TasteCardRepositoryError(code, message, transient, details),
     );
   }
 
@@ -273,9 +287,7 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
         error instanceof TasteCardRepositoryError &&
         error.message === "anonymous_generation_limit_reached"
       ) {
-        throw new TasteCardRepositoryError(
-          "anonymous_generation_limit_reached",
-        );
+        throw new AnonymousGenerationLimitError(retryMoment(error.details));
       }
       if (
         !(error instanceof TasteCardRepositoryError) || error.code !== "23505"

@@ -3,14 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/catalog/drink_type.dart';
-import '../../../design/app_layout.dart';
 import '../../../design/app_tokens.dart';
+import '../../../design/app_typography.dart';
 import '../../../widgets/app_filter_chip.dart';
 import '../../../widgets/app_icon.dart';
+import '../../../widgets/app_icon_button.dart';
+import '../../../widgets/app_page_scroll_view.dart';
+import '../../../widgets/app_section_action.dart';
+import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_tap_slop.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
+import '../../taste_fit/data/saved_drinks_gateway.dart';
 import '../../taste_fit/data/taste_fit_gateway.dart';
 import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 
@@ -18,12 +23,15 @@ import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 /// listed like search results. The chips over the list ask the server for
 /// the bottles of one 주종. Each row carries the face the server gives the
 /// bottle from the reader's cards as they stand now, not the one it had
-/// when it was saved. A row opens the bottle's fit page, where the heart
-/// takes it out again.
+/// when it was saved. A row opens the bottle's fit page; its heart takes it
+/// out of the list, to be put back from the notice, as a term leaves 나의
+/// 용어 사전.
 class SavedDrinksScreen extends StatefulWidget {
   const SavedDrinksScreen({
     required this.onOpen,
     this.gateway,
+    this.savedDrinks,
+    this.onFindDrinks,
     this.revision = 0,
     this.recordsRevision = 0,
     super.key,
@@ -33,6 +41,13 @@ class SavedDrinksScreen extends StatefulWidget {
   /// (previews and tests).
   final TasteFitGateway? gateway;
   final ValueChanged<CatalogDrink> onOpen;
+
+  /// Takes a bottle out from its row's heart and puts it back; `null`
+  /// shows no heart.
+  final SavedDrinksGateway? savedDrinks;
+
+  /// Opens 내게 맞는 술 찾기 from the empty list; `null` shows no way there.
+  final VoidCallback? onFindDrinks;
 
   /// Changes when a bottle was saved or taken out on its fit page, so the
   /// list loads again.
@@ -59,6 +74,12 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
   Object? _loadError;
   bool _loadingMore = false;
 
+  /// What the last next page failed with; null while it has not.
+  Object? _moreError;
+
+  /// The bottles whose heart the server has not answered yet.
+  final Set<String> _removing = <String>{};
+
   int _request = 0;
 
   @override
@@ -78,7 +99,10 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
     }
   }
 
-  Future<void> _load() async {
+  /// The first page, read again. [pulled] when the reader pulled the list
+  /// down: the rows on screen then stay if it cannot be read, with a
+  /// notice saying so.
+  Future<void> _load({bool pulled = false}) async {
     final gateway = widget.gateway;
     final request = ++_request;
     if (gateway == null) {
@@ -87,6 +111,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
     }
     setState(() {
       _loadError = null;
+      _moreError = null;
       _loadingMore = false;
     });
     try {
@@ -99,10 +124,74 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
       });
     } catch (error) {
       if (!mounted || request != _request) return;
+      if (pulled && _rows != null) {
+        showAppSnackBar(
+          context,
+          failureLine(error, '저장한 술을 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+        );
+        return;
+      }
       setState(() {
         _rows = null;
         _loadError = error;
       });
+    }
+  }
+
+  /// The row's heart: takes the bottle out at once, and offers to put it
+  /// back. The notice outlives the screen, so the putting back works
+  /// through the gateway and messenger it was handed.
+  Future<void> _remove(CatalogDrink drink) async {
+    final gateway = widget.savedDrinks;
+    if (gateway == null) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() => _removing.add(drink.id));
+    try {
+      await gateway.unsave(drink.id);
+      if (mounted) {
+        setState(() {
+          _rows = <FitListRowView>[
+            for (final shown in _rows ?? const <FitListRowView>[])
+              if (shown.drink.id != drink.id) shown,
+          ];
+          _total = _total > 0 ? _total - 1 : 0;
+        });
+      }
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          appSnackBar(
+            '저장한 술에서 뺐어요.',
+            actionLabel: '실행 취소',
+            onAction: () => _restore(drink, gateway, messenger),
+          ),
+        );
+    } catch (error) {
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(appSnackBar(failureLine(error, '빼지 못했어요. 다시 시도해 주세요.')));
+    } finally {
+      if (mounted) setState(() => _removing.remove(drink.id));
+    }
+  }
+
+  /// Saves again what [_remove] took out; the list, still on screen, is
+  /// read again, where the bottle comes back as the newest saved.
+  Future<void> _restore(
+    CatalogDrink drink,
+    SavedDrinksGateway gateway,
+    ScaffoldMessengerState? messenger,
+  ) async {
+    try {
+      await gateway.save(drink.id);
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(appSnackBar('저장한 술에 다시 담았어요.', success: true));
+      if (mounted) unawaited(_load());
+    } catch (error) {
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(appSnackBar(failureLine(error, '담지 못했어요. 다시 시도해 주세요.')));
     }
   }
 
@@ -117,14 +206,17 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
     _load();
   }
 
-  /// The next page; a failure leaves the rows shown and asks again the next
-  /// time the end is reached.
+  /// The next page; a failure leaves the rows shown, says so under them
+  /// with its retry, and asks again the next time the end is reached.
   Future<void> _loadMore() async {
     final gateway = widget.gateway;
     final shown = _rows;
     if (gateway == null || shown == null || _loadingMore || !_hasMore) return;
     final request = _request;
-    setState(() => _loadingMore = true);
+    setState(() {
+      _loadingMore = true;
+      _moreError = null;
+    });
     try {
       final page = await gateway.saved(offset: shown.length, kind: _type?.key);
       if (!mounted || request != _request) return;
@@ -133,21 +225,36 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
         _total = page.rows.isEmpty ? shown.length : page.total;
         _rows = <FitListRowView>[...shown, ...page.rows];
       });
-    } catch (_) {
+    } catch (error) {
       // Shown rows stay; the next scroll to the end asks again.
+      if (mounted && request == _request) setState(() => _moreError = error);
     } finally {
       if (mounted && request == _request) setState(() => _loadingMore = false);
     }
   }
 
   /// The row's right end: the bottle's face, when it has one, then the
-  /// chevron.
+  /// filled heart that takes it out (the chevron without a way to).
   Widget _trailing(CatalogDrink drink) {
-    const chevron = AppIcon(
-      AppIconAsset.next,
-      size: AppSizes.iconMd,
-      color: AppColors.textSecondary,
-    );
+    final Widget end = widget.savedDrinks == null
+        ? const AppIcon(
+            AppIconAsset.next,
+            size: AppSizes.iconMd,
+            color: AppColors.textSecondary,
+          )
+        : AppIconButton(
+            key: ValueKey<String>('saved-drinks-remove-${drink.id}'),
+            onPressed: _removing.contains(drink.id)
+                ? null
+                : () => _remove(drink),
+            tooltip: '저장한 술에서 빼기',
+            size: AppIconButtonSize.compact,
+            child: const AppIcon(
+              AppIconAsset.heartFill,
+              size: AppSizes.iconMd,
+              color: AppColors.actionPrimary,
+            ),
+          );
     final badge = !_hasCards
         ? null
         : _rows
@@ -156,15 +263,11 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
               ?.verdict
               .badge;
     if (badge == null || TasteFitRowBadge.labelOf(badge) == null) {
-      return chevron;
+      return end;
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        TasteFitRowBadge(badge),
-        const SizedBox(width: AppSpacing.sm),
-        chevron,
-      ],
+      children: <Widget>[TasteFitRowBadge(badge), end],
     );
   }
 
@@ -219,54 +322,84 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
     }
     if (rows == null) return const Center(child: AppLoadingView());
     final drinks = <CatalogDrink>[for (final row in rows) row.drink];
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (_hasMore && isNearScrollEnd(notification)) _loadMore();
+        return false;
+      },
+      child: AppPageScrollView(
+        bottomPadding: AppSpacing.sm,
+        onRefresh: () => _load(pulled: true),
+        child: AppContentPadding(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text('총 $_total개', style: AppTextStyles.body),
+              const SizedBox(height: AppSpacing.md),
+              ..._listRows(drinks),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The rows under the count, or what stands in their place.
+  List<Widget> _listRows(List<CatalogDrink> drinks) {
+    if (drinks.isEmpty && _hasMore) {
+      // Its bottles may be on a page that has not come yet.
+      return <Widget>[
+        switch (_moreError) {
+          final error? when !_loadingMore => AppErrorView(
+            title: '저장한 술을 불러오지 못했어요',
+            error: error,
+            onRetry: _loadMore,
+          ),
+          _ => const AppLoadingView(),
+        },
+      ];
+    }
     if (drinks.isEmpty) {
       // The same words whether nothing is saved or nothing of this 주종.
-      return const Center(
-        child: AppEmptyView(
+      return <Widget>[
+        AppEmptyView(
           icon: AppIconAsset.search,
-          message: '저장한 술이 아직 없어요.\n내게 맞는 술 찾기에서 하트를 눌러 담아 보세요.',
-        ),
-      );
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (!AppLayout.isViewportReady(constraints)) {
-          return const SizedBox.shrink();
-        }
-        final horizontalPadding = AppScreenLayout.fromConstraints(
-          constraints,
-        ).horizontalPadding;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            0,
-            horizontalPadding,
-            AppSpacing.sm,
-          ),
-          // The list is as tall as its rows; the page scrolls it and asks
-          // for the next page near its end.
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (_hasMore && isNearScrollEnd(notification)) _loadMore();
-              return false;
-            },
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: DrinkSearchResults(
-                key: const ValueKey<String>('saved-drinks-list'),
-                drinks: List<DrinkSelection>.unmodifiable(
-                  drinks.map(DrinkSelection.catalogMatch),
-                ),
-                selectedDrink: null,
-                onDrinkSelected: (selection) =>
-                    widget.onOpen(selection.catalogDrink),
-                trailingBuilder: _trailing,
-                loadingMore: _loadingMore,
-              ),
+          message: '저장한 술이 아직 없어요.\n마음에 드는 술을 찾아 하트를 눌러 담아 보세요.',
+          action: switch (widget.onFindDrinks) {
+            final onFindDrinks? => AppSectionAction(
+              key: const ValueKey<String>('saved-drinks-find'),
+              label: '내게 맞는 술 찾기',
+              large: true,
+              onPressed: onFindDrinks,
             ),
-          ),
-        );
-      },
-    );
+            null => null,
+          },
+        ),
+      ];
+    }
+    return <Widget>[
+      DrinkSearchResults(
+        key: const ValueKey<String>('saved-drinks-list'),
+        drinks: List<DrinkSelection>.unmodifiable(
+          drinks.map(DrinkSelection.catalogMatch),
+        ),
+        selectedDrink: null,
+        onDrinkSelected: (selection) => widget.onOpen(selection.catalogDrink),
+        trailingBuilder: _trailing,
+        loadingMore: _loadingMore,
+      ),
+      // A next page that failed says so under the rows, with its retry: a
+      // short list cannot be scrolled to its end to ask again.
+      if (_moreError case final error?
+          when _hasMore && !_loadingMore) ...<Widget>[
+        const SizedBox(height: AppSpacing.lg),
+        AppCardError(
+          key: const ValueKey<String>('saved-drinks-more-error'),
+          message: '저장한 술을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+          error: error,
+          onRetry: _loadMore,
+        ),
+      ],
+    ];
   }
 }

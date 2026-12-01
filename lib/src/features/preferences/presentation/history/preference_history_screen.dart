@@ -7,13 +7,13 @@ import '../../../../widgets/app_chip.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/main_tab_title.dart';
 import '../../../../widgets/app_page_scroll_view.dart';
-import '../../../../widgets/app_section_action.dart';
 import '../../../../widgets/app_surface.dart';
 import '../../data/preference_history_content.dart';
 import '../../data/preference_history_providers.dart';
 import 'history_calendar_card.dart';
 import 'history_month_picker.dart';
 import 'preference_history_daily_records.dart';
+import '../../../../widgets/app_snack_bar.dart';
 import '../../../../widgets/app_state_view.dart';
 
 class PreferenceHistoryScreen extends ConsumerStatefulWidget {
@@ -76,7 +76,8 @@ class _PreferenceHistoryScreenState
     });
   }
 
-  /// A tap picks a day; a tap on the picked day goes back to the month.
+  /// A tap picks a day; a tap on the picked day goes back to the whole
+  /// month, the only way back besides moving to another month.
   void _toggleDay(DateTime day) => setState(
     () => _pickedDay = _pickedDay != null && historySameDay(_pickedDay!, day)
         ? null
@@ -124,16 +125,6 @@ class _PreferenceHistoryScreenState
     final period = day == null
         ? '${displayedMonth.month}월'
         : '${day.month}월 ${day.day}일';
-    // A picked day shows the way back to the whole month in words; a tap
-    // on the day itself does the same.
-    Widget? wholeMonth({bool large = false}) => day == null
-        ? null
-        : AppSectionAction(
-            key: const ValueKey<String>('history-whole-month'),
-            label: '${displayedMonth.month}월 전체 보기',
-            large: large,
-            onPressed: () => setState(() => _pickedDay = null),
-          );
     final onRefresh = widget.onRefresh;
     return AppPageScrollView(
       onRefresh: onRefresh == null || !hasGateway
@@ -142,8 +133,17 @@ class _PreferenceHistoryScreenState
               await onRefresh();
               try {
                 await ref.read(historyMonthProvider(displayedMonth).future);
-              } catch (_) {
-                // The month shows its own failure and retry.
+              } catch (error) {
+                // A month with nothing on screen shows its own failure and
+                // retry; one still showing its last records says it could
+                // not read them again.
+                if (!context.mounted) return;
+                final month = ref.read(historyMonthProvider(displayedMonth));
+                if (shownValue(month) == null) return;
+                showAppSnackBar(
+                  context,
+                  failureLine(error, '기록을 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+                );
               }
             },
       child: AppContentPadding(
@@ -222,7 +222,6 @@ class _PreferenceHistoryScreenState
                     HistoryDayCard(
                       key: ValueKey<String>('history-list-$period'),
                       title: '$period의 기록',
-                      titleAction: wholeMonth(),
                       records: shown,
                       onOpenCard: widget.onOpenCard,
                     )
@@ -230,7 +229,6 @@ class _PreferenceHistoryScreenState
                     AppEmptyView(
                       icon: AppIconAsset.calendar,
                       message: '$period에는 남긴 기록이 없어요.',
-                      action: wholeMonth(large: true),
                     ),
                 ],
               ],

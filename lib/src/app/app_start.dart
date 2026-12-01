@@ -63,7 +63,7 @@ class _AppStartState extends State<AppStart> {
     final words = failureWords(
       failure,
       title: '앱을 시작하지 못했어요',
-      description: '네트워크 연결을 확인한 뒤 다시 시도해 주세요.',
+      description: '다시 시도해 주세요.',
     );
     return MaterialApp(
       debugShowCheckedModeBanner: false,

@@ -146,7 +146,7 @@ class _DrinkInterestSheetState extends State<DrinkInterestSheet> {
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          const KeptText('관심 있는 주종들을 선택해주세요.', style: AppTextStyles.sheetBody),
+          const KeptText('관심 있는 주종들을 선택해 주세요.', style: AppTextStyles.sheetBody),
           const SizedBox(height: AppSpacing.lg),
           GridView.builder(
             key: const ValueKey<String>('profile-drink-grid'),

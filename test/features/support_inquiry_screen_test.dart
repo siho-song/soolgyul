@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +13,9 @@ import 'package:soolgyul/src/navigation/app_router.dart';
 import 'package:soolgyul/src/features/profile/data/support_inquiry_gateway.dart';
 import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
+import 'package:soolgyul/src/core/kept_draft.dart';
 import '../support/app_icon_finder.dart';
+import '../support/memory_saved_views.dart';
 
 class FakeInquiries implements SupportInquiryGateway {
   final submissions = <SupportInquiryDraft>[];
@@ -36,6 +39,8 @@ Future<void> pump(
   WidgetTester tester,
   FakeInquiries gateway, {
   Size size = const Size(411, 1200),
+  KeptDraft? kept,
+  String photo = 'one.png',
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -47,7 +52,8 @@ Future<void> pump(
       home: Scaffold(
         body: SupportInquiryScreen(
           gateway: gateway,
-          pickImages: () async => [XFile('one.png')],
+          pickImages: () async => [XFile(photo)],
+          kept: kept,
         ),
       ),
     ),
@@ -56,12 +62,17 @@ Future<void> pump(
 }
 
 /// The form as the app shows it, opened from 내 정보's 문의하기.
-Future<AppRouter> pumpInApp(WidgetTester tester, FakeInquiries gateway) async {
+Future<AppRouter> pumpInApp(
+  WidgetTester tester,
+  FakeInquiries gateway, {
+  MemorySavedViews? phone,
+}) async {
   final router = AppRouter(
     initialRoute: AppRoute.supportInquiry,
     child: AppFlow(
       initialRoute: AppRoute.supportInquiry,
       supportInquiryGateway: gateway,
+      savedViews: phone,
     ),
   );
   addTearDown(router.dispose);
@@ -85,7 +96,7 @@ Future<AppRouter> pumpInApp(WidgetTester tester, FakeInquiries gateway) async {
 }
 
 final headerBack = find.byTooltip('이전 화면으로 이동');
-const leaveQuestion = '작성 중인 문의를 지울까요?';
+const leaveQuestion = '작성 중인 문의를 지우고 나갈까요?';
 
 bool fullyOnScreen(WidgetTester tester, Finder finder) {
   final rect = tester.getRect(finder);
@@ -100,7 +111,86 @@ Future<void> fill(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// The page opened again after the app was closed, once what the phone
+/// kept has been read back.
+Future<void> reopen(
+  WidgetTester tester,
+  FakeInquiries gateway,
+  KeptDraft kept,
+) async {
+  await tester.pumpWidget(const SizedBox());
+  await pump(tester, gateway, kept: kept);
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  group('what is written waits on the phone', () {
+    late MemorySavedViews phone;
+    KeptDraft kept() => KeptDraft(phone, 'inquiry_draft');
+
+    setUp(() => phone = MemorySavedViews());
+
+    testWidgets('the page opens again on the type, email, words and the '
+        'photos the phone still has', (tester) async {
+      final folder = Directory.systemTemp.createTempSync('inquiry_photo');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final photo = File('${folder.path}/photo.png')..writeAsBytesSync([0]);
+      final gateway = FakeInquiries();
+      await pump(tester, gateway, kept: kept(), photo: photo.path);
+      await tester.tap(find.byKey(const ValueKey('support-inquiry-type')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('서비스 이용 문의').last);
+      await tester.pumpAndSettle();
+      await fill(tester);
+      await tester.tap(find.byKey(const ValueKey('support-inquiry-images')));
+      await tester.pumpAndSettle();
+
+      await reopen(tester, gateway, kept());
+      expect(find.text('서비스 이용 문의'), findsOneWidget);
+      expect(find.text('user@example.com'), findsOneWidget);
+      expect(find.text('실제 문의 내용'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('support-inquiry-image-0')),
+        findsOneWidget,
+      );
+
+      // A photo the phone has let go of is left out.
+      photo.deleteSync();
+      await reopen(tester, gateway, kept());
+      expect(find.text('실제 문의 내용'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('support-inquiry-image-0')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a sent inquiry is not kept', (tester) async {
+      final gateway = FakeInquiries();
+      await pump(tester, gateway, kept: kept());
+      await fill(tester);
+      expect(await kept().read(), isNotNull);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(gateway.submissions, hasLength(1));
+      expect(await kept().read(), isNull);
+    });
+
+    testWidgets('나가기 forgets what was written', (tester) async {
+      final gateway = FakeInquiries();
+      await pumpInApp(tester, gateway, phone: phone);
+      await fill(tester);
+      expect(phone.copies['member-a'], contains('inquiry_draft'));
+      await tester.tap(headerBack);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('support-inquiry-leave')));
+      await tester.pumpAndSettle();
+      expect(phone.copies['member-a'], isNot(contains('inquiry_draft')));
+    });
+  });
+
   testWidgets('the form leaves retention and privacy terms to the policy', (
     tester,
   ) async {
@@ -184,7 +274,7 @@ void main() {
         tester.widget<EditableText>(field('content')).controller.text,
         isEmpty,
       );
-      expect(find.text('소중한 문의가 접수되었어요. 확인 후 이메일로 답변해 드릴게요.'), findsOneWidget);
+      expect(find.text('소중한 문의가 접수됐어요. 확인 후 이메일로 답변해 드릴게요.'), findsOneWidget);
     },
   );
 
@@ -371,7 +461,7 @@ void main() {
     expect(label('leave'), '나가기');
   });
 
-  const received = '소중한 문의가 접수되었어요. 확인 후 이메일로 답변해 드릴게요.';
+  const received = '소중한 문의가 접수됐어요. 확인 후 이메일로 답변해 드릴게요.';
 
   testWidgets('an inquiry on its way is left without a question; it is sent '
       'all the same and the page under tells that it arrived', (tester) async {
@@ -592,5 +682,57 @@ void main() {
     await tester.tapAt(photo.topRight + const Offset(-42, 42));
     await tester.pumpAndSettle();
     expect(find.text('0/5'), findsOneWidget);
+  });
+
+  testWidgets('the photo tile shows the photo mark, since it opens the album', (
+    tester,
+  ) async {
+    await pump(tester, FakeInquiries());
+    final tile = find.byKey(const ValueKey('support-inquiry-images'));
+    expect(
+      find.descendant(
+        of: tile,
+        matching: findAppIcon(AppIconAsset.photoUpload),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: tile, matching: findAppIcon(AppIconAsset.camera)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('the content stops at 1000 as the server counts, so the count '
+      'never passes it', (tester) async {
+    await pump(tester, FakeInquiries());
+    // A flag is one letter on screen but two code points to the server.
+    const flag = '🇰🇷';
+    await tester.enterText(field('content'), flag * 600);
+    await tester.pump();
+    final text = tester.widget<EditableText>(field('content')).controller.text;
+    expect(text.runes.length, 1000);
+    expect(text, flag * 500);
+    expect(find.text('1000/1000'), findsOneWidget);
+    expect(validateInquiryContent(text), isNull);
+  });
+
+  test('a cut never splits a letter of several code points', () {
+    const limit = CodePointLimit(3);
+    final cut = limit.formatEditUpdate(
+      TextEditingValue.empty,
+      const TextEditingValue(text: 'a🇰🇷b'),
+    );
+    expect(cut.text, 'a🇰🇷');
+    final odd = limit.formatEditUpdate(
+      TextEditingValue.empty,
+      const TextEditingValue(text: 'ab🇰🇷'),
+    );
+    expect(odd.text, 'ab');
+    // A full field takes nothing more.
+    const full = TextEditingValue(text: 'abc');
+    expect(
+      limit.formatEditUpdate(full, const TextEditingValue(text: 'abXc')),
+      full,
+    );
   });
 }

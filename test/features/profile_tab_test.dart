@@ -137,6 +137,26 @@ void main() {
     );
   });
 
+  testWidgets('an Apple account that hid its email shows no email line; '
+      'one that shared its address still shows it', (tester) async {
+    await pump(tester, email: 'abcd1234@privaterelay.appleid.com');
+    expect(email, findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(ProfileHero),
+        matching: find.byType(Text),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.text('계정')).dy,
+      greaterThan(tester.getBottomLeft(nickname).dy),
+    );
+
+    await pump(tester, email: 'minji@icloud.com');
+    expect(tester.widget<Text>(email).data, 'minji@icloud.com');
+  });
+
   testWidgets('the names of the three parts are small, and a line parts the '
       'rows of a part from the icon\'s left edge to the arrow\'s right', (
     tester,
@@ -214,7 +234,7 @@ void main() {
       expect(tester.getSize(row).height, AppSizes.menuRowHeight, reason: name);
     }
     // The rows keep their height, and the last one is 문의하기.
-    for (final name in ['약관 및 정책', '문의하기']) {
+    for (final name in ['설정', '문의하기']) {
       final row = find.ancestor(
         of: find.text(name),
         matching: find.byType(AppListRow),

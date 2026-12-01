@@ -10,6 +10,16 @@ import { SupabaseProfileRepository } from "../../_shared/profile/repository.ts";
 import { handleCompleteProfileRequest } from "../../complete-profile/index.ts";
 import { assertRejects, same as assertEquals } from "../helpers/assert.ts";
 
+// The versions in force, which every status carries.
+const POLICIES = {
+  policies: {
+    terms_version: "soolgyul-terms-v1",
+    privacy_version: "soolgyul-privacy-v1",
+    changes: null,
+  },
+  policy_update_required: false,
+};
+
 const auth: EdgeAuthContext = {
   user_id: "user-1",
   auth_provider: "kakao",
@@ -108,6 +118,7 @@ Deno.test("complete-profile gender requires explicit consent and passes through 
         privacy_version: validBody.privacy_version,
         marketing_opt_in: false,
         deletion_state: "active",
+        ...POLICIES,
       });
     },
   );
@@ -154,6 +165,7 @@ Deno.test("complete-profile saves the approved account-completion contract", asy
         privacy_version: input.privacy_version,
         marketing_opt_in: input.marketing_opt_in,
         deletion_state: "active",
+        ...POLICIES,
       });
     },
   };
@@ -177,6 +189,7 @@ Deno.test("complete-profile saves the approved account-completion contract", asy
     privacy_version: "soolgyul-privacy-v1",
     marketing_opt_in: false,
     deletion_state: "active",
+    ...POLICIES,
   });
 });
 
@@ -247,6 +260,7 @@ Deno.test("complete-profile GET returns the current server profile state", async
         privacy_version: null,
         marketing_opt_in: false,
         deletion_state: "active" as const,
+        ...POLICIES,
       });
     },
     upsertProfile() {
@@ -271,6 +285,7 @@ Deno.test("complete-profile GET returns the current server profile state", async
     privacy_version: null,
     marketing_opt_in: false,
     deletion_state: "active",
+    ...POLICIES,
   });
 });
 
@@ -287,6 +302,7 @@ Deno.test("complete-profile enforces OAuth provider, terms, privacy, and age gat
         privacy_version: "soolgyul-privacy-v1",
         marketing_opt_in: false,
         deletion_state: "active" as const,
+        ...POLICIES,
       });
     },
   };
@@ -362,6 +378,7 @@ Deno.test("complete-profile counts the age and today's date in Korean time", asy
         privacy_version: "soolgyul-privacy-v1",
         marketing_opt_in: false,
         deletion_state: "active" as const,
+        ...POLICIES,
       });
     },
   };

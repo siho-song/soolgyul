@@ -99,9 +99,9 @@ void main() {
       <String>[_balvenie.id, _caution.id, _neutral.id, _noInfo.id],
     ]);
     expect(find.text('발베니 12년 더블우드'), findsOneWidget);
-    expect(_badge('취향 저격'), findsOneWidget);
-    expect(_badge('아쉬울 수 있어요'), findsOneWidget);
-    expect(_badge('편안해요'), findsOneWidget);
+    expect(_badge('딱 맞는 PICK'), findsOneWidget);
+    expect(_badge('아쉬운 PICK'), findsOneWidget);
+    expect(_badge('무난한 PICK'), findsOneWidget);
     expect(find.byType(TasteFitRowBadge), findsNWidgets(4));
     expect(
       find.byWidgetPredicate(
@@ -169,7 +169,7 @@ void main() {
     expect(fit.requests.last, <String>[
       for (var n = 21; n <= 25; n++) 'drink-$n',
     ]);
-    expect(_badge('취향 저격'), findsOneWidget);
+    expect(_badge('딱 맞는 PICK'), findsOneWidget);
 
     // A short page is the last one: scrolling further asks for nothing.
     await tester.drag(find.byType(ListView), const Offset(0, -300));
@@ -203,7 +203,7 @@ void main() {
     expect(find.text('발베니 12년 더블우드'), findsOneWidget);
     expect(find.text(noCardsNote), findsOneWidget);
     expect(find.byType(TasteFitRowBadge), findsNothing);
-    expect(_badge('취향 저격'), findsNothing);
+    expect(_badge('딱 맞는 PICK'), findsNothing);
   });
 
   testWidgets('a search whose faces could not be had fails as a search, '
@@ -304,7 +304,7 @@ void main() {
 
     expect(_suggestions, findsOneWidget);
     expect(find.text(_balvenie.displayName), findsOneWidget);
-    expect(_badge('취향 저격'), findsOneWidget);
+    expect(_badge('딱 맞는 PICK'), findsOneWidget);
     // The list has no name over it, and its rows lie on the page with no
     // box around them.
     expect(find.text('많이 기록하는 술'), findsNothing);
@@ -429,12 +429,12 @@ void main() {
     // The suggestions and the results each asked again.
     expect(fit.requests, hasLength(4));
     expect(find.text(noCardsNote), findsNothing);
-    expect(_badge('취향 저격'), findsOneWidget);
+    expect(_badge('딱 맞는 PICK'), findsOneWidget);
 
     await tester.tap(find.byTooltip('입력 내용 삭제'));
     await tester.pumpAndSettle();
     expect(_suggestions, findsOneWidget);
-    expect(_badge('취향 저격'), findsOneWidget);
+    expect(_badge('딱 맞는 PICK'), findsOneWidget);
   });
 
   testWidgets('✕ empties the field and brings the keyboard back', (
@@ -595,12 +595,12 @@ void main() {
     );
     await typeSearch(tester, '발베니');
     expect(find.text(_balvenie.displayName), findsOneWidget);
-    expect(_badge('취향 저격'), findsOneWidget);
+    expect(_badge('딱 맞는 PICK'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), '발베니 12');
     await tester.pump();
     expect(find.text(_balvenie.displayName), findsOneWidget);
-    expect(_badge('취향 저격'), findsOneWidget);
+    expect(_badge('딱 맞는 PICK'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pumpAndSettle();
   });

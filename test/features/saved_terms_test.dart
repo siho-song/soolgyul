@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,7 @@ import 'package:soolgyul/src/features/glossary/presentation/saved_terms_screen.d
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_fact_chips.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
+import 'package:soolgyul/src/widgets/app_state_view.dart';
 import '../support/app_icon_finder.dart';
 
 const _cherry = SavedTerm(
@@ -113,11 +116,12 @@ void main() {
     await _openHelp(tester);
 
     expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+    expect(find.byTooltip('나의 용어 사전에 담기'), findsOneWidget);
     await tester.tap(_save);
     await tester.pumpAndSettle();
     expect(terms.asked, <(String, bool)>[('grape:pinot_noir', true)]);
     expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
-    expect(find.textContaining('나의 용어 사전에 저장했어요.'), findsOneWidget);
+    expect(find.textContaining('나의 용어 사전에 담았어요.'), findsOneWidget);
     expect(find.textContaining('내 정보에서 다시 볼 수 있어요.'), findsOneWidget);
     // The balloon stays open: the reader was reading it.
     expect(find.text(_pinot.description), findsOneWidget);
@@ -155,7 +159,21 @@ void main() {
       await tester.tap(_save);
       await tester.pumpAndSettle();
       expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
-      expect(find.textContaining('저장을 변경하지 못했어요.'), findsOneWidget);
+      expect(find.textContaining('담지 못했어요.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a removal the server refuses keeps the save mark filled and says so',
+    (tester) async {
+      final terms = _Terms(<SavedTerm>[_pinot])..failWrite = true;
+      await tester.pumpWidget(_app(_grapeChip(), gateway: terms));
+      await _openHelp(tester);
+      expect(find.byTooltip('나의 용어 사전에서 빼기'), findsOneWidget);
+      await tester.tap(_save);
+      await tester.pumpAndSettle();
+      expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+      expect(find.text('빼지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
     },
   );
 
@@ -265,6 +283,35 @@ void main() {
       ('grape:pinot_noir', false),
       ('grape:pinot_noir', true),
     ]);
+  });
+
+  testWidgets('나의 용어 사전 says a failed removal and a failed undo apart', (
+    tester,
+  ) async {
+    final terms = _Terms(<SavedTerm>[_pinot, _cherry])..failWrite = true;
+    await tester.pumpWidget(_app(const SavedTermsScreen(), gateway: terms));
+    await tester.pumpAndSettle();
+    Future<void> takeOut() async {
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('saved-term-grape:pinot_noir')),
+          matching: findAppIcon(AppIconAsset.bookmarkFill),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await takeOut();
+    expect(find.text('피노 누아'), findsOneWidget);
+    expect(find.text('빼지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+
+    terms.failWrite = false;
+    await takeOut();
+    expect(find.text('피노 누아'), findsNothing);
+    terms.failWrite = true;
+    await tester.tap(find.text('실행 취소'));
+    await tester.pumpAndSettle();
+    expect(find.text('담지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
   });
 
   testWidgets('an empty 용어 사전 says how to fill it, a failed one retries', (
@@ -469,6 +516,170 @@ void main() {
       expect(terms.keys, <String>{_red, _white});
     },
   );
+
+  _moreTests();
+}
+
+void _moreTests() {
+  testWidgets(
+    'a balloon whose list could not be read saves its term on a touch',
+    (tester) async {
+      // Not saved yet: the touch reads the list again and saves it.
+      final unsaved = _Offline(<SavedTerm>[]);
+      await tester.pumpWidget(_app(_grapeChip(), gateway: unsaved));
+      await _openHelp(tester);
+      expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+      unsaved.down = false;
+      await tester.tap(_save);
+      await tester.pumpAndSettle();
+      expect(unsaved.asked, <(String, bool)>[('grape:pinot_noir', true)]);
+      expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+      expect(find.textContaining('나의 용어 사전에 담았어요.'), findsOneWidget);
+
+      // Saved before: nothing is written and the mark fills.
+      final saved = _Offline(<SavedTerm>[_pinot]);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(_grapeChip(), gateway: saved));
+      await _openHelp(tester);
+      expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+      saved.down = false;
+      await tester.tap(_save);
+      await tester.pumpAndSettle();
+      expect(saved.asked, isEmpty);
+      expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+      expect(find.textContaining('나의 용어 사전에 담았어요.'), findsOneWidget);
+
+      // Still offline: it says the save did not go through.
+      final offline = _Offline(<SavedTerm>[]);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(_grapeChip(), gateway: offline));
+      await _openHelp(tester);
+      await tester.tap(_save);
+      await tester.pumpAndSettle();
+      expect(offline.asked, isEmpty);
+      expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+      expect(find.textContaining('담지 못했어요.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('the save mark spins while the list is first read', (
+    tester,
+  ) async {
+    final terms = _Slow();
+    await tester.pumpWidget(_app(_grapeChip(), gateway: terms));
+    await tester.tap(find.text('피노 누아'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.descendant(of: _save, matching: find.byType(AppSmallSpinner)),
+      findsOneWidget,
+    );
+    terms.answer.complete(<SavedTerm>[_pinot]);
+    await tester.pumpAndSettle();
+    expect(find.byType(AppSmallSpinner), findsNothing);
+    expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+  });
+
+  testWidgets('the balloon\'s save and ✕ each take a tap in a 44 box', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_grapeChip(), gateway: _Terms()));
+    await _openHelp(tester);
+    final save = tester.getRect(_save);
+    final close = tester.getRect(
+      find.byKey(const ValueKey<String>('term-tooltip-close')),
+    );
+    expect(save.size, const Size.square(44));
+    expect(close.size, const Size.square(44));
+    expect(save.right, lessThanOrEqualTo(close.left));
+  });
+
+  testWidgets('나의 용어 사전\'s save marks take a tap in a 44 box', (tester) async {
+    await tester.pumpWidget(
+      _app(const SavedTermsScreen(), gateway: _Terms(<SavedTerm>[_pinot])),
+    );
+    await tester.pumpAndSettle();
+    final mark = find.ancestor(
+      of: findAppIcon(AppIconAsset.bookmarkFill),
+      matching: find.byType(IconButton),
+    );
+    expect(tester.getSize(mark), const Size.square(44));
+  });
+
+  testWidgets('실행 취소 still puts the term back after the screen is left', (
+    tester,
+  ) async {
+    final terms = _Terms(<SavedTerm>[_pinot, _cherry]);
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [savedTermsGatewayProvider.overrideWithValue(terms)],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const Scaffold(body: SavedTermsScreen()),
+                    ),
+                  ),
+                  child: const Text('열기'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('saved-term-grape:pinot_noir')),
+        matching: findAppIcon(AppIconAsset.bookmarkFill),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('나의 용어 사전에서 뺐어요.'), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedTermsScreen), findsNothing);
+    await tester.tap(find.text('실행 취소'));
+    await tester.pumpAndSettle();
+    expect(terms.asked.last, ('grape:pinot_noir', true));
+    expect(terms.saved.map((term) => term.key), contains('grape:pinot_noir'));
+    expect(find.text('나의 용어 사전에 다시 담았어요.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed pull keeps the terms and says it could not read them', (
+    tester,
+  ) async {
+    final terms = _Offline()..down = false;
+    await tester.pumpWidget(_app(const SavedTermsScreen(), gateway: terms));
+    await tester.pumpAndSettle();
+    expect(find.text('체리'), findsOneWidget);
+
+    terms.down = true;
+    await tester.fling(find.text('체리'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('체리'), findsOneWidget);
+    expect(
+      find.text('나의 용어 사전을 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+      findsOneWidget,
+    );
+  });
+}
+
+/// Answers the first read only when the test says so.
+class _Slow extends _Terms {
+  final answer = Completer<List<SavedTerm>>();
+
+  @override
+  Future<List<SavedTerm>> load() => answer.future;
 }
 
 const _red = 'regional_style:san_juan_red';
@@ -524,7 +735,7 @@ class _Place implements SavedTermsGateway {
 
 /// Fails every read until it is brought back.
 class _Offline extends _Terms {
-  _Offline() : super(<SavedTerm>[_cherry]);
+  _Offline([super.saved = const <SavedTerm>[_cherry]]);
   bool down = true;
 
   @override

@@ -34,6 +34,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('앱을 시작하지 못했어요'), findsOneWidget);
+    // A failure inside the phone does not blame the connection.
+    expect(find.text('다시 시도해 주세요.'), findsOneWidget);
+    expect(find.textContaining('네트워크'), findsNothing);
     expect(reported.single.$2, 'start');
     expect(reported.single.$1, isA<StateError>());
 

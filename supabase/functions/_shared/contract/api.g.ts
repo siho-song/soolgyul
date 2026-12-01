@@ -2,6 +2,7 @@
 
 export type Failure = {
   message: FailureCode;
+  retry_at?: string;
 };
 
 export type FailureCode =
@@ -48,7 +49,11 @@ export type FailureCode =
   | "marketing_push_invalid"
   | "marketing_push_night_hours"
   | "marketing_push_already_sent"
-  | "marketing_push_unavailable";
+  | "marketing_push_unavailable"
+  | "photo_description_invalid"
+  | "account_deletion_requested"
+  | "policy_version_invalid"
+  | "signup_required";
 
 export type TastingNote = {
   appearance: string | null;
@@ -95,16 +100,12 @@ export type DrinkHistoryEntry = {
   category_key: string | null;
   category_label: string;
   photo_url: string | null;
-  one_line: string | null;
   memo: string | null;
   price_won: number | null;
   purchase_place: string | null;
-  tags: CardTag[];
-};
-
-export type CardTag = {
-  label: string;
-  kind: CardTagKind;
+  companion_place: string | null;
+  pairing: string | null;
+  rating: number | null;
 };
 
 export type CardTagKind = "liked" | "less" | "burden" | "more" | "fine";
@@ -613,6 +614,7 @@ export type PostPhoto = {
   id: string;
   url: string | null;
   asset_path: string | null;
+  alt_text: string | null;
 };
 
 export type SavedTermsAnswer = {
@@ -655,6 +657,10 @@ export type AccountDeletionState = {
   provider_revoked: boolean;
 };
 
+export type SignedOutDeletionState = {
+  deletion_state: DeletionState;
+};
+
 export type Gender = "male" | "female" | "other";
 
 export type ProfileStatus = {
@@ -665,6 +671,14 @@ export type ProfileStatus = {
   privacy_version: string | null;
   marketing_opt_in: boolean;
   deletion_state: DeletionState;
+  policies: PolicyVersions;
+  policy_update_required: boolean;
+};
+
+export type PolicyVersions = {
+  terms_version: string;
+  privacy_version: string;
+  changes: string | null;
 };
 
 export type ProfilePreferences = {
@@ -711,6 +725,7 @@ export type AdminArticlePhoto = {
   id: string;
   url: string | null;
   app_asset: string | null;
+  alt_text: string | null;
 };
 
 export type AdminPhotoFormat = "jpeg" | "png" | "webp";
@@ -980,6 +995,11 @@ export type RequestMyAccountDeletionRequest = {
 };
 export type RequestMyAccountDeletionResponse = AccountDeletionState;
 
+export type GetDeletionStateAfterSignOutRequest = {
+  access_token: string;
+};
+export type GetDeletionStateAfterSignOutResponse = SignedOutDeletionState;
+
 export type RestoreMyAccountRequest = Record<string, never>;
 export type RestoreMyAccountResponse = AccountDeletionState;
 
@@ -1002,6 +1022,12 @@ export type CompleteMyProfileRequest = {
   marketing_opt_in: boolean;
 };
 export type CompleteMyProfileResponse = ProfileStatus;
+
+export type AcceptMyPolicyUpdateRequest = {
+  p_terms_version: string;
+  p_privacy_version: string;
+};
+export type AcceptMyPolicyUpdateResponse = ProfileStatus;
 
 export type GetMyMarketingConsentRequest = Record<string, never>;
 export type GetMyMarketingConsentResponse = boolean;
@@ -1107,6 +1133,12 @@ export type ReorderAdminArticlePhotosRequest = {
   p_photo_ids: string[];
 };
 export type ReorderAdminArticlePhotosResponse = void;
+
+export type DescribeAdminArticlePhotosRequest = {
+  p_article_id: string;
+  p_alt_texts: Record<string, string | null>;
+};
+export type DescribeAdminArticlePhotosResponse = void;
 
 export type ListAdminSitePostsRequest = Record<string, never>;
 export type ListAdminSitePostsResponse = AdminSitePost[];

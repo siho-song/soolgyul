@@ -16,7 +16,7 @@ Future<bool?> showNotificationPromptSheet(BuildContext context) =>
 
 /// What the sheet says under its question, as a list.
 const notificationPromptPoints = <String>[
-  '취향 추천과 새로운 술 이야기를 가장 먼저 받아보세요.',
+  '새로운 술 이야기와 혜택을 가장 먼저 받아 보세요.',
   '알림을 받으면 광고성 정보(혜택·추천) 수신에 동의하게 돼요.',
 ];
 
@@ -32,10 +32,7 @@ class NotificationPromptSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const Text(
-            '내 입에 딱 맞는 술,\n놓치지 않게 알려드릴까요?',
-            style: AppTextStyles.sheetTitle,
-          ),
+          const Text('새 소식과 혜택을 알려 드릴까요?', style: AppTextStyles.sheetTitle),
           const SizedBox(height: AppSpacing.md),
           // What turning them on means, one point a line.
           for (final (index, point)
@@ -46,7 +43,7 @@ class NotificationPromptSheet extends StatelessWidget {
           const SizedBox(height: AppSpacing.xxl),
           AppButton(
             key: const ValueKey<String>('notification-prompt-accept'),
-            label: '맞춤 알림 받기',
+            label: '알림 받기',
             size: AppButtonSize.sheet,
             onPressed: () => Navigator.of(context).pop(true),
           ),

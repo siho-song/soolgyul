@@ -78,12 +78,12 @@ class _NoteHead extends StatelessWidget {
           ].join(' · ');
     // As the form has them: two to a line, then the long ones across it.
     return <_NoteFactCell>[
-      ?day('purchased_on', written.purchasedOn, '구입 날짜'),
+      ?day('purchased_on', written.purchasedOn, '구매 날짜'),
       ?_revisitCell(),
       if (recordPrice?.price?.amount case final won?)
         _NoteFactCell(label: '가격', value: '${formatWon(won)}원'),
       if (recordPrice?.price?.place case final place?)
-        _NoteFactCell(label: '구입처', value: place),
+        _NoteFactCell(label: '구매처', value: place),
       if (ways.isNotEmpty)
         _NoteFactCell(
           key: const ValueKey<String>('taste-card-note-serving'),
@@ -94,6 +94,23 @@ class _NoteHead extends StatelessWidget {
       ?words('companion_place', written.companionPlace, '누구와 어디서'),
       ?words('pairing', written.pairing, '페어링'),
     ];
+  }
+
+  /// What the owner's own entries, price or 총평 failed to be read with;
+  /// null once they are read or while they are read.
+  Object? get _readFailure =>
+      entries?.loadError ?? recordPrice?.loadError ?? recordMemo?.loadError;
+
+  /// Reads again whichever of them failed; the price and the 총평 are the
+  /// note's own, read with it.
+  void _readAgain() {
+    if (entries?.loadError != null) {
+      entries!.reload();
+    } else if (recordPrice?.loadError != null) {
+      recordPrice!.reload();
+    } else if (recordMemo?.loadError != null) {
+      recordMemo!.reload();
+    }
   }
 
   _NoteFactCell? _revisitCell() => switch (_noteRevisitLabel(note)) {
@@ -171,7 +188,17 @@ class _NoteHead extends StatelessWidget {
           const _ParagraphRule(),
           _NoteFactGrid(cells: cells),
         ],
-      if (draft != null) ...<Widget>[
+      // What the owner wrote could not be read: said so, not drawn as a
+      // record with nothing written.
+      if (draft == null && entries != null && _readFailure != null) ...<Widget>[
+        const _ParagraphRule(),
+        AppCardError(
+          key: const ValueKey<String>('taste-card-note-read-failed'),
+          message: '테이스팅 노트를 불러오지 못했어요. 다시 시도해 주세요.',
+          error: _readFailure,
+          onRetry: _readAgain,
+        ),
+      ] else if (draft != null) ...<Widget>[
         const _ParagraphRule(),
         _NoteEditForm(
           draft: draft,

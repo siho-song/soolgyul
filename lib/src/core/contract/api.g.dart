@@ -6,14 +6,24 @@ import 'api_call.dart';
 export 'api_call.dart';
 
 class Failure {
-  const Failure({required this.message});
+  const Failure({required this.message, this.retryAt});
 
-  factory Failure.fromJson(Map<String, Object?> json) =>
-      Failure(message: FailureCode.fromWire(json['message'] as String));
+  factory Failure.fromJson(Map<String, Object?> json) => Failure(
+    message: FailureCode.fromWire(json['message'] as String),
+    retryAt: (json['retry_at'] == null
+        ? null
+        : DateTime.parse(json['retry_at'] as String)),
+  );
 
   final FailureCode message;
 
-  Map<String, Object?> toJson() => <String, Object?>{'message': message.wire};
+  /// When the refused call may be made again: a visitor past the card limit is told when the next card may be made. Left out when the server does not say.
+  final DateTime? retryAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'message': message.wire,
+    if (retryAt != null) 'retry_at': retryAt?.toUtc().toIso8601String(),
+  };
 }
 
 /// Why the server refused; the app words each code.
@@ -62,6 +72,10 @@ enum FailureCode {
   marketingPushNightHours('marketing_push_night_hours'),
   marketingPushAlreadySent('marketing_push_already_sent'),
   marketingPushUnavailable('marketing_push_unavailable'),
+  photoDescriptionInvalid('photo_description_invalid'),
+  accountDeletionRequested('account_deletion_requested'),
+  policyVersionInvalid('policy_version_invalid'),
+  signupRequired('signup_required'),
 
   /// A value this app was built without; never sent.
   unknown('');
@@ -248,7 +262,7 @@ class RecordSummary {
   };
 }
 
-/// One record as the 취향 tab lists it.
+/// One record as the 기록 tab lists it, with what the member wrote of the drinking.
 class DrinkHistoryEntry {
   const DrinkHistoryEntry({
     required this.cardId,
@@ -258,11 +272,12 @@ class DrinkHistoryEntry {
     required this.categoryKey,
     required this.categoryLabel,
     required this.photoUrl,
-    required this.oneLine,
     required this.memo,
     required this.priceWon,
     required this.purchasePlace,
-    required this.tags,
+    required this.companionPlace,
+    required this.pairing,
+    required this.rating,
   });
 
   factory DrinkHistoryEntry.fromJson(Map<String, Object?> json) =>
@@ -274,14 +289,12 @@ class DrinkHistoryEntry {
         categoryKey: json['category_key'] as String?,
         categoryLabel: json['category_label'] as String,
         photoUrl: json['photo_url'] as String?,
-        oneLine: json['one_line'] as String?,
         memo: json['memo'] as String?,
         priceWon: json['price_won'] as int?,
         purchasePlace: json['purchase_place'] as String?,
-        tags: [
-          for (final item in json['tags'] as List<Object?>)
-            CardTag.fromJson(item as Map<String, Object?>),
-        ],
+        companionPlace: json['companion_place'] as String?,
+        pairing: json['pairing'] as String?,
+        rating: json['rating'] as num?,
       );
 
   /// The card the record opens.
@@ -301,9 +314,6 @@ class DrinkHistoryEntry {
   /// A product photo, relative to the server's address; null without one.
   final String? photoUrl;
 
-  /// The card's one line for a list; null when it has none.
-  final String? oneLine;
-
   /// 총평; null when blank.
   final String? memo;
 
@@ -312,8 +322,14 @@ class DrinkHistoryEntry {
   /// Where it was bought, in words.
   final String? purchasePlace;
 
-  /// The card's 핵심 요약 tags.
-  final List<CardTag> tags;
+  /// With whom and where it was drunk; null when blank.
+  final String? companionPlace;
+
+  /// What was eaten with it; null when blank.
+  final String? pairing;
+
+  /// Stars, 0.5 to 5 in halves; null without.
+  final num? rating;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'card_id': cardId,
@@ -323,29 +339,12 @@ class DrinkHistoryEntry {
     'category_key': categoryKey,
     'category_label': categoryLabel,
     'photo_url': photoUrl,
-    'one_line': oneLine,
     'memo': memo,
     'price_won': priceWon,
     'purchase_place': purchasePlace,
-    'tags': tags.map((item) => item.toJson()).toList(),
-  };
-}
-
-class CardTag {
-  const CardTag({required this.label, required this.kind});
-
-  factory CardTag.fromJson(Map<String, Object?> json) => CardTag(
-    label: json['label'] as String,
-    kind: CardTagKind.fromWire(json['kind'] as String),
-  );
-
-  final String label;
-
-  final CardTagKind kind;
-
-  Map<String, Object?> toJson() => <String, Object?>{
-    'label': label,
-    'kind': kind.wire,
+    'companion_place': companionPlace,
+    'pairing': pairing,
+    'rating': rating,
   };
 }
 
@@ -2958,12 +2957,14 @@ class PostPhoto {
     required this.id,
     required this.url,
     required this.assetPath,
+    required this.altText,
   });
 
   factory PostPhoto.fromJson(Map<String, Object?> json) => PostPhoto(
     id: json['id'] as String,
     url: json['url'] as String?,
     assetPath: json['asset_path'] as String?,
+    altText: json['alt_text'] as String?,
   );
 
   final String id;
@@ -2974,10 +2975,14 @@ class PostPhoto {
   /// The picture inside the app the photo is; null for one at an address.
   final String? assetPath;
 
+  /// What a screen reader says for the photo, written by the editor and never shown; null without.
+  final String? altText;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
     'url': url,
     'asset_path': assetPath,
+    'alt_text': altText,
   };
 }
 
@@ -3188,6 +3193,21 @@ class AccountDeletionState {
   };
 }
 
+class SignedOutDeletionState {
+  const SignedOutDeletionState({required this.deletionState});
+
+  factory SignedOutDeletionState.fromJson(Map<String, Object?> json) =>
+      SignedOutDeletionState(
+        deletionState: DeletionState.fromWire(json['deletion_state'] as String),
+      );
+
+  final DeletionState deletionState;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'deletion_state': deletionState.wire,
+  };
+}
+
 enum Gender {
   male('male'),
   female('female'),
@@ -3216,6 +3236,8 @@ class ProfileStatus {
     required this.privacyVersion,
     required this.marketingOptIn,
     required this.deletionState,
+    required this.policies,
+    required this.policyUpdateRequired,
   });
 
   factory ProfileStatus.fromJson(Map<String, Object?> json) => ProfileStatus(
@@ -3226,6 +3248,8 @@ class ProfileStatus {
     privacyVersion: json['privacy_version'] as String?,
     marketingOptIn: json['marketing_opt_in'] as bool,
     deletionState: DeletionState.fromWire(json['deletion_state'] as String),
+    policies: PolicyVersions.fromJson(json['policies'] as Map<String, Object?>),
+    policyUpdateRequired: json['policy_update_required'] as bool,
   );
 
   final bool profileComplete;
@@ -3243,6 +3267,11 @@ class ProfileStatus {
 
   final DeletionState deletionState;
 
+  final PolicyVersions policies;
+
+  /// Signed up under an earlier version of the terms or the privacy policy: only agreeing to the versions in force is asked (acceptMyPolicyUpdate).
+  final bool policyUpdateRequired;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'profile_complete': profileComplete,
     'display_name': displayName,
@@ -3251,6 +3280,36 @@ class ProfileStatus {
     'privacy_version': privacyVersion,
     'marketing_opt_in': marketingOptIn,
     'deletion_state': deletionState.wire,
+    'policies': policies.toJson(),
+    'policy_update_required': policyUpdateRequired,
+  };
+}
+
+/// The versions of the terms and the privacy policy in force, which sign-up and acceptMyPolicyUpdate send back.
+class PolicyVersions {
+  const PolicyVersions({
+    required this.termsVersion,
+    required this.privacyVersion,
+    required this.changes,
+  });
+
+  factory PolicyVersions.fromJson(Map<String, Object?> json) => PolicyVersions(
+    termsVersion: json['terms_version'] as String,
+    privacyVersion: json['privacy_version'] as String,
+    changes: json['changes'] as String?,
+  );
+
+  final String termsVersion;
+
+  final String privacyVersion;
+
+  /// A line or two on what changed
+  final String? changes;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'terms_version': termsVersion,
+    'privacy_version': privacyVersion,
+    'changes': changes,
   };
 }
 
@@ -3504,6 +3563,7 @@ class AdminArticlePhoto {
     required this.id,
     required this.url,
     required this.appAsset,
+    required this.altText,
   });
 
   factory AdminArticlePhoto.fromJson(Map<String, Object?> json) =>
@@ -3511,6 +3571,7 @@ class AdminArticlePhoto {
         id: json['id'] as String,
         url: json['url'] as String?,
         appAsset: json['app_asset'] as String?,
+        altText: json['alt_text'] as String?,
       );
 
   final String id;
@@ -3521,10 +3582,14 @@ class AdminArticlePhoto {
   /// The path of a photo shipped with the app; such a photo has no URL and is not deleted.
   final String? appAsset;
 
+  /// What a screen reader says for the photo, written by the editor and never shown; null without.
+  final String? altText;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
     'url': url,
     'app_asset': appAsset,
+    'alt_text': altText,
   };
 }
 
@@ -4349,6 +4414,17 @@ class SoolgyulApi {
     return AccountDeletionState.fromJson(answer as Map<String, Object?>);
   }
 
+  /// After a sign-out the app did not ask for, whether the account of the session that ended is set to be deleted. The session's last token is sent, which Auth no longer takes; its signature must hold, and it may have expired within the seven days a deletion can be taken back and one more.
+  Future<SignedOutDeletionState> getDeletionStateAfterSignOut({
+    required String accessToken,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('account-deletion/after-sign-out', 'POST'),
+      <String, Object?>{'access_token': accessToken},
+    );
+    return SignedOutDeletionState.fromJson(answer as Map<String, Object?>);
+  }
+
   /// Takes back a scheduled withdrawal while its window is open.
   Future<AccountDeletionState> restoreMyAccount() async {
     final answer = await _call(
@@ -4399,6 +4475,21 @@ class SoolgyulApi {
         'terms_accepted': termsAccepted,
         'privacy_accepted': privacyAccepted,
         'marketing_opt_in': marketingOptIn,
+      },
+    );
+    return ProfileStatus.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Records a signed-up member's agreement to the versions of the terms and the privacy policy in force, the ones the app showed; a version raised meanwhile is refused.
+  Future<ProfileStatus> acceptMyPolicyUpdate({
+    required String termsVersion,
+    required String privacyVersion,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_accept_policy_update', 'POST'),
+      <String, Object?>{
+        'p_terms_version': termsVersion,
+        'p_privacy_version': privacyVersion,
       },
     );
     return ProfileStatus.fromJson(answer as Map<String, Object?>);
@@ -4626,6 +4717,17 @@ class SoolgyulApi {
     await _call(
       const ApiRoute.rpc('soolgyul_admin_reorder_editorial_photos', 'POST'),
       <String, Object?>{'p_article_id': articleId, 'p_photo_ids': photoIds},
+    );
+  }
+
+  /// Sets what a screen reader says for each named photo of the post; null clears it, other posts' photos are passed over.
+  Future<void> describeAdminArticlePhotos({
+    required String articleId,
+    required Map<String, String?> altTexts,
+  }) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_admin_describe_editorial_photos', 'POST'),
+      <String, Object?>{'p_article_id': articleId, 'p_alt_texts': altTexts},
     );
   }
 

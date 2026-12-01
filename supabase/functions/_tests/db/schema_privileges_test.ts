@@ -18,16 +18,20 @@ const CLIENT_FUNCTIONS = {
     // The night's count of the catalog: open only with the job's secret.
     "soolgyul_kind_spreads_bottles",
     "soolgyul_record_discovery_event",
+    // PostgREST's check before every request, run as the caller.
+    "soolgyul_refuse_sessions_before_deletion",
     "soolgyul_search_catalog",
     "soolgyul_store_kind_spreads",
   ],
   authenticated: [
+    "soolgyul_accept_policy_update",
     "soolgyul_account_active",
     "soolgyul_admin_add_editorial_photo",
     "soolgyul_admin_change_editorial_status",
     "soolgyul_admin_delete_editorial_draft",
     "soolgyul_admin_delete_editorial_photo",
     "soolgyul_admin_delete_site_post",
+    "soolgyul_admin_describe_editorial_photos",
     "soolgyul_admin_discard_editorial_photo_upload",
     "soolgyul_admin_get_my_role",
     "soolgyul_admin_has_role",
@@ -61,6 +65,7 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_my_account_ready",
     "soolgyul_private_upload_allowed",
     "soolgyul_record_discovery_event",
+    "soolgyul_refuse_sessions_before_deletion",
     "soolgyul_register_push_device",
     "soolgyul_replace_my_drink_interests",
     "soolgyul_restore_my_account",
@@ -1149,6 +1154,72 @@ Deno.test("applied migrations expose only the intended privileges and policies",
           digest: session(6),
           address: "d".repeat(64),
         });
+      },
+    );
+
+    await t.step(
+      "a refused visitor is told when the binding limit lets the next card through",
+      async () => {
+        const base = Math.floor(Date.now() / 1000) * 1000;
+        const ago = (seconds: number) =>
+          new Date(base - seconds * 1000).toISOString();
+        const dayAfter = (seconds: number) =>
+          new Date(base - seconds * 1000 + 86_400_000).toISOString()
+            .replace(".000Z", "Z");
+        const session = "ab".repeat(32);
+        const address = "e".repeat(64);
+        // The session's ten, the oldest twenty hours ago.
+        for (let index = 0; index < 10; index += 1) {
+          await insertAttempt(db, {
+            ref: `retry-session-${index}`,
+            digest: session,
+            createdAt: ago(72_000 - index * 60),
+          });
+        }
+        // The address's five from other sessions, the oldest two hours ago.
+        for (let index = 0; index < 5; index += 1) {
+          await insertAttempt(db, {
+            ref: `retry-address-${index}`,
+            digest: "ad" + index.toString(16).padStart(62, "0"),
+            address,
+            createdAt: ago(7_200 - index * 60),
+          });
+        }
+        const refusal = async (digest: string, from: string) => {
+          try {
+            await insertAttempt(db, {
+              ref: `retry-${digest.slice(0, 4)}-${from.slice(0, 4)}`,
+              digest,
+              address: from,
+            });
+          } catch (error) {
+            const refused = error as { message?: string; detail?: string };
+            assertEquals(refused.message, "anonymous_generation_limit_reached");
+            return refused.detail;
+          }
+          throw new Error("expected the limit");
+        };
+        // Both limits hit: the address's, the later, binds.
+        assertEquals(await refusal(session, address), dayAfter(7_200));
+        // Only the session's.
+        assertEquals(await refusal(session, "f".repeat(64)), dayAfter(72_000));
+        // Only the address's.
+        assertEquals(await refusal("ac".repeat(32), address), dayAfter(7_200));
+      },
+    );
+
+    await t.step(
+      "visitors together are not capped: only each session and address is",
+      async () => {
+        await db.query(
+          `insert into public.taste_card_generation_attempts
+             (attempt_ref, idempotency_key, anonymous_session_digest,
+              request_digest)
+           select 'crowd-' || n, gen_random_uuid(),
+                  'cd' || lpad(to_hex(n), 62, '0'), repeat('a', 64)
+           from generate_series(1, 1000) as n`,
+        );
+        await insertAttempt(db, { ref: "crowd-next", digest: "ce".repeat(32) });
       },
     );
 

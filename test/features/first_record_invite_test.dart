@@ -162,7 +162,7 @@ void main() {
       _expectBoxes(findsNothing);
       expect(find.text('나의 취향 조각'), findsNothing);
       expect(find.text('한 잔이면 내 취향이 보여요'), findsOneWidget);
-      expect(find.text('라벨만 찍으면 나와 맞는지 알려드려요'), findsOneWidget);
+      expect(find.text('라벨만 찍으면 나와 맞는지 알려 드려요'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -317,6 +317,45 @@ void main() {
       expect(_rows(tester, 1), <double>[1, 1, 1]);
       await tester.pump(FirstRecordInvite.rest * 4);
       expect(_shownSlide(tester), 1);
+    });
+
+    testWidgets('draws the label shot as the scan scene draws its photos: '
+        'on the paper, with no white box or shadow, in the scene\'s brown '
+        'corners', (tester) async {
+      await _pumpInvite(tester, reducedMotion: true);
+      final shot = find.byKey(
+        const ValueKey<String>('first-record-invite-picture-1'),
+      );
+      expect(
+        find.descendant(
+          of: shot,
+          matching: find.byKey(
+            const ValueKey<String>('first-record-invite-shots'),
+          ),
+        ),
+        findsOneWidget,
+      );
+      final boxes = tester.widgetList<Container>(
+        find.descendant(of: shot, matching: find.byType(Container)),
+      );
+      for (final box in boxes) {
+        final decoration = box.decoration;
+        if (decoration is! BoxDecoration) continue;
+        expect(decoration.color, isNull);
+        expect(decoration.boxShadow, isNull);
+      }
+      // The rows read on the paper too, held by a line.
+      final row = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byKey(
+                const ValueKey<String>('first-record-invite-row-1-0'),
+              ),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect((row.decoration! as BoxDecoration).color, isNull);
     });
 
     testWidgets('the button starts the record', (tester) async {

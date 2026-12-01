@@ -71,7 +71,7 @@ class NotificationPromptCoordinator {
         reportError(error, stack, where: 'notification prompt');
         if (_host.mounted) {
           _host.showFeedback(
-            failureLine(error, '알림을 켜지 못했어요. 잠시 후 내 정보의 약관 및 정책에서 다시 켜 주세요.'),
+            failureLine(error, '알림을 켜지 못했어요. 잠시 후 내 정보의 설정에서 다시 켜 주세요.'),
           );
         }
         return;
@@ -98,10 +98,7 @@ class NotificationPromptCoordinator {
     } catch (error) {
       if (_host.mounted) {
         _host.showFeedback(
-          failureLine(
-            error,
-            '알림은 켰지만 수신 동의를 저장하지 못했어요. 내 정보의 약관 및 정책에서 다시 켜 주세요.',
-          ),
+          failureLine(error, '알림은 켰지만 수신 동의를 저장하지 못했어요. 내 정보의 설정에서 다시 켜 주세요.'),
         );
       }
       return;

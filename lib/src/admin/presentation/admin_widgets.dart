@@ -18,6 +18,8 @@ Color adminStatusColor(AdminArticleStatus status) => switch (status) {
 /// Why 발행 is greyed out on a post without photos: the explore tab shows a
 /// post by its cover.
 const adminPublishNeedsPhoto = '사진을 한 장 이상 올려야 발행할 수 있어요.';
+const adminPublishedNeedsPhoto =
+    '발행한 글의 마지막 사진은 지울 수 없어요. 다른 사진을 먼저 올리거나 글을 철회해 주세요.';
 
 /// Asks before a post goes up on the explore tab or comes down from it.
 /// [savesEdits] says that edits not saved yet go up with it.

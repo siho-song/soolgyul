@@ -40,6 +40,7 @@ class EditorialMediaAsset {
     this.publicUrl,
     this.assetPath,
     this.sortOrder = 0,
+    this.altText,
   });
 
   final String id;
@@ -53,6 +54,10 @@ class EditorialMediaAsset {
   /// Its place among the post's photos, as the administrator web orders
   /// them; a reader's posts come in order already.
   final int sortOrder;
+
+  /// What a screen reader says for the photo, written by the editor; never
+  /// shown. Card-news photos carry their text inside the picture.
+  final String? altText;
 
   bool get isBundledAsset => assetPath != null;
 }

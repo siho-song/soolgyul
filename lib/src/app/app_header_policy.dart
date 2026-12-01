@@ -108,7 +108,7 @@ abstract final class AppHeaderPolicy {
         onPressed: onBack,
         title: '문의하기',
       ),
-      AppRoute.policy => AppTopBar.back(onPressed: onBack, title: '약관 및 정책'),
+      AppRoute.policy => AppTopBar.back(onPressed: onBack, title: '설정'),
       AppRoute.tasteFitSearch => AppTopBar.back(
         onPressed: onBack,
         title: '내게 맞는 술 찾기',

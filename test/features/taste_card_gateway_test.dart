@@ -228,10 +228,10 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows the 색 and 점성 the server marked as chosen, only '
+    testWidgets('shows the 색상 and 점성 the server marked as chosen, only '
         'read', (tester) async {
       await openNote(tester, sentCard());
-      expect(find.text('색'), findsOneWidget);
+      expect(find.text('색상'), findsOneWidget);
       expect(find.text('자줏빛'), findsOneWidget);
       expect(find.text('점성'), findsOneWidget);
       expect(find.text('진득하고 오일리함'), findsOneWidget);
@@ -250,14 +250,14 @@ void main() {
       final textureOnly = sentCard();
       lookGroups(textureOnly).first.remove('chosen');
       await openNote(tester, textureOnly);
-      expect(find.text('색'), findsNothing);
+      expect(find.text('색상'), findsNothing);
       expect(find.text('점성'), findsOneWidget);
 
       final neither = sentCard();
       lookGroups(neither).first['chosen'] = 'mahogany';
       lookGroups(neither).last.remove('chosen');
       await openNote(tester, neither);
-      expect(find.text('색'), findsNothing);
+      expect(find.text('색상'), findsNothing);
       expect(find.text('점성'), findsNothing);
       // The rest of the note is there as before.
       expect(find.text('향'), findsOneWidget);
@@ -829,6 +829,24 @@ void main() {
       expect(await gateway.keptResult(id), isNull);
     });
 
+    test('a delete the server refused leaves the copy on the phone', () async {
+      const id = '20000000-0000-4000-8000-000000000002';
+      final phone = MemorySavedViews();
+      final gateway = gatewayOver(saved: phone);
+      await gateway.fetchOwnedResult(id);
+      await Future<void>.delayed(Duration.zero);
+
+      status = 503;
+      reply = <String, Object?>{'error_code': 'temporarily_unavailable'};
+      await expectLater(
+        gateway.deleteOwnedResult(id),
+        throwsA(isA<TasteCardGatewayException>()),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(await gateway.keptResult(id), isNotNull);
+    });
+
     test('a card the server no longer has leaves the phone', () async {
       const id = '20000000-0000-4000-8000-000000000002';
       final phone = MemorySavedViews();
@@ -845,6 +863,44 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
       expect(await gateway.keptResult(id), isNull);
+    });
+
+    test('a visitor past the limit carries when a card may be made again, '
+        'or nothing when the server did not say', () async {
+      final gateway = gatewayOver();
+      const request = CreateTasteCardResultRequest(
+        idempotencyKey: '20000000-0000-4000-8000-000000000001',
+        anonymousSessionId: 'session-one',
+        questionnaireVersion: 'sensory-questionnaire-v2',
+        alcoholIdentification: DrinkIdentification(
+          alcoholItemId: '30000000-0000-4000-8000-000000000001',
+          alcoholNameSnapshot: '테스트 술',
+          category: TasteCardCategory.sake,
+        ),
+        answers: <QuestionAnswer>[],
+      );
+      Future<TasteCardGatewayException> refusal() async {
+        try {
+          await gateway.create(request);
+        } on TasteCardGatewayException catch (error) {
+          return error;
+        }
+        fail('expected the limit');
+      }
+
+      status = 429;
+      reply = <String, Object?>{
+        'error_code': 'anonymous_generation_limit_reached',
+        'retry_at': '2026-12-03T06:20:00.000Z',
+      };
+      final told = await refusal();
+      expect(told.code, 'anonymous_generation_limit_reached');
+      expect(told.retryAt, DateTime.utc(2026, 12, 3, 6, 20));
+
+      reply = <String, Object?>{
+        'error_code': 'anonymous_generation_limit_reached',
+      };
+      expect((await refusal()).retryAt, isNull);
     });
 
     test('a saved card is deleted by result id', () async {

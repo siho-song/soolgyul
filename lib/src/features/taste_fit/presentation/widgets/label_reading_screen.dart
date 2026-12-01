@@ -6,10 +6,11 @@ import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_button.dart';
 import '../../../../widgets/app_paper.dart';
 import '../../../../widgets/app_top_bar.dart';
+import '../../../../widgets/failure_words.dart';
 import '../label_camera_screen.dart';
 
 String labelReadingTitle(int photos) => '사진 $photos장을 읽고 있어요';
-const String labelReadingNote = '완료되면 잘 맞는 술부터 순서대로 보여드릴게요.';
+const String labelReadingNote = '완료되면 잘 맞는 술부터 순서대로 보여 드릴게요.';
 const String labelReadingFailedTitle = '사진을 읽지 못했어요';
 const String labelReadingFailedNote = '잠시 후 다시 시도해 주세요.';
 const String labelReadingRetryLabel = '다시 시도';
@@ -26,6 +27,7 @@ class LabelReadingScreen extends StatelessWidget {
     required this.read,
     required this.onBack,
     this.failed = false,
+    this.failure,
     this.onRetry,
     super.key,
   });
@@ -41,6 +43,10 @@ class LabelReadingScreen extends StatelessWidget {
 
   /// The reading stopped on an error: the gauge gives way to 다시 시도.
   final bool failed;
+
+  /// What the reading failed with: a connection that failed is told as
+  /// one, anything else as a photo not read.
+  final Object? failure;
   final VoidCallback? onRetry;
 
   @override
@@ -49,6 +55,11 @@ class LabelReadingScreen extends StatelessWidget {
     final done = read == null || shots.isEmpty
         ? null
         : (read / shots.length).clamp(0.0, 1.0);
+    final failedWords = failureWords(
+      failure,
+      title: labelReadingFailedTitle,
+      description: labelReadingFailedNote,
+    );
     return AppPaperScaffold(
       appBar: AppTopBar.back(onPressed: onBack),
       body: SafeArea(
@@ -83,15 +94,15 @@ class LabelReadingScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xxl),
               Text(
-                failed
-                    ? labelReadingFailedTitle
-                    : labelReadingTitle(shots.length),
+                failed ? failedWords.title : labelReadingTitle(shots.length),
                 textAlign: TextAlign.center,
                 style: AppTextStyles.sheetTitle,
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                failed ? labelReadingFailedNote : labelReadingNote,
+                failed
+                    ? failedWords.description ?? labelReadingFailedNote
+                    : labelReadingNote,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.sheetBody,
               ),

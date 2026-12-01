@@ -82,7 +82,11 @@ class ScanPick {
 /// were being read; then the photo steps aside to the left and a white card
 /// floats in on the right with the drink it found, a line at a time: how it
 /// fits, its name, its kind and its strength. What each does is
-/// written under it. It only shows; the cards under it open them.
+/// written under it, in a room as tall as the longest of the four, so
+/// nothing under it moves as the scenes turn. It only shows; the cards
+/// under it open them. A swipe brings the next or the last scene at once.
+/// With reduced motion a scene shows whole, its card already in, and
+/// stays until it is swiped.
 class ScanShowcase extends StatefulWidget {
   const ScanShowcase({super.key});
 
@@ -103,25 +107,44 @@ class ScanShowcase extends StatefulWidget {
 
 class _ScanShowcaseState extends State<ScanShowcase> {
   ScanScene _scene = ScanScene.values.first;
-  late final Timer _turn;
+  Timer? _turn;
 
-  @override
-  void initState() {
-    super.initState();
-    // A timer, not a repeating animation, so the page settles between
-    // scenes.
-    _turn = Timer.periodic(ScanShowcase.sceneTime, (_) {
-      if (!mounted) return;
-      setState(
-        () => _scene =
-            ScanScene.values[(_scene.index + 1) % ScanScene.values.length],
-      );
-    });
+  /// Whether the phone asks for reduced motion; `null` before it is read.
+  bool? _still;
+
+  /// Turns to the next scene every [ScanShowcase.sceneTime], from now. A
+  /// timer, not a repeating animation, so the page settles between scenes.
+  /// None with reduced motion.
+  void _startTurning() {
+    _turn?.cancel();
+    _turn = (_still ?? false)
+        ? null
+        : Timer.periodic(ScanShowcase.sceneTime, (_) {
+            if (mounted) _go(1);
+          });
+  }
+
+  /// Brings the scene [step] places on, or back, from the one shown.
+  void _go(int step) {
+    final count = ScanScene.values.length;
+    setState(() => _scene = ScanScene.values[(_scene.index + step) % count]);
+  }
+
+  void _swiped(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity == 0) return;
+    _go(velocity < 0 ? 1 : -1);
+    _startTurning();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final still = MediaQuery.disableAnimationsOf(context);
+    if (still != _still) {
+      _still = still;
+      _startTurning();
+    }
     // The scenes' pictures draw at once when their turn comes.
     for (final scene in ScanScene.values) {
       precacheImage(AssetImage(scene.picture), context);
@@ -135,31 +158,45 @@ class _ScanShowcaseState extends State<ScanShowcase> {
 
   @override
   void dispose() {
-    _turn.cancel();
+    _turn?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final still = _still ?? false;
+    final change = still ? Duration.zero : AppDurations.standard;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        LayoutBuilder(
-          builder: (context, box) => _Stage(
-            key: const ValueKey<String>('home-scan-showcase'),
-            scene: _scene,
-            width: box.maxWidth,
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragEnd: _swiped,
+          child: LayoutBuilder(
+            builder: (context, box) => _Stage(
+              key: const ValueKey<String>('home-scan-showcase'),
+              scene: _scene,
+              width: box.maxWidth,
+              still: still,
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        AnimatedSwitcher(
-          duration: AppDurations.standard,
-          child: KeptText(
-            _scene.note,
-            key: ValueKey<ScanScene>(_scene),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.detail,
-          ),
+        // Every note is laid out, the others unseen, so the room is as
+        // tall as the longest wherever it breaks.
+        Stack(
+          alignment: Alignment.topCenter,
+          children: <Widget>[
+            for (final scene in ScanScene.values)
+              ExcludeSemantics(
+                child: Visibility.maintain(visible: false, child: _note(scene)),
+              ),
+            AnimatedSwitcher(
+              key: const ValueKey<String>('home-scan-note'),
+              duration: change,
+              child: _note(_scene),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.md),
         Row(
@@ -167,7 +204,7 @@ class _ScanShowcaseState extends State<ScanShowcase> {
           children: <Widget>[
             for (final scene in ScanScene.values)
               AnimatedContainer(
-                duration: AppDurations.standard,
+                duration: change,
                 margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
                 width: scene == _scene ? AppSpacing.lg : AppSpacing.s6,
                 height: AppSpacing.s6,
@@ -183,15 +220,29 @@ class _ScanShowcaseState extends State<ScanShowcase> {
       ],
     );
   }
+
+  Widget _note(ScanScene scene) => KeptText(
+    scene.note,
+    key: ValueKey<ScanScene>(scene),
+    textAlign: TextAlign.center,
+    style: AppTextStyles.detail,
+  );
 }
 
 /// One scene played once: the photo read by a sweeping line, then moved
-/// to the left and shrunk while the found rows come in on the right.
+/// to the left and shrunk while the found rows come in on the right. When
+/// [still], the scene is drawn as its play ends, with nothing moving.
 class _Stage extends StatelessWidget {
-  const _Stage({required this.scene, required this.width, super.key});
+  const _Stage({
+    required this.scene,
+    required this.width,
+    required this.still,
+    super.key,
+  });
 
   final ScanScene scene;
   final double width;
+  final bool still;
 
   /// How far along [t] (0–1 of the play) a step from [start] to [end] is.
   static double _step(double t, double start, double end) =>
@@ -201,51 +252,55 @@ class _Stage extends StatelessWidget {
   Widget build(BuildContext context) {
     final big = width * ScanShowcase.frameWidth;
     final small = width * ScanShowcase.asideWidth;
+    Widget at(double t) {
+      final sweep = Curves.easeInOut.transform(_step(t, 0, .4));
+      final aside = Curves.easeInOutCubic.transform(_step(t, .45, .6));
+      final side = big + (small - big) * aside;
+      final left = (width - big) / 2 * (1 - aside);
+      // Clear of the stack's top right, with room before the card.
+      final panelLeft = small + AppSpacing.md + AppSpacing.xl;
+      return Stack(
+        children: <Widget>[
+          Positioned(
+            left: left,
+            top: (big - side) / 2,
+            width: side,
+            height: side,
+            child: _Photo(
+              scene: scene,
+              // The line is gone once the photo moves.
+              sweep: aside > 0 ? null : sweep,
+            ),
+          ),
+          Positioned(
+            left: panelLeft,
+            top: 0,
+            bottom: 0,
+            width: width - panelLeft,
+            child: Opacity(
+              opacity: aside,
+              child: _PickCard(
+                pick: scene.pick,
+                width: width - panelLeft,
+                shown: (line) => _step(t, .6 + line * .07, .7 + line * .07),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     return SizedBox(
       height: big,
-      // A new scene starts its play over.
-      child: TweenAnimationBuilder<double>(
-        key: ValueKey<ScanScene>(scene),
-        tween: Tween<double>(begin: 0, end: 1),
-        duration: ScanShowcase.playTime,
-        builder: (context, t, _) {
-          final sweep = Curves.easeInOut.transform(_step(t, 0, .4));
-          final aside = Curves.easeInOutCubic.transform(_step(t, .45, .6));
-          final side = big + (small - big) * aside;
-          final left = (width - big) / 2 * (1 - aside);
-          // Clear of the stack's top right, with room before the card.
-          final panelLeft = small + AppSpacing.md + AppSpacing.xl;
-          return Stack(
-            children: <Widget>[
-              Positioned(
-                left: left,
-                top: (big - side) / 2,
-                width: side,
-                height: side,
-                child: _Photo(
-                  scene: scene,
-                  // The line is gone once the photo moves.
-                  sweep: aside > 0 ? null : sweep,
-                ),
-              ),
-              Positioned(
-                left: panelLeft,
-                top: 0,
-                bottom: 0,
-                width: width - panelLeft,
-                child: Opacity(
-                  opacity: aside,
-                  child: _PickCard(
-                    pick: scene.pick,
-                    width: width - panelLeft,
-                    shown: (line) => _step(t, .6 + line * .07, .7 + line * .07),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+      child: still
+          ? at(1)
+          // A new scene starts its play over.
+          : TweenAnimationBuilder<double>(
+              key: ValueKey<ScanScene>(scene),
+              tween: Tween<double>(begin: 0, end: 1),
+              duration: ScanShowcase.playTime,
+              builder: (context, t, _) => at(t),
+            ),
     );
   }
 }
@@ -287,7 +342,7 @@ class _Photo extends StatelessWidget {
           Image(image: AssetImage(scene.picture), fit: BoxFit.cover),
           const Padding(
             padding: EdgeInsets.all(AppSpacing.lg),
-            child: CustomPaint(painter: _CornersPainter()),
+            child: CustomPaint(painter: ScanCornersPainter()),
           ),
           if (sweep case final travel?)
             LayoutBuilder(
@@ -440,9 +495,10 @@ class _PickCard extends StatelessWidget {
   }
 }
 
-/// The four corners of a viewfinder, in the brand colour.
-class _CornersPainter extends CustomPainter {
-  const _CornersPainter();
+/// The four corners of a viewfinder, in the brand colour. The first-record
+/// invite's label shot draws them too.
+class ScanCornersPainter extends CustomPainter {
+  const ScanCornersPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -467,5 +523,5 @@ class _CornersPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CornersPainter oldDelegate) => false;
+  bool shouldRepaint(ScanCornersPainter oldDelegate) => false;
 }

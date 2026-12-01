@@ -36,6 +36,7 @@ const _posts = <Object?>[
         'url':
             '/storage/v1/object/public/editorial-media/articles/acidity/glass.jpg',
         'asset_path': null,
+        'alt_text': '튤립 잔에 담긴 와인',
       },
     ],
     'interest_keys': <Object?>['korean_traditional', 'wine'],
@@ -100,6 +101,8 @@ void main() {
       'https://example.supabase.co/storage/v1/object/public/editorial-media/articles/acidity/glass.jpg',
     );
     expect(photo.isBundledAsset, isFalse);
+    expect(photo.altText, '튤립 잔에 담긴 와인');
+    expect(cover.altText, isNull);
     expect(article.gallery.map((m) => m.id), [cover.id, photo.id]);
     expect(articles.first.mediaAssets, isEmpty);
     expect(articles.first.coverMedia, isNull);
@@ -129,6 +132,23 @@ void main() {
     await gateway.fetchPublishedArticles();
 
     expect(requests, hasLength(2));
+  });
+
+  test('whether a post is still published is a fresh read the other '
+      'screens then share', () async {
+    final gateway = ContractEditorialArticleGateway(apiOf(client));
+    await gateway.fetchPublishedArticles();
+
+    expect(
+      await gateway.isPublished('72000000-0000-4000-8000-000000000001'),
+      isTrue,
+    );
+    expect(
+      await gateway.isPublished('72000000-0000-4000-8000-000000000009'),
+      isFalse,
+    );
+    await gateway.fetchPublishedArticles();
+    expect(requests, hasLength(3));
   });
 
   test('a failed read is not kept', () async {

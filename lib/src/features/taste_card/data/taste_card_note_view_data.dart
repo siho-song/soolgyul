@@ -85,7 +85,7 @@ class TasteCardNoteWordGroupViewData {
   final Set<TasteCardNoteFelt> felts;
 }
 
-/// 외관 · 색상: the look of the drink, one choice per group (색, 점성).
+/// 외관 · 색상: the look of the drink, one choice per group (색상, 점성).
 @immutable
 class TasteCardNoteAppearanceViewData {
   const TasteCardNoteAppearanceViewData({
@@ -115,7 +115,7 @@ class TasteCardNoteChoiceViewData {
   final String field;
   final String label;
 
-  /// What asks for the choice while none is made: 색상을 선택해주세요; null
+  /// What asks for the choice while none is made: 색상을 선택해 주세요; null
   /// on a card stored before choices carried one.
   final String? prompt;
   final List<TasteCardNoteOptionViewData> options;

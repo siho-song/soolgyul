@@ -175,6 +175,23 @@ void main() {
       expect(adapter.calls, <String>['sign-out']);
     });
 
+    test('an Apple name that cannot be written to the account fails no '
+        'login', () async {
+      // No session to write with: the write fails.
+      final adapter = PluginSocialAuthPlatformAdapter(client);
+      await adapter.saveAppleNameIfProvided(
+        const AuthorizationCredentialAppleID(
+          userIdentifier: 'apple-user',
+          givenName: '길동',
+          familyName: '홍',
+          email: null,
+          authorizationCode: 'code',
+          identityToken: 'token',
+          state: null,
+        ),
+      );
+    });
+
     test('plugin adapter recognizes platform cancellation codes', () {
       final adapter = PluginSocialAuthPlatformAdapter(client);
 
@@ -393,7 +410,7 @@ void main() {
         ),
       );
 
-      expect(find.bySemanticsLabel('카카오로 시작하기'), findsOneWidget);
+      expect(find.bySemanticsLabel('카카오 로그인'), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('kakao-login-artwork')),
         findsOneWidget,

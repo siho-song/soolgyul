@@ -82,6 +82,6 @@ void main() {
       );
     }
     expect(find.byKey(const ValueKey('aroma-more:0')), findsNothing);
-    expect(find.text('더보기'), findsNothing);
+    expect(find.text('더 보기'), findsNothing);
   });
 }

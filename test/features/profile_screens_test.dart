@@ -125,10 +125,58 @@ void main() {
       expect(saved, ['술결이']);
     });
 
+    testWidgets('a name with a consonant or vowel standing alone is not '
+        'saved: 저장 and 완료 say so in a notice over the popup', (tester) async {
+      final saved = <String>[];
+      await openSheet(tester, (nickname) async {
+        saved.add(nickname);
+        return true;
+      });
+      final notice = find.byKey(const ValueKey<String>('app-notice-on-top'));
+      bool canSave() => tester.widget<AppButton>(save).onPressed != null;
+
+      for (final name in const ['ㅋㅋ', 'ㅇㅇ', '술ㄱ', 'ㅏㅏ']) {
+        await tester.enterText(field, name);
+        await tester.pump();
+        // 저장 stays on, so the press can say why.
+        expect(canSave(), isTrue, reason: name);
+        await tester.tap(save);
+        await tester.pump();
+        expect(
+          find.descendant(
+            of: notice,
+            matching: find.textContaining('한글은 완성된 글자로 입력해 주세요.'),
+          ),
+          findsOneWidget,
+          reason: name,
+        );
+        expect(saved, isEmpty, reason: name);
+        expect(find.byType(NicknameEditPopup), findsOneWidget);
+        // The notice rests on the popup, not under it, and nothing is
+        // written under the field.
+        expect(
+          tester.getRect(notice).bottom,
+          lessThanOrEqualTo(tester.getRect(find.byType(NicknameEditPopup)).top),
+        );
+        expect(feedback, findsNothing);
+      }
+
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(notice, findsOneWidget);
+      expect(saved, isEmpty);
+
+      await tester.enterText(field, '술결');
+      await tester.tap(save);
+      await tester.pump(const Duration(seconds: 5));
+      expect(saved, ['술결']);
+      expect(notice, findsNothing);
+    });
+
     testWidgets('a space or a mark does not go in, typed or pasted; the '
         'dots a vowel is typed through do', (tester) async {
       await openSheet(tester, (_) async => true);
-      expect(find.text('술결에서 사용할 닉네임을 입력해주세요.'), findsOneWidget);
+      expect(find.text('술결에서 사용할 닉네임을 입력해 주세요.'), findsOneWidget);
       String text() => tester.widget<EditableText>(field).controller.text;
 
       await tester.enterText(field, '술 결!');
@@ -357,7 +405,7 @@ void main() {
       );
       expect(find.text('관심 주종 설정'), findsOneWidget);
       // One line under the name, and no second one.
-      expect(find.text('관심 있는 주종들을 선택해주세요.'), findsOneWidget);
+      expect(find.text('관심 있는 주종들을 선택해 주세요.'), findsOneWidget);
       expect(find.textContaining('먼저 보여드릴게요'), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('profile-drink-위스키')));

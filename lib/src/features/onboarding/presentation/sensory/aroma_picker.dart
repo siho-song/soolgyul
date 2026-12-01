@@ -293,7 +293,7 @@ class _MoreToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = open ? '접기' : '더보기';
+    final label = open ? '접기' : '더 보기';
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.sm),
       child: Semantics(

@@ -12,6 +12,7 @@ class ContractEditorialArticleGateway
     implements
         EditorialArticleGateway,
         RereadsPublishedArticles,
+        ChecksPublishedArticle,
         KeepsLast<List<EditorialArticle>> {
   ContractEditorialArticleGateway(this._api, {this.saved});
 
@@ -71,6 +72,14 @@ class ContractEditorialArticleGateway
     return read;
   }
 
+  /// Reads the published posts again, so a withdrawn post also leaves the
+  /// list kept for the other screens.
+  @override
+  Future<bool> isPublished(String articleId) async {
+    final articles = await rereadPublishedArticles();
+    return articles.any((article) => article.id == articleId);
+  }
+
   Future<List<EditorialArticle>> _readPublishedArticles() async {
     try {
       final posts = await _api.getPublishedPosts();
@@ -101,6 +110,7 @@ class ContractEditorialArticleGateway
                       publicUrl: _api.url(photo.url),
                       assetPath: photo.assetPath,
                       sortOrder: index,
+                      altText: photo.altText,
                     ),
                 ]),
             interestKeys: List<String>.unmodifiable(post.interestKeys),

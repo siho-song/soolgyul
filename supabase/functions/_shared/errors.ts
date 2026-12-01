@@ -6,6 +6,7 @@ import { jsonResponse, SoolgyulHttpError } from "./http.ts";
 import { SoolgyulContractError } from "./contract.ts";
 import { ProfileRepositoryError } from "./profile/repository.ts";
 import {
+  AnonymousGenerationLimitError,
   ConversionTokenError,
   TasteCardContractError,
   TasteCardOrchestrationError,
@@ -101,5 +102,12 @@ export function errorResponse(
   error: unknown,
 ): Response {
   const { status, code } = publicError(error);
+  // A visitor at the limit is told when the next card may be made.
+  if (error instanceof AnonymousGenerationLimitError && error.retry_at) {
+    return jsonResponse(request, status, {
+      error_code: code,
+      retry_at: error.retry_at,
+    });
+  }
   return jsonResponse(request, status, { error_code: code });
 }

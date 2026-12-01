@@ -147,16 +147,21 @@ class LabelCameraOverlay extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                _RoundButton(
-                  key: const ValueKey<String>('label-camera-flash'),
-                  tooltip: flashOn ? '플래시 끄기' : '플래시 켜기',
-                  onPressed: onToggleFlash,
-                  child: Icon(
-                    flashOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                    size: AppSizes.iconMd,
-                    color: flashOn ? Colors.amber : Colors.white,
+                // No flash without a camera to light for.
+                if (status != LabelCameraStatus.denied &&
+                    status != LabelCameraStatus.noCamera)
+                  _RoundButton(
+                    key: const ValueKey<String>('label-camera-flash'),
+                    tooltip: flashOn ? '플래시 끄기' : '플래시 켜기',
+                    onPressed: onToggleFlash,
+                    child: Icon(
+                      flashOn
+                          ? Icons.flash_on_rounded
+                          : Icons.flash_off_rounded,
+                      size: AppSizes.iconMd,
+                      color: flashOn ? Colors.amber : Colors.white,
+                    ),
                   ),
-                ),
               ],
             ),
           ),

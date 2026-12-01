@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/fit_judgments.dart';
 import 'package:soolgyul/src/features/taste_fit/data/saved_drinks_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/fit_judgments_screens.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_scan_flow.dart';
@@ -83,6 +86,14 @@ class _Faces with FitRowsByJudging {
           _dassai.id: fitVerdict(_dassai.id, TasteFitBadge.star, headline: ''),
         },
       );
+}
+
+/// Answers with [answer], completed by the test.
+class _SlowFaces with FitRowsByJudging {
+  Completer<TasteFitResponse> answer = Completer<TasteFitResponse>();
+
+  @override
+  Future<TasteFitResponse> judge(List<String> productIds) => answer.future;
 }
 
 /// The saved drinks gateway as the app has it: it keeps the judgments too.
@@ -182,8 +193,8 @@ void main() {
       expect(more, 1);
     });
 
-    testWidgets('is not drawn with none, or when the list fails, and comes '
-        'when one is kept', (tester) async {
+    testWidgets('is not drawn with none, and comes when one is kept; a list '
+        'read again that fails keeps the rows and says so', (tester) async {
       final kept = FakeFitJudgments(
         drinks: const <CatalogDrink>[_dassai],
         fit: _Faces(),
@@ -200,10 +211,35 @@ void main() {
       expect(find.text(_dassai.displayName), findsOneWidget);
 
       kept.failLoad = true;
-      log.changes.value++;
+      log.reread();
       await tester.pumpAndSettle();
       expect(find.text(_dassai.displayName), findsOneWidget);
+      expect(find.text(fitJudgmentsLoadFailed), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a list that fails at first says so with the retry, and '
+        'one kept meanwhile elsewhere comes when it is read again', (
+      tester,
+    ) async {
+      final kept = FakeFitJudgments(stored: <FitJudgment>[_album])
+        ..failLoad = true;
+      final log = FitJudgmentLog(kept);
+      await pump(tester, log);
+      expect(find.text(fitJudgmentsTitle), findsOneWidget);
+      expect(find.text(fitJudgmentsLoadFailed), findsOneWidget);
+
+      kept.failLoad = false;
+      await tester.tap(find.text('다시 시도'));
+      await tester.pumpAndSettle();
+      expect(find.text(fitJudgmentsLoadFailed), findsNothing);
+      expect(find.byType(FitJudgmentRow), findsOneWidget);
+
+      // Kept on another phone: here when the home is read again.
+      kept.stored.insert(0, _menu);
+      log.reread();
+      await tester.pumpAndSettle();
+      expect(find.byType(FitJudgmentRow), findsNWidgets(2));
     });
   });
 
@@ -301,6 +337,57 @@ void main() {
       expect(editing.selecting, isFalse);
     });
 
+    testWidgets('picking goes on across the chips: a checked one of another '
+        'kind stays checked and counted', (tester) async {
+      final (kept, editing) = await pump(tester);
+      await tester.tap(chip());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('닷사이 준마이 다이긴죠 45'));
+      await tester.tap(find.text('발베니 더블우드 12년'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('fit-judgments-filter-menu')));
+      await tester.pumpAndSettle();
+      expect(editing.selecting, isTrue);
+      expect(find.text(fitJudgmentsDeletePickedLabel(2)), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('fit-judgments-filter-all')));
+      await tester.pumpAndSettle();
+      expect(find.text(fitJudgmentsDeletePickedLabel(2)), findsOneWidget);
+      final marks = tester.widgetList<Semantics>(
+        find.descendant(
+          of: find.byType(FitJudgmentRow),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && widget.properties.checked != null,
+          ),
+        ),
+      );
+      expect(marks.where((mark) => mark.properties.checked!).length, 2);
+      expect(kept.stored, hasLength(3));
+    });
+
+    testWidgets('a kind with none says so, and 삭제 stays for the others', (
+      tester,
+    ) async {
+      final (kept, editing) = await pump(tester);
+      kept.stored.removeWhere((one) => one.source == FitJudgmentSource.bottle);
+      await tester.tap(chip());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('닷사이 준마이 다이긴죠 45'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('fit-judgments-filter-bottle')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(fitJudgmentsKindEmpty), findsOneWidget);
+      expect(find.text(fitJudgmentsEmpty), findsNothing);
+      expect(chip(), findsOneWidget);
+      expect(editing.selecting, isTrue);
+      expect(find.text(fitJudgmentsDeletePickedLabel(1)), findsOneWidget);
+    });
+
     testWidgets('전체 지우기 asks first, then empties it and the chip goes', (
       tester,
     ) async {
@@ -360,6 +447,42 @@ void main() {
     await tester.tap(find.text(_montes.displayName));
     expect(selected.single.drink, _montes);
     expect(selected.single.verdict?.badge, TasteFitBadge.caution);
+  });
+
+  testWidgets('a judgment opened again says its drinks are being checked, '
+      'and when the faces cannot be had, says so with the retry', (
+    tester,
+  ) async {
+    final faces = _SlowFaces();
+    await pumpTestScreen(
+      tester,
+      FitJudgmentResults(
+        judgment: _menu,
+        log: FitJudgmentLog(
+          FakeFitJudgments(stored: <FitJudgment>[_menu], fit: faces),
+        ),
+        onSelect: (_) {},
+      ),
+    );
+    await tester.pump();
+    expect(find.text(labelResultsCheckingTitle), findsOneWidget);
+    expect(find.text(labelResultsUnjudgedTitle), findsNothing);
+
+    faces.answer.completeError(const TasteFitGatewayException());
+    await tester.pumpAndSettle();
+    expect(find.text(labelResultsUnjudgedTitle), findsNothing);
+    expect(
+      find.byKey(const ValueKey('fit-judgment-results-failed')),
+      findsOneWidget,
+    );
+
+    faces.answer = Completer<TasteFitResponse>();
+    await tester.tap(find.text('다시 시도'));
+    await tester.pump();
+    expect(find.text(labelResultsCheckingTitle), findsOneWidget);
+    faces.answer.complete(await _Faces().judge(const <String>[]));
+    await tester.pumpAndSettle();
+    expect(find.text(labelResultsRankTitle), findsOneWidget);
   });
 
   testWidgets('home leads to 더보기 and a judgment opens its list', (
