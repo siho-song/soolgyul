@@ -90,8 +90,6 @@ flutter:
 
   assets:
     - assets/models/bottle_detector.onnx
-    - catalog/dictionary/senses.json
-    - catalog/sensory/gauge-definitions.json
     - assets/brand/soolgyul_wordmark.webp
     - assets/icons/line/
     - assets/icons/fit/

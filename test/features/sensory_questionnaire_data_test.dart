@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
-import 'package:soolgyul/src/features/onboarding/data/aroma_chip_names.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -99,27 +98,6 @@ void main() {
   test('a kind that notes no look is asked none', () async {
     answer = servedQuestionnaire('sake', 'junmai').toJson();
     expect((await load()).appearance, isEmpty);
-  });
-
-  test('the questionnaire names the aroma pictures a card finds by name', () {
-    nameAromaChips((_) => null, const []);
-    return load().then((_) {
-      final byName = aromaChipByName.value;
-      expect(byName['체리']?.picture, 'assets/icons/aromas/cherry.webp');
-      expect(byName['붉은 체리'], isNull);
-    });
-  });
-
-  test('the bundled dictionary names the same aromas as the server', () {
-    // A phone names the pictures from its bundle before any questionnaire.
-    expect(offeredAromas(), {
-      for (final aroma in servedQuestionnaire('wine', 'red_wine').aromas)
-        aroma.key: aroma.label,
-    });
-    expect(
-      offeredAromas().keys.toList(),
-      servedQuestionnaire('wine', 'red_wine').aromas.map((aroma) => aroma.key),
-    );
   });
 
   test('a refusal reaches the questions\' retry', () async {

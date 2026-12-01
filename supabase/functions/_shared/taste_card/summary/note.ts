@@ -329,6 +329,7 @@ function aromaMarks(record: SensoryRecord): TasteCardNoteMark[] {
       ? [{
         label: choice.label,
         felt: aroma.reaction === "liked" ? "liked" as const : "burden" as const,
+        aroma_key: choice.key,
       }]
       : [];
   });

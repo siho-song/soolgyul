@@ -28,7 +28,6 @@ import '../../../widgets/level_gauge.dart';
 import '../../../widgets/paper_box.dart';
 import '../../../widgets/step_scale.dart';
 import '../../../widgets/text_underline.dart';
-import '../../onboarding/data/aroma_chip_names.dart';
 import '../../onboarding/presentation/widgets/aroma_picture.dart';
 import '../../onboarding/presentation/widgets/sensory_inputs.dart';
 import '../../glossary/presentation/widgets/save_term_button.dart';

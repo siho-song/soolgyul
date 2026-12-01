@@ -29,7 +29,7 @@ void main() {
           'headline': '',
           'tags': <String>[],
           'sentence': '',
-          'levels': <String, int>{},
+          'gauges': <Object?>[],
           'facts': <Object?>[
             <String, Object?>{
               'kind': 'cooper',

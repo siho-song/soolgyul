@@ -85,10 +85,6 @@ Future<Widget> _startApp() async {
   // A phone keeps downloaded photos on the device; a browser does already.
   if (!kIsWeb) {
     networkImageProvider = (url) => CachedNetworkImageProvider(url);
-    // A phone opens a saved card before any questionnaire, and the card
-    // finds its aromas' pictures by the dictionary's words. The web shows a
-    // card only after its questionnaire, which names them.
-    unawaited(readBundledAromaNames());
   }
 
   await Supabase.initialize(

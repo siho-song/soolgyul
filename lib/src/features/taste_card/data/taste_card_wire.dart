@@ -292,6 +292,7 @@ abstract final class TasteCardWire {
             TasteCardNoteMarkViewData(
               label: mark.label,
               felt: _felt(mark.felt),
+              aromaKey: mark.aromaKey,
             ),
         ],
       ),

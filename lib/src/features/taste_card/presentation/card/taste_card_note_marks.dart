@@ -74,22 +74,16 @@ class _NoteAromaChips extends StatelessWidget {
       for (final group in groups) ...group.marks,
     ];
     if (marks.isEmpty) return const _NoteEmpty();
-    return ValueListenableBuilder(
-      valueListenable: aromaChipByName,
-      builder: (context, chips, _) => Wrap(
-        spacing: AppSpacing.s6,
-        runSpacing: AppSpacing.s6,
-        children: <Widget>[
-          for (final mark in marks)
-            _NoteMarkChip(
-              mark: mark,
-              picture: AromaPicture.of(
-                chips[mark.label],
-                size: _notePictureSize,
-              ),
-            ),
-        ],
-      ),
+    return Wrap(
+      spacing: AppSpacing.s6,
+      runSpacing: AppSpacing.s6,
+      children: <Widget>[
+        for (final mark in marks)
+          _NoteMarkChip(
+            mark: mark,
+            picture: AromaPicture.ofKey(mark.aromaKey, size: _notePictureSize),
+          ),
+      ],
     );
   }
 }
@@ -113,58 +107,55 @@ class _NoteAromaGrid extends StatelessWidget {
       for (final group in groups) ...group.marks,
     ];
     if (marks.isEmpty) return const _NoteEmpty();
-    return ValueListenableBuilder(
-      valueListenable: aromaChipByName,
-      builder: (context, chips, _) => LayoutBuilder(
-        builder: (context, constraints) {
-          final whole = constraints.maxWidth;
-          final scaler = MediaQuery.textScalerOf(context);
-          final direction = Directionality.of(context);
-          final items = <(Widget, double)>[
-            for (final mark in marks)
-              _measured(
-                context,
-                mark,
-                AromaPicture.of(chips[mark.label], size: _notePictureSize),
-                scaler,
-                direction,
-              ),
-          ];
-          // Lines filled greedily by measured width, four at most.
-          final lines = <List<(Widget, double)>>[];
-          var used = 0.0;
-          for (final item in items) {
-            final line = lines.isEmpty ? null : lines.last;
-            final needed = (line == null || line.isEmpty ? 0 : _gap) + item.$2;
-            if (line != null &&
-                line.length < _perLine &&
-                used + needed <= whole) {
-              line.add(item);
-              used += needed;
-            } else {
-              lines.add(<(Widget, double)>[item]);
-              used = item.$2;
-            }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final whole = constraints.maxWidth;
+        final scaler = MediaQuery.textScalerOf(context);
+        final direction = Directionality.of(context);
+        final items = <(Widget, double)>[
+          for (final mark in marks)
+            _measured(
+              context,
+              mark,
+              AromaPicture.ofKey(mark.aromaKey, size: _notePictureSize),
+              scaler,
+              direction,
+            ),
+        ];
+        // Lines filled greedily by measured width, four at most.
+        final lines = <List<(Widget, double)>>[];
+        var used = 0.0;
+        for (final item in items) {
+          final line = lines.isEmpty ? null : lines.last;
+          final needed = (line == null || line.isEmpty ? 0 : _gap) + item.$2;
+          if (line != null &&
+              line.length < _perLine &&
+              used + needed <= whole) {
+            line.add(item);
+            used += needed;
+          } else {
+            lines.add(<(Widget, double)>[item]);
+            used = item.$2;
           }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              for (final (index, line) in lines.indexed)
-                Padding(
-                  padding: EdgeInsets.only(top: index == 0 ? 0 : AppSpacing.sm),
-                  child: Row(
-                    children: <Widget>[
-                      for (final (place, (item, width)) in line.indexed) ...[
-                        if (place > 0) const SizedBox(width: _gap),
-                        SizedBox(width: width.clamp(0, whole), child: item),
-                      ],
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (final (index, line) in lines.indexed)
+              Padding(
+                padding: EdgeInsets.only(top: index == 0 ? 0 : AppSpacing.sm),
+                child: Row(
+                  children: <Widget>[
+                    for (final (place, (item, width)) in line.indexed) ...[
+                      if (place > 0) const SizedBox(width: _gap),
+                      SizedBox(width: width.clamp(0, whole), child: item),
                     ],
-                  ),
+                  ],
                 ),
-            ],
-          );
-        },
-      ),
+              ),
+          ],
+        );
+      },
     );
   }
 

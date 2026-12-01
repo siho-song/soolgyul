@@ -751,12 +751,17 @@ Deno.test("the service answers every requested id in order and says whether card
     [response.verdicts[1].shown, response.verdicts[1].rank],
     [true, rank[response.verdicts[1].badge]],
   );
-  // A whisky's gauges leave sweetness out.
-  assertEquals(response.verdicts[1].levels, {
-    acidity: 1,
-    body: 3,
-    finish_length: 4,
-  });
+  // A whisky's gauges leave sweetness out, and draw only what a record
+  // of a whisky is asked, in its words.
+  assertEquals(response.verdicts[1].gauges, [
+    { axis: "body", label: "바디", level: 3, ends: ["라이트", "헤비"] },
+    {
+      axis: "finish_length",
+      label: "여운",
+      level: 4,
+      ends: ["쇼트", "롱 피니시"],
+    },
+  ]);
   assert(response.verdicts[1].sentence.includes("민지님"));
   assertEquals(response.verdicts[1].facts, []);
   const empty = await fitOfBottlesForUser(
@@ -856,8 +861,8 @@ Deno.test("the endpoint requires a session and a valid id list", async () => {
     "badge",
     "drink_id",
     "facts",
+    "gauges",
     "headline",
-    "levels",
     "rank",
     "sentence",
     "shown",
@@ -868,10 +873,10 @@ Deno.test("the endpoint requires a session and a valid id list", async () => {
       product.drink_id,
       product.badge,
       product.tags,
-      product.levels,
+      product.gauges,
       product.facts,
     ],
-    [ID_A, "no_info", [], {}, []],
+    [ID_A, "no_info", [], [], []],
   );
   assert(product.headline.includes("정보"), product.headline);
   assertSentence(product.sentence, null, "정보");

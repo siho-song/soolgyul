@@ -299,7 +299,7 @@ Map<String, Object?> _verdict(String id, String badge, int rank) =>
       'headline': '',
       'tags': <String>[],
       'sentence': '',
-      'levels': <String, int>{},
+      'gauges': <Object?>[],
       'facts': <Object?>[],
     };
 

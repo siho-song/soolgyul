@@ -58,7 +58,7 @@ export function judgeBy(
           headline: badge,
           tags: [],
           sentence: "",
-          levels: {},
+          gauges: [],
           facts: [],
         };
       }),
