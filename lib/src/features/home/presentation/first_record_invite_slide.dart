@@ -7,8 +7,8 @@ import '../../../design/app_typography.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/kept_text.dart';
 
-/// One slide of the first-record invite: a picture, the three things read
-/// from it, and what that gives the member.
+/// One slide of the first-record invite: a picture, the things read from
+/// it (none when the picture says it all), and what that gives the member.
 @immutable
 class FirstRecordInviteSlide {
   const FirstRecordInviteSlide({
@@ -16,10 +16,14 @@ class FirstRecordInviteSlide {
     required this.rows,
     required this.headline,
     required this.description,
+    this.behind,
     this.scanned = false,
   });
 
   final String picture;
+
+  /// A second page fanned out behind [picture], its right side showing.
+  final String? behind;
 
   /// Whether the picture is a bottle in a camera's corner brackets, read by
   /// a scan line before the rows come.
@@ -49,7 +53,8 @@ class FirstRecordInviteTimeline {
 
   Duration rowStart(int index) => rowsStart + rowEvery * index;
 
-  Duration get total => rowStart(_rows - 1) + rowLands + checkPops;
+  Duration get total =>
+      _rows == 0 ? rowsStart : rowStart(_rows - 1) + rowLands + checkPops;
 
   /// The part of the whole between [from] and [from] + [length].
   Interval part(Duration from, Duration length, {Curve curve = Curves.linear}) {
@@ -163,9 +168,11 @@ class _FirstRecordInviteSlideViewState extends State<FirstRecordInviteSlideView>
   Widget build(BuildContext context) {
     final slide = widget.slide;
     return Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // A picture alone stands in the middle of the room the other
+        // slide's rows take.
+        if (slide.rows.isEmpty) const Spacer(),
         Center(
           child: FadeTransition(
             key: ValueKey<String>(
@@ -179,7 +186,7 @@ class _FirstRecordInviteSlideViewState extends State<FirstRecordInviteSlideView>
             ),
           ),
         ),
-        const SizedBox(height: AppSpacing.xl),
+        if (slide.rows.isNotEmpty) const SizedBox(height: AppSpacing.xl),
         for (var row = 0; row < slide.rows.length; row++) ...<Widget>[
           if (row > 0) const SizedBox(height: AppSpacing.sm),
           _Row(
@@ -192,6 +199,8 @@ class _FirstRecordInviteSlideViewState extends State<FirstRecordInviteSlideView>
             checkPops: _checkPops[row],
           ),
         ],
+        // The headline at the foot, level with the other slide's.
+        const Spacer(),
         const SizedBox(height: AppSpacing.xxl),
         // One line on every phone: a narrow one draws it smaller.
         FittedBox(
@@ -222,9 +231,10 @@ class _Picture extends StatelessWidget {
     required this.scan,
   });
 
-  /// The box of every slide has the card picture's shape, so the slides
-  /// are the same height.
+  /// The bottle's box; the card's box is the card screen's own shape,
+  /// taller, standing where the other slide has its rows.
   static const _aspectRatio = 999 / 828;
+  static const _cardAspectRatio = 720 / 928;
 
   /// The brackets' frame, upright like the bottle it holds.
   static const _frameAspectRatio = 0.9;
@@ -233,17 +243,28 @@ class _Picture extends StatelessWidget {
   final double width;
   final Animation<double> scan;
 
+  /// How far the fanned pages turn from upright, about their feet.
+  static const _frontTurn = -5 * math.pi / 180;
+  static const _backTurn = 6 * math.pi / 180;
+
+  /// The fanned pages' width against the picture's; their turn takes the
+  /// rest.
+  static const _fanShare = 0.9;
+
   @override
   Widget build(BuildContext context) {
+    final behind = slide.behind;
+    if (behind != null) return _fan(behind);
     final image = Image.asset(
       slide.picture,
       fit: slide.scanned ? BoxFit.contain : BoxFit.cover,
+      alignment: Alignment.topCenter,
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
     );
-    return Container(
+    final box = Container(
       width: width,
-      height: width / _aspectRatio,
+      height: width / (slide.scanned ? _aspectRatio : _cardAspectRatio),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
@@ -267,6 +288,70 @@ class _Picture extends StatelessWidget {
                 ),
               ),
             ),
+    );
+    if (!slide.scanned) return box;
+    // More shots peek out at the top right, as photos taken one after
+    // another stack up.
+    return Stack(
+      children: <Widget>[
+        for (final (shift, shade) in const <(double, Color)>[
+          (AppSpacing.md, AppColors.surfaceMuted),
+          (AppSpacing.s6, AppColors.surfaceCard),
+        ])
+          Transform.translate(
+            offset: Offset(shift, -shift),
+            child: Container(
+              width: width,
+              height: width / _aspectRatio,
+              decoration: BoxDecoration(
+                color: shade,
+                borderRadius: BorderRadius.circular(AppRadii.largeCard),
+                border: Border.all(color: AppColors.borderStrong),
+              ),
+            ),
+          ),
+        box,
+      ],
+    );
+  }
+
+  /// The picture with the [behind] page under it, the two spread like
+  /// cards held in a hand.
+  Widget _fan(String behind) {
+    final pageWidth = width * _fanShare;
+    final pageHeight = pageWidth / _cardAspectRatio;
+    final shift = pageWidth * 0.1;
+    Widget page(String asset, double dx, double turn) => Transform(
+      alignment: Alignment.bottomCenter,
+      transform: Matrix4.translationValues(dx, 0, 0)..rotateZ(turn),
+      child: Container(
+        width: pageWidth,
+        height: pageHeight,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadii.largeCard),
+          border: Border.all(color: AppColors.borderStrong),
+        ),
+        child: Image.asset(
+          asset,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
+        ),
+      ),
+    );
+    return SizedBox(
+      width: width,
+      // Room for the turned pages' lower corners.
+      height: pageHeight + AppSpacing.lg,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          page(behind, shift, _backTurn),
+          page(slide.picture, -shift, _frontTurn),
+        ],
+      ),
     );
   }
 }

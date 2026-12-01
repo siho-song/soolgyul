@@ -23,13 +23,13 @@ import 'taste_fit_search_screen.dart' show TasteFitSelection;
 
 const String fitJudgmentsTitle = '최근 스캔한 술';
 const String fitJudgmentsMoreLabel = '더보기';
-const String fitJudgmentsDeleteLabel = '지우기';
+const String fitJudgmentsDeleteLabel = '삭제';
 const String fitJudgmentsCancelLabel = '취소';
-const String fitJudgmentsClearLabel = '전체 지우기';
+const String fitJudgmentsClearLabel = '전체 삭제';
 String fitJudgmentsDeletePickedLabel(int picked) =>
-    picked > 0 ? '선택 지우기 ($picked)' : '선택 지우기';
-const String fitJudgmentsClearTitle = '스캔한 술을 모두 지울까요?';
-const String fitJudgmentsClearBody = '지운 기록은 되돌릴 수 없어요.';
+    picked > 0 ? '선택 삭제 ($picked)' : '선택 삭제';
+const String fitJudgmentsClearTitle = '스캔한 술을 모두 삭제할까요?';
+const String fitJudgmentsClearBody = '삭제한 기록은 되돌릴 수 없어요.';
 const String fitJudgmentsEmpty = '카메라나 앨범 사진으로 스캔한 술이 여기에 쌓여요.';
 
 /// A judgment's first drink, and how many more: 몬테스 알파 시라 외 5병.
@@ -188,7 +188,7 @@ const _chevron = AppIcon(
 /// The chevron at a row's right end.
 Widget get fitJudgmentChevron => _chevron;
 
-/// What the header's 지우기 chip and the 더보기 list share: whether rows are
+/// What the header's 삭제 chip and the 더보기 list share: whether rows are
 /// being picked to delete, and whether there is any row to pick.
 class FitJudgmentsEditing extends ChangeNotifier {
   bool _selecting = false;
@@ -215,7 +215,7 @@ class FitJudgmentsEditing extends ChangeNotifier {
   }
 }
 
-/// The chip at the header's right: 지우기 starts picking, 취소 ends it. Not
+/// The chip at the header's right: 삭제 starts picking, 취소 ends it. Not
 /// there while the list is empty.
 class FitJudgmentsDeleteChip extends StatelessWidget {
   const FitJudgmentsDeleteChip({required this.editing, super.key});
@@ -235,7 +235,6 @@ class FitJudgmentsDeleteChip extends StatelessWidget {
             label: editing.selecting
                 ? fitJudgmentsCancelLabel
                 : fitJudgmentsDeleteLabel,
-            leadingIcon: editing.selecting ? null : AppIconAsset.trash,
             onPressed: editing.toggle,
           ),
         ),
@@ -351,7 +350,7 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
       if (mounted) {
         showAppSnackBar(
           context,
-          failureLine(error, '지우지 못했어요. 잠시 후 다시 시도해 주세요.'),
+          failureLine(error, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'),
         );
       }
     } finally {
@@ -393,7 +392,7 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
       if (mounted) {
         showAppSnackBar(
           context,
-          failureLine(error, '지우지 못했어요. 잠시 후 다시 시도해 주세요.'),
+          failureLine(error, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'),
         );
       }
     } finally {
@@ -458,6 +457,7 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
               key: const ValueKey<String>('fit-judgments-clear'),
               label: fitJudgmentsClearLabel,
               variant: AppButtonVariant.secondary,
+              size: AppButtonSize.sheet,
               onPressed: _deleting ? null : () => unawaited(_clear()),
             ),
           ),
@@ -466,6 +466,8 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
             child: AppButton(
               key: const ValueKey<String>('fit-judgments-delete-picked'),
               label: fitJudgmentsDeletePickedLabel(_picked.length),
+              // Flat, like its neighbour: the bar lies on the page.
+              size: AppButtonSize.sheet,
               onPressed: _picked.isEmpty || _deleting
                   ? null
                   : () => unawaited(_deletePicked()),

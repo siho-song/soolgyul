@@ -213,37 +213,23 @@ void main() {
   });
 
   group('the invite', () {
-    testWidgets('brings the picture, then the rows one after another, each '
-        'with its check', (tester) async {
+    testWidgets('the card slide brings its picture alone, and rests', (
+      tester,
+    ) async {
       const fade = FirstRecordInviteTimeline.pictureFade;
-      const lands = FirstRecordInviteTimeline.rowLands;
-      const every = FirstRecordInviteTimeline.rowEvery;
       await _pumpInvite(tester);
       expect(_picture(tester, 0), 0);
-      expect(_rows(tester, 0), <double>[0, 0, 0]);
 
-      // The picture is coming in: no row yet.
       await tester.pump(fade * 0.5);
       expect(_picture(tester, 0), inExclusiveRange(0, 1));
-      expect(_rows(tester, 0), <double>[0, 0, 0]);
 
-      // The first row has landed and its check is on its way.
-      await tester.pump(fade * 0.5 + lands + _tick);
+      await tester.pump(fade * 0.5 + _tick);
       expect(_picture(tester, 0), 1);
-      expect(_rows(tester, 0), <double>[1, 0, 0]);
-      expect(_check(tester, 0, 0), lessThan(0.5));
-
-      await tester.pump(every);
-      expect(_rows(tester, 0), <double>[1, 1, 0]);
-      expect(_check(tester, 0, 0), 1);
-      expect(_check(tester, 0, 1), lessThan(0.5));
-
-      await tester.pump(every);
-      expect(_rows(tester, 0), <double>[1, 1, 1]);
-      expect(_check(tester, 0, 2), lessThan(0.5));
-
-      await tester.pump(FirstRecordInviteTimeline.checkPops);
-      expect(_check(tester, 0, 2), 1);
+      // The picture is the whole card: nothing read from it in rows.
+      expect(
+        find.byKey(const ValueKey<String>('first-record-invite-row-0-0')),
+        findsNothing,
+      );
       // Nothing more to draw: the slide rests on a timer.
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
@@ -275,17 +261,23 @@ void main() {
             _tick,
       );
       expect(_rows(tester, 1), <double>[1, 0, 0]);
+      expect(_check(tester, 1, 0), lessThan(0.5));
+
+      await tester.pump(FirstRecordInviteTimeline.rowEvery);
+      expect(_rows(tester, 1), <double>[1, 1, 0]);
+      expect(_check(tester, 1, 0), 1);
 
       await tester.pumpAndSettle();
       expect(_rows(tester, 1), <double>[1, 1, 1]);
+      expect(_check(tester, 1, 2), 1);
       // The slide it left stays whole.
-      expect(_rows(tester, 0), <double>[1, 1, 1]);
+      expect(_picture(tester, 0), 1);
 
       await tester.pump(FirstRecordInvite.rest);
       expect(_shownSlide(tester), 0);
-      expect(_rows(tester, 0), <double>[0, 0, 0]);
+      expect(_picture(tester, 0), 0);
       await tester.pumpAndSettle();
-      expect(_rows(tester, 0), <double>[1, 1, 1]);
+      expect(_picture(tester, 0), 1);
     });
 
     testWidgets('a swipe brings the other slide and plays it from its start', (
@@ -304,15 +296,15 @@ void main() {
       await tester.drag(find.byKey(_slides), const Offset(300, 0));
       await tester.pump();
       expect(_shownSlide(tester), 0);
-      expect(_rows(tester, 0), <double>[0, 0, 0]);
+      expect(_picture(tester, 0), 0);
       await tester.pumpAndSettle();
-      expect(_rows(tester, 0), <double>[1, 1, 1]);
+      expect(_picture(tester, 0), 1);
 
       // A swipe too short to turn it plays the same slide again.
       await tester.drag(find.byKey(_slides), const Offset(-60, 0));
       await tester.pump();
       expect(_shownSlide(tester), 0);
-      expect(_rows(tester, 0), <double>[0, 0, 0]);
+      expect(_picture(tester, 0), 0);
       await tester.pumpAndSettle();
       expect(_shownSlide(tester), 0);
     });
@@ -323,9 +315,8 @@ void main() {
       await _pumpInvite(tester, reducedMotion: true);
 
       expect(_picture(tester, 0), 1);
-      expect(_rows(tester, 0), <double>[1, 1, 1]);
-      expect(_check(tester, 0, 2), 1);
       expect(_rows(tester, 1), <double>[1, 1, 1]);
+      expect(_check(tester, 1, 2), 1);
       // Nothing moves: no frame is asked for after the first.
       await tester.pump();
       expect(tester.binding.hasScheduledFrame, isFalse);
