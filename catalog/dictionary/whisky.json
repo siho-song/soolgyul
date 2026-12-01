@@ -12,17 +12,17 @@
    "aroma_strength": "high", "aromas": {"material": ["malt"], "cask": ["oak", "vanilla"]},
    "aromas_usually": {
     "dessert_aromatic": {"from": "버번이나 셰리를 담았던 오크통에서 숙성하며 나무의 달큰한 기운이 배어든", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
-    "pear": {"from": "싹 틔운 보리 맥아를 효모와 함께 발효하고 구리 솥에서 증류하며 생기는"}, "floral": {"from": "싹 틔운 보리 맥아를 천천히 발효하고 구리 솥에서 증류하며 피어나는"},
+    "pear": {"from": "싹 틔운 보리를 효모와 함께 발효하고 구리 솥에서 증류하며 생기는"}, "floral": {"from": "싹 틔운 보리를 천천히 발효하고 구리 솥에서 증류하며 피어나는"},
     "caramel": {"from": "안쪽을 불에 구운 오크통에서 오래 숙성하며 나무 당분이 녹아나와 배어든"},
     "apple": {"from": "보리 맥아를 효모와 함께 발효할 때 자연스럽게 만들어지는"}, "spice": {"from": "오크통에서 여러 해 숙성되는 동안 나무 결에서 알싸한 기운이 배어 나온"},
     "orange_tangerine": {"from": "보리 맥아를 발효하고 구리 솥에서 증류하며 화사하게 피어나는"},
-    "bread": {"from": "주원료인 싹 틔운 보리 맥아를 볶고 발효하며 우러나는 구수한"}, "honey": {"from": "싹 틔운 보리 맥아의 단맛과 오크통에서 배어든 달큰한 기운이 어우러진"},
+    "bread": {"from": "주원료인 싹 틔운 보리를 볶고 발효하며 우러나는 구수한"}, "honey": {"from": "싹 틔운 보리의 단맛과 오크통에서 배어든 달큰한 기운이 어우러진"},
     "lemon_lime": {"from": "보리 맥아를 발효하고 구리 솥에서 가볍게 증류하며 살아나는"}, "citrus": {"from": "보리 맥아를 효모와 함께 발효하고 구리 솥에서 증류하며 피어나는"},
     "nutty": {"from": "오크통에서 오래 숙성되는 동안 나무와 술이 공기와 조금씩 닿아 고소해진"}, "malt": {"from": "주원료인 싹 틔운 보리(맥아) 100%를 발효하고 증류하며 남긴 구수한"},
     "green_apple": {"from": "보리 맥아를 발효할 때 효모가 만들어 내고 구리 솥에서 맑게 뽑아낸"},
     "oak": {"from": "오크통에서 최소 3년 이상 숙성되는 동안 나무 결에서 배어 나온"},
-    "fermentation": {"from": "싹 틔운 보리 맥아를 효모와 함께 발효하는 과정에서 자연스럽게 생기는"},
-    "barley": {"from": "주원료인 싹 틔운 보리 맥아 100%를 발효하고 증류하며 남긴 구수한"}
+    "fermentation": {"from": "싹 틔운 보리를 효모와 함께 발효하는 과정에서 자연스럽게 생기는"},
+    "barley": {"from": "주원료인 싹 틔운 보리 100%를 발효하고 증류하며 남긴 구수한"}
    },
    "styles": [
     {
@@ -83,7 +83,7 @@
    "aroma_strength": "mid",
    "aromas": {"material": ["corn", "wheat"], "cask": ["oak", "vanilla", "caramel"]},
    "aromas_usually": {
-    "dessert_aromatic": {"from": "연속식 증류기로 맑게 뽑은 곡물 원액을 버번 오크통에 숙성하며 배어든", "casks": ["ex_bourbon_cask"]},
+    "dessert_aromatic": {"from": "연속식 증류기로 맑게 뽑은 곡물 원액을 버번 오크통에서 숙성하며 배어든", "casks": ["ex_bourbon_cask"]},
     "bread": {"from": "주원료인 밀이나 옥수수 같은 곡물을 발효하고 증류하며 우러나는 구수한"}, "pear": {"from": "곡물 당분을 효모와 함께 발효하고 연속식 증류기로 가볍게 뽑아내며 생기는"}
    },
    "styles": [],
@@ -136,7 +136,7 @@
     "toast": {"from": "안쪽을 불에 굽고 태운 새 아메리칸 오크통에서 구워진 나무 내음이 우러난"},
     "maple_syrup": {"from": "옥수수의 달큰한 기운과 불에 태운 새 아메리칸 오크통에서 녹아나온 나무 당분이 어우러진"},
     "smoke": {"from": "안쪽을 불로 강하게 태운 새 아메리칸 오크통의 숯 층에서 그을린 연기 내음이 배어든"},
-    "oak": {"from": "한 번도 술을 담지 않은 새 아메리칸 오크통에서 숙성하며 생나무 내음이 진하게 우러난"},
+    "oak": {"from": "한 번도 술을 담지 않은 새 아메리칸 오크통에서 숙성하며 생나무 내음이 우러난"},
     "malt": {"from": "당화를 위해 함께 넣은 보리 맥아를 발효하고 증류하며 남긴 구수한"}
    },
    "styles": [
@@ -159,14 +159,12 @@
    "aroma_strength": "high", "aromas": {"material": ["malt"], "cask": ["oak", "vanilla"]},
    "aromas_usually": {
     "dessert_aromatic": {"from": "버번이나 셰리를 담았던 오크통에서 숙성한 여러 몰트 원액이 어우러지며 배어든", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
-    "pear": {"from": "싹 틔운 보리 맥아를 발효하고 구리 솥에서 증류한 여러 원액에서 자연스럽게 생기는"},
+    "pear": {"from": "싹 틔운 보리를 발효하고 구리 솥에서 증류한 여러 원액에서 자연스럽게 생기는"},
     "floral": {"from": "보리 맥아를 천천히 발효하고 구리 솥에서 증류한 원액들이 어우러지며 피어나는"},
-    "honey": {"from": "보리 맥아의 단맛과 오크통 숙성 원액에서 배어든 달큰한 기운이 어우러진"},
-    "bread": {"from": "주원료인 싹 틔운 보리 맥아를 발효하고 증류한 원액들에서 우러나는 구수한"},
+    "honey": {"from": "보리 맥아의 단맛과 오크통 숙성 원액에서 배어든 달큰한 기운이 어우러진"}, "bread": {"from": "주원료인 싹 틔운 보리를 발효하고 증류한 원액들에서 우러나는 구수한"},
     "spice": {"from": "오크통에서 여러 해 숙성한 몰트 원액들이 어우러지며 나무 결에서 배어 나온"},
     "apple": {"from": "보리 맥아를 효모와 함께 발효하고 구리 솥에서 증류한 원액들에서 피어나는"},
-    "citrus": {"from": "보리 맥아를 발효하고 구리 솥에서 증류한 원액들이 어우러지며 살아나는"},
-    "malt": {"from": "그레인 위스키 없이 100% 보리 맥아 원액만을 발효하고 증류해 섞어 만든"},
+    "citrus": {"from": "보리 맥아를 발효하고 구리 솥에서 증류한 원액들이 어우러지며 살아나는"}, "malt": {"from": "그레인 위스키 없이 보리 맥아로만 발효·증류한 원액들을 섞은 데서 오는"},
     "oak": {"from": "오크통에서 최소 3년 이상 숙성한 여러 싱글 몰트 원액에서 배어 나온"},
     "orange_tangerine": {"from": "보리 맥아 발효와 셰리·버번 오크통 숙성 원액이 어우러지며 피어나는", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
     "caramel": {"from": "안쪽을 불에 구운 버번·셰리 오크통에서 숙성한 몰트 원액에서 배어 나온", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
@@ -184,9 +182,9 @@
    "aroma_strength": "high",
    "aromas": {"material": ["rye", "pepper", "cinnamon", "clove"], "cask": ["vanilla", "oak"]},
    "aromas_usually": {
-    "brown_sugar": {"from": "안쪽을 불에 강하게 태운 새 아메리칸 오크통에서 구워진 나무 당분이 진하게 우러난", "under": "us"},
+    "brown_sugar": {"from": "안쪽을 불에 강하게 태운 새 아메리칸 오크통에서 구워진 나무 당분이 우러난", "under": "us"},
     "honey": {"from": "함께 섞은 옥수수·보리 맥아의 단맛과 불에 구운 새 아메리칸 오크통의 달큰한 기운이 어우러진", "under": "us"},
-    "oak": {"from": "한 번도 술을 담지 않은 새 아메리칸 오크통에서 숙성하며 생나무 내음이 진하게 우러난", "under": "us"},
+    "oak": {"from": "한 번도 술을 담지 않은 새 아메리칸 오크통에서 숙성하며 생나무 내음이 우러난", "under": "us"},
     "dessert_aromatic": {"from": "안쪽을 불에 구운 새 아메리칸 오크통에서 숙성하며 달콤한 바닐라와 캐러멜 내음이 배어든", "under": "us"},
     "caramel": {"from": "안쪽을 불로 강하게 태운 새 아메리칸 오크통에서 나무 속 당분이 녹아나와 배어든", "under": "us"},
     "pear": {"from": "호밀과 보리 맥아를 효모와 함께 발효하고 증류하며 자연스럽게 피어나는"},
@@ -249,7 +247,7 @@
    "aroma_strength": "high",
    "aromas": {"material": ["barley", "pepper", "ginger", "clove"], "cask": ["oak"]},
    "aromas_usually": {
-    "berry": {"from": "올로로소 셰리나 포트·와인 오크통에서 함께 숙성한 원액에서 깊게 배어 나온", "casks": ["ex_sherry_cask", "ex_port_cask", "ex_wine_cask"]},
+    "berry": {"from": "올로로소 셰리나 포트·와인 오크통에서 함께 숙성한 원액에서 배어 나온", "casks": ["ex_sherry_cask", "ex_port_cask", "ex_wine_cask"]},
     "cherry": {"from": "셰리나 포트·와인 오크통에서 숙성하며 배어든 붉은 과일 기운이 어우러진", "casks": ["ex_sherry_cask", "ex_port_cask", "ex_wine_cask"]}
    },
    "styles": [],
@@ -273,7 +271,7 @@
    "peat": "none",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
    "aromas": {"cask": ["vanilla", "caramel", "oak"], "material": ["fresh_fig"]},
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "aberfeldy", "ko": "애버펠디", "en": "Aberfeldy", "kind": "distillery", "country": "GB", "region": "하이랜드",
@@ -384,7 +382,7 @@
    "taste": {"sweetness": 2, "body": 4, "spice": 4, "peat": 4, "finish_length": 5, "finish_character": 5},
    "aroma_strength": "high",
    "aromas": {"process": ["peat", "smoke", "tar"], "yeast": ["lemon_lime", "grapefruit"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든"},
    "why": "높은 페놀 수치의 강렬한 피트 스모크와 에스프레소, 타르 뉘앙스가 폭발적이며 극도로 긴 여운을 남겨요."
   },
   {
@@ -393,7 +391,7 @@
    "peat": "medium",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 2, "finish_length": null, "finish_character": null},
    "aromas": {"process": ["smoke"], "material": ["earth"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"}
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"}
   },
   {
    "key": "ardnahoe", "ko": "아드나호", "en": "Ardnahoe", "kind": "distillery", "country": "GB", "region": "아일라섬",
@@ -401,7 +399,7 @@
    "peat": "heavy",
    "taste": {"sweetness": null, "body": null, "spice": 3, "peat": 4, "finish_length": null, "finish_character": null},
    "aromas": {"process": ["peat", "smoke"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든"}
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든"}
   },
   {
    "key": "aristocrat", "ko": "아리스토크랫", "en": "Aristocrat", "kind": "blend_brand", "country": "NP",
@@ -504,7 +502,7 @@
    "peat": "none",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
    "aromas": {"cask": ["caramel", "vanilla"], "material": ["pecan", "pepper", "cinnamon"]},
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "barrell_craft_spirits", "ko": "바렐 크래프트 스피리츠", "en": "Barrell Craft Spirits", "kind": "blend_brand", "country": "US",
@@ -577,7 +575,7 @@
    "peat": "light",
    "taste": {"sweetness": 3, "body": 3, "spice": 3, "peat": 2, "finish_length": 3, "finish_character": 3},
    "aromas": {"process": ["smoke"], "material": ["malt"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
    "why": "가벼운 피트 훈연과 셰리·버번 캐스크의 균형으로 구수한 몰트와 은은한 스모크 여운을 내요."
   },
   {
@@ -656,7 +654,7 @@
    "peat": "medium",
    "taste": {"sweetness": 4, "body": 3, "spice": 3, "peat": 3, "finish_length": 4, "finish_character": 4},
    "aromas": {"process": ["smoke"], "surroundings": ["saline"], "ageing": ["honey"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
    "why": "아일라 피트의 훈연미에 셰리 캐스크의 붉은 과실 단맛이 어우러져 균형 잡힌 여운을 남겨요.", "house_casks": ["ex_bourbon_cask", "ex_sherry_cask"]
   },
   {
@@ -717,7 +715,7 @@
    "taste": {"sweetness": 4, "body": 3, "spice": 3, "peat": 1, "finish_length": 3, "finish_character": 3},
    "aromas": {"cask": ["vanilla", "caramel", "oak"], "material": ["cherry"]},
    "why": "낮은 호밀 매시빌을 사용해 흑설탕, 바닐라, 체리의 달콤함과 부드러운 오크 스파이스가 균형을 이뤄요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "bulleit", "ko": "불렛", "en": "Bulleit", "kind": "blend_brand", "country": "US", "region": "켄터키",
@@ -1138,7 +1136,7 @@
    "peat": "none",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
    "aromas": {"material": ["pepper", "clove"], "cask": ["caramel", "vanilla"]},
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "fly_supreme", "ko": "플라이 슈프림", "en": "Fly Supreme", "kind": "blend_brand", "country": "GB",
@@ -1416,7 +1414,7 @@
    "peat": "light",
    "taste": {"sweetness": 3, "body": 3, "spice": 3, "peat": 2, "finish_length": 4, "finish_character": 4},
    "aromas": {"surroundings": ["saline"], "ageing": ["wax"], "process": ["smoke"], "material": ["citrus"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
    "why": "약한 피트와 캠벨타운의 해풍 미네랄, 시트러스와 바닐라가 어우러져 오일리하고 긴 여운을 남겨요.",
    "house_casks": ["ex_bourbon_cask", "ex_sherry_cask"]
   },
@@ -1578,7 +1576,7 @@
    "taste": {"sweetness": 3, "body": 3, "spice": 3, "peat": 1, "finish_length": 3, "finish_character": 3},
    "aromas": {"cask": ["caramel", "vanilla"], "material": ["corn", "nutty"]},
    "why": "전통적인 켄터키 버번 매시빌로 구운 견과류, 카라멜, 오크의 정통적이고 균형 잡힌 풍미를 내요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "heavens_door", "ko": "헤븐스 도어", "en": "Heaven's Door", "kind": "blend_brand", "country": "US",
@@ -1646,7 +1644,7 @@
    "taste": {"sweetness": 3, "body": 3, "spice": 4, "peat": 1, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["rye", "mint"], "cask": ["caramel", "vanilla"]},
    "why": "유타주 고산 지대에서 다양한 숙성 연수의 라이와 버번을 블렌딩해 스파이시하고 복합적인 맛을 내요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "여러 증류소의 맥아 원액을 섞어 만드는 {곳} 위스키의"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "여러 증류소의 맥아 원액을 섞어 만드는 {곳} 위스키의"}
   },
   {
    "key": "highland_chief", "ko": "하이랜드 치프", "en": "Highland Chief", "kind": "blend_brand",
@@ -1661,7 +1659,7 @@
    "peat": "light", "house_casks": ["ex_sherry_cask"],
    "taste": {"sweetness": 3, "body": 3, "spice": 3, "peat": 2, "finish_length": 4, "finish_character": 4},
    "aromas": {"material": ["heather"], "ageing": ["honey"], "process": ["smoke"]},
-   "aromas_how": {"ageing": "셰리 와인을 담았던 오크통에서 숙성되며 나무에 스며 있던 달큰하고 고소한 기운이 배어든", "process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
+   "aromas_how": {"ageing": "셰리 와인을 담았던 오크통에서 숙성되며 나무에 스며 있던 달큰하고 고소한 기운이 배어든", "process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
    "why": "오크니 섬의 헤더 피트 훈연과 셰리 캐스크의 달콤함이 조화를 이루며 은은하고 긴 여운을 남겨요."
   },
   {
@@ -1764,7 +1762,7 @@
    "peat": "none",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
    "aromas": {"cask": ["dark_chocolate", "caramel", "oak"], "material": ["raisin"]},
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "여러 증류소의 맥아 원액을 섞어 만드는 {곳} 위스키의"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "여러 증류소의 맥아 원액을 섞어 만드는 {곳} 위스키의"}
   },
   {
    "key": "jack_daniels", "ko": "잭 다니엘스", "en": "Jack Daniel's", "kind": "distillery", "country": "US", "region": "테네시",
@@ -1773,7 +1771,7 @@
    "taste": {"sweetness": 4, "body": 3, "spice": 2, "peat": 1, "finish_length": 2, "finish_character": 2},
    "aromas": {"yeast": ["banana"], "cask": ["caramel", "vanilla"]},
    "why": "단풍나무 숯 여과(링컨 카운티 공정)를 거쳐 바나나, 바닐라, 카라멜 단맛이 부드럽고 깔끔하게 넘어가요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린"}
   },
   {
    "key": "james_e_pepper", "ko": "제임스 E. 페퍼", "en": "James E. Pepper", "kind": "distillery", "country": "US", "region": "켄터키",
@@ -1971,7 +1969,7 @@
    "taste": {"sweetness": 3, "body": 5, "spice": 3, "peat": 4, "finish_length": 5, "finish_character": 5},
    "aromas": {"process": ["peat", "smoke", "iodine"], "ageing": ["raisin", "dried_fig"]},
    "aromas_how": {
-    "process": {"peat": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "smoke": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "iodine": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "mineral": ""}
+    "process": {"peat": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "smoke": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "iodine": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "mineral": ""}
    },
    "why": "느린 증류와 셰리·버번 숙성으로 두텁고 묵직한 피트 연기, 건과일, 차(Tea) 같은 여운이 길게 남아요.",
    "house_casks": ["ex_sherry_cask", "ex_bourbon_cask"]
@@ -2012,7 +2010,7 @@
    "peat": "heavy", "house_casks": ["ex_bourbon_cask"],
    "taste": {"sweetness": 2, "body": 4, "spice": 4, "peat": 4, "finish_length": 5, "finish_character": 5},
    "aromas": {"process": ["peat", "medicinal"], "material": ["seaweed", "smoke"], "surroundings": ["saline"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
    "why": "강렬한 피트와 요오드, 해조류 훈연 풍미가 입안을 가득 채우고 매우 길고 진하게 남아요."
   },
   {
@@ -2028,7 +2026,7 @@
    "peat": "light",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 2, "finish_length": null, "finish_character": null},
    "aromas": {"material": ["marmalade"], "cask": ["chocolate"], "process": ["peat"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
    "house_casks": ["ex_sherry_cask", "ex_port_cask"]
   },
   {
@@ -2132,7 +2130,7 @@
    "taste": {"sweetness": 3, "body": 3, "spice": 3, "peat": 1, "finish_length": 3, "finish_character": 3},
    "aromas": {"cask": ["vanilla", "caramel", "oak"], "material": ["cinnamon"]},
    "why": "켄터키 버번과 라이 위스키를 두루 생산하며 카라멜, 바닐라, 구운 오크의 직관적인 풍미를 내요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "macallan", "ko": "맥캘란", "en": "Macallan", "kind": "distillery", "country": "GB", "region": "스페이사이드",
@@ -2159,7 +2157,7 @@
    "taste": {"sweetness": 4, "body": 3, "spice": 2, "peat": 1, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["wheat"], "cask": ["caramel", "vanilla"]},
    "why": "호밀 대신 붉은 겨울 밀을 사용해 매운맛이 적고 카라멜, 바닐라, 빵 같은 부드러운 단맛이 돋보여요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·밀·보리·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·밀·보리·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "maltage_cosmo", "ko": "몰티지 코스모", "en": "Maltage Cosmo", "kind": "blend_brand", "country": "JP",
@@ -2221,7 +2219,7 @@
    "taste": {"sweetness": 4, "body": 4, "spice": 3, "peat": 1, "finish_length": 4, "finish_character": 4},
    "aromas": {"cask": ["toffee", "vanilla", "oak"], "material": ["dried_fruit"]},
    "why": "낮은 배럴 진입 도수와 통 내부 토스팅 공정을 통해 카라멜, 바닐라, 구운 오크의 깊은 풍미를 끌어내요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "midleton", "ko": "미들턴", "en": "Midleton", "kind": "distillery", "country": "IE",
@@ -2338,7 +2336,7 @@
    "taste": {"sweetness": 3, "body": 4, "spice": 4, "peat": 1, "finish_length": 4, "finish_character": 4},
    "aromas": {"material": ["rye"], "cask": ["cinnamon", "clove", "pepper"]},
    "why": "비냉각여과와 높은 호밀 함량, 바틀드 인 본드 기준으로 진한 향신료와 오크 여운을 남겨요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "new_york_distilling", "ko": "뉴욕 디스틸링 컴퍼니", "en": "New York Distilling Company", "kind": "distillery", "country": "US",
@@ -2346,7 +2344,7 @@
    "peat": "none",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
    "aromas": {"material": ["rye", "mint", "plum"], "cask": ["caramel"]},
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 호밀·옥수수·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 호밀·옥수수·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "niigata_kameda", "ko": "니가타 카메다", "en": "Niigata Kameda", "kind": "distillery", "country": "JP",
@@ -2418,7 +2416,7 @@
    "taste": {"sweetness": 4, "body": 3, "spice": 3, "peat": 1, "finish_length": 3, "finish_character": 3},
    "aromas": {"yeast": ["banana"], "cask": ["caramel", "vanilla"]},
    "why": "클래식한 켄터키 버번 레시피와 가열 숙성고 시스템으로 체리, 바닐라, 구운 오크의 균형이 좋아요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린"}
   },
   {
    "key": "old_grand_dad", "ko": "올드 그랜드 대드", "en": "Old Grand-Dad", "kind": "blend_brand", "country": "US", "region": "켄터키",
@@ -2643,7 +2641,7 @@
    "peat": "none",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
    "aromas": {"material": ["cinnamon", "pepper"], "cask": ["vanilla", "caramel"]},
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "rossville_union", "ko": "로즈빌 유니온", "en": "Rossville Union", "kind": "blend_brand", "country": "US",
@@ -2692,7 +2690,7 @@
    "peat": "varies",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": null, "finish_length": null, "finish_character": null},
    "aromas": {"material": ["cooked_preserved_fruit", "malt"], "process": ["peat"], "cask": ["clove", "cinnamon"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
    "lines": [
     {"name": "오리진(Origine)·레어 컬렉션", "peat": 1},
     {"name": "퓨메(Fumé)·투르베(Tourbé)", "peat": [3, 4]}
@@ -2823,7 +2821,7 @@
    "peat": "varies",
    "taste": {"sweetness": 3, "body": 4, "spice": 3, "peat": null, "finish_length": 4, "finish_character": 4},
    "aromas": {"surroundings": ["saline"], "process": ["smoke"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
    "lines": [
     {"name": "헤이즐번(Hazelburn)", "peat": 1},
     {"name": "스프링뱅크", "peat": [2, 3]},
@@ -2846,7 +2844,7 @@
    "peat": "varies",
    "taste": {"sweetness": null, "body": null, "spice": null, "peat": null, "finish_length": null, "finish_character": null},
    "aromas": {"material": ["rye", "cinnamon", "apple"], "process": ["smoke"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "material": "{곳}의 주원료인 호밀·보리·맥아{을} 발효하고 증류하며 남긴"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "material": "{곳}의 주원료인 호밀·보리·맥아{을} 발효하고 증류하며 남긴"},
    "lines": [
     {"name": "스타우닝 라이(Rye)·호스트(Høst)", "peat": 1},
     {"name": "카오스(Kaos)", "peat": 2},
@@ -3242,7 +3240,7 @@
    "taste": {"sweetness": 3, "body": 4, "spice": 4, "peat": 1, "finish_length": 4, "finish_character": 4},
    "aromas": {"material": ["cinnamon"], "cask": ["caramel", "oak"], "yeast": ["cherry"]},
    "why": "진한 호밀과 버번 레시피를 중심으로 민트, 향신료, 구운 오크의 강렬하고 긴 여운을 보여줘요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린", "material": "{곳}의 주원료인 옥수수·호밀·맥아{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "william_peel", "ko": "윌리엄 필", "en": "William Peel", "kind": "blend_brand", "country": "GB",
@@ -3287,7 +3285,7 @@
    "taste": {"sweetness": 4, "body": 4, "spice": 3, "peat": 1, "finish_length": 3, "finish_character": 3},
    "aromas": {"ageing": ["raisin"], "cask": ["cocoa", "cinnamon", "clove", "pepper"]},
    "why": "포트 스틸 증류 원액을 블렌딩해 진한 바닐라, 다크 초콜릿, 말린 과일과 오크 향신료의 균형이 좋아요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온"},
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온"},
    "house_casks": ["new_oak_cask"]
   },
   {
@@ -3316,7 +3314,7 @@
    "taste": {"sweetness": 4, "body": 3, "spice": 3, "peat": 1, "finish_length": 3, "finish_character": 3},
    "aromas": {"cask": ["caramel", "vanilla"], "material": ["corn", "banana"]},
    "why": "텍사스의 더운 기후에서 숙성한 버번으로 바나나, 바닐라, 구운 옥수수의 진한 단맛이 특징이에요.",
-   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수{을} 발효하고 증류하며 남긴"}
+   "aromas_how": {"cask": "{곳}에서 안쪽을 불에 구운 새 오크통에서 숙성하며 나무 결에서 배어 나온", "material": "{곳}의 주원료인 옥수수{을} 발효하고 증류하며 남긴"}
   },
   {
    "key": "yoichi", "ko": "요이치", "en": "Yoichi", "kind": "distillery", "country": "JP",
@@ -3408,7 +3406,7 @@
    "peat": "medium",
    "taste": {"sweetness": 3, "body": 4, "spice": 3, "peat": 3, "finish_length": 4, "finish_character": 4},
    "aromas": {"surroundings": ["saline"], "material": ["beeswax"], "process": ["smoke"], "yeast": ["orange_tangerine", "lemon_lime"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든", "yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든", "yeast": "{곳}에서 오랜 시간 천천히 곡물을 발효하는 동안 효모가 화사하게 피워 올린", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸"},
    "why": "피티드와 언피티드 원액을 반반씩 조합해 바다 소금기, 밀랍, 과일과 훈연의 균형 잡힌 여운을 남겨요."
   },
   {
@@ -3457,7 +3455,7 @@
    "peat": "heavy",
    "taste": {"sweetness": 2, "body": 4, "spice": 4, "peat": 4, "finish_length": 5, "finish_character": 5},
    "aromas": {"process": ["smoke"], "surroundings": ["iodine", "seaweed"], "material": ["pepper"]},
-   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 깊게 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
+   "aromas_how": {"process": "이탄(피트) 연기로 말린 보리로 증류한 {곳} 위스키에 배어든", "material": "{곳}에서 싹 틔운 보리를 발효하고 구리 솥에서 증류하며 살려낸", "surroundings": "바닷바람이 불어오는 {곳}의 해안 숙성고에서 익어가며 짭조름하게 배어든"},
    "why": "아일라 싱글 몰트의 강렬한 피트 연기, 후추, 타르와 해조류 풍미가 직설적이고 길게 남아요."
   },
   {
@@ -4010,7 +4008,7 @@
       "stage": "maturation", "same_lines_under": ["wine"],
       "taste": {"body": "high", "sweetness": "high", "finish_character": "high", "spice": "high", "finish_length": "high"},
       "aromas": {"cask": ["oak", "vanilla", "spice"]}, "always": ["oak", "vanilla"],
-      "aromas_how": {"cask": "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 진하게 배어든"},
+      "aromas_how": {"cask": "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 배어든"},
       "why": "한 번도 쓰지 않은 오크통이라 나무 속 바닐린과 목재 당분, 타닌이 가장 활발하게 우러나와 진한 바닐라·카라멜 단맛과 묵직한 바디를 만들어요."
      },
      {

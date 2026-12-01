@@ -6,11 +6,11 @@
 export const WINE_LEVEL_WORDS: Readonly<Record<string, readonly string[]>> = {
   sweetness: ["드라이", "세미 드라이", "미디엄", "세미 스위트", "스위트"],
   acidity: [
-    "낮은 산도",
-    "조금 낮은 산도",
-    "중간 산도",
-    "조금 높은 산도",
-    "높은 산도",
+    "낮은 산미",
+    "조금 낮은 산미",
+    "중간 산미",
+    "조금 높은 산미",
+    "높은 산미",
   ],
   astringency: [
     "아주 부드러운 타닌",

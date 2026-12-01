@@ -243,7 +243,7 @@ Deno.test("card writing: a researched why follows its cause, and one that has sa
       .positive.map((q) => q.text.replaceAll("**", "")).join(" ");
   equal(
     line(wine("rose_wine", "fr_jura", [])),
-    "• 깔끔한 끝맛은 쥐라 지역 로제 와인의 특징이에요. 맑은 붉은 과실 산미와 석회암·이회토의 서늘한 돌 내음이 깔끔하게 떨어져, 삼킨 뒤 입안이 개운하게 정리돼요.",
+    "• 깔끔한 끝맛은 쥐라 지역 로제 와인의 특징이에요. 맑은 붉은 과실 산미와 석회암·진흙의 서늘한 돌 내음이 깔끔하게 떨어져, 삼킨 뒤 입안이 개운하게 정리돼요.",
   );
   // … 삼킨 뒤 입안이 산뜻하게 비워져서, 삼킨 뒤 입안이 개운하게 정리돼요
   // would say it twice.

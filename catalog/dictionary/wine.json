@@ -12,9 +12,9 @@
    "aromas": {"material": ["berry", "floral"], "ripeness": ["plum"], "cask": ["spice", "oak"]},
    "aromas_usually": {
     "spice": {"from": "검은 포도 껍질에서 우러나거나 오크통에서 숙성하며 배어드는"}, "floral": {"from": "붉은 포도 과즙이 효모와 함께 발효될 때 화사하게 피어나는"},
-    "plum": {"from": "잘 익은 검은 포도 과육을 발효할 때 진하게 피어나는"}, "berry": {"from": "붉고 검은 포도를 껍질째 발효할 때 과육과 껍질에서 우러나는"},
+    "plum": {"from": "잘 익은 검은 포도 과육을 발효할 때 피어나는"}, "berry": {"from": "붉고 검은 포도를 껍질째 발효할 때 과육과 껍질에서 우러나는"},
     "mineral": {"from": "물 빠짐이 좋은 돌과 석회암 밭에서 뿌리를 깊이 내린 포도가 머금은"}, "pepper": {"from": "검은 포도 껍질에 쌓인 알싸한 기운이 발효 중에 우러나는"},
-    "earth": {"from": "포도밭의 흙 기운이나 병 속에서 오래 익어가며 차분하게 피어나는", "unless": ["tank_secondary_fermentation"]},
+    "earth": {"from": "포도밭의 흙 기운에서 오거나, 병 속에서 오래 익어가며 생기는", "unless": ["tank_secondary_fermentation"]},
     "fermentation": {"from": "포도 과즙이 효모와 만나 알코올로 발효되는 과정에서 생기는"}, "pear": {"from": "포도 과즙이 낮은 온도에서 발효될 때 효모가 만들어 내는"},
     "blueberry": {"from": "껍질이 짙은 검은 포도가 햇볕을 받고 잘 익어 발효될 때 피어나는"},
     "wet_stone": {"from": "자갈이나 석회암 같은 돌밭에서 자란 포도가 머금고 있는"}, "herbal": {"from": "포도 껍질의 풋풋한 기운이나 밭 주변 야생 허브에서 배어드는"},
@@ -73,7 +73,7 @@
      "place": "au_victoria", "grapes": ["syrah", "pinot_noir", "cabernet_sauvignon"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["plum", "cranberry", "pepper"], "ageing": ["wet_earth"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "western_australia_red", "ko": "웨스턴 오스트레일리아",
@@ -114,7 +114,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 3, "finish_length": 5, "finish_character": 4},
      "aroma_strength": 4,
      "aromas": {"material": ["black_cherry", "blackcurrant", "graphite"], "ageing": ["leather"], "cask": ["clove", "vanilla"], "ripeness": ["plum"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "la_mancha_red", "ko": "라 만차",
@@ -122,7 +122,7 @@
      "place": "es_la_mancha", "grapes": ["tempranillo", "grenache"], "making": [],
      "taste": {"sweetness": 1, "acidity": 2, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
      "aromas": {"ripeness": ["ripe_strawberry"], "ageing": ["prune", "leather", "earth"], "material": ["pepper"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "priorat_red", "ko": "프리오랏",
@@ -167,7 +167,7 @@
      "aromas": {"cask": ["vanilla", "coconut", "oak"], "ageing": ["leather", "tobacco"], "material": ["cherry"]},
      "aromas_how": {
       "cask": {"vanilla": "미국산 오크통에서 오래 숙성된 {술}에 나무 특유의 달콤한 코코넛·바닐라 내음이 밴", "coconut": "미국산 오크통에서 오래 숙성된 {술}에 나무 특유의 달콤한 코코넛·바닐라 내음이 밴", "oak": "오크통에서 오래 숙성되면서 나무의 그윽한 내음이 밴"},
-      "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"
+      "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"
      }
     },
     {
@@ -214,7 +214,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 5, "finish_character": 3},
      "aroma_strength": 4,
      "aromas": {"material": ["raspberry", "cherry", "rose", "violet", "strawberry"], "ageing": ["earth"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "beaujolais_red", "ko": "보졸레",
@@ -255,7 +255,7 @@
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 3, "finish_length": 5, "finish_character": 5},
      "aroma_strength": 4,
      "aromas": {"ripeness": ["raspberry", "liquorice"], "ageing": ["leather"], "material": ["pepper"], "surroundings": ["herbal"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴", "surroundings": "{곳}의 포도밭을 둘러싼 야생 허브 덤불의 기운을 머금은 포도에서 오는"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴", "surroundings": "{곳}의 포도밭을 둘러싼 야생 허브 덤불의 기운을 머금은 포도에서 오는"}
     },
     {
      "key": "cote_rotie_red", "ko": "꼬뜨 로띠",
@@ -313,7 +313,7 @@
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 4},
      "aroma_strength": 4,
      "aromas": {"material": ["blackberry", "violet", "plum", "pepper"], "ageing": ["tobacco"], "cask": ["liquorice"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "kakheti_red", "ko": "카헤티",
@@ -343,7 +343,7 @@
      "taste": {"sweetness": 1, "acidity": 5, "body": 4, "astringency": 4, "finish_length": 5, "finish_character": 4},
      "aroma_strength": 4,
      "aromas": {"material": ["red_cherry", "cranberry", "rose", "earth", "liquorice"], "ageing": ["leather"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "asti_red", "ko": "아스티",
@@ -362,7 +362,7 @@
      "taste": {"sweetness": 1, "acidity": 5, "body": 4, "astringency": 4, "finish_length": 5, "finish_character": 4},
      "aroma_strength": 4,
      "aromas": {"material": ["rose", "cherry", "mint", "medicinal_herb"], "ageing": ["tar"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "barolo_red", "ko": "바롤로",
@@ -372,7 +372,7 @@
      "taste": {"sweetness": 1, "acidity": 5, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 5},
      "aroma_strength": 5,
      "aromas": {"material": ["rose", "cherry"], "ageing": ["tar", "liquorice", "leather"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "puglia_red", "ko": "풀리아",
@@ -411,7 +411,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 5, "finish_character": 4},
      "aroma_strength": 4,
      "aromas": {"ageing": ["leather"], "ripeness": ["plum"], "material": ["cherry", "herbal"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "bolgheri_red", "ko": "볼게리",
@@ -433,7 +433,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 4, "finish_length": 4, "finish_character": 3},
      "aroma_strength": 4,
      "aromas": {"material": ["violet", "cherry", "herbal"], "ageing": ["leather"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "chianti_classico_red", "ko": "키안티 클라시코",
@@ -454,7 +454,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 5},
      "aroma_strength": 4,
      "aromas": {"ageing": ["leather", "tobacco", "balsamic"], "material": ["herbal", "rose", "violet", "cherry"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "montepulciano_red", "ko": "몬테풀치아노",
@@ -465,7 +465,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
      "aroma_strength": 4,
      "aromas": {"ripeness": ["plum"], "ageing": ["leather"], "material": ["cherry", "herbal"], "cask": ["oak"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "veneto_red", "ko": "베네토",
@@ -481,7 +481,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aroma_strength": 3,
      "aromas": {"material": ["almond", "cherry"], "process": ["raisin"]},
-     "aromas_how": {"process": "수확한 포도를 그늘에서 말려 수분을 날린 뒤 {술}{을} 발효할 때 진하게 피어나는"}
+     "aromas_how": {"process": "수확한 포도를 그늘에서 말려 수분을 날린 뒤 {술}{을} 발효할 때 피어나는"}
     },
     {
      "key": "valpolicella_ripasso_red", "ko": "발폴리첼라 리파소",
@@ -502,7 +502,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 3, "finish_length": 5, "finish_character": 5},
      "aroma_strength": 5,
      "aromas": {"process": ["raisin", "dried_fruit", "plum"], "material": ["cherry"], "cask": ["chocolate"]},
-     "aromas_how": {"process": "그늘에서 말려 수분을 날린 농축 포도로 {술}{을} 발효할 때 진하게 피어나는"}
+     "aromas_how": {"process": "그늘에서 말려 수분을 날린 농축 포도로 {술}{을} 발효할 때 피어나는"}
     },
     {
      "key": "south_island_red", "ko": "뉴질랜드 사우스 아일랜드",
@@ -542,7 +542,7 @@
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "astringency": 4, "finish_length": 3, "finish_character": 2},
      "aroma_strength": 3,
      "aromas": {"material": ["cranberry", "blackberry", "pepper", "herbal"], "ageing": ["wet_earth"]},
-     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "california_red", "ko": "캘리포니아",
@@ -574,7 +574,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 4, "finish_character": 3},
      "aroma_strength": 4,
      "aromas": {"material": ["raspberry", "cherry", "rose", "violet", "strawberry"], "ageing": ["earth"], "cask": ["clove", "cinnamon"]},
-     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "washington_red", "ko": "워싱턴",
@@ -620,7 +620,7 @@
      "place": "au_new_south_wales", "grapes": ["syrah"], "making": [],
      "taste": {"sweetness": 2, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
      "aromas": {"material": ["raspberry", "strawberry", "blackberry", "plum", "earth", "pepper"], "ageing": ["leather"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "alto_adige_pinot_nero", "ko": "알토 아디제 피노 네로",
@@ -680,7 +680,7 @@
      "taste": {"sweetness": 2, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 5},
      "aromas": {"material": ["black_cherry", "liquorice"], "soil": ["mineral"], "ageing": ["leather"]},
      "find": ["taurasi", "taburno"],
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화산토·석회암 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화산토·석회암 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "montefalco_sagrantino", "ko": "몬테팔코 사그란티노",
@@ -723,7 +723,7 @@
      "place": "fr_southwest_france", "find": ["bergerac", "pécharmant"], "grapes": ["merlot", "cabernet_sauvignon", "malbec"], "making": [],
      "taste": {"sweetness": 2, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 3},
      "aromas": {"material": ["plum", "blackcurrant"], "cask": ["cedar"], "ageing": ["earth"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "alentejo_red", "ko": "알렌테주",
@@ -929,7 +929,7 @@
      "place": "fr_cote_de_nuits", "find": ["côte de nuits", "꼬뜨 드 뉘"], "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["black_cherry", "earth", "pepper"], "soil": ["wet_stone"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "cote_de_beaune_red", "ko": "꼬뜨 드 본",
@@ -1717,7 +1717,7 @@
      "place": "fr_lorraine", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["cherry", "raspberry"], "soil": ["wet_stone"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "hu_szekszard_red", "ko": "섹사르드",
@@ -1932,7 +1932,7 @@
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["blackcurrant"], "ageing": ["tobacco"], "soil": ["graphite"], "cask": ["cedar"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 자갈 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 자갈 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "fr_pommard_red", "ko": "뽀마르",
@@ -1940,7 +1940,7 @@
      "place": "fr_pommard", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["black_cherry", "plum", "earth"], "ageing": ["leather"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "fr_aloxe_corton_red", "ko": "알록스-꼬르통",
@@ -1965,7 +1965,7 @@
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["blackberry", "graphite"], "cask": ["wood"], "ageing": ["leather"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "us_lodi_red", "ko": "로다이",
@@ -2053,7 +2053,7 @@
      "place": "fr_hermitage", "grapes": ["syrah"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["blackberry", "pepper"], "ageing": ["leather"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "us_alexander_valley_red", "ko": "알렉산더 밸리",
@@ -2131,7 +2131,7 @@
      "place": "fr_cornas", "grapes": ["syrah"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["blackberry", "black_pepper"], "ageing": ["leather"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "au_eden_valley_red", "ko": "에덴 밸리",
@@ -2170,7 +2170,7 @@
      "place": "fr_bandol", "grapes": ["mourvedre", "grenache", "cinsault"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["blackberry", "mediterranean_herb"], "ageing": ["leather"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "gr_naoussa_red", "ko": "나우싸",
@@ -2528,7 +2528,7 @@
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
      "aromas": {"material": ["blackcurrant"], "cask": ["cedar"], "ageing": ["earth"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "au_mornington_peninsula_red", "ko": "모닝턴 페닌슐라",
@@ -3537,8 +3537,8 @@
    "aromas_usually": {
     "citrus": {"from": "청포도 과즙이 발효될 때 상큼하게 피어나는"}, "apple": {"from": "청포도 과즙을 낮은 온도에서 발효할 때 신선하게 피어나는"},
     "floral": {"from": "청포도 껍질과 과즙의 향긋한 기운이 발효 중에 피어나는"}, "mineral": {"from": "물 빠짐이 좋은 석회암이나 돌밭에서 뿌리를 깊이 내린 포도가 머금은"},
-    "pear": {"from": "청포도 과즙이 효모와 함께 발효될 때 은은하고 싱그럽게 생기는"}, "lemon_lime": {"from": "청포도 과즙의 상큼한 기운이 발효를 거쳐 또렷하게 피어나는"},
-    "peach": {"from": "따뜻하고 온화한 햇볕 아래 잘 익은 청포도를 발효할 때 피어나는", "unless": ["climate:cool"]},
+    "pear": {"from": "청포도 과즙이 효모와 함께 발효될 때 생기는"}, "lemon_lime": {"from": "청포도 과즙의 상큼한 기운이 발효를 거쳐 또렷하게 피어나는"},
+    "peach": {"from": "따뜻한 햇볕 아래 잘 익은 청포도를 발효할 때 피어나는", "unless": ["climate:cool"]},
     "fermentation": {"from": "포도 과즙이 효모와 만나 발효되고 앙금과 함께 익어가며 생기는"},
     "wet_stone": {"from": "석회암이나 점판암·화강암 같은 돌밭에서 자란 포도가 머금고 있는"},
     "green_apple": {"from": "서늘한 곳에서 자라 상큼함이 살아 있는 청포도를 발효할 때 피어나는", "unless": ["climate:warm", "climate:hot"]}
@@ -3655,7 +3655,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 5, "finish_character": 3},
      "aroma_strength": 4,
      "aromas": {"ripeness": ["lemon_lime", "grapefruit", "apple"], "yeast": ["butter"], "soil": ["wet_stone", "flint", "chalk"], "cask": ["hazelnut"]},
-     "aromas_how": {"yeast": "유산균 발효를 거치면서 우유나 버터처럼 고소해진", "soil": "물 빠짐이 좋은 {곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"yeast": "유산균 발효를 거치면서 우유나 버터처럼 고소해진", "soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "chablis_white", "ko": "샤블리",
@@ -3677,7 +3677,7 @@
      "aromas_how": {
       "ageing": {"walnut": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}{이} 고소하게 익어가며 생긴", "almond": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}{이} 고소하게 익어가며 생긴", "spice": "술 위에 뜬 하얀 효모 막 아래에서 수년간 숙성된 {술}의 풍미가 진하게 농축되며 알싸하게 깊어진"},
       "yeast": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}에 구수하고 짭짤한 발효 내음이 배어 나온",
-      "material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "{곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"
+      "material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "{곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"
      }
     },
     {
@@ -3693,7 +3693,7 @@
     },
     {
      "key": "central_loire_white", "ko": "센트럴 루아르",
-     "summary": "루아르 중부에서 소비뇽 블랑만으로 만드는 드라이 화이트예요. 서늘한 곳에서 자라 산이 많이 남고, 발효 중에 효모가 풀어내는 자몽·구스베리 향과 부싯돌 같은 미네랄 느낌이 또렷해요",
+     "summary": "루아르 중부에서 소비뇽 블랑만으로 만드는 드라이 화이트예요. 서늘한 곳에서 자라 산이 많이 남고, 발효 중에 효모가 풀어내는 자몽·구스베리 향과 부싯돌 같은 돌 내음이 또렷해요",
      "place": "fr_central_loire",
      "find": ["sancerre", "상세르", "쌍세르", "pouilly-fumé", "pouilly-fume", "pouilly fumé", "pouilly fume", "푸이 퓌메", "뿌이 퓌메", "menetou-salon", "므느투 살롱", "quincy", "reuilly"],
      "grapes": ["sauvignon_blanc"], "grapes_by_rule": true, "making": ["stainless_steel_vessel"],
@@ -3709,7 +3709,7 @@
      "taste": {"sweetness": 1, "acidity": 2, "body": 4, "finish_length": 4, "finish_character": 4},
      "aroma_strength": 4,
      "aromas": {"material": ["peach", "apricot", "acacia"], "ageing": ["honey"], "soil": ["flint"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화강암·석회암 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화강암·석회암 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "southern_france_white", "ko": "남프랑스",
@@ -3743,7 +3743,7 @@
      "place": "it_friuli_venezia_giulia", "grapes": ["pinot_grigio", "sauvignon_blanc"], "making": ["stainless_steel_vessel", "lees_ageing"],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 2},
      "aromas": {"material": ["green_apple", "acacia", "medicinal_herb"], "soil": ["wet_stone"], "ageing": ["almond"]},
-     "aromas_how": {"ageing": "빵 발효에 쓰는 효모와 함께 오래 숙성돼 구수하고 고소해진", "soil": "물 빠짐이 좋은 {곳}의 이회토·사암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"ageing": "빵 발효에 쓰는 효모와 함께 오래 숙성돼 구수하고 고소해진", "soil": "물 빠짐이 좋은 {곳}의 석회 섞인 진흙·사암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "piemonte_white", "ko": "피에몬테",
@@ -3751,7 +3751,7 @@
      "place": "it_piemonte", "grapes": ["cortese", "arneis", "timorasso"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["lemon", "lime", "white_peach"], "soil": ["flint"], "ageing": ["almond"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "{술}{이} 효모 앙금과 함께 오래 숙성되며 고소하고 그윽하게 익어 생긴"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "{술}{이} 효모 앙금과 함께 오래 숙성되며 고소하고 그윽하게 익어 생긴"}
     },
     {
      "key": "asti_white", "ko": "아스티",
@@ -3804,7 +3804,7 @@
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aroma_strength": 3,
      "aromas": {"yeast": ["pear"], "material": ["white_flower", "almond", "chamomile", "lemon"]},
-     "aromas_how": {"yeast": "{술}의 맑은 청포도 과즙을 차갑게 발효할 때 효모가 은은하게 피워 올린"}
+     "aromas_how": {"yeast": "{술}의 맑은 청포도 과즙을 차갑게 발효할 때 효모가 피워 올린"}
     },
     {
      "key": "marlborough_white", "ko": "말보로",
@@ -3853,7 +3853,7 @@
      "place": "us_washington_state", "grapes": ["riesling", "chardonnay"], "making": [],
      "taste": {"sweetness": 2, "acidity": 5, "body": 3, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["lime", "white_peach", "jasmine", "apple"], "soil": ["wet_stone"], "ageing": ["honey"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화산토·황토 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화산토·황토 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "western_australia_white", "ko": "마가렛 리버",
@@ -4168,7 +4168,7 @@
      "place": "si_primorska", "find": ["primorska", "프리모리에", "프리모르스카"], "grapes": ["ribolla_gialla"], "making": [],
      "taste": {"sweetness": 2, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"soil": ["mineral"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 이회토·사암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회 섞인 진흙·사암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "frascati_white", "ko": "프라스카티",
@@ -4220,11 +4220,11 @@
     },
     {
      "key": "coteaux_champenois_white", "ko": "꼬또 샹프누아",
-     "summary": "샴페인 지역의 백악질 토양에서 샤르도네 등으로 빚은 거품 없는 화이트로, 날카로운 돌 내음과 레몬·흰 꽃 향이 특징이에요.",
+     "summary": "샴페인 지역의 하얀 석회암 토양에서 샤르도네 등으로 빚은 거품 없는 화이트로, 날카로운 돌 내음과 레몬·흰 꽃 향이 특징이에요.",
      "place": "fr_champagne", "find": ["coteaux champenois", "꼬또 샹프누아"], "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["lemon", "acacia"], "soil": ["chalk", "wet_stone"]},
-     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "물 빠짐이 좋은 {곳}의 백악·석회암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "물 빠짐이 좋은 {곳}의 하얀 석회암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "douro_white", "ko": "도루",
@@ -4241,7 +4241,7 @@
      "place": "fr_cote_de_beaune", "find": ["côte de beaune", "꼬뜨 드 본"], "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["mineral"], "cask": ["vanilla", "hazelnut"], "soil": ["flint"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "maconnais_white", "ko": "마꼬네",
@@ -4766,7 +4766,7 @@
      "place": "lb_bekaa_valley", "grapes": ["viognier", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["pear", "peach"], "ageing": ["almond"]},
-     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+     "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "ro_recas_white", "ko": "레카스",
@@ -4839,7 +4839,7 @@
     },
     {
      "key": "gb_kent_white", "ko": "켄트",
-     "summary": "영국 남동부 켄트의 백악질 토양에서 샤르도네 등으로 빚는 서늘한 기후 화이트예요. 짜릿한 산미와 짭짤한 미네랄이 투명하게 떨어져요",
+     "summary": "영국 남동부 켄트의 하얀 석회암 토양에서 샤르도네 등으로 빚는 서늘한 기후 화이트예요. 짜릿한 산미와 짭짤한 미네랄이 투명하게 떨어져요",
      "place": "gb_kent", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
      "aromas": {"material": ["green_apple", "lemon", "chalk"]},
@@ -5113,7 +5113,7 @@
      "place": "fr_puligny_montrachet", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 4, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["lemon", "pear"], "cask": ["oak", "almond"], "soil": ["flint"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "fr_pouilly_fuisse_white", "ko": "뿌이-퓌세",
@@ -5164,7 +5164,7 @@
     },
     {
      "key": "fr_aloxe_corton_white", "ko": "알록스-꼬르통",
-     "summary": "부르고뉴 꼬르통 언덕 남동쪽 비탈의 백악·석회질 점토에서 샤르도네로 빚는 화이트예요. 묵직한 질감과 짜릿한 산미, 부싯돌 같은 돌 내음 여운이 길어요.",
+     "summary": "부르고뉴 꼬르통 언덕 남동쪽 비탈의 하얀 석회암·석회질 점토에서 샤르도네로 빚는 화이트예요. 묵직한 질감과 짜릿한 산미, 부싯돌 같은 돌 내음 여운이 길어요.",
      "place": "fr_aloxe_corton", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 4, "finish_length": 5, "finish_character": 2},
      "aromas": {"material": ["lemon", "green_apple", "flint"], "cask": ["oak"]}
@@ -5614,7 +5614,7 @@
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["green_apple", "acacia"], "soil": ["wet_stone"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 이회토·사암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회 섞인 진흙·사암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "it_chianti_white", "ko": "키안티",
@@ -5652,7 +5652,7 @@
      "place": "fr_pernand_vergelesses", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["green_apple", "lemon"], "soil": ["wet_stone"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "fr_macon_villages_white", "ko": "마꽁-빌라쥬",
@@ -6047,7 +6047,7 @@
     },
     {
      "key": "fr_bouzeron_white", "ko": "부즈롱",
-     "summary": "부르고뉴의 서늘한 언덕 마을 부즈롱에서 산도가 높은 알리고테 단일 품종만으로 빚어 날카로운 시트러스 산미와 가볍고 짜릿한 청량감이 돋보여요.",
+     "summary": "부르고뉴의 서늘한 언덕 마을 부즈롱에서 산미가 높은 알리고테 단일 품종만으로 빚어 날카로운 시트러스 산미와 가볍고 짜릿한 청량감이 돋보여요.",
      "place": "fr_bouzeron", "grapes": ["aligote"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
      "aromas": {"material": ["lemon", "green_apple", "white_flower"]}
@@ -6244,7 +6244,7 @@
     },
     {
      "key": "ar_gualtallary_white", "ko": "괄탈라리",
-     "summary": "해발 1,400m 이상 백악질 토양 괄탈라리에서 샤르도네로 빚어 날카로운 미네랄 산미와 극도로 깔끔한 여운을 내요",
+     "summary": "해발 1,400m 이상 하얀 석회암 토양 괄탈라리에서 샤르도네로 빚어 날카로운 미네랄 산미와 극도로 깔끔한 여운을 내요",
      "place": "ar_gualtallary", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "finish_length": 5, "finish_character": 1},
      "aromas": {"material": ["lemon", "green_apple", "flint"]},
@@ -6505,12 +6505,12 @@
    "taste": {"sweetness": "low", "acidity": "mid", "body": "low", "finish_length": "mid", "finish_character": "low"},
    "aroma_strength": "mid",
    "aromas": {"process": ["strawberry", "raspberry"], "yeast": ["citrus"]},
-   "aromas_how": {"process": "검붉은 포도 껍질에 과즙을 몇 시간만 짧게 닿게 두어 빚은 {술}에서 상큼하게 우러난"},
+   "aromas_how": {"process": "검붉은 포도 껍질에 과즙을 몇 시간만 닿게 두어 빚은 {술}에서 상큼하게 우러난"},
    "aromas_usually": {
     "berry": {"from": "검은 포도 껍질에서 짧은 시간에 우러나고 과즙이 발효되며 피어나는"}, "strawberry": {"from": "붉은 포도 과즙이 낮은 온도에서 발효될 때 상큼하게 피어나는"},
     "floral": {"from": "붉은 포도 과즙이 차갑게 발효될 때 효모가 피워 올리는"}, "mineral": {"from": "물 빠짐이 좋은 석회암이나 돌밭에서 자란 포도가 머금고 있는"},
-    "citrus": {"from": "덜 익어 산도가 살아 있는 포도를 낮은 온도에서 발효할 때 생기는"}, "peach": {"from": "붉은 포도 과즙을 화이트 와인처럼 차갑게 발효할 때 피어나는"},
-    "rose": {"from": "붉은 포도 껍질에서 우러난 화사한 꽃 내음이 발효 중에 살아나는"}, "grapefruit": {"from": "상큼한 산도를 지닌 포도를 차갑게 발효할 때 톡 쏘듯 피어나는"},
+    "citrus": {"from": "덜 익어 산미가 살아 있는 포도를 낮은 온도에서 발효할 때 생기는"}, "peach": {"from": "붉은 포도 과즙을 화이트 와인처럼 차갑게 발효할 때 피어나는"},
+    "rose": {"from": "붉은 포도 껍질에서 우러난 화사한 꽃 내음이 발효 중에 살아나는"}, "grapefruit": {"from": "상큼한 산미를 지닌 포도를 차갑게 발효할 때 톡 쏘듯 피어나는"},
     "wet_stone": {"from": "석회암이나 편암 같은 돌밭에서 자란 포도가 머금고 있는"},
     "orange_tangerine": {"from": "붉은 포도 과즙이 발효될 때 상큼한 시트러스 기운과 함께 피어나는"},
     "cherry": {"from": "붉은 포도 과육과 껍질에서 발효 중에 상큼하게 우러나는"}, "herbal": {"from": "포도 껍질의 풋풋한 기운이나 밭 주변 야생 허브에서 배어드는"},
@@ -6532,7 +6532,7 @@
      "taste": {"sweetness": 1, "acidity": 3, "body": 2, "finish_length": 2, "finish_character": 2},
      "aroma_strength": 3,
      "aromas": {"process": ["strawberry"], "material": ["lemon_lime", "grapefruit", "orange_tangerine", "peach", "apricot", "raspberry", "cranberry"], "soil": ["wet_stone"]},
-     "aromas_how": {"process": "검붉은 포도 껍질에 과즙을 몇 시간만 짧게 닿게 두어 빚은 {술}에서 상큼하게 우러난", "soil": "물 빠짐이 좋은 {곳}의 석회암·자갈 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"process": "검붉은 포도 껍질에 과즙을 몇 시간만 닿게 두어 빚은 {술}에서 상큼하게 우러난", "soil": "물 빠짐이 좋은 {곳}의 석회암·자갈 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "provence_rose", "ko": "프로방스",
@@ -6892,7 +6892,7 @@
      "place": "fr_jura", "grapes": ["pinot_noir", "poulsard", "gamay", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["raspberry", "cranberry"], "soil": ["wet_stone"]},
-     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "{곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "{곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "au_new_south_wales_rose", "ko": "뉴 사우스 웨일즈",
@@ -7354,11 +7354,11 @@
     },
     {
      "key": "fr_montagne_de_reims_rose", "ko": "몽따뉴 드 랭스",
-     "summary": "샴페인 지역 몽따뉴 드 랭스의 백악질 언덕에서 피노 누아 등으로 빚는 거품 없는 로제예요. 서늘한 기후에서 온 쨍한 산미와 맑은 베리·돌 내음이 돋보여요.",
+     "summary": "샴페인 지역 몽따뉴 드 랭스의 하얀 석회암 언덕에서 피노 누아 등으로 빚는 거품 없는 로제예요. 서늘한 기후에서 온 쨍한 산미와 맑은 베리·돌 내음이 돋보여요.",
      "place": "fr_montagne_de_reims", "grapes": ["pinot_noir", "chardonnay", "pinot_meunier"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["raspberry", "redcurrant"], "soil": ["chalk"]},
-     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "물 빠짐이 좋은 {곳}의 백악 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "물 빠짐이 좋은 {곳}의 하얀 석회암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "fr_bas_rhin_rose", "ko": "바 랭",
@@ -7760,15 +7760,15 @@
    "taste": {"sweetness": "low", "acidity": "high", "body": "low", "carbonation": "high", "finish_length": "mid", "finish_character": "low"},
    "aroma_strength": "mid", "aromas": {"ripeness": ["citrus", "apple"]},
    "aromas_usually": {
-    "floral": {"from": "일찍 수확한 포도가 1차·2차 발효를 거치며 화사하게 피어나는"}, "mineral": {"from": "백악이나 석회암 같은 척박한 땅에서 자란 포도가 머금고 있는"},
+    "floral": {"from": "일찍 수확한 포도가 1차·2차 발효를 거치며 화사하게 피어나는"}, "mineral": {"from": "하얀 석회암 같은 척박한 땅에서 자란 포도가 머금고 있는"},
     "peach": {"from": "포도 과즙이 발효될 때 화사하게 피어나는"}, "pear": {"from": "청포도 과즙이 효모와 함께 발효될 때 상큼하게 생기는"},
-    "berry": {"from": "붉은 포도를 껍질 없이 짜내거나 짧게 우려 발효할 때 피어나는"}, "citrus": {"from": "일찍 수확해 산도가 높은 포도를 발효할 때 상큼하게 살아나는"},
-    "lemon_lime": {"from": "일찍 수확한 포도의 쨍한 신맛과 함께 발효 중에 피어나는"}, "wet_stone": {"from": "백악이나 석회암 밭에서 뿌리를 깊이 내린 포도가 머금고 있는"},
+    "berry": {"from": "붉은 포도를 껍질 없이 짜내거나 짧게 우려 발효할 때 피어나는"}, "citrus": {"from": "일찍 수확해 산미가 높은 포도를 발효할 때 상큼하게 살아나는"},
+    "lemon_lime": {"from": "일찍 수확한 포도의 쨍한 신맛과 함께 발효 중에 피어나는"}, "wet_stone": {"from": "하얀 석회암 밭에서 뿌리를 깊이 내린 포도가 머금고 있는"},
     "apple": {"from": "서늘한 곳에서 일찍 수확한 포도를 발효할 때 신선하게 피어나는", "unless": ["climate:warm", "climate:hot"]},
     "green_apple": {"from": "일찍 수확한 포도의 풋풋한 기운이 발효를 거쳐 상큼하게 살아나는"},
     "grapefruit": {"from": "산미가 높은 포도를 차갑게 발효할 때 톡 쏘듯 피어나는"},
     "orange_tangerine": {"from": "포도 과즙이 발효되고 숙성되며 상큼하고 달큰하게 피어나는"},
-    "acacia": {"from": "청포도 과즙이 발효될 때 은은하고 화사하게 피어나는"}, "leaf": {"from": "일찍 수확한 덜 익은 포도의 풋풋한 식물 기운에서 우러나는"},
+    "acacia": {"from": "청포도 과즙이 발효될 때 화사하게 피어나는"}, "leaf": {"from": "일찍 수확한 덜 익은 포도의 풋풋한 식물 기운에서 우러나는"},
     "fermentation": {"from": "1차 발효와 기포를 만드는 2차 발효 과정에서 효모가 만들어 내는"},
     "yeast": {"from": "기포를 만드는 2차 발효와 병 속 효모 앙금 접촉 과정에서 배어 나오는", "unless": ["tank_secondary_fermentation"]}
    },
@@ -7858,7 +7858,7 @@
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "carbonation": 5, "finish_length": 4, "finish_character": 1},
      "aroma_strength": 3,
      "aromas": {"material": ["lemon_lime", "grapefruit"], "yeast": ["brioche"], "soil": ["wet_stone"]},
-     "aromas_how": {"yeast": "병 속에서 빵 발효에 쓰는 효모와 함께 오래 숙성된 {술}에서 구수하게 피어난", "material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "{곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"yeast": "병 속에서 빵 발효에 쓰는 효모와 함께 오래 숙성된 {술}에서 구수하게 피어난", "material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "{곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "cremant_loire_sparkling", "ko": "크레망 드 루아르", "label": "Crémant de Loire",
@@ -7917,7 +7917,7 @@
      "place": "it_piemonte", "find": ["alta langa", "알타 랑가"], "find_in_places": [], "grapes": ["pinot_noir", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "carbonation": 4, "finish_length": 4, "finish_character": 2},
      "aromas": {"yeast": ["brioche", "almond"], "material": ["citrus", "green_apple"]},
-     "aromas_how": {"yeast": "빵 발효에 쓰는 효모와 함께 병에서 오래 숙성돼 구수하고 고소해진"}
+     "aromas_how": {"yeast": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수하고 고소해진"}
     },
     {
      "key": "brachetto_sparkling", "ko": "브라케토 다퀴", "label": "Brachetto d'Acqui",
@@ -8003,7 +8003,7 @@
     },
     {
      "key": "new_world_traditional_sparkling", "ko": "뉴월드 전통 방식 스파클링",
-     "summary": "태즈메이니아·캘리포니아·뉴질랜드 같은 서늘한 신대륙 산지에서 샤르도네·피노 누아로 샴페인과 같은 병 속 2차 발효를 거쳐 만드는 스파클링이에요. 산도가 높고, 빵 발효에 쓰는 효모와 함께 오래 숙성해 고소한 빵 향이 나요.",
+     "summary": "태즈메이니아·캘리포니아·뉴질랜드 같은 서늘한 신대륙 산지에서 샤르도네·피노 누아로 샴페인과 같은 병 속 2차 발효를 거쳐 만드는 스파클링이에요. 산미가 높고, 빵 발효에 쓰는 효모와 함께 오래 숙성해 고소한 빵 향이 나요.",
      "place": null,
      "find": ["méthode traditionnelle", "methode traditionnelle", "traditional method", "méthode classique", "methode classique", "méthode champenoise", "methode champenoise", "메소드 트라디시오넬", "트래디셔널 메소드"],
      "find_in_places": ["au_tasmania", "us_california"], "grapes": ["chardonnay", "pinot_noir"], "making": ["bottle_secondary_fermentation"],
@@ -8100,11 +8100,11 @@
     },
     {
      "key": "cote_des_blancs_sparkling", "ko": "꼬뜨 데 블랑", "label": "Côte des Blancs",
-     "summary": "샴페인의 분필 같은 석회암(백악질) 언덕 꼬뜨 데 블랑에서 샤르도네 위주로 빚어 날카로운 돌 내음과 레몬·흰 꽃 향이 우아한 샴페인이에요.",
+     "summary": "샴페인의 분필 같은 석회암 언덕 꼬뜨 데 블랑에서 샤르도네 위주로 빚어 날카로운 돌 내음과 레몬·흰 꽃 향이 우아한 샴페인이에요.",
      "place": "fr_cote_des_blancs", "find": ["côte des blancs", "꼬뜨 데 블랑"], "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 1, "carbonation": 5, "finish_length": 5, "finish_character": 1},
      "aromas": {"material": ["lemon", "acacia"], "ageing": ["bread", "almond"], "process": ["fermentation"], "soil": ["chalk", "wet_stone"]},
-     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "process": "{술}{을} 병 속에서 한 번 더 발효하고 효모와 함께 숙성하며 피어난", "ageing": "{술}{이} 효모 앙금과 함께 오래 숙성되며 고소하고 그윽하게 익어 생긴", "soil": "물 빠짐이 좋은 {곳}의 백악 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "process": "{술}{을} 병 속에서 한 번 더 발효하고 효모와 함께 숙성하며 피어난", "ageing": "{술}{이} 효모 앙금과 함께 오래 숙성되며 고소하고 그윽하게 익어 생긴", "soil": "물 빠짐이 좋은 {곳}의 하얀 석회암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "montagne_de_reims_sparkling", "ko": "몽따뉴 드 랭스", "label": "Montagne de Reims",
@@ -8112,7 +8112,7 @@
      "place": "fr_montagne_de_reims", "find": ["montagne de reims", "몽따뉴 드 랭스"], "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "carbonation": 5, "finish_length": 5, "finish_character": 2},
      "aromas": {"material": ["red_fruit", "lemon_lime", "grapefruit", "green_apple", "strawberry", "raspberry"], "soil": ["wet_stone", "chalk"], "process": ["fermentation", "brioche"]},
-     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "process": "{술}{을} 병 속에서 한 번 더 발효하고 효모와 함께 숙성하며 피어난", "soil": "물 빠짐이 좋은 {곳}의 백악·점토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "process": "{술}{을} 병 속에서 한 번 더 발효하고 효모와 함께 숙성하며 피어난", "soil": "물 빠짐이 좋은 {곳}의 하얀 석회암·점토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "vallee_de_la_marne_sparkling", "ko": "발레 드 라 마른", "label": "Vallée de la Marne",
@@ -8122,7 +8122,7 @@
      "grapes": ["pinot_meunier"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "carbonation": 5, "finish_length": 5, "finish_character": 2},
      "aromas": {"material": ["yellow_apple", "pear", "lemon_lime", "orange_tangerine"], "soil": ["wet_stone"], "process": ["yeast", "brioche"]},
-     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "process": "{술}{을} 병 속에서 한 번 더 발효하고 효모와 함께 숙성하며 피어난", "soil": "{곳}의 이회토·점토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "process": "{술}{을} 병 속에서 한 번 더 발효하고 효모와 함께 숙성하며 피어난", "soil": "{곳}의 진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "fr_languedoc_roussillon_sparkling", "ko": "랑그독 루씨용", "label": "Languedoc Roussillon",
@@ -8284,7 +8284,7 @@
     },
     {
      "key": "gb_west_sussex_sparkling", "ko": "웨스트 서식스", "label": "West Sussex",
-     "summary": "샹빠뉴와 같은 분필 같은 석회암(백악질) 토양의 서늘한 잉글랜드 웨스트 서식스에서 병 속에서 한 번 더 발효해 빚는 스파클링이에요. 쨍한 산미와 고소한 빵 효모·사과 풍미가 깔끔해요.",
+     "summary": "샹빠뉴와 같은 분필 같은 석회암 토양의 서늘한 잉글랜드 웨스트 서식스에서 병 속에서 한 번 더 발효해 빚는 스파클링이에요. 쨍한 산미와 고소한 빵 효모·사과 풍미가 깔끔해요.",
      "place": "gb_west_sussex", "grapes": ["chardonnay", "pinot_noir", "pinot_meunier"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "carbonation": 4, "finish_length": 4, "finish_character": 1},
      "aromas": {"material": ["green_apple", "lemon"], "process": ["brioche"]},
@@ -8564,7 +8564,7 @@
     },
     {
      "key": "gb_dorset_sparkling", "ko": "도싯", "label": "Dorset",
-     "summary": "영국 남부 해안 도싯의 백악질 토양에서 샹빠뉴 품종을 병 속에서 한 번 더 발효해 빚는 스파클링이에요. 짜릿한 산미와 고소한 빵 효모 향이 깔끔해요.",
+     "summary": "영국 남부 해안 도싯의 하얀 석회암 토양에서 샹빠뉴 품종을 병 속에서 한 번 더 발효해 빚는 스파클링이에요. 짜릿한 산미와 고소한 빵 효모 향이 깔끔해요.",
      "place": "gb_dorset", "grapes": ["pinot_noir", "chardonnay", "pinot_meunier"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "carbonation": 4, "finish_length": 4, "finish_character": 1},
      "aromas": {"material": ["green_apple", "lemon"], "process": ["brioche"]},
@@ -8572,7 +8572,7 @@
     },
     {
      "key": "gb_sussex_sparkling", "ko": "서섹스", "label": "Sussex",
-     "summary": "서늘한 잉글랜드 남동부 서섹스의 백악질 언덕에서 병 속에서 한 번 더 발효해 빚는 스파클링이에요. 쨍한 감귤 산미와 맑은 사과·돌 내음 여운이 길게 이어져요.",
+     "summary": "서늘한 잉글랜드 남동부 서섹스의 하얀 석회암 언덕에서 병 속에서 한 번 더 발효해 빚는 스파클링이에요. 쨍한 감귤 산미와 맑은 사과·돌 내음 여운이 길게 이어져요.",
      "place": "gb_sussex", "grapes": ["chardonnay", "bacchus", "muller_thurgau"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "carbonation": 4, "finish_length": 4, "finish_character": 1},
      "aromas": {"material": ["green_apple", "lime"], "process": ["biscuit"]},
@@ -8745,7 +8745,7 @@
      "place": "fr_lorraine", "grapes": ["pinot_noir", "gamay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["green_apple", "raspberry"], "soil": ["wet_stone"]},
-     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
+     "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "fr_costieres_de_nimes_sparkling", "ko": "꼬스띠에르 드 님", "label": "Costieres de Nîmes",
@@ -8852,7 +8852,7 @@
      "place": "fr_cote_des_bar", "grapes": ["pinot_noir", "chardonnay", "pinot_blanc"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "carbonation": 5, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["red_apple", "raspberry"], "soil": ["wet_stone", "chalk"], "process": ["yeast", "brioche"]},
-     "aromas_how": {"process": "{술}{을} 병 속에서 한 번 더 발효하고 효모와 함께 숙성하며 피어난", "soil": "물 빠짐이 좋은 {곳}의 석회암·이회토 밭에서 뿌리를 깊이 내린 포도가 머금은"},
+     "aromas_how": {"process": "{술}{을} 병 속에서 한 번 더 발효하고 효모와 함께 숙성하며 피어난", "soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"},
      "aromas_of": ["pinot_noir"]
     },
     {
@@ -9068,7 +9068,7 @@
     },
     {
      "key": "gb_kent_sparkling", "ko": "켄트", "label": "Kent",
-     "summary": "'잉글랜드의 정원' 켄트의 분필 같은 석회암(백악질) 토양에서 병 속에서 한 번 더 발효해 빚어 샴페인처럼 날카로운 산미와 짭조름한 돌 내음을 내요.",
+     "summary": "'잉글랜드의 정원' 켄트의 분필 같은 석회암 토양에서 병 속에서 한 번 더 발효해 빚어 샴페인처럼 날카로운 산미와 짭조름한 돌 내음을 내요.",
      "place": "gb_kent", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "carbonation": 5, "finish_length": 4, "finish_character": 1},
      "aromas": {"material": ["lemon", "green_apple"], "process": ["brioche"]},
@@ -9076,7 +9076,7 @@
     },
     {
      "key": "gb_hampshire_sparkling", "ko": "햄프셔", "label": "Hampshire",
-     "summary": "잉글랜드 사우스 다운스의 분필 같은 석회암(백악질) 언덕에서 샤르도네와 피노 누아로 빚어 쨍한 산미와 섬세한 빵 효모 풍미가 돋보여요.",
+     "summary": "잉글랜드 사우스 다운스의 분필 같은 석회암 언덕에서 샤르도네와 피노 누아로 빚어 쨍한 산미와 섬세한 빵 효모 풍미가 돋보여요.",
      "place": "gb_hampshire", "grapes": ["chardonnay", "pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "carbonation": 5, "finish_length": 4, "finish_character": 1},
      "aromas": {"material": ["green_apple", "grapefruit"], "process": ["toast"]},
@@ -9385,7 +9385,7 @@
     },
     {
      "key": "fr_cote_des_blancs_fortified", "ko": "꼬뜨 데 블랑",
-     "summary": "샹빠뉴 꼬뜨 데 블랑의 백악질 토양에서 자란 샤르도네 포도즙에 증류주를 더해 숙성한 라타피아예요. 화사한 배·꿀 단맛 뒤로 백악질 산미가 깔끔하게 받쳐줘요",
+     "summary": "샹빠뉴 꼬뜨 데 블랑의 하얀 석회암 토양에서 자란 샤르도네 포도즙에 증류주를 더해 숙성한 라타피아예요. 화사한 배·꿀 단맛 뒤로 하얀 석회암 산미가 깔끔하게 받쳐줘요",
      "place": "fr_cote_des_blancs", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 4, "acidity": 4, "body": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["almond"], "ageing": ["honey"]},
@@ -9462,14 +9462,14 @@
    "aromas": {"process": ["orange_peel", "apricot"], "ageing": ["honey"]},
    "aromas_how": {"process": "청포도를 레드 와인처럼 껍질째 오래 담가 발효해 껍질의 쌉쌀하고 농익은 향이 우러난"},
    "aromas_usually": {
-    "orange_tangerine": {"from": "청포도를 껍질째 오래 담가 발효할 때 껍질에서 진하게 우러나는"},
+    "orange_tangerine": {"from": "청포도를 껍질째 오래 담가 발효할 때 껍질에서 우러나는"},
     "wet_stone": {"from": "석회암이나 화강암·점판암 같은 돌밭에서 자란 포도가 머금고 있는"}, "floral": {"from": "청포도 껍질과 과즙이 함께 발효될 때 화사하게 피어나는"},
     "peach": {"from": "잘 익은 청포도를 껍질째 발효할 때 껍질과 과육에서 함께 우러나는"}, "citrus": {"from": "청포도를 껍질째 발효할 때 껍질의 상큼한 기운이 우러나 생기는"},
     "dried_fruit": {"from": "청포도를 껍질째 오래 발효하고 공기와 조금씩 닿아 숙성되며 깊어진"},
-    "apricot": {"from": "잘 익은 청포도를 껍질째 오래 담가 발효할 때 진하게 우러나는"},
+    "apricot": {"from": "잘 익은 청포도를 껍질째 오래 담가 발효할 때 우러나는"},
     "black_tea": {"from": "청포도 껍질과 씨를 오래 우려낼 때 떫은 기운과 함께 배어 나오는"},
     "fermentation": {"from": "포도 껍질에 붙은 야생 효모와 함께 거르지 않고 오래 발효하며 생기는"},
-    "yeast": {"from": "거르지 않은 효모 앙금과 포도 껍질이 함께 숙성되며 배어 나오는"}, "apple": {"from": "청포도 껍질과 과즙이 발효될 때 구운 사과처럼 깊게 피어나는"},
+    "yeast": {"from": "거르지 않은 효모 앙금과 포도 껍질이 함께 숙성되며 배어 나오는"}, "apple": {"from": "청포도 껍질과 과즙이 발효될 때 구운 사과처럼 피어나는"},
     "grapefruit": {"from": "청포도 껍질의 쌉쌀하고 상큼한 기운이 발효 중에 우러나 생기는"}
    },
    "styles": [
@@ -9844,10 +9844,10 @@
     "floral": {"from": "투리가 나시오날·프랑카 같은 도우루 포도 껍질에서 발효 중에 우러나는", "under": "pt"},
     "oak": {"from": "브랜디를 더해 발효를 멈춘 뒤 오크통에서 숙성하며 나무에서 우러난"}, "spice": {"from": "두꺼운 포도 껍질에서 우러나거나 오크통에서 오래 숙성되며 배어든"},
     "clove": {"from": "오크통에서 오래 숙성되며 나무 결에서 알싸한 기운이 배어 나온"}, "fermentation": {"from": "포도즙이 발효되고 오크통에서 숙성되는 과정에서 생기는"},
-    "wood": {"from": "오크통에서 숙성되는 동안 나무 결에서 은은하게 배어 나온"}, "jammy": {"from": "발효 중 브랜디를 부어 포도의 진한 단맛과 과즙을 그대로 남겨 생기는"},
+    "wood": {"from": "오크통에서 숙성되는 동안 나무 결에서 배어 나온"}, "jammy": {"from": "발효 중 브랜디를 부어 포도의 진한 단맛과 과즙을 그대로 남겨 생기는"},
     "fresh_fig": {"from": "뜨거운 햇볕에 푹 익은 포도로 빚고 오래 숙성하며 깊어진"}, "cinnamon": {"from": "오크통에서 오래 숙성되며 나무의 달큰하고 알싸한 기운이 배어든"},
     "dried_fruit": {"from": "뜨거운 햇볕에 농익은 포도와 오랜 오크·병 숙성에서 깊어져 생기는"},
-    "berry": {"from": "껍질이 두꺼운 도우루 검은 포도를 발효할 때 진하게 우러나는", "under": "pt"},
+    "berry": {"from": "껍질이 두꺼운 도우루 검은 포도를 발효할 때 우러나는", "under": "pt"},
     "dessert_aromatic": {"from": "발효를 멈춰 남긴 진한 포도 단맛과 오크통 숙성의 달큰한 기운이 어우러진"},
     "raisin": {"from": "도우루의 뜨거운 햇볕에 수분이 줄어 농익은 포도와 오랜 숙성에서 생기는", "under": "pt"},
     "wet_stone": {"from": "도우루 계곡의 가파른 편암 바위 비탈에서 자란 포도가 머금고 있는", "under": "pt"}
@@ -9891,7 +9891,7 @@
    "aromas": {"yeast": ["yeast"], "ageing": ["walnut", "almond"], "process": ["raisin"], "surroundings": ["saline"]},
    "aromas_how": {"ageing": "공기와 조금씩 닿은 채 오래 숙성된 {술}{이} 고소하고 구수하게 익어가며 생긴", "yeast": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}에 구수하고 짭짤한 발효 내음이 배어 나온", "process": "{술}{을} 오크통에서 공기와 조금씩 닿게 하며 오래 숙성하는 동안 농축되어 생기는"},
    "aromas_usually": {
-    "oak": {"from": "오래된 오크통에서 여러 해 숙성되는 동안 나무 결에서 은은하게 배어 나온"},
+    "oak": {"from": "오래된 오크통에서 여러 해 숙성되는 동안 나무 결에서 배어 나온"},
     "hazelnut": {"from": "솔레라 오크통에서 공기와 닿거나 효모 막 아래에서 오래 숙성되며 고소해진"},
     "mineral": {"from": "분필처럼 하얀 석회암 토양에서 자란 포도가 머금고 있는", "under": "es"},
     "wet_stone": {"from": "하얀 석회암 밭에서 자란 포도가 머금고 있는", "under": "es"}
@@ -10123,14 +10123,14 @@
   {
    "key": "riesling", "ko": "리슬링", "label": "Riesling", "find": ["riesling", "리슬링", "리즐링", "리이슬링"], "on_labels": ["Riesling", "Rhein Riesling", "리슬링"],
    "colors": ["white", "sparkling"],
-   "summary": "독일과 알자스에서 많이 기르는 화이트 품종이에요. 과즙 속 천연 산도를 많이 간직하고 꽃·과일 내음이 풍부한 포도라 향이 또렷하고, 드라이부터 달콤한 와인까지 두루 만들어요.",
+   "summary": "독일과 알자스에서 많이 기르는 화이트 품종이에요. 과즙 속 천연 산미를 많이 간직하고 꽃·과일 내음이 풍부한 포도라 향이 또렷하고, 드라이부터 달콤한 와인까지 두루 만들어요.",
    "styles": ["alsace_white", "mosel_white", "niederosterreich_white"],
    "abv": {"range": [8.0, 13.0]},
    "taste": {"sweetness": "varies", "acidity": 5, "body": 2, "finish_length": 4, "finish_character": "varies"},
    "aroma_strength": 4,
    "aromas": {"material": ["lime", "green_apple", "acacia", "jasmine", "honeysuckle"], "ripeness": ["apricot"], "ageing": ["petrol", "honey"], "soil": ["wet_stone", "flint"]},
    "by_climate": {"cooler": "산미가 매우 높고 날카로우며, 청사과·라임·미네랄 향이 중심을 이룸", "warmer": "산미가 다소 둥글어지고 바디감이 도톰해지며, 잘 익은 복숭아·살구·꿀 같은 핵과일 향이 강해짐", "strength": "strong", "line": "서늘한 산지에서는 짜릿한 산미와 상큼한 라임·사과 향이 빛나고, 따뜻한 산지에서는 잘 익은 복숭아와 살구처럼 풍성하고 둥근 과일 풍미가 드러나요."},
-   "why": "산도가 매우 높아 당분을 남겨 스위트하게 만들어도 물리지 않고, 완전히 드라이하게 만들면 짜릿한 산미와 맑은 과실 향이 돋보여요.",
+   "why": "산미가 매우 높아 당분을 남겨 스위트하게 만들어도 물리지 않고, 완전히 드라이하게 만들면 짜릿한 산미와 맑은 과실 향이 돋보여요.",
    "aromas_how": {"ageing": "{술}{이} 병 속에서 오랜 시간 공기와 차단된 채 천천히 익으며 차분하게 변한"}
   },
   {
@@ -10162,7 +10162,7 @@
    "key": "corvina", "ko": "코르비나(발폴리첼라·아마로네)", "label": "Corvina", "find": ["corvina", "코르비나", "꼬르비나"],
    "on_labels": ["Valpolicella", "Valpolicella Classico", "Valpolicella Superiore", "Valpolicella Ripasso", "Ripasso", "Amarone della Valpolicella", "Amarone", "Recioto della Valpolicella", "Recioto", "Bardolino", "Corvina Veronese", "발폴리첼라", "발폴리첼라 클라시코", "발폴리첼라 리파소", "리파소", "아마로네 델라 발폴리첼라", "아마로네", "레치오토", "바르돌리노"],
    "colors": ["red"],
-   "summary": "이탈리아 베네토의 붉은 포도 품종이에요. 과육 속 천연 산도를 잘 간직하고 체리처럼 새콤한 내음이 풍부해서, 그대로 발효한 가벼운 발폴리첼라부터 포도를 말려 당분과 향을 진하게 모은 아마로네까지 폭넓게 빚어요.",
+   "summary": "이탈리아 베네토의 붉은 포도 품종이에요. 과육 속 천연 산미를 잘 간직하고 체리처럼 새콤한 내음이 풍부해서, 그대로 발효한 가벼운 발폴리첼라부터 포도를 말려 당분과 향을 진하게 모은 아마로네까지 폭넓게 빚어요.",
    "styles": ["valpolicella_red", "amarone_red"], "abv": {"range": [12.5, 15.8]},
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": "varies"},
    "aromas": {"material": ["almond", "cherry"]},
@@ -10216,7 +10216,7 @@
    "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 4, "finish_character": 4},
    "aromas": {"material": ["black_cherry", "liquorice"], "ripeness": ["plum"]},
    "by_climate": {"cooler": "산미가 선명하고 타닌이 단단하며, 사워 체리·말린 허브 향이 나타남", "warmer": "타닌이 벨벳처럼 부드러워지고 바디가 묵직해지며, 잘 익은 검은 자두·감초 향이 진해짐", "strength": "mid", "line": "서늘한 곳의 몬테풀치아노는 선명한 산미와 붉은 체리·허브 향이 살아나고, 따뜻한 곳에서는 묵직한 바디와 부드러운 타닌, 검은 자두 향이 돋보여요.", "unverified": true},
-   "why": "껍질에서 진한 색과 탄탄한 타닌이 우러나고 산도는 온화해, 묵직한 바디감과 잘 익은 검은 과실의 부드러운 풍미를 동시에 내요.",
+   "why": "껍질에서 진한 색과 탄탄한 타닌이 우러나고 산미는 온화해, 묵직한 바디감과 잘 익은 검은 과실의 부드러운 풍미를 동시에 내요.",
    "aroma_strength": 3
   },
   {
@@ -10229,9 +10229,9 @@
    "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 4, "finish_character": 4},
    "aromas": {"ripeness": ["plum"], "ageing": ["leather"], "cask": ["tobacco", "vanilla"], "material": ["cherry"]},
    "by_climate": {"cooler": "산미가 생생하고 바디는 중간 정도이며, 딸기·체리 같은 붉은 과일과 산뜻한 목넘김을 줌", "warmer": "산미가 부드러워지고 바디·타닌·도수가 묵직해지며, 블랙베리·무화과·진한 오크 풍미가 강조됨", "strength": "strong", "line": "온화한 곳에서는 상큼한 붉은 과일 풍미와 산뜻한 산미가 살아나고, 더운 곳에서는 묵직한 바디감과 진한 검은 과실 풍미가 힘 있게 다가와요."},
-   "why": "두꺼운 껍질에서 탄탄한 타닌과 짙은 색이 나오지만 산도는 비교적 온화해, 부드러운 붉은 과일 풍미와 묵직한 오크 풍미를 조화롭게 받아내요.",
+   "why": "두꺼운 껍질에서 탄탄한 타닌과 짙은 색이 나오지만 산미는 비교적 온화해, 부드러운 붉은 과일 풍미와 묵직한 오크 풍미를 조화롭게 받아내요.",
    "aroma_strength": 3,
-   "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 차분하고 그윽하게 익어 생긴"}
+   "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
   },
   {
    "key": "barbera", "ko": "바르베라", "label": "Barbera", "find": ["barbera", "바르베라", "바베라"],
@@ -10242,7 +10242,7 @@
    "taste": {"sweetness": 1, "acidity": 5, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": 2},
    "aromas": {"ripeness": ["blackberry", "plum"], "material": ["cherry"]},
    "by_climate": {"cooler": "산미가 매우 날카롭고 가벼우며, 사워 체리·크랜베리 향이 생생함", "warmer": "산미가 한결 둥글어지고 바디가 풍만해지며, 잘 익은 블랙체리·자두 향이 짙어짐", "strength": "mid", "line": "서늘한 곳의 바르베라는 짜릿한 산미와 생생한 사워 체리 향이 살아나고, 따뜻한 곳에서는 산미가 둥글어지며 짙은 자두 풍미가 더해져요.", "unverified": true},
-   "why": "껍질에 타닌 성분은 매우 적은 반면 천연 산도가 아주 높아, 떫은맛 부담 없이 입맛을 확 돋우는 상큼한 산미와 생생한 베리 풍미가 특징이에요.",
+   "why": "껍질에 타닌 성분은 매우 적은 반면 천연 산미가 아주 높아, 떫은맛 부담 없이 입맛을 확 돋우는 상큼한 산미와 생생한 베리 풍미가 특징이에요.",
    "aroma_strength": 3
   },
   {
@@ -10276,12 +10276,12 @@
    "key": "nebbiolo", "ko": "네비올로(바롤로·바르바레스코)", "label": "Nebbiolo", "find": ["nebbiolo", "spanna", "네비올로", "네삐올로", "넵비올로"],
    "on_labels": ["Barolo", "Barolo Riserva", "Barbaresco", "Langhe Nebbiolo", "Nebbiolo d'Alba", "Roero", "Gattinara", "Ghemme", "Spanna", "Chiavennasca", "Valtellina", "Sfursat", "바롤로", "바롤로 리제르바", "바르바레스코", "랑게 네비올로", "네비올로 달바", "로에로", "가티나라", "발텔리나"],
    "colors": ["red"],
-   "summary": "이탈리아 피에몬테의 붉은 포도 품종이에요. 껍질에 색은 적지만 타닌과 천연 산도가 모두 아주 많아서 떫고 새콤하고, 꽃 내음이 풍부해 장미 향이 나며 오래 숙성하면 타르 같은 향도 생겨요.",
+   "summary": "이탈리아 피에몬테의 붉은 포도 품종이에요. 껍질에 색은 적지만 타닌과 천연 산미가 모두 아주 많아서 떫고 새콤하고, 꽃 내음이 풍부해 장미 향이 나며 오래 숙성하면 타르 같은 향도 생겨요.",
    "styles": ["barolo_red", "barbaresco_red"], "abv": {"range": [13.0, 14.5]},
    "taste": {"sweetness": 1, "acidity": 5, "body": 4, "astringency": 5, "finish_length": 5, "finish_character": 5},
    "aromas": {"material": ["rose", "cherry"], "ageing": ["tar", "liquorice", "leather"]},
    "by_climate": {"cooler": "산미가 날카롭고 타닌이 거칠며, 붉은 체리·들장미 향이 선명함", "warmer": "타닌이 한층 부드러워지고 바디가 묵직해지며, 말린 자두·감초·타르 향이 깊어짐", "strength": "mid", "line": "서늘한 곳의 네비올로는 날카로운 산미와 생생한 들장미·체리 향이 돋보이고, 따뜻한 곳에서는 타닌이 둥글어지며 말린 자두와 감초 풍미가 깊어져요.", "unverified": true},
-   "why": "색은 옅지만 껍질과 씨에 타닌 성분이 극도로 많고 산도까지 매우 높아, 강렬한 떫은맛과 짱짱한 산미가 동시에 입안을 조여요.",
+   "why": "색은 옅지만 껍질과 씨에 타닌 성분이 극도로 많고 산미까지 매우 높아, 강렬한 떫은맛과 짱짱한 산미가 동시에 입안을 조여요.",
    "aromas_how": {"ageing": "{술}{이} 병 속에서 오랜 시간 공기와 차단된 채 천천히 익으며 차분하게 변한"},
    "aroma_strength": 4
   },
@@ -10295,7 +10295,7 @@
    "aroma_strength": 4,
    "aromas": {"material": ["apricot", "peach", "acacia", "jasmine", "honeysuckle"]},
    "by_climate": {"cooler": "산미가 비교적 유지되고 바디가 단단하며, 흰 복숭아·배·흰 꽃 향이 산뜻함", "warmer": "산미가 낮고 질감이 오일리하며, 잘 익은 살구·망고·아카시아 꿀 향이 짙어짐", "strength": "mid", "line": "서늘한 곳의 비오니에는 산뜻한 흰 복숭아와 흰 꽃 향이 돋보이고, 따뜻한 곳에서는 오일리한 질감과 농익은 살구·꿀 향이 풍성하게 살아나요.", "unverified": true},
-   "why": "산도는 비교적 온화하고 알코올 도수와 글리세롤 함량이 높아, 복숭아·살구·흰 꽃의 짙은 향과 함께 오일리하고 도톰한 바디감을 내요."
+   "why": "산미는 비교적 온화하고 알코올 도수와 글리세롤 함량이 높아, 복숭아·살구·흰 꽃의 짙은 향과 함께 오일리하고 도톰한 바디감을 내요."
   },
   {
    "key": "gewurztraminer", "ko": "게뷔르츠트라미너", "label": "Gewürztraminer",
@@ -10309,7 +10309,7 @@
    "aromas": {"material": ["lychee", "rose", "ginger"], "ripeness": ["honey"]},
    "also_keys": ["traminer"],
    "by_climate": {"cooler": "산미가 비교적 살아 있고 구조감이 단단하며, 장미·자몽·생강 향이 섬세함", "warmer": "산미가 낮고 오일리한 바디가 묵직해지며, 달콤한 리치·망고·향신료 향이 폭발함", "strength": "mid", "line": "서늘한 곳의 게뷔르츠트라미너는 섬세한 장미·자몽 향과 단단한 균형감이 돋보이고, 따뜻한 곳에서는 화려한 리치 향과 묵직한 질감이 살아나요.", "unverified": true},
-   "why": "산도가 낮고 리치·장미·향신료 향기 성분이 극도로 풍부해, 오일리하고 묵직한 질감과 화사하고 이국적인 아로마가 입안을 채워요."
+   "why": "산미가 낮고 리치·장미·향신료 향기 성분이 극도로 풍부해, 오일리하고 묵직한 질감과 화사하고 이국적인 아로마가 입안을 채워요."
   },
   {
    "key": "sangiovese", "ko": "산지오베제(키안티·브루넬로)", "label": "Sangiovese",
@@ -10322,7 +10322,7 @@
    "taste": {"sweetness": 1, "acidity": 5, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
    "aromas": {"ripeness": ["plum"], "ageing": ["leather"], "material": ["cherry", "medicinal_herb"]},
    "by_climate": {"cooler": "산미와 타닌이 더욱 짱짱하고 붉은 체리·허브의 날렵한 구조감이 돋보임", "warmer": "타닌이 잘 익어 부드러워지고 바디감이 묵직해지며, 잘 익은 자두·무화과 풍미가 더해짐", "strength": "mid", "line": "온화한 구역에서는 생생한 산미와 단단한 골격이 돋보이고, 따뜻한 구역에서는 타닌이 부드럽게 익어 잘 익은 과실의 묵직한 풍미가 살아나요."},
-   "why": "선천적으로 산도가 매우 높고 껍질에서 나오는 타닌도 단단해, 상큼한 붉은 체리 풍미와 짱짱한 떫은맛이 함께 골격을 이뤄요.",
+   "why": "선천적으로 산미가 매우 높고 껍질에서 나오는 타닌도 단단해, 상큼한 붉은 체리 풍미와 짱짱한 떫은맛이 함께 골격을 이뤄요.",
    "also_keys": ["nielluccio"],
    "aromas_how": {"ageing": "{술}{이} 병 속에서 오랜 시간 공기와 차단된 채 천천히 익으며 차분하게 변한"},
    "aroma_strength": 3
@@ -10332,7 +10332,7 @@
    "find": ["saperavi", "사페라비", "싸페라비", "사뻬라비", "싸뻬라비", "아카쉐니", "아하셰니"],
    "on_labels": ["Kindzmarauli", "Mukuzani", "Saperavi Qvevri", "킨즈마라울리", "무쿠자니"],
    "colors": ["red"],
-   "summary": "껍질뿐 아니라 과육까지 붉은 조지아의 검은 포도예요. 껍질째 발효하면 색소와 타닌이 아주 많이 우러나 색이 짙고 떫은맛이 세며, 산도 많이 남는 품종이라 묵직하면서도 새콤한 와인이 돼요",
+   "summary": "껍질뿐 아니라 과육까지 붉은 조지아의 검은 포도예요. 껍질째 발효하면 색소와 타닌이 아주 많이 우러나 색이 짙고 떫은맛이 세며, 산미 많이 남는 품종이라 묵직하면서도 새콤한 와인이 돼요",
    "styles": ["kakheti_red"], "abv": {"range": [11.5, 14.5]},
    "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 4, "finish_length": 5, "finish_character": 4},
    "aromas": {"material": ["blackberry", "black_cherry", "liquorice", "pepper"], "ripeness": ["plum"]},
@@ -10345,12 +10345,12 @@
    "find": ["albarino", "albariño", "alvarinho", "알바리뇨", "알바리뉴", "알바리노", "알바리뇽", "알바리뇰"],
    "on_labels": ["Rías Baixas", "Alvarinho", "Vinho Alvarinho", "Monção e Melgaço", "리아스 바이샤스", "알바리뉴"],
    "colors": ["white"],
-   "summary": "스페인 북서부의 서늘하고 바다 가까운 곳에서 주로 기르는 화이트 품종이에요. 서늘한 곳에서 천천히 익어 천연 산도가 높고, 발효 중에 화사한 향이 피어나 복숭아·시트러스 향이 또렷하며 바닷바람을 맞고 자라 짭짤한 돌 내음이 따라와요.",
+   "summary": "스페인 북서부의 서늘하고 바다 가까운 곳에서 주로 기르는 화이트 품종이에요. 서늘한 곳에서 천천히 익어 천연 산미가 높고, 발효 중에 화사한 향이 피어나 복숭아·시트러스 향이 또렷하며 바닷바람을 맞고 자라 짭짤한 돌 내음이 따라와요.",
    "abv": {"range": [11.5, 13.5]},
    "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
    "aromas": {"material": ["lemon", "peach", "apricot", "acacia", "jasmine", "orange_blossom"], "soil": ["wet_stone"]},
    "by_climate": {"cooler": "산미가 짜릿하고 바디가 날렵하며, 라임·청사과·짭짤한 미네랄 향이 선명함", "warmer": "질감이 풍만해지고 알코올감이 올라오며, 잘 익은 복숭아·살구·열대과일 향이 짙어짐", "strength": "mid", "line": "서늘한 곳의 알바리뇨는 짜릿한 시트러스 산미와 바다 미네랄이 살아나고, 따뜻한 곳에서는 잘 익은 복숭아와 살구 향이 풍성하게 퍼져요.", "unverified": true},
-   "why": "두꺼운 껍질에서 짭짤한 미네랄 뉘앙스와 복숭아·시트러스 향이 우러나고, 천연 산도가 매우 높아 상큼하고 깔끔한 청량감을 줘요.",
+   "why": "두꺼운 껍질에서 짭짤한 미네랄 뉘앙스와 복숭아·시트러스 향이 우러나고, 천연 산미가 매우 높아 상큼하고 깔끔한 청량감을 줘요.",
    "aroma_strength": 4
   },
   {
@@ -10358,12 +10358,12 @@
    "find": ["chenin blanc", "chenin-blanc", "cheninblanc", "chenin ", "슈냉", "쉬냉", "쉐닌", "셰닌", "쉐닝", "슈넹", "부브레이", "savennieres", "savennières", "사브니에르", "사베니에르"],
    "on_labels": ["Vouvray Sec", "Vouvray Demi-Sec", "Vouvray Moelleux", "Vouvray Doux", "Vouvray Brut", "Anjou Blanc", "Coteaux du Layon", "Saumur Blanc", "Steen", "Pineau de la Loire", "꼬또 뒤 레이용", "스틴"],
    "colors": ["white", "sparkling"],
-   "summary": "프랑스 루아르가 고향인 화이트 품종이에요. 잘 익어도 천연 산도를 많이 간직해서 드라이로 만들면 새콤하고, 그 신맛이 단맛을 받쳐 줘서 스위트와 스파클링까지 두루 만들어요.",
+   "summary": "프랑스 루아르가 고향인 화이트 품종이에요. 잘 익어도 천연 산미를 많이 간직해서 드라이로 만들면 새콤하고, 그 신맛이 단맛을 받쳐 줘서 스위트와 스파클링까지 두루 만들어요.",
    "abv": {"range": [12.0, 14.0]},
    "taste": {"sweetness": "varies", "acidity": 5, "body": 2, "finish_length": 4, "finish_character": "varies"},
    "aromas": {"material": ["quince", "green_apple", "acacia", "chamomile", "honeysuckle", "lemon_lime"], "ageing": ["honey"]},
    "by_climate": {"cooler": "산미가 매우 높고 짱짱하며, 풋사과·모과·젖은 돌(미네랄) 향이 선명함", "warmer": "산미가 부드러워지고 바디감이 풍성해지며, 잘 익은 노란 사과·망고·꿀 같은 둥근 과일 풍미가 남", "strength": "strong", "line": "서늘한 곳에서는 짱짱한 산미와 상큼한 사과·미네랄 풍미가 돋보이고, 따뜻한 곳에서는 잘 익은 열대과일과 꿀처럼 풍성하고 둥근 질감이 살아나요."},
-   "why": "천연 산도가 매우 높아 드라이부터 스위트까지 다양한 당도로 양조되며, 어느 스타일이든 짱짱한 산미가 중심을 잡아줘요.",
+   "why": "천연 산미가 매우 높아 드라이부터 스위트까지 다양한 당도로 양조되며, 어느 스타일이든 짱짱한 산미가 중심을 잡아줘요.",
    "aromas_how": {"ageing": "{술}{이} 병 속에서 오랜 시간 공기와 차단된 채 천천히 익으며 차분하게 변한"},
    "aroma_strength": 3
   },
@@ -10409,7 +10409,7 @@
   {
    "key": "verdejo", "ko": "베르데호", "label": "Verdejo", "find": ["verdejo", "베르데호", "베르데조", "베르데요"],
    "on_labels": ["Rueda", "Rueda Verdejo", "루에다", "루에다 베르데호"], "colors": ["white"],
-   "summary": "스페인 루에다에서 기르는 화이트 품종이에요. 풋풋한 풀과 펜넬 허브(회향) 같은 향긋한 내음이 있어 상쾌한 허브 향이 나고, 천연 산도를 잘 간직하는 포도라 산뜻해요.",
+   "summary": "스페인 루에다에서 기르는 화이트 품종이에요. 풋풋한 풀과 펜넬 허브(회향) 같은 향긋한 내음이 있어 상쾌한 허브 향이 나고, 천연 산미를 잘 간직하는 포도라 산뜻해요.",
    "abv": {"range": [11.0, 13.5]},
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["lemon", "herbal", "green_apple", "leaf"], "ageing": ["almond"]},
@@ -10433,7 +10433,7 @@
    "find": ["gruner veltliner", "grüner veltliner", "gruener veltliner", "gruner", "grüner", "veltliner", "그뤼너 벨트리너", "그뤼너벨트리너", "그뤼너 펠트리너", "그뤼너", "그루너", "벨트리너", "펠트리너", "그뤼너 벨틀리너"],
    "on_labels": ["Grüner", "Weinviertel DAC", "Grüner Muskateller", "그뤼너", "바인피어텔"],
    "colors": ["white"],
-   "summary": "오스트리아에서 가장 많이 심는 화이트 품종이에요. 껍질에 알싸한 기운이 모여 백후추 같은 매콤한 향이 나고, 과즙 속 천연 산도를 잘 간직해 새콤해요.",
+   "summary": "오스트리아에서 가장 많이 심는 화이트 품종이에요. 껍질에 알싸한 기운이 모여 백후추 같은 매콤한 향이 나고, 과즙 속 천연 산미를 잘 간직해 새콤해요.",
    "styles": ["niederosterreich_white"], "abv": {"range": [11.5, 13.5]},
    "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
    "aromas": {"material": ["white_pepper", "grapefruit", "pear", "green_apple"]},
@@ -10451,14 +10451,14 @@
    "replaces_aromas": ["black_fruit"],
    "by_climate": {"cooler": "산미가 높고 타닌이 적으며, 신선한 산딸기·크랜베리·제비꽃 향이 경쾌함", "warmer": "색이 짙어지고 바디와 구조감이 탄탄해지며, 잘 익은 블랙체리·자두 향이 나타남", "strength": "mid", "line": "서늘한 곳의 가메는 경쾌한 산미와 산딸기·제비꽃 향이 돋보이고, 따뜻한 곳에서는 잘 익은 검은 체리 향과 단단한 바디감이 살아나요.", "unverified": true},
    "why": "껍질이 얇아 타닌이 적고 산미가 높아, 떫은맛 없이 가볍고 경쾌한 바디감과 새콤달콤한 붉은 베리 풍미를 편하게 즐길 수 있어요.",
-   "aromas_how": {"process": "{술}의 포도를 터뜨리지 않고 송이째 발효할 때 과육 안에서 화사하게 피어나는"},
+   "aromas_how": {"process": "포도를 터뜨리지 않고 송이째 발효해 {술}{을} 빚을 때 과육 안에서 화사하게 피어나는"},
    "aroma_strength": 3
   },
   {
    "key": "rkatsiteli", "ko": "르카치텔리", "label": "Rkatsiteli",
    "find": ["rkatsiteli", "르카치텔리", "르카찌텔리", "르까찌뗄리", "르까치텔리", "르카찌뗄리", "르카치텔", "르카시텔리", "tsinandali", "치난달리", "찌난달리", "씨난달리"],
    "on_labels": ["Rkatsiteli", "Tsinandali", "르카치텔리", "치난달리"], "colors": ["white"],
-   "summary": "조지아에서 가장 많이 심는 청포도 품종이에요. 품종 자체의 향은 담백하고 천연 산도가 많아 새콤하며, 땅에 묻은 항아리에서 껍질째 발효하면 껍질의 색과 타닌이 우러나 호박색의 떫은 와인이 돼요.",
+   "summary": "조지아에서 가장 많이 심는 청포도 품종이에요. 품종 자체의 향은 담백하고 천연 산미가 많아 새콤하며, 땅에 묻은 항아리에서 껍질째 발효하면 껍질의 색과 타닌이 우러나 호박색의 떫은 와인이 돼요.",
    "abv": {"range": [12.0, 14.5]},
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["green_apple", "quince", "lemon_lime", "grapefruit"]},
@@ -10520,7 +10520,7 @@
    "taste": {"sweetness": 2, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["green_apple", "pear", "acacia", "melon"]},
    "by_climate": {"cooler": "산미가 높고 가벼우며, 풋사과·레몬·아카시아 꽃 향이 산뜻함", "warmer": "산미가 한결 순해지고 질감이 부드러워지며, 잘 익은 배·백도·멜론 향이 짙어짐", "strength": "mid", "line": "서늘한 곳의 글레라는 상큼한 풋사과·레몬 향과 경쾌한 산미가 살아나고, 따뜻한 곳에서는 달콤한 배와 백도 향이 풍성해져요.", "unverified": true},
-   "why": "산도가 높고 아로마가 산뜻한 품종으로, 주로 탱크 2차 발효(프로세코 방식)를 거쳐 청량한 탄산감과 상큼한 청사과·배 풍미를 내요.",
+   "why": "산미가 높고 아로마가 산뜻한 품종으로, 주로 탱크 2차 발효(프로세코 방식)를 거쳐 청량한 탄산감과 상큼한 청사과·배 풍미를 내요.",
    "aroma_strength": 3
   },
   {
@@ -10621,7 +10621,7 @@
    "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
    "aromas": {"material": ["lemon", "lime", "green_apple", "acacia"], "soil": ["flint"]},
    "by_climate": {"cooler": "산미가 날카롭고 바디가 가벼우며, 라임·청사과·부싯돌 향이 강렬함", "warmer": "날카로운 산미가 누그러지고 질감이 둥글어지며, 노란 사과·핵과류 향이 살아남", "strength": "mid", "line": "서늘한 곳의 알리고테는 짜릿한 시트러스 산미와 부싯돌 미네랄이 돋보이고, 따뜻한 곳에서는 산미가 부드러워지며 잘 익은 사과 풍미가 살아나요.", "unverified": true},
-   "why": "천연 산도가 아주 높고 과실 풍미가 절제되어 있어, 군더더기 없이 날렵하고 상큼한 시트러스·청사과 풍미가 직관적으로 느껴져요.",
+   "why": "천연 산미가 아주 높고 과실 풍미가 절제되어 있어, 군더더기 없이 날렵하고 상큼한 시트러스·청사과 풍미가 직관적으로 느껴져요.",
    "aroma_strength": 2
   },
   {
@@ -10857,7 +10857,7 @@
   },
   {
    "key": "gros_manseng", "ko": "그로 망상", "label": "Gros Manseng", "find": ["gros manseng", "그로 망상", "그로망상"], "colors": ["white"],
-   "summary": "프랑스 남서부 쥐랑송과 가스꼬뉴에서 자라는 청포도로, 늦가을까지 익어도 과즙 속 천연 산도가 줄어들지 않아 산미가 매우 높고 열대과일·꿀 풍미를 줘요.",
+   "summary": "프랑스 남서부 쥐랑송과 가스꼬뉴에서 자라는 청포도로, 늦가을까지 익어도 과즙 속 천연 산미가 줄어들지 않아 산미가 매우 높고 열대과일·꿀 풍미를 줘요.",
    "taste": {"sweetness": 2, "acidity": 5, "body": 3, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["grapefruit", "lemon", "pineapple", "quince"]},
    "aroma_strength": 4
@@ -11391,7 +11391,7 @@
   },
   {
    "key": "azal_blanco", "ko": "아잘", "label": "Azal", "find": ["azal", "아잘", "아잘 브랑코"], "colors": ["white"],
-   "summary": "포르투갈 비뉴 베르데에서 가장 늦게 익는 산도 높은 청포도예요. 청사과·레몬·라임의 짜릿한 시트러스 산미와 가볍고 산뜻하게 끊기는 바디감을 줘요.",
+   "summary": "포르투갈 비뉴 베르데에서 가장 늦게 익는 산미 높은 청포도예요. 청사과·레몬·라임의 짜릿한 시트러스 산미와 가볍고 산뜻하게 끊기는 바디감을 줘요.",
    "taste": {"sweetness": 2, "acidity": 5, "body": 1, "finish_length": 2, "finish_character": 1},
    "aromas": {"material": ["green_apple", "lemon", "lime", "pear"]},
    "also_keys": ["azal"], "aroma_strength": 2
@@ -11619,7 +11619,7 @@
    "key": "borracal", "ko": "보라살", "label": "Borraçal",
    "find": ["borraçal", "보라살", "caíño tinto", "caino tinto", "카이뇨 틴토"],
    "colors": ["red"],
-   "summary": "포르투갈 비뉴 베르드에서 상큼한 로제 와인을 만드는 토착 적포도입니다. 붉은 베리·석류 향과 톡 쏘는 산미가 특징이며 레드 블렌딩에도 색과 산도를 보탭니다. 스페인 갈리시아에서는 카이뇨 틴토라고 부릅니다.",
+   "summary": "포르투갈 비뉴 베르드에서 상큼한 로제 와인을 만드는 토착 적포도입니다. 붉은 베리·석류 향과 톡 쏘는 산미가 특징이며 레드 블렌딩에도 색과 산미를 보탭니다. 스페인 갈리시아에서는 카이뇨 틴토라고 부릅니다.",
    "taste": {"sweetness": 2, "acidity": 5, "body": 2, "astringency": 3, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["berry", "pomegranate", "citrus"]}, "also_keys": ["caino_tinto"], "aroma_strength": 3
   },
@@ -12550,7 +12550,7 @@
   },
   {
    "key": "folle_blanche", "ko": "폴 블랑슈", "label": "Folle Blanche", "find": ["folle blanche", "gros plant", "폴 블랑슈"], "colors": ["white"],
-   "summary": "프랑스 루아르 하구와 남서부에서 자라며 산도가 매우 높고 도수가 낮은 가벼운 화이트 와인이 돼요.",
+   "summary": "프랑스 루아르 하구와 남서부에서 자라며 산미가 매우 높고 도수가 낮은 가벼운 화이트 와인이 돼요.",
    "taste": {"sweetness": 1, "acidity": 5, "body": 1, "finish_length": 2},
    "aromas": {"material": ["lemon", "lime", "green_apple"], "surroundings": ["saline"]},
    "aroma_strength": 2
@@ -13021,7 +13021,7 @@
    "summary": "보르도 뽀이약의 최고 등급(1등급) 와이너리로, 1973년 유일하게 2등급에서 1등급으로 승격되었으며 매년 유명 화가의 그림을 라벨에 실어요.",
    "taste": {"sweetness": null, "acidity": 4, "body": null, "astringency": null, "carbonation": null, "finish_length": null, "finish_character": null},
    "aromas": {"material": ["berry", "plum"], "cask": ["oak"], "ageing": ["tobacco"]},
-   "aromas_how": {"material": "{곳}의 자갈밭에서 잘 익은 검은 포도를 오래 우려내고 오크통에 숙성하며 피어난"}
+   "aromas_how": {"material": "{곳}의 자갈밭에서 잘 익은 검은 포도를 오래 우려내고 오크통에서 숙성하며 피어난"}
   },
   {
    "key": "bouchard_pere_fils", "ko": "부샤르 뻬레 에 피스", "en": "Bouchard Pere & Fils", "kind": "negociant", "place": "fr_bourgogne",
@@ -14306,7 +14306,7 @@
    "sweetness_from": "concentration", "taste": {"sweetness": 5, "body": 4},
    "aromas": {"ripeness": ["honey", "dried_apricot", "ginger", "cinnamon"]},
    "aromas_how": {
-    "ripeness": {"honey": "아주 잘 익어 당분과 과즙이 농축된 포도 송이만 골라 빚어서 짙게 피어나는", "dried_apricot": "아주 잘 익어 당분과 과즙이 농축된 포도 송이만 골라 빚어서 짙게 피어나는", "ginger": "늦가을까지 나무에서 푹 익으며 껍질의 매콤하고 깊은 풍미가 진해진 포도로 빚어서 오는", "cinnamon": "늦가을까지 나무에서 푹 익으며 껍질의 매콤하고 깊은 풍미가 진해진 포도로 빚어서 오는"}
+    "ripeness": {"honey": "아주 잘 익어 당분과 과즙이 농축된 포도 송이만 골라 빚어서 피어나는", "dried_apricot": "아주 잘 익어 당분과 과즙이 농축된 포도 송이만 골라 빚어서 피어나는", "ginger": "늦가을까지 나무에서 푹 익으며 껍질의 매콤하고 깊은 풍미가 진해진 포도로 빚어서 오는", "cinnamon": "늦가을까지 나무에서 푹 익으며 껍질의 매콤하고 깊은 풍미가 진해진 포도로 빚어서 오는"}
    }
   },
   {
@@ -14731,7 +14731,8 @@
       "summary": "병 안에 효모와 설탕을 넣어 2차 발효를 일으키고 그 탄산을 병에 가두는 방식이에요. 효모 찌꺼기와 오래 닿아 있어서 빵·비스킷 같은 고소한 향과 크리미한 질감이 생겨요.",
       "stage": "carbonation", "same_lines_under": ["sake"],
       "taste": {"carbonation": "high", "body": "high", "sweetness": "low", "acidity": "high", "finish_character": "low"},
-      "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]}, "aromas_how": {"unsaid": "빵 발효에 쓰는 효모와 함께 병에서 오래 숙성돼 구수해진"}
+      "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]},
+      "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"}
      },
      {
       "key": "tank_secondary_fermentation", "ko": "탱크 2차 발효", "en": "Tank secondary fermentation", "find": ["샤르마 방식"],
@@ -14823,7 +14824,7 @@
       "taste": {"sweetness": "mid", "body": "high", "astringency": "high", "finish_length": "high"},
       "aroma_strength": "high", "aromas": {"unsaid": ["vanilla", "spice"]},
       "aromas_how": {
-       "unsaid": {"vanilla": "안쪽을 은근하게 구운 참나무 통에서 숙성하는 동안 달콤한 바닐라 내음이 배어든", "spice": "참나무로 만든 통에서 숙성하는 동안 나무 속 풍미가 우러난"}
+       "unsaid": {"vanilla": "안쪽을 은근하게 구운 참나무 통에서 숙성하는 동안 나무의 바닐린 성분이 배어든", "spice": "참나무로 만든 통에서 숙성하는 동안 나무 속 풍미가 우러난"}
       },
       "why": "새 오크와 중고 오크가 혼재하나, 오크 숙성을 표기한 와인은 대개 오크 풍미와 목재 타닌 보강을 의도한 경우가 많아요."
      },
@@ -14858,7 +14859,7 @@
       "stage": "maturation", "same_lines_under": ["whisky"],
       "taste": {"body": "high", "sweetness": "high", "finish_length": "high", "astringency": "high"},
       "aromas": {"cask": ["oak", "vanilla", "spice"]}, "always": ["oak", "vanilla"],
-      "aromas_how": {"cask": "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 진하게 배어든"},
+      "aromas_how": {"cask": "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 배어든"},
       "why": "오크 목재 자체에 남아 있는 엘라기타닌이 와인에 직접 우러나와 구조감과 떫은맛이 강해져요."
      },
      {
@@ -16198,7 +16199,7 @@
       {"key": "cz_znojemska", "ko": "즈노옘스카", "en": "Znojemská", "aliases": ["Znojmo"], "climate": null},
       {
        "key": "cz_velkopavlovicka", "ko": "벨코파블로비츠카", "en": "Velkopavlovická", "aliases": ["Velké Pavlovice"],
-       "summary": "체코 모라비아 남부 석회질 점토(이회토)·황토 구릉으로 이루어진 대표 세부 산지예요. 적포도가 우세한 체코 레드 와인의 중심지로 프랑코브카·생트 로랑과 그뤼너 벨트리너로 유명해요.",
+       "summary": "체코 모라비아 남부 석회질 점토·황토 구릉으로 이루어진 대표 세부 산지예요. 적포도가 우세한 체코 레드 와인의 중심지로 프랑코브카·생트 로랑과 그뤼너 벨트리너로 유명해요.",
        "climate": "cool"
       }
      ]
@@ -17381,7 +17382,7 @@
         },
         {
          "key": "fr_meursault", "ko": "뫼르소", "en": "Meursault", "aliases": ["뫼르쏘"],
-         "summary": "부르고뉴 꼬뜨 드 본 중남부의 석회질 점토(이회토) 산지예요. 오크 숙성을 거쳐 구운 아몬드와 버터, 헤이즐넛 풍미와 기름진 질감을 지닌 샤르도네가 나와요.",
+         "summary": "부르고뉴 꼬뜨 드 본 중남부의 석회질 점토 산지예요. 오크 숙성을 거쳐 구운 아몬드와 버터, 헤이즐넛 풍미와 기름진 질감을 지닌 샤르도네가 나와요.",
          "climate": "moderate"
         },
         {
@@ -17609,7 +17610,7 @@
     },
     {
      "key": "fr_champagne", "ko": "샹빠뉴", "en": "Champagne", "aliases": ["샹파뉴", "샴페인"],
-     "summary": "프랑스 북동부의 서늘한 분필 같은 석회암(백악질) 산지예요. 샤르도네, 피노 누아, 피노 뫼니에 등을 병 속에서 한 번 더 발효해 기포를 만든 스파클링 와인 샴페인을 빚어요.",
+     "summary": "프랑스 북동부의 서늘한 분필 같은 석회암 산지예요. 샤르도네, 피노 누아, 피노 뫼니에 등을 병 속에서 한 번 더 발효해 기포를 만든 스파클링 와인 샴페인을 빚어요.",
      "climate": "cool",
      "places": [
       {
@@ -17620,7 +17621,7 @@
       },
       {
        "key": "fr_cote_des_bar", "ko": "꼬뜨 데 바", "en": "Côte des Bar", "aliases": ["꼬뜨 드 바", "Aube", "꼬뜨 데 바르"],
-       "summary": "샹파뉴 최남단 오브 지역 산지예요. 피노 누아가 주를 이루며, 분필 같은 백악질보다 점토가 많아 질감이 도톰하고 과일 향이 풍부한 샴페인이 나와요.",
+       "summary": "샹파뉴 최남단 오브 지역 산지예요. 피노 누아가 주를 이루며, 분필 같은 하얀 석회암보다 점토가 많아 질감이 도톰하고 과일 향이 풍부한 샴페인이 나와요.",
        "climate": "cool",
        "places": [
         {"key": "fr_rose_des_riceys", "ko": "로제 데 리세", "en": "Rosé des Riceys", "climate": null}
@@ -17628,7 +17629,7 @@
       },
       {
        "key": "fr_cote_des_blancs", "ko": "꼬뜨 데 블랑", "en": "Côte des Blancs",
-       "summary": "샹빠뉴 남부의 분필처럼 하얀 석회암(백악질) 토양 지대예요. 청포도 샤르도네만으로 빚어 흰 꽃과 레몬 향, 날카롭고 섬세한 산미의 샴페인이 나와요.",
+       "summary": "샹빠뉴 남부의 분필처럼 하얀 석회암 토양 지대예요. 청포도 샤르도네만으로 빚어 흰 꽃과 레몬 향, 날카롭고 섬세한 산미의 샴페인이 나와요.",
        "climate": "cool",
        "places": [
         {"key": "fr_avize", "ko": "아비즈", "en": "Avize", "climate": null},
@@ -17789,7 +17790,7 @@
         },
         {
          "key": "fr_saumur", "ko": "소뮈르", "en": "Saumur",
-         "summary": "백악질 지하 셀러가 발달한 산지로, 슈냉 블랑으로 산뜻한 스파클링(크레망)을 빚고 까베르네 프랑으로 가벼운 레드를 생산해요",
+         "summary": "하얀 석회암 지하 셀러가 발달한 산지로, 슈냉 블랑으로 산뜻한 스파클링(크레망)을 빚고 까베르네 프랑으로 가벼운 레드를 생산해요",
          "climate": "cool",
          "places": [
           {
@@ -17825,7 +17826,7 @@
         {"key": "fr_reuilly", "ko": "뢰이이", "en": "Reuilly", "aliases": ["뢰이"], "summary": "상세르 인근의 작은 산지로, 소비뇽 블랑으로 상큼한 풀 향 화이트를, 피노 누아로 맑은 레드를 주로 만들어요", "climate": "cool"},
         {
          "key": "fr_sancerre", "ko": "상세르", "en": "Sancerre", "aliases": ["상쎄르", "쌍쎄르"],
-         "summary": "루아르강 상류 서안의 백악질과 부싯돌 토양 산지예요. 서늘한 기후에서 자란 소비뇽 블랑으로 풀잎, 자몽 향과 생생한 산미의 화이트를 빚어요",
+         "summary": "루아르강 상류 서안의 하얀 석회암과 부싯돌 토양 산지예요. 서늘한 기후에서 자란 소비뇽 블랑으로 풀잎, 자몽 향과 생생한 산미의 화이트를 빚어요",
          "climate": "cool"
         },
         {"key": "fr_pouilly_sur_loire", "ko": "푸이 쉬르 루아르", "en": "Pouilly-sur-Loire", "climate": null},
@@ -18338,18 +18339,18 @@
    "places": [
     {
      "key": "gb_dorset", "ko": "도싯", "en": "Dorset",
-     "summary": "영국 남부 쥐라기 해안을 접한 구릉 산지예요. 분필 같은 백악질과 석회암 토양, 온화한 해풍 덕에 병 속에서 한 번 더 발효하는 스파클링과 거품 없는 일반 와인을 생산해요.",
+     "summary": "영국 남부 쥐라기 해안을 접한 구릉 산지예요. 분필 같은 하얀 석회암과 석회암 토양, 온화한 해풍 덕에 병 속에서 한 번 더 발효하는 스파클링과 거품 없는 일반 와인을 생산해요.",
      "climate": "cool"
     },
     {
      "key": "gb_england", "ko": "잉글랜드", "en": "England",
      "aliases": ["English", "잉글리시", "English Wine", "English Regional", "잉글리시 리저널", "English Regional Wine"],
-     "summary": "서늘한 해양성 기후와 남부의 분필 같은 석회암(백악질) 토양 지대를 지닌 와인 산지예요. 샤르도네와 피노 누아를 병 속에서 한 번 더 발효해 만드는 스파클링의 세계적 신흥 강자로 자리매김했어요.",
+     "summary": "서늘한 해양성 기후와 남부의 분필 같은 석회암 토양 지대를 지닌 와인 산지예요. 샤르도네와 피노 누아를 병 속에서 한 번 더 발효해 만드는 스파클링의 세계적 신흥 강자로 자리매김했어요.",
      "climate": "cool",
      "places": [
       {
        "key": "gb_sussex", "ko": "서섹스", "en": "Sussex",
-       "summary": "잉글랜드 남동부 백악질·점토 구릉을 아우르는 영국 최초의 지역 단위 원산지 보호(PDO) 산지예요. 쨍한 산미와 고운 기포의 전통 방식 스파클링으로 명성이 높아요.",
+       "summary": "잉글랜드 남동부 하얀 석회암·점토 구릉을 아우르는 영국 최초의 지역 단위 원산지 보호(PDO) 산지예요. 쨍한 산미와 고운 기포의 전통 방식 스파클링으로 명성이 높아요.",
        "climate": "cool"
       },
       {"key": "gb_darnibole", "ko": "다니볼", "en": "Darnibole", "climate": null}
@@ -18357,17 +18358,17 @@
     },
     {
      "key": "gb_hampshire", "ko": "햄프셔", "en": "Hampshire",
-     "summary": "잉글랜드 중남부의 순수 백악질 구릉 지대로 영국 와인 산업의 발상지 중 하나예요. 분필 같은 백악 토양에서 섬세하고 짭조름한 돌 내음이 뚜렷한 스파클링을 빚어요.",
+     "summary": "잉글랜드 중남부의 순수 하얀 석회암 구릉 지대로 영국 와인 산업의 발상지 중 하나예요. 분필 같은 하얀 석회암 토양에서 섬세하고 짭조름한 돌 내음이 뚜렷한 스파클링을 빚어요.",
      "climate": "cool"
     },
     {
      "key": "gb_kent", "ko": "켄트", "en": "Kent",
-     "summary": "'잉글랜드의 정원'이라 불리는 영국 남동단의 따뜻하고 건조한 산지예요. 분필 같은 백악질 토양에서 병 속에서 한 번 더 발효해 만드는 스파클링과 샤르도네·피노 누아를 빚어요.",
+     "summary": "'잉글랜드의 정원'이라 불리는 영국 남동단의 따뜻하고 건조한 산지예요. 분필 같은 하얀 석회암 토양에서 병 속에서 한 번 더 발효해 만드는 스파클링과 샤르도네·피노 누아를 빚어요.",
      "climate": "cool"
     },
     {
      "key": "gb_west_sussex", "ko": "웨스트 서식스", "en": "West Sussex",
-     "summary": "사우스 다운스 국립공원의 백악질과 사암 구릉이 뻗어 있는 잉글랜드 대표 스파클링 중심지예요. 나이어팀버 등 유서 깊은 와이너리들이 자리해 있어요",
+     "summary": "사우스 다운스 국립공원의 하얀 석회암과 사암 구릉이 뻗어 있는 잉글랜드 대표 스파클링 중심지예요. 나이어팀버 등 유서 깊은 와이너리들이 자리해 있어요",
      "climate": "cool"
     }
    ]
@@ -19134,7 +19135,7 @@
        "climate": "moderate"
       },
       {"key": "it_menfi", "ko": "멘피", "en": "Menfi", "climate": null},
-      {"key": "it_noto", "ko": "노토", "en": "Noto", "summary": "시칠리아 남동부 발 디 노토의 밝은 백악질·석회암 구릉 산지예요. 따뜻한 지중해 햇살 아래 네로 다볼라 레드와 향긋한 모스카토 비앙코 화이트로 유명해요", "climate": "hot"},
+      {"key": "it_noto", "ko": "노토", "en": "Noto", "summary": "시칠리아 남동부 발 디 노토의 밝은 하얀 석회암·석회암 구릉 산지예요. 따뜻한 지중해 햇살 아래 네로 다볼라 레드와 향긋한 모스카토 비앙코 화이트로 유명해요", "climate": "hot"},
       {"key": "it_valle_del_belice", "ko": "발레 델 벨리체", "en": "Valle del Belice", "aliases": ["Belice Valley"], "climate": null},
       {"key": "it_cerasuolo_di_vittoria", "ko": "체라수올로 디 비토리아", "en": "Cerasuolo di Vittoria", "climate": null},
       {"key": "it_marsala", "ko": "마르살라", "en": "Marsala", "climate": null},

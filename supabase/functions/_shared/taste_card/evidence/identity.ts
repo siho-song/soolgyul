@@ -54,7 +54,7 @@ import {
   styleRow,
   type TagNode,
 } from "../../record_reading/dictionary/dictionary.ts";
-import { alcoholLevelFromAbv } from "../../record_reading/facts/abv_levels.ts";
+import { abvSideOf } from "../../record_reading/facts/kind_place.ts";
 import type { BottleFacts } from "../../record_reading/bottle.ts";
 
 export type FactorKind =
@@ -243,19 +243,18 @@ function causeRow(
 }
 
 /**
- * The bottle's stated strength as a cause, where it stands in the upper two
- * or the lower two of its kind's five bands: more alcohol leaves more heat
- * and more weight, less of it less. The middle band says nothing.
+ * The bottle's stated strength as a cause, where it is high or low for its
+ * kind (abvSideOf): more alcohol leaves more heat and more weight, less of
+ * it less. The middle says nothing.
  */
 function abvFactor(bottle: BottleFacts, rank: number): Factor | null {
   if (bottle.abv?.of !== "bottle") return null;
-  const found = alcoholLevelFromAbv(
-    bottle.abv.percent,
+  const level = abvSideOf(
     bottle.style_key,
     bottle.category,
+    bottle.abv.percent,
   );
-  if (!found || found.level === 3) return null;
-  const level = found.level > 3 ? "high" : "low";
+  if (!level) return null;
   // A whisky is bottled at 40% unless its maker chose more: the least it may
   // be says nothing of the bottle, only a strength above the usual does.
   if (level === "low" && bottle.category === "whisky") return null;

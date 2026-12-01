@@ -57,7 +57,7 @@ export const FEEL: Readonly<Record<GaugeAxis, Partial<Record<FeelKey, Feel>>>> =
     acidity: {
       "high:liked": {
         across: "산미가 또렷하게 다가와서",
-        long: "산미가 입안을 깨워 다음 모금을 더 산뜻하게 받아들이게 해 줘요",
+        long: "산미가 입안을 깨워 다음 모금이 더 산뜻해져요",
         short: "입안을 산뜻하게 깨워 다음 모금도 기분 좋게 넘어가요",
       },
       "high:burden": {
