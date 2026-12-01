@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soolgyul/src/core/contract/api.g.dart' show TasteCardGuide;
+import 'package:soolgyul/src/core/contract/api.g.dart'
+    show SavedTermsAnswer, TasteCardGuide;
 import 'package:soolgyul/src/features/taste_card/data/taste_card_wire.dart';
 import 'package:soolgyul/src/core/async_shown.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/glossary/data/saved_terms.dart';
 import 'package:soolgyul/src/features/glossary/data/saved_terms_provider.dart';
-import 'package:soolgyul/src/features/glossary/data/supabase_saved_terms_gateway.dart';
+import 'package:soolgyul/src/features/glossary/data/contract_saved_terms_gateway.dart';
 import 'package:soolgyul/src/features/glossary/presentation/saved_terms_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_fact_chips.dart';
@@ -309,36 +310,35 @@ void main() {
   });
 
   test('the saved-terms answer and the served keys are read', () {
-    final terms = savedTermsFromResponse(<String, Object?>{
-      'terms': <Object?>[
-        <String, Object?>{
-          'key': 'region:fr',
-          'label': '프랑스',
-          'kind': '산지',
-          'categories': <String>['wine', 'whisky'],
-          'description': '와인의 기준이 된 나라예요.',
-          'saved_at': '2026-11-14T00:00:00Z',
-        },
-        <String, Object?>{
-          'key': 'aroma:cherry',
-          'label': '체리',
-          'kind': '향',
-          'categories': <String>['common', 'a drink this app does not know'],
-          'description': '체리 향이에요.',
-        },
-        <String, Object?>{'key': 'aroma:broken'},
-      ],
-    });
+    Map<String, Object?> entry(
+      String key,
+      String label,
+      List<String> categories,
+    ) => <String, Object?>{
+      'key': key,
+      'label': label,
+      'kind': '산지',
+      'categories': categories,
+      'description': '$label 설명이에요.',
+      'saved_at': '2026-11-14T00:00:00Z',
+      'intro': null,
+      'own': true,
+      'parts': <Object?>[],
+    };
+    final terms = savedTermsOf(
+      SavedTermsAnswer.fromJson(<String, Object?>{
+        'terms': <Object?>[
+          entry('region:fr', '프랑스', <String>['wine', 'whisky']),
+          entry('aroma:cherry', '체리', <String>['common']),
+        ],
+      }),
+    );
     expect(terms.map((term) => term.key), <String>[
       'region:fr',
       'aroma:cherry',
     ]);
     expect(terms.first.drinks, <TermDrink>{TermDrink.wine, TermDrink.whisky});
     expect(terms.last.drinks, <TermDrink>{TermDrink.common});
-    expect(
-      () => savedTermsFromResponse(<String, Object?>{}),
-      throwsFormatException,
-    );
 
     Map<String, Object?> fact([String? key]) => <String, Object?>{
       'kind': 'grape',
@@ -383,27 +383,30 @@ void main() {
   });
 
   test('a place is one term that holds each style saved under it', () {
-    final place = savedTermsFromResponse(<String, Object?>{
-      'terms': <Object?>[
-        <String, Object?>{
-          'key': 'region:ar_san_juan',
-          'label': '산 후안',
-          'kind': '산지',
-          'categories': <String>['wine'],
-          'description': '산지 소개예요.\n\n레드: 레드 설명이에요.',
-          'intro': '산지 소개예요.',
-          'own': false,
-          'parts': <Object?>[
-            <String, Object?>{
-              'key': _red,
-              'label': '레드',
-              'description': '레드 설명이에요.',
-            },
-            <String, Object?>{'key': 'regional_style:broken'},
-          ],
-        },
-      ],
-    }).single;
+    final place = savedTermsOf(
+      SavedTermsAnswer.fromJson(<String, Object?>{
+        'terms': <Object?>[
+          <String, Object?>{
+            'key': 'region:ar_san_juan',
+            'label': '산 후안',
+            'kind': '산지',
+            'categories': <String>['wine'],
+            'description': '산지 소개예요.\n\n레드: 레드 설명이에요.',
+            'saved_at': '2026-11-14T00:00:00Z',
+            'intro': '산지 소개예요.',
+            'own': false,
+            'parts': <Object?>[
+              <String, Object?>{
+                'key': _red,
+                'label': '레드',
+                'description': '레드 설명이에요.',
+                'saved_at': '2026-11-14T00:00:00Z',
+              },
+            ],
+          },
+        ],
+      }),
+    ).single;
     expect(place.intro, '산지 소개예요.');
     expect(place.parts.map((part) => part.label), <String>['레드']);
     // The red's balloon finds its save; the place's own and the white's do not.

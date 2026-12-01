@@ -20,8 +20,8 @@ class EditorialArticle {
   /// The same post on Instagram; the post page offers it when set.
   final String? instagramUrl;
 
-  /// Interest keys (alcohol_categories.interest_key). Empty means the post is
-  /// not about a particular kind and suits every reader.
+  /// The 주종 the post is about, by key. Empty means the post is not about a
+  /// particular kind and suits every reader.
   final List<String> interestKeys;
 
   /// The first photo, which the feed shows for the post.
@@ -33,20 +33,33 @@ class EditorialArticle {
   bool hasInterest(String key) => interestKeys.contains(key);
 }
 
+/// One photo of a post: at an address, or a picture shipped inside the app.
 class EditorialMediaAsset {
   const EditorialMediaAsset({
     required this.id,
-    required this.storageBucket,
-    required this.storageObjectPath,
-    required this.sortOrder,
     this.publicUrl,
+    this.assetPath,
+    this.sortOrder = 0,
+    this.storageBucket = '',
+    this.storageObjectPath = '',
   });
 
   final String id;
-  final String storageBucket;
-  final String storageObjectPath;
-  final int sortOrder;
+
+  /// The photo's address; null for a picture shipped inside the app.
   final String? publicUrl;
 
-  bool get isBundledAsset => storageBucket == 'flutter-assets';
+  /// The picture inside the app the photo is; null for one at an address.
+  final String? assetPath;
+
+  /// Its place among the post's photos, as the administrator web orders
+  /// them; a reader's posts come in order already.
+  final int sortOrder;
+
+  /// Where the administrator web keeps the file; a reader's posts carry
+  /// neither.
+  final String storageBucket;
+  final String storageObjectPath;
+
+  bool get isBundledAsset => assetPath != null;
 }

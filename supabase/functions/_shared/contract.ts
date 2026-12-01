@@ -2,9 +2,11 @@
 // the id formats requests carry.
 
 import { isJsonObject } from "./json.ts";
-import type { DrinkIdentification } from "./contract/api.g.ts";
-
-type DeletionState = "active" | "scheduled";
+import type {
+  CompleteMyProfileRequest,
+  DrinkIdentification,
+  ProfileStatus,
+} from "./contract/api.g.ts";
 
 export const ALCOHOL_CATEGORY_KEYS = [
   "wine",
@@ -25,31 +27,11 @@ export function isAlcoholCategory(value: unknown): value is AlcoholCategory {
 /** Every record points at one catalog item; a drink cannot be entered by name. */
 export type AlcoholIdentificationInput = DrinkIdentification;
 
-export type CompleteProfileRequest = {
-  gender?: "male" | "female" | "other" | null;
-  gender_consent_accepted?: boolean;
-  idempotency_key: string;
-  display_name: string;
-  birth_year: number;
-  birth_date: string;
-  age_19_or_over_confirmed: boolean;
-  terms_version: string;
-  privacy_version: string;
-  marketing_version: string;
-  terms_accepted: boolean;
-  privacy_accepted: boolean;
-  marketing_opt_in: boolean;
-};
+/** The contract's completeMyProfile request. */
+export type CompleteProfileRequest = CompleteMyProfileRequest;
 
-export type ProfileStatusResponse = {
-  profile_complete: boolean;
-  display_name: string | null;
-  age_19_or_over_confirmed: boolean;
-  terms_version: string | null;
-  privacy_version: string | null;
-  marketing_opt_in: boolean;
-  deletion_state: DeletionState;
-};
+/** The contract's ProfileStatus, which completeMyProfile answers. */
+export type ProfileStatusResponse = ProfileStatus;
 
 const COMPLETE_PROFILE_REQUEST_FIELDS = [
   "idempotency_key",

@@ -2,7 +2,7 @@ import 'package:app_settings/app_settings.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/contract/api.g.dart';
 
 import 'phone_notification_access.dart';
 
@@ -69,24 +69,22 @@ class FirebasePhoneNotifications implements PhoneNotifications {
       AppSettings.openAppSettings(type: AppSettingsType.notification);
 }
 
-/// [PushDeviceRegistry] at Supabase.
-class SupabasePushDeviceRegistry implements PushDeviceRegistry {
-  SupabasePushDeviceRegistry(this._client);
+/// [PushDeviceRegistry] through the contract's registerMyPushDevice and
+/// forgetMyPushDevice.
+class ContractPushDeviceRegistry implements PushDeviceRegistry {
+  ContractPushDeviceRegistry(this._api);
 
-  final SupabaseClient _client;
+  final SoolgyulApi _api;
 
-  String get _platform =>
-      defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
-
-  @override
-  Future<void> register(String address) => _client.rpc(
-    'soolgyul_register_push_device',
-    params: <String, Object>{'p_token': address, 'p_platform': _platform},
-  );
+  PushPlatform get _platform => defaultTargetPlatform == TargetPlatform.iOS
+      ? PushPlatform.ios
+      : PushPlatform.android;
 
   @override
-  Future<void> forget(String address) => _client.rpc(
-    'soolgyul_unregister_push_device',
-    params: <String, Object>{'p_token': address},
-  );
+  Future<void> register(String address) =>
+      _api.registerMyPushDevice(token: address, platform: _platform);
+
+  @override
+  Future<void> forget(String address) =>
+      _api.forgetMyPushDevice(token: address);
 }

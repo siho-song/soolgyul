@@ -33,17 +33,6 @@ class SavedStyle {
   /// 레드, 화이트, 스파클링.
   final String label;
   final String description;
-
-  static SavedStyle? fromJson(Object? json) {
-    if (json is! Map) return null;
-    final key = json['key'];
-    final label = json['label'];
-    final description = json['description'];
-    if (key is! String || label is! String || description is! String) {
-      return null;
-    }
-    return SavedStyle(key: key, label: label, description: description);
-  }
 }
 
 /// A term the reader saved from its help balloon, as the dictionary explains
@@ -89,41 +78,6 @@ class SavedTerm {
   /// Whether the balloon of [termKey] finds its save here.
   bool holds(String termKey) =>
       (own && key == termKey) || parts.any((part) => part.key == termKey);
-
-  static SavedTerm? fromJson(Object? json) {
-    if (json is! Map) return null;
-    final key = json['key'];
-    final label = json['label'];
-    final kind = json['kind'];
-    final description = json['description'];
-    final categories = json['categories'];
-    final intro = json['intro'];
-    final own = json['own'];
-    final parts = json['parts'];
-    if (key is! String ||
-        label is! String ||
-        kind is! String ||
-        description is! String) {
-      return null;
-    }
-    return SavedTerm(
-      key: key,
-      label: label,
-      kind: kind,
-      description: description,
-      intro: intro is String && intro.trim().isNotEmpty ? intro : null,
-      own: own is bool ? own : true,
-      parts: <SavedStyle>[
-        if (parts is List)
-          for (final part in parts) ?SavedStyle.fromJson(part),
-      ],
-      drinks: <TermDrink>{
-        if (categories is List)
-          for (final drink in TermDrink.values)
-            if (categories.contains(drink.wire)) drink,
-      },
-    );
-  }
 }
 
 /// 나의 용어 사전: the terms a member saved, newest first.

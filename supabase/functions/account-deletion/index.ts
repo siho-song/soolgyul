@@ -1,3 +1,5 @@
+// Schedules the signed-in member's withdrawal (the contract's
+// requestMyAccountDeletion) after checking each linked social login.
 import { allowedOrigin, corsHeaders } from "../_shared/http.ts";
 import {
   DeletionError,
@@ -10,6 +12,10 @@ import {
   callerHeaders,
   serviceRoleHeaders,
 } from "../_shared/supabase.ts";
+import type {
+  RequestMyAccountDeletionRequest,
+  RequestMyAccountDeletionResponse,
+} from "../_shared/contract/api.g.ts";
 
 export async function handleAccountDeletion(
   request: Request,
@@ -29,29 +35,29 @@ export async function handleAccountDeletion(
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers });
   }
-  if (!["GET", "POST"].includes(request.method)) {
+  if (request.method !== "POST") {
     return reply(405, { error_code: "method_not_allowed" });
   }
   try {
     const account = await signedInAccount(request, env, fetcher);
-    if (request.method === "GET") {
-      return reply(200, await account.rpc("soolgyul_get_my_deletion_state"));
-    }
     const raw = await request.text();
     if (raw.length > 16384) throw new DeletionError("request_too_large", 413);
-    let body;
+    let body: Partial<RequestMyAccountDeletionRequest>;
     try {
       body = JSON.parse(raw);
     } catch {
       throw new DeletionError("invalid_request");
     }
-    if (body?.action === "restore") {
-      return reply(200, await account.rpc("soolgyul_restore_my_account"));
+    if (!body || typeof body !== "object" || typeof body.proof !== "object") {
+      throw new DeletionError("invalid_request");
     }
-    if (body?.action !== "request" || body.confirmed !== true) {
-      throw new DeletionError("confirmation_required");
-    }
-    return reply(200, await requestDeletion(account, body.proof, env, fetcher));
+    const answer: RequestMyAccountDeletionResponse = await requestDeletion(
+      account,
+      body.proof,
+      env,
+      fetcher,
+    );
+    return reply(200, answer);
   } catch (error) {
     // Never return/log upstream bodies, credentials, tokens or free text.
     return reply(error instanceof DeletionError ? error.status : 503, {

@@ -1,5 +1,6 @@
-// 나의 용어 사전. GET answers the signed-in reader's saved terms; POST saves
-// one or takes one out ({ key, saved }) and answers the list as it then is.
+// 나의 용어 사전 (the contract's getMySavedTerms and setMySavedTerm). GET
+// answers the signed-in reader's saved terms; POST saves one or takes one
+// out and answers the list as it then is.
 import {
   answerBeforeWork,
   jsonResponse,
@@ -21,11 +22,16 @@ import {
   type SavedTermChange,
   savedTermsForUser,
 } from "../_shared/glossary/service.ts";
+import type {
+  GetMySavedTermsResponse,
+  SetMySavedTermRequest,
+} from "../_shared/contract/api.g.ts";
 
 function changeFrom(body: unknown): SavedTermChange {
-  const { key, saved } = body && typeof body === "object"
-    ? body as Record<string, unknown>
-    : {};
+  const { key, saved } =
+    (body && typeof body === "object" ? body : {}) as Partial<
+      Record<keyof SetMySavedTermRequest, unknown>
+    >;
   if (
     typeof key !== "string" || key.length === 0 || key.length > 120 ||
     typeof saved !== "boolean"
@@ -53,7 +59,7 @@ export async function handleSavedTermsRequest(
     const change = request.method === "POST"
       ? changeFrom(await readJsonBody(request))
       : undefined;
-    const result = await savedTermsForUser(
+    const result: GetMySavedTermsResponse = await savedTermsForUser(
       repository ?? repositoryFromEnv(),
       auth.user_id,
       change,

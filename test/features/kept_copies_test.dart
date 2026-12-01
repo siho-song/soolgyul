@@ -3,11 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:soolgyul/src/features/editorial/data/supabase_editorial_article_gateway.dart';
+import 'package:soolgyul/src/features/editorial/data/contract_editorial_article_gateway.dart';
 import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
 import 'package:soolgyul/src/features/preferences/data/contract_preference_history_gateway.dart';
-import 'package:soolgyul/src/features/profile/data/supabase_profile_preferences_gateway.dart';
+import 'package:soolgyul/src/features/profile/data/contract_profile_preferences_gateway.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/fake_supabase.dart';
@@ -41,10 +41,8 @@ const _postRows = <Object?>[
     'body': '산미는 이런 느낌이에요',
     'instagram_url': null,
     'published_at': '2026-08-18T00:00:00Z',
-    'media': <Object?>[],
-    'interest_links': <Object?>[
-      <String, Object?>{'interest_key': 'wine'},
-    ],
+    'photos': <Object?>[],
+    'interest_keys': <Object?>['wine'],
   },
 ];
 
@@ -67,7 +65,13 @@ void main() {
             'card_count': 1,
             'latest_recorded_at': '2026-10-01T03:00:00Z',
           },
-        _ when path.endsWith('/editorial_articles') => _postRows,
+        _ when path.endsWith('/soolgyul_get_published_posts') => _postRows,
+        _ when path.endsWith('/soolgyul_get_my_profile_preferences') =>
+          <String, Object?>{
+            'display_name': '민지',
+            'interest_group_keys': <String>['wine', 'sake'],
+            'gender': 'female',
+          },
         _ => <Object?>[],
       };
       return http.Response(
@@ -114,14 +118,14 @@ void main() {
   );
 
   test('the posts come back from the phone', () async {
-    final loaded = await SupabaseEditorialArticleGateway(
-      client,
+    final loaded = await ContractEditorialArticleGateway(
+      api,
       saved: phone,
     ).fetchPublishedArticles();
     await written();
     final asked = serverCalls;
-    final kept = await SupabaseEditorialArticleGateway(
-      client,
+    final kept = await ContractEditorialArticleGateway(
+      api,
       saved: phone,
     ).kept();
 
@@ -132,19 +136,8 @@ void main() {
   });
 
   test('the profile comes back from the phone', () async {
-    SupabaseProfilePreferencesGateway gateway() =>
-        SupabaseProfilePreferencesGateway(
-          client,
-          saved: phone,
-          rpcInvoker: (_, _) async {
-            serverCalls += 1;
-            return <String, dynamic>{
-              'display_name': '민지',
-              'interest_group_keys': <String>['wine', 'sake'],
-              'gender': 'female',
-            };
-          },
-        );
+    ContractProfilePreferencesGateway gateway() =>
+        ContractProfilePreferencesGateway(api, saved: phone);
     expect(await gateway().kept(), isNull);
 
     await gateway().fetchProfilePreferences();

@@ -6,7 +6,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
-import 'package:soolgyul/src/features/profile/data/supabase_account_completion_gateway.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart';
+import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
+import 'package:soolgyul/src/features/profile/data/contract_account_completion_gateway.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const _readyStatus = <String, Object?>{
@@ -62,7 +64,12 @@ void main() {
   tearDown(() => client.dispose());
 
   test('fetchStatus reads the status straight from the database', () async {
-    final gateway = SupabaseAccountCompletionGateway(client);
+    final gateway = ContractAccountCompletionGateway(
+      SoolgyulApi(
+        supabaseApiCall(client),
+        server: Uri.parse('https://example.supabase.co'),
+      ),
+    );
 
     final result = await gateway.fetchStatus();
 
@@ -79,21 +86,40 @@ void main() {
   test(
     'complete posts the request body and returns the ready status',
     () async {
-      final gateway = SupabaseAccountCompletionGateway(client);
+      final gateway = ContractAccountCompletionGateway(
+        SoolgyulApi(
+          supabaseApiCall(client),
+          server: Uri.parse('https://example.supabase.co'),
+        ),
+      );
       final request = _request();
 
       final result = await gateway.complete(request);
 
       expect(requests.single.method, 'POST');
       expect(requests.single.url.path, '/functions/v1/complete-profile');
-      expect(jsonDecode(requests.single.body), request.toJson());
+      final body = jsonDecode(requests.single.body) as Map<String, Object?>;
+      expect(body['idempotency_key'], request.idempotencyKey);
+      expect(body['display_name'], '민지');
+      expect(body['birth_year'], request.birthYear);
+      expect(body['gender'], 'female');
+      expect(body['gender_consent_accepted'], isTrue);
+      expect(body['terms_version'], AccountPolicyVersions.terms);
+      expect(body['privacy_version'], AccountPolicyVersions.privacy);
+      expect(body['marketing_version'], AccountPolicyVersions.marketing);
+      expect(body.containsKey('auth_provider'), isFalse);
       expect(result.isReady, isTrue);
       expect(result.termsVersion, 'soolgyul-terms-v1');
     },
   );
 
   test('a response with a renamed or missing field fails closed', () async {
-    final gateway = SupabaseAccountCompletionGateway(client);
+    final gateway = ContractAccountCompletionGateway(
+      SoolgyulApi(
+        supabaseApiCall(client),
+        server: Uri.parse('https://example.supabase.co'),
+      ),
+    );
     // The field name is the contract; a server rename must not read as
     // "profile incomplete" and loop the user back into setup.
     reply = <String, Object?>{..._readyStatus}
@@ -104,9 +130,9 @@ void main() {
       gateway.fetchStatus(),
       throwsA(
         isA<AccountCompletionException>().having(
-          (error) => error.code,
-          'code',
-          'invalid_response',
+          (error) => error.operation,
+          'operation',
+          AccountCompletionOperation.fetchStatus,
         ),
       ),
     );
@@ -125,7 +151,12 @@ void main() {
   });
 
   test('a function error carries the public error code', () async {
-    final gateway = SupabaseAccountCompletionGateway(client);
+    final gateway = ContractAccountCompletionGateway(
+      SoolgyulApi(
+        supabaseApiCall(client),
+        server: Uri.parse('https://example.supabase.co'),
+      ),
+    );
     status = 401;
     reply = <String, Object?>{'error_code': 'authorization_required'};
 
@@ -144,7 +175,12 @@ void main() {
   });
 
   test('a refused status read is a fetchStatus failure', () async {
-    final gateway = SupabaseAccountCompletionGateway(client);
+    final gateway = ContractAccountCompletionGateway(
+      SoolgyulApi(
+        supabaseApiCall(client),
+        server: Uri.parse('https://example.supabase.co'),
+      ),
+    );
     status = 403;
     reply = <String, Object?>{
       'code': '42501',

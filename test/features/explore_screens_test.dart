@@ -292,8 +292,7 @@ EditorialArticle _post(
     for (var index = 0; index < photos; index++)
       EditorialMediaAsset(
         id: '73000000-0000-4000-8000-0000000000$id$index',
-        storageBucket: 'flutter-assets',
-        storageObjectPath: 'assets/images/login/login_hero.png',
+        assetPath: 'assets/images/login/login_hero.png',
         sortOrder: index,
       ),
   ],

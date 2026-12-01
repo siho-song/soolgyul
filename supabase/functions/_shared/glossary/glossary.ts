@@ -12,6 +12,7 @@ import {
   savedTermHelp,
   type TermHelp,
 } from "../record_reading/dictionary/term_help.ts";
+import type { TermCategory } from "../contract/api.g.ts";
 
 export type GlossaryTerm = Required<TermHelp> & {
   /**
@@ -19,11 +20,11 @@ export type GlossaryTerm = Required<TermHelp> & {
    * for a term of every drink, else some of wine, whisky, sake and
    * korean_traditional. Empty when the dictionary does not say.
    */
-  categories: string[];
+  categories: TermCategory[];
 };
 
-export const COMMON = "common";
-const DRINKS = drinkKeys();
+export const COMMON: TermCategory = "common";
+const DRINKS = drinkKeys() as TermCategory[];
 
 /** Sensations are tasted in every drink. */
 const SENSED: ReadonlySet<string> = new Set([
@@ -38,10 +39,10 @@ const PRODUCER_DRINK: Readonly<Record<string, string>> = {
   blend_brand: "whisky",
 };
 
-function categoriesOf(term: Term): string[] {
+function categoriesOf(term: Term): TermCategory[] {
   if (SENSED.has(term.type)) return [COMMON];
   if (term.type === "producer") {
-    const drink = PRODUCER_DRINK[term.house ?? ""];
+    const drink = PRODUCER_DRINK[term.house ?? ""] as TermCategory | undefined;
     return drink ? [drink] : [];
   }
   const named = new Set(term.categories ?? []);

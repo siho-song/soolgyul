@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart';
+import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_contract.dart';
 import 'package:soolgyul/src/features/profile/data/account_deletion_gateway.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,6 +13,7 @@ import '../support/fake_supabase.dart';
 
 const _statePath = '/rest/v1/rpc/soolgyul_get_my_deletion_state';
 const _functionPath = '/functions/v1/account-deletion';
+const _restorePath = '/rest/v1/rpc/soolgyul_restore_my_account';
 
 http.Response _json(http.Request request, Object? body, [int status = 200]) =>
     http.Response(
@@ -47,20 +50,28 @@ void main() {
     proofLoads = 0;
   });
 
-  SupabaseAccountDeletionGateway gatewayFor(SupabaseClient client) =>
-      SupabaseAccountDeletionGateway(
-        client,
-        loadProviderProof: () async {
+  ContractAccountDeletionGateway gatewayFor(
+    SupabaseClient client, {
+    Future<Map<String, dynamic>> Function()? loadProviderProof,
+  }) => ContractAccountDeletionGateway(
+    SoolgyulApi(
+      supabaseApiCall(client),
+      server: Uri.parse('https://example.supabase.co'),
+    ),
+    loadProviderProof:
+        loadProviderProof ??
+        () async {
           proofLoads += 1;
           return <String, dynamic>{'provider': 'kakao', 'token': 'proof'};
         },
-      );
+    signOutHere: () => client.auth.signOut(scope: SignOutScope.local),
+  );
 
   Future<http.Response> respond(http.Request request) async {
     requests.add(request);
     return switch (request.url.path) {
       _statePath => _json(request, state),
-      _functionPath => functionReply(request),
+      _functionPath || _restorePath => functionReply(request),
       _ => _json(request, <String, Object?>{}, 404),
     };
   }
@@ -127,8 +138,6 @@ void main() {
       final call = requests.singleWhere((r) => r.url.path == _functionPath);
       expect(call.method, 'POST');
       expect(jsonDecode(call.body), <String, Object?>{
-        'action': 'request',
-        'confirmed': true,
         'proof': <String, Object?>{'provider': 'kakao', 'token': 'proof'},
       });
       expect(proofLoads, 1);
@@ -138,7 +147,7 @@ void main() {
     test('a login window closed without signing in asks nothing of the '
         'server, and reads as cancelled', () async {
       final client = await signedInClient();
-      final gateway = SupabaseAccountDeletionGateway(
+      final gateway = gatewayFor(
         client,
         loadProviderProof: () async =>
             throw const SocialAuthCancelledException(),
@@ -247,13 +256,27 @@ void main() {
     });
   });
 
-  test('restore asks the server function to restore', () async {
+  test('restore asks the server to restore, and a closed window reads as '
+      'such', () async {
     final gateway = gatewayFor(await signedInClient());
 
     await gateway.restore();
 
-    final call = requests.single;
-    expect(call.url.path, _functionPath);
-    expect(jsonDecode(call.body), <String, Object?>{'action': 'restore'});
+    expect(requests.single.url.path, _restorePath);
+
+    functionReply = (request) => _json(request, <String, Object?>{
+      'code': 'P0001',
+      'message': 'restore_window_closed',
+    }, 400);
+    await expectLater(
+      gateway.restore(),
+      throwsA(
+        isA<AccountDeletionException>().having(
+          (error) => error.message,
+          'message',
+          '계정 복구 가능 기간이 만료되었어요.',
+        ),
+      ),
+    );
   });
 }

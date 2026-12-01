@@ -7,31 +7,21 @@ import {
 import { styleKindLabel } from "../record_reading/dictionary/term_help.ts";
 import { type GlossaryTerm, glossaryTerm } from "./glossary.ts";
 import type { SavedTermsRepository } from "./repository.ts";
+import type {
+  GetMySavedTermsResponse,
+  SavedTermEntry,
+  SavedTermStyle,
+} from "../contract/api.g.ts";
 
 /** One kind of drink a place makes, as the reader saved it: 산 후안의 레드. */
-export type SavedStyle = {
-  /** The key the balloon saves it by: regional_style:san_juan_red. */
-  key: string;
-  /** 레드, 화이트, 스파클링. */
-  label: string;
-  description: string;
-  saved_at: string;
-};
+type SavedStyle = SavedTermStyle;
 
 /**
  * A saved term. A place is one term however many of its styles the reader
  * saved: its own explanation first (`intro`), then each saved style
- * (`parts`). `description` says the same in one text, for an app that knows
- * no parts.
+ * (`parts`). `description` says the same in one text.
  */
-export type SavedTerm = GlossaryTerm & {
-  saved_at: string;
-  /** The place's own explanation; null when the dictionary has none. */
-  intro?: string | null;
-  /** Whether the place itself was saved, apart from its styles. */
-  own?: boolean;
-  parts?: SavedStyle[];
-};
+type SavedTerm = SavedTermEntry;
 
 /** A save or its removal, as the app asks for it. */
 export type SavedTermChange = { key: string; saved: boolean };
@@ -88,7 +78,13 @@ function listed(
         ? regionByKey(row.term_key.slice(REGION.length))
         : null);
     if (!region) {
-      out.push({ ...term, saved_at: row.created_at });
+      out.push({
+        ...term,
+        saved_at: row.created_at,
+        intro: null,
+        own: true,
+        parts: [],
+      });
       continue;
     }
     const place = placeTerm(region, row.created_at);
@@ -97,18 +93,19 @@ function listed(
       continue;
     }
     const style = savedStyle(row.term_key)!;
-    place.parts!.push({
+    const part: SavedStyle = {
       key: row.term_key,
       label: styleKindLabel(style) ?? term.label,
       description: term.description,
       saved_at: row.created_at,
-    });
+    };
+    place.parts.push(part);
     if (!place.categories.length) place.categories = term.categories;
   }
   for (const place of places.values()) {
     place.description = [
       place.intro,
-      ...place.parts!.map((p) => `${p.label}: ${p.description}`),
+      ...place.parts.map((p) => `${p.label}: ${p.description}`),
     ].filter(Boolean).join("\n\n");
   }
   return out;
@@ -123,7 +120,7 @@ export async function savedTermsForUser(
   repository: SavedTermsRepository,
   userId: string,
   change?: SavedTermChange,
-): Promise<{ terms: SavedTerm[] }> {
+): Promise<GetMySavedTermsResponse> {
   // Like every signed-in endpoint, only an active account is answered.
   if (!await repository.accountActive(userId)) {
     throw new SoolgyulHttpError(403, "active_account_required");

@@ -57,13 +57,13 @@ void main() {
     expect(draft.copyWith(birthYear: 2001).canComplete, isFalse);
     expect(draft.copyWith(birthMonth: 4, birthDay: 31).canComplete, isFalse);
     expect(draft.copyWith(clearBirthDate: true).canComplete, isFalse);
-    final json = CompleteAccountRequest.fromDraft(
+    final request = CompleteAccountRequest.fromDraft(
       idempotencyKey: createUuidV4(),
       displayName: '테스터',
       draft: draft,
-    ).toJson();
-    expect(json['birth_date'], '2000-02-29');
-    expect(json['birth_year'], 2000);
+    );
+    expect(request.birthDate, DateTime(2000, 2, 29));
+    expect(request.birthYear, 2000);
   });
   test('gender is required and travels with the privacy agreement', () {
     final draft = AccountCompletionDraft(
@@ -74,17 +74,17 @@ void main() {
       termsAccepted: true,
       privacyAccepted: true,
     );
-    Map<String, dynamic> body(AccountCompletionDraft value) =>
+    CompleteAccountRequest request(AccountCompletionDraft value) =>
         CompleteAccountRequest.fromDraft(
           idempotencyKey: createUuidV4(),
           displayName: '테스터',
           draft: value,
-        ).toJson();
+        );
     expect(draft.canComplete, isFalse);
     final withGender = draft.copyWith(gender: ProfileGender.female);
     expect(withGender.canComplete, isTrue);
-    expect(body(withGender)['gender'], 'female');
-    expect(body(withGender)['gender_consent_accepted'], isTrue);
+    expect(request(withGender).gender, ProfileGender.female);
+    expect(request(withGender).genderConsentAccepted, isTrue);
     expect(withGender.copyWith(privacyAccepted: false).canComplete, isFalse);
   });
 
@@ -107,7 +107,7 @@ void main() {
     },
   );
 
-  test('account completion request pins policy versions and omits provider', () {
+  test('account completion request carries a fresh v4 key', () {
     final request = CompleteAccountRequest.fromDraft(
       idempotencyKey: createUuidV4(),
       displayName: '새사용자',
@@ -121,20 +121,14 @@ void main() {
         privacyAccepted: true,
       ),
     );
-    final body = request.toJson();
-
     expect(
-      body['idempotency_key'],
+      request.idempotencyKey,
       matches(
         RegExp(
           r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
         ),
       ),
     );
-    expect(body['terms_version'], AccountPolicyVersions.terms);
-    expect(body['privacy_version'], AccountPolicyVersions.privacy);
-    expect(body['marketing_version'], AccountPolicyVersions.marketing);
-    expect(body, isNot(contains('auth_provider')));
   });
 
   testWidgets(

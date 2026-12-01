@@ -1,27 +1,19 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/supabase/signed_in.dart';
+import '../../../core/contract/api.g.dart';
 
 abstract interface class MarketingConsentGateway {
   Future<bool> load();
   Future<bool> save(bool accepted);
 }
 
-class SupabaseMarketingConsentGateway implements MarketingConsentGateway {
-  SupabaseMarketingConsentGateway(this._client);
-  final SupabaseClient _client;
-
-  Future<bool> _call(String name, [Map<String, dynamic>? params]) async {
-    final userId = signedInUserId(_client);
-    final result = await _client.rpc(name, params: params);
-    if (_client.auth.currentUser?.id != userId || result is! bool) {
-      throw StateError('the marketing consent state could not be read');
-    }
-    return result;
-  }
+/// The marketing agreement through the contract's getMyMarketingConsent and
+/// setMyMarketingConsent.
+class ContractMarketingConsentGateway implements MarketingConsentGateway {
+  ContractMarketingConsentGateway(this._api);
+  final SoolgyulApi _api;
 
   @override
-  Future<bool> load() => _call('soolgyul_get_marketing_consent');
+  Future<bool> load() => _api.getMyMarketingConsent();
   @override
   Future<bool> save(bool accepted) =>
-      _call('soolgyul_set_marketing_consent', {'p_accepted': accepted});
+      _api.setMyMarketingConsent(accepted: accepted);
 }

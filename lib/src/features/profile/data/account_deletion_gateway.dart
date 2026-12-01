@@ -1,6 +1,4 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-
-import '../../../core/supabase/server_error_code.dart';
+import '../../../core/contract/api.g.dart';
 import '../../auth/data/social_auth_contract.dart';
 
 class AccountDeletionStatus {
@@ -10,19 +8,19 @@ class AccountDeletionStatus {
     this.canRestore = false,
     this.providerRevoked = false,
   });
+
+  factory AccountDeletionStatus.of(AccountDeletionState state) =>
+      AccountDeletionStatus(
+        state: state.deletionState.wire,
+        deadline: state.scheduledDeletionAt,
+        canRestore: state.restoreAvailable,
+        providerRevoked: state.providerRevoked,
+      );
+
   final String state;
   final DateTime? deadline;
   final bool canRestore;
   final bool providerRevoked;
-  factory AccountDeletionStatus.fromJson(Map<String, dynamic> json) =>
-      AccountDeletionStatus(
-        state: json['deletion_state'] as String,
-        deadline: DateTime.tryParse(
-          json['scheduled_deletion_at'] as String? ?? '',
-        ),
-        canRestore: json['restore_available'] == true,
-        providerRevoked: json['provider_revoked'] == true,
-      );
 }
 
 abstract interface class AccountDeletionGateway {
@@ -31,50 +29,53 @@ abstract interface class AccountDeletionGateway {
   Future<void> restore();
 }
 
-class SupabaseAccountDeletionGateway implements AccountDeletionGateway {
-  SupabaseAccountDeletionGateway(
-    this.client, {
+/// The withdrawal through the contract's getMyDeletionState,
+/// requestMyAccountDeletion and restoreMyAccount.
+class ContractAccountDeletionGateway implements AccountDeletionGateway {
+  ContractAccountDeletionGateway(
+    this._api, {
     required this.loadProviderProof,
+    required this.signOutHere,
   });
-  final SupabaseClient client;
+  final SoolgyulApi _api;
   final Future<Map<String, dynamic>> Function() loadProviderProof;
 
-  Future<AccountDeletionStatus> _call({Map<String, dynamic>? body}) async {
+  /// Drops this phone's copy of the session.
+  final Future<void> Function() signOutHere;
+
+  Future<AccountDeletionStatus> _changed(
+    Future<AccountDeletionState> Function() change,
+  ) async {
     try {
-      final result = await client.functions.invoke(
-        'account-deletion',
-        method: body == null ? HttpMethod.get : HttpMethod.post,
-        body: body,
-      );
-      return AccountDeletionStatus.fromJson(
-        Map<String, dynamic>.from(result.data as Map),
-      );
-    } on FunctionException catch (error) {
-      throw AccountDeletionException(switch (serverErrorCode(error)) {
-        'restore_window_closed' ||
-        'account_restore_unavailable' => '계정 복구 가능 기간이 만료되었어요.',
-        'provider_configuration_missing' =>
+      return AccountDeletionStatus.of(await change());
+    } on ApiFailure catch (error) {
+      throw AccountDeletionException(switch (error.code) {
+        final code?
+            when code == FailureCode.restoreWindowClosed.wire ||
+                code == FailureCode.accountRestoreUnavailable.wire =>
+          '계정 복구 가능 기간이 만료되었어요.',
+        final code?
+            when code == FailureCode.providerConfigurationMissing.wire =>
           '소셜 계정 연동 해제에 실패했어요. 문의하기를 이용해 주세요.',
-        'provider_identity_mismatch' => '현재 로그인된 소셜 계정과 일치하지 않아요.',
-        'linked_provider_review_required' =>
+        final code? when code == FailureCode.providerIdentityMismatch.wire =>
+          '현재 로그인된 소셜 계정과 일치하지 않아요.',
+        final code?
+            when code == FailureCode.linkedProviderReviewRequired.wire =>
           '복수의 소셜 계정이 연결되어 있어 계정을 바로 삭제하기 어려워요. 문의하기를 이용해 주세요.',
-        'provider_reauthentication_required' ||
-        'provider_verification_failed' => '본인 확인을 위해 소셜 로그인을 다시 진행해 주세요.',
+        final code?
+            when code == FailureCode.providerReauthenticationRequired.wire ||
+                code == FailureCode.providerVerificationFailed.wire =>
+          '본인 확인을 위해 소셜 로그인을 다시 진행해 주세요.',
         _ => '계정 삭제를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
       });
     }
   }
 
-  /// Read straight from the database: asking only needs the caller's own
-  /// session, so it skips the server function the changes go through.
   @override
   Future<AccountDeletionStatus> fetchStatus() async {
     try {
-      final state = await client.rpc('soolgyul_get_my_deletion_state');
-      return AccountDeletionStatus.fromJson(
-        Map<String, dynamic>.from(state as Map),
-      );
-    } on PostgrestException {
+      return AccountDeletionStatus.of(await _api.getMyDeletionState());
+    } on ApiFailure {
       throw const AccountDeletionException('계정 상태를 확인하지 못했어요. 다시 시도해 주세요.');
     }
   }
@@ -82,18 +83,18 @@ class SupabaseAccountDeletionGateway implements AccountDeletionGateway {
   @override
   Future<void> requestDeletion() async {
     final previous = await fetchStatus();
-    if (previous.state == 'purged') {
+    if (previous.state == DeletionState.purged.wire) {
       throw const AccountDeletionException('이미 삭제가 완료된 계정이에요.');
     }
     final proof = previous.providerRevoked
         ? <String, dynamic>{}
         : await _loadProof();
-    await _call(body: {'action': 'request', 'confirmed': true, 'proof': proof});
+    await _changed(() => _api.requestMyAccountDeletion(proof: proof));
     // The server has ended every session; this phone's copy goes too. The
     // client drops it before it tells the server, so a refusal or a timeout
     // there changes nothing, and the withdrawal stays scheduled either way.
     try {
-      await client.auth.signOut(scope: SignOutScope.local);
+      await signOutHere();
     } catch (_) {}
   }
 
@@ -109,7 +110,7 @@ class SupabaseAccountDeletionGateway implements AccountDeletionGateway {
 
   @override
   Future<void> restore() async {
-    await _call(body: {'action': 'restore'});
+    await _changed(_api.restoreMyAccount);
   }
 }
 

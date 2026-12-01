@@ -100,11 +100,11 @@ const env = (
 }[name]);
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
-function req(body?: unknown, authorized = true) {
+function req(body: unknown = { proof: {} }, authorized = true) {
   return new Request("https://edge.test", {
-    method: body ? "POST" : "GET",
+    method: "POST",
     headers: authorized ? { Authorization: "Bearer user" } : {},
-    body: body ? JSON.stringify(body) : undefined,
+    body: JSON.stringify(body),
   });
 }
 Deno.test("account deletion verifies authentication and does not log or return upstream errors", async () => {
@@ -160,8 +160,6 @@ Deno.test("deletion confirms owner proof, schedules, revokes and marks current g
   }) as typeof fetch;
   const result = await handleAccountDeletion(
     req({
-      action: "request",
-      confirmed: true,
       user_id: "attacker",
       proof: { access_token: "temporary" },
     }),
@@ -218,8 +216,6 @@ function googleDeletion(answers: Record<string, () => Response> = {}) {
   const run = () =>
     handleAccountDeletion(
       req({
-        action: "request",
-        confirmed: true,
         proof: { access_token: "temporary" },
       }),
       env,
@@ -274,19 +270,6 @@ Deno.test("a database that is down answers 503, a refusal 409", async () => {
     assert((await result.json()).error_code === code);
     assert(!calls.some((path) => path.endsWith("/revoke")), "nothing revoked");
   }
-  const restore = await handleAccountDeletion(
-    req({ action: "restore" }),
-    env,
-    (async (url: string | URL | Request) =>
-      String(url).endsWith("/auth/v1/user")
-        ? response({ id: "owner" })
-        : response(
-          { code: "P0001", message: "restore_window_closed" },
-          400,
-        )) as typeof fetch,
-  );
-  assert(restore.status === 409);
-  assert((await restore.json()).error_code === "restore_window_closed");
 });
 Deno.test("an Apple id_token that does not decode is an identity mismatch", async () => {
   const appleEnv = (name: string) => ({

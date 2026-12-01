@@ -24,7 +24,15 @@ export type FailureCode =
   | "judgment_not_found"
   | "discovery_event_invalid"
   | "photo_invalid"
-  | "label_search_unavailable";
+  | "label_search_unavailable"
+  | "restore_window_closed"
+  | "account_restore_unavailable"
+  | "provider_configuration_missing"
+  | "provider_identity_mismatch"
+  | "linked_provider_review_required"
+  | "provider_reauthentication_required"
+  | "provider_verification_failed"
+  | "inquiry_rate_limited";
 
 export type TastingNote = {
   appearance: string | null;
@@ -534,6 +542,107 @@ export type LabelFindAnswer = {
   back_side: boolean;
 };
 
+export type AppPlatform = "ios" | "android" | "web";
+
+export type AppGateState = "open" | "update_required" | "maintenance";
+
+export type AppGate = {
+  state: AppGateState;
+  notice: string | null;
+};
+
+export type PublishedPost = {
+  id: string;
+  body: string;
+  instagram_url: string | null;
+  published_at: string;
+  photos: PostPhoto[];
+  interest_keys: string[];
+};
+
+export type PostPhoto = {
+  id: string;
+  url: string | null;
+  asset_path: string | null;
+};
+
+export type SavedTermsAnswer = {
+  terms: SavedTermEntry[];
+};
+
+export type TermCategory =
+  | "common"
+  | "wine"
+  | "whisky"
+  | "sake"
+  | "korean_traditional";
+
+export type SavedTermEntry = {
+  key: string;
+  label: string;
+  kind: string;
+  description: string;
+  categories: TermCategory[];
+  saved_at: string;
+  intro: string | null;
+  own: boolean;
+  parts: SavedTermStyle[];
+};
+
+export type SavedTermStyle = {
+  key: string;
+  label: string;
+  description: string;
+  saved_at: string;
+};
+
+export type DeletionState = "active" | "scheduled" | "purged";
+
+export type AccountDeletionState = {
+  deletion_state: DeletionState;
+  requested_at: string | null;
+  scheduled_deletion_at: string | null;
+  restore_available: boolean;
+  provider_revoked: boolean;
+};
+
+export type Gender = "male" | "female" | "other";
+
+export type ProfileStatus = {
+  profile_complete: boolean;
+  display_name: string | null;
+  age_19_or_over_confirmed: boolean;
+  terms_version: string | null;
+  privacy_version: string | null;
+  marketing_opt_in: boolean;
+  deletion_state: DeletionState;
+};
+
+export type ProfilePreferences = {
+  display_name: string | null;
+  gender: Gender | null;
+  interest_group_keys: string[];
+};
+
+export type DisplayNameAnswer = {
+  display_name: string;
+};
+
+export type DrinkInterestsAnswer = {
+  interest_group_keys: string[];
+};
+
+export type SupportInquiryType = "bug" | "usage" | "suggestion" | "other";
+
+export type SupportPhotoFormat = "jpg" | "png" | "webp";
+
+export type SupportPhotoUpload = {
+  photo: string;
+  upload_url: string;
+};
+
+export type PushPlatform = "ios" | "android";
+
 export type GetMyTastingNoteRequest = {
   p_record_id: string;
 };
@@ -691,3 +800,101 @@ export type KeepMyFitJudgmentRequest = {
   judgment_id?: string | null;
 };
 export type KeepMyFitJudgmentResponse = string | null;
+
+export type GetAppGateRequest = {
+  p_platform: AppPlatform;
+  p_installed_version?: string | null;
+};
+export type GetAppGateResponse = AppGate;
+
+export type GetPublishedPostsRequest = Record<string, never>;
+export type GetPublishedPostsResponse = PublishedPost[];
+
+export type GetMySavedTermsRequest = Record<string, never>;
+export type GetMySavedTermsResponse = SavedTermsAnswer;
+
+export type SetMySavedTermRequest = {
+  key: string;
+  saved: boolean;
+};
+export type SetMySavedTermResponse = SavedTermsAnswer;
+
+export type GetMyDeletionStateRequest = Record<string, never>;
+export type GetMyDeletionStateResponse = AccountDeletionState;
+
+export type RequestMyAccountDeletionRequest = {
+  proof: Record<string, unknown>;
+};
+export type RequestMyAccountDeletionResponse = AccountDeletionState;
+
+export type RestoreMyAccountRequest = Record<string, never>;
+export type RestoreMyAccountResponse = AccountDeletionState;
+
+export type GetMyProfileStatusRequest = Record<string, never>;
+export type GetMyProfileStatusResponse = ProfileStatus;
+
+export type CompleteMyProfileRequest = {
+  idempotency_key: string;
+  display_name: string;
+  birth_year: number;
+  birth_date: string;
+  gender?: Gender | null;
+  gender_consent_accepted?: boolean;
+  age_19_or_over_confirmed: boolean;
+  terms_version: string;
+  privacy_version: string;
+  marketing_version: string;
+  terms_accepted: boolean;
+  privacy_accepted: boolean;
+  marketing_opt_in: boolean;
+};
+export type CompleteMyProfileResponse = ProfileStatus;
+
+export type GetMyMarketingConsentRequest = Record<string, never>;
+export type GetMyMarketingConsentResponse = boolean;
+
+export type SetMyMarketingConsentRequest = {
+  p_accepted: boolean;
+};
+export type SetMyMarketingConsentResponse = boolean;
+
+export type GetMyProfilePreferencesRequest = Record<string, never>;
+export type GetMyProfilePreferencesResponse = ProfilePreferences;
+
+export type UpdateMyDisplayNameRequest = {
+  p_display_name: string;
+};
+export type UpdateMyDisplayNameResponse = DisplayNameAnswer;
+
+export type ReplaceMyDrinkInterestsRequest = {
+  p_interest_group_keys: string[];
+};
+export type ReplaceMyDrinkInterestsResponse = DrinkInterestsAnswer;
+
+export type GetSupportPhotoUploadRequest = {
+  p_inquiry_id: string;
+  p_index: number;
+  p_sha256: string;
+  p_format: SupportPhotoFormat;
+};
+export type GetSupportPhotoUploadResponse = SupportPhotoUpload;
+
+export type SubmitSupportInquiryRequest = {
+  p_id: string;
+  p_inquiry_type: SupportInquiryType;
+  p_reply_email: string;
+  p_content: string;
+  p_attachment_paths: string[];
+};
+export type SubmitSupportInquiryResponse = string;
+
+export type RegisterMyPushDeviceRequest = {
+  p_token: string;
+  p_platform: PushPlatform;
+};
+export type RegisterMyPushDeviceResponse = void;
+
+export type ForgetMyPushDeviceRequest = {
+  p_token: string;
+};
+export type ForgetMyPushDeviceResponse = void;

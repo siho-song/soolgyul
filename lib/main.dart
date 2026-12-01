@@ -29,19 +29,19 @@ import 'src/features/auth/data/social_auth_service.dart';
 import 'src/features/catalog/data/discovery_events.dart';
 import 'src/features/catalog/data/remembered_catalog_search.dart';
 import 'src/features/catalog/data/contract_catalog_search_gateway.dart';
-import 'src/features/editorial/data/supabase_editorial_article_gateway.dart';
+import 'src/features/editorial/data/contract_editorial_article_gateway.dart';
 import 'src/features/preferences/data/contract_preference_history_gateway.dart';
-import 'src/features/profile/data/supabase_profile_preferences_gateway.dart';
-import 'src/features/glossary/data/supabase_saved_terms_gateway.dart';
+import 'src/features/profile/data/contract_profile_preferences_gateway.dart';
+import 'src/features/glossary/data/contract_saved_terms_gateway.dart';
 import 'src/features/taste_fit/data/contract_saved_drinks_gateway.dart';
-import 'src/features/profile/data/supabase_support_inquiry_gateway.dart';
+import 'src/features/profile/data/contract_support_inquiry_gateway.dart';
 import 'src/features/notifications/data/firebase_phone_notifications.dart';
 import 'src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'src/features/notifications/data/notification_access.dart';
 import 'src/features/notifications/data/phone_notification_access.dart';
 import 'src/features/notifications/data/notification_prompt_memory.dart';
 import 'src/features/profile/data/marketing_consent_gateway.dart';
-import 'src/features/profile/data/supabase_account_completion_gateway.dart';
+import 'src/features/profile/data/contract_account_completion_gateway.dart';
 import 'src/features/profile/data/account_deletion_gateway.dart';
 import 'src/features/records/data/contract_tasting_note_gateway.dart';
 import 'src/features/taste_card/data/supabase_taste_card_gateway.dart';
@@ -136,24 +136,33 @@ Future<Widget> _startApp() async {
     supabaseClient,
     returnLinks: _onPhone ? AppLinks().uriLinkStream : null,
   );
+  // The server's operations as the contract (contracts/openapi.yaml) names
+  // them.
+  final api = SoolgyulApi(
+    supabaseApiCall(supabaseClient),
+    server: Uri.parse(AppConfig.supabaseUrl),
+  );
   final platform = kIsWeb
-      ? 'web'
+      ? AppPlatform.web
       : defaultTargetPlatform == TargetPlatform.iOS
-      ? 'ios'
-      : 'android';
+      ? AppPlatform.ios
+      : AppPlatform.android;
   final installed = kIsWeb ? null : await _installedApp();
   return AppGateView(
-    load: () => loadAppGate(supabaseClient, platform),
-    installedVersion: installed?.version,
+    load: appGateFrom(
+      api,
+      platform: platform,
+      installedVersion: installed?.version,
+    ),
     storeAddress: switch (platform) {
-      'ios' => AppConfig.appStoreUrl,
-      'android' when AppConfig.playStoreUrl.isNotEmpty =>
+      AppPlatform.ios => AppConfig.appStoreUrl,
+      AppPlatform.android when AppConfig.playStoreUrl.isNotEmpty =>
         AppConfig.playStoreUrl,
-      'android' when installed != null =>
+      AppPlatform.android when installed != null =>
         'https://play.google.com/store/apps/details?id=${installed.packageName}',
       _ => null,
     },
-    child: _app(supabaseClient, savedViews, socialAuth),
+    child: _app(supabaseClient, api, savedViews, socialAuth),
   );
 }
 
@@ -169,15 +178,10 @@ Future<PackageInfo?> _installedApp() async {
 
 Widget _app(
   SupabaseClient supabaseClient,
+  SoolgyulApi api,
   SavedViewFiles savedViews,
   SocialAuthService socialAuth,
 ) {
-  // The server's operations as the contract (contracts/openapi.yaml) names
-  // them.
-  final api = SoolgyulApi(
-    supabaseApiCall(supabaseClient),
-    server: Uri.parse(AppConfig.supabaseUrl),
-  );
   // One gateway makes and opens the cards and corrects their answers.
   final tasteCard = SupabaseTasteCardGateway(
     supabaseClient,
@@ -190,28 +194,36 @@ Widget _app(
         ? _readInstallReferrerOnce
         : null,
     socialAuthGateway: socialAuth,
-    accountDeletionGateway: SupabaseAccountDeletionGateway(
-      supabaseClient,
+    accountDeletionGateway: ContractAccountDeletionGateway(
+      api,
       loadProviderProof: socialAuth.prepareDeletionProof,
+      signOutHere: () => supabaseClient.auth.signOut(scope: SignOutScope.local),
     ),
     cardCountLoader: () async => (await api.getMyRecordSummary()).cardCount,
     savedDrinksGateway: ContractSavedDrinksGateway(api),
-    savedTermsGateway: SupabaseSavedTermsGateway(supabaseClient),
+    savedTermsGateway: ContractSavedTermsGateway(
+      api,
+      account: () => supabaseClient.auth.currentUser?.id,
+    ),
     tastingNoteGateway: ContractTastingNoteGateway(api),
     sensoryQuestionnaireLoader: sensoryQuestionnaireFrom(api),
-    supportInquiryGateway: SupabaseSupportInquiryGateway(supabaseClient),
-    marketingConsentGateway: SupabaseMarketingConsentGateway(supabaseClient),
-    notificationAccess: _notifications(supabaseClient),
+    supportInquiryGateway: ContractSupportInquiryGateway(
+      api,
+      supabaseApiUpload(supabaseClient),
+      account: () => supabaseClient.auth.currentUser?.id,
+    ),
+    marketingConsentGateway: ContractMarketingConsentGateway(api),
+    notificationAccess: _notifications(supabaseClient, api),
     notificationPromptMemory: DeviceNotificationPromptMemory(
       accountId: () => supabaseClient.auth.currentUser?.id,
     ),
-    profilePreferencesGateway: SupabaseProfilePreferencesGateway(
-      supabaseClient,
+    profilePreferencesGateway: ContractProfilePreferencesGateway(
+      api,
       saved: savedViews,
     ),
-    accountCompletionGateway: SupabaseAccountCompletionGateway(supabaseClient),
-    editorialArticleGateway: SupabaseEditorialArticleGateway(
-      supabaseClient,
+    accountCompletionGateway: ContractAccountCompletionGateway(api),
+    editorialArticleGateway: ContractEditorialArticleGateway(
+      api,
       saved: savedViews,
     ),
     catalogSearchGateway: RememberedCatalogSearch(
@@ -279,7 +291,7 @@ Stream<Uri>? _incomingLinks() {
 /// build started with `SOOL_NOTIFICATIONS=pretend` (or `blocked`) pretends
 /// them instead, to look at the question and the settings row without
 /// asking the phone.
-NotificationAccess? _notifications(SupabaseClient client) {
+NotificationAccess? _notifications(SupabaseClient client, SoolgyulApi api) {
   if (kIsWeb) return null;
   const mode = String.fromEnvironment('SOOL_NOTIFICATIONS');
   if (kDebugMode && mode.isNotEmpty) {
@@ -291,7 +303,7 @@ NotificationAccess? _notifications(SupabaseClient client) {
   }
   return PhoneNotificationAccess(
     phone: FirebasePhoneNotifications(),
-    registry: SupabasePushDeviceRegistry(client),
+    registry: ContractPushDeviceRegistry(api),
     accountId: () => client.auth.currentUser?.id,
   );
 }
