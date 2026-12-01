@@ -115,7 +115,8 @@
           "marks": [
             {
               "label": "체리",
-              "felt": "liked"
+              "felt": "liked",
+              "aroma_key": "cherry"
             }
           ]
         },
@@ -124,7 +125,8 @@
           "marks": [
             {
               "label": "오크",
-              "felt": "burden"
+              "felt": "burden",
+              "aroma_key": "oak"
             }
           ]
         }

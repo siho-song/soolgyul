@@ -20,12 +20,20 @@ const Map<String, Object?> contractExample = <String, Object?>{
       'tags': <String>['#상큼한_과일향', '#침고이는_산미', '#부드러운_목넘김'],
       'sentence':
           '평소 민지님께서 좋아하신 상큼한 과일 향, 산뜻한 산미, 부드러운 목넘김을 갖고 있는 술이라 시도해 보셔도 괜찮아요.',
-      'levels': <String, Object?>{
-        'sweetness': 1,
-        'acidity': 5,
-        'astringency': 1,
-        'body': 2,
-      },
+      'gauges': <Object?>[
+        <String, Object?>{
+          'axis': 'sweetness',
+          'label': '당도',
+          'level': 1,
+          'ends': null,
+        },
+        <String, Object?>{
+          'axis': 'body',
+          'label': '바디',
+          'level': 2,
+          'ends': <String>['라이트', '풀'],
+        },
+      ],
       'facts': <Object?>[
         <String, Object?>{
           'kind': 'producer',
@@ -84,12 +92,13 @@ void main() {
     ]);
     expect(verdict.facts.first.key, 'producer:cloudy_bay');
     expect(verdict.facts.last.description, isNull);
-    expect(verdict.levels, <String, int>{
-      'sweetness': 1,
-      'acidity': 5,
-      'astringency': 1,
-      'body': 2,
-    });
+    expect(
+      <(String, int)>[
+        for (final gauge in verdict.gauges) (gauge.label, gauge.level),
+      ],
+      <(String, int)>[('당도', 1), ('바디', 2)],
+    );
+    expect(verdict.gauges.last.ends, <String>['라이트', '풀']);
   });
 
   test('a reader without a card is told what the server says', () async {

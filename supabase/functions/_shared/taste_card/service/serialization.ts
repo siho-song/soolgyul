@@ -364,10 +364,13 @@ function parseNoteMarks(value: unknown, path: string): TasteCardNoteMark[] {
   return array(value, path).map((item, index) => {
     const at = `${path}[${index}]`;
     const mark = record(item, at);
-    exactKeys(mark, ["label", "felt"], at);
+    optionalKeys(mark, ["label", "felt"], ["aroma_key"], at);
     return {
       label: nonEmpty(mark.label, `${at}.label`),
       felt: parseNoteFelt(mark.felt, `${at}.felt`),
+      ...("aroma_key" in mark
+        ? { aroma_key: nullableString(mark.aroma_key, `${at}.aroma_key`) }
+        : {}),
     };
   });
 }

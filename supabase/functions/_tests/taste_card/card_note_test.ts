@@ -103,12 +103,16 @@ Deno.test("note: a red wine's sheet holds the bottle's rows, what was named and 
   same(note.nose, [
     {
       label: "마음에 들었어요",
-      marks: [{ label: "체리", felt: "liked" }, {
+      marks: [{ label: "체리", felt: "liked", aroma_key: "cherry" }, {
         label: "바닐라",
         felt: "liked",
+        aroma_key: "vanilla",
       }],
     },
-    { label: "부담됐어요", marks: [{ label: "가죽", felt: "burden" }] },
+    {
+      label: "부담됐어요",
+      marks: [{ label: "가죽", felt: "burden", aroma_key: "leather" }],
+    },
   ]);
   // One row per gauge of the sheet, in its order: the bottle's own level
   // (mark), the step the reader set (level) and its word (said). A step
@@ -177,7 +181,7 @@ Deno.test("note: 붉은 체리 is no name of its own: a record that answered it,
   const note = writeNote(record, readRecord(record), NO_BOTTLE);
   same(note.nose, [{
     label: "마음에 들었어요",
-    marks: [{ label: "체리", felt: "liked" }],
+    marks: [{ label: "체리", felt: "liked", aroma_key: "cherry" }],
   }]);
   // 향신료 is offered no more and is shown as no other word: a record that
   // answered it still passes the check, and the answer says nothing.

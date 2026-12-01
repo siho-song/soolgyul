@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'gauge_definitions.dart';
 import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/sensory/sensory_gauges.dart';
 import 'package:soolgyul/src/core/sensory/sensory_meanings.dart';
 import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
-import 'package:soolgyul/src/features/onboarding/data/dictionary_views.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 
 /// Reads a bundled JSON asset from the repository, relative to its root.
@@ -37,7 +37,7 @@ SensoryQuestionnaireData questionnaireData(String category, [String? kind]) =>
 OnboardingAromaMenu aromaMenuFor(String category, [String? kind]) =>
     questionnaireData(category, kind).aromaMenu;
 
-/// The bundled gauge definitions, which the server reads too.
+/// The questionnaire's gauge sheet, read as the server reads it.
 SensoryGaugeDefinitions gaugeDefinitions() => SensoryGaugeDefinitions.fromJson(
   readJsonAsset('catalog/sensory/gauge-definitions.json'),
 );
@@ -46,9 +46,11 @@ SensoryGaugeDefinitions gaugeDefinitions() => SensoryGaugeDefinitions.fromJson(
 GaugeSet gaugesFor(String? category, [String? style]) =>
     gaugeDefinitions().forDrink(category, style);
 
-/// The aromas a reader may pick, by the bundled dictionary's words.
-Map<String, String> offeredAromas() =>
-    offeredAromaLabels(readJsonAsset('catalog/dictionary/senses.json'));
+/// The aromas a reader may pick, by their words, as the server offers them.
+Map<String, String> offeredAromas() => <String, String>{
+  for (final aroma in servedQuestionnaire('wine', 'red_wine').aromas)
+    aroma.key: aroma.label,
+};
 
 /// The registry of every aroma a reader may pick.
 SensoryMeaningRegistry sensoryRegistry() =>

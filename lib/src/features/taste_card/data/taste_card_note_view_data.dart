@@ -199,10 +199,15 @@ class TasteCardNoteMarkViewData {
   const TasteCardNoteMarkViewData({
     required this.label,
     this.felt = TasteCardNoteFelt.noticed,
+    this.aromaKey,
   }) : assert(label != '');
 
   final String label;
   final TasteCardNoteFelt felt;
+
+  /// The aroma's dictionary key, whose picture is drawn beside it; null for
+  /// a mark that is no aroma.
+  final String? aromaKey;
 }
 
 /// One row of 맛 밸런스 or 여운 밸런스: the bottle's own level and what the

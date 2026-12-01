@@ -16,6 +16,13 @@ class AromaPicture extends StatelessWidget {
   static Widget? of(OnboardingAromaChip? chip, {required double size}) =>
       chip == null ? null : AromaPicture(chip, size: size);
 
+  /// The picture of the aroma whose dictionary key is [aromaKey], or null
+  /// for no key.
+  static Widget? ofKey(String? aromaKey, {required double size}) =>
+      aromaKey == null
+      ? null
+      : AromaPicture(OnboardingAromaChip(aromaKey), size: size);
+
   final OnboardingAromaChip chip;
   final double size;
 

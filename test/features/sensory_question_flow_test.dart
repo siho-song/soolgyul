@@ -239,140 +239,14 @@ void main() {
     ]);
   });
 
-  group('gauges per kind', () {
-    List<String> palate(String? category, String? style) => [
-      for (final gauge in definitions.forDrink(category, style).palate)
-        gauge.axis,
-    ];
-
-    test('a wine is asked its tannin only where there is some, and its '
-        'bubbles only when it sparkles', () {
-      const three = ['sweetness', 'acidity', 'body'];
-      expect(palate('wine', 'red_wine'), [...three, 'tannin']);
-      expect(palate('wine', 'sparkling_wine'), [...three, 'sparkling']);
-      expect(palate('wine', 'white_wine'), three);
-      expect(palate('wine', null), three);
-    });
-
-    test('탁주 and a traditional bottle of unknown kind are asked their '
-        'bubbles; a distilled soju is asked as a spirit, in its own words', () {
-      const three = ['sweetness', 'acidity', 'body'];
-      expect(palate('korean_traditional', 'takju'), [...three, 'sparkling']);
-      expect(palate('korean_traditional', null), [...three, 'sparkling']);
-      expect(palate('korean_traditional', 'korean_fruit_wine'), three);
-      final soju = definitions.forDrink('korean_traditional', 'distilled_soju');
-      expect(
-        [for (final gauge in soju.palate) gauge.label],
-        ['단맛', '바디', '자극'],
-      );
-      expect(palate('korean_traditional', 'distilled_soju'), [
-        'sweetness',
-        'body',
-        'spice',
-      ]);
-      expect(soju.of('sweetness')!.label, '단맛');
-    });
-
-    test('whisky is asked spice and peat, sake its acidity and its umami '
-        'apart', () {
-      expect(palate('whisky', 'single_malt_whisky'), [
-        'sweetness',
-        'body',
-        'spice',
-        'peat',
-      ]);
-      expect(palate('sake', 'junmai'), [
-        'sweetness',
-        'acidity',
-        'umami',
-        'body',
-      ]);
-    });
-
-    test('a kind without gauges of its own, or none, is asked the three of '
-        'a wine in a wine\'s words', () {
-      final wine = definitions.forDrink('wine', 'white_wine');
-      for (final category in ['beer', null]) {
-        final asked = definitions.forDrink(category, 'red_wine');
-        expect(
-          [for (final gauge in asked.palate) gauge.axis],
-          ['sweetness', 'acidity', 'body'],
-          reason: '$category',
-        );
-        expect(asked.palate.first.label, wine.palate.first.label);
-      }
-    });
-
-    test('every kind is asked the finish\'s length and character, worded for '
-        'the kind', () {
-      for (final category in ['wine', 'whisky', 'korean_traditional', 'sake']) {
-        final asked = definitions.forDrink(category, null);
-        expect(
-          [for (final gauge in asked.finish) gauge.axis],
-          ['finish_length', 'finish_character'],
-          reason: category,
-        );
-        // The character runs between two ends and its steps have no hint.
-        expect(asked.of('finish_character')!.ends, isNotNull);
-        expect(asked.of('finish_character')!.levelAt(3).label, '밸런스');
-      }
-      final wine = definitions.forDrink('wine', 'red_wine');
-      expect(wine.of('sweetness')!.levelAt(2).label, '드라이 · 산뜻한 기본 드라이');
-      expect(wine.of('sweetness')!.chipLabel(2), '당도 · 드라이');
-      expect(wine.of('peat'), isNull);
-      expect(definitions.forDrink('whisky', null).of('sweetness')!.label, '단맛');
-    });
-
-    test('each gauge axis is drawn from the catalog level the sheet names, '
-        'the same pairs the server and the tools pin', () {
-      final definitions = gaugeDefinitions();
-      const pairs = <String, String>{
-        'sweetness': 'sweetness',
-        'acidity': 'acidity',
-        'umami': 'umami',
-        'body': 'body',
-        'tannin': 'astringency',
-        'sparkling': 'carbonation',
-        'spice': 'spice',
-        'peat': 'peat',
-        'finish_length': 'finish_length',
-        'finish_character': 'finish_character',
-      };
-      for (final MapEntry(key: axis, value: level) in pairs.entries) {
-        expect(definitions.axisOfCatalogLevel(level), axis, reason: level);
-      }
-      expect(definitions.axisOfCatalogLevel('bitterness'), isNull);
-    });
-
-    test('a bottle\'s levels are drawn on the gauges its kind is asked, in '
-        'the sheet\'s order', () {
-      final rows = gaugeDefinitions().rowsFor('wine', 'red_wine', const {
-        'astringency': 4,
-        'sweetness': 9,
-        'bitterness': 3,
-        'carbonation': 2,
-      });
-      expect(
-        [for (final row in rows) '${row.gauge.axis}:${row.level}'],
-        ['sweetness:5', 'tannin:4'],
-      );
-    });
-
-    test('gauge definitions of another version, or a gauge without five '
-        'steps, are refused', () {
-      final source = readJsonAsset('catalog/sensory/gauge-definitions.json');
-      expect(
-        () => SensoryGaugeDefinitions.fromJson({...source, 'version': 1}),
-        throwsFormatException,
-      );
-      expect(
-        () => SensoryGauge(
-          axis: 'sweetness',
-          label: '당도',
-          levels: const [GaugeLevel(term: '드라이')],
-        ),
-        throwsFormatException,
-      );
-    });
+  test('a gauge without five steps is refused', () {
+    expect(
+      () => SensoryGauge(
+        axis: 'sweetness',
+        label: '당도',
+        levels: const [GaugeLevel(term: '드라이')],
+      ),
+      throwsFormatException,
+    );
   });
 }

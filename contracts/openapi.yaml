@@ -1837,6 +1837,7 @@ components:
       properties:
         label: { type: string }
         felt: { $ref: '#/components/schemas/TasteCardNoteFelt' }
+        aroma_key: { type: [string, 'null'], description: "The aroma's dictionary key, whose picture the app draws beside it; null or left out for a mark that is no aroma." }
     TasteCardNoteFelt:
       description: How the reader took a thing of the note; noticed for one named without saying.
       type: string
@@ -1977,7 +1978,7 @@ components:
     TasteFitVerdict:
       type: object
       description: How one drink fits the member's cards.
-      required: [drink_id, badge, shown, rank, headline, tags, sentence, levels, facts]
+      required: [drink_id, badge, shown, rank, headline, tags, sentence, gauges, facts]
       additionalProperties: false
       properties:
         drink_id: { type: string, format: uuid }
@@ -1990,14 +1991,27 @@ components:
         headline: { type: string }
         tags: { type: array, items: { type: string } }
         sentence: { type: string }
-        levels:
-          type: object
-          description: The bottle's levels 1 to 5 by gauge key, only those it has.
-          additionalProperties: { type: integer }
+        gauges:
+          type: array
+          description: The bottle's own levels on the gauges a record of its kind is asked, in the questionnaire's order; a gauge the bottle has no level of is left out.
+          items: { $ref: '#/components/schemas/TasteFitGauge' }
         facts:
           type: array
           description: Producer, grape, region and process, in the order shown.
           items: { $ref: '#/components/schemas/TasteFitFact' }
+    TasteFitGauge:
+      type: object
+      description: One gauge of a drink's page, worded for the drink's kind.
+      required: [axis, label, level, ends]
+      additionalProperties: false
+      properties:
+        axis: { type: string }
+        label: { type: string, description: '당도, 질감 · 무게감.' }
+        level: { type: integer, minimum: 1, maximum: 5 }
+        ends:
+          type: [array, 'null']
+          description: The words under the bar's two ends, low then high, on an axis that runs between two characters; null otherwise.
+          items: { type: string }
     TasteFitAnswer:
       type: object
       required: [has_cards, no_cards_note, verdicts]

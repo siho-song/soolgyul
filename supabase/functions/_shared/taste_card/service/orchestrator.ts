@@ -5,7 +5,7 @@ import {
   categoryLabel,
 } from "../../record_reading/record/record_builder.ts";
 import { withCardTerms } from "../writing/help_balloons.ts";
-import { withNoteWords } from "../summary/note_redraw.ts";
+import { withAromaKeys, withNoteWords } from "../summary/note_redraw.ts";
 import { CARD_ENGINE_VERSION, writeCard } from "../writing/card_text.ts";
 import { lookOffered, withLookChosen, writeNote } from "../summary/note.ts";
 import type { SensoryRecord } from "../../record_reading/record/sensory_record.ts";
@@ -60,7 +60,10 @@ const RETRY_AFTER_MS = 30_000;
 
 /** The stored view with the dictionary's explanations of its words attached. */
 function explained(stored: TasteCardResultEnvelope): TasteCardResultEnvelope {
-  return { ...stored, view: withNoteWords(withCardTerms(stored.view)) };
+  return {
+    ...stored,
+    view: withAromaKeys(withNoteWords(withCardTerms(stored.view))),
+  };
 }
 
 export async function createTasteCardResult(
