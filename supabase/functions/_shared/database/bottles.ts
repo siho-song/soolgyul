@@ -1,6 +1,6 @@
 /**
  * The catalog's rows of a published bottle: its item and its tasting profile.
- * The card, the records read for 취향 조각 and 나에게 맞는 술 찾기, and the
+ * The card, the records read for 나에게 맞는 술 찾기, and the
  * bottles 맞는 술 찾기 is asked about all read a bottle here, so they read the
  * same columns of the same rows.
  */

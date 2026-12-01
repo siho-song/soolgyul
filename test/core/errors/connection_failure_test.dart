@@ -22,7 +22,7 @@ void main() {
     StateError('a field is missing'),
     const FormatException('bad row'),
     const PostgrestException(message: 'permission denied', code: '42501'),
-    const ServerFailure(503, 'GET', '/rest/v1/taste_letters'),
+    const ServerFailure(503, 'GET', '/rest/v1/drink_records'),
   ];
 
   test('no route, a broken socket and a time limit run out are connection '

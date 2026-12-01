@@ -1,10 +1,10 @@
 /**
  * The account's records as they were answered, for the parts that count
- * across records (the taste letters, the fit).
+ * across records (the fit).
  *
  * They are read from the answers and from the catalog as it is now, never
  * from what a card stored. A card is the text of its day: it may be reshaped
- * or rewritten without reaching the letters or the fit, and a change to how
+ * or rewritten without reaching the fit, and a change to how
  * answers are read reaches every record at once.
  */
 import { readPublishedBottles } from "../database/bottles.ts";

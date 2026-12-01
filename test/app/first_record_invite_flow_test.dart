@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
-import 'package:soolgyul/src/features/home/data/taste_letters.dart';
 import 'package:soolgyul/src/features/home/presentation/home_screens.dart';
+import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
@@ -22,15 +22,22 @@ const _readyAccount = AccountCompletionStatus(
   deletionState: 'active',
 );
 
-/// The letters of a member with [records] records.
-class _Letters implements TasteLettersGateway {
-  _Letters(this.records);
+/// The records of a member with [records] records, the newest made on
+/// 30 November 2026.
+class _History implements PreferenceHistoryGateway {
+  _History(this.records);
   final int records;
 
   @override
-  Future<TasteLettersSnapshot> load() async => TasteLettersSnapshot(
-    state: TasteLettersState(axes: const {}, recordCount: records),
-  );
+  Future<DateTime?> latestRecordedAt() async =>
+      records == 0 ? null : DateTime(2026, 11, 30, 21);
+
+  @override
+  Future<List<HistoryRecord>> loadMonth(DateTime month) async =>
+      const <HistoryRecord>[];
+
+  @override
+  Future<List<HistoryRecord>> loadAll() async => const <HistoryRecord>[];
 }
 
 const _invite = ValueKey<String>('first-record-invite');
@@ -54,7 +61,7 @@ Future<void> _openHome(WidgetTester tester, {required int records}) async {
         status: _readyAccount,
       ),
       sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
-      tasteLettersGateway: _Letters(records),
+      preferenceHistoryGateway: _History(records),
       cardCountLoader: () async => records,
     ),
   );
@@ -71,7 +78,6 @@ void main() {
 
     expect(find.byKey(_invite), findsOneWidget);
     expect(find.byType(ScanShowcase), findsNothing);
-    expect(find.byType(SoolgyulLettersCard), findsNothing);
 
     await tester.ensureVisible(find.byKey(_start));
     await tester.tap(find.byKey(_start));
@@ -87,7 +93,6 @@ void main() {
 
     expect(find.byKey(_invite), findsNothing);
     expect(find.byType(ScanShowcase), findsOneWidget);
-    expect(find.byType(SoolgyulLettersCard), findsOneWidget);
   });
 
   testWidgets('the invite goes on turning while the member stays on the '

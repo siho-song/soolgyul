@@ -19,7 +19,7 @@ void main() {
         'assets/images/onboarding/onboarding_preview_card.webp',
         'assets/images/onboarding/onboarding_selected_brush_underline.png',
         'assets/images/paper/hanji_page.webp',
-        'assets/images/home/home_soolgyul_letter_wine_processed.png',
+        'assets/images/home/scan_bottle.webp',
       ]),
     );
     expect(

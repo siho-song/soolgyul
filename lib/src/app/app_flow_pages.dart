@@ -59,7 +59,6 @@ extension _AppFlowPages on _AppFlowState {
     ),
     // Home
     AppRoute.home => HomeScreen(
-      onOpenSoolgyulLetters: () => router.push(AppRoute.soolgyulLetters),
       onOpenTasteFit: () => router.push(AppRoute.tasteFitSearch),
       onStartRecord: () => unawaited(_startRecord()),
       // Reading photos is on-device; the web has no reader.
@@ -120,9 +119,6 @@ extension _AppFlowPages on _AppFlowState {
         child: Text('검색창에서 술을 골라 보세요.', style: AppTextStyles.modalBody),
       ),
     },
-    AppRoute.soolgyulLetters => SoolgyulLettersDetailScreen(
-      onOpenCard: (resultId) => unawaited(_tasteCard.open(resultId)),
-    ),
     // Preference
     AppRoute.preference => PreferenceHistoryScreen(
       onOpenCard: (resultId) => unawaited(_tasteCard.open(resultId)),

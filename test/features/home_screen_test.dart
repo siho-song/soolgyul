@@ -48,7 +48,6 @@ Future<({List<String> taps})> pumpHome(
     tester,
     withProviders(
       child: HomeScreen(
-        onOpenSoolgyulLetters: () => taps.add('letters'),
         onOpenTasteFit: () => taps.add('fit'),
         onStartRecord: () => taps.add('record'),
         onScanCamera: scanCamera ? () => taps.add('camera') : null,
@@ -61,16 +60,14 @@ Future<({List<String> taps})> pumpHome(
 
 void main() {
   group('HomeScreen', () {
-    testWidgets('shows the fit search and the letters, and nothing else', (
-      tester,
-    ) async {
+    testWidgets('shows the fit search, and nothing else', (tester) async {
       await pumpHome(tester);
 
       expect(find.byType(ScanShowcase), findsOneWidget);
-      expect(find.text('나의 취향 조각'), findsOneWidget);
-      // Two parts on the page, no box, a line between them.
-      expect(find.byType(AppSection), findsNWidgets(2));
-      expect(find.byType(AppSectionRule), findsOneWidget);
+      expect(find.text('나의 취향 조각'), findsNothing);
+      // One part on the page, no box, no line.
+      expect(find.byType(AppSection), findsOneWidget);
+      expect(find.byType(AppSectionRule), findsNothing);
       expect(find.text('다음 한 잔 가이드'), findsNothing);
     });
 

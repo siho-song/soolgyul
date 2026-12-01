@@ -28,7 +28,6 @@ import 'src/features/catalog/data/discovery_events.dart';
 import 'src/features/catalog/data/remembered_catalog_search.dart';
 import 'src/features/catalog/data/supabase_catalog_search_gateway.dart';
 import 'src/features/editorial/data/supabase_editorial_article_gateway.dart';
-import 'src/features/home/data/supabase_taste_letters_gateway.dart';
 import 'src/features/preferences/data/supabase_preference_history_gateway.dart';
 import 'src/features/profile/data/supabase_profile_preferences_gateway.dart';
 import 'src/features/records/data/supabase_card_count.dart';
@@ -215,10 +214,6 @@ Widget _app(
     tasteCardGateway: tasteCard,
     tasteCardAnswersGateway: tasteCard,
     tasteFitGateway: SupabaseTasteFitGateway(supabaseClient),
-    tasteLettersGateway: SupabaseTasteLettersGateway(
-      supabaseClient,
-      saved: savedViews,
-    ),
     preferenceHistoryGateway: SupabasePreferenceHistoryGateway(
       supabaseClient,
       saved: savedViews,

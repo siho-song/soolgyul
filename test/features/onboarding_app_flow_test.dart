@@ -65,9 +65,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const App(isWeb: true));
-    expect(find.bySemanticsLabel('1 / 4'), findsOneWidget);
+    expect(find.bySemanticsLabel('1 / 3'), findsOneWidget);
 
-    for (final shown in <String>['2 / 4', '3 / 4', '4 / 4', '1 / 4']) {
+    for (final shown in <String>['2 / 3', '3 / 3', '1 / 3']) {
       await tester.pump(OnboardingWelcomeScreen.slideInterval);
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel(shown), findsOneWidget);
@@ -89,11 +89,11 @@ void main() {
     await touch.up();
     await tester.pump(almost);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('1 / 4'), findsOneWidget);
+    expect(find.bySemanticsLabel('1 / 3'), findsOneWidget);
 
     await tester.pump(OnboardingWelcomeScreen.slideInterval - almost);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('2 / 4'), findsOneWidget);
+    expect(find.bySemanticsLabel('2 / 3'), findsOneWidget);
   });
 
   testWidgets('with reduced motion the welcome slide changes without sliding', (
@@ -106,7 +106,7 @@ void main() {
 
     await tester.pump(OnboardingWelcomeScreen.slideInterval);
     await tester.pump();
-    expect(find.bySemanticsLabel('2 / 4'), findsOneWidget);
+    expect(find.bySemanticsLabel('2 / 3'), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 
@@ -142,7 +142,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('라벨만 찍어도 내 입맛인지 바로 확인'), findsOneWidget);
     expect(find.text(heroTitle), findsNothing);
-    expect(find.bySemanticsLabel('2 / 4'), findsOneWidget);
+    expect(find.bySemanticsLabel('2 / 3'), findsOneWidget);
     expect(find.text('기록하고자 하는 술을 골라주세요.'), findsNothing);
     expect(find.byType(TextFormField), findsNothing);
     expect(

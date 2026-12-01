@@ -8,16 +8,14 @@ import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import '../../../widgets/app_surface.dart';
-import '../data/home_providers.dart';
+import '../../preferences/data/preference_history_providers.dart';
 import 'first_record_invite.dart';
-import 'soolgyul_letters_card.dart';
 import 'scan_showcase.dart';
 
-/// The home tab: the fit search and the member's taste letters. A member
-/// who has no record yet is shown the first-record invite in their place.
+/// The home tab: the fit search. A member who has no record yet is shown
+/// the first-record invite in its place.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({
-    required this.onOpenSoolgyulLetters,
     required this.onOpenTasteFit,
     required this.onStartRecord,
     this.onScanCamera,
@@ -27,7 +25,6 @@ class HomeScreen extends ConsumerWidget {
     super.key,
   });
 
-  final VoidCallback onOpenSoolgyulLetters;
   final VoidCallback onOpenTasteFit;
 
   /// Starts a record: 기록하기 at the top right, and the invite's button.
@@ -49,16 +46,18 @@ class HomeScreen extends ConsumerWidget {
   static const String findInPhotoLabel = '앨범에서 찾기';
   static const String findInPhotoNote = '장바구니 · 캡처';
 
-  /// Pulling home down asks for the letters again, for a card saved on
+  /// Pulling home down asks for the records again, for a card saved on
   /// the web or another device.
   final Future<void> Function()? onRefresh;
 
-  /// Whether the member is known to have no record. Not while the letters
-  /// load or after they failed to, where the home stays as it is.
+  /// Whether the member is known to have no record. Not while the newest
+  /// record's date loads or after it failed to, where the home stays as it is.
   bool _hasNoRecord(WidgetRef ref) {
-    if (ref.watch(tasteLettersGatewayProvider) == null) return false;
-    final loaded = shownValue(ref.watch(tasteLettersProvider));
-    return loaded != null && (loaded.state?.recordCount ?? 0) == 0;
+    if (ref.watch(preferenceHistoryGatewayProvider) == null) return false;
+    final latest = ref.watch(historyLatestProvider);
+    if (!latest.hasValue || latest.isReloading) return false;
+    if (latest.error is FailedSinceSignOut) return false;
+    return latest.value == null;
   }
 
   @override
@@ -111,8 +110,8 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  /// The home's parts, on the page with a line between each: the fit
-  /// search, the judgments made lately (when there are any) and the letters.
+  /// The home's parts: the fit search and the judgments made lately (when
+  /// there are any).
   List<Widget> _parts() => <Widget>[
     AppSection(
       child: Column(
@@ -158,8 +157,6 @@ class HomeScreen extends ConsumerWidget {
       ),
     ),
     ?fitJudgments,
-    const AppSectionRule(),
-    SoolgyulLettersCard(onOpen: onOpenSoolgyulLetters),
   ];
 }
 

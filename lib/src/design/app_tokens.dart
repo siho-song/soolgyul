@@ -56,11 +56,6 @@ class AppColors {
   static const profileInterestSelectedIconSurface = Color(0xFFF8EDE8);
   static const profileInterestShadow = Color(0x0D6A3429);
 
-  // Home taste-letter and supporting-card colors.
-  static const homeLetterWine = Color(0xFF7E2F35);
-  static const homeLetterOlive = Color(0xFF56613A);
-  static const homeLetterUnknown = Color(0xFF969088);
-
   static const preferencePrimary = Color(0xFF3F5B45);
 
   // A two-way segmented control: its track, and the chosen side's shadow.
@@ -162,14 +157,6 @@ class AppShadows {
 
   static const floatingControl = <BoxShadow>[
     BoxShadow(color: Color(0x16000000), blurRadius: 18, offset: Offset(0, 6)),
-  ];
-
-  static const homeLetterStrip = <BoxShadow>[
-    BoxShadow(color: Color(0x26000000), blurRadius: 5, offset: Offset(0, 2)),
-  ];
-
-  static const homeLetterTile = <BoxShadow>[
-    BoxShadow(color: Color(0x18000000), blurRadius: 5, offset: Offset(0, 2)),
   ];
 
   static const profileInterestCard = <BoxShadow>[

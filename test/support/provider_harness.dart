@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:soolgyul/src/features/home/data/home_providers.dart';
-import 'package:soolgyul/src/features/home/data/taste_letters.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_providers.dart';
 
@@ -9,13 +7,9 @@ import 'package:soolgyul/src/features/preferences/data/preference_history_provid
 /// gateways, as App hands them over; a failed read is not retried.
 Widget withProviders({
   required Widget child,
-  TasteLettersGateway? letters,
   PreferenceHistoryGateway? history,
 }) => ProviderScope(
   retry: (_, _) => null,
-  overrides: [
-    tasteLettersGatewayProvider.overrideWithValue(letters),
-    preferenceHistoryGatewayProvider.overrideWithValue(history),
-  ],
+  overrides: [preferenceHistoryGatewayProvider.overrideWithValue(history)],
   child: child,
 );

@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:soolgyul/src/features/editorial/data/supabase_editorial_article_gateway.dart';
-import 'package:soolgyul/src/features/home/data/supabase_taste_letters_gateway.dart';
 import 'package:soolgyul/src/features/preferences/data/supabase_preference_history_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/supabase_profile_preferences_gateway.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,27 +14,6 @@ import '../support/memory_saved_views.dart';
 // Each gateway keeps the server's answer on the phone as it loads it, and
 // gives the same thing back from the phone without asking the server.
 
-const _letterRows = <Object?>[
-  <String, Object?>{
-    'axes': <String, Object?>{},
-    'record_count': 3,
-    'updated_at': '2026-10-03T00:00:00Z',
-  },
-];
-const _changeRows = <Object?>[
-  <String, Object?>{
-    'axis': 'aroma',
-    'from_letter': null,
-    'to_letter': 'F',
-    'left_share': 100,
-    'right_share': 0,
-    'product_name': '테스트 술',
-    'changed_at': '2026-10-01T00:00:00Z',
-    'drink_records': <String, Object?>{
-      'taste_cards': <String, Object?>{'id': 'card-1'},
-    },
-  },
-];
 const _historyRows = <Object?>[
   <String, Object?>{
     'result_id': 'card-1',
@@ -78,8 +56,6 @@ void main() {
       serverCalls += 1;
       final path = request.url.path;
       final Object body = switch (path) {
-        _ when path.endsWith('/taste_letters') => _letterRows,
-        _ when path.endsWith('/taste_letter_changes') => _changeRows,
         _ when path.endsWith('/soolgyul_my_drink_history') => _historyRows,
         _ when path.endsWith('/drink_records') => <Object?>[
           <String, Object?>{'created_at': '2026-10-01T03:00:00Z'},
@@ -100,32 +76,6 @@ void main() {
 
   /// Lets the unawaited write behind a load finish.
   Future<void> written() => Future<void>.delayed(Duration.zero);
-
-  test(
-    'the letters come back from the phone as the server gave them',
-    () async {
-      expect(
-        await SupabaseTasteLettersGateway(client, saved: phone).kept(),
-        isNull,
-      );
-
-      final loaded = await SupabaseTasteLettersGateway(
-        client,
-        saved: phone,
-      ).load();
-      await written();
-      final asked = serverCalls;
-      final kept = await SupabaseTasteLettersGateway(
-        client,
-        saved: phone,
-      ).kept();
-
-      expect(serverCalls, asked, reason: 'the copy is read without the server');
-      expect(kept?.state?.recordCount, loaded.state?.recordCount);
-      expect(kept?.changes.single.resultId, 'card-1');
-      expect(kept?.changes.single.toLetter, loaded.changes.single.toLetter);
-    },
-  );
 
   test(
     'a month of records and the newest date come back from the phone',
@@ -197,13 +147,16 @@ void main() {
   });
 
   test('another account on the same phone gets none of it', () async {
-    await SupabaseTasteLettersGateway(client, saved: phone).load();
+    final month = DateTime(2026, 10);
+    final gateway = SupabasePreferenceHistoryGateway(client, saved: phone);
+    await gateway.loadMonth(month);
+    await gateway.latestRecordedAt();
     await written();
+    expect(await gateway.keptLatest(), isNotNull);
 
     phone.account = 'user-2';
-    expect(
-      await SupabaseTasteLettersGateway(client, saved: phone).kept(),
-      isNull,
-    );
+    final other = SupabasePreferenceHistoryGateway(client, saved: phone);
+    expect(await other.keptMonth(month), isNull);
+    expect(await other.keptLatest(), isNull);
   });
 }

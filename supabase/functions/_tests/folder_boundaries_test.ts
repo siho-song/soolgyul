@@ -1,6 +1,5 @@
-// The four parts that read a record stay apart: 기록 읽기 knows none of the
-// three above it, and 취향 조각 and 맞는 술 찾기 know neither the card nor
-// each other. A convenient import across a boundary fails here.
+// The three parts that read a record stay apart: 기록 읽기 knows neither
+// of the two above it, and 맞는 술 찾기 does not know the card. A convenient import across a boundary fails here.
 import { same as equal } from "./helpers/assert.ts";
 
 const shared = new URL("../_shared/", import.meta.url);
@@ -40,15 +39,8 @@ async function crossing(folder: string, forbidden: readonly string[]) {
   ).map(([from, to]) => `${from} → ${to}`);
 }
 
-Deno.test("folders: 기록 읽기 imports nothing of the card, the taste letters or the fit", async () => {
-  equal(
-    await crossing("record_reading/", [
-      "taste_card/",
-      "taste_letters/",
-      "taste_fit/",
-    ]),
-    [],
-  );
+Deno.test("folders: 기록 읽기 imports nothing of the card or the fit", async () => {
+  equal(await crossing("record_reading/", ["taste_card/", "taste_fit/"]), []);
 });
 
 Deno.test("folders: the dictionary's files are read through the dictionary folder", async () => {
@@ -89,29 +81,13 @@ Deno.test("folders: the files of catalog/dictionary are opened only in the dicti
   equal(opening, []);
 });
 
-Deno.test("folders: 나의 용어 사전 imports nothing of the card, the taste letters or the fit", async () => {
-  equal(
-    await crossing("glossary/", [
-      "taste_card/",
-      "taste_letters/",
-      "taste_fit/",
-    ]),
-    [],
-  );
+Deno.test("folders: 나의 용어 사전 imports nothing of the card or the fit", async () => {
+  equal(await crossing("glossary/", ["taste_card/", "taste_fit/"]), []);
 });
 
-Deno.test("folders: 취향 조각 and 맞는 술 찾기 import neither the card nor each other", async () => {
-  equal(await crossing("taste_letters/", ["taste_card/", "taste_fit/"]), []);
-  equal(await crossing("taste_fit/", ["taste_card/", "taste_letters/"]), []);
-});
-
-Deno.test("folders: the card's stages import neither the taste letters nor the fit; only its service refreshes the letters", async () => {
-  const reaching = await crossing("taste_card/", [
-    "taste_letters/",
-    "taste_fit/",
-  ]);
-  equal(reaching.filter((line) => !line.startsWith("taste_card/service/")), []);
-  equal(reaching.filter((line) => line.includes("taste_fit/")), []);
+Deno.test("folders: 맞는 술 찾기 and the card import nothing of each other", async () => {
+  equal(await crossing("taste_fit/", ["taste_card/"]), []);
+  equal(await crossing("taste_card/", ["taste_fit/"]), []);
 });
 
 Deno.test("folders: a table several features read is read in one file of database/", async () => {

@@ -4,7 +4,7 @@
  * The same number says different things in different kinds: sweetness 4 is
  * the commonest single malt and the middle of port, and 93 of 100 red wines
  * sit on sweetness 1. So every feature that compares bottles (the fit check,
- * the taste letters, the guide, the card text) reads a level here, as a
+ * the guide, the card text) reads a level here, as a
  * place between 0 and 1 among the kind's own bottles and as how common that
  * value is there. A value nearly every bottle of the kind has says little
  * about a drinker who met it; a rare one says a lot.

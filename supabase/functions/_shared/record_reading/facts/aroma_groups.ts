@@ -2,8 +2,7 @@
  * The groups the aromas a reader can pick fall in: the dictionary's aroma
  * families that hold an offered aroma (catalog/dictionary/senses.json), so
  * 사과 and 체리 are 과일 and 누룩 and 요거트 발효·효모. Read by every part
- * that speaks of aromas by group (the card's name, the taste letters, a
- * bottle's tags). Each group carries the word a card's name calls it by.
+ * that speaks of aromas by group (the card's name, a bottle's tags). Each group carries the word a card's name calls it by.
  */
 import { SENSE_ROWS } from "../dictionary/aromas.ts";
 
