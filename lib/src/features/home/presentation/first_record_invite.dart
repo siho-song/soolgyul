@@ -8,9 +8,9 @@ import '../../../widgets/app_page_indicator.dart';
 import 'first_record_invite_slide.dart';
 
 /// What the home shows a member who has no record yet, in place of its
-/// boxes: two slides on what a record gives (a 술결 card, then a bottle's
-/// fit from a photo of its label) and the button that starts the first
-/// record under both.
+/// boxes: two slides on what a record gives (a 술결 card as the app draws
+/// it, then a bottle's fit from a photo of its label) and the button that
+/// starts the first record under both.
 ///
 /// A slide plays its sequence, rests, and the other comes by itself; a
 /// swipe brings the other at once and plays it from its start. With
@@ -23,14 +23,13 @@ class FirstRecordInvite extends StatefulWidget {
 
   static const slides = <FirstRecordInviteSlide>[
     FirstRecordInviteSlide(
+      // The app's own 술결 card and its tasting note, cut from their
+      // screens.
       picture: 'assets/images/home/first_record_card.webp',
-      rows: <({String label, String value})>[
-        (label: '내 취향', value: '선명한 스위트 러버'),
-        (label: '좋았던 점', value: '말린 과일·바닐라 향, 단맛'),
-        (label: '다음 한 잔', value: '단맛 · 말린 과일 향 · 바닐라 향'),
-      ],
+      behind: 'assets/images/home/first_record_note.webp',
+      rows: <({String label, String value})>[],
       headline: '한 잔이면 내 취향이 보여요',
-      description: '마신 술을 기록하면 왜 좋았는지,\n다음엔 무엇을 고르면 될지 알려드려요',
+      description: '마신 술을 기록하면 왜 좋았는지, 왜 부담이었는지\n내 취향을 발견할 수 있어요',
     ),
     FirstRecordInviteSlide(
       picture: 'assets/images/home/first_record_bottle.webp',
@@ -41,7 +40,7 @@ class FirstRecordInvite extends StatefulWidget {
         (label: '궁합', value: '딱 맞는 PICK !'),
       ],
       headline: '라벨만 찍으면 나와 맞는지 알려드려요',
-      description: '기록해 둔 취향을 바탕으로\n사기 전에 잘 맞는 술인지 판정해 드려요',
+      description: '취향 기록을 바탕으로 잘 맞는 술을 판정해\n실패 없는 한 잔을 만들어드려요',
     ),
   ];
 
@@ -65,7 +64,7 @@ class _FirstRecordInviteState extends State<FirstRecordInvite>
 
   /// The picture's width: as wide as the screen's height leaves room for
   /// the button under the slide, within these.
-  static const _pictureWidthShare = 0.34;
+  static const _pictureWidthShare = 0.31;
   static const _pictureMinWidth = 200.0;
   static const _pictureMaxWidth = 300.0;
 
@@ -161,6 +160,8 @@ class _FirstRecordInviteState extends State<FirstRecordInvite>
       key: const ValueKey<String>('first-record-invite'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // Room under the header, and for the stacked shots' top edge.
+        const SizedBox(height: AppSpacing.xxxl),
         LayoutBuilder(
           builder: (context, constraints) {
             final travel = constraints.maxWidth + _slideGap;
@@ -173,14 +174,17 @@ class _FirstRecordInviteState extends State<FirstRecordInvite>
               onHorizontalDragEnd: (details) =>
                   _dragEnded(details.primaryVelocity ?? 0),
               onHorizontalDragCancel: () => _dragEnded(0),
-              // Both slides are laid out, so the taller gives the height
-              // and nothing under them moves when one gives way.
-              child: Stack(
-                fit: StackFit.passthrough,
-                children: <Widget>[
-                  for (var index = 0; index < _slides.length; index++)
-                    _placed(index, travel, pictureWidth),
-                ],
+              // Both slides are laid out and as tall as the taller, so
+              // nothing under them moves when one gives way and both
+              // headlines stand at the same place.
+              child: IntrinsicHeight(
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  children: <Widget>[
+                    for (var index = 0; index < _slides.length; index++)
+                      _placed(index, travel, pictureWidth),
+                  ],
+                ),
               ),
             );
           },
