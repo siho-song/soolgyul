@@ -82,8 +82,6 @@ const CLIENT_TABLE_PRIVILEGES: Record<string, Record<string, string>> = {
     editorial_article_media_assets: "DELETE,INSERT,SELECT,UPDATE",
     editorial_articles: "DELETE,INSERT,SELECT,UPDATE",
     site_posts: "DELETE,INSERT,SELECT,UPDATE",
-    taste_letter_changes: "SELECT",
-    taste_letters: "SELECT",
     tasting_notes: "SELECT",
     user_saved_drinks: "SELECT",
   },

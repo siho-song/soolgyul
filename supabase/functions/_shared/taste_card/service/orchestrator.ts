@@ -27,7 +27,6 @@ import {
   validateSensoryAnswers,
   verifySensoryRegistry,
 } from "../../record_reading/record/questionnaire.ts";
-import { lettersFromMarks } from "../../taste_letters/letters_from_marks.ts";
 import {
   TasteCardOrchestrationError,
   TasteCardRepositoryError,
@@ -258,9 +257,6 @@ async function generateCard(
   ) {
     throw new TasteCardOrchestrationError("persisted_identity_mismatch");
   }
-  if (principal.kind === "authenticated") {
-    await refreshTasteLetters(dependencies, principal.user_id);
-  }
   return {
     state: "final",
     result: issued === null
@@ -330,7 +326,7 @@ function renderView(input: {
 
 /**
  * Writes one of the account's saved cards again from answers the member
- * corrected, then recomputes the account's 네 글자. [answers] are the
+ * corrected. [answers] are the
  * questions that changed; the record's other answers stay as they were.
  * Answers that say what the record already holds change nothing.
  */
@@ -417,7 +413,6 @@ export async function reviseOwnedTasteCard(
     }
     throw error;
   }
-  await refreshTasteLetters(dependencies, auth.user_id);
   return saved(revised);
 }
 
@@ -489,14 +484,10 @@ export async function convertAnonymousTasteCard(
   if (result.snapshot_ref !== claims.snapshot_ref) {
     throw new TasteCardOrchestrationError("converted_snapshot_mismatch");
   }
-  await refreshTasteLetters(dependencies, auth.user_id);
   return { ...explained(result), ownership_state: "saved", conversion: null };
 }
 
-/**
- * Deletes the record behind one of the account's saved cards, then recomputes
- * the account's 네 글자 without it.
- */
+/** Deletes the record behind one of the account's saved cards. */
 export async function deleteOwnedTasteCardRecord(
   dependencies: Pick<TasteCardOrchestratorDependencies, "repository">,
   resultId: string,
@@ -511,45 +502,7 @@ export async function deleteOwnedTasteCardRecord(
     auth.user_id,
   );
   if (!deleted) throw new TasteCardOrchestrationError("result_not_found");
-  await refreshTasteLetters(dependencies, auth.user_id);
   return { deleted: true };
-}
-
-/**
- * Recomputes the account's 네 글자 from every saved card and stores them.
- * The store refuses letters computed from cards that changed meanwhile (a
- * save and a delete at once), so then the cards are read again, up to three
- * times; any other failure would only repeat and is not tried again. The
- * record change is already saved, so a failure is logged and the letters
- * catch up on the next card instead of failing the request.
- */
-async function refreshTasteLetters(
-  dependencies: Pick<TasteCardOrchestratorDependencies, "repository">,
-  userId: string,
-): Promise<void> {
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const { records, source_record_ids } = await dependencies.repository
-        .loadTasteLetterRecords(userId);
-      const { state, changes } = lettersFromMarks(records);
-      await dependencies.repository.saveTasteLetters(
-        userId,
-        state,
-        changes,
-        source_record_ids,
-      );
-      return;
-    } catch (error) {
-      console.warn(
-        `taste_letters: not refreshed, attempt ${attempt} (${
-          error instanceof Error ? error.message : String(error)
-        })`,
-      );
-      const stale = error instanceof TasteCardRepositoryError &&
-        error.message === "taste_letters_stale";
-      if (!stale) return;
-    }
-  }
 }
 
 export async function getOwnedTasteCardResult(

@@ -3,6 +3,8 @@
 import { errorResponse } from "../../_shared/errors.ts";
 import { TasteCardRepositoryError } from "../../_shared/taste_card/service/errors.ts";
 import { SupabaseTasteCardRepository } from "../../_shared/taste_card/service/repository.ts";
+import { serviceRest } from "../../_shared/database/service_rest.ts";
+import { loadRecordReadings } from "../../_shared/record_reading/load_record_readings.ts";
 import { ITEM } from "../helpers/taste_card_service.ts";
 import envelopeFixture from "../fixtures/taste_card_envelope_v3.json" with {
   type: "json",
@@ -188,25 +190,28 @@ Deno.test("repository: an attempt stored as history_unavailable reads as a gener
   same(unknown.code, "attempt_error_invalid");
 });
 
-Deno.test("repository: the letters read every record past the API's 1000-row cap, from the records and not from their cards", async () => {
+Deno.test("records: every record is read past the API's 1000-row cap, from the records and not from their cards", async () => {
   const records = Array.from({ length: 2500 }, (_, index) => ({
     id: `record-${index}`,
     created_at: "2026-09-05T00:00:00Z",
-    // No longer read: the record is listed and puts no mark.
+    // No longer read: the record is listed without a reading.
     questionnaire_version: "sensory-questionnaire-v1",
     alcohol_item_id: "item",
     answers: [],
   }));
-  const { repository, urls } = storeAnswering((url) => {
+  const urls: URL[] = [];
+  const rest = serviceRest("https://db.test", "service", (input) => {
+    const url = new URL(String(input));
+    urls.push(url);
     // Like PostgREST, never more than 1000 rows in one answer.
     const offset = Number(url.searchParams.get("offset") ?? 0);
     const limit = Math.min(Number(url.searchParams.get("limit") ?? 1000), 1000);
-    return json(records.slice(offset, offset + limit));
+    return Promise.resolve(json(records.slice(offset, offset + limit)));
   });
-  const source = await repository.loadTasteLetterRecords("user");
-  same(source.source_record_ids.length, 2500);
-  same(source.source_record_ids.at(-1), "record-2499");
-  same(source.records, []);
+  const loaded = await loadRecordReadings(rest, "user");
+  same(loaded.length, 2500);
+  same(loaded.at(-1)?.record_id, "record-2499");
+  assert(loaded.every((record) => record.reading === null));
   same(urls.length, 3);
   for (const url of urls) {
     same(url.pathname.split("/").at(-1), "drink_records");

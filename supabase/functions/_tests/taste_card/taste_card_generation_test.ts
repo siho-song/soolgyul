@@ -654,7 +654,7 @@ Deno.test("revision: corrected answers write the member's card again in place", 
   same(unchanged.view, card.view);
   same(repository.revisions, 0, "nothing rewritten");
 
-  // The aroma is corrected: the note, the card and the letters follow, and
+  // The aroma is corrected: the note and the card follow, and
   // the questions not sent keep their answers.
   const revised = await reviseOwnedTasteCard(
     deps,
@@ -685,7 +685,6 @@ Deno.test("revision: corrected answers write the member's card again in place", 
     revised.view,
     "reopened as revised",
   );
-  assert(repository.letters.has("user-one"), "letters recomputed");
 
   // A part answered again sends its questions, an emptied one with nothing:
   // the finish gauges are cleared and the nose stays.

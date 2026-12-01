@@ -12,7 +12,6 @@ import {
 import { isJsonObject, stringsOf } from "../../json.ts";
 import {
   answersOfRecordRow,
-  loadRecordReadings,
   RECORD_ANSWERS_COLUMN,
 } from "../../record_reading/load_record_readings.ts";
 import { type NoteBottle, withLookChosen } from "../summary/note.ts";
@@ -20,12 +19,6 @@ import type {
   SensoryProduct,
   SensoryRecord,
 } from "../../record_reading/record/sensory_record.ts";
-import type {
-  LetterChange,
-  LetterRecord,
-  TasteLettersState,
-} from "../../taste_letters/letters_from_marks.ts";
-import { marksFromRecord } from "../../taste_letters/marks_from_record.ts";
 import type {
   AlcoholIdentificationView,
   CreateTasteCardResultRequest,
@@ -197,27 +190,7 @@ export interface TasteCardRepository {
    * the card is not the account's or is already gone.
    */
   deleteOwnedRecord(resultId: string, userId: string): Promise<boolean>;
-  /**
-   * Every record of the account that has a card: the letter marks its answers
-   * put, and the ids of all the records read.
-   */
-  loadTasteLetterRecords(userId: string): Promise<TasteLetterSource>;
-  /**
-   * Replaces the account's four letters and the moments they changed. Fails
-   * when [sourceRecordIds] are no longer the account's cards.
-   */
-  saveTasteLetters(
-    userId: string,
-    state: TasteLettersState,
-    changes: readonly LetterChange[],
-    sourceRecordIds: readonly string[],
-  ): Promise<void>;
 }
-
-export type TasteLetterSource = {
-  records: LetterRecord[];
-  source_record_ids: string[];
-};
 
 type FetchLike = typeof fetch;
 
@@ -514,43 +487,6 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
       }
       throw error;
     }
-  }
-
-  async loadTasteLetterRecords(userId: string): Promise<TasteLetterSource> {
-    // Every record that has a card: the store refuses letters whose source
-    // list misses one. The marks come from the answers, not from the card.
-    const answered = await loadRecordReadings(
-      this.rest,
-      userId,
-    );
-    return {
-      // A record that cannot be read puts no mark.
-      records: answered.flatMap(({ record_id, recorded_at, reading }) =>
-        reading
-          ? [{
-            record_id,
-            product_name: reading.bottle.name,
-            recorded_at,
-            marks: marksFromRecord(reading),
-          }]
-          : []
-      ),
-      source_record_ids: answered.map((record) => record.record_id),
-    };
-  }
-
-  async saveTasteLetters(
-    userId: string,
-    state: TasteLettersState,
-    changes: readonly LetterChange[],
-    sourceRecordIds: readonly string[],
-  ): Promise<void> {
-    await this.rpc("soolgyul_save_taste_letters", {
-      target_user_id: userId,
-      state,
-      changes,
-      source_record_ids: sourceRecordIds,
-    });
   }
 
   private publicCatalogImageUrl(storageObjectPath: string): string {

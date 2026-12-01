@@ -323,125 +323,6 @@ Deno.test("ownership and deletion", async (t) => {
   );
 
   await t.step(
-    "taste letters are saved by the service only and read by their owner only",
-    async () => {
-      const save = (userId: string) =>
-        db.query(
-          "select public.soolgyul_save_taste_letters($1, $2::jsonb, $3::jsonb)",
-          [
-            userId,
-            JSON.stringify({
-              rule_version: "taste-letters-v1",
-              record_count: 1,
-              axes: { aroma: { letter: "F", share: 100, votes: 1 } },
-            }),
-            JSON.stringify([{
-              record_id: userId === ids.leaving
-                ? ids.leavingRecord
-                : ids.ownedRecord,
-              axis: "aroma",
-              from_letter: null,
-              to_letter: "F",
-              left_share: 100,
-              right_share: 0,
-              product_name: "테스트 술",
-              changed_at: "2026-11-01T00:00:00Z",
-            }]),
-          ],
-        );
-      await asRole(db, "authenticated", ids.owner, async () => {
-        await rejects(
-          () => save(ids.owner),
-          "permission denied",
-          "authenticated save",
-        );
-      });
-      await rejects(
-        () =>
-          db.query(
-            "select public.soolgyul_save_taste_letters($1, '[]'::jsonb, '[]'::jsonb)",
-            [ids.owner],
-          ),
-        "payload is invalid",
-        "malformed state",
-      );
-      await save(ids.owner);
-      await save(ids.owner);
-      await save(ids.leaving);
-      same(
-        await count(
-          db,
-          "select 1 from public.taste_letter_changes where user_id = $1",
-          [ids.owner],
-        ),
-        1,
-        "changes are replaced whole",
-      );
-      // Letters computed from a card list that has since changed are refused.
-      const current = await db.query<{ id: string }>(
-        `select record_row.id from public.drink_records record_row
-         join public.taste_cards card on card.drink_record_id = record_row.id
-         where record_row.user_id = $1 and card.lifecycle = 'final'`,
-        [ids.owner],
-      );
-      const saveFrom = (recordIds: string[]) =>
-        db.query(
-          `select public.soolgyul_save_taste_letters($1,
-             '{"rule_version":"taste-letters-v1","record_count":0,"axes":{}}'::jsonb,
-             '[]'::jsonb, $2::uuid[])`,
-          [ids.owner, recordIds],
-        );
-      await rejects(
-        () =>
-          saveFrom([...current.rows.map((row) => row.id), ids.leavingRecord]),
-        "taste_letters_stale",
-        "computed with a card that is not the account's",
-      );
-      await rejects(
-        () => saveFrom(current.rows.slice(1).map((row) => row.id)),
-        "taste_letters_stale",
-        "computed without one of the account's cards",
-      );
-      same(
-        await count(
-          db,
-          "select 1 from public.taste_letter_changes where user_id = $1",
-          [ids.owner],
-        ),
-        1,
-        "a refused save changes nothing",
-      );
-      await saveFrom(current.rows.map((row) => row.id));
-      await save(ids.owner);
-      const visible = (table: string) =>
-        count(db, `select 1 from public.${table}`);
-      await asRole(db, "authenticated", ids.owner, async () => {
-        same(await visible("taste_letters"), 1, "owner letters");
-        same(await visible("taste_letter_changes"), 1, "owner changes");
-        await rejects(
-          () =>
-            db.query("delete from public.taste_letters where user_id = $1", [
-              ids.owner,
-            ]),
-          "permission denied",
-          "owner cannot write",
-        );
-      });
-      await asRole(db, "authenticated", ids.other, async () => {
-        same(await visible("taste_letters"), 0, "another account's letters");
-        same(await visible("taste_letter_changes"), 0, "another's changes");
-      });
-      await asRole(db, "anon", null, async () => {
-        await rejects(
-          () => visible("taste_letters"),
-          "permission denied",
-          "anon letters",
-        );
-      });
-    },
-  );
-
-  await t.step(
     "consent is append-only, the display name is checked, an inquiry belongs to its sender",
     async () => {
       const consent = (accepted: boolean | null) =>
@@ -605,11 +486,6 @@ Deno.test("ownership and deletion", async (t) => {
           () => db.query("select public.soolgyul_set_marketing_consent(true)"),
           "active_account_required",
           "consent while scheduled",
-        );
-        same(
-          await count(db, "select 1 from public.taste_letters"),
-          0,
-          "letters hidden while scheduled",
         );
         same(
           await count(db, "select 1 from public.drink_records"),
@@ -813,15 +689,6 @@ Deno.test("ownership and deletion", async (t) => {
         0,
         "records gone",
       );
-      same(
-        await count(
-          db,
-          "select 1 from public.taste_letter_changes where user_id = $1",
-          [ids.leaving],
-        ),
-        0,
-        "letter changes gone",
-      );
       const account = await db.query<
         {
           status: string;
@@ -852,17 +719,6 @@ Deno.test("ownership and deletion", async (t) => {
       });
       // The worker then deletes the Auth account; the cascade removes the rest.
       await db.query("delete from auth.users where id = $1", [ids.leaving]);
-      same(
-        await count(
-          db,
-          "select 1 from public.taste_letters where user_id = $1",
-          [
-            ids.leaving,
-          ],
-        ),
-        0,
-        "letters gone with the account",
-      );
       same(
         await count(db, "select 1 from public.users where id = $1", [
           ids.leaving,

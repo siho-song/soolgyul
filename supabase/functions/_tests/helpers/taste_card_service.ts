@@ -13,13 +13,6 @@ import {
 import { parseTasteCardResultEnvelope } from "../../_shared/taste_card/service/serialization.ts";
 import { withLookChosen } from "../../_shared/taste_card/summary/note.ts";
 import { TasteCardRepositoryError } from "../../_shared/taste_card/service/errors.ts";
-import type {
-  LetterChange,
-  LetterRecord,
-  TasteLettersState,
-} from "../../_shared/taste_letters/letters_from_marks.ts";
-import { marksFromRecord } from "../../_shared/taste_letters/marks_from_record.ts";
-import { readRecord } from "../../_shared/record_reading/read_record.ts";
 import { SENSORY_QUESTIONNAIRE_VERSION } from "../../_shared/record_reading/record/questionnaire.ts";
 import type {
   CreateTasteCardResultRequest,
@@ -283,35 +276,6 @@ export class MemoryTasteCardRepository extends SupabaseTasteCardRepository {
     this.snapshots.delete(resultId);
     return Promise.resolve(true);
   }
-  letters = new Map<
-    string,
-    { state: TasteLettersState; changes: readonly LetterChange[] }
-  >();
-  override loadTasteLetterRecords(userId: string) {
-    const records: LetterRecord[] = [];
-    for (const [resultId, input] of this.snapshots) {
-      if (this.owners.get(resultId) !== userId) continue;
-      records.push({
-        record_id: this.attemptByRef(input.attempt_ref).reserved_record_id,
-        product_name: input.semantic_snapshot.record.product.name,
-        recorded_at: input.generated_at,
-        marks: marksOf(input.semantic_snapshot.record),
-      });
-    }
-    return Promise.resolve({
-      records,
-      source_record_ids: records.map((record) => record.record_id),
-    });
-  }
-  override saveTasteLetters(
-    userId: string,
-    state: TasteLettersState,
-    changes: readonly LetterChange[],
-    _sourceRecordIds: readonly string[],
-  ) {
-    this.letters.set(userId, structuredClone({ state, changes }));
-    return Promise.resolve();
-  }
   override refreshConversionExpiry(
     input: {
       attempt_ref: string;
@@ -366,11 +330,4 @@ export function testDependencies(
       () => now,
     ),
   };
-}
-
-/** The marks one record puts on the letters' rulers. */
-export function marksOf(
-  record: Parameters<typeof readRecord>[0],
-) {
-  return marksFromRecord(readRecord(record));
 }
