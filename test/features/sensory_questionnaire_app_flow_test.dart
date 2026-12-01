@@ -28,6 +28,7 @@ import '../support/test_catalog.dart';
 import '../support/design_taste_card.dart';
 import '../support/sensory_fixtures.dart';
 import '../support/taste_card_envelopes.dart';
+import '../support/tasting_notes.dart';
 
 SensoryQuestionnaireData _data() {
   return SensoryQuestionnaireData(
@@ -41,19 +42,7 @@ SensoryQuestionnaireData _data() {
 }
 
 /// Keeps what is saved to a record's tasting note and gives it back.
-class _Notes implements TastingNoteGateway {
-  final saved = <String?, Map<String, Object?>>{};
-
-  @override
-  Future<Map<String, String>> load(String recordId) async => {
-    for (final MapEntry(:key, :value) in (saved[recordId] ?? {}).entries)
-      if (value case final String value) key: value,
-  };
-
-  @override
-  Future<void> save(String recordId, Map<String, Object?> patch) async =>
-      saved[recordId] = {...?saved[recordId], ...patch};
-}
+class _Notes extends FakeTastingNotes {}
 
 class _Gateway implements TasteCardGateway {
   @override

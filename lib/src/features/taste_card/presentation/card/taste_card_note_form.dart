@@ -7,10 +7,10 @@ part of '../taste_card_screen.dart';
 /// The keys of the form's boxes, by which each is found, scrolled to and
 /// focused.
 abstract final class _DraftBox {
-  static const rating = TastingNoteField.rating;
-  static const purchasedOn = TastingNoteField.purchasedOn;
-  static const companionPlace = TastingNoteField.companionPlace;
-  static const pairing = TastingNoteField.pairing;
+  static const rating = 'rating';
+  static const purchasedOn = 'purchased_on';
+  static const companionPlace = 'companion_place';
+  static const pairing = 'pairing';
   static const price = 'price';
   static const place = 'purchase-place';
   static const overall = 'overall';
@@ -47,19 +47,18 @@ class _NoteDraft extends ChangeNotifier {
       _openingAnswers = answers!.questions!.registry.readAnswers(flow);
     }
     final stored = price?.price;
+    final note = entries.note;
     final opening = <String, String>{
-      _DraftBox.rating: switch (double.tryParse(
-        entries.valueOf(TastingNoteField.rating) ?? '',
-      )) {
-        final stars? => stars.toStringAsFixed(1),
+      _DraftBox.rating: switch (note?.rating) {
+        final stars? => stars.toDouble().toStringAsFixed(1),
         null => '',
       },
-      _DraftBox.purchasedOn: _shownDay(
-        entries.valueOf(TastingNoteField.purchasedOn),
-      ),
-      _DraftBox.companionPlace:
-          entries.valueOf(TastingNoteField.companionPlace) ?? '',
-      _DraftBox.pairing: entries.valueOf(TastingNoteField.pairing) ?? '',
+      _DraftBox.purchasedOn: switch (note?.purchasedOn) {
+        final day? => dotDay(day),
+        null => '',
+      },
+      _DraftBox.companionPlace: note?.companionPlace ?? '',
+      _DraftBox.pairing: note?.pairing ?? '',
       _DraftBox.price: switch (stored?.amount) {
         final won? => groupWon(won),
         null => '',
@@ -90,8 +89,8 @@ class _NoteDraft extends ChangeNotifier {
     });
     _opening = opening;
     servings = List<String>.of(entries.servings);
-    appearance = entries.valueOf(TastingNoteField.appearance);
-    texture = entries.valueOf(TastingNoteField.appearanceTexture);
+    appearance = note?.appearance;
+    texture = note?.appearanceTexture;
   }
 
   final TastingNoteEditor entries;
@@ -125,12 +124,6 @@ class _NoteDraft extends ChangeNotifier {
   String text(String key) => _boxes[key]!.text;
   bool isWrong(String key) => _wrong.contains(key);
 
-  static String _shownDay(String? stored) =>
-      switch (TastingNoteField.dayOf(stored)) {
-        final day? => dotDay(day),
-        null => '',
-      };
-
   Map<String, List<String>>? get _answered => switch (flow) {
     final flow? => answers!.questions!.registry.readAnswers(flow),
     null => null,
@@ -159,8 +152,8 @@ class _NoteDraft extends ChangeNotifier {
       _answersChanged ||
       _DraftBox.all.any((key) => text(key).trim() != _opening[key]) ||
       !listEquals(servings, entries.servings) ||
-      appearance != entries.valueOf(TastingNoteField.appearance) ||
-      texture != entries.valueOf(TastingNoteField.appearanceTexture);
+      appearance != entries.note?.appearance ||
+      texture != entries.note?.appearanceTexture;
 
   void _changed() {
     opener.markDirty(dirty);
@@ -173,7 +166,7 @@ class _NoteDraft extends ChangeNotifier {
   }
 
   void setAppearance(String field, String? key) {
-    if (field == TastingNoteField.appearance) {
+    if (field == 'appearance') {
       appearance = key;
     } else {
       texture = key;
@@ -205,11 +198,8 @@ class _NoteDraft extends ChangeNotifier {
     return true;
   }
 
-  /// The stored form of a day box: YYYY-MM-DD, or null for blank.
-  String? _storedDay(String key) => switch (dayOfDot(text(key).trim())) {
-    final day? => TastingNoteField.storedDay(day),
-    null => null,
-  };
+  /// The day a day box holds, or null for blank.
+  DateTime? _day(String key) => dayOfDot(text(key).trim());
 
   static String? _words(String text) {
     final trimmed = text.trim();
@@ -243,27 +233,32 @@ class _NoteDraft extends ChangeNotifier {
       }
       return false;
     }
-    final patch = <String, String?>{
-      if (text(_DraftBox.purchasedOn).trim() != _opening[_DraftBox.purchasedOn])
-        TastingNoteField.purchasedOn: _storedDay(_DraftBox.purchasedOn),
-      for (final key in [_DraftBox.companionPlace, _DraftBox.pairing])
-        if (text(key).trim() != _opening[key]) key: _words(text(key)),
-      if (text(_DraftBox.rating).trim() != _opening[_DraftBox.rating])
-        TastingNoteField.rating: switch (parseRating(text(_DraftBox.rating))) {
-          final stars? => _NoteStars.wordOf(stars),
-          null => null,
-        },
-      if (!listEquals(servings, entries.servings))
-        TastingNoteField.serving: servings.isEmpty
-            ? null
-            : servings.join(TastingNoteField.servingSeparator),
-      if (appearance != entries.valueOf(TastingNoteField.appearance))
-        TastingNoteField.appearance: appearance,
-      if (texture != entries.valueOf(TastingNoteField.appearanceTexture))
-        TastingNoteField.appearanceTexture: texture,
-    };
+    bool changed(String key) => text(key).trim() != _opening[key];
+    final patch = TastingNotePatch(
+      purchasedOn: changed(_DraftBox.purchasedOn)
+          ? ToSet(_day(_DraftBox.purchasedOn))
+          : null,
+      companionPlace: changed(_DraftBox.companionPlace)
+          ? ToSet(_words(text(_DraftBox.companionPlace)))
+          : null,
+      pairing: changed(_DraftBox.pairing)
+          ? ToSet(_words(text(_DraftBox.pairing)))
+          : null,
+      rating: changed(_DraftBox.rating)
+          ? ToSet(parseRating(text(_DraftBox.rating)))
+          : null,
+      serving: listEquals(servings, entries.servings)
+          ? null
+          : ToSet(servings.isEmpty ? null : servings),
+      appearance: appearance != entries.note?.appearance
+          ? ToSet(appearance)
+          : null,
+      appearanceTexture: texture != entries.note?.appearanceTexture
+          ? ToSet(texture)
+          : null,
+    );
     final failures = <String?>[
-      await entries.saveAll(patch),
+      await entries.save(patch),
       await price?.save(
         amount: parseWon(text(_DraftBox.price)),
         place: _words(text(_DraftBox.place)),

@@ -1,3 +1,4 @@
+import '../../features/records/data/tasting_note_gateway.dart';
 import '../../features/taste_card/data/taste_card_gateway.dart';
 import '../../features/taste_card/data/taste_card_wire_requests.dart';
 import '../../features/taste_card/data/taste_card_result.dart';
@@ -208,7 +209,19 @@ class TasteCardCoordinator {
     final gateway = _gateways.tastingNote;
     if (recordId == null || note.isEmpty || gateway == null) return;
     try {
-      await gateway.save(recordId, note);
+      await gateway.save(
+        recordId,
+        TastingNotePatch(
+          appearance: switch (note['appearance']) {
+            final key? => ToSet(key),
+            null => null,
+          },
+          appearanceTexture: switch (note['appearance_texture']) {
+            final key? => ToSet(key),
+            null => null,
+          },
+        ),
+      );
     } catch (error, stack) {
       reportError(error, stack, where: 'card note');
     }

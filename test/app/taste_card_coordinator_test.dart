@@ -11,7 +11,6 @@ import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
-import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
@@ -21,6 +20,7 @@ import 'package:soolgyul/src/navigation/app_router.dart';
 import '../support/app_test_harness.dart';
 import '../support/design_taste_card.dart';
 import '../support/sensory_fixtures.dart';
+import '../support/tasting_notes.dart';
 
 class _Host implements FlowHost {
   _Host(this.router);
@@ -79,20 +79,8 @@ class _Cards implements TasteCardGateway {
 }
 
 /// Keeps what is saved; [fails] refuses every save.
-class _Notes implements TastingNoteGateway {
-  _Notes({this.fails = false});
-
-  final bool fails;
-  final saved = <String, Map<String, Object?>>{};
-
-  @override
-  Future<Map<String, String>> load(String recordId) async => const {};
-
-  @override
-  Future<void> save(String recordId, Map<String, Object?> patch) async {
-    if (fails) throw const TastingNoteException('offline');
-    saved[recordId] = patch;
-  }
+class _Notes extends FakeTastingNotes {
+  _Notes({bool fails = false}) : super(null, fails);
 }
 
 CreateTasteCardResultRequest _request({
