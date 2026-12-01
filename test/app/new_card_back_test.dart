@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 
 import '../support/app_test_harness.dart';

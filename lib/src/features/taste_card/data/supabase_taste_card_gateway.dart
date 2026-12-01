@@ -2,20 +2,23 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/supabase/server_error_code.dart';
-
+import '../../../core/contract/api.g.dart' as wire;
 import '../../../core/saved_views.dart';
 import 'taste_card_answers_gateway.dart';
 import 'taste_card_result.dart';
 import 'taste_card_gateway.dart';
-import 'taste_card_wire_parser.dart';
-import 'taste_card_wire_requests.dart';
+import 'taste_card_note_view_data.dart';
+import 'taste_card_wire.dart';
 
+/// The cards through the contract's createTasteCard, convertTasteCard,
+/// getTasteCard, getTasteCardAnswers, previewTasteCardNote,
+/// reviseTasteCard and deleteTasteCard.
 class SupabaseTasteCardGateway
     implements TasteCardGateway, KeepsCards, TasteCardAnswersGateway {
-  const SupabaseTasteCardGateway(this._client, {this.saved});
+  const SupabaseTasteCardGateway(this._client, this._api, {this.saved});
 
   final SupabaseClient _client;
+  final wire.SoolgyulApi _api;
 
   /// Where opened cards are kept for the next time they are opened; `null`
   /// keeps none.
@@ -31,7 +34,9 @@ class SupabaseTasteCardGateway
     final copy = await saved?.read(_savedName(resultId));
     if (copy == null) return null;
     try {
-      return TasteCardWireParser.parseResult(copy);
+      return TasteCardWire.result(
+        wire.TasteCard.fromJson(copy as Map<String, Object?>),
+      );
     } catch (_) {
       // A copy from an older card format is no copy.
       return null;
@@ -41,41 +46,35 @@ class SupabaseTasteCardGateway
   @override
   bool get isAuthenticated => _client.auth.currentUser != null;
 
-  /// Asks a card function and reads its answer. A refusal, a failed call
-  /// and an answer that is no answer all become a
-  /// [TasteCardGatewayException] of [operation], with the function's error
-  /// code when it gave one; an answer in a card format this app does not
-  /// know stays a [TasteCardWireException].
+  /// Asks a card operation. A refusal, a failed call and an answer that is
+  /// no answer all become a [TasteCardGatewayException] of [operation], with
+  /// the server's error code when it gave one.
   Future<T> _ask<T>(
     TasteCardGatewayOperation operation,
-    Future<FunctionResponse> Function() ask,
-    T Function(dynamic data) read,
+    Future<T> Function() ask,
   ) async {
     try {
-      return read((await ask()).data);
-    } on TasteCardWireException {
-      rethrow;
-    } on FunctionException catch (error) {
-      throw TasteCardGatewayException(operation, code: serverErrorCode(error));
+      return await ask();
+    } on wire.ApiFailure catch (error) {
+      throw TasteCardGatewayException(operation, code: error.code);
     } catch (error) {
       throw TasteCardGatewayException(operation, cause: error);
     }
   }
 
-  /// Keeps the answer the card was read from, for the next time it is opened.
-  void _keep(String resultId, dynamic data) => unawaited(
-    saved?.write(_savedName(resultId), data, keepNewest: _cardsKept),
-  );
+  /// Keeps the card as it was read, for the next time it is opened.
+  TasteCardResult _keep(String resultId, wire.TasteCard card) {
+    unawaited(
+      saved?.write(_savedName(resultId), card.toJson(), keepNewest: _cardsKept),
+    );
+    return TasteCardWire.result(card);
+  }
 
   @override
   Future<TasteCardCreateOutcome> create(CreateTasteCardResultRequest request) =>
       _ask(
         TasteCardGatewayOperation.create,
-        () => _client.functions.invoke(
-          'taste-card-generations',
-          body: request.toJson(),
-        ),
-        TasteCardWireParser.parseCreateResponse,
+        () async => TasteCardWire.outcome(await request.sendTo(_api)),
       );
 
   @override
@@ -83,11 +82,14 @@ class SupabaseTasteCardGateway
     AnonymousTasteCardConversionRequest request,
   ) => _ask(
     TasteCardGatewayOperation.convert,
-    () => _client.functions.invoke(
-      'taste-card-conversions',
-      body: request.toJson(),
+    () async => TasteCardWire.result(
+      await _api.convertTasteCard(
+        anonymousSessionId: request.anonymousSessionId,
+        resultId: request.resultId,
+        conversionToken: request.conversionToken,
+        idempotencyKey: request.idempotencyKey,
+      ),
     ),
-    TasteCardWireParser.parseResult,
   );
 
   @override
@@ -95,19 +97,11 @@ class SupabaseTasteCardGateway
     try {
       return await _ask(
         TasteCardGatewayOperation.detail,
-        () => _client.functions.invoke(
-          'taste-card-results',
-          method: HttpMethod.get,
-          queryParameters: <String, Object?>{'result_id': resultId},
-        ),
-        (data) {
-          final result = TasteCardWireParser.parseResult(data);
-          _keep(resultId, data);
-          return result;
-        },
+        () async =>
+            _keep(resultId, await _api.getTasteCard(resultId: resultId)),
       );
     } on TasteCardGatewayException catch (error) {
-      if (error.code == 'result_not_found') {
+      if (error.code == wire.FailureCode.resultNotFound.wire) {
         unawaited(saved?.remove(_savedName(resultId)));
       }
       rethrow;
@@ -117,16 +111,23 @@ class SupabaseTasteCardGateway
   @override
   Future<TasteCardAnswers> loadAnswers(String resultId) => _ask(
     TasteCardGatewayOperation.answers,
-    () => _client.functions.invoke(
-      'taste-card-results',
-      method: HttpMethod.get,
-      queryParameters: <String, Object?>{
-        'result_id': resultId,
-        'part': 'answers',
-      },
+    () async => TasteCardWire.answers(
+      await _api.getTasteCardAnswers(resultId: resultId),
     ),
-    TasteCardWireParser.parseAnswers,
   );
+
+  @override
+  Future<TasteCardNoteViewData?> previewNote(
+    String resultId,
+    Map<String, List<String>> answers,
+  ) => _ask(TasteCardGatewayOperation.preview, () async {
+    final preview = await _api.previewTasteCardNote(
+      resultId: resultId,
+      answers: TasteCardWire.answersSent(answers),
+    );
+    final note = preview.note;
+    return note == null ? null : TasteCardWire.note(note);
+  });
 
   @override
   Future<TasteCardResult> reviseAnswers(
@@ -134,26 +135,14 @@ class SupabaseTasteCardGateway
     Map<String, List<String>> answers,
   ) => _ask(
     TasteCardGatewayOperation.revise,
-    () => _client.functions.invoke(
-      'taste-card-results',
-      method: HttpMethod.patch,
-      queryParameters: <String, Object?>{'result_id': resultId},
-      body: <String, Object?>{
-        'answers': <Map<String, Object?>>[
-          for (final MapEntry(:key, :value) in answers.entries)
-            QuestionnaireAnswerInput(
-              questionKey: key,
-              selectedOptionKeys: value,
-            ).toJson(),
-        ],
-      },
+    // The copy the phone kept is of the card before it was written again.
+    () async => _keep(
+      resultId,
+      await _api.reviseTasteCard(
+        resultId: resultId,
+        answers: TasteCardWire.answersSent(answers),
+      ),
     ),
-    (data) {
-      final result = TasteCardWireParser.parseResult(data);
-      // The copy the phone kept is of the card before it was written again.
-      _keep(resultId, data);
-      return result;
-    },
   );
 
   @override
@@ -163,18 +152,13 @@ class SupabaseTasteCardGateway
     try {
       await _ask(
         TasteCardGatewayOperation.delete,
-        () => _client.functions.invoke(
-          'taste-card-results',
-          method: HttpMethod.delete,
-          queryParameters: <String, Object?>{'result_id': resultId},
-        ),
-        (_) {},
+        () => _api.deleteTasteCard(resultId: resultId),
       );
     } on TasteCardGatewayException catch (error) {
       // The card is already gone: an earlier request deleted it and its
       // answer was lost, or the delete was sent twice. That is what was
       // asked for.
-      if (error.code != 'result_not_found') rethrow;
+      if (error.code != wire.FailureCode.resultNotFound.wire) rethrow;
     }
   }
 }

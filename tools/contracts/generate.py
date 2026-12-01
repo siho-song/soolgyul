@@ -54,6 +54,42 @@ def is_class(schema: dict) -> bool:
     return schema.get("type") == "object" and not is_map(schema)
 
 
+def is_union(schema: dict) -> bool:
+    """One of several objects, told apart by a property that is a constant
+    on each (`discriminator`)."""
+    return "oneOf" in schema and "discriminator" in schema
+
+
+def unwrap(schema: dict) -> tuple[dict, bool]:
+    """`anyOf: [X, null]` reads as X that may be null."""
+    options = schema.get("anyOf")
+    if options and len(options) == 2:
+        values = [o for o in options if o.get("type") != "null"]
+        if len(values) == 1:
+            return values[0], True
+    return schema, False
+
+
+def optional(schema: dict) -> dict:
+    """The schema of a property that may be left out: read as null when it is."""
+    inner, nullable = unwrap(schema)
+    return schema if nullable else {"anyOf": [schema, {"type": "null"}]}
+
+
+def is_const(schema: dict) -> bool:
+    return "const" in schema
+
+
+def fields(schema: dict) -> dict:
+    """The properties an entity holds; a constant is written, never held."""
+    return {k: p for k, p in schema.get("properties", {}).items() if not is_const(p)}
+
+
+def property_schema(schema: dict, key: str) -> dict:
+    prop = schema["properties"][key]
+    return prop if key in schema.get("required", []) else optional(prop)
+
+
 class Model:
     def __init__(self, spec: dict):
         self.schemas: dict = spec["components"]["schemas"]
@@ -68,7 +104,18 @@ class Model:
 
     def is_named(self, name: str) -> bool:
         target = self.schemas[name]
-        return is_class(target) or "enum" in target
+        return is_class(target) or "enum" in target or is_union(target)
+
+    def parents(self) -> dict[str, str]:
+        """Each object a union is one of, by the union's name."""
+        return {ref_name(option): name
+                for name, schema in self.schemas.items() if is_union(schema)
+                for option in schema["oneOf"]}
+
+    def tag(self, union: dict, option: str) -> object:
+        """The constant that names [option] within [union]."""
+        prop = union["discriminator"]["propertyName"]
+        return self.schemas[option]["properties"][prop]["const"]
 
     @staticmethod
     def types(schema: dict) -> tuple[str, bool]:
@@ -88,11 +135,13 @@ class Model:
 # ---------- Dart ----------
 
 def dart_type(model: Model, schema: dict) -> str:
+    schema, maybe = unwrap(schema)
     name = ref_name(schema)
     if name and model.is_named(name):
-        return name
+        return name + ("?" if maybe else "")
     schema = model.resolve(schema)
     kind, nullable = model.types(schema)
+    nullable = nullable or maybe
     base = {
         "string": "DateTime" if schema.get("format") in DATES else "String",
         "integer": "int",
@@ -111,19 +160,23 @@ def dart_type(model: Model, schema: dict) -> str:
 
 
 def dart_from_json(model: Model, schema: dict, expr: str) -> str:
+    schema, maybe = unwrap(schema)
     name = ref_name(schema)
     if name and model.is_named(name):
         target = model.schemas[name]
         ctor = f"{name}.fromWire" if "enum" in target else f"{name}.fromJson"
         cast = "String" if "enum" in target else "Map<String, Object?>"
-        return f"{ctor}({expr} as {cast})"
+        read = f"{ctor}({expr} as {cast})"
+        return f"({expr} == null ? null : {read})" if maybe else read
     schema = model.resolve(schema)
     kind, nullable = model.types(schema)
+    nullable = nullable or maybe
     if kind == "any":
         return expr
     if kind == "map":
         inner = dart_from_json(model, schema["additionalProperties"], "value")
-        return f"({expr} as Map<String, Object?>).map((key, value) => MapEntry(key, {inner}))"
+        body = f"({expr} as Map<String, Object?>).map((key, value) => MapEntry(key, {inner}))"
+        return f"({expr} == null ? null : {body})" if nullable else body
     if kind == "array":
         inner = dart_from_json(model, schema["items"], "item")
         body = f"[for (final item in {expr} as List<Object?>) {inner}]"
@@ -136,12 +189,15 @@ def dart_from_json(model: Model, schema: dict, expr: str) -> str:
 
 
 def dart_to_json(model: Model, schema: dict, expr: str) -> str:
+    schema, maybe = unwrap(schema)
     name = ref_name(schema)
     if name and model.is_named(name):
         target = model.schemas[name]
-        return f"{expr}.wire" if "enum" in target else f"{expr}.toJson()"
+        dot = "?." if maybe else "."
+        return f"{expr}{dot}wire" if "enum" in target else f"{expr}{dot}toJson()"
     schema = model.resolve(schema)
     kind, nullable = model.types(schema)
+    nullable = nullable or maybe
     q = "?" if nullable else ""
     if kind == "string" and schema.get("format") == "date":
         return f"{expr}{q}.toIso8601String().substring(0, 10)"
@@ -187,30 +243,73 @@ def dart_enum(name: str, schema: dict) -> str:
     return "\n".join(lines)
 
 
-def dart_object(model: Model, name: str, schema: dict) -> str:
-    props: dict = schema.get("properties", {})
+def dart_literal(value: object) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return f"'{value}'" if isinstance(value, str) else str(value)
+
+
+def dart_object(model: Model, name: str, schema: dict, parent: str | None = None) -> str:
     if schema.get("x-patch"):
         return dart_patch(model, name, schema)
+    props = fields(schema)
+    required = set(schema.get("required", []))
+    held = {k: property_schema(schema, k) for k in props}
     lines = dart_doc(schema.get("description"), "")
-    lines.append(f"class {name} {{")
-    lines.append(f"  const {name}({{")
-    lines += [f"    required this.{camel(k)}," for k in props]
-    lines.append("  });")
+    lines.append(f"class {name}{f' extends {parent}' if parent else ''} {{")
+    if held:
+        lines.append(f"  const {name}({{")
+        lines += [f"    {'required ' if k in required else ''}this.{camel(k)}," for k in held]
+        lines.append("  });")
+    else:
+        lines.append(f"  const {name}();")
     lines.append("")
-    lines.append(f"  factory {name}.fromJson(Map<String, Object?> json) => {name}(")
-    lines += [f"    {camel(k)}: {dart_from_json(model, p, f'json[{chr(39)}{k}{chr(39)}]')}," for k, p in props.items()]
-    lines.append("  );")
+    if held:
+        lines.append(f"  factory {name}.fromJson(Map<String, Object?> json) => {name}(")
+        lines += [f"    {camel(k)}: {dart_from_json(model, p, f'json[{chr(39)}{k}{chr(39)}]')}," for k, p in held.items()]
+        lines.append("  );")
+    else:
+        lines.append(f"  factory {name}.fromJson(Map<String, Object?> json) => {name}();")
     limits = dart_limits(model, props)
     if limits:
         lines += [""] + limits
-    for k, p in props.items():
+    for k, p in held.items():
         lines.append("")
-        lines += dart_doc(model.resolve(p).get("description") or p.get("description"), "  ")
+        lines += dart_doc(model.resolve(props[k]).get("description") or props[k].get("description"), "  ")
         lines.append(f"  final {dart_type(model, p)} {camel(k)};")
     lines.append("")
+    if parent:
+        lines.append("  @override")
     lines.append("  Map<String, Object?> toJson() => <String, Object?>{")
-    lines += [f"    '{k}': {dart_to_json(model, p, camel(k))}," for k, p in props.items()]
+    for k, p in schema.get("properties", {}).items():
+        if is_const(p):
+            lines.append(f"    '{k}': {dart_literal(p['const'])},")
+        elif k in required:
+            lines.append(f"    '{k}': {dart_to_json(model, p, camel(k))},")
+        else:
+            # Left out when not given, as the server leaves it out.
+            lines.append(f"    if ({camel(k)} != null) '{k}': {dart_to_json(model, held[k], camel(k))},")
     lines.append("  };")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def dart_union(model: Model, name: str, schema: dict) -> str:
+    """A sealed class over the objects the union is one of, read by the
+    constant that names each."""
+    prop = schema["discriminator"]["propertyName"]
+    lines = dart_doc(schema.get("description"), "")
+    lines.append(f"sealed class {name} {{")
+    lines.append(f"  const {name}();")
+    lines.append("")
+    lines.append(f"  factory {name}.fromJson(Map<String, Object?> json) => switch (json['{prop}']) {{")
+    for option in schema["oneOf"]:
+        option_name = ref_name(option)
+        lines.append(f"    {dart_literal(model.tag(schema, option_name))} => {option_name}.fromJson(json),")
+    lines.append(f"    final other => throw FormatException('{name}: unknown {prop} $other'),")
+    lines.append("  };")
+    lines.append("")
+    lines.append("  Map<String, Object?> toJson();")
     lines.append("}")
     return "\n".join(lines)
 
@@ -242,7 +341,11 @@ def dart_patch(model: Model, name: str, schema: dict) -> str:
 
 def operations(spec: dict):
     for path, methods in spec["paths"].items():
+        shared = methods.get("parameters", [])
         for method, op in methods.items():
+            if method == "parameters":
+                continue
+            op = {**op, "parameters": shared + op.get("parameters", [])}
             if path.startswith(RPC_PREFIX):
                 route = ("rpc", path[len(RPC_PREFIX):])
             elif path.startswith(FUNCTION_PREFIX):
@@ -250,14 +353,29 @@ def operations(spec: dict):
             else:
                 raise SystemExit(f"unknown route {path}")
             body = op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {})
+            if ref_name(body):
+                body = spec["components"]["schemas"][ref_name(body)]
             ok = op["responses"].get("200", {}).get("content", {}).get("application/json", {}).get("schema")
             yield op, method, route, body, ok
+
+
+def query_parameters(op: dict) -> list[dict]:
+    """The operation's parameters sent in the URL's query; each is a string."""
+    query = [p for p in op.get("parameters", []) if p["in"] == "query"]
+    for parameter in query:
+        if parameter["schema"].get("type") != "string":
+            raise SystemExit(f"query parameter {parameter['name']} must be a string")
+    return query
 
 
 def dart_operation(model: Model, op: dict, method: str, route: tuple, body: dict, ok: dict | None) -> str:
     props = body.get("properties", {})
     required = set(body.get("required", []))
-    params = []
+    query = query_parameters(op)
+    params = [
+        f"required String {param_name(q['name'])}" if q.get("required") else f"String? {param_name(q['name'])}"
+        for q in query
+    ]
     for k, p in props.items():
         t = dart_type(model, p)
         optional = t if t.endswith("?") else f"{t}?"
@@ -270,7 +388,13 @@ def dart_operation(model: Model, op: dict, method: str, route: tuple, body: dict
     sends = ", ".join(sent(k, p) for k, p in props.items())
     result = dart_type(model, ok) if ok else "void"
     kind, target = route
-    call = f"_call(const ApiRoute.{kind}('{target}', '{method.upper()}'), <String, Object?>{{{sends}}})"
+    asks = ", ".join(
+        f"'{q['name']}': {param_name(q['name'])}" if q.get("required")
+        else f"if ({param_name(q['name'])} != null) '{q['name']}': {param_name(q['name'])}!"
+        for q in query
+    )
+    in_url = f", query: <String, String>{{{asks}}}" if query else ""
+    call = f"_call(const ApiRoute.{kind}('{target}', '{method.upper()}'), <String, Object?>{{{sends}}}{in_url})"
     lines = dart_doc(op.get("summary"), "  ")
     signature = f"({{{', '.join(params)}}})" if params else "()"
     if ok is None:
@@ -295,11 +419,14 @@ def dart_file(spec: dict) -> str:
         "export 'api_call.dart';",
         "",
     ]
+    parents = model.parents()
     for name, schema in model.schemas.items():
         if "enum" in schema:
             parts += ["", dart_enum(name, schema)]
+        elif is_union(schema):
+            parts += ["", dart_union(model, name, schema)]
         elif is_class(schema):
-            parts += ["", dart_object(model, name, schema)]
+            parts += ["", dart_object(model, name, schema, parents.get(name))]
     parts += [
         "",
         "/// The server's operations, as the contract names them.",
@@ -327,12 +454,22 @@ def dart_file(spec: dict) -> str:
 
 # ---------- TypeScript ----------
 
+def ts_literal(value: object) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return f'"{value}"' if isinstance(value, str) else str(value)
+
+
 def ts_type(model: Model, schema: dict) -> str:
+    schema, maybe = unwrap(schema)
+    if is_const(schema):
+        return ts_literal(schema["const"])
     name = ref_name(schema)
     if name and model.is_named(name):
-        return name
+        return name + (" | null" if maybe else "")
     schema = model.resolve(schema)
     kind, nullable = model.types(schema)
+    nullable = nullable or maybe
     if kind == "any":
         return "unknown"
     base = {"string": "string", "integer": "number", "number": "number", "boolean": "boolean"}.get(kind)
@@ -354,6 +491,12 @@ def ts_file(spec: dict) -> str:
                 line = f"export type {name} =\n" + "\n".join(
                     f'  | "{v}"' for v in schema["enum"]) + ";"
             parts += [line, ""]
+        elif is_union(schema):
+            options = [ref_name(o) for o in schema["oneOf"]]
+            line = f"export type {name} = {' | '.join(options)};"
+            if len(line) > 80:
+                line = f"export type {name} =\n" + "\n".join(f"  | {o}" for o in options) + ";"
+            parts += [line, ""]
         elif is_class(schema):
             required = set(schema.get("required", []))
             parts.append(f"export type {name} = {{")
@@ -371,6 +514,12 @@ def ts_file(spec: dict) -> str:
             parts.append(f"export type {name}Request = {{")
             for k, p in fields.items():
                 parts.append(f"  {k}{'' if k in required else '?'}: {ts_type(model, p)};")
+            parts.append("};")
+        query = query_parameters(op)
+        if query:
+            parts.append(f"export type {name}Query = {{")
+            for q in query:
+                parts.append(f"  {q['name']}{'' if q.get('required') else '?'}: string;")
             parts.append("};")
         parts.append(f"export type {name}Response = {ts_type(model, ok) if ok else 'void'};")
         parts.append("")

@@ -2,31 +2,57 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../catalog/data/catalog_drink.dart';
-import '../../taste_card/data/taste_card_appearance_choices.dart';
-import '../../taste_card/data/taste_card_note_view_data.dart';
-import '../adaptive/onboarding_aroma_menu.dart';
-import '../../../core/catalog/catalog_assignment.dart';
+import '../../../core/contract/api.g.dart';
 import '../../../core/sensory/sensory_gauges.dart';
 import '../../../core/sensory/sensory_meanings.dart';
 import '../../../core/supabase/time_limited_client.dart';
+import '../../catalog/data/catalog_drink.dart';
+import '../../taste_card/data/taste_card_note_view_data.dart';
+import '../adaptive/onboarding_aroma_menu.dart';
 import 'aroma_chip_names.dart';
 import 'dictionary_views.dart';
 
 typedef SensoryQuestionnaireLoader =
     Future<SensoryQuestionnaireData> Function(DrinkSelection selection);
-typedef SensoryContextReader =
-    Future<Map<String, dynamic>?> Function(String id);
 
+/// The questions a record of one drink asks, as the server chose them for
+/// the drink's category and kind.
 class SensoryQuestionnaireData {
   const SensoryQuestionnaireData({
+    required this.version,
     required this.registry,
     required this.aromaMenu,
     required this.gauges,
     this.appearance = const [],
   });
+
+  /// [questionnaire] as the questions draw it.
+  factory SensoryQuestionnaireData.fromContract(
+    Questionnaire questionnaire,
+  ) => SensoryQuestionnaireData(
+    version: questionnaire.version,
+    registry: SensoryMeaningRegistry(
+      aromaLabels: {
+        for (final aroma in questionnaire.aromas) aroma.key: aroma.label,
+      },
+    ),
+    aromaMenu: OnboardingAromaMenu([
+      for (final group in questionnaire.aromaMenu)
+        OnboardingAromaGroup(
+          title: group.title,
+          chips: [for (final key in group.aromaKeys) OnboardingAromaChip(key)],
+        ),
+    ]),
+    gauges: GaugeSet(
+      palate: [for (final gauge in questionnaire.gauges.palate) _gauge(gauge)],
+      finish: [for (final gauge in questionnaire.gauges.finish) _gauge(gauge)],
+    ),
+    appearance: [for (final choice in questionnaire.look) _lookChoice(choice)],
+  );
+
+  /// The questionnaire's version, which the answers are sent under.
+  final String version;
 
   final SensoryMeaningRegistry registry;
 
@@ -42,88 +68,94 @@ class SensoryQuestionnaireData {
   final List<TasteCardNoteChoiceViewData> appearance;
 }
 
-/// The bundled definitions every questionnaire reads: the dictionary's
-/// words for what is sensed, the kinds of drink the DB term contract knows,
-/// the gauges and the look a kind may note.
-class _Definitions {
-  _Definitions({
-    required Map<String, dynamic> vocabulary,
-    required Map<String, dynamic> taxonomy,
-    required Map<String, dynamic> gauges,
-    required Map<String, dynamic> appearance,
-  }) : appearance = TasteCardAppearanceChoices.fromJson(appearance),
-       registry = SensoryMeaningRegistry(vocabulary: vocabulary),
-       gauges = SensoryGaugeDefinitions.fromJson(gauges),
-       _kindRedirects = Map<String, String>.from(
-         taxonomy['style_redirects'] as Map? ?? const {},
-       ) {
-    nameAromaChips(registry.aromaLabel);
-  }
+SensoryGauge _gauge(QuestionGauge gauge) => SensoryGauge(
+  axis: gauge.axis,
+  label: gauge.label,
+  levels: [
+    for (final step in gauge.levels)
+      GaugeLevel(term: step.term, hint: step.hint),
+  ],
+  ends: switch (gauge.ends) {
+    [final low, final high] => (low, high),
+    _ => null,
+  },
+);
 
-  final SensoryMeaningRegistry registry;
-  final SensoryGaugeDefinitions gauges;
-  final TasteCardAppearanceChoices appearance;
-
-  /// A kind since folded into another, by the kind it is asked as now: a
-  /// 도쿠베쓰 준마이 as a 준마이.
-  final Map<String, String> _kindRedirects;
-  final _assignments = CatalogAssignmentRegistry();
-
-  /// The category and kind a product [row] is asked by, or null for a
-  /// category this app does not know, which stops the questionnaire. The
-  /// kind is the row's one kind as it is called now; a row with several, or
-  /// with a kind this app cannot place in its category, is asked by its
-  /// category alone: the server may add kinds after this app shipped.
-  ({String category, String? kind})? placeOf(Map<String, dynamic> row) {
-    final kinds = {
-      for (final kind in switch (row['styles']) {
-        final List<Object?> several => several,
-        _ => [row['style_key']],
-      })
-        if (kind is String) _kindRedirects[kind] ?? kind,
-    };
-    final placed = _assignments.validateKnown({
-      'category_key': row['category'],
-      'style_key': kinds.length == 1 ? kinds.single : null,
-    }).value;
-    return placed == null
-        ? null
-        : (category: placed.categoryKey.key, kind: placed.styleKey?.key);
-  }
-
-  /// [inBackground] decodes the dictionary's words off the calling isolate.
-  /// Widget tests cannot wait on another isolate, so they read in place.
-  static Future<_Definitions> load(
-    AssetBundle assets, {
-    required bool inBackground,
-  }) async {
-    Future<Map<String, dynamic>> json(String path) async =>
-        Map<String, dynamic>.from(
-          jsonDecode(await assets.loadString(path, cache: false)) as Map,
-        );
-    final loaded = await Future.wait<Map<String, dynamic>>([
-      assets
-          .load('catalog/dictionary/senses.json')
-          .then(
-            (bytes) =>
-                inBackground ? compute(_vocabulary, bytes) : _vocabulary(bytes),
+TasteCardNoteChoiceViewData _lookChoice(LookChoice choice) =>
+    TasteCardNoteChoiceViewData(
+      field: choice.field.wire,
+      label: choice.label,
+      prompt: choice.prompt,
+      options: [
+        for (final option in choice.options)
+          TasteCardNoteOptionViewData(
+            key: option.key,
+            label: option.label,
+            swatch: switch (option.swatch) {
+              // '#4E1D3B' as an opaque colour value.
+              final hex? => 0xFF000000 | int.parse(hex.substring(1), radix: 16),
+              null => null,
+            },
+            icon: option.icon,
           ),
-      json('config/catalog/enrichment_taxonomy_v2.json'),
-      json('catalog/sensory/gauge-definitions.json'),
-      json('catalog/sensory/appearance.json'),
-    ]);
-    return _Definitions(
-      vocabulary: loaded[0],
-      taxonomy: loaded[1],
-      gauges: loaded[2],
-      appearance: loaded[3],
+      ],
     );
+
+/// Asks the server for the questionnaire of the drink chosen. A failure
+/// reaches the questions' retry.
+SensoryQuestionnaireLoader sensoryQuestionnaireFrom(SoolgyulApi api) =>
+    (selection) async {
+      // The questions' page shows a bare spinner meanwhile, so a read's
+      // limit ends the wait.
+      final questionnaire = await api
+          .getQuestionnaire(drinkId: selection.catalogId)
+          .timeout(TimeLimitedClient.defaultReadLimit);
+      final data = SensoryQuestionnaireData.fromContract(questionnaire);
+      // A card drawn after it finds its aromas' pictures by these words.
+      nameAromaChips(data.registry.aromaLabel, data.registry.aromaKeys);
+      return data;
+    };
+
+/// The loader of an app given none, which has no server to ask.
+Future<SensoryQuestionnaireData> noSensoryQuestionnaire(
+  DrinkSelection selection,
+) => Future.error(StateError('no questionnaire loader'));
+
+/// The bundled gauge sheet, which a drink's page draws the bottle's levels
+/// by.
+Future<SensoryGaugeDefinitions>? _bundledGauges;
+
+Future<SensoryGaugeDefinitions> bundledGaugeDefinitions() {
+  if (_bundledGauges case final loading?) return loading;
+  final loading = rootBundle
+      .loadString('catalog/sensory/gauge-definitions.json', cache: false)
+      .then(
+        (text) => SensoryGaugeDefinitions.fromJson(
+          Map<String, dynamic>.from(jsonDecode(text) as Map),
+        ),
+      );
+  _bundledGauges = loading;
+  // A failed read is tried again by the next drink page.
+  loading.then<void>((_) {}, onError: (Object _) => _bundledGauges = null);
+  return loading;
+}
+
+/// Names the aroma pictures by the bundled dictionary's words, so a card
+/// opened before any questionnaire draws its aromas with their pictures. A
+/// failed read is left to the first questionnaire, which names them too.
+Future<void> readBundledAromaNames() async {
+  try {
+    final bytes = await rootBundle.load('catalog/dictionary/senses.json');
+    final labels = await compute(_aromaLabels, bytes);
+    nameAromaChips((key) => labels[key], labels.keys);
+  } catch (_) {
+    // Named by the first questionnaire.
   }
 }
 
-/// The dictionary's words as the reader is offered them. Top-level so it can
-/// run on another isolate.
-Map<String, dynamic> _vocabulary(ByteData bytes) => serviceVocabularyView(
+/// The dictionary's word of every aroma a reader may pick, by key.
+/// Top-level so it can run on another isolate.
+Map<String, String> _aromaLabels(ByteData bytes) => offeredAromaLabels(
   Map<String, dynamic>.from(
     jsonDecode(
           utf8.decode(
@@ -133,88 +165,3 @@ Map<String, dynamic> _vocabulary(ByteData bytes) => serviceVocabularyView(
         as Map,
   ),
 );
-
-/// The app bundle's definitions, built once per app session.
-Future<_Definitions>? _bundled;
-
-Future<_Definitions> _bundledDefinitions() {
-  if (_bundled case final loading?) return loading;
-  final loading = _Definitions.load(rootBundle, inBackground: true);
-  _bundled = loading;
-  // A failed read is tried again by the next questionnaire.
-  loading.then<void>((_) {}, onError: (Object _) => _bundled = null);
-  return loading;
-}
-
-/// The app bundle's gauge sheet, which a drink's page draws the bottle's
-/// levels by.
-Future<SensoryGaugeDefinitions> bundledGaugeDefinitions() =>
-    _bundledDefinitions().then((definitions) => definitions.gauges);
-
-/// Reads the app bundle's definitions ahead of the first questionnaire, so
-/// a card opened before one draws its aromas with their pictures. A failed
-/// read is left to the first questionnaire.
-Future<void> readBundledDefinitions() =>
-    _bundledDefinitions().then<void>((_) {}, onError: (Object _) {});
-
-/// Bundled definitions plus live public product data. Loading errors must
-/// reach the retry UI, not silently become an unclassified product.
-class SensoryQuestionnaireDataSource {
-  /// Without [assets] the app's own bundle is read once per session. Given
-  /// [assets], as tests do, each load reads them again on this isolate.
-  SensoryQuestionnaireDataSource({
-    required this.readContext,
-    AssetBundle? assets,
-  }) : _definitions = assets == null
-           ? _bundledDefinitions
-           : (() => _Definitions.load(assets, inBackground: false));
-
-  final SensoryContextReader readContext;
-  final Future<_Definitions> Function() _definitions;
-
-  Future<SensoryQuestionnaireData> load(DrinkSelection selection) async {
-    final id = selection.catalogId;
-    // The product is fetched while the definitions are read.
-    final loaded = await Future.wait<Object?>([
-      _definitions(),
-      Future.sync(() => readContext(id)),
-    ]);
-    final definitions = loaded[0]! as _Definitions;
-    final row = loaded[1] as Map<String, dynamic>?;
-    if (row == null || row['id'] != id) {
-      throw const FormatException('Selected public product is unavailable');
-    }
-    if (row['sensory_scale'] != 5) {
-      throw const FormatException('Expected integer sensory scale 1..5');
-    }
-    final placed = definitions.placeOf(row);
-    if (placed == null) {
-      throw FormatException('Unknown product category', row['category']);
-    }
-    final (:category, :kind) = placed;
-    return SensoryQuestionnaireData(
-      registry: definitions.registry,
-      aromaMenu: OnboardingAromaMenu.forDrink(category, kind),
-      gauges: definitions.gauges.forDrink(category, kind),
-      appearance: definitions.appearance.forDrink(category, kind),
-    );
-  }
-}
-
-Future<SensoryQuestionnaireData> loadSensoryQuestionnaireData(
-  DrinkSelection selection,
-) => SensoryQuestionnaireDataSource(
-  readContext: (id) async {
-    // This call only reads, but a database function is called as a write,
-    // which waits longer for its answer (and for a login renewed first).
-    // The questions' page shows a bare spinner meanwhile, so the read's
-    // own limit ends the wait.
-    final value = await Supabase.instance.client
-        .rpc(
-          'soolgyul_get_sensory_question_context',
-          params: {'target_catalog_id': id},
-        )
-        .timeout(TimeLimitedClient.defaultReadLimit);
-    return value == null ? null : Map<String, dynamic>.from(value as Map);
-  },
-).load(selection);

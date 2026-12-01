@@ -12,7 +12,6 @@ import {
 
 const CLIENT_FUNCTIONS = {
   anon: [
-    "soolgyul_get_sensory_question_context",
     "soolgyul_get_suggested_drinks",
     // The night's count of the catalog: open only with the job's secret.
     "soolgyul_kind_spreads_bottles",
@@ -43,7 +42,6 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_get_my_record_summary",
     "soolgyul_get_my_saved_drinks",
     "soolgyul_get_my_tasting_note",
-    "soolgyul_get_sensory_question_context",
     "soolgyul_get_suggested_drinks",
     "soolgyul_is_my_drink_saved",
     "soolgyul_my_account_ready",

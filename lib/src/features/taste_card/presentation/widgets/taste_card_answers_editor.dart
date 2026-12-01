@@ -9,7 +9,6 @@ import '../../../onboarding/data/sensory_questionnaire_data.dart';
 import '../../data/sensory_submission.dart';
 import '../../data/taste_card_answers_gateway.dart';
 import '../../data/taste_card_gateway.dart';
-import '../../data/taste_card_note_redraw.dart';
 import '../../data/taste_card_note_view_data.dart';
 import '../../data/taste_card_result.dart';
 
@@ -45,9 +44,9 @@ class TasteCardRewrite {
 
 /// The answers behind the saved card on screen, which its owner corrects
 /// on the 테이스팅 노트's form. The stored answers are read when the form
-/// opens. What the form keeps on 완료 is kept here, not sent: the note
-/// redraws those parts itself, and [flush] has the server write the card
-/// again from every correction at once.
+/// opens. What the form keeps on 완료 is kept here, not sent: the note shows
+/// what the server says it would be with them, and [flush] has the server
+/// write the card again from every correction at once.
 class TasteCardAnswersEditor extends ChangeNotifier {
   TasteCardAnswersEditor({
     required this.resultId,
@@ -83,6 +82,14 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   /// question key.
   final _pending = <String, List<String>>{};
 
+  /// The note the server would write with the corrections; null while
+  /// none is corrected, and until the server has said.
+  TasteCardNoteViewData? _preview;
+
+  /// Bumped with every change of the corrections, so a preview of older
+  /// ones is dropped.
+  int _previewed = 0;
+
   /// The write on its way, which a second call waits for.
   Future<TasteCardRewrite>? _flushing;
   bool _disposed = false;
@@ -95,17 +102,28 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   List<String> answersOf(String questionKey) =>
       _pending[questionKey] ?? _stored?.answers[questionKey] ?? const [];
 
-  /// [note] with the corrected parts drawn from their answers.
-  TasteCardNoteViewData redrawn(TasteCardNoteViewData note) {
-    final questions = _questions;
-    return questions == null
-        ? note
-        : redrawNote(
-            note,
-            _pending,
-            gauges: questions.gauges,
-            aromaLabel: questions.registry.aromaLabel,
-          );
+  /// The note to show for the card's [note]: the server's note of the
+  /// corrections once it has said, else [note] as it is.
+  TasteCardNoteViewData redrawn(TasteCardNoteViewData note) =>
+      _pending.isEmpty ? note : _preview ?? note;
+
+  /// Asks the server for the note of the corrections as they now stand. A
+  /// failed ask leaves the note as it was; the corrections still wait.
+  Future<void> _askPreview() async {
+    final asked = ++_previewed;
+    _preview = null;
+    if (_pending.isEmpty) return;
+    try {
+      final note = await gateway.previewNote(
+        resultId,
+        Map<String, List<String>>.of(_pending),
+      );
+      if (_disposed || asked != _previewed) return;
+      _preview = note;
+      notifyListeners();
+    } catch (error, stack) {
+      reportError(error, stack, where: 'card answers');
+    }
   }
 
   /// The questionnaire of the record's drink, once read.
@@ -114,8 +132,8 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   /// The record's answers as they stand, corrections included, in a flow
   /// of the whole questionnaire for the note's form to change; null, with
   /// a notice of why, when they cannot be corrected. [note] is the card's
-  /// note, whose words a corrected part is redrawn with: a note without
-  /// them, like a record answered under an older questionnaire, cannot be.
+  /// note: one served without its words, like a record answered under an
+  /// older questionnaire, cannot be.
   Future<SensoryQuestionFlow?> startFlow(
     BuildContext context,
     TasteCardNoteViewData note,
@@ -185,6 +203,7 @@ class TasteCardAnswersEditor extends ChangeNotifier {
       }
     }
     notifyListeners();
+    unawaited(_askPreview());
   }
 
   /// Has the server write the card again from the corrections, all in one
@@ -216,6 +235,7 @@ class TasteCardAnswersEditor extends ChangeNotifier {
     _pending.removeWhere(
       (key, value) => sent.containsKey(key) && _sameAnswers(value, sent[key]!),
     );
+    if (_pending.isEmpty) _preview = null;
     _announce(card);
     return TasteCardRewrite(TasteCardRewriteStatus.written, card);
   }
@@ -224,6 +244,8 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   /// the card and its answers are read again.
   Future<TasteCardRewrite> _reload() async {
     _pending.clear();
+    _previewed++;
+    _preview = null;
     // Read again by the next sheet when it cannot be read now.
     _stored = null;
     TasteCardResult? card;
@@ -247,6 +269,8 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   void discard() {
     if (_disposed || _pending.isEmpty) return;
     _pending.clear();
+    _previewed++;
+    _preview = null;
     notifyListeners();
   }
 

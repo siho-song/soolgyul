@@ -12,7 +12,7 @@ class SensorySession {
   Future<SensoryQuestionnaireData>? load;
 
   /// The colour and texture a record noted on its first page, by the
-  /// tasting note's field, saved to the note once the record exists.
+  /// tasting note's field, sent with the answers.
   final Map<String, String> look = {};
 
   /// Last submitted-answer fingerprint, used to detect changed input.
@@ -36,15 +36,14 @@ class SensorySession {
     fingerprint = null;
   }
 
-  /// Serializes the current answers for change detection; [withLook] the
-  /// colour and texture with them, where they are sent with the answers.
-  String currentFingerprint({bool withLook = false}) {
+  /// Serializes the current answers and the look sent with them, for
+  /// change detection.
+  String currentFingerprint() {
     return jsonEncode({
       'answers': data!.registry.readAnswers(flow!),
-      if (withLook)
-        'look': {
-          for (final field in look.keys.toList()..sort()) field: look[field],
-        },
+      'look': {
+        for (final field in look.keys.toList()..sort()) field: look[field],
+      },
     });
   }
 }

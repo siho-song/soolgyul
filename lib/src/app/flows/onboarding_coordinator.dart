@@ -44,6 +44,7 @@ class OnboardingCoordinator {
                 selection: selectedDrink,
                 flow: state.sensory.flow!,
                 registry: state.sensory.data!.registry,
+                questionnaireVersion: state.sensory.data!.version,
                 look: look,
               ),
     );

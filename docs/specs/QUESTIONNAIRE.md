@@ -2,7 +2,7 @@
 
 온보딩과 반복 기록이 같은 질문 흐름, 같은 화면, 같은 문구를 쓴다. 이 문서는 질문이 이어지는 순서와 지킬 규칙만 적는다.
 화면 문구와 option key는 `lib/src/core/sensory/`가, 버전 붙은 질문지는 서버 코드 `supabase/functions/_shared/record_reading/record/questionnaire.ts`가 가진다. 질문지는 DB에 두지 않는다.
-맛·여운 눈금의 축과 단계 문구는 `catalog/sensory/gauge-definitions.json`이 정본이고 앱과 서버가 함께 읽는다.
+한 술의 질문판(향 메뉴, 맛·여운 눈금, 외관)은 서버가 그 술의 주종과 종류로 골라 `questionnaires` 함수로 준다(`_shared/taste_card/questions/questionnaire.ts`). 맛·여운 눈금의 축과 단계 문구는 `catalog/sensory/gauge-definitions.json`이, 향 메뉴는 `catalog/sensory/aroma-menus.json`이 정본이다.
 테이블 사실은 [DATABASE.md](../DATABASE.md), 감각 key는 [SENSORY_CATALOG.md](SENSORY_CATALOG.md)를 따른다.
 
 ## 1. 질문 흐름
@@ -40,7 +40,7 @@
 - 엔진 코어는 질문 ID, 화면 문구, 원천 DB 컬럼을 직접 알지 못한다. 어댑터가 답과 카탈로그 근거를 canonical observation으로 바꾼다.
 - 서버는 클라이언트의 해석을 믿지 않고 질문지 버전에 맞게 의미를 다시 연결한다.
 - 발행된 질문지 버전은 고치지 않는다. 바꿀 때는 새 버전을 발행하고, Flutter 질문 화면·변환 코드·공유 DTO를 함께 맞춘다.
-- 앱은 질문지 버전 키로 `sensory-questionnaire-v2`를 보낸다. 그 전 버전으로 저장된 기록은 카드를 저장된 그대로 보여 주지만, 답을 다시 고칠 수 없고 궁합에는 반영하지 않는다.
+- 앱은 질문판이 알려 준 질문지 버전 키(`sensory-questionnaire-v2`)로 보낸다. 그 전 버전으로 저장된 기록은 카드를 저장된 그대로 보여 주지만, 답을 다시 고칠 수 없고 궁합에는 반영하지 않는다.
 
 ## 3. 결정 규칙
 

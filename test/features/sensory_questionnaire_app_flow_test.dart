@@ -8,15 +8,10 @@ import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
-import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
-import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
 import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_appearance_choices.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_parser.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
@@ -31,14 +26,7 @@ import '../support/taste_card_envelopes.dart';
 import '../support/tasting_notes.dart';
 
 SensoryQuestionnaireData _data() {
-  return SensoryQuestionnaireData(
-    registry: sensoryRegistry(),
-    aromaMenu: OnboardingAromaMenu.forDrink('wine', 'red_wine'),
-    gauges: gaugesFor('wine', 'red_wine'),
-    appearance: TasteCardAppearanceChoices.fromJson(
-      readJsonAsset('catalog/sensory/appearance.json'),
-    ).forDrink('wine', 'red_wine'),
-  );
+  return questionnaireData('wine', 'red_wine');
 }
 
 /// Keeps what is saved to a record's tasting note and gives it back.
@@ -48,7 +36,12 @@ class _Gateway implements TasteCardGateway {
   @override
   Future<void> deleteOwnedResult(String resultId) => throw UnimplementedError();
 
-  _Gateway({required this.isAuthenticated, this.createFailure, this.card});
+  _Gateway({
+    required this.isAuthenticated,
+    this.createFailure,
+    this.card,
+    this.notes,
+  });
   @override
   final bool isAuthenticated;
   final requests = <CreateTasteCardResultRequest>[];
@@ -60,13 +53,26 @@ class _Gateway implements TasteCardGateway {
   /// The card made; null has the server ask to be tried again.
   final TasteCardResult? card;
 
+  /// The records' notes, which the server keeps the look sent with the
+  /// answers on, with the card.
+  final FakeTastingNotes? notes;
+
   @override
   Future<TasteCardCreateOutcome> create(
     CreateTasteCardResultRequest request,
   ) async {
     requests.add(request);
     if (createFailure case final failure?) throw failure;
-    if (card case final card?) return TasteCardFinalOutcome(card);
+    if (card case final card?) {
+      if ((notes, card.recordId) case (final notes?, final recordId?)) {
+        notes.saved[recordId] = {
+          if (request.look case final look?)
+            for (final MapEntry(:key, :value) in look.toJson().entries)
+              key: value as String,
+        };
+      }
+      return TasteCardFinalOutcome(card);
+    }
     return TasteCardRetryableOutcome(
       idempotencyKey: request.idempotencyKey,
       attemptRef: 'test-attempt',
@@ -179,12 +185,10 @@ const _everyPageAnswers = [
   {
     'question_key': 'sensory_revisit',
     'selected_option_keys': ['revisit:wantAgain'],
-    'free_text': null,
   },
   {
     'question_key': 'sensory_nose_aroma',
     'selected_option_keys': ['aroma:nose:black_cherry:liked'],
-    'free_text': null,
   },
   {
     'question_key': 'sensory_palate_level',
@@ -195,7 +199,6 @@ const _everyPageAnswers = [
       'level:body:3:liked',
       'level:tannin:4:disliked',
     ],
-    'free_text': null,
   },
   {
     'question_key': 'sensory_finish_level',
@@ -203,7 +206,6 @@ const _everyPageAnswers = [
       'level:finish_length:4:liked',
       'level:finish_character:3:liked',
     ],
-    'free_text': null,
   },
 ];
 
@@ -359,16 +361,17 @@ void main() {
       recordId: '30000000-0000-4000-8000-000000000001',
       snapshotRef: 'snapshot-v3',
       ownership: TasteCardOwnership.saved,
-      viewData: TasteCardWireParser.parseResult(envelope).viewData,
+      viewData: readCard(envelope).viewData,
     );
     // The first record walks the onboarding's pages, a later one the
     // record's own.
     for (final first in [AppRoute.onboardingSearch, AppRoute.recordSearch]) {
       final notes = _Notes();
+      final gateway = _Gateway(isAuthenticated: true, card: card, notes: notes);
       await _pump(
         tester,
         initial: first,
-        gateway: _Gateway(isAuthenticated: true, card: card),
+        gateway: gateway,
         loader: (_) async => data,
         notes: notes,
       );
@@ -389,10 +392,12 @@ void main() {
       expect(screen.noteEntries, isNotNull, reason: '$first');
       expect(screen.noteOpener, isNotNull, reason: '$first');
       expect(screen.offerNoteForm, isTrue, reason: '$first');
-      // The look chosen with the answers is on the record's note.
-      expect(notes.saved, {
-        card.recordId: {'appearance_texture': 'medium'},
+      // The look chosen goes with the answers, which the server keeps on
+      // the record's note with the card: the app saves nothing apart.
+      expect(gateway.requests.last.look?.toJson(), {
+        'appearance_texture': 'medium',
       }, reason: '$first');
+      expect(notes.saves, isEmpty, reason: '$first');
       // The header carries 수정.
       expect(
         find.byKey(const ValueKey('taste-card-edit')),
@@ -425,7 +430,6 @@ void main() {
     await _answerEveryPage(tester, revisitTitle: '재음용 의사');
     final request = gateway.requests.single;
     expect(request.anonymousSessionId, isNull);
-    expect(request.q7FreeText, isNull);
     expect(request.questionnaireVersion, 'sensory-questionnaire-v2');
     expect(request.answers.map((answer) => answer.toJson()), _everyPageAnswers);
     expect(tester.takeException(), isNull);
@@ -496,12 +500,10 @@ void main() {
       {
         'question_key': 'sensory_revisit',
         'selected_option_keys': ['revisit:unsure'],
-        'free_text': null,
       },
       {
         'question_key': 'sensory_nose_aroma',
         'selected_option_keys': ['nose:unsure'],
-        'free_text': null,
       },
       {
         'question_key': 'sensory_palate_level',
@@ -511,7 +513,6 @@ void main() {
           'level:body:3:liked',
           'level:tannin:3:liked',
         ],
-        'free_text': null,
       },
       {
         'question_key': 'sensory_finish_level',
@@ -519,7 +520,6 @@ void main() {
           'level:finish_length:4:liked',
           'level:finish_character:3:liked',
         ],
-        'free_text': null,
       },
     ]);
     expect(tester.takeException(), isNull);
@@ -612,7 +612,7 @@ void main() {
       'authenticated repeat record submits straight from the review\'s 저장',
       (tester) async {
         final gateway = _RecordingTasteCardGateway();
-        final recordNote = _RecordingNoteGateway();
+        final recordNote = FakeTastingNotes();
         await pumpAppAtRecordEntry(tester, gateway, recordNote);
         await _enterFixtureDrink(tester);
 
@@ -630,8 +630,6 @@ void main() {
         expect(gateway.requests, hasLength(1));
         final request = gateway.requests.single;
         expect(request.anonymousSessionId, isNull);
-        expect(request.q7FreeText, isNull);
-        expect(request.photoAssetId, isNull);
         expect(
           request.alcoholIdentification.alcoholNameSnapshot,
           '테스트 드라이 화이트 와인',
@@ -669,8 +667,8 @@ void main() {
         );
         await tester.tap(find.byKey(const ValueKey('taste-card-note-save')));
         await tester.pumpAndSettle();
-        expect(recordNote.notes, {
-          _RecordingTasteCardGateway.recordId: ' 과일 향이 오래 남아서 좋았어요. ',
+        expect(recordNote.saved, {
+          _RecordingTasteCardGateway.recordId: {'memo': '과일 향이 오래 남아서 좋았어요.'},
         });
       },
     );
@@ -686,21 +684,6 @@ Future<void> _enterFixtureDrink(WidgetTester tester) async {
   await tester.ensureVisible(find.text('다음'));
   await tester.tap(find.text('다음'));
   await tester.pumpAndSettle();
-}
-
-class _RecordingNoteGateway implements RecordNoteGateway {
-  final notes = <String, String>{};
-
-  @override
-  Future<String> loadNote(String recordId) async => notes[recordId] ?? '';
-
-  @override
-  Future<void> saveNote({
-    required String recordId,
-    required String note,
-  }) async {
-    notes[recordId] = note;
-  }
 }
 
 class _RecordingTasteCardGateway implements TasteCardGateway {

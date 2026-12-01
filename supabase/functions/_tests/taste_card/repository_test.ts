@@ -119,6 +119,26 @@ Deno.test("repository: a stored card that does not read is an internal error, no
   same(await response.json(), { error_code: "internal_error" });
 });
 
+Deno.test("repository: a stored card row of another version is not a card", async () => {
+  const { repository } = storeAnswering(() =>
+    json({
+      wire_schema_version: "taste-card-result-wire-v2",
+      result_id: envelopeFixture.result_id,
+      record_id: envelopeFixture.record_id,
+      snapshot_ref: envelopeFixture.snapshot_ref,
+      ownership_state: "saved",
+      alcohol_identification: envelopeFixture.alcohol_identification,
+      rendered_snapshot: envelopeFixture.view,
+      created_at: envelopeFixture.created_at,
+    })
+  );
+  const error = await failureOf(() =>
+    repository.getOwnedResult(envelopeFixture.result_id, "user")
+  );
+  assert(error instanceof TasteCardRepositoryError, String(error));
+  same(error.code, "stored_wire_schema_version_invalid");
+});
+
 Deno.test("repository: the look the store gives beside a card is marked on the card's note, as far as the note offers it", async () => {
   // The fixture is a card as sent; without the marks sending adds, its view
   // reads as a card as stored.

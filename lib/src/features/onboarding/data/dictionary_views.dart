@@ -1,15 +1,10 @@
 /// The dictionary's words for what is sensed (catalog/dictionary/senses.json),
-/// read as the map the questionnaire takes: the service vocabulary, what the
-/// reader is offered.
+/// read for the names of the aromas a reader may pick: a card names its
+/// aromas by them, and their pictures are found by them.
 library;
 
 const _senseType = {
   'descriptor': 'aroma',
-  'texture': 'texture',
-  'finish_character': 'finish_character',
-};
-const _domainOf = {
-  'aroma': 'descriptor',
   'texture': 'texture',
   'finish_character': 'finish_character',
 };
@@ -55,69 +50,23 @@ List<_Row> _walkSenses(Map<String, dynamic> senses) {
 Map<String, dynamic> _map(Object? value) =>
     value is Map ? Map<String, dynamic>.from(value) : const {};
 
-/// The offered word each word folds into: the one it names (`shown_as`), else
-/// the nearest offered word at or above it.
-Map<String, String?> _foldTargets(List<_Row> rows) {
-  final shown = {
-    for (final r in rows)
-      if (r.word['choice'] != null) r.word['key'] as String,
-  };
-  final above = {for (final r in rows) r.word['key'] as String: r.above};
-  return {
-    for (final r in rows)
-      r.word['key'] as String: r.word.containsKey('shown_as')
-          ? r.word['shown_as'] as String?
-          : () {
-              String? key = r.word['key'] as String;
-              while (key != null && !shown.contains(key)) {
-                key = above[key];
-              }
-              return key;
-            }(),
-  };
-}
-
-/// The words a bottle can be tagged with: all but those kept for meaning only.
-bool _isSource(_Row row) => row.word['meaning_only'] != true;
-
-/// What the reader is offered: the offered words in order, each with the
-/// words folded into it.
-Map<String, dynamic> serviceVocabularyView(Map<String, dynamic> senses) {
-  final rows = _rows(senses);
-  final targets = _foldTargets(rows);
-  final sources = {
-    for (final r in rows)
-      if (_isSource(r)) r.word['key'] as String,
-  };
-  final shown =
+/// The dictionary's word of every aroma a reader may pick, by key, in the
+/// order they are offered.
+Map<String, String> offeredAromaLabels(Map<String, dynamic> senses) {
+  final offered =
       [
-        for (final r in rows)
-          if (r.word['choice'] != null) r,
+        for (final r in _rows(senses))
+          if (r.word['choice'] != null && r.type == 'aroma') r,
       ]..sort(
         (a, b) => (_map(a.word['choice'])['order'] as int).compareTo(
           _map(b.word['choice'])['order'] as int,
         ),
       );
   return {
-    'groups': [
-      for (final r in shown)
-        () {
-          final key = r.word['key'] as String;
-          return <String, dynamic>{
-            'key': key,
-            'label_ko': r.word['ko'],
-            'domain': _domainOf[r.type],
-            'source_keys': [
-              for (final entry in targets.entries)
-                if (entry.value == key && sources.contains(entry.key))
-                  entry.key,
-            ],
-            'phases':
-                _map(r.word['choice'])['said_of'] ??
-                r.word['said_of'] ??
-                const <String>[],
-          };
-        }(),
-    ],
+    for (final r in offered)
+      if (((_map(r.word['choice'])['said_of'] ?? r.word['said_of'] ?? const [])
+              as List)
+          .contains('aroma'))
+        r.word['key'] as String: r.word['ko'] as String,
   };
 }

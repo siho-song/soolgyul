@@ -25,10 +25,10 @@ import type {
   QuestionnaireAnswerInput,
   RecordLook,
   RetryableErrorCode,
-  TASTE_CARD_WIRE_SCHEMA_VERSION,
   TasteCardResultEnvelope,
   TasteCardView,
 } from "./types.ts";
+import { TASTE_CARD_WIRE_SCHEMA_VERSION } from "./types.ts";
 import { boundedFetch } from "../../supabase.ts";
 import { TasteCardContractError, TasteCardRepositoryError } from "./errors.ts";
 
@@ -597,11 +597,11 @@ function parseStoredEnvelope(value: unknown): TasteCardResultEnvelope {
   // Stored anonymous rows intentionally have no bearer token. Validate the
   // immutable snapshot as a saved envelope first; the orchestrator issues a
   // fresh conversion token before the value crosses the public boundary.
+  // The row's version stays in the store; a row of another is not a card.
+  if (row.wire_schema_version !== TASTE_CARD_WIRE_SCHEMA_VERSION) {
+    throw new TasteCardRepositoryError("stored_wire_schema_version_invalid");
+  }
   const parsed = parseStoredWire({
-    wire_schema_version: requiredString(
-      row.wire_schema_version,
-      "stored_wire_schema_version_missing",
-    ),
     result_id: requiredString(row.result_id, "stored_result_id_missing"),
     record_id: nullableString(row.record_id),
     snapshot_ref: requiredString(

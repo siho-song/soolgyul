@@ -1,5 +1,6 @@
 /// Where an operation of the contract goes: a database function or an Edge
-/// Function, by name.
+/// Function, by name (a part of a function after a slash:
+/// `taste-card-results/note`), and by which method.
 class ApiRoute {
   const ApiRoute.rpc(this.name, this.method) : kind = ApiRouteKind.rpc;
   const ApiRoute.function(this.name, this.method)
@@ -12,11 +13,15 @@ class ApiRoute {
 
 enum ApiRouteKind { rpc, function }
 
-/// Sends one operation's body and gives back the decoded answer. The
-/// generated [SoolgyulApi] calls it; how it reaches the server lives in
-/// one place ([supabaseApiCall]).
+/// Sends one operation's body, and its [query] in the URL, and gives back
+/// the decoded answer. The generated [SoolgyulApi] calls it; how it reaches
+/// the server lives in one place ([supabaseApiCall]).
 typedef ApiCall =
-    Future<Object?> Function(ApiRoute route, Map<String, Object?> body);
+    Future<Object?> Function(
+      ApiRoute route,
+      Map<String, Object?> body, {
+      Map<String, String> query,
+    });
 
 /// A refusal from the server, by the code the contract lists for it.
 class ApiFailure implements Exception {

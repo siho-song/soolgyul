@@ -1,6 +1,4 @@
-import '../../features/records/data/tasting_note_gateway.dart';
 import '../../features/taste_card/data/taste_card_gateway.dart';
-import '../../features/taste_card/data/taste_card_wire_requests.dart';
 import '../../features/taste_card/data/taste_card_result.dart';
 import '../../navigation/app_route.dart';
 import '../state/sensory_session.dart';
@@ -15,8 +13,8 @@ import '../../core/errors/error_report.dart';
 enum TasteCardViewContext { firstOnboarding, repeatRecord }
 
 /// Builds the request of one submission. [look] is the colour and texture
-/// to send with it: a visitor's, whose card has no account to save its note
-/// afterwards; empty for a member.
+/// to send with it, which the server keeps on the record's note with the
+/// card.
 typedef TasteCardRequestBuilder =
     CreateTasteCardResultRequest Function({
       required String idempotencyKey,
@@ -83,11 +81,9 @@ class TasteCardCoordinator {
   }
 
   void noteSensoryAnswersChanged(SensorySession session) {
-    // A visitor's look is sent with the answers, so a look changed is
-    // another request, as an answer changed is. A member's is saved apart.
-    final fingerprint = session.currentFingerprint(
-      withLook: !(_gateways.tasteCard?.isAuthenticated ?? false),
-    );
+    // The look is sent with the answers, so a look changed is another
+    // request, as an answer changed is.
+    final fingerprint = session.currentFingerprint();
     _host.refresh(() {
       if (session.fingerprint != fingerprint) invalidateInput();
       session.fingerprint = fingerprint;
@@ -100,10 +96,9 @@ class TasteCardCoordinator {
   /// or the flow returns home (repeat record). [requireAuthenticated]
   /// records fail closed for anonymous sessions instead of submitting.
   /// [note] holds 테이스팅 노트 fields answered with the questions (the
-  /// colour and texture). A member's are saved to the record before its
-  /// card is shown. A visitor's card is no account's record yet, so they
-  /// go with the request and the server keeps them with the card: they are
-  /// on its note whenever and wherever it is claimed.
+  /// colour and texture). They go with the request, and the server keeps
+  /// them on the record's note in the same write as the card: a visitor's
+  /// are on its note whenever and wherever it is claimed.
   Future<void> submit({
     required TasteCardViewContext context,
     required bool requireAuthenticated,
@@ -151,17 +146,10 @@ class TasteCardCoordinator {
         buildRequest(
           idempotencyKey: state.idempotencyKey!,
           anonymousSessionId: visitor ? state.anonymousSessionId : null,
-          look: visitor ? note : const <String, String>{},
+          look: note,
         ),
       );
       if (!_host.mounted || revision != _inputRevision) return;
-      if (outcome case TasteCardFinalOutcome(:final result)) {
-        // A member's note is saved now; a visitor's went with the request.
-        if (result.isSaved) {
-          await _saveNote(result.recordId, note);
-          if (!_host.mounted || revision != _inputRevision) return;
-        }
-      }
       _host.refresh(() {
         switch (outcome) {
           case TasteCardFinalOutcome(:final result):
@@ -202,30 +190,6 @@ class TasteCardCoordinator {
   /// every card it allows for now: one answer for each of its limits (the
   /// visitor's, the address's, everyone's).
   static const _visitorLimitCode = 'anonymous_generation_limit_reached';
-
-  /// Keeps [note] on the record's 테이스팅 노트. A failure leaves the card
-  /// as it is: the same choices stay open on its note.
-  Future<void> _saveNote(String? recordId, Map<String, String> note) async {
-    final gateway = _gateways.tastingNote;
-    if (recordId == null || note.isEmpty || gateway == null) return;
-    try {
-      await gateway.save(
-        recordId,
-        TastingNotePatch(
-          appearance: switch (note['appearance']) {
-            final key? => ToSet(key),
-            null => null,
-          },
-          appearanceTexture: switch (note['appearance_texture']) {
-            final key? => ToSet(key),
-            null => null,
-          },
-        ),
-      );
-    } catch (error, stack) {
-      reportError(error, stack, where: 'card note');
-    }
-  }
 
   /// Once the card is made, the search and questions behind its result are
   /// taken out: back leads to where the record began, not to answers
@@ -331,14 +295,7 @@ class TasteCardCoordinator {
         ),
       );
       if (!_host.mounted || revision != _inputRevision) return;
-      if (saved.resultId != ticket.resultId ||
-          saved.snapshotRef != ticket.snapshotRef ||
-          !saved.isSaved) {
-        throw const TasteCardGatewayException(
-          TasteCardGatewayOperation.convert,
-          code: 'converted_snapshot_mismatch',
-        );
-      }
+      // The server claims the ticket's own card or refuses.
       _host.refresh(() => state.markFinal(saved));
       _gateways.analytics.event('card_claimed');
       onRecordSaved?.call();

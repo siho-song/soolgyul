@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
-import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_picture.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/sensory_inputs.dart';
 import 'package:soolgyul/src/widgets/app_chip.dart';
@@ -9,14 +8,15 @@ import 'package:soolgyul/src/widgets/app_chip.dart';
 import '../support/sensory_fixtures.dart';
 
 void main() {
-  testWidgets('an answer stored as 붉은 체리, which has folded into 체리, shows '
-      'the 체리 chip picked under the dictionary\'s word', (tester) async {
+  testWidgets('an answer stored as 붉은 체리, which the server gives as 체리 '
+      'it has folded into, shows the 체리 chip picked under the dictionary\'s '
+      'word', (tester) async {
     tester.view.physicalSize = const Size(402, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final registry = sensoryRegistry();
     final flow = registry.createFlow(gaugesFor('wine', 'red_wine'));
-    registry.restoreAnswers(flow, ['aroma:nose:red_cherry:liked']);
+    registry.restoreAnswers(flow, ['aroma:nose:cherry:liked']);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -26,7 +26,7 @@ void main() {
               selected: flow.aromas,
               onToggle: (_) {},
               keyPrefix: 'aroma:nose:',
-              menu: OnboardingAromaMenu.forDrink('wine', 'red_wine'),
+              menu: aromaMenuFor('wine', 'red_wine'),
               label: (key) => registry.aromaLabel(key)!,
               showAll: true,
             ),
@@ -53,7 +53,7 @@ void main() {
     tester.view.physicalSize = const Size(402, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final menu = OnboardingAromaMenu.forDrink('wine', 'white_wine');
+    final menu = aromaMenuFor('wine', 'white_wine');
     final first = menu.groups.first;
     expect(first.chips.length, greaterThan(20));
     await tester.pumpWidget(

@@ -1,4 +1,19 @@
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_parser.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart' as wire;
+import 'package:soolgyul/src/features/taste_card/data/taste_card_answers_gateway.dart';
+import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
+import 'package:soolgyul/src/features/taste_card/data/taste_card_wire.dart';
+
+/// A card as the server sends it ([json]), read as the app reads it.
+TasteCardResult readCard(Map<String, Object?> json) =>
+    TasteCardWire.result(wire.TasteCard.fromJson(json));
+
+/// An answer to createTasteCard, read as the app reads it.
+TasteCardCreateOutcome readOutcome(Map<String, Object?> json) =>
+    TasteCardWire.outcome(wire.TasteCardOutcome.fromJson(json));
+
+/// An answer to getTasteCardAnswers, read as the app reads it.
+TasteCardAnswers readAnswers(Map<String, Object?> json) =>
+    TasteCardWire.answers(wire.TasteCardAnswers.fromJson(json));
 
 /// The guide as the server sends it: picks, a tip, and the marks to look for.
 const Map<String, Object?> defaultGuideJson = <String, Object?>{
@@ -32,7 +47,6 @@ Map<String, Object?> validEnvelope({
   bool withBalanced = false,
   Object? guide = defaultGuideJson,
 }) => <String, Object?>{
-  'wire_schema_version': tasteCardWireSchemaVersion,
   'result_id': '20000000-0000-4000-8000-000000000002',
   'record_id': '30000000-0000-4000-8000-000000000002',
   'snapshot_ref': 'snapshot-v3',
@@ -155,7 +169,7 @@ Map<String, Object?> _noteGroup(String label, Map<String, String> marks) =>
 
 /// The 테이스팅 노트 of a red wine answered on the gauges, as the server
 /// writes it under `view.note`: the step chosen on each row, the finish's
-/// own rows, and the words a corrected part is redrawn with. The answers
+/// own rows, and the words a note that can be corrected carries. The answers
 /// behind it are [gaugeNoteAnswers].
 Map<String, Object?> gaugeNoteJson() => <String, Object?>{
   'original_name': null,

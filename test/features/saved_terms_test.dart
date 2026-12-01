@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart' show TasteCardGuide;
+import 'package:soolgyul/src/features/taste_card/data/taste_card_wire.dart';
 import 'package:soolgyul/src/core/async_shown.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/glossary/data/saved_terms.dart';
 import 'package:soolgyul/src/features/glossary/data/saved_terms_provider.dart';
 import 'package:soolgyul/src/features/glossary/data/supabase_saved_terms_gateway.dart';
 import 'package:soolgyul/src/features/glossary/presentation/saved_terms_screen.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_parser.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_fact_chips.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
@@ -365,14 +366,15 @@ void main() {
         'key': ?key,
       },
     };
-    String? servedKey(Map<String, Object?> pick) =>
-        TasteCardWireParser.parseGuide(<String, Object?>{
-          'head': '머리 문장',
-          'picks': <Object?>[pick],
-          'tip': null,
-          'levels': <Object?>[],
-          'directions': <Object?>[],
-        }, 'guide').picks.single.term?.key;
+    String? servedKey(Map<String, Object?> pick) => TasteCardWire.guide(
+      TasteCardGuide.fromJson(<String, Object?>{
+        'head': '머리 문장',
+        'picks': <Object?>[pick],
+        'tip': null,
+        'levels': <Object?>[],
+        'directions': <Object?>[],
+      }),
+    ).picks.single.term?.key;
     expect(
       servedKey(pick('maturation:ex_sherry_cask')),
       'maturation:ex_sherry_cask',

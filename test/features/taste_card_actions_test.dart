@@ -3,14 +3,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
-import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
+import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
 import 'package:soolgyul/src/features/records/presentation/widgets/record_memo_editor.dart';
+import 'package:soolgyul/src/features/records/presentation/widgets/tasting_note_editor.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/record_delete_dialog.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 
+import '../support/tasting_notes.dart';
+
 const _recordId = '30000000-0000-4000-8000-000000000001';
 
-class _NoteGateway implements RecordNoteGateway {
+/// The record's tasting note, of which the 총평 sheet writes the memo.
+class _NoteGateway implements TastingNoteGateway {
   _NoteGateway({
     this.stored = '',
     this.failNote = false,
@@ -20,28 +24,27 @@ class _NoteGateway implements RecordNoteGateway {
   bool failLoad;
 
   /// What a failed read fails with.
-  Object loadFailure = const RecordNoteException('메모를 불러오지 못했어요.');
+  Object loadFailure = const TastingNoteException('메모를 불러오지 못했어요.');
   bool failNote;
-  final notes = <String>[];
+  final notes = <String?>[];
   int loads = 0;
 
   @override
-  Future<String> loadNote(String recordId) async {
+  Future<TastingNote> load(String recordId) async {
     expect(recordId, _recordId);
     loads++;
     if (failLoad) throw loadFailure;
-    return stored;
+    return noteOf({'memo': stored});
   }
 
   @override
-  Future<void> saveNote({
-    required String recordId,
-    required String note,
-  }) async {
+  Future<TastingNote> save(String recordId, TastingNotePatch patch) async {
     expect(recordId, _recordId);
-    if (failNote) throw const RecordNoteException('메모를 저장하지 못했어요.');
-    notes.add(note);
-    stored = note;
+    if (failNote) throw const TastingNoteException('메모를 저장하지 못했어요.');
+    final memo = patch.toJson()['memo'] as String?;
+    notes.add(memo);
+    stored = memo ?? '';
+    return noteOf({'memo': memo});
   }
 }
 
@@ -70,12 +73,16 @@ Future<void> _pumpMemo(
   required _NoteGateway notes,
   VoidCallback? onSaved,
 }) async {
-  final memo = RecordMemoEditor(
+  final note = TastingNoteEditor(
     recordId: _recordId,
     gateway: notes,
-    onSaved: onSaved,
+    onListedSaved: onSaved,
   );
-  addTearDown(memo.dispose);
+  final memo = RecordMemoEditor(note: note);
+  addTearDown(() {
+    memo.dispose();
+    note.dispose();
+  });
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
@@ -211,7 +218,7 @@ void main() {
       expect(find.textContaining('취향 분석에 활용'), findsNothing);
       await _saveNote(tester, '  뒤에 달큰함이 남아서 좋았어요  ');
 
-      expect(notes.notes, ['  뒤에 달큰함이 남아서 좋았어요  ']);
+      expect(notes.notes, ['뒤에 달큰함이 남아서 좋았어요']);
       expect(saved, 1);
       // The sheet closes only now, and the reader is told it was saved.
       expect(find.text('총평'), findsNothing);

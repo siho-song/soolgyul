@@ -87,36 +87,14 @@ class SensoryAnswerOption {
 /// say: product tags, source aliases and free text never become answers
 /// here.
 class SensoryMeaningRegistry {
-  SensoryMeaningRegistry({required Map<String, dynamic> vocabulary}) {
-    for (final raw in vocabulary['groups'] as List) {
-      final group = raw as Map;
-      if (group['domain'] != 'descriptor' ||
-          !(group['phases'] as List).contains('aroma')) {
-        continue;
-      }
-      final key = group['key'] as String;
-      final label = group['label_ko'] as String;
-      if (label.trim().isEmpty || _aromaLabels.containsKey(key)) {
-        throw FormatException('Invalid aroma: $key');
-      }
-      _aromaLabels[key] = label;
-      _shownAs[key] = key;
-      for (final source in group['source_keys'] as List) {
-        _shownAs[source as String] = key;
-      }
-    }
-    if (_aromaLabels.isEmpty) {
-      throw const FormatException('Empty aroma dictionary');
-    }
-  }
+  /// [aromaLabels]: the dictionary's word of every aroma a reader may pick,
+  /// by key, as the server gives them.
+  SensoryMeaningRegistry({required Map<String, String> aromaLabels})
+    : _aromaLabels = Map.unmodifiable(aromaLabels);
 
   static const _noseSkipped = 'nose:unsure';
 
-  final _aromaLabels = <String, String>{};
-
-  /// The offered aroma each dictionary word is shown as: itself, or the one
-  /// a word no longer offered has folded into (붉은 체리 → 체리).
-  final _shownAs = <String, String>{};
+  final Map<String, String> _aromaLabels;
   Set<String> get aromaKeys => Set.unmodifiable(_aromaLabels.keys);
 
   /// The dictionary's word for an aroma; null for a key it does not hold.
@@ -156,9 +134,9 @@ class SensoryMeaningRegistry {
   }
 
   /// The inverse of [readAnswers]: marks in [flow] the answers stored under
-  /// [ids]. An aroma stored under a word since folded into another is read
-  /// as that one; an aroma the dictionary no longer holds, or a gauge the
-  /// flow's kind of drink is not asked, is left out.
+  /// [ids], as the server gives them (an aroma stored under a word since
+  /// folded into another comes as that one). An aroma the flow does not
+  /// offer, or a gauge the flow's kind of drink is not asked, is left out.
   void restoreAnswers(SensoryQuestionFlow flow, Iterable<String> ids) {
     final stored = ids.toList();
     if (stored.contains(_noseSkipped)) flow.skipNose();
@@ -170,12 +148,11 @@ class SensoryMeaningRegistry {
       }
       final option = SensoryAnswerOption.parse(id);
       if (option == null) continue;
-      var item = option.item;
+      final item = option.item;
       switch (option.level) {
         case null:
-          final key = _shownAs[item.key];
-          if (key == null || !flow.aromaKeys.contains(key)) continue;
-          item = SensoryAnswerItem.aroma(key);
+          final key = item.key;
+          if (!flow.aromaKeys.contains(key)) continue;
           if (!flow.aromas.contains(key)) flow.toggleAroma(key);
         case final level:
           if (flow.gauges.of(item.key) == null) continue;

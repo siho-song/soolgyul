@@ -5,8 +5,8 @@ entity·호출과 서버의 TypeScript type은 `tools/contracts/generate.py`가 
 고치지 않는다. 아직 옮기지 않은 것은 아래를 따른다.
 
 정확한 request·response 형태와 검증은 `supabase/functions/_shared/contract.ts`가
-소유하고 `supabase/functions/_tests/`의 endpoint 테스트가 검증한다. 술결카드 결과
-envelope와 공개 view의 형태는 `supabase/functions/_shared/taste_card/service/types.ts`가 소유한다.
+소유하고 `supabase/functions/_tests/`의 endpoint 테스트가 검증한다. 술결카드의 요청과
+응답(생성·전환·조회·답·노트 미리보기·다시 쓰기·삭제)은 계약 파일로 옮겼다.
 이 문서는 둘이 따르는 원칙과 endpoint 책임만 적는다. DTO 필드는 여기에 옮기지 않는다.
 
 ## 정본 우선순위
@@ -22,7 +22,7 @@ endpoint, field, enum을 바꾸면 TypeScript, Dart, fixture를 한 변경으로
 | 함수 | 책임 |
 |---|---|
 | `taste-card-generations` | 술결카드 생성과 저장. 결과는 `final` 또는 `retryable`뿐이다. |
-| `taste-card-results` | 저장된 술결카드 한 건 조회 |
+| `taste-card-results` | 저장된 술결카드 한 건 조회·다시 쓰기·삭제, `/answers`로 그 답, `/note`로 고친 답의 노트 미리보기 |
 | `taste-card-conversions` | 익명 final 결과를 로그인한 계정으로 전환 |
 | `complete-profile` | 필수 프로필과 약관 동의 제출 |
 | `account-deletion` | 탈퇴 상태 조회, 탈퇴 요청, 유예 기간 내 복구 |

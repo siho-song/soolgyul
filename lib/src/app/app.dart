@@ -20,8 +20,6 @@ import '../features/onboarding/data/sensory_questionnaire_data.dart';
 import '../features/profile/data/profile_preferences_gateway.dart';
 import '../features/records/data/card_count.dart';
 import '../features/taste_fit/data/saved_drinks_gateway.dart';
-import '../features/records/data/record_note_gateway.dart';
-import '../features/records/data/record_price.dart';
 import '../features/records/data/tasting_note_gateway.dart';
 import '../features/profile/data/support_inquiry_gateway.dart';
 import '../features/notifications/data/notification_access.dart';
@@ -47,8 +45,6 @@ class App extends StatefulWidget {
     this.cardCountLoader,
     this.savedDrinksGateway,
     this.savedTermsGateway,
-    this.recordNoteGateway,
-    this.recordPriceGateway,
     this.tastingNoteGateway,
     this.supportInquiryGateway,
     this.marketingConsentGateway,
@@ -66,7 +62,7 @@ class App extends StatefulWidget {
     this.savedViews,
     this.analytics = const NoAnalytics(),
     this.preferenceHistoryGateway,
-    this.sensoryQuestionnaireLoader = loadSensoryQuestionnaireData,
+    this.sensoryQuestionnaireLoader = noSensoryQuestionnaire,
     this.isWeb = kIsWeb && !_designQa,
     this.incomingLinks,
     this.installReferrer,
@@ -90,8 +86,6 @@ class App extends StatefulWidget {
 
   /// Keeps 나의 용어 사전; `null` leaves the help balloons without a save.
   final SavedTermsGateway? savedTermsGateway;
-  final RecordNoteGateway? recordNoteGateway;
-  final RecordPriceGateway? recordPriceGateway;
   final TastingNoteGateway? tastingNoteGateway;
   final SupportInquiryGateway? supportInquiryGateway;
   final MarketingConsentGateway? marketingConsentGateway;
@@ -150,8 +144,6 @@ class _AppState extends State<App> {
         socialAuthGateway: widget.socialAuthGateway,
         profilePreferencesGateway: widget.profilePreferencesGateway,
         savedDrinksGateway: widget.savedDrinksGateway,
-        recordNoteGateway: widget.recordNoteGateway,
-        recordPriceGateway: widget.recordPriceGateway,
         tastingNoteGateway: widget.tastingNoteGateway,
         supportInquiryGateway: widget.supportInquiryGateway,
         marketingConsentGateway: widget.marketingConsentGateway,

@@ -47,7 +47,10 @@ const Map<String, Object?> contractExample = <String, Object?>{
 ContractTasteFitGateway _gateway(
   Future<Object?> Function(ApiRoute route, Map<String, Object?> body) call,
 ) => ContractTasteFitGateway(
-  SoolgyulApi(call, server: Uri.parse('https://example.supabase.co')),
+  SoolgyulApi(
+    (route, body, {query = const {}}) => call(route, body),
+    server: Uri.parse('https://example.supabase.co'),
+  ),
 );
 
 void main() {

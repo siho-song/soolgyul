@@ -5,9 +5,11 @@ import 'package:http/http.dart' as http;
 import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
 import 'package:soolgyul/src/features/records/data/contract_tasting_note_gateway.dart';
-import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
 import 'package:soolgyul/src/features/records/data/record_price.dart';
 import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
+import 'package:soolgyul/src/features/records/presentation/widgets/record_memo_editor.dart';
+import 'package:soolgyul/src/features/records/presentation/widgets/record_price_editor.dart';
+import 'package:soolgyul/src/features/records/presentation/widgets/tasting_note_editor.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/fake_supabase.dart';
@@ -100,58 +102,79 @@ void main() {
     });
   });
 
-  test('the price and the 총평 are the note\'s fields', () async {
+  test('the card reads its note once: the price and the 총평 are the '
+      'note\'s fields, saved as its patches', () async {
     answer = noteOf({
       'price_won': 38000,
       'purchase_place': '바',
-      'memo': '메모',
+      'memo': ' 메모 ',
     }).toJson();
-    expect(
-      await ContractRecordPriceGateway(api).loadPrice(recordId),
-      const RecordPrice(amount: 38000, place: '바'),
+    final note = TastingNoteEditor(
+      recordId: recordId,
+      gateway: ContractTastingNoteGateway(api),
     );
-    expect(await ContractRecordNoteGateway(api).loadNote(recordId), '메모');
-    requests.clear();
-    await ContractRecordPriceGateway(
-      api,
-    ).save(recordId: recordId, amount: null, place: '와인샵');
-    await ContractRecordNoteGateway(
-      api,
-    ).saveNote(recordId: recordId, note: '  뒤에 달큰함이 남았어요 ');
-    expect(
-      [for (final request in requests) sent(request)],
-      [
-        {
-          'p_record_id': recordId,
-          'p_note': {'price_won': null, 'purchase_place': '와인샵'},
-        },
-        {
-          'p_record_id': recordId,
-          'p_note': {'memo': '  뒤에 달큰함이 남았어요 '},
-        },
-      ],
-    );
-    answer = noteOf().toJson();
-    expect(await ContractRecordPriceGateway(api).loadPrice(recordId), isNull);
-  });
+    final price = RecordPriceEditor(note: note);
+    final memo = RecordMemoEditor(note: note);
+    addTearDown(() {
+      price.dispose();
+      memo.dispose();
+      note.dispose();
+    });
+    await pumpEventQueue();
+    expect(requests, hasLength(1), reason: 'one read for the whole card');
+    expect(price.settled, isTrue);
+    expect(price.price, const RecordPrice(amount: 38000, place: '바'));
+    expect(memo.memo, '메모');
 
-  test('a refusal is worded, the sign-in one by its code', () async {
-    refusal = 'note_invalid';
-    await expectLater(
-      ContractTastingNoteGateway(api).save(recordId, TastingNotePatch()),
-      throwsA(
-        isA<TastingNoteException>().having(
-          (e) => e.message,
-          'message',
-          '테이스팅 노트를 저장하지 못했어요. 다시 시도해 주세요.',
+    requests.clear();
+    answer = noteOf({'purchase_place': '와인샵', 'memo': '뒤에 달큰함이 남았어요'}).toJson();
+    expect(
+      await note.save(
+        TastingNotePatch(
+          priceWon: const ToSet(null),
+          purchasePlace: const ToSet('와인샵'),
+          memo: const ToSet('뒤에 달큰함이 남았어요'),
         ),
       ),
+      isNull,
+    );
+    expect(price.price, const RecordPrice(place: '와인샵'));
+    expect(memo.memo, '뒤에 달큰함이 남았어요');
+    expect(sent(requests.single), {
+      'p_record_id': recordId,
+      'p_note': {
+        'price_won': null,
+        'purchase_place': '와인샵',
+        'memo': '뒤에 달큰함이 남았어요',
+      },
+    });
+  });
+
+  test('a refusal is worded by what was being saved; the sign-in one by '
+      'its code', () async {
+    final note = TastingNoteEditor(
+      recordId: recordId,
+      gateway: ContractTastingNoteGateway(api),
+    );
+    addTearDown(note.dispose);
+    await pumpEventQueue();
+    refusal = 'note_invalid';
+    expect(
+      await note.save(
+        TastingNotePatch(memo: const ToSet('총평')),
+        failed: '총평을 저장하지 못했어요. 다시 시도해 주세요.',
+      ),
+      '총평을 저장하지 못했어요. 다시 시도해 주세요.',
+    );
+    expect(
+      await note.save(TastingNotePatch(rating: const ToSet(4))),
+      '테이스팅 노트를 저장하지 못했어요. 다시 시도해 주세요.',
     );
     refusal = 'authentication_required';
     await expectLater(
-      ContractRecordNoteGateway(api).loadNote(recordId),
+      ContractTastingNoteGateway(api).load(recordId),
       throwsA(
-        isA<RecordNoteException>().having(
+        isA<TastingNoteException>().having(
           (e) => e.message,
           'message',
           '로그인 후 다시 시도해 주세요.',
