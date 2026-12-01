@@ -77,11 +77,8 @@ class _Catalog with SearchManyByOne implements PhotoDrinksSearch {
   };
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) async => const <CatalogDrink>[];
+  Future<CatalogMatches> search(String query, {int offset = 0}) async =>
+      CatalogMatches(const <CatalogDrink>[]);
 
   @override
   Future<PhotoDrinks> drinksOnPhoto(
@@ -101,7 +98,7 @@ TasteFitResponse _fit(Map<String, TasteFitBadge> badges) => TasteFitResponse(
   hasCards: true,
   verdicts: <String, TasteFitVerdict>{
     for (final MapEntry(:key, :value) in badges.entries)
-      key: TasteFitVerdict(productId: key, badge: value, headline: 'h'),
+      key: fitVerdict(key, value, headline: 'h'),
   },
 );
 

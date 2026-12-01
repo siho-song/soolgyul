@@ -10,16 +10,59 @@ import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart'
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 
-/// Answers several queries at once with one [search] each, for a fake
-/// catalog that only says what a single search finds.
+/// Answers a label's lines with one [search] each and lists no 자주 찾는
+/// 술, for a fake catalog that only says what a single search finds.
 mixin SearchManyByOne implements CatalogSearchGateway {
   @override
-  Future<List<List<CatalogDrink>>> searchMany(
-    List<String> queries, {
-    int limit = 10,
-    bool readOffLabel = false,
-  }) => Future.wait(queries.map((query) => search(query, limit: limit)));
+  Future<List<List<CatalogDrink>>> searchLabelLines(List<String> lines) =>
+      Future.wait(lines.map((line) => search(line)));
+
+  @override
+  Future<List<CatalogDrink>> suggestedDrinks({
+    bool forEveryone = false,
+  }) async => const <CatalogDrink>[];
 }
+
+/// A verdict as the server gives it: shown with a face unless [badge] is
+/// none, ranked by its face.
+TasteFitVerdict fitVerdict(
+  String drinkId,
+  TasteFitBadge badge, {
+  String headline = '',
+  List<String> tags = const <String>[],
+  String sentence = '',
+  Map<String, int> levels = const <String, int>{},
+  List<TasteFitFact> facts = const <TasteFitFact>[],
+}) => TasteFitVerdict(
+  drinkId: drinkId,
+  badge: badge,
+  shown: badge != TasteFitBadge.noInfo,
+  rank: badge.index,
+  headline: headline,
+  tags: tags,
+  sentence: sentence,
+  levels: levels,
+  facts: facts,
+);
+
+/// The fit answer for [verdicts]; without cards it carries the server's
+/// line in place of a verdict and shows no drink.
+TasteFitResponse fitAnswer(
+  List<TasteFitVerdict> verdicts, {
+  bool hasCards = true,
+}) => TasteFitResponse(
+  hasCards: hasCards,
+  noCardsNote: hasCards ? null : noCardsNote,
+  verdicts: <String, TasteFitVerdict>{
+    for (final verdict in verdicts)
+      verdict.drinkId: hasCards
+          ? verdict
+          : fitVerdict(verdict.drinkId, TasteFitBadge.noInfo),
+  },
+);
+
+/// What the server says in place of a verdict to a reader without a card.
+const String noCardsNote = '첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.';
 
 /// Answers every search with the same drinks and keeps the queries.
 class FakeCatalog with SearchManyByOne {
@@ -28,18 +71,22 @@ class FakeCatalog with SearchManyByOne {
   final List<CatalogDrink> results;
   final List<String> queries = <String>[];
 
+  /// [results] as they are when they carry the server's note.
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) async {
+  Future<CatalogMatches> search(String query, {int offset = 0}) async {
     queries.add(query);
-    return results;
+    final page = results;
+    return page is CatalogMatches ? page : CatalogMatches(page);
   }
+
+  /// The server's 자주 찾는 술 are the same drinks.
+  @override
+  Future<List<CatalogDrink>> suggestedDrinks({
+    bool forEveryone = false,
+  }) async => results;
 }
 
-/// Pages [all] by offset and limit and keeps the offsets asked for.
+/// Pages [all] twenty at a time by offset and keeps the offsets asked for.
 class PagedFakeCatalog with SearchManyByOne {
   PagedFakeCatalog(this.all);
 
@@ -47,13 +94,12 @@ class PagedFakeCatalog with SearchManyByOne {
   final List<int> offsets = <int>[];
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) async {
+  Future<CatalogMatches> search(String query, {int offset = 0}) async {
     offsets.add(offset);
-    return all.skip(offset).take(limit).toList();
+    return CatalogMatches(
+      all.skip(offset).take(20).toList(),
+      hasMore: offset + 20 < all.length,
+    );
   }
 }
 
@@ -65,11 +111,7 @@ class FailingCatalog with SearchManyByOne {
   final Object? cause;
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) {
+  Future<CatalogMatches> search(String query, {int offset = 0}) {
     throw CatalogSearchException(cause: cause);
   }
 }
@@ -87,14 +129,10 @@ class FlakyCatalog with SearchManyByOne {
   Object? cause;
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) async {
+  Future<CatalogMatches> search(String query, {int offset = 0}) async {
     queries.add(query);
     if (failing) throw CatalogSearchException(cause: cause);
-    return results;
+    return CatalogMatches(results);
   }
 }
 
@@ -210,7 +248,7 @@ class FakeDiscoveryEvents implements DiscoveryEventGateway {
     String? drinkId,
     String? query,
   }) {
-    events.add('${event.key} ${surface.key} $drinkId $query');
+    events.add('${event.wire} ${surface.wire} $drinkId $query');
   }
 }
 

@@ -491,12 +491,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         if (listed.add(drink.id)) drink,
     ];
     if (known.fit case final judged?) {
-      _fit = TasteFitResponse(
-        hasCards: judged.hasCards,
-        verdicts: Map<String, TasteFitVerdict>.unmodifiable(
-          <String, TasteFitVerdict>{...?_fit?.verdicts, ...judged.verdicts},
-        ),
-      );
+      _fit = judged.after(_fit);
     }
     _judgment?.keep(_finds, _fit);
   }
@@ -565,7 +560,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     widget.onSelect((
       drink: drink,
       verdict: fit?.verdictFor(drink.id),
-      hasCards: fit?.hasCards ?? true,
+      noCardsNote: fit?.noCardsNote,
       judged: fit != null,
     ));
   }

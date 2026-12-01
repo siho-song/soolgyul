@@ -16,12 +16,11 @@ class TasteFitFactChips extends StatefulWidget {
 
   final List<TasteFitFact> facts;
 
-  static String kindLabel(String kind) => switch (kind) {
-    'producer' => '생산자(와이너리)',
-    'grape' => '품종',
-    'region' => '산지',
-    'process' => '제조·숙성',
-    _ => '기본 정보',
+  static String kindLabel(TasteFitFactKind kind) => switch (kind) {
+    TasteFitFactKind.producer => '생산자(와이너리)',
+    TasteFitFactKind.grape => '품종',
+    TasteFitFactKind.region => '산지',
+    TasteFitFactKind.process => '제조·숙성',
   };
 
   @override
@@ -56,7 +55,9 @@ class _TasteFitFactChipsState extends State<TasteFitFactChips> {
       children: <Widget>[
         for (final fact in widget.facts)
           Builder(
-            key: ValueKey<String>('taste-fit-fact-${fact.kind}-${fact.label}'),
+            key: ValueKey<String>(
+              'taste-fit-fact-${fact.kind.wire}-${fact.label}',
+            ),
             builder: (chipContext) {
               final open = identical(_open, fact);
               return AppChip(

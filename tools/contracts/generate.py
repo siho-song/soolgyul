@@ -45,6 +45,15 @@ def ref_name(schema: dict) -> str | None:
     return ref.rsplit("/", 1)[1] if ref else None
 
 
+def is_map(schema: dict) -> bool:
+    return (schema.get("type") == "object" and "properties" not in schema
+            and isinstance(schema.get("additionalProperties"), dict))
+
+
+def is_class(schema: dict) -> bool:
+    return schema.get("type") == "object" and not is_map(schema)
+
+
 class Model:
     def __init__(self, spec: dict):
         self.schemas: dict = spec["components"]["schemas"]
@@ -59,10 +68,16 @@ class Model:
 
     def is_named(self, name: str) -> bool:
         target = self.schemas[name]
-        return target.get("type") == "object" or "enum" in target
+        return is_class(target) or "enum" in target
 
     @staticmethod
     def types(schema: dict) -> tuple[str, bool]:
+        """The schema's kind: `map` for an object of any keys with values of
+        one schema, `any` for a value of no stated type."""
+        if is_map(schema):
+            return "map", False
+        if "type" not in schema and "$ref" not in schema and "enum" not in schema:
+            return "any", True
         kind = schema.get("type", "object")
         if isinstance(kind, list):
             kinds = [k for k in kind if k != "null"]
@@ -84,6 +99,10 @@ def dart_type(model: Model, schema: dict) -> str:
         "number": "num",
         "boolean": "bool",
     }.get(kind)
+    if kind == "any":
+        return "Object?"
+    if kind == "map":
+        base = f"Map<String, {dart_type(model, schema['additionalProperties'])}>"
     if kind == "array":
         base = f"List<{dart_type(model, schema['items'])}>"
     if base is None:
@@ -100,6 +119,11 @@ def dart_from_json(model: Model, schema: dict, expr: str) -> str:
         return f"{ctor}({expr} as {cast})"
     schema = model.resolve(schema)
     kind, nullable = model.types(schema)
+    if kind == "any":
+        return expr
+    if kind == "map":
+        inner = dart_from_json(model, schema["additionalProperties"], "value")
+        return f"({expr} as Map<String, Object?>).map((key, value) => MapEntry(key, {inner}))"
     if kind == "array":
         inner = dart_from_json(model, schema["items"], "item")
         body = f"[for (final item in {expr} as List<Object?>) {inner}]"
@@ -128,14 +152,15 @@ def dart_to_json(model: Model, schema: dict, expr: str) -> str:
     return expr
 
 
-def dart_limits(model: Model, props: dict) -> list[str]:
+def dart_limits(model: Model, props: dict, prefix: str = "") -> list[str]:
     lines = []
     for key, prop in props.items():
         resolved = model.resolve(prop)
-        for word, suffix in (("minimum", "Min"), ("maximum", "Max"), ("maxLength", "MaxLength")):
+        for word, suffix in (("minimum", "Min"), ("maximum", "Max"), ("maxLength", "MaxLength"), ("maxItems", "MaxItems")):
             if word in resolved:
                 value = resolved[word]
-                lines.append(f"  static const {camel(key)}{suffix} = {value};")
+                field = pascal(param_name(key)) if prefix else camel(key)
+                lines.append(f"  static const {prefix}{field}{suffix} = {value};")
     return lines
 
 
@@ -237,7 +262,12 @@ def dart_operation(model: Model, op: dict, method: str, route: tuple, body: dict
         t = dart_type(model, p)
         optional = t if t.endswith("?") else f"{t}?"
         params.append(f"required {t} {param_name(k)}" if k in required else f"{optional} {param_name(k)}")
-    sends = ", ".join(f"'{k}': {dart_to_json(model, p, param_name(k))}" for k, p in props.items())
+    def sent(k: str, p: dict) -> str:
+        value = dart_to_json(model, p, param_name(k))
+        if k not in required and ref_name(p) and model.is_named(ref_name(p)):
+            value = value.replace(f"{param_name(k)}.", f"{param_name(k)}?.", 1)
+        return f"'{k}': {value}"
+    sends = ", ".join(sent(k, p) for k, p in props.items())
     result = dart_type(model, ok) if ok else "void"
     kind, target = route
     call = f"_call(const ApiRoute.{kind}('{target}', '{method.upper()}'), <String, Object?>{{{sends}}})"
@@ -268,7 +298,7 @@ def dart_file(spec: dict) -> str:
     for name, schema in model.schemas.items():
         if "enum" in schema:
             parts += ["", dart_enum(name, schema)]
-        elif schema.get("type") == "object":
+        elif is_class(schema):
             parts += ["", dart_object(model, name, schema)]
     parts += [
         "",
@@ -284,6 +314,11 @@ def dart_file(spec: dict) -> str:
         "  String? url(String? reference) =>",
         "      reference == null ? null : server.resolve(reference).toString();",
     ]
+    limits = []
+    for op, method, route, body, ok in operations(spec):
+        limits += dart_limits(model, body.get("properties", {}), op["operationId"])
+    if limits:
+        parts += ["", "  // What each operation takes, as the contract limits it."] + limits
     for op, method, route, body, ok in operations(spec):
         parts += ["", dart_operation(model, op, method, route, body, ok)]
     parts += ["}", ""]
@@ -298,7 +333,11 @@ def ts_type(model: Model, schema: dict) -> str:
         return name
     schema = model.resolve(schema)
     kind, nullable = model.types(schema)
+    if kind == "any":
+        return "unknown"
     base = {"string": "string", "integer": "number", "number": "number", "boolean": "boolean"}.get(kind)
+    if kind == "map":
+        base = f"Record<string, {ts_type(model, schema['additionalProperties'])}>"
     if kind == "array":
         base = f"{ts_type(model, schema['items'])}[]"
     return base + (" | null" if nullable else "")
@@ -315,7 +354,7 @@ def ts_file(spec: dict) -> str:
                 line = f"export type {name} =\n" + "\n".join(
                     f'  | "{v}"' for v in schema["enum"]) + ";"
             parts += [line, ""]
-        elif schema.get("type") == "object":
+        elif is_class(schema):
             required = set(schema.get("required", []))
             parts.append(f"export type {name} = {{")
             for k, p in schema.get("properties", {}).items():

@@ -88,7 +88,7 @@ extension _AppFlowPages on _AppFlowState {
       catalogSearchGateway: _gateways.catalogSearch,
       tasteFitGateway: _gateways.tasteFit,
       discoveryEvents: _gateways.discoveryEvents,
-      suggestedDrinkNames: suggestedDrinkNamesFor(_account.gender),
+      suggestions: SuggestedDrinksFor.member(_account.gender),
       revision: _recordsRevision,
       onSelect: _openTasteFitDetail,
     ),
@@ -106,11 +106,11 @@ extension _AppFlowPages on _AppFlowState {
         selection: selection,
         gateway: _gateways.tasteFit,
         revision: _recordsRevision,
-        onJudged: (verdict, hasCards) => refresh(
+        onJudged: (verdict, noCardsNote) => refresh(
           () => _tasteFit = (
             drink: selection.drink,
             verdict: verdict,
-            hasCards: hasCards,
+            noCardsNote: noCardsNote,
             judged: true,
           ),
         ),
@@ -157,7 +157,7 @@ extension _AppFlowPages on _AppFlowState {
       onOpen: (drink) => _openTasteFitDetail((
         drink: drink,
         verdict: null,
-        hasCards: false,
+        noCardsNote: null,
         judged: false,
       )),
     ),
@@ -179,7 +179,7 @@ extension _AppFlowPages on _AppFlowState {
     AppRoute.recordSearch => _drinkSearchScreen(
       initialDrinkName: _record.state.drinkSelection?.displayName,
       onDrinkSelection: _record.continueWithDrinkSelection,
-      suggestedDrinkNames: suggestedDrinkNamesFor(_account.gender),
+      suggestions: SuggestedDrinksFor.member(_account.gender),
       // Label reading is on-device; the web has no recognizer.
       labelTextRecognizer: kIsWeb ? null : const PlatformLabelTextRecognizer(),
     ),
@@ -193,7 +193,12 @@ extension _AppFlowPages on _AppFlowState {
     // so the search page shows them as soon as it opens.
     final catalogSearch = _gateways.catalogSearch;
     if (catalogSearch != null) {
-      unawaited(SuggestedDrinks.load(catalogSearch, maleSuggestedDrinkNames));
+      unawaited(
+        SuggestedDrinks.load(
+          catalogSearch,
+          const SuggestedDrinksFor.everyone(),
+        ),
+      );
     }
     return OnboardingWelcomeScreen(
       onStart: () => router.push(AppRoute.onboardingSearch),
@@ -204,14 +209,14 @@ extension _AppFlowPages on _AppFlowState {
     initialDrinkName: _onboarding.state.entryDraft.drinkName,
     onDrinkSelection: _onboarding.continueWithDrinkSelection,
     // Onboarding shows one list whoever opens it.
-    suggestedDrinkNames: maleSuggestedDrinkNames,
+    suggestions: const SuggestedDrinksFor.everyone(),
   );
 
   /// The first record and every record after it open the same search page.
   Widget _drinkSearchScreen({
     required String? initialDrinkName,
     required ValueChanged<DrinkSelection> onDrinkSelection,
-    required List<String> suggestedDrinkNames,
+    required SuggestedDrinksFor suggestions,
     LabelTextRecognizer? labelTextRecognizer,
   }) => RecordDrinkSearchScreen(
     initialDrinkName: initialDrinkName,
@@ -223,7 +228,7 @@ extension _AppFlowPages on _AppFlowState {
     description: '정확한 이름이 떠오르지 않아도 괜찮아요.',
     searchHintText: '술 이름이나 브랜드 검색',
     onDrinkSelection: onDrinkSelection,
-    suggestedDrinkNames: suggestedDrinkNames,
+    suggestions: suggestions,
   );
 
   Widget _buildTasteCardResult() {
@@ -359,8 +364,7 @@ extension _AppFlowPages on _AppFlowState {
     return _tasteCard.showsSavedCard ? back : _tasteCard.save;
   }
 
-  /// The heart at the right end of a bottle's fit page, for a member; the
-  /// badge goes with the save only when the page shows a verdict.
+  /// The heart at the right end of a bottle's fit page, for a member.
   List<Widget> _tasteFitHeaderActions() {
     final savedDrinks = _gateways.savedDrinks;
     final selection = _tasteFit;
@@ -370,7 +374,6 @@ extension _AppFlowPages on _AppFlowState {
         key: ValueKey<String>('fit-save:${selection.drink.id}'),
         drinkId: selection.drink.id,
         gateway: savedDrinks,
-        badge: selection.hasCards ? selection.verdict?.badge : null,
         onChanged: () => refresh(() => _savedDrinksRevision++),
       ),
     ];

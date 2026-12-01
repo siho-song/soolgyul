@@ -1,4 +1,5 @@
 import { createSupabaseLikeDatabase } from "../helpers/pglite_supabase.ts";
+import { asRole } from "../helpers/db_session.ts";
 
 // The label word search folds text as the app and the models' training do
 // (the fixture is the training side's fold), and finds a drink from a word
@@ -137,7 +138,46 @@ Deno.test("label word search", async (t) => {
     },
   );
 
+  await t.step(
+    "the app's word search answers Drinks with the rarities known",
+    async () => {
+      const { rows } = await asRole(db, "anon", null, () =>
+        db.query<
+          {
+            found: {
+              drink: { id: string; name: string; category: string };
+              name_rarity: Record<string, number>;
+              found: number;
+            }[];
+          }
+        >(
+          "select public.soolgyul_find_label_word_drinks($1, $2, 300) as found",
+          [["CAYMU5"], ["e0000000-0000-4000-8000-000000000004"]],
+        ));
+      const found = rows[0].found;
+      expect(
+        found.map((row) => `${row.drink.name} ${row.drink.category}`).sort(),
+        ["케이머스 까베르네 소비뇽 2019 other", "케이머스 스페셜 셀렉션 other"],
+        "Drinks",
+      );
+      expect(
+        found.every((row) =>
+          Object.values(row.name_rarity).every((value) =>
+            typeof value === "number"
+          )
+        ),
+        true,
+        "no rarity is null",
+      );
+    },
+  );
+
   await t.step("only the word search is open to the app", async () => {
+    const { rows: closed } = await db.query<{ granted: boolean }>(
+      "select has_function_privilege('anon', 'public.soolgyul_search_alcohol_catalog_by_label_words(text[], uuid[], integer)', 'execute') as granted",
+    );
+    expect(closed[0].granted, false, "the row search is the server's");
+
     const { rows: keptOpen } = await db.query<{ granted: boolean }>(
       "select has_table_privilege('anon', 'public.catalog_label_name_rarity', 'select') as granted",
     );

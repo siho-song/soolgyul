@@ -28,12 +28,12 @@ import 'src/features/app_gate/presentation/app_gate_view.dart';
 import 'src/features/auth/data/social_auth_service.dart';
 import 'src/features/catalog/data/discovery_events.dart';
 import 'src/features/catalog/data/remembered_catalog_search.dart';
-import 'src/features/catalog/data/supabase_catalog_search_gateway.dart';
+import 'src/features/catalog/data/contract_catalog_search_gateway.dart';
 import 'src/features/editorial/data/supabase_editorial_article_gateway.dart';
 import 'src/features/preferences/data/contract_preference_history_gateway.dart';
 import 'src/features/profile/data/supabase_profile_preferences_gateway.dart';
 import 'src/features/glossary/data/supabase_saved_terms_gateway.dart';
-import 'src/features/taste_fit/data/supabase_saved_drinks_gateway.dart';
+import 'src/features/taste_fit/data/contract_saved_drinks_gateway.dart';
 import 'src/features/profile/data/supabase_support_inquiry_gateway.dart';
 import 'src/features/notifications/data/firebase_phone_notifications.dart';
 import 'src/features/onboarding/data/sensory_questionnaire_data.dart';
@@ -45,7 +45,7 @@ import 'src/features/profile/data/supabase_account_completion_gateway.dart';
 import 'src/features/profile/data/account_deletion_gateway.dart';
 import 'src/features/records/data/contract_tasting_note_gateway.dart';
 import 'src/features/taste_card/data/supabase_taste_card_gateway.dart';
-import 'src/features/taste_fit/data/supabase_taste_fit_gateway.dart';
+import 'src/features/taste_fit/data/contract_taste_fit_gateway.dart';
 import 'src/widgets/browser_safe_area.dart';
 
 export 'src/app/app.dart';
@@ -191,7 +191,7 @@ Widget _app(
       loadProviderProof: socialAuth.prepareDeletionProof,
     ),
     cardCountLoader: () async => (await api.getMyRecordSummary()).cardCount,
-    savedDrinksGateway: SupabaseSavedDrinksGateway(supabaseClient, api),
+    savedDrinksGateway: ContractSavedDrinksGateway(api),
     savedTermsGateway: SupabaseSavedTermsGateway(supabaseClient),
     recordNoteGateway: ContractRecordNoteGateway(api),
     recordPriceGateway: ContractRecordPriceGateway(api),
@@ -212,13 +212,16 @@ Widget _app(
       saved: savedViews,
     ),
     catalogSearchGateway: RememberedCatalogSearch(
-      SupabaseCatalogSearchGateway(supabaseClient),
+      ContractCatalogSearchGateway(
+        api,
+        labelPickInvoker: supabaseLabelPick(supabaseClient),
+      ),
     ),
-    discoveryEvents: SupabaseDiscoveryEventGateway(supabaseClient),
+    discoveryEvents: ContractDiscoveryEventGateway(api),
     analytics: GoogleAnalytics.start(counted: AppConfig.countsUsage),
     tasteCardGateway: tasteCard,
     tasteCardAnswersGateway: tasteCard,
-    tasteFitGateway: SupabaseTasteFitGateway(supabaseClient),
+    tasteFitGateway: ContractTasteFitGateway(api),
     preferenceHistoryGateway: ContractPreferenceHistoryGateway(
       api,
       saved: savedViews,

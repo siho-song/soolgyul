@@ -67,12 +67,8 @@ import type {
 } from "./preferences_from_records.ts";
 import { familiesOfBottle } from "../record_reading/facts/kind_place.ts";
 
-export type TasteFitBadge =
-  | "star"
-  | "neutral"
-  | "unfamiliar"
-  | "caution"
-  | "no_info";
+export type { TasteFitBadge } from "../contract/api.g.ts";
+import type { TasteFitBadge } from "../contract/api.g.ts";
 
 /**
  * One thing the verdict rests on: a dimension at the bottle's third of its

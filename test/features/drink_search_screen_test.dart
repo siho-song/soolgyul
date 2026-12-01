@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
@@ -38,14 +39,14 @@ void main() {
 
   testWidgets('prefetched suggestions show on the first frame', (tester) async {
     final gateway = FakeCatalog(const <CatalogDrink>[_drink]);
-    await SuggestedDrinks.load(gateway, const <String>['라 크라사드 소비뇽 블랑']);
+    await SuggestedDrinks.load(gateway, const SuggestedDrinksFor.everyone());
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: RecordDrinkSearchScreen(
             catalogSearchGateway: gateway,
-            suggestedDrinkNames: const <String>['라 크라사드 소비뇽 블랑'],
+            suggestions: const SuggestedDrinksFor.everyone(),
             onDrinkSelection: (_) {},
           ),
         ),
@@ -54,7 +55,8 @@ void main() {
 
     expect(_suggestions, findsOneWidget);
     expect(find.text('라 크라사드 소비뇽 블랑'), findsOneWidget);
-    expect(gateway.queries, <String>['라 크라사드 소비뇽 블랑']);
+    // The list is the server's; nothing was searched for it.
+    expect(gateway.queries, isEmpty);
     // The list has no name over it; the line under the question stays.
     expect(find.text('많이 기록하는 술'), findsNothing);
     expect(find.textContaining('내 취향을 더 섬세하게'), findsOneWidget);
@@ -110,7 +112,7 @@ void main() {
         catalogSearchGateway: gateway,
         labelTextRecognizer: recognizer,
         pickLabelPhoto: () async => XFile(labelPhotoPath),
-        suggestedDrinkNames: const <String>['라 크라사드 소비뇽 블랑'],
+        suggestions: const SuggestedDrinksFor.everyone(),
         onDrinkSelection: (selection) => chosen = selection,
       ),
     );
@@ -213,7 +215,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     expect(spinner, findsOneWidget);
 
-    gateway.reply.complete(const <CatalogDrink>[_drink]);
+    gateway.reply.complete(CatalogMatches(const <CatalogDrink>[_drink]));
     await tester.pump();
     expect(spinner, findsNothing);
     expect(find.text('라 크라사드 소비뇽 블랑'), findsOneWidget);
@@ -238,7 +240,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.byType(AppLoadingView), findsOneWidget);
 
-    gateway.reply.complete(const <CatalogDrink>[_drink]);
+    gateway.reply.complete(CatalogMatches(const <CatalogDrink>[_drink]));
     await tester.pump();
     expect(find.byType(AppLoadingView), findsNothing);
     expect(find.text('라 크라사드 소비뇽 블랑'), findsOneWidget);
@@ -274,7 +276,7 @@ void main() {
       tester,
       RecordDrinkSearchScreen(
         catalogSearchGateway: gateway,
-        suggestedDrinkNames: const <String>['라 크라사드 소비뇽 블랑', '없는 술'],
+        suggestions: const SuggestedDrinksFor.everyone(),
         onDrinkSelection: selections.add,
       ),
     );
@@ -301,7 +303,7 @@ void main() {
       tester,
       RecordDrinkSearchScreen(
         catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_drink]),
-        suggestedDrinkNames: const <String>['라 크라사드 소비뇽 블랑'],
+        suggestions: const SuggestedDrinksFor.everyone(),
         onDrinkSelection: (_) {},
       ),
     );
@@ -509,7 +511,7 @@ void main() {
       tester,
       RecordDrinkSearchScreen(
         catalogSearchGateway: gateway,
-        suggestedDrinkNames: const <String>['라 크라사드 소비뇽 블랑'],
+        suggestions: const SuggestedDrinksFor.everyone(),
         onDrinkSelection: (_) {},
       ),
     );
@@ -719,12 +721,8 @@ AppButton _nextButton(WidgetTester tester) {
 }
 
 class _PendingGateway with SearchManyByOne {
-  final reply = Completer<List<CatalogDrink>>();
+  final reply = Completer<CatalogMatches>();
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) => reply.future;
+  Future<CatalogMatches> search(String query, {int offset = 0}) => reply.future;
 }

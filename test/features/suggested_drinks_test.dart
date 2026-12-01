@@ -4,103 +4,73 @@ import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 
-/// Carries the drinks in [names] and keeps what each call asked for.
+/// Answers the 자주 찾는 술 the server chose and keeps what each call asked.
 class _Catalog implements CatalogSearchGateway {
-  _Catalog(this.names);
-
-  final Set<String> names;
-  final List<List<String>> calls = <List<String>>[];
+  final List<bool> calls = <bool>[];
   bool failing = false;
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) => throw StateError('the names go out together');
+  Future<CatalogMatches> search(String query, {int offset = 0}) =>
+      throw StateError('the list is the server choice');
 
   @override
-  Future<List<List<CatalogDrink>>> searchMany(
-    List<String> queries, {
-    int limit = 10,
-    bool readOffLabel = false,
-  }) async {
-    calls.add(queries);
+  Future<List<List<CatalogDrink>>> searchLabelLines(List<String> lines) =>
+      throw StateError('the list is the server choice');
+
+  @override
+  Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false}) async {
+    calls.add(forEveryone);
     if (failing) throw const CatalogSearchException();
-    return <List<CatalogDrink>>[
-      for (final query in queries)
-        <CatalogDrink>[
-          // A longer name that also matches is not the suggested drink.
-          CatalogDrink(
-            id: '$query-gift',
-            displayName: '$query 선물세트',
-            category: DrinkCategory.whisky,
-          ),
-          if (names.contains(query))
-            CatalogDrink(
-              id: query,
-              displayName: query,
-              category: DrinkCategory.whisky,
-            ),
-        ],
+    return <CatalogDrink>[
+      CatalogDrink(
+        id: forEveryone ? 'everyone' : 'member',
+        displayName: '화요 25',
+        category: DrinkCategory.koreanTraditional,
+      ),
     ];
   }
 }
 
 void main() {
-  test('자주 찾는 술 follows the member gender; a guest sees the men list', () {
-    expect(
-      suggestedDrinkNamesFor(ProfileGender.female),
-      femaleSuggestedDrinkNames,
+  setUp(SuggestedDrinks.clear);
+
+  test('the list is asked for once per whose it is, and shared', () async {
+    final catalog = _Catalog();
+    const woman = SuggestedDrinksFor.member(ProfileGender.female);
+    expect(SuggestedDrinks.cached(woman), isNull);
+
+    // A second screen asking while the first call is on its way shares it.
+    final both = await Future.wait(<Future<List<CatalogDrink>>>[
+      SuggestedDrinks.load(catalog, woman),
+      SuggestedDrinks.load(catalog, woman),
+    ]);
+    expect(catalog.calls, <bool>[false]);
+    expect(both.first.single.id, 'member');
+    expect(identical(both.first, both.last), isTrue);
+    expect(SuggestedDrinks.cached(woman)?.single.id, 'member');
+
+    // The first record's one list and another member's are asked apart.
+    await SuggestedDrinks.load(catalog, const SuggestedDrinksFor.everyone());
+    await SuggestedDrinks.load(
+      catalog,
+      const SuggestedDrinksFor.member(ProfileGender.male),
     );
-    expect(suggestedDrinkNamesFor(ProfileGender.male), maleSuggestedDrinkNames);
-    expect(suggestedDrinkNamesFor(null), maleSuggestedDrinkNames);
+    expect(catalog.calls, <bool>[false, true, false]);
     expect(
-      suggestedDrinkNamesFor(ProfileGender.other),
-      maleSuggestedDrinkNames,
+      SuggestedDrinks.cached(const SuggestedDrinksFor.everyone())?.single.id,
+      'everyone',
     );
   });
 
-  group('SuggestedDrinks', () {
-    setUp(SuggestedDrinks.clear);
+  test('a failed list is asked for again on the next load', () async {
+    final catalog = _Catalog()..failing = true;
+    const guest = SuggestedDrinksFor.member(null);
 
-    test('looks every name up in one call and keeps the answer', () async {
-      final catalog = _Catalog(<String>{'화요 25', '글렌피딕 15년'});
-      const names = <String>['화요 25', '없는 술', '글렌피딕 15년'];
-      expect(SuggestedDrinks.cached(names), isNull);
+    expect(await SuggestedDrinks.load(catalog, guest), isEmpty);
+    expect(SuggestedDrinks.cached(guest), isNull);
 
-      // A second screen asking while the first lookup is on its way shares it.
-      final both = await Future.wait(<Future<List<CatalogDrink>>>[
-        SuggestedDrinks.load(catalog, names),
-        SuggestedDrinks.load(catalog, names),
-      ]);
-
-      expect(catalog.calls, <List<String>>[names]);
-      expect(both.first.map((d) => d.displayName), <String>[
-        '화요 25',
-        '글렌피딕 15년',
-      ]);
-      expect(both.last.map((d) => d.id), both.first.map((d) => d.id));
-      expect(SuggestedDrinks.cached(names)?.length, 2);
-
-      // The other list only asks for the names not yet known.
-      await SuggestedDrinks.load(catalog, <String>['화요 25', '복순도가 손막걸리']);
-      expect(catalog.calls.last, <String>['복순도가 손막걸리']);
-    });
-
-    test('a failed lookup is asked again on the next load', () async {
-      final catalog = _Catalog(<String>{'화요 25'})..failing = true;
-      const names = <String>['화요 25'];
-
-      expect(await SuggestedDrinks.load(catalog, names), isEmpty);
-      expect(SuggestedDrinks.cached(names), isNull);
-
-      catalog.failing = false;
-      expect(
-        (await SuggestedDrinks.load(catalog, names)).single.displayName,
-        '화요 25',
-      );
-      expect(catalog.calls, hasLength(2));
-    });
+    catalog.failing = false;
+    expect((await SuggestedDrinks.load(catalog, guest)).single.id, 'member');
+    expect(catalog.calls, hasLength(2));
   });
 }

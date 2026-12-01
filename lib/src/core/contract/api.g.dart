@@ -19,10 +19,19 @@ class Failure {
 /// Why the server refused; the app words each code.
 enum FailureCode {
   authenticationRequired('authentication_required'),
+  authorizationRequired('authorization_required'),
   recordIdRequired('record_id_required'),
   activeAccountRequired('active_account_required'),
   noteInvalid('note_invalid'),
-  recordNotFound('record_not_found');
+  recordNotFound('record_not_found'),
+  drinkNotFound('drink_not_found'),
+  drinkIdsInvalid('drink_ids_invalid'),
+  linesInvalid('lines_invalid'),
+  kindInvalid('kind_invalid'),
+  photoDrinksUnavailable('photo_drinks_unavailable'),
+  judgmentSourceInvalid('judgment_source_invalid'),
+  judgmentNotFound('judgment_not_found'),
+  discoveryEventInvalid('discovery_event_invalid');
 
   const FailureCode(this.wire);
   final String wire;
@@ -263,7 +272,7 @@ class DrinkHistoryEntry {
 
   final int? priceWon;
 
-  /// Where it was bought
+  /// Where it was bought, in words.
   final String? purchasePlace;
 
   /// The card's 핵심 요약 tags.
@@ -318,6 +327,559 @@ enum CardTagKind {
       values.firstWhere((value) => value.wire == wire);
 }
 
+/// A catalog drink as every list and page shows it.
+class Drink {
+  const Drink({
+    required this.id,
+    required this.name,
+    required this.nameEn,
+    required this.category,
+    required this.categoryKey,
+    required this.styleKey,
+    required this.styleLabel,
+    required this.abv,
+    required this.countryCode,
+    required this.region,
+    required this.photoUrl,
+  });
+
+  factory Drink.fromJson(Map<String, Object?> json) => Drink(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    nameEn: json['name_en'] as String?,
+    category: DrinkCategory.fromWire(json['category'] as String),
+    categoryKey: json['category_key'] as String,
+    styleKey: json['style_key'] as String?,
+    styleLabel: json['style_label'] as String?,
+    abv: json['abv'] as num?,
+    countryCode: json['country_code'] as String?,
+    region: json['region'] as String?,
+    photoUrl: json['photo_url'] as String?,
+  );
+
+  final String id;
+
+  /// Its Korean name.
+  final String name;
+
+  final String? nameEn;
+
+  final DrinkCategory category;
+
+  /// Its 주종's key (wine, whisky, sake, korean_traditional).
+  final String categoryKey;
+
+  /// Its kind within the 주종 (red_wine, single_malt_whisky).
+  final String? styleKey;
+
+  /// Its kind in words; the 주종's name when it has no kind.
+  final String? styleLabel;
+
+  /// Alcohol by volume, in percent.
+  final num? abv;
+
+  /// ISO 3166-1 alpha-2 code of the producing country.
+  final String? countryCode;
+
+  /// The Korean name of its region.
+  final String? region;
+
+  /// A product photo, relative to the server's address; null without one.
+  final String? photoUrl;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'name': name,
+    'name_en': nameEn,
+    'category': category.wire,
+    'category_key': categoryKey,
+    'style_key': styleKey,
+    'style_label': styleLabel,
+    'abv': abv,
+    'country_code': countryCode,
+    'region': region,
+    'photo_url': photoUrl,
+  };
+}
+
+/// What the drink is, as the record questions tell drinks apart; other for a kind they do not.
+enum DrinkCategory {
+  redWine('red_wine'),
+  whiteWine('white_wine'),
+  sparklingWine('sparkling_wine'),
+  whisky('whisky'),
+  sake('sake'),
+  koreanTraditional('korean_traditional'),
+  other('other');
+
+  const DrinkCategory(this.wire);
+  final String wire;
+
+  static DrinkCategory fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+class CatalogSearchAnswer {
+  const CatalogSearchAnswer({
+    required this.drinks,
+    required this.note,
+    required this.guesses,
+    required this.hasMore,
+  });
+
+  factory CatalogSearchAnswer.fromJson(Map<String, Object?> json) =>
+      CatalogSearchAnswer(
+        drinks: [
+          for (final item in json['drinks'] as List<Object?>)
+            Drink.fromJson(item as Map<String, Object?>),
+        ],
+        note: json['note'] as String?,
+        guesses: json['guesses'] as bool,
+        hasMore: json['has_more'] as bool,
+      );
+
+  final List<Drink> drinks;
+
+  /// The line shown with the answer, that the catalog does not carry the drink or that the drinks are only like it; null for none.
+  final String? note;
+
+  /// No name holds the words as typed; the drinks only sound or look alike.
+  final bool guesses;
+
+  /// Another page follows.
+  final bool hasMore;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drinks': drinks.map((item) => item.toJson()).toList(),
+    'note': note,
+    'guesses': guesses,
+    'has_more': hasMore,
+  };
+}
+
+/// A drink one line read off a label names.
+class LabelLineDrink {
+  const LabelLineDrink({
+    required this.line,
+    required this.drink,
+    required this.labelFacts,
+  });
+
+  factory LabelLineDrink.fromJson(Map<String, Object?> json) => LabelLineDrink(
+    line: json['line'] as int,
+    drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
+    labelFacts: json['label_facts'],
+  );
+
+  static const lineMin = 0;
+
+  /// The line's place among those asked, from 0.
+  final int line;
+
+  final Drink drink;
+
+  /// What the catalog knows of the bottle that its label can show.
+  final Object? labelFacts;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'line': line,
+    'drink': drink.toJson(),
+    'label_facts': labelFacts,
+  };
+}
+
+/// A drink whose name words look like words read off a label.
+class LabelWordDrink {
+  const LabelWordDrink({
+    required this.drink,
+    required this.labelFacts,
+    required this.nameRarity,
+    required this.found,
+  });
+
+  factory LabelWordDrink.fromJson(Map<String, Object?> json) => LabelWordDrink(
+    drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
+    labelFacts: json['label_facts'],
+    nameRarity: (json['name_rarity'] as Map<String, Object?>).map(
+      (key, value) => MapEntry(key, value as num),
+    ),
+    found: json['found'] as num,
+  );
+
+  final Drink drink;
+
+  /// What the catalog knows of the bottle that its label can show.
+  final Object? labelFacts;
+
+  /// How rare each word of its names is.
+  final Map<String, num> nameRarity;
+
+  /// How much of it the words read found.
+  final num found;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drink': drink.toJson(),
+    'label_facts': labelFacts,
+    'name_rarity': nameRarity,
+    'found': found,
+  };
+}
+
+/// How a drink compares with the member's cards.
+enum TasteFitBadge {
+  star('star'),
+  neutral('neutral'),
+  unfamiliar('unfamiliar'),
+  caution('caution'),
+  noInfo('no_info');
+
+  const TasteFitBadge(this.wire);
+  final String wire;
+
+  static TasteFitBadge fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+enum TasteFitFactKind {
+  producer('producer'),
+  grape('grape'),
+  region('region'),
+  process('process');
+
+  const TasteFitFactKind(this.wire);
+  final String wire;
+
+  static TasteFitFactKind fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// One of the bottle's own facts, with the dictionary's short explanation when it has one.
+class TasteFitFact {
+  const TasteFitFact({
+    required this.kind,
+    required this.label,
+    required this.description,
+    required this.key,
+  });
+
+  factory TasteFitFact.fromJson(Map<String, Object?> json) => TasteFitFact(
+    kind: TasteFitFactKind.fromWire(json['kind'] as String),
+    label: json['label'] as String,
+    description: json['description'] as String?,
+    key: json['key'] as String?,
+  );
+
+  final TasteFitFactKind kind;
+
+  final String label;
+
+  final String? description;
+
+  /// The dictionary term 나의 용어 사전 saves; null when there is none.
+  final String? key;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'kind': kind.wire,
+    'label': label,
+    'description': description,
+    'key': key,
+  };
+}
+
+/// How one drink fits the member's cards.
+class TasteFitVerdict {
+  const TasteFitVerdict({
+    required this.drinkId,
+    required this.badge,
+    required this.shown,
+    required this.rank,
+    required this.headline,
+    required this.tags,
+    required this.sentence,
+    required this.levels,
+    required this.facts,
+  });
+
+  factory TasteFitVerdict.fromJson(Map<String, Object?> json) =>
+      TasteFitVerdict(
+        drinkId: json['drink_id'] as String,
+        badge: TasteFitBadge.fromWire(json['badge'] as String),
+        shown: json['shown'] as bool,
+        rank: json['rank'] as int,
+        headline: json['headline'] as String,
+        tags: [
+          for (final item in json['tags'] as List<Object?>) item as String,
+        ],
+        sentence: json['sentence'] as String,
+        levels: (json['levels'] as Map<String, Object?>).map(
+          (key, value) => MapEntry(key, value as int),
+        ),
+        facts: [
+          for (final item in json['facts'] as List<Object?>)
+            TasteFitFact.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  static const rankMin = 0;
+
+  final String drinkId;
+
+  final TasteFitBadge badge;
+
+  /// Whether a list shows the drink with its face; a drink without one is left out.
+  final bool shown;
+
+  /// Where a list of verdicts puts the drink, the best fit lowest; drinks of one rank keep the order they were found in.
+  final int rank;
+
+  final String headline;
+
+  final List<String> tags;
+
+  final String sentence;
+
+  /// The bottle's levels 1 to 5 by gauge key, only those it has.
+  final Map<String, int> levels;
+
+  /// Producer, grape, region and process, in the order shown.
+  final List<TasteFitFact> facts;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drink_id': drinkId,
+    'badge': badge.wire,
+    'shown': shown,
+    'rank': rank,
+    'headline': headline,
+    'tags': tags,
+    'sentence': sentence,
+    'levels': levels,
+    'facts': facts.map((item) => item.toJson()).toList(),
+  };
+}
+
+class TasteFitAnswer {
+  const TasteFitAnswer({
+    required this.hasCards,
+    required this.noCardsNote,
+    required this.verdicts,
+  });
+
+  factory TasteFitAnswer.fromJson(Map<String, Object?> json) => TasteFitAnswer(
+    hasCards: json['has_cards'] as bool,
+    noCardsNote: json['no_cards_note'] as String?,
+    verdicts: [
+      for (final item in json['verdicts'] as List<Object?>)
+        TasteFitVerdict.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  /// Whether the member has a card to judge by.
+  final bool hasCards;
+
+  /// What a page says in place of a verdict without a card; null with one.
+  final String? noCardsNote;
+
+  final List<TasteFitVerdict> verdicts;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'has_cards': hasCards,
+    'no_cards_note': noCardsNote,
+    'verdicts': verdicts.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// What a photo of drinks is a list of, which the server reads each its own way.
+enum PhotoList {
+  menu('menu'),
+  cart('cart');
+
+  const PhotoList(this.wire);
+  final String wire;
+
+  static PhotoList fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// One line the phone read off a photo, with where it starts (fractions of the photo's width and height from its top left).
+class PhotoLine {
+  const PhotoLine({required this.text, required this.left, required this.top});
+
+  factory PhotoLine.fromJson(Map<String, Object?> json) => PhotoLine(
+    text: json['text'] as String,
+    left: json['left'] as num,
+    top: json['top'] as num,
+  );
+
+  static const textMaxLength = 200;
+  static const leftMin = 0;
+  static const leftMax = 1;
+  static const topMin = 0;
+  static const topMax = 1;
+
+  final String text;
+
+  final num left;
+
+  final num top;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'text': text,
+    'left': left,
+    'top': top,
+  };
+}
+
+class PhotoDrinksAnswer {
+  const PhotoDrinksAnswer({required this.found, required this.missed});
+
+  factory PhotoDrinksAnswer.fromJson(Map<String, Object?> json) =>
+      PhotoDrinksAnswer(
+        found: [
+          for (final item in json['found'] as List<Object?>)
+            Drink.fromJson(item as Map<String, Object?>),
+        ],
+        missed: [
+          for (final item in json['missed'] as List<Object?>) item as String,
+        ],
+      );
+
+  /// The drinks, in the order the photo lists them, each once.
+  final List<Drink> found;
+
+  /// The names the catalog holds no sure drink for, each once.
+  final List<String> missed;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'found': found.map((item) => item.toJson()).toList(),
+    'missed': missed,
+  };
+}
+
+class SavedDrinksAnswer {
+  const SavedDrinksAnswer({required this.total, required this.drinks});
+
+  factory SavedDrinksAnswer.fromJson(Map<String, Object?> json) =>
+      SavedDrinksAnswer(
+        total: json['total'] as int,
+        drinks: [
+          for (final item in json['drinks'] as List<Object?>)
+            Drink.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  static const totalMin = 0;
+
+  final int total;
+
+  final List<Drink> drinks;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'total': total,
+    'drinks': drinks.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// Where a judgment's photos came from.
+enum FitJudgmentSource {
+  bottle('bottle'),
+  menu('menu'),
+  album('album');
+
+  const FitJudgmentSource(this.wire);
+  final String wire;
+
+  static FitJudgmentSource fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// One camera or album judgment, with its drinks still in the catalog in the order found.
+class FitJudgmentEntry {
+  const FitJudgmentEntry({
+    required this.id,
+    required this.source,
+    required this.judgedAt,
+    required this.drinks,
+  });
+
+  factory FitJudgmentEntry.fromJson(Map<String, Object?> json) =>
+      FitJudgmentEntry(
+        id: json['id'] as String,
+        source: FitJudgmentSource.fromWire(json['source'] as String),
+        judgedAt: DateTime.parse(json['judged_at'] as String),
+        drinks: [
+          for (final item in json['drinks'] as List<Object?>)
+            Drink.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  final String id;
+
+  final FitJudgmentSource source;
+
+  final DateTime judgedAt;
+
+  final List<Drink> drinks;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'source': source.wire,
+    'judged_at': judgedAt.toUtc().toIso8601String(),
+    'drinks': drinks.map((item) => item.toJson()).toList(),
+  };
+}
+
+class FitJudgmentsAnswer {
+  const FitJudgmentsAnswer({required this.total, required this.judgments});
+
+  factory FitJudgmentsAnswer.fromJson(Map<String, Object?> json) =>
+      FitJudgmentsAnswer(
+        total: json['total'] as int,
+        judgments: [
+          for (final item in json['judgments'] as List<Object?>)
+            FitJudgmentEntry.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  static const totalMin = 0;
+
+  final int total;
+
+  final List<FitJudgmentEntry> judgments;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'total': total,
+    'judgments': judgments.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// What a reader did while looking for a drink.
+enum DiscoveryEvent {
+  searchPick('search_pick'),
+  searchEmpty('search_empty'),
+  labelMatch('label_match'),
+  labelMiss('label_miss'),
+  labelPick('label_pick'),
+  fitView('fit_view');
+
+  const DiscoveryEvent(this.wire);
+  final String wire;
+
+  static DiscoveryEvent fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// The screen the reader looked from.
+enum DiscoverySurface {
+  record('record'),
+  tasteFit('taste_fit');
+
+  const DiscoverySurface(this.wire);
+  final String wire;
+
+  static DiscoverySurface fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
 /// The server's operations, as the contract names them.
 class SoolgyulApi {
   SoolgyulApi(this._call, {required this.server});
@@ -329,6 +891,18 @@ class SoolgyulApi {
   /// [reference] (a URL the server sent) as a whole URL; null for null.
   String? url(String? reference) =>
       reference == null ? null : server.resolve(reference).toString();
+
+  // What each operation takes, as the contract limits it.
+  static const searchCatalogOffsetMin = 0;
+  static const findLabelLineDrinksLinesMaxItems = 8;
+  static const findLabelWordDrinksLimitMin = 1;
+  static const findLabelWordDrinksLimitMax = 300;
+  static const judgeTasteFitDrinkIdsMaxItems = 400;
+  static const findDrinksOnPhotoLinesMaxItems = 400;
+  static const getMySavedDrinksOffsetMin = 0;
+  static const getMyFitJudgmentsOffsetMin = 0;
+  static const getMyFitJudgmentsLimitMin = 1;
+  static const getMyFitJudgmentsLimitMax = 50;
 
   /// The member's tasting note on one of their records.
   Future<TastingNote> getMyTastingNote({required String recordId}) async {
@@ -385,5 +959,180 @@ class SoolgyulApi {
       <String, Object?>{'p_drink_id': drinkId},
     );
     return answer as bool;
+  }
+
+  /// One page of the catalog drinks a typed name finds, with the line to show with them.
+  Future<CatalogSearchAnswer> searchCatalog({
+    required String query,
+    int? offset,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_search_catalog', 'POST'),
+      <String, Object?>{'p_query': query, 'p_offset': offset},
+    );
+    return CatalogSearchAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The 자주 찾는 술 listed under a search field before anything is typed, chosen for the caller.
+  Future<List<Drink>> getSuggestedDrinks({bool? forEveryone}) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_suggested_drinks', 'POST'),
+      <String, Object?>{'p_for_everyone': forEveryone},
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        Drink.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
+  /// The drinks each line read off a label names, as a typed name finds them and a letter or two off.
+  Future<List<LabelLineDrink>> findLabelLineDrinks({
+    required List<String> lines,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_find_label_line_drinks', 'POST'),
+      <String, Object?>{'p_lines': lines},
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        LabelLineDrink.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
+  /// The drinks one of whose name words looks like a word read off a label, most found first.
+  Future<List<LabelWordDrink>> findLabelWordDrinks({
+    required List<String> words,
+    required List<String> alsoIds,
+    required int limit,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_find_label_word_drinks', 'POST'),
+      <String, Object?>{
+        'p_words': words,
+        'p_also_ids': alsoIds,
+        'p_limit': limit,
+      },
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        LabelWordDrink.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
+  /// How each drink fits the member's cards, for a list of drinks shown together.
+  Future<TasteFitAnswer> judgeTasteFit({required List<String> drinkIds}) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit', 'POST'),
+      <String, Object?>{'drink_ids': drinkIds},
+    );
+    return TasteFitAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The catalog drinks a photo of a list of drinks names, from the lines the phone read off it.
+  Future<PhotoDrinksAnswer> findDrinksOnPhoto({
+    required PhotoList kind,
+    required List<PhotoLine> lines,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('photo-drinks', 'POST'),
+      <String, Object?>{
+        'kind': kind.wire,
+        'lines': lines.map((item) => item.toJson()).toList(),
+      },
+    );
+    return PhotoDrinksAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// One page of the member's saved drinks, newest first.
+  Future<SavedDrinksAnswer> getMySavedDrinks({int? offset}) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_my_saved_drinks', 'POST'),
+      <String, Object?>{'p_offset': offset},
+    );
+    return SavedDrinksAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Saves a drink to the member's list, with the verdict its fit page shows now.
+  Future<void> saveMyDrink({required String drinkId}) async {
+    await _call(
+      const ApiRoute.function('save-drink', 'POST'),
+      <String, Object?>{'drink_id': drinkId},
+    );
+  }
+
+  /// Takes a drink out of the member's saved drinks.
+  Future<void> unsaveMyDrink({required String drinkId}) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_unsave_my_drink', 'POST'),
+      <String, Object?>{'p_drink_id': drinkId},
+    );
+  }
+
+  /// One page of the member's 최근 스캔한 술, newest first, of one source or all.
+  Future<FitJudgmentsAnswer> getMyFitJudgments({
+    FitJudgmentSource? source,
+    int? offset,
+    int? limit,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_my_fit_judgments', 'POST'),
+      <String, Object?>{
+        'p_source': source?.wire,
+        'p_offset': offset,
+        'p_limit': limit,
+      },
+    );
+    return FitJudgmentsAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Keeps the drinks a camera or album judgment shows, as a new judgment or as the given one's grown list.
+  Future<String?> keepMyFitJudgment({
+    required FitJudgmentSource source,
+    required List<String> drinkIds,
+    String? judgmentId,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_keep_my_fit_judgment', 'POST'),
+      <String, Object?>{
+        'p_source': source.wire,
+        'p_drink_ids': drinkIds,
+        'p_judgment_id': judgmentId,
+      },
+    );
+    return answer as String?;
+  }
+
+  /// Takes judgments out of 최근 스캔한 술.
+  Future<void> deleteMyFitJudgments({required List<String> judgmentIds}) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_delete_my_fit_judgments', 'POST'),
+      <String, Object?>{'p_judgment_ids': judgmentIds},
+    );
+  }
+
+  /// Empties 최근 스캔한 술.
+  Future<void> clearMyFitJudgments() async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_clear_my_fit_judgments', 'POST'),
+      <String, Object?>{},
+    );
+  }
+
+  /// Counts one thing a reader did while looking for a drink.
+  Future<void> recordDiscoveryEvent({
+    required DiscoveryEvent eventKind,
+    required DiscoverySurface eventSurface,
+    String? targetAlcoholItemId,
+    String? eventQuery,
+  }) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_record_discovery_event', 'POST'),
+      <String, Object?>{
+        'event_kind': eventKind.wire,
+        'event_surface': eventSurface.wire,
+        'target_alcohol_item_id': targetAlcoholItemId,
+        'event_query': eventQuery,
+      },
+    );
   }
 }

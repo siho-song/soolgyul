@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../design/app_layout.dart';
@@ -21,18 +20,18 @@ import '../../../widgets/app_state_view.dart';
 
 export 'widgets/label_photo_flow.dart' show tasteFitLabelButtonLabel;
 
-/// The row the reader tapped, with the verdict shown next to it.
-/// A tapped row: the drink, its verdict when one came, and whether the
-/// fit call for it has answered ([judged] false when the row was tapped
-/// before its badge arrived).
+/// A tapped row: the drink, its verdict when one came, what the server
+/// says in place of a verdict while the reader has no card (null when they
+/// have one or nothing is known yet), and whether the fit call for it has
+/// answered ([judged] false when the row was tapped before its badge
+/// arrived).
 typedef TasteFitSelection = ({
   CatalogDrink drink,
   TasteFitVerdict? verdict,
-  bool hasCards,
+  String? noCardsNote,
   bool judged,
 });
 
-const String tasteFitNoCardsHint = '첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.';
 const String tasteFitJudgeFailedMessage = '나와 잘 맞는지 확인하지 못했어요.';
 
 /// Catalog search whose result rows carry the reader's fit badge.
@@ -42,7 +41,7 @@ class TasteFitSearchScreen extends StatefulWidget {
     this.catalogSearchGateway,
     this.tasteFitGateway,
     this.discoveryEvents,
-    this.suggestedDrinkNames = const <String>[],
+    this.suggestions,
     this.revision = 0,
     super.key,
   });
@@ -54,9 +53,10 @@ class TasteFitSearchScreen extends StatefulWidget {
   /// Told about empty searches, label reads, picks and every fit opened.
   final DiscoveryEventGateway? discoveryEvents;
 
-  /// Exact catalog names listed, with their badges, while nothing has been
-  /// searched yet; the same list the record search shows.
-  final List<String> suggestedDrinkNames;
+  /// Whose 자주 찾는 술 are listed, with their badges, while nothing has
+  /// been searched yet; the same list the record search shows. Null lists
+  /// none.
+  final SuggestedDrinksFor? suggestions;
 
   /// Changes when a record was saved. The faces are drawn from the reader's
   /// cards, so the rows on screen ask for theirs again.
@@ -116,10 +116,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
   void didUpdateWidget(covariant TasteFitSearchScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     // The member's gender can arrive after the screen opens.
-    if (!listEquals(
-      oldWidget.suggestedDrinkNames,
-      widget.suggestedDrinkNames,
-    )) {
+    if (oldWidget.suggestions != widget.suggestions) {
       unawaited(_loadSuggestions());
     }
     if (oldWidget.revision != widget.revision) _judgeAgain();
@@ -148,14 +145,14 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
   }
 
   Future<void> _loadSuggestions() async {
-    final names = widget.suggestedDrinkNames;
+    final whose = widget.suggestions;
     final gateway = widget.catalogSearchGateway;
-    if (names.isEmpty || gateway == null) return;
+    if (whose == null || gateway == null) return;
     final drinks =
-        SuggestedDrinks.cached(names) ??
-        await SuggestedDrinks.load(gateway, names);
+        SuggestedDrinks.cached(whose) ??
+        await SuggestedDrinks.load(gateway, whose);
     // A list asked for before the member's gender arrived is dropped.
-    bool stale() => !mounted || !identical(names, widget.suggestedDrinkNames);
+    bool stale() => !mounted || whose != widget.suggestions;
     if (stale() || drinks.isEmpty) return;
     final judged = _judgeSuggestions(drinks);
     // The list waits a moment so its faces come with it.
@@ -237,12 +234,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
       }
       setState(() {
         _judging.removeAll(ids);
-        _fit = TasteFitResponse(
-          hasCards: response.hasCards,
-          verdicts: Map<String, TasteFitVerdict>.unmodifiable(
-            <String, TasteFitVerdict>{...?_fit?.verdicts, ...response.verdicts},
-          ),
-        );
+        _fit = response.after(_fit);
         _judged.addAll(matches.map((drink) => drink.id));
       });
     } on TasteFitGatewayException {
@@ -275,7 +267,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     widget.onSelect((
       drink: drink,
       verdict: fit?.verdictFor(drink.id),
-      hasCards: fit?.hasCards ?? true,
+      noCardsNote: fit?.noCardsNote,
       judged: _hasResultsContext
           ? _judged.contains(drink.id)
           : _suggestedFit != null,
@@ -332,11 +324,10 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
                   onRetry: () => unawaited(_results.retry()),
                 ),
               ],
-              if (_fit case TasteFitResponse(
-                hasCards: false,
-              ) when _results.matches.isNotEmpty) ...const <Widget>[
-                SizedBox(height: AppSpacing.sm),
-                Text(tasteFitNoCardsHint, style: AppTextStyles.modalBody),
+              if (_fit?.noCardsNote case final note?
+                  when _results.matches.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                Text(note, style: AppTextStyles.modalBody),
               ],
               const SizedBox(height: AppSpacing.sm),
               Expanded(child: _buildResults()),

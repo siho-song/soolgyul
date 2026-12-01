@@ -29,11 +29,11 @@ void main() {
     }
   });
 
-  test('the server names survive a round trip; an unknown one is unjudged', () {
+  test('the server names survive a round trip', () {
     for (final badge in TasteFitBadge.values) {
       expect(TasteFitBadge.fromWire(badge.wire), badge);
     }
     expect(TasteFitBadge.fromWire('unfamiliar'), TasteFitBadge.unfamiliar);
-    expect(TasteFitBadge.fromWire('something_newer'), TasteFitBadge.noInfo);
+    expect(TasteFitBadge.fromWire('no_info'), TasteFitBadge.noInfo);
   });
 }

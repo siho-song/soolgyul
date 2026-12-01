@@ -2,72 +2,39 @@ import '../../../core/errors/connection_failure.dart';
 import 'dart:collection';
 import 'dart:typed_data';
 
+import '../../../core/contract/api.g.dart';
 import 'catalog_drink.dart';
 
-/// How many matches one search call returns; a full page means more may follow.
+export '../../../core/contract/api.g.dart' show PhotoLine, PhotoList;
+
+/// How many drinks the label search answers for one line at most; the
+/// label match weighs a line's drinks by their place among them.
 const int catalogSearchPageSize = 20;
 
-/// What one search answered: the drinks, and what to say about them.
+/// One page a search answered: the drinks, the line to show with them and
+/// whether another page follows, all as the server said.
 class CatalogMatches extends UnmodifiableListView<CatalogDrink> {
-  CatalogMatches(super.source, {this.guesses = false, this.notCarried});
+  CatalogMatches(super.source, {this.note, this.hasMore = false});
 
-  /// No name holds the words as typed: the drinks only sound or look alike.
-  final bool guesses;
-
-  /// The kind of drink the words name when the catalog does not carry it
-  /// (`beer`, `soju`, `liqueur`, `gin`, `vodka`, `rum`, `tequila`, `brandy`,
-  /// `baijiu`, `mass_market` for the everyday makgeolli and cheongju it leaves
-  /// out), `not_listed` for a bottle of a kind it carries that is not in it
-  /// yet, else `null`.
-  final String? notCarried;
-}
-
-/// The line a search screen shows with an answer: that the catalog does not
-/// carry the drink, or that the drinks shown are only like what was typed.
-String? catalogSearchNote({
-  required String? notCarried,
-  required bool guesses,
-}) {
-  if (notCarried == 'not_listed') {
-    return '찾으시는 술은 아직 술결에 등록되지 않았어요.';
-  }
-  final kind = switch (notCarried) {
-    'beer' => '맥주는',
-    'soju' => '일반 소주는',
-    'liqueur' => '리큐르는',
-    'gin' => '진은',
-    'vodka' => '보드카는',
-    'rum' => '럼은',
-    'tequila' => '테킬라는',
-    'brandy' => '브랜디와 코냑은',
-    'baijiu' => '고량주와 백주는',
-    'mass_market' => '마트에서 흔히 파는 막걸리·청주·매실주는',
-    _ => null,
-  };
-  if (kind != null) {
-    return '술결은 와인, 위스키, 사케, 전통주를 다뤄요. $kind 다루지 않아요.';
-  }
-  return guesses ? '입력하신 이름과 비슷한 술이에요.' : null;
+  /// That the catalog does not carry the drink, or that the drinks are
+  /// only like what was typed; null for nothing to say.
+  final String? note;
+  final bool hasMore;
 }
 
 abstract interface class CatalogSearchGateway {
-  /// [offset] skips the matches already shown, for the next page. The
-  /// catalog's own gateway answers a [CatalogMatches].
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = catalogSearchPageSize,
-    int offset = 0,
-  });
+  /// [offset] skips the matches already shown, for the next page.
+  Future<CatalogMatches> search(String query, {int offset = 0});
 
-  /// One answer per query, in order, from a single call: what [search]
-  /// would return for each, up to [limit] drinks. At most eight queries.
-  /// [readOffLabel] says the queries are lines a label photo was read
-  /// into, which also finds a name read a letter or two wrong.
-  Future<List<List<CatalogDrink>>> searchMany(
-    List<String> queries, {
-    int limit = 10,
-    bool readOffLabel = false,
-  });
+  /// The drinks each of [lines] (read off a label photo) names, line by
+  /// line, from a single call; a name read a letter or two wrong is found
+  /// too. At most eight lines.
+  Future<List<List<CatalogDrink>>> searchLabelLines(List<String> lines);
+
+  /// The 자주 찾는 술 listed before anything is typed, as the server
+  /// chooses them for the caller; [forEveryone] asks for the one list the
+  /// first record's search shows whoever opens it.
+  Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false});
 }
 
 /// A catalog that also answers the words a label photo was read into with
@@ -131,10 +98,6 @@ class LabelPhotoJudgeException implements Exception {
   const LabelPhotoJudgeException();
 }
 
-/// One line the phone read off a photo, with where it starts on it
-/// (fractions of the photo's width and height from its top left).
-typedef PhotoLine = ({String text, double left, double top});
-
 /// What a photo of a list of drinks names: the catalog drinks, in the
 /// order printed, and the names the catalog holds no sure drink for.
 class PhotoDrinks {
@@ -144,26 +107,11 @@ class PhotoDrinks {
   final List<String> missed;
 }
 
-/// What a photo of drinks is a list of, which the server reads each its
-/// own way: a menu shot at a bar, or a shopping app's screen from the
-/// album (a cart, a deal list), whose long names wrap.
-enum PhotoList {
-  menu('menu'),
-  cart('cart');
-
-  const PhotoList(this.wire);
-
-  final String wire;
-}
-
 /// A catalog that can also be given the lines read off a photo of a list
 /// of drinks and asked which drinks it names: its server has a model list
 /// them and pick among the catalog's candidates. Only the lines are sent,
 /// never the photo.
 abstract interface class PhotoDrinksSearch {
-  /// The most lines one photo is asked about.
-  static const int maxLines = 400;
-
   /// Throws [PhotoDrinksException] when the server gave no answer.
   Future<PhotoDrinks> drinksOnPhoto(List<PhotoLine> lines, PhotoList list);
 }

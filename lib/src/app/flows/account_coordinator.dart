@@ -564,7 +564,10 @@ class AccountCoordinator {
       final catalogSearch = _gateways.catalogSearch;
       if (catalogSearch != null) {
         unawaited(
-          SuggestedDrinks.load(catalogSearch, suggestedDrinkNamesFor(gender)),
+          SuggestedDrinks.load(
+            catalogSearch,
+            SuggestedDrinksFor.member(gender),
+          ),
         );
       }
       return true;

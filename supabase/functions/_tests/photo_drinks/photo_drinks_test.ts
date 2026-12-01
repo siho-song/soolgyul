@@ -22,6 +22,7 @@ import {
   wrappedNamesJoined,
 } from "../../_shared/photo_drinks/service.ts";
 import { handlePhotoDrinksRequest } from "../../photo-drinks/index.ts";
+import type { Drink } from "../../_shared/contract/api.g.ts";
 
 const USAGE = { input_tokens: 1000, output_tokens: 100 };
 
@@ -32,6 +33,23 @@ function row(name: string): CatalogRow {
     name_en: null,
     style_label: "와인",
     abv_percent: 13,
+  };
+}
+
+/** The contract's Drink the catalog answers for a found row's id. */
+function drinkOf(id: string): Drink {
+  return {
+    id,
+    name: id.replace(/^id-/, ""),
+    name_en: null,
+    category: "sake",
+    category_key: "sake",
+    style_key: null,
+    style_label: "사케",
+    abv: 13,
+    country_code: "JP",
+    region: null,
+    photo_url: null,
   };
 }
 
@@ -47,6 +65,7 @@ function catalogOf(
   const asked: string[] = [];
   return {
     asked,
+    drinks: (ids) => Promise.resolve([...new Set(ids)].map(drinkOf)),
     byName: (query) => {
       asked.push(`name ${query}`);
       return Promise.resolve({
@@ -350,11 +369,13 @@ Deno.test("the catalog is asked through the project's search functions", async (
     ((input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
       calls.push([url.split("/rpc/")[1], JSON.parse(String(init?.body))]);
-      const body = url.endsWith("soolgyul_search_catalog")
+      const body = url.endsWith("soolgyul_catalog_name_search")
         ? {
           results: [{ ...row("닷사이 39"), match_kind: "exact" }],
           not_carried: null,
         }
+        : url.endsWith("soolgyul_catalog_drinks")
+        ? [drinkOf("id-닷사이 39")]
         : [row("닷사이 39 하나비에")];
       return Promise.resolve(new Response(JSON.stringify(body)));
     }) as typeof fetch,
@@ -366,8 +387,12 @@ Deno.test("the catalog is asked through the project's search functions", async (
   assertEquals(await catalog.byWords("닷사이 39", 6), [
     row("닷사이 39 하나비에"),
   ]);
+  assertEquals(await catalog.drinks(["id-닷사이 39"]), [
+    drinkOf("id-닷사이 39"),
+  ]);
+  assertEquals(await catalog.drinks([]), []);
   assertEquals(calls, [
-    ["soolgyul_search_catalog", {
+    ["soolgyul_catalog_name_search", {
       target_query: "닷사이 39",
       target_limit: 5,
       target_offset: 0,
@@ -377,6 +402,7 @@ Deno.test("the catalog is asked through the project's search functions", async (
       target_limit: 6,
       first_word_held: false,
     }],
+    ["soolgyul_catalog_drinks", { p_ids: ["id-닷사이 39"] }],
   ]);
 });
 
@@ -400,7 +426,8 @@ Deno.test("the endpoint answers a signed-in member the drinks, and refuses anyon
   );
   assertEquals(answered.status, 200);
   assertEquals(await answered.json(), {
-    drinks: [{ name: "닷사이 39", drink: row("닷사이 39") }],
+    found: [drinkOf("id-닷사이 39")],
+    missed: [],
   });
 
   const anonymous = await handlePhotoDrinksRequest(

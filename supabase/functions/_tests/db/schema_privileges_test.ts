@@ -12,13 +12,13 @@ import {
 
 const CLIENT_FUNCTIONS = {
   anon: [
+    "soolgyul_find_label_line_drinks",
+    "soolgyul_find_label_word_drinks",
     "soolgyul_get_sensory_question_context",
+    "soolgyul_get_suggested_drinks",
     // The night's count of the catalog: open only with the job's secret.
     "soolgyul_kind_spreads_bottles",
     "soolgyul_record_discovery_event",
-    "soolgyul_search_alcohol_catalog_batch",
-    "soolgyul_search_alcohol_catalog_by_label",
-    "soolgyul_search_alcohol_catalog_by_label_words",
     "soolgyul_search_catalog",
     "soolgyul_store_kind_spreads",
   ],
@@ -36,29 +36,28 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_complete_my_profile",
     "soolgyul_delete_my_fit_judgments",
     "soolgyul_editorial_object_editable",
+    "soolgyul_find_label_line_drinks",
+    "soolgyul_find_label_word_drinks",
     "soolgyul_get_marketing_consent",
     "soolgyul_get_my_deletion_state",
     "soolgyul_get_my_drink_history",
+    "soolgyul_get_my_fit_judgments",
     "soolgyul_get_my_profile_preferences",
     "soolgyul_get_my_profile_status",
     "soolgyul_get_my_record_summary",
+    "soolgyul_get_my_saved_drinks",
     "soolgyul_get_my_tasting_note",
     "soolgyul_get_sensory_question_context",
+    "soolgyul_get_suggested_drinks",
     "soolgyul_is_my_drink_saved",
     "soolgyul_keep_my_fit_judgment",
     "soolgyul_my_account_ready",
-    "soolgyul_my_fit_judgments",
-    "soolgyul_my_saved_drinks",
     "soolgyul_private_upload_allowed",
     "soolgyul_record_discovery_event",
     "soolgyul_register_push_device",
     "soolgyul_replace_my_drink_interests",
     "soolgyul_restore_my_account",
-    "soolgyul_save_my_drink",
     "soolgyul_save_my_tasting_note",
-    "soolgyul_search_alcohol_catalog_batch",
-    "soolgyul_search_alcohol_catalog_by_label",
-    "soolgyul_search_alcohol_catalog_by_label_words",
     "soolgyul_search_catalog",
     "soolgyul_set_marketing_consent",
     "soolgyul_submit_support_inquiry",
@@ -808,11 +807,11 @@ Deno.test("applied migrations expose only the intended privileges and policies",
                   `${role}: ${sql}`,
                 );
               }
-              const found = await db.query<{ result: { results: unknown[] } }>(
-                "select public.soolgyul_search_catalog('테스트', 5, 0) as result",
+              const found = await db.query<{ result: { drinks: unknown[] } }>(
+                "select public.soolgyul_search_catalog('테스트') as result",
               );
               assertEquals(
-                found.rows[0].result.results.length,
+                found.rows[0].result.drinks.length,
                 1,
                 `${role} searching`,
               );

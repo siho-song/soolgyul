@@ -1,19 +1,21 @@
 import '../../../core/catalog/drink_type.dart';
+import '../../../core/contract/api.g.dart';
 import '../../../core/format/abv.dart';
 
-enum DrinkCategory {
-  redWine(DrinkType.wine),
-  whiteWine(DrinkType.wine),
-  sparklingWine(DrinkType.wine),
-  whisky(DrinkType.whisky),
-  sake(DrinkType.sake),
-  koreanTraditional(DrinkType.koreanTraditional),
-  other(null);
+export '../../../core/contract/api.g.dart' show DrinkCategory;
 
-  const DrinkCategory(this.type);
-
+/// The 주종 the app draws a category by.
+extension DrinkCategoryType on DrinkCategory {
   /// Its 주종; null for a drink of none the app records.
-  final DrinkType? type;
+  DrinkType? get type => switch (this) {
+    DrinkCategory.redWine ||
+    DrinkCategory.whiteWine ||
+    DrinkCategory.sparklingWine => DrinkType.wine,
+    DrinkCategory.whisky => DrinkType.whisky,
+    DrinkCategory.sake => DrinkType.sake,
+    DrinkCategory.koreanTraditional => DrinkType.koreanTraditional,
+    DrinkCategory.other => null,
+  };
 }
 
 /// Product facts that can influence option order without deciding what the
@@ -110,6 +112,27 @@ class DrinkLabelFacts {
 }
 
 class CatalogDrink {
+  /// The contract's [drink], its photo read against the server's address,
+  /// with the label search's [labelFacts] when it came from one.
+  factory CatalogDrink.of(
+    Drink drink,
+    SoolgyulApi api, {
+    DrinkLabelFacts? labelFacts,
+  }) => CatalogDrink(
+    id: drink.id,
+    displayName: drink.name,
+    nameEn: drink.nameEn,
+    category: drink.category,
+    categoryKey: drink.categoryKey,
+    styleKey: drink.styleKey,
+    styleLabel: drink.styleLabel,
+    abvPercent: drink.abv?.toDouble(),
+    photoUrl: api.url(drink.photoUrl),
+    countryCode: drink.countryCode,
+    region: drink.region,
+    labelFacts: labelFacts,
+  );
+
   const CatalogDrink({
     required this.id,
     required this.displayName,

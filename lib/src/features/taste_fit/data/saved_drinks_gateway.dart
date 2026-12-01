@@ -1,5 +1,4 @@
 import '../../catalog/data/catalog_drink.dart';
-import 'taste_fit_verdict.dart';
 
 /// One page of the bottles the reader saved, newest first, and how many
 /// there are in all.
@@ -15,9 +14,8 @@ abstract interface class SavedDrinksGateway {
 
   Future<bool> isSaved(String drinkId);
 
-  /// [badge] is the verdict the fit page shows for the bottle right now;
-  /// `null` when it shows none.
-  Future<void> save(String drinkId, {TasteFitBadge? badge});
+  /// The server keeps the verdict the fit page shows for it now beside it.
+  Future<void> save(String drinkId);
 
   Future<void> unsave(String drinkId);
 }

@@ -403,7 +403,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     }
     return widget.photoDrinks.drinksOnPhoto(<PhotoLine>[
       for (final line in lines)
-        (text: line.text, left: line.left, top: line.top),
+        PhotoLine(text: line.text, left: line.left, top: line.top),
     ], widget.list);
   }
 
@@ -434,12 +434,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   void _add(({List<CatalogDrink> drinks, TasteFitResponse? fit}) known) {
     _finds = <CatalogDrink>[..._finds, ...known.drinks];
     if (known.fit case final judged?) {
-      _fit = TasteFitResponse(
-        hasCards: judged.hasCards,
-        verdicts: Map<String, TasteFitVerdict>.unmodifiable(
-          <String, TasteFitVerdict>{...?_fit?.verdicts, ...judged.verdicts},
-        ),
-      );
+      _fit = judged.after(_fit);
     }
     _judgment?.keep(_finds, _fit);
   }
@@ -460,7 +455,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     widget.onSelect((
       drink: drink,
       verdict: fit?.verdictFor(drink.id),
-      hasCards: fit?.hasCards ?? true,
+      noCardsNote: fit?.noCardsNote,
       judged: fit != null,
     ));
   }

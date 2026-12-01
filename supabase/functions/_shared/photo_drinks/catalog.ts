@@ -1,13 +1,15 @@
 // The catalog searches a drink named on a photo is looked up with: the
 // name search members type into, and the search for drinks most of whose
-// name the words say, in any order.
+// name the words say, in any order; and the drinks found, as the
+// contract's Drinks the app is answered with.
+import type { Drink } from "../contract/api.g.ts";
 import {
   boundedFetch,
   postgrestJson,
   serviceRoleHeaders,
 } from "../supabase.ts";
 
-/** A catalog drink as the name search answers it, which the app reads as it reads a search result. */
+/** A catalog drink as the name search answers it, for the model to pick from. */
 export type CatalogRow = {
   id: string;
   name_ko: string | null;
@@ -37,6 +39,9 @@ export interface PhotoDrinkCatalog {
     limit: number,
     fromFront?: boolean,
   ): Promise<CatalogRow[]>;
+
+  /** The published drinks of [ids] as Drinks, in that order, each once. */
+  drinks(ids: readonly string[]): Promise<Drink[]>;
 }
 
 export class SupabasePhotoDrinkCatalog implements PhotoDrinkCatalog {
@@ -48,7 +53,7 @@ export class SupabasePhotoDrinkCatalog implements PhotoDrinkCatalog {
 
   async byName(query: string, limit: number): Promise<NameSearchAnswer> {
     const answer = await this.call<Record<string, unknown>>(
-      "soolgyul_search_catalog",
+      "soolgyul_catalog_name_search",
       { target_query: query, target_limit: limit, target_offset: 0 },
     );
     const rows = Array.isArray(answer?.results)
@@ -71,6 +76,14 @@ export class SupabasePhotoDrinkCatalog implements PhotoDrinkCatalog {
       { target_query: query, target_limit: limit, first_word_held: fromFront },
     );
     return Array.isArray(rows) ? rows.filter(isRow) : [];
+  }
+
+  async drinks(ids: readonly string[]): Promise<Drink[]> {
+    if (ids.length === 0) return [];
+    const drinks = await this.call<Drink[]>("soolgyul_catalog_drinks", {
+      p_ids: ids,
+    });
+    return Array.isArray(drinks) ? drinks : [];
   }
 
   private call<T>(name: string, parameters: Record<string, unknown>) {

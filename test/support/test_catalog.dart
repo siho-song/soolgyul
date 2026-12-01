@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
+import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'fake_search.dart';
 
 /// Small deterministic fixture set for building the adaptive questionnaire.
@@ -123,19 +124,17 @@ class TestCatalogGateway with SearchManyByOne {
   const TestCatalogGateway();
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = 20,
-    int offset = 0,
-  }) async {
+  Future<CatalogMatches> search(String query, {int offset = 0}) async {
     final wanted = query.replaceAll(' ', '');
-    return TestCatalog.drinks
-        .where(
-          (drink) => drink.displayName.replaceAll(' ', '').contains(wanted),
-        )
-        .skip(offset)
-        .take(limit)
-        .toList();
+    return CatalogMatches(
+      TestCatalog.drinks
+          .where(
+            (drink) => drink.displayName.replaceAll(' ', '').contains(wanted),
+          )
+          .skip(offset)
+          .take(20)
+          .toList(),
+    );
   }
 }
 

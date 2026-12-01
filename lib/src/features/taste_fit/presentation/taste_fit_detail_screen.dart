@@ -9,6 +9,7 @@ import '../../../design/app_typography.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import '../../onboarding/data/sensory_questionnaire_data.dart';
 import '../data/taste_fit_gateway.dart';
+import '../../catalog/data/catalog_drink.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_headline.dart';
 import 'widgets/taste_fit_fact_chips.dart';
@@ -40,8 +41,9 @@ class TasteFitDetailScreen extends StatefulWidget {
   final TasteFitSelection selection;
   final TasteFitGateway? gateway;
 
-  /// Called with the verdict this page asked for itself, once it came.
-  final void Function(TasteFitVerdict? verdict, bool hasCards)? onJudged;
+  /// Called with the verdict this page asked for itself, once it came, and
+  /// what the server says in its place while the reader has no card.
+  final void Function(TasteFitVerdict? verdict, String? noCardsNote)? onJudged;
 
   /// Changes when a record was saved. The verdict is drawn from the
   /// reader's cards, so the page asks for it again.
@@ -53,7 +55,7 @@ class TasteFitDetailScreen extends StatefulWidget {
 
 class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
   late TasteFitVerdict? _verdict = widget.selection.verdict;
-  late bool _hasCards = widget.selection.hasCards;
+  late String? _noCardsNote = widget.selection.noCardsNote;
 
   /// Whether the fit call has answered for this bottle. Until it has,
   /// nothing is known of the reader's cards.
@@ -107,18 +109,20 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
         _failure = failure;
       } else {
         _verdict = response.verdictFor(widget.selection.drink.id);
-        _hasCards = response.hasCards;
+        _noCardsNote = response.noCardsNote;
         _judged = true;
       }
     });
-    if (response != null) widget.onJudged?.call(_verdict, _hasCards);
+    if (response != null) widget.onJudged?.call(_verdict, _noCardsNote);
   }
 
   /// What stands under the bottle's name about the fit: the verdict, the
   /// wait for it, why it failed, or the ask for a first card; null while
   /// nothing is known yet.
-  Widget? _verdictPart(TasteFitVerdict? verdict, bool hasCards) {
-    if (hasCards && verdict != null) return TasteFitPaperCard(verdict: verdict);
+  Widget? _verdictPart(TasteFitVerdict? verdict, String? noCardsNote) {
+    if (noCardsNote == null && verdict != null) {
+      return TasteFitPaperCard(verdict: verdict);
+    }
     if (_judging) {
       return const AppLoadingView(
         key: ValueKey<String>('taste-fit-judging'),
@@ -134,9 +138,9 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
       );
     }
     // Only a reader the server said has no cards is asked for one.
-    if (_judged && !hasCards) {
-      return const Text(
-        tasteFitNoCardsHint,
+    if (_judged && noCardsNote != null) {
+      return Text(
+        noCardsNote,
         textAlign: TextAlign.center,
         style: AppTextStyles.modalBody,
       );
@@ -149,7 +153,7 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
     final selection = widget.selection;
     final drink = selection.drink;
     final verdict = _verdict;
-    final hasCards = _hasCards;
+    final noCardsNote = _noCardsNote;
     final facts = <String>[
       ?drink.category.type?.label,
       ?drink.styleLabel,
@@ -169,7 +173,7 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
               textAlign: TextAlign.center,
               style: AppTextStyles.sectionTitle,
             ),
-            if (hasCards && verdict != null) ...<Widget>[
+            if (noCardsNote == null && verdict != null) ...<Widget>[
               const SizedBox(height: AppSpacing.sm),
               TasteFitHeadline(verdict: verdict),
             ],
@@ -198,10 +202,8 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
               TasteFitFactChips(facts: verdict.facts),
             ],
             // A verdict already shown stays while it is asked for again.
-            if (_verdictPart(verdict, hasCards) case final part?) ...<Widget>[
-              const AppSectionRule(),
-              part,
-            ],
+            if (_verdictPart(verdict, noCardsNote)
+                case final part?) ...<Widget>[const AppSectionRule(), part],
             // The levels wait for the sheet that names them.
             if (levels.isNotEmpty)
               FutureBuilder<SensoryGaugeDefinitions>(
