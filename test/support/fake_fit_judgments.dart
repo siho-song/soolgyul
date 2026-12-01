@@ -7,10 +7,15 @@ class FakeFitJudgments implements FitJudgments {
   FakeFitJudgments({
     List<FitJudgment> stored = const <FitJudgment>[],
     this.catalog = const <CatalogDrink>[],
+    this.shown,
   }) : stored = <FitJudgment>[...stored];
 
   final List<FitJudgment> stored;
   final List<CatalogDrink> catalog;
+
+  /// The drinks the server's verdicts show, which alone a judgment keeps;
+  /// `null` shows every drink.
+  final Set<String>? shown;
   final List<FitJudgmentSource?> askedSources = <FitJudgmentSource?>[];
   final Map<String, List<String>> _ids = <String, List<String>>{};
   bool failLoad = false;
@@ -49,10 +54,15 @@ class FakeFitJudgments implements FitJudgments {
     String? judgmentId,
   }) async {
     if (failWrite) throw StateError('offline');
-    final id = judgmentId ?? 'judgment-${_next++}';
-    _ids[id] = <String>[...drinkIds];
-    final drinks = <CatalogDrink>[
+    final kept = <String>[
       for (final drinkId in drinkIds)
+        if (shown?.contains(drinkId) ?? true) drinkId,
+    ];
+    if (kept.isEmpty) return null;
+    final id = judgmentId ?? 'judgment-${_next++}';
+    _ids[id] = kept;
+    final drinks = <CatalogDrink>[
+      for (final drinkId in kept)
         catalog.firstWhere(
           (drink) => drink.id == drinkId,
           orElse: () => CatalogDrink(

@@ -9,11 +9,7 @@ import 'catalog_search_gateway.dart';
 /// sync a few times a week, so an answer ten minutes old is as good as a
 /// fresh one. A failed search is not kept.
 class RememberedCatalogSearch
-    implements
-        CatalogSearchGateway,
-        LabelWordSearch,
-        LabelPhotoJudge,
-        PhotoDrinksSearch {
+    implements CatalogSearchGateway, PhotoDrinksSearch {
   RememberedCatalogSearch(
     this._inner, {
     this.keptFor = const Duration(minutes: 10),
@@ -46,41 +42,18 @@ class RememberedCatalogSearch
     return drinks;
   }
 
-  /// Passed through: the callers of this keep their own answers.
+  /// Passed through: a label is read once.
   @override
-  Future<List<List<CatalogDrink>>> searchLabelLines(List<String> lines) =>
-      _inner.searchLabelLines(lines);
+  Future<LabelDrinks> findLabelDrinks(
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
+  }) => _inner.findLabelDrinks(lines, cut: cut, photo: photo);
 
   /// Passed through: [SuggestedDrinks] keeps them.
   @override
   Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false}) =>
       _inner.suggestedDrinks(forEveryone: forEveryone);
-
-  /// Passed through, and empty when the inner catalog has no word search.
-  @override
-  Future<List<LabelCandidate>> searchByLabelWords(
-    List<String> words, {
-    List<String> alsoIds = const <String>[],
-    int most = LabelWordSearch.mostFound,
-  }) async {
-    if (_inner case final LabelWordSearch inner) {
-      return inner.searchByLabelWords(words, alsoIds: alsoIds, most: most);
-    }
-    return const <LabelCandidate>[];
-  }
-
-  /// Passed through, and no answer when the inner catalog has no judge.
-  @override
-  Future<String?> pickByPhoto(
-    Uint8List photo,
-    List<String> candidateIds, {
-    required bool appSure,
-  }) async {
-    if (_inner case final LabelPhotoJudge inner) {
-      return inner.pickByPhoto(photo, candidateIds, appSure: appSure);
-    }
-    throw const LabelPhotoJudgeException();
-  }
 
   /// Passed through, and no answer when the inner catalog cannot be asked.
   @override

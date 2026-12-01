@@ -436,7 +436,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     if (known.fit case final judged?) {
       _fit = judged.after(_fit);
     }
-    _judgment?.keep(_finds, _fit);
+    _judgment?.keep(_finds);
   }
 
   Future<void> _more() async {

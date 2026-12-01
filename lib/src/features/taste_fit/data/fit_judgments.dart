@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/contract/api.g.dart';
 import '../../catalog/data/catalog_drink.dart';
-import 'taste_fit_verdict.dart';
 
 export '../../../core/contract/api.g.dart' show FitJudgmentSource;
 
@@ -50,8 +49,9 @@ abstract interface class FitJudgments {
     int limit = 20,
   });
 
-  /// Keeps [drinkIds] as a new judgment, or as [judgmentId]'s grown list.
-  /// The judgment's id; `null` when none of them could be kept.
+  /// Keeps of [drinkIds], the list in the order found, the drinks the
+  /// server's verdicts show, as a new judgment or as [judgmentId]'s grown
+  /// list. The judgment's id; `null` when none of them is kept.
   Future<String?> keepJudgment(
     FitJudgmentSource source,
     List<String> drinkIds, {
@@ -98,13 +98,10 @@ class FitJudgmentRecord {
   String? _id;
   Future<void> _writing = Future<void>.value();
 
-  /// Keeps the drinks of [finds], the judgment's whole list in the order
-  /// found, that the server's verdicts in [fit] show: the list on screen.
-  void keep(List<CatalogDrink> finds, TasteFitResponse? fit) {
-    final ids = <String>[
-      for (final drink in finds)
-        if (fit?.verdictFor(drink.id)?.shown ?? false) drink.id,
-    ];
+  /// Keeps the judgment's whole list, [finds] in the order found; the
+  /// server keeps those its verdicts show.
+  void keep(List<CatalogDrink> finds) {
+    final ids = <String>[for (final drink in finds) drink.id];
     if (ids.isEmpty) return;
     _writing = _writing.then((_) async {
       try {

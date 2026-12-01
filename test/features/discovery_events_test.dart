@@ -86,9 +86,10 @@ void main() {
     await tester.pump();
 
     await _scan(tester, 'drink-search-label-button');
-    // The words read go with the bottle, so a wrong match can be traced.
+    // The words the server searched go with the bottle, so a wrong match
+    // can be traced.
     expect(events.events, <String>[
-      'label_match record balvenie-12 BALVENIE DoubleWood 12',
+      'label_match record balvenie-12 THE BALVENIE DoubleWood 12',
     ]);
 
     // The bottle chosen from the label carries no typed words; the label
@@ -97,7 +98,7 @@ void main() {
     await tester.tap(find.text('다음'));
     expect(events.events.skip(1), <String>[
       'search_pick record balvenie-12 null',
-      'label_pick record balvenie-12 BALVENIE DoubleWood 12',
+      'label_pick record balvenie-12 THE BALVENIE DoubleWood 12',
     ]);
   });
 

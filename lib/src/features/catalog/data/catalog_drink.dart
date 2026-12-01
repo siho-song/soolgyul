@@ -45,80 +45,9 @@ enum DrinkTrait {
 /// not been collected yet.
 enum DrinkTraitEvidence { verifiedPresent, verifiedAbsent, unknown }
 
-/// What the catalog knows of a bottle that its label can show. The label
-/// search answers it with each drink, so a label's candidates are weighed
-/// by more than their names.
-class DrinkLabelFacts {
-  const DrinkLabelFacts({
-    this.vintageYear,
-    this.ageYears,
-    this.grapes = const <String>[],
-    this.names = const <String>[],
-    this.regions = const <List<String>>[],
-    this.producer = const <String>[],
-    this.known = false,
-    this.staple = false,
-  });
-
-  final int? vintageYear;
-  final double? ageYears;
-
-  /// Grape keys ('cabernet_sauvignon').
-  final List<String> grapes;
-
-  /// The names the bottle goes by besides its catalog names, as its label
-  /// prints them in its own script ('真澄 銀撰').
-  final List<String> names;
-
-  /// The bottle's place first, then each place it lies in; a place is the
-  /// names it goes by ('콜차구아 밸리', 'Colchagua Valley').
-  final List<List<String>> regions;
-
-  /// The names the producer goes by.
-  final List<String> producer;
-
-  /// A bottle picked by hand as one people know, and the producer's
-  /// everyday bottle among those.
-  final bool known;
-  final bool staple;
-
-  /// The facts as the label search answers them; `null` for anything that
-  /// is not that answer.
-  static DrinkLabelFacts? fromJson(Object? value) {
-    if (value is! Map) return null;
-    List<String> names(Object? list) => <String>[
-      if (list is List)
-        for (final name in list)
-          if (name is String && name.trim().isNotEmpty) name.trim(),
-    ];
-    final vintage = value['vintage'];
-    final age = value['age'];
-    final regions = value['regions'];
-    return DrinkLabelFacts(
-      vintageYear: vintage is num ? vintage.toInt() : null,
-      ageYears: age is num ? age.toDouble() : null,
-      grapes: names(value['grapes']),
-      names: names(value['names']),
-      regions: <List<String>>[
-        if (regions is List)
-          for (final place in regions)
-            if (names(place).isNotEmpty) names(place),
-      ],
-      producer: names(value['producer']),
-      known: value['known'] == true,
-      staple: value['staple'] == true,
-    );
-  }
-}
-
 class CatalogDrink {
-  /// The contract's [drink], its photo read against the server's address,
-  /// with the label search's [labelFacts] when it came from one.
-  factory CatalogDrink.of(
-    Drink drink,
-    SoolgyulApi api, {
-    DrinkLabelFacts? labelFacts,
-  }) => CatalogDrink(
+  /// The contract's [drink], its photo read against the server's address.
+  factory CatalogDrink.of(Drink drink, SoolgyulApi api) => CatalogDrink(
     id: drink.id,
     displayName: drink.name,
     nameEn: drink.nameEn,
@@ -130,7 +59,6 @@ class CatalogDrink {
     photoUrl: api.url(drink.photoUrl),
     countryCode: drink.countryCode,
     region: drink.region,
-    labelFacts: labelFacts,
   );
 
   const CatalogDrink({
@@ -146,7 +74,6 @@ class CatalogDrink {
     this.photoUrl,
     this.countryCode,
     this.region,
-    this.labelFacts,
   });
 
   final String id;
@@ -169,9 +96,6 @@ class CatalogDrink {
   final String? styleLabel;
   final double? abvPercent;
   final Map<DrinkTrait, DrinkTraitEvidence> traitEvidence;
-
-  /// Set only on a drink the label search found.
-  final DrinkLabelFacts? labelFacts;
 
   /// '11.5%' or '40%': whole numbers drop the decimal.
   String? get abvLabel {

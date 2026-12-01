@@ -1,5 +1,5 @@
 // The two questions a label photo is put to the model with: which of the
-// app's candidates the bottle is, and whether it is the product the
+// label match's candidates the bottle is, and whether it is the product the
 // catalog's own photo of one candidate shows.
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import type { LabelCandidate } from "./candidates.ts";

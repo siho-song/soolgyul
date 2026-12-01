@@ -16,6 +16,8 @@ export type FailureCode =
   | "lines_invalid"
   | "kind_invalid"
   | "photo_drinks_unavailable"
+  | "photo_invalid"
+  | "label_search_unavailable"
   | "judgment_source_invalid"
   | "judgment_not_found"
   | "discovery_event_invalid";
@@ -109,17 +111,22 @@ export type CatalogSearchAnswer = {
   has_more: boolean;
 };
 
-export type LabelLineDrink = {
-  line: number;
-  drink: Drink;
-  label_facts: unknown;
+export type LabelLine = {
+  text: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  confidence: number;
 };
 
-export type LabelWordDrink = {
-  drink: Drink;
-  label_facts: unknown;
-  name_rarity: Record<string, number>;
-  found: number;
+export type LabelFindState = "sure" | "brand" | "unsure" | "none";
+
+export type LabelFindAnswer = {
+  state: LabelFindState;
+  drinks: Drink[];
+  queries: string[];
+  back_side: boolean;
 };
 
 export type TasteFitBadge =
@@ -234,17 +241,12 @@ export type GetSuggestedDrinksRequest = {
 };
 export type GetSuggestedDrinksResponse = Drink[];
 
-export type FindLabelLineDrinksRequest = {
-  p_lines: string[];
+export type FindLabelDrinksRequest = {
+  lines: LabelLine[];
+  cut: boolean;
+  photo?: string | null;
 };
-export type FindLabelLineDrinksResponse = LabelLineDrink[];
-
-export type FindLabelWordDrinksRequest = {
-  p_words: string[];
-  p_also_ids: string[];
-  p_limit: number;
-};
-export type FindLabelWordDrinksResponse = LabelWordDrink[];
+export type FindLabelDrinksResponse = LabelFindAnswer;
 
 export type JudgeTasteFitRequest = {
   drink_ids: string[];
@@ -280,9 +282,9 @@ export type GetMyFitJudgmentsRequest = {
 export type GetMyFitJudgmentsResponse = FitJudgmentsAnswer;
 
 export type KeepMyFitJudgmentRequest = {
-  p_source: FitJudgmentSource;
-  p_drink_ids: string[];
-  p_judgment_id?: string | null;
+  source: FitJudgmentSource;
+  drink_ids: string[];
+  judgment_id?: string | null;
 };
 export type KeepMyFitJudgmentResponse = string | null;
 

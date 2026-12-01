@@ -29,6 +29,8 @@ enum FailureCode {
   linesInvalid('lines_invalid'),
   kindInvalid('kind_invalid'),
   photoDrinksUnavailable('photo_drinks_unavailable'),
+  photoInvalid('photo_invalid'),
+  labelSearchUnavailable('label_search_unavailable'),
   judgmentSourceInvalid('judgment_source_invalid'),
   judgmentNotFound('judgment_not_found'),
   discoveryEventInvalid('discovery_event_invalid');
@@ -457,71 +459,103 @@ class CatalogSearchAnswer {
   };
 }
 
-/// A drink one line read off a label names.
-class LabelLineDrink {
-  const LabelLineDrink({
-    required this.line,
-    required this.drink,
-    required this.labelFacts,
+/// One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.
+class LabelLine {
+  const LabelLine({
+    required this.text,
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+    required this.confidence,
   });
 
-  factory LabelLineDrink.fromJson(Map<String, Object?> json) => LabelLineDrink(
-    line: json['line'] as int,
-    drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
-    labelFacts: json['label_facts'],
+  factory LabelLine.fromJson(Map<String, Object?> json) => LabelLine(
+    text: json['text'] as String,
+    left: json['left'] as num,
+    top: json['top'] as num,
+    width: json['width'] as num,
+    height: json['height'] as num,
+    confidence: json['confidence'] as num,
   );
 
-  static const lineMin = 0;
+  static const textMaxLength = 1000;
+  static const confidenceMin = 0;
+  static const confidenceMax = 1;
 
-  /// The line's place among those asked, from 0.
-  final int line;
+  final String text;
 
-  final Drink drink;
+  final num left;
 
-  /// What the catalog knows of the bottle that its label can show.
-  final Object? labelFacts;
+  final num top;
+
+  final num width;
+
+  final num height;
+
+  final num confidence;
 
   Map<String, Object?> toJson() => <String, Object?>{
-    'line': line,
-    'drink': drink.toJson(),
-    'label_facts': labelFacts,
+    'text': text,
+    'left': left,
+    'top': top,
+    'width': width,
+    'height': height,
+    'confidence': confidence,
   };
 }
 
-/// A drink whose name words look like words read off a label.
-class LabelWordDrink {
-  const LabelWordDrink({
-    required this.drink,
-    required this.labelFacts,
-    required this.nameRarity,
-    required this.found,
+/// How sure the server is of the first drink: sure lists it without asking; brand names the producer and not which of its bottles; unsure gives candidates; none found no drink.
+enum LabelFindState {
+  sure('sure'),
+  brand('brand'),
+  unsure('unsure'),
+  none('none');
+
+  const LabelFindState(this.wire);
+  final String wire;
+
+  static LabelFindState fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+class LabelFindAnswer {
+  const LabelFindAnswer({
+    required this.state,
+    required this.drinks,
+    required this.queries,
+    required this.backSide,
   });
 
-  factory LabelWordDrink.fromJson(Map<String, Object?> json) => LabelWordDrink(
-    drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
-    labelFacts: json['label_facts'],
-    nameRarity: (json['name_rarity'] as Map<String, Object?>).map(
-      (key, value) => MapEntry(key, value as num),
-    ),
-    found: json['found'] as num,
-  );
+  factory LabelFindAnswer.fromJson(Map<String, Object?> json) =>
+      LabelFindAnswer(
+        state: LabelFindState.fromWire(json['state'] as String),
+        drinks: [
+          for (final item in json['drinks'] as List<Object?>)
+            Drink.fromJson(item as Map<String, Object?>),
+        ],
+        queries: [
+          for (final item in json['queries'] as List<Object?>) item as String,
+        ],
+        backSide: json['back_side'] as bool,
+      );
 
-  final Drink drink;
+  final LabelFindState state;
 
-  /// What the catalog knows of the bottle that its label can show.
-  final Object? labelFacts;
+  /// The drinks, likeliest first; one after the model's check named it, empty for none.
+  final List<Drink> drinks;
 
-  /// How rare each word of its names is.
-  final Map<String, num> nameRarity;
+  /// The label's lines the drink was searched by; empty when the label held nothing to search with.
+  final List<String> queries;
 
-  /// How much of it the words read found.
-  final num found;
+  /// The photo shows a back label that names no drink the catalog knows.
+  final bool backSide;
 
   Map<String, Object?> toJson() => <String, Object?>{
-    'drink': drink.toJson(),
-    'label_facts': labelFacts,
-    'name_rarity': nameRarity,
-    'found': found,
+    'state': state.wire,
+    'drinks': drinks.map((item) => item.toJson()).toList(),
+    'queries': queries,
+    'back_side': backSide,
   };
 }
 
@@ -894,15 +928,15 @@ class SoolgyulApi {
 
   // What each operation takes, as the contract limits it.
   static const searchCatalogOffsetMin = 0;
-  static const findLabelLineDrinksLinesMaxItems = 8;
-  static const findLabelWordDrinksLimitMin = 1;
-  static const findLabelWordDrinksLimitMax = 300;
+  static const findLabelDrinksLinesMaxItems = 400;
+  static const findLabelDrinksPhotoMaxLength = 286720;
   static const judgeTasteFitDrinkIdsMaxItems = 400;
   static const findDrinksOnPhotoLinesMaxItems = 400;
   static const getMySavedDrinksOffsetMin = 0;
   static const getMyFitJudgmentsOffsetMin = 0;
   static const getMyFitJudgmentsLimitMin = 1;
   static const getMyFitJudgmentsLimitMax = 50;
+  static const keepMyFitJudgmentDrinkIdsMaxItems = 400;
 
   /// The member's tasting note on one of their records.
   Future<TastingNote> getMyTastingNote({required String recordId}) async {
@@ -985,38 +1019,21 @@ class SoolgyulApi {
     ];
   }
 
-  /// The drinks each line read off a label names, as a typed name finds them and a letter or two off.
-  Future<List<LabelLineDrink>> findLabelLineDrinks({
-    required List<String> lines,
+  /// The drink a photo of a bottle shows, from the lines the phone read off it. With the bottle's photo the server also has a model check its answer against the label; the photo is kept nowhere.
+  Future<LabelFindAnswer> findLabelDrinks({
+    required List<LabelLine> lines,
+    required bool cut,
+    String? photo,
   }) async {
     final answer = await _call(
-      const ApiRoute.rpc('soolgyul_find_label_line_drinks', 'POST'),
-      <String, Object?>{'p_lines': lines},
-    );
-    return [
-      for (final item in answer as List<Object?>)
-        LabelLineDrink.fromJson(item as Map<String, Object?>),
-    ];
-  }
-
-  /// The drinks one of whose name words looks like a word read off a label, most found first.
-  Future<List<LabelWordDrink>> findLabelWordDrinks({
-    required List<String> words,
-    required List<String> alsoIds,
-    required int limit,
-  }) async {
-    final answer = await _call(
-      const ApiRoute.rpc('soolgyul_find_label_word_drinks', 'POST'),
+      const ApiRoute.function('label-find', 'POST'),
       <String, Object?>{
-        'p_words': words,
-        'p_also_ids': alsoIds,
-        'p_limit': limit,
+        'lines': lines.map((item) => item.toJson()).toList(),
+        'cut': cut,
+        'photo': photo,
       },
     );
-    return [
-      for (final item in answer as List<Object?>)
-        LabelWordDrink.fromJson(item as Map<String, Object?>),
-    ];
+    return LabelFindAnswer.fromJson(answer as Map<String, Object?>);
   }
 
   /// How each drink fits the member's cards, for a list of drinks shown together.
@@ -1085,18 +1102,18 @@ class SoolgyulApi {
     return FitJudgmentsAnswer.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Keeps the drinks a camera or album judgment shows, as a new judgment or as the given one's grown list.
+  /// Keeps a camera or album judgment's list, as a new judgment or as the given one's grown list: of the drinks found, those the server's verdicts show.
   Future<String?> keepMyFitJudgment({
     required FitJudgmentSource source,
     required List<String> drinkIds,
     String? judgmentId,
   }) async {
     final answer = await _call(
-      const ApiRoute.rpc('soolgyul_keep_my_fit_judgment', 'POST'),
+      const ApiRoute.function('keep-fit-judgment', 'POST'),
       <String, Object?>{
-        'p_source': source.wire,
-        'p_drink_ids': drinkIds,
-        'p_judgment_id': judgmentId,
+        'source': source.wire,
+        'drink_ids': drinkIds,
+        'judgment_id': judgmentId,
       },
     );
     return answer as String?;

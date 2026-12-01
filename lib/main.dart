@@ -212,10 +212,7 @@ Widget _app(
       saved: savedViews,
     ),
     catalogSearchGateway: RememberedCatalogSearch(
-      ContractCatalogSearchGateway(
-        api,
-        labelPickInvoker: supabaseLabelPick(supabaseClient),
-      ),
+      ContractCatalogSearchGateway(api),
     ),
     discoveryEvents: ContractDiscoveryEventGateway(api),
     analytics: GoogleAnalytics.start(counted: AppConfig.countsUsage),

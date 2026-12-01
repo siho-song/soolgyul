@@ -155,56 +155,37 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Drink' }
         default: { $ref: '#/components/responses/Failure' }
-  /rest/v1/rpc/soolgyul_find_label_line_drinks:
+  /functions/v1/label-find:
     post:
-      operationId: findLabelLineDrinks
-      summary: The drinks each line read off a label names, as a typed name finds them and a letter or two off.
+      operationId: findLabelDrinks
+      summary: >
+        The drink a photo of a bottle shows, from the lines the phone read off
+        it. With the bottle's photo the server also has a model check its
+        answer against the label; the photo is kept nowhere.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [p_lines]
+              required: [lines, cut]
               additionalProperties: false
               properties:
-                p_lines: { type: array, maxItems: 8, items: { type: string } }
-      responses:
-        '200':
-          description: Each line's drinks, line by line, likeliest first.
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/LabelLineDrink' }
-        default: { $ref: '#/components/responses/Failure' }
-  /rest/v1/rpc/soolgyul_find_label_word_drinks:
-    post:
-      operationId: findLabelWordDrinks
-      summary: The drinks one of whose name words looks like a word read off a label, most found first.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [p_words, p_also_ids, p_limit]
-              additionalProperties: false
-              properties:
-                p_words: { type: array, items: { type: string } }
-                p_also_ids:
+                lines:
                   type: array
-                  description: Drinks answered whatever their words.
-                  items: { type: string, format: uuid }
-                p_limit: { type: integer, minimum: 1, maximum: 300 }
+                  maxItems: 400
+                  items: { $ref: '#/components/schemas/LabelLine' }
+                cut: { type: boolean, description: The lines are of one bottle cut out of a photo of several. }
+                photo:
+                  type: [string, 'null']
+                  maxLength: 286720
+                  description: The bottle as a base64 JPEG, for the model's check; null or left out asks without it.
       responses:
         '200':
-          description: The drinks.
+          description: What the label shows.
           content:
             application/json:
-              schema:
-                type: array
-                items: { $ref: '#/components/schemas/LabelWordDrink' }
+              schema: { $ref: '#/components/schemas/LabelFindAnswer' }
         default: { $ref: '#/components/responses/Failure' }
   /functions/v1/taste-fit:
     post:
@@ -333,28 +314,33 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FitJudgmentsAnswer' }
         default: { $ref: '#/components/responses/Failure' }
-  /rest/v1/rpc/soolgyul_keep_my_fit_judgment:
+  /functions/v1/keep-fit-judgment:
     post:
       operationId: keepMyFitJudgment
-      summary: Keeps the drinks a camera or album judgment shows, as a new judgment or as the given one's grown list.
+      summary: >
+        Keeps a camera or album judgment's list, as a new judgment or as the
+        given one's grown list: of the drinks found, those the server's
+        verdicts show.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [p_source, p_drink_ids]
+              required: [source, drink_ids]
               additionalProperties: false
               properties:
-                p_source: { $ref: '#/components/schemas/FitJudgmentSource' }
-                p_drink_ids:
+                source: { $ref: '#/components/schemas/FitJudgmentSource' }
+                drink_ids:
                   type: array
-                  description: The drinks whose verdict the list shows, in the order found.
+                  minItems: 1
+                  maxItems: 400
+                  description: Every drink the list holds, in the order found; the first hundred kept are kept.
                   items: { type: string, format: uuid }
-                p_judgment_id: { type: [string, 'null'], format: uuid }
+                judgment_id: { type: [string, 'null'], format: uuid }
       responses:
         '200':
-          description: The judgment's id; null when none of the drinks could be kept.
+          description: The judgment's id; null when none of the drinks is kept.
           content:
             application/json:
               schema: { type: [string, 'null'], format: uuid }
@@ -421,7 +407,7 @@ components:
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, authorization_required, record_id_required, active_account_required, note_invalid, record_not_found, drink_not_found, drink_ids_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid]
+      enum: [authentication_required, authorization_required, record_id_required, active_account_required, note_invalid, record_not_found, drink_not_found, drink_ids_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, photo_invalid, label_search_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -549,28 +535,40 @@ components:
           description: The line shown with the answer, that the catalog does not carry the drink or that the drinks are only like it; null for none.
         guesses: { type: boolean, description: No name holds the words as typed; the drinks only sound or look alike. }
         has_more: { type: boolean, description: Another page follows. }
-    LabelLineDrink:
+    LabelLine:
       type: object
-      description: A drink one line read off a label names.
-      required: [line, drink, label_facts]
+      description: One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.
+      required: [text, left, top, width, height, confidence]
       additionalProperties: false
       properties:
-        line: { type: integer, minimum: 0, description: 'The line''s place among those asked, from 0.' }
-        drink: { $ref: '#/components/schemas/Drink' }
-        label_facts: { description: What the catalog knows of the bottle that its label can show. }
-    LabelWordDrink:
+        text: { type: string, maxLength: 1000 }
+        left: { type: number }
+        top: { type: number }
+        width: { type: number }
+        height: { type: number }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+    LabelFindState:
+      description: >
+        How sure the server is of the first drink: sure lists it without
+        asking; brand names the producer and not which of its bottles; unsure
+        gives candidates; none found no drink.
+      type: string
+      enum: [sure, brand, unsure, none]
+    LabelFindAnswer:
       type: object
-      description: A drink whose name words look like words read off a label.
-      required: [drink, label_facts, name_rarity, found]
+      required: [state, drinks, queries, back_side]
       additionalProperties: false
       properties:
-        drink: { $ref: '#/components/schemas/Drink' }
-        label_facts: { description: What the catalog knows of the bottle that its label can show. }
-        name_rarity:
-          type: object
-          description: How rare each word of its names is.
-          additionalProperties: { type: number }
-        found: { type: number, description: How much of it the words read found. }
+        state: { $ref: '#/components/schemas/LabelFindState' }
+        drinks:
+          type: array
+          description: The drinks, likeliest first; one after the model's check named it, empty for none.
+          items: { $ref: '#/components/schemas/Drink' }
+        queries:
+          type: array
+          description: The label's lines the drink was searched by; empty when the label held nothing to search with.
+          items: { type: string }
+        back_side: { type: boolean, description: The photo shows a back label that names no drink the catalog knows. }
     TasteFitBadge:
       description: How a drink compares with the member's cards.
       type: string

@@ -107,28 +107,26 @@ class _Account extends FakeFitJudgments implements SavedDrinksGateway {
 void main() {
   group('a judgment being made', () {
     test(
-      'keeps the faced drinks of its list under one judgment as it '
-      'grows; a failed write is let go and the next carries everything',
+      'sends its whole list as it grows, under one judgment once the server '
+      'kept one; a failed write is let go and the next carries everything',
       () async {
-        final kept = FakeFitJudgments();
+        // The server's verdicts show the wine and the sake, not the whisky.
+        final kept = FakeFitJudgments(shown: <String>{_montes.id, _dassai.id});
         final log = FitJudgmentLog(kept);
         final record = log.start(FitJudgmentSource.menu);
-        final faces = await _Faces().judge(const <String>[]);
 
-        record.keep(const <CatalogDrink>[], faces);
-        // No face for the whisky: nothing to keep yet.
-        record.keep(const <CatalogDrink>[_balvenie], faces);
-        record.keep(const <CatalogDrink>[_montes], null);
+        record.keep(const <CatalogDrink>[]);
+        record.keep(const <CatalogDrink>[_balvenie]);
         await pumpEventQueue();
         expect(kept.stored, isEmpty);
 
-        record.keep(const <CatalogDrink>[_montes], faces);
+        record.keep(const <CatalogDrink>[_balvenie, _montes]);
         await pumpEventQueue();
         kept.failWrite = true;
-        record.keep(const <CatalogDrink>[_montes, _balvenie, _dassai], faces);
+        record.keep(const <CatalogDrink>[_montes, _balvenie, _dassai]);
         await pumpEventQueue();
         kept.failWrite = false;
-        record.keep(const <CatalogDrink>[_montes, _balvenie, _dassai], faces);
+        record.keep(const <CatalogDrink>[_montes, _balvenie, _dassai]);
         await pumpEventQueue();
 
         expect(kept.stored, hasLength(1));
@@ -195,9 +193,7 @@ void main() {
       await pump(tester, log);
       expect(find.text(fitJudgmentsTitle), findsNothing);
 
-      log.start(FitJudgmentSource.album).keep(const <CatalogDrink>[
-        _dassai,
-      ], await _Faces().judge(const <String>[]));
+      log.start(FitJudgmentSource.album).keep(const <CatalogDrink>[_dassai]);
       await tester.pumpAndSettle();
       expect(find.text(fitJudgmentsTitle), findsOneWidget);
       expect(find.text(_dassai.displayName), findsOneWidget);

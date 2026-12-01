@@ -5,7 +5,6 @@ import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/catalog/data/contract_catalog_search_gateway.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 // The catalog comes through the contract's operations: every drink is the
 // contract's Drink, its category and photo decided by the server, and what
@@ -122,87 +121,58 @@ void main() {
     );
   });
 
-  test('lines read off a label are answered line by line, with the label '
-      'facts', () async {
-    server.answer = (_) => <Object?>[
-      <String, Object?>{
-        'line': 0,
-        'drink': _drink('id-a', '샤또 몽페라 루즈', category: 'red_wine'),
-        'label_facts': <String, Object?>{
-          'vintage': 2019,
-          'grapes': <String>['merlot'],
-          'regions': <List<String>>[
-            <String>['보르도', 'Bordeaux'],
-            <String>['프랑스', 'France'],
-          ],
-          'producer': <String>['샤또 몽페라'],
-          'staple': true,
-        },
-      },
-      <String, Object?>{
-        'line': 2,
-        'drink': _drink('id-b', '화요 25'),
-        'label_facts': null,
-      },
-    ];
-
-    final found = await gateway.searchLabelLines(<String>[
-      '사또 몽페라 루즈',
-      '없는 술',
-      '화요 25',
-    ]);
-
-    expect(server.calls.single.$1, 'soolgyul_find_label_line_drinks');
-    expect(
-      found.map((drinks) => drinks.map((d) => d.displayName).toList()),
-      <List<String>>[
-        <String>['샤또 몽페라 루즈'],
-        <String>[],
-        <String>['화요 25'],
+  test('a label is sent as the lines the phone read, the bottle\'s photo '
+      'with them, and answers what the server made of it', () async {
+    server.answer = (_) => <String, Object?>{
+      'state': 'brand',
+      'drinks': <Object?>[
+        _drink('id-a', '글렌파클라스 10년'),
+        _drink('id-b', '글렌파클라스 12년'),
       ],
-    );
-    final facts = found.first.single.labelFacts!;
-    expect(facts.vintageYear, 2019);
-    expect(facts.ageYears, isNull);
-    expect(facts.grapes, <String>['merlot']);
-    expect(facts.regions.first, <String>['보르도', 'Bordeaux']);
-    expect(facts.producer, <String>['샤또 몽페라']);
-    expect((facts.known, facts.staple), (false, true));
-    expect(found.last.single.labelFacts, isNull);
-  });
+      'queries': <String>['GLENFARCLAS'],
+      'back_side': false,
+    };
 
-  test('the label word search answers candidates with their words\' '
-      'rarity', () async {
-    server.answer = (_) => <Object?>[
-      <String, Object?>{
-        'drink': _drink('id-c', '케이머스 까베르네 소비뇽', category: 'red_wine'),
-        'label_facts': <String, Object?>{'known': true},
-        'name_rarity': <String, Object?>{'caymus': 9.2, 'cabernet': 2.8},
-        'found': 7.4,
-      },
-    ];
-
-    final found = await gateway.searchByLabelWords(
-      <String>['caymu5', 'napa'],
-      alsoIds: <String>['20000000-0000-4000-8000-000000000002'],
+    final found = await gateway.findLabelDrinks(
+      const <LabelLine>[
+        LabelLine(
+          text: 'GLENFARCLAS',
+          left: 0.2,
+          top: 0.3,
+          width: 0.5,
+          height: 0.1,
+          confidence: 1,
+        ),
+      ],
+      cut: true,
+      photo: Uint8List.fromList(const <int>[0xFF, 0xD8, 0xFF]),
     );
 
     expect(
       server.calls.single,
-      _call('soolgyul_find_label_word_drinks', <String, Object?>{
-        'p_words': <String>['caymu5', 'napa'],
-        'p_also_ids': <String>['20000000-0000-4000-8000-000000000002'],
-        'p_limit': 300,
+      _call('label-find', <String, Object?>{
+        'lines': <Object?>[
+          <String, Object?>{
+            'text': 'GLENFARCLAS',
+            'left': 0.2,
+            'top': 0.3,
+            'width': 0.5,
+            'height': 0.1,
+            'confidence': 1,
+          },
+        ],
+        'cut': true,
+        'photo': '/9j/',
       }),
     );
-    expect(found.single.drink.displayName, '케이머스 까베르네 소비뇽');
-    expect(found.single.drink.labelFacts!.known, isTrue);
-    expect(found.single.kind, 'red_wine');
-    expect(found.single.nameRarity, <String, double>{
-      'caymus': 9.2,
-      'cabernet': 2.8,
-    });
-    expect(found.single.found, 7.4);
+    expect(found.state, LabelFindState.brand);
+    expect(found.tied, isTrue);
+    expect(found.sure, isFalse);
+    expect(found.drinks.map((drink) => drink.displayName), <String>[
+      '글렌파클라스 10년',
+      '글렌파클라스 12년',
+    ]);
+    expect(found.queries, <String>['GLENFARCLAS']);
   });
 
   test('a fault is reported before it becomes a failed search; a server '
@@ -217,7 +187,7 @@ void main() {
       throwsA(isA<CatalogSearchException>()),
     );
     await expectLater(
-      gateway.searchLabelLines(<String>['술']),
+      gateway.findLabelDrinks(const <LabelLine>[], cut: false),
       throwsA(isA<CatalogSearchException>()),
     );
     expect(reported, [same(failure), same(failure)]);
@@ -236,72 +206,6 @@ void main() {
       throwsA(isA<CatalogSearchException>()),
     );
     expect(reported, hasLength(3));
-  });
-
-  group('the label judge', () {
-    final photo = Uint8List.fromList(const <int>[0xFF, 0xD8, 0xFF]);
-
-    test('is sent the photo, at most ten candidates and the app\'s own '
-        'sureness, and answers the drink it names', () async {
-      Map<String, dynamic>? sent;
-      final judged = ContractCatalogSearchGateway(
-        server.api,
-        labelPickInvoker: () => (body) async {
-          sent = body;
-          return <String, dynamic>{'drink_id': 'drink-2'};
-        },
-      );
-
-      final drinkId = await judged.pickByPhoto(photo, <String>[
-        for (var index = 1; index <= 12; index++) 'drink-$index',
-      ], appSure: true);
-
-      expect(drinkId, 'drink-2');
-      expect(sent, <String, dynamic>{
-        'photo': '/9j/',
-        'candidate_ids': <String>[
-          for (var index = 1; index <= 10; index++) 'drink-$index',
-        ],
-        'app_sure': true,
-      });
-    });
-
-    test('answers no drink when the server is sure of none', () async {
-      final judged = ContractCatalogSearchGateway(
-        server.api,
-        labelPickInvoker: () =>
-            (_) async => <String, dynamic>{'drink_id': null},
-      );
-
-      expect(
-        await judged.pickByPhoto(photo, <String>['drink-1'], appSure: false),
-        isNull,
-      );
-    });
-
-    test('gives no answer when nobody is signed in or the server refuses, '
-        'and reports only an answer that is not one', () async {
-      final reported = <Object>[];
-      addTearDown(captureErrorReports((error, _, _) => reported.add(error)));
-      final refusals = <LabelPickInvoker? Function()>[
-        () => null,
-        () =>
-            (_) async => throw const FunctionException(status: 503),
-        () =>
-            (_) async => <String, dynamic>{'error_code': 'internal_error'},
-      ];
-      for (final invoker in refusals) {
-        final judged = ContractCatalogSearchGateway(
-          server.api,
-          labelPickInvoker: invoker,
-        );
-        await expectLater(
-          judged.pickByPhoto(photo, <String>['drink-1'], appSure: false),
-          throwsA(isA<LabelPhotoJudgeException>()),
-        );
-      }
-      expect(reported.single, isA<FormatException>());
-    });
   });
 
   group('the photo drinks', () {

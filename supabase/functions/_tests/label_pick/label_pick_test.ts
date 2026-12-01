@@ -10,7 +10,6 @@ import {
   LabelJudgeUnavailable,
 } from "../../_shared/label_pick/judge.ts";
 import { pickDrinkOfLabel } from "../../_shared/label_pick/service.ts";
-import { handleLabelPickRequest } from "../../label-pick/index.ts";
 
 const FIRST = "11111111-1111-4111-8111-111111111111";
 const SECOND = "22222222-2222-4222-8222-222222222222";
@@ -59,11 +58,11 @@ function judgeSaying(
   };
 }
 
-Deno.test("a drink is shown only when the model, the catalog photo or the unchallenged app is sure of it", async () => {
+Deno.test("a drink is shown only when the model, the catalog photo or the unchallenged label match is sure of it", async () => {
   const cases: Array<{
     name: string;
     judge: ReturnType<typeof judgeSaying>;
-    appSure?: boolean;
+    labelSure?: boolean;
     photo?: boolean;
     shown: string | null;
     asked: string[];
@@ -75,23 +74,23 @@ Deno.test("a drink is shown only when the model, the catalog photo or the unchal
       asked: ["pick"],
     },
     {
-      name: "the model's sure pick overrules the app's sure find",
+      name: "the model's sure pick overrules the label match's sure find",
       judge: judgeSaying(2, true),
-      appSure: true,
+      labelSure: true,
       shown: SECOND,
       asked: ["pick"],
     },
     {
-      name: "the model is sure none is it, whatever the app found",
+      name: "the model is sure none is it, whatever the label match found",
       judge: judgeSaying(0, true),
-      appSure: true,
+      labelSure: true,
       shown: null,
       asked: ["pick"],
     },
     {
-      name: "the model only guesses, so the app's sure find stands",
+      name: "the model only guesses, so the label match's sure find stands",
       judge: judgeSaying(2, false, true),
-      appSure: true,
+      labelSure: true,
       shown: FIRST,
       asked: ["pick"],
     },
@@ -127,14 +126,14 @@ Deno.test("a drink is shown only when the model, the catalog photo or the unchal
       asked: ["pick"],
     },
   ];
-  for (const { name, judge, appSure, photo, shown, asked } of cases) {
+  for (const { name, judge, labelSure, photo, shown, asked } of cases) {
     const result = await pickDrinkOfLabel(
       catalogOf(candidate(FIRST), candidate(SECOND, photo ?? true)),
       judge,
       {
         photo: PHOTO,
         candidateIds: [FIRST, SECOND],
-        appSure: appSure ?? false,
+        labelSure: labelSure ?? false,
       },
     );
     assertEquals(result.drink_id, shown, name);
@@ -142,15 +141,15 @@ Deno.test("a drink is shown only when the model, the catalog photo or the unchal
   }
 });
 
-Deno.test("the app's sure find does not stand once the catalog no longer publishes it", async () => {
+Deno.test("the label match's sure find does not stand once the catalog no longer publishes it", async () => {
   const judge = judgeSaying(1, false, false);
   const result = await pickDrinkOfLabel(catalogOf(candidate(SECOND)), judge, {
     photo: PHOTO,
     candidateIds: [FIRST, SECOND],
-    appSure: true,
+    labelSure: true,
   });
   assertEquals(result.drink_id, null);
-  assertEquals(result.trace.app_sure, false);
+  assertEquals(result.trace.label_sure, false);
   assertEquals(judge.asked, ["pick", `catalog photo of ${SECOND}`]);
 });
 
@@ -159,7 +158,7 @@ Deno.test("no candidate left to judge asks the model nothing, and the trace adds
   const empty = await pickDrinkOfLabel(catalogOf(), none, {
     photo: PHOTO,
     candidateIds: [FIRST],
-    appSure: true,
+    labelSure: true,
   });
   assertEquals(empty.drink_id, null);
   assertEquals(none.asked, []);
@@ -167,11 +166,11 @@ Deno.test("no candidate left to judge asks the model nothing, and the trace adds
   const twice = await pickDrinkOfLabel(
     catalogOf(candidate(FIRST)),
     judgeSaying(1, false, true),
-    { photo: PHOTO, candidateIds: [FIRST], appSure: false },
+    { photo: PHOTO, candidateIds: [FIRST], labelSure: false },
   );
   assertEquals(twice.trace, {
     candidates: 1,
-    app_sure: false,
+    label_sure: false,
     picked: FIRST,
     model_sure: false,
     catalog_photo_same: true,
@@ -186,7 +185,7 @@ Deno.test("a model that does not answer the pick is a 503, not a find", async ()
       pickDrinkOfLabel(catalogOf(candidate(FIRST)), judgeSaying(null, false), {
         photo: PHOTO,
         candidateIds: [FIRST],
-        appSure: true,
+        labelSure: true,
       }),
     Error,
     "label_pick_unavailable",
@@ -356,59 +355,4 @@ Deno.test("candidates are read in the order asked, named in English without the 
     asked.includes(`id=in.(${FIRST},${SECOND})&publish_status=eq.published`),
     true,
   );
-});
-
-function labelPickCall(body: unknown): Request {
-  return new Request("https://example.test/functions/v1/label-pick", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-Deno.test("the endpoint answers a signed-in member the drink, and refuses anyone else and a malformed call", async () => {
-  const member = () => Promise.resolve({ user_id: "member" });
-  const catalog = catalogOf(candidate(FIRST));
-  const answered = await handleLabelPickRequest(
-    labelPickCall({ photo: PHOTO, candidate_ids: [FIRST], app_sure: false }),
-    catalog,
-    judgeSaying(1, true),
-    member,
-  );
-  assertEquals(answered.status, 200);
-  assertEquals(await answered.json(), { drink_id: FIRST });
-
-  const anonymous = await handleLabelPickRequest(
-    labelPickCall({ photo: PHOTO, candidate_ids: [FIRST] }),
-    catalog,
-    judgeSaying(1, true),
-    () => Promise.resolve(null),
-  );
-  assertEquals(anonymous.status, 401);
-
-  const refusals: Array<[unknown, string]> = [
-    [{ photo: "not a photo", candidate_ids: [FIRST] }, "photo_invalid"],
-    [{ photo: PHOTO, candidate_ids: [] }, "candidate_ids_invalid"],
-    [{ photo: PHOTO, candidate_ids: [FIRST, FIRST] }, "candidate_ids_invalid"],
-    [{ photo: PHOTO, candidate_ids: ["drink"] }, "candidate_ids_invalid"],
-  ];
-  for (const [body, code] of refusals) {
-    const response = await handleLabelPickRequest(
-      labelPickCall(body),
-      catalog,
-      judgeSaying(1, true),
-      member,
-    );
-    assertEquals(response.status, 400, code);
-    assertEquals(await response.json(), { error_code: code });
-  }
-
-  const down = await handleLabelPickRequest(
-    labelPickCall({ photo: PHOTO, candidate_ids: [FIRST] }),
-    catalog,
-    judgeSaying(null, false),
-    member,
-  );
-  assertEquals(down.status, 503);
-  assertEquals(await down.json(), { error_code: "label_pick_unavailable" });
 });

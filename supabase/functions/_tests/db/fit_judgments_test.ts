@@ -4,7 +4,9 @@ import { asRole, asUser, refusal, sortedJson } from "../helpers/db_session.ts";
 import { same } from "../helpers/assert.ts";
 
 // 최근 판정한 술: each camera or album judgment keeps the drinks it found, in
-// the order found; more found later joins the same judgment. The list reads
+// the order found; more found later joins the same judgment. The
+// keep-fit-judgment function keeps them for the member with the service
+// role, after judging which to keep. The list reads
 // newest first, one source or all, each drink as the contract's Drink; the member
 // takes one out or all. The last fifty stay. Nobody else reads them, and no
 // client touches the table itself.
@@ -55,15 +57,17 @@ type Judgment = {
 };
 type Page = { total: number; judgments: Judgment[] };
 
+/** Keeps a judgment for [user] as the keep-fit-judgment function does. */
 async function keep(
   db: PGlite,
+  user: string,
   source: string,
   drinks: string[],
   judgment: string | null = null,
 ): Promise<string | null> {
   const { rows } = await db.query<{ id: string | null }>(
-    "select public.soolgyul_keep_my_fit_judgment($1, $2::uuid[], $3)::text as id",
-    [source, drinks, judgment],
+    "select public.soolgyul_keep_fit_judgment_for($1, $2, $3::uuid[], $4)::text as id",
+    [user, source, drinks, judgment],
   );
   return rows[0].id;
 }
@@ -93,14 +97,16 @@ const judgedAt = (db: PGlite, judgment: string, at: string) =>
 Deno.test("a judgment keeps its drinks in order, grows, and reads as Drinks", async () => {
   const db = await setUp();
   try {
-    const menu = await asUser(db, OWNER, async () => {
-      // An unpublished or doubled drink is not kept.
-      const id = await keep(db, "menu", [SECOND, DRAFT, SHOWN, SECOND]);
-      // More photos read: the same judgment, its list grown.
-      same(await keep(db, "menu", [SECOND, SHOWN], id), id, "same judgment");
-      return id!;
-    });
-    const album = await asUser(db, OWNER, () => keep(db, "album", [SHOWN]));
+    // An unpublished or doubled drink is not kept.
+    const menu =
+      (await keep(db, OWNER, "menu", [SECOND, DRAFT, SHOWN, SECOND]))!;
+    // More photos read: the same judgment, its list grown.
+    same(
+      await keep(db, OWNER, "menu", [SECOND, SHOWN], menu),
+      menu,
+      "same judgment",
+    );
+    const album = await keep(db, OWNER, "album", [SHOWN]);
     await judgedAt(db, menu, "2026-11-01T00:00:00Z");
     await judgedAt(db, album!, "2026-11-02T00:00:00Z");
 
@@ -142,9 +148,10 @@ Deno.test("a judgment keeps its drinks in order, grows, and reads as Drinks", as
         [menu],
         "second page",
       );
-
-      // Nothing published found: nothing kept.
-      same(await keep(db, "bottle", [DRAFT]), null, "nothing kept");
+    });
+    // Nothing published found: nothing kept.
+    same(await keep(db, OWNER, "bottle", [DRAFT]), null, "nothing kept");
+    await asUser(db, OWNER, async () => {
       same((await list(db)).total, 2, "still two");
     });
 
@@ -165,11 +172,15 @@ Deno.test("a judgment keeps its drinks in order, grows, and reads as Drinks", as
       await remove(db, menu);
       await remove(db, menu);
       same((await list(db)).judgments.map((j) => j.id), [album], "taken out");
-      // Several picked go together.
-      const third = (await keep(db, "bottle", [SECOND]))!;
+    });
+    // Several picked go together.
+    const third = (await keep(db, OWNER, "bottle", [SECOND]))!;
+    await asUser(db, OWNER, async () => {
       await remove(db, album!, third);
       same((await list(db)).total, 0, "picked ones taken out");
-      await keep(db, "menu", [SHOWN]);
+    });
+    await keep(db, OWNER, "menu", [SHOWN]);
+    await asUser(db, OWNER, async () => {
       await clear(db);
       same((await list(db)).total, 0, "cleared");
     });
@@ -183,7 +194,7 @@ Deno.test("only the last fifty judgments stay", async () => {
   try {
     const ids: string[] = [];
     for (let i = 0; i < 51; i++) {
-      const id = (await asUser(db, OWNER, () => keep(db, "bottle", [SHOWN])))!;
+      const id = (await keep(db, OWNER, "bottle", [SHOWN]))!;
       await judgedAt(db, id, `2026-11-01T00:${String(i).padStart(2, "0")}:00Z`);
       ids.push(id);
     }
@@ -201,27 +212,45 @@ Deno.test("only the last fifty judgments stay", async () => {
 Deno.test("judgments are the owner's alone, and only a finished sign-up keeps one", async () => {
   const db = await setUp();
   try {
-    const mine = (await asUser(db, OWNER, () => keep(db, "menu", [SHOWN])))!;
+    const mine = (await keep(db, OWNER, "menu", [SHOWN]))!;
 
     await asUser(db, STRANGER, async () => {
       same((await list(db)).total, 0, "a stranger's list is empty");
       // Taking out or clearing touches nobody else's.
       await remove(db, mine);
       await clear(db);
-      const refused = await refusal(() => keep(db, "menu", [SECOND], mine));
-      if (!refused?.includes("judgment_not_found")) {
-        throw new Error(`a stranger changed a judgment: ${refused}`);
-      }
     });
+    const taken = await refusal(() =>
+      keep(db, STRANGER, "menu", [SECOND], mine)
+    );
+    if (!taken?.includes("judgment_not_found")) {
+      throw new Error(`a stranger changed a judgment: ${taken}`);
+    }
     const still = await db.query("select 1 from public.user_fit_judgments");
     same(still.rows.length, 1, "the owner's judgment is still there");
+
+    for (
+      const [call, message] of [
+        [() => keep(db, OWNER, "shelf", [SHOWN]), "judgment_source_invalid"],
+        // The same judgment under another source is not it.
+        [() => keep(db, OWNER, "album", [SHOWN], mine), "judgment_not_found"],
+        [
+          () => keep(db, UNFINISHED, "menu", [SHOWN]),
+          "active_account_required",
+        ],
+      ] as [() => Promise<unknown>, string][]
+    ) {
+      const refused = await refusal(call);
+      if (!refused?.includes(message)) {
+        throw new Error(`expected ${message}, got ${refused}`);
+      }
+    }
 
     await asUser(db, OWNER, async () => {
       for (
         const [call, message] of [
-          [() => keep(db, "shelf", [SHOWN]), "judgment_source_invalid"],
-          // The same judgment under another source is not it.
-          [() => keep(db, "album", [SHOWN], mine), "judgment_not_found"],
+          // Only the function keeps a judgment.
+          [() => keep(db, OWNER, "menu", [SHOWN]), "permission denied"],
           [
             () => db.query("select * from public.user_fit_judgments"),
             "permission denied",
@@ -247,17 +276,10 @@ Deno.test("judgments are the owner's alone, and only a finished sign-up keeps on
       }
     });
 
-    await asUser(db, UNFINISHED, async () => {
-      const refused = await refusal(() => keep(db, "menu", [SHOWN]));
-      if (!refused?.includes("active_account_required")) {
-        throw new Error(`an unfinished sign-up kept one: ${refused}`);
-      }
-    });
-
     await asRole(db, "anon", null, async () => {
       for (
         const call of [
-          () => keep(db, "menu", [SHOWN]),
+          () => keep(db, OWNER, "menu", [SHOWN]),
           () => remove(db, mine),
           () => clear(db),
           () => list(db),

@@ -24,7 +24,12 @@ import {
 import { handleTasteFitRequest } from "../../taste-fit/index.ts";
 import { handleSaveDrinkRequest } from "../../save-drink/index.ts";
 import { SupabaseSavedDrinksRepository } from "../../_shared/taste_fit/save_drink.ts";
-import type { TasteFitBadge } from "../../_shared/contract/api.g.ts";
+import { handleKeepFitJudgmentRequest } from "../../keep-fit-judgment/index.ts";
+import { SupabaseFitJudgmentsRepository } from "../../_shared/taste_fit/keep_judgment.ts";
+import type {
+  FitJudgmentSource,
+  TasteFitBadge,
+} from "../../_shared/contract/api.g.ts";
 
 const fixtures = new URL("../fixtures/", import.meta.url);
 
@@ -1065,4 +1070,112 @@ Deno.test("the saved drinks repository saves with the service role and words a r
     [refused?.status, refused?.code],
     [404, "drink_not_found"],
   );
+});
+
+Deno.test("keeping a judgment keeps the drinks the verdicts judged here show, never the app's choice", async () => {
+  const [balvenie] = await readProducts();
+  const kept: [string, FitJudgmentSource, readonly string[], string | null][] =
+    [];
+  const judgments = {
+    keep(
+      user: string,
+      source: FitJudgmentSource,
+      ids: readonly string[],
+      judgmentId: string | null,
+    ) {
+      kept.push([user, source, ids, judgmentId]);
+      return Promise.resolve(ID_A);
+    },
+  };
+  const post = (body: unknown) =>
+    new Request("https://edge.test/keep-fit-judgment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const signedIn = () => Promise.resolve({ user_id: "user" });
+  const withCards = new FakeRepository([BALVENIE_LIKED], [{
+    ...balvenie,
+    id: ID_A,
+  }]);
+
+  // ID_B is no catalog drink the check knows: it has no face and is left out.
+  const ok = await handleKeepFitJudgmentRequest(
+    post({ source: "bottle", drink_ids: [ID_B, ID_A], judgment_id: ID_B }),
+    { fit: withCards, judgments },
+    signedIn,
+  );
+  assertEquals(ok.status, 200);
+  assertEquals(await ok.json(), ID_A);
+  assertEquals(kept, [["user", "bottle", [ID_A], ID_B]]);
+
+  // A member without a card keeps nothing.
+  kept.length = 0;
+  const none = await handleKeepFitJudgmentRequest(
+    post({ source: "album", drink_ids: [ID_A] }),
+    { fit: new FakeRepository([], [{ ...balvenie, id: ID_A }]), judgments },
+    signedIn,
+  );
+  assertEquals(await none.json(), null);
+  assertEquals(kept, []);
+
+  const refusals: [unknown, number, string][] = [
+    [{ source: "shelf", drink_ids: [ID_A] }, 400, "judgment_source_invalid"],
+    [{ source: "menu", drink_ids: [] }, 400, "drink_ids_invalid"],
+    [{ source: "menu", drink_ids: ["nope"] }, 400, "drink_ids_invalid"],
+    [
+      { source: "menu", drink_ids: [ID_A], judgment_id: "nope" },
+      404,
+      "judgment_not_found",
+    ],
+  ];
+  for (const [body, status, code] of refusals) {
+    const refused = await handleKeepFitJudgmentRequest(
+      post(body),
+      { fit: withCards, judgments },
+      signedIn,
+    );
+    assertEquals([refused.status, (await refused.json()).error_code], [
+      status,
+      code,
+    ]);
+  }
+  const anonymous = await handleKeepFitJudgmentRequest(
+    post({ source: "menu", drink_ids: [ID_A] }),
+    { fit: withCards, judgments },
+    () => Promise.resolve(null),
+  );
+  assertEquals(anonymous.status, 401);
+});
+
+Deno.test("the judgments repository keeps with the service role and words a refusal", async () => {
+  const calls: [string, unknown][] = [];
+  let answer: Response = new Response(JSON.stringify(ID_B), { status: 200 });
+  const repository = new SupabaseFitJudgmentsRepository(
+    "https://project.test",
+    "service-key",
+    ((input: string | URL | Request, init?: RequestInit) => {
+      calls.push([String(input), JSON.parse(String(init?.body))]);
+      return Promise.resolve(answer);
+    }) as typeof fetch,
+  );
+  assertEquals(await repository.keep("user", "menu", [ID_A], null), ID_B);
+  assertEquals(calls, [[
+    "https://project.test/rest/v1/rpc/soolgyul_keep_fit_judgment_for",
+    {
+      p_user_id: "user",
+      p_source: "menu",
+      p_drink_ids: [ID_A],
+      p_judgment_id: null,
+    },
+  ]]);
+  answer = new Response(
+    JSON.stringify({ code: "P0002", message: "judgment_not_found" }),
+    { status: 404 },
+  );
+  const refused = await repository.keep("user", "menu", [ID_A], ID_B).then(
+    () => null,
+    (error) => error,
+  );
+  assertEquals([refused?.status, refused?.code], [404, "judgment_not_found"]);
 });

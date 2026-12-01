@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
@@ -14,8 +16,11 @@ class _Catalog implements CatalogSearchGateway {
       throw StateError('the list is the server choice');
 
   @override
-  Future<List<List<CatalogDrink>>> searchLabelLines(List<String> lines) =>
-      throw StateError('the list is the server choice');
+  Future<LabelDrinks> findLabelDrinks(
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
+  }) => throw StateError('the list is the server choice');
 
   @override
   Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false}) async {

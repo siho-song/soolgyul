@@ -68,16 +68,16 @@ BottleCut _jamesonCut(double left) => bottleCut(left, const <String>['제임슨'
 BottleCut _montesCut(double left) =>
     bottleCut(left, const <String>['몬테스', '알파']);
 
-/// Finds each drink by the word of its name a query holds, and is sure of
-/// whatever bottle it is shown: the judge names the first candidate.
-class _Catalog with SearchManyByOne implements LabelPhotoJudge {
+/// Finds each drink by the word of its name a query holds, and its check
+/// of the bottle's photo is sure of the first candidate.
+class _Catalog with SearchManyByOne {
   _Catalog({this.fails = 0});
 
   /// How many searches fail before they answer.
   int fails;
   int judged = 0;
 
-  /// The drinks the judge answers of only when its completer is completed.
+  /// The drinks the check answers of only when its completer is completed.
   final Map<String, Completer<void>> slow = <String, Completer<void>>{};
 
   @override
@@ -93,14 +93,16 @@ class _Catalog with SearchManyByOne implements LabelPhotoJudge {
   }
 
   @override
-  Future<String?> pickByPhoto(
-    Uint8List photo,
-    List<String> candidateIds, {
-    required bool appSure,
+  Future<LabelDrinks> findLabelDrinks(
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
   }) async {
+    final found = await super.findLabelDrinks(lines, cut: cut);
+    if (photo == null || found.drinks.isEmpty) return found;
     judged += 1;
-    await slow[candidateIds.firstOrNull]?.future;
-    return candidateIds.firstOrNull;
+    await slow[found.drinks.first.id]?.future;
+    return found;
   }
 }
 

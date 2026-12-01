@@ -12,8 +12,6 @@ import {
 
 const CLIENT_FUNCTIONS = {
   anon: [
-    "soolgyul_find_label_line_drinks",
-    "soolgyul_find_label_word_drinks",
     "soolgyul_get_sensory_question_context",
     "soolgyul_get_suggested_drinks",
     // The night's count of the catalog: open only with the job's secret.
@@ -36,8 +34,6 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_complete_my_profile",
     "soolgyul_delete_my_fit_judgments",
     "soolgyul_editorial_object_editable",
-    "soolgyul_find_label_line_drinks",
-    "soolgyul_find_label_word_drinks",
     "soolgyul_get_marketing_consent",
     "soolgyul_get_my_deletion_state",
     "soolgyul_get_my_drink_history",
@@ -50,7 +46,6 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_get_sensory_question_context",
     "soolgyul_get_suggested_drinks",
     "soolgyul_is_my_drink_saved",
-    "soolgyul_keep_my_fit_judgment",
     "soolgyul_my_account_ready",
     "soolgyul_private_upload_allowed",
     "soolgyul_record_discovery_event",

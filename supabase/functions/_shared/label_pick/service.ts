@@ -1,7 +1,7 @@
-// Which catalog drink a photo of one bottle shows, decided from the app's
-// candidates by the model. A drink is answered only when someone is sure of
-// it: the model, the catalog's own photo, or the app's label match that the
-// model did not contradict.
+// Which catalog drink a photo of one bottle shows, decided from the label
+// match's candidates by the model. A drink is answered only when someone is
+// sure of it: the model, the catalog's own photo, or the label match that
+// the model did not contradict.
 import { SoolgyulHttpError } from "../http.ts";
 import type { LabelCandidateRepository } from "./candidates.ts";
 import {
@@ -16,16 +16,16 @@ export const LABEL_PICK_MAX_CANDIDATES = 10;
 export type LabelPickRequest = {
   /** The bottle cut out of the photo, a base64 JPEG. */
   photo: string;
-  /** The app's candidates, likeliest first. */
+  /** The label match's candidates, likeliest first. */
   candidateIds: readonly string[];
-  /** Whether the app's own label match is sure of the first candidate. */
-  appSure: boolean;
+  /** Whether the label match is sure of the first candidate. */
+  labelSure: boolean;
 };
 
 /** How the answer came about, for the function's log; never sent to the app. */
 export type LabelPickTrace = {
   candidates: number;
-  app_sure: boolean;
+  label_sure: boolean;
   /** The drink the model picked, sure or not. */
   picked: string | null;
   model_sure: boolean;
@@ -49,8 +49,9 @@ export async function pickDrinkOfLabel(
   const candidates = await repository.loadCandidates(request.candidateIds);
   const trace: LabelPickTrace = {
     candidates: candidates.length,
-    // The app is sure of its first candidate, which must still be published.
-    app_sure: request.appSure &&
+    // The label match is sure of its first candidate, which must still be
+    // published.
+    label_sure: request.labelSure &&
       candidates[0]?.id === request.candidateIds[0],
     picked: null,
     model_sure: false,
@@ -78,7 +79,7 @@ export async function pickDrinkOfLabel(
   trace.model_sure = pick.sure;
 
   if (pick.sure) return { drink_id: picked?.id ?? null, trace };
-  if (trace.app_sure) return { drink_id: candidates[0].id, trace };
+  if (trace.label_sure) return { drink_id: candidates[0].id, trace };
   if (picked === null || picked.photo_url === null) {
     return { drink_id: null, trace };
   }

@@ -1,13 +1,13 @@
 """Grades the label match on the check units beside the app's line search
-as it is, and sets the app's port (match_stage.dart output) against the
+as it is, and sets the server's port (match_stage.ts output) against the
 Python models' decisions on the same rows.
 
-Usage: python3 grade.py [.cache/dart_out.json]"""
+Usage: python3 grade.py [.cache/port_out.json]"""
 import gzip, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 units = {u['id']: u for u in json.load(gzip.open(f'{HERE}/../data/match_units.json.gz', 'rt'))}
-dart = json.load(open(sys.argv[1] if len(sys.argv) > 1 else f'{HERE}/.cache/dart_out.json'))
+dart = json.load(open(sys.argv[1] if len(sys.argv) > 1 else f'{HERE}/.cache/port_out.json'))
 python = json.load(open(f'{HERE}/.cache/python_out.json'))
 
 
