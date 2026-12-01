@@ -4139,6 +4139,15 @@ class SoolgyulApi {
     );
   }
 
+  /// Removes an uploaded file that was never added to its post, after the add failed.
+  Future<void> discardAdminPhotoUpload({required String uploadKey}) async {
+    await _call(
+      const ApiRoute.function('admin-article-photos/upload', 'DELETE'),
+      <String, Object?>{},
+      query: <String, String>{'upload_key': uploadKey},
+    );
+  }
+
   /// Adds an uploaded photo at the end of the post's gallery; adding it again gives the same photo.
   Future<AdminArticlePhoto> addAdminArticlePhoto({
     required String articleId,

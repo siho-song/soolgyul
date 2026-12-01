@@ -240,3 +240,49 @@ Deno.test("an admin reorders and deletes; a stored file's key comes back", async
     await db.close();
   }
 });
+
+Deno.test("an upload never added is freed for removal; one in use or out of reach is not", async () => {
+  const db = await setUp();
+  try {
+    const discard = (user: string, key: string) =>
+      asUser(db, user, () =>
+        call<string | null>(
+          db,
+          "public.soolgyul_admin_discard_editorial_photo_upload($1)",
+          [key],
+        ));
+    const unused = await uploaded(db, EDITOR, DRAFT);
+    same(await discard(EDITOR, unused), unused, "an unused upload");
+
+    const used = await uploaded(db, EDITOR, DRAFT);
+    await asUser(
+      db,
+      EDITOR,
+      () =>
+        call(db, "public.soolgyul_admin_add_editorial_photo($1, $2)", [
+          DRAFT,
+          used,
+        ]),
+    );
+    same(await discard(EDITOR, used), null, "a photo's file stays");
+
+    const published = await uploaded(db, ADMIN, PUBLISHED);
+    for (
+      const [user, key, code] of [
+        [EDITOR, published, "article_not_editable"],
+        [MEMBER, unused, "admin_role_required"],
+        [ADMIN, "../other.jpg", "photo_upload_not_found"],
+        [
+          ADMIN,
+          "d0000000-0000-4000-8000-0000000000ff/f0000000-0000-4000-8000-000000000001.jpg",
+          "article_not_found",
+        ],
+      ]
+    ) {
+      const message = await refusal(() => discard(user, key));
+      same(message?.includes(code), true, message ?? "");
+    }
+  } finally {
+    await db.close();
+  }
+});

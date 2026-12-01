@@ -1,8 +1,9 @@
 // A post's photos in the administrator web (the contract's
-// startAdminPhotoUpload and deleteAdminArticlePhoto): where a new photo's
-// bytes go, a signed upload for a key the database hands out, and taking a
-// photo off its post with its stored file. The database decides whether the
-// caller may change the post.
+// startAdminPhotoUpload, deleteAdminArticlePhoto and discardAdminPhotoUpload):
+// where a new photo's bytes go, a signed upload for a key the database hands
+// out, taking a photo off its post with its stored file, and removing an
+// upload that was never added. The database decides whether the caller may
+// change the post.
 import {
   allowedOrigin,
   answerBeforeWork,
@@ -87,21 +88,30 @@ async function startUpload(
   return { upload_url: `/storage/v1${signed.url}`, upload_key: key };
 }
 
-async function deletePhoto(
+/** Asks the database, as the caller, which stored file [rpc] frees. */
+function freedFile(
   setting: ConsoleSetting,
   fetcher: typeof fetch,
-  photoId: string,
-): Promise<void> {
-  const key = await postgrestJson<string | null>(
+  rpc: string,
+  params: Record<string, string>,
+): Promise<string | null> {
+  return postgrestJson<string | null>(
     fetcher,
-    `${setting.url}/rest/v1/rpc/soolgyul_admin_delete_editorial_photo`,
+    `${setting.url}/rest/v1/rpc/${rpc}`,
     {
       method: "POST",
       headers: callerHeaders(setting.anonKey, setting.authorization),
-      body: JSON.stringify({ p_photo_id: photoId }),
+      body: JSON.stringify(params),
     },
     consoleRefusal,
   );
+}
+
+async function removeFile(
+  setting: ConsoleSetting,
+  fetcher: typeof fetch,
+  key: string | null,
+): Promise<void> {
   if (key === null) return;
   try {
     await postgrestJson(
@@ -140,11 +150,35 @@ export async function handleAdminArticlePhotos(
         await startUpload(setting, fetcher, upload),
       );
     }
-    const photoId = new URL(request.url).searchParams.get("photo_id") ?? "";
-    if (!UUID_PATTERN.test(photoId)) {
-      throw new SoolgyulHttpError(404, "photo_not_found");
+    const url = new URL(request.url);
+    if (url.pathname.endsWith("/upload")) {
+      const uploadKey = url.searchParams.get("upload_key") ?? "";
+      await removeFile(
+        setting,
+        fetcher,
+        await freedFile(
+          setting,
+          fetcher,
+          "soolgyul_admin_discard_editorial_photo_upload",
+          { p_upload_key: uploadKey },
+        ),
+      );
+    } else {
+      const photoId = url.searchParams.get("photo_id") ?? "";
+      if (!UUID_PATTERN.test(photoId)) {
+        throw new SoolgyulHttpError(404, "photo_not_found");
+      }
+      await removeFile(
+        setting,
+        fetcher,
+        await freedFile(
+          setting,
+          fetcher,
+          "soolgyul_admin_delete_editorial_photo",
+          { p_photo_id: photoId },
+        ),
+      );
     }
-    await deletePhoto(setting, fetcher, photoId);
     return new Response(null, { status: 204, headers: corsHeaders(request) });
   } catch (error) {
     return errorResponse(request, error);

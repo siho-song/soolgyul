@@ -986,6 +986,15 @@ paths:
       responses:
         '204': { description: Deleted. }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/admin-article-photos/upload:
+    delete:
+      operationId: discardAdminPhotoUpload
+      summary: Removes an uploaded file that was never added to its post, after the add failed.
+      parameters:
+        - { name: upload_key, in: query, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removed, or nothing to remove. }
+        default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_admin_add_editorial_photo:
     post:
       operationId: addAdminArticlePhoto
