@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/analytics.dart';
 import '../../../core/errors/error_report.dart';
 import '../../../core/ids.dart';
 import '../../../widgets/app_button.dart';
@@ -22,6 +23,7 @@ import 'label_results_screen.dart';
 import 'label_scan_flow.dart'
     show
         LabelScanFlow,
+        countPhotoFindLeft,
         labelCameraLeaveBody,
         labelCameraLeaveTitle,
         labelCameraStayLabel,
@@ -68,6 +70,7 @@ Future<void> openPhotoDrinksFlow(
   PhotoListPicker? pickPhotos,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
+  Analytics analytics = const NoAnalytics(),
 }) async {
   final navigator = Navigator.of(context);
   final PhotoListPicker pick =
@@ -81,7 +84,11 @@ Future<void> openPhotoDrinksFlow(
         PhotoList.unknown => ({bool more = false}) => pickPhotoFromAlbum(),
       };
   final photos = await pick();
-  if (photos.isEmpty || !context.mounted) return;
+  if (photos.isEmpty) {
+    countPhotoFindLeft(analytics, kind: list.name, stage: 'camera');
+    return;
+  }
+  if (!context.mounted) return;
   await Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
@@ -95,6 +102,7 @@ Future<void> openPhotoDrinksFlow(
         tasteFitGateway: tasteFitGateway,
         discoveryEvents: discoveryEvents,
         judgments: judgments,
+        analytics: analytics,
       ),
     ),
   );
@@ -112,6 +120,7 @@ Future<void> openScanCamera(
   required ValueChanged<TasteFitSelection> onSelect,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
+  Analytics analytics = const NoAnalytics(),
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
@@ -122,6 +131,7 @@ Future<void> openScanCamera(
       tasteFitGateway: tasteFitGateway,
       discoveryEvents: discoveryEvents,
       judgments: judgments,
+      analytics: analytics,
       onMenuPhotos: (photos) {
         // Taken before the camera's page goes.
         final navigator = Navigator.of(camera);
@@ -139,6 +149,7 @@ Future<void> openScanCamera(
               tasteFitGateway: tasteFitGateway,
               discoveryEvents: discoveryEvents,
               judgments: judgments,
+              analytics: analytics,
             ),
           ),
         );
@@ -278,6 +289,7 @@ class PhotoDrinksFlow extends StatefulWidget {
     required this.onSelect,
     this.tasteFitGateway,
     this.discoveryEvents,
+    this.analytics = const NoAnalytics(),
     super.key,
   });
 
@@ -300,6 +312,9 @@ class PhotoDrinksFlow extends StatefulWidget {
   /// The judgment's list, held by the server, which 최근 스캔한 술 shows.
   final FitJudgmentLog judgments;
 
+  /// Counts where the member leaves ([countPhotoFindLeft]).
+  final Analytics analytics;
+
   @override
   State<PhotoDrinksFlow> createState() => _PhotoDrinksFlowState();
 }
@@ -315,6 +330,9 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
 
   /// Whether a list stands behind the reading (다른 사진).
   bool _listed = false;
+
+  /// How many listed drinks the member opened.
+  int _opened = 0;
 
   /// The judgment's list as the server last answered it.
   FitListView? _list;
@@ -402,6 +420,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   }
 
   void _select(FitListRowView row) {
+    _opened += 1;
     widget.discoveryEvents?.record(
       DiscoveryEvent.fitView,
       DiscoverySurface.tasteFit,
@@ -482,13 +501,27 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
         ],
       ),
     );
-    if ((leave ?? false) && mounted) Navigator.of(context).pop();
+    if (!(leave ?? false) || !mounted) return;
+    countPhotoFindLeft(
+      widget.analytics,
+      kind: widget.list.name,
+      stage: 'results',
+      found: _list?.rows.length ?? 0,
+      opened: _opened,
+    );
+    Navigator.of(context).pop();
   }
 
   /// From the reading back to the list, or out when there is none yet.
   void _backFromReading() {
     _run += 1;
     if (!_listed) {
+      countPhotoFindLeft(
+        widget.analytics,
+        kind: widget.list.name,
+        stage: 'reading',
+        photos: _photos.length,
+      );
       Navigator.of(context).pop();
       return;
     }

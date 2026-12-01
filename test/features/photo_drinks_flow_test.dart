@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:soolgyul/src/core/analytics.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
@@ -118,6 +119,7 @@ Future<List<TasteFitSelection>> _open(
   _Reader? reader,
   List<bool>? asks,
   FitJudgmentLog? judgments,
+  Analytics analytics = const NoAnalytics(),
 }) async {
   final search = catalog ?? _Catalog();
   final selected = <TasteFitSelection>[];
@@ -149,6 +151,7 @@ Future<List<TasteFitSelection>> _open(
                 tasteFitGateway: _sakeFit,
                 onSelect: selected.add,
                 judgments: judgments ?? FitJudgmentLog(_kept(search)),
+                analytics: analytics,
               ),
               child: const Text('open'),
             ),
@@ -163,6 +166,18 @@ Future<List<TasteFitSelection>> _open(
 }
 
 Finder _key(String key) => find.byKey(ValueKey<String>(key));
+
+/// The events counted, each with its details.
+class _Counted implements Analytics {
+  final List<String> events = <String>[];
+
+  @override
+  void screen(String name) {}
+
+  @override
+  void event(String name, [Map<String, Object> details = const {}]) =>
+      events.add('$name $details');
+}
 
 double _top(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
@@ -357,11 +372,22 @@ void main() {
     expect(find.text(menuDrinksNoneNote), findsOneWidget);
   });
 
-  testWidgets('no picked photo opens nothing', (tester) async {
+  testWidgets('no picked photo opens nothing, and is counted as left', (
+    tester,
+  ) async {
     final reader = _Reader();
-    await _open(tester, photos: const <String>[], reader: reader);
+    final counted = _Counted();
+    await _open(
+      tester,
+      photos: const <String>[],
+      reader: reader,
+      analytics: counted,
+    );
     expect(find.text('open'), findsOneWidget);
     expect(reader.read, isEmpty);
+    expect(counted.events, <String>[
+      'photo_find_left {kind: cart, stage: camera, photos: 0, opened: 0}',
+    ]);
   });
 
   testWidgets('a reading whose answer did not come is tried again', (
@@ -390,13 +416,23 @@ void main() {
     expect(_listed, findsNothing);
   });
 
-  testWidgets('closing the list asks first', (tester) async {
-    await _open(tester, photos: <String>['cart']);
+  testWidgets('closing the list asks first, and is counted with what it '
+      'held', (tester) async {
+    final counted = _Counted();
+    await _open(tester, photos: <String>['cart'], analytics: counted);
     await tester.tap(_key('label-results-close'));
     await tester.pumpAndSettle();
     expect(find.text(photoDrinksLeaveTitle), findsOneWidget);
     await tester.tap(_key('photo-drinks-leave'));
     await tester.pumpAndSettle();
     expect(find.text('open'), findsOneWidget);
+    expect(counted.events, hasLength(1));
+    expect(
+      counted.events.single,
+      startsWith(
+        'photo_find_left {kind: cart, stage: results, photos: 0, '
+        'found: ',
+      ),
+    );
   });
 }

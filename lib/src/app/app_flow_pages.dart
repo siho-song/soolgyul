@@ -470,6 +470,7 @@ extension _AppFlowPages on _AppFlowState {
       // Browser history may return without invoking the in-app back action.
       flow.back();
     }
+    _countSensoryPage(flow);
     return PopScope<Object?>(
       canPop: !_canGoBackInSensoryFlow(sensory),
       onPopInvokedWithResult: (didPop, _) {
@@ -492,10 +493,30 @@ extension _AppFlowPages on _AppFlowState {
             onChoose: onChoose,
           ),
         ),
-        onChanged: () => _tasteCard.noteSensoryAnswersChanged(session),
+        onChanged: () {
+          _tasteCard.noteSensoryAnswersChanged(session);
+          _countSensoryPage(flow!);
+        },
         onComplete: () => unawaited(sensory.submit()),
       ),
     );
+  }
+
+  /// A questionnaire page reached for the first time counts as a screen of
+  /// its own (`recordQuestions_palate`). The first page is the route's own
+  /// count, and the finished questionnaire is counted as the card made.
+  void _countSensoryPage(SensoryQuestionFlow flow) {
+    if (!identical(flow, _countedFlow)) {
+      _countedFlow = flow;
+      _countedPages
+        ..clear()
+        ..add(flow.current);
+      return;
+    }
+    if (_countedPages.add(flow.current) &&
+        flow.current != SensoryPage.complete) {
+      _gateways.analytics.screen('${_route.name}_${flow.current.name}');
+    }
   }
 
   Widget _appScreen({
@@ -579,6 +600,7 @@ extension _AppFlowPages on _AppFlowState {
     onSelect: _openTasteFitDetail,
     tasteFitGateway: _gateways.tasteFit,
     discoveryEvents: _gateways.discoveryEvents,
+    analytics: _gateways.analytics,
   );
 
   /// A screenshot from the album, and the drinks it names, over home.
@@ -596,6 +618,7 @@ extension _AppFlowPages on _AppFlowState {
     onSelect: _openTasteFitDetail,
     tasteFitGateway: _gateways.tasteFit,
     discoveryEvents: _gateways.discoveryEvents,
+    analytics: _gateways.analytics,
   );
 
   void _openTasteFitDetail(TasteFitSelection selection) {

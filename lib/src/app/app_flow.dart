@@ -228,6 +228,12 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
 
   /// The question screen's SKIP, shown at the header's right end.
   final _sensorySkip = SensorySkipNotifier();
+
+  /// The questionnaire whose pages are being counted, and the pages of it
+  /// counted so far: each page once per questionnaire, so the counts show
+  /// how far members get before they leave.
+  SensoryQuestionFlow? _countedFlow;
+  final Set<SensoryPage> _countedPages = <SensoryPage>{};
   EditorialArticle? _selectedEditorialArticle;
 
   /// The bottle the taste-fit search opened; `null` on a direct link.
