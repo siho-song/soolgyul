@@ -70,6 +70,11 @@ const ROW_STRENGTH: Readonly<Record<string, Strength>> = {
   "바-7": "mid",
   "바-8": "mid",
   "바-9": "strong",
+  "바-10": "mid",
+  "마-10": "mid",
+  "사-1": "strong",
+  "사-2": "mid",
+  "사-3": "mid",
 };
 
 /** Which way the feeling went from the bottle's tendency. */
@@ -83,6 +88,8 @@ export type PerceptionContext = {
   answers: Answers;
   /** The bottle's ABV is in the upper part of its kind's usual range (or it is cask strength). */
   strong: boolean;
+  /** The bottle's ABV is in the lower part of its kind's usual range. */
+  weak: boolean;
   /** The bottle is a sparkling wine or a 탁주. */
   fizzy: boolean;
   /** The ABV the bottle states, for what a row says. */
@@ -192,6 +199,8 @@ const TANNIC_DRINK = (ctx: PerceptionContext) =>
 const fact = (said: string): By => ({ said, strength: 2 });
 /** What an oak cask gives: its wood, its vanilla, its toast. */
 const OAK_AROMAS = new Set(["oak", "wood", "wood_vanilla", "vanilla", "toast"]);
+/** The sea by a still: its salt wind, seaweed and iodine. */
+const SEA_AROMAS = new Set(["marine_mineral", "saline", "seaweed", "iodine"]);
 
 /* --------------------------------------------------------------- rows */
 
@@ -508,6 +517,51 @@ const ROWS: readonly Row[] = [
     direction: "higher",
     applies: (ctx) => ctx.drink === "whisky",
     check: (ctx) => sideSaid(ctx, "peat", HIGH),
+  },
+  // 조사 2026-12-01 (res/2026_12_01 (1).md): a light body leaves the end
+  // clean, a low strength lifts little aroma after the swallow, and the sea,
+  // a high strength or little sweetness let a peat come through stronger.
+  {
+    row: "바-10",
+    name: "가벼운 바디 → 깔끔한 끝맛",
+    felt: "finish_character",
+    direction: "lower",
+    check: (ctx) => sideSaid(ctx, "body", LOW),
+  },
+  {
+    row: "마-10",
+    name: "낮은 도수 → 짧은 여운",
+    felt: "finish_length",
+    direction: "lower",
+    applies: (ctx) => ctx.drink !== "whisky",
+    check: (ctx) =>
+      ctx.weak && ctx.abv !== null ? [fact(`abv_low:${ctx.abv}`)] : [],
+  },
+  {
+    row: "사-1",
+    name: "바다 내음 → 강한 피트",
+    felt: "peat",
+    direction: "higher",
+    applies: (ctx) => ctx.drink === "whisky",
+    check: (ctx) =>
+      ctx.answers.aromas.filter((a) => SEA_AROMAS.has(a.aroma))
+        .map((a): By => ({ said: `aroma:${a.aroma}`, strength: 1 })),
+  },
+  {
+    row: "사-2",
+    name: "높은 도수 → 강한 피트",
+    felt: "peat",
+    direction: "higher",
+    applies: (ctx) => ctx.drink === "whisky",
+    check: (ctx) => ctx.strong ? [fact(`abv:${ctx.abv ?? "high"}`)] : [],
+  },
+  {
+    row: "사-3",
+    name: "단맛이 적음 → 강한 피트",
+    felt: "peat",
+    direction: "higher",
+    applies: (ctx) => ctx.drink === "whisky",
+    check: (ctx) => sideSaid(ctx, "sweetness", LOW),
   },
   {
     row: "나-1",

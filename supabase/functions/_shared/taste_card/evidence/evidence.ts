@@ -38,16 +38,14 @@ import {
   lineNamesAroma,
   namesAroma,
 } from "../../record_reading/dictionary/aromas.ts";
-import {
-  type Relation,
-  usualAbvRange,
-} from "../../record_reading/dictionary/dictionary.ts";
+import type { Relation } from "../../record_reading/dictionary/dictionary.ts";
 import {
   catalogAxis,
   catalogLevelOf,
   type GaugeAxis,
 } from "../../record_reading/facts/facts.ts";
 import type { BottleFacts } from "../../record_reading/bottle.ts";
+import { abvSideOf } from "../../record_reading/facts/kind_place.ts";
 import type { AromaLine, GaugeLine } from "../../record_reading/answers.ts";
 import type { RecordReading } from "../../record_reading/read_record.ts";
 import {
@@ -227,14 +225,17 @@ const TRAIT: Readonly<Record<string, string>> = {
 
 /* ------------------------------------------------------------- context */
 
-function strongFor(bottle: BottleFacts, identity: Identity): boolean {
+function strongFor(bottle: BottleFacts): boolean {
   if (bottle.processes.includes("cask_strength")) return true;
   if (bottle.abv?.of !== "bottle") return false;
-  const range = usualAbvRange(identity.drink, identity.kind);
-  if (!range || range.length < 2) return false;
-  const [low, high] = range;
-  // The upper third of the kind's usual range.
-  return bottle.abv.percent >= low + (high - low) * 2 / 3;
+  return abvSideOf(bottle.style_key, bottle.category, bottle.abv.percent) ===
+    "high";
+}
+
+function weakFor(bottle: BottleFacts): boolean {
+  if (bottle.abv?.of !== "bottle") return false;
+  return abvSideOf(bottle.style_key, bottle.category, bottle.abv.percent) ===
+    "low";
 }
 
 function contextOf(
@@ -247,7 +248,8 @@ function contextOf(
     kind: identity.kind,
     identity,
     answers,
-    strong: strongFor(bottle, identity),
+    strong: strongFor(bottle),
+    weak: weakFor(bottle),
     fizzy: identity.kind === "sparkling_wine" || identity.kind === "takju",
     abv: bottle.abv?.of === "bottle" ? bottle.abv.percent : null,
     processes: bottle.processes,

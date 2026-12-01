@@ -366,14 +366,15 @@ Deno.test("근거 찾기: the bottle's strength is a cause of its heat and weigh
         abv,
       }),
     ).evidence.map(said);
-  same(soju(41), [
+  // Above seven in ten of the catalog's 증류식 소주 (40% is the commonest).
+  same(soju(45), [
     "body:4 explain/clear abv:abv_high",
     "spice:4 explain/clear abv:abv_high",
   ]);
-  // The middle band of the kind says nothing.
+  // The middle of the kind says nothing.
   assert(
-    soju(25).every((line) => !line.includes("abv:")),
-    "25% is ordinary for a 증류식 소주",
+    soju(40).every((line) => !line.includes("abv:")),
+    "40% is ordinary for a 증류식 소주",
   );
 });
 

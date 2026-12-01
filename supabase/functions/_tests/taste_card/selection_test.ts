@@ -128,7 +128,9 @@ Deno.test("결과 선정: a section tells two reasons at most, each of its own r
   );
   same(picked.liked.reasons.map((r) => told(found, r)), [
     "making:wooden_cask ← body:4 explain",
-    "region_style:barolo_red ← aroma:rose aroma_origin",
+    // 14% is the middle of the catalog's reds, so the rose's delicate
+    // scent is not said to be kept down by a strong wine.
+    "region_style:barolo_red ← aroma:rose aroma_origin, aroma:rose aroma_effect",
   ]);
   // 바롤로 tells the tannin, so the acidity is told by the grape.
   same(picked.burden.reasons.map((r) => told(found, r)), [

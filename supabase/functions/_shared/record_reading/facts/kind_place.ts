@@ -320,6 +320,27 @@ export function placeOfAbv(
   return null;
 }
 
+/**
+ * Whether an ABV is high or low for its kind, as the catalog counts it:
+ * above seven in ten of the kind's bottles, or below three in ten. 13.5% is
+ * the middle of white wines and 14.5% the top of reds (the user's choice,
+ * 2026-12-01: one rule from the catalog's own numbers, not two from the
+ * dictionary's ranges).
+ */
+export function abvSideOf(
+  styleKey: string | null | undefined,
+  category: string | null | undefined,
+  abv: number | null | undefined,
+): "high" | "low" | null {
+  const place = placeOfAbv(styleKey, category, abv);
+  if (!place) return null;
+  // Bottles strictly lower and strictly higher: a value many bottles share
+  // (13.5% white) is high only where seven in ten are below it.
+  const lower = place.position - place.share / 2;
+  const higher = 1 - place.position - place.share / 2;
+  return lower >= 0.7 ? "high" : higher >= 0.7 ? "low" : null;
+}
+
 export type PlacedBottle = {
   style_key: string | null | undefined;
   category_key: string | null | undefined;

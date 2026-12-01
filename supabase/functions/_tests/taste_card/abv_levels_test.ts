@@ -4,6 +4,7 @@ import {
   abvBandsFor,
   alcoholLevelFromAbv,
 } from "../../_shared/record_reading/facts/abv_levels.ts";
+import { abvSideOf } from "../../_shared/record_reading/facts/kind_place.ts";
 
 Deno.test("abv levels: five bands per kind, from the kind's legal minimum and trade conventions", () => {
   // Whisky: under the 40% minimum, 40–43 standard, 43–47 premium strength, 47–50 high, cask strength from 50.
@@ -56,4 +57,13 @@ Deno.test("abv bands: every row has four ascending edges and names its source", 
     assertEquals([...row.bounds].sort((a, b) => a - b), row.bounds, key);
     assertEquals(row.source.length > 0, true, key);
   }
+});
+
+Deno.test("abv side: high or low for its kind by the catalog's own bottles, seven in ten", () => {
+  // 13.5% sits with a third of white wines; 14% is above seven in ten.
+  assertEquals(abvSideOf("white_wine", "wine", 13.5), null);
+  assertEquals(abvSideOf("white_wine", "wine", 14), "high");
+  assertEquals(abvSideOf("red_wine", "wine", 14.5), "high");
+  assertEquals(abvSideOf("red_wine", "wine", 12.5), "low");
+  assertEquals(abvSideOf("sparkling_wine", "wine", 11), "low");
 });

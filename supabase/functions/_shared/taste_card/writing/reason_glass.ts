@@ -19,6 +19,7 @@ export const MADE_THING: Readonly<Record<string, string>> = {
 
 /** A bottle's strength, high for its kind: said after the kind (화이트 와인에서는 비교적 높은 도수가 …). */
 const RELATIVE_ABV = "비교적 높은 도수";
+const RELATIVE_LOW_ABV = "비교적 낮은 도수";
 
 /** What made a row hold, as a thing and as the bare sense it is of: ["강한 탄산", "탄산"]. */
 export type Thing = readonly [thing: string, sense: string];
@@ -37,6 +38,7 @@ export function thing(said: string): Thing | null {
     // wine: it is high for its kind (the user's wording, 2026-12-01).
     return p[1] === "high" ? ["높은 도수", "도수"] : [RELATIVE_ABV, "도수"];
   }
+  if (p[0] === "abv_low") return [RELATIVE_LOW_ABV, "도수"];
   // A sparkling kind as a fact of the bottle (kind:sparkling_wine). A kind's
   // tendency on a gauge (kind:whisky:sweetness:low) or its aroma
   // (kind:bourbon:vanilla) is read below like any other cause's.
@@ -109,6 +111,15 @@ export const ROWS: Readonly<Record<string, RowWords>> = {
   "오크 향 → 진한 끝맛": (t) => `${t}{이} 과일 향보다 늦게까지 남아서`,
   "감칠맛 → 진한 끝맛": (t) => `${t}{이} 혀에 오래 머물러서`,
   "피트 → 진한 끝맛": (t) => `${t}{이} 삼킨 뒤에도 코와 목에 남아서`,
+  "가벼운 바디 → 깔끔한 끝맛": (t) => `${t}{이라} 혀에 남는 무게가 적어서`,
+  "낮은 도수 → 짧은 여운": (t) =>
+    `${t}{이라} 삼킨 뒤 향을 끌어올리는 기운이 약해서`,
+  "바다 내음 → 강한 피트": (t) =>
+    `${t}{이} 피트의 연기 내음과 겹쳐 더 선명해져서`,
+  "높은 도수 → 강한 피트": (t) =>
+    `${t}{이} 피트의 연기 내음을 코로 더 세게 끌어올려서`,
+  "단맛이 적음 → 강한 피트": (_t, s) =>
+    `${s}{이} 적어 피트의 연기 내음이 가려지지 않아서`,
   "탄산·산미 → 가벼움": (t) => `${t}{이} 술의 무게감을 덜어 내서`,
   "전통 주모·진한 술 → 감칠맛": (t) =>
     // 기모토 방식이라 says what the drink is; a picked aroma is beside it.
@@ -177,7 +188,9 @@ export function rowWords(
   }).slice(0, 2);
   if (!things.length) return null;
   // The strength first, after the kind it is high for.
-  const relative = things.findIndex((t) => t[0] === RELATIVE_ABV);
+  const relative = things.findIndex((t) =>
+    t[0] === RELATIVE_ABV || t[0] === RELATIVE_LOW_ABV
+  );
   if (relative > 0) things.unshift(...things.splice(relative, 1));
   const said = words(
     andJoin(things.map((t) => t[0])),
