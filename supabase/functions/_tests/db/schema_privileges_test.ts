@@ -12,6 +12,8 @@ import {
 
 const CLIENT_FUNCTIONS = {
   anon: [
+    "soolgyul_get_app_gate",
+    "soolgyul_get_published_posts",
     "soolgyul_get_suggested_drinks",
     // The night's count of the catalog: open only with the job's secret.
     "soolgyul_kind_spreads_bottles",
@@ -33,6 +35,7 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_complete_my_profile",
     "soolgyul_delete_my_fit_judgments",
     "soolgyul_editorial_object_editable",
+    "soolgyul_get_app_gate",
     "soolgyul_get_marketing_consent",
     "soolgyul_get_my_deletion_state",
     "soolgyul_get_my_drink_history",
@@ -42,7 +45,9 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_get_my_record_summary",
     "soolgyul_get_my_saved_drinks",
     "soolgyul_get_my_tasting_note",
+    "soolgyul_get_published_posts",
     "soolgyul_get_suggested_drinks",
+    "soolgyul_get_support_photo_upload",
     "soolgyul_is_my_drink_saved",
     "soolgyul_my_account_ready",
     "soolgyul_private_upload_allowed",
@@ -63,15 +68,10 @@ const CLIENT_FUNCTIONS = {
 // Table privileges per client role; tables that are absent carry none.
 const CLIENT_TABLE_PRIVILEGES: Record<string, Record<string, string>> = {
   anon: {
-    app_gates: "SELECT",
-    editorial_article_interests: "SELECT",
-    editorial_article_media_assets: "SELECT",
-    editorial_articles: "SELECT",
     site_posts: "SELECT",
   },
   authenticated: {
     admin_user_roles: "SELECT",
-    app_gates: "SELECT",
     editorial_article_interests: "DELETE,INSERT,SELECT",
     editorial_article_media_assets: "DELETE,INSERT,SELECT,UPDATE",
     editorial_articles: "DELETE,INSERT,SELECT,UPDATE",
@@ -465,8 +465,54 @@ Deno.test("applied migrations expose only the intended privileges and policies",
             "unfinished inquiry",
           );
         });
+        const target = (sha = "a".repeat(64), index = 0, format = "jpg") =>
+          db.query<{ target: { photo: string; upload_url: string } }>(
+            `select public.soolgyul_get_support_photo_upload($1, $2, $3, $4)
+               as target`,
+            [inquiry, index, sha, format],
+          );
+        await asRole(db, "authenticated", ids.activeUser, async () => {
+          await assertRejects(
+            () => target(),
+            "active_account_required",
+            "an unfinished member's upload address",
+          );
+        });
+        await asRole(db, "anon", null, async () => {
+          await assertRejects(
+            () => target(),
+            "permission denied",
+            "a visitor's upload address",
+          );
+        });
         await asRole(db, "authenticated", member, async () => {
-          await upload(picture(member));
+          // The server names the place, and the bucket takes it.
+          const given = (await target()).rows[0].target;
+          assertEquals(
+            given,
+            {
+              photo: picture(member),
+              upload_url: `/storage/v1/object/soolgyul-private/${
+                picture(member)
+              }`,
+            },
+            "the upload address",
+          );
+          await upload(given.photo);
+          for (
+            const [sha, index, format] of [
+              ["A".repeat(64), 0, "jpg"],
+              ["a".repeat(63), 0, "jpg"],
+              ["a".repeat(64), 5, "jpg"],
+              ["a".repeat(64), 0, "gif"],
+            ] as const
+          ) {
+            await assertRejects(
+              () => target(sha, index, format),
+              "photo_invalid",
+              `${sha.length} ${index} ${format}`,
+            );
+          }
           await assertRejects(
             () => upload(`${member}/anything.jpg`),
             "row-level security",
@@ -636,40 +682,88 @@ Deno.test("applied migrations expose only the intended privileges and policies",
     );
 
     await t.step(
-      "anyone reads the update and maintenance gate; no client changes it",
+      "the server decides the update and maintenance gate; no client reads or changes the table",
       async () => {
+        const gate = async (platform: string, version: string | null) =>
+          (await db.query<{ gate: { state: string; notice: string | null } }>(
+            "select public.soolgyul_get_app_gate($1, $2) as gate",
+            [platform, version],
+          )).rows[0].gate;
+        const set = (minimum: string, notice: string | null) =>
+          db.query(
+            `update public.app_gates
+               set minimum_version = $1, maintenance_message = $2
+             where platform = 'ios'`,
+            [minimum, notice],
+          );
         for (const role of ["anon", "authenticated"] as const) {
           await asRole(
             db,
             role,
             role === "anon" ? null : ids.activeUser,
             async () => {
-              const { rows } = await db.query<
-                { platform: string; minimum_version: string; notice: null }
-              >(
-                `select platform, minimum_version, maintenance_message as notice
-                 from public.app_gates order by platform`,
-              );
+              for (
+                const sql of [
+                  "select * from public.app_gates",
+                  "update public.app_gates set minimum_version = '9.0.0'",
+                ]
+              ) {
+                await assertRejects(
+                  () => db.query(sql),
+                  "permission denied",
+                  `${role}: ${sql}`,
+                );
+              }
               assertEquals(
-                rows,
-                ["android", "ios", "web"].map((platform) => ({
-                  platform,
-                  minimum_version: "0.0.0",
-                  notice: null,
-                })),
-                `${role} reads the gate`,
-              );
-              await assertRejects(
-                () =>
-                  db.query(
-                    "update public.app_gates set minimum_version = '9.0.0'",
-                  ),
-                "permission denied",
-                `${role} raising the minimum`,
+                await gate("ios", "1.2.0"),
+                { state: "open", notice: null },
+                `${role} asks`,
               );
             },
           );
         }
+
+        // Versions compare as numbers; a build number is ignored, and one
+        // that cannot be read is never too old.
+        await set("1.10.0", null);
+        const states: Array<[string | null, string]> = [
+          ["1.9.0", "update_required"],
+          ["1.10.0", "open"],
+          ["1.10.0+45", "open"],
+          ["1.9.9+45", "update_required"],
+          ["2.0.0", "open"],
+          ["unknown", "open"],
+          [null, "open"],
+        ];
+        for (const [version, state] of states) {
+          assertEquals(
+            (await gate("ios", version)).state,
+            state,
+            `ios ${version}`,
+          );
+        }
+        assertEquals(
+          (await gate("android", "0.0.1")).state,
+          "open",
+          "another platform",
+        );
+
+        // A pause comes before an update, and an empty notice is no pause.
+        await set("9.0.0", "  오후 3시까지 점검해요. ");
+        assertEquals(
+          await gate("ios", "1.0.0"),
+          { state: "maintenance", notice: "오후 3시까지 점검해요." },
+          "paused",
+        );
+        await set("0.0.0", "  ");
+        assertEquals((await gate("ios", "1.0.0")).state, "open", "blank");
+        await set("0.0.0", null);
+
+        await assertRejects(
+          () => gate("desktop", "1.0.0"),
+          "app_platform_invalid",
+          "a platform the app is not on",
+        );
         await assertRejects(
           () =>
             db.query(
@@ -678,6 +772,92 @@ Deno.test("applied migrations expose only the intended privileges and policies",
           "app_gates_minimum_version_check",
           "a minimum that is not a version",
         );
+      },
+    );
+
+    await t.step(
+      "readers get the published posts with their photos' addresses, not the tables",
+      async () => {
+        await db.exec(`
+          update public.editorial_article_media_assets set sort_order = 1
+          where article_id = '${ids.publishedArticle}';
+          insert into public.editorial_article_media_assets
+            (article_id, storage_bucket, storage_object_path, sort_order)
+          values
+            ('${ids.publishedArticle}', 'flutter-assets', 'assets/images/login/login_hero.png', 0);
+          update public.alcohol_categories set interest_key = 'wine'
+          where id = '${ids.category}';
+          insert into public.editorial_article_interests (article_id, interest_key)
+          values ('${ids.publishedArticle}', 'wine'), ('${ids.draftArticle}', 'wine');
+        `);
+        for (const role of ["anon", "authenticated"] as const) {
+          await asRole(
+            db,
+            role,
+            role === "anon" ? null : ids.activeUser,
+            async () => {
+              if (role === "anon") {
+                for (
+                  const table of [
+                    "editorial_articles",
+                    "editorial_article_media_assets",
+                    "editorial_article_interests",
+                  ]
+                ) {
+                  await assertRejects(
+                    () => db.query(`select * from public.${table}`),
+                    "permission denied",
+                    `a visitor reading ${table}`,
+                  );
+                }
+              }
+              const { rows } = await db.query<
+                {
+                  posts: {
+                    id: string;
+                    body: string;
+                    photos: {
+                      url: string | null;
+                      asset_path: string | null;
+                    }[];
+                    interest_keys: string[];
+                  }[];
+                }
+              >("select public.soolgyul_get_published_posts() as posts");
+              const posts = rows[0].posts;
+              assertEquals(
+                posts.map((post) => post.id),
+                [ids.publishedArticle],
+                `${role}: only the published post`,
+              );
+              assertEquals(
+                posts[0].photos.map(({ url, asset_path }) => ({
+                  url,
+                  asset_path,
+                })),
+                [
+                  {
+                    url: null,
+                    asset_path: "assets/images/login/login_hero.png",
+                  },
+                  {
+                    url:
+                      "/storage/v1/object/public/soolgyul-editorial/articles/published/cover.webp",
+                    asset_path: null,
+                  },
+                ],
+                `${role}: photos in order`,
+              );
+              assertEquals(posts[0].interest_keys, ["wine"], `${role} keys`);
+            },
+          );
+        }
+        await db.exec(`
+          delete from public.editorial_article_media_assets
+          where storage_bucket = 'flutter-assets';
+          update public.editorial_article_media_assets set sort_order = 0;
+          delete from public.editorial_article_interests;
+        `);
       },
     );
 

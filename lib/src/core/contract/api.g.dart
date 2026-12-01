@@ -37,7 +37,15 @@ enum FailureCode {
   judgmentNotFound('judgment_not_found'),
   discoveryEventInvalid('discovery_event_invalid'),
   photoInvalid('photo_invalid'),
-  labelSearchUnavailable('label_search_unavailable');
+  labelSearchUnavailable('label_search_unavailable'),
+  restoreWindowClosed('restore_window_closed'),
+  accountRestoreUnavailable('account_restore_unavailable'),
+  providerConfigurationMissing('provider_configuration_missing'),
+  providerIdentityMismatch('provider_identity_mismatch'),
+  linkedProviderReviewRequired('linked_provider_review_required'),
+  providerReauthenticationRequired('provider_reauthentication_required'),
+  providerVerificationFailed('provider_verification_failed'),
+  inquiryRateLimited('inquiry_rate_limited');
 
   const FailureCode(this.wire);
   final String wire;
@@ -2514,6 +2522,507 @@ class LabelFindAnswer {
   };
 }
 
+/// Where the app runs.
+enum AppPlatform {
+  ios('ios'),
+  android('android'),
+  web('web');
+
+  const AppPlatform(this.wire);
+  final String wire;
+
+  static AppPlatform fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// Whether the app may go on: open lets it; update_required asks for a newer version; maintenance shows the notice while the service is paused. A pause comes before an update.
+enum AppGateState {
+  open('open'),
+  updateRequired('update_required'),
+  maintenance('maintenance');
+
+  const AppGateState(this.wire);
+  final String wire;
+
+  static AppGateState fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+class AppGate {
+  const AppGate({required this.state, required this.notice});
+
+  factory AppGate.fromJson(Map<String, Object?> json) => AppGate(
+    state: AppGateState.fromWire(json['state'] as String),
+    notice: json['notice'] as String?,
+  );
+
+  final AppGateState state;
+
+  /// The maintenance notice; null unless paused.
+  final String? notice;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'state': state.wire,
+    'notice': notice,
+  };
+}
+
+/// A post as readers see it, its photos in the order they are swiped, the first the cover.
+class PublishedPost {
+  const PublishedPost({
+    required this.id,
+    required this.body,
+    required this.instagramUrl,
+    required this.publishedAt,
+    required this.photos,
+    required this.interestKeys,
+  });
+
+  factory PublishedPost.fromJson(Map<String, Object?> json) => PublishedPost(
+    id: json['id'] as String,
+    body: json['body'] as String,
+    instagramUrl: json['instagram_url'] as String?,
+    publishedAt: DateTime.parse(json['published_at'] as String),
+    photos: [
+      for (final item in json['photos'] as List<Object?>)
+        PostPhoto.fromJson(item as Map<String, Object?>),
+    ],
+    interestKeys: [
+      for (final item in json['interest_keys'] as List<Object?>) item as String,
+    ],
+  );
+
+  final String id;
+
+  /// Plain text with line breaks.
+  final String body;
+
+  /// The same post on Instagram; null for none.
+  final String? instagramUrl;
+
+  final DateTime publishedAt;
+
+  final List<PostPhoto> photos;
+
+  /// The 주종 the post is about, by key; empty for a post that suits every reader.
+  final List<String> interestKeys;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'body': body,
+    'instagram_url': instagramUrl,
+    'published_at': publishedAt.toUtc().toIso8601String(),
+    'photos': photos.map((item) => item.toJson()).toList(),
+    'interest_keys': interestKeys,
+  };
+}
+
+/// One photo of a post, either at an address or shipped inside the app.
+class PostPhoto {
+  const PostPhoto({
+    required this.id,
+    required this.url,
+    required this.assetPath,
+  });
+
+  factory PostPhoto.fromJson(Map<String, Object?> json) => PostPhoto(
+    id: json['id'] as String,
+    url: json['url'] as String?,
+    assetPath: json['asset_path'] as String?,
+  );
+
+  final String id;
+
+  /// The photo, relative to the server's address; null for a photo shipped inside the app.
+  final String? url;
+
+  /// The picture inside the app the photo is; null for one at an address.
+  final String? assetPath;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'url': url,
+    'asset_path': assetPath,
+  };
+}
+
+class SavedTermsAnswer {
+  const SavedTermsAnswer({required this.terms});
+
+  factory SavedTermsAnswer.fromJson(Map<String, Object?> json) =>
+      SavedTermsAnswer(
+        terms: [
+          for (final item in json['terms'] as List<Object?>)
+            SavedTermEntry.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  final List<SavedTermEntry> terms;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'terms': terms.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// A drink a term belongs to; common for a term of every drink.
+enum TermCategory {
+  common('common'),
+  wine('wine'),
+  whisky('whisky'),
+  sake('sake'),
+  koreanTraditional('korean_traditional');
+
+  const TermCategory(this.wire);
+  final String wire;
+
+  static TermCategory fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// A term the member saved, as the dictionary explains it now. A place is one term however many of its styles were saved: its own explanation (intro), then each saved style (parts); description says the same in one text.
+class SavedTermEntry {
+  const SavedTermEntry({
+    required this.key,
+    required this.label,
+    required this.kind,
+    required this.description,
+    required this.categories,
+    required this.savedAt,
+    required this.intro,
+    required this.own,
+    required this.parts,
+  });
+
+  factory SavedTermEntry.fromJson(Map<String, Object?> json) => SavedTermEntry(
+    key: json['key'] as String,
+    label: json['label'] as String,
+    kind: json['kind'] as String,
+    description: json['description'] as String,
+    categories: [
+      for (final item in json['categories'] as List<Object?>)
+        TermCategory.fromWire(item as String),
+    ],
+    savedAt: DateTime.parse(json['saved_at'] as String),
+    intro: json['intro'] as String?,
+    own: json['own'] as bool,
+    parts: [
+      for (final item in json['parts'] as List<Object?>)
+        SavedTermStyle.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  /// The dictionary's key (aroma:cherry).
+  final String key;
+
+  final String label;
+
+  /// 향, 맛, 질감, 여운, 제조·숙성, 품종, 산지, 생산자.
+  final String kind;
+
+  final String description;
+
+  /// The drinks the term belongs to; empty when the dictionary does not say.
+  final List<TermCategory> categories;
+
+  final DateTime savedAt;
+
+  /// A place's own explanation; null when the dictionary has none, or for a term that is no place.
+  final String? intro;
+
+  /// Whether the term itself was saved; a place the member saved only a style of is listed without being saved itself.
+  final bool own;
+
+  /// The styles of the place the member saved, newest first; empty for any other term.
+  final List<SavedTermStyle> parts;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+    'kind': kind,
+    'description': description,
+    'categories': categories.map((item) => item.wire).toList(),
+    'saved_at': savedAt.toUtc().toIso8601String(),
+    'intro': intro,
+    'own': own,
+    'parts': parts.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// One kind of drink a place makes, as the member saved it: 산 후안 · 레드.
+class SavedTermStyle {
+  const SavedTermStyle({
+    required this.key,
+    required this.label,
+    required this.description,
+    required this.savedAt,
+  });
+
+  factory SavedTermStyle.fromJson(Map<String, Object?> json) => SavedTermStyle(
+    key: json['key'] as String,
+    label: json['label'] as String,
+    description: json['description'] as String,
+    savedAt: DateTime.parse(json['saved_at'] as String),
+  );
+
+  /// The key its balloon saves it by (regional_style:san_juan_red).
+  final String key;
+
+  /// 레드, 화이트, 스파클링.
+  final String label;
+
+  final String description;
+
+  final DateTime savedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+    'description': description,
+    'saved_at': savedAt.toUtc().toIso8601String(),
+  };
+}
+
+/// Whether the account is in use, waiting to be deleted, or deleted.
+enum DeletionState {
+  active('active'),
+  scheduled('scheduled'),
+  purged('purged');
+
+  const DeletionState(this.wire);
+  final String wire;
+
+  static DeletionState fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+class AccountDeletionState {
+  const AccountDeletionState({
+    required this.deletionState,
+    required this.requestedAt,
+    required this.scheduledDeletionAt,
+    required this.restoreAvailable,
+    required this.providerRevoked,
+  });
+
+  factory AccountDeletionState.fromJson(Map<String, Object?> json) =>
+      AccountDeletionState(
+        deletionState: DeletionState.fromWire(json['deletion_state'] as String),
+        requestedAt: (json['requested_at'] == null
+            ? null
+            : DateTime.parse(json['requested_at'] as String)),
+        scheduledDeletionAt: (json['scheduled_deletion_at'] == null
+            ? null
+            : DateTime.parse(json['scheduled_deletion_at'] as String)),
+        restoreAvailable: json['restore_available'] as bool,
+        providerRevoked: json['provider_revoked'] as bool,
+      );
+
+  final DeletionState deletionState;
+
+  final DateTime? requestedAt;
+
+  /// When the account is deleted; null when none is asked.
+  final DateTime? scheduledDeletionAt;
+
+  /// The withdrawal can still be taken back.
+  final bool restoreAvailable;
+
+  /// Every linked social login was unlinked.
+  final bool providerRevoked;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'deletion_state': deletionState.wire,
+    'requested_at': requestedAt?.toUtc().toIso8601String(),
+    'scheduled_deletion_at': scheduledDeletionAt?.toUtc().toIso8601String(),
+    'restore_available': restoreAvailable,
+    'provider_revoked': providerRevoked,
+  };
+}
+
+enum Gender {
+  male('male'),
+  female('female'),
+  other('other');
+
+  const Gender(this.wire);
+  final String wire;
+
+  static Gender fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+class ProfileStatus {
+  const ProfileStatus({
+    required this.profileComplete,
+    required this.displayName,
+    required this.age19OrOverConfirmed,
+    required this.termsVersion,
+    required this.privacyVersion,
+    required this.marketingOptIn,
+    required this.deletionState,
+  });
+
+  factory ProfileStatus.fromJson(Map<String, Object?> json) => ProfileStatus(
+    profileComplete: json['profile_complete'] as bool,
+    displayName: json['display_name'] as String?,
+    age19OrOverConfirmed: json['age_19_or_over_confirmed'] as bool,
+    termsVersion: json['terms_version'] as String?,
+    privacyVersion: json['privacy_version'] as String?,
+    marketingOptIn: json['marketing_opt_in'] as bool,
+    deletionState: DeletionState.fromWire(json['deletion_state'] as String),
+  );
+
+  final bool profileComplete;
+
+  final String? displayName;
+
+  final bool age19OrOverConfirmed;
+
+  /// The terms the member agreed to; null for none.
+  final String? termsVersion;
+
+  final String? privacyVersion;
+
+  final bool marketingOptIn;
+
+  final DeletionState deletionState;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'profile_complete': profileComplete,
+    'display_name': displayName,
+    'age_19_or_over_confirmed': age19OrOverConfirmed,
+    'terms_version': termsVersion,
+    'privacy_version': privacyVersion,
+    'marketing_opt_in': marketingOptIn,
+    'deletion_state': deletionState.wire,
+  };
+}
+
+class ProfilePreferences {
+  const ProfilePreferences({
+    required this.displayName,
+    required this.gender,
+    required this.interestGroupKeys,
+  });
+
+  factory ProfilePreferences.fromJson(Map<String, Object?> json) =>
+      ProfilePreferences(
+        displayName: json['display_name'] as String?,
+        gender: (json['gender'] == null
+            ? null
+            : Gender.fromWire(json['gender'] as String)),
+        interestGroupKeys: [
+          for (final item in json['interest_group_keys'] as List<Object?>)
+            item as String,
+        ],
+      );
+
+  final String? displayName;
+
+  /// The gender given at sign-up; null when none is kept.
+  final Gender? gender;
+
+  /// The 주종 the member is interested in, by key, in the catalog's order.
+  final List<String> interestGroupKeys;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'display_name': displayName,
+    'gender': gender?.wire,
+    'interest_group_keys': interestGroupKeys,
+  };
+}
+
+class DisplayNameAnswer {
+  const DisplayNameAnswer({required this.displayName});
+
+  factory DisplayNameAnswer.fromJson(Map<String, Object?> json) =>
+      DisplayNameAnswer(displayName: json['display_name'] as String);
+
+  final String displayName;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'display_name': displayName,
+  };
+}
+
+class DrinkInterestsAnswer {
+  const DrinkInterestsAnswer({required this.interestGroupKeys});
+
+  factory DrinkInterestsAnswer.fromJson(Map<String, Object?> json) =>
+      DrinkInterestsAnswer(
+        interestGroupKeys: [
+          for (final item in json['interest_group_keys'] as List<Object?>)
+            item as String,
+        ],
+      );
+
+  final List<String> interestGroupKeys;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'interest_group_keys': interestGroupKeys,
+  };
+}
+
+/// What an inquiry is about.
+enum SupportInquiryType {
+  bug('bug'),
+  usage('usage'),
+  suggestion('suggestion'),
+  other('other');
+
+  const SupportInquiryType(this.wire);
+  final String wire;
+
+  static SupportInquiryType fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+/// The kind of picture a photo is.
+enum SupportPhotoFormat {
+  jpg('jpg'),
+  png('png'),
+  webp('webp');
+
+  const SupportPhotoFormat(this.wire);
+  final String wire;
+
+  static SupportPhotoFormat fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+class SupportPhotoUpload {
+  const SupportPhotoUpload({required this.photo, required this.uploadUrl});
+
+  factory SupportPhotoUpload.fromJson(Map<String, Object?> json) =>
+      SupportPhotoUpload(
+        photo: json['photo'] as String,
+        uploadUrl: json['upload_url'] as String,
+      );
+
+  /// The photo as submitSupportInquiry names it.
+  final String photo;
+
+  /// Where the photo is uploaded, relative to the server's address; the same photo again replaces it.
+  final String uploadUrl;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'photo': photo,
+    'upload_url': uploadUrl,
+  };
+}
+
+/// The phone's system.
+enum PushPlatform {
+  ios('ios'),
+  android('android');
+
+  const PushPlatform(this.wire);
+  final String wire;
+
+  static PushPlatform fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
 /// The server's operations, as the contract names them.
 class SoolgyulApi {
   SoolgyulApi(this._call, {required this.server});
@@ -2543,6 +3052,19 @@ class SoolgyulApi {
   static const findLabelDrinksLinesMaxItems = 400;
   static const findLabelDrinksPhotoMaxLength = 286720;
   static const keepMyFitJudgmentDrinkIdsMaxItems = 400;
+  static const getAppGateInstalledVersionMaxLength = 64;
+  static const setMySavedTermKeyMaxLength = 120;
+  static const completeMyProfileDisplayNameMaxLength = 12;
+  static const updateMyDisplayNameDisplayNameMaxLength = 12;
+  static const replaceMyDrinkInterestsInterestGroupKeysMaxItems = 5;
+  static const getSupportPhotoUploadIndexMin = 0;
+  static const getSupportPhotoUploadIndexMax = 4;
+  static const getSupportPhotoUploadSha256MaxLength = 64;
+  static const submitSupportInquiryReplyEmailMaxLength = 254;
+  static const submitSupportInquiryContentMaxLength = 1000;
+  static const submitSupportInquiryAttachmentPathsMaxItems = 5;
+  static const registerMyPushDeviceTokenMaxLength = 4096;
+  static const forgetMyPushDeviceTokenMaxLength = 4096;
 
   /// The member's tasting note on one of their records.
   Future<TastingNote> getMyTastingNote({required String recordId}) async {
@@ -2874,5 +3396,236 @@ class SoolgyulApi {
       },
     );
     return answer as String?;
+  }
+
+  /// Whether an app of the platform, at the version installed, may go on; for a visitor or a member.
+  Future<AppGate> getAppGate({
+    required AppPlatform platform,
+    String? installedVersion,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_app_gate', 'POST'),
+      <String, Object?>{
+        'p_platform': platform.wire,
+        'p_installed_version': installedVersion,
+      },
+    );
+    return AppGate.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The published posts of the explore tab, newest first; for a visitor or a member.
+  Future<List<PublishedPost>> getPublishedPosts() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_published_posts', 'POST'),
+      <String, Object?>{},
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        PublishedPost.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
+  /// The member's 나의 용어 사전, newest first, as the dictionary explains each term now.
+  Future<SavedTermsAnswer> getMySavedTerms() async {
+    final answer = await _call(
+      const ApiRoute.function('saved-terms', 'GET'),
+      <String, Object?>{},
+    );
+    return SavedTermsAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Saves a term from its help balloon or takes it out, and answers the list as it then is.
+  Future<SavedTermsAnswer> setMySavedTerm({
+    required String key,
+    required bool saved,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('saved-terms', 'POST'),
+      <String, Object?>{'key': key, 'saved': saved},
+    );
+    return SavedTermsAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Whether the member's account is active or scheduled for deletion.
+  Future<AccountDeletionState> getMyDeletionState() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_my_deletion_state', 'POST'),
+      <String, Object?>{},
+    );
+    return AccountDeletionState.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Schedules the member's withdrawal after the server checks each linked social login with the proof, unlinks them and ends every session.
+  Future<AccountDeletionState> requestMyAccountDeletion({
+    required Map<String, Object?> proof,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('account-deletion', 'POST'),
+      <String, Object?>{'proof': proof},
+    );
+    return AccountDeletionState.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Takes back a scheduled withdrawal while its window is open.
+  Future<AccountDeletionState> restoreMyAccount() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_restore_my_account', 'POST'),
+      <String, Object?>{},
+    );
+    return AccountDeletionState.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// How far the member has finished signing up.
+  Future<ProfileStatus> getMyProfileStatus() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_my_profile_status', 'POST'),
+      <String, Object?>{},
+    );
+    return ProfileStatus.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Finishes signing up with the nickname, the birth date and the agreements.
+  Future<ProfileStatus> completeMyProfile({
+    required String idempotencyKey,
+    required String displayName,
+    required int birthYear,
+    required DateTime birthDate,
+    Gender? gender,
+    bool? genderConsentAccepted,
+    required bool age19OrOverConfirmed,
+    required String termsVersion,
+    required String privacyVersion,
+    required String marketingVersion,
+    required bool termsAccepted,
+    required bool privacyAccepted,
+    required bool marketingOptIn,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('complete-profile', 'POST'),
+      <String, Object?>{
+        'idempotency_key': idempotencyKey,
+        'display_name': displayName,
+        'birth_year': birthYear,
+        'birth_date': birthDate.toIso8601String().substring(0, 10),
+        'gender': gender?.wire,
+        'gender_consent_accepted': genderConsentAccepted,
+        'age_19_or_over_confirmed': age19OrOverConfirmed,
+        'terms_version': termsVersion,
+        'privacy_version': privacyVersion,
+        'marketing_version': marketingVersion,
+        'terms_accepted': termsAccepted,
+        'privacy_accepted': privacyAccepted,
+        'marketing_opt_in': marketingOptIn,
+      },
+    );
+    return ProfileStatus.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Whether the member agreed to marketing messages.
+  Future<bool> getMyMarketingConsent() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_marketing_consent', 'POST'),
+      <String, Object?>{},
+    );
+    return answer as bool;
+  }
+
+  /// Gives or withdraws the agreement to marketing messages.
+  Future<bool> setMyMarketingConsent({required bool accepted}) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_set_marketing_consent', 'POST'),
+      <String, Object?>{'p_accepted': accepted},
+    );
+    return answer as bool;
+  }
+
+  /// The member's nickname, gender and the 주종 they are interested in.
+  Future<ProfilePreferences> getMyProfilePreferences() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_my_profile_preferences', 'POST'),
+      <String, Object?>{},
+    );
+    return ProfilePreferences.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Changes the member's nickname.
+  Future<DisplayNameAnswer> updateMyDisplayName({
+    required String displayName,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_update_my_display_name', 'POST'),
+      <String, Object?>{'p_display_name': displayName},
+    );
+    return DisplayNameAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Sets the 주종 the member is interested in.
+  Future<DrinkInterestsAnswer> replaceMyDrinkInterests({
+    required List<String> interestGroupKeys,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_replace_my_drink_interests', 'POST'),
+      <String, Object?>{'p_interest_group_keys': interestGroupKeys},
+    );
+    return DrinkInterestsAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Where one photo of an inquiry is uploaded before the inquiry is sent; the same photo is given the same place.
+  Future<SupportPhotoUpload> getSupportPhotoUpload({
+    required String inquiryId,
+    required int index,
+    required String sha256,
+    required SupportPhotoFormat format,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_support_photo_upload', 'POST'),
+      <String, Object?>{
+        'p_inquiry_id': inquiryId,
+        'p_index': index,
+        'p_sha256': sha256,
+        'p_format': format.wire,
+      },
+    );
+    return SupportPhotoUpload.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Sends an inquiry with the photos uploaded for it; the same id sent again is sent once.
+  Future<String> submitSupportInquiry({
+    required String id,
+    required SupportInquiryType inquiryType,
+    required String replyEmail,
+    required String content,
+    required List<String> attachmentPaths,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_submit_support_inquiry', 'POST'),
+      <String, Object?>{
+        'p_id': id,
+        'p_inquiry_type': inquiryType.wire,
+        'p_reply_email': replyEmail,
+        'p_content': content,
+        'p_attachment_paths': attachmentPaths,
+      },
+    );
+    return answer as String;
+  }
+
+  /// Lets notifications reach this phone for the member; the next account on the phone takes it over.
+  Future<void> registerMyPushDevice({
+    required String token,
+    required PushPlatform platform,
+  }) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_register_push_device', 'POST'),
+      <String, Object?>{'p_token': token, 'p_platform': platform.wire},
+    );
+  }
+
+  /// Stops notifications to this phone for the member.
+  Future<void> forgetMyPushDevice({required String token}) async {
+    await _call(
+      const ApiRoute.rpc('soolgyul_unregister_push_device', 'POST'),
+      <String, Object?>{'p_token': token},
+    );
   }
 }

@@ -45,7 +45,7 @@ Deno.test("drink interests", async (t) => {
       const { rows } = await db.query<
         { result: { interest_group_keys: string[] } }
       >(
-        "select public.soolgyul_replace_my_drink_interests($1, gen_random_uuid()) as result",
+        "select public.soolgyul_replace_my_drink_interests($1) as result",
         [["sake", "wine"]],
       );
       const keys = rows[0].result.interest_group_keys;
@@ -88,7 +88,7 @@ Deno.test("drink interests", async (t) => {
         let rejected = false;
         try {
           await db.query(
-            "select public.soolgyul_replace_my_drink_interests($1, gen_random_uuid())",
+            "select public.soolgyul_replace_my_drink_interests($1)",
             [bad],
           );
         } catch (error) {

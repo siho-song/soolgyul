@@ -65,23 +65,6 @@ class CompleteAccountRequest {
   final bool termsAccepted;
   final bool privacyAccepted;
   final bool marketingOptIn;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'idempotency_key': idempotencyKey,
-    'display_name': displayName,
-    'birth_year': birthYear,
-    'birth_date':
-        '${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}',
-    'gender': genderConsentAccepted ? gender?.name : null,
-    'gender_consent_accepted': genderConsentAccepted && gender != null,
-    'age_19_or_over_confirmed': adultAgeConfirmed,
-    'terms_version': AccountPolicyVersions.terms,
-    'privacy_version': AccountPolicyVersions.privacy,
-    'marketing_version': AccountPolicyVersions.marketing,
-    'terms_accepted': termsAccepted,
-    'privacy_accepted': privacyAccepted,
-    'marketing_opt_in': marketingOptIn,
-  };
 }
 
 class AccountCompletionStatus {

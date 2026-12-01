@@ -35,3 +35,28 @@ ApiCall supabaseApiCall(
     });
   }
 };
+
+/// An upload address of the server's storage
+/// (`/storage/v1/object/<bucket>/<path>`) sent the bytes through Supabase,
+/// as the signed-in account. An upload that ends after another account
+/// signed in fails.
+ApiUpload supabaseApiUpload(SupabaseClient client) =>
+    (url, bytes, {required contentType}) async {
+      const storage = '/storage/v1/object/';
+      final address = Uri.parse(url).path;
+      if (!address.startsWith(storage)) {
+        throw ArgumentError.value(url, 'url', 'not a storage address');
+      }
+      final [bucket, ...path] = address.substring(storage.length).split('/');
+      final asker = client.auth.currentUser?.id;
+      await client.storage
+          .from(bucket)
+          .uploadBinary(
+            path.join('/'),
+            bytes,
+            fileOptions: FileOptions(contentType: contentType, upsert: true),
+          );
+      if (client.auth.currentUser?.id != asker) {
+        throw StateError('the signed-in account changed');
+      }
+    };

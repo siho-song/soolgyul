@@ -1,3 +1,4 @@
+import '../../../core/contract/api.g.dart';
 import '../../../core/errors/connection_failure.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -16,11 +17,11 @@ class SupportInquiryDraft {
   final String content;
   final List<XFile> images;
 
-  static const typeKeys = {
-    '시스템 오류 및 버그': 'bug',
-    '서비스 이용 문의': 'usage',
-    '의견 및 기능 제안': 'suggestion',
-    '기타 문의': 'other',
+  static const typeKeys = <String, SupportInquiryType>{
+    '시스템 오류 및 버그': SupportInquiryType.bug,
+    '서비스 이용 문의': SupportInquiryType.usage,
+    '의견 및 기능 제안': SupportInquiryType.suggestion,
+    '기타 문의': SupportInquiryType.other,
   };
 }
 

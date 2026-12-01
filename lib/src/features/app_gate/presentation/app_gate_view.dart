@@ -6,10 +6,10 @@ import '../../../design/app_theme.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_button.dart';
-import '../data/app_gate.dart';
+import '../../../core/contract/api.g.dart';
 
 /// Stands between a member and the app when the server says this version is
-/// too old for it, or that the service is paused.
+/// too old for it, or that the service is paused ([AppGate]).
 ///
 /// The gate is asked when the app starts and each time it comes back to the
 /// front. The app shows meanwhile, and stays when the answer cannot be had:
@@ -17,16 +17,12 @@ import '../data/app_gate.dart';
 class AppGateView extends StatefulWidget {
   const AppGateView({
     required this.load,
-    required this.installedVersion,
     required this.storeAddress,
     required this.child,
     super.key,
   });
 
-  final Future<AppGate?> Function() load;
-
-  /// Null where no version can be too old.
-  final String? installedVersion;
+  final Future<AppGate> Function() load;
 
   /// Where the update is; null hides the button.
   final String? storeAddress;
@@ -38,7 +34,8 @@ class AppGateView extends StatefulWidget {
 }
 
 class _AppGateViewState extends State<AppGateView> {
-  AppGate _gate = const AppGate();
+  static const _open = AppGate(state: AppGateState.open, notice: null);
+  AppGate _gate = _open;
   bool _asking = false;
   late final AppLifecycleListener _lifecycle;
 
@@ -60,7 +57,7 @@ class _AppGateViewState extends State<AppGateView> {
     setState(() => _asking = true);
     try {
       final gate = await widget.load();
-      if (mounted) setState(() => _gate = gate ?? const AppGate());
+      if (mounted) setState(() => _gate = gate);
     } catch (error, stack) {
       // What was known before stands.
       reportError(error, stack, where: 'gate');
@@ -76,9 +73,9 @@ class _AppGateViewState extends State<AppGateView> {
 
   @override
   Widget build(BuildContext context) {
-    final decision = _gate.decide(widget.installedVersion);
-    if (decision == AppGateDecision.open) return widget.child;
-    final updating = decision == AppGateDecision.updateRequired;
+    final state = _gate.state;
+    if (state == AppGateState.open) return widget.child;
+    final updating = state == AppGateState.updateRequired;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
@@ -103,7 +100,7 @@ class _AppGateViewState extends State<AppGateView> {
                   Text(
                     updating
                         ? '지금 버전은 더 이상 사용할 수 없어요.\n새 버전으로 업데이트해 주세요.'
-                        : _gate.maintenanceMessage!,
+                        : _gate.notice ?? '',
                     style: AppTextStyles.body,
                     textAlign: TextAlign.center,
                   ),

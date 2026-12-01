@@ -360,31 +360,26 @@ Deno.test("ownership and deletion", async (t) => {
           "null consent",
         );
 
-        const rename = (name: string | null, key: string | null) =>
+        const rename = (name: string | null) =>
           one<{ display_name: string }>(
             db,
-            "select public.soolgyul_update_my_display_name($1, $2) as v",
-            [name, key],
+            "select public.soolgyul_update_my_display_name($1) as v",
+            [name],
           );
         same(
-          (await rename("  새이름 ", crypto.randomUUID())).display_name,
+          (await rename("  새이름 ")).display_name,
           "새이름",
           "trimmed and stored",
         );
         await rejects(
-          () => rename("a", crypto.randomUUID()),
+          () => rename("a"),
           "display_name_invalid",
           "too short",
         );
         await rejects(
-          () => rename("이름!", crypto.randomUUID()),
+          () => rename("이름!"),
           "display_name_invalid",
           "punctuation",
-        );
-        await rejects(
-          () => rename("새이름", null),
-          "idempotency_key_required",
-          "no key",
         );
 
         const inquiry = (content: string) =>
@@ -477,7 +472,7 @@ Deno.test("ownership and deletion", async (t) => {
         await rejects(
           () =>
             db.query(
-              "select public.soolgyul_update_my_display_name('새이름', gen_random_uuid())",
+              "select public.soolgyul_update_my_display_name('새이름')",
             ),
           "active_account_required",
           "rename while scheduled",

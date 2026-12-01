@@ -2,8 +2,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'editorial_article.dart';
 
-/// One photo of a post, from its `editorial_article_media_assets` row. A
-/// photo shipped with the app has no address on the server.
+/// One photo of a post, from its `editorial_article_media_assets` row, as
+/// the administrator web reads it. A photo shipped with the app has no
+/// address on the server.
 EditorialMediaAsset editorialMediaFromRow(
   SupabaseClient client,
   Map<String, dynamic> row,
@@ -18,6 +19,7 @@ EditorialMediaAsset editorialMediaFromRow(
     publicUrl: bucket == 'flutter-assets'
         ? null
         : client.storage.from(bucket).getPublicUrl(path),
+    assetPath: bucket == 'flutter-assets' ? path : null,
   );
 }
 

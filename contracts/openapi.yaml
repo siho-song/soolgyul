@@ -537,6 +537,340 @@ paths:
             application/json:
               schema: { type: [string, 'null'], format: uuid }
         default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_app_gate:
+    post:
+      operationId: getAppGate
+      summary: Whether an app of the platform, at the version installed, may go on; for a visitor or a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_platform]
+              additionalProperties: false
+              properties:
+                p_platform: { $ref: '#/components/schemas/AppPlatform' }
+                p_installed_version: { type: [string, 'null'], maxLength: 64, description: 'The installed version (1.4.0); null where none can be too old, as on the web.' }
+      responses:
+        '200':
+          description: The gate's answer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppGate' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_published_posts:
+    post:
+      operationId: getPublishedPosts
+      summary: The published posts of the explore tab, newest first; for a visitor or a member.
+      responses:
+        '200':
+          description: The posts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PublishedPost' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/saved-terms:
+    get:
+      operationId: getMySavedTerms
+      summary: The member's 나의 용어 사전, newest first, as the dictionary explains each term now.
+      responses:
+        '200':
+          description: The saved terms.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedTermsAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: setMySavedTerm
+      summary: Saves a term from its help balloon or takes it out, and answers the list as it then is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key, saved]
+              additionalProperties: false
+              properties:
+                key: { type: string, maxLength: 120, description: 'The term''s dictionary key (aroma:cherry).' }
+                saved: { type: boolean }
+      responses:
+        '200':
+          description: The saved terms after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedTermsAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_deletion_state:
+    post:
+      operationId: getMyDeletionState
+      summary: Whether the member's account is active or scheduled for deletion.
+      responses:
+        '200':
+          description: The account's state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountDeletionState' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/account-deletion:
+    post:
+      operationId: requestMyAccountDeletion
+      summary: Schedules the member's withdrawal after the server checks each linked social login with the proof, unlinks them and ends every session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proof]
+              additionalProperties: false
+              properties:
+                proof: { $ref: '#/components/schemas/ProviderProof' }
+      responses:
+        '200':
+          description: The scheduled state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountDeletionState' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_restore_my_account:
+    post:
+      operationId: restoreMyAccount
+      summary: Takes back a scheduled withdrawal while its window is open.
+      responses:
+        '200':
+          description: The account's state, active again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountDeletionState' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_profile_status:
+    post:
+      operationId: getMyProfileStatus
+      summary: How far the member has finished signing up.
+      responses:
+        '200':
+          description: The sign-up's state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileStatus' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/complete-profile:
+    post:
+      operationId: completeMyProfile
+      summary: Finishes signing up with the nickname, the birth date and the agreements.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idempotency_key, display_name, birth_year, birth_date, age_19_or_over_confirmed, terms_version, privacy_version, marketing_version, terms_accepted, privacy_accepted, marketing_opt_in]
+              additionalProperties: false
+              properties:
+                idempotency_key: { type: string, format: uuid, description: A v4 UUID; the same key sent again finishes once. }
+                display_name: { type: string, maxLength: 12 }
+                birth_year: { type: integer }
+                birth_date: { type: string, format: date }
+                gender:
+                  anyOf: [{ $ref: '#/components/schemas/Gender' }, { type: 'null' }]
+                  description: Given only with the consent to keep it; null or left out for none.
+                gender_consent_accepted: { type: boolean }
+                age_19_or_over_confirmed: { type: boolean }
+                terms_version: { type: string, description: The version of the terms the member agreed to. }
+                privacy_version: { type: string }
+                marketing_version: { type: string }
+                terms_accepted: { type: boolean }
+                privacy_accepted: { type: boolean }
+                marketing_opt_in: { type: boolean }
+      responses:
+        '200':
+          description: The finished sign-up's state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileStatus' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_marketing_consent:
+    post:
+      operationId: getMyMarketingConsent
+      summary: Whether the member agreed to marketing messages.
+      responses:
+        '200':
+          description: True while the agreement stands.
+          content:
+            application/json:
+              schema: { type: boolean }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_set_marketing_consent:
+    post:
+      operationId: setMyMarketingConsent
+      summary: Gives or withdraws the agreement to marketing messages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_accepted]
+              additionalProperties: false
+              properties:
+                p_accepted: { type: boolean }
+      responses:
+        '200':
+          description: The agreement as it now stands.
+          content:
+            application/json:
+              schema: { type: boolean }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_profile_preferences:
+    post:
+      operationId: getMyProfilePreferences
+      summary: The member's nickname, gender and the 주종 they are interested in.
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfilePreferences' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_update_my_display_name:
+    post:
+      operationId: updateMyDisplayName
+      summary: Changes the member's nickname.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_display_name]
+              additionalProperties: false
+              properties:
+                p_display_name: { type: string, maxLength: 12 }
+      responses:
+        '200':
+          description: The nickname as kept.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisplayNameAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_replace_my_drink_interests:
+    post:
+      operationId: replaceMyDrinkInterests
+      summary: Sets the 주종 the member is interested in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_interest_group_keys]
+              additionalProperties: false
+              properties:
+                p_interest_group_keys:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  description: The 주종's keys (wine, whisky, sake, korean_traditional), each once.
+                  items: { type: string }
+      responses:
+        '200':
+          description: The interests as kept.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DrinkInterestsAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_support_photo_upload:
+    post:
+      operationId: getSupportPhotoUpload
+      summary: Where one photo of an inquiry is uploaded before the inquiry is sent; the same photo is given the same place.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_inquiry_id, p_index, p_sha256, p_format]
+              additionalProperties: false
+              properties:
+                p_inquiry_id: { type: string, format: uuid }
+                p_index: { type: integer, minimum: 0, maximum: 4, description: The photo's place among the inquiry's photos. }
+                p_sha256: { type: string, maxLength: 64, description: "The photo's SHA-256, in lowercase hex." }
+                p_format: { $ref: '#/components/schemas/SupportPhotoFormat' }
+      responses:
+        '200':
+          description: The upload's address and the photo it names.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportPhotoUpload' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_submit_support_inquiry:
+    post:
+      operationId: submitSupportInquiry
+      summary: Sends an inquiry with the photos uploaded for it; the same id sent again is sent once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_id, p_inquiry_type, p_reply_email, p_content, p_attachment_paths]
+              additionalProperties: false
+              properties:
+                p_id: { type: string, format: uuid }
+                p_inquiry_type: { $ref: '#/components/schemas/SupportInquiryType' }
+                p_reply_email: { type: string, maxLength: 254 }
+                p_content: { type: string, maxLength: 1000 }
+                p_attachment_paths:
+                  type: array
+                  maxItems: 5
+                  description: The photos getSupportPhotoUpload named, once uploaded.
+                  items: { type: string }
+      responses:
+        '200':
+          description: The inquiry's id.
+          content:
+            application/json:
+              schema: { type: string, format: uuid }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_register_push_device:
+    post:
+      operationId: registerMyPushDevice
+      summary: Lets notifications reach this phone for the member; the next account on the phone takes it over.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_token, p_platform]
+              additionalProperties: false
+              properties:
+                p_token: { type: string, maxLength: 4096, description: The phone's notification address. }
+                p_platform: { $ref: '#/components/schemas/PushPlatform' }
+      responses:
+        '204': { description: Registered. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_unregister_push_device:
+    post:
+      operationId: forgetMyPushDevice
+      summary: Stops notifications to this phone for the member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_token]
+              additionalProperties: false
+              properties:
+                p_token: { type: string, maxLength: 4096 }
+      responses:
+        '204': { description: Forgotten. }
+        default: { $ref: '#/components/responses/Failure' }
 components:
   securitySchemes:
     memberToken: { type: http, scheme: bearer }
@@ -555,7 +889,7 @@ components:
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable]
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -1384,3 +1718,167 @@ components:
           description: The label's lines the drink was searched by; empty when the label held nothing to search with.
           items: { type: string }
         back_side: { type: boolean, description: The photo shows a back label that names no drink the catalog knows. }
+    AppPlatform:
+      description: Where the app runs.
+      type: string
+      enum: [ios, android, web]
+    AppGateState:
+      description: >
+        Whether the app may go on: open lets it; update_required asks for a
+        newer version; maintenance shows the notice while the service is
+        paused. A pause comes before an update.
+      type: string
+      enum: [open, update_required, maintenance]
+    AppGate:
+      type: object
+      required: [state, notice]
+      additionalProperties: false
+      properties:
+        state: { $ref: '#/components/schemas/AppGateState' }
+        notice: { type: [string, 'null'], description: The maintenance notice; null unless paused. }
+    PublishedPost:
+      type: object
+      description: A post as readers see it, its photos in the order they are swiped, the first the cover.
+      required: [id, body, instagram_url, published_at, photos, interest_keys]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        body: { type: string, description: Plain text with line breaks. }
+        instagram_url: { type: [string, 'null'], description: The same post on Instagram; null for none. }
+        published_at: { type: string, format: date-time }
+        photos: { type: array, items: { $ref: '#/components/schemas/PostPhoto' } }
+        interest_keys:
+          type: array
+          description: The 주종 the post is about, by key; empty for a post that suits every reader.
+          items: { type: string }
+    PostPhoto:
+      type: object
+      description: One photo of a post, either at an address or shipped inside the app.
+      required: [id, url, asset_path]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: [string, 'null'], format: uri-reference, description: 'The photo, relative to the server''s address; null for a photo shipped inside the app.' }
+        asset_path: { type: [string, 'null'], description: The picture inside the app the photo is; null for one at an address. }
+    SavedTermsAnswer:
+      type: object
+      required: [terms]
+      additionalProperties: false
+      properties:
+        terms: { type: array, items: { $ref: '#/components/schemas/SavedTermEntry' } }
+    TermCategory:
+      description: A drink a term belongs to; common for a term of every drink.
+      type: string
+      enum: [common, wine, whisky, sake, korean_traditional]
+    SavedTermEntry:
+      type: object
+      description: >
+        A term the member saved, as the dictionary explains it now. A place
+        is one term however many of its styles were saved: its own
+        explanation (intro), then each saved style (parts); description says
+        the same in one text.
+      required: [key, label, kind, description, categories, saved_at, intro, own, parts]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: 'The dictionary''s key (aroma:cherry).' }
+        label: { type: string }
+        kind: { type: string, description: '향, 맛, 질감, 여운, 제조·숙성, 품종, 산지, 생산자.' }
+        description: { type: string }
+        categories:
+          type: array
+          description: The drinks the term belongs to; empty when the dictionary does not say.
+          items: { $ref: '#/components/schemas/TermCategory' }
+        saved_at: { type: string, format: date-time }
+        intro: { type: [string, 'null'], description: "A place's own explanation; null when the dictionary has none, or for a term that is no place." }
+        own: { type: boolean, description: Whether the term itself was saved; a place the member saved only a style of is listed without being saved itself. }
+        parts:
+          type: array
+          description: The styles of the place the member saved, newest first; empty for any other term.
+          items: { $ref: '#/components/schemas/SavedTermStyle' }
+    SavedTermStyle:
+      type: object
+      description: 'One kind of drink a place makes, as the member saved it: 산 후안 · 레드.'
+      required: [key, label, description, saved_at]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: 'The key its balloon saves it by (regional_style:san_juan_red).' }
+        label: { type: string, description: '레드, 화이트, 스파클링.' }
+        description: { type: string }
+        saved_at: { type: string, format: date-time }
+    DeletionState:
+      description: Whether the account is in use, waiting to be deleted, or deleted.
+      type: string
+      enum: [active, scheduled, purged]
+    AccountDeletionState:
+      type: object
+      required: [deletion_state, requested_at, scheduled_deletion_at, restore_available, provider_revoked]
+      additionalProperties: false
+      properties:
+        deletion_state: { $ref: '#/components/schemas/DeletionState' }
+        requested_at: { type: [string, 'null'], format: date-time }
+        scheduled_deletion_at: { type: [string, 'null'], format: date-time, description: When the account is deleted; null when none is asked. }
+        restore_available: { type: boolean, description: The withdrawal can still be taken back. }
+        provider_revoked: { type: boolean, description: Every linked social login was unlinked. }
+    ProviderProof:
+      type: object
+      description: What the phone's social login gave to confirm who asks; its fields are the login provider's.
+      additionalProperties: {}
+    Gender:
+      type: string
+      enum: [male, female, other]
+    ProfileStatus:
+      type: object
+      required: [profile_complete, display_name, age_19_or_over_confirmed, terms_version, privacy_version, marketing_opt_in, deletion_state]
+      additionalProperties: false
+      properties:
+        profile_complete: { type: boolean }
+        display_name: { type: [string, 'null'] }
+        age_19_or_over_confirmed: { type: boolean }
+        terms_version: { type: [string, 'null'], description: The terms the member agreed to; null for none. }
+        privacy_version: { type: [string, 'null'] }
+        marketing_opt_in: { type: boolean }
+        deletion_state: { $ref: '#/components/schemas/DeletionState' }
+    ProfilePreferences:
+      type: object
+      required: [display_name, gender, interest_group_keys]
+      additionalProperties: false
+      properties:
+        display_name: { type: [string, 'null'] }
+        gender:
+          anyOf: [{ $ref: '#/components/schemas/Gender' }, { type: 'null' }]
+          description: The gender given at sign-up; null when none is kept.
+        interest_group_keys:
+          type: array
+          description: The 주종 the member is interested in, by key, in the catalog's order.
+          items: { type: string }
+    DisplayNameAnswer:
+      type: object
+      required: [display_name]
+      additionalProperties: false
+      properties:
+        display_name: { type: string }
+    DrinkInterestsAnswer:
+      type: object
+      required: [interest_group_keys]
+      additionalProperties: false
+      properties:
+        interest_group_keys: { type: array, items: { type: string } }
+    SupportInquiryType:
+      description: What an inquiry is about.
+      type: string
+      enum: [bug, usage, suggestion, other]
+    SupportPhotoFormat:
+      description: The kind of picture a photo is.
+      type: string
+      enum: [jpg, png, webp]
+    SupportPhotoUpload:
+      type: object
+      required: [photo, upload_url]
+      additionalProperties: false
+      properties:
+        photo: { type: string, description: The photo as submitSupportInquiry names it. }
+        upload_url: { type: string, format: uri-reference, description: 'Where the photo is uploaded, relative to the server''s address; the same photo again replaces it.' }
+    PushPlatform:
+      description: The phone's system.
+      type: string
+      enum: [ios, android]

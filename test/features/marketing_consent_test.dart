@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart';
+import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
 import 'package:soolgyul/src/features/profile/data/ad_consent_notice.dart';
 import 'package:soolgyul/src/features/profile/data/marketing_consent_gateway.dart';
 import 'package:soolgyul/src/features/profile/presentation/widgets/marketing_consent_control.dart';
@@ -43,7 +45,7 @@ void main() {
     },
   );
   test(
-    'gateway authenticates, sends only desired consent and checks response',
+    'gateway sends only the desired consent and reads the answer as typed',
     () async {
       final requests = <http.Request>[];
       Object response = false;
@@ -57,9 +59,12 @@ void main() {
         );
       }, userId: 'owner');
       addTearDown(client.dispose);
-      final gateway = SupabaseMarketingConsentGateway(client);
-      await expectLater(gateway.load(), throwsStateError);
-      expect(requests, isEmpty);
+      final gateway = ContractMarketingConsentGateway(
+        SoolgyulApi(
+          supabaseApiCall(client),
+          server: Uri.parse('https://example.supabase.co'),
+        ),
+      );
       await signInFake(client);
       expect(await gateway.load(), false);
       expect(
@@ -74,7 +79,7 @@ void main() {
       );
       expect(jsonDecode(requests.last.body), {'p_accepted': true});
       response = 'invalid';
-      await expectLater(gateway.load(), throwsStateError);
+      await expectLater(gateway.load(), throwsA(isA<TypeError>()));
     },
   );
   testWidgets(

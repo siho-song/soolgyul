@@ -4,8 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart';
+import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
+import 'package:soolgyul/src/features/profile/data/contract_support_inquiry_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/support_inquiry_gateway.dart';
-import 'package:soolgyul/src/features/profile/data/supabase_support_inquiry_gateway.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/fake_supabase.dart';
@@ -29,7 +31,7 @@ SupportInquiryDraft draft({
 
 void main() {
   late SupabaseClient client;
-  late SupabaseSupportInquiryGateway gateway;
+  late ContractSupportInquiryGateway gateway;
   late List<http.Request> requests;
   var uploadFails = false;
   var rpcFails = false;
@@ -55,6 +57,22 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       }
+      if (request.url.path.endsWith('/soolgyul_get_support_photo_upload')) {
+        // The server names the photo by the inquiry, its place and content.
+        final asked = jsonDecode(request.body) as Map<String, Object?>;
+        final photo =
+            '$owner/inquiries/${asked['p_inquiry_id']}/'
+            '${asked['p_index']}-${asked['p_sha256']}.${asked['p_format']}';
+        return http.Response(
+          jsonEncode({
+            'photo': photo,
+            'upload_url': '/storage/v1/object/soolgyul-private/$photo',
+          }),
+          200,
+          request: request,
+          headers: {'content-type': 'application/json'},
+        );
+      }
       return http.Response(
         jsonEncode(
           rpcFails
@@ -70,7 +88,14 @@ void main() {
       );
     }, userId: owner);
     await signInFake(client);
-    gateway = SupabaseSupportInquiryGateway(client);
+    gateway = ContractSupportInquiryGateway(
+      SoolgyulApi(
+        supabaseApiCall(client),
+        server: Uri.parse('https://example.supabase.co'),
+      ),
+      supabaseApiUpload(client),
+      account: () => client.auth.currentUser?.id,
+    );
   });
   tearDown(() => client.dispose());
 
@@ -94,17 +119,22 @@ void main() {
   );
 
   test(
-    'uploads actual bytes privately before submitting their paths',
+    'uploads actual bytes where the server says before submitting the photos',
     () async {
       await gateway.submit(draft(images: [png()]));
-      expect(requests, hasLength(2));
+      expect(requests, hasLength(3));
+      final asked = jsonDecode(requests.first.body) as Map;
+      expect(asked['p_inquiry_id'], requestId);
+      expect(asked['p_index'], 0);
+      expect(asked['p_format'], 'png');
+      expect(asked['p_sha256'], matches(RegExp(r'^[0-9a-f]{64}$')));
       expect(
-        requests.first.url.path,
+        requests[1].url.path,
         startsWith(
           '/storage/v1/object/soolgyul-private/$owner/inquiries/$requestId/0-',
         ),
       );
-      expect(requests.first.headers['x-upsert'], 'true');
+      expect(requests[1].headers['x-upsert'], 'true');
       final parameters = jsonDecode(requests.last.body) as Map;
       final path = (parameters['p_attachment_paths'] as List).single as String;
       expect(path, startsWith('$owner/inquiries/$requestId/0-'));
@@ -135,7 +165,12 @@ void main() {
       gateway.submit(draft(images: [png()])),
       throwsA(isA<SupportInquiryException>()),
     );
-    expect(requests.every((r) => r.url.path.contains('/storage/')), isTrue);
+    expect(
+      requests.where(
+        (r) => r.url.path.endsWith('/soolgyul_submit_support_inquiry'),
+      ),
+      isEmpty,
+    );
   });
 
   test('unsupported images and files over 10MB are rejected', () async {
@@ -145,7 +180,7 @@ void main() {
         name: 'fake.png',
       ),
       XFile.fromData(
-        Uint8List(SupabaseSupportInquiryGateway.maxImageBytes + 1),
+        Uint8List(ContractSupportInquiryGateway.maxImageBytes + 1),
         name: 'large.png',
       ),
     ]) {

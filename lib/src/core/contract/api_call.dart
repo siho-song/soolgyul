@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Where an operation of the contract goes: a database function or an Edge
 /// Function, by name (a part of a function after a slash:
 /// `taste-card-results/note`), and by which method.
@@ -21,6 +23,17 @@ typedef ApiCall =
       ApiRoute route,
       Map<String, Object?> body, {
       Map<String, String> query,
+    });
+
+/// Sends [bytes] of [contentType] to an upload address an operation of the
+/// contract handed out ([url], relative to the server's address), replacing
+/// what was sent there before. How it reaches the server lives in one place
+/// ([supabaseApiUpload]).
+typedef ApiUpload =
+    Future<void> Function(
+      String url,
+      Uint8List bytes, {
+      required String contentType,
     });
 
 /// A refusal from the server, by the code the contract lists for it.

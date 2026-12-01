@@ -204,14 +204,23 @@ Deno.test("saved-terms answers members only and refuses a key the dictionary lac
     "aroma:cherry",
   ]);
   const listed = await (await call("GET")).json();
+  // Every entry holds the contract's SavedTermEntry fields, a term that is
+  // no place with no intro and no parts.
   assertEquals(Object.keys(listed.terms[0]).sort(), [
     "categories",
     "description",
+    "intro",
     "key",
     "kind",
     "label",
+    "own",
+    "parts",
     "saved_at",
   ]);
+  assertEquals(
+    [listed.terms[0].intro, listed.terms[0].own, listed.terms[0].parts],
+    [null, true, []],
+  );
 
   table.active = false;
   assertEquals(await code(await call("GET")), [403, "active_account_required"]);
