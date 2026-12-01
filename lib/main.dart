@@ -30,9 +30,8 @@ import 'src/features/catalog/data/discovery_events.dart';
 import 'src/features/catalog/data/remembered_catalog_search.dart';
 import 'src/features/catalog/data/supabase_catalog_search_gateway.dart';
 import 'src/features/editorial/data/supabase_editorial_article_gateway.dart';
-import 'src/features/preferences/data/supabase_preference_history_gateway.dart';
+import 'src/features/preferences/data/contract_preference_history_gateway.dart';
 import 'src/features/profile/data/supabase_profile_preferences_gateway.dart';
-import 'src/features/records/data/supabase_card_count.dart';
 import 'src/features/glossary/data/supabase_saved_terms_gateway.dart';
 import 'src/features/taste_fit/data/supabase_saved_drinks_gateway.dart';
 import 'src/features/profile/data/supabase_support_inquiry_gateway.dart';
@@ -177,7 +176,10 @@ Widget _app(
   final tasteCard = SupabaseTasteCardGateway(supabaseClient, saved: savedViews);
   // The server's operations as the contract (contracts/openapi.yaml) names
   // them.
-  final api = SoolgyulApi(supabaseApiCall(supabaseClient));
+  final api = SoolgyulApi(
+    supabaseApiCall(supabaseClient),
+    server: Uri.parse(AppConfig.supabaseUrl),
+  );
   final app = App(
     incomingLinks: _incomingLinks(),
     installReferrer: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
@@ -188,8 +190,8 @@ Widget _app(
       supabaseClient,
       loadProviderProof: socialAuth.prepareDeletionProof,
     ),
-    cardCountLoader: SupabaseCardCount(supabaseClient).load,
-    savedDrinksGateway: SupabaseSavedDrinksGateway(supabaseClient),
+    cardCountLoader: () async => (await api.getMyRecordSummary()).cardCount,
+    savedDrinksGateway: SupabaseSavedDrinksGateway(supabaseClient, api),
     savedTermsGateway: SupabaseSavedTermsGateway(supabaseClient),
     recordNoteGateway: ContractRecordNoteGateway(api),
     recordPriceGateway: ContractRecordPriceGateway(api),
@@ -217,8 +219,8 @@ Widget _app(
     tasteCardGateway: tasteCard,
     tasteCardAnswersGateway: tasteCard,
     tasteFitGateway: SupabaseTasteFitGateway(supabaseClient),
-    preferenceHistoryGateway: SupabasePreferenceHistoryGateway(
-      supabaseClient,
+    preferenceHistoryGateway: ContractPreferenceHistoryGateway(
+      api,
       saved: savedViews,
     ),
     savedViews: savedViews,

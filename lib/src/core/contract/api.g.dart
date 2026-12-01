@@ -175,10 +175,160 @@ class TastingNotePatch {
   Map<String, Object?> toJson() => Map<String, Object?>.of(_fields);
 }
 
+/// The member's records that have a card, counted the same way everywhere.
+class RecordSummary {
+  const RecordSummary({
+    required this.cardCount,
+    required this.latestRecordedAt,
+  });
+
+  factory RecordSummary.fromJson(Map<String, Object?> json) => RecordSummary(
+    cardCount: json['card_count'] as int,
+    latestRecordedAt: (json['latest_recorded_at'] == null
+        ? null
+        : DateTime.parse(json['latest_recorded_at'] as String)),
+  );
+
+  static const cardCountMin = 0;
+
+  final int cardCount;
+
+  /// When the newest was made; null with none.
+  final DateTime? latestRecordedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'card_count': cardCount,
+    'latest_recorded_at': latestRecordedAt?.toUtc().toIso8601String(),
+  };
+}
+
+/// One record as the 취향 tab lists it.
+class DrinkHistoryEntry {
+  const DrinkHistoryEntry({
+    required this.cardId,
+    required this.recordedAt,
+    required this.drinkId,
+    required this.name,
+    required this.categoryKey,
+    required this.categoryLabel,
+    required this.photoUrl,
+    required this.oneLine,
+    required this.memo,
+    required this.priceWon,
+    required this.purchasePlace,
+    required this.tags,
+  });
+
+  factory DrinkHistoryEntry.fromJson(Map<String, Object?> json) =>
+      DrinkHistoryEntry(
+        cardId: json['card_id'] as String,
+        recordedAt: DateTime.parse(json['recorded_at'] as String),
+        drinkId: json['drink_id'] as String,
+        name: json['name'] as String,
+        categoryKey: json['category_key'] as String?,
+        categoryLabel: json['category_label'] as String,
+        photoUrl: json['photo_url'] as String?,
+        oneLine: json['one_line'] as String?,
+        memo: json['memo'] as String?,
+        priceWon: json['price_won'] as int?,
+        purchasePlace: json['purchase_place'] as String?,
+        tags: [
+          for (final item in json['tags'] as List<Object?>)
+            CardTag.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  /// The card the record opens.
+  final String cardId;
+
+  final DateTime recordedAt;
+
+  final String drinkId;
+
+  final String name;
+
+  final String? categoryKey;
+
+  /// The category's name; 기타 주류 for none.
+  final String categoryLabel;
+
+  /// A product photo, relative to the server's address; null without one.
+  final String? photoUrl;
+
+  /// The card's one line for a list; null when it has none.
+  final String? oneLine;
+
+  /// 총평; null when blank.
+  final String? memo;
+
+  final int? priceWon;
+
+  /// Where it was bought
+  final String? purchasePlace;
+
+  /// The card's 핵심 요약 tags.
+  final List<CardTag> tags;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'card_id': cardId,
+    'recorded_at': recordedAt.toUtc().toIso8601String(),
+    'drink_id': drinkId,
+    'name': name,
+    'category_key': categoryKey,
+    'category_label': categoryLabel,
+    'photo_url': photoUrl,
+    'one_line': oneLine,
+    'memo': memo,
+    'price_won': priceWon,
+    'purchase_place': purchasePlace,
+    'tags': tags.map((item) => item.toJson()).toList(),
+  };
+}
+
+class CardTag {
+  const CardTag({required this.label, required this.kind});
+
+  factory CardTag.fromJson(Map<String, Object?> json) => CardTag(
+    label: json['label'] as String,
+    kind: CardTagKind.fromWire(json['kind'] as String),
+  );
+
+  final String label;
+
+  final CardTagKind kind;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'kind': kind.wire,
+  };
+}
+
+/// How the member felt about what the tag names.
+enum CardTagKind {
+  liked('liked'),
+  less('less'),
+  burden('burden'),
+  more('more'),
+  fine('fine');
+
+  const CardTagKind(this.wire);
+  final String wire;
+
+  static CardTagKind fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
 /// The server's operations, as the contract names them.
 class SoolgyulApi {
-  SoolgyulApi(this._call);
+  SoolgyulApi(this._call, {required this.server});
   final ApiCall _call;
+
+  /// The server's address, which a relative URL it sends is read against.
+  final Uri server;
+
+  /// [reference] (a URL the server sent) as a whole URL; null for null.
+  String? url(String? reference) =>
+      reference == null ? null : server.resolve(reference).toString();
 
   /// The member's tasting note on one of their records.
   Future<TastingNote> getMyTastingNote({required String recordId}) async {
@@ -199,5 +349,41 @@ class SoolgyulApi {
       <String, Object?>{'p_record_id': recordId, 'p_note': note.toJson()},
     );
     return TastingNote.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// How many records with a card the member has, and when the newest was made.
+  Future<RecordSummary> getMyRecordSummary() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_my_record_summary', 'POST'),
+      <String, Object?>{},
+    );
+    return RecordSummary.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The member's records with a card made in a span, oldest first; every record without a span.
+  Future<List<DrinkHistoryEntry>> getMyDrinkHistory({
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_my_drink_history', 'POST'),
+      <String, Object?>{
+        'p_from': from?.toUtc().toIso8601String(),
+        'p_to': to?.toUtc().toIso8601String(),
+      },
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        DrinkHistoryEntry.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
+  /// Whether the member has saved the drink.
+  Future<bool> isMyDrinkSaved({required String drinkId}) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_is_my_drink_saved', 'POST'),
+      <String, Object?>{'p_drink_id': drinkId},
+    );
+    return answer as bool;
   }
 }

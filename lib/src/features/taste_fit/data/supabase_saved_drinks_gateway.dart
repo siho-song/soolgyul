@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/contract/api.g.dart';
 import '../../../core/supabase/signed_in.dart';
 import '../../catalog/data/catalog_drink_row.dart';
 import 'fit_judgments.dart';
@@ -7,8 +8,9 @@ import 'saved_drinks_gateway.dart';
 import 'taste_fit_verdict.dart';
 
 class SupabaseSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
-  const SupabaseSavedDrinksGateway(this._client);
+  const SupabaseSavedDrinksGateway(this._client, this._api);
   final SupabaseClient _client;
+  final SoolgyulApi _api;
   static const pageSize = 30;
 
   String get _userId => signedInUserId(_client);
@@ -37,18 +39,7 @@ class SupabaseSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
   }
 
   @override
-  Future<bool> isSaved(String drinkId) async {
-    final rows = await askAsSignedIn(
-      _client,
-      (userId) => _client
-          .from('user_saved_drinks')
-          .select('alcohol_item_id')
-          .eq('user_id', userId)
-          .eq('alcohol_item_id', drinkId)
-          .limit(1),
-    );
-    return rows.isNotEmpty;
-  }
+  Future<bool> isSaved(String drinkId) => _api.isMyDrinkSaved(drinkId: drinkId);
 
   @override
   Future<void> save(String drinkId, {TasteFitBadge? badge}) async {

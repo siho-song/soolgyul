@@ -17,28 +17,6 @@ class RecordPrice {
   /// Where it was bought, in the member's words; null when not written.
   final String? place;
 
-  /// The places the app once offered as choices, stored by key: a record
-  /// written then still reads in words.
-  static const _placeKeys = <String, String>{
-    'convenience_mart': '편의점·마트',
-    'smart_order_shop': '스마트오더·샵',
-    'restaurant_pub': '식당·주점',
-    'bar': '바',
-    'duty_free_abroad': '면세·해외',
-  };
-
-  /// A stored price and place, or null with neither.
-  static RecordPrice? fromStored(Object? amount, Object? place) {
-    final won = amount is int ? amount : null;
-    final where = switch (place) {
-      final String text when text.trim().isNotEmpty =>
-        _placeKeys[text] ?? text.trim(),
-      _ => null,
-    };
-    if (won == null && where == null) return null;
-    return RecordPrice(amount: won, place: where);
-  }
-
   /// '38,000원 · 와인샵': the price and, when written, where.
   String get infoLine => <String>[
     if (amount case final won?) '${formatWon(won)}원',

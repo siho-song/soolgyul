@@ -58,7 +58,7 @@ admin.soolgyul.com  -> lib/admin_main.dart  별도 관리자 Flutter Web
   - `glossary/`: 나의 용어 사전. 풀이 말풍선의 저장 하트와 마이페이지의 목록 화면이며 `saved-terms` gateway로 읽고 쓴다.
   - `home_tour/`: 기록이 없는 회원에게 홈을 처음 열 때 한 번 보여 주는 안내. 홈과 하단 메뉴의 한 곳씩을 밝히는 층, 예시 카드·글자·가이드, 계정별로 보여 줬는지 기억하는 기기 저장.
   - `onboarding/`: 첫 경험, 향 고르기(`adaptive/`)와 질문 화면(`presentation/sensory/`), 질문지와 사전 보기 데이터, 소셜 로그인 뒤 첫 기록 복원.
-  - `preferences/`: 취향 탭의 달력과 월별 기록 화면. `PreferenceHistoryGateway`로 읽고, Supabase 구현은 `soolgyul_my_drink_history` RPC를 쓴다.
+  - `preferences/`: 취향 탭의 달력과 월별 기록 화면. `PreferenceHistoryGateway`로 읽고, 계약의 `getMyDrinkHistory`·`getMyRecordSummary`를 쓴다.
   - `profile/`: 표시 이름·관심 주종, 가입 확인, 좋아요한 카드, 마케팅 동의, 문의, 탈퇴 gateway와 마이페이지 화면.
   - `recording/`: 온보딩과 반복 기록이 함께 쓰는 술 이름 검색과 사진 입력 화면. draft와 라우팅은 소유하지 않는다.
   - `records/`: 기록에 한 줄 메모와 구입 가격을 붙이는 gateway, 그리고 카드의 가격 줄과 더보기가 함께 쓰는 가격 시트.

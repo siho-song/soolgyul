@@ -64,6 +64,13 @@ const save = (db: PGlite, item: string, badge: string | null = null) =>
   db.query("select public.soolgyul_save_my_drink($1, $2)", [item, badge]);
 const unsave = (db: PGlite, item: string) =>
   db.query("select public.soolgyul_unsave_my_drink($1)", [item]);
+async function isSaved(db: PGlite, item: string): Promise<boolean> {
+  const { rows } = await db.query<{ saved: boolean }>(
+    "select public.soolgyul_is_my_drink_saved($1) as saved",
+    [item],
+  );
+  return rows[0].saved;
+}
 async function list(db: PGlite, offset = 0, limit = 30): Promise<Page> {
   const { rows } = await db.query<{ page: Page }>(
     "select public.soolgyul_my_saved_drinks($1, $2) as page",
@@ -129,11 +136,9 @@ Deno.test("a member saves a bottle with its badge, lists it and takes it out", a
         "second page",
       );
 
-      // The owner reads the rows: the heart's state and the profile's count.
-      const own = await db.query(
-        "select alcohol_item_id from public.user_saved_drinks",
-      );
-      same(own.rows.length, 2, "owner reads own rows");
+      // The heart asks whether one drink is saved.
+      same(await isSaved(db, SHOWN), true, "a saved drink");
+      same(await isSaved(db, DRAFT), false, "a drink not saved");
 
       await unsave(db, SECOND);
       await unsave(db, SECOND);
@@ -163,17 +168,22 @@ Deno.test("saved bottles are the owner's alone, and only a finished sign-up save
     // The fifth verdict, 낯설 수 있음, is kept like the others.
     await asUser(db, STRANGER, async () => {
       await save(db, SHOWN, "unfamiliar");
-      const kept = await db.query<{ fit_badge: string }>(
-        "select fit_badge from public.user_saved_drinks",
-      );
-      same(kept.rows.map((row) => row.fit_badge), ["unfamiliar"], "kept");
-      await unsave(db, SHOWN);
     });
+    const kept = await db.query<{ fit_badge: string }>(
+      `select fit_badge from public.user_saved_drinks where user_id = '${STRANGER}'`,
+    );
+    same(kept.rows.map((row) => row.fit_badge), ["unfamiliar"], "kept");
+    await asUser(db, STRANGER, () => unsave(db, SHOWN));
 
     await asUser(db, STRANGER, async () => {
       same((await list(db)).total, 0, "a stranger's list is empty");
-      const rows = await db.query("select * from public.user_saved_drinks");
-      same(rows.rows.length, 0, "a stranger reads no rows");
+      same(await isSaved(db, SHOWN), false, "another's save is not theirs");
+      const refused = await refusal(() =>
+        db.query("select * from public.user_saved_drinks")
+      );
+      if (!refused?.includes("permission denied")) {
+        throw new Error(`the table was readable: ${refused}`);
+      }
       // Taking out what one never saved touches nobody else's.
       await unsave(db, SHOWN);
     });

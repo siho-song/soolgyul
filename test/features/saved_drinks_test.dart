@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart';
+import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
 import 'package:http/http.dart' as http;
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
@@ -218,7 +220,13 @@ void main() {
       }, userId: 'owner');
       addTearDown(client.dispose);
       await signInFake(client);
-      gateway = SupabaseSavedDrinksGateway(client);
+      gateway = SupabaseSavedDrinksGateway(
+        client,
+        SoolgyulApi(
+          supabaseApiCall(client),
+          server: Uri.parse('https://example.supabase.co'),
+        ),
+      );
     });
 
     test('a page comes through the owner function as search rows', () async {
@@ -283,22 +291,18 @@ void main() {
       },
     );
 
-    test(
-      'whether a bottle is saved is read from the owner\'s own rows',
-      () async {
-        reply = <Object?>[
-          <String, Object?>{'alcohol_item_id': 'balvenie-12'},
-        ];
-        expect(await gateway.isSaved('balvenie-12'), isTrue);
-        final query = requests.single.url;
-        expect(query.path, '/rest/v1/user_saved_drinks');
-        expect(query.queryParameters['user_id'], 'eq.owner');
-        expect(query.queryParameters['alcohol_item_id'], 'eq.balvenie-12');
+    test('whether a bottle is saved is asked of the server by name', () async {
+      reply = true;
+      expect(await gateway.isSaved('balvenie-12'), isTrue);
+      expect(
+        requests.single.url.path,
+        '/rest/v1/rpc/soolgyul_is_my_drink_saved',
+      );
+      expect(jsonDecode(requests.single.body), {'p_drink_id': 'balvenie-12'});
 
-        reply = const <Object?>[];
-        expect(await gateway.isSaved('dassai-45'), isFalse);
-      },
-    );
+      reply = false;
+      expect(await gateway.isSaved('dassai-45'), isFalse);
+    });
   });
 
   group('TasteFitSaveButton', () {

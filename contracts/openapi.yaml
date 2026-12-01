@@ -56,6 +56,61 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TastingNote' }
         default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_record_summary:
+    post:
+      operationId: getMyRecordSummary
+      summary: How many records with a card the member has, and when the newest was made.
+      responses:
+        '200':
+          description: The summary; a member with no record has 0 and no date.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecordSummary' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_drink_history:
+    post:
+      operationId: getMyDrinkHistory
+      summary: The member's records with a card made in a span, oldest first; every record without a span.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                p_from: { type: [string, 'null'], format: date-time, description: From this instant on; null for the first record. }
+                p_to: { type: [string, 'null'], format: date-time, description: Before this instant; null for now. }
+      responses:
+        '200':
+          description: The records.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DrinkHistoryEntry' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_is_my_drink_saved:
+    post:
+      operationId: isMyDrinkSaved
+      summary: Whether the member has saved the drink.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_drink_id]
+              additionalProperties: false
+              properties:
+                p_drink_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: True when it is among the member's saved drinks.
+          content:
+            application/json:
+              schema: { type: boolean }
+        default: { $ref: '#/components/responses/Failure' }
 components:
   securitySchemes:
     memberToken: { type: http, scheme: bearer }
@@ -126,3 +181,47 @@ components:
         memo: { type: [string, 'null'], maxLength: 2000 }
     SectionMemo: { type: [string, 'null'], maxLength: 200 }
     OccasionWords: { type: [string, 'null'], maxLength: 100 }
+    RecordSummary:
+      type: object
+      description: The member's records that have a card, counted the same way everywhere.
+      required: [card_count, latest_recorded_at]
+      additionalProperties: false
+      properties:
+        card_count: { type: integer, minimum: 0 }
+        latest_recorded_at: { type: [string, 'null'], format: date-time, description: When the newest was made; null with none. }
+    DrinkHistoryEntry:
+      type: object
+      description: One record as the 취향 tab lists it.
+      required: [card_id, recorded_at, drink_id, name, category_key, category_label, photo_url, one_line, memo, price_won, purchase_place, tags]
+      additionalProperties: false
+      properties:
+        card_id: { type: string, format: uuid, description: The card the record opens. }
+        recorded_at: { type: string, format: date-time }
+        drink_id: { type: string, format: uuid }
+        name: { type: string }
+        category_key: { type: [string, 'null'] }
+        category_label: { type: string, description: The category's name; 기타 주류 for none. }
+        photo_url: { $ref: '#/components/schemas/PhotoUrl' }
+        one_line: { type: [string, 'null'], description: The card's one line for a list; null when it has none. }
+        memo: { type: [string, 'null'], description: 총평; null when blank. }
+        price_won: { type: [integer, 'null'] }
+        purchase_place: { type: [string, 'null'], description: Where it was bought, in words. }
+        tags:
+          type: array
+          description: The card's 핵심 요약 tags.
+          items: { $ref: '#/components/schemas/CardTag' }
+    CardTag:
+      type: object
+      required: [label, kind]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        kind: { $ref: '#/components/schemas/CardTagKind' }
+    CardTagKind:
+      description: How the member felt about what the tag names.
+      type: string
+      enum: [liked, less, burden, more, fine]
+    PhotoUrl:
+      type: [string, 'null']
+      format: uri-reference
+      description: A product photo, relative to the server's address; null without one.
