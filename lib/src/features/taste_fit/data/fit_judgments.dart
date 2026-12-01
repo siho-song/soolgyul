@@ -1,11 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 
 import '../../../core/contract/api.g.dart';
+import '../../../core/errors/connection_failure.dart';
 import '../../catalog/data/catalog_drink.dart';
 
-export '../../../core/contract/api.g.dart' show FitJudgmentSource;
+export '../../../core/contract/api.g.dart'
+    show FitJudgmentSource, LabelLine, PhotoLine, PhotoList;
 
 /// Where the photos of a judgment came from, as a list names it: a
 /// bottle's label through the label camera, a menu through the menu
@@ -49,32 +49,143 @@ abstract interface class FitJudgments {
     int limit = 20,
   });
 
-  /// Keeps of [drinkIds], the list in the order found, the drinks the
-  /// server's verdicts show, as a new judgment or as [judgmentId]'s grown
-  /// list. The judgment's id; `null` when none of them is kept.
-  Future<String?> keepJudgment(
-    FitJudgmentSource source,
-    List<String> drinkIds, {
-    String? judgmentId,
+  /// Adds the drink the bottle a label was read off shows to the camera
+  /// judgment [judgmentId], made when it is new; the list after. The server
+  /// finds the drink, checks it against [photo] and keeps it only when sure.
+  Future<FitListView> addLabel(
+    String judgmentId,
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
   });
+
+  /// Adds the drinks a photo of a list of them names to the judgment
+  /// [judgmentId]; the list after.
+  Future<FitListView> addPhoto(
+    String judgmentId,
+    PhotoList kind,
+    List<PhotoLine> lines,
+  );
+
+  /// Adds a drink picked by name to the judgment [judgmentId]; the list after.
+  Future<FitListView> addDrink(
+    String judgmentId,
+    FitJudgmentSource source,
+    String drinkId,
+  );
+
+  /// The judgment [judgmentId] as the cards stand now.
+  Future<FitListView> list(String judgmentId);
 
   Future<void> deleteJudgments(List<String> judgmentIds);
 
   Future<void> clearJudgments();
 }
 
+/// One drink of a judgment's list with how it fits the member.
+class FitListRowView {
+  const FitListRowView({required this.drink, required this.verdict});
+
+  final CatalogDrink drink;
+  final TasteFitVerdict verdict;
+}
+
+/// A judgment's list as the server shows it: the drinks with a face, best
+/// fit first, and whether drinks were found that it leaves out.
+class FitListView {
+  const FitListView({
+    required this.judgmentId,
+    required this.revision,
+    required this.hasCards,
+    required this.noCardsNote,
+    required this.rows,
+    required this.leftOut,
+  });
+
+  /// The contract's list, each drink as the app shows it by [drinkOf].
+  factory FitListView.of(
+    FitList list,
+    CatalogDrink Function(Drink drink) drinkOf,
+  ) => FitListView(
+    judgmentId: list.judgmentId,
+    revision: list.revision,
+    hasCards: list.hasCards,
+    noCardsNote: list.noCardsNote,
+    rows: List<FitListRowView>.unmodifiable(<FitListRowView>[
+      for (final row in list.rows)
+        FitListRowView(drink: drinkOf(row.drink), verdict: row.verdict),
+    ]),
+    leftOut: list.leftOut,
+  );
+
+  final String judgmentId;
+
+  /// Goes up with every change; of two answers about one list, the higher
+  /// is the newer.
+  final int revision;
+  final bool hasCards;
+
+  /// Said in place of a verdict while the member has no card.
+  final String? noCardsNote;
+  final List<FitListRowView> rows;
+
+  /// Drinks were found that the list does not show.
+  final bool leftOut;
+
+  bool holds(String drinkId) => rows.any((row) => row.drink.id == drinkId);
+
+  /// The newer of this and [other].
+  FitListView newer(FitListView? other) =>
+      other != null && other.revision > revision ? other : this;
+}
+
+/// A list's question failed: refused ([code]) or never answered ([cause]).
+class FitListException implements Exception, RewordedFailure {
+  const FitListException({this.code, this.cause});
+
+  final String? code;
+
+  @override
+  final Object? cause;
+}
+
 /// The member's judgments as the screens share them: [changes] goes up
-/// whenever one is kept, taken out or all are cleared, so a list on screen
-/// loads again.
+/// whenever one is kept, grown, taken out or all are cleared, so a list on
+/// screen loads again.
 class FitJudgmentLog {
   FitJudgmentLog(this.gateway);
 
   final FitJudgments gateway;
   final ValueNotifier<int> changes = ValueNotifier<int>(0);
 
-  /// The record of one judgment from [source], kept as its list grows.
-  FitJudgmentRecord start(FitJudgmentSource source) =>
-      FitJudgmentRecord._(this, source);
+  /// Adds what a bottle's label shows to [judgmentId]; see
+  /// [FitJudgments.addLabel].
+  Future<FitListView> addLabel(
+    String judgmentId,
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
+  }) => _kept(gateway.addLabel(judgmentId, lines, cut: cut, photo: photo));
+
+  Future<FitListView> addPhoto(
+    String judgmentId,
+    PhotoList kind,
+    List<PhotoLine> lines,
+  ) => _kept(gateway.addPhoto(judgmentId, kind, lines));
+
+  Future<FitListView> addDrink(
+    String judgmentId,
+    FitJudgmentSource source,
+    String drinkId,
+  ) => _kept(gateway.addDrink(judgmentId, source, drinkId));
+
+  Future<FitListView> list(String judgmentId) => gateway.list(judgmentId);
+
+  Future<FitListView> _kept(Future<FitListView> asked) async {
+    final list = await asked;
+    if (list.rows.isNotEmpty) changes.value++;
+    return list;
+  }
 
   Future<void> delete(List<String> judgmentIds) async {
     await gateway.deleteJudgments(judgmentIds);
@@ -84,39 +195,5 @@ class FitJudgmentLog {
   Future<void> clear() async {
     await gateway.clearJudgments();
     changes.value++;
-  }
-}
-
-/// One judgment being made: every time its list grows, the whole list is
-/// kept under the same judgment. The writes run one after another; one that
-/// fails is let go, and the next carries the whole list again.
-class FitJudgmentRecord {
-  FitJudgmentRecord._(this._log, this.source);
-
-  final FitJudgmentLog _log;
-  final FitJudgmentSource source;
-  String? _id;
-  Future<void> _writing = Future<void>.value();
-
-  /// Keeps the judgment's whole list, [finds] in the order found; the
-  /// server keeps those its verdicts show.
-  void keep(List<CatalogDrink> finds) {
-    final ids = <String>[for (final drink in finds) drink.id];
-    if (ids.isEmpty) return;
-    _writing = _writing.then((_) async {
-      try {
-        final id = await _log.gateway.keepJudgment(
-          source,
-          ids,
-          judgmentId: _id,
-        );
-        if (id == null) return;
-        _id = id;
-        _log.changes.value++;
-      } catch (_) {
-        // The judgment on screen goes on; it is kept with the next find.
-      }
-    });
-    unawaited(_writing);
   }
 }

@@ -4,12 +4,13 @@ import { asRole, asUser, refusal, sortedJson } from "../helpers/db_session.ts";
 import { same } from "../helpers/assert.ts";
 
 // 최근 판정한 술: each camera or album judgment keeps the drinks it found, in
-// the order found; more found later joins the same judgment. The
-// keep-fit-judgment function keeps them for the member with the service
-// role, after judging which to keep. The list reads
-// newest first, one source or all, each drink as the contract's Drink; the member
-// takes one out or all. The last fifty stay. Nobody else reads them, and no
-// client touches the table itself.
+// the order found, under the id the app made for it; more found later joins
+// the same judgment. The label-find, photo-drinks and fit-list functions add
+// to it for the member with the service role, after judging which to keep,
+// and note when they left drinks out. The list reads newest first, one
+// source or all, each drink as the contract's Drink; the member takes one
+// out or all. The last fifty stay. Nobody else reads them, and no client
+// touches the table itself.
 
 const OWNER = "a0000000-0000-4000-8000-000000000091";
 const STRANGER = "a0000000-0000-4000-8000-000000000092";
@@ -57,20 +58,49 @@ type Judgment = {
 };
 type Page = { total: number; judgments: Judgment[] };
 
-/** Keeps a judgment for [user] as the keep-fit-judgment function does. */
+type Held = {
+  judgment_id: string;
+  revision: number;
+  left_out: boolean;
+  drinks: { id: string }[];
+};
+
+/** Adds to [user]'s judgment as the functions do; a new one when none is given. */
+async function add(
+  db: PGlite,
+  user: string,
+  source: string,
+  drinks: string[],
+  judgment: string = crypto.randomUUID(),
+  leftOut = false,
+): Promise<Held> {
+  const { rows } = await db.query<{ held: Held }>(
+    "select public.soolgyul_add_to_fit_list_for($1, $2, $3, $4::uuid[], $5) as held",
+    [user, judgment, source, drinks, leftOut],
+  );
+  return rows[0].held;
+}
+
+/** Keeps a judgment for [user]; its id, `null` when nothing was kept. */
 async function keep(
   db: PGlite,
   user: string,
   source: string,
   drinks: string[],
-  judgment: string | null = null,
+  judgment?: string,
 ): Promise<string | null> {
-  const { rows } = await db.query<{ id: string | null }>(
-    "select public.soolgyul_keep_fit_judgment_for($1, $2, $3::uuid[], $4)::text as id",
-    [user, source, drinks, judgment],
-  );
-  return rows[0].id;
+  const held = await add(db, user, source, drinks, judgment);
+  return held.revision === 0 ? null : held.judgment_id;
 }
+
+async function held(db: PGlite, user: string, judgment: string): Promise<Held> {
+  const { rows } = await db.query<{ held: Held }>(
+    "select public.soolgyul_get_fit_list_for($1, $2) as held",
+    [user, judgment],
+  );
+  return rows[0].held;
+}
+
 async function list(
   db: PGlite,
   source: string | null = null,
@@ -100,12 +130,15 @@ Deno.test("a judgment keeps its drinks in order, grows, and reads as Drinks", as
     // An unpublished or doubled drink is not kept.
     const menu =
       (await keep(db, OWNER, "menu", [SECOND, DRAFT, SHOWN, SECOND]))!;
-    // More photos read: the same judgment, its list grown.
-    same(
-      await keep(db, OWNER, "menu", [SECOND, SHOWN], menu),
-      menu,
-      "same judgment",
-    );
+    // More photos read: the same judgment, only new drinks joining at the end.
+    const grown = await add(db, OWNER, "menu", [SHOWN, SECOND], menu);
+    same(grown.judgment_id, menu, "same judgment");
+    same(grown.drinks.map((d) => d.id), [SECOND, SHOWN], "nothing twice");
+    same([grown.revision, grown.left_out], [2, false], "counted");
+    // Drinks found that the list does not show are only noted.
+    const noted = await add(db, OWNER, "menu", [], menu, true);
+    same([noted.revision, noted.left_out], [3, true], "left out noted");
+    same(await held(db, OWNER, menu), noted, "read back");
     const album = await keep(db, OWNER, "album", [SHOWN]);
     await judgedAt(db, menu, "2026-11-01T00:00:00Z");
     await judgedAt(db, album!, "2026-11-02T00:00:00Z");
@@ -151,6 +184,9 @@ Deno.test("a judgment keeps its drinks in order, grows, and reads as Drinks", as
     });
     // Nothing published found: nothing kept.
     same(await keep(db, OWNER, "bottle", [DRAFT]), null, "nothing kept");
+    // Only drinks it does not show: a judgment with none, off the list.
+    const unshown = await add(db, OWNER, "bottle", [], undefined, true);
+    same([unshown.revision, unshown.left_out], [1, true], "kept as left out");
     await asUser(db, OWNER, async () => {
       same((await list(db)).total, 2, "still two");
     });
@@ -220,11 +256,16 @@ Deno.test("judgments are the owner's alone, and only a finished sign-up keeps on
       await remove(db, mine);
       await clear(db);
     });
-    const taken = await refusal(() =>
-      keep(db, STRANGER, "menu", [SECOND], mine)
-    );
-    if (!taken?.includes("judgment_not_found")) {
-      throw new Error(`a stranger changed a judgment: ${taken}`);
+    for (
+      const call of [
+        () => keep(db, STRANGER, "menu", [SECOND], mine),
+        () => held(db, STRANGER, mine),
+      ]
+    ) {
+      const taken = await refusal(call);
+      if (!taken?.includes("judgment_not_found")) {
+        throw new Error(`a stranger reached a judgment: ${taken}`);
+      }
     }
     const still = await db.query("select 1 from public.user_fit_judgments");
     same(still.rows.length, 1, "the owner's judgment is still there");
@@ -249,8 +290,9 @@ Deno.test("judgments are the owner's alone, and only a finished sign-up keeps on
     await asUser(db, OWNER, async () => {
       for (
         const [call, message] of [
-          // Only the function keeps a judgment.
+          // Only the functions keep and read a judgment.
           [() => keep(db, OWNER, "menu", [SHOWN]), "permission denied"],
+          [() => held(db, OWNER, mine), "permission denied"],
           [
             () => db.query("select * from public.user_fit_judgments"),
             "permission denied",
@@ -292,6 +334,38 @@ Deno.test("judgments are the owner's alone, and only a finished sign-up keeps on
         }
       }
     });
+
+    // The camera's finds and misses are counted for the member by the
+    // server; a client cannot count for someone else.
+    await db.query(
+      "select public.soolgyul_record_discovery_event_for($1, 'label_match', 'taste_fit', $2, 'chateau')",
+      [OWNER, SHOWN],
+    );
+    const counted = await db.query<{ user_id: string; kind: string }>(
+      "select user_id::text, kind from public.drink_discovery_events",
+    );
+    same(counted.rows, [{ user_id: OWNER, kind: "label_match" }], "counted");
+    await asUser(db, STRANGER, async () => {
+      const refused = await refusal(() =>
+        db.query(
+          "select public.soolgyul_record_discovery_event_for($1, 'label_match', 'taste_fit', null, null)",
+          [OWNER],
+        )
+      );
+      if (!refused?.includes("permission denied")) {
+        throw new Error(`a member counted for another: ${refused}`);
+      }
+      // Their own count still goes through the app's call.
+      await db.query(
+        "select public.soolgyul_record_discovery_event('fit_view', 'taste_fit', null, null)",
+      );
+    });
+    same(
+      (await db.query("select 1 from public.drink_discovery_events")).rows
+        .length,
+      2,
+      "the member's own count",
+    );
 
     // The judgments go with the account.
     await db.exec(`delete from auth.users where id = '${OWNER}'`);

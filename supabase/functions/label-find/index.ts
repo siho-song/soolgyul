@@ -1,6 +1,8 @@
 // The contract's findLabelDrinks: the drink a photo of a bottle shows, from
 // the lines the phone read off it, and checked against the bottle's photo
 // when the phone sent it. The photo goes to the model and is kept nowhere.
+// At /list (addLabelToFitList) the drink it surely shows is added to the
+// member's camera list, which is answered whole.
 import {
   answerBeforeWork,
   jsonResponse,
@@ -14,9 +16,22 @@ import {
 } from "../_shared/auth.ts";
 import { serviceRoleEnv } from "../_shared/supabase.ts";
 import type {
+  AddLabelToFitListRequest,
   FindLabelDrinksRequest,
   FindLabelDrinksResponse,
+  FitList,
 } from "../_shared/contract/api.g.ts";
+import { UUID_PATTERN } from "../_shared/contract.ts";
+import {
+  fitListAdding,
+  type FitListStore,
+  SupabaseFitListStore,
+} from "../_shared/fit_list/list.ts";
+import { SupabaseTasteFitRepository } from "../_shared/taste_fit/repository.ts";
+import {
+  type FitJudge,
+  fitJudgeForUser,
+} from "../_shared/taste_fit/service.ts";
 import { SupabaseLabelCandidateRepository } from "../_shared/label_pick/candidates.ts";
 import { AnthropicLabelJudge } from "../_shared/label_pick/judge.ts";
 import type { PhotoCheck } from "../_shared/label_find/find.ts";
@@ -96,14 +111,41 @@ function checkFromEnv(): PhotoCheck | null {
   );
 }
 
+/** What the camera list's work is done with; the live ones by default. */
+export type FitListParts = {
+  judge: (userId: string) => FitJudge;
+  store: FitListStore;
+};
+
+function fitListPartsFromEnv(): FitListParts {
+  const { url, key } = serviceRoleEnv();
+  const fit = new SupabaseTasteFitRepository(url, key);
+  return {
+    judge: (userId) => fitJudgeForUser(fit, userId),
+    store: new SupabaseFitListStore(url, key),
+  };
+}
+
+function judgmentIdFrom(body: unknown): string {
+  const id = body && typeof body === "object"
+    ? (body as Partial<AddLabelToFitListRequest>).judgment_id as unknown
+    : undefined;
+  if (typeof id !== "string" || !UUID_PATTERN.test(id)) {
+    throw new SoolgyulHttpError(404, "judgment_not_found");
+  }
+  return id;
+}
+
 export async function handleLabelFindRequest(
   request: Request,
   catalog?: LabelCatalog,
   check?: PhotoCheck | null,
-  // The answer is catalog drinks, nothing of the member's, and every photo
-  // waits on this check: the session is told by its signature.
+  // The answer is catalog drinks, and every photo waits on this check: the
+  // session is told by its signature. The list's own writes check the
+  // account in the database.
   resolveAuth: (request: Request) => Promise<TasteCardAuthContext | null> =
     resolveCallerBySignature,
+  fitList?: FitListParts,
 ): Promise<Response> {
   const early = answerBeforeWork(request, ["POST"]);
   if (early !== null) return early;
@@ -112,7 +154,10 @@ export async function handleLabelFindRequest(
     if (auth === null) {
       throw new SoolgyulHttpError(401, "authorization_required");
     }
-    const asked = requestFrom(await readJsonBody(request, MAX_BODY_BYTES));
+    const listing = new URL(request.url).pathname.endsWith("/list");
+    const body = await readJsonBody(request, MAX_BODY_BYTES);
+    const judgmentId = listing ? judgmentIdFrom(body) : null;
+    const asked = requestFrom(body);
     const started = Date.now();
     const answer: FindLabelDrinksResponse = await findLabelDrinks(
       catalog ?? catalogFromEnv(),
@@ -132,7 +177,29 @@ export async function handleLabelFindRequest(
       drinks: answer.drinks.length,
       ms: Date.now() - started,
     }));
-    return jsonResponse(request, 200, answer);
+    if (judgmentId === null) return jsonResponse(request, 200, answer);
+    const parts = fitList ?? fitListPartsFromEnv();
+    // Only a drink the server is sure of joins the list. The find or miss
+    // is counted while the list is made.
+    const sure = answer.state === "sure" ? answer.drinks[0] ?? null : null;
+    const query = answer.queries.join(" ");
+    const counted = sure !== null
+      ? parts.store.record(auth.user_id, "label_match", sure.id, query)
+      : query !== ""
+      ? parts.store.record(auth.user_id, "label_miss", null, query)
+      : Promise.resolve();
+    const [list]: [FitList, void] = await Promise.all([
+      fitListAdding(
+        parts.judge(auth.user_id),
+        parts.store,
+        auth.user_id,
+        judgmentId,
+        "bottle",
+        sure === null ? [] : [sure.id],
+      ),
+      counted,
+    ]);
+    return jsonResponse(request, 200, list);
   } catch (error) {
     return errorResponse(request, error);
   }

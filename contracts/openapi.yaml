@@ -330,17 +330,21 @@ paths:
         default: { $ref: '#/components/responses/Failure' }
   /functions/v1/photo-drinks:
     post:
-      operationId: findDrinksOnPhoto
-      summary: The catalog drinks a photo of a list of drinks names, from the lines the phone read off it.
+      operationId: addPhotoToFitList
+      summary: >
+        Adds the catalog drinks a photo of a list of drinks names (a menu, a
+        shopping app's cart) to the member's list of one judgment, from the
+        lines the phone read off it; the list as it stands after.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [kind, lines]
+              required: [judgment_id, kind, lines]
               additionalProperties: false
               properties:
+                judgment_id: { type: string, format: uuid, description: The list the app made an id for when the judgment began. }
                 kind: { $ref: '#/components/schemas/PhotoList' }
                 lines:
                   type: array
@@ -349,10 +353,10 @@ paths:
                   items: { $ref: '#/components/schemas/PhotoLine' }
       responses:
         '200':
-          description: The drinks found and the names nothing sure was found for.
+          description: The list with the drinks the photo named.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/PhotoDrinksAnswer' }
+              schema: { $ref: '#/components/schemas/FitList' }
         default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_get_my_saved_drinks:
     post:
@@ -506,36 +510,75 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/LabelFindAnswer' }
         default: { $ref: '#/components/responses/Failure' }
-  /functions/v1/keep-fit-judgment:
+  /functions/v1/label-find/list:
     post:
-      operationId: keepMyFitJudgment
+      operationId: addLabelToFitList
       summary: >
-        Keeps a camera or album judgment's list, as a new judgment or as the
-        given one's grown list: of the drinks found, those the server's
-        verdicts show.
+        Adds the drink a photo of a bottle shows to the member's list of one
+        camera judgment, from the lines the phone read off it and the
+        bottle's photo; the list as it stands after. The server finds the
+        drink, has a model check it against the photo, and keeps it only
+        when it is sure; the photo is kept nowhere.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [source, drink_ids]
+              required: [judgment_id, lines, cut]
               additionalProperties: false
               properties:
-                source: { $ref: '#/components/schemas/FitJudgmentSource' }
-                drink_ids:
+                judgment_id: { type: string, format: uuid, description: The list the app made an id for when the judgment began. }
+                lines:
                   type: array
-                  minItems: 1
                   maxItems: 400
-                  description: Every drink the list holds, in the order found; the first hundred kept are kept.
-                  items: { type: string, format: uuid }
-                judgment_id: { type: [string, 'null'], format: uuid }
+                  items: { $ref: '#/components/schemas/LabelLine' }
+                cut: { type: boolean, description: The lines are of one bottle cut out of a photo of several. }
+                photo:
+                  type: [string, 'null']
+                  maxLength: 286720
+                  description: The bottle as a base64 JPEG; null or left out when the phone could not make it.
       responses:
         '200':
-          description: The judgment's id; null when none of the drinks is kept.
+          description: The list with the drink the photo showed, if any.
           content:
             application/json:
-              schema: { type: [string, 'null'], format: uuid }
+              schema: { $ref: '#/components/schemas/FitList' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/fit-list:
+    get:
+      operationId: getMyFitList
+      summary: One of the member's judgments, its list as the cards stand now.
+      parameters:
+        - { name: judgment_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitList' }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: addDrinkToFitList
+      summary: Adds a drink the member picked by name to the list of one judgment; the list as it stands after.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [judgment_id, source, drink_id]
+              additionalProperties: false
+              properties:
+                judgment_id: { type: string, format: uuid, description: The list the app made an id for when the judgment began. }
+                source: { $ref: '#/components/schemas/FitJudgmentSource' }
+                drink_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The list with the drink.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitList' }
         default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_get_app_gate:
     post:
@@ -1944,19 +1987,6 @@ components:
         text: { type: string, maxLength: 200 }
         left: { type: number, minimum: 0, maximum: 1 }
         top: { type: number, minimum: 0, maximum: 1 }
-    PhotoDrinksAnswer:
-      type: object
-      required: [found, missed]
-      additionalProperties: false
-      properties:
-        found:
-          type: array
-          description: The drinks, in the order the photo lists them, each once.
-          items: { $ref: '#/components/schemas/Drink' }
-        missed:
-          type: array
-          description: The names the catalog holds no sure drink for, each once.
-          items: { type: string }
     SavedDrinksAnswer:
       type: object
       required: [total, drinks]
@@ -1985,6 +2015,30 @@ components:
       properties:
         total: { type: integer, minimum: 0 }
         judgments: { type: array, items: { $ref: '#/components/schemas/FitJudgmentEntry' } }
+    FitListRow:
+      type: object
+      required: [drink, verdict]
+      additionalProperties: false
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+        verdict: { $ref: '#/components/schemas/TasteFitVerdict' }
+    FitList:
+      type: object
+      description: >
+        The drinks one camera, menu or album judgment found, as a list shows
+        them: only those with a face, best fit first.
+      required: [judgment_id, revision, has_cards, no_cards_note, rows, left_out]
+      additionalProperties: false
+      properties:
+        judgment_id: { type: string, format: uuid }
+        revision:
+          type: integer
+          minimum: 0
+          description: Goes up with every drink or photo added; of two answers about one list, the higher is the newer.
+        has_cards: { type: boolean, description: Whether the member has a card to judge by. }
+        no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
+        rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+        left_out: { type: boolean, description: Drinks were found that the list does not show, of a kind the member has not recorded. }
     DiscoveryEvent:
       description: What a reader did while looking for a drink.
       type: string

@@ -11,6 +11,8 @@ import {
 import type { LabelJudge } from "../../_shared/label_pick/judge.ts";
 import { handleLabelFindRequest } from "../../label-find/index.ts";
 import { candidate, drink, FakeLabelCatalog, line } from "./helpers.ts";
+import type { FitListRow } from "../../_shared/contract/api.g.ts";
+import { judgeBy, JUDGMENT, MemoryFitListStore } from "../fit_list/fakes.ts";
 
 const PHOTO = "/9j/4AAQSkZJRg==";
 const GRANT_12 = "11111111-1111-4111-8111-111111111111";
@@ -251,4 +253,62 @@ Deno.test("label find: the endpoint answers a signed-in member and refuses anyon
   );
   same((await withPhoto.json()).state, "sure");
   same(checked.asked.length, 1);
+});
+
+function listCall(body: unknown): Request {
+  return new Request("https://example.test/functions/v1/label-find/list", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+Deno.test("label find: at /list the drink the server is sure of joins the member's camera list, which is answered whole, and the find or miss is counted", async () => {
+  const member = () => Promise.resolve({ user_id: "member" });
+  const catalog = () =>
+    new FakeLabelCatalog({ "GLENGRANT": [grant12.drink] }, [grant12, grant10]);
+  const store = new MemoryFitListStore();
+  const fitList = { judge: () => judgeBy({ [GRANT_12]: "star" }), store };
+  const wire = label.map((one) => ({ ...one }));
+
+  const found = await handleLabelFindRequest(
+    listCall({ judgment_id: JUDGMENT, lines: wire, cut: false, photo: PHOTO }),
+    catalog(),
+    checkSaying(GRANT_12).check,
+    member,
+    fitList,
+  );
+  same(found.status, 200);
+  const list = await found.json();
+  same(list.rows.map((row: FitListRow) => row.drink.id), [GRANT_12]);
+  same(store.lists.get(JUDGMENT)?.source, "bottle");
+
+  // The model says the photo is none of them: nothing joins.
+  const missed = await handleLabelFindRequest(
+    listCall({ judgment_id: JUDGMENT, lines: wire, cut: false, photo: PHOTO }),
+    catalog(),
+    checkSaying(null).check,
+    member,
+    fitList,
+  );
+  same((await missed.json()).rows.length, 1);
+  same(store.recorded, [
+    {
+      user: "member",
+      kind: "label_match",
+      drink: GRANT_12,
+      query: "GLENGRANT",
+    },
+    { user: "member", kind: "label_miss", drink: null, query: "GLENGRANT" },
+  ]);
+
+  const unlisted = await handleLabelFindRequest(
+    listCall({ judgment_id: "nope", lines: wire, cut: false }),
+    catalog(),
+    null,
+    member,
+    fitList,
+  );
+  same(unlisted.status, 404);
+  same(await unlisted.json(), { error_code: "judgment_not_found" });
 });

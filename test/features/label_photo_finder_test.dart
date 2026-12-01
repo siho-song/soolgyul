@@ -73,11 +73,9 @@ class _Server extends FakeCatalog {
 
 Future<LabelDrinks> _find(
   CatalogSearchGateway catalog,
-  LabelTextRecognizer recognizer, {
-  bool checksAsFound = true,
-}) => LabelPhotoFinder(
+  LabelTextRecognizer recognizer,
+) => LabelPhotoFinder(
   catalog,
-  checksAsFound: checksAsFound,
 ).readAndFind(recognizer, labelPhotoPath, current: () => true, onRead: (_) {});
 
 void main() {
@@ -148,45 +146,20 @@ void main() {
     expect(found.queries, isEmpty);
   });
 
-  group('a photo checked only when its drinks are asked for', () {
-    test(
-      'is asked without its photo first, and with it when checked',
-      () async {
-        final server = _Server(() => _doubleWood.id);
-        final finder = LabelPhotoFinder(server, checksAsFound: false);
-        late LabelPhotoRead kept;
-        final found = await finder.readAndFind(
-          FakeBottleReader(const <BottleCut>[]),
-          labelPhotoPath,
-          current: () => true,
-          onRead: (read) => kept = read,
-        );
-        expect(server.asked.single.photoBytes, isNull);
-        expect(found.drinks, hasLength(2));
-
-        final checked = await finder.checked(found, kept);
-        expect(server.asked.last.photoBytes, 2);
-        expect(checked.drinks, <CatalogDrink>[_doubleWood]);
-      },
+  test('the camera\'s reader only reads: the text and the bottle\'s photo, '
+      'and nothing asked of the server', () async {
+    final read = await const LabelPhotoReader().read(
+      FakeBottleReader(const <BottleCut>[]),
+      labelPhotoPath,
+      current: () => true,
     );
-
-    test('a check that fails leaves the first answer, and a label that '
-        'found nothing is not checked', () async {
-      final server = _Server(() => throw const CatalogSearchException());
-      final finder = LabelPhotoFinder(server, checksAsFound: false);
-      late LabelPhotoRead kept;
-      final found = await finder.readAndFind(
-        FakeBottleReader(const <BottleCut>[]),
-        labelPhotoPath,
-        current: () => true,
-        onRead: (read) => kept = read,
-      );
-
-      expect(await finder.checked(found, kept), same(found));
-      final asked = server.asked.length;
-      await finder.checked(LabelDrinks.nothing, kept);
-      expect(server.asked, hasLength(asked));
-    });
+    expect(read.lines, isNotEmpty);
+    expect(read.cut, isFalse);
+    expect((await read.bottlePhoto)?.length, 2);
+    expect(
+      read.wire.map((line) => line.text),
+      read.lines.map((line) => line.text),
+    );
   });
 
   test('a session shows the checked drink alone, and a miss as a label '

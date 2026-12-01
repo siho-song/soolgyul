@@ -112,25 +112,6 @@ Deno.test("a drink's category and photo are decided by the server", async () => 
       "the photo, relative to the server",
     );
     if (!red.region) throw new Error("the region has no name");
-
-    // The photo-drinks function reads the drinks it found in its order.
-    const { rows: listed } = await db.query<{ drinks: Drink[] }>(
-      "select public.soolgyul_catalog_drinks($1::uuid[]) as drinks",
-      [[JOHNNIE, HIDDEN, RED, JOHNNIE]],
-    );
-    same(
-      listed[0].drinks.map((drink) => drink.id),
-      [JOHNNIE, RED],
-      "published drinks in order, each once",
-    );
-    await asRole(db, "anon", null, async () => {
-      const refused = await refusal(() =>
-        db.query("select public.soolgyul_catalog_drinks($1::uuid[])", [[RED]])
-      );
-      if (!refused?.includes("permission denied")) {
-        throw new Error(`the server's read was open: ${refused}`);
-      }
-    });
   } finally {
     await db.close();
   }

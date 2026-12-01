@@ -13,11 +13,8 @@ import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_tap_slop.dart';
-import '../../catalog/data/catalog_drink.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../data/fit_judgments.dart';
-import '../data/taste_fit_gateway.dart';
-import '../data/taste_fit_verdict.dart';
 import 'label_results_screen.dart';
 import 'taste_fit_search_screen.dart' show TasteFitSelection;
 
@@ -44,78 +41,70 @@ String fitJudgmentMeta(FitJudgment judgment) =>
     '${judgment.source.label} · ${formatDotDate(judgment.judgedAt)}';
 
 /// Opens [judgment]'s list again over the page: its drinks ranked by the
-/// faces the member's cards give them now. It takes no more photos and no
-/// name search; a drink opens its fit page through [onSelect].
+/// faces the member's cards give them now, as the server answers it. It
+/// takes no more photos and no name search; a drink opens its fit page
+/// through [onSelect].
 Future<void> openFitJudgment(
   BuildContext context, {
   required FitJudgment judgment,
+  required FitJudgmentLog log,
   required ValueChanged<TasteFitSelection> onSelect,
-  TasteFitGateway? tasteFitGateway,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
-    builder: (_) => FitJudgmentResults(
-      judgment: judgment,
-      onSelect: onSelect,
-      tasteFitGateway: tasteFitGateway,
-    ),
+    builder: (_) =>
+        FitJudgmentResults(judgment: judgment, log: log, onSelect: onSelect),
   ),
 );
 
 class FitJudgmentResults extends StatefulWidget {
   const FitJudgmentResults({
     required this.judgment,
+    required this.log,
     required this.onSelect,
-    this.tasteFitGateway,
     super.key,
   });
 
   final FitJudgment judgment;
+  final FitJudgmentLog log;
   final ValueChanged<TasteFitSelection> onSelect;
-  final TasteFitGateway? tasteFitGateway;
 
   @override
   State<FitJudgmentResults> createState() => _FitJudgmentResultsState();
 }
 
 class _FitJudgmentResultsState extends State<FitJudgmentResults> {
-  TasteFitResponse? _fit;
+  FitListView? _list;
+  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_judge());
+    unawaited(_load());
   }
 
-  /// The faces as the cards stand now; without them the drinks are listed
-  /// in the order found.
-  Future<void> _judge() async {
-    final gateway = widget.tasteFitGateway;
-    if (gateway == null) return;
+  Future<void> _load() async {
     try {
-      final fit = await gateway.judge(<String>[
-        for (final drink in widget.judgment.drinks) drink.id,
-      ]);
-      if (mounted) setState(() => _fit = fit);
-    } on TasteFitGatewayException {
-      // The drinks stay listed without faces.
+      final list = await widget.log.list(widget.judgment.id);
+      if (mounted) setState(() => _list = list);
+    } on FitListException {
+      if (mounted) setState(() => _failed = true);
     }
   }
 
-  void _select(CatalogDrink drink) {
-    final fit = _fit;
-    widget.onSelect((
-      drink: drink,
-      verdict: fit?.verdictFor(drink.id),
-      noCardsNote: fit?.noCardsNote,
-      judged: fit != null,
-    ));
-  }
+  void _select(FitListRowView row) => widget.onSelect((
+    drink: row.drink,
+    verdict: row.verdict,
+    noCardsNote: _list?.noCardsNote,
+    judged: true,
+  ));
 
   @override
   Widget build(BuildContext context) => LabelResultsScreen(
-    finds: widget.judgment.drinks,
-    fit: _fit,
+    rows: _list?.rows ?? const <FitListRowView>[],
+    // A list that could not be read says no drink could be judged.
+    leftOut: _failed || (_list?.leftOut ?? false),
+    checking: _list == null && !_failed ? 1 : 0,
     closeAsBack: true,
     onClose: () => Navigator.of(context).pop(),
     onSelect: _select,

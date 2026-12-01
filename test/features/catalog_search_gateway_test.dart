@@ -5,6 +5,8 @@ import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/catalog/data/contract_catalog_search_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/data/contract_saved_drinks_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/data/fit_judgments.dart';
 
 // The catalog comes through the contract's operations: every drink is the
 // contract's Drink, its category and photo decided by the server, and what
@@ -208,51 +210,73 @@ void main() {
     expect(reported, hasLength(3));
   });
 
-  group('the photo drinks', () {
-    test('are asked with the read lines within the contract\'s limits, and '
-        'answer the drinks and names the server found', () async {
-      server.answer = (_) => <String, Object?>{
-        'found': <Object?>[_drink('dassai-39', '닷사이 준마이 다이긴죠 39')],
-        'missed': <String>['츠루우메 나츠미캉'],
-      };
+  group('a judgment\'s list', () {
+    late ContractSavedDrinksGateway lists;
+    setUp(() => lists = ContractSavedDrinksGateway(server.api));
 
-      final named = await gateway.drinksOnPhoto(<PhotoLine>[
-        const PhotoLine(text: '닷사이 39', left: 0.4, top: 0.2),
-        PhotoLine(text: 'x' * 250, left: -0.1, top: 1.2),
-      ], PhotoList.cart);
-
-      expect(
-        <String>[for (final drink in named.found) drink.displayName],
-        <String>['닷사이 준마이 다이긴죠 39'],
+    test('sends a label with the bottle\'s photo once, and shows the list in '
+        'the server\'s order', () async {
+      server.answer = (_) => _fitList(2);
+      final list = await lists.addLabel(
+        'j',
+        const <LabelLine>[
+          LabelLine(
+            text: 'ARDBEG',
+            left: 0,
+            top: 0,
+            width: 1,
+            height: 0.1,
+            confidence: 1,
+          ),
+        ],
+        cut: true,
+        photo: Uint8List.fromList(const <int>[0xFF, 0xD8]),
       );
-      expect(named.missed, <String>['츠루우메 나츠미캉']);
       expect(
-        server.calls.single,
+        <String>[for (final row in list.rows) row.drink.id],
+        <String>['b', 'a'],
+      );
+      expect([list.revision, list.leftOut], [2, true]);
+      expect(server.calls.single.$1, 'label-find/list');
+      expect(server.calls.single.$2['judgment_id'], 'j');
+      expect(server.calls.single.$2['photo'], '/9g=');
+    });
+
+    test('a photo\'s lines go within the contract\'s limits, and a drink '
+        'and a reopened list by their own operations', () async {
+      server.answer = (_) => _fitList(1);
+      await lists.addPhoto('j', PhotoList.cart, <PhotoLine>[
+        PhotoLine(text: 'x' * 250, left: -0.1, top: 1.2),
+      ]);
+      await lists.addDrink('j', FitJudgmentSource.album, 'a');
+      await lists.list('j');
+      expect(server.calls, <Matcher>[
         _call('photo-drinks', <String, Object?>{
+          'judgment_id': 'j',
           'kind': 'cart',
           'lines': <Map<String, Object?>>[
-            <String, Object?>{'text': '닷사이 39', 'left': 0.4, 'top': 0.2},
             <String, Object?>{'text': 'x' * 200, 'left': 0, 'top': 1},
           ],
         }),
-      );
+        _call('fit-list', <String, Object?>{
+          'judgment_id': 'j',
+          'source': 'album',
+          'drink_id': 'a',
+        }),
+        _call('fit-list', const <String, Object?>{}),
+      ]);
     });
 
-    test('give no answer when the server refuses, and report only an '
-        'answer that is not one', () async {
+    test('a refusal or a broken answer is a failed list, and only the broken '
+        'one is reported', () async {
       final reported = <Object>[];
       addTearDown(captureErrorReports((error, _, _) => reported.add(error)));
       for (final reply in <Object?>[
-        const ApiFailure('authorization_required'),
+        const ApiFailure('judgment_not_found'),
         <String, Object?>{'error_code': 'internal_error'},
       ]) {
         server.answer = (_) => reply;
-        await expectLater(
-          gateway.drinksOnPhoto(<PhotoLine>[
-            const PhotoLine(text: '닷사이', left: 0, top: 0),
-          ], PhotoList.menu),
-          throwsA(isA<PhotoDrinksException>()),
-        );
+        await expectLater(lists.list('j'), throwsA(isA<FitListException>()));
       }
       expect(reported.single, isA<TypeError>());
     });
@@ -264,3 +288,36 @@ Matcher _call(String name, Map<String, Object?> body) =>
     isA<(String, Map<String, Object?>)>()
         .having((call) => call.$1, 'route', name)
         .having((call) => call.$2, 'body', body);
+
+/// One verdict as the server answers it.
+Map<String, Object?> _verdict(String id, String badge, int rank) =>
+    <String, Object?>{
+      'drink_id': id,
+      'badge': badge,
+      'shown': true,
+      'rank': rank,
+      'headline': '',
+      'tags': <String>[],
+      'sentence': '',
+      'levels': <String, int>{},
+      'facts': <Object?>[],
+    };
+
+/// The list as the server answers it, its rows in its order.
+Map<String, Object?> _fitList(int revision) => <String, Object?>{
+  'judgment_id': 'j',
+  'revision': revision,
+  'has_cards': true,
+  'no_cards_note': null,
+  'left_out': true,
+  'rows': <Object?>[
+    <String, Object?>{
+      'drink': _drink('b', '나중에 찾은 술'),
+      'verdict': _verdict('b', 'star', 0),
+    },
+    <String, Object?>{
+      'drink': _drink('a', '먼저 찾은 술'),
+      'verdict': _verdict('a', 'caution', 3),
+    },
+  ],
+};

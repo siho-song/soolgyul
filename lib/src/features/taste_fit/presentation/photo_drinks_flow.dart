@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/errors/error_report.dart';
+import '../../../core/ids.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_top_bar.dart';
-import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../data/fit_judgments.dart';
@@ -17,7 +17,6 @@ import '../data/label_layout.dart';
 import '../data/label_photo_picker.dart';
 import '../data/label_text_recognizer.dart';
 import '../data/taste_fit_gateway.dart';
-import '../data/taste_fit_verdict.dart';
 import 'label_camera_screen.dart';
 import 'label_results_screen.dart';
 import 'label_scan_flow.dart'
@@ -63,13 +62,12 @@ Future<void> openPhotoDrinksFlow(
   BuildContext context, {
   required PhotoList list,
   required CatalogSearchGateway catalogSearchGateway,
-  required PhotoDrinksSearch photoDrinks,
   required ListPhotoReader reader,
+  required FitJudgmentLog judgments,
   required ValueChanged<TasteFitSelection> onSelect,
   PhotoListPicker? pickPhotos,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
-  FitJudgmentLog? judgments,
 }) async {
   final navigator = Navigator.of(context);
   final PhotoListPicker pick =
@@ -90,7 +88,6 @@ Future<void> openPhotoDrinksFlow(
         list: list,
         photos: photos,
         catalogSearchGateway: catalogSearchGateway,
-        photoDrinks: photoDrinks,
         reader: reader,
         pickPhotos: pick,
         onSelect: onSelect,
@@ -103,19 +100,17 @@ Future<void> openPhotoDrinksFlow(
 }
 
 /// The home's camera: one bottle's label at a time, or a menu, as the
-/// member picks over the shutter ([LabelScanFlow]). Without [photoDrinks]
-/// it reads bottles only. A menu's photos go on to the drinks they name
-/// ([PhotoDrinksFlow]) in the camera's place.
+/// member picks over the shutter ([LabelScanFlow]). A menu's photos go on
+/// to the drinks they name ([PhotoDrinksFlow]) in the camera's place.
 Future<void> openScanCamera(
   BuildContext context, {
   required CatalogSearchGateway catalogSearchGateway,
   required LabelTextRecognizer recognizer,
   required ListPhotoReader reader,
+  required FitJudgmentLog judgments,
   required ValueChanged<TasteFitSelection> onSelect,
-  PhotoDrinksSearch? photoDrinks,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
-  FitJudgmentLog? judgments,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
@@ -126,30 +121,26 @@ Future<void> openScanCamera(
       tasteFitGateway: tasteFitGateway,
       discoveryEvents: discoveryEvents,
       judgments: judgments,
-      onMenuPhotos: switch (photoDrinks) {
-        final photoDrinks? => (photos) {
-          // Taken before the camera's page goes.
-          final navigator = Navigator.of(camera);
-          navigator.pushReplacement(
-            MaterialPageRoute<void>(
-              fullscreenDialog: true,
-              builder: (_) => PhotoDrinksFlow(
-                list: PhotoList.menu,
-                photos: photos,
-                catalogSearchGateway: catalogSearchGateway,
-                photoDrinks: photoDrinks,
-                reader: reader,
-                pickPhotos: ({bool more = false}) =>
-                    shootMenu(navigator, more: more),
-                onSelect: onSelect,
-                tasteFitGateway: tasteFitGateway,
-                discoveryEvents: discoveryEvents,
-                judgments: judgments,
-              ),
+      onMenuPhotos: (photos) {
+        // Taken before the camera's page goes.
+        final navigator = Navigator.of(camera);
+        navigator.pushReplacement(
+          MaterialPageRoute<void>(
+            fullscreenDialog: true,
+            builder: (_) => PhotoDrinksFlow(
+              list: PhotoList.menu,
+              photos: photos,
+              catalogSearchGateway: catalogSearchGateway,
+              reader: reader,
+              pickPhotos: ({bool more = false}) =>
+                  shootMenu(navigator, more: more),
+              onSelect: onSelect,
+              tasteFitGateway: tasteFitGateway,
+              discoveryEvents: discoveryEvents,
+              judgments: judgments,
             ),
-          );
-        },
-        null => null,
+          ),
+        );
       },
     ),
   ),
@@ -270,23 +261,22 @@ class _MenuCameraState extends State<MenuCamera> {
 
 /// The drinks photos of a list of them name (a menu, a shopping app's
 /// cart or deal list), from reading them to the list: the phone reads each
-/// photo's lines, the server names the catalog drinks in them, and they
-/// are listed best fit first on the label camera's list, with the names no
-/// drink was found for under them. 더 찍기 (a menu) or 다른 사진 (a cart)
-/// adds what more photos name; 검색 adds a drink by its name. Closing the
-/// list asks first.
+/// photo's lines and sends them; the server names the catalog drinks in
+/// them, adds them to this judgment's list and answers the list, which the
+/// label camera's list shows as it comes. 더 찍기 (a menu) or 다른 사진 (a
+/// cart) adds what more photos name; 검색 adds a drink by its name. Closing
+/// the list asks first.
 class PhotoDrinksFlow extends StatefulWidget {
   const PhotoDrinksFlow({
     required this.list,
     required this.photos,
     required this.catalogSearchGateway,
-    required this.photoDrinks,
     required this.reader,
     required this.pickPhotos,
+    required this.judgments,
     required this.onSelect,
     this.tasteFitGateway,
     this.discoveryEvents,
-    this.judgments,
     super.key,
   });
 
@@ -294,8 +284,9 @@ class PhotoDrinksFlow extends StatefulWidget {
 
   /// The photos read first, oldest first.
   final List<XFile> photos;
+
+  /// The name search of 검색.
   final CatalogSearchGateway catalogSearchGateway;
-  final PhotoDrinksSearch photoDrinks;
   final ListPhotoReader reader;
   final PhotoListPicker pickPhotos;
 
@@ -305,8 +296,8 @@ class PhotoDrinksFlow extends StatefulWidget {
 
   final DiscoveryEventGateway? discoveryEvents;
 
-  /// Keeps the list on 최근 스캔한 술 as it grows; `null` keeps nothing.
-  final FitJudgmentLog? judgments;
+  /// The judgment's list, held by the server, which 최근 스캔한 술 shows.
+  final FitJudgmentLog judgments;
 
   @override
   State<PhotoDrinksFlow> createState() => _PhotoDrinksFlowState();
@@ -324,18 +315,14 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   /// Whether a list stands behind the reading (다른 사진).
   bool _listed = false;
 
-  List<CatalogDrink> _finds = const <CatalogDrink>[];
-  TasteFitResponse? _fit;
+  /// The judgment's list as the server last answered it.
+  FitListView? _list;
 
   /// Goes up with every reading, so a reading left behind lists nothing.
   int _run = 0;
 
-  /// This judgment on 최근 스캔한 술.
-  late final FitJudgmentRecord? _judgment = widget.judgments?.start(
-    widget.list == PhotoList.menu
-        ? FitJudgmentSource.menu
-        : FitJudgmentSource.album,
-  );
+  /// The id this judgment's list is kept under.
+  final String _judgmentId = createUuidV4();
 
   @override
   void initState() {
@@ -345,9 +332,8 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
 
   bool _current(int run) => mounted && run == _run;
 
-  /// Reads [photos] and lists what they name, in the order taken. The
-  /// phone reads one photo at a time; each is sent to the server as soon
-  /// as it is read.
+  /// Reads [photos] and sends each to the server as soon as it is read;
+  /// the list shows the newest answer once all are answered.
   Future<void> _read(List<XFile> photos) async {
     final run = ++_run;
     setState(() {
@@ -357,30 +343,24 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       _failed = false;
     });
     try {
-      final asked = <Future<PhotoDrinks>>[];
+      final asked = <Future<FitListView?>>[];
       for (final photo in photos) {
         final lines = await _lines(photo);
         if (!_current(run)) return;
         setState(() => _readCount += 1);
         // Its failure waits for the others to be read before it is told.
-        asked.add(_named(lines)..ignore());
+        asked.add(_send(lines)..ignore());
       }
-      final named = await Future.wait(asked);
+      final lists = await Future.wait(asked);
       if (!_current(run)) return;
-      final added = await _known(<CatalogDrink>[
-        for (final one in named) ...one.found,
-      ]);
-      if (!_current(run)) return;
-      if (added == null) {
-        setState(() => _failed = true);
-        return;
-      }
       setState(() {
-        _add(added);
+        for (final list in lists) {
+          _take(list);
+        }
         _listed = true;
         _reading = false;
       });
-    } on PhotoDrinksException {
+    } on FitListException {
       if (_current(run)) setState(() => _failed = true);
     } catch (error, stack) {
       reportError(error, stack, where: 'photo drinks');
@@ -397,46 +377,21 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     }
   }
 
-  Future<PhotoDrinks> _named(List<ReadLine> lines) async {
-    if (lines.isEmpty) {
-      return const PhotoDrinks(found: <CatalogDrink>[], missed: <String>[]);
-    }
-    return widget.photoDrinks.drinksOnPhoto(<PhotoLine>[
+  /// The list after the photo read as [lines]; `null` for a photo that
+  /// read nothing.
+  Future<FitListView?> _send(List<ReadLine> lines) async {
+    if (lines.isEmpty) return null;
+    return widget.judgments.addPhoto(_judgmentId, widget.list, <PhotoLine>[
       for (final line in lines)
         PhotoLine(text: line.text, left: line.left, top: line.top),
-    ], widget.list);
+    ]);
   }
 
-  /// The drinks of [drinks] not listed yet with their verdicts; `null`
-  /// when the verdicts did not come.
-  Future<({List<CatalogDrink> drinks, TasteFitResponse? fit})?> _known(
-    List<CatalogDrink> drinks,
-  ) async {
-    final listed = <String>{for (final drink in _finds) drink.id};
-    final added = <CatalogDrink>[
-      for (final drink in drinks)
-        if (listed.add(drink.id)) drink,
-    ];
-    final ids = <String>[for (final drink in added) drink.id];
-    if (ids.isEmpty) return (drinks: added, fit: null);
-    TasteFitResponse? fit;
-    if (widget.tasteFitGateway case final gateway?) {
-      try {
-        fit = await gateway.judge(ids);
-      } on TasteFitGatewayException {
-        return null;
-      }
-    }
-    return (drinks: added, fit: fit);
-  }
-
-  /// Puts [known] at the end of the list; called while the state is set.
-  void _add(({List<CatalogDrink> drinks, TasteFitResponse? fit}) known) {
-    _finds = <CatalogDrink>[..._finds, ...known.drinks];
-    if (known.fit case final judged?) {
-      _fit = judged.after(_fit);
-    }
-    _judgment?.keep(_finds);
+  /// Takes [list] when it is newer than the one held; called while the
+  /// state is set.
+  void _take(FitListView? list) {
+    if (list == null) return;
+    _list = _list?.newer(list) ?? list;
   }
 
   Future<void> _more() async {
@@ -445,18 +400,17 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     await _read(photos);
   }
 
-  void _select(CatalogDrink drink) {
-    final fit = _fit;
+  void _select(FitListRowView row) {
     widget.discoveryEvents?.record(
       DiscoveryEvent.fitView,
       DiscoverySurface.tasteFit,
-      drinkId: drink.id,
+      drinkId: row.drink.id,
     );
     widget.onSelect((
-      drink: drink,
-      verdict: fit?.verdictFor(drink.id),
-      noCardsNote: fit?.noCardsNote,
-      judged: fit != null,
+      drink: row.drink,
+      verdict: row.verdict,
+      noCardsNote: _list?.noCardsNote,
+      judged: true,
     ));
   }
 
@@ -483,17 +437,25 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     );
     if (chosen == null || !mounted) return;
     final drink = chosen.drink;
-    if (_finds.any((find) => find.id == drink.id)) {
+    if (_list?.holds(drink.id) ?? false) {
       showAppSnackBar(context, labelSearchListedNotice);
       return;
     }
-    final known = await _known(<CatalogDrink>[drink]);
-    if (!mounted) return;
-    if (known == null) {
-      showAppSnackBar(context, tasteFitJudgeFailedMessage);
+    final FitListView list;
+    try {
+      list = await widget.judgments.addDrink(
+        _judgmentId,
+        widget.list == PhotoList.menu
+            ? FitJudgmentSource.menu
+            : FitJudgmentSource.album,
+        drink.id,
+      );
+    } on FitListException {
+      if (mounted) showAppSnackBar(context, tasteFitJudgeFailedMessage);
       return;
     }
-    setState(() => _add(known));
+    if (!mounted) return;
+    setState(() => _take(list));
     showAppSnackBar(context, labelSearchAddedNotice(drink.displayName));
   }
 
@@ -557,8 +519,8 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
               onRetry: () => unawaited(_read(_photos)),
             )
           : LabelResultsScreen(
-              finds: _finds,
-              fit: _fit,
+              rows: _list?.rows ?? const <FitListRowView>[],
+              leftOut: _list?.leftOut ?? false,
               moreLabel: menu ? labelResultsMoreLabel : photoDrinksMoreLabel,
               moreIcon: menu ? AppIconAsset.camera : AppIconAsset.photoUpload,
               noneNote: menu ? menuDrinksNoneNote : photoDrinksNoneNote,

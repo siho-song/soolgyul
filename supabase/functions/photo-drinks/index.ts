@@ -21,14 +21,23 @@ import {
   type PhotoKind,
   type ReadLine,
 } from "../_shared/photo_drinks/model.ts";
-import {
-  findPhotoDrinks,
-  type PhotoDrink,
-} from "../_shared/photo_drinks/service.ts";
+import { findPhotoDrinks } from "../_shared/photo_drinks/service.ts";
 import type {
-  FindDrinksOnPhotoRequest,
-  FindDrinksOnPhotoResponse,
+  AddPhotoToFitListRequest,
+  FitJudgmentSource,
+  FitList,
 } from "../_shared/contract/api.g.ts";
+import { UUID_PATTERN } from "../_shared/contract.ts";
+import {
+  fitListAdding,
+  type FitListStore,
+  SupabaseFitListStore,
+} from "../_shared/fit_list/list.ts";
+import { SupabaseTasteFitRepository } from "../_shared/taste_fit/repository.ts";
+import {
+  type FitJudge,
+  fitJudgeForUser,
+} from "../_shared/taste_fit/service.ts";
 
 /**
  * The contract's limits on a photo's lines. A long menu reads as 300 lines;
@@ -40,7 +49,7 @@ const MAX_BODY_BYTES = 120 * 1024;
 
 function linesFrom(body: unknown): ReadLine[] {
   const lines = body && typeof body === "object"
-    ? (body as Partial<FindDrinksOnPhotoRequest>).lines as unknown
+    ? (body as Partial<AddPhotoToFitListRequest>).lines as unknown
     : undefined;
   if (!Array.isArray(lines) || lines.length === 0 || lines.length > MAX_LINES) {
     throw new SoolgyulHttpError(400, "lines_invalid");
@@ -61,7 +70,7 @@ function linesFrom(body: unknown): ReadLine[] {
 
 function kindFrom(body: unknown): PhotoKind {
   const kind = body && typeof body === "object"
-    ? (body as Partial<FindDrinksOnPhotoRequest>).kind as unknown
+    ? (body as Partial<AddPhotoToFitListRequest>).kind as unknown
     : undefined;
   if (kind !== "menu" && kind !== "cart") {
     throw new SoolgyulHttpError(400, "kind_invalid");
@@ -84,40 +93,53 @@ function modelFromEnv(): PhotoDrinkModel {
   return new AnthropicPhotoDrinkModel(key);
 }
 
-/**
- * The contract's answer from the drinks a photo names: the catalog drinks
- * found, in the order listed and each once, and the names nothing sure was
- * found for, each once.
- */
-async function answerOf(
-  catalog: PhotoDrinkCatalog,
-  named: readonly PhotoDrink[],
-): Promise<FindDrinksOnPhotoResponse> {
-  const ids = named.flatMap(({ drink }) => drink ? [drink.id] : []);
-  const missed = [
-    ...new Set(
-      named.flatMap(({ name, drink }) =>
-        drink === null && name.trim() ? [name.trim()] : []
-      ),
-    ),
-  ];
-  return { found: await catalog.drinks(ids), missed };
+/** What the list's work is done with; the live ones by default. */
+export type FitListParts = {
+  judge: (userId: string) => FitJudge;
+  store: FitListStore;
+};
+
+function fitListPartsFromEnv(): FitListParts {
+  const { url, key } = serviceRoleEnv();
+  const fit = new SupabaseTasteFitRepository(url, key);
+  return {
+    judge: (userId) => fitJudgeForUser(fit, userId),
+    store: new SupabaseFitListStore(url, key),
+  };
 }
 
+function judgmentIdFrom(body: unknown): string {
+  const id = body && typeof body === "object"
+    ? (body as Partial<AddPhotoToFitListRequest>).judgment_id as unknown
+    : undefined;
+  if (typeof id !== "string" || !UUID_PATTERN.test(id)) {
+    throw new SoolgyulHttpError(404, "judgment_not_found");
+  }
+  return id;
+}
+
+/** The judgment a list of each kind is kept as: a menu's, or a cart's from the album. */
+const SOURCE_OF: Record<PhotoKind, FitJudgmentSource> = {
+  menu: "menu",
+  cart: "album",
+};
+
 /**
- * Tells a signed-in member which catalog drinks a photo of a list of them
- * names (a menu shot at a bar, a shopping app's cart), from the lines the
- * phone read off it and what kind of list the member said it is. The lines
- * go to the model and are kept nowhere.
+ * Adds the catalog drinks a photo of a list of them names (a menu shot at a
+ * bar, a shopping app's cart) to a signed-in member's list of one judgment,
+ * from the lines the phone read off it and what kind of list the member
+ * said it is, and answers the list. The lines go to the model and are kept
+ * nowhere.
  */
 export async function handlePhotoDrinksRequest(
   request: Request,
   catalog?: PhotoDrinkCatalog,
   model?: PhotoDrinkModel,
-  // The answer is catalog drinks, nothing of the member's: the session is
-  // told by its signature.
+  // The session is told by its signature; the list's own writes check the
+  // account in the database.
   resolveAuth: (request: Request) => Promise<TasteCardAuthContext | null> =
     resolveCallerBySignature,
+  fitList?: FitListParts,
 ): Promise<Response> {
   const early = answerBeforeWork(request, ["POST"]);
   if (early !== null) return early;
@@ -127,6 +149,7 @@ export async function handlePhotoDrinksRequest(
       throw new SoolgyulHttpError(401, "authorization_required");
     }
     const body = await readJsonBody(request, MAX_BODY_BYTES);
+    const judgmentId = judgmentIdFrom(body);
     const lines = linesFrom(body);
     const kind = kindFrom(body);
     const started = Date.now();
@@ -150,8 +173,19 @@ export async function handlePhotoDrinksRequest(
       ms: Date.now() - started,
       ...found.trace,
     }));
-    const answer = await answerOf(catalog ?? catalogFromEnv(), found.drinks);
-    return jsonResponse(request, 200, answer);
+    const parts = fitList ?? fitListPartsFromEnv();
+    const ids = [
+      ...new Set(found.drinks.flatMap(({ drink }) => drink ? [drink.id] : [])),
+    ];
+    const list: FitList = await fitListAdding(
+      parts.judge(auth.user_id),
+      parts.store,
+      auth.user_id,
+      judgmentId,
+      SOURCE_OF[kind],
+      ids,
+    );
+    return jsonResponse(request, 200, list);
   } catch (error) {
     return errorResponse(request, error);
   }

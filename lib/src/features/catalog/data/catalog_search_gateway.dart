@@ -5,8 +5,7 @@ import 'dart:typed_data';
 import '../../../core/contract/api.g.dart';
 import 'catalog_drink.dart';
 
-export '../../../core/contract/api.g.dart'
-    show LabelFindState, LabelLine, PhotoLine, PhotoList;
+export '../../../core/contract/api.g.dart' show LabelFindState, LabelLine;
 
 /// One page a search answered: the drinks, the line to show with them and
 /// whether another page follows, all as the server said.
@@ -67,30 +66,6 @@ class LabelDrinks {
 
   /// The label names a brand and not which bottle of it.
   bool get tied => state == LabelFindState.brand;
-}
-
-/// What a photo of a list of drinks names: the catalog drinks, in the
-/// order printed, and the names the catalog holds no sure drink for.
-class PhotoDrinks {
-  const PhotoDrinks({required this.found, required this.missed});
-
-  final List<CatalogDrink> found;
-  final List<String> missed;
-}
-
-/// A catalog that can also be given the lines read off a photo of a list
-/// of drinks and asked which drinks it names: its server has a model list
-/// them and pick among the catalog's candidates. Only the lines are sent,
-/// never the photo.
-abstract interface class PhotoDrinksSearch {
-  /// Throws [PhotoDrinksException] when the server gave no answer.
-  Future<PhotoDrinks> drinksOnPhoto(List<PhotoLine> lines, PhotoList list);
-}
-
-/// The server did not answer: nobody is signed in, the call failed, or it
-/// took too long.
-class PhotoDrinksException implements Exception {
-  const PhotoDrinksException();
 }
 
 class CatalogSearchException implements Exception, RewordedFailure {

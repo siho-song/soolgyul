@@ -505,11 +505,6 @@ export type PhotoLine = {
   top: number;
 };
 
-export type PhotoDrinksAnswer = {
-  found: Drink[];
-  missed: string[];
-};
-
 export type SavedDrinksAnswer = {
   total: number;
   drinks: Drink[];
@@ -527,6 +522,20 @@ export type FitJudgmentEntry = {
 export type FitJudgmentsAnswer = {
   total: number;
   judgments: FitJudgmentEntry[];
+};
+
+export type FitListRow = {
+  drink: Drink;
+  verdict: TasteFitVerdict;
+};
+
+export type FitList = {
+  judgment_id: string;
+  revision: number;
+  has_cards: boolean;
+  no_cards_note: string | null;
+  rows: FitListRow[];
+  left_out: boolean;
 };
 
 export type DiscoveryEvent =
@@ -836,11 +845,12 @@ export type JudgeTasteFitRequest = {
 };
 export type JudgeTasteFitResponse = TasteFitAnswer;
 
-export type FindDrinksOnPhotoRequest = {
+export type AddPhotoToFitListRequest = {
+  judgment_id: string;
   kind: PhotoList;
   lines: PhotoLine[];
 };
-export type FindDrinksOnPhotoResponse = PhotoDrinksAnswer;
+export type AddPhotoToFitListResponse = FitList;
 
 export type GetMySavedDrinksRequest = {
   p_offset?: number;
@@ -887,12 +897,26 @@ export type FindLabelDrinksRequest = {
 };
 export type FindLabelDrinksResponse = LabelFindAnswer;
 
-export type KeepMyFitJudgmentRequest = {
-  source: FitJudgmentSource;
-  drink_ids: string[];
-  judgment_id?: string | null;
+export type AddLabelToFitListRequest = {
+  judgment_id: string;
+  lines: LabelLine[];
+  cut: boolean;
+  photo?: string | null;
 };
-export type KeepMyFitJudgmentResponse = string | null;
+export type AddLabelToFitListResponse = FitList;
+
+export type GetMyFitListRequest = Record<string, never>;
+export type GetMyFitListQuery = {
+  judgment_id: string;
+};
+export type GetMyFitListResponse = FitList;
+
+export type AddDrinkToFitListRequest = {
+  judgment_id: string;
+  source: FitJudgmentSource;
+  drink_id: string;
+};
+export type AddDrinkToFitListResponse = FitList;
 
 export type GetAppGateRequest = {
   p_platform: AppPlatform;
