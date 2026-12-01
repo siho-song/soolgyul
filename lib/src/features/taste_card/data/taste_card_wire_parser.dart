@@ -149,6 +149,13 @@ abstract final class TasteCardWireParser {
     return TasteCardAnswers(revisable: revisable, answers: answers);
   }
 
+  /// The note of corrected answers, as `part=note` serves it.
+  static TasteCardNoteViewData? parseNotePreview(Object? value) {
+    final object = _record(value, r'$preview');
+    _requireFields(object, const <String>{'note'}, r'$preview');
+    return _parseNote(object['note'], r'$preview.note');
+  }
+
   static TasteCardSnapshotViewData _parseView(Object? value, String path) {
     final object = _record(value, path);
     _requireFields(object, const <String>{

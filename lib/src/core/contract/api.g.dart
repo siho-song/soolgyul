@@ -22,7 +22,8 @@ enum FailureCode {
   recordIdRequired('record_id_required'),
   activeAccountRequired('active_account_required'),
   noteInvalid('note_invalid'),
-  recordNotFound('record_not_found');
+  recordNotFound('record_not_found'),
+  catalogItemNotFound('catalog_item_not_found');
 
   const FailureCode(this.wire);
   final String wire;
@@ -318,6 +319,264 @@ enum CardTagKind {
       values.firstWhere((value) => value.wire == wire);
 }
 
+/// What a record of one drink asks, chosen by the server for the drink's category and kind: the aromas, the gauges of 맛 and 여운, and the look.
+class Questionnaire {
+  const Questionnaire({
+    required this.drinkId,
+    required this.version,
+    required this.aromas,
+    required this.aromaMenu,
+    required this.gauges,
+    required this.look,
+  });
+
+  factory Questionnaire.fromJson(Map<String, Object?> json) => Questionnaire(
+    drinkId: json['drink_id'] as String,
+    version: json['version'] as String,
+    aromas: [
+      for (final item in json['aromas'] as List<Object?>)
+        QuestionnaireAroma.fromJson(item as Map<String, Object?>),
+    ],
+    aromaMenu: [
+      for (final item in json['aroma_menu'] as List<Object?>)
+        AromaMenuGroup.fromJson(item as Map<String, Object?>),
+    ],
+    gauges: GaugeSheet.fromJson(json['gauges'] as Map<String, Object?>),
+    look: [
+      for (final item in json['look'] as List<Object?>)
+        LookChoice.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  final String drinkId;
+
+  /// The questionnaire's version, which the answers are sent under.
+  final String version;
+
+  /// Every aroma that may be picked, under the dictionary's word, in the dictionary's order.
+  final List<QuestionnaireAroma> aromas;
+
+  /// The aroma question's headings for the drink, each over its aromas in the order shown.
+  final List<AromaMenuGroup> aromaMenu;
+
+  final GaugeSheet gauges;
+
+  /// What the drink's kind may note of its look (colour, texture); empty for a kind that notes none.
+  final List<LookChoice> look;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drink_id': drinkId,
+    'version': version,
+    'aromas': aromas.map((item) => item.toJson()).toList(),
+    'aroma_menu': aromaMenu.map((item) => item.toJson()).toList(),
+    'gauges': gauges.toJson(),
+    'look': look.map((item) => item.toJson()).toList(),
+  };
+}
+
+class QuestionnaireAroma {
+  const QuestionnaireAroma({required this.key, required this.label});
+
+  factory QuestionnaireAroma.fromJson(Map<String, Object?> json) =>
+      QuestionnaireAroma(
+        key: json['key'] as String,
+        label: json['label'] as String,
+      );
+
+  /// The dictionary key the answer is stored under.
+  final String key;
+
+  /// The dictionary's word for it.
+  final String label;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+  };
+}
+
+class AromaMenuGroup {
+  const AromaMenuGroup({required this.title, required this.aromaKeys});
+
+  factory AromaMenuGroup.fromJson(Map<String, Object?> json) => AromaMenuGroup(
+    title: json['title'] as String,
+    aromaKeys: [
+      for (final item in json['aroma_keys'] as List<Object?>) item as String,
+    ],
+  );
+
+  final String title;
+
+  final List<String> aromaKeys;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'title': title,
+    'aroma_keys': aromaKeys,
+  };
+}
+
+/// The gauges the drink is asked, in the sheet's order.
+class GaugeSheet {
+  const GaugeSheet({required this.palate, required this.finish});
+
+  factory GaugeSheet.fromJson(Map<String, Object?> json) => GaugeSheet(
+    palate: [
+      for (final item in json['palate'] as List<Object?>)
+        QuestionGauge.fromJson(item as Map<String, Object?>),
+    ],
+    finish: [
+      for (final item in json['finish'] as List<Object?>)
+        QuestionGauge.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  final List<QuestionGauge> palate;
+
+  final List<QuestionGauge> finish;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'palate': palate.map((item) => item.toJson()).toList(),
+    'finish': finish.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// One axis asked on five steps, worded for the drink's kind.
+class QuestionGauge {
+  const QuestionGauge({
+    required this.axis,
+    required this.label,
+    required this.levels,
+    required this.ends,
+  });
+
+  factory QuestionGauge.fromJson(Map<String, Object?> json) => QuestionGauge(
+    axis: json['axis'] as String,
+    label: json['label'] as String,
+    levels: [
+      for (final item in json['levels'] as List<Object?>)
+        GaugeStep.fromJson(item as Map<String, Object?>),
+    ],
+    ends: (json['ends'] == null
+        ? null
+        : [for (final item in json['ends'] as List<Object?>) item as String]),
+  );
+
+  final String axis;
+
+  /// 당도, 질감 · 무게감.
+  final String label;
+
+  /// The five steps, 1 to 5.
+  final List<GaugeStep> levels;
+
+  /// The words under the bar's two ends, low then high, on an axis that runs between two characters; null otherwise.
+  final List<String>? ends;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'axis': axis,
+    'label': label,
+    'levels': levels.map((item) => item.toJson()).toList(),
+    'ends': ends,
+  };
+}
+
+class GaugeStep {
+  const GaugeStep({required this.term, required this.hint});
+
+  factory GaugeStep.fromJson(Map<String, Object?> json) =>
+      GaugeStep(term: json['term'] as String, hint: json['hint'] as String?);
+
+  final String term;
+
+  /// What the step is like, in plain words; null where the sheet says nothing.
+  final String? hint;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'term': term,
+    'hint': hint,
+  };
+}
+
+/// One part of the look a record may note.
+class LookChoice {
+  const LookChoice({
+    required this.field,
+    required this.label,
+    required this.prompt,
+    required this.options,
+  });
+
+  factory LookChoice.fromJson(Map<String, Object?> json) => LookChoice(
+    field: LookField.fromWire(json['field'] as String),
+    label: json['label'] as String,
+    prompt: json['prompt'] as String,
+    options: [
+      for (final item in json['options'] as List<Object?>)
+        LookOption.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  final LookField field;
+
+  final String label;
+
+  final String prompt;
+
+  final List<LookOption> options;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'field': field.wire,
+    'label': label,
+    'prompt': prompt,
+    'options': options.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// The field of the record's tasting note a look is kept under.
+enum LookField {
+  appearance('appearance'),
+  appearanceTexture('appearance_texture');
+
+  const LookField(this.wire);
+  final String wire;
+
+  static LookField fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire);
+}
+
+class LookOption {
+  const LookOption({
+    required this.key,
+    required this.label,
+    required this.swatch,
+    required this.icon,
+  });
+
+  factory LookOption.fromJson(Map<String, Object?> json) => LookOption(
+    key: json['key'] as String,
+    label: json['label'] as String,
+    swatch: json['swatch'] as String?,
+    icon: json['icon'] as String?,
+  );
+
+  final String key;
+
+  final String label;
+
+  /// The colour shown beside the name, #RRGGBB; null for none.
+  final String? swatch;
+
+  /// The drawing that shows a state of the liquid; null for none.
+  final String? icon;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+    'swatch': swatch,
+    'icon': icon,
+  };
+}
+
 /// The server's operations, as the contract names them.
 class SoolgyulApi {
   SoolgyulApi(this._call, {required this.server});
@@ -385,5 +644,14 @@ class SoolgyulApi {
       <String, Object?>{'p_drink_id': drinkId},
     );
     return answer as bool;
+  }
+
+  /// The questions a record of the drink is answered with, for a visitor or a member.
+  Future<Questionnaire> getQuestionnaire({required String drinkId}) async {
+    final answer = await _call(
+      const ApiRoute.function('questionnaires', 'POST'),
+      <String, Object?>{'drink_id': drinkId},
+    );
+    return Questionnaire.fromJson(answer as Map<String, Object?>);
   }
 }

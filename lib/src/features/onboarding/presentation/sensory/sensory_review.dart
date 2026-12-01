@@ -103,7 +103,7 @@ class SensoryReview extends StatelessWidget {
   /// where it was picked.
   Widget? _picture(SensoryAnswerItem item) => item.isAroma
       ? AromaPicture.of(
-          OnboardingAromaMenu.chipOf(item.key),
+          OnboardingAromaChip(item.key),
           size: aromaChipPictureSize,
         )
       : null;

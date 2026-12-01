@@ -8,6 +8,7 @@ enum TasteCardGatewayOperation {
   detail,
   delete,
   answers,
+  preview,
   revise,
 }
 

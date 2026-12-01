@@ -7,7 +7,7 @@ import {
 import { withCardTerms } from "../writing/help_balloons.ts";
 import { withNoteWords } from "../summary/note_redraw.ts";
 import { CARD_ENGINE_VERSION, writeCard } from "../writing/card_text.ts";
-import { lookOffered, writeNote } from "../summary/note.ts";
+import { lookOffered, withLookChosen, writeNote } from "../summary/note.ts";
 import type { SensoryRecord } from "../../record_reading/record/sensory_record.ts";
 import {
   anonymousSessionDigest,
@@ -23,6 +23,7 @@ import {
 } from "./repository.ts";
 import {
   SENSORY_QUESTIONNAIRE_VERSION,
+  sensoryOption,
   SensoryQuestionnaireError,
   validateSensoryAnswers,
   verifySensoryRegistry,
@@ -36,8 +37,10 @@ import {
   type CreateTasteCardResultRequest,
   type CreateTasteCardResultResponse,
   type QuestionnaireAnswerInput,
+  type RecordLook,
   type RetryableErrorCode,
   TASTE_CARD_WIRE_SCHEMA_VERSION,
+  type TasteCardNote,
   type TasteCardResultEnvelope,
   type TasteCardView,
 } from "./types.ts";
@@ -361,16 +364,7 @@ export async function reviseOwnedTasteCard(
   });
   if (sameAnswers(held.answers, merged)) return saved(stored);
 
-  const catalog = await repository.loadCatalog(
-    stored.alcohol_identification.alcohol_item_id,
-  );
-  if (catalog.status === "unavailable_transient") {
-    throw new TasteCardOrchestrationError("catalog_unavailable");
-  }
-  // An item the catalog no longer serves has no product to write from.
-  if (catalog.status === "unidentified") {
-    throw new TasteCardOrchestrationError("catalog_item_not_found");
-  }
+  const catalog = await catalogToRewrite(repository, stored);
   const record = buildSensoryRecord(recordId, merged, catalog.product);
   const card = writeCard(record);
   const snapshot: TasteCardSnapshot = {
@@ -414,6 +408,76 @@ export async function reviseOwnedTasteCard(
     throw error;
   }
   return saved(revised);
+}
+
+/** The catalog's bottle a saved card is written again from. */
+async function catalogToRewrite(
+  repository: TasteCardRepository,
+  stored: TasteCardResultEnvelope,
+): Promise<ReadyCatalog> {
+  const catalog = await repository.loadCatalog(
+    stored.alcohol_identification.alcohol_item_id,
+  );
+  if (catalog.status === "unavailable_transient") {
+    throw new TasteCardOrchestrationError("catalog_unavailable");
+  }
+  // An item the catalog no longer serves has no product to write from.
+  if (catalog.status === "unidentified") {
+    throw new TasteCardOrchestrationError("catalog_item_not_found");
+  }
+  return catalog;
+}
+
+/**
+ * The note one of the account's saved cards would have once written again
+ * from the answers the member corrected ([answers], the questions that
+ * changed), as the card's note is served: what the note shows while the
+ * corrections wait to be sent. Nothing is stored.
+ */
+export async function previewOwnedTasteCardNote(
+  dependencies: Pick<TasteCardOrchestratorDependencies, "repository">,
+  resultId: string,
+  answers: readonly QuestionnaireAnswerInput[],
+  auth: TasteCardAuthContext,
+): Promise<{ note: TasteCardNote | null }> {
+  const { repository } = dependencies;
+  const profile = await repository.getProfileGate(auth.user_id);
+  if (!profile.active) {
+    throw new TasteCardOrchestrationError("active_account_required");
+  }
+  const stored = await repository.getOwnedResult(resultId, auth.user_id);
+  const recordId = stored?.record_id ?? null;
+  const held = recordId && await repository.loadRecordAnswers(recordId);
+  if (!stored || !recordId || !held) {
+    throw new TasteCardOrchestrationError("result_not_found");
+  }
+  const merged = mergedAnswers(held.answers, answers);
+  await assertQuestionnaire({
+    questionnaire_version: held.questionnaire_version,
+    answers: merged,
+  });
+  if (sameAnswers(held.answers, merged) || !stored.view.note) {
+    return { note: explained(stored).view.note ?? null };
+  }
+  const catalog = await catalogToRewrite(repository, stored);
+  const record = buildSensoryRecord(recordId, merged, catalog.product);
+  const note = withLookChosen(
+    writeNote(record, writeCard(record).reading, catalog.bottle),
+    lookChosen(stored.view.note),
+  );
+  return {
+    note: explained({ ...stored, view: { ...stored.view, note } }).view.note ??
+      null,
+  };
+}
+
+/** The look [note] has marked on its groups. */
+function lookChosen(note: TasteCardNote): RecordLook {
+  const look: RecordLook = {};
+  for (const group of note.appearance?.groups ?? []) {
+    if (group.chosen !== undefined) look[group.key] = group.chosen;
+  }
+  return look;
 }
 
 /** The record's answers with the questions in [changed] answered anew. */
@@ -556,7 +620,15 @@ export async function getOwnedTasteCardAnswers(
     answers: revisable
       ? held.answers.map(({ question_key, selected_option_keys }) => ({
         question_key,
-        selected_option_keys,
+        // An aroma stored under a word since folded into another is given
+        // as the one it is shown as, once.
+        selected_option_keys: [
+          ...new Set(
+            selected_option_keys.map((key) =>
+              sensoryOption(key)?.option_key ?? key
+            ),
+          ),
+        ],
       }))
       : [],
   };

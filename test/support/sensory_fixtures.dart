@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/sensory/sensory_gauges.dart';
 import 'package:soolgyul/src/core/sensory/sensory_meanings.dart';
+import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
 import 'package:soolgyul/src/features/onboarding/data/dictionary_views.dart';
+import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 
 /// Reads a bundled JSON asset from the repository, relative to its root.
 Map<String, dynamic> readJsonAsset(String path) =>
@@ -13,10 +16,26 @@ Map<String, dynamic> readJsonAsset(String path) =>
 Map<String, dynamic> deepCopyJson(Map<String, dynamic> source) =>
     jsonDecode(jsonEncode(source)) as Map<String, dynamic>;
 
-Map<String, dynamic> _senses() =>
-    readJsonAsset('catalog/dictionary/senses.json');
+/// The questionnaires the server serves, by `category/kind` (an empty kind
+/// for none): the shared fixture its own tests hold it to.
+final _served = readJsonAsset(
+  'supabase/functions/_tests/fixtures/questionnaires.json',
+);
 
-Map<String, dynamic> serviceVocabulary() => serviceVocabularyView(_senses());
+/// The questionnaire the server serves a drink of [category] and [kind]
+/// (one of the shared fixture's).
+Questionnaire servedQuestionnaire(String category, [String? kind]) =>
+    Questionnaire.fromJson(
+      deepCopyJson(_served['$category/${kind ?? ''}'] as Map<String, dynamic>),
+    );
+
+/// [servedQuestionnaire] as the questions draw it.
+SensoryQuestionnaireData questionnaireData(String category, [String? kind]) =>
+    SensoryQuestionnaireData.fromContract(servedQuestionnaire(category, kind));
+
+/// The aroma menu the server gives a drink of [category] and [kind].
+OnboardingAromaMenu aromaMenuFor(String category, [String? kind]) =>
+    questionnaireData(category, kind).aromaMenu;
 
 /// The bundled gauge definitions, which the server reads too.
 SensoryGaugeDefinitions gaugeDefinitions() => SensoryGaugeDefinitions.fromJson(
@@ -27,6 +46,10 @@ SensoryGaugeDefinitions gaugeDefinitions() => SensoryGaugeDefinitions.fromJson(
 GaugeSet gaugesFor(String? category, [String? style]) =>
     gaugeDefinitions().forDrink(category, style);
 
-/// The registry built from the bundled aroma dictionary.
+/// The aromas a reader may pick, by the bundled dictionary's words.
+Map<String, String> offeredAromas() =>
+    offeredAromaLabels(readJsonAsset('catalog/dictionary/senses.json'));
+
+/// The registry of every aroma a reader may pick.
 SensoryMeaningRegistry sensoryRegistry() =>
-    SensoryMeaningRegistry(vocabulary: serviceVocabulary());
+    SensoryMeaningRegistry(aromaLabels: offeredAromas());

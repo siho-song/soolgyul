@@ -15,6 +15,7 @@ import {
   deleteOwnedTasteCardRecord,
   getOwnedTasteCardAnswers,
   getOwnedTasteCardResult,
+  previewOwnedTasteCardNote,
   reviseOwnedTasteCard,
   type TasteCardOrchestratorDependencies,
 } from "../_shared/taste_card/service/orchestrator.ts";
@@ -28,7 +29,12 @@ export async function handleTasteCardResultRequest(
   resolveAuth: (request: Request) => Promise<TasteCardAuthContext | null> =
     resolveCaller,
 ): Promise<Response> {
-  const early = answerBeforeWork(request, ["GET", "PATCH", "DELETE"]);
+  const early = answerBeforeWork(request, [
+    "GET",
+    "POST",
+    "PATCH",
+    "DELETE",
+  ]);
   if (early !== null) return early;
   try {
     const resolved = dependencies ?? tasteCardDependenciesFromEnv();
@@ -38,14 +44,29 @@ export async function handleTasteCardResultRequest(
       throw new SoolgyulHttpError(400, "result_id_invalid");
     }
     // GET reads one saved card, or with part=answers what its record was
-    // answered with; PATCH writes the card again from the answers the
-    // member corrected; DELETE removes the record behind it.
+    // answered with; POST with part=note gives the note the card would
+    // have from the answers the member corrected, storing nothing; PATCH
+    // writes the card again from them; DELETE removes the record behind it.
     const part = new URL(request.url).searchParams.get("part");
-    if (part !== null && (part !== "answers" || request.method !== "GET")) {
+    const partOf: Record<string, string | null> = {
+      GET: "answers",
+      POST: "note",
+    };
+    if (
+      (part !== null || request.method === "POST") &&
+      part !== partOf[request.method]
+    ) {
       throw new SoolgyulHttpError(400, "part_invalid");
     }
     const body = request.method === "DELETE"
       ? await deleteOwnedTasteCardRecord(resolved, resultId, auth)
+      : request.method === "POST"
+      ? await previewOwnedTasteCardNote(
+        resolved,
+        resultId,
+        parseReviseTasteCardRequest(await readJsonBody(request)),
+        auth,
+      )
       : request.method === "PATCH"
       ? await reviseOwnedTasteCard(
         resolved,

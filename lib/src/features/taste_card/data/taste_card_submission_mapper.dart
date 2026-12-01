@@ -12,6 +12,7 @@ abstract final class TasteCardSubmissionMapper {
     required DrinkSelection selection,
     required SensoryQuestionFlow flow,
     required SensoryMeaningRegistry registry,
+    required String questionnaireVersion,
     Map<String, String> look = const <String, String>{},
   }) {
     if (selection.displayName.trim().isEmpty) {
@@ -20,7 +21,7 @@ abstract final class TasteCardSubmissionMapper {
     return CreateTasteCardResultRequest(
       idempotencyKey: idempotencyKey,
       anonymousSessionId: anonymousSessionId,
-      questionnaireVersion: SensorySubmission.questionnaireVersionKey,
+      questionnaireVersion: questionnaireVersion,
       alcoholIdentification: AlcoholIdentificationInput.catalogMatch(
         alcoholItemId: selection.catalogId,
         alcoholNameSnapshot: selection.displayName.trim(),

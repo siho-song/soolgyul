@@ -19,7 +19,7 @@ import '../support/app_icon_finder.dart';
 
 void main() {
   final registry = sensoryRegistry();
-  final menu = OnboardingAromaMenu.forDrink('wine', 'red_wine');
+  final menu = aromaMenuFor('wine', 'red_wine');
   final redWine = gaugesFor('wine', 'red_wine');
 
   /// A flow standing on [page], every page before it passed unanswered.
@@ -571,8 +571,8 @@ void main() {
         reviewChip(tester, id).leading! as AromaPicture;
     expect(reviewChip(tester, 'aroma:nose:$first').label, word(first));
     expect(
-      picture('aroma:nose:$first').chip,
-      same(OnboardingAromaMenu.chipOf(first)),
+      picture('aroma:nose:$first').chip.picture,
+      OnboardingAromaChip(first).picture,
     );
     for (final (axis, name, term) in [
       ('sweetness', '당도', '드라이'),
@@ -749,7 +749,7 @@ void main() {
 
   testWidgets('a tab shows twenty chips and 더보기; 더보기 shows them all and '
       'turns into 접기, each tab apart', (tester) async {
-    final white = OnboardingAromaMenu.forDrink('wine', 'white_wine');
+    final white = aromaMenuFor('wine', 'white_wine');
     final flow = registry.createFlow(gaugesFor('wine', 'white_wine'))
       ..setRevisit(RevisitIntent.wantAgain)
       ..next();

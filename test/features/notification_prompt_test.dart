@@ -214,7 +214,7 @@ void main() {
       coordinator = NotificationPromptCoordinator(
         host,
         AppGateways(
-          sensoryQuestionnaireLoader: loadSensoryQuestionnaireData,
+          sensoryQuestionnaireLoader: noSensoryQuestionnaire,
           isWeb: isWeb,
           marketingConsent: consent,
           notifications: access,

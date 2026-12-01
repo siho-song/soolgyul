@@ -42,6 +42,7 @@ void main() {
     selection: selection,
     flow: selectedFlow ?? flow,
     registry: registry,
+    questionnaireVersion: 'sensory-questionnaire-v2',
   );
 
   QuestionnaireAnswerInput answer(String key) =>
@@ -64,6 +65,7 @@ void main() {
       selection: _namedDrink,
       flow: flow,
       registry: registry,
+      questionnaireVersion: 'sensory-questionnaire-v2',
     ).toJson();
     expect(payload['questionnaire_version'], 'sensory-questionnaire-v2');
     expect(

@@ -12,6 +12,7 @@ import {
   createTasteCardResult,
   getOwnedTasteCardAnswers,
   getOwnedTasteCardResult,
+  previewOwnedTasteCardNote,
   reviseOwnedTasteCard,
 } from "../../_shared/taste_card/service/orchestrator.ts";
 import {
@@ -991,4 +992,120 @@ Deno.test("wire: the generator's envelope has exactly the shared fixture's key s
   );
   same(parseTasteCardResultEnvelope(envelopeFixture), envelopeFixture);
   assert(envelopeFixture.wire_schema_version === "taste-card-result-wire-v3");
+});
+
+Deno.test("generation: a member's look goes with the answers and is on the note of the card made", async () => {
+  const repository = new MemoryTasteCardRepository(margaux);
+  const created = await createTasteCardResult(
+    testDependencies(repository),
+    request(cherryAnswers, {
+      idempotency_key: AUTH,
+      anonymous_session_id: null,
+      look: { appearance: "garnet", appearance_texture: "heavy" },
+    }),
+    { user_id: "user-one" },
+  );
+  assert(created.state === "final" && created.result.conversion === null);
+  // Kept with the record in the same write as the card.
+  same(repository.finalized!.look, {
+    appearance: "garnet",
+    appearance_texture: "heavy",
+  });
+  same(
+    created.result.view.note?.appearance?.groups.map((group) => group.chosen),
+    ["garnet", "heavy"],
+  );
+});
+
+Deno.test("preview: corrected answers give the note the card would have, and nothing is stored", async () => {
+  const repository = new MemoryTasteCardRepository(margaux);
+  const deps = testDependencies(repository);
+  const user = { user_id: "user-one" };
+  const created = await createTasteCardResult(
+    deps,
+    request(cherryAnswers, {
+      idempotency_key: AUTH,
+      anonymous_session_id: null,
+      look: { appearance: "garnet" },
+    }),
+    user,
+  );
+  assert(created.state === "final");
+  const card = created.result;
+  const corrected = [answer("sensory_nose_aroma", [
+    "aroma:nose:cherry:disliked",
+  ])];
+
+  const preview = await previewOwnedTasteCardNote(
+    deps,
+    card.result_id,
+    corrected,
+    user,
+  );
+  same(repository.revisions, 0, "nothing rewritten");
+  same(
+    (await getOwnedTasteCardResult(deps, card.result_id, user)).view,
+    card.view,
+    "the card stays as it was",
+  );
+  // The note is the one the card gets once written again, with its look.
+  const revised = await reviseOwnedTasteCard(
+    deps,
+    card.result_id,
+    corrected,
+    user,
+  );
+  // (This store's rewritten card carries no look; the preview keeps the
+  // card's.)
+  same(
+    { ...preview.note, appearance: revised.view.note?.appearance },
+    revised.view.note,
+  );
+  same(
+    preview.note?.nose.flatMap((group) =>
+      group.marks.map((mark) => `${group.label}:${mark.label}`)
+    ),
+    ["부담됐어요:체리"],
+  );
+  same(preview.note?.appearance?.groups[0].chosen, "garnet");
+
+  // Answers that say what the record holds give its note as it is.
+  same(
+    (await previewOwnedTasteCardNote(deps, card.result_id, [], user)).note
+      ?.nose,
+    revised.view.note?.nose,
+  );
+  await rejects(
+    () =>
+      previewOwnedTasteCardNote(deps, card.result_id, corrected, {
+        user_id: "user-two",
+      }),
+    "result_not_found",
+  );
+});
+
+Deno.test("revision: an aroma stored under a word since folded is given to correct as the word it is shown as", async () => {
+  const repository = new MemoryTasteCardRepository(margaux);
+  const deps = testDependencies(repository);
+  const user = { user_id: "user-one" };
+  const created = await createTasteCardResult(
+    deps,
+    request([
+      "aroma:nose:red_cherry:liked",
+      "aroma:nose:cherry:liked",
+      "aroma:nose:oak:disliked",
+    ], { idempotency_key: AUTH, anonymous_session_id: null }),
+    user,
+  );
+  assert(created.state === "final");
+  const shown = await getOwnedTasteCardAnswers(
+    deps,
+    created.result.result_id,
+    user,
+  );
+  same(
+    shown.answers.find((a) => a.question_key === "sensory_nose_aroma")
+      ?.selected_option_keys,
+    ["aroma:nose:cherry:liked", "aroma:nose:oak:disliked"],
+  );
 });

@@ -4,13 +4,6 @@ class RecordPrice {
   const RecordPrice({this.amount, this.place})
     : assert(amount != null || place != null);
 
-  /// The bounds the server keeps a price within.
-  static const minAmount = 1;
-  static const maxAmount = 10000000;
-
-  /// The longest 구입처 the server keeps.
-  static const placeMaxLength = 100;
-
   /// Whole won; null when only the place is written.
   final int? amount;
 
@@ -43,23 +36,4 @@ String formatWon(int value) {
     out.write(digits[i]);
   }
   return out.toString();
-}
-
-/// The price, and where it was bought, that a signed-in user notes on a
-/// record from its 테이스팅 노트, after the record exists. Each is optional.
-abstract interface class RecordPriceGateway {
-  /// The record's price; null when it has none.
-  Future<RecordPrice?> loadPrice(String recordId);
-
-  /// Stores [amount] as the record's price and [place] as where it was
-  /// bought; a null clears each.
-  Future<void> save({required String recordId, int? amount, String? place});
-}
-
-class RecordPriceException implements Exception {
-  const RecordPriceException(this.message);
-  final String message;
-
-  @override
-  String toString() => message;
 }

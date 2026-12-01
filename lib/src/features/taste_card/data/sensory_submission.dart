@@ -6,7 +6,6 @@ import 'taste_card_wire_requests.dart';
 /// remains on the server: no client-computed meaning, intensity or preference is
 /// added to the answer wire format.
 abstract final class SensorySubmission {
-  static const questionnaireVersionKey = 'sensory-questionnaire-v2';
   static const questionKeys = SensoryQuestionKeys.all;
 
   /// The questions answered, each with its chosen option keys. 재음용 의사

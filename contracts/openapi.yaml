@@ -111,6 +111,27 @@ paths:
             application/json:
               schema: { type: boolean }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/questionnaires:
+    post:
+      operationId: getQuestionnaire
+      summary: The questions a record of the drink is answered with, for a visitor or a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [drink_id]
+              additionalProperties: false
+              properties:
+                drink_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The drink's questionnaire.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Questionnaire' }
+        default: { $ref: '#/components/responses/Failure' }
 components:
   securitySchemes:
     memberToken: { type: http, scheme: bearer }
@@ -129,7 +150,7 @@ components:
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found]
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -225,3 +246,102 @@ components:
       type: [string, 'null']
       format: uri-reference
       description: A product photo, relative to the server's address; null without one.
+    Questionnaire:
+      type: object
+      description: >
+        What a record of one drink asks, chosen by the server for the drink's
+        category and kind: the aromas, the gauges of 맛 and 여운, and the look.
+      required: [drink_id, version, aromas, aroma_menu, gauges, look]
+      additionalProperties: false
+      properties:
+        drink_id: { type: string, format: uuid }
+        version: { type: string, description: "The questionnaire's version, which the answers are sent under." }
+        aromas:
+          type: array
+          description: Every aroma that may be picked, under the dictionary's word, in the dictionary's order.
+          items: { $ref: '#/components/schemas/QuestionnaireAroma' }
+        aroma_menu:
+          type: array
+          description: The aroma question's headings for the drink, each over its aromas in the order shown.
+          items: { $ref: '#/components/schemas/AromaMenuGroup' }
+        gauges: { $ref: '#/components/schemas/GaugeSheet' }
+        look:
+          type: array
+          description: What the drink's kind may note of its look (colour, texture); empty for a kind that notes none.
+          items: { $ref: '#/components/schemas/LookChoice' }
+    QuestionnaireAroma:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: The dictionary key the answer is stored under. }
+        label: { type: string, description: The dictionary's word for it. }
+    AromaMenuGroup:
+      type: object
+      required: [title, aroma_keys]
+      additionalProperties: false
+      properties:
+        title: { type: string }
+        aroma_keys:
+          type: array
+          items: { type: string }
+    GaugeSheet:
+      type: object
+      description: The gauges the drink is asked, in the sheet's order.
+      required: [palate, finish]
+      additionalProperties: false
+      properties:
+        palate:
+          type: array
+          items: { $ref: '#/components/schemas/QuestionGauge' }
+        finish:
+          type: array
+          items: { $ref: '#/components/schemas/QuestionGauge' }
+    QuestionGauge:
+      type: object
+      description: One axis asked on five steps, worded for the drink's kind.
+      required: [axis, label, levels, ends]
+      additionalProperties: false
+      properties:
+        axis: { type: string }
+        label: { type: string, description: '당도, 질감 · 무게감.' }
+        levels:
+          type: array
+          description: The five steps, 1 to 5.
+          items: { $ref: '#/components/schemas/GaugeStep' }
+        ends:
+          type: [array, 'null']
+          description: The words under the bar's two ends, low then high, on an axis that runs between two characters; null otherwise.
+          items: { type: string }
+    GaugeStep:
+      type: object
+      required: [term, hint]
+      additionalProperties: false
+      properties:
+        term: { type: string }
+        hint: { type: [string, 'null'], description: 'What the step is like, in plain words; null where the sheet says nothing.' }
+    LookChoice:
+      type: object
+      description: One part of the look a record may note.
+      required: [field, label, prompt, options]
+      additionalProperties: false
+      properties:
+        field: { $ref: '#/components/schemas/LookField' }
+        label: { type: string }
+        prompt: { type: string }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/LookOption' }
+    LookField:
+      description: The field of the record's tasting note a look is kept under.
+      type: string
+      enum: [appearance, appearance_texture]
+    LookOption:
+      type: object
+      required: [key, label, swatch, icon]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        label: { type: string }
+        swatch: { type: [string, 'null'], description: 'The colour shown beside the name, #RRGGBB; null for none.' }
+        icon: { type: [string, 'null'], description: The drawing that shows a state of the liquid; null for none. }

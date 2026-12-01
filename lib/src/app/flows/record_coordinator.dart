@@ -46,6 +46,7 @@ class RecordCoordinator {
                 selection: state.drinkSelection!,
                 flow: state.sensory.flow!,
                 registry: state.sensory.data!.registry,
+                questionnaireVersion: state.sensory.data!.version,
                 look: look,
               ),
     );

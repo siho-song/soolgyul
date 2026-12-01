@@ -417,8 +417,6 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     if (!mounted || _draft != null) return;
     final draft = _NoteDraft(
       entries: entries,
-      price: widget.recordPrice,
-      memo: widget.recordMemo,
       opener: opener,
       answers: flow == null ? null : answers,
       flow: flow,
