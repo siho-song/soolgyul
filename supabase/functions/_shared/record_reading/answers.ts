@@ -87,6 +87,8 @@ export type GaugeLine = {
   weight: number;
   /** The option the reader chose. */
   answer_ref: string;
+  /** No step was asked ([SensoryGauge.stepless]): only the bottle's own number places it. */
+  stepless?: true;
 };
 
 export type AromaLine = {
@@ -116,7 +118,9 @@ export function readAnswers(
   return {
     revisit,
     weight,
-    gauges: record.gauges.map(({ axis, level, reaction, answerRef }) => ({
+    gauges: record.gauges.map((
+      { axis, level, reaction, answerRef, stepless },
+    ) => ({
       axis,
       scale: GAUGE_SCALE[axis],
       level,
@@ -124,6 +128,7 @@ export function readAnswers(
       reaction,
       weight: weight[reaction],
       answer_ref: answerRef,
+      ...(stepless ? { stepless } : {}),
     })),
     aromas: record.aromas.map(({ key, reaction, answerRef }) => ({
       aroma: key,

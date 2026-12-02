@@ -26,6 +26,12 @@ export type SensoryGauge = {
   level: SensoryScore;
   reaction: "liked" | "burden";
   answerRef: string;
+  /**
+   * Answered under the first questionnaire, which asked no step: [level] is
+   * the middle and stands for nothing, and only the bottle's own number
+   * places the answer (questionnaire_v1.ts).
+   */
+  stepless?: true;
 };
 
 /** One aroma picked on the nose, and how it was taken. */

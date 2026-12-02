@@ -255,8 +255,8 @@ Deno.test("records: every record is read past the API's 1000-row cap, from the r
   const records = Array.from({ length: 2500 }, (_, index) => ({
     id: `record-${index}`,
     created_at: "2026-09-05T00:00:00Z",
-    // No longer read: the record is listed without a reading.
-    questionnaire_version: "sensory-questionnaire-v1",
+    // A questionnaire without a reader: the record is listed without a reading.
+    questionnaire_version: "sensory-questionnaire-v0",
     alcohol_item_id: "item",
     answers: [],
   }));
