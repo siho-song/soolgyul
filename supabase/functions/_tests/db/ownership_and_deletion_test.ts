@@ -452,7 +452,10 @@ Deno.test("ownership and deletion", async (t) => {
     "a scheduled deletion can be restored, blocks the owner RPCs, and is reset by a new login",
     async () => {
       await asRole(db, "authenticated", ids.leaving, async () => {
-        same((await deletionState()).deletion_state, "active", "before");
+        const before = await deletionState();
+        same(before.deletion_state, "active", "before");
+        // The app reads this at every sign-in; a missing flag breaks it.
+        same(before.restore_available, false, "nothing to restore");
         // A signed-in session cannot schedule its own withdrawal: that
         // would skip the check with the login provider.
         await rejects(
