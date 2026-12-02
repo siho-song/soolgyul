@@ -611,7 +611,9 @@ void main() {
     });
 
     testWidgets('a space or a mark does not go into the name; a name too '
-        'short only turns 다음 off', (tester) async {
+        'short turns 다음 off and writes nothing under the field', (
+      tester,
+    ) async {
       final draft = await pumpSetup(tester);
       final next = find.byKey(
         const ValueKey<String>('profile-setup-next-button'),
@@ -627,7 +629,8 @@ void main() {
       bool canGoOn() =>
           tester.widget<OnboardingPrimaryButton>(next).onPressed != null;
 
-      // A name too short turns 다음 off and says nothing.
+      // A name too short turns 다음 off; the notice over 다음 is its own
+      // test, nothing is written under the field.
       await type('민');
       expect(find.text('2자 이상으로 입력해 주세요.'), findsNothing);
       expect(
@@ -745,6 +748,59 @@ void main() {
 
       await tester.enterText(nameField, '민지');
       await tester.pump();
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('기본 정보'), findsOneWidget);
+    });
+
+    testWidgets('a one-letter name is told it takes two: when 다음 is '
+        'pressed while off, and when it sits a moment', (tester) async {
+      final draft = await pumpSetup(tester);
+      final nameField = find.byKey(
+        const ValueKey<String>('profile-setup-nickname-field'),
+      );
+      final next = find.byKey(
+        const ValueKey<String>('profile-setup-next-button'),
+      );
+      final notice = find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.text('닉네임은 2글자 이상 입력해 주세요.'),
+      );
+
+      await tester.enterText(nameField, '민');
+      await tester.pump();
+      expect(draft().displayName, '민');
+      expect(tester.widget<OnboardingPrimaryButton>(next).onPressed, isNull);
+      // Typed a moment ago: nothing yet.
+      await tester.pump(const Duration(milliseconds: 1000));
+      expect(notice, findsNothing);
+      // Left there: the notice comes, over 다음.
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(notice, findsOneWidget);
+      expect(
+        tester.getRect(notice).bottom,
+        lessThanOrEqualTo(tester.getRect(next).top),
+      );
+      ScaffoldMessenger.of(tester.element(nameField)).clearSnackBars();
+      await tester.pumpAndSettle();
+
+      // Pressed while off: told at once, and nothing further is asked.
+      await tester.tap(next);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(notice, findsOneWidget);
+      expect(find.text('기본 정보'), findsNothing);
+      ScaffoldMessenger.of(tester.element(nameField)).clearSnackBars();
+      await tester.pumpAndSettle();
+
+      // A second letter before the moment is up: nothing is said.
+      await tester.enterText(nameField, '');
+      await tester.enterText(nameField, '민');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.enterText(nameField, '민지');
+      await tester.pump(const Duration(seconds: 2));
+      expect(notice, findsNothing);
       await tester.tap(next);
       await tester.pumpAndSettle();
       expect(find.text('기본 정보'), findsOneWidget);
