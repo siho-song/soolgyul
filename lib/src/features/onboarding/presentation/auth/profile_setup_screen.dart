@@ -37,6 +37,9 @@ typedef _AgreementChange =
 /// last, 다음 opens the agreements in a sheet, whose start button saves
 /// everything together. A save that fails leaves the sheet open, its button
 /// ready for another press, and says so at the bottom over the sheet.
+/// How long a one-letter name sits before the member is told it takes two.
+const Duration _shortNameWaitTime = Duration(milliseconds: 1500);
+
 class ProfileSetupScreen extends StatefulWidget {
   const ProfileSetupScreen({
     required this.profileDraft,
@@ -71,6 +74,10 @@ class ProfileSetupScreen extends StatefulWidget {
 class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final FocusNode _nicknameFocus = FocusNode();
   final FocusNode _birthFocus = FocusNode();
+
+  /// Runs while a one-letter name sits untouched; when it ends, a notice
+  /// over 다음 says why 다음 stays off.
+  Timer? _shortNameWait;
 
   /// What is wrong with the birth date typed in full: one under nineteen.
   /// Nothing while it is being typed; a month or day that cannot be is not
@@ -209,9 +216,41 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _stopGuardingLeave();
     _agreementsShown.dispose();
     _answers.dispose();
+    _shortNameWait?.cancel();
     _nicknameFocus.dispose();
     _birthFocus.dispose();
     super.dispose();
+  }
+
+  /// Whether the name is the step holding 다음 off for being under two
+  /// letters.
+  bool get _nameTooShort =>
+      profileDraft.displayName.characters.length <
+      ProfileSetupDraft.minimumDisplayNameLength;
+
+  /// Says over 다음 that a name takes two letters.
+  void _tellNameTooShort() => showAppSnackBar(
+    context,
+    nicknameTooShortNotice,
+    liftBy: _nextBarKey.currentContext?.size?.height ?? 0,
+  );
+
+  /// A name typed down to one letter and left there is told, once the
+  /// typing has stopped for a moment.
+  void _waitOnShortName(String displayName) {
+    _shortNameWait?.cancel();
+    if (displayName.trim().characters.length != 1) return;
+    _shortNameWait = Timer(_shortNameWaitTime, () {
+      if (mounted && !submitting && _nameTooShort) _tellNameTooShort();
+    });
+  }
+
+  /// 다음 pressed while it is off: a name under two letters is the one
+  /// reason a member cannot see, so it is said.
+  void _nextWhileOff() {
+    if (submitting || _shownAnswered || !_nameTooShort) return;
+    _shortNameWait?.cancel();
+    _tellNameTooShort();
   }
 
   /// 다음: the next step appears on top, and after the last one the
@@ -357,11 +396,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   layout.horizontalPadding,
                   AppSpacing.xl,
                 ),
-                child: OnboardingPrimaryButton(
-                  key: const ValueKey<String>('profile-setup-next-button'),
-                  // The sheet may be closed while its save still runs.
-                  label: submitting ? '가입하는 중...' : '다음',
-                  onPressed: !_shownAnswered || submitting ? null : _showNext,
+                // An off 다음 takes no press itself; the press lands here.
+                child: GestureDetector(
+                  key: const ValueKey<String>('profile-setup-next-off'),
+                  onTap: _nextWhileOff,
+                  child: OnboardingPrimaryButton(
+                    key: const ValueKey<String>('profile-setup-next-button'),
+                    // The sheet may be closed while its save still runs.
+                    label: submitting ? '가입하는 중...' : '다음',
+                    onPressed: !_shownAnswered || submitting ? null : _showNext,
+                  ),
                 ),
               ),
             ),
@@ -460,6 +504,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             onChanged: (displayName) {
               if (_nameRefused) setState(() => _nameRefused = false);
               onProfileChanged(profileDraft.copyWith(displayName: displayName));
+              _waitOnShortName(displayName);
             },
           ),
         ),

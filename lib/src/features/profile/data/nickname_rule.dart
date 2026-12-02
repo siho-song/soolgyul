@@ -17,6 +17,10 @@ final nicknameLooseJamo = RegExp('[\u3131-\u318E]');
 /// What a member is told who saves a name with a letter left loose.
 const nicknameLooseJamoNotice = '한글은 완성된 글자로 입력해 주세요.';
 
+/// What a member is told whose name is under two letters, where 다음 stays
+/// off for it.
+const nicknameTooShortNotice = '닉네임은 2글자 이상 입력해 주세요.';
+
 /// What a nickname field lets in, typed or pasted: a nickname's letters and
 /// the vowel dots. Dropping the dots would stop the vowel from being typed
 /// at all; a name that still holds one is refused by [nicknamePattern] when
