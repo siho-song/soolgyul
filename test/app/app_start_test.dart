@@ -8,10 +8,40 @@ import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/app/app_start.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
+import 'package:soolgyul/src/widgets/app_paper.dart';
+import 'package:soolgyul/src/widgets/app_splash.dart';
 
 import '../support/app_test_harness.dart';
 
 void main() {
+  testWidgets('with the splash, the waves come in on the paper and the app '
+      'opens only once it has been shown, however fast it was ready', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      AppStart(
+        splash: true,
+        start: () async => const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text('the app'),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey<String>('app-splash')), findsOneWidget);
+    expect(
+      (tester.widget<Image>(find.byType(Image)).image as AssetImage).assetName,
+      AppSplash.markAsset,
+    );
+    expect(find.byType(AppPaper), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.text('the app'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(find.text('the app'), findsOneWidget);
+  });
+
   testWidgets('a start that fails is said and reported, and trying again '
       'opens the app', (tester) async {
     final reported = <(Object, String)>[];

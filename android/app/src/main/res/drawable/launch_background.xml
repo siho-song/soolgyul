@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- The launch screen: the app's 한지, repeated from the top left as the
+     app lays it, so the first frame drawn by the app follows without a
+     seam. The brand comes in on the app's own opening screen. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
+    <item android:drawable="@color/launch_paper" />
+    <item>
         <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+            android:gravity="top|left"
+            android:src="@drawable/launch_paper"
+            android:tileMode="repeat" />
+    </item>
 </layer-list>

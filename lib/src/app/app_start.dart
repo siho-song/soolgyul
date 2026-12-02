@@ -6,14 +6,21 @@ import '../design/app_theme.dart';
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_paper.dart';
+import '../widgets/app_splash.dart';
 import '../widgets/failure_words.dart';
 
 /// Gets the app ready and then shows it. Whatever [start] needs (the server
 /// client, the phone's secure storage, a login SDK) can fail or be refused
 /// on a given phone; the member is then told and can try again, where the
 /// launch screen used to stay for good.
+///
+/// With [splash] the brand comes in on the 한지 meanwhile, and the app
+/// opens only once it has been shown ([AppSplash.shown]).
 class AppStart extends StatefulWidget {
-  const AppStart({required this.start, super.key});
+  const AppStart({required this.start, this.splash = false, super.key});
+
+  final bool splash;
 
   /// Prepares everything and gives the app. Runs again on a retry, so each
   /// step must stand being run twice.
@@ -35,9 +42,15 @@ class _AppStartState extends State<AppStart> {
     _run();
   }
 
+  /// Done once the brand has been shown; done at once without it.
+  late final Future<void> _splashShown = widget.splash
+      ? Future<void>.delayed(AppSplash.shown)
+      : Future<void>.value();
+
   Future<void> _run() async {
     try {
       final app = await widget.start();
+      await _splashShown;
       if (mounted) setState(() => _app = app);
     } catch (error, stack) {
       reportError(error, stack, where: 'start');
@@ -99,6 +112,8 @@ class _AppStartState extends State<AppStart> {
                 ),
               )
             // The app's own loading screen follows within a moment.
+            : widget.splash
+            ? const AppPaper(child: AppSplash())
             : const SizedBox.expand(),
       ),
     );
