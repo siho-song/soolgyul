@@ -186,6 +186,7 @@ void main() {
       expect(find.text('메뉴판 · 2026.11.30'), findsOneWidget);
       expect(find.text('앨범 · 2026.11.30'), findsOneWidget);
       expect(find.byType(FitJudgmentRow), findsNWidgets(3));
+      expect(find.text(fitJudgmentsHomeEmpty), findsNothing);
 
       await tester.tap(find.text('몬테스 알파 시라 외 2병'));
       expect(opened, <String>['menu-1']);
@@ -193,15 +194,19 @@ void main() {
       expect(more, 1);
     });
 
-    testWidgets('is not drawn with none, and comes when one is kept; a list '
-        'read again that fails keeps the rows and says so', (tester) async {
+    testWidgets('with none keeps the title and says so without 더보기; one '
+        'kept takes its place; a list read again that fails keeps the rows '
+        'and says so', (tester) async {
       final kept = FakeFitJudgments(
         drinks: const <CatalogDrink>[_dassai],
         fit: _Faces(),
       );
       final log = FitJudgmentLog(kept);
       await pump(tester, log);
-      expect(find.text(fitJudgmentsTitle), findsNothing);
+      expect(find.text(fitJudgmentsTitle), findsOneWidget);
+      expect(find.text(fitJudgmentsHomeEmpty), findsOneWidget);
+      expect(find.text(fitJudgmentsMoreLabel), findsNothing);
+      expect(find.byType(FitJudgmentRow), findsNothing);
 
       await tester.runAsync(
         () => log.addDrink('album-2', FitJudgmentSource.album, _dassai.id),
@@ -209,6 +214,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(fitJudgmentsTitle), findsOneWidget);
       expect(find.text(_dassai.displayName), findsOneWidget);
+      expect(find.text(fitJudgmentsHomeEmpty), findsNothing);
+      expect(find.text(fitJudgmentsMoreLabel), findsOneWidget);
 
       kept.failLoad = true;
       log.reread();
@@ -216,6 +223,24 @@ void main() {
       expect(find.text(_dassai.displayName), findsOneWidget);
       expect(find.text(fitJudgmentsLoadFailed), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('is not drawn while the first list loads', (tester) async {
+      final kept = _Pending();
+      await pumpTestScreen(
+        tester,
+        FitJudgmentsSection(
+          log: FitJudgmentLog(kept),
+          onOpen: (_) {},
+          onMore: () {},
+        ),
+      );
+      expect(find.text(fitJudgmentsTitle), findsNothing);
+      expect(find.text(fitJudgmentsHomeEmpty), findsNothing);
+
+      kept.answer.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(fitJudgmentsHomeEmpty), findsOneWidget);
     });
 
     testWidgets('a list that fails at first says so with the retry, and '
@@ -577,4 +602,19 @@ class _PhotoCatalog with SearchManyByOne {
   @override
   Future<CatalogMatches> search(String query, {int offset = 0}) async =>
       CatalogMatches(const <CatalogDrink>[]);
+}
+
+/// Judgments that answer only once [answer] completes.
+class _Pending extends FakeFitJudgments {
+  final Completer<void> answer = Completer<void>();
+
+  @override
+  Future<FitJudgmentsPage> judgments({
+    FitJudgmentSource? source,
+    int offset = 0,
+    int limit = 20,
+  }) async {
+    await answer.future;
+    return super.judgments(source: source, offset: offset, limit: limit);
+  }
 }

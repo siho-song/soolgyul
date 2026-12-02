@@ -16,7 +16,7 @@ const String labelResultsSearchLabel = '검색';
 const String labelResultsRankTitle = '잘 맞는 술 순위';
 
 /// Under the title of the ranking: what it leaves out.
-const String labelResultsRankNote = '찾지 못했거나 기록한 적 없는 주종의 술은 빼고 보여 드려요.';
+const String labelResultsRankNote = '찾지 못했거나 기록한 적 없는 주종의 술은\n빼고 보여 드려요.';
 
 /// When drinks were found but none of a kind the member has recorded.
 const String labelResultsUnjudgedTitle = '판정할 수 있는 술이 없어요';
