@@ -58,6 +58,9 @@ SnackBar appSnackBar(
           _floatingMargin.bottom + liftBy,
         ),
   content: _NoticeLine(message: message, success: success),
+  // A notice with 실행 취소 goes down on its own like any other; Flutter
+  // keeps one with an action up until it is closed unless told not to.
+  persist: false,
   action: actionLabel == null || onAction == null
       ? null
       : SnackBarAction(label: actionLabel, onPressed: onAction),
