@@ -42,8 +42,8 @@ class HomeScreen extends ConsumerWidget {
   final VoidCallback? onScanCamera;
   final VoidCallback? onFindInPhoto;
 
-  /// 최근 스캔한 술, under the fit search; it draws nothing while it has no
-  /// judgment. `null` leaves it out.
+  /// 최근 스캔한 술, under the fit search; with no judgment yet it keeps its
+  /// title and says so. `null` leaves it out.
   final Widget? fitJudgments;
 
   static const String searchChipLabel = '술 검색';
@@ -124,8 +124,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  /// The home's parts: the fit search and the judgments made lately (when
-  /// there are any).
+  /// The home's parts: the fit search and the judgments made lately.
   List<Widget> _parts() => <Widget>[
     AppSection(
       child: Column(

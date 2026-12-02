@@ -11,10 +11,11 @@ import '../../data/fit_judgments.dart';
 import '../fit_judgments_screens.dart';
 
 /// 최근 스캔한 술 on the home: the last few camera or album scans, each
-/// opening its list again, and 더보기 to all of them. With none to show
-/// (none yet, or not signed in) the section and its line are not there at
-/// all. A list that did not load says so under the title, with the retry,
-/// under what it showed before.
+/// opening its list again, and 더보기 to all of them. A list read with none
+/// in it keeps the title and says there is none yet, without 더보기; until
+/// the first answer the section is not there at all. A list that did not
+/// load says so under the title, with the retry, under what it showed
+/// before.
 class FitJudgmentsSection extends StatefulWidget {
   const FitJudgmentsSection({
     required this.log,
@@ -36,6 +37,9 @@ class FitJudgmentsSection extends StatefulWidget {
 
 class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
   List<FitJudgment> _judgments = const <FitJudgment>[];
+
+  /// A list has been read once, so an empty [_judgments] means there is none.
+  bool _loaded = false;
   Object? _loadError;
   int _request = 0;
 
@@ -74,6 +78,7 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
       if (mounted && request == _request) {
         setState(() {
           _judgments = page.judgments;
+          _loaded = true;
           _loadError = null;
         });
       }
@@ -87,7 +92,8 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
   @override
   Widget build(BuildContext context) {
     final failure = _loadError;
-    if (_judgments.isEmpty && failure == null) return const SizedBox.shrink();
+    if (!_loaded && failure == null) return const SizedBox.shrink();
+    final none = _judgments.isEmpty && failure == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -104,14 +110,20 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
                       style: AppTextStyles.sectionTitle,
                     ),
                   ),
-                  AppSectionAction(
-                    key: const ValueKey<String>('home-judgments-more'),
-                    label: fitJudgmentsMoreLabel,
-                    onPressed: widget.onMore,
-                  ),
+                  if (!none)
+                    AppSectionAction(
+                      key: const ValueKey<String>('home-judgments-more'),
+                      label: fitJudgmentsMoreLabel,
+                      onPressed: widget.onMore,
+                    ),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
+              if (none)
+                const AppEmptyView(
+                  key: ValueKey<String>('home-judgments-none'),
+                  message: fitJudgmentsHomeEmpty,
+                ),
               if (failure != null) ...<Widget>[
                 AppCardError(
                   key: const ValueKey<String>('home-judgments-failed'),
