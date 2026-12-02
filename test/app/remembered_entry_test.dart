@@ -142,6 +142,8 @@ void main() {
 
     // Neither the deletion state nor the sign-up state has answered.
     expect(_route(tester), AppRoute.home);
+    // Home is put on stage in the frame after the route changes.
+    await tester.pump();
     expect(find.byType(HomeScreen), findsOneWidget);
 
     deletion.server.complete(const AccountDeletionStatus(state: 'active'));

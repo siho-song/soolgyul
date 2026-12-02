@@ -70,7 +70,7 @@ Future<void> main() => runWithErrorReporting(
     WidgetsFlutterBinding.ensureInitialized();
     enableBrowserSafeArea();
     if (kReleaseMode) ErrorWidget.builder = brokenView;
-    runApp(const AppStart(start: _startApp));
+    runApp(const AppStart(start: _startApp, splash: true));
   },
 );
 
