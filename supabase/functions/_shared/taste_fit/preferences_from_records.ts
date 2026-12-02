@@ -183,9 +183,10 @@ function tastePreference(
   if (!axis) return null;
   // The bottle's expected number where its own or its style's is known, else the step felt.
   const expected = expectedLevels(bottle)[axis];
-  const level = expected && isOwnLevel(expected.of)
-    ? expected.level
-    : gauge.level;
+  const own = expected && isOwnLevel(expected.of) ? expected.level : null;
+  // An answer without a step says something only where the bottle's own number is known.
+  if (own === null && gauge.stepless) return null;
+  const level = own ?? gauge.level;
   const placed = placedBottle(bottle);
   const place = placeOfLevel(
     axis,

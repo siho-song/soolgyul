@@ -6,9 +6,9 @@
  * 2026-11-16: the questionnaire was rebuilt around five-step gauges and an
  * aroma picker on the nose. An option carries its own reaction, so one
  * answer is one option: `level:<axis>:<1-5>:<liked|disliked>`,
- * `aroma:nose:<key>:<liked|disliked>`. The questionnaire before it
- * (sensory-questionnaire-v1) is no longer read here: a record answered under
- * it keeps its stored card and cannot be re-answered.
+ * `aroma:nose:<key>:<liked|disliked>`. A record answered under the
+ * questionnaire before it (sensory-questionnaire-v1) keeps its stored card and
+ * cannot be re-answered; the fit reads it through questionnaire_v1.ts.
  */
 import {
   isAroma,

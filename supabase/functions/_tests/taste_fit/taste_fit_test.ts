@@ -10,6 +10,9 @@ import {
   type RecordForFit,
 } from "../../_shared/taste_fit/preferences_from_records.ts";
 import { composeCopy } from "../../_shared/taste_fit/copy.ts";
+import { buildV1SensoryRecord } from "../../_shared/record_reading/record/questionnaire_v1.ts";
+import { RECORD_BUILDERS } from "../../_shared/record_reading/load_record_readings.ts";
+import { SENSORY_QUESTIONNAIRE_VERSION } from "../../_shared/record_reading/record/questionnaire.ts";
 import { productFacts } from "../../_shared/taste_fit/facts.ts";
 import {
   fitOfBottlesForUser,
@@ -904,11 +907,11 @@ Deno.test("the store reads the reader's records from their answers and today's c
         },
       ],
     },
-    // Answered under a questionnaire that is no longer read: it says nothing.
+    // Answered under a questionnaire without a reader: it says nothing.
     {
       id: "record-old",
       created_at: "2026-09-01T00:00:00Z",
-      questionnaire_version: "sensory-questionnaire-v1",
+      questionnaire_version: "sensory-questionnaire-v0",
       alcohol_item_id: ID_B,
       answers: [],
     },
@@ -1193,4 +1196,109 @@ Deno.test("the search, the suggestions and the saved list come with each drink's
     ]);
   }
   assertEquals((await call("/saved", { method: "POST" })).status, 405);
+});
+
+/** A whisky recorded under the first questionnaire, as such records were stored. */
+const V1_WHISKY_KEYS = [
+  "revisit:wantAgain",
+  "notice:aroma:vanilla",
+  "notice:aroma:oak",
+  "reaction:aroma:vanilla:liked",
+  "reaction:aroma:oak:liked",
+  "reaction:aroma:smoke:disliked",
+  "reaction:taste:sweetness:liked",
+  "reason:taste:sweetness:liked:gentle",
+  "reaction:taste:bitterness:liked",
+  "reaction:taste:acidity:fine",
+  "notice:mouthfeel:light",
+  "reaction:mouthfeel:light:liked",
+  "reaction:mouthfeel:warmth:fine",
+  "reaction:mouthfeel:smooth:liked",
+  "finish:pleasantLength",
+  "finish:aromaEcho",
+];
+
+function v1RecordOf(
+  bottle: Bottle,
+  keys: string[],
+  product = productOf(bottle),
+) {
+  const { answers, bottle: read } = readRecord(
+    buildV1SensoryRecord(
+      "v1",
+      [{
+        question_key: "sensory",
+        selected_option_keys: keys,
+        free_text: null,
+      }],
+      product,
+    ),
+  );
+  return { answers, bottle: read };
+}
+
+Deno.test("a record of the first questionnaire is read: the aromas and revisit as said, a taste at the step its word names", () => {
+  const { answers } = v1RecordOf(BALVENIE, V1_WHISKY_KEYS);
+  assertEquals(answers.revisit, "want_again");
+  assertEquals(answers.aromas.map((a) => [a.aroma, a.reaction]), [
+    ["oak", "liked"],
+    ["smoke", "burden"],
+    ["vanilla", "liked"],
+  ]);
+  // 은은하게 좋았던 단맛 is step 2, 가벼웠어요 is body 2, 기분 좋게 이어진 끝 is
+  // length 4; 쓴맛, 열감, 매끄러움 and 적당했어요 have no gauge and say nothing.
+  assertEquals(
+    answers.gauges.map((g) => [g.axis, g.level, g.reaction, g.stepless]),
+    [
+      ["sweetness", 2, "liked", undefined],
+      ["body", 2, "liked", undefined],
+      ["finish_length", 4, "liked", undefined],
+    ],
+  );
+  // A kind it is judged against now has preferences, as with a new record.
+  const preferences = preferencesFromRecords([
+    v1RecordOf(BALVENIE, V1_WHISKY_KEYS),
+  ]);
+  assertEquals([...preferences.keys()].length, 1);
+  const verdict = badgeForBottle(fit(GLENFIDDICH), preferences);
+  assert(verdict.badge !== "no_info", verdict.badge);
+});
+
+Deno.test("a first-questionnaire answer without a step counts only where the bottle has its own number", () => {
+  const keys = ["revisit:wantAgain", "reaction:taste:sweetness:liked"];
+  const [line] = v1RecordOf(BALVENIE, keys).answers.gauges;
+  assertEquals([line.axis, line.stepless], ["sweetness", true]);
+  // The bottle's own sweetness places it.
+  const own = preferencesFromRecords([v1RecordOf(BALVENIE, keys)]);
+  const ownSweet = [...own.values()][0].tastes.filter((t) =>
+    t.axis === "sweetness" && t.weight === 1
+  );
+  assertEquals(ownSweet.map((t) => t.level), [4]);
+  // Only the kind's number: the answer says nothing, and no step is made up.
+  const kindOnly = {
+    ...productOf(BALVENIE),
+    levelSources: Object.fromEntries(
+      Object.keys(BALVENIE.levels).map((dimension) => [dimension, 4]),
+    ),
+  };
+  const guessed = preferencesFromRecords([
+    v1RecordOf(BALVENIE, keys, kindOnly),
+  ]);
+  assertEquals(
+    [...guessed.values()][0].tastes.filter((t) => t.weight === 1),
+    [],
+  );
+});
+
+Deno.test("every questionnaire records were saved under keeps a reader", () => {
+  // A questionnaire that changes adds its version here and its reader in
+  // RECORD_BUILDERS; a reader removed leaves records counting for nothing.
+  const saved = [
+    "sensory-questionnaire-v1",
+    "sensory-questionnaire-v2",
+    SENSORY_QUESTIONNAIRE_VERSION,
+  ];
+  for (const version of saved) {
+    assert(Object.hasOwn(RECORD_BUILDERS, version), version);
+  }
 });
