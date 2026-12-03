@@ -18,8 +18,16 @@ function itemWith(own: string[], making: string[], kind = "red_wine") {
           style_key: null,
           process_key: k,
         })),
-        { category_key: "wine", style_key: "white_wine", process_key: "lees_ageing" },
-        { category_key: "whisky", style_key: null, process_key: "ex_sherry_cask" },
+        {
+          category_key: "wine",
+          style_key: "white_wine",
+          process_key: "lees_ageing",
+        },
+        {
+          category_key: "whisky",
+          style_key: null,
+          process_key: "ex_sherry_cask",
+        },
       ],
     },
   };
@@ -28,9 +36,7 @@ function itemWith(own: string[], making: string[], kind = "red_wine") {
 async function processesOf(own: string[], making: string[], kind?: string) {
   const rest = ((path: string) =>
     Promise.resolve(
-      path.startsWith("alcohol_items")
-        ? [itemWith(own, making, kind)]
-        : [],
+      path.startsWith("alcohol_items") ? [itemWith(own, making, kind)] : [],
     )) as ServiceRest;
   const bottles = await readPublishedBottles(rest, ["b1"]);
   const item = bottles.get("b1")!.item;
@@ -47,7 +53,10 @@ Deno.test("a bottle that says nothing of its cask takes its producer's", async (
 
 Deno.test("what the bottle says of a kind of making wins over its producer", async () => {
   assertEquals(
-    await processesOf(["stainless_steel_vessel"], ["wooden_cask", "american_oak"]),
+    await processesOf(["stainless_steel_vessel"], [
+      "wooden_cask",
+      "american_oak",
+    ]),
     ["stainless_steel_vessel", "american_oak"],
   );
 });
