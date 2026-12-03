@@ -5,6 +5,12 @@
  * same columns of the same rows.
  */
 import type { ServiceRest } from "./service_rest.ts";
+import {
+  type HouseSpread,
+  type ProducerStyleRow,
+  rememberHouseSpreads,
+  setProducerStyles,
+} from "../record_reading/dictionary/dictionary.ts";
 
 /** The nine 1–5 level columns of a tasting profile. */
 export const TASTING_LEVEL_COLUMNS = [
@@ -23,7 +29,8 @@ const ITEM_COLUMNS = "id,name_ko,name_en,abv_percent,region_key,style_key," +
   "ingredient_keys,production_process_keys,grape_variety_keys," +
   "vintage_year,age_statement_years," +
   "category:alcohol_categories(category_key)," +
-  "producer:producers(producer_key,name_ko,name_en)";
+  "producer:producers(producer_key,name_ko,name_en," +
+  "styles:producer_styles(category_key,name_ko,name_en,style))";
 const PROFILE_COLUMNS = "alcohol_item_id,aroma_tags,palate_tags,finish_tags," +
   TASTING_LEVEL_COLUMNS.join(",") + ",level_sources";
 
@@ -36,6 +43,59 @@ export type BottleRows = {
   profile: Row | null;
 };
 
+/** How long the counts of house styles are kept before they are read again. */
+const SPREADS_KEPT_MS = 10 * 60 * 1000;
+let spreadsReadAt = -Infinity;
+
+/** The counts of house styles across all producers, read again when they are old. */
+async function readHouseSpreads(rest: ServiceRest): Promise<void> {
+  if (Date.now() - spreadsReadAt < SPREADS_KEPT_MS) return;
+  rememberHouseSpreads(
+    await rest<HouseSpread[]>(
+      "producer_style_spreads?select=category_key,axis,high,low,all_count",
+    ),
+  );
+  spreadsReadAt = Date.now();
+}
+
+/**
+ * Hands a bottle's producer rows to the dictionary, which the card and the
+ * fit check ask, and leaves the item as it was without them.
+ */
+function takeProducerStyles(item: Row) {
+  const producer = item.producer as Row | null | undefined;
+  if (!producer || typeof producer.producer_key !== "string") return;
+  if (!Array.isArray(producer.styles)) return;
+  const styles = producer.styles as Omit<
+    ProducerStyleRow,
+    "producer_key"
+  >[];
+  delete producer.styles;
+  setProducerStyles(producer.producer_key, styles);
+}
+
+/** Hands these producers' rows to the dictionary, for what asks of a producer without a bottle (a saved term). */
+export async function readProducerStyles(
+  rest: ServiceRest,
+  producerKeys: readonly string[],
+): Promise<void> {
+  const keys = [...new Set(producerKeys)];
+  for (let from = 0; from < keys.length; from += IDS_PER_QUERY) {
+    const list = keys.slice(from, from + IDS_PER_QUERY)
+      .map((k) => `"${encodeURIComponent(k)}"`).join(",");
+    const rows = await rest<Row[]>(
+      `producers?producer_key=in.(${list})` +
+        "&select=producer_key,styles:producer_styles(category_key,name_ko,name_en,style)",
+    );
+    const found = new Set<string>();
+    for (const row of rows) {
+      found.add(row.producer_key as string);
+      takeProducerStyles({ producer: row });
+    }
+    for (const key of keys) if (!found.has(key)) setProducerStyles(key, []);
+  }
+}
+
 /** How many ids one `in.(…)` filter carries, so the address stays short. */
 const IDS_PER_QUERY = 100;
 
@@ -46,6 +106,7 @@ export async function readPublishedBottles(
 ): Promise<Map<string, BottleRows>> {
   const ids = [...new Set(itemIds)];
   const bottles = new Map<string, BottleRows>();
+  if (ids.length) await readHouseSpreads(rest);
   for (let from = 0; from < ids.length; from += IDS_PER_QUERY) {
     const list = `in.(${
       ids.slice(from, from + IDS_PER_QUERY).map(encodeURIComponent).join(",")
@@ -68,6 +129,7 @@ export async function readPublishedBottles(
     }
     for (const item of items) {
       if (typeof item.id !== "string") continue;
+      takeProducerStyles(item);
       bottles.set(item.id, { item, profile: profileOf.get(item.id) ?? null });
     }
   }

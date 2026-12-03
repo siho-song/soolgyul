@@ -20,6 +20,7 @@ import type {
   TasteCardResultEnvelope,
 } from "../../_shared/taste_card/service/types.ts";
 import { answersOf } from "./card_fixture_record.ts";
+import { houseSpreads } from "../../_shared/record_reading/dictionary/dictionary.ts";
 
 export const ITEM = "30000000-0000-4000-8000-000000000001";
 export const ANON = "10000000-0000-4000-8000-000000000001";
@@ -101,6 +102,8 @@ export class MemoryTasteCardRepository extends SupabaseTasteCardRepository {
         data = (rows.profiles ?? []).filter((row) =>
           row.alcohol_item_id === identifier
         );
+      } else if (table === "producer_style_spreads") {
+        data = houseSpreads();
       } else if (table === "catalog_media_assets") {
         data = (rows.media ?? []).filter((row) =>
           row.alcohol_item_id === identifier

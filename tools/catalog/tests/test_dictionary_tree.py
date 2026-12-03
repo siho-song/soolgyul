@@ -7,7 +7,11 @@ import unicodedata
 
 import pytest
 
-from tools.catalog.dictionary import project
+from pathlib import Path
+
+from tools.catalog.dictionary import producer_styles, project
+
+FIXTURE = Path(__file__).resolve().parents[3] / "supabase/functions/_tests/fixtures/producer_styles.json"
 
 AROMA_ORIGINS = {"material", "ripeness", "cask", "ageing", "yeast", "process", "added", "nuruk",
                  "surroundings", "soil", "unsaid"}
@@ -54,18 +58,15 @@ def test_rows_are_unique_where_they_are_named(tree):
     assert_unique(kinds, "kinds")
     for drink in tree["drinks"].values():
         assert_unique([s["key"] for s, _ in project.styles(drink)], f"{drink['key']} styles")
-        for part in ("grapes", "producers", "label_words"):
+        for part in ("grapes", "label_words"):
             assert_unique(keys(drink.get(part, [])), f"{drink['key']} {part}")
 
 
-def test_a_maker_is_one_row_of_its_drink(tree):
-    """A bottle reaches its maker by the catalog's producer key alone, so a
-    second row of the same maker under another key is never read."""
-    for drink in tree["drinks"].values():
-        makers = drink["producers"]
-        assert_unique([re.sub(r"\s+", "", p["ko"]) for p in makers], f"{drink['key']} maker names")
-        assert_unique([re.sub(r"[\s.']", "", p["en"].lower()) for p in makers if p.get("en")],
-                      f"{drink['key']} maker English names")
+def test_the_producer_rows_tests_read_pass_the_dictionary_check(tree, sheet):
+    """The house styles the function tests read stand for the database's rows;
+    they pass the same check rows pass before they are written."""
+    rows = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    assert producer_styles.problems(rows, tree, sheet) == []
 
 
 def test_every_link_lands_on_a_row(tree, sheet):
@@ -103,8 +104,6 @@ def test_every_link_lands_on_a_row(tree, sheet):
         for grape in drink.get("grapes", []):
             lands(grape, drink)
             assert set(grape.get("styles", [])) <= all_styles, grape["key"]
-        for producer in drink["producers"]:
-            lands(producer, drink)
         for word in drink["label_words"]:
             lands(word, drink)
         for part in project.MAKING_PARTS:
@@ -310,7 +309,6 @@ def test_evidence_names_only_rows_that_remain(tree):
         rows |= {f"kind:{k['key']}" for k in drink["kinds"]}
         rows |= {f"regional_style:{s['key']}" for s, _ in project.styles(drink)}
         rows |= {f"grape:{g['key']}" for g in drink.get("grapes", [])}
-        rows |= {f"producer:{p['key']}" for p in drink["producers"]}
         rows |= {f"label_word:{w['key']}" for w in drink["label_words"]}
     assert set(evidence["terms"]) <= rows, sorted(set(evidence["terms"]) - rows)[:10]
 

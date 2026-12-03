@@ -1,4 +1,5 @@
 import { readAccount } from "../database/accounts.ts";
+import { readProducerStyles } from "../database/bottles.ts";
 import { type ServiceRest, serviceRest } from "../database/service_rest.ts";
 import { boundedFetch } from "../supabase.ts";
 
@@ -17,6 +18,8 @@ export interface SavedTermsRepository {
   save(userId: string, termKey: string): Promise<void>;
   /** Taking out a term that is not there is no error. */
   remove(userId: string, termKey: string): Promise<void>;
+  /** Reads these producers' house styles into the dictionary, which the list is written from. */
+  readProducers?(producerKeys: readonly string[]): Promise<void>;
 }
 
 export class SupabaseSavedTermsRepository implements SavedTermsRepository {
@@ -32,6 +35,10 @@ export class SupabaseSavedTermsRepository implements SavedTermsRepository {
 
   async accountActive(userId: string): Promise<boolean> {
     return (await readAccount(this.rest, userId)).active;
+  }
+
+  async readProducers(producerKeys: readonly string[]): Promise<void> {
+    await readProducerStyles(this.rest, producerKeys);
   }
 
   async list(userId: string): Promise<SavedTermRow[]> {

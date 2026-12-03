@@ -27,6 +27,17 @@ type SavedTerm = SavedTermEntry;
 export type SavedTermChange = { key: string; saved: boolean };
 
 const STYLE = "regional_style:";
+const PRODUCER = "producer:";
+
+/** Reads the producers among these saved keys, whose explanations are kept in the database. */
+async function readProducersOf(
+  repository: SavedTermsRepository,
+  keys: readonly string[],
+): Promise<void> {
+  const producers = keys.filter((k) => k.startsWith(PRODUCER))
+    .map((k) => k.slice(PRODUCER.length));
+  if (producers.length) await repository.readProducers?.(producers);
+}
 const REGION = "region:";
 
 /** The regional style a saved key names, or null for a key of another type. */
@@ -126,6 +137,7 @@ export async function savedTermsForUser(
     throw new SoolgyulHttpError(403, "active_account_required");
   }
   if (change?.saved) {
+    await readProducersOf(repository, [change.key]);
     if (glossaryTerm(change.key) === null) {
       throw new SoolgyulHttpError(400, "term_unknown");
     }
@@ -139,5 +151,7 @@ export async function savedTermsForUser(
       for (const row of under) await repository.remove(userId, row.term_key);
     }
   }
-  return { terms: listed(await repository.list(userId)) };
+  const rows = await repository.list(userId);
+  await readProducersOf(repository, rows.map((row) => row.term_key));
+  return { terms: listed(rows) };
 }
