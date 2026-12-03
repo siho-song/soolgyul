@@ -9,7 +9,7 @@
  * (facts/kind_place.ts), or, where no level is kept (피트, 감칠맛, 자극), from
  * its producer: a house style few producers of the kind share.
  */
-import { terms } from "../../record_reading/dictionary/dictionary.ts";
+import { houseSpreads } from "../../record_reading/dictionary/dictionary.ts";
 import type { Cause } from "../evidence/evidence.ts";
 import {
   GAUGE_LEVEL_DIMENSION,
@@ -27,25 +27,21 @@ import {
 } from "../../record_reading/facts/name_counts.ts";
 import type { RecordReading } from "../../record_reading/read_record.ts";
 
-/** Of the producers of a category that have a house style on an axis, how many stand on each side. */
-const HOUSES: ReadonlyMap<string, { high: number; low: number; all: number }> =
-  (() => {
-    const map = new Map<string, { high: number; low: number; all: number }>();
-    for (const t of terms("producer")) {
-      for (const category of t.categories ?? []) {
-        for (const [axis, { step }] of Object.entries(t.taste ?? {})) {
-          if (typeof step !== "number") continue;
-          const key = `${category}:${gaugeOf(axis)}`;
-          const n = map.get(key) ?? { high: 0, low: 0, all: 0 };
-          n.all++;
-          if (step >= 4) n.high++;
-          if (step <= 2) n.low++;
-          map.set(key, n);
-        }
-      }
-    }
-    return map;
-  })();
+/** Of the producers of a category that have a house style on a gauge, how many stand on each side. */
+function housesOn(
+  category: string | null,
+  axis: GaugeAxis,
+): { high: number; low: number; all: number } | null {
+  let n: { high: number; low: number; all: number } | null = null;
+  for (const row of houseSpreads()) {
+    if (row.category_key !== category || gaugeOf(row.axis) !== axis) continue;
+    n ??= { high: 0, low: 0, all: 0 };
+    n.high += row.high;
+    n.low += row.low;
+    n.all += row.all_count;
+  }
+  return n;
+}
 
 /** The level dimension a gauge is placed on among its kind, where one is kept. */
 export function placeDimensionOf(axis: GaugeAxis): PlaceDimension | undefined {
@@ -74,7 +70,7 @@ export function standsOutIn(
     }
     // No level of the bottle: its producer's house style among the kind's producers.
     const step = causes.find((c) => c.factor === "producer")?.tendency?.step;
-    const houses = HOUSES.get(`${category}:${axis}`);
+    const houses = housesOn(category, axis);
     if (step === undefined || !houses || step === 3) return null;
     const side = step > 3 ? "high" : "low";
     return houses[side] / houses.all <= STANDS_OUT_SHARE ? side : null;

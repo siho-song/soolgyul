@@ -4,12 +4,15 @@ The dictionary is a tree in catalog/dictionary, one file per part:
 
   wine.json, whisky.json, sake.json, korean_traditional.json
       everything about one drink: its kinds and their styles,
-      grapes (wine), producers, label words, the places its bottles come
+      grapes (wine), label words, the places its bottles come
       from (`places`), and its ingredients, processes and maturations
       (`making`), each with what it does to this drink
   senses.json   the words for what is smelled, felt and left after; the
                 same for every drink
   evidence.json where values came from, by row (`type:key`); tools only
+
+Producers' house styles are not here: they are rows of producer_styles in
+the database (producer_styles.py checks them against this tree).
 
 A place or a making row that two drinks share sits in both files under one
 key, with the same names and the same place above it; what it says

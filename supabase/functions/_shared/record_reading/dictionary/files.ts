@@ -1,6 +1,6 @@
 // The dictionary's files as they are written (catalog/dictionary): one file
 // per drink, holding all about that drink (its kinds, styles, grapes,
-// producers, label words, places and making), and the words for what is
+// label words, places and making; its producers are in the database), and the words for what is
 // sensed, which every drink shares. A row holds values and links to other
 // rows by key. A place or a making row two drinks share sits in both files
 // under one key, with the same names; what it says of each drink is that
@@ -239,7 +239,6 @@ export type DrinkFile = {
   abv: Abv;
   kinds: KindNode[];
   grapes?: GrapeNode[];
-  producers: ProducerNode[];
   label_words: LabelWordNode[];
   ages?: AgeNode[];
   /** The places its bottles come from, with the places above them. */

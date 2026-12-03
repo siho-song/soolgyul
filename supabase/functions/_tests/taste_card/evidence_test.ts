@@ -1,3 +1,4 @@
+import "../producer_styles_fixture.ts";
 import {
   type Evidence,
   type EvidenceResult,

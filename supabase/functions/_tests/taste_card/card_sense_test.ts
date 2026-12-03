@@ -1,5 +1,6 @@
 // A card does not say two things that cannot both be so: its tags, its one
 // line, its two reason sections and 다음 방향 are checked against each other.
+import "../producer_styles_fixture.ts";
 import { grapeByKey } from "../../_shared/record_reading/dictionary/dictionary.ts";
 import { grapesOfWine } from "../../_shared/record_reading/dictionary/wine_label.ts";
 import { kindOfStyle } from "../../_shared/record_reading/facts/kind_of_style.ts";

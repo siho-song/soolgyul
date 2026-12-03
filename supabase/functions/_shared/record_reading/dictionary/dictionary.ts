@@ -285,18 +285,6 @@ function drinkTerms(drink: DrinkFile): Term[] {
       label_words: grape.on_labels,
     }) as Term);
   }
-  for (const producer of drink.producers) {
-    out.push(stated({
-      key: producer.key,
-      type: "producer",
-      categories: of,
-      names: stated({ ko: producer.ko, en: producer.en }),
-      summary: producer.summary ?? undefined,
-      taste: tasteOf(producer),
-      aromas: aromasOf(producer),
-      house: producer.kind,
-    }) as Term);
-  }
   for (const word of drink.label_words) {
     out.push(stated({
       key: word.key,
@@ -539,9 +527,12 @@ const TERMS: Term[] = [
   ...senseTerms(),
 ];
 
-/** Every row of the given types, in the dictionary's order. */
+/** Every row of the given types, in the dictionary's order; producers are those read so far. */
 export function terms(...types: string[]): Term[] {
-  return TERMS.filter((t) => types.includes(t.type));
+  const out = TERMS.filter((t) => types.includes(t.type));
+  return types.includes("producer")
+    ? [...out, ...PRODUCER_TERMS.values()]
+    : out;
 }
 
 /** A row's name across the dictionary: its type and its key (grape:merlot). */
@@ -558,6 +549,7 @@ export function termByKey(
   type: string,
   key: string | null | undefined,
 ): Term | null {
+  if (type === "producer") return producerByKey(key);
   return (key && TERM_BY_KEY.get(`${type}:${key}`)) || null;
 }
 
@@ -587,9 +579,76 @@ export function grapeByKey(key: string | null | undefined): Term | null {
   return key ? termByKey("grape", grapeKeyOf(key)) : null;
 }
 
-/** A producer by its key (laphroaig). */
+/* ------------------------------------------------------------- producers */
+
+// A producer's house style is kept in the database (producer_styles), not in
+// the files: there is one for every producer, and it changes with the
+// catalog. Whatever reads bottles reads their producers' rows with them and
+// hands them here; the lookups below answer from what was handed over.
+
+/** One producer_styles row, with the producer's key. */
+export type ProducerStyleRow = {
+  producer_key: string;
+  category_key: string;
+  name_ko: string;
+  name_en: string | null;
+  style: Omit<ProducerNode, "key" | "ko" | "en">;
+};
+
+const PRODUCER_ROWS = new Map<string, ProducerNode>();
+const PRODUCER_TERMS = new Map<string, Term>();
+const DRINK_ORDER = DRINKS.map((drink) => drink.key);
+
+function producerTerm(node: ProducerNode, drink: string): Term {
+  return stated({
+    key: node.key,
+    type: "producer",
+    categories: [drink],
+    names: stated({ ko: node.ko, en: node.en }),
+    summary: node.summary ?? undefined,
+    taste: tasteOf(node),
+    aromas: aromasOf(node),
+    house: node.kind,
+  }) as Term;
+}
+
+/**
+ * Takes in one producer's rows as read from the database, in place of what
+ * was read of it before (none: it has no house style now). A producer of two
+ * drinks is one term, as the later drink in the dictionary's order states it.
+ */
+export function setProducerStyles(
+  producerKey: string,
+  rows: readonly Omit<ProducerStyleRow, "producer_key">[],
+) {
+  for (const drink of DRINK_ORDER) {
+    PRODUCER_ROWS.delete(`${drink}:${producerKey}`);
+  }
+  PRODUCER_TERMS.delete(producerKey);
+  for (const row of rows) {
+    PRODUCER_ROWS.set(`${row.category_key}:${producerKey}`, {
+      ...row.style,
+      key: producerKey,
+      ko: row.name_ko,
+      ...(row.name_en ? { en: row.name_en } : {}),
+      summary: row.style.summary ?? null,
+    });
+  }
+  const drinks = DRINK_ORDER.filter((d) =>
+    PRODUCER_ROWS.has(`${d}:${producerKey}`)
+  );
+  const last = drinks[drinks.length - 1];
+  if (last) {
+    PRODUCER_TERMS.set(
+      producerKey,
+      producerTerm(PRODUCER_ROWS.get(`${last}:${producerKey}`)!, last),
+    );
+  }
+}
+
+/** A producer by its key (laphroaig), among those read. */
 export function producerByKey(key: string | null | undefined): Term | null {
-  return termByKey("producer", key);
+  return (key && PRODUCER_TERMS.get(key)) || null;
 }
 
 /** A place by its key (fr_bourgogne). */
@@ -754,13 +813,34 @@ export function grapeRow(drink: string, key: string | null): GrapeNode | null {
   return (fileOf(drink)?.grapes ?? []).find((g) => g.key === own) ?? null;
 }
 
-/** A producer of a drink as its file holds it, by the key the catalog links the bottle to. */
+/** A producer of a drink as its database row holds it, by the key the catalog links the bottle to. */
 export function producerRow(
   drink: string,
   key: string | null,
 ): ProducerNode | null {
   if (!key) return null;
-  return fileOf(drink)?.producers.find((p) => p.key === key) ?? null;
+  return PRODUCER_ROWS.get(`${drink}:${key}`) ?? null;
+}
+
+/** Of a drink's producers that state a level on an axis, how many stand high (4–5), low (1–2) and in all. */
+export type HouseSpread = {
+  category_key: string;
+  axis: string;
+  high: number;
+  low: number;
+  all_count: number;
+};
+
+let HOUSE_SPREADS: readonly HouseSpread[] = [];
+
+/** Takes in the counts of house styles across all producers, as the database keeps them. */
+export function rememberHouseSpreads(rows: readonly HouseSpread[]) {
+  HOUSE_SPREADS = rows;
+}
+
+/** The counts of house styles last read. */
+export function houseSpreads(): readonly HouseSpread[] {
+  return HOUSE_SPREADS;
 }
 
 /** An ingredient, process or maturation of a drink as its file holds it, with the part it is of (maturations). */
