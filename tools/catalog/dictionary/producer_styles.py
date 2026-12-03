@@ -3,7 +3,8 @@
 The rows live in the database, so nothing there checks that an aroma or an
 axis they name is one the dictionary has. Run this on rows before they are
 written: `python3 -m tools.catalog.dictionary.producer_styles rows.json`
-prints each problem and exits non-zero when there is one.
+prints each problem and exits non-zero when there is one; a row's making is
+checked too.
 """
 
 import collections
@@ -11,7 +12,7 @@ import json
 import re
 import sys
 
-from tools.catalog.dictionary import project
+from tools.catalog.dictionary import item_facts, project
 
 AROMA_ORIGINS = {"material", "ripeness", "cask", "ageing", "yeast", "process", "added", "nuruk",
                  "surroundings", "soil", "unsaid"}
@@ -51,9 +52,31 @@ def problems(rows: list[dict], tree: dict, sheet: dict) -> list[str]:
     return out
 
 
+def making_problems(rows: list[dict], tree: dict) -> list[str]:
+    """What is wrong with the rows' making: a scope that is not "all" or a kind
+    of the drink, a making key the drink's file does not have, or a bad amount."""
+    out = []
+    for row in rows:
+        key, drink = row["producer_key"], row["category_key"]
+        if drink not in project.DRINKS:
+            continue
+        known = {item["key"] for part in ("ingredients", "processes", "maturations")
+                 for item, _ in project.name_tags(tree, part, drink)}
+        kinds = {k["key"] for k in tree["drinks"][drink]["kinds"]}
+        for scope, held in (row.get("making") or {}).items():
+            if scope != "all" and scope not in kinds:
+                out.append(f"{key}: scope {scope} is not a kind of {drink}")
+            for made, amount in held.items():
+                if made not in known:
+                    out.append(f"{key}: making {made} is not of {drink}")
+                out += [f"{key}: {made} {p}" for p in item_facts.amount_problems(amount)]
+    return out
+
+
 def main(path: str) -> int:
     rows = json.load(open(path, encoding="utf-8"))
-    found = problems(rows, project.load(), project.gauges())
+    tree = project.load()
+    found = problems(rows, tree, project.gauges()) + making_problems(rows, tree)
     for line in found:
         print(line)
     return 1 if found else 0

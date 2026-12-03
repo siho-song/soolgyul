@@ -37,9 +37,9 @@
 | `app_gates` | 플랫폼별(ios·android·web) 앱 출입 조건 | 이 버전 미만이면 업데이트 안내(`minimum_version`), 값이 있으면 점검 안내(`maintenance_message`). 지금 앱은 판정 RPC의 답만 받고, 스토어의 1.0 앱만 table을 직접 읽는다. 바꾸는 것은 SQL로만 |
 | `alcohol_categories` | primary 주종 정본 | 활성 row는 public read, service-managed write. `interest_key`는 그 주종을 사용자 관심 주종으로 내보이는 unique 키이며 모든 주종이 가진다 |
 | `producers` | 생산자(와이너리·증류소·양조장·브랜드) | `producer_key` unique, 한글·영문 이름, 라벨에 찍힌 원어 이름 `name_native`(사케는 일본어), 다른 브랜드 이름 `other_names`, 이름들을 접은 검색 generated column |
-| `producer_styles` | 생산자의 하우스 스타일(주종별 한 줄) | 카드에 쓰는 이름, 맛 단계·향·소개 등 사전 생산자 항목을 `style`에 담고, 조사한 날 `researched_at`(못 찾은 것과 안 본 것을 가른다). 생산자 행은 스타일이 있으면 지워지지 않는다. service-only이고 카드·궁합 함수가 병과 함께 읽는다. `producer_style_spreads` view는 주종·축마다 높음·낮음 생산자 수를 센다 |
+| `producer_styles` | 생산자의 하우스 스타일(주종별 한 줄) | 카드에 쓰는 이름, 맛 단계·향·소개 등 사전 생산자 항목을 `style`에 담고, 조사한 날 `researched_at`(못 찾은 것과 안 본 것을 가른다). `making`은 생산자가 그 주종의 모든 병(`all`) 또는 한 종류의 모든 병을 만드는 방식(사전 양조 키와 비율·기간)이며, 병이 같은 묶음(숙성 용기, 오크 종류 등)의 양조를 밝히지 않았으면 병을 읽을 때 물려받는다. 생산자 행은 스타일이 있으면 지워지지 않는다. service-only이고 카드·궁합 함수가 병과 함께 읽는다. `producer_style_spreads` view는 주종·축마다 높음·낮음 생산자 수를 센다 |
 | `catalog_taxonomy` | 검색·검증이 쓰는 분류 뼈대(산지 트리, 종류·원료·공정·숙성 키, 감각 태그 키) | `(term_type, term_key)` 정본. 아래 "분류 어휘" 절 참조 |
-| `alcohol_items` | 기록·검색의 단일 상품 단위. 빈티지·도수·연산 버전도 개별 행 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`(`catalog_taxonomy` region 행), ABV, vintage_year, age_statement_years, 공개 여부 `publish_status`, 라벨에 찍힌 다른 이름 `other_names`, 검색 접기 generated column |
+| `alcohol_items` | 기록·검색의 단일 상품 단위. 빈티지·도수·연산 버전도 개별 행 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`(`catalog_taxonomy` region 행), ABV, vintage_year, age_statement_years, 공개 여부 `publish_status`, 라벨에 찍힌 다른 이름 `other_names`, 양조 키별 비율·기간 `making_amounts`, 품종 비율 `grape_shares`, 적정 온도 범위, 수입사 권장 소비자가와 그 연도, 검색 접기 generated column |
 | `catalog_media_assets` | 상품당 하나의 이미지 | `alcohol_item_id` unique, `media_path`로 Storage 파일 연결 |
 | `alcohol_tasting_profiles` | 상품별 하나의 선택적 운영 감각 프로필 | 아래 "감각 프로필" 절 참조 |
 | `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상 |

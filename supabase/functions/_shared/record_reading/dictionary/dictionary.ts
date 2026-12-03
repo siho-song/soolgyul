@@ -857,6 +857,16 @@ export function makingRow(
   return null;
 }
 
+/** The group a making row of a drink is in (maturation_vessel, wood_species). */
+export function makingGroupOf(drink: string, key: string): string | null {
+  for (const groups of Object.values(fileOf(drink)?.making ?? {})) {
+    for (const group of groups) {
+      if (group.items.some((i) => i.key === key)) return group.key;
+    }
+  }
+  return null;
+}
+
 /** The age band of a drink's kind that the years fall in (a whisky of 12 years). */
 export function ageRow(
   drink: string,
