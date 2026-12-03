@@ -61,6 +61,33 @@ void main() {
       expect((failure.cause as AuthException).message, 'denied');
     });
 
+    test('a saved sign-in renewed before the app listened is the sign-in '
+        'it starts with; a later renewal says nothing', () async {
+      await client.auth.setInitialSession(_savedSession);
+      // ignore: invalid_use_of_internal_member
+      client.auth.notifyAllSubscribers(AuthChangeEvent.tokenRefreshed);
+      await pumpEventQueue();
+
+      final service = SocialAuthService(
+        client,
+        platformAdapter: _FakeSocialAuthPlatformAdapter(),
+      );
+      final events = <SocialAuthSessionEvent>[];
+      final subscription = service.sessionEvents.listen(events.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+      expect(events, <SocialAuthSessionEvent>[
+        SocialAuthSessionEvent.initialSession,
+      ]);
+
+      // ignore: invalid_use_of_internal_member
+      client.auth.notifyAllSubscribers(AuthChangeEvent.tokenRefreshed);
+      await pumpEventQueue();
+      expect(events, <SocialAuthSessionEvent>[
+        SocialAuthSessionEvent.initialSession,
+      ]);
+    });
+
     test('web always uses the OAuth flow', () async {
       final adapter = _FakeSocialAuthPlatformAdapter(isWeb: true);
       final service = SocialAuthService(client, platformAdapter: adapter);
@@ -556,3 +583,12 @@ class _FakeSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
     return result;
   }
 }
+
+/// A sign-in the phone kept, its hour long since over.
+const _savedSession =
+    '{"access_token":"expired-access","token_type":"bearer",'
+    '"expires_in":3600,"expires_at":1700000000,'
+    '"refresh_token":"kept-refresh",'
+    '"user":{"id":"member-1","aud":"authenticated",'
+    '"app_metadata":{"provider":"kakao"},"user_metadata":{},'
+    '"created_at":"2026-11-01T00:00:00Z"}}';
