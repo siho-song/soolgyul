@@ -355,3 +355,20 @@ def test_each_gauge_axis_has_the_catalog_name_the_app_and_the_server_pin(sheet):
         ("tannin", "astringency"), ("sparkling", "carbonation"), ("spice", "spice"), ("peat", "peat"),
         ("finish_length", "finish_length"), ("finish_character", "finish_character"),
     ]
+
+
+def test_producer_making_rows_name_a_making_of_their_drink(tree):
+    rows = [
+        {"producer_key": "krug", "category_key": "wine", "process_key": "wooden_cask",
+         "source_url": "https://www.krug.com"},
+        {"producer_key": "krug", "category_key": "wine", "process_key": "peated_malt",
+         "source_url": "https://www.krug.com"},
+        {"producer_key": "krug", "category_key": "wine", "process_key": "american_oak", "source_url": ""},
+        {"producer_key": "krug", "category_key": "wine", "style_key": "junmai", "process_key": "american_oak",
+         "source_url": "https://www.krug.com"},
+    ]
+    assert producer_styles.making_problems(rows, tree) == [
+        "krug: making peated_malt is not of wine",
+        "krug: american_oak has no page",
+        "krug: kind junmai is not of wine",
+    ]

@@ -3,7 +3,8 @@
 The rows live in the database, so nothing there checks that an aroma or an
 axis they name is one the dictionary has. Run this on rows before they are
 written: `python3 -m tools.catalog.dictionary.producer_styles rows.json`
-prints each problem and exits non-zero when there is one.
+prints each problem and exits non-zero when there is one. A file of
+producer_making rows (with process_key) gets the making check instead.
 """
 
 import collections
@@ -51,9 +52,32 @@ def problems(rows: list[dict], tree: dict, sheet: dict) -> list[str]:
     return out
 
 
+def making_problems(rows: list[dict], tree: dict) -> list[str]:
+    """What is wrong with producer_making rows: a making key or a kind the
+    drink's file does not have, or no page that says it."""
+    out = []
+    for row in rows:
+        key, drink, made = row["producer_key"], row["category_key"], row["process_key"]
+        if drink not in project.DRINKS:
+            out.append(f"{key}: drink {drink}")
+            continue
+        known = {item["key"] for part in ("ingredients", "processes", "maturations")
+                 for item, _ in project.name_tags(tree, part, drink)}
+        if made not in known:
+            out.append(f"{key}: making {made} is not of {drink}")
+        kind = row.get("style_key")
+        if kind is not None and kind not in {k["key"] for k in tree["drinks"][drink]["kinds"]}:
+            out.append(f"{key}: kind {kind} is not of {drink}")
+        if not str(row.get("source_url") or "").startswith(("http://", "https://")):
+            out.append(f"{key}: {made} has no page")
+    return out
+
+
 def main(path: str) -> int:
     rows = json.load(open(path, encoding="utf-8"))
-    found = problems(rows, project.load(), project.gauges())
+    tree = project.load()
+    found = (making_problems(rows, tree) if rows and "process_key" in rows[0]
+             else problems(rows, tree, project.gauges()))
     for line in found:
         print(line)
     return 1 if found else 0

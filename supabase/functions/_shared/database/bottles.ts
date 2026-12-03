@@ -7,6 +7,7 @@
 import type { ServiceRest } from "./service_rest.ts";
 import {
   type HouseSpread,
+  makingGroupOf,
   type ProducerStyleRow,
   rememberHouseSpreads,
   setProducerStyles,
@@ -30,7 +31,8 @@ const ITEM_COLUMNS = "id,name_ko,name_en,abv_percent,region_key,style_key," +
   "vintage_year,age_statement_years," +
   "category:alcohol_categories(category_key)," +
   "producer:producers(producer_key,name_ko,name_en," +
-  "styles:producer_styles(category_key,name_ko,name_en,style))";
+  "styles:producer_styles(category_key,name_ko,name_en,style)," +
+  "making:producer_making(category_key,style_key,process_key))";
 const PROFILE_COLUMNS = "alcohol_item_id,aroma_tags,palate_tags,finish_tags," +
   TASTING_LEVEL_COLUMNS.join(",") + ",level_sources";
 
@@ -72,6 +74,41 @@ function takeProducerStyles(item: Row) {
   >[];
   delete producer.styles;
   setProducerStyles(producer.producer_key, styles);
+}
+
+/**
+ * Gives the bottle the ways its producer makes every bottle of its drink or
+ * of its kind (La Rioja Alta's reds age in American oak) where the bottle states nothing of that kind of
+ * making itself: what the bottle says of its own making wins.
+ */
+function takeProducerMaking(item: Row) {
+  const producer = item.producer as Row | null | undefined;
+  if (!producer || !Array.isArray(producer.making)) return;
+  const making = producer.making as {
+    category_key: string;
+    style_key: string | null;
+    process_key: string;
+  }[];
+  delete producer.making;
+  const drink = (item.category as Row | null | undefined)?.category_key;
+  if (typeof drink !== "string") return;
+  const own = Array.isArray(item.production_process_keys)
+    ? item.production_process_keys as string[]
+    : [];
+  const stated = new Set(
+    own.map((key) => makingGroupOf(drink, key)).filter((g) => g !== null),
+  );
+  const taken = making
+    .filter((row) =>
+      row.category_key === drink &&
+      (row.style_key === null || row.style_key === item.style_key)
+    )
+    .map((row) => row.process_key)
+    .filter((key) => {
+      const group = makingGroupOf(drink, key);
+      return group !== null && !stated.has(group) && !own.includes(key);
+    });
+  if (taken.length) item.production_process_keys = [...own, ...taken];
 }
 
 /** Hands these producers' rows to the dictionary, for what asks of a producer without a bottle (a saved term). */
@@ -130,6 +167,7 @@ export async function readPublishedBottles(
     for (const item of items) {
       if (typeof item.id !== "string") continue;
       takeProducerStyles(item);
+      takeProducerMaking(item);
       bottles.set(item.id, { item, profile: profileOf.get(item.id) ?? null });
     }
   }
