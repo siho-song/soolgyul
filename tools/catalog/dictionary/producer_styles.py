@@ -3,8 +3,8 @@
 The rows live in the database, so nothing there checks that an aroma or an
 axis they name is one the dictionary has. Run this on rows before they are
 written: `python3 -m tools.catalog.dictionary.producer_styles rows.json`
-prints each problem and exits non-zero when there is one. A file of
-producer_making rows (with process_key) gets the making check instead.
+prints each problem and exits non-zero when there is one; a row's making is
+checked too.
 """
 
 import collections
@@ -12,7 +12,7 @@ import json
 import re
 import sys
 
-from tools.catalog.dictionary import project
+from tools.catalog.dictionary import item_facts, project
 
 AROMA_ORIGINS = {"material", "ripeness", "cask", "ageing", "yeast", "process", "added", "nuruk",
                  "surroundings", "soil", "unsaid"}
@@ -53,31 +53,30 @@ def problems(rows: list[dict], tree: dict, sheet: dict) -> list[str]:
 
 
 def making_problems(rows: list[dict], tree: dict) -> list[str]:
-    """What is wrong with producer_making rows: a making key or a kind the
-    drink's file does not have, or no page that says it."""
+    """What is wrong with the rows' making: a scope that is not "all" or a kind
+    of the drink, a making key the drink's file does not have, or a bad amount."""
     out = []
     for row in rows:
-        key, drink, made = row["producer_key"], row["category_key"], row["process_key"]
+        key, drink = row["producer_key"], row["category_key"]
         if drink not in project.DRINKS:
-            out.append(f"{key}: drink {drink}")
             continue
         known = {item["key"] for part in ("ingredients", "processes", "maturations")
                  for item, _ in project.name_tags(tree, part, drink)}
-        if made not in known:
-            out.append(f"{key}: making {made} is not of {drink}")
-        kind = row.get("style_key")
-        if kind is not None and kind not in {k["key"] for k in tree["drinks"][drink]["kinds"]}:
-            out.append(f"{key}: kind {kind} is not of {drink}")
-        if not str(row.get("source_url") or "").startswith(("http://", "https://")):
-            out.append(f"{key}: {made} has no page")
+        kinds = {k["key"] for k in tree["drinks"][drink]["kinds"]}
+        for scope, held in (row.get("making") or {}).items():
+            if scope != "all" and scope not in kinds:
+                out.append(f"{key}: scope {scope} is not a kind of {drink}")
+            for made, amount in held.items():
+                if made not in known:
+                    out.append(f"{key}: making {made} is not of {drink}")
+                out += [f"{key}: {made} {p}" for p in item_facts.amount_problems(amount)]
     return out
 
 
 def main(path: str) -> int:
     rows = json.load(open(path, encoding="utf-8"))
     tree = project.load()
-    found = (making_problems(rows, tree) if rows and "process_key" in rows[0]
-             else problems(rows, tree, project.gauges()))
+    found = problems(rows, tree, project.gauges()) + making_problems(rows, tree)
     for line in found:
         print(line)
     return 1 if found else 0

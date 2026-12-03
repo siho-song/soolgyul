@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { readPublishedBottles } from "../../_shared/database/bottles.ts";
 import type { ServiceRest } from "../../_shared/database/service_rest.ts";
 
-/** A bottle row as PostgREST answers it, with its producer's making rows. */
+/** A bottle row as PostgREST answers it, with its producer's style rows. */
 function itemWith(own: string[], making: string[], kind = "red_wine") {
   return {
     id: "b1",
@@ -11,22 +11,19 @@ function itemWith(own: string[], making: string[], kind = "red_wine") {
     category: { category_key: "wine" },
     producer: {
       producer_key: "krug",
-      styles: [],
-      making: [
-        ...making.map((k) => ({
-          category_key: "wine",
-          style_key: null,
-          process_key: k,
-        })),
+      styles: [
         {
           category_key: "wine",
-          style_key: "white_wine",
-          process_key: "lees_ageing",
+          style: {},
+          making: {
+            all: Object.fromEntries(making.map((k) => [k, {}])),
+            white_wine: { lees_ageing: { months: [6, 6] } },
+          },
         },
         {
           category_key: "whisky",
-          style_key: null,
-          process_key: "ex_sherry_cask",
+          style: {},
+          making: { all: { ex_sherry_cask: {} } },
         },
       ],
     },
@@ -39,9 +36,7 @@ async function processesOf(own: string[], making: string[], kind?: string) {
       path.startsWith("alcohol_items") ? [itemWith(own, making, kind)] : [],
     )) as ServiceRest;
   const bottles = await readPublishedBottles(rest, ["b1"]);
-  const item = bottles.get("b1")!.item;
-  assertEquals((item.producer as Record<string, unknown>).making, undefined);
-  return item.production_process_keys;
+  return bottles.get("b1")!.item.production_process_keys;
 }
 
 Deno.test("a bottle that says nothing of its cask takes its producer's", async () => {

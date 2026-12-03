@@ -31,8 +31,7 @@ const ITEM_COLUMNS = "id,name_ko,name_en,abv_percent,region_key,style_key," +
   "vintage_year,age_statement_years," +
   "category:alcohol_categories(category_key)," +
   "producer:producers(producer_key,name_ko,name_en," +
-  "styles:producer_styles(category_key,name_ko,name_en,style)," +
-  "making:producer_making(category_key,style_key,process_key))";
+  "styles:producer_styles(category_key,name_ko,name_en,style,making))";
 const PROFILE_COLUMNS = "alcohol_item_id,aroma_tags,palate_tags,finish_tags," +
   TASTING_LEVEL_COLUMNS.join(",") + ",level_sources";
 
@@ -77,36 +76,40 @@ function takeProducerStyles(item: Row) {
 }
 
 /**
- * Gives the bottle the ways its producer makes every bottle of its drink or
- * of its kind (La Rioja Alta's reds age in American oak) where the bottle states nothing of that kind of
- * making itself: what the bottle says of its own making wins.
+ * Gives the bottle the ways its producer makes all its wines of the drink or
+ * of the bottle's kind (La Rioja Alta's reds age in American oak), where the
+ * bottle states nothing of that kind of making itself: what the bottle says
+ * of its own making wins. Reads the producer rows before they go to the
+ * dictionary.
  */
 function takeProducerMaking(item: Row) {
   const producer = item.producer as Row | null | undefined;
-  if (!producer || !Array.isArray(producer.making)) return;
-  const making = producer.making as {
-    category_key: string;
-    style_key: string | null;
-    process_key: string;
-  }[];
-  delete producer.making;
+  if (!producer || !Array.isArray(producer.styles)) return;
   const drink = (item.category as Row | null | undefined)?.category_key;
   if (typeof drink !== "string") return;
+  const style = (producer.styles as Row[]).find((s) =>
+    s.category_key === drink
+  );
+  const making = style?.making as
+    | Record<string, Record<string, unknown>>
+    | undefined;
+  if (!making) return;
   const own = Array.isArray(item.production_process_keys)
     ? item.production_process_keys as string[]
     : [];
   const stated = new Set(
     own.map((key) => makingGroupOf(drink, key)).filter((g) => g !== null),
   );
-  const taken = making
-    .filter((row) =>
-      row.category_key === drink &&
-      (row.style_key === null || row.style_key === item.style_key)
-    )
-    .map((row) => row.process_key)
-    .filter((key) => {
+  const scopes = [
+    "all",
+    ...(typeof item.style_key === "string" ? [item.style_key] : []),
+  ];
+  const taken = scopes
+    .flatMap((scope) => Object.keys(making[scope] ?? {}))
+    .filter((key, i, all) => {
       const group = makingGroupOf(drink, key);
-      return group !== null && !stated.has(group) && !own.includes(key);
+      return all.indexOf(key) === i && group !== null && !stated.has(group) &&
+        !own.includes(key);
     });
   if (taken.length) item.production_process_keys = [...own, ...taken];
 }
@@ -166,8 +169,8 @@ export async function readPublishedBottles(
     }
     for (const item of items) {
       if (typeof item.id !== "string") continue;
-      takeProducerStyles(item);
       takeProducerMaking(item);
+      takeProducerStyles(item);
       bottles.set(item.id, { item, profile: profileOf.get(item.id) ?? null });
     }
   }
