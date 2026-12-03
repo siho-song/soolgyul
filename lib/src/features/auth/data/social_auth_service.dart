@@ -64,13 +64,23 @@ class SocialAuthService implements SocialAuthGateway {
     return events.stream;
   }
 
+  /// The auth client hands a new listener only its latest change. A saved
+  /// sign-in renewed before the app listened (the phone opened over an hour
+  /// after its last use, its renewal done while the app was still starting)
+  /// arrives as that renewal alone, and is the saved sign-in the app starts
+  /// with: without it, the start heard of no session and opened login.
   Stream<SocialAuthSessionEvent> get _sessionChanges {
+    var first = true;
     return _client.auth.onAuthStateChange
         .map((state) {
+          final replayed = first;
+          first = false;
           return switch ((state.event, state.session)) {
             (AuthChangeEvent.initialSession, null) =>
               SocialAuthSessionEvent.noSession,
             (AuthChangeEvent.initialSession, _) =>
+              SocialAuthSessionEvent.initialSession,
+            (AuthChangeEvent.tokenRefreshed, _?) when replayed =>
               SocialAuthSessionEvent.initialSession,
             (AuthChangeEvent.signedIn, _?) => SocialAuthSessionEvent.signedIn,
             (AuthChangeEvent.signedOut, _) => SocialAuthSessionEvent.signedOut,
