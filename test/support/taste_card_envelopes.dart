@@ -1,4 +1,19 @@
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_parser.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart' as wire;
+import 'package:soolgyul/src/features/taste_card/data/taste_card_answers_gateway.dart';
+import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
+import 'package:soolgyul/src/features/taste_card/data/taste_card_wire.dart';
+
+/// A card as the server sends it ([json]), read as the app reads it.
+TasteCardResult readCard(Map<String, Object?> json) =>
+    TasteCardWire.result(wire.TasteCard.fromJson(json));
+
+/// An answer to createTasteCard, read as the app reads it.
+TasteCardCreateOutcome readOutcome(Map<String, Object?> json) =>
+    TasteCardWire.outcome(wire.TasteCardOutcome.fromJson(json));
+
+/// An answer to getTasteCardAnswers, read as the app reads it.
+TasteCardAnswers readAnswers(Map<String, Object?> json) =>
+    TasteCardWire.answers(wire.TasteCardAnswers.fromJson(json));
 
 /// The guide as the server sends it: picks, a tip, and the marks to look for.
 const Map<String, Object?> defaultGuideJson = <String, Object?>{
@@ -32,7 +47,6 @@ Map<String, Object?> validEnvelope({
   bool withBalanced = false,
   Object? guide = defaultGuideJson,
 }) => <String, Object?>{
-  'wire_schema_version': tasteCardWireSchemaVersion,
   'result_id': '20000000-0000-4000-8000-000000000002',
   'record_id': '30000000-0000-4000-8000-000000000002',
   'snapshot_ref': 'snapshot-v3',
@@ -112,14 +126,180 @@ Map<String, Object?> paragraphJson({
 /// A served card's explanation of one word, as the server attaches it.
 Map<String, Object?> termJson(
   String word, {
+  String key = 'axis:acidity',
   String label = '산미',
   String kind = '맛',
   String description = '레몬이나 풋사과를 깨물었을 때처럼 입안 가득 침이 고이게 만드는 새콤하고 청량한 맛의 강도예요',
 }) => <String, Object?>{
   'word': word,
+  'key': key,
   'label': label,
   'kind': kind,
   'description': description,
+};
+
+Map<String, Object?> _noteRow(
+  String key,
+  String label, {
+  int? mark,
+  String? word,
+  String? felt,
+  String? said,
+  int? level,
+  List<String>? ends,
+}) => <String, Object?>{
+  'key': key,
+  'label': label,
+  'mark': mark,
+  'word': word,
+  'felt': felt,
+  'said': said,
+  'level': ?level,
+  'ends': ?ends,
+};
+
+Map<String, Object?> _noteGroup(String label, Map<String, String> marks) =>
+    <String, Object?>{
+      'label': label,
+      'marks': <Object?>[
+        for (final MapEntry(:key, :value) in marks.entries)
+          <String, Object?>{'label': key, 'felt': value},
+      ],
+    };
+
+/// The 테이스팅 노트 of a red wine answered on the gauges, as the server
+/// writes it under `view.note`: the step chosen on each row, the finish's
+/// own rows, and the words a note that can be corrected carries. The answers
+/// behind it are [gaugeNoteAnswers].
+Map<String, Object?> gaugeNoteJson() => <String, Object?>{
+  'original_name': null,
+  'facts': <Object?>[],
+  'nose': <Object?>[
+    _noteGroup('마음에 들었어요', {'블랙체리': 'liked', '가죽': 'liked', '오크': 'liked'}),
+  ],
+  'balance': <Object?>[
+    _noteRow(
+      'sweetness',
+      '당도',
+      mark: 1,
+      word: '드라이',
+      felt: 'liked',
+      said: '드라이',
+      level: 2,
+    ),
+    _noteRow(
+      'acidity',
+      '산미',
+      mark: 3,
+      word: '중간 산도',
+      felt: 'liked',
+      said: '미디엄 하이',
+      level: 4,
+    ),
+    _noteRow(
+      'body',
+      '바디감',
+      mark: 4,
+      word: '미디엄-풀 바디',
+      felt: 'liked',
+      said: '미디엄 풀',
+      level: 4,
+    ),
+    _noteRow(
+      'tannin',
+      '타닌',
+      mark: 4,
+      word: '탄탄한 타닌',
+      felt: 'less',
+      said: '풀 타닌',
+      level: 5,
+    ),
+  ],
+  'texture': <Object?>[],
+  'finish_balance': <Object?>[
+    _noteRow(
+      'finish_length',
+      '여운의 길이',
+      mark: 4,
+      felt: 'liked',
+      said: '미디엄 롱',
+      level: 4,
+    ),
+    _noteRow(
+      'finish_character',
+      '끝맛의 인상',
+      felt: 'liked',
+      said: '풍미 중심',
+      level: 4,
+      ends: <String>['드라이·미네랄', '과실·오크 풍미'],
+    ),
+  ],
+  'revisit': '무난',
+  'words': <String, Object?>{
+    'groups': <Object?>[
+      <String, Object?>{'felt': 'liked', 'label': '마음에 들었어요'},
+      <String, Object?>{'felt': 'missed', 'label': '부담됐어요'},
+    ],
+    'revisit': <String, Object?>{
+      'revisit:wantAgain': '있음',
+      'revisit:wouldAcceptAgain': '무난',
+      'revisit:doNotWantAgain': '없음',
+      'revisit:unsure': '애매해요',
+    },
+  },
+};
+
+/// What the record of [gaugeNoteJson] was answered with, by question key.
+const gaugeNoteAnswers = <String, List<String>>{
+  'sensory_revisit': ['revisit:wouldAcceptAgain'],
+  'sensory_nose_aroma': [
+    'aroma:nose:black_cherry:liked',
+    'aroma:nose:leather:liked',
+    'aroma:nose:oak:liked',
+  ],
+  'sensory_palate_level': [
+    'level:sweetness:2:liked',
+    'level:acidity:4:liked',
+    'level:body:4:liked',
+    'level:tannin:5:disliked',
+  ],
+  'sensory_finish_level': [
+    'level:finish_length:4:liked',
+    'level:finish_character:4:liked',
+  ],
+};
+
+/// The 테이스팅 노트 of a card answered before the gauges, as it is still
+/// stored: 질감 under the tastes, the finish as marks this app no longer
+/// shows, no step on a row, and no words to redraw it with.
+Map<String, Object?> storedNoteJson() => <String, Object?>{
+  'original_name': 'Château Margaux',
+  'facts': <Object?>[
+    <String, Object?>{'label': '품종', 'value': '까베르네 소비뇽 · 메를로'},
+  ],
+  'nose': <Object?>[
+    _noteGroup('마음에 들었어요', {'체리': 'liked'}),
+  ],
+  'balance': <Object?>[
+    _noteRow('sweetness', '당도', mark: 1, word: '드라이'),
+    _noteRow(
+      'acidity',
+      '산도',
+      mark: 4,
+      word: '조금 높은 산도',
+      felt: 'liked',
+      said: '또렷해서 좋았어요',
+    ),
+    _noteRow('bitterness', '쓴맛', mark: 2),
+    _noteRow('astringency', '타닌', mark: 4, word: '탄탄한 타닌'),
+  ],
+  'texture': <Object?>[
+    _noteGroup('부담됐어요', {'떫음': 'less'}),
+  ],
+  'finish': <Object?>[
+    _noteGroup('부담됐어요', {'텁텁하고 무겁게 남는 느낌': 'less'}),
+  ],
+  'revisit': '있음',
 };
 
 Map<String, Object?> viewOf(Map<String, Object?> envelope) =>

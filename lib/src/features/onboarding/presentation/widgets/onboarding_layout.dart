@@ -4,6 +4,7 @@ import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_button.dart';
 import '../../../../widgets/app_icon.dart';
+import '../../../../widgets/kept_text.dart';
 
 typedef OnboardingContentBuilder =
     Widget Function(BuildContext context, AppScreenLayout layout);
@@ -90,9 +91,9 @@ class OnboardingStepScaffold extends StatelessWidget {
     required this.primaryAction,
     super.key,
     this.secondaryAction,
+    this.actionNote,
     this.descriptionStyle,
-    this.descriptionTrailing,
-    this.descriptionContent,
+    this.titleStyle,
     this.topContentBuilder,
     this.topPadding = AppSpacing.xxl,
     this.bottomPadding = AppSpacing.xxl,
@@ -101,12 +102,7 @@ class OnboardingStepScaffold extends StatelessWidget {
   final String title;
   final String description;
   final TextStyle? descriptionStyle;
-
-  /// Short text at the end of the description line, such as a `2/5` count.
-  final String? descriptionTrailing;
-
-  /// Shown in place of the description text, such as a tap guide.
-  final Widget? descriptionContent;
+  final TextStyle? titleStyle;
   final OnboardingContentBuilder? topContentBuilder;
   final OnboardingChildrenBuilder childrenBuilder;
   final OnboardingStepAction primaryAction;
@@ -114,6 +110,9 @@ class OnboardingStepScaffold extends StatelessWidget {
   /// 다음 버튼 아래의 같은 크기 보조 버튼입니다. 건너뛰기처럼 단계를
   /// 넘기는 선택에 씁니다.
   final OnboardingStepAction? secondaryAction;
+
+  /// A line over the buttons saying what the page still waits for.
+  final String? actionNote;
   final double topPadding;
   final double bottomPadding;
 
@@ -151,14 +150,17 @@ class OnboardingStepScaffold extends StatelessWidget {
                       topContentBuilder!(context, layout),
                       const SizedBox(height: AppSpacing.xxl),
                     ],
-                    OnboardingQuestionHeader(
-                      title: title,
-                      description: description,
-                      descriptionStyle: descriptionStyle,
-                      descriptionTrailing: descriptionTrailing,
-                      descriptionContent: descriptionContent,
-                    ),
-                    const SizedBox(height: _descriptionToOptionsGap),
+                    // A page whose sections carry their own headings has
+                    // no title over them.
+                    if (title.isNotEmpty) ...<Widget>[
+                      OnboardingQuestionHeader(
+                        title: title,
+                        description: description,
+                        descriptionStyle: descriptionStyle,
+                        titleStyle: titleStyle,
+                      ),
+                      const SizedBox(height: _descriptionToOptionsGap),
+                    ],
                     ...childrenBuilder(context, layout),
                   ],
                 ),
@@ -174,6 +176,15 @@ class OnboardingStepScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
+                  if (actionNote case final note?) ...<Widget>[
+                    KeptText(
+                      note,
+                      key: const ValueKey<String>('onboarding-action-note'),
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
                   _button(primaryAction, AppButtonVariant.primary),
                   if (secondaryAction != null) ...<Widget>[
                     const SizedBox(height: AppSpacing.md),
@@ -195,44 +206,27 @@ class OnboardingQuestionHeader extends StatelessWidget {
     required this.description,
     super.key,
     this.descriptionStyle,
-    this.descriptionTrailing,
-    this.descriptionContent,
+    this.titleStyle,
   });
 
   final String title;
   final String description;
   final TextStyle? descriptionStyle;
-  final String? descriptionTrailing;
-  final Widget? descriptionContent;
+  final TextStyle? titleStyle;
 
   @override
-  Widget build(BuildContext context) {
-    final body =
-        descriptionContent ??
-        Text(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      KeptText(title, style: titleStyle ?? AppTextStyles.onboardingTitle),
+      if (description.isNotEmpty) ...<Widget>[
+        const SizedBox(height: AppSpacing.sm),
+        KeptText(
           description,
           textAlign: TextAlign.start,
           style: descriptionStyle ?? AppTextStyles.onboardingBody,
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Text(title, style: AppTextStyles.onboardingTitle),
-        if (description.isNotEmpty || descriptionContent != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          if (descriptionTrailing case final trailing?)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                Expanded(child: body),
-                const SizedBox(width: AppSpacing.sm),
-                Text(trailing, style: AppTextStyles.bodyMuted),
-              ],
-            )
-          else
-            body,
-        ],
+        ),
       ],
-    );
-  }
+    ],
+  );
 }

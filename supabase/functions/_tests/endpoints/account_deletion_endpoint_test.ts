@@ -7,6 +7,11 @@ import {
 import { handleRetentionJob } from "../../account-retention-purge/index.ts";
 import { SupabaseWithdrawalPurgeStore } from "../../account-retention-purge/supabase_store.ts";
 import { assert } from "../helpers/assert.ts";
+import {
+  generateKeyPair,
+  type JWTVerifyGetKey,
+  SignJWT,
+} from "npm:jose@6.2.18";
 
 Deno.test("Apple revocation exchanges code, verifies signature/subject/audience and revokes refresh token", async () => {
   const keys = await crypto.subtle.generateKey(
@@ -100,11 +105,11 @@ const env = (
 }[name]);
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
-function req(body?: unknown, authorized = true) {
+function req(body: unknown = { proof: {} }, authorized = true) {
   return new Request("https://edge.test", {
-    method: body ? "POST" : "GET",
+    method: "POST",
     headers: authorized ? { Authorization: "Bearer user" } : {},
-    body: body ? JSON.stringify(body) : undefined,
+    body: JSON.stringify(body),
   });
 }
 Deno.test("account deletion verifies authentication and does not log or return upstream errors", async () => {
@@ -160,8 +165,6 @@ Deno.test("deletion confirms owner proof, schedules, revokes and marks current g
   }) as typeof fetch;
   const result = await handleAccountDeletion(
     req({
-      action: "request",
-      confirmed: true,
       user_id: "attacker",
       proof: { access_token: "temporary" },
     }),
@@ -218,8 +221,6 @@ function googleDeletion(answers: Record<string, () => Response> = {}) {
   const run = () =>
     handleAccountDeletion(
       req({
-        action: "request",
-        confirmed: true,
         proof: { access_token: "temporary" },
       }),
       env,
@@ -274,19 +275,6 @@ Deno.test("a database that is down answers 503, a refusal 409", async () => {
     assert((await result.json()).error_code === code);
     assert(!calls.some((path) => path.endsWith("/revoke")), "nothing revoked");
   }
-  const restore = await handleAccountDeletion(
-    req({ action: "restore" }),
-    env,
-    (async (url: string | URL | Request) =>
-      String(url).endsWith("/auth/v1/user")
-        ? response({ id: "owner" })
-        : response(
-          { code: "P0001", message: "restore_window_closed" },
-          400,
-        )) as typeof fetch,
-  );
-  assert(restore.status === 409);
-  assert((await restore.json()).error_code === "restore_window_closed");
 });
 Deno.test("an Apple id_token that does not decode is an identity mismatch", async () => {
   const appleEnv = (name: string) => ({
@@ -587,9 +575,93 @@ Deno.test("active, missing-deadline and not-due accounts cannot be purged", asyn
     assert(failed && f.calls.length === 0);
   }
 });
+Deno.test("an account is due seven days after its request, not a day sooner", async () => {
+  // purgeNow is 2026-09-23: asked on the 17th it has a day left, on the 16th none.
+  const early = purgeFixture();
+  early.account.deletion_requested_at = "2026-09-17T00:00:00Z";
+  let failed = false;
+  try {
+    await finalizeWithdrawnAccount(early.store, "u", purgeNow);
+  } catch (error) {
+    failed = (error as Error).message === "account_purge_not_due";
+  }
+  assert(failed && early.calls.length === 0);
+
+  const due = purgeFixture();
+  due.account.deletion_requested_at = "2026-09-16T00:00:00Z";
+  await finalizeWithdrawnAccount(due.store, "u", purgeNow);
+  assert(due.calls.join(",") === "storage,retain,auth");
+});
 Deno.test("already absent account requires no further work", async () => {
   const f = purgeFixture();
   f.store.getAccount = async () => null;
   const result = await finalizeWithdrawnAccount(f.store, "u", purgeNow);
   assert(result.already_absent && f.calls.length === 0);
+});
+Deno.test("a phone signed out asks with its ended session whether the account is set to be deleted", async () => {
+  const { publicKey, privateKey } = await generateKeyPair("ES256");
+  const keys = (async () => publicKey) as unknown as JWTVerifyGetKey;
+  const now = Math.floor(Date.now() / 1000);
+  const token = (claims: Record<string, unknown>, expiredSecondsAgo: number) =>
+    new SignJWT({ role: "authenticated", ...claims })
+      .setProtectedHeader({ alg: "ES256" })
+      .setAudience("authenticated")
+      .setSubject("owner")
+      .setIssuedAt(now - expiredSecondsAgo - 3600)
+      .setExpirationTime(now - expiredSecondsAgo)
+      .sign(privateKey);
+  const asked: string[] = [];
+  let row: unknown = { deletion_requested_at: "2026-12-01T00:00:00Z" };
+  const fetcher = (async (url: string | URL | Request, init?: RequestInit) => {
+    asked.push(String(url));
+    assert(
+      (init?.headers as Record<string, string>).Authorization ===
+        "Bearer service",
+    );
+    return response(row === null ? [] : [row]);
+  }) as typeof fetch;
+  const ask = async (bearer: string) => {
+    const result = await handleAccountDeletion(
+      new Request("https://edge.test/account-deletion/after-sign-out", {
+        method: "POST",
+        headers: { Authorization: "Bearer anon" },
+        body: JSON.stringify({ access_token: bearer }),
+      }),
+      env,
+      fetcher,
+      keys,
+    );
+    return { status: result.status, body: await result.json() };
+  };
+
+  // Expired an hour ago: Auth no longer takes it, but its owner is known.
+  let answer = await ask(await token({}, 3600));
+  assert(answer.status === 200 && answer.body.deletion_state === "scheduled");
+  assert(
+    asked[0].endsWith(
+      "/rest/v1/users?select=deletion_requested_at,purged_at&id=eq.owner",
+    ),
+  );
+
+  row = { deletion_requested_at: null };
+  answer = await ask(await token({}, 60));
+  assert(answer.body.deletion_state === "active");
+  row = null;
+  answer = await ask(await token({}, 60));
+  assert(answer.body.deletion_state === "purged");
+
+  // Past the restore window and a day, a forged signature, or a token that
+  // is not a member's session tells nothing.
+  const before = asked.length;
+  assert((await ask(await token({}, 9 * 24 * 3600))).status === 401);
+  assert((await ask(await token({ role: "anon" }, 60))).status === 401);
+  const other = await generateKeyPair("ES256");
+  const forged = await new SignJWT({ role: "authenticated" })
+    .setProtectedHeader({ alg: "ES256" })
+    .setAudience("authenticated")
+    .setSubject("owner")
+    .setExpirationTime(now + 60)
+    .sign(other.privateKey);
+  assert((await ask(forged)).status === 401);
+  assert(asked.length === before, "nothing read for a refused token");
 });

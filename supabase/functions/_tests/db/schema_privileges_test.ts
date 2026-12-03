@@ -12,74 +12,82 @@ import {
 
 const CLIENT_FUNCTIONS = {
   anon: [
-    "soolgyul_get_sensory_question_context",
+    "soolgyul_get_app_gate",
+    "soolgyul_get_published_posts",
+    "soolgyul_get_suggested_drinks",
+    // The night's count of the catalog: open only with the job's secret.
+    "soolgyul_kind_spreads_bottles",
     "soolgyul_record_discovery_event",
-    "soolgyul_search_alcohol_catalog_batch",
-    "soolgyul_search_alcohol_catalog_by_label",
+    // PostgREST's check before every request, run as the caller.
+    "soolgyul_refuse_sessions_before_deletion",
     "soolgyul_search_catalog",
+    "soolgyul_store_kind_spreads",
   ],
   authenticated: [
+    "soolgyul_accept_policy_update",
     "soolgyul_account_active",
+    "soolgyul_admin_add_editorial_photo",
     "soolgyul_admin_change_editorial_status",
     "soolgyul_admin_delete_editorial_draft",
+    "soolgyul_admin_delete_editorial_photo",
+    "soolgyul_admin_delete_site_post",
+    "soolgyul_admin_describe_editorial_photos",
+    "soolgyul_admin_discard_editorial_photo_upload",
+    "soolgyul_admin_get_my_role",
     "soolgyul_admin_has_role",
+    "soolgyul_admin_list_editorial_articles",
+    "soolgyul_admin_list_site_posts",
     "soolgyul_admin_list_support_inquiries",
     "soolgyul_admin_marketing_push_overview",
+    "soolgyul_admin_new_editorial_photo_key",
+    "soolgyul_admin_reorder_editorial_photos",
     "soolgyul_admin_save_editorial_article",
+    "soolgyul_admin_save_site_post",
     "soolgyul_admin_set_support_inquiry_answered",
     "soolgyul_admin_start_marketing_push",
+    "soolgyul_admin_support_inquiry_photo_keys",
+    "soolgyul_clear_my_fit_judgments",
     "soolgyul_complete_my_profile",
-    "soolgyul_editorial_object_editable",
+    "soolgyul_delete_my_fit_judgments",
+    "soolgyul_get_app_gate",
     "soolgyul_get_marketing_consent",
     "soolgyul_get_my_deletion_state",
+    "soolgyul_get_my_drink_history",
+    "soolgyul_get_my_fit_judgments",
     "soolgyul_get_my_profile_preferences",
     "soolgyul_get_my_profile_status",
-    "soolgyul_get_sensory_question_context",
+    "soolgyul_get_my_record_summary",
+    "soolgyul_get_my_tasting_note",
+    "soolgyul_get_published_posts",
+    "soolgyul_get_suggested_drinks",
+    "soolgyul_get_support_photo_upload",
+    "soolgyul_is_my_drink_saved",
     "soolgyul_my_account_ready",
-    "soolgyul_my_drink_history",
-    "soolgyul_my_liked_cards",
-    "soolgyul_my_recent_card_guides",
-    "soolgyul_my_saved_drinks",
     "soolgyul_private_upload_allowed",
     "soolgyul_record_discovery_event",
+    "soolgyul_refuse_sessions_before_deletion",
     "soolgyul_register_push_device",
     "soolgyul_replace_my_drink_interests",
     "soolgyul_restore_my_account",
-    "soolgyul_save_my_drink",
-    "soolgyul_search_alcohol_catalog_batch",
-    "soolgyul_search_alcohol_catalog_by_label",
+    "soolgyul_save_my_tasting_note",
     "soolgyul_search_catalog",
     "soolgyul_set_marketing_consent",
     "soolgyul_submit_support_inquiry",
     "soolgyul_unregister_push_device",
     "soolgyul_unsave_my_drink",
     "soolgyul_update_my_display_name",
-    "soolgyul_update_my_drink_record_note",
   ],
 };
 
 // Table privileges per client role; tables that are absent carry none.
 const CLIENT_TABLE_PRIVILEGES: Record<string, Record<string, string>> = {
+  // app_gates: the 1.0 store apps read the gate as a table.
   anon: {
     app_gates: "SELECT",
-    editorial_article_interests: "SELECT",
-    editorial_article_media_assets: "SELECT",
-    editorial_articles: "SELECT",
     site_posts: "SELECT",
   },
   authenticated: {
-    admin_user_roles: "SELECT",
     app_gates: "SELECT",
-    drink_records: "SELECT",
-    editorial_article_interests: "DELETE,INSERT,SELECT",
-    editorial_article_media_assets: "DELETE,INSERT,SELECT,UPDATE",
-    editorial_articles: "DELETE,INSERT,SELECT,UPDATE",
-    site_posts: "DELETE,INSERT,SELECT,UPDATE",
-    taste_letter_changes: "SELECT",
-    taste_letters: "SELECT",
-    user_liked_drink_cards: "DELETE,INSERT,SELECT",
-    user_saved_articles: "DELETE,INSERT,SELECT",
-    user_saved_drinks: "SELECT",
   },
 };
 
@@ -88,7 +96,7 @@ const ids = {
   scheduledUser: "a0000000-0000-4000-8000-000000000002",
   editor: "a0000000-0000-4000-8000-000000000003",
   admin: "a0000000-0000-4000-8000-000000000004",
-  questionnaire: "sensory-questionnaire-v1",
+  questionnaire: "sensory-questionnaire-v2",
   category: "c0000000-0000-4000-8000-000000000001",
   item: "e0000000-0000-4000-8000-000000000001",
   publishedArticle: "d0000000-0000-4000-8000-000000000001",
@@ -292,7 +300,7 @@ Deno.test("applied migrations expose only the intended privileges and policies",
         );
         assertEquals(
           cardColumns.rows.map((row) => row.column_name),
-          ["drink_record_id", "id"],
+          [],
           "authenticated taste_cards columns",
         );
       },
@@ -305,6 +313,22 @@ Deno.test("applied migrations expose only the intended privileges and policies",
       );
       assertEquals(unprotected.rows, [], "tables without RLS");
     });
+
+    await t.step(
+      "what 좋아요한 카드, 저장한 글 and the home's guide kept is gone",
+      async () => {
+        const left = await db.query<{ name: string }>(
+          `select relname as name from pg_class
+           where relnamespace = 'public'::regnamespace
+             and relname in ('user_liked_drink_cards', 'user_saved_articles')
+           union all
+           select proname from pg_proc
+           where pronamespace = 'public'::regnamespace
+             and proname in ('soolgyul_my_liked_cards', 'soolgyul_my_recent_card_guides')`,
+        );
+        assertEquals(left.rows, [], "left behind");
+      },
+    );
 
     await t.step(
       "signup trigger trusts only the app metadata flags",
@@ -437,21 +461,11 @@ Deno.test("applied migrations expose only the intended privileges and policies",
             "insert into storage.objects (bucket_id, name) values ('soolgyul-private', $1)",
             [name],
           );
-        const save = (owner: string) =>
-          db.query(
-            "insert into public.user_saved_articles (user_id, article_id) values ($1, $2)",
-            [owner, ids.publishedArticle],
-          );
         await asRole(db, "authenticated", ids.activeUser, async () => {
           await assertRejects(
             () => upload(picture(ids.activeUser)),
             "row-level security",
             "unfinished upload",
-          );
-          await assertRejects(
-            () => save(ids.activeUser),
-            "row-level security",
-            "unfinished save",
           );
           await assertRejects(
             () =>
@@ -463,9 +477,54 @@ Deno.test("applied migrations expose only the intended privileges and policies",
             "unfinished inquiry",
           );
         });
+        const target = (sha = "a".repeat(64), index = 0, format = "jpg") =>
+          db.query<{ target: { photo: string; upload_url: string } }>(
+            `select public.soolgyul_get_support_photo_upload($1, $2, $3, $4)
+               as target`,
+            [inquiry, index, sha, format],
+          );
+        await asRole(db, "authenticated", ids.activeUser, async () => {
+          await assertRejects(
+            () => target(),
+            "active_account_required",
+            "an unfinished member's upload address",
+          );
+        });
+        await asRole(db, "anon", null, async () => {
+          await assertRejects(
+            () => target(),
+            "permission denied",
+            "a visitor's upload address",
+          );
+        });
         await asRole(db, "authenticated", member, async () => {
-          await upload(picture(member));
-          await save(member);
+          // The server names the place, and the bucket takes it.
+          const given = (await target()).rows[0].target;
+          assertEquals(
+            given,
+            {
+              photo: picture(member),
+              upload_url: `/storage/v1/object/soolgyul-private/${
+                picture(member)
+              }`,
+            },
+            "the upload address",
+          );
+          await upload(given.photo);
+          for (
+            const [sha, index, format] of [
+              ["A".repeat(64), 0, "jpg"],
+              ["a".repeat(63), 0, "jpg"],
+              ["a".repeat(64), 5, "jpg"],
+              ["a".repeat(64), 0, "gif"],
+            ] as const
+          ) {
+            await assertRejects(
+              () => target(sha, index, format),
+              "photo_invalid",
+              `${sha.length} ${index} ${format}`,
+            );
+          }
           await assertRejects(
             () => upload(`${member}/anything.jpg`),
             "row-level security",
@@ -493,10 +552,6 @@ Deno.test("applied migrations expose only the intended privileges and policies",
         await db.query("delete from storage.objects where name like $1", [
           member + "/%",
         ]);
-        await db.query(
-          "delete from public.user_saved_articles where user_id = $1",
-          [member],
-        );
       },
     );
 
@@ -639,28 +694,30 @@ Deno.test("applied migrations expose only the intended privileges and policies",
     );
 
     await t.step(
-      "anyone reads the update and maintenance gate; no client changes it",
+      "the server decides the update and maintenance gate; the 1.0 apps still read the table, no client changes it",
       async () => {
+        const gate = async (platform: string, version: string | null) =>
+          (await db.query<{ gate: { state: string; notice: string | null } }>(
+            "select public.soolgyul_get_app_gate($1, $2) as gate",
+            [platform, version],
+          )).rows[0].gate;
+        const set = (minimum: string, notice: string | null) =>
+          db.query(
+            `update public.app_gates
+               set minimum_version = $1, maintenance_message = $2
+             where platform = 'ios'`,
+            [minimum, notice],
+          );
         for (const role of ["anon", "authenticated"] as const) {
           await asRole(
             db,
             role,
             role === "anon" ? null : ids.activeUser,
             async () => {
-              const { rows } = await db.query<
-                { platform: string; minimum_version: string; notice: null }
-              >(
-                `select platform, minimum_version, maintenance_message as notice
-                 from public.app_gates order by platform`,
-              );
               assertEquals(
-                rows,
-                ["android", "ios", "web"].map((platform) => ({
-                  platform,
-                  minimum_version: "0.0.0",
-                  notice: null,
-                })),
-                `${role} reads the gate`,
+                await rowCount(db, "select * from public.app_gates"),
+                3,
+                `${role} reads the table`,
               );
               await assertRejects(
                 () =>
@@ -668,11 +725,58 @@ Deno.test("applied migrations expose only the intended privileges and policies",
                     "update public.app_gates set minimum_version = '9.0.0'",
                   ),
                 "permission denied",
-                `${role} raising the minimum`,
+                `${role} changes the table`,
+              );
+              assertEquals(
+                await gate("ios", "1.2.0"),
+                { state: "open", notice: null },
+                `${role} asks`,
               );
             },
           );
         }
+
+        // Versions compare as numbers; a build number is ignored, and one
+        // that cannot be read is never too old.
+        await set("1.10.0", null);
+        const states: Array<[string | null, string]> = [
+          ["1.9.0", "update_required"],
+          ["1.10.0", "open"],
+          ["1.10.0+45", "open"],
+          ["1.9.9+45", "update_required"],
+          ["2.0.0", "open"],
+          ["unknown", "open"],
+          [null, "open"],
+        ];
+        for (const [version, state] of states) {
+          assertEquals(
+            (await gate("ios", version)).state,
+            state,
+            `ios ${version}`,
+          );
+        }
+        assertEquals(
+          (await gate("android", "0.0.1")).state,
+          "open",
+          "another platform",
+        );
+
+        // A pause comes before an update, and an empty notice is no pause.
+        await set("9.0.0", "  오후 3시까지 점검해요. ");
+        assertEquals(
+          await gate("ios", "1.0.0"),
+          { state: "maintenance", notice: "오후 3시까지 점검해요." },
+          "paused",
+        );
+        await set("0.0.0", "  ");
+        assertEquals((await gate("ios", "1.0.0")).state, "open", "blank");
+        await set("0.0.0", null);
+
+        await assertRejects(
+          () => gate("desktop", "1.0.0"),
+          "app_platform_invalid",
+          "a platform the app is not on",
+        );
         await assertRejects(
           () =>
             db.query(
@@ -684,100 +788,186 @@ Deno.test("applied migrations expose only the intended privileges and policies",
       },
     );
 
-    await t.step("owners read only their own active records", async () => {
-      await insertRecord(db, {
-        id: "f0000000-0000-4000-8000-000000000001",
-        userId: ids.activeUser,
-        anonymousSessionId: null,
-        idempotencyKey: "key-active",
-      });
-      await insertRecord(db, {
-        id: "f0000000-0000-4000-8000-000000000002",
-        userId: ids.scheduledUser,
-        anonymousSessionId: null,
-        idempotencyKey: "key-scheduled",
-      });
-      await asRole(db, "authenticated", ids.activeUser, async () => {
-        assertEquals(
-          await rowCount(db, "select id from public.drink_records"),
-          1,
-          "active owner records",
-        );
-        // The app reads these through functions, never as tables.
-        for (
-          const table of [
-            "drink_record_answers",
-            "users",
-            "user_consents",
-            "user_drink_interests",
-            "support_inquiries",
-          ]
-        ) {
-          await assertRejects(
-            () => db.query(`select * from public.${table}`),
-            "permission denied",
-            `owner reading ${table} directly`,
+    await t.step(
+      "readers get the published posts with their photos' addresses, not the tables",
+      async () => {
+        await db.exec(`
+          update public.editorial_article_media_assets set sort_order = 1
+          where article_id = '${ids.publishedArticle}';
+          insert into public.editorial_article_media_assets
+            (article_id, storage_bucket, storage_object_path, sort_order)
+          values
+            ('${ids.publishedArticle}', 'flutter-assets', 'assets/images/login/login_hero.png', 0);
+          update public.alcohol_categories set interest_key = 'wine'
+          where id = '${ids.category}';
+          insert into public.editorial_article_interests (article_id, interest_key)
+          values ('${ids.publishedArticle}', 'wine'), ('${ids.draftArticle}', 'wine');
+        `);
+        for (const role of ["anon", "authenticated"] as const) {
+          await asRole(
+            db,
+            role,
+            role === "anon" ? null : ids.activeUser,
+            async () => {
+              if (role === "anon") {
+                for (
+                  const table of [
+                    "editorial_articles",
+                    "editorial_article_media_assets",
+                    "editorial_article_interests",
+                  ]
+                ) {
+                  await assertRejects(
+                    () => db.query(`select * from public.${table}`),
+                    "permission denied",
+                    `a visitor reading ${table}`,
+                  );
+                }
+              }
+              const { rows } = await db.query<
+                {
+                  posts: {
+                    id: string;
+                    body: string;
+                    photos: {
+                      url: string | null;
+                      asset_path: string | null;
+                    }[];
+                    interest_keys: string[];
+                  }[];
+                }
+              >("select public.soolgyul_get_published_posts() as posts");
+              const posts = rows[0].posts;
+              assertEquals(
+                posts.map((post) => post.id),
+                [ids.publishedArticle],
+                `${role}: only the published post`,
+              );
+              assertEquals(
+                posts[0].photos.map(({ url, asset_path }) => ({
+                  url,
+                  asset_path,
+                })),
+                [
+                  {
+                    url: null,
+                    asset_path: "assets/images/login/login_hero.png",
+                  },
+                  {
+                    url:
+                      "/storage/v1/object/public/soolgyul-editorial/articles/published/cover.webp",
+                    asset_path: null,
+                  },
+                ],
+                `${role}: photos in order`,
+              );
+              assertEquals(posts[0].interest_keys, ["wine"], `${role} keys`);
+            },
           );
         }
-        const probe = (id: string) =>
-          db.query<{ active: boolean }>(
-            "select public.soolgyul_account_active($1) as active",
-            [id],
-          ).then((result) => result.rows[0].active);
-        assertEquals(await probe(ids.activeUser), true, "asking about oneself");
-        assertEquals(await probe(ids.editor), false, "asking about another");
-        await assertRejects(
-          () =>
-            db.query(
-              `insert into public.drink_records (user_id, questionnaire_version,
+        await db.exec(`
+          delete from public.editorial_article_media_assets
+          where storage_bucket = 'flutter-assets';
+          update public.editorial_article_media_assets set sort_order = 0;
+          delete from public.editorial_article_interests;
+        `);
+      },
+    );
+
+    await t.step(
+      "owners read their records only through functions",
+      async () => {
+        await insertRecord(db, {
+          id: "f0000000-0000-4000-8000-000000000001",
+          userId: ids.activeUser,
+          anonymousSessionId: null,
+          idempotencyKey: "key-active",
+        });
+        await insertRecord(db, {
+          id: "f0000000-0000-4000-8000-000000000002",
+          userId: ids.scheduledUser,
+          anonymousSessionId: null,
+          idempotencyKey: "key-scheduled",
+        });
+        await asRole(db, "authenticated", ids.activeUser, async () => {
+          // The app reads these through functions, never as tables.
+          for (
+            const table of [
+              "drink_records",
+              "drink_record_answers",
+              "taste_cards",
+              "user_saved_drinks",
+              "users",
+              "user_consents",
+              "user_drink_interests",
+              "support_inquiries",
+            ]
+          ) {
+            await assertRejects(
+              () => db.query(`select * from public.${table}`),
+              "permission denied",
+              `owner reading ${table} directly`,
+            );
+          }
+          const probe = (id: string) =>
+            db.query<{ active: boolean }>(
+              "select public.soolgyul_account_active($1) as active",
+              [id],
+            ).then((result) => result.rows[0].active);
+          assertEquals(
+            await probe(ids.activeUser),
+            true,
+            "asking about oneself",
+          );
+          assertEquals(await probe(ids.editor), false, "asking about another");
+          await assertRejects(
+            () =>
+              db.query(
+                `insert into public.drink_records (user_id, questionnaire_version,
                  alcohol_item_id)
                values ($1, $2, $3)`,
-              [ids.activeUser, ids.questionnaire, ids.item],
-            ),
-          "permission denied",
-          "owner insert",
-        );
-      });
-      await asRole(db, "authenticated", ids.scheduledUser, async () => {
-        assertEquals(
-          await rowCount(db, "select id from public.drink_records"),
-          0,
-          "scheduled owner records",
-        );
+                [ids.activeUser, ids.questionnaire, ids.item],
+              ),
+            "permission denied",
+            "owner insert",
+          );
+        });
+        await asRole(db, "authenticated", ids.scheduledUser, async () => {
+          assertEquals(
+            (await db.query<{ active: boolean }>(
+              "select public.soolgyul_account_active($1) as active",
+              [ids.scheduledUser],
+            )).rows[0].active,
+            false,
+            "a leaving account is not active",
+          );
+        });
+        await asRole(db, "anon", null, async () => {
+          await assertRejects(
+            () => db.query("select id from public.drink_records"),
+            "permission denied",
+            "anon records",
+          );
+          await assertRejects(
+            () =>
+              db.query("select public.soolgyul_account_active($1)", [
+                ids.activeUser,
+              ]),
+            "permission denied",
+            "anon account probe",
+          );
+        });
+        // The server has no member of its own and asks about any account.
         assertEquals(
           (await db.query<{ active: boolean }>(
             "select public.soolgyul_account_active($1) as active",
-            [ids.scheduledUser],
+            [ids.activeUser],
           )).rows[0].active,
-          false,
-          "a leaving account is not active",
+          true,
+          "the server asking about a member",
         );
-      });
-      await asRole(db, "anon", null, async () => {
-        await assertRejects(
-          () => db.query("select id from public.drink_records"),
-          "permission denied",
-          "anon records",
-        );
-        await assertRejects(
-          () =>
-            db.query("select public.soolgyul_account_active($1)", [
-              ids.activeUser,
-            ]),
-          "permission denied",
-          "anon account probe",
-        );
-      });
-      // The server has no member of its own and asks about any account.
-      assertEquals(
-        (await db.query<{ active: boolean }>(
-          "select public.soolgyul_account_active($1) as active",
-          [ids.activeUser],
-        )).rows[0].active,
-        true,
-        "the server asking about a member",
-      );
-    });
+      },
+    );
 
     await t.step(
       "the catalog is reached through the search, not read as tables",
@@ -803,11 +993,11 @@ Deno.test("applied migrations expose only the intended privileges and policies",
                   `${role}: ${sql}`,
                 );
               }
-              const found = await db.query<{ result: { results: unknown[] } }>(
-                "select public.soolgyul_search_catalog('테스트', 5, 0) as result",
+              const found = await db.query<{ result: { drinks: unknown[] } }>(
+                "select public.soolgyul_search_catalog('테스트') as result",
               );
               assertEquals(
-                found.rows[0].result.results.length,
+                found.rows[0].result.drinks.length,
                 1,
                 `${role} searching`,
               );
@@ -818,113 +1008,83 @@ Deno.test("applied migrations expose only the intended privileges and policies",
     );
 
     await t.step(
-      "only the administrator web sees the post pictures' rows",
+      "no client lists the post pictures' files",
       async () => {
         const listed = () =>
           rowCount(
             db,
             "select name from storage.objects where bucket_id = 'soolgyul-editorial'",
           );
-        await asRole(db, "anon", null, async () => {
-          assertEquals(await listed(), 0, "a visitor listing");
-        });
-        await asRole(db, "authenticated", ids.activeUser, async () => {
-          assertEquals(await listed(), 0, "a member listing");
-        });
-        await asRole(db, "authenticated", ids.editor, async () => {
-          assertEquals(await listed(), 3, "an editor listing");
-        });
+        for (const user of [null, ids.activeUser, ids.editor, ids.admin]) {
+          await asRole(
+            db,
+            user === null ? "anon" : "authenticated",
+            user,
+            async () => {
+              assertEquals(await listed(), 0, `${user} listing`);
+            },
+          );
+        }
       },
     );
 
     await t.step(
-      "editors change only unpublished articles, media and objects",
+      "signed-in clients read published posts only through the function and write none",
       async () => {
-        const update = (table: string, column: string, id: string) =>
-          affectedRows(
-            db,
-            `update public.${table} set ${column} = ${column} where ${
-              table === "editorial_articles" ? "id" : "article_id"
-            } = '${id}' returning id`,
-          );
-        const deleteObject = (name: string) =>
-          affectedRows(
-            db,
-            `delete from storage.objects where name = '${name}' returning id`,
-          );
-        await asRole(db, "authenticated", ids.editor, async () => {
-          assertEquals(
-            await update("editorial_articles", "body", ids.publishedArticle),
-            0,
-            "editor published article",
-          );
-          assertEquals(
-            await update("editorial_articles", "body", ids.draftArticle),
-            1,
-            "editor draft article",
-          );
-          assertEquals(
-            await update(
-              "editorial_article_media_assets",
-              "sort_order",
-              ids.publishedArticle,
-            ),
-            0,
-            "editor published media",
-          );
-          assertEquals(
-            await update(
-              "editorial_article_media_assets",
-              "sort_order",
-              ids.draftArticle,
-            ),
-            1,
-            "editor draft media",
-          );
-          assertEquals(
-            await deleteObject("articles/published/cover.webp"),
-            0,
-            "editor published object",
-          );
-          assertEquals(
-            await deleteObject("articles/orphan.webp"),
-            1,
-            "editor orphan object",
-          );
-        });
-        await asRole(db, "authenticated", ids.admin, async () => {
-          assertEquals(
-            await update("editorial_articles", "body", ids.publishedArticle),
-            1,
-            "admin published article",
-          );
-          assertEquals(
-            await update(
-              "editorial_article_media_assets",
-              "sort_order",
-              ids.publishedArticle,
-            ),
-            1,
-            "admin published media",
-          );
-          assertEquals(
-            await deleteObject("articles/published/cover.webp"),
-            1,
-            "admin published object",
-          );
-        });
-        await asRole(db, "authenticated", ids.activeUser, async () => {
-          assertEquals(
-            await update("editorial_articles", "body", ids.draftArticle),
-            0,
-            "member article",
-          );
-          assertEquals(
-            await deleteObject("articles/draft/cover.webp"),
-            0,
-            "member object",
-          );
-        });
+        const changed = (sql: string) => affectedRows(db, sql);
+        for (const user of [ids.activeUser, ids.editor, ids.admin]) {
+          await asRole(db, "authenticated", user, async () => {
+            const posts = await db.query<{ posts: { id: string }[] }>(
+              "select public.soolgyul_get_published_posts() as posts",
+            );
+            assertEquals(
+              posts.rows[0].posts.map((post) => post.id),
+              [ids.publishedArticle],
+              `${user} reads published posts`,
+            );
+            for (
+              const table of [
+                "editorial_articles",
+                "editorial_article_media_assets",
+                "editorial_article_interests",
+              ]
+            ) {
+              await assertRejects(
+                () => db.query(`select 1 from public.${table}`),
+                "permission denied",
+                `${user} reading ${table}`,
+              );
+            }
+            for (
+              const sql of [
+                `update public.editorial_articles set body = body where id = '${ids.draftArticle}' returning id`,
+                `update public.editorial_article_media_assets set sort_order = 0 returning id`,
+                `delete from public.editorial_article_interests returning article_id`,
+              ]
+            ) {
+              await assertRejects(
+                () => changed(sql),
+                "permission denied",
+                `${user}: ${sql}`,
+              );
+            }
+            assertEquals(
+              await changed(
+                "delete from storage.objects where bucket_id = 'soolgyul-editorial' returning id",
+              ),
+              0,
+              `${user} deleting post files`,
+            );
+            await assertRejects(
+              () =>
+                db.query(
+                  "insert into storage.objects (bucket_id, name) values ('soolgyul-editorial', 'x.jpg')",
+                ),
+              "row-level security",
+              `${user} uploading a post file`,
+            );
+          });
+        }
       },
     );
 
@@ -994,6 +1154,72 @@ Deno.test("applied migrations expose only the intended privileges and policies",
           digest: session(6),
           address: "d".repeat(64),
         });
+      },
+    );
+
+    await t.step(
+      "a refused visitor is told when the binding limit lets the next card through",
+      async () => {
+        const base = Math.floor(Date.now() / 1000) * 1000;
+        const ago = (seconds: number) =>
+          new Date(base - seconds * 1000).toISOString();
+        const dayAfter = (seconds: number) =>
+          new Date(base - seconds * 1000 + 86_400_000).toISOString()
+            .replace(".000Z", "Z");
+        const session = "ab".repeat(32);
+        const address = "e".repeat(64);
+        // The session's ten, the oldest twenty hours ago.
+        for (let index = 0; index < 10; index += 1) {
+          await insertAttempt(db, {
+            ref: `retry-session-${index}`,
+            digest: session,
+            createdAt: ago(72_000 - index * 60),
+          });
+        }
+        // The address's five from other sessions, the oldest two hours ago.
+        for (let index = 0; index < 5; index += 1) {
+          await insertAttempt(db, {
+            ref: `retry-address-${index}`,
+            digest: "ad" + index.toString(16).padStart(62, "0"),
+            address,
+            createdAt: ago(7_200 - index * 60),
+          });
+        }
+        const refusal = async (digest: string, from: string) => {
+          try {
+            await insertAttempt(db, {
+              ref: `retry-${digest.slice(0, 4)}-${from.slice(0, 4)}`,
+              digest,
+              address: from,
+            });
+          } catch (error) {
+            const refused = error as { message?: string; detail?: string };
+            assertEquals(refused.message, "anonymous_generation_limit_reached");
+            return refused.detail;
+          }
+          throw new Error("expected the limit");
+        };
+        // Both limits hit: the address's, the later, binds.
+        assertEquals(await refusal(session, address), dayAfter(7_200));
+        // Only the session's.
+        assertEquals(await refusal(session, "f".repeat(64)), dayAfter(72_000));
+        // Only the address's.
+        assertEquals(await refusal("ac".repeat(32), address), dayAfter(7_200));
+      },
+    );
+
+    await t.step(
+      "visitors together are not capped: only each session and address is",
+      async () => {
+        await db.query(
+          `insert into public.taste_card_generation_attempts
+             (attempt_ref, idempotency_key, anonymous_session_digest,
+              request_digest)
+           select 'crowd-' || n, gen_random_uuid(),
+                  'cd' || lpad(to_hex(n), 62, '0'), repeat('a', 64)
+           from generate_series(1, 1000) as n`,
+        );
+        await insertAttempt(db, { ref: "crowd-next", digest: "ce".repeat(32) });
       },
     );
 

@@ -1,3 +1,4 @@
+import 'app_icon.dart';
 import 'app_icon_button.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
+import 'kept_text.dart';
 
 /// A term's explanation as a small balloon anchored to the tapped word: it
 /// opens right above the anchor (below when there is no room), keeps the rest
@@ -14,7 +16,8 @@ import '../design/app_typography.dart';
 ///
 /// [anchor] is the context of the tapped widget (a chip, a word); the balloon
 /// is laid out against its rendered box. With [actionLabel] the balloon ends
-/// in a text button that closes it and calls [onAction].
+/// in a text button that closes it and calls [onAction]. [headerAction] sits
+/// left of the ✕, such as the button that saves the term.
 Future<void> showTermTooltip(
   BuildContext anchor, {
   required String title,
@@ -22,6 +25,7 @@ Future<void> showTermTooltip(
   String? kind,
   String? actionLabel,
   VoidCallback? onAction,
+  Widget? headerAction,
 }) {
   final box = anchor.findRenderObject();
   final overlay = Overlay.of(anchor);
@@ -52,6 +56,7 @@ Future<void> showTermTooltip(
       kind: kind,
       actionLabel: actionLabel,
       onAction: onAction,
+      headerAction: headerAction,
       onDismiss: () {
         back.remove();
         close();
@@ -73,6 +78,7 @@ class TermTooltipLayer extends StatelessWidget {
     this.kind,
     this.actionLabel,
     this.onAction,
+    this.headerAction,
     super.key,
   });
 
@@ -82,6 +88,7 @@ class TermTooltipLayer extends StatelessWidget {
   final String? kind;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final Widget? headerAction;
   final VoidCallback onDismiss;
 
   static const double maxWidth = 360;
@@ -143,6 +150,7 @@ class TermTooltipLayer extends StatelessWidget {
                     title: title,
                     text: text,
                     kind: kind,
+                    headerAction: headerAction,
                     onClose: onDismiss,
                     action: switch ((actionLabel, onAction)) {
                       (final label?, final run?) => (
@@ -238,6 +246,7 @@ class _Balloon extends StatelessWidget {
     required this.title,
     required this.text,
     required this.kind,
+    required this.headerAction,
     required this.onClose,
     required this.action,
   });
@@ -248,12 +257,17 @@ class _Balloon extends StatelessWidget {
   final String title;
   final String text;
   final String? kind;
+  final Widget? headerAction;
   final VoidCallback onClose;
   final (String, VoidCallback)? action;
 
   @override
   Widget build(BuildContext context) {
-    // Header: the term and its kind on the left, ✕ at the right edge.
+    // Header: the term and its kind on the left, then the header action
+    // and ✕ at the right edge, each taking a tap in its own 44 box so a
+    // touch meant for one does not land on the other. The boxes reach into
+    // the room the balloon's padding left above and right of them, so the
+    // marks sit where they always did.
     final header = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
@@ -272,14 +286,18 @@ class _Balloon extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
+        ?headerAction,
         AppIconButton(
           key: const ValueKey<String>('term-tooltip-close'),
           onPressed: onClose,
           tooltip: '설명 닫기',
-          size: AppIconButtonSize.mini,
-          child: const CustomPaint(
-            size: Size.square(12),
-            painter: _CrossPainter(color: AppColors.textTertiary),
+          size: AppIconButtonSize.compact,
+          // The app's own ✕, as the header's close and the search field's
+          // clear; at this size it spans the 12 points the balloon allows.
+          child: const AppIcon(
+            AppIconAsset.close,
+            size: 26,
+            color: AppColors.textTertiary,
           ),
         ),
       ],
@@ -287,8 +305,8 @@ class _Balloon extends StatelessWidget {
     final body = Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.md,
+        0,
+        AppSpacing.xs,
         AppSpacing.md + AppSpacing.xxs,
       ),
       child: Column(
@@ -296,15 +314,17 @@ class _Balloon extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           header,
-          const SizedBox(height: AppSpacing.xs),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: Text(text, style: AppTextStyles.modalBody),
+              padding: const EdgeInsets.only(
+                right: AppSpacing.sm + AppSpacing.xs,
+              ),
+              child: KeptText(text, style: AppTextStyles.modalBody),
             ),
           ),
           if (action case (final label, final run))
-            Align(
+            Container(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
               alignment: Alignment.centerRight,
               child: TextButton(
                 key: const ValueKey<String>('term-tooltip-action'),
@@ -334,26 +354,6 @@ class _Balloon extends StatelessWidget {
   }
 }
 
-/// A bare ✕ of two strokes, with no ring around it.
-class _CrossPainter extends CustomPainter {
-  const _CrossPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset.zero, Offset(size.width, size.height), paint);
-    canvas.drawLine(Offset(size.width, 0), Offset(0, size.height), paint);
-  }
-
-  @override
-  bool shouldRepaint(_CrossPainter old) => old.color != color;
-}
-
 /// The rounded box with its tail, drawn as one shape so the border runs
 /// around the tail too.
 class _BalloonPainter extends CustomPainter {
@@ -361,6 +361,9 @@ class _BalloonPainter extends CustomPainter {
 
   final double tailX;
   final bool above;
+
+  static const _fill = Color(0xFFFFFDF9);
+  static final _edge = AppColors.actionPrimary.withValues(alpha: .45);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -426,7 +429,7 @@ class _BalloonPainter extends CustomPainter {
         )
         ..close();
     }
-    for (final shadow in AppShadows.floatingControl) {
+    for (final shadow in AppShadows.balloon) {
       canvas.drawPath(
         path.shift(shadow.offset),
         Paint()
@@ -434,13 +437,15 @@ class _BalloonPainter extends CustomPainter {
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadow.blurSigma),
       );
     }
-    canvas.drawPath(path, Paint()..color = AppColors.surfaceCanvas);
+    // A shade lighter than the paper, edged in the app's brown, so the
+    // balloon stands apart from the card's own text.
+    canvas.drawPath(path, Paint()..color = _fill);
     canvas.drawPath(
       path,
       Paint()
-        ..color = AppColors.borderSubtle
+        ..color = _edge
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
+        ..strokeWidth = 1.2,
     );
   }
 

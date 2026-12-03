@@ -45,7 +45,7 @@ Deno.test("drink interests", async (t) => {
       const { rows } = await db.query<
         { result: { interest_group_keys: string[] } }
       >(
-        "select public.soolgyul_replace_my_drink_interests($1, gen_random_uuid()) as result",
+        "select public.soolgyul_replace_my_drink_interests($1) as result",
         [["sake", "wine"]],
       );
       const keys = rows[0].result.interest_group_keys;
@@ -88,7 +88,7 @@ Deno.test("drink interests", async (t) => {
         let rejected = false;
         try {
           await db.query(
-            "select public.soolgyul_replace_my_drink_interests($1, gen_random_uuid())",
+            "select public.soolgyul_replace_my_drink_interests($1)",
             [bad],
           );
         } catch (error) {
@@ -113,11 +113,12 @@ Deno.test("drink interests", async (t) => {
           [ARTICLE, keys],
         );
       const links = async () => {
-        const { rows } = await db.query<{ interest_key: string }>(
-          "select interest_key from public.editorial_article_interests where article_id = $1 order by interest_key",
-          [ARTICLE],
-        );
-        return rows.map((row) => row.interest_key).join();
+        // A member reads the links through the published posts.
+        const { rows } = await db.query<
+          { posts: { id: string; interest_keys: string[] }[] }
+        >("select public.soolgyul_get_published_posts() as posts");
+        return (rows[0].posts.find((post) => post.id === ARTICLE)
+          ?.interest_keys ?? []).join();
       };
       await asUser(db, USER, async () => {
         await save(["sake", "wine", "wine"]);

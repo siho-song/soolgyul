@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 // The session holds a long-lived refresh token, so on a phone it lives in the
@@ -27,8 +28,25 @@ class SecureSessionStorage extends LocalStorage {
 
   final String persistSessionKey;
 
+  /// Set on the first launch of this install. The app's preferences go with
+  /// the app; an iPhone's Keychain does not.
+  static const _installedKey = 'session.installed';
+
+  /// On the first launch after the app was installed, a session left in
+  /// the Keychain by a deleted copy of the app is thrown away: a reinstall
+  /// opens on the login screen.
   @override
-  Future<void> initialize() async {}
+  Future<void> initialize() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (preferences.getBool(_installedKey) ?? false) return;
+    try {
+      await removePersistedSession();
+    } on PlatformException {
+      // Unreadable before the first unlock: tried again on the next launch.
+      return;
+    }
+    await preferences.setBool(_installedKey, true);
+  }
 
   @override
   Future<bool> hasAccessToken() async => await accessToken() != null;

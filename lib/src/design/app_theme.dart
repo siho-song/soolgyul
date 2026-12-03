@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'app_tokens.dart';
 import 'app_typography.dart';
@@ -14,7 +15,7 @@ class AppTheme {
       onSecondary: AppColors.textOnPrimary,
       surface: AppColors.surfaceCanvas,
       onSurface: AppColors.textPrimary,
-      error: Color(0xFFBA1A1A),
+      error: AppColors.statusError,
       onError: AppColors.textOnPrimary,
       outline: AppColors.borderSubtle,
       outlineVariant: AppColors.borderSubtle,
@@ -58,6 +59,11 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: AppColors.inputCursor,
+        selectionHandleColor: AppColors.inputCursor,
+        selectionColor: AppColors.inputCursor.withValues(alpha: .25),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfacePrimary,
@@ -67,10 +73,10 @@ class AppTheme {
         ),
         border: _inputBorder(AppColors.borderSubtle),
         enabledBorder: _inputBorder(AppColors.borderSubtle),
-        focusedBorder: _inputBorder(AppColors.actionPrimary, width: 1.4),
+        focusedBorder: _inputBorder(AppColors.borderFocused, width: 1.4),
         errorBorder: _inputBorder(colorScheme.error),
         focusedErrorBorder: _inputBorder(colorScheme.error, width: 1.4),
-        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textTertiary),
+        hintStyle: AppTextStyles.body.copyWith(color: AppColors.textHint),
       ),
       // Every button that is only words (다시 시도, 더 보기, 최신순) reads the
       // same: deep wine, 13px bold.
@@ -105,7 +111,7 @@ class AppTheme {
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.surfacePrimary,
-        elevation: 6,
+        elevation: 2,
         actionTextColor: AppColors.actionPrimaryStrong,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
@@ -133,8 +139,23 @@ class AppTheme {
   }
 }
 
-/// Every screen draws its text at the size it was designed at: the phone's
-/// font-size setting does not enlarge it, so no layout breaks at a large
-/// system size. Each app root passes this as its builder.
-Widget fixedTextScale(BuildContext context, Widget? child) =>
-    MediaQuery.withNoTextScaling(child: child ?? const SizedBox.shrink());
+/// The app's screens are light whatever the phone's own light or dark
+/// setting, so the phone draws its clock and signal marks dark over them.
+/// A dark screen (the label camera) asks for light marks itself.
+const appStatusBarStyle = SystemUiOverlayStyle(
+  statusBarBrightness: Brightness.light,
+  statusBarIconBrightness: Brightness.dark,
+);
+
+/// How much larger than its designed size every screen draws its text.
+const appTextScale = 1.07;
+
+/// Every screen draws its text at [appTextScale] of the size it was designed
+/// at, whatever the phone's own font-size setting, so no layout breaks at a
+/// large system size. Each app root passes this as its builder.
+Widget fixedTextScale(BuildContext context, Widget? child) => MediaQuery(
+  data: MediaQuery.of(
+    context,
+  ).copyWith(textScaler: const TextScaler.linear(appTextScale)),
+  child: child ?? const SizedBox.shrink(),
+);

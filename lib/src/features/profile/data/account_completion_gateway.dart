@@ -1,12 +1,17 @@
+import '../../../core/errors/connection_failure.dart';
 import 'account_completion_draft.dart';
 
-enum AccountCompletionOperation { fetchStatus, complete }
+enum AccountCompletionOperation { fetchStatus, complete, acceptPolicyUpdate }
 
-class AccountCompletionException implements Exception {
-  const AccountCompletionException(this.operation, {this.code});
+class AccountCompletionException implements Exception, RewordedFailure {
+  const AccountCompletionException(this.operation, {this.code, this.cause});
 
   final AccountCompletionOperation operation;
   final String? code;
+
+  /// What the call failed with, when it was not a refusal with a [code].
+  @override
+  final Object? cause;
 }
 
 class CompleteAccountRequest {
@@ -21,12 +26,15 @@ class CompleteAccountRequest {
     required this.marketingOptIn,
     this.gender,
     this.genderConsentAccepted = false,
+    this.policies = AccountPolicies.app,
   });
 
+  /// [policies] are the versions the server last said are in force.
   factory CompleteAccountRequest.fromDraft({
     required String idempotencyKey,
     required String displayName,
     required AccountCompletionDraft draft,
+    AccountPolicies policies = AccountPolicies.app,
   }) {
     final birthYear = draft.birthYear;
     if (birthYear == null || !draft.canComplete) {
@@ -47,6 +55,7 @@ class CompleteAccountRequest {
       gender: draft.genderConsentAccepted ? draft.gender : null,
       genderConsentAccepted:
           draft.genderConsentAccepted && draft.gender != null,
+      policies: policies,
     );
   }
 
@@ -60,23 +69,27 @@ class CompleteAccountRequest {
   final bool termsAccepted;
   final bool privacyAccepted;
   final bool marketingOptIn;
+  final AccountPolicies policies;
+}
 
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    'idempotency_key': idempotencyKey,
-    'display_name': displayName,
-    'birth_year': birthYear,
-    'birth_date':
-        '${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}',
-    'gender': genderConsentAccepted ? gender?.name : null,
-    'gender_consent_accepted': genderConsentAccepted && gender != null,
-    'age_19_or_over_confirmed': adultAgeConfirmed,
-    'terms_version': AccountPolicyVersions.terms,
-    'privacy_version': AccountPolicyVersions.privacy,
-    'marketing_version': AccountPolicyVersions.marketing,
-    'terms_accepted': termsAccepted,
-    'privacy_accepted': privacyAccepted,
-    'marketing_opt_in': marketingOptIn,
-  };
+/// The versions of the terms and the privacy policy in force, and the line
+/// or two on what changed in them that the server gives with a new version.
+class AccountPolicies {
+  const AccountPolicies({
+    required this.termsVersion,
+    required this.privacyVersion,
+    this.changes,
+  });
+
+  /// The versions this app was built with, until the server says others.
+  static const app = AccountPolicies(
+    termsVersion: AccountPolicyVersions.terms,
+    privacyVersion: AccountPolicyVersions.privacy,
+  );
+
+  final String termsVersion;
+  final String privacyVersion;
+  final String? changes;
 }
 
 class AccountCompletionStatus {
@@ -88,6 +101,8 @@ class AccountCompletionStatus {
     required this.privacyVersion,
     required this.marketingOptIn,
     required this.deletionState,
+    this.policies = AccountPolicies.app,
+    this.policyUpdateRequired = false,
   });
 
   final bool profileComplete;
@@ -97,6 +112,11 @@ class AccountCompletionStatus {
   final String? privacyVersion;
   final bool marketingOptIn;
   final String deletionState;
+  final AccountPolicies policies;
+
+  /// The member signed up under an earlier version of the terms or the
+  /// privacy policy, and has only to agree to [policies].
+  final bool policyUpdateRequired;
 
   bool get isReady => profileComplete && deletionState == 'active';
 }
@@ -105,4 +125,8 @@ abstract interface class AccountCompletionGateway {
   Future<AccountCompletionStatus> fetchStatus();
 
   Future<AccountCompletionStatus> complete(CompleteAccountRequest request);
+
+  /// Records a signed-up member's agreement to [policies], the versions the
+  /// app showed, and answers the status that follows.
+  Future<AccountCompletionStatus> acceptPolicyUpdate(AccountPolicies policies);
 }

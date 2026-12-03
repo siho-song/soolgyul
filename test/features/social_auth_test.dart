@@ -27,6 +27,67 @@ void main() {
       await client.dispose();
     });
 
+    test('only the app\'s own return link finishes a login', () async {
+      final links = StreamController<Uri>();
+      addTearDown(links.close);
+      final service = SocialAuthService(
+        client,
+        platformAdapter: _FakeSocialAuthPlatformAdapter(),
+        returnLinks: links.stream,
+        returnUrl: 'soolgyul://auth/callback',
+      );
+      final failures = <Object>[];
+      final subscription = service.sessionEvents.listen(
+        (_) {},
+        onError: (Object error) => failures.add(error),
+      );
+      addTearDown(subscription.cancel);
+
+      // KakaoTalk hands its code back to the Kakao SDK, not to this login.
+      links.add(Uri.parse('kakaoabc123://oauth?code=from-kakaotalk'));
+      await pumpEventQueue();
+      expect(failures, isEmpty);
+
+      links.add(
+        Uri.parse(
+          'soolgyul://auth/callback?error=access_denied'
+          '&error_description=denied',
+        ),
+      );
+      await pumpEventQueue();
+      expect(failures, hasLength(1));
+      // Told apart from the auth client's own failures by its type.
+      final failure = failures.single as ReturnedLoginFailure;
+      expect((failure.cause as AuthException).message, 'denied');
+    });
+
+    test('a saved sign-in renewed before the app listened is the sign-in '
+        'it starts with; a later renewal says nothing', () async {
+      await client.auth.setInitialSession(_savedSession);
+      // ignore: invalid_use_of_internal_member
+      client.auth.notifyAllSubscribers(AuthChangeEvent.tokenRefreshed);
+      await pumpEventQueue();
+
+      final service = SocialAuthService(
+        client,
+        platformAdapter: _FakeSocialAuthPlatformAdapter(),
+      );
+      final events = <SocialAuthSessionEvent>[];
+      final subscription = service.sessionEvents.listen(events.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue();
+      expect(events, <SocialAuthSessionEvent>[
+        SocialAuthSessionEvent.initialSession,
+      ]);
+
+      // ignore: invalid_use_of_internal_member
+      client.auth.notifyAllSubscribers(AuthChangeEvent.tokenRefreshed);
+      await pumpEventQueue();
+      expect(events, <SocialAuthSessionEvent>[
+        SocialAuthSessionEvent.initialSession,
+      ]);
+    });
+
     test('web always uses the OAuth flow', () async {
       final adapter = _FakeSocialAuthPlatformAdapter(isWeb: true);
       final service = SocialAuthService(client, platformAdapter: adapter);
@@ -86,7 +147,7 @@ void main() {
       );
     });
 
-    test('provider failures include the requested provider', () async {
+    test('a provider failure names the provider and what stopped it', () async {
       final adapter = _FakeSocialAuthPlatformAdapter(
         nextError: StateError('provider failed'),
       );
@@ -95,10 +156,38 @@ void main() {
       await expectLater(
         service.signIn(SocialAuthProvider.google),
         throwsA(
+          isA<SocialAuthException>()
+              .having(
+                (error) => error.provider,
+                'provider',
+                SocialAuthProvider.google,
+              )
+              .having((error) => error.cause, 'cause', isA<StateError>())
+              .having(
+                (error) => '$error',
+                'report text',
+                'SocialAuthException(google): Bad state: provider failed',
+              ),
+        ),
+      );
+    });
+
+    test("the adapter's own refusal keeps its reason", () async {
+      final adapter = _FakeSocialAuthPlatformAdapter(
+        nextError: const SocialAuthException(
+          SocialAuthProvider.apple,
+          cause: 'no identity token returned',
+        ),
+      );
+      final service = SocialAuthService(client, platformAdapter: adapter);
+
+      await expectLater(
+        service.signIn(SocialAuthProvider.apple),
+        throwsA(
           isA<SocialAuthException>().having(
-            (error) => error.provider,
-            'provider',
-            SocialAuthProvider.google,
+            (error) => '$error',
+            'report text',
+            'SocialAuthException(apple): no identity token returned',
           ),
         ),
       );
@@ -111,6 +200,23 @@ void main() {
       await service.signOut();
 
       expect(adapter.calls, <String>['sign-out']);
+    });
+
+    test('an Apple name that cannot be written to the account fails no '
+        'login', () async {
+      // No session to write with: the write fails.
+      final adapter = PluginSocialAuthPlatformAdapter(client);
+      await adapter.saveAppleNameIfProvided(
+        const AuthorizationCredentialAppleID(
+          userIdentifier: 'apple-user',
+          givenName: '길동',
+          familyName: '홍',
+          email: null,
+          authorizationCode: 'code',
+          identityToken: 'token',
+          state: null,
+        ),
+      );
     });
 
     test('plugin adapter recognizes platform cancellation codes', () {
@@ -269,6 +375,51 @@ void main() {
 
       expect(attempts, 2);
     });
+
+    testWidgets('while the app is being entered no button takes a press, '
+        'and the one pressed last keeps its spinner', (tester) async {
+      final requestedProviders = <SocialAuthProvider>[];
+      var busy = false;
+      late StateSetter setHost;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHost = setState;
+                return SocialLoginActions(
+                  // As a login that leaves for the provider's page: the
+                  // press ends at once, the session arrives later.
+                  onLogin: (provider) async => requestedProviders.add(provider),
+                  busy: busy,
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      final google = find.byKey(const ValueKey<String>('google-login-button'));
+      await tester.tap(google);
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      setHost(() => busy = true);
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: google,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      for (final key in <String>['kakao', 'apple', 'google']) {
+        await tester.tap(find.byKey(ValueKey<String>('$key-login-button')));
+        await tester.pump();
+      }
+      expect(requestedProviders, <SocialAuthProvider>[
+        SocialAuthProvider.google,
+      ]);
+    });
   });
 
   group('OnboardingLoginScreen', () {
@@ -286,7 +437,7 @@ void main() {
         ),
       );
 
-      expect(find.bySemanticsLabel('카카오로 시작하기'), findsOneWidget);
+      expect(find.bySemanticsLabel('카카오 로그인'), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('kakao-login-artwork')),
         findsOneWidget,
@@ -432,3 +583,12 @@ class _FakeSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
     return result;
   }
 }
+
+/// A sign-in the phone kept, its hour long since over.
+const _savedSession =
+    '{"access_token":"expired-access","token_type":"bearer",'
+    '"expires_in":3600,"expires_at":1700000000,'
+    '"refresh_token":"kept-refresh",'
+    '"user":{"id":"member-1","aud":"authenticated",'
+    '"app_metadata":{"provider":"kakao"},"user_metadata":{},'
+    '"created_at":"2026-11-01T00:00:00Z"}}';

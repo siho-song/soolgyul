@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../design/app_layout.dart';
 import '../../../design/app_tokens.dart';
@@ -13,56 +11,38 @@ import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../../recording/presentation/widgets/drink_search_note.dart';
-import '../../recording/presentation/widgets/selected_drink_card.dart';
 import '../../catalog/data/suggested_drinks.dart';
-import '../data/label_photo_picker.dart';
-import '../data/label_text_recognizer.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/catalog_search_session.dart';
 import '../data/taste_fit_verdict.dart';
-import 'widgets/label_photo_flow.dart';
-import 'widgets/label_scan_button.dart';
 import 'widgets/taste_fit_badge.dart';
-import 'widgets/taste_fit_headline.dart';
 import '../../../widgets/app_state_view.dart';
 
-export 'widgets/label_photo_flow.dart'
-    show
-        tasteFitLabelBackSideHint,
-        tasteFitLabelButtonLabel,
-        tasteFitLabelNoMatchHint,
-        tasteFitLabelNoMatchMessage,
-        tasteFitLabelReadingHint,
-        tasteFitLabelUnreadableHint;
+export 'widgets/label_photo_flow.dart' show tasteFitLabelButtonLabel;
 
-/// The row the reader tapped, with the verdict shown next to it.
-/// A tapped row: the drink, its verdict when one came, and whether the
-/// fit call for it has answered ([judged] false when the row was tapped
-/// before its badge arrived).
+/// A tapped row: the drink, its verdict when one came, what the server
+/// says in place of a verdict while the reader has no card (null when they
+/// have one or nothing is known yet), and whether the fit call for it has
+/// answered ([judged] false when the row was tapped before its badge
+/// arrived).
 typedef TasteFitSelection = ({
   CatalogDrink drink,
   TasteFitVerdict? verdict,
-  bool hasCards,
+  String? noCardsNote,
   bool judged,
 });
 
-const String tasteFitNoCardsHint = '첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.';
-const String tasteFitSuggestionsTitle = '많이 기록하는 술';
+const String tasteFitJudgeFailedMessage = '나와 잘 맞는지 확인하지 못했어요.';
 
-/// Catalog search whose result rows carry the reader's fit badge. A label
-/// photo can stand in for typing: its lines are read on the device and
-/// searched as one, and the reader picks the drink from the candidates.
+/// Catalog search whose result rows carry the reader's fit badge.
 class TasteFitSearchScreen extends StatefulWidget {
   const TasteFitSearchScreen({
     required this.onSelect,
     this.catalogSearchGateway,
     this.tasteFitGateway,
     this.discoveryEvents,
-    this.labelTextRecognizer,
-    this.pickLabelPhoto,
-    this.scanLabelOnOpen = false,
-    this.onCloseOpeningScan,
-    this.suggestedDrinkNames = const <String>[],
+    this.suggestions,
+    this.revision = 0,
     super.key,
   });
 
@@ -73,22 +53,14 @@ class TasteFitSearchScreen extends StatefulWidget {
   /// Told about empty searches, label reads, picks and every fit opened.
   final DiscoveryEventGateway? discoveryEvents;
 
-  /// Without one there is no label button.
-  final LabelTextRecognizer? labelTextRecognizer;
-  final LabelPhotoPicker? pickLabelPhoto;
+  /// Whose 자주 찾는 술 are listed, with their badges, while nothing has
+  /// been searched yet; the same list the record search shows. Null lists
+  /// none.
+  final SuggestedDrinksFor? suggestions;
 
-  /// Asks for the label photo as soon as the screen opens (the home camera
-  /// button); the search field then waits instead of taking focus.
-  final bool scanLabelOnOpen;
-
-  /// Leaves the screen when the camera it opened with ([scanLabelOnOpen])
-  /// is closed, so the reader is back where they pressed the camera, not on
-  /// a search they never saw. `null` stays.
-  final VoidCallback? onCloseOpeningScan;
-
-  /// Exact catalog names listed, with their badges, while nothing has been
-  /// searched yet; the same list the record search shows.
-  final List<String> suggestedDrinkNames;
+  /// Changes when a record was saved. The faces are drawn from the reader's
+  /// cards, so the rows on screen ask for theirs again.
+  final int revision;
 
   @override
   State<TasteFitSearchScreen> createState() => _TasteFitSearchScreenState();
@@ -99,49 +71,44 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
   final FocusNode _searchFocus = FocusNode();
   late final CatalogSearchSession _results = CatalogSearchSession(
     () => widget.catalogSearchGateway,
-    onPage: _judge,
+    pageOf: _searchPage,
     events: () => widget.discoveryEvents,
     surface: DiscoverySurface.tasteFit,
   )..addListener(_rebuild);
 
-  /// Verdicts for the search results, gathered page by page.
-  TasteFitResponse? _fit;
+  /// The verdict of every drink of the results on screen, as the server
+  /// gave it with its page.
+  final Map<String, TasteFitVerdict> _verdicts = <String, TasteFitVerdict>{};
 
-  /// The results the fit call has answered for, with or without a verdict.
-  final Set<String> _judged = <String>{};
+  /// What the server says in place of a verdict to a member without a
+  /// card, as the last page or list said it.
+  String? _noCardsNote;
+  bool _hasCards = true;
 
-  /// The results whose fit call is on the wire.
-  final Set<String> _judging = <String>{};
-
-  /// Shown before any search, and their verdicts.
-  List<CatalogDrink> _suggested = const <CatalogDrink>[];
-  TasteFitResponse? _suggestedFit;
+  /// Shown before any search, each with its verdict.
+  List<FitListRowView> _suggested = const <FitListRowView>[];
 
   String get _query => _searchController.text.trim();
 
-  bool get _hasResultsContext =>
-      _query.isNotEmpty || _results.labelQueries.isNotEmpty;
+  bool get _hasResultsContext => _query.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    if (widget.scanLabelOnOpen) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_scanLabel(opening: true));
-      });
-    }
     unawaited(_loadSuggestions());
   }
 
   @override
   void didUpdateWidget(covariant TasteFitSearchScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // The member's gender can arrive after the screen opens.
-    if (!listEquals(
-      oldWidget.suggestedDrinkNames,
-      widget.suggestedDrinkNames,
-    )) {
+    // The faces are drawn from the member's cards: a new record asks for
+    // the lists on screen again.
+    if (oldWidget.revision != widget.revision ||
+        oldWidget.suggestions != widget.suggestions) {
       unawaited(_loadSuggestions());
+      if (_hasResultsContext) {
+        _results.search(_query, immediate: true, keepShown: true);
+      }
     }
   }
 
@@ -149,30 +116,53 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _loadSuggestions() async {
-    final names = widget.suggestedDrinkNames;
-    final gateway = widget.catalogSearchGateway;
-    if (names.isEmpty || gateway == null) return;
-    final drinks =
-        SuggestedDrinks.cached(names) ??
-        await SuggestedDrinks.load(gateway, names);
-    // A list asked for before the member's gender arrived is dropped.
-    bool stale() => !mounted || !identical(names, widget.suggestedDrinkNames);
-    if (stale() || drinks.isEmpty) return;
-    setState(() {
-      _suggested = drinks;
-      _suggestedFit = null;
-    });
-    final fitGateway = widget.tasteFitGateway;
-    if (fitGateway == null) return;
-    try {
-      final response = await fitGateway.judge(
-        drinks.map((drink) => drink.id).toList(growable: false),
-      );
-      if (!stale()) setState(() => _suggestedFit = response);
-    } on TasteFitGatewayException {
-      // The list stays useful without badges.
+  /// A page of [query] from the fit search, its verdicts kept for the rows.
+  Future<CatalogMatches> _searchPage(String query, int offset) async {
+    final gateway = widget.tasteFitGateway;
+    if (gateway == null) {
+      return widget.catalogSearchGateway!.search(query, offset: offset);
     }
+    final FitSearchPage page;
+    try {
+      page = await gateway.search(query, offset: offset);
+    } on TasteFitGatewayException catch (error) {
+      throw CatalogSearchException(cause: error);
+    }
+    if (mounted) {
+      setState(() {
+        if (offset == 0) _verdicts.clear();
+        for (final row in page.rows) {
+          _verdicts[row.drink.id] = row.verdict;
+        }
+        _hasCards = page.hasCards;
+        _noCardsNote = page.noCardsNote;
+      });
+    }
+    return CatalogMatches(
+      <CatalogDrink>[for (final row in page.rows) row.drink],
+      note: page.note,
+      hasMore: page.hasMore,
+    );
+  }
+
+  Future<void> _loadSuggestions() async {
+    final gateway = widget.tasteFitGateway;
+    if (widget.suggestions == null || gateway == null) return;
+    final FitRowsView list;
+    try {
+      list = await gateway.suggested();
+    } on TasteFitGatewayException {
+      // The field is still there to type in.
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _suggested = list.rows;
+      if (!_hasResultsContext) {
+        _hasCards = list.hasCards;
+        _noCardsNote = list.noCardsNote;
+      }
+    });
   }
 
   @override
@@ -185,10 +175,10 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
 
   void _clearSearch() {
     _searchController.clear();
-    _fit = null;
-    _judged.clear();
-    _judging.clear();
+    _verdicts.clear();
     _results.clear();
+    // The keyboard comes back for the next name.
+    _searchFocus.requestFocus();
   }
 
   /// Typing keeps the rows and their badges on screen until the new
@@ -197,82 +187,25 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
 
   void _loadMore() => unawaited(_results.loadMore(_query));
 
-  Future<void> _scanLabel({bool opening = false}) async {
-    final recognizer = widget.labelTextRecognizer;
-    if (recognizer == null ||
-        widget.catalogSearchGateway == null ||
-        _results.labelScanning) {
-      return;
-    }
-    final photo = await _pickLabelPhoto(
-      onClosed: opening ? widget.onCloseOpeningScan : null,
-    );
-    if (photo == null || !mounted) return;
-    _searchController.clear();
-    _fit = null;
-    _judged.clear();
-    _judging.clear();
-    await _results.scanLabel(recognizer, photo);
-  }
-
-  /// Tests hand over a photo directly; the app opens the camera screen.
-  Future<XFile?> _pickLabelPhoto({VoidCallback? onClosed}) {
-    final injected = widget.pickLabelPhoto;
-    if (injected != null) return injected();
-    return takeLabelPhoto(
-      context,
-      onTypeInstead: _searchFocus.requestFocus,
-      onClosed: onClosed,
-    );
-  }
-
-  /// One fit call per page of results, added to the verdicts already shown;
-  /// a failed call leaves those rows unbadged.
-  Future<void> _judge(List<CatalogDrink> matches, int search) async {
-    final gateway = widget.tasteFitGateway;
-    if (gateway == null || matches.isEmpty) return;
-    final ids = matches.map((drink) => drink.id).toList(growable: false);
-    _judging.addAll(ids);
-    try {
-      final response = await gateway.judge(ids);
-      if (!mounted) return;
-      if (!_results.isCurrent(search)) {
-        setState(() => _judging.removeAll(ids));
-        return;
-      }
-      setState(() {
-        _judging.removeAll(ids);
-        _fit = TasteFitResponse(
-          hasCards: response.hasCards,
-          verdicts: Map<String, TasteFitVerdict>.unmodifiable(
-            <String, TasteFitVerdict>{...?_fit?.verdicts, ...response.verdicts},
-          ),
-        );
-        _judged.addAll(matches.map((drink) => drink.id));
-      });
-    } on TasteFitGatewayException {
-      // Results stay useful without badges.
-      if (mounted) setState(() => _judging.removeAll(ids));
-    }
-  }
-
-  /// The verdicts behind the list on screen: the search results, or the
-  /// suggestions before any search.
-  TasteFitResponse? get _shownFit => _hasResultsContext ? _fit : _suggestedFit;
+  /// The verdict of [drink] in the list on screen.
+  TasteFitVerdict? _verdictOf(CatalogDrink drink) => _hasResultsContext
+      ? _verdicts[drink.id]
+      : _suggested
+            .where((row) => row.drink.id == drink.id)
+            .firstOrNull
+            ?.verdict;
 
   void _select(DrinkSelection selection) {
     final drink = selection.catalogDrink;
-    final fit = _shownFit;
+    final verdict = _verdictOf(drink);
     final events = widget.discoveryEvents;
-    if (_query.isNotEmpty && _results.labelQueries.isEmpty) {
+    if (_query.isNotEmpty) {
       events?.record(
         DiscoveryEvent.searchPick,
         DiscoverySurface.tasteFit,
         drinkId: drink.id,
         query: _query,
       );
-    } else {
-      _results.recordLabelPick(drink.id);
     }
     events?.record(
       DiscoveryEvent.fitView,
@@ -281,18 +214,15 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     );
     widget.onSelect((
       drink: drink,
-      verdict: fit?.verdictFor(drink.id),
-      hasCards: fit?.hasCards ?? true,
-      judged: _hasResultsContext
-          ? _judged.contains(drink.id)
-          : _suggestedFit != null,
+      verdict: verdict,
+      noCardsNote: _noCardsNote,
+      judged: verdict != null,
     ));
   }
 
   Widget _badgeFor(CatalogDrink drink) {
-    final fit = _shownFit;
-    if (fit == null || !fit.hasCards) return const SizedBox.shrink();
-    final verdict = fit.verdictFor(drink.id);
+    if (!_hasCards) return const SizedBox.shrink();
+    final verdict = _verdictOf(drink);
     if (verdict == null) return const SizedBox.shrink();
     return TasteFitRowBadge(verdict.badge);
   }
@@ -321,45 +251,28 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
                 key: const ValueKey<String>('taste-fit-search-field'),
                 controller: _searchController,
                 focusNode: _searchFocus,
-                autofocus: !widget.scanLabelOnOpen,
+                autofocus: true,
                 onChanged: _typed,
                 textInputAction: TextInputAction.search,
                 hintText: '술 이름이나 브랜드 검색',
                 variant: AppTextFieldVariant.search,
+                // Progress shows inside the field, so the rows under it
+                // stay where they are.
+                isLoading: _results.requestInFlight,
                 onClear: _hasResultsContext ? _clearSearch : null,
-                trailing: widget.labelTextRecognizer == null
-                    ? null
-                    : LabelScanButton(
-                        key: const ValueKey<String>('taste-fit-label-button'),
-                        label: tasteFitLabelButtonLabel,
-                        onPressed: _results.labelScanning ? null : _scanLabel,
-                      ),
               ),
-              if (_results.searching ||
-                  _results.labelScanning) ...const <Widget>[
-                SizedBox(height: AppSpacing.sm),
-                Center(child: AppSmallSpinner()),
-              ],
-              if (_results.labelScanning) ...const <Widget>[
-                SizedBox(height: AppSpacing.xs),
-                Text(tasteFitLabelReadingHint, style: AppTextStyles.modalBody),
-              ],
               if (_results.failed) ...<Widget>[
                 const SizedBox(height: AppSpacing.lg),
                 AppCardError(
                   message: '검색 서버 연결이 원활하지 않아요.',
+                  error: _results.failure,
                   onRetry: () => unawaited(_results.retry()),
                 ),
               ],
-              if (_results.labelHint case final hint?) ...<Widget>[
+              if (_noCardsNote case final note?
+                  when _results.matches.isNotEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.sm),
-                Text(hint, style: AppTextStyles.modalBody),
-              ],
-              if (_fit case TasteFitResponse(
-                hasCards: false,
-              ) when _results.matches.isNotEmpty) ...const <Widget>[
-                SizedBox(height: AppSpacing.sm),
-                Text(tasteFitNoCardsHint, style: AppTextStyles.modalBody),
+                Text(note, style: AppTextStyles.modalBody),
               ],
               const SizedBox(height: AppSpacing.sm),
               Expanded(child: _buildResults()),
@@ -370,52 +283,6 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     );
   }
 
-  /// A label's likeliest bottle on the card that asks 이 제품이 맞나요?,
-  /// with its verdict, then the other candidates with their badges.
-  Widget _buildLabelMatches(List<CatalogDrink> matches) {
-    final best = matches.first;
-    final others = <DrinkSelection>[
-      for (final drink in matches.skip(1)) DrinkSelection.catalogMatch(drink),
-    ];
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          SelectedDrinkCard(
-            key: const ValueKey<String>('label-best-candidate'),
-            drink: best,
-            verdict: _cardVerdict(best),
-            onTap: () => _select(DrinkSelection.catalogMatch(best)),
-          ),
-          if (others.isNotEmpty) ...<Widget>[
-            const SizedBox(height: AppSpacing.xl),
-            const Text(otherCandidatesTitle, style: AppTextStyles.sectionTitle),
-            const SizedBox(height: AppSpacing.sm),
-            DrinkSearchResults(
-              key: const ValueKey<String>('label-other-candidates'),
-              drinks: others,
-              selectedDrink: null,
-              onDrinkSelected: _select,
-              trailingBuilder: _badgeFor,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// The card's verdict line: the detail's headline, a spinner while the
-  /// fit call is on the wire, or nothing (no verdict, no saved cards).
-  Widget? _cardVerdict(CatalogDrink drink) {
-    if (_judging.contains(drink.id)) {
-      return const AppSmallSpinner(key: ValueKey<String>('label-best-judging'));
-    }
-    final fit = _fit;
-    final verdict = fit?.verdictFor(drink.id);
-    if (fit == null || !fit.hasCards || verdict == null) return null;
-    return TasteFitHeadline(verdict: verdict);
-  }
-
   Widget _buildResults() {
     if (!_hasResultsContext) {
       if (_suggested.isEmpty) {
@@ -423,32 +290,18 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
           child: AppEmptyView(message: '찾으시는 술의 이름을 검색해 보세요.'),
         );
       }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          const Text(
-            tasteFitSuggestionsTitle,
-            style: AppTextStyles.sectionTitle,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Expanded(
-            child: DrinkSearchResults(
-              key: const ValueKey<String>('taste-fit-suggestions'),
-              drinks: List<DrinkSelection>.unmodifiable(
-                _suggested.map(DrinkSelection.catalogMatch),
-              ),
-              selectedDrink: null,
-              onDrinkSelected: _select,
-              scrollable: true,
-              trailingBuilder: _badgeFor,
-            ),
-          ),
-        ],
+      // The list stands under the field with no name of its own, as the
+      // record's search lists.
+      return DrinkSearchResults(
+        key: const ValueKey<String>('taste-fit-suggestions'),
+        drinks: List<DrinkSelection>.unmodifiable(<DrinkSelection>[
+          for (final row in _suggested) DrinkSelection.catalogMatch(row.drink),
+        ]),
+        selectedDrink: null,
+        onDrinkSelected: _select,
+        scrollable: true,
+        trailingBuilder: _badgeFor,
       );
-    }
-    if (_results.matches.isNotEmpty && _results.labelQueries.isNotEmpty) {
-      return _buildLabelMatches(_results.matches);
     }
     if (_results.matches.isNotEmpty) {
       return DrinkSearchNoted(
@@ -467,15 +320,17 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
         ),
       );
     }
-    if (_results.searching || _results.failed) {
-      return const SizedBox.shrink();
+    if (_results.failed) return const SizedBox.shrink();
+    // No rows to keep on screen yet, so the list's place says a search is
+    // running, as the record search does.
+    if (_results.searching) {
+      return const Align(
+        alignment: Alignment.topCenter,
+        child: AppLoadingView(compact: true),
+      );
     }
     return AppEmptyView(
-      message: _results.labelQueries.isNotEmpty
-          ? (_results.labelBackSide
-                ? tasteFitLabelBackSideHint
-                : tasteFitLabelNoMatchMessage(_results.labelQueries))
-          : _results.note ?? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.',
+      message: _results.note ?? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.',
     );
   }
 }

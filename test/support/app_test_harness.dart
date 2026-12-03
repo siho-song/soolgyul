@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,32 +7,23 @@ import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
-import 'package:soolgyul/src/features/home/data/next_drink_guides.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'package:soolgyul/src/features/profile/data/profile_preferences_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_deletion_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
-import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
+import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 
+import 'sensory_fixtures.dart';
 import 'test_catalog.dart';
 
 const Size defaultAppTestViewport = Size(411, 891);
 
-class _SensoryTestAssets extends CachingAssetBundle {
-  @override
-  Future<String> loadString(String key, {bool cache = true}) async =>
-      File(key).readAsStringSync();
-
-  @override
-  Future<ByteData> load(String key) async =>
-      ByteData.sublistView(File(key).readAsBytesSync());
-}
-
-/// Explicit local catalog evidence for navigation tests; never calls Supabase.
+/// The questionnaire the server serves the drink's kind (the shared
+/// fixture); never calls Supabase.
 Future<SensoryQuestionnaireData> loadTestSensoryQuestionnaire(
   DrinkSelection selection,
 ) {
@@ -44,66 +34,65 @@ Future<SensoryQuestionnaireData> loadTestSensoryQuestionnaire(
     DrinkCategory.whisky => ('whisky', 'single_malt_whisky'),
     DrinkCategory.sake => ('sake', 'junmai'),
     DrinkCategory.koreanTraditional => ('korean_traditional', 'takju'),
-    DrinkCategory.other => ('wine', null),
+    DrinkCategory.other || DrinkCategory.unknown => ('wine', null),
   };
-  return SensoryQuestionnaireDataSource(
-    assets: _SensoryTestAssets(),
-    readContext: (id) async => {
-      'id': id,
-      'name': selection.displayName,
-      'category': category,
-      'style_key': style,
-      'aroma_keys': selection.category == DrinkCategory.whisky
-          ? ['peat', 'smoke', 'oak', 'vanilla']
-          : ['cherry', 'apple', 'floral'],
-      'sensory_scale': 5,
-      'levels': <String, int>{},
-    },
-  ).load(selection);
+  return Future.value(questionnaireData(category, style));
 }
 
 Future<void> tapSensoryOption(WidgetTester tester, String key) async {
   final option = find.byKey(ValueKey(key));
+  // An aroma of the menu stands under one of its tabs, perhaps behind its
+  // 더보기: the tabs are tried in turn, each opened, until it shows.
+  for (var tab = 0; option.evaluate().isEmpty; tab++) {
+    final next = find.byKey(ValueKey('aroma-tab:$tab'));
+    if (next.evaluate().isEmpty) break;
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    final more = find.byKey(ValueKey('aroma-more:$tab'));
+    if (option.evaluate().isEmpty &&
+        more.evaluate().isNotEmpty &&
+        find.text('더 보기').evaluate().isNotEmpty) {
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+    }
+  }
   await tester.ensureVisible(option);
   await tester.pumpAndSettle();
   await tester.tap(option);
   await tester.pumpAndSettle();
 }
 
-/// Every taste asked (but [except]) gets 적당했어요, then 다음.
-Future<void> answerAllTastesFine(
-  WidgetTester tester, {
-  Set<String> except = const {},
-}) async {
-  final fine = find.byWidgetPredicate((widget) {
-    final key = widget.key;
-    return key is ValueKey<String> &&
-        key.value.startsWith('reaction:taste:') &&
-        key.value.endsWith(':fine') &&
-        !except.contains(key.value.split(':')[2]);
-  });
-  for (final element in fine.evaluate().toList()) {
-    await tester.ensureVisible(find.byWidget(element.widget));
-    await tester.tap(find.byWidget(element.widget));
-    await tester.pumpAndSettle();
-  }
+/// Answers as little as a record takes after 재음용 의사: the nose is left
+/// by the header's SKIP, the palate page takes the one sensation a record
+/// needs on the finish's gauges under it (여운의 길이 3), and the review's 저장 sends
+/// the record with that answer liked.
+Future<void> completeSensoryQuestionsWithOneAnswer(WidgetTester tester) async {
+  await tapSensoryOption(tester, 'nose:unsure');
+  expect(find.byKey(const ValueKey('sensory-step:palate')), findsOneWidget);
+  // The finish's gauges stand under the palate's, on the same page.
+  await tapSensoryOption(tester, 'gauge:finish_length:3');
   await tapSensoryOption(tester, 'sensory-next');
-}
-
-Future<void> completeUnknownSensoryQuestions(WidgetTester tester) async {
-  // 잘 모르겠어요 sits under 다음 and moves on by itself.
-  await tapSensoryOption(tester, 'aroma:unsure');
-  await answerAllTastesFine(tester);
-  for (final section in ['mouthfeel', 'finish']) {
-    await tapSensoryOption(tester, '$section:unsure');
-  }
+  expect(find.byKey(const ValueKey('sensory-step:review')), findsOneWidget);
+  await tapSensoryOption(tester, 'sensory-next');
 }
 
 class FakeSocialAuthGateway implements SocialAuthGateway {
   FakeSocialAuthGateway({
     this.result = SocialAuthResult.authenticated,
     this.signedInProvider,
+    this.signedInEmail,
+    this.signedInAccountId,
   });
+
+  @override
+  String? signedInEmail;
+
+  @override
+  String? signedInAccountId;
 
   final SocialAuthResult result;
 
@@ -140,6 +129,7 @@ class FakeSocialAuthGateway implements SocialAuthGateway {
 class FakeAccountCompletionGateway implements AccountCompletionGateway {
   FakeAccountCompletionGateway({
     this.failureCode,
+    this.policyUpdateFailure,
     AccountCompletionStatus? status,
   }) : status =
            status ??
@@ -154,8 +144,12 @@ class FakeAccountCompletionGateway implements AccountCompletionGateway {
            );
 
   final String? failureCode;
+
+  /// What agreeing to new terms fails with; null while it succeeds.
+  Object? policyUpdateFailure;
   final AccountCompletionStatus status;
   final List<CompleteAccountRequest> requests = <CompleteAccountRequest>[];
+  final List<AccountPolicies> acceptedPolicies = <AccountPolicies>[];
   int statusRequests = 0;
 
   @override
@@ -183,6 +177,24 @@ class FakeAccountCompletionGateway implements AccountCompletionGateway {
       privacyVersion: AccountPolicyVersions.privacy,
       marketingOptIn: request.marketingOptIn,
       deletionState: 'active',
+    );
+  }
+
+  @override
+  Future<AccountCompletionStatus> acceptPolicyUpdate(
+    AccountPolicies policies,
+  ) async {
+    if (policyUpdateFailure case final failure?) throw failure;
+    acceptedPolicies.add(policies);
+    return AccountCompletionStatus(
+      profileComplete: true,
+      displayName: status.displayName,
+      adultAgeConfirmed: true,
+      termsVersion: policies.termsVersion,
+      privacyVersion: policies.privacyVersion,
+      marketingOptIn: status.marketingOptIn,
+      deletionState: 'active',
+      policies: policies,
     );
   }
 }
@@ -213,8 +225,7 @@ Future<void> pumpAppAtDebugScreen(
   ProfilePreferencesGateway? profilePreferencesGateway,
   TasteCardGateway? tasteCardGateway,
   AccountCompletionGateway? accountCompletionGateway,
-  RecordNoteGateway? recordNoteGateway,
-  NextDrinkGuidesGateway? nextDrinkGuidesGateway,
+  TastingNoteGateway? tastingNoteGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
 ]) async {
@@ -238,8 +249,7 @@ Future<void> pumpAppAtDebugScreen(
       catalogSearchGateway: const TestCatalogGateway(),
       tasteCardGateway: tasteCardGateway,
       accountCompletionGateway: accountCompletionGateway,
-      recordNoteGateway: recordNoteGateway,
-      nextDrinkGuidesGateway: nextDrinkGuidesGateway,
+      tastingNoteGateway: tastingNoteGateway,
       accountDeletionGateway: accountDeletionGateway,
       preferenceHistoryGateway: preferenceHistoryGateway,
       sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
@@ -256,8 +266,7 @@ Future<void> pumpAppAtRoute(
   ProfilePreferencesGateway? profilePreferencesGateway,
   TasteCardGateway? tasteCardGateway,
   AccountCompletionGateway? accountCompletionGateway,
-  RecordNoteGateway? recordNoteGateway,
-  NextDrinkGuidesGateway? nextDrinkGuidesGateway,
+  TastingNoteGateway? tastingNoteGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
 ]) {
@@ -269,8 +278,7 @@ Future<void> pumpAppAtRoute(
     profilePreferencesGateway,
     tasteCardGateway,
     accountCompletionGateway,
-    recordNoteGateway,
-    nextDrinkGuidesGateway,
+    tastingNoteGateway,
     accountDeletionGateway,
     preferenceHistoryGateway,
   );
@@ -279,7 +287,7 @@ Future<void> pumpAppAtRoute(
 Future<void> pumpAppAtRecordEntry(
   WidgetTester tester, [
   TasteCardGateway? tasteCardGateway,
-  RecordNoteGateway? recordNoteGateway,
+  TastingNoteGateway? tastingNoteGateway,
 ]) async {
   await pumpAppAtRoute(
     tester,
@@ -289,19 +297,20 @@ Future<void> pumpAppAtRecordEntry(
     null,
     tasteCardGateway,
     null,
-    recordNoteGateway,
+    tastingNoteGateway,
   );
-  await tester.tap(find.text('기록'));
+  await tester.tap(find.byKey(const ValueKey<String>('home-record-chip')));
   await tester.pumpAndSettle();
 }
 
-/// Opens the birth date picker and accepts its initial, eligible date.
-Future<void> pickEligibleBirthDate(WidgetTester tester) async {
+/// Types an eligible birth date, 971002, which the field draws as 97.10.02.
+Future<void> typeEligibleBirthDate(WidgetTester tester) async {
   final field = find.byKey(const ValueKey<String>('birth-date-field'));
   await tester.ensureVisible(field);
-  await tester.tap(field);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('확인').last);
+  await tester.enterText(
+    find.descendant(of: field, matching: find.byType(EditableText)),
+    '971002',
+  );
   await tester.pumpAndSettle();
 }
 
@@ -315,10 +324,49 @@ Future<void> pickGender(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> completeRequiredAccountConfirmation(WidgetTester tester) async {
-  await pickEligibleBirthDate(tester);
+/// Presses 다음 on the setup page: its next question shows on top, or,
+/// after the last one, the agreements sheet opens.
+Future<void> showNextSetupStep(WidgetTester tester) async {
+  final next = find.byKey(const ValueKey<String>('profile-setup-next-button'));
+  await tester.ensureVisible(next);
+  await tester.tap(next);
+  await tester.pumpAndSettle();
+}
+
+/// Answers the setup page from its first question to the start button in
+/// the agreements sheet: [name], an eligible birth date and a gender, 와인,
+/// the required agreements and, with [advertising], the optional one.
+Future<void> completeProfileSetup(
+  WidgetTester tester, {
+  required String name,
+  bool advertising = false,
+}) async {
+  await tester.enterText(
+    find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+    name,
+  );
+  await tester.pump();
+  // The birth date picker opens with the step.
+  await showNextSetupStep(tester);
+  await typeEligibleBirthDate(tester);
+  // The second answer of the two brings the interests by itself.
   await pickGender(tester);
+  await tester.ensureVisible(find.text('와인'));
+  await tester.tap(find.text('와인'));
+  await tester.pump();
+  await showNextSetupStep(tester);
+  await checkSetupAgreements(tester, advertising: advertising);
+  await startFromSetupAgreements(tester);
+}
+
+/// Checks the required rows of the open agreements sheet and, with
+/// [advertising], the optional one.
+Future<void> checkSetupAgreements(
+  WidgetTester tester, {
+  bool advertising = false,
+}) async {
   for (final key in <String>[
+    if (advertising) 'marketing-agreement-row',
     'adult-agreement-row',
     'terms-agreement-row',
     'privacy-agreement-row',
@@ -326,13 +374,15 @@ Future<void> completeRequiredAccountConfirmation(WidgetTester tester) async {
     final row = find.byKey(ValueKey<String>(key));
     await tester.ensureVisible(row);
     await tester.tap(row);
-    await tester.pump();
+    await tester.pumpAndSettle();
   }
-  final completeButton = find.byKey(
-    const ValueKey<String>('complete-signup-button'),
-  );
-  await tester.ensureVisible(completeButton);
-  await tester.tap(completeButton);
+}
+
+/// Presses 술결 시작하기 in the open agreements sheet.
+Future<void> startFromSetupAgreements(WidgetTester tester) async {
+  final start = find.byKey(const ValueKey<String>('complete-signup-button'));
+  await tester.ensureVisible(start);
+  await tester.tap(start);
   await tester.pumpAndSettle();
 }
 

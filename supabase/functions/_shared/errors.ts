@@ -6,6 +6,7 @@ import { jsonResponse, SoolgyulHttpError } from "./http.ts";
 import { SoolgyulContractError } from "./contract.ts";
 import { ProfileRepositoryError } from "./profile/repository.ts";
 import {
+  AnonymousGenerationLimitError,
   ConversionTokenError,
   TasteCardContractError,
   TasteCardOrchestrationError,
@@ -52,9 +53,11 @@ const errorStatuses: Readonly<Record<string, number>> = {
   anonymous_result_claimed: 409,
   idempotency_conflict: 409,
   idempotency_key_reused: 409,
+  revision_conflict: 409,
   anonymous_result_expired: 410,
   anonymous_generation_limit_reached: 429,
   // Upstream availability.
+  catalog_unavailable: 503,
   profile_service_unavailable: 503,
 };
 
@@ -99,5 +102,12 @@ export function errorResponse(
   error: unknown,
 ): Response {
   const { status, code } = publicError(error);
+  // A visitor at the limit is told when the next card may be made.
+  if (error instanceof AnonymousGenerationLimitError && error.retry_at) {
+    return jsonResponse(request, status, {
+      error_code: code,
+      retry_at: error.retry_at,
+    });
+  }
   return jsonResponse(request, status, { error_code: code });
 }

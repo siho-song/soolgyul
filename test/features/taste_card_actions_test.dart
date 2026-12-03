@@ -1,51 +1,20 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
-import 'package:soolgyul/src/features/profile/data/liked_cards_gateway.dart';
-import 'package:soolgyul/src/features/records/data/record_note_gateway.dart';
+import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
+import 'package:soolgyul/src/features/records/presentation/widgets/record_memo_editor.dart';
+import 'package:soolgyul/src/features/records/presentation/widgets/tasting_note_editor.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/record_delete_dialog.dart';
-import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_like_button.dart';
-import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_more_action.dart';
+import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_header_actions.dart';
+
+import '../support/tasting_notes.dart';
 
 const _recordId = '30000000-0000-4000-8000-000000000001';
 
-class _Likes implements LikedCardsGateway {
-  bool liked = false;
-  bool failLoad = false;
-  bool failWrite = false;
-  int writes = 0;
-  Completer<void>? pending;
-  @override
-  Future<bool> isLiked(String id) async {
-    if (failLoad) throw StateError('offline');
-    return liked;
-  }
-
-  @override
-  Future<void> like(String id, {DateTime? likedAt}) async {
-    writes++;
-    if (pending != null) await pending!.future;
-    if (failWrite) throw StateError('offline');
-    liked = true;
-  }
-
-  @override
-  Future<void> unlike(String id) async {
-    liked = false;
-  }
-
-  @override
-  Future<LikedCardsPage> fetch({
-    String? category,
-    bool latestFirst = true,
-    int offset = 0,
-  }) => throw UnimplementedError();
-}
-
-class _NoteGateway implements RecordNoteGateway {
+/// The record's tasting note, of which the 총평 sheet writes the memo.
+class _NoteGateway implements TastingNoteGateway {
   _NoteGateway({
     this.stored = '',
     this.failNote = false,
@@ -53,65 +22,43 @@ class _NoteGateway implements RecordNoteGateway {
   });
   String stored;
   bool failLoad;
-  final bool failNote;
-  final notes = <String>[];
+
+  /// What a failed read fails with.
+  Object loadFailure = const TastingNoteException('메모를 불러오지 못했어요.');
+  bool failNote;
+  final notes = <String?>[];
   int loads = 0;
 
   @override
-  Future<String> loadNote(String recordId) async {
+  Future<TastingNote> load(String recordId) async {
     expect(recordId, _recordId);
     loads++;
-    if (failLoad) throw const RecordNoteException('메모를 불러오지 못했어요.');
-    return stored;
+    if (failLoad) throw loadFailure;
+    return noteOf({'memo': stored});
   }
 
   @override
-  Future<void> saveNote({
-    required String recordId,
-    required String note,
-  }) async {
+  Future<TastingNote> save(String recordId, TastingNotePatch patch) async {
     expect(recordId, _recordId);
-    if (failNote) throw const RecordNoteException('메모를 저장하지 못했어요.');
-    notes.add(note);
-    stored = note;
+    if (failNote) throw const TastingNoteException('메모를 저장하지 못했어요.');
+    final memo = patch.toJson()['memo'] as String?;
+    notes.add(memo);
+    stored = memo ?? '';
+    return noteOf({'memo': memo});
   }
 }
 
-final _likeButton = find.byKey(const ValueKey('taste-card-like-button'));
-
-Future<void> _pumpLike(WidgetTester tester, _Likes likes) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(
-          actions: <Widget>[
-            TasteCardLikeButton(cardId: 'card', gateway: likes),
-          ],
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
-
-Future<void> _pumpMore(
+Future<void> _pumpActions(
   WidgetTester tester, {
-  _NoteGateway? notes,
-  VoidCallback? onSaved,
+  VoidCallback? onEdit,
   VoidCallback? onDelete,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light,
       home: Scaffold(
         appBar: AppBar(
           actions: <Widget>[
-            TasteCardMoreAction(
-              recordId: _recordId,
-              noteGateway: notes,
-              onNoteSaved: onSaved,
-              onDelete: onDelete,
-            ),
+            TasteCardHeaderActions(onEdit: onEdit, onDelete: onDelete),
           ],
         ),
       ),
@@ -120,18 +67,42 @@ Future<void> _pumpMore(
   await tester.pumpAndSettle();
 }
 
-final _menuNote = find.byKey(const ValueKey('taste-card-menu-note'));
-final _menuDelete = find.byKey(const ValueKey('taste-card-menu-delete'));
-
-Future<void> _openMenu(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('taste-card-more')));
+/// A button that opens the 총평 sheet, as the 테이스팅 노트's 총평 line does.
+Future<void> _pumpMemo(
+  WidgetTester tester, {
+  required _NoteGateway notes,
+  VoidCallback? onSaved,
+}) async {
+  final note = TastingNoteEditor(
+    recordId: _recordId,
+    gateway: notes,
+    onListedSaved: onSaved,
+  );
+  final memo = RecordMemoEditor(note: note);
+  addTearDown(() {
+    memo.dispose();
+    note.dispose();
+  });
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            key: const ValueKey('open-overall'),
+            onPressed: () => memo.edit(context, title: '총평'),
+            child: const Text('열기'),
+          ),
+        ),
+      ),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
-/// Opens 더보기 and chooses the note item.
+/// Opens the 총평 sheet.
 Future<void> _chooseNote(WidgetTester tester) async {
-  await _openMenu(tester);
-  await tester.tap(_menuNote);
+  await tester.tap(find.byKey(const ValueKey('open-overall')));
   await tester.pumpAndSettle();
 }
 
@@ -197,138 +168,152 @@ void main() {
     });
   });
 
-  group('TasteCardLikeButton', () {
-    testWidgets(
-      'adds and cancels after server confirmation; blocks duplicate taps',
-      (tester) async {
-        final likes = _Likes()..pending = Completer<void>();
-        await _pumpLike(tester, likes);
-        await tester.tap(find.byTooltip('보관하기'));
-        await tester.pump();
-        await tester.tap(_likeButton, warnIfMissed: false);
-        expect(likes.writes, 1);
-        expect(find.byTooltip('보관 취소'), findsNothing);
-        likes.pending!.complete();
-        await tester.pumpAndSettle();
-        expect(find.byTooltip('보관 취소'), findsOneWidget);
-        expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
-        await tester.tap(find.byTooltip('보관 취소'));
-        await tester.pumpAndSettle();
-        expect(likes.liked, isFalse);
-        expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
-      },
-    );
+  group('TasteCardHeaderActions', () {
+    const edit = ValueKey<String>('taste-card-edit');
+    const delete = ValueKey<String>('taste-card-delete');
 
-    testWidgets('load can retry and failed mutation preserves state', (
+    testWidgets('수정 and 삭제 are an icon each, in that order', (tester) async {
+      var edits = 0;
+      var deletes = 0;
+      await _pumpActions(
+        tester,
+        onEdit: () => edits++,
+        onDelete: () => deletes++,
+      );
+      expect(
+        tester.getCenter(find.byKey(edit)).dx,
+        lessThan(tester.getCenter(find.byKey(delete)).dx),
+      );
+      expect(
+        find.byKey(const ValueKey<String>('taste-card-more')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(edit));
+      await tester.pumpAndSettle();
+      expect(edits, 1);
+      await tester.tap(find.byKey(delete));
+      await tester.pumpAndSettle();
+      expect(deletes, 1);
+    });
+
+    testWidgets('a card that cannot be deleted here shows 수정 alone', (
       tester,
     ) async {
-      final likes = _Likes()..failLoad = true;
-      await _pumpLike(tester, likes);
-      expect(find.byTooltip('보관 상태 다시 확인'), findsOneWidget);
-      likes.failLoad = false;
-      await tester.tap(find.byTooltip('보관 상태 다시 확인'));
-      await tester.pumpAndSettle();
-      likes.failWrite = true;
-      await tester.tap(find.byTooltip('보관하기'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('보관하기'), findsOneWidget);
-      expect(find.text('좋아요를 변경하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      await _pumpActions(tester, onEdit: () {});
+      expect(find.byKey(edit), findsOneWidget);
+      expect(find.byKey(delete), findsNothing);
     });
   });
 
-  group('TasteCardMoreAction', () {
-    testWidgets('without a note the menu offers 메모 작성, which saves one', (
+  group('총평 sheet', () {
+    testWidgets('without a 총평 the menu offers to write one, which saves it', (
       tester,
     ) async {
       final notes = _NoteGateway();
       var saved = 0;
-      await _pumpMore(tester, notes: notes, onSaved: () => saved++);
+      await _pumpMemo(tester, notes: notes, onSaved: () => saved++);
 
-      await _openMenu(tester);
-      expect(find.text('메모 남기기'), findsOneWidget);
-      expect(_menuDelete, findsNothing);
-      await tester.tap(_menuNote);
-      await tester.pumpAndSettle();
-      expect(find.text('한 줄 메모'), findsOneWidget);
+      await _chooseNote(tester);
+      expect(find.text('총평'), findsOneWidget);
       expect(find.textContaining('취향 분석에 활용'), findsNothing);
       await _saveNote(tester, '  뒤에 달큰함이 남아서 좋았어요  ');
 
-      expect(notes.notes, ['  뒤에 달큰함이 남아서 좋았어요  ']);
+      expect(notes.notes, ['뒤에 달큰함이 남아서 좋았어요']);
       expect(saved, 1);
-      await _openMenu(tester);
-      expect(find.text('메모 보기'), findsOneWidget);
+      // The sheet closes only now, and the reader is told it was saved.
+      expect(find.text('총평'), findsNothing);
+      expect(find.text('총평을 저장했어요.'), findsOneWidget);
     });
 
-    testWidgets('메모 보기 opens the balloon and 수정 edits the note', (
+    testWidgets('the keyboard comes up once the note sheet has slid up', (
       tester,
     ) async {
+      await _pumpMemo(tester, notes: _NoteGateway());
+      await tester.tap(find.byKey(const ValueKey('open-overall')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      EditableTextState field() => tester.state<EditableTextState>(
+        find.descendant(
+          of: find.byKey(const ValueKey('taste-card-note-field')),
+          matching: find.byType(EditableText),
+        ),
+      );
+      // Still sliding up: no focus, so no keyboard yet.
+      expect(field().widget.focusNode.hasFocus, isFalse);
+
+      await tester.pumpAndSettle();
+      expect(field().widget.focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('총평 수정 opens the sheet with the 총평 in it', (tester) async {
       final notes = _NoteGateway(stored: '향이 오래 남았어요');
       var saved = 0;
-      await _pumpMore(tester, notes: notes, onSaved: () => saved++);
+      await _pumpMemo(tester, notes: notes, onSaved: () => saved++);
 
-      await _openMenu(tester);
-      expect(find.text('메모 보기'), findsOneWidget);
-      await tester.tap(_menuNote);
-      await tester.pumpAndSettle();
-      expect(find.text('남긴 메모'), findsOneWidget);
-      expect(find.text('향이 오래 남았어요'), findsOneWidget);
-
-      // 수정 closes the balloon and opens the sheet with the note in it; an
-      // unchanged note is not sent again.
-      await tester.tap(find.byKey(const ValueKey('term-tooltip-action')));
-      await tester.pumpAndSettle();
-      expect(find.text('남긴 메모'), findsNothing);
+      // An unchanged 총평 is not sent again.
+      await _chooseNote(tester);
       expect(_noteFieldText(tester), '향이 오래 남았어요');
       await tester.tap(find.byKey(const ValueKey('taste-card-note-save')));
       await tester.pumpAndSettle();
       expect(notes.notes, isEmpty);
       expect(saved, 0);
 
-      // Clearing saves a blank note, and the menu offers a new one.
+      // Clearing saves a blank one.
       await _chooseNote(tester);
-      await tester.tap(find.byKey(const ValueKey('term-tooltip-action')));
-      await tester.pumpAndSettle();
       await _saveNote(tester, '');
       expect(notes.notes, ['']);
       expect(saved, 1);
-      await _openMenu(tester);
-      expect(find.text('메모 남기기'), findsOneWidget);
+      expect(find.text('총평을 지웠어요.'), findsOneWidget);
     });
 
     testWidgets('a note that failed to load is read again when chosen', (
       tester,
     ) async {
-      final notes = _NoteGateway(stored: '다시 읽은 메모', failLoad: true);
-      await _pumpMore(tester, notes: notes);
+      final notes = _NoteGateway(stored: '다시 읽은 총평', failLoad: true);
+      await _pumpMemo(tester, notes: notes);
       await _chooseNote(tester);
-      expect(find.text('메모를 불러오지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(find.text('총평을 불러오지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
       expect(find.byKey(const ValueKey('taste-card-note-field')), findsNothing);
 
       notes.failLoad = false;
       await _chooseNote(tester);
       expect(notes.loads, 3);
-      expect(find.text('다시 읽은 메모'), findsOneWidget);
+      expect(_noteFieldText(tester), '다시 읽은 총평');
     });
 
-    testWidgets('a failed note save keeps the previous note and reports it', (
-      tester,
-    ) async {
-      await _pumpMore(tester, notes: _NoteGateway(failNote: true));
+    testWidgets('a note the connection kept from loading says the '
+        'connection', (tester) async {
+      final notes = _NoteGateway(failLoad: true)
+        ..loadFailure = ConnectionFailure('no route');
+      await _pumpMemo(tester, notes: notes);
+      await _chooseNote(tester);
+      expect(
+        find.text('네트워크 연결이 불안정해요. 연결을 확인한 뒤 다시 시도해 주세요.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('총평을 불러오지'), findsNothing);
+    });
+
+    testWidgets('a failed note save keeps the sheet open with what was '
+        'written, to send again', (tester) async {
+      final notes = _NoteGateway(failNote: true);
+      await _pumpMemo(tester, notes: notes);
       await _chooseNote(tester);
       await _saveNote(tester, '저장되지 않는 메모');
+      // The sheet stays, the text in its field and the reason under it.
+      expect(find.text('총평'), findsOneWidget);
+      expect(_noteFieldText(tester), '저장되지 않는 메모');
       expect(find.text('메모를 저장하지 못했어요.'), findsOneWidget);
-      await _openMenu(tester);
-      expect(find.text('메모 남기기'), findsOneWidget);
-    });
+      expect(find.text('총평을 저장했어요.'), findsNothing);
 
-    testWidgets('삭제 is offered only with a delete action', (tester) async {
-      var deletes = 0;
-      await _pumpMore(tester, onDelete: () => deletes++);
-      await _openMenu(tester);
-      expect(_menuNote, findsNothing);
-      await tester.tap(_menuDelete);
+      // 완료 again sends the same text once the save goes through.
+      notes.failNote = false;
+      await tester.tap(find.byKey(const ValueKey('taste-card-note-save')));
       await tester.pumpAndSettle();
-      expect(deletes, 1);
+      expect(notes.notes, ['저장되지 않는 메모']);
+      expect(find.text('총평'), findsNothing);
+      expect(find.text('총평을 저장했어요.'), findsOneWidget);
     });
   });
 }

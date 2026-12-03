@@ -1,3 +1,4 @@
+import '../../core/catalog/drink_type.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,7 +8,6 @@ import '../../design/app_tokens.dart';
 import '../../design/app_typography.dart';
 import '../../features/editorial/data/editorial_article.dart';
 import '../../features/editorial/presentation/widgets/editorial_media_image.dart';
-import '../../features/profile/data/profile_setup_draft.dart';
 import '../data/admin_editorial_gateway.dart';
 import '../admin_editorial_models.dart';
 import 'admin_article_preview.dart';
@@ -67,6 +67,10 @@ class _AdminArticleEditorState extends State<AdminArticleEditor> {
   final _instagramController = TextEditingController();
   final _picker = ImagePicker();
 
+  /// What a screen reader says for each photo, by photo id. A photo gets
+  /// its field when it first shows, so photos uploaded later join in.
+  final _altTextControllers = <String, TextEditingController>{};
+
   late Set<String> _interestKeys;
   bool _busy = false;
   bool _showPreview = false;
@@ -100,6 +104,9 @@ class _AdminArticleEditorState extends State<AdminArticleEditor> {
   void dispose() {
     _bodyController.dispose();
     _instagramController.dispose();
+    for (final controller in _altTextControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -154,8 +161,27 @@ class _AdminArticleEditorState extends State<AdminArticleEditor> {
     }
     return _bodyController.text.trim() != article.body ||
         _instagramUrl != article.instagramUrl ||
-        !_setEquals(_interestKeys, article.interestKeys);
+        !_setEquals(_interestKeys, article.interestKeys) ||
+        _changedAltTexts.isNotEmpty;
   }
+
+  TextEditingController _altTextController(EditorialMediaAsset media) =>
+      _altTextControllers.putIfAbsent(
+        media.id,
+        () =>
+            TextEditingController(text: media.altText ?? '')
+              ..addListener(_rebuild),
+      );
+
+  /// The photo descriptions that differ from the saved ones; a blank field
+  /// clears its description.
+  Map<String, String?> get _changedAltTexts => <String, String?>{
+    for (final media
+        in widget.article?.gallery ?? const <EditorialMediaAsset>[])
+      if (_altTextControllers[media.id]?.text.trim() case final text?
+          when text != (media.altText ?? ''))
+        media.id: text.isEmpty ? null : text,
+  };
 
   static bool _setEquals(Set<String> a, Set<String> b) =>
       a.length == b.length && a.containsAll(b);
@@ -180,6 +206,10 @@ class _AdminArticleEditorState extends State<AdminArticleEditor> {
         ),
       );
       _savedId = articleId;
+      final altTexts = _changedAltTexts;
+      if (altTexts.isNotEmpty) {
+        await widget.gateway.describeMedia(articleId, altTexts);
+      }
       return articleId;
     } catch (_) {
       if (mounted) _showMessage('저장하지 못했습니다. 입력값과 권한을 확인해 주세요.');
@@ -358,6 +388,13 @@ class _AdminArticleEditorState extends State<AdminArticleEditor> {
   }
 
   Future<void> _deleteMedia(EditorialMediaAsset media) async {
+    // Readers would find a broken cover in its place.
+    final article = widget.article;
+    if (article?.status == AdminArticleStatus.published &&
+        article!.gallery.length == 1) {
+      _showMessage(adminPublishedNeedsPhoto);
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -505,7 +542,7 @@ class _AdminArticleEditorState extends State<AdminArticleEditor> {
         children: <Widget>[
           AdminSection(
             title: '사진',
-            description: '첫 사진이 탐색 탭의 표지가 되고, 독자는 이 순서대로 넘겨 봐요.',
+            description: '첫 사진이 피드 탭의 표지가 되고, 독자는 이 순서대로 넘겨 봐요.',
             trailing: FilledButton.tonalIcon(
               key: const ValueKey<String>('admin-upload-content'),
               onPressed: enabled ? _pickPhotos : null,
@@ -533,6 +570,14 @@ class _AdminArticleEditorState extends State<AdminArticleEditor> {
                   onDelete: _deleteMedia,
                   onReorder: _reorder,
                 ),
+                if (article != null && article.gallery.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xl),
+                  _AltTextFields(
+                    media: article.gallery,
+                    enabled: _editable,
+                    controllerFor: _altTextController,
+                  ),
+                ],
               ],
             ),
           ),
@@ -588,18 +633,18 @@ class _AdminArticleEditorState extends State<AdminArticleEditor> {
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
                   children: <Widget>[
-                    for (final interest in DrinkInterest.values)
+                    for (final interest in DrinkType.values)
                       FilterChip(
                         label: Text(interest.label),
-                        selected: _interestKeys.contains(interest.wireKey),
+                        selected: _interestKeys.contains(interest.key),
                         onSelected: !_editable
                             ? null
                             : (selected) {
                                 setState(() {
                                   if (selected) {
-                                    _interestKeys.add(interest.wireKey);
+                                    _interestKeys.add(interest.key);
                                   } else {
-                                    _interestKeys.remove(interest.wireKey);
+                                    _interestKeys.remove(interest.key);
                                   }
                                 });
                                 _reportDirty();

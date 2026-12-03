@@ -76,11 +76,9 @@ function assertTermsPrivacyAgeGate(
   if (!request.terms_accepted || !request.privacy_accepted) {
     throw new SoolgyulEdgeError("terms_and_privacy_required");
   }
-  if (
-    request.terms_version !== "soolgyul-terms-v1" ||
-    request.privacy_version !== "soolgyul-privacy-v1" ||
-    request.marketing_version !== "soolgyul-marketing-v1"
-  ) {
+  // The terms and privacy versions in force are the database's to check:
+  // the app sends the ones the account status gave it.
+  if (request.marketing_version !== "soolgyul-marketing-v1") {
     throw new SoolgyulEdgeError("policy_version_invalid");
   }
   const currentYear = Number(koreanToday(now).slice(0, 4));

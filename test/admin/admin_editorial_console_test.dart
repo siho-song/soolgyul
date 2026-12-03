@@ -214,7 +214,7 @@ void main() {
     expect(find.text('#와인'), findsOneWidget);
     expect(find.text(_article.body), findsOneWidget);
 
-    await tester.tap(find.text('탐색 탭'));
+    await tester.tap(find.text('피드 탭'));
     await tester.pumpAndSettle();
 
     // The explore page is the app's own feed with this post on it.
@@ -239,7 +239,7 @@ void main() {
       find.byKey(ValueKey<String>('admin-preview-${_published.id}')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('탐색 탭'));
+    await tester.tap(find.text('피드 탭'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ExploreArticleCard), findsOneWidget);
@@ -590,6 +590,40 @@ void main() {
     expect(gateway.savedDrafts, isEmpty);
   });
 
+  testWidgets('the last photo of a published post cannot be deleted', (
+    tester,
+  ) async {
+    final onePhoto = AdminEditorialArticle(
+      id: '72000000-0000-4000-8000-000000000006',
+      body: '사진이 한 장인 글',
+      status: AdminArticleStatus.published,
+      publishedAt: DateTime(2026, 9, 1),
+      mediaAssets: <EditorialMediaAsset>[_photo('only', 0)],
+      interestKeys: const <String>{},
+      updatedAt: DateTime(2026, 9, 1),
+    );
+    final gateway = await _pumpDashboard(
+      tester,
+      AdminRole.admin,
+      articles: <AdminEditorialArticle>[onePhoto],
+    );
+    await _openEditor(tester, onePhoto.id);
+
+    final delete = find.byKey(
+      const ValueKey<String>('admin-media-delete-only'),
+    );
+    await tester.ensureVisible(delete);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+
+    expect(find.text('사진을 삭제할까요?'), findsNothing);
+    expect(
+      find.text('발행한 글의 마지막 사진은 지울 수 없어요. 다른 사진을 먼저 올리거나 글을 철회해 주세요.'),
+      findsOneWidget,
+    );
+    expect(gateway.deletedMedia, isEmpty);
+  });
+
   testWidgets('moving a photo stores the photos in the new order', (
     tester,
   ) async {
@@ -619,6 +653,80 @@ void main() {
       'second',
       'first',
     ]);
+  });
+
+  testWidgets('each photo keeps a screen-reader description through a save', (
+    tester,
+  ) async {
+    final described = AdminEditorialArticle(
+      id: _articleWithPhotos.id,
+      body: _articleWithPhotos.body,
+      status: AdminArticleStatus.draft,
+      mediaAssets: <EditorialMediaAsset>[
+        _photo('cover', 0, altText: '잔에 따라 달라지는 위스키의 향'),
+        _photo('first', 1),
+        _photo('second', 2, altText: '지울 설명'),
+      ],
+      interestKeys: const <String>{},
+      updatedAt: DateTime(2026, 8, 18),
+    );
+    final gateway = await _pumpDashboard(
+      tester,
+      AdminRole.admin,
+      articles: <AdminEditorialArticle>[described],
+    );
+    await _openEditor(tester, described.id);
+
+    Finder field(String id) =>
+        find.byKey(ValueKey<String>('admin-media-alt-$id'));
+    // Loaded: the stored descriptions fill their photos' fields.
+    expect(find.text('사진 설명 (화면 읽기용)'), findsOneWidget);
+    expect(find.text('표지 사진 설명 (화면 읽기용)'), findsOneWidget);
+    expect(find.text('2번째 사진 설명 (화면 읽기용)'), findsOneWidget);
+    expect(
+      tester.widget<TextFormField>(field('cover')).controller!.text,
+      '잔에 따라 달라지는 위스키의 향',
+    );
+    expect(tester.widget<TextFormField>(field('first')).controller!.text, '');
+    expect(find.byKey(const ValueKey<String>('admin-dirty')), findsNothing);
+
+    await tester.ensureVisible(field('first'));
+    await tester.enterText(field('first'), '  잔 모양 세 가지  ');
+    await tester.ensureVisible(field('second'));
+    await tester.enterText(field('second'), ' ');
+    await tester.pump();
+    expect(find.byKey(const ValueKey<String>('admin-dirty')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('admin-save-article')));
+    await tester.pumpAndSettle();
+
+    // Saved: only the changed photos, trimmed; a blank field clears one.
+    expect(gateway.describedMedia, hasLength(1));
+    expect(gateway.describedMedia.single.articleId, described.id);
+    expect(gateway.describedMedia.single.altTexts, <String, String?>{
+      'first': '잔 모양 세 가지',
+      'second': null,
+    });
+  });
+
+  testWidgets('a post saved without touching descriptions stores none', (
+    tester,
+  ) async {
+    final gateway = await _pumpDashboard(
+      tester,
+      AdminRole.admin,
+      articles: <AdminEditorialArticle>[_articleWithPhotos],
+    );
+    await _openEditor(tester, _articleWithPhotos.id);
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('admin-body')),
+      '고친 글',
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('admin-save-article')));
+    await tester.pumpAndSettle();
+
+    expect(gateway.savedDrafts, hasLength(1));
+    expect(gateway.describedMedia, isEmpty);
   });
 
   testWidgets('an admin writes and publishes a notice, and orders FAQ', (
@@ -732,7 +840,7 @@ void main() {
     await tester.tap(find.text('기록 저장이 안 돼요'));
     await tester.pumpAndSettle();
     expect(find.text('member@example.test'), findsOneWidget);
-    expect(gateway.signedPhotos, <List<String>>[_inquiry.attachmentPaths]);
+    expect(gateway.signedPhotos, <String>[_inquiry.id]);
     await tester.tap(
       find.byKey(const ValueKey<String>('admin-inquiry-answered')),
     );
@@ -770,7 +878,7 @@ void main() {
     await tester.pump();
     // The preview shows what the server adds around the words.
     expect(find.text('(광고) 주말 한 잔'), findsOneWidget);
-    expect(find.text('새 글이 올라왔어요\n수신거부: 마이페이지 > 약관 및 정책'), findsOneWidget);
+    expect(find.text('새 글이 올라왔어요\n수신거부: 내 정보 > 설정'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('admin-push-send')));
     await tester.pumpAndSettle();
@@ -967,12 +1075,8 @@ final _published = AdminEditorialArticle(
   updatedAt: DateTime(2026, 9, 1),
 );
 
-EditorialMediaAsset _photo(String id, int order) => EditorialMediaAsset(
-  id: id,
-  storageBucket: 'soolgyul-editorial',
-  storageObjectPath: 'articles/$id.webp',
-  sortOrder: order,
-);
+EditorialMediaAsset _photo(String id, int order, {String? altText}) =>
+    EditorialMediaAsset(id: id, sortOrder: order, altText: altText);
 
 final _articleWithPhotos = AdminEditorialArticle(
   id: '72000000-0000-4000-8000-000000000002',
@@ -1079,17 +1183,30 @@ class _FakeAdminGateway implements AdminEditorialGateway {
   Future<void> deleteDraft(String articleId) async {}
 
   @override
-  Future<EditorialMediaAsset> uploadMedia(AdminMediaUpload upload) async {
+  Future<void> uploadMedia(AdminMediaUpload upload) async {
     uploads.add(upload);
-    return _photo('upload-${uploads.length}', uploads.length - 1);
   }
 
+  final List<String> deletedMedia = <String>[];
+
   @override
-  Future<void> deleteMedia(EditorialMediaAsset media) async {}
+  Future<void> deleteMedia(EditorialMediaAsset media) async =>
+      deletedMedia.add(media.id);
 
   @override
   Future<void> reorderMedia(String articleId, List<String> mediaIds) async {
     reorders.add((articleId: articleId, mediaIds: mediaIds));
+  }
+
+  final List<({String articleId, Map<String, String?> altTexts})>
+  describedMedia = <({String articleId, Map<String, String?> altTexts})>[];
+
+  @override
+  Future<void> describeMedia(
+    String articleId,
+    Map<String, String?> altTexts,
+  ) async {
+    describedMedia.add((articleId: articleId, altTexts: altTexts));
   }
 
   @override
@@ -1108,7 +1225,7 @@ class _FakeAdminGateway implements AdminEditorialGateway {
 
   List<AdminSupportInquiry> inquiries = <AdminSupportInquiry>[_inquiry];
   final List<(String, bool)> answeredMarks = <(String, bool)>[];
-  final List<List<String>> signedPhotos = <List<String>>[];
+  final List<String> signedPhotos = <String>[];
 
   @override
   Future<List<AdminSupportInquiry>> fetchSupportInquiries() async => inquiries;
@@ -1122,8 +1239,8 @@ class _FakeAdminGateway implements AdminEditorialGateway {
   }
 
   @override
-  Future<List<String>> inquiryPhotoUrls(List<String> paths) async {
-    signedPhotos.add(paths);
+  Future<List<String>> inquiryPhotoUrls(String inquiryId) async {
+    signedPhotos.add(inquiryId);
     return const <String>[];
   }
 
@@ -1151,6 +1268,9 @@ class _FakeAdminGateway implements AdminEditorialGateway {
             title: '끊긴 알림',
             body: '끊긴 내용',
             startedAt: DateTime(2026, 11, 9, 12, 30),
+            finishedAt: null,
+            deviceCount: null,
+            sentCount: null,
           ),
         ],
       );
@@ -1172,8 +1292,9 @@ final _inquiry = AdminSupportInquiry(
   type: AdminSupportInquiryType.bug,
   replyEmail: 'member@example.test',
   content: '기록 저장이 안 돼요',
-  attachmentPaths: const <String>['member/inquiries/inquiry-1/0-a.jpg'],
+  photoCount: 1,
   createdAt: DateTime.utc(2026, 11, 9),
+  answeredAt: null,
 );
 
 final _notice = AdminSitePost(
@@ -1194,5 +1315,6 @@ final _faq = AdminSitePost(
   body: '탈퇴 후 30일 안에 다시 로그인하면 그대로 복구돼요.',
   sortOrder: 4,
   status: AdminArticleStatus.published,
+  publishedAt: null,
   updatedAt: DateTime.utc(2026, 11, 9),
 );

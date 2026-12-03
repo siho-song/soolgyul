@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_camera_screen.dart';
+import 'package:soolgyul/src/widgets/app_icon.dart';
 
 import '../support/app_test_harness.dart';
 
 Future<List<String>> _pump(
   WidgetTester tester, {
   LabelCameraStatus status = LabelCameraStatus.ready,
-  String hint = labelCameraHint,
+  String? hint,
+  String guide = labelCameraGuide,
   bool flashOn = false,
-  bool textDetected = false,
   bool shutterEnabled = true,
+  int shots = 0,
+  bool backToResults = false,
+  LabelCameraMode? mode,
+  bool canPickMode = true,
   Size viewport = defaultAppTestViewport,
 }) async {
   final taps = <String>[];
@@ -19,81 +25,120 @@ Future<List<String>> _pump(
     LabelCameraOverlay(
       status: status,
       hint: hint,
+      guide: guide,
       flashOn: flashOn,
-      textDetected: textDetected,
+      textDetected: false,
       shutterEnabled: shutterEnabled,
+      shots: <XFile>[for (var i = 0; i < shots; i++) XFile('/photos/$i.jpg')],
+      backToResults: backToResults,
+      mode: mode,
+      onMode: canPickMode ? (mode) => taps.add(mode.name) : null,
       onClose: () => taps.add('close'),
       onToggleFlash: () => taps.add('flash'),
       onOpenSettings: () async => taps.add('settings'),
-      onAlbum: () => taps.add('album'),
       onShoot: () => taps.add('shoot'),
-      onSearch: () => taps.add('search'),
+      onReviewShots: () => taps.add('shots'),
+      onResults: () => taps.add('results'),
     ),
     viewport: viewport,
   );
   return taps;
 }
 
+Finder _key(String name) => find.byKey(ValueKey<String>('label-camera-$name'));
+
 void main() {
-  testWidgets('the viewfinder shows the hints around an empty frame and the '
-      'three ways out', (tester) async {
+  testWidgets('before the first photo the shutter stands alone under what to '
+      'shoot', (tester) async {
     final taps = await _pump(tester);
 
-    expect(find.text(labelCameraFrameHint), findsOneWidget);
-    expect(find.text(labelCameraHint), findsOneWidget);
-    expect(find.text(labelCameraTip), findsOneWidget);
+    expect(find.text(labelCameraGuide), findsOneWidget);
     expect(find.byIcon(Icons.flash_off_rounded), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('label-camera-settings')),
-      findsNothing,
-    );
+    expect(_key('shots'), findsNothing);
+    expect(_key('results'), findsNothing);
+    expect(_key('album'), findsNothing);
+    expect(_key('search'), findsNothing);
 
-    for (final key in <String>['album', 'shoot', 'search', 'flash', 'close']) {
-      await tester.tap(find.byKey(ValueKey<String>('label-camera-$key')));
+    for (final key in <String>['shoot', 'flash', 'close']) {
+      await tester.tap(_key(key));
     }
-    expect(taps, <String>['album', 'shoot', 'search', 'flash', 'close']);
+    expect(taps, <String>['shoot', 'flash', 'close']);
   });
 
-  testWidgets('in a short window the frame shrinks and nothing overflows', (
-    tester,
-  ) async {
-    // A phone in split screen: about half its height.
-    await _pump(tester, viewport: const Size(411, 435));
+  testWidgets('a camera for something else says what to shoot in its own '
+      'words', (tester) async {
+    await _pump(tester, guide: '메뉴판을 찍어 주세요');
+    expect(find.text('메뉴판을 찍어 주세요'), findsOneWidget);
+    expect(find.text(labelCameraGuide), findsNothing);
+  });
 
-    expect(tester.takeException(), isNull);
-    expect(find.text(labelCameraHint), findsOneWidget);
+  testWidgets('photos taken stand in a stack with their number, beside the '
+      'way on, and the line above the shutter is empty', (tester) async {
+    final taps = await _pump(tester, shots: 3);
+
+    expect(find.text(labelCameraGuide), findsNothing);
     expect(
-      find.byKey(const ValueKey<String>('label-camera-shoot')),
+      find.descendant(of: _key('shots'), matching: find.text('3')),
       findsOneWidget,
     );
+    await tester.tap(_key('shots'));
+    await tester.tap(_key('results'));
+    expect(taps, <String>['shots', 'results']);
   });
 
-  testWidgets('a dark scene asks for the flash and a waiting shutter ignores '
-      'taps', (tester) async {
+  testWidgets('what is wrong with the scene replaces the line, before and '
+      'after the first photo', (tester) async {
+    await _pump(tester, hint: labelCameraDarkHint);
+    expect(find.text(labelCameraDarkHint), findsOneWidget);
+    expect(find.text(labelCameraGuide), findsNothing);
+
+    await _pump(tester, hint: labelCameraSeveralHint, shots: 1);
+    expect(find.text(labelCameraSeveralHint), findsOneWidget);
+  });
+
+  testWidgets('a waiting shutter ignores taps', (tester) async {
     final taps = await _pump(
       tester,
-      hint: labelCameraDarkHint,
-      flashOn: true,
+      hint: labelCameraFullHint,
       shutterEnabled: false,
+      shots: labelCameraShotsMax,
     );
 
-    expect(find.text(labelCameraDarkHint), findsOneWidget);
-    expect(find.byIcon(Icons.flash_on_rounded), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('label-camera-shoot')));
+    expect(find.text(labelCameraFullHint), findsOneWidget);
+    await tester.tap(_key('shoot'));
     expect(taps, isEmpty);
   });
 
-  testWidgets('a denied camera replaces the frame with the settings way', (
+  testWidgets('opened from the finds, the top left is the way back to them', (
+    tester,
+  ) async {
+    await _pump(tester);
+    AppIcon icon() => tester.widget<AppIcon>(
+      find.descendant(of: _key('close'), matching: find.byType(AppIcon)),
+    );
+    expect(icon().icon, AppIconAsset.close);
+
+    await _pump(tester, backToResults: true);
+    expect(icon().icon, AppIconAsset.previous);
+  });
+
+  testWidgets('in a short window nothing overflows', (tester) async {
+    // A phone in split screen: about half its height.
+    await _pump(tester, viewport: const Size(411, 435), shots: 2);
+
+    expect(tester.takeException(), isNull);
+    expect(_key('shoot'), findsOneWidget);
+  });
+
+  testWidgets('a denied camera says so and shows the way to the settings', (
     tester,
   ) async {
     final taps = await _pump(tester, status: LabelCameraStatus.denied);
 
     expect(find.text(labelCameraDenied), findsOneWidget);
-    expect(find.text(labelCameraFrameHint), findsNothing);
-    expect(find.text(labelCameraHint), findsNothing);
-    await tester.tap(
-      find.byKey(const ValueKey<String>('label-camera-settings')),
-    );
+    expect(find.text(labelCameraGuide), findsNothing);
+    expect(_key('flash'), findsNothing);
+    await tester.tap(_key('settings'));
     expect(taps, <String>['settings']);
   });
 
@@ -103,9 +148,37 @@ void main() {
     await _pump(tester, status: LabelCameraStatus.noCamera);
 
     expect(find.text(labelCameraNoCamera), findsOneWidget);
+    expect(_key('settings'), findsNothing);
+    expect(_key('flash'), findsNothing);
+  });
+
+  testWidgets('the modes stand over the shutter, the one chosen on its own '
+      'pill; a resting one takes no tap', (tester) async {
+    var taps = await _pump(tester, mode: LabelCameraMode.bottle);
+    expect(find.text('술병'), findsOneWidget);
+    expect(find.text('메뉴판'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<String>('label-camera-settings')),
-      findsNothing,
+      tester.getBottomLeft(_key('mode-menu')).dy,
+      lessThan(tester.getTopLeft(_key('shoot')).dy),
     );
+    await tester.tap(_key('mode-menu'));
+    await tester.tap(_key('mode-bottle'));
+    expect(taps, <String>['menu']);
+
+    taps = await _pump(
+      tester,
+      mode: LabelCameraMode.bottle,
+      canPickMode: false,
+    );
+    await tester.tap(_key('mode-menu'));
+    expect(taps, isEmpty);
+  });
+
+  testWidgets('what to shoot is a toast at the foot of the picture, above '
+      'the shutter band', (tester) async {
+    await _pump(tester);
+    final toast = tester.getRect(_key('toast'));
+    expect(find.text(labelCameraGuide), findsOneWidget);
+    expect(toast.bottom, lessThan(tester.getTopLeft(_key('shoot')).dy));
   });
 }

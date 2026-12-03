@@ -23,13 +23,18 @@ abstract interface class AdminEditorialGateway {
 
   Future<void> deleteDraft(String articleId);
 
-  Future<EditorialMediaAsset> uploadMedia(AdminMediaUpload upload);
+  /// Uploads a photo and adds it at the end of the post's gallery.
+  Future<void> uploadMedia(AdminMediaUpload upload);
 
   Future<void> deleteMedia(EditorialMediaAsset media);
 
   /// Stores the gallery order of an article's photos: the first id gets
   /// sort order 0 and is the cover, the next 1, and so on.
   Future<void> reorderMedia(String articleId, List<String> mediaIds);
+
+  /// Stores what a screen reader says for each named photo of an article;
+  /// `null` clears it.
+  Future<void> describeMedia(String articleId, Map<String, String?> altTexts);
 
   /// Every notice and FAQ answer, whatever its status.
   Future<List<AdminSitePost>> fetchSitePosts();
@@ -46,8 +51,8 @@ abstract interface class AdminEditorialGateway {
   /// Marks an inquiry answered, or open again.
   Future<void> setSupportInquiryAnswered(String id, {required bool answered});
 
-  /// Short-lived links to an inquiry's photos, in the given order.
-  Future<List<String>> inquiryPhotoUrls(List<String> paths);
+  /// Short-lived links to an inquiry's photos, in the order sent.
+  Future<List<String>> inquiryPhotoUrls(String inquiryId);
 
   /// Whom a marketing notification reaches now, and the sends so far.
   /// Admins only.
@@ -75,6 +80,7 @@ enum AdminEditorialOperation {
   upload,
   deleteMedia,
   reorderMedia,
+  describeMedia,
 }
 
 class AdminEditorialException implements Exception {

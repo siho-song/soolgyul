@@ -1,50 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import 'text_underline.dart';
 
-/// The cream 한지 note every card box in the app sits on: the paper of the old
-/// 취향 발자취 2월 note. The image carries its own torn edge, so a box takes no
-/// radius and no shadow.
-class PaperBox extends StatelessWidget {
-  const PaperBox({
-    required this.child,
-    this.padding = const EdgeInsets.fromLTRB(24, 26, 24, 28),
-    this.margin = EdgeInsets.zero,
-    super.key,
-  });
-
-  static const asset = 'assets/images/paper/paper_cream.webp';
-
-  static const decoration = BoxDecoration(
-    image: DecorationImage(
-      image: AssetImage(asset),
-      fit: BoxFit.fill,
-      filterQuality: FilterQuality.high,
-    ),
-  );
-
-  final Widget child;
-  final EdgeInsets padding;
-  final EdgeInsets margin;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: margin,
-      padding: padding,
-      decoration: decoration,
-      child: child,
-    );
-  }
-}
-
-/// The ink the paper boxes write with.
+/// The ink the card boxes (the 술결카드's, the drink page's) write with.
 abstract final class PaperInk {
-  static const ink = Color(0xFF1F2529);
-  static const inkSoft = Color(0xFF34414A);
+  static const ink = AppColors.textPrimary;
+  static const inkSoft = AppColors.textSecondary;
 
   /// Chip fill.
   static const chip = Color(0xFFF7F3EF);
@@ -57,12 +21,15 @@ abstract final class PaperInk {
 
   /// The filled part of a gauge: 먹색, so only the headings carry wine.
   static const gauge = Color(0xFF4A4541);
+
+  /// What was only noticed on a tasting note: a quiet grey-brown, between
+  /// the wine of what was liked and the grey of what was a burden.
+  static const noticed = Color(0xFF7A6455);
 }
 
-/// The pill a paper box writes its tags in: grey text, and after it one
+/// The pill a card box writes its tags in: grey text, and after it one
 /// small icon when the tag has a kind. An [explained] chip underlines its
-/// text like a word in the card prose: it opens an explanation. A [dense]
-/// chip is a size smaller, for under a line of small text.
+/// text like a word in the card prose: it opens an explanation.
 class PaperChip extends StatelessWidget {
   const PaperChip({
     required this.text,
@@ -71,7 +38,6 @@ class PaperChip extends StatelessWidget {
     this.background = PaperInk.chip,
     this.textColor = PaperInk.grey,
     this.explained = false,
-    this.dense = false,
     super.key,
   });
 
@@ -83,18 +49,23 @@ class PaperChip extends StatelessWidget {
   final Color background;
   final Color textColor;
   final bool explained;
-  final bool dense;
 
   @override
   Widget build(BuildContext context) {
-    final fontSize = dense ? 12.0 : 13.0;
-    final inset = dense ? 4.0 : 5.0;
-    final iconSize = dense ? 13.0 : 14.0;
+    const fontSize = 13.0;
+    const inset = 5.0;
+    const iconSize = 14.0;
     final style = AppTextStyle(
       fontSize: fontSize,
       height: 1.4,
       fontWeight: FontWeight.w500,
       color: textColor,
+    );
+    final label = Text(
+      text,
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -110,14 +81,16 @@ class PaperChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (explained)
-            TextUnderline(
-              color: textColor,
-              fontSize: MediaQuery.textScalerOf(context).scale(fontSize),
-              child: Text(text, style: style),
-            )
-          else
-            Text(text, style: style),
+          // A chip wider than its row ends in an ellipsis and stays one line.
+          Flexible(
+            child: explained
+                ? TextUnderline(
+                    color: textColor,
+                    fontSize: MediaQuery.textScalerOf(context).scale(fontSize),
+                    child: label,
+                  )
+                : label,
+          ),
           if (icon case final icon?) ...<Widget>[
             SizedBox(width: inset),
             SvgPicture.asset(

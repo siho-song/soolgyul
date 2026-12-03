@@ -1,36 +1,30 @@
+import '../core/contract/api.g.dart';
 import '../features/editorial/data/editorial_article.dart';
 
-enum AdminRole {
-  editor,
-  admin;
+// The console's entities as the contract defines them.
+export '../core/contract/api.g.dart'
+    show
+        AdminArticleStatus,
+        AdminMarketingPush,
+        AdminMarketingPushOverview,
+        AdminMarketingPushResult,
+        AdminRole,
+        AdminSitePost,
+        AdminSitePostKind,
+        AdminSupportInquiry,
+        AdminSupportInquiryType;
 
-  bool get canPublish => this == admin;
-  bool get canDeleteDraft => this == admin;
-
-  static AdminRole? fromWire(String? value) => switch (value) {
-    'editor' => AdminRole.editor,
-    'admin' => AdminRole.admin,
-    _ => null,
-  };
+extension AdminRoleRights on AdminRole {
+  bool get canPublish => this == AdminRole.admin;
+  bool get canDeleteDraft => this == AdminRole.admin;
 }
 
-enum AdminArticleStatus {
-  draft,
-  published,
-  withdrawn;
-
-  String get wireValue => name;
-
+extension AdminArticleStatusLabel on AdminArticleStatus {
   String get label => switch (this) {
     AdminArticleStatus.draft => '초안',
     AdminArticleStatus.published => '발행',
     AdminArticleStatus.withdrawn => '철회',
-  };
-
-  static AdminArticleStatus fromWire(String value) => switch (value) {
-    'published' => AdminArticleStatus.published,
-    'withdrawn' => AdminArticleStatus.withdrawn,
-    _ => AdminArticleStatus.draft,
+    AdminArticleStatus.unknown => '알 수 없음',
   };
 }
 
@@ -120,44 +114,12 @@ class AdminMediaUpload {
   final List<int> bytes;
 }
 
-/// What a site post is on soolgyul.com: a notice, or one FAQ answer.
-enum AdminSitePostKind {
-  notice,
-  faq;
-
-  String get wireValue => name;
-
+extension AdminSitePostKindLabel on AdminSitePostKind {
   String get label => switch (this) {
     AdminSitePostKind.notice => '공지사항',
     AdminSitePostKind.faq => 'FAQ',
+    AdminSitePostKind.unknown => '알 수 없음',
   };
-
-  static AdminSitePostKind fromWire(String value) =>
-      value == 'faq' ? AdminSitePostKind.faq : AdminSitePostKind.notice;
-}
-
-/// A notice or an FAQ answer: the title (an FAQ's question), the plain text
-/// under it, and for FAQ answers their place in the list.
-class AdminSitePost {
-  const AdminSitePost({
-    required this.id,
-    required this.kind,
-    required this.title,
-    required this.body,
-    required this.sortOrder,
-    required this.status,
-    required this.updatedAt,
-    this.publishedAt,
-  });
-
-  final String id;
-  final AdminSitePostKind kind;
-  final String title;
-  final String body;
-  final int sortOrder;
-  final AdminArticleStatus status;
-  final DateTime? publishedAt;
-  final DateTime updatedAt;
 }
 
 class AdminSitePostDraft {
@@ -178,86 +140,11 @@ class AdminSitePostDraft {
   final AdminArticleStatus status;
 }
 
-/// A member's question from the app's support form, as the inbox shows it.
-class AdminSupportInquiry {
-  const AdminSupportInquiry({
-    required this.id,
-    required this.type,
-    required this.replyEmail,
-    required this.content,
-    required this.attachmentPaths,
-    required this.createdAt,
-    this.answeredAt,
-  });
-
-  final String id;
-  final AdminSupportInquiryType type;
-  final String replyEmail;
-  final String content;
-  final List<String> attachmentPaths;
-  final DateTime createdAt;
-  final DateTime? answeredAt;
-}
-
-enum AdminSupportInquiryType {
-  bug('오류 신고'),
-  usage('이용 문의'),
-  suggestion('기능 제안'),
-  other('기타');
-
-  const AdminSupportInquiryType(this.label);
-
-  final String label;
-
-  static AdminSupportInquiryType fromWire(String value) =>
-      values.firstWhere((type) => type.name == value, orElse: () => other);
-}
-
-/// How many members and phones a marketing notification reaches now, and
-/// the sends so far, newest first.
-class AdminMarketingPushOverview {
-  const AdminMarketingPushOverview({
-    required this.memberCount,
-    required this.deviceCount,
-    required this.pushes,
-  });
-
-  final int memberCount;
-  final int deviceCount;
-  final List<AdminMarketingPush> pushes;
-}
-
-/// One marketing notification an admin sent, with the words as typed.
-class AdminMarketingPush {
-  const AdminMarketingPush({
-    required this.id,
-    required this.title,
-    required this.body,
-    required this.startedAt,
-    this.finishedAt,
-    this.deviceCount,
-    this.sentCount,
-  });
-
-  final String id;
-  final String title;
-  final String body;
-  final DateTime startedAt;
-
-  /// Null when the send was cut short; the counts are then unknown.
-  final DateTime? finishedAt;
-  final int? deviceCount;
-  final int? sentCount;
-}
-
-/// How a send ended: the phones it went to and how many the notification
-/// service took.
-class AdminMarketingPushResult {
-  const AdminMarketingPushResult({
-    required this.deviceCount,
-    required this.sentCount,
-  });
-
-  final int deviceCount;
-  final int sentCount;
+extension AdminSupportInquiryTypeLabel on AdminSupportInquiryType {
+  String get label => switch (this) {
+    AdminSupportInquiryType.bug => '오류 신고',
+    AdminSupportInquiryType.usage => '이용 문의',
+    AdminSupportInquiryType.suggestion => '기능 제안',
+    AdminSupportInquiryType.other || AdminSupportInquiryType.unknown => '기타',
+  };
 }

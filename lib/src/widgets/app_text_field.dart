@@ -8,7 +8,9 @@ import 'app_icon_button.dart';
 
 enum AppTextFieldVariant { outlined, search }
 
-enum AppTextFieldSize { compact, medium, large }
+/// [small] is the field of a popup: a little lower than [large], with a
+/// little less round corners.
+enum AppTextFieldSize { small, compact, medium, large }
 
 class AppTextField extends StatelessWidget {
   const AppTextField({
@@ -41,6 +43,7 @@ class AppTextField extends StatelessWidget {
     this.isLoading = false,
     this.hasError = false,
     this.trailing,
+    this.scrollPadding = const EdgeInsets.all(20),
   }) : assert(controller == null || initialValue == null);
 
   final TextEditingController? controller;
@@ -79,12 +82,17 @@ class AppTextField extends StatelessWidget {
   /// A widget at the very end of the field, after the clear button.
   final Widget? trailing;
 
+  /// The room kept around the cursor when the field scrolls into view, as
+  /// it does on taking the cursor. More at the bottom keeps a line under
+  /// the field, such as its error, in view too.
+  final EdgeInsets scrollPadding;
+
   @override
   Widget build(BuildContext context) {
     final metrics = _TextFieldMetrics.fromSize(size);
     final restingBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(
-        variant == AppTextFieldVariant.search ? 16 : AppRadii.control,
+        variant == AppTextFieldVariant.search ? 16 : metrics.radius,
       ),
       borderSide: BorderSide(
         color: variant == AppTextFieldVariant.search
@@ -94,12 +102,12 @@ class AppTextField extends StatelessWidget {
       ),
     );
     final focusedBorder = restingBorder.copyWith(
-      borderSide: const BorderSide(color: AppColors.actionPrimary, width: 1.6),
+      borderSide: const BorderSide(color: AppColors.borderFocused, width: 1.6),
     );
     final border = hasError
         ? restingBorder.copyWith(
             borderSide: const BorderSide(
-              color: AppColors.actionPrimary,
+              color: AppColors.statusError,
               width: 1.4,
             ),
           )
@@ -124,6 +132,7 @@ class AppTextField extends StatelessWidget {
       readOnly: readOnly,
       textAlign: textAlign,
       textAlignVertical: textAlignVertical,
+      scrollPadding: scrollPadding,
       style: textStyle ?? metrics.textStyle,
       decoration: InputDecoration(
         hintText: hintText,
@@ -131,7 +140,8 @@ class AppTextField extends StatelessWidget {
         counterText: maxLength == null ? null : '',
         hintStyle: hintStyle ?? metrics.hintStyle,
         filled: true,
-        // Search fields share the home cards' surface (see AppPanel).
+        isDense: metrics.dense,
+        // Search fields stand out from the page's paper in white.
         fillColor: variant == AppTextFieldVariant.search
             ? AppColors.surfaceCard
             : AppColors.surfacePrimary,
@@ -183,7 +193,8 @@ class AppTextField extends StatelessWidget {
               ),
         border: border,
         enabledBorder: border,
-        focusedBorder: focusedBorder,
+        // A field marked wrong keeps its mark while it is written in.
+        focusedBorder: hasError ? border : focusedBorder,
       ),
     );
     if (variant != AppTextFieldVariant.search) {
@@ -205,10 +216,20 @@ class _TextFieldMetrics {
     required this.textStyle,
     required this.hintStyle,
     required this.verticalPadding,
+    this.radius = AppRadii.control,
+    this.dense = false,
   });
 
   factory _TextFieldMetrics.fromSize(AppTextFieldSize size) {
     return switch (size) {
+      AppTextFieldSize.small => const _TextFieldMetrics(
+        textStyle: AppTextStyle(fontSize: 16, color: AppColors.textPrimary),
+        hintStyle: AppTextStyle(fontSize: 16, color: AppColors.textTertiary),
+        verticalPadding: 12,
+        radius: AppRadii.sm,
+        // A field that is not dense is never lower than 48.
+        dense: true,
+      ),
       AppTextFieldSize.compact => _TextFieldMetrics(
         textStyle: AppTextStyles.body.copyWith(
           color: AppColors.textPrimary,
@@ -236,4 +257,6 @@ class _TextFieldMetrics {
   final TextStyle textStyle;
   final TextStyle hintStyle;
   final double verticalPadding;
+  final double radius;
+  final bool dense;
 }

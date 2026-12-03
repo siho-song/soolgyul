@@ -1,10 +1,50 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
+import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_surface.dart';
 import '../../../../widgets/app_state_view.dart';
+import '../../../../widgets/app_tap_slop.dart';
+
+/// Keeps a field to [max] code points, the way the server counts its
+/// length, where a field's own maxLength counts what is seen as one letter:
+/// a flag or a skin-toned emoji is one letter but several code points. A
+/// longer text is cut at its end, never in the middle of a letter.
+class CodePointLimit extends TextInputFormatter {
+  const CodePointLimit(this.max);
+
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    // A letter still being composed is let be; it is cut once it is done.
+    if (newValue.composing.isValid || newValue.text.runes.length <= max) {
+      return newValue;
+    }
+    // A full field takes nothing more, rather than losing its end.
+    if (oldValue.text.runes.length == max && !oldValue.composing.isValid) {
+      return oldValue;
+    }
+    var kept = 0;
+    final text = StringBuffer();
+    for (final letter in newValue.text.characters) {
+      kept += letter.runes.length;
+      if (kept > max) break;
+      text.write(letter);
+    }
+    final cut = text.toString();
+    return TextEditingValue(
+      text: cut,
+      selection: TextSelection.collapsed(offset: cut.length),
+    );
+  }
+}
 
 /// The photos attached so far, each with its own remove mark, and a tile
 /// that adds more until there are [max]. Another pick adds to the ones
@@ -67,8 +107,10 @@ class InquiryAttachments extends StatelessWidget {
                   if (picking)
                     const AppSmallSpinner()
                   else
-                    const Icon(
-                      Icons.photo_camera_outlined,
+                    // The album opens, so the mark is the photo one, not
+                    // the camera.
+                    const AppIcon(
+                      AppIconAsset.photoUpload,
                       size: AppSizes.iconLg,
                       color: AppColors.supportIconWarm,
                     ),
@@ -107,6 +149,13 @@ class _AttachedPhoto extends StatefulWidget {
 }
 
 class _AttachedPhotoState extends State<_AttachedPhoto> {
+  static const _markSize = 22.0;
+
+  /// Makes the part of the mark's tap area that lies on the photo a full
+  /// tap target; the mark hangs [AppSpacing.xs] outside it.
+  static const _markSlop =
+      AppSizes.minimumTapTarget - _markSize + AppSpacing.xs;
+
   late Future<Uint8List> _bytes = widget.file.readAsBytes();
 
   @override
@@ -150,23 +199,30 @@ class _AttachedPhotoState extends State<_AttachedPhoto> {
           Positioned(
             top: -AppSpacing.xs,
             right: -AppSpacing.xs,
-            child: Semantics(
-              button: true,
-              label: '첨부한 사진 빼기',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: widget.onRemove,
-                child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: const BoxDecoration(
-                    color: AppColors.textPrimary,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.close,
-                    size: 14,
-                    color: AppColors.textOnPrimary,
+            // The mark is small and hangs over the corner; the photo's
+            // corner under it takes the tap too.
+            child: AppTapSlop(
+              slop: const EdgeInsets.only(left: _markSlop, bottom: _markSlop),
+              child: Semantics(
+                button: true,
+                label: '첨부한 사진 빼기',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onRemove,
+                  child: Container(
+                    width: _markSize,
+                    height: _markSize,
+                    decoration: const BoxDecoration(
+                      color: AppColors.textPrimary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: AppIcon(
+                        AppIconAsset.close,
+                        size: 14,
+                        color: AppColors.textOnPrimary,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -205,6 +261,6 @@ InputDecoration inquiryFieldDecoration() => InputDecoration(
   ),
   focusedBorder: OutlineInputBorder(
     borderRadius: BorderRadius.circular(AppRadii.control),
-    borderSide: const BorderSide(color: AppColors.actionPrimary, width: 1.6),
+    borderSide: const BorderSide(color: AppColors.borderFocused, width: 1.6),
   ),
 );

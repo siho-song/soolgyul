@@ -1,25 +1,24 @@
-/// The first record's aroma menu: a hand-picked, fixed list per drink
-/// category, four chips under each of four plain headings. The app's record flow keeps
-/// the ranked engine list, "향 더 보기" and search.
+/// The aroma question's menu as the server chose it for the drink: a few
+/// plain headings over their chips in the order they are shown.
 ///
 /// Every chip stores one dictionary key, so the stored answer and the server's
-/// reading of it are the same as in the record flow. Only the words on the
-/// screen differ: a beginner reads "달콤한 사과·배", the answer stores `apple`.
+/// reading of it are the same whichever menu offered it. A chip holds no
+/// name: it is drawn under the dictionary's word for its key ("사과" for
+/// `apple`), which names the aroma alone, with no word of how it smelled:
+/// whether it was sweet or sharp is the drinker's to say.
 library;
 
+/// One aroma as a chip draws it: the dictionary key its answer is stored
+/// under and the picture that goes before its name.
 class OnboardingAromaChip {
-  const OnboardingAromaChip(this.key, this.emoji, this.label);
+  const OnboardingAromaChip(this.key);
 
-  /// Emoji come from the device's own font, so the menu uses only emoji
-  /// released by 2018 (Unicode 11); newer ones show as boxes on older
-  /// Android and Windows 10 browsers.
-
-  /// The dictionary key stored as `notice:aroma:<key>`.
+  /// The dictionary key the answer is stored under.
   final String key;
-  final String emoji;
 
-  /// What the chip calls this aroma.
-  final String label;
+  /// The bundled picture of the aroma: `assets/icons/aromas/` holds one,
+  /// named by its key, for every aroma a reader may pick.
+  String get picture => 'assets/icons/aromas/$key.webp';
 }
 
 class OnboardingAromaGroup {
@@ -30,93 +29,10 @@ class OnboardingAromaGroup {
 }
 
 class OnboardingAromaMenu {
-  const OnboardingAromaMenu._(this.groups);
-
-  /// The menu of a drink category; unknown categories get the whisky menu,
-  /// whose words fit most spirits.
-  factory OnboardingAromaMenu.forCategory(String? categoryKey) =>
-      OnboardingAromaMenu._(_groups(_keysByCategory[categoryKey] ?? _whisky));
+  const OnboardingAromaMenu(this.groups);
 
   final List<OnboardingAromaGroup> groups;
 
   Iterable<String> get keys =>
       groups.expand((group) => group.chips).map((chip) => chip.key);
-
-  static List<OnboardingAromaGroup> _groups(List<List<String>> keysByGroup) => [
-    for (final (index, keys) in keysByGroup.indexed)
-      OnboardingAromaGroup(
-        title: _groupTitles[index],
-        chips: [for (final key in keys) _chips[key]!],
-      ),
-  ];
-
-  static const _groupTitles = <String>[
-    '싱그러운 과일',
-    '달콤하고 포근한 향',
-    '꽃과 허브, 자연',
-    '스파이시 & 스모키',
-  ];
-
-  /// Each category lists its keys in the order of [_groupTitles].
-  static const _keysByCategory = <String, List<List<String>>>{
-    'whisky': _whisky,
-    'wine': [
-      ['lemon_lime', 'cherry', 'berry', 'peach'],
-      ['vanilla', 'mocha', 'oak', 'honey'],
-      ['floral', 'herbal', 'earth', 'tea'],
-      ['smoke', 'pepper', 'spice', 'mint'],
-    ],
-    'sake': [
-      ['apple', 'melon', 'banana', 'peach'],
-      ['dairy', 'honey', 'nutty', 'candy'],
-      ['floral', 'herbal', 'rice', 'cereal'],
-      ['nuruk', 'fermentation', 'saline', 'spice'],
-    ],
-    'korean_traditional': [
-      ['apple', 'berry', 'peach', 'lemon_lime'],
-      ['dairy', 'honey', 'nutty', 'caramel'],
-      ['floral', 'herbal', 'rice', 'cereal'],
-      ['nuruk', 'fermentation', 'spice', 'medicinal_herb'],
-    ],
-  };
-
-  static const _whisky = <List<String>>[
-    ['lemon_lime', 'apple', 'dried_fruit', 'peach'],
-    ['vanilla', 'mocha', 'oak', 'honey'],
-    ['floral', 'herbal', 'cereal', 'earth'],
-    ['smoke', 'pepper', 'spice', 'mint'],
-  ];
-
-  static const _chips = <String, OnboardingAromaChip>{
-    'lemon_lime': OnboardingAromaChip('lemon_lime', '🍋', '상큼한 레몬·라임'),
-    'apple': OnboardingAromaChip('apple', '🍎', '달콤한 사과·배'),
-    'cherry': OnboardingAromaChip('cherry', '🍒', '새콤한 체리'),
-    'berry': OnboardingAromaChip('berry', '🍓', '짙은 베리류'),
-    'peach': OnboardingAromaChip('peach', '🍑', '잘 익은 복숭아'),
-    'dried_fruit': OnboardingAromaChip('dried_fruit', '🍇', '달콤한 말린 과일'),
-    'melon': OnboardingAromaChip('melon', '🍈', '시원한 멜론·참외'),
-    'banana': OnboardingAromaChip('banana', '🍌', '달콤한 바나나'),
-    'vanilla': OnboardingAromaChip('vanilla', '🍦', '부드러운 바닐라'),
-    'mocha': OnboardingAromaChip('mocha', '🍫', '쌉싸름한 초콜릿·커피'),
-    'oak': OnboardingAromaChip('oak', '🌳', '묵직한 나무·오크'),
-    'honey': OnboardingAromaChip('honey', '🍯', '달큰한 꿀'),
-    'caramel': OnboardingAromaChip('caramel', '🍮', '달콤한 캐러멜'),
-    'candy': OnboardingAromaChip('candy', '🍬', '달콤한 캔디'),
-    'dairy': OnboardingAromaChip('dairy', '🥛', '부드러운 크림'),
-    'nutty': OnboardingAromaChip('nutty', '🥜', '고소한 견과'),
-    'floral': OnboardingAromaChip('floral', '🌸', '향긋한 꽃내음'),
-    'herbal': OnboardingAromaChip('herbal', '🌿', '싱그러운 풀·허브'),
-    'cereal': OnboardingAromaChip('cereal', '🌾', '구수한 곡물'),
-    'rice': OnboardingAromaChip('rice', '🍚', '은은한 쌀'),
-    'earth': OnboardingAromaChip('earth', '🍂', '차분한 흙 내음'),
-    'tea': OnboardingAromaChip('tea', '🍵', '은은한 찻잎'),
-    'medicinal_herb': OnboardingAromaChip('medicinal_herb', '🍃', '쌉싸름한 약초'),
-    'saline': OnboardingAromaChip('saline', '🌊', '짭짤한 바닷바람'),
-    'smoke': OnboardingAromaChip('smoke', '💨', '훈연·스모키'),
-    'pepper': OnboardingAromaChip('pepper', '🌶️', '톡 쏘는 후추'),
-    'spice': OnboardingAromaChip('spice', '🧂', '포근한 향신료'),
-    'mint': OnboardingAromaChip('mint', '🌱', '상쾌한 민트'),
-    'nuruk': OnboardingAromaChip('nuruk', '🍙', '구수한 누룩'),
-    'fermentation': OnboardingAromaChip('fermentation', '🍶', '새콤한 발효 향'),
-  };
 }

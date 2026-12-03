@@ -10,7 +10,6 @@ import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/claim_link.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
@@ -81,14 +80,14 @@ void _expectSavedCard(WidgetTester tester, _ClaimingTasteCardGateway gateway) {
   expect(screen.viewData, designTasteCard);
 }
 
-Future<void> _scrollToSaveButton(WidgetTester tester) async {
-  await tester.scrollUntilVisible(
-    find.byKey(const ValueKey<String>('save-preference-button')),
-    420,
-    scrollable: find.byType(Scrollable).last,
-  );
+Future<void> _expectCloseButton(WidgetTester tester) async {
   await tester.pumpAndSettle();
-  expect(find.text('홈으로'), findsOneWidget);
+  // In the app the card closes from the header's X; nothing under it.
+  expect(
+    find.byKey(const ValueKey<String>('app-top-bar-close')),
+    findsOneWidget,
+  );
+  expect(find.text('홈으로'), findsNothing);
 }
 
 void main() {
@@ -108,8 +107,8 @@ void main() {
 
       _expectSavedCard(tester, tasteCard);
       // Back from the card is home, not the web's onboarding.
-      await _scrollToSaveButton(tester);
-      await tester.tap(find.text('홈으로'));
+      await _expectCloseButton(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('app-top-bar-close')));
       await tester.pumpAndSettle();
       expect(_currentRoute(tester), AppRoute.home);
     },
@@ -139,8 +138,8 @@ void main() {
       await tester.pumpAndSettle();
 
       _expectSavedCard(tester, tasteCard);
-      await _scrollToSaveButton(tester);
-      await tester.tap(find.text('홈으로'));
+      await _expectCloseButton(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('app-top-bar-close')));
       await tester.pumpAndSettle();
       expect(_currentRoute(tester), AppRoute.home);
     },
@@ -154,7 +153,7 @@ void main() {
     final (social, tasteCard) = await _pumpApp(tester, links: links.stream);
     tasteCard
       ..authenticated = true
-      ..refuseConversion = true;
+      ..refusal = 'conversion_token_rejected';
     social.emit(SocialAuthSessionEvent.initialSession);
     await tester.pumpAndSettle();
 
@@ -166,12 +165,45 @@ void main() {
     expect(find.text('술결 카드를 완성하지 못했어요'), findsOneWidget);
     expect(find.text('다시 시도'), findsOneWidget);
 
-    tasteCard.refuseConversion = false;
+    tasteCard.refusal = null;
     await tester.tap(find.text('다시 시도'));
     await tester.pumpAndSettle();
     expect(tasteCard.conversionRequests, hasLength(2));
     expect(find.byType(TasteCardScreen), findsOneWidget);
   });
+
+  for (final (code, words) in <(String, String)>[
+    ('anonymous_result_claimed', '이미 다른 계정을 통해\n앱으로 가져간 카드예요.'),
+    ('anonymous_result_expired', '앱으로 가져올 수 있는\n기간이 지난 카드예요.'),
+  ]) {
+    testWidgets('a claim refused with $code says so, and 확인 closes it to '
+        'where the member was', (tester) async {
+      final links = StreamController<Uri>.broadcast();
+      addTearDown(links.close);
+      final (social, tasteCard) = await _pumpApp(tester, links: links.stream);
+      tasteCard
+        ..authenticated = true
+        ..refusal = code;
+      social.emit(SocialAuthSessionEvent.initialSession);
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.home);
+
+      links.add(TasteCardClaimLink.build('https://soolgyul.com', _ticket));
+      await tester.pumpAndSettle();
+
+      expect(_currentRoute(tester), AppRoute.onboardingResult);
+      expect(find.text(words), findsOneWidget);
+      expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
+      expect(find.text('다시 시도'), findsNothing);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('taste-card-claim-close')),
+      );
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.home);
+      expect(tasteCard.conversionRequests, hasLength(1));
+    });
+  }
 
   testWidgets('a link that is not a claim changes nothing', (tester) async {
     final links = StreamController<Uri>.broadcast();
@@ -255,7 +287,9 @@ void main() {
 
 final class _ClaimingTasteCardGateway implements TasteCardGateway {
   bool authenticated = false;
-  bool refuseConversion = false;
+
+  /// The error code every claim is refused with; null takes the card.
+  String? refusal;
   final List<AnonymousTasteCardConversionRequest> conversionRequests =
       <AnonymousTasteCardConversionRequest>[];
 
@@ -272,10 +306,10 @@ final class _ClaimingTasteCardGateway implements TasteCardGateway {
     AnonymousTasteCardConversionRequest request,
   ) async {
     conversionRequests.add(request);
-    if (refuseConversion) {
-      throw const TasteCardGatewayException(
+    if (refusal case final code?) {
+      throw TasteCardGatewayException(
         TasteCardGatewayOperation.convert,
-        code: 'conversion_token_expired',
+        code: code,
       );
     }
     return TasteCardResult(

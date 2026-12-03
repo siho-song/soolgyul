@@ -22,6 +22,7 @@ class CatalogStyleKey(_CatalogKey):
     DAIGINJO = "daiginjo"
     DILUTED_SOJU = "diluted_soju"
     DISTILLED_SOJU = "distilled_soju"
+    FLAVORED_WINE = "flavored_wine"
     FORTIFIED_WINE = "fortified_wine"
     FUTSUSHU = "futsushu"
     GINJO = "ginjo"

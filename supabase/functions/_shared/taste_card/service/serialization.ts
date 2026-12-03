@@ -1,16 +1,26 @@
 import {
-  ALCOHOL_CATEGORY_KEYS,
   type AlcoholCategory,
+  isAlcoholCategory,
   UUID_PATTERN,
   UUID_V4_PATTERN,
 } from "../../contract.ts";
+import { isJsonObject } from "../../json.ts";
 import {
   type AlcoholIdentificationView,
   type AnonymousTasteCardConversionRequest,
   type CreateTasteCardResultRequest,
-  TASTE_CARD_WIRE_SCHEMA_VERSION,
+  type QuestionnaireAnswerInput,
+  type RecordLook,
   type TasteCardGuide,
   type TasteCardGuideDirection,
+  type TasteCardNext,
+  type TasteCardNote,
+  type TasteCardNoteFelt,
+  type TasteCardNoteGauge,
+  type TasteCardNoteGroup,
+  type TasteCardNoteMark,
+  type TasteCardNoteOption,
+  type TasteCardNoteWords,
   type TasteCardParagraph,
   type TasteCardResultEnvelope,
   type TasteCardTag,
@@ -20,7 +30,6 @@ import {
 } from "./types.ts";
 import { TasteCardContractError } from "./errors.ts";
 
-const categoryKeys = new Set<string>(ALCOHOL_CATEGORY_KEYS);
 /** A section never holds more paragraphs than the writer can produce. */
 const maxParagraphs = 12;
 
@@ -28,21 +37,24 @@ export function parseCreateTasteCardResultRequest(
   value: unknown,
 ): CreateTasteCardResultRequest {
   const object = record(value, "$request");
-  exactKeys(object, [
-    "idempotency_key",
-    "anonymous_session_id",
-    "questionnaire_version",
-    "alcohol_identification",
-    "answers",
-    "q7_free_text",
-    "photo_asset_id",
-  ], "$request");
+  optionalKeys(
+    object,
+    [
+      "idempotency_key",
+      "anonymous_session_id",
+      "questionnaire_version",
+      "alcohol_identification",
+      "answers",
+    ],
+    ["q7_free_text", "photo_asset_id", "look"],
+    "$request",
+  );
   const answers = array(object.answers, "$request.answers");
   if (answers.length === 0 || answers.length > 64) {
     fail("answer_count_invalid", "$request.answers");
   }
   const q7FreeText = nullableString(
-    object.q7_free_text,
+    object.q7_free_text ?? null,
     "$request.q7_free_text",
   );
   if (q7FreeText !== null && q7FreeText.length > maximumNoteLength) {
@@ -77,10 +89,54 @@ export function parseCreateTasteCardResultRequest(
     ),
     q7_free_text: q7FreeText,
     photo_asset_id: nullableUuid(
-      object.photo_asset_id,
+      object.photo_asset_id ?? null,
       "$request.photo_asset_id",
     ),
+    // Left out when none is sent (absent or null): the request's digest
+    // stays what it is for a request without a look.
+    ...(object.look != null
+      ? { look: parseRecordLook(object.look, "$request.look") }
+      : {}),
   };
+}
+
+/**
+ * The look as sent: option keys by the note's field, in the shape the note
+ * stores. Whether the drink's kind offers them is checked where the card is
+ * written (summary/note.ts lookOffered).
+ */
+function parseRecordLook(value: unknown, path: string): RecordLook {
+  const object = record(value, path);
+  optionalKeys(object, [], LOOK_FIELDS, path);
+  const look: RecordLook = {};
+  for (const field of LOOK_FIELDS) {
+    if (!(field in object)) continue;
+    const key = string(object[field], `${path}.${field}`);
+    if (!LOOK_OPTION_KEY.test(key)) {
+      fail("look_option_invalid", `${path}.${field}`);
+    }
+    look[field] = key;
+  }
+  return look;
+}
+
+const LOOK_FIELDS = ["appearance", "appearance_texture"] as const;
+/** An option key as the tasting note's own check allows it. */
+const LOOK_OPTION_KEY = /^[a-z][a-z0-9_]{0,39}$/;
+
+/** The questions a member answered anew on a saved record. */
+export function parseReviseTasteCardRequest(
+  value: unknown,
+): QuestionnaireAnswerInput[] {
+  const object = record(value, "$request");
+  exactKeys(object, ["answers"], "$request");
+  const answers = array(object.answers, "$request.answers");
+  if (answers.length === 0 || answers.length > 16) {
+    fail("answer_count_invalid", "$request.answers");
+  }
+  return answers.map((answer, index) =>
+    parseQuestionnaireAnswer(answer, `$request.answers[${index}]`)
+  );
 }
 
 export function parseAnonymousTasteCardConversionRequest(
@@ -107,7 +163,7 @@ export function parseAnonymousTasteCardConversionRequest(
   };
 }
 
-/** The public envelope, exactly as the app parses it: unknown keys fail. */
+/** The card as the contract states it (TasteCard): unknown keys fail. */
 export function parseTasteCardResultEnvelope(
   value: unknown,
 ): TasteCardResultEnvelope {
@@ -115,7 +171,6 @@ export function parseTasteCardResultEnvelope(
   exactKeys(
     object,
     [
-      "wire_schema_version",
       "result_id",
       "record_id",
       "snapshot_ref",
@@ -127,9 +182,6 @@ export function parseTasteCardResultEnvelope(
     ],
     "$result",
   );
-  if (object.wire_schema_version !== TASTE_CARD_WIRE_SCHEMA_VERSION) {
-    fail("unknown_wire_schema_version", "$result.wire_schema_version");
-  }
   const ownershipState = string(
     object.ownership_state,
     "$result.ownership_state",
@@ -144,7 +196,6 @@ export function parseTasteCardResultEnvelope(
     fail("conversion_ownership_mismatch", "$result.conversion");
   }
   const result: TasteCardResultEnvelope = {
-    wire_schema_version: TASTE_CARD_WIRE_SCHEMA_VERSION,
     result_id: nonEmpty(object.result_id, "$result.result_id"),
     record_id: nullableString(object.record_id, "$result.record_id"),
     snapshot_ref: nonEmpty(object.snapshot_ref, "$result.snapshot_ref"),
@@ -165,9 +216,18 @@ export function parseTasteCardResultEnvelope(
 
 function parseView(value: unknown, path: string): TasteCardView {
   const object = record(value, path);
+  // Cards made before the 테이스팅 노트 have no such key.
   exactKeys(
     object,
-    ["product", "bite", "positive", "burden", "balanced", "metadata"],
+    [
+      "product",
+      "bite",
+      "positive",
+      "burden",
+      "balanced",
+      ...("note" in object ? ["note"] : []),
+      "metadata",
+    ],
     path,
   );
   const product = record(object.product, `${path}.product`);
@@ -194,6 +254,7 @@ function parseView(value: unknown, path: string): TasteCardView {
       "summary",
       ...("brief" in bite ? ["brief"] : []),
       "guide",
+      ...("next" in bite ? ["next"] : []),
     ],
     `${path}.bite`,
   );
@@ -253,10 +314,16 @@ function parseView(value: unknown, path: string): TasteCardView {
         ? null
         : nonEmpty(bite.brief, `${path}.bite.brief`),
       guide: parseGuide(bite.guide, `${path}.bite.guide`),
+      ...("next" in bite
+        ? { next: parseNext(bite.next, `${path}.bite.next`) }
+        : {}),
     },
     positive: parseParagraphs(object.positive, `${path}.positive`),
     burden: parseParagraphs(object.burden, `${path}.burden`),
     balanced: parseParagraphs(object.balanced, `${path}.balanced`),
+    ...("note" in object
+      ? { note: parseNote(object.note, `${path}.note`) }
+      : {}),
     metadata: {
       snapshot_ref: nonEmpty(
         metadata.snapshot_ref,
@@ -276,6 +343,250 @@ function parseView(value: unknown, path: string): TasteCardView {
         `${path}.metadata.generated_from_record_ref`,
       ),
     },
+  };
+}
+
+const NOTE_FELT: readonly TasteCardNoteFelt[] = [
+  "liked",
+  "less",
+  "burden",
+  "more",
+  "fine",
+  "noticed",
+];
+
+function parseNoteFelt(value: unknown, path: string): TasteCardNoteFelt {
+  const felt = NOTE_FELT.find((known) => known === value);
+  return felt ?? fail("note_felt_unknown", path);
+}
+
+function parseNoteMarks(value: unknown, path: string): TasteCardNoteMark[] {
+  return array(value, path).map((item, index) => {
+    const at = `${path}[${index}]`;
+    const mark = record(item, at);
+    optionalKeys(mark, ["label", "felt"], ["aroma_key"], at);
+    return {
+      label: nonEmpty(mark.label, `${at}.label`),
+      felt: parseNoteFelt(mark.felt, `${at}.felt`),
+      ...("aroma_key" in mark
+        ? { aroma_key: nullableString(mark.aroma_key, `${at}.aroma_key`) }
+        : {}),
+    };
+  });
+}
+
+function parseNoteGroups(value: unknown, path: string): TasteCardNoteGroup[] {
+  return array(value, path).map((item, index) => {
+    const at = `${path}[${index}]`;
+    const group = record(item, at);
+    exactKeys(group, ["label", "marks"], at);
+    return {
+      label: nonEmpty(group.label, `${at}.label`),
+      marks: parseNoteMarks(group.marks, `${at}.marks`),
+    };
+  });
+}
+
+/** The rows of 맛 밸런스 or 여운 밸런스. */
+function parseNoteGauges(value: unknown, path: string): TasteCardNoteGauge[] {
+  return array(value, path).map((item, index) => {
+    const at = `${path}[${index}]`;
+    const row = record(item, at);
+    optionalKeys(
+      row,
+      ["key", "label", "mark", "word", "felt", "said"],
+      ["level", "ends"],
+      at,
+    );
+    const step = (value: unknown) =>
+      Number.isInteger(value) && (value as number) >= 1 &&
+      (value as number) <= 5;
+    if (row.mark !== null && !step(row.mark)) {
+      fail("note_mark_invalid", `${at}.mark`);
+    }
+    if ("level" in row && !step(row.level)) {
+      fail("note_level_invalid", `${at}.level`);
+    }
+    const ends = "ends" in row ? array(row.ends, `${at}.ends`) : null;
+    if (ends && ends.length !== 2) fail("note_ends_invalid", `${at}.ends`);
+    return {
+      key: nonEmpty(row.key, `${at}.key`),
+      label: nonEmpty(row.label, `${at}.label`),
+      mark: row.mark as number | null,
+      word: row.word === null ? null : nonEmpty(row.word, `${at}.word`),
+      felt: row.felt === null ? null : parseNoteFelt(row.felt, `${at}.felt`),
+      said: row.said === null ? null : nonEmpty(row.said, `${at}.said`),
+      ...("level" in row ? { level: row.level as number } : {}),
+      ...(ends
+        ? {
+          ends: [
+            nonEmpty(ends[0], `${at}.ends[0]`),
+            nonEmpty(ends[1], `${at}.ends[1]`),
+          ] as [string, string],
+        }
+        : {}),
+    };
+  });
+}
+
+const STORED_PAST_NOTE_KEYS = ["flavor", "finish"] as const;
+
+function parseNote(value: unknown, path: string): TasteCardNote | null {
+  if (value === null) return null;
+  const note = record(value, path);
+  exactKeys(
+    note,
+    [
+      "original_name",
+      "facts",
+      "nose",
+      "balance",
+      "texture",
+      // A card written since the gauges (2026-11-16) has the 여운 rows.
+      ...("finish_balance" in note ? ["finish_balance"] : []),
+      // A card stored before 2026-11-30 also has the aromas of the mouth
+      // (flavor) and after swallowing (finish), no longer asked: they are
+      // read past.
+      ...STORED_PAST_NOTE_KEYS.filter((key) => key in note),
+      "revisit",
+      "appearance",
+      "serving",
+      ...("words" in note ? ["words"] : []),
+    ],
+    path,
+  );
+  return {
+    original_name: note.original_name === null
+      ? null
+      : nonEmpty(note.original_name, `${path}.original_name`),
+    facts: array(note.facts, `${path}.facts`).map((item, index) => {
+      const at = `${path}.facts[${index}]`;
+      const fact = record(item, at);
+      exactKeys(fact, ["label", "value"], at);
+      return {
+        label: nonEmpty(fact.label, `${at}.label`),
+        value: nonEmpty(fact.value, `${at}.value`),
+      };
+    }),
+    nose: parseNoteGroups(note.nose, `${path}.nose`),
+    balance: parseNoteGauges(note.balance, `${path}.balance`),
+    texture: parseNoteGroups(note.texture, `${path}.texture`),
+    ...("finish_balance" in note
+      ? {
+        finish_balance: parseNoteGauges(
+          note.finish_balance,
+          `${path}.finish_balance`,
+        ),
+      }
+      : {}),
+    revisit: note.revisit === null
+      ? null
+      : nonEmpty(note.revisit, `${path}.revisit`),
+    appearance: note.appearance === null
+      ? null
+      : parseNoteAppearance(note.appearance, `${path}.appearance`),
+    serving: note.serving === null
+      ? null
+      : parseNoteServing(note.serving, `${path}.serving`),
+    ...("words" in note
+      ? { words: parseNoteWords(note.words, `${path}.words`) }
+      : {}),
+  };
+}
+
+const NOTE_GROUP_FELT = ["liked", "missed"] as const;
+
+/** The redraw words: the section groups, and 재음용 의사 by its option key. */
+function parseNoteWords(value: unknown, path: string): TasteCardNoteWords {
+  const words = record(value, path);
+  exactKeys(words, ["groups", "revisit"], path);
+  return {
+    groups: array(words.groups, `${path}.groups`).map((item, index) => {
+      const at = `${path}.groups[${index}]`;
+      const group = record(item, at);
+      exactKeys(group, ["felt", "label"], at);
+      return {
+        felt: NOTE_GROUP_FELT.find((felt) => felt === group.felt) ??
+          fail("note_group_felt_unknown", `${at}.felt`),
+        label: nonEmpty(group.label, `${at}.label`),
+      };
+    }),
+    revisit: Object.fromEntries(
+      Object.entries(record(words.revisit, `${path}.revisit`)).map((
+        [id, item],
+      ) => [id, nonEmpty(item, `${path}.revisit.${id}`)]),
+    ),
+  };
+}
+
+function parseNoteOptions(value: unknown, path: string): TasteCardNoteOption[] {
+  return array(value, path).map((item, index) => {
+    const at = `${path}[${index}]`;
+    const option = record(item, at);
+    const key = nonEmpty(option.key, `${at}.key`);
+    if (!/^[a-z][a-z0-9_]{0,39}$/.test(key)) fail("note_option_key", at);
+    const swatch = option.swatch ?? null;
+    if (swatch !== null && !/^#[0-9A-Fa-f]{6}$/.test(string(swatch, at))) {
+      fail("note_option_swatch", at);
+    }
+    return {
+      key,
+      label: nonEmpty(option.label, `${at}.label`),
+      ...("swatch" in option ? { swatch: swatch as string | null } : {}),
+      ...("icon" in option
+        ? { icon: nonEmpty(option.icon, `${at}.icon`) }
+        : {}),
+      ...("short" in option
+        ? { short: nonEmpty(option.short, `${at}.short`) }
+        : {}),
+    };
+  });
+}
+
+function parseNoteAppearance(
+  value: unknown,
+  path: string,
+): NonNullable<TasteCardNote["appearance"]> {
+  const slot = record(value, path);
+  exactKeys(slot, ["label", "groups"], path);
+  return {
+    label: nonEmpty(slot.label, `${path}.label`),
+    groups: array(slot.groups, `${path}.groups`).map((item, index) => {
+      const at = `${path}.groups[${index}]`;
+      const group = record(item, at);
+      optionalKeys(
+        group,
+        ["key", "label", "prompt", "options"],
+        ["chosen"],
+        at,
+      );
+      if (group.key !== "appearance" && group.key !== "appearance_texture") {
+        fail("note_group_key", `${at}.key`);
+      }
+      return {
+        key: group.key,
+        label: nonEmpty(group.label, `${at}.label`),
+        prompt: nonEmpty(group.prompt, `${at}.prompt`),
+        options: parseNoteOptions(group.options, `${at}.options`),
+        // On a card as it is sent; a stored card has none.
+        ...("chosen" in group
+          ? { chosen: nonEmpty(group.chosen, `${at}.chosen`) }
+          : {}),
+      };
+    }),
+  };
+}
+
+function parseNoteServing(
+  value: unknown,
+  path: string,
+): NonNullable<TasteCardNote["serving"]> {
+  const slot = record(value, path);
+  exactKeys(slot, ["label", "prompt", "options"], path);
+  return {
+    label: nonEmpty(slot.label, `${path}.label`),
+    prompt: nonEmpty(slot.prompt, `${path}.prompt`),
+    options: parseNoteOptions(slot.options, `${path}.options`),
   };
 }
 
@@ -307,9 +618,15 @@ function parseParagraphs(value: unknown, path: string): TasteCardParagraph[] {
 /** A served card's explanation of one word; a stored view carries none. */
 function parseTerm(value: unknown, path: string): TasteCardTerm {
   const term = record(value, path);
-  exactKeys(term, ["word", "label", "kind", "description"], path);
+  const keyed = "key" in term;
+  exactKeys(
+    term,
+    ["word", "label", "kind", "description", ...(keyed ? ["key"] : [])],
+    path,
+  );
   return {
     word: nonEmpty(term.word, `${path}.word`),
+    ...(keyed ? { key: nonEmpty(term.key, `${path}.key`) } : {}),
     label: nonEmpty(term.label, `${path}.label`),
     kind: nonEmpty(term.kind, `${path}.kind`),
     description: nonEmpty(term.description, `${path}.description`),
@@ -339,7 +656,7 @@ function parseAlcoholIdentification(
   const category = object.category === null
     ? null
     : string(object.category, `${path}.category`);
-  if (category !== null && !categoryKeys.has(category)) {
+  if (category !== null && !isAlcoholCategory(category)) {
     fail("unknown_alcohol_category", `${path}.category`);
   }
   return {
@@ -356,21 +673,32 @@ function parseAlcoholIdentification(
   };
 }
 
+/**
+ * More than any one question has options: the aroma question takes as many
+ * aromas as the reader noticed, so only a list no questionnaire could hold
+ * is turned away before the options are looked up.
+ */
+const maximumAnswerOptions = 2000;
+
 function parseQuestionnaireAnswer(value: unknown, path: string) {
   const object = record(value, path);
-  exactKeys(
+  optionalKeys(
     object,
-    ["question_key", "selected_option_keys", "free_text"],
+    ["question_key", "selected_option_keys"],
+    ["free_text"],
     path,
   );
   const optionKeys = stringArray(
     object.selected_option_keys,
     `${path}.selected_option_keys`,
   );
-  if (optionKeys.length > 20) {
+  if (optionKeys.length > maximumAnswerOptions) {
     fail("answer_options_invalid", path);
   }
-  const freeText = nullableString(object.free_text, `${path}.free_text`);
+  const freeText = nullableString(
+    object.free_text ?? null,
+    `${path}.free_text`,
+  );
   if (freeText !== null && freeText.length > maximumNoteLength) {
     fail("free_text_too_long", `${path}.free_text`);
   }
@@ -421,10 +749,8 @@ function questionnaireVersion(value: unknown): string {
 }
 
 function record(value: unknown, path: string): Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    fail("object_required", path);
-  }
-  return value as Record<string, unknown>;
+  if (!isJsonObject(value)) fail("object_required", path);
+  return value;
 }
 
 function array(value: unknown, path: string): unknown[] {
@@ -476,6 +802,30 @@ const TAG_KINDS: readonly TasteCardTagKind[] = [
   "fine",
 ];
 
+function parseNext(value: unknown, path: string): TasteCardNext | null {
+  if (value === null) return null;
+  const next = record(value, path);
+  exactKeys(next, ["lines"], path);
+  return {
+    lines: array(next.lines, `${path}.lines`).map((item, index) => {
+      const at = `${path}.lines[${index}]`;
+      const line = record(item, at);
+      const explained = "terms" in line;
+      exactKeys(line, ["text", ...(explained ? ["terms"] : [])], at);
+      return {
+        text: nonEmpty(line.text, `${at}.text`),
+        ...(explained
+          ? {
+            terms: array(line.terms, `${at}.terms`).map((t, i) =>
+              parseTerm(t, `${at}.terms[${i}]`)
+            ),
+          }
+          : {}),
+      };
+    }),
+  };
+}
+
 function parseTags(value: unknown, path: string): TasteCardTag[] {
   return array(value, path).map((item, index) => {
     const tag = record(item, `${path}[${index}]`);
@@ -509,32 +859,71 @@ const GUIDE_CHANGES: readonly TasteCardGuideDirection["change"][] = [
   "higher",
 ];
 
+/** A key that came later is allowed, never required: a stored card has none. */
+function optionalKeys(
+  object: Record<string, unknown>,
+  required: readonly string[],
+  optional: readonly string[],
+  path: string,
+): void {
+  exactKeys(
+    object,
+    [...required, ...optional.filter((key) => key in object)],
+    path,
+  );
+}
+
+const nullableTerm = (value: unknown, path: string) =>
+  value === null ? null : parseTerm(value, path);
+
 function parseGuide(value: unknown, path: string): TasteCardGuide | null {
   if (value === null) return null;
   const guide = record(value, path);
-  exactKeys(guide, ["head", "picks", "tip", "levels", "directions"], path);
+  optionalKeys(
+    guide,
+    ["head", "picks", "tip", "levels", "directions"],
+    ["profile"],
+    path,
+  );
   return {
     head: nonEmpty(guide.head, `${path}.head`),
     picks: array(guide.picks, `${path}.picks`).map((item, index) => {
       const at = `${path}.picks[${index}]`;
       const pick = record(item, at);
-      const explained = "term" in pick;
-      exactKeys(
+      optionalKeys(
         pick,
-        ["country", "place", "keyword", "note", ...(explained ? ["term"] : [])],
+        ["country", "place", "keyword", "note"],
+        ["words", "labelWord", "term"],
         at,
       );
+      if ("labelWord" in pick && typeof pick.labelWord !== "boolean") {
+        fail("label_word_invalid", `${at}.labelWord`);
+      }
       return {
         country: nullableString(pick.country, `${at}.country`),
         place: nullableString(pick.place, `${at}.place`),
         keyword: nonEmpty(pick.keyword, `${at}.keyword`),
-        note: nullableString(pick.note, `${at}.note`),
-        ...(explained
+        ...("words" in pick
           ? {
-            term: pick.term === null
-              ? null
-              : parseTerm(pick.term, `${at}.term`),
+            words: array(pick.words, `${at}.words`).map((entry, i) => {
+              const wordAt = `${at}.words[${i}]`;
+              const word = record(entry, wordAt);
+              optionalKeys(word, ["text"], ["term"], wordAt);
+              return {
+                text: nonEmpty(word.text, `${wordAt}.text`),
+                ...("term" in word
+                  ? { term: nullableTerm(word.term, `${wordAt}.term`) }
+                  : {}),
+              };
+            }),
           }
+          : {}),
+        ...("labelWord" in pick
+          ? { labelWord: pick.labelWord as boolean }
+          : {}),
+        note: nullableString(pick.note, `${at}.note`),
+        ...("term" in pick
+          ? { term: nullableTerm(pick.term, `${at}.term`) }
           : {}),
       };
     }),
@@ -542,7 +931,7 @@ function parseGuide(value: unknown, path: string): TasteCardGuide | null {
     levels: array(guide.levels, `${path}.levels`).map((item, index) => {
       const at = `${path}.levels[${index}]`;
       const level = record(item, at);
-      exactKeys(level, ["label", "mark", "range"], at);
+      optionalKeys(level, ["label", "mark", "range"], ["word", "term"], at);
       const mark = level.mark;
       if (
         typeof mark !== "number" || !Number.isInteger(mark) || mark < 1 ||
@@ -554,6 +943,12 @@ function parseGuide(value: unknown, path: string): TasteCardGuide | null {
         label: nonEmpty(level.label, `${at}.label`),
         mark: mark as number,
         range: nonEmpty(level.range, `${at}.range`),
+        ...("word" in level
+          ? { word: nullableString(level.word, `${at}.word`) }
+          : {}),
+        ...("term" in level
+          ? { term: nullableTerm(level.term, `${at}.term`) }
+          : {}),
       };
     }),
     directions: array(guide.directions, `${path}.directions`).map(
@@ -573,6 +968,23 @@ function parseGuide(value: unknown, path: string): TasteCardGuide | null {
         };
       },
     ),
+    ...("profile" in guide
+      ? {
+        profile: guide.profile === null
+          ? null
+          : array(guide.profile, `${path}.profile`).map((item, index) => {
+            const at = `${path}.profile[${index}]`;
+            const line = record(item, at);
+            exactKeys(line, ["label", "words"], at);
+            return {
+              label: nonEmpty(line.label, `${at}.label`),
+              words: array(line.words, `${at}.words`).map((word, i) =>
+                nonEmpty(word, `${at}.words[${i}]`)
+              ),
+            };
+          }),
+      }
+      : {}),
   };
 }
 

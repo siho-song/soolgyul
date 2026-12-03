@@ -29,13 +29,24 @@ class TasteCardResult {
     required this.ownership,
     required this.viewData,
     this.recordId,
+    this.catalogItemId,
     this.pendingConversion,
+    this.wire,
   });
 
   final String resultId;
 
-  /// The drink record behind the card; liked cards are keyed by it.
+  /// The server's answer the card was read from, as JSON: a web visitor's
+  /// browser keeps it to show the card again after the page loads anew.
+  /// `null` on a card made here and not read.
+  final Object? wire;
+
+  /// The drink record behind the card.
   final String? recordId;
+
+  /// The catalog item the record is of, whose kind decides what its
+  /// questions ask.
+  final String? catalogItemId;
   final String snapshotRef;
   final TasteCardOwnership ownership;
   final TasteCardSnapshotViewData viewData;

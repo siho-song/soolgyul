@@ -1,111 +1,193 @@
 /**
- * The fit check as the client sees it: for each requested product, a badge,
- * what it says, and the levels the detail screen draws.
+ * The fit check as the contract's TasteFitAnswer: for each requested drink, a
+ * badge, what it says, the levels the detail screen draws, and where a list
+ * puts it and whether it shows it.
  */
-import {
-  type CardFacts,
-  validateCardFacts,
-} from "../taste_card/facts/facts.ts";
 import { composeCopy } from "./copy.ts";
-import { productFacts, type TasteFitFact } from "./facts.ts";
-import { judgeProduct, type TasteFitBadge } from "./judge.ts";
-import { buildLedger } from "./ledger.ts";
+import { productFacts } from "./facts.ts";
+import { badgeForBottle, type Verdict } from "./badge_for_bottle.ts";
+import { preferencesFromRecords } from "./preferences_from_records.ts";
 import { SoolgyulHttpError } from "../http.ts";
-import type { TasteFitProductRow, TasteFitRepository } from "./repository.ts";
+import {
+  catalogLevelOf,
+  GAUGE_LEVEL_DIMENSION,
+} from "../record_reading/facts/facts.ts";
+import { gaugeSheet } from "../record_reading/record/questionnaire.ts";
+import type { RecordForFit } from "./preferences_from_records.ts";
+import type {
+  TasteFitProductRow,
+  TasteFitReader,
+  TasteFitRepository,
+} from "./repository.ts";
+import type {
+  TasteFitAnswer,
+  TasteFitBadge,
+  TasteFitGauge,
+  TasteFitVerdict,
+} from "../contract/api.g.ts";
 
-const TASTE_FIT_SCHEMA_VERSION = "taste-fit-v1";
-export const TASTE_FIT_MAX_PRODUCTS = 20;
+/** The most drinks one call judges: the contract's maxItems of drink_ids. */
+export const TASTE_FIT_MAX_PRODUCTS = 400;
 
-type TasteFitProductVerdict = {
-  product_id: string;
-  badge: TasteFitBadge;
-  headline: string;
-  tags: readonly string[];
-  sentence: string;
-  levels: Record<string, number>;
-  facts: TasteFitFact[];
+/** What a page says in place of a verdict when the member has no card yet. */
+export const TASTE_FIT_NO_CARDS_NOTE =
+  "첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.";
+
+/** Where a list puts a drink of each badge: the best fit first. */
+const RANK: Record<TasteFitBadge, number> = {
+  star: 0,
+  neutral: 1,
+  unfamiliar: 2,
+  caution: 3,
+  no_info: 4,
 };
 
-type TasteFitResponse = {
-  schema_version: typeof TASTE_FIT_SCHEMA_VERSION;
-  has_cards: boolean;
-  products: TasteFitProductVerdict[];
-};
+/** The levels the detail screen shows: those a gauge is compared with. */
+const SHOWN_LEVELS: readonly string[] = Object.values(GAUGE_LEVEL_DIMENSION)
+  .filter((dimension) => dimension !== null);
 
-/** The dimensions the detail screen shows, in display order. */
-const SHOWN_LEVELS = [
-  "sweetness",
-  "acidity",
-  "astringency",
-  "body",
-  "carbonation",
-  "finish_length",
-] as const;
-
-/** Cards whose facts no longer parse (an older engine) are left out rather than failing the check. */
-function parseCards(values: readonly unknown[]): CardFacts[] {
-  const cards: CardFacts[] = [];
-  for (const value of values) {
-    try {
-      cards.push(validateCardFacts(value));
-    } catch {
-      // skipped
-    }
-  }
-  return cards;
-}
-
-function shownLevels(product: TasteFitProductRow): Record<string, number> {
+/**
+ * The gauges the detail screen draws: the bottle's stored levels, the same
+ * numbers a shop's shelf tag or a back label gives, so a reader can hold the
+ * screen against the bottle in front of them. How sweet a wine feels among
+ * its own kind is said by the verdict's hashtags and sentence, not here.
+ *
+ * A whisky shows no sweetness gauge. No sugar is left after distilling, and
+ * what tastes sweet is the cask's vanilla and dried fruit; the stored
+ * numbers come from sources that disagree on which of the two they mean, so
+ * a gauge would state more than is known.
+ */
+export function shownLevels(
+  product: TasteFitProductRow,
+): Record<string, number> {
   const levels: Record<string, number> = {};
   for (const dim of SHOWN_LEVELS) {
     if (typeof product.levels[dim] === "number") {
       levels[dim] = product.levels[dim];
     }
   }
+  if (product.category_key === "whisky") delete levels.sweetness;
   return levels;
 }
 
-export async function judgeProductsForUser(
+/**
+ * The gauges a drink's page draws: the bottle's levels ([shownLevels]) on
+ * the gauges a record of its kind is asked, in the questionnaire's order and
+ * words. A gauge the bottle has no level of is left out, as the note lists
+ * no gauge left unanswered; a level on an axis its kind is not asked (a
+ * white wine's 탄닌) is not drawn.
+ */
+export function shownGauges(product: TasteFitProductRow): TasteFitGauge[] {
+  const levels = shownLevels(product);
+  const sheet = gaugeSheet(
+    product.product.category ?? product.category_key,
+    product.product.styleKey ?? null,
+  );
+  return [...sheet.palate, ...sheet.finish].flatMap((gauge) => {
+    const dimension = catalogLevelOf(gauge.axis);
+    const level = dimension === null ? undefined : levels[dimension];
+    if (typeof level !== "number") return [];
+    return [{
+      axis: gauge.axis,
+      label: gauge.label,
+      level: Math.min(5, Math.max(1, Math.round(level))),
+      ends: gauge.ends ? [gauge.ends[0], gauge.ends[1]] : null,
+    }];
+  });
+}
+
+/** What a verdict says, as the contract carries it. */
+function copyOf(verdict: Verdict, readerName: string | null) {
+  const { headline, tags, sentence } = composeCopy(verdict, readerName);
+  return { headline, tags: [...tags], sentence };
+}
+
+export function fitOfBottlesForUser(
   repository: TasteFitRepository,
   userId: string,
   productIds: readonly string[],
-): Promise<TasteFitResponse> {
-  const [reader, facts, rows] = await Promise.all([
+): Promise<TasteFitAnswer> {
+  return fitJudgeForUser(repository, userId)(productIds);
+}
+
+/** Judges drinks for [userId], one list at a time; the member is read once, on the first. */
+export type FitJudge = (
+  productIds: readonly string[],
+) => Promise<TasteFitAnswer>;
+
+export function fitJudgeForUser(
+  repository: TasteFitRepository,
+  userId: string,
+): FitJudge {
+  let member: ReturnType<typeof loadMember> | null = null;
+  return async (productIds) => {
+    member ??= loadMember(repository, userId);
+    const [{ reader, records }, rows] = await Promise.all([
+      member,
+      productIds.length === 0 ? [] : repository.loadProducts(productIds),
+    ]);
+    return judged(reader, records, rows, productIds);
+  };
+}
+
+async function loadMember(repository: TasteFitRepository, userId: string) {
+  const [reader, records] = await Promise.all([
     repository.loadReader(userId),
-    repository.loadUserCardFacts(userId),
-    repository.loadProducts(productIds),
+    repository.loadRecords(userId),
   ]);
   // Like every signed-in endpoint, only an active account is answered.
   if (!reader.active) {
     throw new SoolgyulHttpError(403, "active_account_required");
   }
+  return { reader, records };
+}
+
+function judged(
+  reader: TasteFitReader,
+  records: RecordForFit[],
+  rows: TasteFitProductRow[],
+  productIds: readonly string[],
+): TasteFitAnswer {
   const readerName = reader.display_name;
-  const cards = parseCards(facts);
-  const ledger = buildLedger(cards);
+  const preferences = preferencesFromRecords(records);
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const products = productIds.map((id): TasteFitProductVerdict => {
+  const hasCards = records.length > 0;
+  const verdicts = productIds.map((id): TasteFitVerdict => {
     const row = byId.get(id);
     if (!row) {
-      return {
-        product_id: id,
-        ...composeCopy("no_info", [], [], readerName),
+      const missing: Verdict = {
         badge: "no_info",
-        levels: {},
+        unjudged: "no_data",
+        group: null,
+        reasons: [],
+        aromas: [],
+      };
+      return {
+        drink_id: id,
+        ...copyOf(missing, readerName),
+        badge: "no_info",
+        shown: false,
+        rank: RANK.no_info,
+        gauges: [],
         facts: [],
       };
     }
-    const verdict = judgeProduct(row, ledger);
+    const verdict = badgeForBottle(row.bottle, preferences);
     return {
-      product_id: id,
+      drink_id: id,
       badge: verdict.badge,
-      ...composeCopy(verdict.badge, verdict.hits, verdict.aromas, readerName),
-      levels: shownLevels(row),
-      facts: productFacts(row),
+      // A list shows a drink with its face, which a member without a card
+      // has none of.
+      shown: hasCards && verdict.badge !== "no_info",
+      rank: RANK[verdict.badge],
+      ...copyOf(verdict, readerName),
+      gauges: shownGauges(row),
+      facts: productFacts(row.product),
     };
   });
   return {
-    schema_version: TASTE_FIT_SCHEMA_VERSION,
-    has_cards: cards.length > 0,
-    products,
+    has_cards: hasCards,
+    no_cards_note: hasCards ? null : TASTE_FIT_NO_CARDS_NOTE,
+    verdicts,
   };
 }

@@ -1,9 +1,17 @@
 // The card store over HTTP: what a failed or odd PostgREST answer becomes,
 // and that long lists are read whole.
 import { errorResponse } from "../../_shared/errors.ts";
-import { TasteCardRepositoryError } from "../../_shared/taste_card/service/errors.ts";
+import {
+  AnonymousGenerationLimitError,
+  TasteCardRepositoryError,
+} from "../../_shared/taste_card/service/errors.ts";
 import { SupabaseTasteCardRepository } from "../../_shared/taste_card/service/repository.ts";
-import { ITEM } from "../fixtures/actual_questionnaire_v3.ts";
+import { serviceRest } from "../../_shared/database/service_rest.ts";
+import { loadRecordReadings } from "../../_shared/record_reading/load_record_readings.ts";
+import { ITEM } from "../helpers/taste_card_service.ts";
+import envelopeFixture from "../fixtures/taste_card_envelope_v3.json" with {
+  type: "json",
+};
 import { assert, same } from "../helpers/assert.ts";
 
 type Handler = (url: URL, init?: RequestInit) => Response | Promise<Response>;
@@ -91,6 +99,44 @@ Deno.test("repository: a refusal keeps the database code and is not transient", 
   same(unreadable.code, "response_invalid");
 });
 
+Deno.test("repository: a visitor at the limit is told when the next card may be made", async () => {
+  const begin = (details?: string) =>
+    failureOf(() =>
+      storeAnswering(() =>
+        json({
+          code: "P0001",
+          message: "anonymous_generation_limit_reached",
+          details,
+        }, 400)
+      ).repository.beginAttempt(
+        {
+          attempt_ref: "ref",
+          idempotency_key: "key",
+          principal: {
+            kind: "anonymous",
+            anonymous_session_digest: "a".repeat(64),
+            client_address_digest: "b".repeat(64),
+          },
+          request_digest: "c".repeat(64),
+          reserved_record_id: "record",
+          reserved_result_summary_id: "summary",
+        } as Parameters<SupabaseTasteCardRepository["beginAttempt"]>[0],
+      )
+    );
+  const told = await begin("2026-12-03T06:20:00Z");
+  assert(told instanceof AnonymousGenerationLimitError, `${told}`);
+  same(
+    [told.code, told.retry_at],
+    ["anonymous_generation_limit_reached", "2026-12-03T06:20:00.000Z"],
+  );
+  // A database that gives no moment, or one that does not read: none.
+  for (const details of [undefined, "soon"]) {
+    const untold = await begin(details);
+    assert(untold instanceof AnonymousGenerationLimitError, `${untold}`);
+    same(untold.retry_at, null, String(details));
+  }
+});
+
 Deno.test("repository: a stored card that does not read is an internal error, not the caller's", async () => {
   const { repository } = storeAnswering(() =>
     json({
@@ -112,6 +158,61 @@ Deno.test("repository: a stored card that does not read is an internal error, no
   const response = errorResponse(new Request("https://edge.test"), error);
   same(response.status, 500);
   same(await response.json(), { error_code: "internal_error" });
+});
+
+Deno.test("repository: a stored card row of another version is not a card", async () => {
+  const { repository } = storeAnswering(() =>
+    json({
+      wire_schema_version: "taste-card-result-wire-v2",
+      result_id: envelopeFixture.result_id,
+      record_id: envelopeFixture.record_id,
+      snapshot_ref: envelopeFixture.snapshot_ref,
+      ownership_state: "saved",
+      alcohol_identification: envelopeFixture.alcohol_identification,
+      rendered_snapshot: envelopeFixture.view,
+      created_at: envelopeFixture.created_at,
+    })
+  );
+  const error = await failureOf(() =>
+    repository.getOwnedResult(envelopeFixture.result_id, "user")
+  );
+  assert(error instanceof TasteCardRepositoryError, String(error));
+  same(error.code, "stored_wire_schema_version_invalid");
+});
+
+Deno.test("repository: the look the store gives beside a card is marked on the card's note, as far as the note offers it", async () => {
+  // The fixture is a card as sent; without the marks sending adds, its view
+  // reads as a card as stored.
+  // deno-lint-ignore no-explicit-any
+  const stored = structuredClone(envelopeFixture.view) as any;
+  for (const group of stored.note.appearance.groups) delete group.chosen;
+  const row = (look: unknown) => ({
+    wire_schema_version: "taste-card-result-wire-v3",
+    result_id: envelopeFixture.result_id,
+    record_id: envelopeFixture.record_id,
+    snapshot_ref: envelopeFixture.snapshot_ref,
+    ownership_state: "anonymous",
+    alcohol_identification: envelopeFixture.alcohol_identification,
+    rendered_snapshot: stored,
+    ...(look === undefined ? {} : { look }),
+    created_at: envelopeFixture.created_at,
+  });
+  const chosen = async (look: unknown) => {
+    const { repository } = storeAnswering(() => json(row(look)));
+    const card = await repository.getResultForAttempt("attempt");
+    return card!.view.note!.appearance!.groups.map((group) => group.chosen);
+  };
+  same(await chosen({ appearance: "ruby", appearance_texture: "heavy" }), [
+    "ruby",
+    "heavy",
+  ]);
+  same(await chosen({ appearance_texture: "medium" }), [undefined, "medium"]);
+  // A whisky's colour is no red wine's; a database before the look was
+  // given, and a note with none, mark nothing.
+  same(await chosen({ appearance: "mahogany" }), [undefined, undefined]);
+  same(await chosen({}), [undefined, undefined]);
+  same(await chosen(undefined), [undefined, undefined]);
+  same(await chosen("ruby"), [undefined, undefined]);
 });
 
 Deno.test("repository: an attempt whose card is gone has no result", async () => {
@@ -150,23 +251,32 @@ Deno.test("repository: an attempt stored as history_unavailable reads as a gener
   same(unknown.code, "attempt_error_invalid");
 });
 
-Deno.test("repository: the letters read every card past the API's 1000-row cap", async () => {
-  const cards = Array.from({ length: 2500 }, (_, index) => ({
-    drink_record_id: `record-${index}`,
-    facts: null,
-    drink_records: { user_id: "user", created_at: "2026-09-05T00:00:00Z" },
+Deno.test("records: every record is read past the API's 1000-row cap, from the records and not from their cards", async () => {
+  const records = Array.from({ length: 2500 }, (_, index) => ({
+    id: `record-${index}`,
+    created_at: "2026-09-05T00:00:00Z",
+    // A questionnaire without a reader: the record is listed without a reading.
+    questionnaire_version: "sensory-questionnaire-v0",
+    alcohol_item_id: "item",
+    answers: [],
   }));
-  const { repository, urls } = storeAnswering((url) => {
+  const urls: URL[] = [];
+  const rest = serviceRest("https://db.test", "service", (input) => {
+    const url = new URL(String(input));
+    urls.push(url);
     // Like PostgREST, never more than 1000 rows in one answer.
     const offset = Number(url.searchParams.get("offset") ?? 0);
     const limit = Math.min(Number(url.searchParams.get("limit") ?? 1000), 1000);
-    return json(cards.slice(offset, offset + limit));
+    return Promise.resolve(json(records.slice(offset, offset + limit)));
   });
-  const source = await repository.loadTasteLetterRecords("user");
-  same(source.source_record_ids.length, 2500);
-  same(source.source_record_ids.at(-1), "record-2499");
+  const loaded = await loadRecordReadings(rest, "user");
+  same(loaded.length, 2500);
+  same(loaded.at(-1)?.record_id, "record-2499");
+  assert(loaded.every((record) => record.reading === null));
   same(urls.length, 3);
   for (const url of urls) {
-    same(url.searchParams.get("order"), "snapshot_created_at.asc,id.asc");
+    same(url.pathname.split("/").at(-1), "drink_records");
+    same(url.searchParams.get("order"), "created_at.asc,id.asc");
+    assert(!url.search.includes("semantic_snapshot"));
   }
 });

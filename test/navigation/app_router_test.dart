@@ -5,9 +5,20 @@ import 'package:soolgyul/src/navigation/app_router.dart';
 
 void main() {
   test('route paths and legacy debug names resolve to typed routes', () {
+    // The record tab of the five-tab bar is gone. Its name opens the drink
+    // search a record starts with; its address and its number open what an
+    // unknown one does.
     expect(
       AppRoute.fromUri(Uri.parse('/?screen=record-entry')),
-      AppRoute.recordEntry,
+      AppRoute.recordSearch,
+    );
+    expect(
+      AppRoute.fromUri(Uri.parse('/record'), fallback: AppRoute.home),
+      AppRoute.home,
+    );
+    expect(
+      AppRoute.fromDebugScreen(49, fallback: AppRoute.home),
+      AppRoute.home,
     );
     expect(
       AppRoute.fromUri(Uri.parse('/record/search')),
@@ -16,10 +27,6 @@ void main() {
     expect(
       AppRoute.fromUri(Uri.parse('/?screen=record-start')),
       AppRoute.recordSearch,
-    );
-    expect(
-      AppRoute.fromUri(Uri.parse('/?screen=main#/home/letters')),
-      AppRoute.soolgyulLetters,
     );
     expect(AppRoute.fromUri(Uri.parse('/home/fit')), AppRoute.tasteFitSearch);
     expect(
@@ -30,16 +37,29 @@ void main() {
     expect(AppRoute.fromLegacyName('fit-detail'), AppRoute.tasteFitDetail);
     expect(AppRoute.fromDebugScreen(76), AppRoute.tasteFitSearch);
     expect(AppRoute.fromDebugScreen(77), AppRoute.tasteFitDetail);
-    expect(AppRoute.fromDebugScreen(53), AppRoute.soolgyulLetters);
-    expect(AppRoute.fromDebugScreen(54), AppRoute.savedArticles);
+    // 나의 취향 조각 is gone: its name opens home, where it was; its address
+    // and its number open what an unknown one does.
+    expect(AppRoute.fromLegacyName('soolgyul-letters'), AppRoute.home);
     expect(
-      AppRoute.fromUri(Uri.parse('/home/letters')),
-      AppRoute.soolgyulLetters,
+      AppRoute.fromUri(Uri.parse('/?screen=soolgyul-letters')),
+      AppRoute.home,
     );
     expect(
-      AppRoute.fromUri(Uri.parse('/profile/saved-articles')),
-      AppRoute.savedArticles,
+      AppRoute.fromUri(Uri.parse('/home/letters'), fallback: AppRoute.home),
+      AppRoute.home,
     );
+    expect(
+      AppRoute.fromDebugScreen(53, fallback: AppRoute.home),
+      AppRoute.home,
+    );
+    // 저장한 이야기 and 보관한 술결 카드 are gone: an old link to either
+    // opens where an unknown address does.
+    for (final gone in ['/profile/saved-articles', '/profile/saved-cards']) {
+      expect(
+        AppRoute.fromUri(Uri.parse(gone), fallback: AppRoute.home),
+        AppRoute.home,
+      );
+    }
     expect(
       AppRoute.fromUri(Uri.parse('/profile/support/inquiry')),
       AppRoute.supportInquiry,
@@ -106,7 +126,6 @@ void main() {
       <AppRoute>{
         AppRoute.home,
         AppRoute.preference,
-        AppRoute.recordEntry,
         AppRoute.explore,
         AppRoute.profile,
       },
@@ -119,26 +138,35 @@ void main() {
 
   test('detail routes provide a canonical back stack for direct links', () {
     expect(AppRoute.home.canonicalStack, <AppRoute>[AppRoute.home]);
-    expect(AppRoute.soolgyulLetters.canonicalStack, <AppRoute>[
-      AppRoute.home,
-      AppRoute.soolgyulLetters,
-    ]);
     expect(AppRoute.tasteFitDetail.canonicalStack, <AppRoute>[
       AppRoute.home,
       AppRoute.tasteFitSearch,
       AppRoute.tasteFitDetail,
     ]);
-    expect(AppRoute.savedArticles.canonicalStack, <AppRoute>[
+    expect(AppRoute.savedDrinks.canonicalStack, <AppRoute>[
       AppRoute.profile,
-      AppRoute.savedArticles,
+      AppRoute.savedDrinks,
     ]);
+    // 기록 검색 opens from the 취향 tab and goes back to it.
+    expect(
+      AppRoute.fromUri(Uri.parse('/preference/search')),
+      AppRoute.historySearch,
+    );
+    expect(AppRoute.historySearch.section, AppRouteSection.preference);
+    expect(AppRoute.historySearch.isMainTabRoot, isFalse);
+    expect(AppRoute.historySearch.canonicalStack, <AppRoute>[
+      AppRoute.preference,
+      AppRoute.historySearch,
+    ]);
+    // The form opens straight from 내 정보, and goes back to it.
     expect(AppRoute.supportInquiry.canonicalStack, <AppRoute>[
       AppRoute.profile,
-      AppRoute.supportCenter,
       AppRoute.supportInquiry,
     ]);
+    // A link by the name of the page that used to lead to it opens the form.
+    expect(AppRoute.fromLegacyName('support'), AppRoute.supportInquiry);
     expect(AppRoute.recordQuestions.canonicalStack, <AppRoute>[
-      AppRoute.recordEntry,
+      AppRoute.home,
       AppRoute.recordSearch,
       AppRoute.recordQuestions,
     ]);
@@ -186,9 +214,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    router.push(AppRoute.soolgyulLetters);
+    router.push(AppRoute.tasteFitSearch);
     await tester.pumpAndSettle();
-    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.soolgyulLetters]);
+    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.tasteFitSearch]);
 
     expect(await router.popRoute(), isTrue);
     await tester.pumpAndSettle();
@@ -209,12 +237,12 @@ void main() {
     var announced = 0;
     router.addListener(() => announced++);
 
-    await router.setNewRoutePath(const AppRoutePath(AppRoute.soolgyulLetters));
-    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.soolgyulLetters]);
+    await router.setNewRoutePath(const AppRoutePath(AppRoute.tasteFitSearch));
+    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.tasteFitSearch]);
     expect(announced, 1);
 
     // The same page again changes nothing.
-    await router.setNewRoutePath(const AppRoutePath(AppRoute.soolgyulLetters));
+    await router.setNewRoutePath(const AppRoutePath(AppRoute.tasteFitSearch));
     expect(announced, 1);
 
     // An address the phone does not know, such as /claim, parses to the
@@ -224,7 +252,7 @@ void main() {
     ).parseRouteInformation(RouteInformation(uri: Uri.parse('/claim?r=1')));
     expect(parsed.route, AppRoute.appLoading);
     await router.setNewRoutePath(parsed);
-    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.soolgyulLetters]);
+    expect(router.stack, <AppRoute>[AppRoute.home, AppRoute.tasteFitSearch]);
     expect(announced, 1);
   });
 

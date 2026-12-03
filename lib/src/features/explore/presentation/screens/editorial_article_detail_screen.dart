@@ -1,149 +1,95 @@
-import '../widgets/explore_feed_widgets.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
-import '../../../../widgets/app_article_background.dart';
 import '../../../../widgets/app_page_indicator.dart';
-import '../../../editorial/data/editorial_article_gateway.dart';
 import '../../../editorial/data/editorial_article.dart';
 import '../../../editorial/presentation/widgets/editorial_media_image.dart';
 import '../../data/explore_tag.dart';
 
 /// A post read like a card-news story: the swipeable photos first, then the
-/// plain-text body when the post has one, its hashtags, and the covers of
-/// related posts.
-class EditorialArticleDetailScreen extends StatefulWidget {
-  const EditorialArticleDetailScreen({
-    required this.article,
-    required this.gateway,
-    this.onOpenArticle,
-    super.key,
-  });
+/// plain-text body when the post has one, and its hashtags.
+class EditorialArticleDetailScreen extends StatelessWidget {
+  const EditorialArticleDetailScreen({required this.article, super.key});
 
   final EditorialArticle article;
-  final EditorialArticleGateway gateway;
-
-  /// Opens a related post; `null` lists none.
-  final ValueChanged<EditorialArticle>? onOpenArticle;
-
-  @override
-  State<EditorialArticleDetailScreen> createState() =>
-      _EditorialArticleDetailScreenState();
-}
-
-class _EditorialArticleDetailScreenState
-    extends State<EditorialArticleDetailScreen> {
-  List<EditorialArticle> _related = const <EditorialArticle>[];
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.onOpenArticle != null) _loadRelated();
-  }
-
-  Future<void> _loadRelated() async {
-    try {
-      final articles = await widget.gateway.fetchPublishedArticles();
-      if (!mounted) return;
-      setState(() => _related = relatedArticles(widget.article, articles));
-    } catch (_) {
-      // The post reads fine without its related row.
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    final article = widget.article;
     final photos = article.gallery;
     return SingleChildScrollView(
-      child: AppArticleBackground(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            // The photos run edge to edge; everything else keeps the gutter.
-            if (photos.isNotEmpty) ...<Widget>[
-              _CardViewer(photos: photos),
-              const SizedBox(height: AppSpacing.lg),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.screenX),
-                child: Divider(height: 1, color: AppColors.borderSubtle),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenX,
-                0,
-                AppSpacing.screenX,
-                AppSpacing.massive,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (article.body.trim().isNotEmpty) ...<Widget>[
-                    SelectableText(
-                      article.body,
-                      style: AppTextStyles.bodyLarge.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w500,
-                        height: 1.75,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  Text(
-                    hashtagsFor(article).join(' '),
-                    style: AppTextStyles.body.copyWith(
-                      color: AppColors.actionPrimary,
-                      fontWeight: FontWeight.w700,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          // The photos run edge to edge; everything else keeps the gutter.
+          if (photos.isNotEmpty) ...<Widget>[
+            _CardViewer(photos: photos),
+            const SizedBox(height: AppSpacing.lg),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.screenX),
+              child: Divider(height: 1, color: AppColors.borderSubtle),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screenX,
+              0,
+              AppSpacing.screenX,
+              AppSpacing.massive,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (article.body.trim().isNotEmpty) ...<Widget>[
+                  SelectableText(
+                    article.body,
+                    style: AppTextStyles.bodyLarge.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w500,
+                      height: 1.75,
                     ),
                   ),
-                  if (_related.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xl),
-                    const Divider(height: 1, color: AppColors.borderSubtle),
-                    const SizedBox(height: AppSpacing.xl),
-                    const Text(
-                      '함께 읽기 좋은 이야기',
-                      style: AppTextStyles.sectionTitle,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _RelatedRow(
-                      articles: _related,
-                      onOpen: widget.onOpenArticle!,
-                    ),
-                  ],
+                  const SizedBox(height: AppSpacing.md),
                 ],
-              ),
+                Text(
+                  hashtagsFor(article).join(' '),
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.actionPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// The post's interests as feed hashtags.
+/// The post's interests as hashtags.
 List<String> hashtagsFor(EditorialArticle article) => <String>[
   for (final tag in ExploreTag.values)
-    if (tag.matches(article)) tag.hashtag,
+    if (article.hasInterest(tag.key)) tag.hashtag,
 ];
 
-/// Up to six other posts, the ones sharing an interest first, newest first
-/// within a rank.
-List<EditorialArticle> relatedArticles(
-  EditorialArticle article,
-  List<EditorialArticle> candidates,
-) {
-  bool shares(EditorialArticle other) =>
-      other.interestKeys.any(article.hasInterest);
-  final others = candidates.where((other) => other.id != article.id).toList()
-    ..sort((a, b) {
-      final byShared = (shares(b) ? 1 : 0).compareTo(shares(a) ? 1 : 0);
-      return byShared != 0 ? byShared : b.publishedAt.compareTo(a.publishedAt);
-    });
-  return others.take(6).toList();
+/// What a screen reader says for a post photo: its place in the gallery,
+/// then the editor's description of it when there is one. Card-news photos
+/// carry their text inside the picture, which a screen reader cannot read.
+String editorialPhotoSemanticsLabel({
+  required int index,
+  required int count,
+  String? altText,
+}) {
+  final description = altText?.trim() ?? '';
+  if (description.isEmpty) {
+    return count > 1 ? '사진 $count장 중 ${index + 1}번째' : '사진';
+  }
+  return count > 1
+      ? '사진 ${index + 1}/$count. $description'
+      : '사진. $description';
 }
 
 /// 3:4 card-news pages swiped horizontally, edge to edge. Like Instagram, a
@@ -188,8 +134,20 @@ class _CardViewerState extends State<_CardViewer> {
                     key: const ValueKey<String>('editorial-article-gallery'),
                     itemCount: count,
                     onPageChanged: (index) => setState(() => _index = index),
-                    itemBuilder: (context, index) =>
-                        EditorialMediaImage(media: widget.photos[index]),
+                    // The photo says where it stands, and what it shows when
+                    // the editor wrote that down; the counter and the dots
+                    // over and under it are not read again.
+                    itemBuilder: (context, index) => Semantics(
+                      image: true,
+                      label: editorialPhotoSemanticsLabel(
+                        index: index,
+                        count: count,
+                        altText: widget.photos[index].altText,
+                      ),
+                      child: ExcludeSemantics(
+                        child: EditorialMediaImage(media: widget.photos[index]),
+                      ),
+                    ),
                   );
                 },
               ),
@@ -197,23 +155,25 @@ class _CardViewerState extends State<_CardViewer> {
                 Positioned(
                   top: AppSpacing.md,
                   right: AppSpacing.md,
-                  child: DecoratedBox(
-                    key: const ValueKey<String>('editorial-article-counter'),
-                    decoration: BoxDecoration(
-                      color: AppColors.scrim.withValues(alpha: .55),
-                      borderRadius: BorderRadius.circular(AppRadii.chip),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.s10,
-                        vertical: AppSpacing.xs,
+                  child: ExcludeSemantics(
+                    child: DecoratedBox(
+                      key: const ValueKey<String>('editorial-article-counter'),
+                      decoration: BoxDecoration(
+                        color: AppColors.scrim.withValues(alpha: .55),
+                        borderRadius: BorderRadius.circular(AppRadii.chip),
                       ),
-                      child: Text(
-                        '${_index + 1}/$count',
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textOnPrimary,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.s10,
+                          vertical: AppSpacing.xs,
+                        ),
+                        child: Text(
+                          '${_index + 1}/$count',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: AppColors.textOnPrimary,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
                         ),
                       ),
                     ),
@@ -224,61 +184,18 @@ class _CardViewerState extends State<_CardViewer> {
         ),
         if (count > 1) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
-          AppPageIndicator(
-            count: count,
-            activeIndex: _index,
-            dotSize: 6,
-            dotSpacing: 3,
-            activeColor: AppColors.actionPrimary,
-            inactiveColor: AppColors.controlInactive,
+          ExcludeSemantics(
+            child: AppPageIndicator(
+              count: count,
+              activeIndex: _index,
+              dotSize: 6,
+              dotSpacing: 3,
+              activeColor: AppColors.actionPrimary,
+              inactiveColor: AppColors.controlInactive,
+            ),
           ),
         ],
       ],
     );
   }
-}
-
-/// Related covers slid sideways: two fit the width with the third peeking
-/// in, so readers know there are more.
-class _RelatedRow extends StatelessWidget {
-  const _RelatedRow({required this.articles, required this.onOpen});
-
-  static const _gap = AppSpacing.md;
-
-  final List<EditorialArticle> articles;
-  final ValueChanged<EditorialArticle> onOpen;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = (constraints.maxWidth - _gap) / 2.15;
-      // Six cards at most, all built at once: a lazy list drops the card
-      // peeking at the edge on a fast swipe and draws it again a moment later.
-      return SizedBox(
-        height: width / editorialPhotoAspectRatio,
-        child: SingleChildScrollView(
-          key: const ValueKey<String>('editorial-article-related'),
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: <Widget>[
-              for (final (index, article) in articles.indexed) ...<Widget>[
-                if (index > 0) const SizedBox(width: _gap),
-                SizedBox(
-                  width: width,
-                  child: ExploreArticleCard(
-                    article: article,
-                    onPressed: () => onOpen(article),
-                    semanticsLabel: '관련 이야기 열기',
-                    coverKeyPrefix: 'editorial-related',
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    },
-  );
 }

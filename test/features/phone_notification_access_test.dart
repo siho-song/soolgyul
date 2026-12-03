@@ -12,6 +12,10 @@ class _Phone implements PhoneNotifications {
   PhonePermission answer = PhonePermission.allowed;
   String current = 'address-1';
   bool hasAddress = true;
+
+  /// The address arrives once it was asked for this many times.
+  int? arrivesAfter;
+  int addressAsked = 0;
   int asked = 0;
   int settingsOpened = 0;
   final changes = StreamController<String>.broadcast();
@@ -27,7 +31,11 @@ class _Phone implements PhoneNotifications {
 
   @override
   Future<String> address() async {
-    if (!hasAddress) throw StateError('no address yet');
+    addressAsked++;
+    if (arrivesAfter case final count? when addressAsked > count) {
+      hasAddress = true;
+    }
+    if (!hasAddress) throw const PhoneAddressNotReady();
     return current;
   }
 
@@ -36,6 +44,17 @@ class _Phone implements PhoneNotifications {
 
   @override
   Future<void> openSettings() async => settingsOpened++;
+
+  /// The notification service cannot be reached to throw an address away.
+  bool dropFails = false;
+  final dropped = <String>[];
+
+  @override
+  Future<void> dropAddress() async {
+    if (dropFails) throw StateError('offline');
+    dropped.add(current);
+    current = 'address-${dropped.length + 1}';
+  }
 }
 
 class _Registry implements PushDeviceRegistry {
@@ -70,6 +89,7 @@ void main() {
       phone: phone,
       registry: registry,
       accountId: () => account,
+      addressWait: Duration.zero,
     );
     addTearDown(access.dispose);
   });
@@ -100,10 +120,55 @@ void main() {
     expect(await access.load(), NotificationStatus.blocked);
   });
 
-  test('a question put away without an answer leaves them off', () async {
+  // An Android phone before 13 shows no question when its settings refuse:
+  // asked, it only says once more that it was not asked.
+  test('a phone that stays without an answer after asking reads as blocked, '
+      'so the way to its settings shows', () async {
     phone.answer = PhonePermission.notAsked;
-    expect(await access.turnOn(), NotificationStatus.off);
+    expect(await access.turnOn(), NotificationStatus.blocked);
+    expect(phone.asked, 1);
     expect(registry.known, isEmpty);
+
+    // Allowed in the phone's settings since: the switch is back, still off.
+    phone.state = PhonePermission.allowed;
+    expect(await access.load(), NotificationStatus.off);
+    expect(await access.turnOn(), NotificationStatus.on);
+  });
+
+  // An iPhone gets its address from Apple a moment after the first allow.
+  test('an address that comes a moment after allowing is waited for', () async {
+    phone
+      ..hasAddress = false
+      ..arrivesAfter = 2;
+    expect(await access.turnOn(), NotificationStatus.on);
+    expect(registry.known, {'address-1'});
+  });
+
+  test('an address that does not come in time leaves them on, and reaches '
+      'the server when it arrives', () async {
+    phone.hasAddress = false;
+    expect(await access.turnOn(), NotificationStatus.on);
+    expect(registry.known, isEmpty);
+    expect(await access.load(), NotificationStatus.on);
+
+    phone.hasAddress = true;
+    phone.changes.add('address-1');
+    await pumpEventQueue();
+    expect(registry.known, {'address-1'});
+  });
+
+  test('turned on without an address yet, the next arrival registers it, and '
+      'turning off needs none', () async {
+    phone.hasAddress = false;
+    await access.turnOn();
+    await access.resume();
+    expect(registry.known, isEmpty);
+
+    expect(await access.turnOff(), NotificationStatus.off);
+    await access.turnOn();
+    phone.hasAddress = true;
+    await access.resume();
+    expect(registry.known, {'address-1'});
   });
 
   test('stays off when the server could not be told', () async {
@@ -162,6 +227,58 @@ void main() {
     await access.forgetThisPhone();
     phone.hasAddress = false;
     await access.forgetThisPhone();
+  });
+
+  test('a sign-out the server did not hear throws the phone\'s address away, '
+      'and the next sign-in registers the new one', () async {
+    await access.turnOn();
+    registry.offline = true;
+    await access.forgetThisPhone();
+    await pumpEventQueue();
+    expect(phone.dropped, ['address-1']);
+
+    // The new address arrives while the session is still ending.
+    phone.changes.add('address-2');
+    await pumpEventQueue();
+    registry.offline = false;
+    expect(registry.known, {'address-1'});
+
+    await access.resume();
+    expect(registry.known, {'address-1', 'address-2'});
+    expect(phone.dropped, ['address-1']);
+  });
+
+  test('an address that could not be thrown away is tried again on the next '
+      'run', () async {
+    await access.turnOn();
+    registry.offline = true;
+    phone.dropFails = true;
+    await access.forgetThisPhone();
+    await pumpEventQueue();
+    expect(phone.dropped, isEmpty);
+
+    phone.dropFails = false;
+    account = null;
+    final nextRun = PhoneNotificationAccess(
+      phone: phone,
+      registry: registry,
+      accountId: () => account,
+      addressWait: Duration.zero,
+    );
+    addTearDown(nextRun.dispose);
+    await pumpEventQueue();
+    expect(phone.dropped, ['address-1']);
+
+    // Thrown away once only.
+    await nextRun.resume();
+    expect(phone.dropped, ['address-1']);
+  });
+
+  test('a sign-out the server heard keeps the address', () async {
+    await access.turnOn();
+    await access.forgetThisPhone();
+    await access.resume();
+    expect(phone.dropped, isEmpty);
   });
 
   test('arriving registers nothing for a member who has them off', () async {

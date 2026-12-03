@@ -1,0 +1,1359 @@
+{
+ "key": "whisky", "ko": "위스키", "en": "Whisky",
+ "abv": {"bounds": [40, 43, 47, 50], "range": [40.0, 57.1], "bounds_from": "법정 최저 40%(EU·영국·미국), 보통 병입 40~46%, 캐스크 스트렝스 50~65% — Wikipedia Cask strength, WSET 2026, The Glenlivet"},
+ "kinds": [
+  {
+   "key": "single_malt_whisky", "ko": "싱글 몰트 위스키", "en": "Single malt whisky",
+   "find": ["싱글몰트", "single malt", "아메리칸 싱글 몰트 위스키", "American single malt whisky", "아메리칸 싱글몰트", "american single malt"],
+   "on_labels": ["Single Malt", "Single Malt Scotch Whisky", "Single Malt Whisky", "Single Malt Whiskey", "American Single Malt Whisky", "Straight American Single Malt Whisky", "Japanese Single Malt", "싱글몰트 위스키"],
+   "summary": "한 증류소에서 보리 맥아만으로 만들어 오크통에 숙성한 위스키라 맥아와 숙성 향이 또렷하고 여운이 길어요",
+   "abv": {"range": [40.0, 57.5]},
+   "taste": {"sweetness": "low", "body": "high", "spice": 2, "peat": 2, "finish_length": "high", "finish_character": "mid"},
+   "aroma_strength": "high", "aromas": {"material": ["malt"], "cask": ["oak", "vanilla"]},
+   "aromas_usually": {
+    "dessert_aromatic": {"from": "버번이나 셰리를 담았던 오크통에서 숙성하며 나무의 달큰한 기운이 배어든", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
+    "pear": {"from": "싹 틔운 보리를 효모와 함께 발효하고 구리 솥에서 증류하며 생기는"}, "floral": {"from": "싹 틔운 보리를 천천히 발효하고 구리 솥에서 증류하며 피어나는"},
+    "caramel": {"from": "안쪽을 불에 구운 오크통에서 오래 숙성하며 나무 당분이 녹아나와 배어든"},
+    "apple": {"from": "보리 맥아를 효모와 함께 발효할 때 자연스럽게 만들어지는"}, "spice": {"from": "오크통에서 여러 해 숙성되는 동안 나무 결에서 알싸한 기운이 배어 나온"},
+    "orange_tangerine": {"from": "보리 맥아를 발효하고 구리 솥에서 증류하며 화사하게 피어나는"},
+    "bread": {"from": "주원료인 싹 틔운 보리를 볶고 발효하며 우러나는 구수한"}, "honey": {"from": "싹 틔운 보리의 단맛과 오크통에서 배어든 달큰한 기운이 어우러진"},
+    "lemon_lime": {"from": "보리 맥아를 발효하고 구리 솥에서 가볍게 증류하며 살아나는"}, "citrus": {"from": "보리 맥아를 효모와 함께 발효하고 구리 솥에서 증류하며 피어나는"},
+    "nutty": {"from": "오크통에서 오래 숙성되는 동안 나무와 술이 공기와 조금씩 닿아 고소해진"}, "malt": {"from": "주원료인 싹 틔운 보리(맥아) 100%를 발효하고 증류하며 남긴 구수한"},
+    "green_apple": {"from": "보리 맥아를 발효할 때 효모가 만들어 내고 구리 솥에서 맑게 뽑아낸"},
+    "oak": {"from": "오크통에서 최소 3년 이상 숙성되는 동안 나무 결에서 배어 나온"},
+    "fermentation": {"from": "싹 틔운 보리를 효모와 함께 발효하는 과정에서 자연스럽게 생기는"},
+    "barley": {"from": "주원료인 싹 틔운 보리 100%를 발효하고 증류하며 남긴 구수한"}
+   },
+   "styles": [
+    {
+     "key": "islands_single_malt", "ko": "스코틀랜드 아일랜즈 싱글 몰트",
+     "summary": "스코틀랜드 섬 지역에서 100% 보리 맥아를 전통 구리 솥에서 증류해 빚는 싱글 몰트 위스키예요. 짭조름한 해풍과 다양한 이탄(피트) 훈연·셰리 오크통 개성이 어우러져요.",
+     "place": null, "find": ["islands", "아일랜즈"],
+     "find_in_places": ["gb_arran", "gb_skye", "gb_orkney", "gb_jura", "gb_mull"],
+     "grapes": [],
+     "making": ["pot_distillation", "double_distillation", "ex_bourbon_cask", "ex_sherry_cask"],
+     "taste": {"sweetness": null, "body": null, "spice": null, "peat": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "islay_single_malt", "ko": "아일라 싱글 몰트",
+     "summary": "스코틀랜드 아일라섬에서 바닷바람을 맞은 피트 연기로 맥아를 말려 빚는 싱글 몰트예요. 훈연과 요오드, 재, 바다 소금 향이 강하게 나요",
+     "place": "gb_islay", "find": ["islay", "아일라"], "grapes": [], "making": [],
+     "taste": {"sweetness": 2, "body": 5, "spice": null, "peat": 5, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "speyside_single_malt", "ko": "스페이사이드 싱글 몰트",
+     "summary": "스코틀랜드 스페이강 유역에서 미네랄이 적은 미네랄이 적은 부드러운 물로 빚는 싱글 몰트예요. 사과·배·꿀·바닐라 향이 화사하고, 셰리 캐스크를 거치면 건포도 같은 단맛이 짙어져요",
+     "place": "gb_speyside", "find": ["speyside", "스페이사이드"], "grapes": [], "making": [],
+     "taste": {"sweetness": 4, "body": 3, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "highland_single_malt", "ko": "하이랜드 싱글 몰트",
+     "summary": "스코틀랜드 북부 하이랜드에서 빚는 싱글 몰트예요. 지역이 넓어 개성이 다양하지만, 보라색 들꽃(헤더)과 꿀 향에 단단한 바디와 은은한 이탄 연기 내음이 어우러지는 편이에요.",
+     "place": "gb_highland", "find": ["highland", "하이랜드"], "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "body": 4, "spice": null, "peat": 3, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "campbeltown_single_malt", "ko": "캠벨타운 싱글 몰트",
+     "summary": "스코틀랜드 킨타이어반도의 항구 마을 캠벨타운에서 빚는 싱글 몰트예요. 짭조름한 바닷기와 기름진 질감, 피트 연기가 묵직하게 어우러져요",
+     "place": "gb_campbeltown", "find": ["campbeltown", "캠벨타운"], "grapes": [], "making": [],
+     "taste": {"sweetness": 2, "body": 5, "spice": null, "peat": 4, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "lowland_single_malt", "ko": "로우랜드 싱글 몰트",
+     "summary": "스코틀랜드 남부 로우랜드에서 이탄(피트) 연기 없이 말린 맥아로 빚는 싱글 몰트예요. 전통적으로 세 번 거듭 증류해 레몬·풀·토스트 향이 섬세하고 가벼워요.",
+     "place": "gb_lowland", "find": ["lowland", "로우랜드"], "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "body": 2, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    }
+   ],
+   "why": "100% 발아 보리만을 단식 증류기로 증류해 보리 원료의 구수함과 증류소별 오크 숙성 개성, 묵직한 바디감이 뚜렷하게 드러나요."
+  },
+  {
+   "key": "grain_whisky", "ko": "그레인 위스키", "en": "Grain whisky",
+   "find": ["싱글 그레인 위스키", "Single grain whisky", "싱글그레인", "single grain", "블렌디드 그레인 위스키", "Blended grain whisky", "블렌디드 그레인", "blended grain"],
+   "on_labels": ["Single Grain", "Single Grain Scotch Whisky", "Blended Grain Scotch Whisky", "Grain Whisky", "Irish Grain Whiskey", "싱글 그레인", "싱글 그레인 위스키", "블렌디드 그레인", "그레인 위스키"],
+   "summary": "옥수수·밀 같은 곡물을 대형 증류탑(연속식 증류기)으로 높은 도수까지 맑게 뽑아 오크통에 숙성한 위스키예요. 높은 도수로 증류하면 무거운 기름기와 잔향이 적게 넘어와 결이 가볍고, 통에서 배어든 바닐라 향이 부드럽게 나요.",
+   "abv": {"range": [40.0, 52.3]},
+   "taste": {"sweetness": "mid", "body": "low", "spice": 1, "peat": 1, "finish_length": "mid", "finish_character": "low"},
+   "aroma_strength": "mid",
+   "aromas": {"material": ["corn", "wheat"], "cask": ["oak", "vanilla", "caramel"]},
+   "aromas_usually": {
+    "dessert_aromatic": {"from": "연속식 증류기로 맑게 뽑은 곡물 원액을 버번 오크통에서 숙성하며 배어든", "casks": ["ex_bourbon_cask"]},
+    "bread": {"from": "주원료인 밀이나 옥수수 같은 곡물을 발효하고 증류하며 우러나는 구수한"}, "pear": {"from": "곡물 당분을 효모와 함께 발효하고 연속식 증류기로 가볍게 뽑아내며 생기는"}
+   },
+   "styles": [],
+   "why": "옥수수·밀 등 전분 비율이 높은 곡물을 연속식 증류기로 증류하여 스파이시함이 적고 가벼운 바닐라·곡물 단맛이 깔끔하게 드러나요."
+  },
+  {
+   "key": "blended_whisky", "ko": "블렌디드 위스키", "en": "Blended whisky", "find": ["블렌디드", "blended"],
+   "on_labels": ["Blended Scotch Whisky", "Blended Whisky", "Blended Whiskey", "Blended Irish Whiskey", "Whisky – A Blend", "Blended Japanese Whisky", "블렌디드 스카치", "블렌디드 위스키"],
+   "summary": "향이 진한 몰트 위스키에 결이 가벼운 그레인 위스키를 섞어 만든 위스키예요. 가벼운 그레인 원액이 몰트의 센 향을 눌러 줘서 향이 부드럽고 마시기 편해요",
+   "abv": {"range": [40.0, 46.0]},
+   "taste": {"sweetness": "mid", "body": "mid", "spice": 2, "peat": 2, "finish_length": "mid", "finish_character": "mid"},
+   "aroma_strength": "mid",
+   "aromas": {"material": ["malt", "barley", "corn"], "cask": ["oak", "vanilla"]},
+   "aromas_usually": {
+    "dessert_aromatic": {"from": "버번이나 셰리 오크통에서 숙성한 몰트와 그레인 원액이 어우러지며 배어든", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
+    "apple": {"from": "보리 맥아와 곡물을 발효해 증류한 여러 원액에서 자연스럽게 피어나는"}, "caramel": {"from": "안쪽을 불에 구운 오크통에서 숙성한 곡물·몰트 원액에서 배어 나온"},
+    "pear": {"from": "곡물과 보리 맥아를 발효해 증류한 가벼운 원액들이 어우러지며 피어나는"}, "floral": {"from": "보리 맥아와 곡물을 천천히 발효해 증류한 원액들이 어우러지며 피어나는"},
+    "bread": {"from": "주원료인 밀·옥수수 그레인 위스키와 보리 맥아 원액에서 우러나는 구수한"},
+    "spice": {"from": "오크통에서 숙성한 몰트와 그레인 원액이 어우러지며 나무 결에서 배어 나온"},
+    "honey": {"from": "버번 오크통에서 숙성한 몰트와 그레인 원액의 달큰한 기운이 어우러진", "casks": ["ex_bourbon_cask"]},
+    "orange_tangerine": {"from": "보리 맥아 발효와 셰리·버번 오크통 숙성 원액이 어우러지며 피어나는", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
+    "nutty": {"from": "오크통에서 숙성한 몰트와 그레인 원액이 익어가며 고소하게 어우러진"}, "citrus": {"from": "발효와 증류를 거친 가벼운 그레인·몰트 원액들이 어우러지며 살아나는"},
+    "oak": {"from": "오크통에서 숙성한 여러 몰트와 그레인 원액을 블렌딩하며 배어 나온"},
+    "green_apple": {"from": "발효와 증류를 거친 산뜻한 몰트와 그레인 원액에서 자연스럽게 피어나는"}
+   },
+   "styles": [],
+   "why": "개성이 강한 몰트 위스키에 가볍고 부드러운 그레인 위스키를 섞어, 모난 자극 없이 둥글고 편안한 목넘김과 균형 잡힌 맛을 내요."
+  },
+  {
+   "key": "bourbon", "ko": "버번 위스키", "en": "Bourbon", "find": ["버번", "bourbon whisky"],
+   "on_labels": ["Bourbon", "Bourbon Whiskey", "Kentucky Straight Bourbon Whiskey", "Straight Bourbon", "Wheated Bourbon", "버번", "버번 위스키", "켄터키 스트레이트 버번"],
+   "summary": "옥수수를 절반 넘게 써서 발효·증류하고, 속을 태운 새 오크통에서 숙성하는 미국 위스키예요. 한 번도 안 쓴 통은 나무 속 달콤한 내음을 아낌없이 내주기 때문에 바닐라·캐러멜 향이 진해요.",
+   "abv": {"range": [43.0, 60.4]},
+   "taste": {"sweetness": "high", "body": "high", "spice": 3, "peat": 1, "finish_length": "high", "finish_character": "mid"},
+   "aroma_strength": "high",
+   "aromas": {"cask": ["vanilla", "caramel", "oak", "cinnamon", "clove", "pepper", "nutmeg"], "material": ["corn"]},
+   "aromas_how": {
+    "cask": {"vanilla": "안쪽을 불에 구운 새 오크통에서 {술}{이} 숙성되는 동안 달콤하게 그을린 나무 내음이 밴", "caramel": "안쪽을 불에 구운 새 오크통에서 {술}{이} 숙성되는 동안 달콤하게 그을린 나무 내음이 밴", "oak": "안쪽을 불에 구운 새 오크통에서 {술}{이} 숙성되는 동안 달콤하게 그을린 나무 내음이 밴", "cinnamon": "안쪽을 불에 구운 새 오크통에서 계피나 정향처럼 알싸한 내음이 밴", "clove": "안쪽을 불에 구운 새 오크통에서 계피나 정향처럼 알싸한 내음이 밴", "pepper": "안쪽을 불에 구운 새 오크통에서 계피나 정향처럼 알싸한 내음이 밴", "nutmeg": "안쪽을 불에 구운 새 오크통에서 계피나 정향처럼 알싸한 내음이 밴"}
+   },
+   "aromas_usually": {
+    "dessert_aromatic": {"from": "옥수수의 단맛과 안쪽을 불에 태운 새 아메리칸 오크통에서 배어든 바닐라 기운이 어우러진"},
+    "brown_sugar": {"from": "안쪽을 불에 강하게 태운 새 아메리칸 오크통에서 나무 속 당분이 진하게 구워져 우러난"},
+    "honey": {"from": "옥수수를 주원료로 발효하고 안쪽을 불에 구운 새 아메리칸 오크통에서 숙성하며 배어든"},
+    "bread": {"from": "옥수수와 함께 섞은 밀·보리 맥아 곡물을 발효하고 증류하며 우러나는 구수한"},
+    "apple": {"from": "옥수수와 곡물을 효모와 함께 발효하고 증류하며 자연스럽게 피어나는"},
+    "orange_tangerine": {"from": "곡물 발효에서 생긴 과일 기운과 불에 태운 새 오크통에서 오래 숙성한 내음이 어우러진"},
+    "cherry": {"from": "곡물을 효모와 함께 발효할 때 생기는 과일 기운과 새 오크통 숙성이 어우러진"},
+    "nutty": {"from": "옥수수·곡물의 고소함과 불에 태운 새 오크통에서 숙성하며 익은 내음이 어우러진"},
+    "roasted": {"from": "안쪽을 불로 강하게 태운 새 아메리칸 오크통에서 숯 층과 그을린 나무 내음이 배어 나온"},
+    "toast": {"from": "안쪽을 불에 굽고 태운 새 아메리칸 오크통에서 구워진 나무 내음이 우러난"},
+    "maple_syrup": {"from": "옥수수의 달큰한 기운과 불에 태운 새 아메리칸 오크통에서 녹아나온 나무 당분이 어우러진"},
+    "smoke": {"from": "안쪽을 불로 강하게 태운 새 아메리칸 오크통의 숯 층에서 그을린 연기 내음이 배어든"},
+    "oak": {"from": "한 번도 술을 담지 않은 새 아메리칸 오크통에서 숙성하며 생나무 내음이 우러난"},
+    "malt": {"from": "당화를 위해 함께 넣은 보리 맥아를 발효하고 증류하며 남긴 구수한"}
+   },
+   "styles": [
+    {
+     "key": "kentucky_bourbon", "ko": "켄터키 버번",
+     "summary": "미국 켄터키에서 옥수수를 51% 넘게 써서 안쪽을 강하게 태운 새 아메리칸 오크통에 숙성하는 버번이에요. 큰 기온 차 속에 바닐라·캐러멜·토피 향이 짙게 배어요",
+     "place": "us_kentucky", "find": ["kentucky", "켄터키"], "grapes": [], "making": [],
+     "taste": {"sweetness": 5, "body": 5, "spice": null, "peat": 1, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    }
+   ],
+   "why": "옥수수를 51% 이상 사용하고 안쪽을 태운 새 아메리칸 오크통에서 숙성해, 바닐라·카라멜의 달콤한 향과 함께 도수감 있는 묵직한 바디를 내요."
+  },
+  {
+   "key": "blended_malt_whisky", "ko": "블렌디드 몰트 위스키", "en": "Blended malt whisky", "find": ["블렌디드 몰트", "blended malt"],
+   "on_labels": ["Blended Malt", "Blended Malt Scotch Whisky", "Blended Malt Whisky", "Pure Malt", "Vatted Malt", "블렌디드 몰트", "블렌디드 몰트 위스키", "퓨어 몰트"],
+   "summary": "여러 증류소에서 만든 몰트 위스키만 골라 섞은 위스키예요. 향이 옅은 그레인 위스키를 섞지 않으니 보리 맥아의 구수한 향과 각 증류소의 개성이 묽어지지 않고 그대로 또렷해요",
+   "abv": {"range": [40.0, 54.9]},
+   "taste": {"sweetness": "low", "body": "high", "spice": 2, "peat": 2, "finish_length": "high", "finish_character": "mid"},
+   "aroma_strength": "high", "aromas": {"material": ["malt"], "cask": ["oak", "vanilla"]},
+   "aromas_usually": {
+    "dessert_aromatic": {"from": "버번이나 셰리를 담았던 오크통에서 숙성한 여러 몰트 원액이 어우러지며 배어든", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
+    "pear": {"from": "싹 틔운 보리를 발효하고 구리 솥에서 증류한 여러 원액에서 자연스럽게 생기는"},
+    "floral": {"from": "보리 맥아를 천천히 발효하고 구리 솥에서 증류한 원액들이 어우러지며 피어나는"},
+    "honey": {"from": "보리 맥아의 단맛과 오크통 숙성 원액에서 배어든 달큰한 기운이 어우러진"}, "bread": {"from": "주원료인 싹 틔운 보리를 발효하고 증류한 원액들에서 우러나는 구수한"},
+    "spice": {"from": "오크통에서 여러 해 숙성한 몰트 원액들이 어우러지며 나무 결에서 배어 나온"},
+    "apple": {"from": "보리 맥아를 효모와 함께 발효하고 구리 솥에서 증류한 원액들에서 피어나는"},
+    "citrus": {"from": "보리 맥아를 발효하고 구리 솥에서 증류한 원액들이 어우러지며 살아나는"}, "malt": {"from": "그레인 위스키 없이 보리 맥아로만 발효·증류한 원액들을 섞은 데서 오는"},
+    "oak": {"from": "오크통에서 최소 3년 이상 숙성한 여러 싱글 몰트 원액에서 배어 나온"},
+    "orange_tangerine": {"from": "보리 맥아 발효와 셰리·버번 오크통 숙성 원액이 어우러지며 피어나는", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
+    "caramel": {"from": "안쪽을 불에 구운 버번·셰리 오크통에서 숙성한 몰트 원액에서 배어 나온", "casks": ["ex_bourbon_cask", "ex_sherry_cask"]},
+    "green_apple": {"from": "보리 맥아를 발효하고 구리 솥에서 맑게 증류한 원액들에서 자연스럽게 피어나는"}
+   },
+   "styles": [],
+   "why": "싱글 몰트 원액만 섞어 만든 위스키라 단맛은 싱글 몰트처럼 낮은 편이고, 셰리나 버번을 담았던 통에서 숙성했는지에 따라 달라져요."
+  },
+  {
+   "key": "rye_whisky", "ko": "라이 위스키", "en": "Rye whisky", "find": ["라이", "rye whiskey"],
+   "on_labels": ["Rye Whiskey", "Rye Whisky", "Straight Rye Whiskey", "Kentucky Straight Rye", "Rye", "라이 위스키", "스트레이트 라이", "라이"],
+   "summary": "호밀을 주원료로 발효해 증류하고 오크통에 숙성한 위스키예요. 호밀에는 보리·옥수수에 없는 알싸하고 매콤한 기운이 있어서 후추·향신료 같은 향이 나고, 옥수수의 달큰함이 적어 버번보다 드라이해요.",
+   "abv": {"range": [43.0, 56.4]},
+   "taste": {"sweetness": "low", "body": "high", "spice": 4, "peat": 1, "finish_length": "high", "finish_character": "mid"},
+   "aroma_strength": "high",
+   "aromas": {"material": ["rye", "pepper", "cinnamon", "clove"], "cask": ["vanilla", "oak"]},
+   "aromas_usually": {
+    "brown_sugar": {"from": "안쪽을 불에 강하게 태운 새 아메리칸 오크통에서 구워진 나무 당분이 우러난", "under": "us"},
+    "honey": {"from": "함께 섞은 옥수수·보리 맥아의 단맛과 불에 구운 새 아메리칸 오크통의 달큰한 기운이 어우러진", "under": "us"},
+    "oak": {"from": "한 번도 술을 담지 않은 새 아메리칸 오크통에서 숙성하며 생나무 내음이 우러난", "under": "us"},
+    "dessert_aromatic": {"from": "안쪽을 불에 구운 새 아메리칸 오크통에서 숙성하며 달콤한 바닐라와 캐러멜 내음이 배어든", "under": "us"},
+    "caramel": {"from": "안쪽을 불로 강하게 태운 새 아메리칸 오크통에서 나무 속 당분이 녹아나와 배어든", "under": "us"},
+    "pear": {"from": "호밀과 보리 맥아를 효모와 함께 발효하고 증류하며 자연스럽게 피어나는"},
+    "mint": {"from": "주원료인 호밀 껍질에 담긴 알싸하고 상쾌한 식물 기운이 발효와 증류를 거쳐 살아난"},
+    "floral": {"from": "호밀과 곡물을 발효할 때 효모가 만들어 내는 화사한 향긋함이 증류를 거쳐 살아난"},
+    "leaf": {"from": "주원료인 호밀 곡물 특유의 풋풋하고 싱그러운 풀잎 기운에서 우러나는"},
+    "orange_tangerine": {"from": "호밀의 알싸한 기운과 불에 태운 새 오크통에서 숙성한 달큰한 내음이 어우러진"},
+    "citrus": {"from": "주원료인 호밀의 상쾌한 기운과 발효 과정에서 효모가 만들어 낸 과일 내음이 어우러진"},
+    "bread": {"from": "주원료인 호밀과 보리 맥아 곡물을 발효하고 증류하며 우러나는 구수한 호밀빵"},
+    "toast": {"from": "안쪽을 불에 굽고 태운 새 아메리칸 오크통에서 구워진 나무 내음이 배어 나온", "under": "us"}
+   },
+   "styles": [],
+   "why": "호밀(라이)을 51% 이상 사용해 옥수수 중심의 버번보다 단맛이 절제되고, 후추·정향 같은 알싸한 스파이시함과 드라이한 여운이 강해요.",
+   "aromas_how": {
+    "material": {"pepper": "알싸한 매운맛이 특징인 호밀을 주원료로 써서 만든 {술}에서 우러난", "cinnamon": "알싸한 매운맛이 특징인 호밀을 주원료로 써서 만든 {술}에서 우러난", "clove": "알싸한 매운맛이 특징인 호밀을 주원료로 써서 만든 {술}에서 우러난"}
+   }
+  },
+  {
+   "key": "wheat_whisky", "ko": "위트 위스키", "en": "Wheat whisky", "find": ["밀 위스키", "wheat whiskey"],
+   "on_labels": ["Wheat Whiskey", "Wheat Whisky", "Straight Wheat Whiskey", "위트 위스키", "스트레이트 위트"],
+   "summary": "밀을 절반 넘게 넣은 곡물을 발효해 증류하고 오크통에 숙성한 위스키예요. 밀은 호밀처럼 매콤한 기운이나 보리 같은 거친 곡물 향이 적어서 결이 부드럽고, 빵과 꿀 같은 순한 향이 나요.",
+   "taste": {"sweetness": "high", "body": "high", "spice": 1, "peat": 1, "finish_length": "mid", "finish_character": "low"},
+   "aroma_strength": "mid",
+   "aromas": {"material": ["wheat"], "cask": ["vanilla", "honey"]},
+   "aromas_how": {"cask": "한 번도 술을 담지 않은 새 오크통에서 {술}{이} 숙성되는 동안 나무의 달큰하고 그윽한 내음이 밴"},
+   "styles": [],
+   "why": "밀을 51% 이상 사용해 호밀의 매운맛이 배제되고, 새 오크통 숙성과 어우러져 부드러운 꿀·바닐라 단맛이 뚜렷해요."
+  },
+  {
+   "key": "corn_whisky", "ko": "콘 위스키", "en": "Corn whisky", "find": ["옥수수 위스키", "corn whiskey"],
+   "on_labels": ["Corn Whiskey", "Corn Whisky", "Straight Corn Whiskey", "콘 위스키"],
+   "summary": "옥수수를 80% 이상 써서 만들고, 속을 태운 새 오크통은 쓰지 않는 미국 위스키예요. 통에서 배는 바닐라·캐러멜 향이 없으니 옥수수의 달큰한 곡물 향이 가려지지 않고 그대로 드러나요",
+   "taste": {"sweetness": "high", "body": "high", "spice": 1, "peat": 1, "finish_length": "low", "finish_character": "mid"},
+   "aroma_strength": "mid", "aromas": {"material": ["corn"]}, "styles": [],
+   "why": "법적으로 옥수수를 80% 이상 사용하여 버번보다도 옥수수 유래의 직관적이고 달콤한 곡물·버터 풍미가 가장 강하게 나타나요."
+  },
+  {
+   "key": "tennessee_whisky", "ko": "테네시 위스키", "en": "Tennessee whiskey", "find": ["테네시 위스키 계열"],
+   "on_labels": ["Tennessee Whiskey", "Tennessee Whisky", "Tennessee Sour Mash Whiskey", "Jack Daniel's", "George Dickel", "테네시 위스키", "잭 다니엘", "조지 디켈"],
+   "summary": "옥수수를 주재료로 버번과 같은 방식으로 증류한 뒤, 통에 넣기 전에 단풍나무 숯에 천천히 걸러 숙성하는 테네시주 위스키예요. 숯이 거친 성분을 붙잡아 주고 속을 태운 새 오크통에서 바닐라·캐러멜 향이 배어서, 부드러우면서 달큰한 향이 나요",
+   "taste": {"sweetness": "high", "body": "high", "spice": 3, "peat": 1, "finish_length": "mid", "finish_character": "mid"},
+   "aroma_strength": "high", "aromas": {"cask": ["vanilla", "caramel", "oak"]},
+   "aromas_how": {"cask": "안쪽을 불에 구운 새 오크통에서 {술}{이} 숙성되는 동안 달콤하게 그을린 나무 내음이 밴"},
+   "styles": [
+    {
+     "key": "tennessee_lincoln_county", "ko": "테네시 위스키",
+     "summary": "미국 테네시에서 버번과 같은 원료로 증류한 뒤 숙성 전에 단풍나무 숯으로 걸러 빚는 위스키예요. 거친 맛이 걸러져 매끄럽고 단풍시럽 같은 단맛이 돌아요",
+     "place": "us_tennessee", "find": ["tennessee", "테네시"], "grapes": [], "making": [],
+     "taste": {"sweetness": 4, "body": 4, "spice": null, "peat": 2, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    }
+   ],
+   "why": "버번과 유사한 원료·숙성 방식을 따르되 병입 전 사탕단풍나무 숯 여과(링컨 카운티 공정)를 거쳐, 거친 자극이 걸러지고 부드러운 바닐라 단맛이 강조돼요."
+  },
+  {
+   "key": "single_pot_still_whisky", "ko": "싱글 팟 스틸 위스키", "en": "Single pot still whiskey",
+   "on_labels": ["Single Pot Still", "Single Pot Still Irish Whiskey", "Pure Pot Still", "Redbreast", "Green Spot", "싱글 팟 스틸", "레드브레스트", "그린 스팟"],
+   "summary": "싹 틔운 보리와 싹 틔우지 않은 생보리를 섞어 빚은 술을 전통 구리 솥(단식 증류기)으로 내린 뒤 오크통에서 숙성하는 아일랜드 위스키예요. 생보리가 기름진 질감과 후추 같은 알싸한 향을 만들어서, 입안이 묵직하고 향신료 향이 나요.",
+   "taste": {"sweetness": "mid", "body": "high", "spice": 3, "peat": 1, "finish_length": "high", "finish_character": "mid"},
+   "aroma_strength": "high",
+   "aromas": {"material": ["barley", "pepper", "ginger", "clove"], "cask": ["oak"]},
+   "aromas_usually": {
+    "berry": {"from": "올로로소 셰리나 포트·와인 오크통에서 함께 숙성한 원액에서 배어 나온", "casks": ["ex_sherry_cask", "ex_port_cask", "ex_wine_cask"]},
+    "cherry": {"from": "셰리나 포트·와인 오크통에서 숙성하며 배어든 붉은 과일 기운이 어우러진", "casks": ["ex_sherry_cask", "ex_port_cask", "ex_wine_cask"]}
+   },
+   "styles": [],
+   "why": "발아 보리와 생보리를 섞어 단식 증류한 아일랜드 스타일로, 크리미한 질감과 달콤한 향신료·꿀 뉘앙스가 싱글 몰트보다 한 단계 둥글게 느껴져요."
+  },
+  {
+   "key": "american_whisky", "ko": "아메리칸 위스키", "en": "American whiskey",
+   "on_labels": ["American Whiskey", "Straight Whiskey", "Straight Malt Whiskey", "Light Whiskey", "Spirit Whiskey", "Whiskey – A Blend", "아메리칸 위스키", "스트레이트 위스키"],
+   "summary": "버번이나 라이, 테네시 위스키로 따로 부르지 않는 미국 위스키를 한데 묶은 종류예요. 곡물을 발효해 증류하고 오크통에 두는 것은 같아서 곡물 향과 오크 향은 바탕에 있지만, 어떤 곡물과 통을 쓰는지는 제품마다 달라 성격이 제각각이에요",
+   "taste": {"sweetness": "mid", "body": "high", "spice": 2, "peat": 2, "finish_length": "mid", "finish_character": "mid"},
+   "aroma_strength": "mid",
+   "aromas": {"material": ["corn", "rye", "malt"], "cask": ["oak"]},
+   "styles": [],
+   "why": "옥수수·밀·호밀 등 매시빌 비율과 재사용 오크통 사용 여부가 제품마다 달라 버번보다는 절제되고 스카치보다는 달콤한 중간 위치예요."
+  }
+ ],
+ "label_words": [
+  {
+   "key": "age_statement", "ko": "숙성 연수",
+   "find": ["0 years", "0 years old", "0 year old", "0 yo", "aged 0 years", "0년", "0년 숙성"],
+   "summary": "라벨에 적힌 숫자는 술이 통에서 숙성된 햇수예요. 숙성이 길수록 통의 영향이 깊어져 질감이 풍부해지는 편이지만, 숫자가 크다고 늘 더 묵직한 것은 아니에요.",
+   "taste": {"body": 4, "finish_length": 4}, "aromas": {"unsaid": ["wood", "vanilla", "dried_fruit"]}
+  },
+  {
+   "key": "high_rye", "ko": "하이 라이", "label": "High Rye",
+   "summary": "호밀 비중을 높여 만든 버번에 붙는 말이에요. 호밀에서 오는 후추 같은 알싸한 향이 도드라지고 단맛은 덜해요.",
+   "taste": {"spice": 4, "sweetness": 2, "finish_character": 3},
+   "aromas": {"unsaid": ["pepper", "cinnamon", "clove", "rye", "corn"]},
+   "why": "호밀 비율을 높여 레시피를 짠 덕분에 단맛이 줄고 스파이시하고 드라이하게 끊어져요."
+  },
+  {
+   "key": "wheated", "ko": "위티드", "label": "Wheated", "find": ["Wheated Bourbon"],
+   "summary": "버번을 만들 때 호밀 대신 밀을 넣었다는 말이에요. 호밀의 알싸한 향이 빠져서 맛이 둥글고 부드러운 단맛이 돌아요.",
+   "taste": {"sweetness": 3, "spice": 2, "finish_character": 3}, "aromas": {"unsaid": ["sweet_aromatic", "bread", "vanilla"]},
+   "why": "호밀 대신 밀을 사용해 자극이 적고 부드러운 곡물 단맛이 은은하게 남아요."
+  }
+ ],
+ "ages": [
+  {
+   "key": "scotch_0_9", "ko": "9년 이하",
+   "kinds": ["single_malt_whisky", "blended_whisky", "blended_malt_whisky"],
+   "years": [null, 9],
+   "summary": "증류소 원액의 곡물·과일 개성이 생생하게 살아있는 단계예요. 오크의 둥근 맛보다 알코올의 톡 쏘는 화끈한 자극과 산뜻한 여운이 두드러져요.",
+   "taste_change": {"sweetness": "same", "body": "same", "spice": "up", "finish_length": "down"},
+   "aromas_more": ["green_apple", "cereal", "citrus", "grass"], "aromas_less": ["vanilla", "dried_fruit"]
+  },
+  {
+   "key": "scotch_10_11", "ko": "10~11년",
+   "kinds": ["single_malt_whisky", "blended_whisky", "blended_malt_whisky"],
+   "years": [10, 11],
+   "summary": "거친 알코올 기운이 한풀 꺾이고 오크통에서 추출된 바닐라·꿀의 단맛이 원액의 맥아·과실 향과 균형을 이루기 시작하는 입문 구간입니다.",
+   "taste_change": {"sweetness": "up", "body": "same", "spice": "down", "finish_length": "up"},
+   "aromas_more": ["vanilla", "honey", "pear", "malt"], "aromas_less": ["grass"]
+  },
+  {
+   "key": "scotch_12_14", "ko": "12~14년",
+   "kinds": ["single_malt_whisky", "blended_whisky", "blended_malt_whisky"],
+   "years": [12, 14],
+   "summary": "스카치 위스키의 표준이 되는 균형 잡힌 숙성 기간이에요. 증류소 원액 본연의 개성과 오크통 숙성의 달콤함·바디감이 어느 한쪽에 치우치지 않고 조화를 이뤄요.",
+   "taste_change": {"sweetness": "up", "body": "up", "spice": "down", "finish_length": "up"},
+   "aromas_more": ["toffee", "almond", "apple", "oak"], "aromas_less": ["cereal"]
+  },
+  {
+   "key": "scotch_15_17", "ko": "15~17년",
+   "kinds": ["single_malt_whisky", "blended_whisky", "blended_malt_whisky"],
+   "years": [15, 17],
+   "summary": "갓 증류한 원액의 풋풋함은 잦아들고 오크통에서 우러난 다층적인 향신료와 농익은 과일·초콜릿 풍미가 깊어지며 입안을 감싸는 질감이 한층 묵직해져요.",
+   "taste_change": {"sweetness": "up", "body": "up", "spice": "down", "finish_length": "up"},
+   "aromas_more": ["dried_fruit", "dark_chocolate", "clove", "cinnamon", "oak"],
+   "aromas_less": ["fresh_fruit"]
+  },
+  {
+   "key": "scotch_18_20", "ko": "18~20년",
+   "kinds": ["single_malt_whisky", "blended_whisky", "blended_malt_whisky"],
+   "years": [18, 20],
+   "summary": "알코올의 날카로운 모서리가 완전히 둥글어지고, 오랜 시간 나무 결 사이로 공기와 닿아 숙성하며 말린 과일·가죽·견과류의 중후하고 우아한 여운이 길게 이어져요.",
+   "taste_change": {"sweetness": "up", "body": "up", "spice": "down", "finish_length": "up"},
+   "aromas_more": ["fresh_fig", "orange_peel", "leather", "nutty", "liquorice"],
+   "aromas_less": ["unripe_fruit"]
+  },
+  {
+   "key": "scotch_21_24", "ko": "21~24년",
+   "kinds": ["single_malt_whisky", "blended_whisky", "blended_malt_whisky"],
+   "years": [21, 24],
+   "summary": "오크의 단순한 바닐라 단맛은 잦아들고, 수십 년 장기 오크통 숙성에서 피어나는 밀랍·담뱃잎·열대과일 내음의 다층적인 풍미와 매끄러운 목넘김이 돋보여요.",
+   "taste_change": {"sweetness": "down", "body": "up", "spice": "down", "finish_length": "up"},
+   "aromas_more": ["beeswax", "tobacco", "cedar", "tropical_fruit", "mango"],
+   "aromas_less": ["vanilla"]
+  },
+  {
+   "key": "scotch_25_plus", "ko": "25년 이상",
+   "kinds": ["single_malt_whisky", "blended_whisky", "blended_malt_whisky"],
+   "years": [25, null],
+   "summary": "원액의 개성보다 오크통과 시간이 빚어낸 깊고 고풍스러운 고숙성 풍미(란시오)가 중심이 되는 단계예요. 알코올의 찌르는 자극은 거의 사라지고 찻잎·오래된 나무 향이 아득하게 남아요.",
+   "taste_change": {"sweetness": "down", "body": "down", "spice": "down", "finish_length": "up"},
+   "aromas_more": ["mushroom", "walnut", "wood", "tea", "leather"],
+   "aromas_less": ["fresh_fruit", "malt"]
+  },
+  {
+   "key": "american_0_9", "ko": "9년 이하",
+   "kinds": ["bourbon", "rye_whisky", "tennessee_whisky", "american_whisky"],
+   "years": [null, 9],
+   "summary": "새 아메리칸 오크통과 큰 일교차 덕분에 짧은 기간에도 바닐라·캐러멜 향이 빠르게 배어들며, 곡물의 달콤함과 생동감 있는 스파이시가 공존합니다.",
+   "taste_change": {"sweetness": "same", "body": "same", "spice": "same", "finish_length": "same"},
+   "aromas_more": ["caramel", "vanilla", "corn", "oak"], "aromas_less": ["cereal"]
+  },
+  {
+   "key": "american_10_11", "ko": "10~11년",
+   "kinds": ["bourbon", "rye_whisky", "tennessee_whisky", "american_whisky"],
+   "years": [10, 11],
+   "summary": "스카치의 15~18년급에 맞먹는 성숙도를 보이는 구간입니다. 증발(엔젤스 셰어)로 원액이 농축되며 흑설탕·구운 견과류의 진한 단맛과 묵직한 바디가 완성됩니다.",
+   "taste_change": {"sweetness": "up", "body": "up", "spice": "up", "finish_length": "up"},
+   "aromas_more": ["brown_sugar", "maple_syrup", "pecan", "cinnamon", "clove"],
+   "aromas_less": ["corn"]
+  },
+  {
+   "key": "american_12_14", "ko": "12~14년",
+   "kinds": ["bourbon", "rye_whisky", "tennessee_whisky", "american_whisky"],
+   "years": [12, 14],
+   "summary": "버번처럼 안쪽을 태운 새 오크통 숙성에서는 나무의 떫은 기운과 진액이 정점에 달해 가벼운 단맛은 줄고, 다크 초콜릿·가죽·스모키 오크의 쌉싸름하고 묵직한 짜임새가 중심을 잡아요.",
+   "taste_change": {"sweetness": "down", "body": "up", "spice": "up", "finish_length": "up"},
+   "aromas_more": ["dark_chocolate", "smoke", "leather", "tobacco"],
+   "aromas_less": ["vanilla", "fresh_fruit"]
+  },
+  {
+   "key": "american_15_plus", "ko": "15년 이상",
+   "kinds": ["bourbon", "rye_whisky", "tennessee_whisky", "american_whisky"],
+   "years": [15, null],
+   "summary": "새 오크통에서 매우 오랜 시간을 보내 오크의 떫은 탄닌과 우디한 풍미가 압도적인 초고숙성 버번·라이 구간으로, 묵직하고 드라이하며 쌉싸름한 여운이 길게 남습니다.",
+   "taste_change": {"sweetness": "down", "body": "up", "spice": "up", "finish_length": "up"},
+   "aromas_more": ["wood", "coffee", "earth", "liquorice"], "aromas_less": ["corn"]
+  },
+  {
+   "key": "scotch_no_age", "ko": "연수 표기 없음",
+   "kinds": ["single_malt_whisky", "blended_whisky", "blended_malt_whisky"],
+   "years": null,
+   "summary": "보통 3~8년 숙성된 젊은 원액을 중심으로 고숙성 원액을 소량 블렌딩해, 미네랄이 적은 부드러운 물 대신 캐스크 피니시나 피트·스파이시 같은 특정 풍미 콘셉트를 선명하게 내세웁니다."
+  },
+  {
+   "key": "bourbon_no_age", "ko": "연수 표기 없음", "kinds": ["bourbon"], "years": null,
+   "summary": "보통 4~6년 숙성 원액을 주로 사용하며, 오크의 떫은맛이 과해지기 전 단계라 바닐라·캐러멜·옥수수의 직관적인 단맛과 경쾌하고 알싸한 자극이 가장 균형 있게 드러나요."
+  }
+ ],
+ "making": {
+  "ingredients": [
+   {
+    "key": "grain", "ko": "곡물", "en": "Grain", "find": ["곡류"],
+    "items": [
+     {
+      "key": "barley", "ko": "보리", "en": "Barley", "find": ["대맥"], "summary": "술을 빚는 곡물이에요. 보리로 빚은 소주는 쌀 소주보다 구수하고 깊은 맛이 나요.",
+      "taste": {"body": 4, "sweetness": 2, "spice": 3, "finish_character": 3, "finish_length": 3},
+      "aromas": {"material": ["cereal"]},
+      "why": "발아 과정을 거치지 않은 생보리는 단백질과 베타글루칸 함량이 높아 입안에 감기는 크리미하고 묵직한 질감과 알싸한 곡물 여운을 줘요."
+     },
+     {
+      "key": "malted_barley", "ko": "맥아", "en": "Malted barley", "find": ["보리 맥아", "몰트"],
+      "summary": "보리를 물에 불려 싹을 틔운 뒤 건조하거나 볶아낸 곡물이에요. 몰트 위스키의 주원료로 고소한 곡물 향과 발효에 필요한 당분을 제공해요.",
+      "taste": {"sweetness": 2, "body": 3, "spice": 2, "finish_character": 3, "finish_length": 3},
+      "aromas": {"material": ["barley", "malt", "sweet_aromatic"]}, "why": "싹을 틔워 말린 보리(몰트)에서 구수한 비스킷·곡물 풍미와 은은한 맥아 당의 여운이 나요."
+     },
+     {
+      "key": "wheat", "ko": "밀", "en": "Wheat", "find": ["소맥"], "summary": "술을 빚는 곡물이에요. 막걸리와 소주에서는 구수한 감칠맛과 두터운 풍미를 더해요.",
+      "taste": {"sweetness": 3, "spice": 1, "body": 3, "finish_character": 3, "finish_length": 3},
+      "aromas": {"material": ["cereal", "bread"]},
+      "why": "호밀과 달리 자극적인 향신료 성분이 거의 없어 알코올의 날카로움이 가려지고, 부드러운 빵·꿀 같은 온화한 단맛 인상이 선명하게 드러나요."
+     },
+     {
+      "key": "corn", "ko": "옥수수", "en": "Corn", "find": ["메이즈"],
+      "summary": "버번과 콘 위스키, 일부 전통주의 주원료인 곡물이에요. 부드러운 단맛과 고소한 곡물 풍미를 더해줘요",
+      "taste": {"sweetness": 4, "spice": 1, "body": 3, "finish_character": 2, "finish_length": 2},
+      "aromas": {"material": ["cereal", "sweet_aromatic"]},
+      "why": "전분 함량이 가장 높아 발효 시 달콤한 에스테르가 풍부하게 생성되며, 버터스카치·바닐라·옥수수 시럽 같은 직관적인 단맛 인상을 줘요."
+     },
+     {
+      "key": "rye", "ko": "호밀", "en": "Rye", "label": "Rye", "find": ["라이"],
+      "summary": "위스키를 만드는 곡물이에요. 곡물 자체의 단맛이 적고 후추 같은 알싸한 향을 내서, 호밀이 많이 든 위스키는 덜 달고 스파이시하게 느껴져요.",
+      "taste": {"spice": 4, "sweetness": 1, "body": 3, "finish_character": 4, "finish_length": 3},
+      "aromas": {"material": ["pepper", "cinnamon", "cereal", "leaf", "mint"]},
+      "why": "원료 특유의 테르펜·페놀 유래 성분이 후추·정향 같은 알싸한 스파이시함을 강하게 내어 단맛 인상을 억제하고 드라이하게 만들어요."
+     },
+     {
+      "key": "oat", "ko": "귀리", "en": "Oat", "find": ["오트"],
+      "summary": "아일랜드의 전통 구리 솥 증류 위스키(싱글 팟 스틸)나 일부 전통주에 소량 섞는 곡물이에요. 우유처럼 매끄럽고 크리미한 질감을 더해줘요.",
+      "taste": {"body": 4, "sweetness": 2, "spice": 1}, "aromas": {"material": ["cereal", "dairy"]},
+      "why": "지방질과 베타글루칸 성분이 풍부해 증류액에 벨벳처럼 매끄럽고 묵직한 점도와 고소한 여운을 더해줘요."
+     }
+    ]
+   },
+   {
+    "key": "botanical", "ko": "보태니컬", "en": "Botanical", "find": ["식물성 향료"],
+    "items": [
+     {
+      "key": "hop_material", "ko": "홉", "en": "Hop", "find": ["호프"],
+      "summary": "맥주뿐 아니라 일부 크래프트 위스키·전통주에 쓰는 식물 꽃이에요. 감귤·솔잎·풀 향과 쌉싸름한 맛을 더해줘요",
+      "taste": {"spice": 3}, "aromas": {"material": ["herbal", "fresh_fruit"]}
+     }
+    ]
+   },
+   {
+    "key": "water", "ko": "물", "en": "Water", "find": ["용수"],
+    "items": [
+     {
+      "key": "water_material", "ko": "물", "en": "Water", "find": ["용수", "정제수", "양조용수", "희석수"],
+      "summary": "모든 술의 바탕이 되는 원료예요. 미네랄이 많은 물(경수)과 적은 물(연수)에 따라 효모의 발효 속도와 술의 질감이 달라져요."
+     }
+    ]
+   },
+   {
+    "key": "additive", "ko": "첨가물", "en": "Additive", "find": ["첨가 원료"],
+    "items": [
+     {"key": "caramel_colour", "ko": "캐러멜 색소", "en": "Caramel colour", "find": ["카라멜 색소"], "summary": "위스키나 일부 주류에서 병입 시 색상을 일정하게 맞추기 위해 극소량 넣는 색소예요. 맛과 향에는 거의 영향을 주지 않아요"}
+    ]
+   },
+   {
+    "key": "other", "ko": "기타 원료", "en": "Other ingredient", "find": ["기타 재료"],
+    "items": [
+     {
+      "key": "yeast", "ko": "효모", "en": "Yeast", "find": ["이스트"],
+      "summary": "당분을 알코올과 이산화탄소로 바꾸는 발효 미생물이에요. 효모 종류에 따라 과일·꽃·빵 같은 다양한 향을 만들어내요",
+      "aromas": {"material": ["fresh_fruit", "floral", "fermentation"]}
+     }
+    ]
+   }
+  ],
+  "processes": [
+   {
+    "key": "preparation", "ko": "전처리", "en": "Preparation", "find": ["원료 처리"],
+    "items": [
+     {
+      "key": "peated_malt", "ko": "피트 처리 맥아", "en": "Peated malt", "find": ["피티드", "peated"],
+      "on_labels": ["Peated", "Heavily Peated", "Lightly Peated", "ppm", "피티드", "헤빌리 피티드", "피트"],
+      "summary": "맥아를 건조할 때 이탄(피트)을 태운 연기를 쐬어 훈연하는 방식이에요. 연기 속 그을음 기운이 증류를 거쳐도 술에 남아 스모키한 훈연 향과 소독약·갯벌 같은 독특한 향을 풍겨요.",
+      "stage": "preparation",
+      "taste": {"body": "high", "sweetness": "mid", "finish_length": "high", "peat": "high", "finish_character": "high", "spice": "high"},
+      "aroma_strength": "high", "aromas": {"process": ["peat", "smoke"]}, "always": ["peat", "smoke"],
+      "aromas_how": {"process": "싹 틔운 보리를 말릴 때 피트를 태운 연기를 쐬어서 생기는"},
+      "why": "보리를 건조할 때 토탄(피트)을 태운 연기를 쐬어 페놀 성분이 배어들기 때문에, 강렬한 훈연·스모키 향과 묵직한 여운이 남아요."
+     },
+     {
+      "key": "organic_certified", "ko": "유기 인증", "en": "Certified organic", "find": ["오가닉 인증", "유기농 인증"],
+      "on_labels": ["Organic", "Certified Organic", "USDA Organic", "Organic Wine", "Made with Organic Grapes", "오가닉", "유기농"],
+      "summary": "인증 기관이 확인한 유기농 재료로 만들었다는 표시예요. 재배와 양조에서 쓸 수 있는 것이 정해져 있고, 특히 미국 'Organic' 와인은 아황산염을 넣지 못하는 등 나라마다 기준이 달라요.",
+      "stage": "preparation", "same_lines_under": ["wine", "sake", "korean_traditional"], "aromas": {"unsaid": ["fruit", "earth"]}
+     }
+    ]
+   },
+   {
+    "key": "fermentation", "ko": "발효", "en": "Fermentation", "find": ["발효 방식"],
+    "items": [
+     {
+      "key": "cultured_fermentation", "ko": "배양 효모 발효", "en": "Cultured fermentation", "find": ["선별 효모"],
+      "summary": "양조장이 선별해 배양한 단일 효모를 넣어 발효하는 방식이에요. 발효가 안정적이며 의도한 과일·꽃 향을 또렷하게 이끌어내요",
+      "stage": "fermentation", "same_lines_under": ["wine", "sake", "korean_traditional"], "taste": {"sweetness": "mid", "body": "mid"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["fermentation", "fruit"]}
+     }
+    ]
+   },
+   {
+    "key": "distillation", "ko": "증류", "en": "Distillation", "find": ["증류 방식"],
+    "items": [
+     {
+      "key": "pot_distillation", "ko": "단식 증류", "en": "Pot distillation", "find": ["팟 스틸", "단식증류기"],
+      "on_labels": ["Pot Still", "Single Pot Still", "Pot Still Whiskey", "Pot Distilled", "Copper Pot Still", "単式蒸留", "単式蒸留焼酎", "本格焼酎", "팟 스틸", "싱글 팟 스틸", "단식 증류"],
+      "summary": "증류기에 술을 한 솥씩 넣고 끓여 받는 방식이에요. 알코올을 아주 높게 끌어올리지 않아서 원료의 풍미가 많이 남고, 그만큼 맛이 진하고 묵직하게 나와요.",
+      "stage": "distillation", "same_lines_under": ["korean_traditional"], "taste": {"sweetness": "mid", "body": "high"}, "aroma_strength": "high",
+      "aromas": {"unsaid": ["fruit", "cereal"]}
+     },
+     {
+      "key": "column_distillation", "ko": "연속식 증류", "en": "Column distillation", "find": ["컬럼 스틸", "연속증류기"],
+      "on_labels": ["Column Still", "Column Distilled", "Continuous Still", "Coffey Still", "Patent Still", "連続式蒸留", "連続式蒸留焼酎", "컬럼 스틸", "연속식 증류"],
+      "summary": "술을 끊임없이 흘려 넣으며 높은 탑 모양 증류기로 뽑는 방식이에요. 알코올이 아주 높게 올라가는 만큼 원료 향은 적게 남아서, 가볍고 깔끔한 쪽으로 나와요.",
+      "stage": "distillation", "same_lines_under": ["korean_traditional"], "taste": {"sweetness": "mid", "body": "low"}, "aroma_strength": "low",
+      "aromas": {"unsaid": ["clean_character", "corn"]}
+     },
+     {
+      "key": "single_distillation", "ko": "1회 증류", "en": "Single distillation", "find": ["한 번 증류"],
+      "on_labels": ["Single Distilled", "Distilled Once", "単式蒸留焼酎", "本格焼酎"],
+      "summary": "증류를 한 번만 거치는 방식이에요. 증류를 거듭할수록 풍미가 깎여 나가는데 한 번뿐이라, 원료의 향과 맛이 가장 많이 남아요.",
+      "stage": "distillation", "same_lines_under": ["korean_traditional"], "taste": {"sweetness": "mid", "body": "high"}, "aroma_strength": "high",
+      "aromas": {"unsaid": ["cereal", "fruit"]}
+     },
+     {
+      "key": "double_distillation", "ko": "2회 증류", "en": "Double distillation", "find": ["이중 증류"],
+      "on_labels": ["Double Distilled", "Twice Distilled", "Distilled Twice", "Double Distillation", "더블 디스틸드"],
+      "summary": "한 번 증류한 낮은 도수의 술을 다시 한 번 증류하는 방식이에요. 두 번째 증류에서 알코올이 더 올라가고 거친 성분이 일부 빠져서, 향은 남기면서 한결 정돈된 맛이 나와요.",
+      "stage": "distillation", "same_lines_under": ["korean_traditional"], "taste": {"sweetness": "mid", "body": "mid"},
+      "aromas": {"unsaid": ["fruit", "cereal"]}
+     },
+     {
+      "key": "triple_distillation", "ko": "3회 증류", "en": "Triple distillation", "find": ["삼중 증류"],
+      "on_labels": ["Triple Distilled", "Triple Distillation", "Distilled Three Times", "트리플 디스틸드"],
+      "summary": "증류를 세 번 거치는 방식이에요. 세 번째 증류에서 거칠고 떫은 성분이 더 빠지고 가벼운 향이 올라와서, 한결 부드럽고 가벼운 술이 돼요.",
+      "stage": "distillation", "taste": {"body": "low", "sweetness": "mid"}, "aromas": {"unsaid": ["floral", "fruit"]}
+     },
+     {
+      "key": "vacuum_distillation", "ko": "감압 증류", "en": "Vacuum distillation", "find": ["저온 감압 증류"], "on_labels": ["減圧蒸留", "減圧", "감압 증류", "저온 감압 증류"],
+      "summary": "증류기 안의 기압을 낮춰 낮은 온도에서 끓이는 방식이에요. 온도가 낮으니 무거운 잡미 성분이 덜 넘어와서, 가볍고 깔끔하며 잡맛이 적은 술이 돼요.",
+      "stage": "distillation", "same_lines_under": ["korean_traditional"], "taste": {"sweetness": "mid", "body": "low"}, "aroma_strength": "low",
+      "aromas": {"unsaid": ["fruit", "clean_character"]}
+     }
+    ]
+   },
+   {
+    "key": "blending", "ko": "블렌딩", "en": "Blending", "find": ["배합"],
+    "items": [
+     {
+      "key": "multi_cask_blend", "ko": "다중 캐스크 블렌드", "en": "Multi-cask blend", "find": ["배럴 블렌딩"],
+      "on_labels": ["Blended Malt", "Blended Scotch Whisky", "Blended Grain", "Double Cask", "Triple Cask", "블렌디드 몰트", "블렌디드 스카치", "더블 캐스크", "트리플 캐스크"],
+      "summary": "여러 통의 원액을 섞어 한 제품으로 만드는 방식이에요. 통마다 다른 색과 맛을 평균 내기 때문에, 해마다 같은 맛을 내고 균형이 잡힌 술이 돼요.",
+      "stage": "blending", "taste": {"sweetness": "mid", "body": "mid"}, "aroma_strength": "high",
+      "why": "서로 다른 성격의 오크통 원액을 조화롭게 섞어, 어느 한쪽 맛이 튀지 않고 단맛과 바디감이 둥글게 균형을 이뤄요."
+     },
+     {
+      "key": "small_batch", "ko": "스몰 배치", "en": "Small batch", "find": ["소량 배치"], "on_labels": ["Small Batch", "스몰 배치"],
+      "summary": "고른 통 몇 개만 섞어 만든 술이라는 표시예요. 다만 몇 통까지가 '소량'인지 정한 규정이 없어서, 생산자마다 뜻이 달라요.",
+      "stage": "blending", "same_lines_under": ["korean_traditional"], "taste": {"sweetness": "mid", "body": "mid"},
+      "aromas": {"unsaid": ["vanilla", "caramel"]}
+     }
+    ]
+   },
+   {
+    "key": "filtration", "ko": "여과", "en": "Filtration", "find": ["필터링"],
+    "items": [
+     {
+      "key": "chill_filtration", "ko": "냉각여과", "en": "Chill filtration", "find": ["칠 필터링"],
+      "summary": "병에 담기 전에 위스키를 5~10도로 차갑게 식혀 고운 필터로 거르는 공정이에요. 차가워지면 굳는 기름기 성분을 걸러 내기 때문에, 얼음이나 물을 넣어도 뿌옇게 흐려지지 않는 대신 진한 풍미와 질감의 결이 조금 줄어들어요.",
+      "stage": "filtration", "taste": {"body": "low", "sweetness": "mid"}, "aromas": {"unsaid": ["clean_character", "vanilla"]}
+     },
+     {
+      "key": "non_chill_filtered", "ko": "비냉각여과", "en": "Non-chill filtered", "find": ["논칠필터드"],
+      "on_labels": ["Non Chill Filtered", "Non-Chill Filtered", "Un-chillfiltered", "Unchillfiltered", "논칠필터드", "논 칠 필터드", "언칠필터드"],
+      "summary": "병에 담기 전 차갑게 식혀 걸러내는 냉각여과를 거치지 않는 방식이에요. 원액의 기름기와 향 성분이 그대로 남아서 질감이 더 기름지고 풍미가 풍부한 대신, 차가워지거나 물을 타면 뿌옇게 흐려질 수 있어요.",
+      "stage": "filtration",
+      "taste": {"body": "high", "sweetness": "mid", "finish_length": "high", "finish_character": "high", "spice": "mid"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["oily_character"]},
+      "why": "냉각 여과를 거치지 않아 지방산과 에스테르 같은 천연 오일 성분이 그대로 남아, 입안을 감싸는 진득하고 묵직한 질감과 깊은 여운을 줘요."
+     },
+     {
+      "key": "charcoal_filtration", "ko": "활성탄 여과", "en": "Charcoal filtration", "find": ["숯 여과"],
+      "on_labels": ["Charcoal Filtered", "Charcoal Mellowed", "Lincoln County Process", "Tennessee Whiskey", "차콜 필터드"],
+      "summary": "숯 층에 술을 통과시키거나 담가 두는 여과예요. 숯이 거친 성분을 빨아들여서, 한결 부드럽고 깔끔한 맛이 돼요.",
+      "stage": "filtration", "same_lines_under": ["korean_traditional", "sake"],
+      "taste": {"sweetness": "mid", "body": "low", "finish_character": "low", "spice": "low", "finish_length": "low"},
+      "aromas": {"unsaid": ["clean_character"]},
+      "why": "숯 여과(링컨 카운티 공정 등)로 잡미와 거친 성분을 걸러내 목넘김과 끝맛이 매우 부드럽고 깔끔해요."
+     },
+     {
+      "key": "unfiltered_claim", "ko": "무여과 표방", "en": "Unfiltered claim", "find": ["논필터드"],
+      "on_labels": ["Unfiltered", "Unfined & Unfiltered", "Unfined and Unfiltered", "無濾過", "Muroka", "언필터드", "무여과", "무로카"],
+      "summary": "거르지 않고 병에 담았다고 내세우는 표시예요. 고운 여과로 빠질 성분이 그대로 남아서 맛이 더 꽉 차지만, 병 바닥에 찌꺼기가 가라앉거나 살짝 흐릴 수 있어요.",
+      "stage": "filtration", "same_lines_under": ["wine", "sake", "korean_traditional"], "taste": {"body": "high", "sweetness": "mid"},
+      "aroma_strength": "low", "aromas": {"unsaid": ["yeast", "oily_character"]}
+     }
+    ]
+   },
+   {
+    "key": "bottling", "ko": "병입", "en": "Bottling", "find": ["패키징"],
+    "items": [
+     {
+      "key": "cask_strength", "ko": "캐스크 스트렝스", "en": "Cask strength", "find": ["배럴 프루프", "캐스크 스트렝쓰"],
+      "on_labels": ["Cask Strength", "Barrel Proof", "Barrel Strength", "Original Cask Strength", "Original Barrel Proof", "CS", "캐스크 스트렝스", "배럴 프루프"],
+      "summary": "통에서 꺼낸 술에 물을 거의 타지 않고 그대로 병에 담는 방식이에요. 보통 40% 안팎으로 묽히는 과정이 빠져서 도수가 50~60%대로 높고, 향과 맛이 그만큼 진하게 농축돼 있어요.",
+      "stage": "bottling", "same_lines_under": ["korean_traditional"],
+      "taste": {"sweetness": "high", "body": "high", "finish_length": "high", "finish_character": "high", "spice": "high"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["alcohol_aroma", "vanilla"]},
+      "why": "숙성 후 물을 타지 않고 오크통 도수 그대로 병입해, 원액 본연의 진득한 질감과 농축된 풍미, 강렬한 열감이 고스란히 전해져요."
+     }
+    ]
+   }
+  ],
+  "maturations": [
+   {
+    "key": "maturation_vessel", "ko": "숙성 용기", "en": "Maturation vessel", "find": ["숙성통"],
+    "items": [
+     {
+      "key": "wooden_cask", "ko": "목재 캐스크", "en": "Wooden cask", "find": ["나무통"],
+      "on_labels": ["Oak Aged", "Barrel Aged", "Cask Aged", "Aged in Oak", "Barrique", "樽熟成", "樽酒", "오크 숙성", "배럴 에이지드", "배럴 숙성", "캐스크 숙성"],
+      "summary": "나무통, 보통 오크통에 술을 담아 두는 숙성이에요. 나무 내음이 술로 녹아 나와 바닐라·카라멜·향신료 향이 더해지고, 틈으로 드는 적은 공기가 타닌을 부드럽게 해요.",
+      "stage": "maturation", "same_lines_under": ["wine", "sake", "korean_traditional"], "taste": {"sweetness": "mid", "body": "high"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["vanilla", "caramel", "spice"]},
+      "aromas_how": {"unsaid": "안쪽을 구운 나무통에서 숙성하는 동안 나무의 달콤하고 알싸한 기운이 배어든"}
+     },
+     {
+      "key": "bottle_ageing", "ko": "병 숙성", "en": "Bottle ageing", "find": ["병입 숙성"],
+      "on_labels": ["Bottle Aged", "Aged in Bottle", "Madurado en Vidrio", "Vintage Port", "병 숙성"],
+      "summary": "병에 담은 뒤에도 오래 두어 익히는 거예요. 공기 없이 천천히 숙성되며 거친 타닌이 부드러워지고, 상큼한 과일 향 대신 가죽·흙·버섯 같은 깊은 숙성 향이 생기며 침전물이 가라앉아요.",
+      "stage": "maturation", "same_lines_under": ["wine", "sake", "korean_traditional"], "taste": {"sweetness": "mid", "body": "mid"},
+      "aromas": {"unsaid": ["dried_fruit", "leather", "forest_floor"]},
+      "aromas_how": {"unsaid": "병에 담은 뒤 오래 숙성되면서 상큼한 과일 향은 잦아들고 깊고 묵직해진"}
+     }
+    ]
+   },
+   {
+    "key": "wood_species", "ko": "목재 종류", "en": "Wood species", "find": ["오크 종류"],
+    "items": [
+     {
+      "key": "oak_wood", "ko": "오크", "en": "Oak", "find": ["참나무"],
+      "on_labels": ["Oak", "Chêne", "Roble", "Oak Cask", "Oak Barrel", "오크", "오크통"],
+      "summary": "술통을 짜는 데 쓰는 참나무예요. 나무 속 성분이 바닐라 같은 향과 단 느낌, 타닌을 술에 주고, 결 사이로 드는 적은 공기가 술을 부드럽게 해요.",
+      "stage": "maturation", "same_lines_under": ["wine", "sake", "korean_traditional"], "taste": {"sweetness": "mid", "body": "high"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["vanilla", "spice"]}, "aromas_how": {"unsaid": "참나무로 만든 통에서 숙성하는 동안 나무 속 풍미가 우러난"}
+     },
+     {
+      "key": "american_oak", "ko": "아메리칸 오크", "en": "American oak", "find": ["미국산 오크"],
+      "on_labels": ["American Oak", "American White Oak", "Quercus alba", "Roble Americano", "아메리칸 오크"],
+      "summary": "미국산 참나무(화이트 오크)로 만든 통이에요. 유럽산 참나무에 비해 바닐라와 코코넛 같은 달콤한 내음을 내는 성질이 풍부하고, 나무에서 우러나는 떫은 기운은 부드러운 편이에요.",
+      "stage": "maturation", "same_lines_under": ["wine", "sake"],
+      "taste": {"sweetness": "high", "body": "mid", "finish_character": "low", "spice": "low", "finish_length": "mid"},
+      "aromas": {"unsaid": ["vanilla", "coconut", "spice", "oak"]},
+      "aromas_how": {
+       "unsaid": {"vanilla": "달콤한 바닐라·코코넛 내음이 풍부한 미국산 참나무 통에서 숙성하며 자연스럽게 밴", "coconut": "달콤한 바닐라·코코넛 내음이 풍부한 미국산 참나무 통에서 숙성하며 자연스럽게 밴", "spice": "미국산 참나무 통에서 숙성되면서 나무의 그윽한 내음이 밴", "oak": "미국산 참나무 통에서 숙성되면서 나무의 그윽한 내음이 밴"}
+      },
+      "why": "유러피언 오크보다 타닌은 적고 바닐린과 코코넛 뉘앙스를 내는 오크 락톤 성분이 풍부해, 부드러운 바닐라·꿀 같은 단맛이 잘 우러나요."
+     },
+     {
+      "key": "european_oak", "ko": "유러피언 오크", "en": "European oak", "find": ["유럽산 오크"],
+      "on_labels": ["European Oak", "French Oak", "Spanish Oak", "Limousin", "Tronçais", "Allier", "Nevers", "Vosges", "Quercus robur", "Quercus petraea", "Slavonian Oak", "Hungarian Oak", "프렌치 오크", "유러피언 오크"],
+      "summary": "프랑스·스페인 등 유럽산 참나무로 짠 통이에요. 결이 촘촘해 향이 은근하게 배고, 비단 같은 타닌과 향신료·구운 아몬드 같은 향을 줘요.",
+      "stage": "maturation", "same_lines_under": ["wine", "sake"],
+      "taste": {"sweetness": "mid", "body": "high", "finish_character": "high", "spice": "high", "finish_length": "high"},
+      "aromas": {"unsaid": ["spice", "oak"]},
+      "aromas_how": {
+       "unsaid": {"spice": "안쪽을 불에 구운 유럽산 참나무 통에서 알싸한 내음이 밴", "oak": "결이 촘촘한 유럽산 참나무 통에서 숙성되면서 나무의 그윽한 내음이 밴"}
+      },
+      "why": "아메리칸 오크보다 나무 결이 성기고 타닌과 향신료 성분이 많아, 묵직한 바디감과 건과일·정향 같은 깊은 우디 풍미를 만들어요."
+     },
+     {
+      "key": "mizunara_oak", "ko": "미즈나라 오크", "en": "Mizunara oak", "find": ["물참나무"],
+      "on_labels": ["Mizunara", "Mizunara Oak", "Mizunara Cask", "Japanese Oak", "ミズナラ", "水楢", "미즈나라", "미즈나라 캐스크"],
+      "summary": "일본산 물참나무(미즈나라)로 만든 통에서 숙성하는 방식이에요. 나무 특유의 향긋한 기운 덕분에 오래 숙성할수록 백단향(샌달우드)과 사찰의 향(인센스) 같은 고풍스러운 내음이 술에 깃들어요.",
+      "stage": "maturation", "same_lines_under": ["sake"],
+      "taste": {"sweetness": "mid", "body": "mid", "finish_character": "high", "spice": "mid", "finish_length": "high"},
+      "aromas": {"cask": ["sandalwood", "incense"]},
+      "aromas_how": {"cask": "일본산 물참나무 통에서 오래 숙성되면서 그윽한 향나무와 향신료 내음이 밴"},
+      "why": "일본 물참나무 특유의 향기 성분이 배어들어 백단향(샌달우드)과 침향 같은 동양적인 우디 아로마와 은은한 스파이스 뉘앙스를 내요."
+     }
+    ]
+   },
+   {
+    "key": "prior_fill", "ko": "이전 내용물", "en": "Prior fill", "find": ["시즈닝"],
+    "items": [
+     {
+      "key": "new_oak_cask", "ko": "새 오크통", "en": "New oak cask", "find": ["버진 오크"],
+      "on_labels": ["Virgin Oak", "New Oak", "New Charred Oak", "100% New Oak", "버진 오크", "뉴 오크"],
+      "summary": "한 번도 술을 담지 않은 새 오크통에서 숙성하는 방식이에요. 나무에 든 풍미가 아직 하나도 빠져나가지 않은 상태라, 바닐라와 나무 향이 술에 진하게 배어요",
+      "stage": "maturation", "same_lines_under": ["wine"],
+      "taste": {"body": "high", "sweetness": "high", "finish_character": "high", "spice": "high", "finish_length": "high"},
+      "aromas": {"cask": ["oak", "vanilla", "spice"]}, "always": ["oak", "vanilla"],
+      "aromas_how": {"cask": "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 배어든"},
+      "why": "한 번도 쓰지 않은 오크통이라 나무 속 바닐린과 목재 당분, 타닌이 가장 활발하게 우러나와 진한 바닐라·카라멜 단맛과 묵직한 바디를 만들어요."
+     },
+     {
+      "key": "ex_bourbon_cask", "ko": "버번 캐스크", "en": "Ex-bourbon cask", "find": ["버번 배럴"],
+      "on_labels": ["Bourbon Cask", "Bourbon Barrel", "Ex-Bourbon", "First Fill Bourbon", "Refill Bourbon", "버번 캐스크", "버번 배럴"],
+      "summary": "버번을 담았던 아메리칸 오크 통에서 숙성해 바닐라·꿀 같은 단 향이 배어요", "stage": "maturation", "same_lines_under": ["wine", "sake"],
+      "taste": {"body": "low", "sweetness": "high", "finish_character": "low", "spice": "low", "finish_length": "mid"},
+      "aroma_strength": "high", "aromas": {"cask": ["vanilla", "honey", "oak"]}, "always": ["vanilla"],
+      "aromas_how": {"cask": "안쪽을 불에 구워 버번을 담았던 오크통에서 숙성하며 나무의 달콤한 기운이 배어든"},
+      "why": "버번을 한 번 숙성한 아메리칸 오크통의 바닐린과 오크 락톤 성분이 우러나, 가볍고 깔끔한 바디감 속에 화사한 바닐라·꿀 단맛이 깃들어요."
+     },
+     {
+      "key": "ex_sherry_cask", "ko": "셰리 캐스크", "en": "Ex-sherry cask", "find": ["쉐리 캐스크"],
+      "on_labels": ["Sherry Cask", "Sherry Oak", "Sherry Wood", "Sherry Butt", "Oloroso", "PX", "Pedro Ximénez", "Fino", "Amontillado", "Manzanilla", "셰리 캐스크", "쉐리 캐스크", "셰리 오크", "셰리 우드", "올로로쏘", "올로로소", "페드로 히메네즈", "셰리 버트"],
+      "summary": "셰리 와인을 담아 두었던 오크통에 위스키 같은 술을 넣어 숙성하는 방식이에요. 통 나무에 깊이 스며 있던 셰리의 진한 풍미가 숙성하는 동안 술로 옮겨 와서, 건포도 같은 말린 과일 향과 달큰한 깊이가 더해져요.",
+      "stage": "maturation", "same_lines_under": ["wine", "sake"],
+      "taste": {"body": "high", "sweetness": "high", "finish_length": "high", "finish_character": "high", "spice": "mid"},
+      "aroma_strength": "high",
+      "aromas": {"cask": ["dried_fruit", "raisin", "dried_fig", "prune", "sherry", "spice"]},
+      "always": ["dried_fruit", "sherry"], "aromas_how": {"cask": "셰리 와인을 담아 두었던 오크통에서 숙성하는 동안 밴"},
+      "why": "셰리 와인이 배어 있던 유러피언·아메리칸 오크통에서 숙성되어 건포도·무화과·다크 초콜릿 같은 진한 단맛과 묵직한 질감이 배어들어요."
+     },
+     {
+      "key": "ex_wine_cask", "ko": "와인 캐스크", "en": "Ex-wine cask", "find": ["와인 배럴"],
+      "on_labels": ["Wine Cask", "Red Wine Cask", "Wine Cask Finish", "Sauternes Cask", "Amarone Cask", "Madeira Cask", "Marsala Cask", "Bordeaux Cask", "와인 캐스크", "레드 와인 캐스크", "소테른 캐스크", "아마로네 캐스크", "마데이라 캐스크"],
+      "summary": "와인을 담았던 통에서 숙성하거나 마무리하는 방식이에요. 통에 스며 있던 와인의 과일 풍미가 숙성하는 동안 술로 옮겨 와서 과일 향이 더해져요",
+      "stage": "maturation", "same_lines_under": ["sake", "korean_traditional"],
+      "taste": {"sweetness": "high", "body": "mid", "finish_character": "high", "spice": "mid", "finish_length": "high"},
+      "aromas": {"cask": ["berry"]},
+      "aromas_how": {"cask": "와인을 담았던 통에서 숙성하며 통에 스며 있던 붉은 과일 향이 우러난"},
+      "why": "레드·화이트 와인을 담았던 오크통에서 숙성되어 와인 특유의 베리류 과실 향과 은은한 산미·떫은맛 결이 원액에 스며들어요."
+     },
+     {
+      "key": "ex_port_cask", "ko": "포트 캐스크", "en": "Ex-port cask", "find": ["포트 와인 캐스크"],
+      "on_labels": ["Port Cask", "Port Pipe", "Port Wood", "Ruby Port Cask", "Tawny Port Cask", "포트 캐스크", "포트 파이프", "포트우드"],
+      "summary": "포트 와인을 담았던 통에 술을 옮겨 마저 숙성하는 마무리 과정이에요. 통 나무에 스며 있던 포트의 달큰한 붉은 과일 풍미가 숙성하는 동안 술로 옮겨 와서, 진한 붉은 과일 향이 더해져요",
+      "stage": "maturation", "same_lines_under": ["sake", "korean_traditional"],
+      "taste": {"sweetness": "high", "body": "high", "finish_character": "high", "spice": "mid", "finish_length": "high"},
+      "aromas": {"cask": ["berry", "plum", "chocolate"]}, "always": ["berry"],
+      "aromas_how": {"cask": "달콤하고 진한 포트 와인을 담았던 통에서 숙성하며 통에 스며 있던 향이 우러난"},
+      "why": "주정강화 와인인 포트 와인을 숙성했던 통이라 진한 붉은 베리 잼의 달콤함과 묵직하고 녹진한 바디감이 원액에 깊게 배어들어요."
+     },
+     {
+      "key": "ex_rum_cask", "ko": "럼 캐스크", "en": "Ex-rum cask", "find": ["럼 배럴"],
+      "on_labels": ["Rum Cask", "Rum Barrel", "Rum Finish", "Rum Cask Finish", "럼 캐스크", "럼 배럴"],
+      "summary": "럼을 담았던 통에서 숙성하거나 마무리하는 방식이에요. 통에 스며 있던 럼의 당밀과 열대 과일 풍미가 숙성하는 동안 술로 옮겨 와서 달콤한 향이 더해져요",
+      "stage": "maturation", "same_lines_under": ["sake"],
+      "taste": {"sweetness": "high", "body": "high", "finish_character": "high", "spice": "low", "finish_length": "mid"},
+      "aromas": {"cask": ["tropical_fruit", "brown_sugar"]},
+      "aromas_how": {"cask": "사탕수수로 만든 럼을 담았던 통에서 숙성하며 통에 배어 있던 달콤한 향이 우러난"},
+      "why": "사탕수수 증류주인 럼을 숙성했던 오크통 덕분에 흑설탕·당밀·바나나 같은 열대과일의 진한 단맛과 묵직한 질감이 배어들어요."
+     },
+     {
+      "key": "ex_rye_cask", "ko": "라이 캐스크", "en": "Ex-rye whiskey cask", "find": ["라이 위스키 캐스크", "rye barrel"],
+      "on_labels": ["Rye Cask", "Rye Barrel", "Ex-Rye", "American Rye Cask", "Rye Cask Finish", "라이 캐스크"],
+      "summary": "호밀 위스키를 담았던 통에서 숙성하거나 마무리하는 방식이에요. 통에 밴 호밀 위스키의 성분이 옮겨 와서, 후추·정향·계피 같은 톡 쏘는 향신료 향이 더해져요.",
+      "stage": "maturation",
+      "taste": {"sweetness": "low", "body": "mid", "finish_character": "low", "spice": "high", "finish_length": "mid"},
+      "aromas": {"unsaid": ["pepper", "cinnamon", "clove"]},
+      "aromas_how": {"unsaid": "매콤한 호밀 위스키를 담았던 오크통에서 숙성하며 나무 결에 배어 있던 알싸한 기운이 옮겨 온"},
+      "why": "라이 위스키 통 특유의 알싸한 향신료와 드라이한 허브 뉘앙스가 끝맛을 개운하게 정리해 줘요."
+     },
+     {
+      "key": "ex_beer_cask", "ko": "맥주 캐스크", "en": "Ex-beer cask", "find": ["IPA 캐스크", "스타우트 캐스크"],
+      "on_labels": ["IPA Cask", "Stout Cask", "Beer Cask", "Ale Cask", "Beer Cask Finish", "IPA Edition", "Stout Edition", "IPA 캐스크", "스타우트 캐스크", "비어 캐스크"],
+      "summary": "맥주를 담갔던 통에 위스키를 넣어 마무리하는 방식이에요. 보통 위스키 통에 맥주를 먼저 담가 배게 한 뒤 다시 위스키를 채우는데, IPA 통이면 홉의 상큼하고 쌉쌀한 향이 배고, 흑맥주(스타우트) 통이면 볶은 보리의 고소한 커피·초콜릿 향이 더해져요.",
+      "stage": "maturation",
+      "taste": {"sweetness": "mid", "body": "mid", "finish_character": "mid", "spice": "low", "finish_length": "mid"},
+      "aromas": {"unsaid": ["hop"]},
+      "aromas_how": {"unsaid": "맥주를 담았던 오크통에서 숙성하며 나무 결에 배어 있던 상큼하고 쌉쌀한 홉 내음이 우러난"},
+      "why": "스타우트나 IPA 등 맥주 통에서 온 볶은 맥아의 구수함이나 홉의 쌉싸름함이 적당한 여운을 남겨요."
+     },
+     {
+      "key": "ex_brandy_cask", "ko": "브랜디 캐스크", "en": "Ex-brandy cask", "find": ["코냑 캐스크"],
+      "on_labels": ["Cognac Cask", "Armagnac Cask", "Brandy Cask", "Cognac Cask Finish", "꼬냑 캐스크", "코냑 캐스크", "브랜디 캐스크"],
+      "summary": "꼬냑·아르마냑 같은 포도 증류주(브랜디)를 담았던 오크통에서 숙성하는 방식이에요. 나무 결에 배어 있던 농익은 과일과 꽃 풍미가 위스키로 옮겨 와 부드럽게 더해져요.",
+      "stage": "maturation", "same_lines_under": ["sake"],
+      "taste": {"sweetness": "high", "body": "mid", "finish_character": "high", "spice": "low", "finish_length": "high"},
+      "aromas": {"cask": ["dried_fruit"]},
+      "aromas_how": {"cask": "포도를 증류한 브랜디를 담았던 통에서 숙성하며 통에 배어 있던 향이 우러난"},
+      "why": "포도 증류주인 브랜디(꼬냑 등)가 배어 있던 통에서 숙성되어 잘 익은 포도·건과일의 화사한 단맛과 부드러운 과실 여운이 더해져요."
+     }
+    ]
+   },
+   {
+    "key": "vessel_treatment", "ko": "용기 처리", "en": "Vessel treatment", "find": ["배럴 처리"],
+    "items": [
+     {
+      "key": "toasted_cask", "ko": "토스팅 캐스크", "en": "Toasted cask", "find": ["토스트 오크"],
+      "on_labels": ["Toasted", "Toasted Oak", "Toasted Barrel", "Light Toast", "Medium Toast", "Heavy Toast", "토스티드", "토스티드 배럴"],
+      "summary": "통 안쪽을 불로 은근히 그을려 나무 내음을 변화시키는 처리예요. 그을린 정도에 따라 타닌이 줄고 바닐라·토피·모카 같은 구운 향이 생겨요.",
+      "stage": "maturation", "same_lines_under": ["wine"], "taste": {"sweetness": "mid", "body": "mid"},
+      "aromas": {"unsaid": ["toast", "vanilla", "toffee"]},
+      "aromas_how": {"unsaid": "안쪽을 불로 은근히 그을린 통에서 구수하게 구워진 나무 내음이 우러난"}
+     },
+     {
+      "key": "charred_cask", "ko": "차링 캐스크", "en": "Charred cask", "find": ["그을린 오크통"],
+      "on_labels": ["Charred", "Charred Oak", "New Charred Oak", "Heavily Charred", "차드 오크"],
+      "summary": "오크통 내부를 직화 불길로 강하게 태워 숯 층을 만드는 공정이에요. 숯 층이 거친 잡미를 걸러내고 불길에 구워진 나무 속 당분이 캐러멜처럼 변해 바닐라와 캐러멜 향, 진한 호박색을 더해줘요.",
+      "stage": "maturation",
+      "taste": {"sweetness": "high", "body": "high", "finish_character": "high", "spice": "mid", "finish_length": "high"},
+      "aromas": {"unsaid": ["caramel", "vanilla", "spice", "oak", "nutty"]},
+      "aromas_how": {
+       "unsaid": {"caramel": "안쪽을 불로 강하게 태운 오크통에서 달콤하게 그을린 나무 내음이 우러난", "vanilla": "안쪽을 불로 강하게 태운 오크통에서 달콤하게 그을린 나무 내음이 우러난", "spice": "안쪽을 불로 강하게 태운 오크통에서 달콤하게 그을린 나무 내음이 우러난", "oak": "안쪽을 불로 강하게 태운 오크통에서 달콤하게 그을린 나무 기운이 우러난", "nutty": "안쪽을 불로 강하게 태운 오크통에서 달콤하게 그을린 나무 내음이 우러난"}
+      },
+      "why": "오크통 안쪽을 불로 강하게 태워 목재 당분이 카라멜화되고 숯 층이 불순물을 걸러내어, 진한 카라멜·바닐라 단맛과 묵직한 질감을 내요."
+     }
+    ]
+   },
+   {
+    "key": "maturation_regime", "ko": "숙성 운용", "en": "Maturation regime", "find": ["숙성 방식"],
+    "items": [
+     {
+      "key": "cask_finishing", "ko": "캐스크 피니시", "en": "Cask finishing", "find": ["피니시 숙성"],
+      "on_labels": ["Finish", "Finished in", "Cask Finish", "Wood Finish", "Double Matured", "Double Wood", "피니시", "캐스크 피니시", "우드 피니시", "더블 우드"],
+      "summary": "한 통에서 숙성을 마친 원액을 다른 통으로 옮겨 짧게 더 숙성하는 방식이에요. 두 번째 통의 향이 위에 덧입혀져요",
+      "stage": "maturation", "same_lines_under": ["wine", "sake", "korean_traditional"],
+      "taste": {"body": "high", "sweetness": "high", "spice": "mid", "finish_length": "high"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["dried_fruit", "red_fruit"]},
+      "aromas_how": {"unsaid": "다른 술을 담았던 통으로 옮겨 한 번 더 숙성하면서 통의 향이 덧입혀진"},
+      "why": "기본 숙성을 마친 원액을 다른 종류의 오크통에 옮겨 추가 숙성함으로써, 기존 바탕 위에 새로운 과일·단맛 풍미와 무게감이 덧입혀져요."
+     },
+     {
+      "key": "single_cask_maturation", "ko": "단일 캐스크 숙성", "en": "Single-cask maturation", "find": ["싱글 배럴 숙성"],
+      "on_labels": ["Single Cask", "Single Barrel", "Cask No.", "Bottle No.", "싱글 캐스크", "싱글캐스크", "싱글 배럴", "싱글배럴"],
+      "summary": "여러 통을 섞지 않고 통 하나에서 나온 술만 병에 담는 방식이에요. 섞어서 고르게 만드는 과정이 없어서 그 통의 개성이 그대로 드러나고, 같은 이름이라도 통마다 맛이 달라요.",
+      "stage": "maturation", "same_lines_under": ["sake", "korean_traditional"],
+      "taste": {"sweetness": "mid", "body": "high", "finish_length": "high", "spice": "mid"},
+      "why": "여러 통을 섞어 희석하지 않고 단 하나의 오크통 원액만을 담아내어, 그 통이 가진 개성과 진한 농축미, 묵직한 질감이 선명해요."
+     }
+    ]
+   }
+  ]
+ },
+ "places": [
+  {
+   "key": "au", "ko": "호주", "en": "Australia",
+   "summary": "쉬라즈와 까베르네 소비뇽, 샤르도네를 중심으로 풍성한 과즙 맛의 와인을 빚는 남반구 대표 생산국이에요. 강렬한 햇살과 따뜻한 기후 덕에 과일 맛이 진하고 묵직한 와인이 많아요",
+   "places": [
+    {
+     "key": "au_new_south_wales", "ko": "뉴 사우스 웨일즈", "en": "New South Wales", "aliases": ["NSW", "뉴사우스웨일스"],
+     "summary": "시드니가 위치한 유서 깊은 주로, 헌터 밸리의 장기 숙성 세미용과 오렌지 지역의 서늘한 고지대 샤르도네까지 폭넓은 스타일을 선보여요",
+     "climate": "warm"
+    },
+    {"key": "au_sydney", "ko": "시드니", "en": "Sydney", "climate": null}
+   ]
+  },
+  {
+   "key": "ca", "ko": "캐나다", "en": "Canada",
+   "summary": "나이아가라 반도와 오카나간 밸리 등 서늘한 호수·계곡 지대를 품은 산지예요. 겨울 혹한에 나무에 매달린 채 얼어붙은 포도를 짜내 물기는 남기고 진한 단물만 받아 아이스와인을 빚어요.",
+   "places": [
+    {"key": "ca_calgary", "ko": "캘거리", "en": "Calgary", "aliases": ["Alberta", "앨버타", "AB"], "climate": null},
+    {"key": "ca_nova_scotia", "ko": "노바스코샤", "en": "Nova Scotia", "aliases": ["NS", "Glenville"], "climate": null},
+    {"key": "ca_quebec", "ko": "퀘벡", "en": "Quebec", "aliases": ["Québec", "QC", "Valleyfield"], "climate": null},
+    {
+     "key": "ca_manitoba", "ko": "매니토바", "en": "Manitoba", "aliases": ["MB"], "climate": null,
+     "places": [
+      {"key": "ca_gimli", "ko": "김리", "en": "Gimli", "climate": null}
+     ]
+    }
+   ]
+  },
+  {
+   "key": "cn", "ko": "중국", "en": "China",
+   "summary": "쓰촨성 등을 중심으로 대규모 싱글 몰트 증류소가 잇달아 들어서며 빠르게 성장 중인 신흥 위스키 산지예요. 온화하고 습한 기후 덕에 숙성이 빠르고 다양한 와인·셰리 통 마무리를 적극 활용해요.",
+   "places": [
+    {
+     "key": "cn_sichuan", "ko": "쓰촨성", "en": "Sichuan", "aliases": ["쓰촨", "사천", "四川"],
+     "summary": "분지 특유의 습윤한 기후와 풍부한 수자원을 바탕으로 라이저우 등 대형 증류소가 자리 잡으며 중국 싱글 몰트의 중심지로 떠오른 지역이에요.",
+     "climate": "moderate"
+    },
+    {
+     "key": "cn_fujian", "ko": "푸젠성", "en": "Fujian", "aliases": ["푸젠", "복건", "福建"],
+     "summary": "중국 남동부 해안 지역으로, 최근 블렌디드 및 하이볼용 위스키 병입과 신규 증류소 투자가 활발하게 이루어지고 있어요.",
+     "climate": "warm"
+    }
+   ]
+  },
+  {
+   "key": "de", "ko": "독일", "en": "Germany", "aliases": ["Deutschland"],
+   "summary": "서늘한 북방 한계선에서 리슬링 화이트 와인과 스파클링 와인(젝트)을 빚는 나라예요. 포도가 천천히 익어 달지 않은 드라이부터 꿀처럼 단 스위트까지 다양한 스타일을 선보여요.",
+   "places": [
+    {"key": "de_brandenburg", "ko": "브란덴부르크", "en": "Brandenburg", "climate": null},
+    {"key": "de_harz", "ko": "하르츠", "en": "Harz", "summary": "독일 중북부 하르츠 산맥 자락에 위치한 지역으로, 맑은 산악 용천수와 다양한 와인 캐스크를 활용한 개성 있는 독일 싱글 몰트를 생산해요.", "climate": "cool"}
+   ]
+  },
+  {
+   "key": "dk", "ko": "덴마크", "en": "Denmark", "aliases": ["Danmark"],
+   "summary": "현지에서 기른 호밀과 보리를 바닥에 펼쳐 싹을 틔우고 이탄(피트)과 들꽃으로 훈연하는 등 독창적인 북유럽 크래프트 위스키로 주목받는 산지예요.",
+   "places": [
+    {"key": "dk_stauning", "ko": "스타우닝", "en": "Stauning", "climate": null}
+   ]
+  },
+  {
+   "key": "fi", "ko": "핀란드", "en": "Finland", "aliases": ["Suomi"],
+   "summary": "북유럽의 서늘한 기후와 깨끗한 물, 현지 호밀(라이)을 주원료로 삼아 알싸하고 구수한 북유럽 스타일 라이·몰트 위스키를 빚는 산지예요.",
+   "places": [
+    {"key": "fi_isokyro", "ko": "이소퀴뢰", "en": "Isokyrö", "climate": null}
+   ]
+  },
+  {
+   "key": "fr", "ko": "프랑스", "en": "France",
+   "summary": "보르도, 부르고뉴, 샹파뉴 등 다양한 와인과 코냑 브랜디를 빚는 나라예요. 지역별 품종과 제조법을 법으로 정해 두어 산지 개성이 뚜렷해요",
+   "places": [
+    {
+     "key": "fr_cognac", "ko": "꼬냑", "en": "Cognac", "aliases": ["코냑", "Charente", "샤랑트", "Alfred Giraud"],
+     "summary": "프랑스 서부 샤랑트 지역의 석회질 산지예요. 위니 블랑 포도 와인을 전통 구리 솥(단식 증류기)으로 두 번 증류해 프렌치 오크통에 숙성한 브랜디를 빚어요.",
+     "climate": null
+    },
+    {"key": "fr_brittany", "ko": "브르타뉴", "en": "Brittany", "aliases": ["Bretagne", "Armorik", "Lannion"], "climate": null}
+   ]
+  },
+  {
+   "key": "gb", "ko": "영국", "en": "United Kingdom", "aliases": ["UK", "Great Britain"], "summary": "서늘한 해양성 기후를 지닌 와인 산지예요. 쨍한 산미의 스파클링 와인이 대표적이에요.",
+   "places": [
+    {
+     "key": "gb_scotland", "ko": "스코틀랜드", "en": "Scotland",
+     "summary": "스카치 위스키의 고향이에요. 서늘한 기후 속에서 천천히 오크통 숙성을 거치며, 지역과 증류소마다 피트를 쓰는 방식이 달라 가볍고 달콤한 몰트부터 강렬한 스모키 위스키까지 폭넓게 나와요",
+     "climate": null,
+     "places": [
+      {
+       "key": "gb_campbeltown", "ko": "캠벨타운", "en": "Campbeltown", "aliases": ["Campbelltown"],
+       "summary": "스코틀랜드 서남부 반도 끝 항구 마을로 옛 위스키 수도예요. 스프링뱅크 등 유서 깊은 증류소들이 바닷바람을 품은 짭조름한 소금기, 기름지듯 매끄러운 질감, 은은한 스모키함의 위스키를 생산해요.",
+       "climate": null
+      },
+      {
+       "key": "gb_highland", "ko": "하이랜드", "en": "Highland", "aliases": ["Highlands"],
+       "summary": "스코틀랜드 북부의 거대한 산악 산지예요. 면적이 넓어 지역마다 스타일이 다르며, 풋풋한 꽃과 과일 향의 가벼운 몰트부터 바닷가 풍미의 묵직하고 스모키한 위스키까지 고루 나와요",
+       "climate": null,
+       "places": [
+        {"key": "gb_pitlochry", "ko": "피트로크리", "en": "Pitlochry", "climate": null},
+        {"key": "gb_tain", "ko": "테인", "en": "Tain", "climate": null},
+        {"key": "gb_oban", "ko": "오반", "en": "Oban", "climate": null},
+        {"key": "gb_wick", "ko": "윅", "en": "Wick", "climate": null},
+        {"key": "gb_brora", "ko": "브로라", "en": "Brora", "climate": null}
+       ]
+      },
+      {
+       "key": "gb_islay", "ko": "아일라", "en": "Islay", "aliases": ["아일라섬", "아일레이", "Isle of Islay"],
+       "summary": "스코틀랜드 서부 해안의 이탄(피트) 습지가 많은 섬이에요. 맥아를 피트 연기로 말려 소독약, 요오드, 모닥불 탄내와 바닷바람 풍미의 위스키를 빚어요",
+       "climate": null
+      },
+      {
+       "key": "gb_lowland", "ko": "로우랜드", "en": "Lowland", "aliases": ["Lowlands", "로랜드"],
+       "summary": "스코틀랜드 남부의 완만한 평야 지대예요. 전통적으로 피트를 거의 쓰지 않고 가볍게 증류하여, 싱그러운 풀잎과 꽃, 은은한 시트러스 향의 섬세하고 부드러운 위스키가 주로 나와요",
+       "climate": null,
+       "places": [
+        {"key": "gb_girvan", "ko": "거번", "en": "Girvan", "climate": null}
+       ]
+      },
+      {
+       "key": "gb_speyside", "ko": "스페이사이드", "en": "Speyside", "aliases": ["스페이 사이드"],
+       "summary": "스코틀랜드 북동부 스페이강 유역으로, 싱글 몰트 증류소의 절반 이상이 밀집한 중심지예요. 피트를 절제하고 사과와 배, 바닐라, 꿀 향이 풍성한 화사하고 부드러운 위스키가 주로 나와요",
+       "climate": null,
+       "places": [
+        {"key": "gb_dufftown", "ko": "더프타운", "en": "Dufftown", "climate": null},
+        {"key": "gb_rothes", "ko": "로세스", "en": "Rothes", "climate": null},
+        {"key": "gb_keith", "ko": "키스", "en": "Keith", "climate": null},
+        {"key": "gb_elgin", "ko": "엘긴", "en": "Elgin", "climate": null},
+        {"key": "gb_aberlour", "ko": "아벨라워", "en": "Aberlour", "aliases": ["Charlestown of Aberlour"], "climate": null},
+        {"key": "gb_craigellachie", "ko": "크레이겔라키", "en": "Craigellachie", "climate": null}
+       ]
+      },
+      {"key": "gb_fife", "ko": "파이프", "en": "Fife", "climate": null},
+      {
+       "key": "gb_islands", "ko": "아일랜즈", "en": "Islands", "aliases": ["스코틀랜드 섬 지역", "Scottish Islands"], "climate": null,
+       "places": [
+        {"key": "gb_isle_of_raasay", "ko": "라세이", "en": "Isle of Raasay", "aliases": ["Raasay"], "climate": null},
+        {"key": "gb_isle_of_harris", "ko": "해리스", "en": "Isle of Harris", "aliases": ["Lewis and Harris", "Outer Hebrides"], "climate": null},
+        {
+         "key": "gb_arran", "ko": "아란", "en": "Arran", "aliases": ["아란섬", "Isle of Arran"],
+         "summary": "스코틀랜드 서쪽 바다의 온화한 섬 산지예요. 피트를 절제하고 맑은 원액을 살려, 시트러스와 바닐라, 사과의 산뜻하고 화사한 향이 앞서는 싱글 몰트가 나와요",
+         "climate": null
+        },
+        {
+         "key": "gb_jura", "ko": "주라", "en": "Jura", "aliases": ["주라섬", "Isle of Jura"],
+         "summary": "아일라섬 바로 옆에 위치한 고요한 섬 산지예요. 피트 사용을 줄여 은은하고 부드러운 단맛 위에 바다 내음과 연기 향을 가볍게 얹은 싱글 몰트를 만들어요",
+         "climate": null
+        },
+        {
+         "key": "gb_mull", "ko": "멀", "en": "Mull", "aliases": ["멀섬", "Isle of Mull", "Tobermory"],
+         "summary": "스코틀랜드 서부 바다의 섬으로 토버모리 증류소가 있어요. 피트를 쓰지 않은 과일 향의 부드러운 몰트와, 피트를 듬뿍 써서 훈연 향이 짙은 몰트를 함께 빚어내요",
+         "climate": null
+        },
+        {
+         "key": "gb_skye", "ko": "스카이", "en": "Skye", "aliases": ["스카이섬", "Isle of Skye"],
+         "summary": "거친 파도와 바위가 어우러진 북서부 섬으로 탈리스커 증류소가 자리 잡고 있어요. 피트 연기 향과 짭조름한 바다 내음, 후추처럼 톡 쏘는 스파이시함이 도드라지는 위스키를 만들어요",
+         "climate": null
+        },
+        {
+         "key": "gb_orkney", "ko": "오크니", "en": "Orkney", "aliases": ["오크니섬", "Orkney Islands", "Kirkwall"],
+         "summary": "스코틀랜드 북단 군도로 하이랜드 파크와 스캐파 증류소가 있어요. 나무 대신 헤더 꽃이 묻힌 피트를 써서 달콤한 꿀 향과 부드럽고 그윽한 연기 향이 조화로운 위스키를 빚어요",
+         "climate": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": "gb_england", "ko": "잉글랜드", "en": "England",
+     "aliases": ["English", "잉글리시", "English Wine", "English Regional", "잉글리시 리저널", "English Regional Wine"],
+     "climate": null,
+     "places": [
+      {"key": "gb_london", "ko": "런던", "en": "London", "climate": null},
+      {"key": "gb_warwickshire", "ko": "워릭셔", "en": "Warwickshire", "climate": null},
+      {"key": "gb_yorkshire", "ko": "요크셔", "en": "Yorkshire", "aliases": ["Filey Bay"], "climate": null},
+      {"key": "gb_cotswolds", "ko": "코츠월드", "en": "Cotswolds", "aliases": ["Stourton"], "climate": null},
+      {"key": "gb_cumbria", "ko": "컴브리아", "en": "Cumbria", "aliases": ["Lake District", "The Lakes"], "climate": null}
+     ]
+    },
+    {"key": "gb_norfolk", "ko": "노퍽", "en": "Norfolk", "climate": null},
+    {
+     "key": "gb_wales", "ko": "웨일스", "en": "Wales",
+     "aliases": ["North Wales", "Welsh", "웰시", "Welsh Wine", "Welsh Regional", "웰시 리저널", "Welsh Regional Wine"],
+     "climate": null,
+     "places": [
+      {"key": "gb_penderyn", "ko": "펜더린", "en": "Penderyn", "aliases": ["Gwynedd", "귀네드", "Brecon Beacons"], "climate": null}
+     ]
+    },
+    {
+     "key": "gb_northern_ireland", "ko": "북아일랜드", "en": "Northern Ireland", "climate": null,
+     "places": [
+      {"key": "gb_county_antrim", "ko": "앤트림", "en": "County Antrim", "aliases": ["Antrim", "Bushmills"], "climate": null},
+      {"key": "gb_county_down", "ko": "다운", "en": "County Down", "aliases": ["Down"], "climate": null},
+      {"key": "gb_belfast", "ko": "벨파스트", "en": "Belfast", "climate": null}
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ie", "ko": "아일랜드", "en": "Ireland", "aliases": ["Éire", "Republic of Ireland"],
+   "summary": "싹 틔우지 않은 보리를 섞어 단식 증류기로 3회 증류하는 아이리시 위스키의 고향이에요. 피트 없이 매끄럽고 부드러운 질감과 사과, 꿀 향이 특징이에요",
+   "places": [
+    {"key": "ie_louth", "ko": "라우스", "en": "County Louth", "aliases": ["Louth", "Dundalk"], "climate": null},
+    {"key": "ie_county_cork", "ko": "코크", "en": "County Cork", "aliases": ["Cork", "Midleton"], "climate": null},
+    {"key": "ie_dublin", "ko": "더블린", "en": "Dublin", "aliases": ["County Dublin"], "climate": null},
+    {"key": "ie_county_offaly", "ko": "오팔리", "en": "County Offaly", "aliases": ["Offaly", "Tullamore"], "climate": null},
+    {"key": "ie_county_westmeath", "ko": "웨스트미스", "en": "County Westmeath", "aliases": ["Westmeath", "Kilbeggan"], "climate": null},
+    {"key": "ie_county_kerry", "ko": "케리", "en": "County Kerry", "aliases": ["Kerry", "Dingle"], "climate": null},
+    {"key": "ie_county_mayo", "ko": "메이요", "en": "County Mayo", "aliases": ["Mayo"], "climate": null},
+    {"key": "ie_county_donegal", "ko": "도네갈", "en": "County Donegal", "aliases": ["Donegal"], "climate": null},
+    {"key": "ie_county_wicklow", "ko": "위클로", "en": "County Wicklow", "aliases": ["Wicklow"], "climate": null},
+    {"key": "ie_county_meath", "ko": "미스", "en": "County Meath", "aliases": ["Meath", "Slane"], "climate": null},
+    {"key": "ie_county_waterford", "ko": "워터포드", "en": "County Waterford", "aliases": ["Waterford"], "climate": null},
+    {
+     "key": "ie_county_tipperary", "ko": "티퍼레리", "en": "County Tipperary", "aliases": ["Tipperary"],
+     "summary": "아일랜드 중남부의 비옥한 평야 지역으로, 지역 보리와 지하수를 활용해 소규모로 정성껏 빚는 크래프트 아이리시 싱글 몰트 위스키를 생산해요.",
+     "climate": "cool"
+    }
+   ]
+  },
+  {
+   "key": "in", "ko": "인도", "en": "India",
+   "summary": "고원 지대를 중심으로 와인을 생산하는 나라예요. 서늘한 밤 기온 덕에 상큼한 화이트와 스파클링, 레드가 나와요.",
+   "places": [
+    {
+     "key": "in_goa", "ko": "고아", "en": "Goa", "aliases": ["Paul John"],
+     "summary": "인도 서부 해안 휴양지로 폴 존(Paul John) 증류소가 있어요. 히말라야 기슭에서 자란 6줄 보리를 고온 다습한 기후에서 숙성해 꿀과 오크 향이 진한 위스키를 만들어요.",
+     "climate": null
+    },
+    {"key": "in_bengaluru", "ko": "벵갈루루", "en": "Bengaluru", "aliases": ["Bangalore", "Karnataka", "Amrut"], "climate": null},
+    {"key": "in_haryana", "ko": "하리아나", "en": "Haryana", "aliases": ["Indri"], "climate": null}
+   ]
+  },
+  {
+   "key": "jp", "ko": "일본", "en": "Japan", "aliases": ["日本", "Nippon"],
+   "summary": "쌀을 깎아 누룩곰팡이로 발효하는 사케와 맥아·곡물 위스키를 만드는 나라예요. 쌀을 많이 깎을수록 잡맛이 줄고 과일 향이 도드라져요.",
+   "places": [
+    {
+     "key": "jp_hokkaido", "ko": "홋카이도", "en": "Hokkaido", "aliases": ["Hokkaido Prefecture", "北海道"],
+     "summary": "일본 최북단의 서늘하고 맑은 자연환경을 지닌 산지예요. 깨끗한 사케와 함께 서늘한 기후를 살린 피노 누아와 샤르도네 와인을 빚어요.",
+     "climate": "moderate",
+     "places": [
+      {"key": "jp_akkeshi", "ko": "앗케시", "en": "Akkeshi", "aliases": ["厚岸"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_hyogo", "ko": "효고현", "en": "Hyogo", "aliases": ["효고", "Hyogo Prefecture", "兵庫県"],
+     "summary": "세토내해 바닷가의 아카시 증류소(에이가시마 주조)가 자리한 산지로, 온화한 해풍 속에서 오크통 숙성을 거쳐 부드럽고 화사한 위스키를 생산해요.",
+     "climate": "moderate",
+     "places": [
+      {
+       "key": "jp_akashi", "ko": "아카시시", "en": "Akashi", "aliases": ["아키시시", "明石", "아카시"],
+       "summary": "세토내해 바닷가 도시로 오래된 사케 양조장과 화이트 오크 증류소가 함께 자리하여 바닷바람을 품은 몰트 위스키와 사케를 빚어요",
+       "climate": null
+      }
+     ]
+    },
+    {
+     "key": "jp_kagoshima", "ko": "가고시마현", "en": "Kagoshima", "aliases": ["가고시마", "Kagoshima Prefecture", "鹿児島県"],
+     "summary": "일본 규슈 남단의 온화한 해안 산지로, 화산재 토양의 맑은 지하수와 따뜻한 기후를 살려 숙성이 빠르고 과일 향과 나무 내음이 화사한 싱글 몰트 위스키를 빚어요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_mars_tsunuki", "ko": "마르스 츠누키", "en": "Mars Tsunuki", "aliases": ["津貫", "Minamisatsuma"], "climate": null},
+      {"key": "jp_kanosuke", "ko": "카노스케", "en": "Kanosuke", "aliases": ["嘉之助", "Hioki"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_miyagi", "ko": "미야기현", "en": "Miyagi", "aliases": ["Miyagi Prefecture", "宮城県", "미야기"],
+     "summary": "일본 도호쿠의 맑은 계곡과 숲을 품은 산지로, 닛카의 미야기쿄 증류소가 자리해 화사한 과일 향과 부드러운 몰트 위스키를 빚어요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_miyagikyo", "ko": "미야기쿄", "en": "Miyagikyo", "aliases": ["宮城峡", "Sendai"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_nagano", "ko": "나가노현", "en": "Nagano", "aliases": ["Nagano Prefecture", "長野県", "나가노"],
+     "summary": "일본 알프스에 둘러싸인 고랭지 산지예요. 맑은 물과 혹한의 날씨 덕에 저온 장기 발효 사케가 발달하여 결이 곱고 깨끗해요",
+     "climate": null,
+     "places": [
+      {"key": "jp_mars_shinshu", "ko": "마르스 신슈", "en": "Mars Shinshu", "aliases": ["駒ヶ岳", "Komagatake", "Miyada"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_okinawa", "ko": "오키나와현", "en": "Okinawa", "aliases": ["Okinawa Prefecture", "沖縄県", "오키나와"],
+     "summary": "아열대 섬의 고온 다습한 기후를 살려 오크통 숙성이 빠르게 진행되는 산지로, 진한 나무 풍미와 열대과일·흑설탕 같은 달큰한 위스키를 생산해요.",
+     "climate": null
+    },
+    {
+     "key": "jp_osaka", "ko": "오사카부", "en": "Osaka", "aliases": ["Osaka Prefecture", "大阪府", "오사카"],
+     "summary": "오사카와 교토 경계의 안개 잦은 야마자키 계곡을 품은 산지로, 일본 최초의 몰트 증류소인 야마자키 증류소가 자리해 깊고 우아한 싱글 몰트를 빚어요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_yamazaki", "ko": "야마자키", "en": "Yamazaki", "aliases": ["山崎", "Shimamoto"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_saitama", "ko": "사이타마현", "en": "Saitama", "aliases": ["Saitama Prefecture", "埼玉県", "사이타마"],
+     "summary": "치치부 산맥의 맑은 지하수를 쓰는 산지로, 치치부 위스키 증류소와 함께 가볍고 부드러운 사케를 빚는 곳이에요",
+     "climate": null,
+     "places": [
+      {"key": "jp_chichibu", "ko": "치치부", "en": "Chichibu", "aliases": ["秩父"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_shiga", "ko": "시가현", "en": "Shiga", "aliases": ["Shiga Prefecture", "滋賀県", "시가"],
+     "summary": "일본 비와호 호숫가의 온화한 산지로, 일본에서 가장 작은 규모의 나가하마 증류소가 자리해 개성 있는 블렌디드 몰트와 싱글 몰트 위스키를 빚어요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_nagahama", "ko": "나가하마", "en": "Nagahama", "aliases": ["長浜"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_shizuoka", "ko": "시즈오카현", "en": "Shizuoka", "aliases": ["Shizuoka Prefecture", "静岡県", "시즈오카", "静岡"],
+     "summary": "후지산 기슭의 맑은 눈 녹은 지하수와 서늘한 숲속 환경을 바탕으로, 기린 후지 고텐바 증류소와 시즈오카 증류소 등이 맑고 화사한 일본 위스키를 생산해요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_gotemba", "ko": "고텐바", "en": "Gotemba", "aliases": ["御殿場", "Fuji Gotemba"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_toyama", "ko": "도야마현", "en": "Toyama", "aliases": ["Toyama Prefecture", "富山県", "도야마"],
+     "summary": "일본 다테야마 연봉의 눈 녹은 물이 흐르는 산지로, 사부로마루 증류소가 주물 솥 증류기와 강한 피트 맥아를 사용해 스모키하고 묵직한 위스키를 빚어요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_saburomaru", "ko": "사부로마루", "en": "Saburomaru", "aliases": ["三郎丸", "Tonami"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_yamanashi", "ko": "야마나시현", "en": "Yamanashi", "aliases": ["Yamanashi Prefecture", "山梨県", "야마나시"],
+     "summary": "후지산 북쪽 산지로 일본 와인의 수도예요. 일본 고유 청포도 고슈(甲州)로 빚어 은은한 유자 향과 맑고 섬세한 산미의 화이트 와인을 생산해요",
+     "climate": "moderate",
+     "places": [
+      {"key": "jp_hakushu", "ko": "하쿠슈", "en": "Hakushu", "aliases": ["白州", "Hokuto"], "climate": null}
+     ]
+    },
+    {"key": "jp_oita", "ko": "오이타현", "en": "Oita", "aliases": ["Oita Prefecture", "大分県", "오이타"], "climate": null},
+    {"key": "jp_hiroshima", "ko": "히로시마현", "en": "Hiroshima", "aliases": ["Hiroshima Prefecture", "広島県", "히로시마"], "climate": null}
+   ]
+  },
+  {
+   "key": "kr", "ko": "한국", "en": "Korea", "aliases": ["South Korea", "Republic of Korea", "대한민국"],
+   "summary": "쌀과 전통 누룩으로 빚는 막걸리·약주·청주와 이를 증류한 소주가 중심인 나라예요. 누룩 발효를 거치며 곡물 본연의 구수함과 은은한 단맛, 산뜻한 과일 발효 향이 조화롭게 어우러져요",
+   "places": [
+    {
+     "key": "kr_gyeonggido", "ko": "경기도", "en": "Gyeonggido",
+     "aliases": ["경기", "Gyeonggi-do", "Gyeonggi", "Gyeonggi Province"],
+     "summary": "서울을 둘러싼 지역으로, 이천·여주·김포 등 비옥한 곡창지대 쌀을 바탕으로 품질 높은 생막걸리와 약주, 깔끔한 증류식 소주 양조장이 모여 있어요",
+     "climate": "moderate",
+     "places": [
+      {
+       "key": "kr_namyangju", "ko": "남양주시", "en": "Namyangju", "aliases": ["남양주", "Namyangju-si"],
+       "summary": "북한강과 산자락이 어우러져 사계절 일교차가 뚜렷한 경기 동부 산지예요. 기후의 계절 변화를 살려 오크통에서 숙성하는 한국 싱글 몰트 위스키를 빚어요",
+       "climate": null,
+       "places": [
+        {"key": "kr_hwado", "ko": "화도읍", "en": "Hwado", "aliases": ["화도", "기원"], "climate": null}
+       ]
+      }
+     ]
+    },
+    {
+     "key": "kr_jejudo", "ko": "제주도", "en": "Jejudo", "aliases": ["제주", "Jeju-do", "Jeju Island", "제주특별자치도"],
+     "summary": "벼농사가 귀한 화산섬 지형이라 차조(좁쌀)로 빚는 오메기술과 이를 전통 소주 내리는 솥(소줏고리)으로 증류한 고소리술이 전해져요. 곡물의 구수함과 묵직한 바디감이 돋보여요.",
+     "climate": null,
+     "places": [
+      {
+       "key": "kr_jeju", "ko": "제주시", "en": "Jeju", "aliases": ["Jeju-si"],
+       "summary": "제주 화산섬에서 기른 차조(좁쌀)와 맑은 화산 암반수로 빚은 전통 오메기술 계열 약주와 탁주가 나와요. 곡물 맛이 묵직하고 구수한 뒷맛을 남겨요",
+       "climate": null,
+       "places": [
+        {"key": "kr_jocheon", "ko": "조천읍", "en": "Jocheon", "aliases": ["조천"], "climate": null}
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "mx", "ko": "멕시코", "en": "Mexico", "aliases": ["México"],
+   "summary": "토착 옥수수 품종을 주원료로 삼고 따뜻한 고원 기후에서 오크통 숙성을 거쳐 구수한 옥수수 단맛과 향신료 풍미가 돋보이는 크래프트 위스키를 생산해요.",
+   "places": [
+    {"key": "mx_jilotepec", "ko": "힐로테펙", "en": "Jilotepec", "climate": null},
+    {"key": "mx_state_of_mexico", "ko": "멕시코주", "en": "Estado de México", "aliases": ["State of Mexico"], "climate": null}
+   ]
+  },
+  {"key": "nl", "ko": "네덜란드", "en": "Netherlands", "aliases": ["Nederland", "Holland"], "summary": "다양한 오크통 숙성으로 고소하고 깊은 풍미의 위스키를 만드는 나라예요."},
+  {
+   "key": "np", "ko": "네팔", "en": "Nepal",
+   "summary": "히말라야의 맑은 빙하수와 스코틀랜드산 몰트 원액을 블렌딩해 부드러운 위스키를 만드는 남아시아 산지예요. 현지 대표 브랜드인 올드 더바(Old Durbar)를 중심으로 독자적인 시장을 형성하고 있어요.",
+   "places": [
+    {"key": "np_kathmandu", "ko": "카트만두", "en": "Kathmandu", "summary": "히말라야 산맥과 인접한 네팔의 수도로, 맑은 히말라야 수자원과 스카치 몰트 원액을 블렌딩한 현지 대표 위스키가 생산돼요.", "climate": "moderate"}
+   ]
+  },
+  {"key": "se", "ko": "스웨덴", "en": "Sweden", "aliases": ["Sverige"], "summary": "깨끗한 겨울 밀과 청정수를 바탕으로 잡미 없이 부드럽게 걸러낸 프리미엄 보드카와 북유럽 위스키를 생산해요"},
+  {
+   "key": "tw", "ko": "대만", "en": "Taiwan", "aliases": ["타이완", "台湾"],
+   "summary": "카발란(Kavalan) 증류소로 전 세계를 놀라게 한 위스키 산지예요. 아열대 기후의 빠른 숙성을 살려 망고, 파인애플 등 농익은 열대과일 향의 싱글 몰트를 빚어요",
+   "places": [
+    {"key": "tw_yilan", "ko": "이란", "en": "Yilan", "aliases": ["宜蘭", "Kavalan"], "climate": null},
+    {"key": "tw_nantou", "ko": "난터우", "en": "Nantou", "aliases": ["南投", "Omar"], "climate": null}
+   ]
+  },
+  {
+   "key": "us", "ko": "미국", "en": "United States", "aliases": ["USA", "US", "United States of America"],
+   "summary": "캘리포니아와 워싱턴의 진한 와인부터 켄터키 버번 위스키까지 다채로운 술을 빚는 나라예요. 볕이 좋은 와인은 과일 맛이 농밀하고, 불에 그을린 새 오크통에 숙성하는 버번은 진한 바닐라와 캐러멜 향을 내요",
+   "places": [
+    {
+     "key": "us_california", "ko": "캘리포니아", "en": "California", "aliases": ["CA"],
+     "summary": "미국 와인의 80% 이상을 생산하는 태평양 연안 산지예요. 풍부한 일조량과 해안 안개 속에서 카베르네 소비뇽과 샤르도네 등을 주로 빚어요",
+     "climate": "warm",
+     "places": [
+      {
+       "key": "us_mendocino_county", "ko": "멘도치노 카운티", "en": "Mendocino County", "aliases": ["멘도시노 카운티"],
+       "summary": "캘리포니아 북부 해안의 친환경 와인 산지예요. 바다 쪽 앤더슨 밸리의 서늘한 피노 누아부터 내륙의 오래된 카리냥 레드까지 다채롭게 나와요",
+       "climate": "warm",
+       "places": [
+        {"key": "us_ukiah", "ko": "유카이아", "en": "Ukiah", "climate": null}
+       ]
+      }
+     ]
+    },
+    {
+     "key": "us_kentucky", "ko": "켄터키", "en": "Kentucky", "aliases": ["캔터키", "KY"],
+     "summary": "미국 버번 위스키의 본고장이에요. 석회암 지반을 통과한 맑은 물과 옥수수를 주원료로 증류한 뒤, 안쪽을 불에 태운 새 아메리칸 오크통에서 숙성해 짙은 캐러멜과 바닐라 향을 풍겨요.",
+     "climate": null,
+     "places": [
+      {"key": "us_bardstown", "ko": "바즈타운", "en": "Bardstown", "climate": null},
+      {"key": "us_louisville", "ko": "루이빌", "en": "Louisville", "climate": null},
+      {"key": "us_frankfort", "ko": "프랭크퍼트", "en": "Frankfort", "climate": null},
+      {"key": "us_lawrenceburg", "ko": "로렌스버그", "en": "Lawrenceburg", "aliases": ["MGP Indiana"], "climate": null},
+      {"key": "us_clermont", "ko": "클레어몬트", "en": "Clermont", "climate": null},
+      {"key": "us_loretto", "ko": "로레토", "en": "Loretto", "climate": null},
+      {"key": "us_versailles", "ko": "베르사유", "en": "Versailles", "climate": null},
+      {"key": "us_owensboro", "ko": "오언즈버러", "en": "Owensboro", "climate": null}
+     ]
+    },
+    {
+     "key": "us_minnesota", "ko": "미네소타", "en": "Minnesota",
+     "summary": "미국 중북부의 혹한 지역으로, 추위에 견디도록 개량한 하이브리드 포도를 키워요. 서늘한 기후 덕에 산미가 아주 또렷하고 상큼한 와인이 소량 나와요",
+     "climate": "moderate"
+    },
+    {
+     "key": "us_new_york_state", "ko": "뉴욕 스테이트", "en": "New York State", "aliases": ["New York", "뉴욕", "NY"],
+     "summary": "미국 북동부의 서늘한 와인 산지로 핑거 레이크스 호수 주변이 중심이에요. 겨울이 춥고 여름이 온화하여, 산미가 맑고 라임과 사과 향이 싱그러운 리슬링 화이트가 주로 나와요",
+     "climate": "moderate",
+     "places": [
+      {"key": "us_brooklyn", "ko": "브루클린", "en": "Brooklyn", "climate": null},
+      {"key": "us_gardiner", "ko": "가디너", "en": "Gardiner", "climate": null}
+     ]
+    },
+    {
+     "key": "us_tennessee", "ko": "테네시", "en": "Tennessee", "aliases": ["TN"],
+     "summary": "테네시 위스키의 산지예요. 숙성 전 원액을 사탕단풍나무 숯에 천천히 거르는 링컨 카운티 공정을 거쳐, 거친 느낌을 덜어내고 바나나와 캐러멜의 달콤하고 부드러운 맛을 완성해요",
+     "climate": null,
+     "places": [
+      {"key": "us_lynchburg", "ko": "린치버그", "en": "Lynchburg", "climate": null},
+      {"key": "us_tullahoma", "ko": "툴라호마", "en": "Tullahoma", "aliases": ["Cascade Hollow"], "climate": null}
+     ]
+    },
+    {
+     "key": "us_virginia", "ko": "버지니아", "en": "Virginia", "aliases": ["VA"],
+     "summary": "미국 동부 대서양 연안의 유서 깊은 와인 산지예요. 습하고 온화한 기후 속에서 메를로·카베르네 프랑 레드와 비오니에 화이트를 주로 빚어요",
+     "climate": "moderate"
+    },
+    {"key": "us_colorado", "ko": "콜로라도", "en": "Colorado", "aliases": ["CO"], "climate": null},
+    {"key": "us_illinois", "ko": "일리노이", "en": "Illinois", "climate": null},
+    {"key": "us_indiana", "ko": "인디애나", "en": "Indiana", "aliases": ["IN"], "climate": null},
+    {"key": "us_iowa", "ko": "아이오와", "en": "Iowa", "climate": null},
+    {"key": "us_maryland", "ko": "메릴랜드", "en": "Maryland", "climate": null},
+    {"key": "us_nevada", "ko": "네바다", "en": "Nevada", "climate": null},
+    {"key": "us_ohio", "ko": "오하이오", "en": "Ohio", "climate": null},
+    {"key": "us_texas", "ko": "텍사스", "en": "Texas", "aliases": ["TX"], "climate": null},
+    {"key": "us_utah", "ko": "유타", "en": "Utah", "climate": null},
+    {"key": "us_vermont", "ko": "버몬트", "en": "Vermont", "climate": null},
+    {"key": "us_alabama", "ko": "앨라배마", "en": "Alabama", "climate": null},
+    {"key": "us_alaska", "ko": "알래스카", "en": "Alaska", "climate": null},
+    {"key": "us_arizona", "ko": "애리조나", "en": "Arizona", "climate": null},
+    {"key": "us_arkansas", "ko": "아칸소", "en": "Arkansas", "climate": null},
+    {"key": "us_connecticut", "ko": "코네티컷", "en": "Connecticut", "climate": null},
+    {"key": "us_delaware", "ko": "델라웨어", "en": "Delaware", "climate": null},
+    {"key": "us_florida", "ko": "플로리다", "en": "Florida", "climate": null},
+    {"key": "us_georgia", "ko": "조지아", "en": "Georgia", "climate": null},
+    {"key": "us_hawaii", "ko": "하와이", "en": "Hawaii", "climate": null},
+    {"key": "us_idaho", "ko": "아이다호", "en": "Idaho", "climate": null},
+    {"key": "us_kansas", "ko": "캔자스", "en": "Kansas", "climate": null},
+    {"key": "us_louisiana", "ko": "루이지애나", "en": "Louisiana", "climate": null},
+    {"key": "us_maine", "ko": "메인", "en": "Maine", "climate": null},
+    {"key": "us_massachusetts", "ko": "매사추세츠", "en": "Massachusetts", "climate": null},
+    {"key": "us_michigan", "ko": "미시간", "en": "Michigan", "climate": null},
+    {"key": "us_mississippi", "ko": "미시시피", "en": "Mississippi", "climate": null},
+    {"key": "us_missouri", "ko": "미주리", "en": "Missouri", "climate": null},
+    {"key": "us_montana", "ko": "몬태나", "en": "Montana", "climate": null},
+    {"key": "us_nebraska", "ko": "네브래스카", "en": "Nebraska", "climate": null},
+    {"key": "us_new_hampshire", "ko": "뉴햄프셔", "en": "New Hampshire", "climate": null},
+    {"key": "us_new_jersey", "ko": "뉴저지", "en": "New Jersey", "climate": null},
+    {"key": "us_north_carolina", "ko": "노스캐롤라이나", "en": "North Carolina", "climate": null},
+    {"key": "us_north_dakota", "ko": "노스다코타", "en": "North Dakota", "climate": null},
+    {"key": "us_oklahoma", "ko": "오클라호마", "en": "Oklahoma", "climate": null},
+    {"key": "us_pennsylvania", "ko": "펜실베이니아", "en": "Pennsylvania", "aliases": ["PA"], "climate": null},
+    {"key": "us_rhode_island", "ko": "로드아일랜드", "en": "Rhode Island", "climate": null},
+    {"key": "us_south_carolina", "ko": "사우스캐롤라이나", "en": "South Carolina", "climate": null},
+    {"key": "us_south_dakota", "ko": "사우스다코타", "en": "South Dakota", "climate": null},
+    {"key": "us_west_virginia", "ko": "웨스트버지니아", "en": "West Virginia", "climate": null},
+    {"key": "us_wisconsin", "ko": "위스콘신", "en": "Wisconsin", "climate": null},
+    {"key": "us_wyoming", "ko": "와이오밍", "en": "Wyoming", "climate": null},
+    {
+     "key": "us_washington_state", "ko": "워싱턴", "en": "Washington State", "aliases": ["Washington", "WA"],
+     "summary": "캐스케이드 산맥 동쪽의 비그늘에 자리한 건조한 고원 산지예요. 큰 밤낮 일교차 속에서 카베르네 소비뇽, 시라, 리슬링 등을 주로 빚어요",
+     "climate": "moderate"
+    }
+   ]
+  }
+ ],
+ "relations": [
+  {"of": ["ex_bourbon_cask", "ex_sherry_cask"], "how": ["support", "contrast"], "on": ["sweetness", "body"], "strength": "strong", "effect": "버번의 바닐라·꿀 단맛과 셰리의 건과일·묵직한 바디가 합쳐져 균형을 이룸", "line": "버번 캐스크의 화사한 바닐라 단맛에 셰리 캐스크의 묵직한 건과일 풍미가 더해져 균형 잡힌 맛을 내요."},
+  {"of": ["peated_malt", "ex_bourbon_cask"], "how": ["mask", "oppose"], "on": ["sweetness", "peat"], "strength": "mid", "effect": "버번의 달콤한 바닐라가 피트의 날카로운 연기·약품 향을 부드럽게 감쌈", "line": "버번 캐스크에서 온 달콤한 바닐라 향이 피트 특유의 날카로운 스모키함을 한결 부드럽게 감싸줘요."},
+  {"of": ["peated_malt", "ex_sherry_cask"], "how": ["support"], "on": ["sweetness", "body", "peat", "finish_length"], "strength": "strong", "effect": "셰리의 진한 단맛·묵직함과 피트의 훈연 향이 만나 강렬하고 무거운 여운을 만듦", "line": "셰리 캐스크의 진한 단맛과 묵직한 바디감이 피트의 훈연 향과 어우러져 묵직하고 강렬한 여운을 남겨요."},
+  {"of": ["cask_finishing", "ex_bourbon_cask"], "how": ["support"], "on": ["sweetness"], "strength": "mid", "effect": "버번 본숙성의 깔끔한 바탕 위에 피니시 캐스크의 특정 향(과일·단맛)이 덧입혀짐", "line": "버번 캐스크로 다진 깔끔하고 달콤한 바탕 위에 피니시 숙성 특유의 화사한 향이 겹쳐져요."},
+  {"of": ["cask_finishing", "ex_sherry_cask"], "how": ["support"], "on": ["sweetness", "body"], "strength": "mid", "effect": "단맛과 건과일·스파이스 풍미가 한층 짙어지고 바디감이 무거워짐", "line": "셰리 캐스크가 주는 진한 건과일 풍미와 달콤한 여운이 한층 더 짙게 강조돼요."},
+  {"of": ["cask_strength", "ex_sherry_cask"], "how": ["support"], "on": ["sweetness", "body", "spice"], "strength": "strong", "effect": "높은 도수(강한 열감·바디)가 셰리의 진한 풍미와 단맛을 폭발적으로 끌어올림", "when": "도수 55% 이상", "abv_from": 55, "line": "물을 타지 않은 높은 도수가 셰리 캐스크 특유의 진한 건과일 풍미와 묵직한 질감을 폭발적으로 끌어올려요."},
+  {"of": ["cask_finishing", "ex_wine_cask"], "how": ["support", "oppose"], "on": [], "strength": "mid", "effect": "기존 원액에 와인 특유의 산미(타닌·베리류 과일 풍미)가 더해져 산뜻하거나 떫은 결이 생김", "when": "레드/화이트 와인 종류에 따라 다름", "line": "와인 캐스크에서 배어 나온 상큼한 베리류 과일 풍미와 은은한 떫은맛이 입체적인 여운을 더해요."},
+  {"of": ["charred_cask", "new_oak_cask"], "how": ["support"], "on": ["sweetness", "body"], "strength": "strong", "effect": "새 오크의 바닐린·타닌 성분과 강한 불 그을림(차링)이 만나 바닐라·카라멜 단맛과 묵직함이 극대화됨", "when": "버번·아메리칸 위스키 중심", "line": "안쪽을 강하게 태운 새 오크통 덕분에 카라멜·바닐라 같은 진한 단맛과 묵직한 바디감이 극대화돼요."},
+  {"of": ["cask_strength", "ex_bourbon_cask"], "how": ["support"], "on": ["spice"], "strength": "strong", "effect": "높은 도수의 강렬한 스파이시·열감과 버번의 진한 바닐라·오크 풍미가 날것 그대로 드러남", "when": "도수 55% 이상", "abv_from": 55, "line": "가수하지 않은 높은 도수 덕분에 버번 캐스크의 진한 바닐라 풍미와 강렬한 스파이시함이 선명하게 느껴져요."},
+  {"of": ["ex_bourbon_cask", "ex_wine_cask"], "how": ["oppose"], "on": ["sweetness"], "strength": "mid", "effect": "버번의 둥근 단맛에 와인 캐스크의 산미·베리 향이 더해져 경쾌하고 화사해짐", "line": "버번 캐스크의 부드러운 바닐라 단맛에 와인 캐스크의 상큼한 과실 풍미가 더해져 화사한 균형을 이뤄요."},
+  {"of": ["peated_malt", "cask_finishing"], "how": ["mask"], "on": ["sweetness", "peat"], "strength": "mid", "effect": "피니시 캐스크의 달콤한 과일·와인 향이 피트의 쿰쿰함을 누르고 달콤한 훈연미(스위트 피트)를 만듦", "line": "피니시 캐스크에서 더해진 달콤한 과일 풍미가 피트의 거친 연기 향을 누르고 달콤한 훈연미를 만들어내요."},
+  {"of": ["ex_sherry_cask"], "how": ["support", "mask"], "on": ["body", "spice", "finish_length"], "strength": "strong", "effect": "미네랄이 적은 부드러운 물이 길수록 알코올 자극(스파이시)은 줄고, 다크 초콜릿·견과류·오크의 묵직한 여운이 깊어짐", "when": "15년 이상 장기 숙성 시", "age_from": 15, "line": "오랜 세월 셰리 오크와 호흡하면서 알코올의 날카로움은 사라지고 다크 초콜릿과 말린 과일의 깊은 여운이 짙어져요."},
+  {"of": ["ex_bourbon_cask"], "how": ["support", "mask"], "on": ["body", "spice"], "strength": "strong", "effect": "미네랄이 적은 부드러운 물이 길수록 알코올 열감이 둥글어지고, 가벼운 바디에 오크·꿀·구운 견과류의 깊은 풍미가 쌓임", "when": "15년 이상 장기 숙성 시", "age_from": 15, "line": "긴 숙성 기간을 거치며 알코올 자극은 부드러워지고 버번 오크 특유의 꿀과 구운 견과류 풍미가 깊게 배어들어요."},
+  {"of": ["peated_malt"], "how": ["mask"], "on": ["peat"], "strength": "strong", "effect": "오래 숙성할수록 피트의 날카로운 페놀(약품·생연기) 향이 줄어들고 부드러운 훈연과 과일 향이 살아남", "when": "15년 이상 장기 숙성 시", "age_from": 15, "line": "숙성 연수가 길어지면서 피트 특유의 날카로운 연기 향은 한결 차분해지고 은은한 훈연미와 과일 향이 드러나요."}
+ ]
+}

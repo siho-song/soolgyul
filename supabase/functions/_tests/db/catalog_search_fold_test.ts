@@ -378,7 +378,7 @@ Deno.test("catalog search", async (t) => {
               results: { name_ko: string; match_kind: string }[];
             };
           }
-        >("select public.soolgyul_search_catalog($1) as answer", [query]))
+        >("select public.soolgyul_catalog_name_search($1) as answer", [query]))
           .rows[0].answer;
       const whiskies = await screen("발렌타인");
       expect(whiskies.not_carried, null, "a carried drink is not announced");
@@ -617,40 +617,6 @@ Deno.test("catalog search", async (t) => {
   );
 
   await t.step(
-    "several searches in one call answer each as the single search does",
-    async () => {
-      const queries = ["소비뇽", "zzqqxx", "부르고뉴 루즈"];
-      const { rows } = await db.query<
-        { query_index: number; name_ko: string; media_path: string | null }
-      >(
-        "select query_index, name_ko, media_path from public.soolgyul_search_alcohol_catalog_batch($1, 20)",
-        [queries],
-      );
-      for (let index = 0; index < queries.length; index++) {
-        const single = await db.query<{ name_ko: string }>(
-          "select name_ko from public.soolgyul_search_alcohol_catalog($1, 20)",
-          [queries[index]],
-        );
-        const batched = rows.filter((row) => row.query_index === index + 1);
-        if (
-          JSON.stringify(batched.map((row) => row.name_ko)) !==
-            JSON.stringify(single.rows.map((row) => row.name_ko))
-        ) {
-          throw new Error(
-            `query ${queries[index]}: ${JSON.stringify(batched)}`,
-          );
-        }
-      }
-      const photo = rows.find((row) => row.name_ko === "부르고뉴 루즈");
-      if (
-        photo?.media_path !== "wine/e0000000-0000-4000-8000-000000000001.webp"
-      ) {
-        throw new Error(`photo: ${JSON.stringify(photo)}`);
-      }
-    },
-  );
-
-  await t.step(
     "a label's lines find a name read a letter off, and every word as typed names do",
     async () => {
       const lines = [
@@ -688,6 +654,311 @@ Deno.test("catalog search", async (t) => {
       if (rows.some((row) => row.name_ko === "숨은 병 피노 누아")) {
         throw new Error("an unpublished product was found");
       }
+    },
+  );
+
+  await t.step(
+    "a label's line answers what the catalog knows of the bottle that a label shows",
+    async () => {
+      await db.exec(`
+        update public.alcohol_items
+          set vintage_year = 2019, grape_variety_keys = array['pinot_noir']
+          where id = 'e0000000-0000-4000-8000-000000000001';
+        insert into public.catalog_search_signals (alcohol_item_id, known, staple)
+          values ('e0000000-0000-4000-8000-000000000001', true, true);
+      `);
+      const { rows } = await db.query<{
+        name_ko: string;
+        label_facts: Record<string, unknown>;
+      }>(
+        "select name_ko, label_facts from public.soolgyul_search_alcohol_catalog_by_label($1, 20)",
+        [["부르고뉴 루즈", "하디스 키사이드 샤르도네"]],
+      );
+      const facts = (name: string) =>
+        JSON.stringify(rows.find((row) => row.name_ko === name)?.label_facts);
+      const full = JSON.stringify({
+        known: true,
+        grapes: ["pinot_noir"],
+        staple: true,
+        // Every name the place goes by, so a label printing Burgundy is read too.
+        regions: [["부르고뉴", "Bourgogne", "Burgundy", "버건디"], [
+          "프랑스",
+          "France",
+        ]],
+        vintage: 2019,
+        producer: ["도멘 뀌숑", "Domaine Cuchon"],
+      });
+      if (facts("부르고뉴 루즈") !== full) {
+        throw new Error(`facts: ${facts("부르고뉴 루즈")}`);
+      }
+      // Nothing known of a bottle is an empty object, not a row of nulls.
+      if (facts("하디스 키사이드 샤르도네") !== "{}") {
+        throw new Error(`no facts: ${facts("하디스 키사이드 샤르도네")}`);
+      }
+      const denied = await db.query<{ allowed: boolean }>(
+        "select has_function_privilege('anon', 'public.soolgyul_catalog_label_facts(uuid)', 'execute') as allowed",
+      );
+      if (denied.rows[0].allowed) {
+        throw new Error("a client can read label facts of any bottle directly");
+      }
+    },
+  );
+
+  await t.step(
+    "a bottle is found by the other names it and its producer go by, and inside a line of kanji run together",
+    async () => {
+      await db.exec(`
+        insert into public.alcohol_categories (id, category_key, name_ko, sort_order)
+          values ('c0000000-0000-4000-8000-000000000019', 'sake', '사케', 9);
+        insert into public.producers (id, producer_key, name_ko, name_en, name_native, other_names) values
+          ('d0000000-0000-4000-8000-000000000013', 'masumi_test', '마스미', 'Masumi', '真澄', '{}'),
+          ('d0000000-0000-4000-8000-000000000014', 'shirataki_test', '시라타키', 'Shirataki', '白瀧酒造', array['上善如水']);
+        insert into public.alcohol_items (id, name_ko, name_en, producer_id, alcohol_category_id, publish_status, published_at, other_names)
+          values
+          ('e0000000-0000-4000-8000-000000000011', '마스미 긴센', 'Masumi Ginsen', 'd0000000-0000-4000-8000-000000000013', 'c0000000-0000-4000-8000-000000000019', 'published', now(), array['真澄 銀撰']),
+          ('e0000000-0000-4000-8000-000000000012', '마스미 쿠로', 'Masumi Kuro', 'd0000000-0000-4000-8000-000000000013', 'c0000000-0000-4000-8000-000000000019', 'published', now(), '{}'),
+          ('e0000000-0000-4000-8000-000000000013', '조젠 준마이', 'Jozen Junmai', 'd0000000-0000-4000-8000-000000000014', 'c0000000-0000-4000-8000-000000000019', 'published', now(), '{}');
+      `);
+      const label = async (line: string) =>
+        (await db.query<{ name_ko: string; label_facts: { names?: string[] } }>(
+          "select name_ko, label_facts from public.soolgyul_search_alcohol_catalog_by_label($1, 20)",
+          [[line]],
+        )).rows;
+      const typed = async (query: string) =>
+        (await db.query<{ name_ko: string }>(
+          "select name_ko from public.soolgyul_search_alcohol_catalog($1, 20)",
+          [query],
+        )).rows.map((row) => row.name_ko);
+
+      const spaced = await label("銀撰 真澄");
+      if (spaced[0]?.name_ko !== "마스미 긴센") {
+        throw new Error(`spaced: ${JSON.stringify(spaced)}`);
+      }
+      if (JSON.stringify(spaced[0].label_facts.names) !== '["真澄 銀撰"]') {
+        throw new Error(`names: ${JSON.stringify(spaced[0].label_facts)}`);
+      }
+      // The bottle's own name before the producer's other bottles.
+      const run = (await label("銀撰真澄")).map((row) => row.name_ko);
+      if (JSON.stringify(run) !== '["마스미 긴센","마스미 쿠로"]') {
+        throw new Error(`run together: ${JSON.stringify(run)}`);
+      }
+      const brand = (await label("上善如水 純米")).map((row) => row.name_ko);
+      if (JSON.stringify(brand) !== '["조젠 준마이"]') {
+        throw new Error(`another brand: ${JSON.stringify(brand)}`);
+      }
+      if (!(await typed("上善如水")).includes("조젠 준마이")) {
+        throw new Error("the typed search does not know the other names");
+      }
+      // A line with no kanji or kana is not looked for inside.
+      if ((await label("Ginsen Kuro Gold")).length !== 0) {
+        throw new Error("a Latin line found a bottle by names inside it");
+      }
+    },
+  );
+
+  await t.step(
+    "an age as a menu writes it and a style said in English",
+    async () => {
+      const whisky = "c0000000-0000-4000-8000-000000000002";
+      const id = (n: number) =>
+        `f0000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`;
+      await db.exec(`
+        insert into public.alcohol_items (id, name_ko, name_en, alcohol_category_id, style_key, publish_status, published_at) values
+          ('${
+        id(1)
+      }', '글렌 테스트 12년', 'Glen Test 12', '${whisky}', 'single_malt_whisky', 'published', now()),
+          ('${
+        id(2)
+      }', '글렌 테스트 12년 트리플 오크', 'Glen Test 12YO Triple Oak', '${whisky}', 'single_malt_whisky', 'published', now()),
+          ('${
+        id(3)
+      }', '글렌 테스트 10년 CS', 'Glen Test 10 Year Old Cask Strength', '${whisky}', 'single_malt_whisky', 'published', now()),
+          ('${
+        id(4)
+      }', '글렌 테스트 10년', 'Glen Test 10', '${whisky}', 'single_malt_whisky', 'published', now()),
+          ('${
+        id(5)
+      }', '올드 크로우 테스트 101', 'Old Crow Test 101', '${whisky}', 'bourbon', 'published', now());
+      `);
+      const names = async (query: string) =>
+        (await db.query<{ name_ko: string }>(
+          "select name_ko from public.soolgyul_search_alcohol_catalog($1, 20)",
+          [query],
+        )).rows.map((row) => row.name_ko);
+      const expect = (actual: unknown, expected: unknown, label: string) => {
+        if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+          throw new Error(
+            `${label}: expected ${JSON.stringify(expected)}, received ${
+              JSON.stringify(actual)
+            }`,
+          );
+        }
+      };
+      // Before, "12y" was found only inside "12YO" of the English name.
+      for (const age of ["12y", "12Y", "12yo", "12 years", "12 Years Old"]) {
+        expect(
+          await names(`글렌 테스트 ${age}`),
+          ["글렌 테스트 12년", "글렌 테스트 12년 트리플 오크"],
+          `an age written "${age}"`,
+        );
+      }
+      expect(
+        await names("glen test 10y"),
+        ["글렌 테스트 10년", "글렌 테스트 10년 CS"],
+        "an English name with the age as a menu writes it",
+      );
+      expect(
+        await names("글렌 테스트 10년산"),
+        ["글렌 테스트 10년", "글렌 테스트 10년 CS"],
+        "an age with 산 after it",
+      );
+      expect(
+        await names("Glen Test 12Y Single Malt"),
+        ["글렌 테스트 12년", "글렌 테스트 12년 트리플 오크"],
+        "'single malt' is met by the bottle's style",
+      );
+      expect(
+        await names("Old Crow Test Bourbon 101"),
+        ["올드 크로우 테스트 101"],
+        "beside a style word a Latin word is met inside the English name",
+      );
+      expect(
+        await names("Old Crow Test Single Malt"),
+        [],
+        "a style the bottle is not finds nothing",
+      );
+      const { rows } = await db.query<{ plain: string }>(
+        `select public.soolgyul_catalog_plain_query(q) as plain
+         from unnest(array['1792 Small Batch', '화요 41도', '101 years', 'Year Old Malt']) as q`,
+      );
+      expect(
+        rows.map((row) => row.plain),
+        ["1792 Small Batch", "화요 41도", "101 years", "Year Old Malt"],
+        "numbers that are no age are left as typed",
+      );
+    },
+  );
+
+  await t.step(
+    "words no name holds whole find the drinks they say the most of",
+    async () => {
+      const whisky = "c0000000-0000-4000-8000-000000000002";
+      const id = (n: number) =>
+        `f0000000-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`;
+      // The word list counts a word rare only among enough names, and an
+      // age is a word many names hold.
+      await db.exec(`
+        insert into public.alcohol_items (id, name_ko, name_en, alcohol_category_id, publish_status, published_at)
+          select ('f0000000-0000-4000-8000-000000003' || n)::uuid,
+            '채움 ' || n || case when n % 2 = 0 then ' 10년' else ' 15년' end,
+            'Filler ' || n || case when n % 2 = 0 then ' 10' else ' 15' end,
+            '${whisky}', 'published', now()
+          from generate_series(100, 219) as n;
+        insert into public.alcohol_items (id, name_ko, name_en, alcohol_category_id, publish_status, published_at) values
+          ('${
+        id(1)
+      }', '브루나 피노 캐스크', 'Bruna Fino Cask', '${whisky}', 'published', now()),
+          ('${
+        id(2)
+      }', '브루나 10년', 'Bruna 10', '${whisky}', 'published', now()),
+          ('${
+        id(3)
+      }', '브루나 15년', 'Bruna 15', '${whisky}', 'published', now()),
+          ('${
+        id(4)
+      }', '무르타 그랑 코르동', 'Murta Grand Cordon', '${whisky}', 'published', now()),
+          ('${
+        id(5)
+      }', '세라 2012', 'Sera 2012', '${whisky}', 'published', now()),
+          ('${
+        id(6)
+      }', '세라 2015', 'Sera 2015', '${whisky}', 'published', now()),
+          ('${
+        id(7)
+      }', '세라 2019', 'Sera 2019', '${whisky}', 'published', now());
+        select public.soolgyul_refresh_label_words();
+      `);
+      const answer = async (query: string, offset = 0) => {
+        const { rows } = await db.query<{
+          found: { results: { name_ko: string; match_kind: string }[] };
+        }>(
+          "select public.soolgyul_catalog_name_search($1, 20, $2) as found",
+          [query, offset],
+        );
+        return rows[0].found.results.map((row) =>
+          `${row.name_ko} (${row.match_kind})`
+        );
+      };
+      const expect = (actual: unknown, expected: unknown, label: string) => {
+        if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+          throw new Error(
+            `${label}: expected ${JSON.stringify(expected)}, received ${
+              JSON.stringify(actual)
+            }`,
+          );
+        }
+      };
+      expect(
+        await answer("브루나 10"),
+        ["브루나 10년 (exact)"],
+        "a name held whole is answered as before",
+      );
+      expect(
+        await answer("Bruna 10 Fino"),
+        [
+          "브루나 피노 캐스크 (near)",
+          "브루나 10년 (near)",
+          "브루나 15년 (near)",
+        ],
+        "an age and a cask no one bottle holds together",
+      );
+      expect(
+        await answer("브루나 스모키"),
+        ["브루나 10년 (near)", "브루나 15년 (near)"],
+        "a word no name holds beside a brand: the bottles half said or more",
+      );
+      expect(
+        await answer("Murta Cordon Rouge"),
+        ["무르타 그랑 코르동 (near)"],
+        "a name the bottle no longer goes by",
+      );
+      expect(
+        await answer("브루나피노 스모키"),
+        ["브루나 피노 캐스크 (near)"],
+        "two name words typed as one",
+      );
+      expect(
+        await answer("세라 블랑 2015"),
+        ["세라 2015 (near)", "세라 2012 (near)", "세라 2019 (near)"],
+        "bottles named alike but for a year: the year said first",
+      );
+      expect(
+        await answer("스모키 브루나"),
+        [],
+        "the first name word typed has to be in the name",
+      );
+      expect(
+        await answer("없는술 피노 캐스크"),
+        [],
+        "a brand no bottle carries finds nothing",
+      );
+      expect(
+        await answer("브루나 스모키", 20),
+        [],
+        "the guesses are one page",
+      );
+      const { rows } = await db.query<{ name_ko: string }>(
+        "select name_ko from public.soolgyul_catalog_partial_matches($1, 20, false)",
+        ["피노 캐스크 브루나 스페인 2021"],
+      );
+      expect(
+        [
+          rows[0].name_ko,
+          rows.some((row) => row.name_ko === "무르타 그랑 코르동"),
+        ],
+        ["브루나 피노 캐스크", false],
+        "a menu line: any order, the name most said first, none that is not said",
+      );
     },
   );
 

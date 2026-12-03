@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +7,9 @@ import 'package:soolgyul/src/features/profile/data/account_deletion_gateway.dart
 import 'package:soolgyul/src/features/profile/presentation/account_deleting_dialog.dart';
 import 'package:soolgyul/src/features/profile/presentation/legal_document_link.dart';
 import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart';
+import 'package:soolgyul/src/widgets/app_button.dart';
 import 'package:soolgyul/src/widgets/app_dialog.dart';
+import 'package:soolgyul/src/widgets/app_state_view.dart';
 
 void main() {
   group('PolicyScreen', () {
@@ -50,11 +54,28 @@ void main() {
         await tester.tap(entry);
         await tester.pumpAndSettle();
         expect(requests, 0);
-        // What the privacy policy keeps is said before the request: the
-        // account goes, the records stay with nobody's name on them.
-        expect(find.textContaining('누구의 것인지 알 수 없게'), findsOneWidget);
-        expect(find.textContaining('모두 사라져요'), findsNothing);
-        expect(find.textContaining('완전히 파기'), findsNothing);
+        // A popup like the sign-out's, not a sheet: its name, the two
+        // sentences and the two buttons, and nothing else.
+        expect(find.byType(AppDialogBody), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AppDialogBody),
+            matching: find.text('계정 삭제'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            '7일 이내에 로그인하면 삭제가 취소되고 계정이 복구돼요.\n\n'
+            '삭제 후에는 데이터를 복구할 수 없어요.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('취소'), findsOneWidget);
+        expect(find.text('삭제'), findsOneWidget);
+        expect(find.textContaining('로그인 창'), findsNothing);
+        expect(find.textContaining('30일'), findsNothing);
+        expect(find.textContaining('탈퇴'), findsNothing);
         await tester.tap(
           find.byKey(const ValueKey<String>('policy-account-deletion-request')),
         );
@@ -63,6 +84,163 @@ void main() {
         expect(find.text('연결 해제 실패'), findsOneWidget);
       },
     );
+
+    testWidgets('the row turns while the request is on its way; 취소 asks '
+        'for nothing', (tester) async {
+      final request = Completer<void>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PolicyScreen(
+              onSignOut: () async {},
+              onRequestAccountDeletion: () => request.future,
+            ),
+          ),
+        ),
+      );
+      final entry = find.byKey(
+        const ValueKey<String>('policy-account-deletion'),
+      );
+      Finder spinnerIn(Finder row) =>
+          find.descendant(of: row, matching: find.byType(AppSmallSpinner));
+      expect(spinnerIn(entry), findsNothing);
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppDialogBody), findsNothing);
+      expect(spinnerIn(entry), findsNothing);
+
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('policy-account-deletion-request')),
+      );
+      // The spinner turns, so the frames never settle while it shows.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(spinnerIn(entry), findsOneWidget);
+      expect(
+        spinnerIn(find.byKey(const ValueKey<String>('policy-sign-out'))),
+        findsNothing,
+      );
+
+      request.completeError(
+        const AccountDeletionException('본인 확인을 취소해서 계정 삭제를 요청하지 않았어요.'),
+      );
+      await tester.pumpAndSettle();
+      expect(spinnerIn(entry), findsNothing);
+      expect(find.text('본인 확인을 취소해서 계정 삭제를 요청하지 않았어요.'), findsOneWidget);
+    });
+
+    testWidgets('the row is named 계정 삭제, and where the request cannot be '
+        'made yet the popup\'s button is off', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PolicyScreen(onSignOut: () async {})),
+        ),
+      );
+      final entry = find.byKey(
+        const ValueKey<String>('policy-account-deletion'),
+      );
+      expect(
+        find.descendant(of: entry, matching: find.text('계정 삭제')),
+        findsOneWidget,
+      );
+      expect(find.text('회원 탈퇴'), findsNothing);
+      await tester.ensureVisible(entry);
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+
+      final request = tester.widget<AppButton>(
+        find.byKey(const ValueKey<String>('policy-account-deletion-request')),
+      );
+      expect(request.label, '잠시 후 이용 가능');
+      expect(request.isDisabled, isTrue);
+      await tester.tap(find.byWidget(request), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppDialogBody), findsOneWidget);
+    });
+
+    testWidgets('signing out turns its row until it is done', (tester) async {
+      final signOut = Completer<void>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PolicyScreen(onSignOut: () => signOut.future)),
+        ),
+      );
+      final row = find.byKey(const ValueKey<String>('policy-sign-out'));
+      Finder spinner() =>
+          find.descendant(of: row, matching: find.byType(AppSmallSpinner));
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('policy-sign-out-confirm')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(spinner(), findsOneWidget);
+
+      signOut.complete();
+      await tester.pumpAndSettle();
+      expect(spinner(), findsNothing);
+    });
+
+    testWidgets('a sign-out or deletion that fails after the page was left '
+        'still says so', (tester) async {
+      final signOut = Completer<void>();
+      final deletion = Completer<void>();
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          home: const Scaffold(body: Text('내 정보')),
+        ),
+      );
+      Future<void> openPolicy() async {
+        unawaited(
+          navigator.currentState!.push(
+            MaterialPageRoute<void>(
+              builder: (_) => Scaffold(
+                body: PolicyScreen(
+                  onSignOut: () => signOut.future,
+                  onRequestAccountDeletion: () => deletion.future,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> askAndLeave(String row, String confirm) async {
+        await openPolicy();
+        final entry = find.byKey(ValueKey<String>(row));
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey<String>(confirm)));
+        await tester.pump();
+        navigator.currentState!.pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(PolicyScreen), findsNothing);
+      }
+
+      await askAndLeave('policy-sign-out', 'policy-sign-out-confirm');
+      signOut.completeError(StateError('server'));
+      await tester.pumpAndSettle();
+      expect(find.text('로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+
+      await askAndLeave(
+        'policy-account-deletion',
+        'policy-account-deletion-request',
+      );
+      deletion.completeError(const AccountDeletionException('연결 해제 실패'));
+      await tester.pumpAndSettle();
+      expect(find.text('연결 해제 실패'), findsOneWidget);
+    });
 
     test(
       'documents use public HTTPS URLs without account or token parameters',
@@ -79,25 +257,8 @@ void main() {
           legalDocumentUri(LegalDocument.notice).toString(),
           'https://soolgyul.com/notice/?from=app',
         );
-        expect(
-          legalDocumentUri(LegalDocument.faq).toString(),
-          'https://soolgyul.com/faq/?from=app',
-        );
       },
     );
-
-    testWidgets('support center opens the FAQ web page', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: SupportCenterScreen(onInquiry: () {})),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('support-faq-entry')));
-      await tester.pumpAndSettle();
-      expect(calls.last.arguments['url'], 'https://soolgyul.com/faq/?from=app');
-      expect(find.text('1:1 문의'), findsWidgets);
-    });
 
     testWidgets(
       'policy menus open distinct web pages and leave app route intact',

@@ -1,384 +1,308 @@
-"""Views of the one dictionary in the shapes the tools and the card code read.
+"""The dictionary as the tools read and write it.
 
-Each function returns what one of the former knowledge files held (style
-table, aroma tree, term knowledge, service vocabulary, ABV bands, producer
-profiles, enrichment taxonomy). `view(name)` reads the checked-in dictionary once per process and
-hands out copies; `rebuild` + `save` persist an edited view.
+The dictionary is a tree in catalog/dictionary, one file per part:
+
+  wine.json, whisky.json, sake.json, korean_traditional.json
+      everything about one drink: its kinds and their styles,
+      grapes (wine), label words, the places its bottles come
+      from (`places`), and its ingredients, processes and maturations
+      (`making`), each with what it does to this drink
+  senses.json   the words for what is smelled, felt and left after; the
+                same for every drink
+  evidence.json where values came from, by row (`type:key`); tools only
+
+Producers' house styles are not here: they are rows of producer_styles in
+the database (producer_styles.py checks them against this tree).
+
+A place or a making row that two drinks share sits in both files under one
+key, with the same names and the same place above it; what it says
+(summary, climate, effect) is the drink's own. The term table in the
+database holds one row per key, the union of the drink files.
+
+A row holds values and links to other rows by key, never a copy of them.
+`load` reads the files into one dict and `save` writes them back in the
+dictionary's layout (few line breaks, a row per line where it fits).
 """
 
 from __future__ import annotations
 
-import copy
 import json
+import re
+import unicodedata
 from pathlib import Path
+from typing import Iterator
+
+from tools.catalog.enrichment.taxonomy import load_taxonomy_registry
 
 ROOT = Path(__file__).resolve().parents[3]
-DICTIONARY = ROOT / "catalog/dictionary/terms.json"
+FOLDER = ROOT / "catalog/dictionary"
+DRINKS = ("wine", "whisky", "sake", "korean_traditional")
+PARTS = ("senses",)
+MAKING_PARTS = ("ingredients", "processes", "maturations")
+EVIDENCE = FOLDER / "evidence.json"
+# The gauge sheet the app and the server ask from: the gauges of each drink,
+# and the name the catalog and the dictionary give each gauge's axis.
+GAUGES = ROOT / "catalog/sensory/gauge-definitions.json"
+# The words for what is sensed come in three kinds; families group them.
+SENSE_TYPES = {"descriptor": "aroma", "texture": "texture", "finish_character": "finish_character"}
 
-TRAIT_FIELDS = (("level", "level"), ("basis", "basis"), ("reason", "reason_ko"),
-                ("evidence", "evidence_ko"), ("detail", "detail_ko"), ("grade", "grade"), ("sources", "sources"))
-AROMA_FIELDS = (("key", "key"), ("basis", "basis"), ("reason", "reason_ko"),
-                ("source_kind", "source_kind"), ("source", "source_ko"), ("feel", "feel"), ("grade", "grade"),
-                ("sources", "sources"))
 
-
-_cache: dict | None = None
+def path(part: str) -> Path:
+    return FOLDER / f"{part}.json"
 
 
 def load() -> dict:
-    return json.loads(DICTIONARY.read_text(encoding="utf-8"))
+    """{"drinks": {wine: …}, "senses": {…}}"""
+    return {
+        "drinks": {d: json.loads(path(d).read_text(encoding="utf-8")) for d in DRINKS},
+        **{p: json.loads(path(p).read_text(encoding="utf-8")) for p in PARTS},
+    }
 
 
-def view(name: str) -> dict:
-    """One old shape out of the checked-in dictionary (read once per process)."""
-    global _cache
-    if _cache is None:
-        _cache = load()
-    # A fresh copy every time: tools edit what they get.
-    return copy.deepcopy(VIEWS[name](_cache))
+def save(tree: dict) -> None:
+    for d in DRINKS:
+        path(d).write_text(render(tree["drinks"][d]) + "\n", encoding="utf-8")
+    for p in PARTS:
+        path(p).write_text(render(tree[p]) + "\n", encoding="utf-8")
 
 
-def views(d: dict) -> dict:
-    return {name: fn(d) for name, fn in VIEWS.items()}
+def taxonomy() -> dict:
+    """The DB term contract (catalog_taxonomy): names, definitions and order
+    of every term a bottle can be assigned. It is not the dictionary."""
+    return load_taxonomy_registry()
 
 
-def save(d: dict) -> None:
-    """Write the dictionary and forget the cached copy."""
-    global _cache
-    from tools.catalog.dictionary.build import render
-    DICTIONARY.write_text(render(d), encoding="utf-8")
-    _cache = None
+def gauges() -> dict:
+    return json.loads(GAUGES.read_text(encoding="utf-8"))
 
 
-def rebuild(edited_views: dict) -> dict:
-    """The dictionary rebuilt from edited views, for tools that still think in
-    the old shapes; unchanged views are taken from the current dictionary.
-
-    Only what the views carry is rebuilt. Rows the views do not know (regions)
-    and slots they do not carry (collected hints, label words, counted facts)
-    are kept from the current dictionary.
-    """
-    from tools.catalog.dictionary.build import build_from
-    current = load()
-    sources = views(current)
-    sources.update(edited_views)
-    rebuilt = build_from(sources)[0]
-    return carry_over(current, rebuilt)
+def catalog_names(sheet: dict) -> dict[str, str]:
+    """Each gauge axis and the catalog's name for it: tannin is astringency."""
+    return {a["axis"]: a["catalog"] for a in sheet["axes"]}
 
 
-def merge_row(old: dict, new: dict) -> dict:
-    """The rebuilt row wins on what it carries; everything else stays."""
-    out = dict(old)
-    for slot, value in new.items():
-        if isinstance(value, dict) and isinstance(old.get(slot), dict):
-            out[slot] = {**old[slot], **value}
+def drink_axes(sheet: dict, drink: str) -> set[str]:
+    """The axes a drink is asked, by the catalog's names: those a row's taste speaks of."""
+    names = catalog_names(sheet)
+    kind = sheet["kinds"][drink]
+    return {names[g["axis"]] for g in kind["palate"] + kind["finish"]}
+
+
+def places(tree: dict, drink: str | None = None) -> Iterator[tuple[dict, str | None]]:
+    """Every place of a drink with the key of the place it sits in, the outer
+    one first. Without a drink, every place once: a shared one as the first
+    drink file (in DRINKS order) holds it."""
+    def walk(nodes: list, above: str | None):
+        for node in nodes:
+            yield node, above
+            yield from walk(node.get("places", []), node["key"])
+    if drink is not None:
+        yield from walk(tree["drinks"][drink].get("places", []), None)
+        return
+    seen: set[str] = set()
+    for d in DRINKS:
+        for node, above in walk(tree["drinks"][d].get("places", []), None):
+            if node["key"] not in seen:
+                seen.add(node["key"])
+                yield node, above
+
+
+def place_drinks(tree: dict) -> dict[str, list[str]]:
+    """The drinks whose file holds each place."""
+    out: dict[str, list[str]] = {}
+    for d in DRINKS:
+        for node, _ in places(tree, d):
+            out.setdefault(node["key"], []).append(d)
+    return out
+
+
+def senses(tree: dict) -> Iterator[tuple[dict, str, str | None, str | None]]:
+    """Every word for what is sensed: (word, its type, its family, the word above it)."""
+    def walk(words: list, type_: str, family: str | None, above: str | None):
+        for word in words:
+            yield word, type_, family, above
+            yield from walk(word.get("words", []), type_, family, word["key"])
+    for family in tree["senses"]["families"]:
+        yield from walk(family["words"], SENSE_TYPES[family["of"]], family["key"], None)
+    for type_, words in tree["senses"]["words_of_no_family"].items():
+        yield from walk(words, type_, None, None)
+
+
+def name_tags(tree: dict, part: str, drink: str | None = None) -> Iterator[tuple[dict, dict]]:
+    """Every ingredient, process or maturation of a drink with its group.
+    Without a drink, every row once, as the first drink file holds it."""
+    if drink is not None:
+        for group in tree["drinks"][drink]["making"][part]:
+            for item in group["items"]:
+                yield item, group
+        return
+    seen: set[str] = set()
+    for d in DRINKS:
+        for item, group in name_tags(tree, part, d):
+            if item["key"] not in seen:
+                seen.add(item["key"])
+                yield item, group
+
+
+def making_groups(tree: dict, part: str) -> list[dict]:
+    """Every group of a part once, as the first drink file holds it."""
+    seen: dict[str, dict] = {}
+    for d in DRINKS:
+        for group in tree["drinks"][d]["making"][part]:
+            seen.setdefault(group["key"], group)
+    return list(seen.values())
+
+
+# ------------------------------------------------------------- place names
+
+_APPELLATION = re.compile(
+    r"(?<![A-Za-z])(AVA|AOC|AOP|DOCG|DOCa|DOC|DOQ|DOP|DO|IGT|IGP|GI|UGA|MGA|VQA|WO|DAC|PDO|PGI)(?![A-Za-z])")
+_PROVINCE = re.compile(
+    r"^(경기도|경기|강원특별자치도|강원도|강원|충청북도|충북|충청남도|충남|전북특별자치도|전라북도|전북|전라남도|전남|"
+    r"경상북도|경북|경상남도|경남|제주특별자치도|제주도|서울특별시|부산광역시|인천광역시|대구광역시|대전광역시|광주광역시|"
+    r"울산광역시|세종특별자치시)\s+")
+
+
+def name_key(name: str) -> str:
+    """A name as matching sees it: no case, accents or punctuation."""
+    name = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    return re.sub(r"[\s\-_/.,'’`]+", " ", name.lower()).strip()
+
+
+def _name_pieces(text: str) -> list[tuple[str, str | None]]:
+    """The names a written place may hold, the most specific first, each with
+    the Korean province written in front of it, if any:
+    'Bourgogne > Beaune' -> Beaune, Bourgogne; '켄터키 (Bardstown, Kentucky)'
+    -> Bardstown, Kentucky, 켄터키; '경기도 광주' -> 경기도 광주, then 광주 inside
+    경기도. An appellation tag is taken off as well."""
+    out: list[tuple[str, str | None]] = []
+    for part in reversed([p for p in text.split(">") if p.strip()]):
+        inner = re.findall(r"\(([^()]*)\)", part)
+        outer = re.sub(r"\([^()]*\)", " ", part)
+        for piece in [*inner, outer]:
+            for name in re.split(r"[,;/]| 또는 ", piece):
+                name = name.strip()
+                if not name:
+                    continue
+                province = _PROVINCE.match(name)
+                forms = [(name, None), (_APPELLATION.sub(" ", name), None)]
+                if province:
+                    forms.append((name[province.end():], province.group(1)))
+                for form, within in forms:
+                    form = name_key(form)
+                    if form and (form, within) not in out:
+                        out.append((form, within))
+    return out
+
+
+class PlaceNames:
+    """A drink's places by (country, name as matching sees it), and the place
+    each sits in."""
+
+    def __init__(self, tree: dict, drink: str):
+        self.by_name: dict[tuple[str, str], set[str]] = {}
+        # Korean names without 시/군 (충주시 -> 충주), read only after a province.
+        self.by_short: dict[tuple[str, str], set[str]] = {}
+        self.above: dict[str, str | None] = {}
+        country_of: dict[str, str] = {}
+        for node, above in places(tree, drink):
+            self.above[node["key"]] = above
+            country_of[node["key"]] = node["key"] if above is None else country_of[above]
+            for name in (node["ko"], node.get("en"), *node.get("aliases", [])):
+                if name:
+                    self.by_name.setdefault((country_of[node["key"]], name_key(name)), set()).add(node["key"])
+                    short = re.sub(r"(?<=[가-힣])[시군]$", "", name.split(" ")[-1])
+                    if short != name:
+                        self.by_short.setdefault((country_of[node["key"]], name_key(short)), set()).add(node["key"])
+
+    def inside(self, key: str, outer: set[str]) -> bool:
+        while key is not None:
+            if key in outer:
+                return True
+            key = self.above.get(key)
+        return False
+
+
+def place_names(tree: dict, drink: str) -> PlaceNames:
+    return PlaceNames(tree, drink)
+
+
+def find_place(names: PlaceNames, country: str, text: str) -> str | None:
+    """The key of the place a written place name names, inside the bottle's
+    country (a lower-case ISO code), from `place_names` of the bottle's drink.
+    A name written after a Korean province finds only a place inside that
+    province. A name two places share finds nothing. When the text names
+    several places, one inside the other ('Barolo (Piemonte)'), the narrowest
+    is found. Places side by side: the one outside the brackets, which is the
+    label's ('Pays d'Oc (Corbières)'), else the narrowest place holding them
+    all ('Rioja / Navarra' -> Spain)."""
+    found: list[str] = []
+    for piece, province in _name_pieces(text):
+        keys = names.by_name.get((country, piece), set())
+        if province:
+            outer = names.by_name.get((country, name_key(province)), set())
+            keys = {k for k in keys | names.by_short.get((country, piece), set()) if names.inside(k, outer)}
+        if len(keys) == 1:
+            found.append(next(iter(keys)))
+    narrowest = next((k for k in found if all(names.inside(k, {o}) for o in found)), None)
+    if narrowest or not found:
+        return narrowest
+    unbracketed = re.sub(r"\([^()]*\)", " ", text)
+    if unbracketed != text and (key := find_place(names, country, unbracketed)):
+        return key
+    holder = found[0]
+    while holder and not all(names.inside(k, {holder}) for k in found):
+        holder = names.above.get(holder)
+    return holder
+
+
+def styles(drink: dict) -> Iterator[tuple[dict, dict]]:
+    """Every style of a drink with the kind it sits under."""
+    for kind in drink["kinds"]:
+        for style in kind["styles"]:
+            yield style, kind
+
+
+# ------------------------------------------------------------------ layout
+
+ROW_WIDTH = 170   # a whole row that fits in this is one line
+PACK_WIDTH = 150  # short fields of a row share a line up to this
+LONG = 60         # a field longer than this has a line of its own
+
+
+def _scalar(v) -> bool:
+    return not isinstance(v, (dict, list))
+
+
+def _flat(v) -> bool:
+    if isinstance(v, list):
+        return all(_scalar(x) for x in v)
+    if isinstance(v, dict):
+        return all(_scalar(x) or (isinstance(x, list) and all(_scalar(y) for y in x)) for x in v.values())
+    return True
+
+
+def render(v, depth: int = 0) -> str:
+    """JSON with as few line breaks as stay readable."""
+    pad, inner = " " * depth, " " * (depth + 1)
+    one = json.dumps(v, ensure_ascii=False)
+    if _scalar(v) or v in ([], {}) or isinstance(v, list) and _flat(v):
+        return one
+    if isinstance(v, list):
+        return "[\n" + ",\n".join(inner + render(x, depth + 1) for x in v) + "\n" + pad + "]"
+    if _flat(v) and ("key" not in v or len(one) <= ROW_WIDTH):
+        return one
+    rows, line = [], []
+    for k, x in v.items():
+        part = f"{json.dumps(k, ensure_ascii=False)}: {render(x, depth + 1)}"
+        alone = "\n" in part or len(part) > LONG
+        if line and (alone or len(", ".join(line + [part])) > PACK_WIDTH):
+            rows.append(", ".join(line))
+            line = []
+        if alone:
+            rows.append(part)
         else:
-            out[slot] = value
-    return out
-
-
-def carry_over(current: dict, rebuilt: dict) -> dict:
-    by_key = {(t["type"], t["key"]): t for t in rebuilt["terms"]}
-    terms = []
-    seen = set()
-    for old in current["terms"]:
-        key = (old["type"], old["key"])
-        new = by_key.get(key)
-        terms.append(merge_row(old, new) if new else old)
-        seen.add(key)
-    terms += [t for t in rebuilt["terms"] if (t["type"], t["key"]) not in seen]
-    out = {**current, **{k: v for k, v in rebuilt.items() if k != "terms"}}
-    out["terms"] = terms
-    return out
-
-
-def rows(d: dict, *types: str) -> list[dict]:
-    return [t for t in d["terms"] if t["type"] in types]
-
-
-def back(obj: dict, fields) -> dict:
-    return {old: obj[new] for new, old in fields if new in obj}
-
-
-def traits(t: dict) -> dict:
-    return {axis: back(v, TRAIT_FIELDS) for axis, v in t.get("taste", {}).items()}
-
-
-def aromas(t: dict) -> list:
-    return [back(a, AROMA_FIELDS) for a in t.get("aromas", [])]
-
-
-def extra(t: dict, *drop: str) -> dict:
-    return {k: v for k, v in t.get("extra", {}).items() if k not in drop}
-
-
-def style_profiles(d: dict) -> dict:
-    styles = []
-    for t in rows(d, "kind"):
-        if "summary" not in t:
-            continue
-        styles.append({
-            "key": t["key"], "name_ko": t["names"]["ko"], "intro_ko": t["summary"],
-            "traits": traits(t), "aromas": aromas(t), "varies_ko": t["varies"],
-            **extra(t, "taxonomy"),
-        })
-    grapes = []
-    for t in rows(d, "grape"):
-        grapes.append({
-            "key": t["key"], "name_ko": t["names"]["ko"], "intro_ko": t["summary"],
-            "colors": t["hints"]["colors"], "match": {"patterns": t["names"]["label_patterns"]},
-            "traits": traits(t), "aromas": aromas(t), "varies_ko": t["varies"], **extra(t),
-        })
-    regions = []
-    for t in rows(d, "regional_style"):
-        match = {
-            "region_labels": t["hints"].get("region_labels", []),
-            "name_patterns": t["names"].get("label_patterns", []),
-        }
-        if "style_keys" in t["hints"]:
-            match["style_keys"] = t["hints"]["style_keys"]
-        regions.append({
-            "key": t["key"], "name_ko": t["names"]["ko"], "color": t["hints"]["color"],
-            "intro_ko": t["summary"], "match": match,
-            "traits": traits(t), "aromas": aromas(t), "varies_ko": t["varies"], **extra(t),
-        })
-    processes = []
-    # Only the rows the old style table carried; collected process knowledge
-    # reaches the card through the dictionary itself, not this view.
-    for t in sorted(
-        (t for t in rows(d, "process", "maturation") if "style_table_order" in t.get("extra", {})),
-        key=lambda t: t["extra"]["style_table_order"],
-    ):
-        entry = {"key": t["key"], "name_ko": t["names"]["ko"], "intro_ko": t["summary"]}
-        if t.get("taste"):
-            entry["traits"] = traits(t)
-        entry["aromas"] = aromas(t)
-        if t.get("hints", {}).get("fact_label"):
-            entry["fact_ko"] = t["hints"]["fact_label"]
-        processes.append(entry)
-    return {
-        "schemaVersion": d["versions"]["style_profiles"],
-        "dimensions": d["style_axes"],
-        "styles": styles, "wine_grapes": grapes, "wine_regions": regions, "processes": processes,
-    }
-
-
-def sensory_entry(t: dict, with_aliases: bool = True) -> dict:
-    entry = {"key": t["key"], "label_ko": t["names"]["ko"]}
-    if "en" in t["names"]:
-        entry["label_en"] = t["names"]["en"]
-    if with_aliases:
-        entry["aliases"] = t["names"].get("aliases", [])
-    entry["parent_key"] = t.get("parent")
-    app = t.get("app", {})
-    if "selectable" in app:
-        entry["onboarding_selectable"] = app["selectable"]
-    if "phases" in app:
-        entry["phases"] = app["phases"]
-    entry["source_aliases"] = {}
-    entry.update(extra(t, "legacy_keys", "knowledge_only", "taxonomy"))
-    return entry
-
-
-def sensory_catalog(d: dict) -> dict:
-    def entries(type_: str, with_aliases: bool = True) -> list[dict]:
-        return [sensory_entry(t, with_aliases) for t in rows(d, type_) if not t.get("extra", {}).get("knowledge_only")]
-
-    descriptors = entries("aroma")
-    textures = entries("texture")
-    finish = []
-    for e in entries("finish_character", with_aliases=False):
-        e.pop("parent_key", None)
-        finish.append(e)
-    families = [
-        {"key": t["key"], "label_ko": t["names"]["ko"], **extra(t, "legacy_keys", "taxonomy")}
-        for t in rows(d, "aroma_family")
-    ]
-    return {
-        "service_vocabulary": "catalog/sensory/service-vocabulary.json",
-        "families": families, "descriptors": descriptors,
-        "expression_rules": d["expression_rules"],
-        "finish_characters": finish, "textures": textures,
-    }
-
-
-def source_ids(t: dict) -> list[str]:
-    """The reference ids among a row's sources (collected evidence has none)."""
-    return [s["id"] for s in t.get("sources", []) if isinstance(s, dict) and "id" in s]
-
-
-def term_knowledge(d: dict) -> dict:
-    terms = {}
-    for t in rows(d, "aroma_family", "aroma", "texture", "finish_character"):
-        db = t.get("app", {}).get("db")
-        if not db:
-            continue
-        terms[t["key"]] = {
-            "catalog": db,
-            "sensory_description": t["summary"],
-            "sensory_trait_keys": t.get("traits", []),
-            "source_ids": source_ids(t),
-        }
-    dimensions = {}
-    for t in rows(d, "axis"):
-        if "summary" not in t:
-            continue
-        dimensions[t["key"]] = {
-            "sensory_description": t["summary"],
-            "sensory_trait_keys": t.get("traits", []),
-            "source_ids": source_ids(t),
-        }
-    return {
-        "version": d["versions"]["term_knowledge"],
-        "trait_policy": d["trait_policy"],
-        "traits": {t["key"]: {"label_ko": t["names"]["ko"], "summary": t["summary"]} for t in rows(d, "trait")},
-        "sources": d["sources"],
-        "terms": terms,
-        "dimensions": dimensions,
-    }
-
-
-def service_vocabulary(d: dict) -> dict:
-    sensory = rows(d, "aroma_family", "aroma", "texture", "finish_character")
-    shown = sorted((t for t in sensory if "shown" in t.get("app", {})), key=lambda t: t["app"]["shown"]["order"])
-    groups = [{
-        "key": t["key"], "label_ko": s["label"], "category_key": s["category"], "domain": s["domain"],
-        "source_keys": s["members"], "user_source_labels": s["source_labels"],
-        "phases": s["phases"], "decision_origin": s["decision_origin"],
-    } for t in shown for s in [t["app"]["shown"]]]
-    hidden: dict[str, list[str]] = {}
-    for t in sensory:
-        reason = t.get("app", {}).get("hidden_reason")
-        if reason:
-            hidden.setdefault(reason, []).append(t["key"])
-    pending = [
-        {"key": t["key"], "label_ko": t["app"]["pending"]["label"], "reason": t["app"]["pending"]["reason"]}
-        for t in sensory if "pending" in t.get("app", {})
-    ]
-    legacy = {old: t["key"] for t in sensory for old in t.get("extra", {}).get("legacy_keys", [])}
-    v = d["versions"]["service_vocabulary"]
-    return {
-        "schema_version": v["schema_version"], "taxonomy_version": v["taxonomy_version"],
-        "decision": v["decision"],
-        "categories": d["app_categories"], "groups": groups,
-        "hidden": [{"reason": r, "source_keys": keys} for r, keys in hidden.items()],
-        "pending": pending, "legacy_aliases": legacy,
-        "folded_reasons": d["app_folded_reasons"],
-    }
-
-
-def abv_bands(d: dict) -> dict:
-    def bands(type_: str) -> dict:
-        out = {}
-        for t in rows(d, type_):
-            h = t.get("hints", {})
-            if "abv_bounds" in h:
-                out[t["key"]] = {"bounds": h["abv_bounds"], "verified": h["abv_verified"], "source": h["abv_source"]}
-        return out
-    return {
-        "description": d["versions"]["abv_bands"], "levels": d["abv_levels"],
-        "categories": bands("category"), "styles": bands("kind"),
-    }
-
-
-def producer_profiles(d: dict) -> dict:
-    producers = []
-    for t in rows(d, "producer"):
-        e = t.get("extra", {})
-        producers.append({
-            "key": t["key"], "kind": e.get("kind"), "name_ko": t["names"]["ko"], "name_en": t["names"].get("en"),
-            "country": e.get("country"), "region": e.get("region"), "peat": t.get("hints", {}).get("peat"),
-            "house_casks": t.get("hints", {}).get("house_casks", []), "intro_ko": t.get("summary"),
-            "traits": traits(t), "aromas": aromas(t), "varies_ko": t.get("varies"),
-        })
-    return {"schemaVersion": d["versions"]["producer_profiles"], "producers": producers}
-
-
-def taxonomy_entry(t: dict, fields) -> dict:
-    """One taxonomy item in its own field order: (field, value or None) pairs,
-    taxonomy-only fields from extra.taxonomy filling the rest."""
-    rest = t.get("extra", {}).get("taxonomy", {})
-    out = {}
-    for field, value in fields:
-        if value is not None:
-            out[field] = value
-        elif field in rest:
-            out[field] = rest[field]
-    return out
-
-
-def taxonomy_term(t: dict, key_field: str, parent_field: str | None = None, middle=()) -> dict:
-    n = t["names"]
-    return taxonomy_entry(t, [
-        (key_field, t["key"]),
-        *([(parent_field, t.get("parent"))] if parent_field else []),
-        *[(f, None) for f in middle],
-        ("name_ko", n["ko"]), ("name_en", n.get("en")), ("definition", t.get("definition_en")),
-        ("definition_source", None), ("source_standard_url", None),
-        ("aliases", n.get("aliases", [])), ("applies_to_categories", t.get("categories")),
-        ("parent_ingredient_key", None), ("parent_term_key", None),
-        ("excludes_term_keys", None), ("applies_to_styles", None),
-    ])
-
-
-def taxonomy(d: dict) -> dict:
-    by_key = {(t["type"], t["key"]): t for t in d["terms"]}
-
-    def kinds_only(type_: str, key_field: str = "key") -> list[dict]:
-        return [taxonomy_term(t, key_field) for t in rows(d, type_)]
-
-    def descriptor(key: str) -> dict:
-        t = next(by_key[(ty, key)] for ty in ("aroma", "texture", "finish_character", "aroma_family") if (ty, key) in by_key)
-        x = t["extra"]["taxonomy"]
-        return {"descriptor_key": key, "descriptor_family": x["descriptor_family"],
-                "name_ko": x["name_ko"], "name_en": x["name_en"], "definition": t["definition_en"],
-                **{f: x[f] for f in ("aliases", "sensory_phases", "applies_to_categories", "parent_descriptor_key") if f in x}}
-
-    unplaced = {x["descriptor_key"]: x for x in d["unplaced_descriptors"]}
-    descriptors = [unplaced.get(k) or descriptor(k) for k in d["taxonomy_order"]["descriptors"]]
-    dimensions = [
-        taxonomy_entry(t, [("dimension_key", t["key"]), ("name_ko", t["names"]["ko"]),
-                           ("name_en", t["names"].get("en")), ("definition", t.get("definition_en")),
-                           *[(f, None) for f in ("sensory_phase", "minimum", "maximum", "unknown_allowed",
-                                                 "supports_explicit_absence", "applies_to_categories", "bands")]])
-        for t in rows(d, "axis") if "taxonomy" in t.get("extra", {})
-    ]
-    v = d["versions"]["taxonomy"]
-    return {
-        "$schema": v["schema"],
-        "taxonomy_version": v["version"],
-        "base_taxonomy": d["base_taxonomy"],
-        "ingredients": {
-            "types": kinds_only("ingredient_type"),
-            "roles": d["ingredient_roles"],
-            "terms": [taxonomy_term(t, "ingredient_key", "ingredient_type_key") for t in rows(d, "ingredient")],
-        },
-        "governance": d["governance"],
-        "source_mapping_policy": d["source_mapping_policy"],
-        "categories": [
-            taxonomy_entry(t, [("category_key", t["key"]), ("name_ko", t["names"]["ko"]),
-                               ("name_en", t["names"].get("en")), ("sort_order", None)])
-            for t in rows(d, "category")
-        ],
-        "primary_styles": [taxonomy_term(by_key[("kind", k)], "style_key", "category_key")
-                           for k in d["taxonomy_order"]["kinds"]],
-        "sensory": {"phase_keys": d["sensory_phases"], "descriptors": descriptors, "scalar_dimensions": dimensions},
-        "production": {
-            "process_kinds": kinds_only("process_kind"),
-            "process_terms": [taxonomy_term(t, "term_key", "kind_key", ("process_stage",)) for t in rows(d, "process")],
-            "maturation_kinds": kinds_only("maturation_kind"),
-            "maturation_terms": [taxonomy_term(t, "term_key", "kind_key", ("process_stage",)) for t in rows(d, "maturation")],
-        },
-        "style_redirects": d["style_redirects"],
-    }
-
-
-VIEWS = {
-    "style_profiles": style_profiles,
-    "catalog": sensory_catalog,
-    "term_knowledge": term_knowledge,
-    "service_vocabulary": service_vocabulary,
-    "abv_bands": abv_bands,
-    "producer_profiles": producer_profiles,
-    "taxonomy": taxonomy,
-}
+            line.append(part)
+    if line:
+        rows.append(", ".join(line))
+    return "{\n" + ",\n".join(inner + r for r in rows) + "\n" + pad + "}"

@@ -1,0 +1,395 @@
+import 'package:flutter/material.dart';
+
+import '../../../design/app_tokens.dart';
+import '../../../design/app_typography.dart';
+import '../../../widgets/app_chip.dart';
+import '../../../widgets/app_icon.dart';
+import '../../../widgets/app_icon_button.dart';
+import '../../../widgets/app_paper.dart';
+import '../../catalog/data/catalog_drink.dart';
+import '../data/fit_judgments.dart';
+import '../data/taste_fit_verdict.dart';
+import 'widgets/taste_fit_badge.dart';
+
+const String labelResultsMoreLabel = '더 찍기';
+const String labelResultsSearchLabel = '검색';
+const String labelResultsRankTitle = '잘 맞는 술 순위';
+
+/// Under the title of the ranking: what it leaves out.
+const String labelResultsRankNote = '찾지 못했거나 기록한 적 없는 주종의 술은\n빼고 보여 드려요.';
+
+/// When drinks were found but none of a kind the member has recorded.
+const String labelResultsUnjudgedTitle = '판정할 수 있는 술이 없어요';
+const String labelResultsUnjudgedNote = '기록한 적 있는 주종의 술만 판정할 수 있어요.';
+
+/// Under the count while some bottles' answers are still out.
+String labelResultsCheckingNote(int bottles) => '$bottles병은 아직 확인하고 있어요.';
+const String labelResultsCheckingTitle = '술을 확인하고 있어요';
+const String labelResultsCheckingWait = '조금만 기다려 주세요.';
+const String labelResultsNoneTitle = '술을 찾지 못했어요';
+const String labelResultsNoneNote = '라벨이 잘 보이게 가까이에서 다시 찍거나\n이름으로 검색해 보세요.';
+
+/// The drinks the photos showed, on a screen of their own: only the ones
+/// with a fit face, ranked best first, under a line that says what is left
+/// out (drinks of a kind the reader has not recorded, and names no drink
+/// was found for). 더 찍기 and 검색 stand at the top left and the ✕ that
+/// closes the finds at the top right; a list opened again ([closeAsBack])
+/// has only a back arrow at the top left. A row opens the drink's fit page.
+class LabelResultsScreen extends StatelessWidget {
+  const LabelResultsScreen({
+    required this.rows,
+    required this.leftOut,
+    required this.onClose,
+    required this.onSelect,
+    this.onMore,
+    this.onSearch,
+    this.closeAsBack = false,
+    this.checking = 0,
+    this.moreLabel = labelResultsMoreLabel,
+    this.moreIcon = AppIconAsset.camera,
+    this.noneNote = labelResultsNoneNote,
+    this.failure,
+    super.key,
+  });
+
+  /// Stands in the page's place when the fits could not be asked, with
+  /// its retry; `null` while there is no such failure.
+  final Widget? failure;
+
+  /// The chip that adds more photos.
+  final String moreLabel;
+  final AppIconAsset moreIcon;
+
+  /// What to do when nothing was found.
+  final String noneNote;
+
+  /// The bottles whose answer is still out; they join the list, or drop
+  /// from this count, as their answers come.
+  final int checking;
+
+  /// The drinks with a face, in the server's order: the best fit first.
+  final List<FitListRowView> rows;
+
+  /// Drinks were found that [rows] leave out.
+  final bool leftOut;
+
+  /// `null` hides the chip: a judgment opened again from 최근 스캔한 술
+  /// takes no more photos and no name search.
+  final VoidCallback? onMore;
+  final VoidCallback? onSearch;
+  final VoidCallback onClose;
+
+  /// [onClose] is a back arrow at the top left instead of the ✕.
+  final bool closeAsBack;
+  final ValueChanged<FitListRowView> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppPaperScaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SizedBox(
+              height: 48,
+              child: Row(
+                children: <Widget>[
+                  if (closeAsBack) ...<Widget>[
+                    const SizedBox(width: AppSpacing.sm),
+                    AppIconButton(
+                      key: const ValueKey<String>('label-results-back'),
+                      tooltip: '이전 화면으로 이동',
+                      onPressed: onClose,
+                      child: const AppIcon(
+                        AppIconAsset.previous,
+                        size: AppSizes.iconLg,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ] else
+                    const SizedBox(width: AppSpacing.sheetX),
+                  if (onMore case final more?) ...<Widget>[
+                    AppChip(
+                      key: const ValueKey<String>('label-results-more'),
+                      label: moreLabel,
+                      leadingIcon: moreIcon,
+                      variant: AppChipVariant.outline,
+                      tone: AppChipTone.neutral,
+                      onPressed: more,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  if (onSearch case final search?)
+                    AppChip(
+                      key: const ValueKey<String>('label-results-search'),
+                      label: labelResultsSearchLabel,
+                      leadingIcon: AppIconAsset.search,
+                      variant: AppChipVariant.outline,
+                      tone: AppChipTone.neutral,
+                      onPressed: search,
+                    ),
+                  const Spacer(),
+                  if (!closeAsBack) ...<Widget>[
+                    AppIconButton(
+                      key: const ValueKey<String>('label-results-close'),
+                      tooltip: '닫기',
+                      onPressed: onClose,
+                      child: const AppIcon(
+                        AppIconAsset.close,
+                        size: AppSizes.iconLg,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                  ],
+                ],
+              ),
+            ),
+            Expanded(
+              child: rows.isEmpty && failure != null
+                  ? Center(child: failure)
+                  : rows.isEmpty
+                  ? _NothingFound(
+                      checking: checking > 0,
+                      title: leftOut
+                          ? labelResultsUnjudgedTitle
+                          : labelResultsNoneTitle,
+                      note: leftOut ? labelResultsUnjudgedNote : noneNote,
+                    )
+                  : ListView(
+                      padding: EdgeInsets.fromLTRB(
+                        AppSpacing.sheetX,
+                        AppSpacing.xxl,
+                        AppSpacing.sheetX,
+                        AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      children: <Widget>[
+                        const Text(
+                          labelResultsRankTitle,
+                          style: AppTextStyles.sheetTitle,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        const Text(
+                          labelResultsRankNote,
+                          key: ValueKey<String>('label-results-note'),
+                          style: AppTextStyles.sheetBody,
+                        ),
+                        if (checking > 0) ...<Widget>[
+                          const SizedBox(height: AppSpacing.xs),
+                          Row(
+                            key: const ValueKey<String>(
+                              'label-results-checking',
+                            ),
+                            children: <Widget>[
+                              const _Checking(),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                labelResultsCheckingNote(checking),
+                                style: AppTextStyles.sheetBody,
+                              ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
+                        _Rows(
+                          key: const ValueKey<String>('label-results-ranked'),
+                          rows: <_FindRow>[
+                            for (final (index, row) in rows.indexed)
+                              _FindRow(
+                                drink: row.drink,
+                                // One find has nothing to be placed among.
+                                place: rows.length > 1 ? index + 1 : null,
+                                badge: row.verdict.badge,
+                                onTap: () => onSelect(row),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The page when the photos gave no drink: what happened and what to do,
+/// with 더 찍기 and 검색 in the header above it.
+class _NothingFound extends StatelessWidget {
+  const _NothingFound({
+    required this.checking,
+    required this.title,
+    required this.note,
+  });
+
+  /// Whether some bottles' answers are still out.
+  final bool checking;
+  final String title;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.sheetX,
+      0,
+      AppSpacing.sheetX,
+      AppSpacing.massive,
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (checking) ...const <Widget>[
+          Center(child: _Checking()),
+          SizedBox(height: AppSpacing.md),
+        ],
+        Text(
+          checking ? labelResultsCheckingTitle : title,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.sheetTitle,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          checking ? labelResultsCheckingWait : note,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.sheetBody,
+        ),
+      ],
+    ),
+  );
+}
+
+/// The small turning ring beside what is still being checked.
+class _Checking extends StatelessWidget {
+  const _Checking();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(
+    dimension: 14,
+    child: CircularProgressIndicator(
+      strokeWidth: 2,
+      color: AppColors.textSecondary,
+    ),
+  );
+}
+
+/// Rows on the page with no box, a thin line between them, running to the
+/// page's sides as search results do.
+class _Rows extends StatelessWidget {
+  const _Rows({required this.rows, super.key});
+
+  final List<_FindRow> rows;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      for (final (index, row) in rows.indexed) ...<Widget>[
+        if (index != 0) const Divider(height: 1, color: AppColors.borderSubtle),
+        row,
+      ],
+    ],
+  );
+}
+
+/// One find: its place among the ranked, then name and kind · strength,
+/// then the face. The best of the finds wears its 1 on the app's wine when
+/// its face is the smile.
+class _FindRow extends StatelessWidget {
+  const _FindRow({
+    required this.drink,
+    required this.place,
+    required this.badge,
+    required this.onTap,
+  });
+
+  final CatalogDrink drink;
+  final int? place;
+  final TasteFitBadge? badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final facts = <String>[?drink.styleLabel, ?drink.abvLabel].join(' · ');
+    final place = this.place;
+    final badge = this.badge;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey<String>('label-find:${drink.id}'),
+        canRequestFocus: false,
+        onTap: onTap,
+        child: SizedBox(
+          height: 56,
+          child: Row(
+            children: <Widget>[
+              if (place != null) ...<Widget>[
+                _Place(place, best: place == 1 && badge == TasteFitBadge.star),
+                const SizedBox(width: AppSpacing.s10),
+              ],
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      drink.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.menuItemTitle,
+                    ),
+                    if (facts.isNotEmpty)
+                      Text(
+                        facts,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              if (badge != null) TasteFitRowBadge(badge),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A find's place among the ranked finds, at the left of its row.
+class _Place extends StatelessWidget {
+  const _Place(this.place, {required this.best});
+
+  final int place;
+  final bool best;
+
+  static const _width = 20.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: _width,
+      child: Center(
+        child: best
+            ? Container(
+                width: _width,
+                height: _width,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.actionPrimary,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '$place',
+                  style: AppTextStyles.labelSmall.copyWith(color: Colors.white),
+                ),
+              )
+            : Text('$place', style: AppTextStyles.bodyLarge),
+      ),
+    );
+  }
+}

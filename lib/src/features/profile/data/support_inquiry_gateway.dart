@@ -1,3 +1,5 @@
+import '../../../core/contract/api.g.dart';
+import '../../../core/errors/connection_failure.dart';
 import 'package:image_picker/image_picker.dart';
 
 class SupportInquiryDraft {
@@ -15,17 +17,21 @@ class SupportInquiryDraft {
   final String content;
   final List<XFile> images;
 
-  static const typeKeys = {
-    '시스템 오류 및 버그': 'bug',
-    '서비스 이용 문의': 'usage',
-    '의견 및 기능 제안': 'suggestion',
-    '기타 문의': 'other',
+  static const typeKeys = <String, SupportInquiryType>{
+    '시스템 오류 및 버그': SupportInquiryType.bug,
+    '서비스 이용 문의': SupportInquiryType.usage,
+    '의견 및 기능 제안': SupportInquiryType.suggestion,
+    '기타 문의': SupportInquiryType.other,
   };
 }
 
-class SupportInquiryException implements Exception {
-  const SupportInquiryException(this.message);
+class SupportInquiryException implements Exception, RewordedFailure {
+  const SupportInquiryException(this.message, {this.cause});
   final String message;
+
+  /// What sending failed with, when it was no refusal of the app's own.
+  @override
+  final Object? cause;
 }
 
 abstract interface class SupportInquiryGateway {

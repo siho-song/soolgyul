@@ -1,46 +1,30 @@
-import '../../../widgets/app_icon.dart';
-import 'profile_setup_draft.dart';
+import '../../../core/catalog/drink_type.dart';
 
+/// A 주종 as the interest pickers draw it: its name and its picture.
 class DrinkInterestOption {
-  const DrinkInterestOption({
-    required this.value,
-    required this.icon,
-    required this.emoji,
-    this.assetPath,
-  });
+  const DrinkInterestOption(this.value, this.picture);
 
-  final DrinkInterest value;
-  final AppIconAsset icon;
-  final String emoji;
-  final String? assetPath;
+  final DrinkType value;
 
-  String get wireKey => value.wireKey;
+  /// The bundled picture of the drink, cut from the user's icon pack.
+  final String picture;
+
+  String get wireKey => value.key;
   String get label => value.label;
 }
 
-const drinkInterestOptions = <DrinkInterestOption>[
-  DrinkInterestOption(
-    value: DrinkInterest.wine,
-    icon: AppIconAsset.wine,
-    emoji: '🍷',
-    assetPath: 'assets/images/drink_interests/wine.png',
-  ),
-  DrinkInterestOption(
-    value: DrinkInterest.whisky,
-    icon: AppIconAsset.whisky,
-    emoji: '🥃',
-    assetPath: 'assets/images/drink_interests/whisky.png',
-  ),
-  DrinkInterestOption(
-    value: DrinkInterest.koreanTraditional,
-    icon: AppIconAsset.traditional,
-    emoji: '🏺',
-    assetPath: 'assets/images/drink_interests/traditional.png',
-  ),
-  DrinkInterestOption(
-    value: DrinkInterest.sake,
-    icon: AppIconAsset.sake,
-    emoji: '🍶',
-    assetPath: 'assets/images/drink_interests/sake.png',
-  ),
+DrinkInterestOption _optionOf(DrinkType type) => DrinkInterestOption(
+  type,
+  'assets/icons/drinks/${switch (type) {
+    DrinkType.wine => 'wine',
+    DrinkType.whisky => 'whisky',
+    DrinkType.sake => 'sake',
+    DrinkType.koreanTraditional => 'traditional',
+  }}.webp',
+);
+
+/// Every 주종 a member can be interested in, in the one order the app lists
+/// them (core/catalog/drink_type.dart).
+final drinkInterestOptions = <DrinkInterestOption>[
+  for (final type in DrinkType.values) _optionOf(type),
 ];

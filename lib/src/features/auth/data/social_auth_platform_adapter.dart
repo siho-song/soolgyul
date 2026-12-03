@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../config/app_config.dart';
 import 'social_auth_contract.dart';
 import '../../../core/answered_after_return.dart';
+import '../../../core/errors/error_report.dart';
 
 abstract interface class SocialAuthPlatformAdapter {
   bool get isWeb;
@@ -38,6 +39,15 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
   final RetryableInitializer _googleInitializer = RetryableInitializer();
   String? _googleRawNonce;
 
+  /// How long the login buttons wait for KakaoTalk's answer once the member
+  /// is back. An approval is one short request away from its answer; the
+  /// rare slower one still signs in, see [signInWithKakao].
+  static const _kakaoTalkWait = Duration(seconds: 3);
+
+  /// Counts the logins started. A KakaoTalk answer that arrives late counts
+  /// only while no other login was started after its own.
+  int _loginsStarted = 0;
+
   @override
   bool get isWeb => kIsWeb;
 
@@ -46,6 +56,7 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
 
   @override
   Future<SocialAuthResult> signInWithOAuth(SocialAuthProvider provider) async {
+    _loginsStarted++;
     final didLaunch = await _client.auth.signInWithOAuth(
       _toSupabaseProvider(provider),
       redirectTo: _oauthRedirectUrl,
@@ -55,20 +66,27 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
     );
 
     if (!didLaunch) {
-      throw SocialAuthException(provider);
+      throw SocialAuthException(
+        provider,
+        cause: 'the provider page did not open',
+      );
     }
     return SocialAuthResult.redirectStarted;
   }
 
   @override
   Future<SocialAuthResult> signInWithGoogle() async {
+    _loginsStarted++;
     await _ensureGoogleInitialized();
 
     final account = await GoogleSignIn.instance.authenticate();
     final idToken = account.authentication.idToken;
     final rawNonce = _googleRawNonce;
     if (idToken == null || rawNonce == null) {
-      throw const SocialAuthException(SocialAuthProvider.google);
+      throw SocialAuthException(
+        SocialAuthProvider.google,
+        cause: idToken == null ? 'no ID token returned' : 'no nonce prepared',
+      );
     }
 
     await _client.auth.signInWithIdToken(
@@ -98,6 +116,7 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
 
   @override
   Future<SocialAuthResult> signInWithKakao() async {
+    final login = ++_loginsStarted;
     final rawNonce = _client.auth.generateRawNonce();
     final hashedNonce = _sha256(rawNonce);
 
@@ -106,9 +125,22 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
       try {
         // KakaoTalk answers only when the member approves there; one who
         // comes back without approving would leave the buttons waiting.
+        // They are let go after a short wait, as for a login that was
+        // closed. An approval that answers later than that still signs in,
+        // and the app opens as it does for any new session, unless the
+        // member has started another login by then.
         token = await answeredOrGivenUpAfterReturn(
           UserApi.instance.loginWithKakaoTalk(nonce: hashedNonce),
           giveUp: () => const SocialAuthCancelledException(),
+          wait: _kakaoTalkWait,
+          onLate: (token) {
+            if (login != _loginsStarted) return;
+            _signInWithKakaoToken(token, rawNonce).then<void>(
+              (_) {},
+              onError: (Object error, StackTrace stack) =>
+                  reportError(error, stack, where: 'login'),
+            );
+          },
         );
       } on SocialAuthCancelledException {
         rethrow;
@@ -123,10 +155,17 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
     } else {
       token = await UserApi.instance.loginWithKakaoAccount(nonce: hashedNonce);
     }
+    await _signInWithKakaoToken(token, rawNonce);
+    return SocialAuthResult.authenticated;
+  }
 
+  Future<void> _signInWithKakaoToken(OAuthToken token, String rawNonce) async {
     final idToken = token.idToken;
     if (idToken == null) {
-      throw const SocialAuthException(SocialAuthProvider.kakao);
+      throw const SocialAuthException(
+        SocialAuthProvider.kakao,
+        cause: 'no ID token returned',
+      );
     }
 
     await _client.auth.signInWithIdToken(
@@ -135,11 +174,11 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
       accessToken: token.accessToken,
       nonce: rawNonce,
     );
-    return SocialAuthResult.authenticated;
   }
 
   @override
   Future<SocialAuthResult> signInWithApple() async {
+    _loginsStarted++;
     final rawNonce = _client.auth.generateRawNonce();
     final credential = await SignInWithApple.getAppleIDCredential(
       scopes: const <AppleIDAuthorizationScopes>[
@@ -151,7 +190,10 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
 
     final idToken = credential.identityToken;
     if (idToken == null) {
-      throw const SocialAuthException(SocialAuthProvider.apple);
+      throw const SocialAuthException(
+        SocialAuthProvider.apple,
+        cause: 'no identity token returned',
+      );
     }
 
     await _client.auth.signInWithIdToken(
@@ -159,7 +201,7 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
       idToken: idToken,
       nonce: rawNonce,
     );
-    await _saveAppleNameIfProvided(credential);
+    await saveAppleNameIfProvided(credential);
     return SocialAuthResult.authenticated;
   }
 
@@ -229,7 +271,21 @@ class PluginSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
     throw StateError('unsupported sign-in provider');
   }
 
-  Future<void> _saveAppleNameIfProvided(
+  /// The name Apple hands over on the first login is written to the
+  /// account once the login is done. A failure to write it is no failed
+  /// login: the member is in, and is not told otherwise.
+  @visibleForTesting
+  Future<void> saveAppleNameIfProvided(
+    AuthorizationCredentialAppleID credential,
+  ) async {
+    try {
+      await _writeAppleName(credential);
+    } catch (error, stack) {
+      reportError(error, stack, where: 'apple name');
+    }
+  }
+
+  Future<void> _writeAppleName(
     AuthorizationCredentialAppleID credential,
   ) async {
     final givenName = credential.givenName?.trim();

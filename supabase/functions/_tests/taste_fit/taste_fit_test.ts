@@ -1,14 +1,24 @@
+import "../producer_styles_fixture.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import type { CardFacts } from "../../_shared/taste_card/facts/facts.ts";
-import { fixtures as bpFixtures } from "../helpers/card_fixture_record.ts";
+import { readRecord } from "../../_shared/record_reading/read_record.ts";
+import { bottleFacts } from "../../_shared/record_reading/bottle.ts";
+import type { FitBottle } from "../../_shared/taste_fit/fit_bottle.ts";
+import type { SensoryProduct } from "../../_shared/record_reading/record/sensory_record.ts";
+import { recordFrom } from "../helpers/card_fixture_record.ts";
+import { badgeForBottle } from "../../_shared/taste_fit/badge_for_bottle.ts";
 import {
-  buildLedger,
-  type LedgerEntry,
-} from "../../_shared/taste_fit/ledger.ts";
-import { judgeProduct } from "../../_shared/taste_fit/judge.ts";
+  preferencesFromRecords,
+  type RecordForFit,
+} from "../../_shared/taste_fit/preferences_from_records.ts";
 import { composeCopy } from "../../_shared/taste_fit/copy.ts";
+import { buildV1SensoryRecord } from "../../_shared/record_reading/record/questionnaire_v1.ts";
+import { RECORD_BUILDERS } from "../../_shared/record_reading/load_record_readings.ts";
+import { SENSORY_QUESTIONNAIRE_VERSION } from "../../_shared/record_reading/record/questionnaire.ts";
 import { productFacts } from "../../_shared/taste_fit/facts.ts";
-import { judgeProductsForUser } from "../../_shared/taste_fit/service.ts";
+import {
+  fitOfBottlesForUser,
+  shownLevels,
+} from "../../_shared/taste_fit/service.ts";
 import {
   SupabaseTasteFitRepository,
   type TasteFitProductRow,
@@ -16,6 +26,17 @@ import {
   type TasteFitRepository,
 } from "../../_shared/taste_fit/repository.ts";
 import { handleTasteFitRequest } from "../../taste-fit/index.ts";
+import type {
+  FitRowsCatalog,
+  SearchPage,
+} from "../../_shared/taste_fit/rows.ts";
+import { handleSaveDrinkRequest } from "../../save-drink/index.ts";
+import { SupabaseSavedDrinksRepository } from "../../_shared/taste_fit/save_drink.ts";
+import type {
+  Drink,
+  FitListRow,
+  TasteFitBadge,
+} from "../../_shared/contract/api.g.ts";
 
 const fixtures = new URL("../fixtures/", import.meta.url);
 
@@ -32,211 +53,316 @@ function assertSentence(sentence: string, name: string | null, term: string) {
 
 type SampleProduct = TasteFitProductRow & { name_ko: string };
 
-async function readCards(): Promise<CardFacts[]> {
-  return (await bpFixtures()).map(([, facts]) => facts);
-}
-
 async function readProducts(): Promise<SampleProduct[]> {
   const raw = JSON.parse(
     await Deno.readTextFile(new URL("taste_fit_products.json", fixtures)),
   ) as Array<
     Pick<
-      SampleProduct,
-      | "name_ko"
-      | "abv_percent"
-      | "style_key"
-      | "category_key"
-      | "levels"
-      | "aroma_tags"
-    >
+      Bottle,
+      "abv_percent" | "style_key" | "category_key" | "levels" | "aroma_tags"
+    > & {
+      name_ko: string;
+    }
   >;
   return raw.map((p, i) => ({
-    producer: null,
-    grape_variety_keys: [],
-    production_process_keys: [],
-    region_key: null,
-    ...p,
     id: `product-${i}`,
+    name_ko: p.name_ko,
+    bottle: fit({ ...p, name: p.name_ko, production_process_keys: [] }),
+    category_key: p.category_key,
+    levels: p.levels,
+    product: productOf({ ...p, name: p.name_ko, production_process_keys: [] }),
   }));
 }
 
-Deno.test("the ledger keeps only findings a search result can be checked against", async () => {
-  const ledger = buildLedger(await readCards());
-  assert(ledger.length > 0);
-  for (const entry of ledger) {
-    assert(
-      Object.keys(entry.cond).length > 0 || entry.aromas !== null,
-      `${entry.row} carries no condition`,
-    );
-    assert(
-      !entry.row.startsWith("origin_"),
-      "origin rows carry nothing checkable",
-    );
-    assert(
-      !entry.row.startsWith("distinction_"),
-      "distinction rows carry nothing checkable",
-    );
-    if (entry.row.startsWith("intensity_")) {
-      assert(
-        Object.values(entry.cond).every((want) => want !== "mid"),
-        `${entry.row}: a mid band is not a preference`,
-      );
-    }
-  }
-  const sweet = ledger.find((e) =>
-    e.row === "intensity_sweetness" && e.polarity === "burden"
-  );
-  assertEquals(sweet?.cond, { sweetness: "high" });
-  const fruitAcid = ledger.find((e) =>
-    e.row === "combination_fruit_scent_acidity"
-  );
-  assertEquals(fruitAcid?.cond, { acidity: "mid+" });
-  assertEquals(fruitAcid?.aromas, ["fruit"]);
+type Bottle = {
+  name: string;
+  style_key: string;
+  category_key: string;
+  abv_percent: number;
+  levels: Record<string, number>;
+  aroma_tags: string[];
+  palate_tags?: string[];
+  finish_tags?: string[];
+  production_process_keys: string[];
+};
+
+const whisky = (
+  name: string,
+  abv: number,
+  levels: Record<string, number>,
+  aromas: string[],
+  processes: string[] = [],
+  style = "single_malt_whisky",
+): Bottle => ({
+  name,
+  style_key: style,
+  category_key: "whisky",
+  abv_percent: abv,
+  levels,
+  aroma_tags: aromas,
+  production_process_keys: processes,
+});
+const wine = (
+  name: string,
+  style: string,
+  levels: Record<string, number>,
+  aromas: string[],
+): Bottle => ({
+  name,
+  style_key: style,
+  category_key: "wine",
+  abv_percent: 13.5,
+  levels,
+  aroma_tags: aromas,
+  production_process_keys: [],
 });
 
-Deno.test("the sample bottles get the agreed badges", async () => {
-  const ledger = buildLedger(await readCards());
-  const products = await readProducts();
-  const badges = Object.fromEntries(
-    products.map((p) => [p.name_ko, judgeProduct(p, ledger).badge]),
+// The catalog's own values for these bottles, read on 2026-11-14.
+const BALVENIE = whisky(
+  "발베니 더블우드 12년",
+  40,
+  { sweetness: 4, acidity: 1, bitterness: 2, body: 3, finish_length: 4 },
+  ["fresh_fruit", "aged_aromatic", "honey"],
+  ["cask_finishing", "ex_sherry_cask", "multi_cask_blend"],
+);
+const GLENFIDDICH = whisky(
+  "글렌피딕 12년",
+  40,
+  { sweetness: 4, acidity: 2, bitterness: 2, body: 3, finish_length: 3 },
+  ["floral", "pear", "oak"],
+  ["ex_bourbon_cask", "ex_sherry_cask"],
+);
+const MACALLAN = whisky(
+  "맥캘란 12년 셰리 오크",
+  40,
+  { sweetness: 2, acidity: 2, bitterness: 2, body: 4, finish_length: 4 },
+  ["dried_fruit", "oak", "spice"],
+  ["ex_sherry_cask"],
+);
+const LAPHROAIG = whisky(
+  "라프로익 10년",
+  40,
+  { sweetness: 1, acidity: 2, bitterness: 3, body: 4, finish_length: 4 },
+  ["peat", "smoke", "mineral"],
+  ["ex_bourbon_cask", "peated_malt"],
+);
+/** Its aroma tags name no smoke; only its making does. */
+const ARDBEG = whisky(
+  "아드벡 10년",
+  46,
+  { sweetness: 1, acidity: 2, bitterness: 2, body: 3, finish_length: 4 },
+  ["chocolate", "lemon_lime"],
+  ["ex_bourbon_cask", "non_chill_filtered", "peated_malt"],
+);
+const DRY_RED = wine("드라이 레드", "red_wine", {
+  sweetness: 1,
+  acidity: 3,
+  astringency: 4,
+  body: 4,
+}, ["berry", "tobacco"]);
+const SOFT_RED = wine("부드러운 레드", "red_wine", {
+  sweetness: 1,
+  acidity: 3,
+  astringency: 3,
+  body: 4,
+}, ["berry", "oak"]);
+const SWEET_WHITE = wine("모스카토", "white_wine", {
+  sweetness: 5,
+  acidity: 2,
+  astringency: 1,
+  body: 2,
+}, ["peach", "floral"]);
+const TAKJU: Bottle = {
+  name: "해창 12도",
+  style_key: "takju",
+  category_key: "korean_traditional",
+  abv_percent: 12,
+  levels: { sweetness: 4, acidity: 3, bitterness: 1, body: 5 },
+  aroma_tags: ["rice", "yogurt"],
+  production_process_keys: [],
+};
+
+/** The bottle as the catalog serves it to the card engine, its levels read for it. */
+function productOf(bottle: Bottle): SensoryProduct {
+  return {
+    name: bottle.name,
+    category: bottle.category_key as SensoryProduct["category"],
+    styleKey: bottle.style_key,
+    regionKey: null,
+    abv: bottle.abv_percent,
+    ingredients: [],
+    grapeVarietyKeys: [],
+    processes: bottle.production_process_keys,
+    levels: bottle.levels as SensoryProduct["levels"],
+    levelSources: Object.fromEntries(
+      Object.keys(bottle.levels).map((dimension) => [dimension, 2]),
+    ),
+    levelRefs: {},
+    descriptors: (
+      [
+        ["aroma", bottle.aroma_tags],
+        ["palate", bottle.palate_tags ?? []],
+        ["finish", bottle.finish_tags ?? []],
+      ] as const
+    ).flatMap(([section, keys]) =>
+      keys.map((key) => ({
+        key,
+        label: key,
+        section,
+        family: "test",
+        traits: [],
+        description: null,
+        evidenceRefs: ["test"],
+      }))
+    ),
+  };
+}
+
+/** The bottle as the fit check reads it, the same reading as a recorded bottle's. */
+const fit = (bottle: Bottle): FitBottle => bottleFacts(productOf(bottle));
+
+/** One record of the bottle answered with these options, as the fit reads it. */
+function recordOf(bottle: Bottle, keys: string[]): RecordForFit {
+  const { answers, bottle: read } = readRecord(
+    recordFrom(bottle.name, keys, productOf(bottle)),
   );
-  assertEquals(badges, {
-    "발베니 더블우드 12년": "caution",
-    "라가불린 16년": "caution",
-    "몬테스 알파 시라": "caution",
-    "클라우디 베이 소비뇽 블랑": "star",
-    "복순도가 손막걸리": "star",
-    "모엣 샹동 그랑 빈티지": "star",
-    "잭 다니엘스 젠틀맨 잭": "star",
-    "쁘띠 몬테리아 스파클링": "star",
-    "산토리 가쿠빈": "star",
-    "화요 41": "caution",
-    "도멘 부르소 쥬브레 샹베르땅": "neutral",
-  });
+  return { answers, bottle: read };
+}
+
+/** A whisky nobody tagged: levels alone. */
+const UNTAGGED: Bottle = {
+  ...BALVENIE,
+  name: "태그 없는 병",
+  aroma_tags: [],
+  production_process_keys: [],
+};
+
+/** One record of a whisky in which everything named was liked. */
+const BALVENIE_LIKED = recordOf(BALVENIE, [
+  "revisit:wantAgain",
+  "aroma:nose:vanilla:liked",
+  "level:sweetness:4:liked",
+  "level:body:3:liked",
+  "level:finish_length:4:liked",
+]);
+
+Deno.test("one liked whisky does not make every whisky a match", () => {
+  const preferences = preferencesFromRecords([BALVENIE_LIKED]);
+  // A bottle that stands where the liked one stands: a match.
+  assertEquals(badgeForBottle(fit(GLENFIDDICH), preferences).badge, "star");
+  // Smoke the reader has never met in a whisky: different, not disliked.
+  const smoky = badgeForBottle(fit(LAPHROAIG), preferences);
+  assertEquals(smoky.badge, "unfamiliar");
+  assertEquals(smoky.reasons[0], { family: "effect_smoke" });
 });
 
-Deno.test("a caution lists only the burden rows as the reader's own burdens", async () => {
-  const ledger = buildLedger(await readCards());
-  const products = await readProducts();
-  const balvenie = products.find((p) => p.name_ko === "발베니 더블우드 12년")!;
-  const verdict = judgeProduct(balvenie, ledger);
-  assertEquals(verdict.hits, ["intensity_sweetness"]);
-  // Taste rows name no aroma family, so the bottle's own leading tags follow.
-  assertEquals(verdict.aromas, ["fresh_fruit", "sherry", "honey"]);
-  const copy = composeCopy(verdict.badge, verdict.hits, verdict.aromas, "민지");
-  assert(copy.headline.length > 0, "caution headline");
-  assertEquals(copy.tags, ["#진한_단맛", "#과일향", "#셰리향", "#꿀향"]);
-  assertSentence(copy.sentence, "민지", "부담");
-  const hwayo = products.find((p) => p.name_ko === "화요 41")!;
-  const hwayoVerdict = judgeProduct(hwayo, ledger);
-  const hwayoCopy = composeCopy(
-    "caution",
-    hwayoVerdict.hits,
-    hwayoVerdict.aromas,
-    null,
-  );
-  assertEquals(hwayoCopy.tags, [
-    "#묵직한_무게감",
-    "#센_타격감",
-    "#쌀향",
-    "#꽃향",
+Deno.test("a kind the reader has no record of is not judged, and the copy says so", () => {
+  const preferences = preferencesFromRecords([
+    recordOf(TAKJU, ["level:sweetness:4:liked", "level:body:5:liked"]),
   ]);
-  assertSentence(hwayoCopy.sentence, null, "부담");
-  assertEquals(hwayoCopy.headline, copy.headline, "one headline per badge");
-});
-
-Deno.test("a match lists what the reader enjoys, a plain bottle explains itself", async () => {
-  const ledger = buildLedger(await readCards());
-  const products = await readProducts();
-  const boksoondoga = products.find((p) => p.name_ko === "복순도가 손막걸리")!;
-  const verdict = judgeProduct(boksoondoga, ledger);
-  const copy = composeCopy("star", verdict.hits, verdict.aromas, "민지");
-  assert(copy.headline.length > 0, "star headline");
-  // "fruit" has no dictionary name, so only two aroma tags follow the rows.
-  assertEquals(copy.tags, [
-    "#깔끔한_끝맛",
-    "#싱그러운_과일향",
-    "#산뜻한_산미",
-    "#곡물향",
-    "#발효향",
-  ]);
-  // Aromas under a family the reader liked come first: the citrus line.
-  const cloudy = products.find((p) =>
-    p.name_ko === "클라우디 베이 소비뇽 블랑"
-  )!;
-  assertEquals(judgeProduct(cloudy, ledger).aromas, [
-    "citrus",
-    "grapefruit",
-    "lemon_lime",
-  ]);
-  assertSentence(copy.sentence, "민지", "좋아");
-  assertSentence(
-    composeCopy("star", ["effect_floral"], [], null).sentence,
-    null,
-    "좋아",
-  );
-  const neutral = composeCopy("neutral", [], ["pepper"], "민지");
-  assertEquals(neutral.tags, ["#후추향"]);
-  assertSentence(neutral.sentence, "민지", "무난");
-  assertSentence(composeCopy("neutral", [], [], null).sentence, null, "무난");
-  // Each badge has its own headline; the empty one says there is nothing to judge.
-  const headlines = (["star", "caution", "neutral", "no_info"] as const).map(
-    (badge) => composeCopy(badge, [], [], null).headline,
-  );
-  assertEquals(new Set(headlines).size, 4, `distinct headlines ${headlines}`);
-  assert(headlines[3].includes("정보"), headlines[3]);
-});
-
-Deno.test("적당했어요 answers carry their band over and speak only when no like or burden does", async () => {
-  const cards = await readCards();
-  const products = await readProducts();
-  const fineCard = structuredClone(cards[0]);
-  for (const reaction of fineCard.reactions) reaction.reaction = "fine";
-  fineCard.findings = [];
-  const fineLedger = buildLedger([fineCard]);
+  const verdict = badgeForBottle(fit(DRY_RED), preferences);
+  assertEquals(verdict.badge, "no_info");
+  assertEquals(verdict.unjudged, "no_record");
+  const copy = composeCopy(verdict, "민지");
+  assertEquals(copy.headline, "아직 와인 기록이 없어요");
+  assertEquals(copy.tags, []);
   assertEquals(
-    fineLedger.map((e) => [e.row, e.polarity, e.cond]),
-    [
-      ["fine_acidity", "fine", { acidity: "high" }],
-      ["fine_astringency", "fine", { astringency: "high" }],
-    ],
+    copy.sentence,
+    "아직 마셔본 와인 기록이 없어서, 평소 입맛과 잘 맞을지 알아가는 단계예요. " +
+      "와인을 드신 날 가벼운 감상이라도 남겨 주시면, 다음부턴 취향 궁합을 콕 짚어 드릴게요!",
   );
-  const cloudy = products.find((p) =>
-    p.name_ko === "클라우디 베이 소비뇽 블랑"
-  )!;
-  const verdict = judgeProduct(cloudy, fineLedger);
-  assertEquals(verdict.badge, "neutral");
-  assertEquals(verdict.hits, ["fine_acidity"]);
-  const copy = composeCopy(verdict.badge, verdict.hits, verdict.aromas, "민지");
-  assertEquals(copy.tags, [
-    "#적당한_산미",
-    "#시트러스향",
-    "#자몽향",
-    "#레몬_라임향",
+  // Each kind is named as the reader would say it.
+  assert(
+    composeCopy(badgeForBottle(fit(BALVENIE), preferences), null).sentence
+      .startsWith("아직 마셔본 위스키 기록이 없어서"),
+  );
+  // The same reader's takju is judged.
+  assertEquals(badgeForBottle(fit(TAKJU), preferences).unjudged, undefined);
+});
+
+Deno.test("an aroma the reader minded is caught from the bottle's making too", () => {
+  const preferences = preferencesFromRecords([
+    recordOf(LAPHROAIG, [
+      "aroma:nose:smoke:disliked",
+      "revisit:doNotWantAgain",
+    ]),
   ]);
-  assertSentence(copy.sentence, "민지", "적당");
-  // A bottle meeting no fine band stays plain with the generic sentence.
-  const gakubin = products.find((p) => p.name_ko === "산토리 가쿠빈")!;
-  const plain = judgeProduct(gakubin, fineLedger);
-  assertEquals(plain.hits, []);
+  // Ardbeg's tags name no smoke; peated malt does.
+  for (const bottle of [LAPHROAIG, ARDBEG]) {
+    const verdict = badgeForBottle(fit(bottle), preferences);
+    assertEquals(verdict.badge, "caution", bottle.name);
+    assertEquals(verdict.reasons, [{ family: "effect_smoke" }]);
+  }
+  // A whisky without it is no caution.
+  assertEquals(badgeForBottle(fit(BALVENIE), preferences).badge, "neutral");
+  const copy = composeCopy(badgeForBottle(fit(ARDBEG), preferences), null);
+  assertEquals(copy.headline, "아쉬운 PICK");
+  assertEquals(copy.tags[0], "#스모키향");
+  assertEquals(new Set(copy.tags).size, copy.tags.length);
+});
+
+Deno.test("a dry-red drinker is told a sweet wine is different, never that it is a burden", () => {
+  const preferences = preferencesFromRecords([
+    recordOf(DRY_RED, ["level:body:4:liked"]),
+  ]);
+  const verdict = badgeForBottle(fit(SWEET_WHITE), preferences);
+  assertEquals(verdict.badge, "unfamiliar");
+  const copy = composeCopy(verdict, "민지");
+  assertEquals(copy.headline, "낯선 PICK");
+  assertSentence(copy.sentence, "민지", "와인과는 꽤 다른");
   assertSentence(
-    composeCopy(plain.badge, plain.hits, plain.aromas, "민지").sentence,
-    "민지",
-    "무난",
+    composeCopy(verdict, null).sentence,
+    null,
+    "부담이라고 하신 적은 없는",
   );
-  // With the same reader's likes on acidity in the ledger, the like wins.
-  const mixed = buildLedger([fineCard, cards[0]]);
-  assertEquals(judgeProduct(cloudy, mixed).badge, "star");
+  // A red beside the one they drank is compared and is no caution.
+  assert(
+    ["star", "neutral"].includes(
+      badgeForBottle(fit(SOFT_RED), preferences).badge,
+    ),
+  );
+});
+
+Deno.test("answers that say nothing a bottle can be held against decide nothing", () => {
+  // The middle step of 스파이시 asks for nothing a tag can show.
+  const preferences = preferencesFromRecords([
+    recordOf(GLENFIDDICH, ["level:spice:3:liked"]),
+  ]);
+  const mine = preferences.get("whisky")!;
+  assertEquals([mine.tastes, mine.aromas, mine.peat_spice], [[], [], []]);
+  const verdict = badgeForBottle(fit(BALVENIE), preferences);
+  assertEquals(verdict.unjudged, "nothing_shared");
+  assertEquals(composeCopy(verdict, "민지").headline, "비교할 정보가 부족해요");
+});
+
+Deno.test("the copy names the bottle's place in its own kind and whose taste it is", () => {
+  const preferences = preferencesFromRecords([BALVENIE_LIKED]);
+  const match = composeCopy(
+    badgeForBottle(fit(GLENFIDDICH), preferences),
+    "민지",
+  );
+  assertEquals(match.headline, "딱 맞는 PICK");
+  assert(match.tags.includes("#적당한_무게감"), match.tags.join(" "));
+  assert(match.tags.length <= 6);
+  assertSentence(match.sentence, "민지", "좋아하신 특징");
+  // One liked sensation met is never a match on its own.
+  const single = preferencesFromRecords([
+    recordOf(GLENFIDDICH, ["level:sweetness:4:liked"]),
+  ]);
+  const plain = composeCopy(badgeForBottle(fit(BALVENIE), single), null);
+  assertEquals(plain.headline, "무난한 PICK");
+  assertSentence(plain.sentence, null, "위스키와");
 });
 
 Deno.test("product facts name the producer, grape, region and process with the dictionary's explanation", async () => {
   const [balvenie] = await readProducts();
   const facts = productFacts({
-    ...balvenie,
-    producer: { key: "balvenie", name_ko: null, name_en: "Balvenie" },
-    grape_variety_keys: ["pinot_noir"],
-    production_process_keys: ["cultured_fermentation", "unknown_key"],
-    region_key: "fr",
+    ...balvenie.product,
+    producer: "Balvenie",
+    producerKey: "balvenie",
+    grapeVarietyKeys: ["pinot_noir"],
+    processes: ["cultured_fermentation", "unknown_key"],
+    regionKey: "fr",
   });
   assertEquals(facts.map((f) => [f.kind, f.label]), [
     ["producer", "발베니"],
@@ -244,84 +370,343 @@ Deno.test("product facts name the producer, grape, region and process with the d
     ["region", "프랑스"],
     ["process", "배양 효모 발효"],
   ]);
-  assert(facts[0].description?.includes("플로어 몰팅"));
+  assert(facts[0].description?.includes("바닥에 보리를 펼쳐"));
   assert(facts[1].description?.startsWith("서늘한 기후에서"));
-  assertEquals(productFacts(balvenie), []);
+  // An explained fact carries the dictionary key the reader saves it by.
+  assertEquals(facts.map((f) => [f.key, f.description !== null]), [
+    ["producer:balvenie", true],
+    ["grape:pinot_noir", true],
+    ["region:fr", true],
+    ["process:cultured_fermentation", true],
+  ]);
+  assertEquals(productFacts(balvenie.product), []);
   // A producer the dictionary does not know keeps its catalog name without an explanation.
   assertEquals(
     productFacts({
-      ...balvenie,
-      producer: { key: "nobody", name_ko: "아무개", name_en: null },
+      ...balvenie.product,
+      producer: "아무개",
+      producerKey: "nobody",
     }),
-    [{ kind: "producer", label: "아무개", description: null }],
+    [{ kind: "producer", label: "아무개", description: null, key: null }],
   );
+});
+
+Deno.test("the gauges are the stored levels, as a shelf tag gives them; a whisky shows no sweetness", () => {
+  const row = (bottle: Bottle): TasteFitProductRow => ({
+    id: bottle.name,
+    bottle: fit(bottle),
+    category_key: bottle.category_key,
+    levels: bottle.levels,
+    product: productOf(bottle),
+  });
+  const jammy = wine("잼 같은 레드", "red_wine", {
+    sweetness: 1,
+    acidity: 2,
+    astringency: 2,
+    body: 4,
+  }, ["dried_fruit", "vanilla"]);
+  const sweetRed = wine("단 레드", "red_wine", {
+    sweetness: 4,
+    acidity: 2,
+    astringency: 2,
+    body: 4,
+  }, ["dried_fruit"]);
+  // A dry red reads 1 however ripe it smells: the number on the shelf tag.
+  assertEquals(shownLevels(row(DRY_RED)).sweetness, 1);
+  assertEquals(shownLevels(row(jammy)).sweetness, 1);
+  assertEquals(shownLevels(row(sweetRed)).sweetness, 4);
+  assertEquals(shownLevels(row(DRY_RED)).astringency, 4);
+  assertEquals(shownLevels(row(TAKJU)).sweetness, 4);
+  assertEquals("sweetness" in shownLevels(row(BALVENIE)), false);
 });
 
 Deno.test("a bottle without levels or aroma tags cannot be judged", () => {
-  const verdict = judgeProduct(
-    {
-      abv_percent: null,
-      style_key: null,
-      category_key: null,
-      levels: {},
-      aroma_tags: [],
-    },
-    [],
+  const verdict = badgeForBottle(
+    fit({ ...UNTAGGED, name: "빈 병", levels: {} }),
+    preferencesFromRecords([BALVENIE_LIKED]),
   );
-  assertEquals(verdict, { badge: "no_info", hits: [], aromas: [] });
+  assertEquals(verdict.badge, "no_info");
+  assertEquals(verdict.unjudged, "no_data");
+  assertEquals(
+    composeCopy(verdict, "민지").headline,
+    "아직 이 술의 정보가 없어요",
+  );
 });
 
-Deno.test("one dimension with both sides: the more specific side wins unless outnumbered", () => {
-  const ledger: LedgerEntry[] = [
-    {
-      row: "intensity_sweetness",
-      polarity: "burden" as const,
-      cond: { sweetness: "high" as const },
-      aromas: null,
-      subjects: ["sweetness"],
-      count: 1,
-    },
-    {
-      row: "combination_sweet_acid",
-      polarity: "positive" as const,
-      cond: { sweetness: "mid+" as const, acidity: "mid+" as const },
-      aromas: null,
-      subjects: ["sweetness", "acidity"],
-      count: 1,
-    },
-  ];
-  const sweetAndSour = {
-    abv_percent: null,
-    style_key: null,
-    category_key: null,
-    levels: { sweetness: 4, acidity: 4 },
-    aroma_tags: [],
-  };
-  // The pairing explains sweetness more specifically and is not outnumbered: a match.
-  assertEquals(judgeProduct(sweetAndSour, ledger).badge, "star");
-  // Three cards of plain burden outnumber the one specific comfort: a caution.
+/* ----------------------------------------- cards written from the gauges */
+
+/** 해창 with another 단맛 number. A whisky's sweetness is not used: its sources read it differently. */
+const sweetAt = (level: number): Bottle => ({
+  ...TAKJU,
+  name: `단맛 ${level}`,
+  levels: { ...TAKJU.levels, sweetness: level },
+});
+const badgesBySweetness = (ledger: ReturnType<typeof preferencesFromRecords>) =>
+  [1, 2, 3, 4, 5].map((level) =>
+    badgeForBottle(fit(sweetAt(level)), ledger).badge
+  );
+
+Deno.test("a liked gauge step is a range of one step either side, counted from the bottle's own number", () => {
+  // The catalog reads this takju's 단맛 as 4, and the reader liked it.
+  const liked = preferencesFromRecords([
+    recordOf(TAKJU, ["revisit:wantAgain", "level:sweetness:4:liked"]),
+  ]);
+  const [line] = liked.get("takju")!.tastes;
   assertEquals(
-    judgeProduct(sweetAndSour, [{ ...ledger[0], count: 3 }, ledger[1]]).badge,
+    [line.axis, line.side, line.reach, line.level],
+    ["sweetness", "like", "near", 4],
+  );
+  // 3, 4 and 5 are inside the range; two steps away is another kind of bottle.
+  // (Inside it, the bottle's other tastes, liked as the reader had them,
+  // decide between 무난 and 딱 맞음.)
+  const badges = badgesBySweetness(liked);
+  assertEquals(badges.slice(0, 2), ["unfamiliar", "unfamiliar"]);
+  assert(
+    badges.slice(2).every((badge) => badge === "neutral" || badge === "star"),
+    badges.join(" "),
+  );
+  assertEquals(badgeForBottle(fit(sweetAt(2)), liked).reasons, [{
+    axis: "sweetness",
+    level: "low",
+  }]);
+  // The step the reader set does not move the line off the bottle's number:
+  // other bottles are read on the catalog's scale.
+  const lowStep = preferencesFromRecords([
+    recordOf(TAKJU, ["revisit:wantAgain", "level:sweetness:2:liked"]),
+  ]);
+  assertEquals(lowStep.get("takju")!.tastes[0].level, 4);
+  // A bottle the catalog has no number for: the step felt stands in.
+  const unread = preferencesFromRecords([
+    recordOf({ ...TAKJU, levels: { body: 5 } }, [
+      "revisit:wantAgain",
+      "level:sweetness:2:liked",
+    ]),
+  ]);
+  assertEquals(unread.get("takju")!.tastes[0].level, 2);
+  const unreadBadges = badgesBySweetness(unread);
+  assert(
+    unreadBadges.slice(0, 3).every((badge) =>
+      badge === "neutral" || badge === "star"
+    ),
+    unreadBadges.join(" "),
+  );
+  assertEquals(unreadBadges.slice(3), ["unfamiliar", "unfamiliar"]);
+});
+
+Deno.test("a step marked 아쉬웠어요 closes the side it names: 4–5 that number and up, 1–2 that number and down, the middle that number alone", () => {
+  const minded = (step: number) =>
+    preferencesFromRecords([
+      recordOf(sweetAt(3), [`level:sweetness:${step}:disliked`]),
+    ]);
+  const reachOf = (ledger: ReturnType<typeof preferencesFromRecords>) => {
+    const [line] = ledger.get("takju")!.tastes;
+    return [line.side, line.reach, line.level];
+  };
+  for (
+    const [step, reach, badges] of [
+      [5, "up", ["neutral", "neutral", "caution", "caution", "caution"]],
+      [4, "up", ["neutral", "neutral", "caution", "caution", "caution"]],
+      [2, "down", ["caution", "caution", "caution", "neutral", "neutral"]],
+      [1, "down", ["caution", "caution", "caution", "neutral", "neutral"]],
+      [3, "near", ["neutral", "neutral", "caution", "neutral", "neutral"]],
+    ] as const
+  ) {
+    const ledger = minded(step);
+    assertEquals(reachOf(ledger), ["burden", reach, 3], `step ${step}`);
+    assertEquals(badgesBySweetness(ledger), [...badges], `step ${step}`);
+  }
+});
+
+Deno.test("only a gauge the catalog has a number for makes a line; 감칠맛 has none", () => {
+  const sake: Bottle = {
+    name: "준마이",
+    style_key: "junmai",
+    category_key: "sake",
+    abv_percent: 15,
+    levels: { sweetness: 3, acidity: 2 },
+    aroma_tags: ["rice"],
+    production_process_keys: [],
+  };
+  const junmai = preferencesFromRecords([
+    recordOf(sake, [
+      "level:acidity:4:liked",
+      "level:umami:4:liked",
+      "level:finish_character:5:liked",
+    ]),
+  ]);
+  assertEquals(
+    [...junmai.values()].flatMap((group) =>
+      group.tastes.map((line) => [line.axis, line.side, line.level])
+    ),
+    [["acidity", "like", 2]],
+  );
+  // 감칠맛, 스파이시, 피트 and 끝맛의 인상 are never given a number.
+  const malt = preferencesFromRecords([
+    recordOf(MACALLAN, [
+      "level:spice:4:liked",
+      "level:peat:1:liked",
+      "level:finish_character:2:disliked",
+    ]),
+  ]).get("whisky")!;
+  assertEquals(malt.tastes, []);
+  assertEquals(
+    malt.peat_spice.map((line) => [line.tag, line.wants, line.side]),
+    [
+      ["spice", "present", "like"],
+      ["peat", "absent", "like"],
+    ],
+  );
+});
+
+Deno.test("피트 and 스파이시 are held against whether a bottle carries the aroma, and a bottle nobody tagged is not judged on them", () => {
+  const tagsOf = (bottle: Bottle, keys: string[]) =>
+    preferencesFromRecords([recordOf(bottle, keys)]).get("whisky")!.peat_spice
+      .map((
+        line,
+      ) => [line.tag, line.wants, line.side]);
+  // A liked 4–5 wants it there, a liked 1–2 wants it away, a 4–5 marked
+  // 아쉬웠어요 wants it away as a burden; the middle and too little ask nothing.
+  assertEquals(tagsOf(LAPHROAIG, ["level:peat:5:liked"]), [
+    ["peat", "present", "like"],
+  ]);
+  assertEquals(tagsOf(BALVENIE, ["level:peat:1:liked"]), [
+    ["peat", "absent", "like"],
+  ]);
+  assertEquals(tagsOf(LAPHROAIG, ["level:peat:4:disliked"]), [
+    ["peat", "absent", "burden"],
+  ]);
+  assertEquals(tagsOf(LAPHROAIG, ["level:peat:3:liked"]), []);
+  assertEquals(tagsOf(LAPHROAIG, ["level:peat:2:disliked"]), []);
+
+  const reasons = (
+    bottle: Bottle,
+    ledger: ReturnType<typeof preferencesFromRecords>,
+  ) => {
+    const verdict = badgeForBottle(fit(bottle), ledger);
+    return [verdict.badge, verdict.unjudged ?? null, verdict.reasons];
+  };
+  const smoke = { family: "effect_smoke" as const };
+  // 피트가 좋았다: the peated bottles match, by their tags or their making.
+  const wanted = preferencesFromRecords([
+    recordOf(LAPHROAIG, ["revisit:unsure", "level:peat:5:liked"]),
+  ]);
+  assertEquals(reasons(LAPHROAIG, wanted), ["neutral", null, [smoke]]);
+  assertEquals(reasons(ARDBEG, wanted), ["neutral", null, [smoke]]);
+  // A bottle without it is not counted against: its tags may only be short.
+  assertEquals(reasons(BALVENIE, wanted), ["neutral", null, []]);
+  assertEquals(reasons(UNTAGGED, wanted), ["no_info", "nothing_shared", []]);
+
+  // 피트 없는 쪽이 좋았다: a bottle without it matches by its absence, a
+  // peated one is another kind of bottle, never a burden.
+  const unwanted = preferencesFromRecords([
+    recordOf(BALVENIE, ["revisit:unsure", "level:peat:1:liked"]),
+  ]);
+  assertEquals(reasons(BALVENIE, unwanted), ["neutral", null, [{
+    family: "effect_smoke",
+    absent: true,
+  }]]);
+  assertEquals(
+    composeCopy(badgeForBottle(fit(BALVENIE), unwanted), null).tags[0],
+    "#연기향_없는_깔끔함",
+  );
+  assertEquals(reasons(LAPHROAIG, unwanted), ["unfamiliar", null, [smoke]]);
+  assertEquals(reasons(ARDBEG, unwanted), ["unfamiliar", null, [smoke]]);
+  // No tags is not "no peat": nothing is said of the bottle nobody tagged.
+  assertEquals(reasons(UNTAGGED, unwanted), ["no_info", "nothing_shared", []]);
+
+  // 피트가 과해서 아쉬웠다: a peated bottle is a caution.
+  const burden = preferencesFromRecords([
+    recordOf(LAPHROAIG, ["revisit:unsure", "level:peat:4:disliked"]),
+  ]);
+  assertEquals(reasons(LAPHROAIG, burden), ["caution", null, [smoke]]);
+  assertEquals(reasons(ARDBEG, burden), ["caution", null, [smoke]]);
+  assertEquals(reasons(BALVENIE, burden), ["neutral", null, []]);
+  assertEquals(reasons(UNTAGGED, burden), ["no_info", "nothing_shared", []]);
+
+  // 스파이시 reads the same way on the 향신료 tags.
+  const spice = { family: "effect_spice" as const };
+  const spicy = preferencesFromRecords([
+    recordOf(MACALLAN, ["revisit:unsure", "level:spice:4:liked"]),
+  ]);
+  assertEquals(reasons(MACALLAN, spicy), ["neutral", null, [spice]]);
+  assertEquals(reasons(BALVENIE, spicy), ["neutral", null, []]);
+  const mild = preferencesFromRecords([
+    recordOf(BALVENIE, ["revisit:unsure", "level:spice:1:liked"]),
+  ]);
+  assertEquals(reasons(BALVENIE, mild), ["neutral", null, [{
+    family: "effect_spice",
+    absent: true,
+  }]]);
+  assertEquals(
+    composeCopy(badgeForBottle(fit(BALVENIE), mild), null).tags[0],
+    "#향신료향_없는_순함",
+  );
+  assertEquals(reasons(MACALLAN, mild), ["unfamiliar", null, [spice]]);
+  const hot = preferencesFromRecords([
+    recordOf(MACALLAN, ["revisit:unsure", "level:spice:5:disliked"]),
+  ]);
+  assertEquals(reasons(MACALLAN, hot), ["caution", null, [spice]]);
+  assertEquals(reasons(BALVENIE, hot), ["neutral", null, []]);
+});
+
+Deno.test("an aroma is held against every aroma the bottle carries, at whichever moment it was picked", () => {
+  const tasted = { ...GLENFIDDICH, aroma_tags: ["vanilla", "smoke"] };
+  const bottle = (
+    name: string,
+    nose: string[],
+    later: Pick<Bottle, "palate_tags" | "finish_tags"> = {},
+  ): Bottle => ({ ...GLENFIDDICH, name, aroma_tags: nose, ...later });
+  const smoke = [{ family: "effect_smoke" as const }];
+
+  // 스모키 향 liked: where the bottle carries it does not matter.
+  const liked = preferencesFromRecords([
+    recordOf(tasted, ["revisit:unsure", "aroma:nose:smoke:liked"]),
+  ]);
+  assertEquals(
+    liked.get("whisky")!.aromas.map((line) => [line.family, line.side]),
+    [["effect_smoke", "like"]],
+  );
+  for (
+    const product of [
+      bottle("코 smoke", ["smoke"]),
+      bottle("코 pear, 입안 smoke", ["pear"], { palate_tags: ["smoke"] }),
+      bottle("코 pear, 피니시 smoke", ["pear"], { finish_tags: ["smoke"] }),
+    ]
+  ) {
+    assertEquals(
+      badgeForBottle(fit(product), liked).reasons,
+      smoke,
+      product.name,
+    );
+  }
+  assertEquals(
+    badgeForBottle(
+      fit(
+        bottle("코 pear, 입안 vanilla", ["pear"], { palate_tags: ["vanilla"] }),
+      ),
+      liked,
+    ).reasons,
+    [],
+  );
+
+  // 스모키 향 that bothered.
+  const minded = preferencesFromRecords([
+    recordOf(tasted, ["revisit:unsure", "aroma:nose:smoke:disliked"]),
+  ]);
+  const badge = (product: Bottle) => badgeForBottle(fit(product), minded).badge;
+  assertEquals(
+    badge(bottle("코 vanilla, 피니시 smoke", ["vanilla"], {
+      finish_tags: ["smoke"],
+    })),
     "caution",
   );
-  // Even split at the same specificity drops the dimension: nothing left.
-  assertEquals(
-    judgeProduct(sweetAndSour, [
-      { ...ledger[0], count: 1 },
-      {
-        ...ledger[0],
-        polarity: "positive",
-        row: "intensity_sweetness",
-        count: 1,
-      },
-    ]).badge,
-    "neutral",
-  );
+  assertEquals(badge(bottle("코 smoke", ["smoke"])), "caution");
+  assertEquals(badge(bottle("코 vanilla", ["vanilla"])), "neutral");
 });
 
 class FakeRepository implements TasteFitRepository {
   constructor(
-    private readonly cards: unknown[],
+    private readonly records: RecordForFit[],
     private readonly products: TasteFitProductRow[],
     private readonly name: string | null = "민지",
     private readonly active = true,
@@ -329,8 +714,8 @@ class FakeRepository implements TasteFitRepository {
   loadReader(): Promise<TasteFitReader> {
     return Promise.resolve({ active: this.active, display_name: this.name });
   }
-  loadUserCardFacts(): Promise<unknown[]> {
-    return Promise.resolve(this.cards);
+  loadRecords(): Promise<RecordForFit[]> {
+    return Promise.resolve(this.records);
   }
   loadProducts(ids: readonly string[]): Promise<TasteFitProductRow[]> {
     return Promise.resolve(this.products.filter((p) => ids.includes(p.id)));
@@ -341,32 +726,77 @@ const ID_A = "11111111-1111-4111-8111-111111111111";
 const ID_B = "22222222-2222-4222-8222-222222222222";
 
 Deno.test("the service answers every requested id in order and says whether cards exist", async () => {
-  const cards = await readCards();
   const [balvenie] = await readProducts();
-  const repository = new FakeRepository(cards, [{ ...balvenie, id: ID_A }]);
-  const response = await judgeProductsForUser(repository, "user", [ID_B, ID_A]);
-  assertEquals(response.schema_version, "taste-fit-v1");
+  const repository = new FakeRepository([BALVENIE_LIKED], [{
+    ...balvenie,
+    id: ID_A,
+  }]);
+  const response = await fitOfBottlesForUser(repository, "user", [ID_B, ID_A]);
   assertEquals(response.has_cards, true);
-  assertEquals(response.products.map((p) => p.product_id), [ID_B, ID_A]);
-  assertEquals(response.products[0].badge, "no_info");
-  assertEquals(response.products[1].badge, "caution");
-  assertEquals(response.products[1].levels, {
-    sweetness: 4,
-    acidity: 1,
-    body: 3,
-    finish_length: 4,
-  });
-  assert(
-    response.products[1].sentence.startsWith("평소 민지님께서 부담을 느끼신"),
+  assertEquals(response.no_cards_note, null);
+  assertEquals(response.verdicts.map((p) => p.drink_id), [ID_B, ID_A]);
+  assertEquals(response.verdicts[0].badge, "no_info");
+  // A drink without a face is left out of a list; the rest are ranked by
+  // their face, the best first.
+  assertEquals(
+    [response.verdicts[0].shown, response.verdicts[0].rank],
+    [false, 4],
   );
-  assertEquals(response.products[1].facts, []);
-  const empty = await judgeProductsForUser(
-    new FakeRepository([{ not: "a card" }], [{ ...balvenie, id: ID_A }]),
+  const rank = { star: 0, neutral: 1, unfamiliar: 2, caution: 3 } as Record<
+    string,
+    number
+  >;
+  assert(
+    ["star", "neutral", "unfamiliar", "caution"].includes(
+      response.verdicts[1].badge,
+    ),
+  );
+  assertEquals(
+    [response.verdicts[1].shown, response.verdicts[1].rank],
+    [true, rank[response.verdicts[1].badge]],
+  );
+  // A whisky's gauges leave sweetness out, and draw only what a record
+  // of a whisky is asked, in its words.
+  assertEquals(response.verdicts[1].gauges, [
+    { axis: "body", label: "바디", level: 3, ends: ["라이트", "헤비"] },
+    {
+      axis: "finish_length",
+      label: "여운",
+      level: 4,
+      ends: ["쇼트", "롱 피니시"],
+    },
+  ]);
+  assert(response.verdicts[1].sentence.includes("민지님"));
+  assertEquals(response.verdicts[1].facts, []);
+  const empty = await fitOfBottlesForUser(
+    new FakeRepository([], [{ ...balvenie, id: ID_A }]),
     "user",
     [ID_A],
   );
   assertEquals(empty.has_cards, false);
-  assertEquals(empty.products[0].badge, "neutral");
+  assertEquals(
+    empty.no_cards_note,
+    "첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.",
+  );
+  // Without a record there is nothing of any kind to compare with.
+  assertEquals(empty.verdicts[0].badge, "no_info");
+  assertEquals(empty.verdicts[0].shown, false);
+});
+
+Deno.test("the service counts a record answered on the gauges", async () => {
+  const [balvenie] = await readProducts();
+  const today = recordOf(BALVENIE, [
+    "revisit:wantAgain",
+    "level:sweetness:4:liked",
+    "level:body:3:liked",
+  ]);
+  const response = await fitOfBottlesForUser(
+    new FakeRepository([today], [{ ...balvenie, id: ID_A }]),
+    "user",
+    [ID_A],
+  );
+  assertEquals(response.has_cards, true);
+  assert(["star", "neutral"].includes(response.verdicts[0].badge));
 });
 
 Deno.test("the endpoint requires a session and a valid id list", async () => {
@@ -381,7 +811,7 @@ Deno.test("the endpoint requires a session and a valid id list", async () => {
   const anonymous = () => Promise.resolve(null);
 
   const unauthorized = await handleTasteFitRequest(
-    post({ product_ids: [ID_A] }),
+    post({ drink_ids: [ID_A] }),
     repository,
     anonymous,
   );
@@ -392,22 +822,29 @@ Deno.test("the endpoint requires a session and a valid id list", async () => {
   );
 
   const badIds = await handleTasteFitRequest(
-    post({ product_ids: ["not-a-uuid"] }),
+    post({ drink_ids: ["not-a-uuid"] }),
     repository,
     signedIn,
   );
   assertEquals(badIds.status, 400);
-  assertEquals((await badIds.json()).error_code, "product_ids_invalid");
+  assertEquals((await badIds.json()).error_code, "drink_ids_invalid");
 
+  // A whole list is judged in one call, up to the contract's limit.
+  const many = await handleTasteFitRequest(
+    post({ drink_ids: Array.from({ length: 400 }, () => ID_A) }),
+    repository,
+    signedIn,
+  );
+  assertEquals(many.status, 200);
   const tooMany = await handleTasteFitRequest(
-    post({ product_ids: Array.from({ length: 21 }, () => ID_A) }),
+    post({ drink_ids: Array.from({ length: 401 }, () => ID_A) }),
     repository,
     signedIn,
   );
   assertEquals(tooMany.status, 400);
 
   const inactive = await handleTasteFitRequest(
-    post({ product_ids: [ID_A] }),
+    post({ drink_ids: [ID_A] }),
     new FakeRepository([], [], "민지", false),
     signedIn,
   );
@@ -415,43 +852,71 @@ Deno.test("the endpoint requires a session and a valid id list", async () => {
   assertEquals((await inactive.json()).error_code, "active_account_required");
 
   const ok = await handleTasteFitRequest(
-    post({ product_ids: [ID_A] }),
+    post({ drink_ids: [ID_A] }),
     repository,
     signedIn,
   );
   assertEquals(ok.status, 200);
   const body = await ok.json();
   assertEquals(body.has_cards, false);
-  assertEquals(body.products.length, 1);
-  const [product] = body.products;
+  assertEquals(body.verdicts.length, 1);
+  const [product] = body.verdicts;
   assertEquals(Object.keys(product).sort(), [
     "badge",
+    "drink_id",
     "facts",
+    "gauges",
     "headline",
-    "levels",
-    "product_id",
+    "rank",
     "sentence",
+    "shown",
     "tags",
   ]);
   assertEquals(
     [
-      product.product_id,
+      product.drink_id,
       product.badge,
       product.tags,
-      product.levels,
+      product.gauges,
       product.facts,
     ],
-    [ID_A, "no_info", [], {}, []],
+    [ID_A, "no_info", [], [], []],
   );
   assert(product.headline.includes("정보"), product.headline);
   assertSentence(product.sentence, null, "정보");
 });
 
-Deno.test("the store reads every record past the API's row cap and fails cleanly on a gateway page", async () => {
-  const records = Array.from({ length: 1500 }, (_, index) => ({
-    id: `record-${index}`,
-    taste_cards: [{ facts: { index } }],
-  }));
+Deno.test("the store reads the reader's records from their answers and today's catalog, never from a card, and fails cleanly on a gateway page", async () => {
+  const records = [
+    {
+      id: "record-new",
+      created_at: "2026-11-16T00:00:00Z",
+      questionnaire_version: "sensory-questionnaire-v2",
+      alcohol_item_id: ID_A,
+      answers: [
+        {
+          question_key: "sensory_revisit",
+          selected_option_keys: ["revisit:wantAgain"],
+        },
+        {
+          question_key: "sensory_palate_level",
+          selected_option_keys: ["level:body:4:liked"],
+        },
+        {
+          question_key: "sensory_nose_aroma",
+          selected_option_keys: ["aroma:nose:oak:liked"],
+        },
+      ],
+    },
+    // Answered under a questionnaire without a reader: it says nothing.
+    {
+      id: "record-old",
+      created_at: "2026-09-01T00:00:00Z",
+      questionnaire_version: "sensory-questionnaire-v0",
+      alcohol_item_id: ID_B,
+      answers: [],
+    },
+  ];
   const urls: URL[] = [];
   const store = new SupabaseTasteFitRepository(
     "https://db.test",
@@ -459,20 +924,47 @@ Deno.test("the store reads every record past the API's row cap and fails cleanly
     (input) => {
       const url = new URL(String(input));
       urls.push(url);
-      // Like PostgREST, never more than 1000 rows in one answer.
-      const offset = Number(url.searchParams.get("offset") ?? 0);
-      const limit = Math.min(
-        Number(url.searchParams.get("limit") ?? 1000),
-        1000,
-      );
-      return Promise.resolve(
-        new Response(JSON.stringify(records.slice(offset, offset + limit))),
-      );
+      const table = url.pathname.split("/").at(-1);
+      const rows = table === "drink_records"
+        ? records
+        : table === "alcohol_items"
+        ? [{
+          id: ID_A,
+          name_ko: "시험 레드",
+          name_en: null,
+          abv_percent: 14,
+          region_key: null,
+          style_key: "red_wine",
+          ingredient_keys: [],
+          production_process_keys: [],
+          grape_variety_keys: [],
+          category: { category_key: "wine" },
+        }]
+        : [{ alcohol_item_id: ID_A, body: 4 }];
+      return Promise.resolve(new Response(JSON.stringify(rows)));
     },
   );
-  assertEquals((await store.loadUserCardFacts("user")).length, 1500);
-  assertEquals(urls.length, 2);
-  assertEquals(urls[1].searchParams.get("order"), "created_at.asc,id.asc");
+  const read = await store.loadRecords("user");
+  assertEquals(read.length, 1);
+  const [{ answers, bottle }] = read;
+  assertEquals(answers.revisit, "want_again");
+  assertEquals(answers.gauges.map((g) => [g.axis, g.level, g.reaction]), [[
+    "body",
+    4,
+    "liked",
+  ]]);
+  // The bottle is today's catalog row, and no card is read for what it says.
+  assertEquals(bottle.levels.body?.level, 4);
+  const [recordsUrl] = urls;
+  assertEquals(recordsUrl.searchParams.get("order"), "created_at.asc,id.asc");
+  assert(!recordsUrl.search.includes("semantic_snapshot"));
+  // Only the bottle of the readable record is asked for.
+  assertEquals(
+    urls.filter((url) => url.pathname.endsWith("alcohol_items")).map((url) =>
+      url.searchParams.get("id")
+    ),
+    [`in.(${ID_A})`],
+  );
 
   const down = new SupabaseTasteFitRepository(
     "https://db.test",
@@ -494,8 +986,320 @@ Deno.test("the store reads every record past the API's row cap and fails cleanly
     transient?: boolean;
   };
   assertEquals([name, code, transient], [
-    "TasteFitRepositoryError",
+    "DatabaseError",
     "http_503",
     true,
   ]);
+});
+
+Deno.test("saving a drink keeps the verdict judged then, never one the app sends", async () => {
+  const [balvenie] = await readProducts();
+  const kept: [string, string, string | null][] = [];
+  const saved = {
+    save(user: string, drink: string, badge: TasteFitBadge | null) {
+      kept.push([user, drink, badge]);
+      return Promise.resolve();
+    },
+  };
+  const post = (body: unknown) =>
+    new Request("https://edge.test/save-drink", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const signedIn = () => Promise.resolve({ user_id: "user" });
+  const withCards = new FakeRepository([BALVENIE_LIKED], [{
+    ...balvenie,
+    id: ID_A,
+  }]);
+
+  const ok = await handleSaveDrinkRequest(
+    post({ drink_id: ID_A, fit_badge: "star" }),
+    { fit: withCards, saved },
+    signedIn,
+  );
+  assertEquals(ok.status, 204);
+  const judged = await fitOfBottlesForUser(withCards, "user", [ID_A]);
+  assertEquals(kept, [["user", ID_A, judged.verdicts[0].badge]]);
+
+  // A member without a card has no verdict to keep.
+  kept.length = 0;
+  await handleSaveDrinkRequest(
+    post({ drink_id: ID_A }),
+    { fit: new FakeRepository([], [{ ...balvenie, id: ID_A }]), saved },
+    signedIn,
+  );
+  assertEquals(kept, [["user", ID_A, null]]);
+
+  const anonymous = await handleSaveDrinkRequest(
+    post({ drink_id: ID_A }),
+    { fit: withCards, saved },
+    () => Promise.resolve(null),
+  );
+  assertEquals(anonymous.status, 401);
+  const badId = await handleSaveDrinkRequest(
+    post({ drink_id: "nope" }),
+    { fit: withCards, saved },
+    signedIn,
+  );
+  assertEquals(
+    [badId.status, (await badId.json()).error_code],
+    [404, "drink_not_found"],
+  );
+  const inactive = await handleSaveDrinkRequest(
+    post({ drink_id: ID_A }),
+    { fit: new FakeRepository([], [], "민지", false), saved },
+    signedIn,
+  );
+  assertEquals(inactive.status, 403);
+});
+
+Deno.test("the saved drinks repository saves with the service role and words a refusal", async () => {
+  const calls: [string, unknown][] = [];
+  let answer: Response = new Response(null, { status: 204 });
+  const repository = new SupabaseSavedDrinksRepository(
+    "https://project.test",
+    "service-key",
+    ((input: string | URL | Request, init?: RequestInit) => {
+      calls.push([String(input), JSON.parse(String(init?.body))]);
+      return Promise.resolve(answer);
+    }) as typeof fetch,
+  );
+  await repository.save("user", ID_A, "star");
+  assertEquals(calls, [[
+    "https://project.test/rest/v1/rpc/soolgyul_save_drink_for",
+    { p_user_id: "user", p_drink_id: ID_A, p_fit_badge: "star" },
+  ]]);
+  answer = new Response(
+    JSON.stringify({ code: "P0002", message: "drink_not_found" }),
+    { status: 404 },
+  );
+  const refused = await repository.save("user", ID_A, null).then(
+    () => null,
+    (error) => error,
+  );
+  assertEquals(
+    [refused?.status, refused?.code],
+    [404, "drink_not_found"],
+  );
+});
+
+/** The contract's Drink for [id], named after it. */
+function drinkNamed(id: string): Drink {
+  return {
+    id,
+    name: id,
+    name_en: null,
+    category: "whisky",
+    category_key: "whisky",
+    style_key: null,
+    style_label: null,
+    abv: null,
+    country_code: null,
+    region: null,
+    photo_url: null,
+  };
+}
+
+/** A catalog that answers every list with [ids] and keeps what it was asked. */
+class FakeRowsCatalog implements FitRowsCatalog {
+  readonly asked: unknown[][] = [];
+  constructor(private readonly ids: string[]) {}
+  search(query: string, offset: number): Promise<SearchPage> {
+    this.asked.push(["search", query, offset]);
+    return Promise.resolve({
+      drinks: this.ids.map(drinkNamed),
+      note: "비슷한 술이에요.",
+      has_more: true,
+    });
+  }
+  suggested(userId: string): Promise<Drink[]> {
+    this.asked.push(["suggested", userId]);
+    return Promise.resolve(this.ids.map(drinkNamed));
+  }
+  saved(userId: string, offset: number, kind: string | null) {
+    this.asked.push(["saved", userId, offset, kind]);
+    return Promise.resolve({ total: 7, drinks: this.ids.map(drinkNamed) });
+  }
+}
+
+Deno.test("the search, the suggestions and the saved list come with each drink's verdict, in the list's own order", async () => {
+  const [balvenie] = await readProducts();
+  const repository = new FakeRepository([BALVENIE_LIKED], [{
+    ...balvenie,
+    id: ID_A,
+  }]);
+  const catalog = new FakeRowsCatalog([ID_B, ID_A]);
+  const signedIn = () => Promise.resolve({ user_id: "user" });
+  const call = (path: string, init: RequestInit = { method: "POST" }) =>
+    handleTasteFitRequest(
+      new Request(`https://edge.test/functions/v1/taste-fit${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...init,
+      }),
+      repository,
+      signedIn,
+      catalog,
+    );
+
+  const searched = await call("/search", {
+    method: "POST",
+    body: JSON.stringify({ query: " 발베니 ", offset: 20 }),
+  });
+  assertEquals(searched.status, 200);
+  const page = await searched.json();
+  assertEquals(page.rows.map((row: FitListRow) => row.drink.id), [ID_B, ID_A]);
+  assertEquals(page.rows[0].verdict.badge, "no_info");
+  assertEquals([page.note, page.has_more, page.has_cards], [
+    "비슷한 술이에요.",
+    true,
+    true,
+  ]);
+
+  const suggested = await (await call("/suggested", {
+    method: "POST",
+    body: "{}",
+  })).json();
+  assertEquals(suggested.rows.length, 2);
+
+  const saved = await (await call("/saved?offset=30&kind=whisky", {
+    method: "GET",
+  })).json();
+  assertEquals(saved.total, 7);
+  assertEquals(catalog.asked, [
+    ["search", "발베니", 20],
+    ["suggested", "user"],
+    ["saved", "user", 30, "whisky"],
+  ]);
+
+  // Nothing typed searches nothing.
+  const empty = await (await call("/search", {
+    method: "POST",
+    body: JSON.stringify({ query: "  " }),
+  })).json();
+  assertEquals(empty.rows, []);
+  assertEquals(catalog.asked.length, 3);
+
+  for (
+    const [path, init, code] of [
+      ["/saved?kind=beer", { method: "GET" }, "kind_invalid"],
+      [
+        "/search",
+        { method: "POST", body: JSON.stringify({ query: "x".repeat(201) }) },
+        "query_invalid",
+      ],
+    ] as [string, RequestInit, string][]
+  ) {
+    const refused = await call(path, init);
+    assertEquals([refused.status, (await refused.json()).error_code], [
+      400,
+      code,
+    ]);
+  }
+  assertEquals((await call("/saved", { method: "POST" })).status, 405);
+});
+
+/** A whisky recorded under the first questionnaire, as such records were stored. */
+const V1_WHISKY_KEYS = [
+  "revisit:wantAgain",
+  "notice:aroma:vanilla",
+  "notice:aroma:oak",
+  "reaction:aroma:vanilla:liked",
+  "reaction:aroma:oak:liked",
+  "reaction:aroma:smoke:disliked",
+  "reaction:taste:sweetness:liked",
+  "reason:taste:sweetness:liked:gentle",
+  "reaction:taste:bitterness:liked",
+  "reaction:taste:acidity:fine",
+  "notice:mouthfeel:light",
+  "reaction:mouthfeel:light:liked",
+  "reaction:mouthfeel:warmth:fine",
+  "reaction:mouthfeel:smooth:liked",
+  "finish:pleasantLength",
+  "finish:aromaEcho",
+];
+
+function v1RecordOf(
+  bottle: Bottle,
+  keys: string[],
+  product = productOf(bottle),
+) {
+  const { answers, bottle: read } = readRecord(
+    buildV1SensoryRecord(
+      "v1",
+      [{
+        question_key: "sensory",
+        selected_option_keys: keys,
+        free_text: null,
+      }],
+      product,
+    ),
+  );
+  return { answers, bottle: read };
+}
+
+Deno.test("a record of the first questionnaire is read: the aromas and revisit as said, a taste at the step its word names", () => {
+  const { answers } = v1RecordOf(BALVENIE, V1_WHISKY_KEYS);
+  assertEquals(answers.revisit, "want_again");
+  assertEquals(answers.aromas.map((a) => [a.aroma, a.reaction]), [
+    ["oak", "liked"],
+    ["smoke", "burden"],
+    ["vanilla", "liked"],
+  ]);
+  // 은은하게 좋았던 단맛 is step 2, 가벼웠어요 is body 2, 기분 좋게 이어진 끝 is
+  // length 4; 쓴맛, 열감, 매끄러움 and 적당했어요 have no gauge and say nothing.
+  assertEquals(
+    answers.gauges.map((g) => [g.axis, g.level, g.reaction, g.stepless]),
+    [
+      ["sweetness", 2, "liked", undefined],
+      ["body", 2, "liked", undefined],
+      ["finish_length", 4, "liked", undefined],
+    ],
+  );
+  // A kind it is judged against now has preferences, as with a new record.
+  const preferences = preferencesFromRecords([
+    v1RecordOf(BALVENIE, V1_WHISKY_KEYS),
+  ]);
+  assertEquals([...preferences.keys()].length, 1);
+  const verdict = badgeForBottle(fit(GLENFIDDICH), preferences);
+  assert(verdict.badge !== "no_info", verdict.badge);
+});
+
+Deno.test("a first-questionnaire answer without a step counts only where the bottle has its own number", () => {
+  const keys = ["revisit:wantAgain", "reaction:taste:sweetness:liked"];
+  const [line] = v1RecordOf(BALVENIE, keys).answers.gauges;
+  assertEquals([line.axis, line.stepless], ["sweetness", true]);
+  // The bottle's own sweetness places it.
+  const own = preferencesFromRecords([v1RecordOf(BALVENIE, keys)]);
+  const ownSweet = [...own.values()][0].tastes.filter((t) =>
+    t.axis === "sweetness" && t.weight === 1
+  );
+  assertEquals(ownSweet.map((t) => t.level), [4]);
+  // Only the kind's number: the answer says nothing, and no step is made up.
+  const kindOnly = {
+    ...productOf(BALVENIE),
+    levelSources: Object.fromEntries(
+      Object.keys(BALVENIE.levels).map((dimension) => [dimension, 4]),
+    ),
+  };
+  const guessed = preferencesFromRecords([
+    v1RecordOf(BALVENIE, keys, kindOnly),
+  ]);
+  assertEquals(
+    [...guessed.values()][0].tastes.filter((t) => t.weight === 1),
+    [],
+  );
+});
+
+Deno.test("every questionnaire records were saved under keeps a reader", () => {
+  // A questionnaire that changes adds its version here and its reader in
+  // RECORD_BUILDERS; a reader removed leaves records counting for nothing.
+  const saved = [
+    "sensory-questionnaire-v1",
+    "sensory-questionnaire-v2",
+    SENSORY_QUESTIONNAIRE_VERSION,
+  ];
+  for (const version of saved) {
+    assert(Object.hasOwn(RECORD_BUILDERS, version), version);
+  }
 });

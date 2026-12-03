@@ -1,0 +1,2510 @@
+openapi: 3.1.0
+info:
+  title: 술결 앱 API
+  version: 0.1.0
+  description: >
+    The one definition of what the app and the server exchange. The app's
+    Dart entities and the server's TypeScript types are generated from this
+    file (tools/contracts/generate.py); neither is edited by hand.
+servers:
+  - url: '{supabaseUrl}'
+    variables:
+      supabaseUrl: { default: 'https://project.supabase.co' }
+security:
+  - memberToken: []
+paths:
+  /rest/v1/rpc/soolgyul_get_my_tasting_note:
+    post:
+      operationId: getMyTastingNote
+      summary: The member's tasting note on one of their records.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_record_id]
+              additionalProperties: false
+              properties:
+                p_record_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The note; every field is null on a record nothing was written on.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TastingNote' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_save_my_tasting_note:
+    post:
+      operationId: saveMyTastingNote
+      summary: Sets the fields named in the patch and returns the note as saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_record_id, p_note]
+              additionalProperties: false
+              properties:
+                p_record_id: { type: string, format: uuid }
+                p_note: { $ref: '#/components/schemas/TastingNotePatch' }
+      responses:
+        '200':
+          description: The note as saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TastingNote' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_record_summary:
+    post:
+      operationId: getMyRecordSummary
+      summary: How many records with a card the member has, and when the newest was made.
+      responses:
+        '200':
+          description: The summary; a member with no record has 0 and no date.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecordSummary' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_drink_history:
+    post:
+      operationId: getMyDrinkHistory
+      summary: The member's records with a card made in a span, oldest first; every record without a span.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                p_from: { type: [string, 'null'], format: date-time, description: From this instant on; null for the first record. }
+                p_to: { type: [string, 'null'], format: date-time, description: Before this instant; null for now. }
+      responses:
+        '200':
+          description: The records.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DrinkHistoryEntry' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_is_my_drink_saved:
+    post:
+      operationId: isMyDrinkSaved
+      summary: Whether the member has saved the drink.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_drink_id]
+              additionalProperties: false
+              properties:
+                p_drink_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: True when it is among the member's saved drinks.
+          content:
+            application/json:
+              schema: { type: boolean }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/questionnaires:
+    post:
+      operationId: getQuestionnaire
+      summary: The questions a record of the drink is answered with, for a visitor or a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [drink_id]
+              additionalProperties: false
+              properties:
+                drink_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The drink's questionnaire.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Questionnaire' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-generations:
+    post:
+      operationId: createTasteCard
+      summary: Writes the card of one record from its answers, for a visitor or a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idempotency_key, anonymous_session_id, questionnaire_version, alcohol_identification, answers]
+              additionalProperties: false
+              properties:
+                idempotency_key: { type: string, format: uuid, description: 'A v4 UUID; the same key sent again gives the same card.' }
+                anonymous_session_id: { type: [string, 'null'], maxLength: 512, description: "A visitor's session; null for a member." }
+                questionnaire_version: { type: string, maxLength: 64 }
+                alcohol_identification: { $ref: '#/components/schemas/DrinkIdentification' }
+                answers:
+                  type: array
+                  minItems: 1
+                  maxItems: 64
+                  items: { $ref: '#/components/schemas/QuestionAnswer' }
+                q7_free_text: { type: [string, 'null'], maxLength: 2000, description: A note sent with the answers; null or left out for none. }
+                photo_asset_id: { type: [string, 'null'], format: uuid, description: The member's own photo of the bottle; null or left out for none. }
+                look:
+                  anyOf: [{ $ref: '#/components/schemas/RecordLook' }, { type: 'null' }]
+                  description: The look chosen with the answers, kept on the record's note in the same write as the card; null or left out for none.
+      responses:
+        '200':
+          description: The card, or when to ask again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCardOutcome' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-conversions:
+    post:
+      operationId: convertTasteCard
+      summary: Moves a card a visitor made to the member who signed in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [anonymous_session_id, result_id, conversion_token, idempotency_key]
+              additionalProperties: false
+              properties:
+                anonymous_session_id: { type: string }
+                result_id: { type: string, format: uuid }
+                conversion_token: { type: string }
+                idempotency_key: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The card, now the member's.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCard' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-results:
+    parameters:
+      - { name: result_id, in: query, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getTasteCard
+      summary: One of the member's cards.
+      responses:
+        '200':
+          description: The card.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCard' }
+        default: { $ref: '#/components/responses/Failure' }
+    patch:
+      operationId: reviseTasteCard
+      summary: Writes one of the member's cards again with the questions given answered anew; the others stay.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrectedAnswers' }
+      responses:
+        '200':
+          description: The card as written again; it keeps its id, record and date.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCard' }
+        default: { $ref: '#/components/responses/Failure' }
+    delete:
+      operationId: deleteTasteCard
+      summary: Deletes the record behind one of the member's cards.
+      responses:
+        '200':
+          description: The record is gone.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCardDeletion' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-results/answers:
+    parameters:
+      - { name: result_id, in: query, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getTasteCardAnswers
+      summary: What the record behind one of the member's cards was answered with.
+      responses:
+        '200':
+          description: The answers.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCardAnswers' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-results/note:
+    parameters:
+      - { name: result_id, in: query, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: previewTasteCardNote
+      summary: The note one of the member's cards would have with the questions given answered anew; nothing is stored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CorrectedAnswers' }
+      responses:
+        '200':
+          description: The note.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCardNotePreview' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_search_catalog:
+    post:
+      operationId: searchCatalog
+      summary: One page of the catalog drinks a typed name finds, with the line to show with them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_query]
+              additionalProperties: false
+              properties:
+                p_query: { type: string, description: The words as typed. }
+                p_offset: { type: integer, minimum: 0, description: 'The drinks already shown, for the next page.' }
+      responses:
+        '200':
+          description: The page; no drinks for words that find none.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogSearchAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_suggested_drinks:
+    post:
+      operationId: getSuggestedDrinks
+      summary: The 자주 찾는 술 listed under a search field before anything is typed, chosen for the caller.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                p_for_everyone: { type: boolean, description: The one list shown to whoever opens the first record's search. }
+      responses:
+        '200':
+          description: The drinks, in the order shown.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Drink' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit:
+    post:
+      operationId: judgeTasteFit
+      summary: How each drink fits the member's cards, for a list of drinks shown together.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [drink_ids]
+              additionalProperties: false
+              properties:
+                drink_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 400
+                  items: { type: string, format: uuid }
+      responses:
+        '200':
+          description: A verdict for every drink asked about, in the order asked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteFitAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/search:
+    post:
+      operationId: searchDrinksWithFit
+      summary: One page of the catalog drinks a typed name finds, each with how it fits the member's cards, in the search's order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              additionalProperties: false
+              properties:
+                query: { type: string, maxLength: 200, description: The words as typed. }
+                offset: { type: integer, minimum: 0, description: 'The drinks already shown, for the next page.' }
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitSearchAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/suggested:
+    post:
+      operationId: getSuggestedDrinksWithFit
+      summary: The 자주 찾는 술 the member is shown before anything is typed, each with how it fits their cards.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: The drinks, in the order shown.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitRows' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/saved:
+    get:
+      operationId: getMySavedDrinksWithFit
+      summary: One page of the member's saved drinks, newest first, of one 주종 or all, each with how it fits their cards now.
+      parameters:
+        - { name: offset, in: query, required: false, schema: { type: integer, minimum: 0 } }
+        - { name: kind, in: query, required: false, schema: { type: string, description: 'The 주종 key (wine, whisky, sake, korean_traditional); left out for all.' } }
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedFitDrinks' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/photo-drinks:
+    post:
+      operationId: addPhotoToFitList
+      summary: >
+        Adds the catalog drinks a photo of a list of drinks names (a menu, a
+        shopping app's cart) to the member's list of one judgment, from the
+        lines the phone read off it; the list as it stands after.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [judgment_id, kind, lines]
+              additionalProperties: false
+              properties:
+                judgment_id: { type: string, format: uuid, description: The list the app made an id for when the judgment began. }
+                kind: { $ref: '#/components/schemas/PhotoList' }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 400
+                  items: { $ref: '#/components/schemas/PhotoLine' }
+      responses:
+        '200':
+          description: The list with the drinks the photo named.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitList' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/save-drink:
+    post:
+      operationId: saveMyDrink
+      summary: Saves a drink to the member's list, with the verdict its fit page shows now.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [drink_id]
+              additionalProperties: false
+              properties:
+                drink_id: { type: string, format: uuid }
+      responses:
+        '204': { description: Saved; saving a saved drink again keeps the first. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_unsave_my_drink:
+    post:
+      operationId: unsaveMyDrink
+      summary: Takes a drink out of the member's saved drinks.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_drink_id]
+              additionalProperties: false
+              properties:
+                p_drink_id: { type: string, format: uuid }
+      responses:
+        '204': { description: Taken out; one that was not there is no error. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_fit_judgments:
+    post:
+      operationId: getMyFitJudgments
+      summary: One page of the member's 최근 스캔한 술, newest first, of one source or all.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                p_source: { $ref: '#/components/schemas/FitJudgmentSource' }
+                p_offset: { type: integer, minimum: 0 }
+                p_limit: { type: integer, minimum: 1, maximum: 50, description: How many the screen lists at once. }
+      responses:
+        '200':
+          description: The page and how many there are in all.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitJudgmentsAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_delete_my_fit_judgments:
+    post:
+      operationId: deleteMyFitJudgments
+      summary: Takes judgments out of 최근 스캔한 술.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_judgment_ids]
+              additionalProperties: false
+              properties:
+                p_judgment_ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '204': { description: Taken out. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_clear_my_fit_judgments:
+    post:
+      operationId: clearMyFitJudgments
+      summary: Empties 최근 스캔한 술.
+      responses:
+        '204': { description: Emptied. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_record_discovery_event:
+    post:
+      operationId: recordDiscoveryEvent
+      summary: Counts one thing a reader did while looking for a drink.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_kind, event_surface]
+              additionalProperties: false
+              properties:
+                event_kind: { $ref: '#/components/schemas/DiscoveryEvent' }
+                event_surface: { $ref: '#/components/schemas/DiscoverySurface' }
+                target_alcohol_item_id: { type: [string, 'null'], format: uuid }
+                event_query: { type: [string, 'null'], description: The words typed or read; the server keeps the first 120 characters. }
+      responses:
+        '204': { description: Counted. }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/label-find:
+    post:
+      operationId: findLabelDrinks
+      summary: >
+        The drink a photo of a bottle shows, from the lines the phone read off
+        it. With the bottle's photo the server also has a model check its
+        answer against the label; the photo is kept nowhere.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lines, cut]
+              additionalProperties: false
+              properties:
+                lines:
+                  type: array
+                  maxItems: 400
+                  items: { $ref: '#/components/schemas/LabelLine' }
+                cut: { type: boolean, description: The lines are of one bottle cut out of a photo of several. }
+                photo:
+                  type: [string, 'null']
+                  maxLength: 286720
+                  description: The bottle as a base64 JPEG, for the model's check; null or left out asks without it.
+      responses:
+        '200':
+          description: What the label shows.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LabelFindAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/label-find/list:
+    post:
+      operationId: addLabelToFitList
+      summary: >
+        Adds the drink a photo of a bottle shows to the member's list of one
+        camera judgment, from the lines the phone read off it and the
+        bottle's photo; the list as it stands after. The server finds the
+        drink, has a model check it against the photo, and keeps it only
+        when it is sure; the photo is kept nowhere.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [judgment_id, lines, cut]
+              additionalProperties: false
+              properties:
+                judgment_id: { type: string, format: uuid, description: The list the app made an id for when the judgment began. }
+                lines:
+                  type: array
+                  maxItems: 400
+                  items: { $ref: '#/components/schemas/LabelLine' }
+                cut: { type: boolean, description: The lines are of one bottle cut out of a photo of several. }
+                photo:
+                  type: [string, 'null']
+                  maxLength: 286720
+                  description: The bottle as a base64 JPEG; null or left out when the phone could not make it.
+      responses:
+        '200':
+          description: The list with the drink the photo showed, if any.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitList' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/fit-list:
+    get:
+      operationId: getMyFitList
+      summary: One of the member's judgments, its list as the cards stand now.
+      parameters:
+        - { name: judgment_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitList' }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: addDrinkToFitList
+      summary: Adds a drink the member picked by name to the list of one judgment; the list as it stands after.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [judgment_id, source, drink_id]
+              additionalProperties: false
+              properties:
+                judgment_id: { type: string, format: uuid, description: The list the app made an id for when the judgment began. }
+                source: { $ref: '#/components/schemas/FitJudgmentSource' }
+                drink_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The list with the drink.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FitList' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_app_gate:
+    post:
+      operationId: getAppGate
+      summary: Whether an app of the platform, at the version installed, may go on; for a visitor or a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_platform]
+              additionalProperties: false
+              properties:
+                p_platform: { $ref: '#/components/schemas/AppPlatform' }
+                p_installed_version: { type: [string, 'null'], maxLength: 64, description: 'The installed version (1.4.0); null where none can be too old, as on the web.' }
+      responses:
+        '200':
+          description: The gate's answer.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppGate' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_published_posts:
+    post:
+      operationId: getPublishedPosts
+      summary: The published posts of the explore tab, newest first; for a visitor or a member.
+      responses:
+        '200':
+          description: The posts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PublishedPost' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/saved-terms:
+    get:
+      operationId: getMySavedTerms
+      summary: The member's 나의 용어 사전, newest first, as the dictionary explains each term now.
+      responses:
+        '200':
+          description: The saved terms.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedTermsAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: setMySavedTerm
+      summary: Saves a term from its help balloon or takes it out, and answers the list as it then is.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key, saved]
+              additionalProperties: false
+              properties:
+                key: { type: string, maxLength: 120, description: 'The term''s dictionary key (aroma:cherry).' }
+                saved: { type: boolean }
+      responses:
+        '200':
+          description: The saved terms after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedTermsAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_deletion_state:
+    post:
+      operationId: getMyDeletionState
+      summary: Whether the member's account is active or scheduled for deletion.
+      responses:
+        '200':
+          description: The account's state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountDeletionState' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/account-deletion:
+    post:
+      operationId: requestMyAccountDeletion
+      summary: Schedules the member's withdrawal after the server checks each linked social login with the proof, unlinks them and ends every session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proof]
+              additionalProperties: false
+              properties:
+                proof: { $ref: '#/components/schemas/ProviderProof' }
+      responses:
+        '200':
+          description: The scheduled state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountDeletionState' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/account-deletion/after-sign-out:
+    post:
+      operationId: getDeletionStateAfterSignOut
+      summary: After a sign-out the app did not ask for, whether the account of the session that ended is set to be deleted. The session's last token is sent, which Auth no longer takes; its signature must hold, and it may have expired within the seven days a deletion can be taken back and one more.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [access_token]
+              additionalProperties: false
+              properties:
+                access_token: { type: string, description: The access token the ended session last held. }
+      responses:
+        '200':
+          description: The account's state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SignedOutDeletionState' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_restore_my_account:
+    post:
+      operationId: restoreMyAccount
+      summary: Takes back a scheduled withdrawal while its window is open.
+      responses:
+        '200':
+          description: The account's state, active again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountDeletionState' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_profile_status:
+    post:
+      operationId: getMyProfileStatus
+      summary: How far the member has finished signing up.
+      responses:
+        '200':
+          description: The sign-up's state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileStatus' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/complete-profile:
+    post:
+      operationId: completeMyProfile
+      summary: Finishes signing up with the nickname, the birth date and the agreements.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idempotency_key, display_name, birth_year, birth_date, age_19_or_over_confirmed, terms_version, privacy_version, marketing_version, terms_accepted, privacy_accepted, marketing_opt_in]
+              additionalProperties: false
+              properties:
+                idempotency_key: { type: string, format: uuid, description: A v4 UUID; the same key sent again finishes once. }
+                display_name: { type: string, maxLength: 12 }
+                birth_year: { type: integer }
+                birth_date: { type: string, format: date }
+                gender:
+                  anyOf: [{ $ref: '#/components/schemas/Gender' }, { type: 'null' }]
+                  description: Given only with the consent to keep it; null or left out for none.
+                gender_consent_accepted: { type: boolean }
+                age_19_or_over_confirmed: { type: boolean }
+                terms_version: { type: string, description: The version of the terms the member agreed to. }
+                privacy_version: { type: string }
+                marketing_version: { type: string }
+                terms_accepted: { type: boolean }
+                privacy_accepted: { type: boolean }
+                marketing_opt_in: { type: boolean }
+      responses:
+        '200':
+          description: The finished sign-up's state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileStatus' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_accept_policy_update:
+    post:
+      operationId: acceptMyPolicyUpdate
+      summary: Records a signed-up member's agreement to the versions of the terms and the privacy policy in force, the ones the app showed; a version raised meanwhile is refused.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_terms_version, p_privacy_version]
+              additionalProperties: false
+              properties:
+                p_terms_version: { type: string }
+                p_privacy_version: { type: string }
+      responses:
+        '200':
+          description: The member's state after agreeing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileStatus' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_marketing_consent:
+    post:
+      operationId: getMyMarketingConsent
+      summary: Whether the member agreed to marketing messages.
+      responses:
+        '200':
+          description: True while the agreement stands.
+          content:
+            application/json:
+              schema: { type: boolean }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_set_marketing_consent:
+    post:
+      operationId: setMyMarketingConsent
+      summary: Gives or withdraws the agreement to marketing messages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_accepted]
+              additionalProperties: false
+              properties:
+                p_accepted: { type: boolean }
+      responses:
+        '200':
+          description: The agreement as it now stands.
+          content:
+            application/json:
+              schema: { type: boolean }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_my_profile_preferences:
+    post:
+      operationId: getMyProfilePreferences
+      summary: The member's nickname, gender and the 주종 they are interested in.
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfilePreferences' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_update_my_display_name:
+    post:
+      operationId: updateMyDisplayName
+      summary: Changes the member's nickname.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_display_name]
+              additionalProperties: false
+              properties:
+                p_display_name: { type: string, maxLength: 12 }
+      responses:
+        '200':
+          description: The nickname as kept.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisplayNameAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_replace_my_drink_interests:
+    post:
+      operationId: replaceMyDrinkInterests
+      summary: Sets the 주종 the member is interested in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_interest_group_keys]
+              additionalProperties: false
+              properties:
+                p_interest_group_keys:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  description: The 주종's keys (wine, whisky, sake, korean_traditional), each once.
+                  items: { type: string }
+      responses:
+        '200':
+          description: The interests as kept.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DrinkInterestsAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_support_photo_upload:
+    post:
+      operationId: getSupportPhotoUpload
+      summary: Where one photo of an inquiry is uploaded before the inquiry is sent; the same photo is given the same place.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_inquiry_id, p_index, p_sha256, p_format]
+              additionalProperties: false
+              properties:
+                p_inquiry_id: { type: string, format: uuid }
+                p_index: { type: integer, minimum: 0, maximum: 4, description: The photo's place among the inquiry's photos. }
+                p_sha256: { type: string, maxLength: 64, description: "The photo's SHA-256, in lowercase hex." }
+                p_format: { $ref: '#/components/schemas/SupportPhotoFormat' }
+      responses:
+        '200':
+          description: The upload's address and the photo it names.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportPhotoUpload' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_submit_support_inquiry:
+    post:
+      operationId: submitSupportInquiry
+      summary: Sends an inquiry with the photos uploaded for it; the same id sent again is sent once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_id, p_inquiry_type, p_reply_email, p_content, p_attachment_paths]
+              additionalProperties: false
+              properties:
+                p_id: { type: string, format: uuid }
+                p_inquiry_type: { $ref: '#/components/schemas/SupportInquiryType' }
+                p_reply_email: { type: string, maxLength: 254 }
+                p_content: { type: string, maxLength: 1000 }
+                p_attachment_paths:
+                  type: array
+                  maxItems: 5
+                  description: The photos getSupportPhotoUpload named, once uploaded.
+                  items: { type: string }
+      responses:
+        '200':
+          description: The inquiry's id.
+          content:
+            application/json:
+              schema: { type: string, format: uuid }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_register_push_device:
+    post:
+      operationId: registerMyPushDevice
+      summary: Lets notifications reach this phone for the member; the next account on the phone takes it over.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_token, p_platform]
+              additionalProperties: false
+              properties:
+                p_token: { type: string, maxLength: 4096, description: The phone's notification address. }
+                p_platform: { $ref: '#/components/schemas/PushPlatform' }
+      responses:
+        '204': { description: Registered. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_unregister_push_device:
+    post:
+      operationId: forgetMyPushDevice
+      summary: Stops notifications to this phone for the member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_token]
+              additionalProperties: false
+              properties:
+                p_token: { type: string, maxLength: 4096 }
+      responses:
+        '204': { description: Forgotten. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_get_my_role:
+    post:
+      operationId: getMyAdminRole
+      summary: The signed-in account's role in the administrator web.
+      responses:
+        '200':
+          description: The role; null for an account that has none.
+          content:
+            application/json:
+              schema:
+                anyOf: [{ $ref: '#/components/schemas/AdminRole' }, { type: 'null' }]
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_list_editorial_articles:
+    post:
+      operationId: listAdminArticles
+      summary: Every post, whatever its status, the last changed first; editors and admins.
+      responses:
+        '200':
+          description: The posts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminArticle' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_save_editorial_article:
+    post:
+      operationId: saveAdminArticle
+      summary: Writes a post's text, status, interests and Instagram link; a new post without an id. An editor saves drafts only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [article_id, article_body, article_status, interest_keys, instagram_link]
+              additionalProperties: false
+              properties:
+                article_id: { type: [string, 'null'], format: uuid, description: The post to write over; null for a new one. }
+                article_body: { type: string }
+                article_status: { $ref: '#/components/schemas/AdminArticleStatus' }
+                interest_keys: { type: array, items: { type: string } }
+                instagram_link: { type: [string, 'null'] }
+      responses:
+        '200':
+          description: The post's id.
+          content:
+            application/json:
+              schema: { type: string, format: uuid }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_change_editorial_status:
+    post:
+      operationId: changeAdminArticleStatus
+      summary: Publishes or withdraws a post; admins only, and a post is published only with a photo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [article_id, next_status]
+              additionalProperties: false
+              properties:
+                article_id: { type: string, format: uuid }
+                next_status: { $ref: '#/components/schemas/AdminArticleStatus' }
+      responses:
+        '204': { description: Changed. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_delete_editorial_draft:
+    post:
+      operationId: deleteAdminArticleDraft
+      summary: Deletes a draft that was never published; admins only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [article_id]
+              additionalProperties: false
+              properties:
+                article_id: { type: string, format: uuid }
+      responses:
+        '204': { description: Deleted. }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/admin-article-photos:
+    post:
+      operationId: startAdminPhotoUpload
+      summary: Where a new photo of a post is uploaded; the file is then added with addAdminArticlePhoto.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [article_id, format]
+              additionalProperties: false
+              properties:
+                article_id: { type: string, format: uuid }
+                format: { $ref: '#/components/schemas/AdminPhotoFormat' }
+      responses:
+        '200':
+          description: The upload's address and key.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPhotoUpload' }
+        default: { $ref: '#/components/responses/Failure' }
+    delete:
+      operationId: deleteAdminArticlePhoto
+      summary: Takes a photo off its post and removes the stored file.
+      parameters:
+        - { name: photo_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted. }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/admin-article-photos/upload:
+    delete:
+      operationId: discardAdminPhotoUpload
+      summary: Removes an uploaded file that was never added to its post, after the add failed.
+      parameters:
+        - { name: upload_key, in: query, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removed, or nothing to remove. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_add_editorial_photo:
+    post:
+      operationId: addAdminArticlePhoto
+      summary: Adds an uploaded photo at the end of the post's gallery; adding it again gives the same photo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_article_id, p_upload_key]
+              additionalProperties: false
+              properties:
+                p_article_id: { type: string, format: uuid }
+                p_upload_key: { type: string, description: The key startAdminPhotoUpload gave. }
+      responses:
+        '200':
+          description: The photo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminArticlePhoto' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_reorder_editorial_photos:
+    post:
+      operationId: reorderAdminArticlePhotos
+      summary: Sets the post's gallery order; the first photo is the cover.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_article_id, p_photo_ids]
+              additionalProperties: false
+              properties:
+                p_article_id: { type: string, format: uuid }
+                p_photo_ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '204': { description: Reordered. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_describe_editorial_photos:
+    post:
+      operationId: describeAdminArticlePhotos
+      summary: Sets what a screen reader says for each named photo of the post; null clears it, other posts' photos are passed over.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_article_id, p_alt_texts]
+              additionalProperties: false
+              properties:
+                p_article_id: { type: string, format: uuid }
+                p_alt_texts:
+                  type: object
+                  description: A photo id to its description, or to null to clear it; blank words are refused.
+                  additionalProperties: { type: [string, 'null'] }
+      responses:
+        '204': { description: Described. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_list_site_posts:
+    post:
+      operationId: listAdminSitePosts
+      summary: Every notice and FAQ answer of soolgyul.com, whatever its status.
+      responses:
+        '200':
+          description: The posts, FAQ order first, then the last changed.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminSitePost' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_save_site_post:
+    post:
+      operationId: saveAdminSitePost
+      summary: Writes a notice or FAQ answer; a new one without an id. An editor writes drafts only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_id, p_kind, p_title, p_body, p_sort_order, p_status]
+              additionalProperties: false
+              properties:
+                p_id: { type: [string, 'null'], format: uuid }
+                p_kind: { $ref: '#/components/schemas/AdminSitePostKind' }
+                p_title: { type: string }
+                p_body: { type: string }
+                p_sort_order: { type: integer }
+                p_status: { $ref: '#/components/schemas/AdminArticleStatus' }
+      responses:
+        '200':
+          description: The post's id.
+          content:
+            application/json:
+              schema: { type: string, format: uuid }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_delete_site_post:
+    post:
+      operationId: deleteAdminSitePost
+      summary: Deletes a notice or FAQ answer; admins only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_id]
+              additionalProperties: false
+              properties:
+                p_id: { type: string, format: uuid }
+      responses:
+        '204': { description: Deleted. }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_list_support_inquiries:
+    post:
+      operationId: listAdminSupportInquiries
+      summary: The newest 200 support inquiries, open ones first; admins only, and every read is logged.
+      responses:
+        '200':
+          description: The inquiries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdminSupportInquiry' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_set_support_inquiry_answered:
+    post:
+      operationId: setAdminSupportInquiryAnswered
+      summary: Marks an inquiry answered, or open again; admins only, and logged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inquiry_id, answered]
+              additionalProperties: false
+              properties:
+                inquiry_id: { type: string, format: uuid }
+                answered: { type: boolean }
+      responses:
+        '204': { description: Marked. }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/admin-inquiry-photos:
+    post:
+      operationId: getAdminInquiryPhotos
+      summary: Short-lived links to an inquiry's photos; admins only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inquiry_id]
+              additionalProperties: false
+              properties:
+                inquiry_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The links.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminInquiryPhotos' }
+        default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_marketing_push_overview:
+    post:
+      operationId: getAdminMarketingPushOverview
+      summary: Whom a marketing notification reaches now, and the sends so far; admins only.
+      responses:
+        '200':
+          description: The overview.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminMarketingPushOverview' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/marketing-push:
+    post:
+      operationId: sendAdminMarketingPush
+      summary: >
+        Sends a marketing notification to the members who agreed to marketing
+        and have notifications on; admins only. The same id is never sent
+        twice, and nothing is sent from 9 at night to 8 in the morning.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, title, body]
+              additionalProperties: false
+              properties:
+                id: { type: string, format: uuid, description: Names the send. }
+                title: { type: string, maxLength: 30 }
+                body: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: How the send ended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminMarketingPushResult' }
+        default: { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes:
+    memberToken: { type: http, scheme: bearer }
+  responses:
+    Failure:
+      description: A refusal; `message` is the error code the app words.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Failure' }
+  schemas:
+    Failure:
+      type: object
+      required: [message]
+      properties:
+        message: { $ref: '#/components/schemas/FailureCode' }
+        retry_at: { type: string, format: date-time, description: 'When the refused call may be made again: a visitor past the card limit is told when the next card may be made. Left out when the server does not say.' }
+    FailureCode:
+      description: Why the server refused; the app words each code.
+      type: string
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, query_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable, photo_description_invalid, account_deletion_requested, policy_version_invalid, signup_required]
+    TastingNote:
+      type: object
+      description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
+      required: [appearance, appearance_texture, serving, aroma_memo, palate_memo, finish_memo, pairing, companion_place, rating, purchased_on, price_won, purchase_place, memo]
+      additionalProperties: false
+      properties:
+        appearance: { type: [string, 'null'], description: Colour option key. }
+        appearance_texture: { type: [string, 'null'], description: Texture option key. }
+        serving:
+          type: array
+          description: The ways it was drunk, in the order chosen; empty for none.
+          items: { type: string }
+        aroma_memo: { $ref: '#/components/schemas/SectionMemo' }
+        palate_memo: { $ref: '#/components/schemas/SectionMemo' }
+        finish_memo: { $ref: '#/components/schemas/SectionMemo' }
+        pairing: { $ref: '#/components/schemas/OccasionWords' }
+        companion_place: { $ref: '#/components/schemas/OccasionWords' }
+        rating:
+          type: [number, 'null']
+          description: Stars, 0.5 to 5 in halves.
+          minimum: 0.5
+          maximum: 5
+          multipleOf: 0.5
+        purchased_on: { type: [string, 'null'], format: date }
+        price_won: { type: [integer, 'null'], minimum: 1, maximum: 10000000 }
+        purchase_place:
+          type: [string, 'null']
+          maxLength: 100
+          description: Where it was bought, in words (an old stored choice comes back named).
+        memo: { type: [string, 'null'], maxLength: 2000, description: 총평. }
+    TastingNotePatch:
+      type: object
+      description: The fields to set; a field left out stays as it is, a null clears it.
+      x-patch: true
+      additionalProperties: false
+      properties:
+        appearance: { type: [string, 'null'] }
+        appearance_texture: { type: [string, 'null'] }
+        serving: { type: [array, 'null'], items: { type: string } }
+        aroma_memo: { $ref: '#/components/schemas/SectionMemo' }
+        palate_memo: { $ref: '#/components/schemas/SectionMemo' }
+        finish_memo: { $ref: '#/components/schemas/SectionMemo' }
+        pairing: { $ref: '#/components/schemas/OccasionWords' }
+        companion_place: { $ref: '#/components/schemas/OccasionWords' }
+        rating: { type: [number, 'null'], minimum: 0.5, maximum: 5, multipleOf: 0.5 }
+        purchased_on: { type: [string, 'null'], format: date }
+        price_won: { type: [integer, 'null'], minimum: 1, maximum: 10000000 }
+        purchase_place: { type: [string, 'null'], maxLength: 100 }
+        memo: { type: [string, 'null'], maxLength: 2000 }
+    SectionMemo: { type: [string, 'null'], maxLength: 200 }
+    OccasionWords: { type: [string, 'null'], maxLength: 100 }
+    RecordSummary:
+      type: object
+      description: The member's records that have a card, counted the same way everywhere.
+      required: [card_count, latest_recorded_at]
+      additionalProperties: false
+      properties:
+        card_count: { type: integer, minimum: 0 }
+        latest_recorded_at: { type: [string, 'null'], format: date-time, description: When the newest was made; null with none. }
+    DrinkHistoryEntry:
+      type: object
+      description: One record as the 기록 tab lists it, with what the member wrote of the drinking.
+      required: [card_id, recorded_at, drink_id, name, category_key, category_label, photo_url, memo, price_won, purchase_place, companion_place, pairing, rating]
+      additionalProperties: false
+      properties:
+        card_id: { type: string, format: uuid, description: The card the record opens. }
+        recorded_at: { type: string, format: date-time }
+        drink_id: { type: string, format: uuid }
+        name: { type: string }
+        category_key: { type: [string, 'null'] }
+        category_label: { type: string, description: The category's name; 기타 주류 for none. }
+        photo_url: { $ref: '#/components/schemas/PhotoUrl' }
+        memo: { type: [string, 'null'], description: 총평; null when blank. }
+        price_won: { type: [integer, 'null'] }
+        purchase_place: { type: [string, 'null'], description: 'Where it was bought, in words.' }
+        companion_place: { type: [string, 'null'], description: With whom and where it was drunk; null when blank. }
+        pairing: { type: [string, 'null'], description: What was eaten with it; null when blank. }
+        rating: { type: [number, 'null'], description: 'Stars, 0.5 to 5 in halves; null without.' }
+    CardTagKind:
+      description: How the member felt about what the tag names.
+      type: string
+      enum: [liked, less, burden, more, fine]
+    PhotoUrl:
+      type: [string, 'null']
+      format: uri-reference
+      description: A product photo, relative to the server's address; null without one.
+    Questionnaire:
+      type: object
+      description: >
+        What a record of one drink asks, chosen by the server for the drink's
+        category and kind: the aromas, the gauges of 맛 and 여운, and the look.
+      required: [drink_id, version, aromas, aroma_menu, gauges, look]
+      additionalProperties: false
+      properties:
+        drink_id: { type: string, format: uuid }
+        version: { type: string, description: "The questionnaire's version, which the answers are sent under." }
+        aromas:
+          type: array
+          description: Every aroma that may be picked, under the dictionary's word, in the dictionary's order.
+          items: { $ref: '#/components/schemas/QuestionnaireAroma' }
+        aroma_menu:
+          type: array
+          description: The aroma question's headings for the drink, each over its aromas in the order shown.
+          items: { $ref: '#/components/schemas/AromaMenuGroup' }
+        gauges: { $ref: '#/components/schemas/GaugeSheet' }
+        look:
+          type: array
+          description: What the drink's kind may note of its look (colour, texture); empty for a kind that notes none.
+          items: { $ref: '#/components/schemas/LookChoice' }
+    QuestionnaireAroma:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: The dictionary key the answer is stored under. }
+        label: { type: string, description: The dictionary's word for it. }
+    AromaMenuGroup:
+      type: object
+      required: [title, aroma_keys]
+      additionalProperties: false
+      properties:
+        title: { type: string }
+        aroma_keys:
+          type: array
+          items: { type: string }
+    GaugeSheet:
+      type: object
+      description: The gauges the drink is asked, in the sheet's order.
+      required: [palate, finish]
+      additionalProperties: false
+      properties:
+        palate:
+          type: array
+          items: { $ref: '#/components/schemas/QuestionGauge' }
+        finish:
+          type: array
+          items: { $ref: '#/components/schemas/QuestionGauge' }
+    QuestionGauge:
+      type: object
+      description: One axis asked on five steps, worded for the drink's kind.
+      required: [axis, label, levels, ends]
+      additionalProperties: false
+      properties:
+        axis: { type: string }
+        label: { type: string, description: '당도, 질감 · 무게감.' }
+        levels:
+          type: array
+          description: The five steps, 1 to 5.
+          items: { $ref: '#/components/schemas/GaugeStep' }
+        ends:
+          type: [array, 'null']
+          description: The words under the bar's two ends, low then high, on an axis that runs between two characters; null otherwise.
+          items: { type: string }
+    GaugeStep:
+      type: object
+      required: [term, hint]
+      additionalProperties: false
+      properties:
+        term: { type: string }
+        hint: { type: [string, 'null'], description: 'What the step is like, in plain words; null where the sheet says nothing.' }
+    LookChoice:
+      type: object
+      description: One part of the look a record may note.
+      required: [field, label, prompt, options]
+      additionalProperties: false
+      properties:
+        field: { $ref: '#/components/schemas/LookField' }
+        label: { type: string }
+        prompt: { type: string }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/LookOption' }
+    LookField:
+      description: The field of the record's tasting note a look is kept under.
+      type: string
+      enum: [appearance, appearance_texture]
+    LookOption:
+      type: object
+      required: [key, label, swatch, icon]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        label: { type: string }
+        swatch: { type: [string, 'null'], description: 'The colour shown beside the name, #RRGGBB; null for none.' }
+        icon: { type: [string, 'null'], description: The drawing that shows a state of the liquid; null for none. }
+    DrinkIdentification:
+      type: object
+      description: The catalog drink a record is of; a drink cannot be entered by name.
+      required: [mode, alcohol_item_id, alcohol_name_snapshot, category]
+      additionalProperties: false
+      properties:
+        mode: { const: catalog_match }
+        alcohol_item_id: { type: string, format: uuid }
+        alcohol_name_snapshot: { type: string, description: The drink's name as the member saw it. }
+        category:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardCategory' }, { type: 'null' }]
+    TasteCardCategory:
+      description: The drink's 주종, as the card engine tells them apart.
+      type: string
+      enum: [wine, whisky, korean_traditional, sake]
+    QuestionAnswer:
+      type: object
+      description: One question as answered, by its key and the chosen options' keys.
+      required: [question_key, selected_option_keys]
+      additionalProperties: false
+      properties:
+        question_key: { type: string }
+        selected_option_keys:
+          type: array
+          items: { type: string }
+        free_text: { type: [string, 'null'], maxLength: 2000, description: Words written with the answer; null or left out for none. }
+    CorrectedAnswers:
+      type: object
+      description: The questions of a saved record answered anew; the others stay as they were.
+      required: [answers]
+      additionalProperties: false
+      properties:
+        answers:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items: { $ref: '#/components/schemas/QuestionAnswer' }
+    RecordLook:
+      type: object
+      description: How the drink looked, chosen with the answers, by the field of the record's note it is kept under; a part not chosen is left out.
+      additionalProperties: false
+      properties:
+        appearance: { type: string }
+        appearance_texture: { type: string }
+    TasteCardOutcome:
+      description: What asking for a card gives, by `state`.
+      oneOf:
+        - { $ref: '#/components/schemas/TasteCardFinal' }
+        - { $ref: '#/components/schemas/TasteCardRetry' }
+      discriminator: { propertyName: state }
+    TasteCardFinal:
+      type: object
+      description: The card is written.
+      required: [state, result]
+      additionalProperties: false
+      properties:
+        state: { const: final }
+        result: { $ref: '#/components/schemas/TasteCard' }
+    TasteCardRetry:
+      type: object
+      description: The card could not be written now; the same request may be sent again.
+      required: [state, idempotency_key, attempt_ref, error_code, retry_after_ms]
+      additionalProperties: false
+      properties:
+        state: { const: retryable }
+        idempotency_key: { type: string }
+        attempt_ref: { type: string }
+        error_code: { $ref: '#/components/schemas/TasteCardRetryCode' }
+        retry_after_ms: { type: [integer, 'null'], minimum: 0, description: How long to wait first; null for no advice. }
+    TasteCardRetryCode:
+      description: Why the card could not be written now.
+      type: string
+      enum: [catalog_unavailable, engine_temporarily_unavailable]
+    TasteCard:
+      type: object
+      description: One card, as a visitor or its member is shown it.
+      required: [result_id, record_id, snapshot_ref, ownership_state, alcohol_identification, view, conversion, created_at]
+      additionalProperties: false
+      properties:
+        result_id: { type: string, format: uuid }
+        record_id: { type: [string, 'null'], format: uuid }
+        snapshot_ref: { type: string, description: 'Names the card as written; the same as `view.metadata.snapshot_ref`.' }
+        ownership_state: { $ref: '#/components/schemas/TasteCardOwnership' }
+        alcohol_identification: { $ref: '#/components/schemas/DrinkIdentification' }
+        view: { $ref: '#/components/schemas/TasteCardView' }
+        conversion:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardConversion' }, { type: 'null' }]
+          description: What moves a visitor's card to a member; null exactly when the card is saved.
+        created_at: { type: string, format: date-time }
+    TasteCardOwnership:
+      type: string
+      enum: [anonymous, saved]
+    TasteCardConversion:
+      type: object
+      required: [anonymous_session_id, conversion_token]
+      additionalProperties: false
+      properties:
+        anonymous_session_id: { type: string }
+        conversion_token: { type: string }
+    TasteCardDeletion:
+      type: object
+      required: [deleted]
+      additionalProperties: false
+      properties:
+        deleted: { type: boolean }
+    TasteCardAnswers:
+      type: object
+      description: What a saved record was answered with.
+      required: [revisable, answers]
+      additionalProperties: false
+      properties:
+        revisable: { type: boolean, description: False for a record answered under an older questionnaire, whose answers cannot be corrected; it then has none. }
+        answers:
+          type: array
+          items: { $ref: '#/components/schemas/QuestionAnswer' }
+    TasteCardNotePreview:
+      type: object
+      required: [note]
+      additionalProperties: false
+      properties:
+        note:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNote' }, { type: 'null' }]
+          description: Null for a card without a note.
+    TasteCardView:
+      type: object
+      description: >
+        The card as the reader sees it: the product, 술결 한입, 왜 잘 맞았을까요,
+        왜 부담이었을까요 and the 테이스팅 노트. A section with nothing to say is
+        an empty list.
+      required: [product, bite, positive, burden, balanced, metadata]
+      additionalProperties: false
+      properties:
+        product: { $ref: '#/components/schemas/TasteCardProduct' }
+        bite: { $ref: '#/components/schemas/TasteCardBite' }
+        positive:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/TasteCardParagraph' }
+        burden:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/TasteCardParagraph' }
+        balanced:
+          type: array
+          maxItems: 12
+          description: 왜 편안했을까요, filled only on a card stored while 적당했어요 was an answer.
+          items: { $ref: '#/components/schemas/TasteCardParagraph' }
+        note:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNote' }, { type: 'null' }]
+          description: 테이스팅 노트, the card's second tab; absent or null on a card stored before it.
+        metadata: { $ref: '#/components/schemas/TasteCardMetadata' }
+    TasteCardProduct:
+      type: object
+      required: [drink_name_snapshot, user_name, image_reference, category_label]
+      additionalProperties: false
+      properties:
+        drink_name_snapshot: { type: string }
+        user_name: { type: [string, 'null'] }
+        image_reference:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardImage' }, { type: 'null' }]
+        category_label: { type: [string, 'null'] }
+        style_label: { type: [string, 'null'], description: '준마이 긴조, 레드 와인; absent on a card made before it was kept.' }
+        abv_percent: { type: [number, 'null'], minimum: 0, maximum: 100 }
+    TasteCardImage:
+      type: object
+      required: [source, reference]
+      additionalProperties: false
+      properties:
+        source: { $ref: '#/components/schemas/TasteCardImageSource' }
+        reference: { type: string }
+    TasteCardImageSource:
+      type: string
+      enum: [user_photo, catalog, category_fallback]
+    TasteCardBite:
+      type: object
+      description: 술결 한입.
+      required: [nickname, tags, summary, guide]
+      additionalProperties: false
+      properties:
+        nickname: { type: string }
+        tags:
+          type: array
+          description: 핵심 요약, the tags over the one line.
+          items: { $ref: '#/components/schemas/TasteCardTag' }
+        summary: { type: string }
+        brief: { type: [string, 'null'], description: "The summary's sentence without its dressing, for the 취향 tab; absent or null on a card made before it was written." }
+        guide:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardGuide' }, { type: 'null' }]
+          description: The 다음 술 가이드 of a card written before 2026-11-21; null on a card written since.
+    TasteCardTag:
+      type: object
+      required: [label, kind]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        kind: { $ref: '#/components/schemas/CardTagKind' }
+        term:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardTerm' }, { type: 'null' }]
+          description: The dictionary's explanation of the tag's sensation.
+    TasteCardTerm:
+      type: object
+      description: A word the card uses, the dictionary's name for it, and its explanation.
+      required: [word, label, kind, description]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: 'The dictionary term as type:key (aroma:cherry), which 나의 용어 사전 keeps; absent on an older card.' }
+        word: { type: string, description: The word as the card writes it. }
+        label: { type: string, description: "The dictionary's name." }
+        kind: { type: string, description: '향, 맛, 질감, 여운: what kind of term it is.' }
+        description: { type: string }
+    TasteCardParagraph:
+      type: object
+      description: One paragraph of a reason section, the reader's answer then the sentences.
+      required: [answer, text]
+      additionalProperties: false
+      properties:
+        answer: { type: string }
+        text: { type: string }
+        terms:
+          type: array
+          description: The explanations of the words the text sets in bold.
+          items: { $ref: '#/components/schemas/TasteCardTerm' }
+    TasteCardGuide:
+      type: object
+      description: 다음 술은 이렇게 골라보세요, as a card written before 2026-11-21 has it.
+      required: [head, picks, tip, levels, directions]
+      additionalProperties: false
+      properties:
+        head: { type: string }
+        picks:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardGuidePick' }
+        tip: { type: [string, 'null'] }
+        levels:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardGuideLevel' }
+        directions:
+          type: array
+          description: Not drawn; kept for the cards stored with them.
+          items: { $ref: '#/components/schemas/TasteCardGuideDirection' }
+        profile:
+          type: [array, 'null']
+          description: The drink to look for said in words (AROMA, FLAVOR, FINISH); absent or null for a kind shown by gauges.
+          items: { $ref: '#/components/schemas/TasteCardGuideProfileLine' }
+    TasteCardGuidePick:
+      type: object
+      required: [country, place, keyword, note]
+      additionalProperties: false
+      properties:
+        country: { type: [string, 'null'], description: ISO 3166-1 alpha-2 of the flag that leads the chip. }
+        place: { type: [string, 'null'] }
+        keyword: { type: string, description: "The chip's words in one line." }
+        words:
+          type: array
+          description: The same words one by one; absent on an older card.
+          items: { $ref: '#/components/schemas/TasteCardGuideWord' }
+        labelWord: { type: boolean, description: True for words printed on the label, false for what the bottle is. }
+        note: { type: [string, 'null'] }
+        term:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardTerm' }, { type: 'null' }]
+    TasteCardGuideWord:
+      type: object
+      required: [text]
+      additionalProperties: false
+      properties:
+        text: { type: string }
+        term:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardTerm' }, { type: 'null' }]
+    TasteCardGuideLevel:
+      type: object
+      required: [label, mark, range]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        mark: { type: integer, minimum: 1, maximum: 5 }
+        range: { type: string }
+        word: { type: [string, 'null'] }
+        term:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardTerm' }, { type: 'null' }]
+    TasteCardGuideDirection:
+      type: object
+      required: [word, change]
+      additionalProperties: false
+      properties:
+        word: { type: string }
+        change: { $ref: '#/components/schemas/TasteCardGuideChange' }
+    TasteCardGuideChange:
+      type: string
+      enum: [keep, lower, higher]
+    TasteCardGuideProfileLine:
+      type: object
+      required: [label, words]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        words:
+          type: array
+          items: { type: string }
+    TasteCardMetadata:
+      type: object
+      required: [snapshot_ref, schema_version, engine_version, generated_at, generated_from_record_ref]
+      additionalProperties: false
+      properties:
+        snapshot_ref: { type: string }
+        schema_version: { const: 3 }
+        engine_version: { type: string }
+        generated_at: { type: string, format: date-time, description: When the card was written. }
+        generated_from_record_ref: { type: string }
+    TasteCardNote:
+      type: object
+      description: >
+        테이스팅 노트: the record as a tasting sheet of its kind of drink. Only
+        what the reader answered and what the catalog states of the bottle.
+      required: [original_name, facts, nose, balance, texture, revisit, appearance, serving]
+      additionalProperties: false
+      properties:
+        original_name: { type: [string, 'null'], description: "The drink's name in its own language." }
+        facts:
+          type: array
+          description: 생산자 · 품종 · 산지 · 빈티지 …
+          items: { $ref: '#/components/schemas/TasteCardNoteFact' }
+        nose:
+          type: array
+          description: 향, by how each aroma was taken.
+          items: { $ref: '#/components/schemas/TasteCardNoteGroup' }
+        balance:
+          type: array
+          description: 맛 밸런스.
+          items: { $ref: '#/components/schemas/TasteCardNoteGauge' }
+        texture:
+          type: array
+          description: 질감; filled only on a card stored before 2026-11-16.
+          items: { $ref: '#/components/schemas/TasteCardNoteGroup' }
+        finish_balance:
+          type: array
+          description: 여운 밸런스; absent on a card stored before 2026-11-16.
+          items: { $ref: '#/components/schemas/TasteCardNoteGauge' }
+        revisit: { type: [string, 'null'], description: 재음용 의사. }
+        appearance:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNoteAppearance' }, { type: 'null' }]
+          description: 외관, by the drink's kind; null for a kind with none.
+        serving:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNoteServing' }, { type: 'null' }]
+          description: 음용 방식 or 음용 온도; null for a kind with none.
+        words:
+          $ref: '#/components/schemas/TasteCardNoteWords'
+    TasteCardNoteFact:
+      type: object
+      required: [label, value]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        value: { type: string }
+    TasteCardNoteGroup:
+      type: object
+      required: [label, marks]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        marks:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteMark' }
+    TasteCardNoteMark:
+      type: object
+      required: [label, felt]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        felt: { $ref: '#/components/schemas/TasteCardNoteFelt' }
+        aroma_key: { type: [string, 'null'], description: "The aroma's dictionary key, whose picture the app draws beside it; null or left out for a mark that is no aroma." }
+    TasteCardNoteFelt:
+      description: How the reader took a thing of the note; noticed for one named without saying.
+      type: string
+      enum: [liked, less, burden, more, fine, noticed]
+    TasteCardNoteGauge:
+      type: object
+      description: One 맛 밸런스 or 여운 밸런스 row.
+      required: [key, label, mark, word, felt, said]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: The gauge's axis as it was answered. }
+        label: { type: string }
+        mark: { type: [integer, 'null'], minimum: 1, maximum: 5, description: The level the catalog read for the bottle. }
+        word: { type: [string, 'null'], description: "The level in a shop's word." }
+        felt:
+          anyOf: [{ $ref: '#/components/schemas/TasteCardNoteFelt' }, { type: 'null' }]
+        said: { type: [string, 'null'], description: "The reader's answer in words." }
+        level: { type: integer, minimum: 1, maximum: 5, description: The step the reader set; absent when left unset. }
+        ends:
+          type: array
+          minItems: 2
+          maxItems: 2
+          description: The words under the gauge's two ends, low then high.
+          items: { type: string }
+    TasteCardNoteAppearance:
+      type: object
+      required: [label, groups]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteLook' }
+    TasteCardNoteLook:
+      type: object
+      required: [key, label, prompt, options]
+      additionalProperties: false
+      properties:
+        key: { $ref: '#/components/schemas/LookField' }
+        label: { type: string }
+        prompt: { type: string }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteOption' }
+        chosen: { type: string, description: "The option the record's note holds, when it is one of the options." }
+    TasteCardNoteServing:
+      type: object
+      required: [label, prompt, options]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        prompt: { type: string }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteOption' }
+    TasteCardNoteOption:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        label: { type: string }
+        swatch: { type: [string, 'null'], description: 'The colour shown beside the name, #RRGGBB.' }
+        icon: { type: string, description: A small drawing of a state of the liquid. }
+        short: { type: string, description: The term alone, shown once chosen. }
+    TasteCardNoteWords:
+      type: object
+      description: The note's words; only a card that can be re-answered carries them.
+      required: [groups, revisit]
+      additionalProperties: false
+      properties:
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/TasteCardNoteWordGroup' }
+        revisit:
+          type: object
+          description: 재음용 의사 in words, by the answer's option key.
+          additionalProperties: { type: string }
+    TasteCardNoteWordGroup:
+      type: object
+      required: [felt, label]
+      additionalProperties: false
+      properties:
+        felt: { $ref: '#/components/schemas/TasteCardNoteWordFelt' }
+        label: { type: string }
+    TasteCardNoteWordFelt:
+      type: string
+      enum: [liked, missed]
+    Drink:
+      type: object
+      description: A catalog drink as every list and page shows it.
+      required: [id, name, name_en, category, category_key, style_key, style_label, abv, country_code, region, photo_url]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: Its Korean name. }
+        name_en: { type: [string, 'null'] }
+        category: { $ref: '#/components/schemas/DrinkCategory' }
+        category_key: { type: string, description: 'Its 주종''s key (wine, whisky, sake, korean_traditional).' }
+        style_key: { type: [string, 'null'], description: 'Its kind within the 주종 (red_wine, single_malt_whisky).' }
+        style_label: { type: [string, 'null'], description: Its kind in words; the 주종's name when it has no kind. }
+        abv: { type: [number, 'null'], description: 'Alcohol by volume, in percent.' }
+        country_code: { type: [string, 'null'], description: ISO 3166-1 alpha-2 code of the producing country. }
+        region: { type: [string, 'null'], description: The Korean name of its region. }
+        photo_url: { $ref: '#/components/schemas/PhotoUrl' }
+    DrinkCategory:
+      description: What the drink is, as the record questions tell drinks apart; other for a kind they do not.
+      type: string
+      enum: [red_wine, white_wine, sparkling_wine, whisky, sake, korean_traditional, other]
+    CatalogSearchAnswer:
+      type: object
+      required: [drinks, note, guesses, has_more]
+      additionalProperties: false
+      properties:
+        drinks: { type: array, items: { $ref: '#/components/schemas/Drink' } }
+        note:
+          type: [string, 'null']
+          description: The line shown with the answer, that the catalog does not carry the drink or that the drinks are only like it; null for none.
+        guesses: { type: boolean, description: No name holds the words as typed; the drinks only sound or look alike. }
+        has_more: { type: boolean, description: Another page follows. }
+    TasteFitBadge:
+      description: How a drink compares with the member's cards.
+      type: string
+      enum: [star, neutral, unfamiliar, caution, no_info]
+    TasteFitFactKind:
+      type: string
+      enum: [producer, grape, region, process]
+    TasteFitFact:
+      type: object
+      description: One of the bottle's own facts, with the dictionary's short explanation when it has one.
+      required: [kind, label, description, key]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/TasteFitFactKind' }
+        label: { type: string }
+        description: { type: [string, 'null'] }
+        key: { type: [string, 'null'], description: The dictionary term 나의 용어 사전 saves; null when there is none. }
+    TasteFitVerdict:
+      type: object
+      description: How one drink fits the member's cards.
+      required: [drink_id, badge, shown, rank, headline, tags, sentence, gauges, facts]
+      additionalProperties: false
+      properties:
+        drink_id: { type: string, format: uuid }
+        badge: { $ref: '#/components/schemas/TasteFitBadge' }
+        shown: { type: boolean, description: Whether a list shows the drink with its face; a drink without one is left out. }
+        rank:
+          type: integer
+          minimum: 0
+          description: Where a list of verdicts puts the drink, the best fit lowest; drinks of one rank keep the order they were found in.
+        headline: { type: string }
+        tags: { type: array, items: { type: string } }
+        sentence: { type: string }
+        gauges:
+          type: array
+          description: The bottle's own levels on the gauges a record of its kind is asked, in the questionnaire's order; a gauge the bottle has no level of is left out.
+          items: { $ref: '#/components/schemas/TasteFitGauge' }
+        facts:
+          type: array
+          description: Producer, grape, region and process, in the order shown.
+          items: { $ref: '#/components/schemas/TasteFitFact' }
+    TasteFitGauge:
+      type: object
+      description: One gauge of a drink's page, worded for the drink's kind.
+      required: [axis, label, level, ends]
+      additionalProperties: false
+      properties:
+        axis: { type: string }
+        label: { type: string, description: '당도, 질감 · 무게감.' }
+        level: { type: integer, minimum: 1, maximum: 5 }
+        ends:
+          type: [array, 'null']
+          description: The words under the bar's two ends, low then high, on an axis that runs between two characters; null otherwise.
+          items: { type: string }
+    TasteFitAnswer:
+      type: object
+      required: [has_cards, no_cards_note, verdicts]
+      additionalProperties: false
+      properties:
+        has_cards: { type: boolean, description: Whether the member has a card to judge by. }
+        no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
+        verdicts: { type: array, items: { $ref: '#/components/schemas/TasteFitVerdict' } }
+    PhotoList:
+      description: What a photo of drinks is a list of, which the server reads each its own way.
+      type: string
+      enum: [menu, cart]
+    PhotoLine:
+      type: object
+      description: One line the phone read off a photo, with where it starts (fractions of the photo's width and height from its top left).
+      required: [text, left, top]
+      additionalProperties: false
+      properties:
+        text: { type: string, maxLength: 200 }
+        left: { type: number, minimum: 0, maximum: 1 }
+        top: { type: number, minimum: 0, maximum: 1 }
+    FitJudgmentSource:
+      description: Where a judgment's photos came from.
+      type: string
+      enum: [bottle, menu, album]
+    FitJudgmentEntry:
+      type: object
+      description: One camera or album judgment, with its drinks still in the catalog in the order found.
+      required: [id, source, judged_at, drinks]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        source: { $ref: '#/components/schemas/FitJudgmentSource' }
+        judged_at: { type: string, format: date-time }
+        drinks: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Drink' } }
+    FitJudgmentsAnswer:
+      type: object
+      required: [total, judgments]
+      additionalProperties: false
+      properties:
+        total: { type: integer, minimum: 0 }
+        judgments: { type: array, items: { $ref: '#/components/schemas/FitJudgmentEntry' } }
+    FitListRow:
+      type: object
+      required: [drink, verdict]
+      additionalProperties: false
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+        verdict: { $ref: '#/components/schemas/TasteFitVerdict' }
+    FitRows:
+      type: object
+      description: Drinks each with how it fits the member's cards, in the order the server gives them.
+      required: [has_cards, no_cards_note, rows]
+      additionalProperties: false
+      properties:
+        has_cards: { type: boolean, description: Whether the member has a card to judge by. }
+        no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
+        rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+    FitSearchAnswer:
+      type: object
+      required: [has_cards, no_cards_note, rows, note, has_more]
+      additionalProperties: false
+      properties:
+        has_cards: { type: boolean }
+        no_cards_note: { type: [string, 'null'] }
+        rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+        note:
+          type: [string, 'null']
+          description: The line shown with the answer, that the catalog does not carry the drink or that the drinks are only like it; null for none.
+        has_more: { type: boolean, description: Another page follows. }
+    SavedFitDrinks:
+      type: object
+      required: [has_cards, no_cards_note, rows, total]
+      additionalProperties: false
+      properties:
+        has_cards: { type: boolean }
+        no_cards_note: { type: [string, 'null'] }
+        rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+        total: { type: integer, minimum: 0, description: The saved drinks of the 주종 asked for, on every page. }
+    FitList:
+      type: object
+      description: >
+        The drinks one camera, menu or album judgment found, as a list shows
+        them: only those with a face, best fit first.
+      required: [judgment_id, revision, has_cards, no_cards_note, rows, left_out]
+      additionalProperties: false
+      properties:
+        judgment_id: { type: string, format: uuid }
+        revision:
+          type: integer
+          minimum: 0
+          description: Goes up with every drink or photo added; of two answers about one list, the higher is the newer.
+        has_cards: { type: boolean, description: Whether the member has a card to judge by. }
+        no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
+        rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+        left_out: { type: boolean, description: Drinks were found that the list does not show, of a kind the member has not recorded. }
+    DiscoveryEvent:
+      description: What a reader did while looking for a drink.
+      type: string
+      enum: [search_pick, search_empty, label_match, label_miss, label_pick, fit_view]
+    DiscoverySurface:
+      description: The screen the reader looked from.
+      type: string
+      enum: [record, taste_fit]
+    LabelLine:
+      type: object
+      description: One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.
+      required: [text, left, top, width, height, confidence]
+      additionalProperties: false
+      properties:
+        text: { type: string, maxLength: 1000 }
+        left: { type: number }
+        top: { type: number }
+        width: { type: number }
+        height: { type: number }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+    LabelFindState:
+      description: >
+        How sure the server is of the first drink: sure lists it without
+        asking; brand names the producer and not which of its bottles; unsure
+        gives candidates; none found no drink.
+      type: string
+      enum: [sure, brand, unsure, none]
+    LabelFindAnswer:
+      type: object
+      required: [state, drinks, queries, back_side]
+      additionalProperties: false
+      properties:
+        state: { $ref: '#/components/schemas/LabelFindState' }
+        drinks:
+          type: array
+          description: The drinks, likeliest first; one after the model's check named it, empty for none.
+          items: { $ref: '#/components/schemas/Drink' }
+        queries:
+          type: array
+          description: The label's lines the drink was searched by; empty when the label held nothing to search with.
+          items: { type: string }
+        back_side: { type: boolean, description: The photo shows a back label that names no drink the catalog knows. }
+    AppPlatform:
+      description: Where the app runs.
+      type: string
+      enum: [ios, android, web]
+    AppGateState:
+      description: >
+        Whether the app may go on: open lets it; update_required asks for a
+        newer version; maintenance shows the notice while the service is
+        paused. A pause comes before an update.
+      type: string
+      enum: [open, update_required, maintenance]
+    AppGate:
+      type: object
+      required: [state, notice]
+      additionalProperties: false
+      properties:
+        state: { $ref: '#/components/schemas/AppGateState' }
+        notice: { type: [string, 'null'], description: The maintenance notice; null unless paused. }
+    PublishedPost:
+      type: object
+      description: A post as readers see it, its photos in the order they are swiped, the first the cover.
+      required: [id, body, instagram_url, published_at, photos, interest_keys]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        body: { type: string, description: Plain text with line breaks. }
+        instagram_url: { type: [string, 'null'], description: The same post on Instagram; null for none. }
+        published_at: { type: string, format: date-time }
+        photos: { type: array, items: { $ref: '#/components/schemas/PostPhoto' } }
+        interest_keys:
+          type: array
+          description: The 주종 the post is about, by key; empty for a post that suits every reader.
+          items: { type: string }
+    PostPhoto:
+      type: object
+      description: One photo of a post, either at an address or shipped inside the app.
+      required: [id, url, asset_path, alt_text]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: [string, 'null'], format: uri-reference, description: 'The photo, relative to the server''s address; null for a photo shipped inside the app.' }
+        asset_path: { type: [string, 'null'], description: The picture inside the app the photo is; null for one at an address. }
+        alt_text: { $ref: '#/components/schemas/PhotoDescription' }
+    PhotoDescription:
+      type: [string, 'null']
+      description: What a screen reader says for the photo, written by the editor and never shown; null without.
+    SavedTermsAnswer:
+      type: object
+      required: [terms]
+      additionalProperties: false
+      properties:
+        terms: { type: array, items: { $ref: '#/components/schemas/SavedTermEntry' } }
+    TermCategory:
+      description: A drink a term belongs to; common for a term of every drink.
+      type: string
+      enum: [common, wine, whisky, sake, korean_traditional]
+    SavedTermEntry:
+      type: object
+      description: >
+        A term the member saved, as the dictionary explains it now. A place
+        is one term however many of its styles were saved: its own
+        explanation (intro), then each saved style (parts); description says
+        the same in one text.
+      required: [key, label, kind, description, categories, saved_at, intro, own, parts]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: 'The dictionary''s key (aroma:cherry).' }
+        label: { type: string }
+        kind: { type: string, description: '향, 맛, 질감, 여운, 제조·숙성, 품종, 산지, 생산자.' }
+        description: { type: string }
+        categories:
+          type: array
+          description: The drinks the term belongs to; empty when the dictionary does not say.
+          items: { $ref: '#/components/schemas/TermCategory' }
+        saved_at: { type: string, format: date-time }
+        intro: { type: [string, 'null'], description: "A place's own explanation; null when the dictionary has none, or for a term that is no place." }
+        own: { type: boolean, description: Whether the term itself was saved; a place the member saved only a style of is listed without being saved itself. }
+        parts:
+          type: array
+          description: The styles of the place the member saved, newest first; empty for any other term.
+          items: { $ref: '#/components/schemas/SavedTermStyle' }
+    SavedTermStyle:
+      type: object
+      description: 'One kind of drink a place makes, as the member saved it: 산 후안 · 레드.'
+      required: [key, label, description, saved_at]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: 'The key its balloon saves it by (regional_style:san_juan_red).' }
+        label: { type: string, description: '레드, 화이트, 스파클링.' }
+        description: { type: string }
+        saved_at: { type: string, format: date-time }
+    DeletionState:
+      description: Whether the account is in use, waiting to be deleted, or deleted.
+      type: string
+      enum: [active, scheduled, purged]
+    AccountDeletionState:
+      type: object
+      required: [deletion_state, requested_at, scheduled_deletion_at, restore_available, provider_revoked]
+      additionalProperties: false
+      properties:
+        deletion_state: { $ref: '#/components/schemas/DeletionState' }
+        requested_at: { type: [string, 'null'], format: date-time }
+        scheduled_deletion_at: { type: [string, 'null'], format: date-time, description: When the account is deleted; null when none is asked. }
+        restore_available: { type: boolean, description: The withdrawal can still be taken back. }
+        provider_revoked: { type: boolean, description: Every linked social login was unlinked. }
+    SignedOutDeletionState:
+      type: object
+      required: [deletion_state]
+      additionalProperties: false
+      properties:
+        deletion_state: { $ref: '#/components/schemas/DeletionState' }
+    ProviderProof:
+      type: object
+      description: What the phone's social login gave to confirm who asks; its fields are the login provider's.
+      additionalProperties: {}
+    Gender:
+      type: string
+      enum: [male, female, other]
+    ProfileStatus:
+      type: object
+      required: [profile_complete, display_name, age_19_or_over_confirmed, terms_version, privacy_version, marketing_opt_in, deletion_state, policies, policy_update_required]
+      additionalProperties: false
+      properties:
+        profile_complete: { type: boolean }
+        display_name: { type: [string, 'null'] }
+        age_19_or_over_confirmed: { type: boolean }
+        terms_version: { type: [string, 'null'], description: The terms the member agreed to; null for none. }
+        privacy_version: { type: [string, 'null'] }
+        marketing_opt_in: { type: boolean }
+        deletion_state: { $ref: '#/components/schemas/DeletionState' }
+        policies: { $ref: '#/components/schemas/PolicyVersions' }
+        policy_update_required: { type: boolean, description: 'Signed up under an earlier version of the terms or the privacy policy: only agreeing to the versions in force is asked (acceptMyPolicyUpdate).' }
+    PolicyVersions:
+      type: object
+      description: The versions of the terms and the privacy policy in force, which sign-up and acceptMyPolicyUpdate send back.
+      required: [terms_version, privacy_version, changes]
+      additionalProperties: false
+      properties:
+        terms_version: { type: string }
+        privacy_version: { type: string }
+        changes: { type: [string, 'null'], description: A line or two on what changed, shown to a member who agreed to an earlier version; null for none. }
+    ProfilePreferences:
+      type: object
+      required: [display_name, gender, interest_group_keys]
+      additionalProperties: false
+      properties:
+        display_name: { type: [string, 'null'] }
+        gender:
+          anyOf: [{ $ref: '#/components/schemas/Gender' }, { type: 'null' }]
+          description: The gender given at sign-up; null when none is kept.
+        interest_group_keys:
+          type: array
+          description: The 주종 the member is interested in, by key, in the catalog's order.
+          items: { type: string }
+    DisplayNameAnswer:
+      type: object
+      required: [display_name]
+      additionalProperties: false
+      properties:
+        display_name: { type: string }
+    DrinkInterestsAnswer:
+      type: object
+      required: [interest_group_keys]
+      additionalProperties: false
+      properties:
+        interest_group_keys: { type: array, items: { type: string } }
+    SupportInquiryType:
+      description: What an inquiry is about.
+      type: string
+      enum: [bug, usage, suggestion, other]
+    SupportPhotoFormat:
+      description: The kind of picture a photo is.
+      type: string
+      enum: [jpg, png, webp]
+    SupportPhotoUpload:
+      type: object
+      required: [photo, upload_url]
+      additionalProperties: false
+      properties:
+        photo: { type: string, description: The photo as submitSupportInquiry names it. }
+        upload_url: { type: string, format: uri-reference, description: 'Where the photo is uploaded, relative to the server''s address; the same photo again replaces it.' }
+    PushPlatform:
+      description: The phone's system.
+      type: string
+      enum: [ios, android]
+    AdminRole:
+      description: What an account may do in the administrator web; an admin also publishes, withdraws and deletes.
+      type: string
+      enum: [editor, admin]
+    AdminArticleStatus:
+      type: string
+      enum: [draft, published, withdrawn]
+    AdminArticle:
+      type: object
+      description: A post as the administrator web lists and edits it.
+      required: [id, body, instagram_url, status, published_at, updated_at, photos, interest_keys]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        body: { type: string }
+        instagram_url: { type: [string, 'null'], description: The same post on Instagram. }
+        status: { $ref: '#/components/schemas/AdminArticleStatus' }
+        published_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: string, format: date-time }
+        photos:
+          type: array
+          description: In gallery order; the first is the cover.
+          items: { $ref: '#/components/schemas/AdminArticlePhoto' }
+        interest_keys: { type: array, items: { type: string } }
+    AdminArticlePhoto:
+      type: object
+      required: [id, url, app_asset, alt_text]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        url: { $ref: '#/components/schemas/PhotoUrl' }
+        app_asset: { type: [string, 'null'], description: The path of a photo shipped with the app; such a photo has no URL and is not deleted. }
+        alt_text: { $ref: '#/components/schemas/PhotoDescription' }
+    AdminPhotoFormat:
+      type: string
+      enum: [jpeg, png, webp]
+    AdminPhotoUpload:
+      type: object
+      description: Where the photo's bytes are sent (a PUT with the photo's content type), and the key that adds it to the post.
+      required: [upload_url, upload_key]
+      additionalProperties: false
+      properties:
+        upload_url: { type: string, format: uri-reference, description: Relative to the server's address; good for two hours. }
+        upload_key: { type: string }
+    AdminSitePostKind:
+      description: What a site post is on soolgyul.com, a notice or one FAQ answer.
+      type: string
+      enum: [notice, faq]
+    AdminSitePost:
+      type: object
+      description: A notice or an FAQ answer.
+      required: [id, kind, title, body, sort_order, status, published_at, updated_at]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: '#/components/schemas/AdminSitePostKind' }
+        title: { type: string, description: "An FAQ answer's question." }
+        body: { type: string }
+        sort_order: { type: integer, description: "An FAQ answer's place in the list." }
+        status: { $ref: '#/components/schemas/AdminArticleStatus' }
+        published_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: string, format: date-time }
+    AdminSupportInquiryType:
+      type: string
+      enum: [bug, usage, suggestion, other]
+    AdminSupportInquiry:
+      type: object
+      description: A member's question from the app's support form.
+      required: [id, type, reply_email, content, photo_count, created_at, answered_at]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/AdminSupportInquiryType' }
+        reply_email: { type: string }
+        content: { type: string }
+        photo_count: { type: integer, minimum: 0, description: getAdminInquiryPhotos gives their links. }
+        created_at: { type: string, format: date-time }
+        answered_at: { type: [string, 'null'], format: date-time }
+    AdminInquiryPhotos:
+      type: object
+      required: [urls]
+      additionalProperties: false
+      properties:
+        urls:
+          type: array
+          description: Relative to the server's address, in the order sent, for ten minutes; a photo gone from storage is left out.
+          items: { type: string, format: uri-reference }
+    AdminMarketingPushOverview:
+      type: object
+      description: How many members and phones a marketing notification reaches now, and the sends so far, newest first.
+      required: [member_count, device_count, pushes]
+      additionalProperties: false
+      properties:
+        member_count: { type: integer, minimum: 0 }
+        device_count: { type: integer, minimum: 0 }
+        pushes: { type: array, items: { $ref: '#/components/schemas/AdminMarketingPush' } }
+    AdminMarketingPush:
+      type: object
+      description: One marketing notification an admin sent, with the words as typed.
+      required: [id, title, body, started_at, finished_at, device_count, sent_count]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time, description: Null when the send was cut short; the counts are then unknown. }
+        device_count: { type: [integer, 'null'] }
+        sent_count: { type: [integer, 'null'] }
+    AdminMarketingPushResult:
+      type: object
+      description: How a send ended, the phones it went to and how many the notification service took.
+      required: [device_count, sent_count]
+      additionalProperties: false
+      properties:
+        device_count: { type: integer, minimum: 0 }
+        sent_count: { type: integer, minimum: 0 }

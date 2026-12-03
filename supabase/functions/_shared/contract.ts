@@ -1,7 +1,12 @@
 // Profile completion request/status contract, the canonical category keys and
 // the id formats requests carry.
 
-type DeletionState = "active" | "scheduled";
+import { isJsonObject } from "./json.ts";
+import type {
+  CompleteMyProfileRequest,
+  DrinkIdentification,
+  ProfileStatus,
+} from "./contract/api.g.ts";
 
 export const ALCOHOL_CATEGORY_KEYS = [
   "wine",
@@ -12,39 +17,21 @@ export const ALCOHOL_CATEGORY_KEYS = [
 
 export type AlcoholCategory = typeof ALCOHOL_CATEGORY_KEYS[number];
 
+const categoryKeys = new Set<string>(ALCOHOL_CATEGORY_KEYS);
+
+/** True for one of the drink categories the app records. */
+export function isAlcoholCategory(value: unknown): value is AlcoholCategory {
+  return typeof value === "string" && categoryKeys.has(value);
+}
+
 /** Every record points at one catalog item; a drink cannot be entered by name. */
-export type AlcoholIdentificationInput = {
-  mode: "catalog_match";
-  alcohol_item_id: string;
-  alcohol_name_snapshot: string;
-  category: AlcoholCategory | null;
-};
+export type AlcoholIdentificationInput = DrinkIdentification;
 
-export type CompleteProfileRequest = {
-  gender?: "male" | "female" | "other" | null;
-  gender_consent_accepted?: boolean;
-  idempotency_key: string;
-  display_name: string;
-  birth_year: number;
-  birth_date: string;
-  age_19_or_over_confirmed: boolean;
-  terms_version: string;
-  privacy_version: string;
-  marketing_version: string;
-  terms_accepted: boolean;
-  privacy_accepted: boolean;
-  marketing_opt_in: boolean;
-};
+/** The contract's completeMyProfile request. */
+export type CompleteProfileRequest = CompleteMyProfileRequest;
 
-export type ProfileStatusResponse = {
-  profile_complete: boolean;
-  display_name: string | null;
-  age_19_or_over_confirmed: boolean;
-  terms_version: string | null;
-  privacy_version: string | null;
-  marketing_opt_in: boolean;
-  deletion_state: DeletionState;
-};
+/** The contract's ProfileStatus, which completeMyProfile answers. */
+export type ProfileStatusResponse = ProfileStatus;
 
 const COMPLETE_PROFILE_REQUEST_FIELDS = [
   "idempotency_key",
@@ -70,10 +57,10 @@ export class SoolgyulContractError extends Error {
 export function parseCompleteProfileRequest(
   value: unknown,
 ): CompleteProfileRequest {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+  if (!isJsonObject(value)) {
     throw new SoolgyulContractError("complete_profile_request_invalid");
   }
-  const input = value as Record<string, unknown>;
+  const input = value;
   const keys = Object.keys(input);
   if (
     keys.some((key) =>

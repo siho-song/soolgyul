@@ -73,28 +73,33 @@ async function insertCard(
   await db.query(
     `insert into public.drink_records
        (id, user_id, anonymous_session_id, questionnaire_version, alcohol_item_id,
-        idempotency_key, one_line_note)
-     values ($1, $2, $3, 'sensory-questionnaire-v1', $4, $5, $6)`,
+        idempotency_key)
+     values ($1, $2, $3, 'sensory-questionnaire-v2', $4, $5)`,
     [
       input.recordId,
       input.userId,
       input.sessionId,
       ids.item,
       crypto.randomUUID(),
-      input.note ?? null,
     ],
   );
+  if (input.note) {
+    await db.query(
+      "insert into public.tasting_notes (drink_record_id, one_line_note) values ($1, $2)",
+      [input.recordId, input.note],
+    );
+  }
   await db.query(
     `insert into public.drink_record_answers
        (drink_record_id, question_key, selected_option_keys)
-     values ($1, 'sensory_aroma', array['notice:aroma:cherry'])`,
+     values ($1, 'sensory_nose_aroma', array['aroma:nose:cherry:liked'])`,
     [input.recordId],
   );
   await db.query(
     `insert into public.taste_cards
        (id, drink_record_id, lifecycle, snapshot_id, snapshot_ref,
         canonical_schema_version, semantic_snapshot, rendered_snapshot, snapshot_created_at)
-     values ($1, $2, 'final', $3, $4, 'card-facts-v2', '{"facts":{}}', $5, now())`,
+     values ($1, $2, 'final', $3, $4, 'card-facts-v3', '{"facts":{}}', $5, now())`,
     [
       input.cardId,
       input.recordId,
@@ -119,7 +124,7 @@ async function insertCard(
         metadata: {
           snapshot_ref: `taste-card-snapshot-v3:${input.cardId}`,
           schema_version: 3,
-          engine_version: "card-facts-v2",
+          engine_version: "card-facts-v3",
           generated_at: "2026-10-29T00:00:00.000Z",
           generated_from_record_ref: input.recordId,
         },
@@ -269,7 +274,7 @@ Deno.test("ownership and deletion", async (t) => {
     async () => {
       await rejects(
         () => convert(ids.owner, "0".repeat(64)),
-        "proof is invalid or expired",
+        "proof is invalid",
         "wrong session digest",
       );
       // An account scheduled for deletion cannot claim a card.
@@ -311,128 +316,9 @@ Deno.test("ownership and deletion", async (t) => {
       );
       await rejects(
         () => convert(ids.other),
-        "owned by another account",
+        "anonymous_result_claimed",
         "another account converting",
       );
-    },
-  );
-
-  await t.step(
-    "taste letters are saved by the service only and read by their owner only",
-    async () => {
-      const save = (userId: string) =>
-        db.query(
-          "select public.soolgyul_save_taste_letters($1, $2::jsonb, $3::jsonb)",
-          [
-            userId,
-            JSON.stringify({
-              rule_version: "taste-letters-v1",
-              record_count: 1,
-              axes: { aroma: { letter: "F", share: 100, votes: 1 } },
-            }),
-            JSON.stringify([{
-              record_id: userId === ids.leaving
-                ? ids.leavingRecord
-                : ids.ownedRecord,
-              axis: "aroma",
-              from_letter: null,
-              to_letter: "F",
-              left_share: 100,
-              right_share: 0,
-              product_name: "테스트 술",
-              changed_at: "2026-11-01T00:00:00Z",
-            }]),
-          ],
-        );
-      await asRole(db, "authenticated", ids.owner, async () => {
-        await rejects(
-          () => save(ids.owner),
-          "permission denied",
-          "authenticated save",
-        );
-      });
-      await rejects(
-        () =>
-          db.query(
-            "select public.soolgyul_save_taste_letters($1, '[]'::jsonb, '[]'::jsonb)",
-            [ids.owner],
-          ),
-        "payload is invalid",
-        "malformed state",
-      );
-      await save(ids.owner);
-      await save(ids.owner);
-      await save(ids.leaving);
-      same(
-        await count(
-          db,
-          "select 1 from public.taste_letter_changes where user_id = $1",
-          [ids.owner],
-        ),
-        1,
-        "changes are replaced whole",
-      );
-      // Letters computed from a card list that has since changed are refused.
-      const current = await db.query<{ id: string }>(
-        `select record_row.id from public.drink_records record_row
-         join public.taste_cards card on card.drink_record_id = record_row.id
-         where record_row.user_id = $1 and card.lifecycle = 'final'`,
-        [ids.owner],
-      );
-      const saveFrom = (recordIds: string[]) =>
-        db.query(
-          `select public.soolgyul_save_taste_letters($1,
-             '{"rule_version":"taste-letters-v1","record_count":0,"axes":{}}'::jsonb,
-             '[]'::jsonb, $2::uuid[])`,
-          [ids.owner, recordIds],
-        );
-      await rejects(
-        () =>
-          saveFrom([...current.rows.map((row) => row.id), ids.leavingRecord]),
-        "taste_letters_stale",
-        "computed with a card that is not the account's",
-      );
-      await rejects(
-        () => saveFrom(current.rows.slice(1).map((row) => row.id)),
-        "taste_letters_stale",
-        "computed without one of the account's cards",
-      );
-      same(
-        await count(
-          db,
-          "select 1 from public.taste_letter_changes where user_id = $1",
-          [ids.owner],
-        ),
-        1,
-        "a refused save changes nothing",
-      );
-      await saveFrom(current.rows.map((row) => row.id));
-      await save(ids.owner);
-      const visible = (table: string) =>
-        count(db, `select 1 from public.${table}`);
-      await asRole(db, "authenticated", ids.owner, async () => {
-        same(await visible("taste_letters"), 1, "owner letters");
-        same(await visible("taste_letter_changes"), 1, "owner changes");
-        await rejects(
-          () =>
-            db.query("delete from public.taste_letters where user_id = $1", [
-              ids.owner,
-            ]),
-          "permission denied",
-          "owner cannot write",
-        );
-      });
-      await asRole(db, "authenticated", ids.other, async () => {
-        same(await visible("taste_letters"), 0, "another account's letters");
-        same(await visible("taste_letter_changes"), 0, "another's changes");
-      });
-      await asRole(db, "anon", null, async () => {
-        await rejects(
-          () => visible("taste_letters"),
-          "permission denied",
-          "anon letters",
-        );
-      });
     },
   );
 
@@ -474,32 +360,34 @@ Deno.test("ownership and deletion", async (t) => {
           "null consent",
         );
 
-        const rename = (name: string | null, key: string | null) =>
+        const rename = (name: string | null) =>
           one<{ display_name: string }>(
             db,
-            "select public.soolgyul_update_my_display_name($1, $2) as v",
-            [name, key],
+            "select public.soolgyul_update_my_display_name($1) as v",
+            [name],
           );
         same(
-          (await rename("  새이름 ", crypto.randomUUID())).display_name,
+          (await rename("  새이름 ")).display_name,
           "새이름",
           "trimmed and stored",
         );
         await rejects(
-          () => rename("a", crypto.randomUUID()),
+          () => rename("a"),
           "display_name_invalid",
           "too short",
         );
         await rejects(
-          () => rename("이름!", crypto.randomUUID()),
+          () => rename("이름!"),
           "display_name_invalid",
           "punctuation",
         );
-        await rejects(
-          () => rename("새이름", null),
-          "idempotency_key_required",
-          "no key",
-        );
+        for (const loose of ["ㅋㅋ", "ㅇㅇ", "민ㅈ", "ㅏㅏ"]) {
+          await rejects(
+            () => rename(loose),
+            "display_name_invalid",
+            `loose letter in ${loose}`,
+          );
+        }
 
         const inquiry = (content: string) =>
           one<string>(
@@ -564,7 +452,10 @@ Deno.test("ownership and deletion", async (t) => {
     "a scheduled deletion can be restored, blocks the owner RPCs, and is reset by a new login",
     async () => {
       await asRole(db, "authenticated", ids.leaving, async () => {
-        same((await deletionState()).deletion_state, "active", "before");
+        const before = await deletionState();
+        same(before.deletion_state, "active", "before");
+        // The app reads this at every sign-in; a missing flag breaks it.
+        same(before.restore_available, false, "nothing to restore");
         // A signed-in session cannot schedule its own withdrawal: that
         // would skip the check with the login provider.
         await rejects(
@@ -591,7 +482,7 @@ Deno.test("ownership and deletion", async (t) => {
         await rejects(
           () =>
             db.query(
-              "select public.soolgyul_update_my_display_name('새이름', gen_random_uuid())",
+              "select public.soolgyul_update_my_display_name('새이름')",
             ),
           "active_account_required",
           "rename while scheduled",
@@ -602,12 +493,10 @@ Deno.test("ownership and deletion", async (t) => {
           "consent while scheduled",
         );
         same(
-          await count(db, "select 1 from public.taste_letters"),
-          0,
-          "letters hidden while scheduled",
-        );
-        same(
-          await count(db, "select 1 from public.drink_records"),
+          (await one<{ card_count: number }>(
+            db,
+            "select public.soolgyul_get_my_record_summary() as v",
+          )).card_count,
           0,
           "records hidden while scheduled",
         );
@@ -617,7 +506,10 @@ Deno.test("ownership and deletion", async (t) => {
         );
         same(restored.deletion_state, "active", "restored");
         same(
-          await count(db, "select 1 from public.drink_records"),
+          (await one<{ card_count: number }>(
+            db,
+            "select public.soolgyul_get_my_record_summary() as v",
+          )).card_count,
           1,
           "records back after restore",
         );
@@ -688,11 +580,7 @@ Deno.test("ownership and deletion", async (t) => {
           "select public.soolgyul_finalize_withdrawn_account_data($1) as v",
           [ids.leaving],
         );
-      // What the person leaves behind: a liked card and a private photo.
-      await db.query(
-        "insert into public.user_liked_drink_cards (user_id, drink_record_id) values ($1, $2)",
-        [ids.leaving, ids.leavingRecord],
-      );
+      // What the person leaves behind: a private photo.
       await db.query(
         "insert into storage.objects (bucket_id, name) values ('soolgyul-private', $1)",
         [`${ids.leaving}/drink-records/${ids.leavingRecord}/photo.jpg`],
@@ -708,9 +596,26 @@ Deno.test("ownership and deletion", async (t) => {
         null,
         "revocation still reset",
       );
-      await rejects(finalize, "account_purge_not_due", "before the 30 days");
+      await rejects(
+        finalize,
+        "account_purge_not_due",
+        "on the day it was asked",
+      );
+      // One day short of the 7 the account can still come back.
       await db.query(
-        "update public.users set deletion_requested_at = now() - interval '31 days' where id = $1",
+        "update public.users set deletion_requested_at = now() - interval '6 days' where id = $1",
+        [ids.leaving],
+      );
+      await rejects(finalize, "account_purge_not_due", "before the 7 days");
+      await asRole(db, "authenticated", ids.leaving, async () => {
+        same(
+          (await deletionState()).restore_available,
+          true,
+          "restore window still open on the sixth day",
+        );
+      });
+      await db.query(
+        "update public.users set deletion_requested_at = now() - interval '8 days' where id = $1",
         [ids.leaving],
       );
       await asRole(db, "authenticated", ids.leaving, async () => {
@@ -762,7 +667,7 @@ Deno.test("ownership and deletion", async (t) => {
       const answers = row.record_data.answers as Record<string, unknown>[];
       same(
         answers[0].selected_option_keys,
-        ["notice:aroma:cherry"],
+        ["aroma:nose:cherry:liked"],
         "answers kept",
       );
       const events = await db.query<
@@ -795,24 +700,6 @@ Deno.test("ownership and deletion", async (t) => {
         0,
         "records gone",
       );
-      same(
-        await count(
-          db,
-          "select 1 from public.user_liked_drink_cards where user_id = $1",
-          [ids.leaving],
-        ),
-        0,
-        "liked cards gone",
-      );
-      same(
-        await count(
-          db,
-          "select 1 from public.taste_letter_changes where user_id = $1",
-          [ids.leaving],
-        ),
-        0,
-        "letter changes gone",
-      );
       const account = await db.query<
         {
           status: string;
@@ -843,17 +730,6 @@ Deno.test("ownership and deletion", async (t) => {
       });
       // The worker then deletes the Auth account; the cascade removes the rest.
       await db.query("delete from auth.users where id = $1", [ids.leaving]);
-      same(
-        await count(
-          db,
-          "select 1 from public.taste_letters where user_id = $1",
-          [
-            ids.leaving,
-          ],
-        ),
-        0,
-        "letters gone with the account",
-      );
       same(
         await count(db, "select 1 from public.users where id = $1", [
           ids.leaving,

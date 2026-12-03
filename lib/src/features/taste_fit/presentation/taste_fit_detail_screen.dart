@@ -5,10 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
-import '../../../widgets/app_button.dart';
 import '../../../widgets/app_page_scroll_view.dart';
-import '../../catalog/data/catalog_drink.dart';
 import '../data/taste_fit_gateway.dart';
+import '../../catalog/data/catalog_drink.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_headline.dart';
 import 'widgets/taste_fit_fact_chips.dart';
@@ -17,36 +16,32 @@ import 'widgets/taste_fit_paper_card.dart';
 import 'taste_fit_search_screen.dart';
 import '../../../widgets/app_network_image.dart';
 import '../../../widgets/app_state_view.dart';
+import '../../../widgets/app_surface.dart';
 
-/// One searched bottle: photo and names, the verdict and the levels on two
-/// 한지 notes, and the button that starts a record with it. A bottle tapped
-/// before its badge arrived asks [gateway] for its verdict and shows a
-/// spinner in the verdict's place meanwhile.
+/// One searched bottle: photo and names, and the verdict and the levels on
+/// two 한지 notes. It is looked at before buying, so no record starts here.
+/// A bottle tapped before its badge arrived asks [gateway] for its verdict
+/// and shows a spinner in the verdict's place meanwhile; a verdict that did
+/// not come says so there and can be asked for again.
 class TasteFitDetailScreen extends StatefulWidget {
   const TasteFitDetailScreen({
     required this.selection,
-    required this.onRecord,
     this.gateway,
     this.onJudged,
+    this.revision = 0,
     super.key,
   });
 
   final TasteFitSelection selection;
-  final VoidCallback onRecord;
   final TasteFitGateway? gateway;
 
-  /// Called with the verdict this page asked for itself, once it came.
-  final void Function(TasteFitVerdict? verdict, bool hasCards)? onJudged;
+  /// Called with the verdict this page asked for itself, once it came, and
+  /// what the server says in its place while the reader has no card.
+  final void Function(TasteFitVerdict? verdict, String? noCardsNote)? onJudged;
 
-  static String? categoryLabelOf(DrinkCategory category) => switch (category) {
-    DrinkCategory.redWine ||
-    DrinkCategory.whiteWine ||
-    DrinkCategory.sparklingWine => '와인',
-    DrinkCategory.whisky => '위스키',
-    DrinkCategory.sake => '사케',
-    DrinkCategory.koreanTraditional => '전통주',
-    DrinkCategory.other => null,
-  };
+  /// Changes when a record was saved. The verdict is drawn from the
+  /// reader's cards, so the page asks for it again.
+  final int revision;
 
   @override
   State<TasteFitDetailScreen> createState() => _TasteFitDetailScreenState();
@@ -54,50 +49,107 @@ class TasteFitDetailScreen extends StatefulWidget {
 
 class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
   late TasteFitVerdict? _verdict = widget.selection.verdict;
-  late bool _hasCards = widget.selection.hasCards;
-  late bool _judging =
-      !widget.selection.judged &&
-      widget.selection.verdict == null &&
-      widget.gateway != null;
+  late String? _noCardsNote = widget.selection.noCardsNote;
+
+  /// Whether the fit call has answered for this bottle. Until it has,
+  /// nothing is known of the reader's cards.
+  late bool _judged = widget.selection.judged;
+  bool _judging = false;
+
+  /// What judging failed with; null while it has not.
+  Object? _failure;
+
+  /// Goes up with every fit call, so a late answer to an older one is
+  /// dropped.
+  int _request = 0;
 
   @override
   void initState() {
     super.initState();
-    if (_judging) unawaited(_judge());
+    if (!_judged && _verdict == null) _startJudging();
   }
 
-  Future<void> _judge() async {
+  @override
+  void didUpdateWidget(covariant TasteFitDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.revision != oldWidget.revision) _startJudging();
+  }
+
+  /// Asks for the verdict. Called where a build follows.
+  void _startJudging() {
+    final gateway = widget.gateway;
+    if (gateway == null) return;
+    _judging = true;
+    _failure = null;
+    unawaited(_judge(gateway, ++_request));
+  }
+
+  Future<void> _judge(TasteFitGateway gateway, int request) async {
     TasteFitResponse? response;
+    Object? failure;
     try {
-      response = await widget.gateway!.judge(<String>[
-        widget.selection.drink.id,
-      ]);
-    } on TasteFitGatewayException {
-      // The bottle stays shown without a verdict.
+      response = await gateway.judge(<String>[widget.selection.drink.id]);
+    } on TasteFitGatewayException catch (error) {
+      // Said in the verdict's place, with the retry.
+      failure = error;
     }
-    if (!mounted) return;
+    if (!mounted || request != _request) return;
     setState(() {
       _judging = false;
-      if (response != null) {
+      if (response == null) {
+        _failure = failure;
+      } else {
         _verdict = response.verdictFor(widget.selection.drink.id);
-        _hasCards = response.hasCards;
+        _noCardsNote = response.noCardsNote;
+        _judged = true;
       }
     });
-    if (response != null) widget.onJudged?.call(_verdict, _hasCards);
+    if (response != null) widget.onJudged?.call(_verdict, _noCardsNote);
+  }
+
+  /// What stands under the bottle's name about the fit: the verdict, the
+  /// wait for it, why it failed, or the ask for a first card; null while
+  /// nothing is known yet.
+  Widget? _verdictPart(TasteFitVerdict? verdict, String? noCardsNote) {
+    if (noCardsNote == null && verdict != null) {
+      return TasteFitPaperCard(verdict: verdict);
+    }
+    if (_judging) {
+      return const AppLoadingView(
+        key: ValueKey<String>('taste-fit-judging'),
+        compact: true,
+      );
+    }
+    if (_failure != null) {
+      return AppCardError(
+        key: const ValueKey<String>('taste-fit-judge-failed'),
+        message: tasteFitJudgeFailedMessage,
+        error: _failure,
+        onRetry: () => setState(_startJudging),
+      );
+    }
+    // Only a reader the server said has no cards is asked for one.
+    if (_judged && noCardsNote != null) {
+      return Text(
+        noCardsNote,
+        textAlign: TextAlign.center,
+        style: AppTextStyles.modalBody,
+      );
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     final selection = widget.selection;
-    final onRecord = widget.onRecord;
     final drink = selection.drink;
     final verdict = _verdict;
-    final hasCards = _hasCards;
+    final noCardsNote = _noCardsNote;
     final facts = <String>[
-      ?TasteFitDetailScreen.categoryLabelOf(drink.category),
+      ?drink.category.type?.label,
       ?drink.styleLabel,
     ].join(' · ');
-    final levels = verdict?.levels ?? const <String, int>{};
+    final gauges = verdict?.gauges ?? const <TasteFitGauge>[];
     return AppPageScrollView(
       topPadding: AppSpacing.md,
       bottomPadding: AppSpacing.xxxl,
@@ -112,7 +164,7 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
               textAlign: TextAlign.center,
               style: AppTextStyles.sectionTitle,
             ),
-            if (hasCards && verdict != null) ...<Widget>[
+            if (noCardsNote == null && verdict != null) ...<Widget>[
               const SizedBox(height: AppSpacing.sm),
               TasteFitHeadline(verdict: verdict),
             ],
@@ -140,31 +192,15 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
               const SizedBox(height: AppSpacing.sm),
               TasteFitFactChips(facts: verdict.facts),
             ],
-            const SizedBox(height: AppSpacing.s14),
-            if (_judging)
-              const AppLoadingView(
-                key: ValueKey<String>('taste-fit-judging'),
-                compact: true,
-              )
-            else if (!hasCards)
-              const Text(
-                tasteFitNoCardsHint,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.modalBody,
-              )
-            else if (verdict != null)
-              TasteFitPaperCard(verdict: verdict),
-            if (levels.isNotEmpty) ...<Widget>[
-              const SizedBox(height: AppSpacing.s14),
-              TasteFitLevelCard(levels: levels),
+            // A verdict already shown stays while it is asked for again.
+            if (_verdictPart(verdict, noCardsNote)
+                case final part?) ...<Widget>[const AppSectionRule(), part],
+            // The bottle's levels on its kind's gauges, as the server
+            // worded them.
+            if (gauges.isNotEmpty) ...<Widget>[
+              const AppSectionRule(),
+              TasteFitLevelCard(gauges: gauges),
             ],
-            const SizedBox(height: AppSpacing.xxl),
-            AppButton(
-              key: const ValueKey<String>('taste-fit-record-button'),
-              label: '이 술 기록하기',
-              size: AppButtonSize.prominent,
-              onPressed: onRecord,
-            ),
           ],
         ),
       ),

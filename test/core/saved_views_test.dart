@@ -77,6 +77,8 @@ void main() {
   });
 
   test('only the newest copies of a kind stay', () async {
+    // Within the copies' keeping time, whatever day the test runs.
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
     for (var card = 1; card <= 5; card++) {
       await views().write('card-$card', <String, Object?>{
         'n': card,
@@ -84,7 +86,7 @@ void main() {
       // File times have one-second steps on some systems.
       File(
         '${folder.path}/member-a/card-$card.json',
-      ).setLastModifiedSync(DateTime(2026, 11, 1, 0, card));
+      ).setLastModifiedSync(yesterday.add(Duration(minutes: card)));
     }
     await views().write('letters', <String>['stays']);
     await views().write('card-6', <String, Object?>{'n': 6}, keepNewest: 3);

@@ -8,7 +8,7 @@ import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../presentation/widgets/label_photo_flow.dart';
-import 'label_catalog_search.dart';
+import 'label_photo_finder.dart';
 import 'label_text_recognizer.dart';
 
 /// The catalog results of one search screen: a typed name searched after a
@@ -20,6 +20,7 @@ class CatalogSearchSession extends ChangeNotifier {
   CatalogSearchSession(
     this._gateway, {
     this.onPage,
+    this.pageOf,
     this.events,
     this.surface = DiscoverySurface.record,
   });
@@ -29,8 +30,23 @@ class CatalogSearchSession extends ChangeNotifier {
   final DiscoverySurface surface;
 
   /// Each page that arrives (the first, a label's, one more) with the search
-  /// it answers; [isCurrent] tells whether that search still stands.
-  final void Function(List<CatalogDrink> page, int search)? onPage;
+  /// it answers; [isCurrent] tells whether that search still stands. When it
+  /// returns a future, the page shows only once that has completed, so what
+  /// it fetched for the page comes with it; the spinner stays meanwhile.
+  final FutureOr<void> Function(List<CatalogDrink> page, int search)? onPage;
+
+  /// Asks for a page of a typed name in place of the catalog's own search,
+  /// for a screen whose server answers more with each drink.
+  final Future<CatalogMatches> Function(String query, int offset)? pageOf;
+
+  Future<CatalogMatches> _page(
+    CatalogSearchGateway gateway,
+    String query,
+    int offset,
+  ) => switch (pageOf) {
+    final ask? => ask(query, offset),
+    null => gateway.search(query, offset: offset),
+  };
 
   List<CatalogDrink> matches = const <CatalogDrink>[];
 
@@ -40,15 +56,19 @@ class CatalogSearchSession extends ChangeNotifier {
   /// Only while a request is on the wire, not during the typing pause, so a
   /// spinner does not flash on every key.
   bool requestInFlight = false;
-  bool failed = false;
+
+  /// What the search failed with; null while it has not failed.
+  Object? failure;
+  bool get failed => failure != null;
   bool hasMore = false;
 
-  /// The line to show with the answer on screen: see [catalogSearchNote].
+  /// The line the server says to show with the answer on screen.
   String? note;
   bool loadingMore = false;
 
   /// The label lines the matches came from; empty for a typed search.
   List<String> labelQueries = const <String>[];
+
   bool labelScanning = false;
   String? labelHint;
 
@@ -59,13 +79,16 @@ class CatalogSearchSession extends ChangeNotifier {
   /// What [retry] repeats: the name last typed, or the lines last read off a
   /// label when that came after it.
   String _lastQuery = '';
-  List<String>? _lastLabelLines;
+  LabelPhotoRead? _lastLabelRead;
 
   Timer? _debounce;
   int _search = 0;
   bool _disposed = false;
 
   bool isCurrent(int search) => !_disposed && search == _search;
+
+  /// The search the results on screen answer, as [onPage] is given it.
+  int get current => _search;
 
   void _update() {
     if (!_disposed) notifyListeners();
@@ -75,7 +98,7 @@ class CatalogSearchSession extends ChangeNotifier {
     matches = const <CatalogDrink>[];
     searching = false;
     requestInFlight = false;
-    failed = false;
+    failure = null;
     hasMore = false;
     note = null;
     loadingMore = false;
@@ -104,7 +127,7 @@ class CatalogSearchSession extends ChangeNotifier {
     }
     _debounce?.cancel();
     _lastQuery = query;
-    _lastLabelLines = null;
+    _lastLabelRead = null;
     final search = ++_search;
     final (shown, shownNote, onTheWire) = (matches, note, requestInFlight);
     _drop();
@@ -122,18 +145,15 @@ class CatalogSearchSession extends ChangeNotifier {
         requestInFlight = true;
         _update();
         try {
-          final found = await gateway.search(query);
+          final found = await _page(gateway, query, 0);
+          if (!isCurrent(search)) return;
+          await _hold(found, search);
           if (!isCurrent(search)) return;
           matches = found;
           searching = false;
           requestInFlight = false;
-          hasMore = found.length == catalogSearchPageSize;
-          note = found is CatalogMatches
-              ? catalogSearchNote(
-                  notCarried: found.notCarried,
-                  guesses: found.guesses,
-                )
-              : null;
+          hasMore = found.hasMore;
+          note = found.note;
           _update();
           if (found.isEmpty) {
             events?.call()?.record(
@@ -142,7 +162,6 @@ class CatalogSearchSession extends ChangeNotifier {
               query: query,
             );
           }
-          onPage?.call(found, search);
         } catch (error, stack) {
           if (!isCurrent(search)) return;
           if (error is! CatalogSearchException) {
@@ -151,7 +170,7 @@ class CatalogSearchSession extends ChangeNotifier {
           matches = const <CatalogDrink>[];
           searching = false;
           requestInFlight = false;
-          failed = true;
+          failure = error;
           _update();
         }
       },
@@ -162,8 +181,8 @@ class CatalogSearchSession extends ChangeNotifier {
   /// reader is not sent back to the camera, or the typed name. Completes
   /// when a label's results are in, as [scanLabel] does.
   Future<void> retry() async {
-    if (_lastLabelLines case final lines?) {
-      await _searchLabel(() async => lines);
+    if (_lastLabelRead case final read?) {
+      await _searchLabel((finder, _) => finder.find(read));
     } else {
       search(_lastQuery, immediate: true);
     }
@@ -183,9 +202,9 @@ class CatalogSearchSession extends ChangeNotifier {
     final search = _search;
     loadingMore = true;
     _update();
-    List<CatalogDrink> page;
+    CatalogMatches page;
     try {
-      page = await gateway.search(query, offset: matches.length);
+      page = await _page(gateway, query, matches.length);
     } catch (_) {
       if (isCurrent(search)) {
         loadingMore = false;
@@ -196,38 +215,54 @@ class CatalogSearchSession extends ChangeNotifier {
     if (!isCurrent(search)) return;
     final shown = {for (final drink in matches) drink.id};
     final added = page.where((drink) => !shown.contains(drink.id)).toList();
+    await _hold(added, search);
+    if (!isCurrent(search)) return;
     matches = List<CatalogDrink>.unmodifiable(<CatalogDrink>[
       ...matches,
       ...added,
     ]);
-    hasMore = page.length == catalogSearchPageSize;
+    hasMore = page.hasMore;
     loadingMore = false;
     _update();
-    onPage?.call(added, search);
   }
 
-  /// Reads [photo]'s label with [recognizer] and searches the lines it
-  /// finds; an unreadable label leaves a hint instead.
+  /// Reads [photo]'s label with [recognizer] and finds its drinks
+  /// ([LabelPhotoFinder]); an unreadable label leaves a hint instead.
   Future<void> scanLabel(LabelTextRecognizer recognizer, XFile photo) =>
-      _searchLabel(() => recognizer.recognizeLines(photo.path));
+      _searchLabel(
+        (finder, current) => finder.readAndFind(
+          recognizer,
+          photo.path,
+          current: current,
+          onRead: (read) => _lastLabelRead = read,
+        ),
+      );
 
-  /// Searches the label lines [readLines] gives and keeps them for [retry].
-  Future<void> _searchLabel(Future<List<String>> Function() readLines) async {
+  /// Finds a label's drinks with [find] and shows them.
+  Future<void> _searchLabel(
+    Future<LabelDrinks> Function(
+      LabelPhotoFinder finder,
+      bool Function() current,
+    )
+    find,
+  ) async {
     final gateway = _gateway();
     if (gateway == null) return;
+    final finder = LabelPhotoFinder(gateway);
     _debounce?.cancel();
     final search = ++_search;
     _drop();
     labelScanning = true;
     _update();
     try {
-      final lines = await readLines();
+      final label = await find(finder, () => isCurrent(search));
       if (!isCurrent(search)) return;
-      _lastLabelLines = lines;
-      final label = await searchCatalogByLabel(gateway, lines);
-      if (!isCurrent(search)) return;
+      final found = label.drinks;
       final queries = label.queries;
-      final found = label.matches;
+      if (queries.isNotEmpty) {
+        await _hold(found, search);
+        if (!isCurrent(search)) return;
+      }
       labelScanning = false;
       labelBackSide = label.backSide && found.isEmpty;
       if (queries.isEmpty) {
@@ -239,23 +274,28 @@ class CatalogSearchSession extends ChangeNotifier {
       }
       labelQueries = queries;
       matches = found;
+      // The label names a brand and not which bottle of it.
+      if (label.tied) labelHint = tasteFitLabelTiedHint;
       _update();
       final sink = events?.call();
-      if (found.firstOrNull case final best?) {
+      if (found.isNotEmpty) {
         sink?.record(
           DiscoveryEvent.labelMatch,
           surface,
-          drinkId: best.id,
-          query: _labelWords,
+          drinkId: found.first.id,
+          query: queries.join(' '),
         );
       } else {
-        sink?.record(DiscoveryEvent.labelMiss, surface, query: _labelWords);
+        sink?.record(
+          DiscoveryEvent.labelMiss,
+          surface,
+          query: labelQueries.join(' '),
+        );
       }
-      onPage?.call(found, search);
-    } on CatalogSearchException {
+    } on CatalogSearchException catch (error) {
       if (!isCurrent(search)) return;
       labelScanning = false;
-      failed = true;
+      failure = error;
       _update();
     } catch (error, stack) {
       if (!isCurrent(search)) return;
@@ -266,18 +306,26 @@ class CatalogSearchSession extends ChangeNotifier {
     }
   }
 
-  /// The words the label search went by, as they are kept with its events.
-  String get _labelWords => labelQueries.join(' ');
+  /// Hands [page] to [onPage] and waits for what it returns. A failure
+  /// there is reported and the page still shows.
+  Future<void> _hold(List<CatalogDrink> page, int search) async {
+    try {
+      await onPage?.call(page, search);
+    } catch (error, stack) {
+      reportError(error, stack, where: 'catalog search page');
+    }
+  }
 
-  /// Reports [drinkId] as the drink the reader chose among the candidates
-  /// of the label on screen; nothing when no label is on screen.
+  /// Reports [drinkId] as the drink the reader chose among what the label
+  /// photo on screen found, with the lines that found it; nothing when no
+  /// label is on screen.
   void recordLabelPick(String drinkId) {
     if (labelQueries.isEmpty) return;
     events?.call()?.record(
       DiscoveryEvent.labelPick,
       surface,
       drinkId: drinkId,
-      query: _labelWords,
+      query: labelQueries.join(' '),
     );
   }
 

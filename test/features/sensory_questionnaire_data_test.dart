@@ -1,265 +1,117 @@
-import 'dart:io';
+import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:soolgyul/src/core/contract/api.g.dart';
+import 'package:soolgyul/src/core/contract/supabase_api_call.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
-import 'package:soolgyul/src/features/onboarding/adaptive/direct_aroma_choices.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Real bundled JSON definitions, without depending on a running Flutter app.
-class _RepositoryAssets extends CachingAssetBundle {
-  final requested = <String>{};
-  String? unavailable;
+import '../support/fake_supabase.dart';
+import '../support/sensory_fixtures.dart';
 
-  @override
-  Future<ByteData> load(String key) async {
-    requested.add(key);
-    if (key == unavailable) throw StateError('Missing asset: $key');
-    return ByteData.sublistView(await File(key).readAsBytes());
-  }
-}
+const _drinkId = '00000000-0000-4000-8000-000000000001';
 
 const _selection = DrinkSelection.catalogMatch(
   CatalogDrink(
-    id: 'selected-catalog-id',
+    id: _drinkId,
     displayName: '선택한 상품',
-    // Product classification must come from the public context, not this UI hint.
+    // The questions are the server's choice, not this hint's.
     category: DrinkCategory.other,
   ),
 );
 
-Map<String, dynamic> _context({
-  String category = 'wine',
-  String? style = 'red_wine',
-  List<String> aromas = const [],
-  Map<String, dynamic> levels = const {},
-}) => {
-  'id': _selection.catalogId,
-  'name': '상품 문맥 테스트',
-  'category': category,
-  'style_key': style,
-  'target': 'product',
-  'ingredient_keys': <String>[],
-  'production_process_keys': <String>[],
-  'aroma_keys': aromas,
-  'texture_keys': <String>[],
-  'sensory_scale': 5,
-  'levels': levels,
-};
-
+// The questions of a record come from the server (getQuestionnaire): the
+// app draws the menu, the gauges and the look it is given and chooses none
+// of them.
 void main() {
-  late _RepositoryAssets assets;
-  setUp(() => assets = _RepositoryAssets());
+  late SupabaseClient client;
+  late List<http.Request> requests;
+  late Object? answer;
+  late int status;
 
-  Future<SensoryQuestionnaireData> load(Map<String, dynamic>? context) =>
-      SensoryQuestionnaireDataSource(
-        assets: assets,
-        readContext: (id) async {
-          expect(id, _selection.catalogId);
-          return context;
-        },
-      ).load(_selection);
+  setUp(() {
+    requests = [];
+    answer = servedQuestionnaire('wine', 'red_wine').toJson();
+    status = 200;
+    client = fakeSupabaseClient((request) async {
+      requests.add(request);
+      return http.Response(
+        jsonEncode(answer),
+        status,
+        request: request,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+  });
+  tearDown(() => client.dispose());
 
-  for (final product in [
-    (category: 'wine', style: 'red_wine', aromas: ['cherry', 'plum']),
-    (category: 'wine', style: 'white_wine', aromas: ['apple', 'pear']),
-    (category: 'sake', style: 'junmai', aromas: ['cereal']),
-    (category: 'sake', style: 'junmai_ginjo', aromas: ['apple', 'pear']),
-    (
-      category: 'korean_traditional',
-      style: 'takju',
-      aromas: ['nuruk', 'cereal'],
+  Future<SensoryQuestionnaireData> load() => sensoryQuestionnaireFrom(
+    SoolgyulApi(
+      supabaseApiCall(client),
+      server: Uri.parse('https://example.supabase.co'),
     ),
-    (
-      category: 'korean_traditional',
-      style: 'distilled_soju',
-      aromas: ['floral', 'cereal'],
-    ),
-  ]) {
-    test(
-      '${product.category}/${product.style} loads 8..10 options from real rules',
-      () async {
-        final context = _context(
-          category: product.category,
-          style: product.style,
-          aromas: product.aromas,
-        );
-        if (product.style == 'distilled_soju') {
-          context['ingredient_keys'] = ['rice'];
-        }
-        final data = await load(context);
-        expect(data.aromas.status, AromaChoiceStatus.ready);
-        expect(data.aromas.options, hasLength(10));
-        expect(
-          data.aromas.options.map((option) => option.key).toSet().length,
-          data.aromas.options.length,
-        );
-        expect(
-          data.aromas.options.every(
-            (option) => data.registry.aromaKeys.contains(option.key),
-          ),
-          isTrue,
-        );
-        expect(
-          data.aromas.productKeys,
-          product.aromas
-              .map(data.aromaEngine.representativeFor)
-              .whereType<String>()
-              .toSet(),
-        );
-        expect(data.registry.readAnswers(data.registry.createFlow()), isEmpty);
-      },
+  )(_selection);
+
+  test('asks the server for the drink\'s questionnaire and draws it as '
+      'given', () async {
+    final data = await load();
+    final asked = requests.single;
+    expect(asked.url.path, '/functions/v1/questionnaires');
+    expect(jsonDecode(asked.body), {'drink_id': _drinkId});
+
+    final served = servedQuestionnaire('wine', 'red_wine');
+    expect(data.version, served.version);
+    expect(
+      [
+        for (final group in data.aromaMenu.groups)
+          [group.title, for (final chip in group.chips) chip.key],
+      ],
+      [
+        for (final group in served.aromaMenu) [group.title, ...group.aromaKeys],
+      ],
     );
-  }
+    expect(data.gauges.palate.map((gauge) => gauge.axis), [
+      'sweetness',
+      'acidity',
+      'body',
+      'tannin',
+    ]);
+    final tannin = data.gauges.of('tannin')!;
+    expect(tannin.levels, hasLength(5));
+    expect(data.gauges.of('finish_character')!.ends, isNotNull);
+    expect(data.registry.aromaLabel('cherry'), '체리');
+    expect(data.registry.aromaKeys, containsAll(data.aromaMenu.keys));
+    // The look: a colour by its swatch, a texture by its drawing.
+    expect(data.appearance.map((choice) => choice.field), [
+      'appearance',
+      'appearance_texture',
+    ]);
+    final garnet = data.appearance.first.options.firstWhere(
+      (option) => option.key == 'garnet',
+    );
+    expect(garnet.swatch, 0xFF932C2A);
+    expect(data.appearance.last.options.first.icon, isNotNull);
+  });
 
-  test(
-    'the product kind decides which tastes and mouthfeel are asked',
-    () async {
-      final wine = await load(_context(style: 'sparkling_wine'));
-      expect(wine.asked.tasteKeys, {'sweetness', 'acidity'});
-      expect(wine.asked.mouthfeelKeys, {'light', 'heavy', 'bubbles', 'warmth'});
-      final sake = await load(_context(category: 'sake', style: null));
-      expect(sake.asked.tasteKeys, hasLength(3));
-    },
-  );
+  test('a kind that notes no look is asked none', () async {
+    answer = servedQuestionnaire('sake', 'junmai').toJson();
+    expect((await load()).appearance, isEmpty);
+  });
 
-  test(
-    'sparse distilled product still shows ten options without inventing rice',
-    () async {
-      final data = await load(
-        _context(
-          category: 'korean_traditional',
-          style: 'distilled_soju',
-          aromas: ['floral', 'cereal'],
+  test('a refusal reaches the questions\' retry', () async {
+    status = 404;
+    answer = {'error_code': 'catalog_item_not_found'};
+    await expectLater(
+      load(),
+      throwsA(
+        isA<ApiFailure>().having(
+          (failure) => failure.code,
+          'code',
+          'catalog_item_not_found',
         ),
-      );
-      expect(data.aromas.status, AromaChoiceStatus.ready);
-      expect(data.aromas.options, hasLength(10));
-      expect(data.aromas.options.take(2).map((o) => o.key).toSet(), {
-        'floral',
-        'cereal',
-      });
-      expect(data.aromas.productKeys, {'floral', 'cereal'});
-      expect(
-        data.aromaEngine.search('사과').map((option) => option.key),
-        contains('apple'),
-      );
-    },
-  );
-
-  test(
-    'uses bundled definitions and leaves the full dictionary searchable',
-    () async {
-      final data = await load(_context());
-      expect(assets.requested, {
-        'catalog/sensory/aroma-choice-reference.json',
-        'catalog/dictionary/terms.json',
-        'catalog/sensory/palate-question-bank.json',
-        'catalog/sensory/answer-option-definitions.json',
-      });
-      expect(data.registry.aromaKeys, isNotEmpty);
-      expect(data.aromaEngine.selectableKeys, data.registry.aromaKeys);
-      for (final key in data.registry.aromaKeys) {
-        final label = data.registry.lookup('notice:aroma:$key').label;
-        expect(
-          data.aromaEngine.search(label).map((option) => option.key),
-          contains(key),
-          reason: label,
-        );
-      }
-      expect(data.aromas.productKeys, isEmpty);
-      expect(
-        data.aromas.options.every((option) => !option.productListed),
-        isTrue,
-      );
-    },
-  );
-
-  test(
-    'catalog transport failures propagate instead of returning direct-input defaults',
-    () async {
-      final error = StateError('catalog unavailable');
-      await expectLater(
-        SensoryQuestionnaireDataSource(
-          assets: assets,
-          readContext: (_) async => throw error,
-        ).load(_selection),
-        throwsA(same(error)),
-      );
-    },
-  );
-
-  test('null and wrong-identity product responses fail closed', () async {
-    await expectLater(load(null), throwsFormatException);
-    await expectLater(
-      load({..._context(), 'id': 'another-product'}),
-      throwsFormatException,
+      ),
     );
   });
-
-  test('an unknown product category fails closed', () async {
-    await expectLater(
-      load({..._context(), 'category': 'unknown_category'}),
-      throwsFormatException,
-    );
-  });
-
-  test('aroma and style keys this app does not know yet are dropped', () async {
-    // The server may add terms after this app shipped; the product is still
-    // asked about with what the app knows.
-    final data = await load({
-      ..._context(aromas: ['cherry', 'new_aroma']),
-      'style_key': 'new_style',
-      'ingredient_keys': ['new_ingredient'],
-      'production_process_keys': ['new_process'],
-    });
-    expect(data.aromas.status, AromaChoiceStatus.ready);
-    expect(data.aromas.productKeys, {'cherry'});
-    expect(data.aromas.options, hasLength(10));
-    expect(data.aromas.styleKey, isNull);
-    expect(data.aromas.warnings, contains('unknown_aroma_key:new_aroma'));
-    expect(data.asked.tasteKeys, {'sweetness', 'acidity'});
-  });
-
-  test('a redirected style loads as its current style', () async {
-    final data = await load(
-      _context(category: 'sake', style: 'tokubetsu_junmai'),
-    );
-    expect(data.aromas.status, AromaChoiceStatus.ready);
-    expect(data.aromas.styleKey, 'junmai');
-  });
-
-  for (final change in <Map<String, dynamic>>[
-    {'category': 'sake', 'style_key': 'red_wine'},
-    {
-      'styles': ['red_wine', 'white_wine'],
-    },
-  ]) {
-    test('a style this app cannot place is dropped: $change', () async {
-      final data = await load({..._context(), ...change});
-      expect(data.aromas.status, AromaChoiceStatus.ready);
-      expect(data.aromas.styleKey, isNull);
-    });
-  }
-
-  for (final value in <Object?>[null, 1, 100, '5']) {
-    test('invalid sensory scale $value fails closed', () async {
-      await expectLater(
-        load({..._context(), 'sensory_scale': value}),
-        throwsFormatException,
-      );
-    });
-  }
-
-  test(
-    'missing bundled rules fail closed for catalog and direct input alike',
-    () async {
-      assets.unavailable = 'catalog/sensory/aroma-choice-reference.json';
-      final source = SensoryQuestionnaireDataSource(
-        assets: assets,
-        readContext: (_) async => _context(),
-      );
-      await expectLater(source.load(_selection), throwsStateError);
-    },
-  );
 }

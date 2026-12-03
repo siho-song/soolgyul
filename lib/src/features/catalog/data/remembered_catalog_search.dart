@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'catalog_drink.dart';
 import 'catalog_search_gateway.dart';
 
@@ -22,32 +24,33 @@ class RememberedCatalogSearch implements CatalogSearchGateway {
   final DateTime Function() _now;
 
   /// In the order they were last asked for.
-  final Map<String, ({DateTime at, List<CatalogDrink> drinks})> _answers =
-      <String, ({DateTime at, List<CatalogDrink> drinks})>{};
+  final Map<String, ({DateTime at, CatalogMatches drinks})> _answers =
+      <String, ({DateTime at, CatalogMatches drinks})>{};
 
   @override
-  Future<List<CatalogDrink>> search(
-    String query, {
-    int limit = catalogSearchPageSize,
-    int offset = 0,
-  }) async {
-    final key = '${query.trim()}\n$limit\n$offset';
+  Future<CatalogMatches> search(String query, {int offset = 0}) async {
+    final key = '${query.trim()}\n$offset';
     final kept = _answers.remove(key);
     if (kept != null && _now().difference(kept.at) < keptFor) {
       _answers[key] = kept;
       return kept.drinks;
     }
-    final drinks = await _inner.search(query, limit: limit, offset: offset);
+    final drinks = await _inner.search(query, offset: offset);
     _answers[key] = (at: _now(), drinks: drinks);
     if (_answers.length > capacity) _answers.remove(_answers.keys.first);
     return drinks;
   }
 
-  /// Passed through: the callers of this keep their own answers.
+  /// Passed through: a label is read once.
   @override
-  Future<List<List<CatalogDrink>>> searchMany(
-    List<String> queries, {
-    int limit = 10,
-    bool readOffLabel = false,
-  }) => _inner.searchMany(queries, limit: limit, readOffLabel: readOffLabel);
+  Future<LabelDrinks> findLabelDrinks(
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
+  }) => _inner.findLabelDrinks(lines, cut: cut, photo: photo);
+
+  /// Passed through: [SuggestedDrinks] keeps them.
+  @override
+  Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false}) =>
+      _inner.suggestedDrinks(forEveryone: forEveryone);
 }

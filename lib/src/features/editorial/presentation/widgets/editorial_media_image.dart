@@ -39,9 +39,9 @@ class EditorialMediaImage extends StatelessWidget {
         ),
       );
     }
-    if (value.isBundledAsset) {
+    if (value.assetPath case final asset?) {
       return Image.asset(
-        value.storageObjectPath,
+        asset,
         width: width,
         height: height,
         fit: fit,
@@ -98,7 +98,7 @@ class EditorialMediaImage extends StatelessWidget {
     double shownWidth,
   ) {
     for (final photo in photos) {
-      final url = photo?.isBundledAsset ?? true ? null : photo!.publicUrl;
+      final url = photo?.publicUrl;
       if (url == null) continue;
       precacheImage(
         _provider(context, url, shownWidth),

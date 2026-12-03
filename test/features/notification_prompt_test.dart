@@ -33,7 +33,7 @@ class _Memory implements NotificationPromptMemory {
   }
 
   @override
-  Future<void> rememberTurnedOff() async => turnedOff = true;
+  Future<void> stopAsking() async => turnedOff = true;
 }
 
 class _Access extends PretendNotificationAccess {
@@ -61,9 +61,13 @@ class _Access extends PretendNotificationAccess {
 class _Consent implements MarketingConsentGateway {
   bool value = false;
   bool fail = false;
+  bool failLoad = false;
 
   @override
-  Future<bool> load() async => value;
+  Future<bool> load() async {
+    if (failLoad) throw StateError('offline');
+    return value;
+  }
 
   @override
   Future<bool> save(bool accepted) async {
@@ -181,7 +185,7 @@ void main() {
 
     test('a member who turned them off by hand is not asked again', () async {
       final memory = DeviceNotificationPromptMemory(accountId: () => 'a');
-      await memory.rememberTurnedOff();
+      await memory.stopAsking();
       expect((await memory.read())!.asks, notificationPromptMaxAsks);
     });
 
@@ -214,7 +218,7 @@ void main() {
       coordinator = NotificationPromptCoordinator(
         host,
         AppGateways(
-          sensoryQuestionnaireLoader: loadSensoryQuestionnaireData,
+          sensoryQuestionnaireLoader: noSensoryQuestionnaire,
           isWeb: isWeb,
           marketingConsent: consent,
           notifications: access,
@@ -238,16 +242,16 @@ void main() {
       return done;
     }
 
-    testWidgets('"맞춤 알림 받기" turns them on and agrees to marketing', (
+    testWidgets('"알림 받기" turns them on and agrees to marketing', (
       tester,
     ) async {
       await pump(tester);
       final done = coordinator.offer();
       await tester.pumpAndSettle();
-      expect(find.text('오늘 마실 술,\n실패 없이 고르고 싶을 때'), findsOneWidget);
-      expect(find.text('알림을 받으면 광고성 정보(혜택·추천) 수신에 동의해요'), findsOneWidget);
+      expect(find.text('새 소식과 혜택을 알려 드릴까요?'), findsOneWidget);
+      expect(find.text('알림을 받으면 광고성 정보(혜택·추천) 수신에 동의하게 돼요.'), findsOneWidget);
 
-      await tester.tap(find.text('맞춤 알림 받기'));
+      await tester.tap(find.text('알림 받기'));
       await tester.pumpAndSettle();
       await done;
 
@@ -255,7 +259,7 @@ void main() {
       expect(consent.value, isTrue);
       expect(memory.record!.asks, 0);
       expect(host.feedback, <String>[
-        '알림을 켰어요. 술결의 광고성 정보 수신 동의가 2026년 11월 9일 처리되었어요.',
+        '알림을 켰어요. 술결의 광고성 정보 수신 동의가 2026년 11월 9일 처리됐어요.',
       ]);
     });
 
@@ -282,7 +286,7 @@ void main() {
       access.phoneAnswer = NotificationStatus.blocked;
       final done = coordinator.offer();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('맞춤 알림 받기'));
+      await tester.tap(find.text('알림 받기'));
       await tester.pumpAndSettle();
       await done;
 
@@ -296,13 +300,14 @@ void main() {
       access.offline = true;
       final done = coordinator.offer();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('맞춤 알림 받기'));
+      await tester.tap(find.text('알림 받기'));
       await tester.pumpAndSettle();
       await done;
 
       expect(consent.value, isFalse);
       expect(memory.record!.asks, 0);
-      expect(host.feedback.single, contains('알림을 켜지 못했어요'));
+      // The switch is in 설정; my page itself has no such entry.
+      expect(host.feedback.single, '알림을 켜지 못했어요. 잠시 후 내 정보의 설정에서 다시 켜 주세요.');
     });
 
     testWidgets('says so when the agreement could not be saved', (
@@ -312,12 +317,15 @@ void main() {
       consent.fail = true;
       final done = coordinator.offer();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('맞춤 알림 받기'));
+      await tester.tap(find.text('알림 받기'));
       await tester.pumpAndSettle();
       await done;
 
       expect(access.status, NotificationStatus.on);
-      expect(host.feedback.single, contains('수신 동의를 저장하지 못했어요'));
+      expect(
+        host.feedback.single,
+        '알림은 켰지만 수신 동의를 저장하지 못했어요. 내 정보의 설정에서 다시 켜 주세요.',
+      );
     });
 
     testWidgets('gives up on a page that never comes to rest, and asks at '
@@ -364,13 +372,19 @@ void main() {
   group('the settings row', () {
     Future<void> pumpRow(
       WidgetTester tester,
-      _Access access, [
+      _Access? access, {
+      _Consent? consent,
       _Memory? memory,
-    ]) => tester.pumpWidget(
+    }) => tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          body: NotificationSettingRow(access: access, memory: memory),
+          body: NotificationSettingRow(
+            access: access,
+            consent: consent ?? _Consent(),
+            memory: memory,
+            now: () => monday,
+          ),
         ),
       ),
     );
@@ -378,23 +392,158 @@ void main() {
     bool switchValue(WidgetTester tester) =>
         tester.widget<AppSwitch>(find.byType(AppSwitch)).value;
 
-    testWidgets('turns notifications on and off', (tester) async {
+    testWidgets('one switch turns the phone and the agreement on and off '
+        'together, and says so with the day', (tester) async {
       final access = _Access();
+      final consent = _Consent();
       final memory = _Memory();
-      await pumpRow(tester, access, memory);
+      await pumpRow(tester, access, consent: consent, memory: memory);
       await tester.pumpAndSettle();
+      expect(find.text('새 소식과 혜택을 알려 드려요'), findsOneWidget);
+      expect(find.byType(AppSwitch), findsOneWidget);
       expect(switchValue(tester), isFalse);
 
       await tester.tap(find.byType(AppSwitch));
       await tester.pumpAndSettle();
       expect(access.status, NotificationStatus.on);
+      expect(consent.value, isTrue);
       expect(switchValue(tester), isTrue);
       expect(memory.turnedOff, isFalse);
+      expect(
+        find.text('알림을 켰어요. 술결의 광고성 정보 수신 동의가 2026년 11월 9일 처리됐어요.'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byType(AppSwitch));
       await tester.pumpAndSettle();
       expect(access.status, NotificationStatus.off);
+      expect(consent.value, isFalse);
+      expect(switchValue(tester), isFalse);
       expect(memory.turnedOff, isTrue);
+      expect(
+        find.text('알림을 껐어요. 술결의 광고성 정보 수신 동의 철회가 2026년 11월 9일 처리됐어요.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the agreement, and offers to turn on a phone that '
+        'does not show them yet', (tester) async {
+      // Agreed at sign-up, but the phone never turned them on.
+      final access = _Access();
+      final consent = _Consent()..value = true;
+      await pumpRow(tester, access, consent: consent);
+      await tester.pumpAndSettle();
+      expect(switchValue(tester), isTrue);
+      expect(find.text('기기 알림이 꺼져 있어 알림이 오지 않아요.'), findsOneWidget);
+
+      await tester.tap(find.text('알림 켜기'));
+      await tester.pumpAndSettle();
+      expect(access.status, NotificationStatus.on);
+      expect(consent.value, isTrue);
+      expect(switchValue(tester), isTrue);
+      expect(find.text('알림 켜기'), findsNothing);
+      expect(find.text('기기 알림이 꺼져 있어 알림이 오지 않아요.'), findsNothing);
+      expect(find.text('알림을 켰어요.'), findsOneWidget);
+
+      // On for the phone alone, from the time of two switches.
+      await pumpRow(tester, _Access(status: NotificationStatus.on));
+      await tester.pumpAndSettle();
+      expect(switchValue(tester), isFalse);
+      expect(find.text('알림 켜기'), findsNothing);
+    });
+
+    testWidgets('a member who agreed while the phone blocks them sees the '
+        'switch on, and turning it off withdraws at once', (tester) async {
+      final access = _Access(status: NotificationStatus.blocked);
+      final consent = _Consent()..value = true;
+      final memory = _Memory();
+      await pumpRow(tester, access, consent: consent, memory: memory);
+      await tester.pumpAndSettle();
+      expect(switchValue(tester), isTrue);
+      expect(find.text('기기 알림이 꺼져 있어 알림이 오지 않아요.'), findsOneWidget);
+      expect(find.text('설정 열기'), findsOneWidget);
+
+      await tester.tap(find.byType(AppSwitch));
+      await tester.pumpAndSettle();
+      expect(consent.value, isFalse);
+      expect(switchValue(tester), isFalse);
+      expect(memory.turnedOff, isTrue);
+      expect(access.status, NotificationStatus.blocked);
+      expect(
+        find.text('알림을 껐어요. 술결의 광고성 정보 수신 동의 철회가 2026년 11월 9일 처리됐어요.'),
+        findsOneWidget,
+      );
+      expect(find.text('폰 설정에서 술결 알림이 꺼져 있어요'), findsOneWidget);
+    });
+
+    testWidgets('a refusal on the phone saves no agreement and offers the '
+        'phone\'s settings', (tester) async {
+      final access = _Access()..phoneAnswer = NotificationStatus.blocked;
+      final consent = _Consent();
+      await pumpRow(tester, access, consent: consent);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppSwitch));
+      await tester.pumpAndSettle();
+      expect(consent.value, isFalse);
+      expect(switchValue(tester), isFalse);
+      expect(find.text('설정 열기'), findsOneWidget);
+      expect(find.text('폰 설정에서 술결 알림이 꺼져 있어요'), findsOneWidget);
+    });
+
+    testWidgets('says which half failed, and stays as it was', (tester) async {
+      final access = _Access()..offline = true;
+      final consent = _Consent();
+      await pumpRow(tester, access, consent: consent);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppSwitch));
+      await tester.pumpAndSettle();
+      expect(switchValue(tester), isFalse);
+      expect(consent.value, isFalse);
+      expect(find.text('알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+
+      access.offline = false;
+      consent.fail = true;
+      await tester.tap(find.byType(AppSwitch));
+      await tester.pumpAndSettle();
+      expect(switchValue(tester), isFalse);
+      expect(
+        find.text('알림은 켰지만 수신 동의를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'),
+        findsOneWidget,
+      );
+
+      consent.fail = false;
+      await tester.tap(find.byType(AppSwitch));
+      await tester.pumpAndSettle();
+      expect(switchValue(tester), isTrue);
+
+      // A withdrawal that was not saved leaves everything on.
+      consent.fail = true;
+      await tester.tap(find.byType(AppSwitch));
+      await tester.pumpAndSettle();
+      expect(switchValue(tester), isTrue);
+      expect(access.status, NotificationStatus.on);
+      expect(find.text('설정을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    });
+
+    testWidgets('offers a retry when the state cannot be read', (tester) async {
+      await pumpRow(tester, _Access(), consent: _Consent()..failLoad = true);
+      await tester.pumpAndSettle();
+      expect(find.text('다시 시도'), findsOneWidget);
+      expect(find.byType(AppSwitch), findsNothing);
+    });
+
+    testWidgets('on the web it is the agreement alone', (tester) async {
+      final consent = _Consent();
+      await pumpRow(tester, null, consent: consent);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppSwitch));
+      await tester.pumpAndSettle();
+      expect(consent.value, isTrue);
+      expect(switchValue(tester), isTrue);
+      expect(
+        find.text('술결의 광고성 정보 수신 동의가 2026년 11월 9일 처리됐어요.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('coming back from the phone\'s prompt keeps the answer', (
@@ -422,7 +571,7 @@ void main() {
       final access = _Access(status: NotificationStatus.blocked);
       await pumpRow(tester, access);
       await tester.pumpAndSettle();
-      expect(find.byType(AppSwitch), findsNothing);
+      expect(switchValue(tester), isFalse);
       expect(find.text('폰 설정에서 술결 알림이 꺼져 있어요'), findsOneWidget);
 
       await tester.tap(find.text('설정 열기'));

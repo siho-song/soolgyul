@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_icon.dart';
-import '../../../../widgets/app_surface.dart';
 import '../../../catalog/data/catalog_drink.dart';
 import 'drink_result_photo.dart';
 import '../../../../widgets/app_state_view.dart';
 
-/// The rows of a search or a suggestion list. The photos of the first rows
-/// are asked for together as soon as the rows are known, without waiting
-/// for each row to be laid out.
+/// The rows of a search or a suggestion list, lying on the page with no
+/// box, parted by their lines; a scrollable list ends under its last row.
+/// The photos of the first rows are asked for together as soon as the rows
+/// are known, without waiting for each row to be laid out.
 class DrinkSearchResults extends StatefulWidget {
   const DrinkSearchResults({
     required this.drinks,
@@ -49,6 +49,11 @@ class _DrinkSearchResultsState extends State<DrinkSearchResults> {
   /// asks again only when its first rows change.
   List<String> _warmedPhotos = const <String>[];
 
+  /// Goes up each time the rows are replaced rather than added to. The
+  /// list is keyed by it, so a new answer starts at its top while a next
+  /// page leaves the reader where they were.
+  int _answer = 0;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -58,7 +63,18 @@ class _DrinkSearchResultsState extends State<DrinkSearchResults> {
   @override
   void didUpdateWidget(covariant DrinkSearchResults oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!_continues(oldWidget.drinks)) _answer += 1;
     _warmFirstPhotos();
+  }
+
+  /// Whether the rows now shown are [before]'s, with or without more after.
+  bool _continues(List<DrinkSelection> before) {
+    final drinks = widget.drinks;
+    if (drinks.length < before.length) return false;
+    for (var index = 0; index < before.length; index++) {
+      if (drinks[index].catalogId != before[index].catalogId) return false;
+    }
+    return true;
   }
 
   void _warmFirstPhotos() {
@@ -84,45 +100,46 @@ class _DrinkSearchResultsState extends State<DrinkSearchResults> {
   @override
   Widget build(BuildContext context) {
     final DrinkSearchResults(:drinks, :scrollable, :loadingMore) = widget;
-    return AppSurface(
-      borderRadius: AppRadii.compactCard,
-      variant: AppSurfaceVariant.elevated,
-      boxShadow: AppShadows.searchResults,
-      child: scrollable
-          ? NotificationListener<ScrollNotification>(
-              onNotification: (notification) {
-                if (isNearScrollEnd(notification)) widget.onEndReached?.call();
-                return false;
-              },
-              child: ListView.separated(
-                padding: EdgeInsets.zero,
-                primary: false,
-                physics: const ClampingScrollPhysics(),
-                itemCount: drinks.length + (loadingMore ? 1 : 0),
-                separatorBuilder: (_, _) => _divider,
-                itemBuilder: (context, index) => index == drinks.length
-                    ? _loadingRow
-                    : _buildResult(drinks[index]),
-              ),
-            )
-          : Column(
-              children: <Widget>[
-                for (var index = 0; index < drinks.length; index++) ...[
-                  _buildResult(drinks[index]),
-                  if (index != drinks.length - 1) _divider,
-                ],
-                if (loadingMore) ...[_divider, _loadingRow],
-              ],
-            ),
+    if (!scrollable) {
+      return Column(
+        children: <Widget>[
+          for (var index = 0; index < drinks.length; index++) ...[
+            _buildResult(drinks[index]),
+            if (index != drinks.length - 1) _divider,
+          ],
+          if (loadingMore) ...[_divider, _loadingRow],
+        ],
+      );
+    }
+    return Align(
+      alignment: Alignment.topCenter,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (isNearScrollEnd(notification)) widget.onEndReached?.call();
+          return false;
+        },
+        child: ListView.separated(
+          key: ValueKey<int>(_answer),
+          padding: EdgeInsets.zero,
+          primary: false,
+          shrinkWrap: true,
+          physics: const ClampingScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          itemCount: drinks.length + (loadingMore ? 1 : 0),
+          separatorBuilder: (_, _) => _divider,
+          itemBuilder: (context, index) => index == drinks.length
+              ? _loadingRow
+              : _buildResult(drinks[index]),
+        ),
+      ),
     );
   }
 
   static const Widget _loadingRow = AppLoadingView(compact: true);
 
+  // The rows run to the page's own sides, as the search field above them.
   static const Widget _divider = Divider(
     height: 1,
-    indent: 16,
-    endIndent: 16,
     color: AppColors.borderSubtle,
   );
 
@@ -172,10 +189,7 @@ class _DrinkResultRow extends StatelessWidget {
         canRequestFocus: false,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Row(
             children: <Widget>[
               DrinkResultPhoto(url: drink.photoUrl, selected: selected),

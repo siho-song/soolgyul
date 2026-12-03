@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
+import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_surface.dart';
 import '../../../catalog/data/catalog_drink.dart';
 import '../../../catalog/data/catalog_place_names.dart';
@@ -11,7 +12,7 @@ const String otherCandidatesTitle = '비슷한 다른 술';
 
 /// The chosen product, shown once the result list closes so the visitor can
 /// check it is the bottle they drank before answering about it; also the
-/// likeliest bottle a label photo found.
+/// likeliest bottle a label photo found. It lies on the page with no box.
 class SelectedDrinkCard extends StatelessWidget {
   const SelectedDrinkCard({
     required this.drink,
@@ -25,7 +26,8 @@ class SelectedDrinkCard extends StatelessWidget {
   /// A line under the name, such as the taste-fit verdict.
   final Widget? verdict;
 
-  /// Makes the whole card a button.
+  /// Makes the whole card a button, with the result rows' chevron at its
+  /// right to say so.
   final VoidCallback? onTap;
 
   @override
@@ -39,12 +41,7 @@ class SelectedDrinkCard extends StatelessWidget {
       ?drink.abvLabel,
     ].join(' · ');
     final content = Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xl,
-        AppSpacing.xxl,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
@@ -80,16 +77,32 @@ class SelectedDrinkCard extends StatelessWidget {
         ],
       ),
     );
-    return AppSurface(
-      borderRadius: AppRadii.compactCard,
-      variant: AppSurfaceVariant.elevated,
-      backgroundColor: Colors.white.withValues(alpha: .88),
-      boxShadow: AppShadows.searchResults,
+    return AppSection(
       child: onTap == null
           ? content
           : Material(
               type: MaterialType.transparency,
-              child: InkWell(onTap: onTap, child: content),
+              child: InkWell(
+                onTap: onTap,
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  children: <Widget>[
+                    content,
+                    const Positioned(
+                      top: 0,
+                      bottom: 0,
+                      right: 0,
+                      child: Center(
+                        child: AppIcon(
+                          AppIconAsset.next,
+                          size: AppSizes.iconMd,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
     );
   }

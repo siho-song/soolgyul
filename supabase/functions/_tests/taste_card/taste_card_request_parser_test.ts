@@ -1,10 +1,10 @@
 import { parseCreateTasteCardResultRequest } from "../../_shared/taste_card/service/serialization.ts";
-import { ACTUAL_REQUESTS_V3 } from "../fixtures/actual_questionnaire_v3.ts";
+import flutterWire from "../fixtures/sensory_flutter_wire_v2.json" with {
+  type: "json",
+};
 
 function requestWithIdentification(identification: Record<string, unknown>) {
-  const request: Record<string, unknown> = structuredClone(
-    ACTUAL_REQUESTS_V3[0].request,
-  );
+  const request: Record<string, unknown> = structuredClone(flutterWire);
   request.alcohol_identification = identification;
   return request;
 }
@@ -64,5 +64,45 @@ Deno.test("a drink entered by name is refused: the old mode and the old key fail
       category: "wine",
     })),
     "entered_alcohol_name_removed",
+  );
+});
+
+Deno.test("the look chosen with the answers may come with the request, as option keys by the note's field", () => {
+  const withLook = (look: unknown) => ({
+    ...structuredClone(flutterWire) as Record<string, unknown>,
+    look,
+  });
+  const look = (value: unknown) =>
+    parseCreateTasteCardResultRequest(withLook(value)).look;
+  const same = (actual: unknown, expected: unknown) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      throw new Error(`${JSON.stringify(actual)}`);
+    }
+  };
+  same(look({ appearance: "garnet", appearance_texture: "medium" }), {
+    appearance: "garnet",
+    appearance_texture: "medium",
+  });
+  same(look({ appearance_texture: "milky" }), { appearance_texture: "milky" });
+  same(look({}), {});
+  // A request without a look, or with a null one, reads as it always did.
+  const plain = parseCreateTasteCardResultRequest(structuredClone(flutterWire));
+  if ("look" in plain) throw new Error("a look appeared from nowhere");
+  if (
+    "look" in parseCreateTasteCardResultRequest(withLook(null))
+  ) throw new Error("a null look became one");
+  // Nothing but the two fields, and nothing but an option key in them.
+  expectCode(
+    rejectionCode(withLook({ appearance: "garnet", serving: "neat" })),
+    "wire_keys_mismatch",
+  );
+  expectCode(rejectionCode(withLook({ appearance: 3 })), "string_required");
+  expectCode(
+    rejectionCode(withLook({ appearance: "Garnet; drop table" })),
+    "look_option_invalid",
+  );
+  expectCode(
+    rejectionCode(withLook({ appearance_texture: "a".repeat(41) })),
+    "look_option_invalid",
   );
 });

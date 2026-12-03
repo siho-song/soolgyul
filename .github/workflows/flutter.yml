@@ -71,6 +71,11 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      - name: Check the contract's generated code
+        run: |
+          python3 -m pip install pyyaml
+          python3 tools/contracts/generate.py --check
+
   test:
     name: Test (shard ${{ matrix.shard }} of 2)
     runs-on: ubuntu-latest

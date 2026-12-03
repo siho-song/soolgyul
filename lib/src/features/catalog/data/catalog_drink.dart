@@ -1,11 +1,21 @@
-enum DrinkCategory {
-  redWine,
-  whiteWine,
-  sparklingWine,
-  whisky,
-  sake,
-  koreanTraditional,
-  other,
+import '../../../core/catalog/drink_type.dart';
+import '../../../core/contract/api.g.dart';
+import '../../../core/format/abv.dart';
+
+export '../../../core/contract/api.g.dart' show DrinkCategory;
+
+/// The 주종 the app draws a category by.
+extension DrinkCategoryType on DrinkCategory {
+  /// Its 주종; null for a drink of none the app records.
+  DrinkType? get type => switch (this) {
+    DrinkCategory.redWine ||
+    DrinkCategory.whiteWine ||
+    DrinkCategory.sparklingWine => DrinkType.wine,
+    DrinkCategory.whisky => DrinkType.whisky,
+    DrinkCategory.sake => DrinkType.sake,
+    DrinkCategory.koreanTraditional => DrinkType.koreanTraditional,
+    DrinkCategory.other || DrinkCategory.unknown => null,
+  };
 }
 
 /// Product facts that can influence option order without deciding what the
@@ -36,10 +46,27 @@ enum DrinkTrait {
 enum DrinkTraitEvidence { verifiedPresent, verifiedAbsent, unknown }
 
 class CatalogDrink {
+  /// The contract's [drink], its photo read against the server's address.
+  factory CatalogDrink.of(Drink drink, SoolgyulApi api) => CatalogDrink(
+    id: drink.id,
+    displayName: drink.name,
+    nameEn: drink.nameEn,
+    category: drink.category,
+    categoryKey: drink.categoryKey,
+    styleKey: drink.styleKey,
+    styleLabel: drink.styleLabel,
+    abvPercent: drink.abv?.toDouble(),
+    photoUrl: api.url(drink.photoUrl),
+    countryCode: drink.countryCode,
+    region: drink.region,
+  );
+
   const CatalogDrink({
     required this.id,
     required this.displayName,
     required this.category,
+    this.categoryKey,
+    this.styleKey,
     this.styleLabel,
     this.abvPercent,
     this.traitEvidence = const <DrinkTrait, DrinkTraitEvidence>{},
@@ -60,6 +87,12 @@ class CatalogDrink {
   /// Korean name of the product's region row ('꼬뜨 드 뉘'), as the search returns it.
   final String? region;
   final DrinkCategory category;
+
+  /// The catalog's keys for the drink's 주종 and its kind within it
+  /// (`wine`, `rose_wine`), as the server gave them; null on a drink that
+  /// came without them. The gauge sheet is read by these.
+  final String? categoryKey;
+  final String? styleKey;
   final String? styleLabel;
   final double? abvPercent;
   final Map<DrinkTrait, DrinkTraitEvidence> traitEvidence;
@@ -67,7 +100,7 @@ class CatalogDrink {
   /// '11.5%' or '40%': whole numbers drop the decimal.
   String? get abvLabel {
     final abv = abvPercent;
-    return abv == null ? null : '${abv % 1 == 0 ? abv.toInt() : abv}%';
+    return abv == null ? null : formatAbv(abv);
   }
 
   DrinkTraitEvidence evidenceFor(DrinkTrait trait) {

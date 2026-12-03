@@ -4,7 +4,7 @@ part of '../taste_card_screen.dart';
 
 abstract final class _TasteCardColors {
   static const canvas = Color(0xFFFCF9F6);
-  static const wine = Color(0xFF66161D);
+  static const wine = AppColors.actionPrimary;
   static const wineDeep = TasteCardGuideColors.wineDeep;
   static const ink = PaperInk.ink;
   static const inkSoft = PaperInk.inkSoft;
@@ -14,6 +14,13 @@ abstract final class _TasteCardColors {
 
   static const ticketLine = TasteCardGuideColors.ticketLine;
 }
+
+/// A tag kind's icon is red for liked and burden, else ink; the 핵심 요약
+/// tags and the heart of the 테이스팅 노트 are drawn the same way.
+Color _tagIconColor(TasteCardTagKind kind) => switch (kind) {
+  TasteCardTagKind.liked || TasteCardTagKind.burden => _TasteCardColors.tagRed,
+  _ => _TasteCardColors.ink,
+};
 
 /// Card prose whose **marked** words (the engine's emphasis: the sensations
 /// a paragraph is about, the verdict of its closing) are set bold in wine. A
@@ -53,7 +60,7 @@ class _EmphasizedText extends StatelessWidget {
               ),
       );
     }
-    return Text.rich(TextSpan(style: style, children: spans));
+    return KeptText.rich(TextSpan(style: style, children: spans));
   }
 
   TasteCardTermViewData? _termFor(String word) {
@@ -82,6 +89,7 @@ class _TermWord extends StatelessWidget {
         title: term.label,
         kind: term.kind,
         text: term.description,
+        headerAction: saveTermAction(context, term.key),
       ),
       child: TextUnderline(
         color: _TasteCardColors.wineDeep,

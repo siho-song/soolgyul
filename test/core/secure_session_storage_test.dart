@@ -1,12 +1,18 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soolgyul/src/core/secure_session_storage.dart';
 
 void main() {
   const key = 'sb-project-auth-token';
   const storage = SecureSessionStorage(persistSessionKey: key);
 
-  setUp(() => FlutterSecureStorage.setMockInitialValues(<String, String>{}));
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues(<String, String>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'session.installed': true,
+    });
+  });
 
   test('nothing is kept before a sign-in', () async {
     await storage.initialize();
@@ -31,6 +37,28 @@ void main() {
 
     expect(await storage.hasAccessToken(), isTrue);
     expect(await storage.accessToken(), 'earlier');
+  });
+
+  test('a session an earlier launch of this install kept stays', () async {
+    FlutterSecureStorage.setMockInitialValues({key: 'earlier'});
+    await storage.initialize();
+
+    expect(await storage.accessToken(), 'earlier');
+  });
+
+  // An iPhone keeps its Keychain when the app is deleted; the app's own
+  // preferences go with it.
+  test('a session left by a deleted copy of the app is thrown away on the '
+      'first launch after installing, and only then', () async {
+    FlutterSecureStorage.setMockInitialValues({key: 'before-reinstall'});
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+
+    await storage.initialize();
+    expect(await storage.hasAccessToken(), isFalse);
+
+    await storage.persistSession('signed-in-again');
+    await storage.initialize();
+    expect(await storage.accessToken(), 'signed-in-again');
   });
 
   test('a removed session is gone', () async {

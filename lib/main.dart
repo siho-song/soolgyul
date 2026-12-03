@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:app_links/app_links.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -12,38 +14,40 @@ import 'src/app/app.dart';
 import 'src/app/app_start.dart';
 import 'src/app/asset_warmup.dart';
 import 'src/config/app_config.dart';
+import 'src/core/contract/api.g.dart';
+import 'src/core/contract/supabase_api_call.dart';
 import 'src/core/errors/error_report.dart';
 import 'src/core/google_analytics.dart';
 import 'src/core/saved_views.dart';
+import 'src/core/browser_keep.dart';
 import 'src/core/secure_session_storage.dart';
+import 'src/core/supabase/refused_session_watch.dart';
 import 'src/core/supabase/time_limited_client.dart';
+import 'src/widgets/app_input_popup.dart';
 import 'src/widgets/app_network_image.dart';
 import 'src/features/app_gate/data/app_gate.dart';
 import 'src/features/app_gate/presentation/app_gate_view.dart';
 import 'src/features/auth/data/social_auth_service.dart';
 import 'src/features/catalog/data/discovery_events.dart';
 import 'src/features/catalog/data/remembered_catalog_search.dart';
-import 'src/features/catalog/data/supabase_catalog_search_gateway.dart';
-import 'src/features/editorial/data/supabase_editorial_article_gateway.dart';
-import 'src/features/home/data/supabase_next_drink_guides_gateway.dart';
-import 'src/features/home/data/supabase_taste_letters_gateway.dart';
-import 'src/features/preferences/data/supabase_preference_history_gateway.dart';
-import 'src/features/profile/data/supabase_profile_preferences_gateway.dart';
-import 'src/features/profile/data/supabase_profile_summary.dart';
-import 'src/features/profile/data/supabase_liked_cards_gateway.dart';
-import 'src/features/taste_fit/data/supabase_saved_drinks_gateway.dart';
-import 'src/features/profile/data/supabase_support_inquiry_gateway.dart';
-import 'src/features/home_tour/data/home_tour_memory.dart';
+import 'src/features/catalog/data/contract_catalog_search_gateway.dart';
+import 'src/features/editorial/data/contract_editorial_article_gateway.dart';
+import 'src/features/preferences/data/contract_preference_history_gateway.dart';
+import 'src/features/profile/data/contract_profile_preferences_gateway.dart';
+import 'src/features/glossary/data/contract_saved_terms_gateway.dart';
+import 'src/features/taste_fit/data/contract_saved_drinks_gateway.dart';
+import 'src/features/profile/data/contract_support_inquiry_gateway.dart';
 import 'src/features/notifications/data/firebase_phone_notifications.dart';
+import 'src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'src/features/notifications/data/notification_access.dart';
 import 'src/features/notifications/data/phone_notification_access.dart';
 import 'src/features/notifications/data/notification_prompt_memory.dart';
 import 'src/features/profile/data/marketing_consent_gateway.dart';
-import 'src/features/profile/data/supabase_account_completion_gateway.dart';
+import 'src/features/profile/data/contract_account_completion_gateway.dart';
 import 'src/features/profile/data/account_deletion_gateway.dart';
-import 'src/features/records/data/supabase_record_note_gateway.dart';
+import 'src/features/records/data/contract_tasting_note_gateway.dart';
 import 'src/features/taste_card/data/supabase_taste_card_gateway.dart';
-import 'src/features/taste_fit/data/supabase_taste_fit_gateway.dart';
+import 'src/features/taste_fit/data/contract_taste_fit_gateway.dart';
 import 'src/widgets/browser_safe_area.dart';
 
 export 'src/app/app.dart';
@@ -66,9 +70,16 @@ Future<void> main() => runWithErrorReporting(
     WidgetsFlutterBinding.ensureInitialized();
     enableBrowserSafeArea();
     if (kReleaseMode) ErrorWidget.builder = brokenView;
-    runApp(const AppStart(start: _startApp));
+    runApp(const AppStart(start: _startApp, splash: true));
   },
 );
+
+const _keyboardHeightKey = 'keyboard_height';
+
+/// The app's connection to its server, which also hears a session refused
+/// because the account's deletion was asked for on another phone. One for
+/// the run: a start tried again keeps it.
+final _serverConnection = RefusedSessionWatch(TimeLimitedClient());
 
 /// Everything the app needs before its first screen. A step that fails
 /// leaves the member on [AppStart]'s retry, which runs this again.
@@ -86,9 +97,12 @@ Future<Widget> _startApp() async {
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabasePublishableKey,
-    httpClient: TimeLimitedClient(),
+    httpClient: _serverConnection,
     authOptions: FlutterAuthClientOptions(
       authFlowType: AuthFlowType.pkce,
+      // On a phone the app finishes its own login links (SocialAuthService);
+      // the package would also take the return from KakaoTalk for one.
+      detectSessionInUri: !_onPhone,
       // A phone keeps the session in its secure storage; a browser has none,
       // so web stays on the package default.
       localStorage: _onPhone
@@ -105,6 +119,15 @@ Future<Widget> _startApp() async {
     );
   }
 
+  // A popup that rests over the keyboard opens where the keyboard's top
+  // was the last time it was up on this phone.
+  final preferences = await SharedPreferences.getInstance();
+  restoreKeyboardHeight(
+    preferences.getDouble(_keyboardHeightKey) ?? 0,
+    keep: (height) =>
+        unawaited(preferences.setDouble(_keyboardHeightKey, height)),
+  );
+
   final supabaseClient = Supabase.instance.client;
   await _signInTestUser(supabaseClient);
   // What the signed-in member last saw stays on the phone for the next
@@ -112,25 +135,45 @@ Future<Widget> _startApp() async {
   final savedViews = SavedViewFiles(
     accountId: () => supabaseClient.auth.currentUser?.id,
   );
-  final socialAuth = SocialAuthService(supabaseClient);
+  final socialAuth = SocialAuthService(
+    supabaseClient,
+    returnLinks: _onPhone ? AppLinks().uriLinkStream : null,
+  );
+  // The server's operations as the contract (contracts/openapi.yaml) names
+  // them.
+  final api = SoolgyulApi(
+    supabaseApiCall(supabaseClient),
+    server: Uri.parse(AppConfig.supabaseUrl),
+  );
   final platform = kIsWeb
-      ? 'web'
+      ? AppPlatform.web
       : defaultTargetPlatform == TargetPlatform.iOS
-      ? 'ios'
-      : 'android';
+      ? AppPlatform.ios
+      : AppPlatform.android;
   final installed = kIsWeb ? null : await _installedApp();
   return AppGateView(
-    load: () => loadAppGate(supabaseClient, platform),
-    installedVersion: installed?.version,
+    load: appGateFrom(
+      api,
+      platform: platform,
+      installedVersion: installed?.version,
+    ),
     storeAddress: switch (platform) {
-      'ios' => AppConfig.appStoreUrl.isEmpty ? null : AppConfig.appStoreUrl,
-      'android' when AppConfig.playStoreUrl.isNotEmpty =>
+      AppPlatform.ios => AppConfig.appStoreUrl,
+      AppPlatform.android when AppConfig.playStoreUrl.isNotEmpty =>
         AppConfig.playStoreUrl,
-      'android' when installed != null =>
+      AppPlatform.android when installed != null =>
         'https://play.google.com/store/apps/details?id=${installed.packageName}',
       _ => null,
     },
-    child: _app(supabaseClient, savedViews, socialAuth),
+    child: _app(
+      supabaseClient,
+      api,
+      savedViews,
+      socialAuth,
+      // A web visitor's answers and card stay in their browser for a page
+      // loaded anew.
+      browserKeep: kIsWeb ? LocalBrowserKeep(preferences) : null,
+    ),
   );
 }
 
@@ -146,64 +189,73 @@ Future<PackageInfo?> _installedApp() async {
 
 Widget _app(
   SupabaseClient supabaseClient,
+  SoolgyulApi api,
   SavedViewFiles savedViews,
-  SocialAuthService socialAuth,
-) {
+  SocialAuthService socialAuth, {
+  BrowserKeep? browserKeep,
+}) {
+  // One gateway makes and opens the cards and corrects their answers.
+  final tasteCard = SupabaseTasteCardGateway(
+    supabaseClient,
+    api,
+    saved: savedViews,
+  );
   final app = App(
     incomingLinks: _incomingLinks(),
     installReferrer: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
         ? _readInstallReferrerOnce
         : null,
     socialAuthGateway: socialAuth,
-    accountDeletionGateway: SupabaseAccountDeletionGateway(
-      supabaseClient,
+    accountDeletionGateway: ContractAccountDeletionGateway(
+      api,
       loadProviderProof: socialAuth.prepareDeletionProof,
+      signOutHere: () => supabaseClient.auth.signOut(scope: SignOutScope.local),
+      refusedSessions: _serverConnection.refused,
+      sessionTokens: supabaseClient.auth.onAuthStateChange.map(
+        (state) => state.session?.accessToken,
+      ),
     ),
-    profileSummaryLoader: SupabaseProfileSummary(supabaseClient).load,
-    likedCardsGateway: SupabaseLikedCardsGateway(supabaseClient),
-    savedDrinksGateway: SupabaseSavedDrinksGateway(supabaseClient),
-    recordNoteGateway: SupabaseRecordNoteGateway(supabaseClient),
-    supportInquiryGateway: SupabaseSupportInquiryGateway(supabaseClient),
-    marketingConsentGateway: SupabaseMarketingConsentGateway(supabaseClient),
-    notificationAccess: _notifications(supabaseClient),
+    cardCountLoader: () async => (await api.getMyRecordSummary()).cardCount,
+    savedDrinksGateway: ContractSavedDrinksGateway(api),
+    savedTermsGateway: ContractSavedTermsGateway(
+      api,
+      account: () => supabaseClient.auth.currentUser?.id,
+    ),
+    tastingNoteGateway: ContractTastingNoteGateway(api),
+    sensoryQuestionnaireLoader: sensoryQuestionnaireFrom(api),
+    supportInquiryGateway: ContractSupportInquiryGateway(
+      api,
+      supabaseApiUpload(supabaseClient),
+      account: () => supabaseClient.auth.currentUser?.id,
+    ),
+    marketingConsentGateway: ContractMarketingConsentGateway(api),
+    notificationAccess: _notifications(supabaseClient, api),
     notificationPromptMemory: DeviceNotificationPromptMemory(
       accountId: () => supabaseClient.auth.currentUser?.id,
     ),
-    homeTourMemory: DeviceHomeTourMemory(
-      accountId: () => supabaseClient.auth.currentUser?.id,
-    ),
-    profilePreferencesGateway: SupabaseProfilePreferencesGateway(
-      supabaseClient,
+    profilePreferencesGateway: ContractProfilePreferencesGateway(
+      api,
       saved: savedViews,
     ),
-    accountCompletionGateway: SupabaseAccountCompletionGateway(supabaseClient),
-    editorialArticleGateway: SupabaseEditorialArticleGateway(
-      supabaseClient,
+    accountCompletionGateway: ContractAccountCompletionGateway(api),
+    editorialArticleGateway: ContractEditorialArticleGateway(
+      api,
       saved: savedViews,
     ),
     catalogSearchGateway: RememberedCatalogSearch(
-      SupabaseCatalogSearchGateway(supabaseClient),
+      ContractCatalogSearchGateway(api),
     ),
-    discoveryEvents: SupabaseDiscoveryEventGateway(supabaseClient),
+    discoveryEvents: ContractDiscoveryEventGateway(api),
     analytics: GoogleAnalytics.start(counted: AppConfig.countsUsage),
-    tasteCardGateway: SupabaseTasteCardGateway(
-      supabaseClient,
-      saved: savedViews,
-    ),
-    tasteFitGateway: SupabaseTasteFitGateway(supabaseClient),
-    tasteLettersGateway: SupabaseTasteLettersGateway(
-      supabaseClient,
-      saved: savedViews,
-    ),
-    nextDrinkGuidesGateway: SupabaseNextDrinkGuidesGateway(
-      supabaseClient,
-      saved: savedViews,
-    ),
-    preferenceHistoryGateway: SupabasePreferenceHistoryGateway(
-      supabaseClient,
+    tasteCardGateway: tasteCard,
+    tasteCardAnswersGateway: tasteCard,
+    tasteFitGateway: ContractTasteFitGateway(api),
+    preferenceHistoryGateway: ContractPreferenceHistoryGateway(
+      api,
       saved: savedViews,
     ),
     savedViews: savedViews,
+    browserKeep: browserKeep,
   );
   // Warming on the web downloads every bundled picture (some 10 MB) to
   // show the few its onboarding draws; those load as they are shown.
@@ -256,7 +308,7 @@ Stream<Uri>? _incomingLinks() {
 /// build started with `SOOL_NOTIFICATIONS=pretend` (or `blocked`) pretends
 /// them instead, to look at the question and the settings row without
 /// asking the phone.
-NotificationAccess? _notifications(SupabaseClient client) {
+NotificationAccess? _notifications(SupabaseClient client, SoolgyulApi api) {
   if (kIsWeb) return null;
   const mode = String.fromEnvironment('SOOL_NOTIFICATIONS');
   if (kDebugMode && mode.isNotEmpty) {
@@ -268,7 +320,7 @@ NotificationAccess? _notifications(SupabaseClient client) {
   }
   return PhoneNotificationAccess(
     phone: FirebasePhoneNotifications(),
-    registry: SupabasePushDeviceRegistry(client),
+    registry: ContractPushDeviceRegistry(api),
     accountId: () => client.auth.currentUser?.id,
   );
 }

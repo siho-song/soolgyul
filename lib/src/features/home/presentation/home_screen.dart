@@ -1,105 +1,256 @@
 import 'package:flutter/material.dart';
-import '../../../design/app_feature_layouts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/async_shown.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
+import '../../../widgets/app_brand_logo.dart';
+import '../../../widgets/app_chip.dart';
+import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_page_scroll_view.dart';
+import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_surface.dart';
-import '../data/next_drink_guides.dart';
-import '../data/taste_letters.dart';
-import 'next_drink_guide_card.dart';
-import 'soolgyul_letters_card.dart';
-import 'taste_fit_search_entry.dart';
+import '../../preferences/data/preference_history_providers.dart';
+import 'first_record_invite.dart';
+import 'scan_showcase.dart';
 
-class HomeScreen extends StatelessWidget {
+/// The home tab: the fit search. A member who has no record yet is shown
+/// the first-record invite in its place.
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({
-    required this.onOpenSoolgyulLetters,
-    required this.onOpenCard,
     required this.onOpenTasteFit,
-    this.onScanLabel,
+    required this.onStartRecord,
+    this.startingRecord = false,
+    this.onScanCamera,
+    this.onFindInPhoto,
+    this.fitJudgments,
     this.onRefresh,
-    this.tasteFitKey,
-    this.lettersKey,
-    this.guidesKey,
-    this.guidesLevelsKey,
-    this.exampleLetters,
-    this.exampleGuides,
     super.key,
   });
 
-  final VoidCallback onOpenSoolgyulLetters;
-
-  /// Opens a saved card by its result ID.
-  final ValueChanged<String> onOpenCard;
   final VoidCallback onOpenTasteFit;
 
-  /// Opens the taste-fit search straight into a label photo; `null` hides
-  /// the camera button (the web reads no labels).
-  final VoidCallback? onScanLabel;
+  /// Starts a record: 기록하기 at the top right, and the invite's button.
+  final VoidCallback onStartRecord;
 
-  /// Pulling home down asks for the letters and guides again, for a card
-  /// saved on the web or another device.
+  /// 기록하기 was pressed and waits for the server before the record opens:
+  /// the chip turns and takes no second tap.
+  final bool startingRecord;
+
+  /// Under the search field: the camera, which reads a bottle's label or
+  /// a menu as the member picks, and the album, for a screenshot already
+  /// on the phone (a shopping app's cart). `null` hides the tile.
+  final VoidCallback? onScanCamera;
+  final VoidCallback? onFindInPhoto;
+
+  /// 최근 스캔한 술, under the fit search; with no judgment yet it keeps its
+  /// title and says so. `null` leaves it out.
+  final Widget? fitJudgments;
+
+  static const String searchChipLabel = '술 검색';
+  static const String scanCameraLabel = '카메라로 찍기';
+  static const String scanCameraNote = '술병 · 메뉴판';
+  static const String findInPhotoLabel = '앨범에서 찾기';
+  static const String findInPhotoNote = '장바구니 · 캡처';
+
+  /// Pulling home down asks for the records again, for a card saved on
+  /// the web or another device.
   final Future<void> Function()? onRefresh;
 
-  /// Hung on the three parts so the tour can point at them.
-  final Key? tasteFitKey;
-  final Key? lettersKey;
-  final Key? guidesKey;
-
-  /// Hung on the example guide's box of marks.
-  final Key? guidesLevelsKey;
-
-  /// Made-up letters and guides shown in place of the member's own while
-  /// the tour explains a home that has none yet.
-  final TasteLettersState? exampleLetters;
-  final List<NextDrinkGuide>? exampleGuides;
+  /// Whether the member is known to have no record. Not while the newest
+  /// record's date loads or after it failed to, where the home stays as it is.
+  bool _hasNoRecord(WidgetRef ref) {
+    if (ref.watch(preferenceHistoryGatewayProvider) == null) return false;
+    final latest = ref.watch(historyLatestProvider);
+    if (!latest.hasValue || latest.isReloading) return false;
+    if (latest.error is FailedSinceSignOut) return false;
+    return latest.value == null;
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MainTabScrollView(
-      topPadding: AppSpacing.sm,
+      topPadding: 0,
       onRefresh: onRefresh,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          AppPanel(
-            key: tasteFitKey,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xl,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                const Text('고민 중인 술이 있나요?', style: AppTextStyles.sectionTitle),
-                const SizedBox(height: AppSpacing.sm),
-                const Text(
-                  '라벨을 촬영하거나 검색해\n내 입맛과의 궁합을 확인해 보세요.',
-                  style: AppTextStyles.detail,
+          // The room above the logo is the same as under it, so the chip
+          // centred on this box is level with the logo and has its whole
+          // tap target inside the page.
+          Stack(
+            children: <Widget>[
+              const Padding(
+                padding: EdgeInsets.only(top: AppSpacing.lg),
+                child: _HomeLogo(),
+              ),
+              Positioned.fill(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    AppChip(
+                      key: const ValueKey<String>('home-search-chip'),
+                      label: searchChipLabel,
+                      leadingIcon: AppIconAsset.search,
+                      onPressed: onOpenTasteFit,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    AppChip(
+                      key: const ValueKey<String>('home-record-chip'),
+                      label: '기록하기',
+                      leading: startingRecord
+                          ? const SizedBox.square(
+                              dimension: AppSizes.iconXs,
+                              child: AppSmallSpinner(
+                                semanticsLabel: '기록을 준비하는 중',
+                              ),
+                            )
+                          : null,
+                      leadingIcon: startingRecord ? null : AppIconAsset.edit,
+                      onPressed: startingRecord ? null : onStartRecord,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.s14),
-                TasteFitSearchEntry(
-                  onOpen: onOpenTasteFit,
-                  onScanLabel: onScanLabel,
+              ),
+            ],
+          ),
+          // A little more room under the header than above it.
+          const SizedBox(height: AppSpacing.sm),
+          if (_hasNoRecord(ref))
+            FirstRecordInvite(onStart: onStartRecord)
+          else
+            ..._parts(),
+        ],
+      ),
+    );
+  }
+
+  /// The home's parts: the fit search and the judgments made lately.
+  List<Widget> _parts() => <Widget>[
+    AppSection(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // Room under the header, and for the stack's top edge.
+          const SizedBox(height: AppSpacing.xl),
+          const ScanShowcase(),
+          if (onScanCamera != null || onFindInPhoto != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.xl),
+            // Two plain cards side by side, each as tall as the taller.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (onScanCamera case final open?)
+                    Expanded(
+                      child: _FindTile(
+                        key: const ValueKey<String>('home-scan-camera'),
+                        icon: AppIconAsset.camera,
+                        label: scanCameraLabel,
+                        note: scanCameraNote,
+                        onPressed: open,
+                      ),
+                    ),
+                  if (onScanCamera != null && onFindInPhoto != null)
+                    const SizedBox(width: AppSpacing.sm),
+                  if (onFindInPhoto case final open?)
+                    Expanded(
+                      child: _FindTile(
+                        key: const ValueKey<String>('home-find-in-photo'),
+                        icon: AppIconAsset.photoUpload,
+                        label: findInPhotoLabel,
+                        note: findInPhotoNote,
+                        onPressed: open,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+    ?fitJudgments,
+  ];
+}
+
+/// The 술결 logo at the top left of the home, where the other main tabs
+/// write their name, with the same room under it.
+class _HomeLogo extends StatelessWidget {
+  const _HomeLogo();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Semantics(
+        header: true,
+        child: const AppBrandLogo(key: ValueKey<String>('home-logo')),
+      ),
+    ),
+  );
+}
+
+/// A way to find drinks by photo, as a plain card: a line icon at the
+/// left, its name and what it is for beside it.
+class _FindTile extends StatelessWidget {
+  const _FindTile({
+    required this.icon,
+    required this.label,
+    required this.note,
+    required this.onPressed,
+    super.key,
+  });
+
+  final AppIconAsset icon;
+  final String label;
+  final String note;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadii.compactCard);
+    return Semantics(
+      button: true,
+      label: '$label, $note',
+      excludeSemantics: true,
+      // A touch lighter than the paper, with one thin line round it.
+      child: Material(
+        color: AppColors.surfaceCard.withValues(alpha: .55),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: const BorderSide(color: AppColors.borderStrong),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.lg,
+            ),
+            child: Row(
+              children: <Widget>[
+                AppIcon(
+                  icon,
+                  size: AppSizes.iconLg,
+                  color: AppColors.textPrimary,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(label, style: AppTextStyles.menuItemTitle),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(note, style: AppTextStyles.caption),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: HomeLayoutSpacing.cardGap),
-          SoolgyulLettersCard(
-            key: lettersKey,
-            onOpen: onOpenSoolgyulLetters,
-            example: exampleLetters,
-          ),
-          const SizedBox(height: HomeLayoutSpacing.cardGap),
-          NextDrinkGuideCard(
-            key: guidesKey,
-            onOpenCard: onOpenCard,
-            example: exampleGuides,
-            exampleLevelsKey: guidesLevelsKey,
-          ),
-        ],
+        ),
       ),
     );
   }

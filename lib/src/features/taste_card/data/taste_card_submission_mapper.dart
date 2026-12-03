@@ -1,8 +1,9 @@
+import '../../../core/catalog/drink_type.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../../core/sensory/sensory_meanings.dart';
 import '../../../core/sensory/sensory_question_flow.dart';
 import 'sensory_submission.dart';
-import 'taste_card_wire_requests.dart';
+import 'taste_card_gateway.dart';
 
 abstract final class TasteCardSubmissionMapper {
   /// Shared submission path for onboarding and subsequent sensory records.
@@ -12,6 +13,8 @@ abstract final class TasteCardSubmissionMapper {
     required DrinkSelection selection,
     required SensoryQuestionFlow flow,
     required SensoryMeaningRegistry registry,
+    required String questionnaireVersion,
+    Map<String, String> look = const <String, String>{},
   }) {
     if (selection.displayName.trim().isEmpty) {
       throw StateError('a record needs a drink name');
@@ -19,26 +22,27 @@ abstract final class TasteCardSubmissionMapper {
     return CreateTasteCardResultRequest(
       idempotencyKey: idempotencyKey,
       anonymousSessionId: anonymousSessionId,
-      questionnaireVersion: SensorySubmission.questionnaireVersionKey,
-      alcoholIdentification: AlcoholIdentificationInput.catalogMatch(
+      questionnaireVersion: questionnaireVersion,
+      alcoholIdentification: DrinkIdentification(
         alcoholItemId: selection.catalogId,
         alcoholNameSnapshot: selection.displayName.trim(),
         category: _category(selection.category),
       ),
       answers: SensorySubmission.answers(flow: flow, registry: registry),
-      // The note and the photo are added to the record after the card.
-      q7FreeText: null,
-      photoAssetId: null,
+      look: look.isEmpty
+          ? null
+          : RecordLook(
+              appearance: look['appearance'],
+              appearanceTexture: look['appearance_texture'],
+            ),
     );
   }
 }
 
-String? _category(DrinkCategory category) => switch (category) {
-  DrinkCategory.redWine ||
-  DrinkCategory.whiteWine ||
-  DrinkCategory.sparklingWine => 'wine',
-  DrinkCategory.whisky => 'whisky',
-  DrinkCategory.sake => 'sake',
-  DrinkCategory.koreanTraditional => 'korean_traditional',
-  DrinkCategory.other => null,
+TasteCardCategory? _category(DrinkCategory category) => switch (category.type) {
+  DrinkType.wine => TasteCardCategory.wine,
+  DrinkType.whisky => TasteCardCategory.whisky,
+  DrinkType.sake => TasteCardCategory.sake,
+  DrinkType.koreanTraditional => TasteCardCategory.koreanTraditional,
+  null => null,
 };

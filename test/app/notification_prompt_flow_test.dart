@@ -7,7 +7,6 @@ import 'package:soolgyul/src/features/notifications/data/notification_prompt_mem
 import 'package:soolgyul/src/features/notifications/presentation/notification_prompt_sheet.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire_requests.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
@@ -28,7 +27,7 @@ class _Memory implements NotificationPromptMemory {
   }
 
   @override
-  Future<void> rememberTurnedOff() async {}
+  Future<void> stopAsking() async {}
 }
 
 class _SavingCards implements TasteCardGateway {
@@ -58,7 +57,7 @@ class _SavingCards implements TasteCardGateway {
       throw UnimplementedError();
 
   @override
-  Future<void> deleteOwnedResult(String resultId) => throw UnimplementedError();
+  Future<void> deleteOwnedResult(String resultId) async {}
 }
 
 Future<void> _pumpApp(
@@ -134,17 +133,9 @@ void main() {
     expect(find.byType(NotificationPromptSheet), findsNothing);
   });
 
-  testWidgets('leaving a newly saved card that is not the first asks', (
-    tester,
-  ) async {
-    await _pumpApp(
-      tester,
-      AppRoute.home,
-      access: PretendNotificationAccess(),
-      memory: _Memory(),
-      cards: _SavingCards(),
-    );
-    await tester.tap(find.text('기록'));
+  /// From home through 기록하기 to the card of a new record.
+  Future<void> makeRepeatCard(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey<String>('home-record-chip')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '테스트 드라이');
     await pumpCatalogSearch(tester);
@@ -155,13 +146,59 @@ void main() {
     await tester.pumpAndSettle();
     await tapSensoryOption(tester, 'revisit:wantAgain');
     await tapSensoryOption(tester, 'sensory-next');
-    await tapSensoryOption(tester, 'aroma:unsure');
-    await tapSensoryOption(tester, 'reaction:taste:sweetness:liked');
-    await tapSensoryOption(tester, 'reason:taste:sweetness:gentle');
-    await answerAllTastesFine(tester, except: {'sweetness'});
-    await tapSensoryOption(tester, 'mouthfeel:unsure');
-    await tapSensoryOption(tester, 'finish:aromaEcho');
+    await completeSensoryQuestionsWithOneAnswer(tester);
+    expect(find.byType(TasteCardScreen), findsOneWidget);
+  }
+
+  testWidgets('a newly saved card deleted at once does not ask', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      AppRoute.home,
+      access: PretendNotificationAccess(),
+      memory: _Memory(),
+      cards: _SavingCards(),
+    );
+    await makeRepeatCard(tester);
+
+    await tester.tap(find.byKey(const ValueKey<String>('taste-card-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('record-delete-confirm')),
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.byType(TasteCardScreen), findsNothing);
+    expect(find.text('기록을 삭제했어요.'), findsOneWidget);
+    expect(find.byType(NotificationPromptSheet), findsNothing);
+  });
+
+  testWidgets('leaving a newly saved card that is not the first asks', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      AppRoute.home,
+      access: PretendNotificationAccess(),
+      memory: _Memory(),
+      cards: _SavingCards(),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('home-record-chip')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '테스트 드라이');
+    await pumpCatalogSearch(tester);
+    await tester.tap(find.text('테스트 드라이 화이트 와인'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('다음'));
+    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    await tapSensoryOption(tester, 'revisit:wantAgain');
     await tapSensoryOption(tester, 'sensory-next');
+    await completeSensoryQuestionsWithOneAnswer(tester);
     expect(find.byType(TasteCardScreen), findsOneWidget);
     expect(find.byType(NotificationPromptSheet), findsNothing);
 

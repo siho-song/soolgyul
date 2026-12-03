@@ -1,69 +1,38 @@
-import '../../../../design/app_tokens.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../widgets/level_gauge.dart';
-import '../../../../widgets/paper_box.dart';
+import '../../data/taste_fit_verdict.dart';
 
-/// The bottle's levels on their own 한지 note, one gauge per row in the
-/// contract's key order, drawn with the 술결카드 gauge.
+import '../../../../widgets/app_surface.dart';
+import '../../../../widgets/step_scale.dart';
+
+/// The bottle's levels on the page with no box, drawn as the 테이스팅 노트
+/// draws a record's: each on the gauge the server gives the drink's kind,
+/// under that gauge's name and end words, in the questionnaire's order.
 class TasteFitLevelCard extends StatelessWidget {
-  const TasteFitLevelCard({required this.levels, super.key});
+  const TasteFitLevelCard({required this.gauges, super.key});
 
-  final Map<String, int> levels;
+  /// The bottle's levels on the gauges a record of its kind is asked, in
+  /// the questionnaire's order and words.
+  final List<TasteFitGauge> gauges;
 
-  static const List<String> keyOrder = <String>[
-    'sweetness',
-    'acidity',
-    'astringency',
-    'body',
-    'carbonation',
-    'finish_length',
+  List<StepGaugeRow> get rows => <StepGaugeRow>[
+    for (final gauge in gauges)
+      (
+        label: gauge.label,
+        level: gauge.level.clamp(1, 5),
+        ends: switch (gauge.ends) {
+          [final low, final high] => (low, high),
+          _ => null,
+        },
+      ),
   ];
-
-  static const Map<String, String> labels = <String, String>{
-    'sweetness': '단맛',
-    'acidity': '산미',
-    'astringency': '탄닌(떫음)',
-    'body': '바디감',
-    'carbonation': '탄산',
-    'finish_length': '피니시(여운)',
-  };
-
-  /// The two end words of each gauge.
-  static const Map<String, (String, String)> ends = <String, (String, String)>{
-    'sweetness': ('낮음', '높음'),
-    'acidity': ('낮음', '높음'),
-    'astringency': ('약함', '강함'),
-    'carbonation': ('약함', '강함'),
-    'body': ('가벼움', '묵직함'),
-    'finish_length': ('짧음', '긺'),
-  };
 
   @override
   Widget build(BuildContext context) {
-    final keys = keyOrder.where(levels.containsKey).toList(growable: false);
-    if (keys.isEmpty) return const SizedBox.shrink();
-    return PaperBox(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-        AppSpacing.xxl,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          for (final key in keys) ...<Widget>[
-            if (key != keys.first) const SizedBox(height: AppSpacing.s10),
-            LevelGauge(
-              label: labels[key]!,
-              mark: levels[key]!,
-              low: ends[key]!.$1,
-              high: ends[key]!.$2,
-            ),
-          ],
-        ],
-      ),
+    final rows = this.rows;
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return AppSection(
+      child: StepGaugeRows(keyPrefix: 'taste-fit-level-', rows: rows),
     );
   }
 }

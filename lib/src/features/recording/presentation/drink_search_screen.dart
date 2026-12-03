@@ -32,8 +32,7 @@ class RecordDrinkSearchScreen extends StatefulWidget {
     this.description = '술의 특징을 바탕으로\n내 취향을 더 섬세하게 분석해 드려요.',
     this.searchHintText = '술 이름이나 브랜드 검색',
     this.topContentBuilder,
-    this.suggestedDrinkNames = const <String>[],
-    this.suggestionsTitle = '많이 기록하는 술',
+    this.suggestions,
     this.labelTextRecognizer,
     this.pickLabelPhoto,
     super.key,
@@ -52,10 +51,10 @@ class RecordDrinkSearchScreen extends StatefulWidget {
   /// Shown above the question until the visitor starts typing.
   final OnboardingContentBuilder? topContentBuilder;
 
-  /// Exact catalog names listed under the field while nothing is typed.
-  /// Tapping one selects it the same way a search result does.
-  final List<String> suggestedDrinkNames;
-  final String suggestionsTitle;
+  /// Whose 자주 찾는 술 are listed under the field while nothing is typed;
+  /// null lists none. Tapping one selects it the same way a search result
+  /// does.
+  final SuggestedDrinksFor? suggestions;
 
   /// With a recognizer the field carries the label camera button: the
   /// photo's lines are read on the device and searched as one, and the
@@ -72,6 +71,16 @@ class RecordDrinkSearchScreen extends StatefulWidget {
 class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
+
+  /// Keeps the one field, and with it the keyboard, when the page turns
+  /// into the search alone and back: a field built anew there would hold
+  /// the focus without the keyboard.
+  final _searchFieldKey = GlobalKey();
+
+  /// The reader dragged the results with the keyboard up. The keyboard goes
+  /// away and the list stays where it is until a drink is chosen or the
+  /// field is touched again.
+  bool _browsingResults = false;
   DrinkSelection? _selectedDrink;
   late final CatalogSearchSession _results = CatalogSearchSession(
     () => widget.catalogSearchGateway,
@@ -115,24 +124,14 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   void didUpdateWidget(covariant RecordDrinkSearchScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     // The member's gender can arrive after the screen opens.
-    if (!listEquals(
-      oldWidget.suggestedDrinkNames,
-      widget.suggestedDrinkNames,
-    )) {
+    if (oldWidget.suggestions != widget.suggestions) {
       unawaited(_loadSuggestedDrinks());
     }
   }
 
-  @override
-  void reassemble() {
-    super.reassemble();
-    // Hot reload keeps this state; pick up an edited suggestion list.
-    unawaited(_loadSuggestedDrinks());
-  }
-
   Future<void> _loadSuggestedDrinks() async {
-    final names = widget.suggestedDrinkNames;
-    if (names.isEmpty) {
+    final whose = widget.suggestions;
+    if (whose == null) {
       return;
     }
     final gateway = widget.catalogSearchGateway;
@@ -140,14 +139,14 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
       return;
     }
     // Usually prefetched on the page before, so this is already in memory.
-    final cached = SuggestedDrinks.cached(names);
+    final cached = SuggestedDrinks.cached(whose);
     if (cached != null) {
       _suggestedDrinks = cached;
       return;
     }
-    final resolved = await SuggestedDrinks.load(gateway, names);
+    final resolved = await SuggestedDrinks.load(gateway, whose);
     // A list asked for before the member's gender arrived is dropped.
-    if (!mounted || !identical(names, widget.suggestedDrinkNames)) {
+    if (!mounted || whose != widget.suggestions) {
       return;
     }
     setState(() => _suggestedDrinks = resolved);
@@ -164,21 +163,13 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     List<DrinkSelection> suggestions, {
     bool scrollable = false,
   }) {
-    final list = DrinkSearchResults(
+    // The list stands under the field with no name of its own.
+    return DrinkSearchResults(
       key: const ValueKey<String>('drink-search-suggestions'),
       drinks: suggestions,
       selectedDrink: _selectedDrink,
       onDrinkSelected: _selectDrink,
       scrollable: scrollable,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: scrollable ? MainAxisSize.max : MainAxisSize.min,
-      children: <Widget>[
-        Text(widget.suggestionsTitle, style: AppTextStyles.sectionTitle),
-        const SizedBox(height: AppSpacing.sm),
-        if (scrollable) Expanded(child: list) else list,
-      ],
     );
   }
 
@@ -191,6 +182,10 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   }
 
   void _handleFocusChanged() {
+    if (_searchFocusNode.hasFocus) {
+      _browsingResults = false;
+      _searchChosenName();
+    }
     if (mounted) {
       setState(() {});
     }
@@ -198,6 +193,20 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
 
   void _rebuild() {
     if (mounted) setState(() {});
+  }
+
+  /// A drink picked from the suggestions fills the field with its name
+  /// without a search behind it. When the field is touched again that name
+  /// is searched, so the list under it holds the drink and those like it
+  /// instead of saying nothing matched.
+  void _searchChosenName() {
+    if (_selectedDrink == null ||
+        _results.labelQueries.isNotEmpty ||
+        _results.matches.isNotEmpty ||
+        _results.searching) {
+      return;
+    }
+    _results.search(_searchQuery, immediate: true, keepShown: true);
   }
 
   /// Typing keeps the results shown until the new ones come, and drops the
@@ -211,7 +220,10 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   void _clearSearch() {
     _searchController.clear();
     _selectedDrink = null;
+    _browsingResults = false;
     _results.clear();
+    // The keyboard comes back for the next name.
+    _searchFocusNode.requestFocus();
   }
 
   Future<void> _scanLabel() async {
@@ -226,6 +238,7 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     _searchController.clear();
     _searchFocusNode.unfocus();
     _selectedDrink = null;
+    _browsingResults = false;
     await _results.scanLabel(recognizer, photo);
     _chooseLikeliestOfLabel();
   }
@@ -257,10 +270,7 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   Future<XFile?> _pickLabelPhoto() {
     final injected = widget.pickLabelPhoto;
     if (injected != null) return injected();
-    return takeLabelPhoto(
-      context,
-      onTypeInstead: _searchFocusNode.requestFocus,
-    );
+    return takeLabelPhoto(context);
   }
 
   void _loadMoreCatalogMatches() => unawaited(_results.loadMore(_searchQuery));
@@ -275,7 +285,10 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
       text: drink.displayName,
       selection: TextSelection.collapsed(offset: drink.displayName.length),
     );
-    setState(() => _selectedDrink = drink);
+    setState(() {
+      _selectedDrink = drink;
+      _browsingResults = false;
+    });
     _searchFocusNode.unfocus();
   }
 
@@ -306,7 +319,10 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
         final visibleDrinks = _visibleDrinks;
         final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
 
-        if (!kIsWeb && (_searchFocusNode.hasFocus || keyboardVisible)) {
+        if (!kIsWeb &&
+            (_searchFocusNode.hasFocus ||
+                keyboardVisible ||
+                _browsingResults)) {
           return _buildFocusedSearch(
             horizontalPadding: horizontalPadding,
             visibleDrinks: visibleDrinks,
@@ -383,26 +399,29 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   Widget _buildSearchField() {
     // The intro above the question leaves once typing starts, which shifts
     // the field's position; the key keeps the same field and its focus.
-    return AppTextField(
-      key: const ValueKey<String>('drink-search-field'),
-      controller: _searchController,
-      focusNode: _searchFocusNode,
-      autofocus: false,
-      onChanged: _handleSearchChanged,
-      textInputAction: TextInputAction.search,
-      hintText: widget.searchHintText,
-      variant: AppTextFieldVariant.search,
-      isLoading: _results.requestInFlight || _results.labelScanning,
-      onClear: _hasResultsContext ? _clearSearch : null,
-      // Once a drink is picked, only the clear button stays, so a wrong pick
-      // is one tap away from a fresh search.
-      trailing: widget.labelTextRecognizer == null || _selectedDrink != null
-          ? null
-          : LabelScanButton(
-              key: const ValueKey<String>('drink-search-label-button'),
-              label: tasteFitLabelButtonLabel,
-              onPressed: _results.labelScanning ? null : _scanLabel,
-            ),
+    return KeyedSubtree(
+      key: _searchFieldKey,
+      child: AppTextField(
+        key: const ValueKey<String>('drink-search-field'),
+        controller: _searchController,
+        focusNode: _searchFocusNode,
+        autofocus: false,
+        onChanged: _handleSearchChanged,
+        textInputAction: TextInputAction.search,
+        hintText: widget.searchHintText,
+        variant: AppTextFieldVariant.search,
+        isLoading: _results.requestInFlight || _results.labelScanning,
+        onClear: _hasResultsContext ? _clearSearch : null,
+        // Once a drink is picked, only the clear button stays, so a wrong
+        // pick is one tap away from a fresh search.
+        trailing: widget.labelTextRecognizer == null || _selectedDrink != null
+            ? null
+            : LabelScanButton(
+                key: const ValueKey<String>('drink-search-label-button'),
+                label: tasteFitLabelButtonLabel,
+                onPressed: _results.labelScanning ? null : _scanLabel,
+              ),
+      ),
     );
   }
 
@@ -412,7 +431,11 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     return <Widget>[
       if (_results.failed) ...<Widget>[
         const SizedBox(height: AppSpacing.lg),
-        AppCardError(message: '검색 서버 연결이 원활하지 않아요.', onRetry: _retrySearch),
+        AppCardError(
+          message: '검색 서버 연결이 원활하지 않아요.',
+          error: _results.failure,
+          onRetry: _retrySearch,
+        ),
       ],
       if (_results.labelScanning) ...const <Widget>[
         SizedBox(height: AppSpacing.xs),
@@ -460,7 +483,7 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
       message: _results.labelQueries.isNotEmpty
           ? (_results.labelBackSide
                 ? tasteFitLabelBackSideHint
-                : tasteFitLabelNoMatchMessage(_results.labelQueries))
+                : tasteFitLabelNoMatchHint)
           : _results.note ?? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.',
     );
   }
@@ -483,16 +506,24 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
           ..._buildSearchStatus(),
           const SizedBox(height: AppSpacing.sm),
           Expanded(
-            child: !_hasResultsContext && _visibleSuggestions.isNotEmpty
-                ? _buildSuggestions(_visibleSuggestions, scrollable: true)
-                : !_hasResultsContext
-                ? const Center(
-                    child: Text(
-                      '마신 술의 이름이나 브랜드를 검색해 보세요.',
-                      style: AppTextStyles.modalBody,
-                    ),
-                  )
-                : _buildResults(visibleDrinks, scrollable: true),
+            // Dragging the list puts the keyboard away; the list then stays
+            // under the finger instead of the whole page coming back.
+            child: NotificationListener<ScrollStartNotification>(
+              onNotification: (notification) {
+                if (notification.dragDetails != null) _browsingResults = true;
+                return false;
+              },
+              child: !_hasResultsContext && _visibleSuggestions.isNotEmpty
+                  ? _buildSuggestions(_visibleSuggestions, scrollable: true)
+                  : !_hasResultsContext
+                  ? const Center(
+                      child: Text(
+                        '마신 술의 이름이나 브랜드를 검색해 보세요.',
+                        style: AppTextStyles.modalBody,
+                      ),
+                    )
+                  : _buildResults(visibleDrinks, scrollable: true),
+            ),
           ),
         ],
       ),

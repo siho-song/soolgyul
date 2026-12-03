@@ -1,5 +1,10 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/format/dates.dart';
+import 'package:soolgyul/src/widgets/kept_text.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart';
@@ -22,41 +27,215 @@ void main() {
     );
     await pump(false);
     expect(find.text('나만의 술결을 분석하고 있어요'), findsOneWidget);
+    // The title stands alone under the spinner: no line of description.
+    expect(
+      find.descendant(
+        of: find.byType(TasteCardStatusScreen),
+        matching: find.byType(KeptText),
+      ),
+      findsOneWidget,
+    );
     await pump(true);
     expect(find.text('술결 카드를 불러오고 있어요'), findsOneWidget);
     expect(find.text('나만의 술결을 분석하고 있어요'), findsNothing);
   });
 
+  testWidgets('a card waiting to be tried again names the connection: a new '
+      'one with the answers kept, a saved one in the connection\'s own '
+      'words', (tester) async {
+    Future<void> pump({required bool savedCard}) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: TasteCardStatusScreen(
+          state: TasteCardLoadState.retryable,
+          savedCard: savedCard,
+        ),
+      ),
+    );
+    await pump(savedCard: false);
+    expect(find.text('네트워크 연결이 불안정해요'), findsOneWidget);
+    expect(find.text('작성한 내용은 안전하게 보관 중이에요.\n다시 시도해 주세요.'), findsOneWidget);
+    await pump(savedCard: true);
+    expect(find.text('네트워크 연결이 불안정해요'), findsOneWidget);
+    expect(find.text('연결을 확인한 뒤 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
+    expect(find.text('다시 시도'), findsOneWidget);
+  });
+
+  testWidgets('a saved card whose record was deleted says so and leads '
+      'back, with no 다시 시도', (tester) async {
+    final pressed = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: TasteCardStatusScreen(
+          state: TasteCardLoadState.deleted,
+          savedCard: true,
+          onRetry: () => pressed.add('retry'),
+          onBack: () => pressed.add('back'),
+        ),
+      ),
+    );
+    expect(find.text('삭제된 기록이에요.'), findsOneWidget);
+    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
+    expect(find.text('다시 시도'), findsNothing);
+    await tester.tap(find.text('돌아가기'));
+    expect(pressed, ['back']);
+  });
+
+  testWidgets('a visitor past the limit is told when a card may be made '
+      'again and led on, with no 다시 시도: to the app on the web, to the '
+      'login in the app', (tester) async {
+    final pressed = <String>[];
+    final retryAt = DateTime.now().add(const Duration(hours: 5));
+    Future<void> pump({required bool web, DateTime? at}) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: TasteCardStatusScreen(
+          state: TasteCardLoadState.visitorLimit,
+          retryAt: at,
+          onRetry: () => pressed.add('retry'),
+          onOpenApp: web ? () => pressed.add('app') : null,
+          onLogin: () => pressed.add('login'),
+        ),
+      ),
+    );
+    await pump(web: true, at: retryAt);
+    expect(find.text('지금은 카드를 더 만들 수 없어요'), findsOneWidget);
+    final when = formatKoreanMoment(retryAt, DateTime.now());
+    expect(when, matches(RegExp(r'^(오늘|내일) 오[전후] \d{1,2}시( \d{1,2}분)?$')));
+    expect(find.text('$when부터 다시 만들 수 있어요.'), findsOneWidget);
+    expect(find.text('술결 앱에서는 계속 기록하고\n카드를 모아둘 수 있어요.'), findsOneWidget);
+    // The time comes first, the app's invitation under it.
+    expect(
+      tester.getTopLeft(find.text('$when부터 다시 만들 수 있어요.')).dy,
+      lessThan(
+        tester.getTopLeft(find.text('술결 앱에서는 계속 기록하고\n카드를 모아둘 수 있어요.')).dy,
+      ),
+    );
+    expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
+    expect(find.text('다시 시도'), findsNothing);
+    await tester.tap(find.text('앱에서 계속하기'));
+    // A server that does not say when asks for a while.
+    await pump(web: false);
+    expect(find.text('잠시 후 다시 시도해 주세요.'), findsOneWidget);
+    expect(find.textContaining('부터 다시 만들 수 있어요.'), findsNothing);
+    expect(find.text('앱에서 계속하기'), findsNothing);
+    expect(find.text('다시 시도'), findsNothing);
+    await tester.tap(find.text('로그인하고 계속하기'));
+    expect(pressed, ['app', 'login']);
+
+    // Any other failure still offers the retry.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: TasteCardStatusScreen(
+          state: TasteCardLoadState.failure,
+          onRetry: () => pressed.add('retry'),
+          onOpenApp: () => pressed.add('app'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('다시 시도'));
+    expect(pressed.last, 'retry');
+  });
+
+  testWidgets('while a new card is being made the page cannot be swiped '
+      'or sent back; a failed one and a saved card being opened can', (
+    tester,
+  ) async {
+    Future<bool> staysAfterBack(
+      TasteCardLoadState state, {
+      bool savedCard = false,
+    }) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          theme: AppTheme.light,
+          home: const Scaffold(body: Text('질문')),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                TasteCardStatusScreen(state: state, savedCard: savedCard),
+          ),
+        ),
+      );
+      // The spinner never settles; the page transitions are over by then.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await navigator.currentState!.maybePop();
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      return find.byType(TasteCardStatusScreen).evaluate().isNotEmpty;
+    }
+
+    expect(await staysAfterBack(TasteCardLoadState.loading), isTrue);
+    expect(await staysAfterBack(TasteCardLoadState.failure), isFalse);
+    expect(await staysAfterBack(TasteCardLoadState.retryable), isFalse);
+    expect(await staysAfterBack(TasteCardLoadState.visitorLimit), isFalse);
+    expect(
+      await staysAfterBack(TasteCardLoadState.loading, savedCard: true),
+      isFalse,
+    );
+  });
+
+  testWidgets('a tap on the iPhone status bar scrolls the card to its top', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    // The phone's status bar takes room at the top; its tap is heard there.
+    tester.view.padding = const FakeViewPadding(top: 54);
+    addTearDown(tester.view.resetPadding);
+    await _pumpTasteCard(tester, viewData: _viewData());
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+
+    position.jumpTo(300);
+    await tester.pump();
+    tester.simulateStatusBarTap();
+    await tester.pumpAndSettle();
+    expect(position.pixels, 0);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets(
-    'the card shows the product, 술결 한입 and the two reason sections in order',
+    'the card shows the product, the nickname, tags and summary and the two '
+    'reason sections in order, with nothing to unfold',
     (tester) async {
       final viewData = _viewData();
       await _pumpTasteCard(
         tester,
         viewData: viewData,
-        onSave: () {},
         viewportSize: const Size(402, 5200),
       );
 
       final bite = find.byKey(const ValueKey<String>('taste-card-bite'));
-      final bridge = find.byKey(const ValueKey<String>('taste-card-bridge'));
+      final nickname = find.byKey(
+        const ValueKey<String>('taste-card-nickname'),
+      );
+      final summary = find.byKey(const ValueKey<String>('taste-card-summary'));
       final positive = find.byKey(
         const ValueKey<String>('taste-card-positive'),
       );
       final burden = find.byKey(const ValueKey<String>('taste-card-burden'));
-      // The guide opens with the sentence the home carousel writes, in place
-      // of the guide's own head and of a label over the direction chips.
-      expect(find.text('다음에 음용하실 레드 와인은 아래의 기준에 맞게 찾아보세요'), findsOneWidget);
+      // A card that still carries a guide does not draw it.
+      expect(
+        find.byKey(const ValueKey<String>('taste-card-guide')),
+        findsNothing,
+      );
+      expect(find.text('다음 술은 이렇게 골라보세요!'), findsNothing);
       expect(find.text('떫은맛만 줄인 레드 와인으로 가보세요.'), findsNothing);
       expect(find.text('취향 분석 키워드'), findsNothing);
-      // The reasons start folded under the bridge.
-      expect(find.text('펼치기'), findsOneWidget);
-      expect(positive, findsNothing);
-      expect(burden, findsNothing);
-      await tester.tap(find.byKey(const ValueKey<String>('taste-card-toggle')));
-      await tester.pumpAndSettle();
-      for (final section in <Finder>[bite, bridge, positive, burden]) {
-        expect(section, findsOneWidget);
+      // Everything stands on the one sheet, under the nickname and tags.
+      for (final section in <Finder>[positive, burden, summary]) {
+        expect(find.descendant(of: bite, matching: section), findsOneWidget);
       }
       // The drink the card is about is named at the top of 술결 한입.
       final drinkName = find.byKey(
@@ -67,48 +246,37 @@ void main() {
         viewData.product.drinkNameSnapshot,
       );
       expect(find.text('레드 와인 · 13.5% · 2026.11.08'), findsOneWidget);
-      expect(
-        tester.getTopLeft(drinkName).dy,
-        lessThan(
-          tester
-              .getTopLeft(
-                find.byKey(const ValueKey<String>('taste-card-nickname')),
-              )
-              .dy,
-        ),
-      );
-      expect(
-        tester.getTopLeft(bite).dy,
-        lessThan(tester.getTopLeft(bridge).dy),
-      );
-      expect(
-        tester.getTopLeft(bridge).dy,
-        lessThan(tester.getTopLeft(positive).dy),
-      );
-      expect(
-        tester.getTopLeft(positive).dy,
-        lessThan(tester.getTopLeft(burden).dy),
-      );
+      final tops = <double>[
+        for (final part in <Finder>[
+          drinkName,
+          nickname,
+          find.byKey(const ValueKey<String>('taste-card-tags')),
+          summary,
+          positive,
+          burden,
+        ])
+          tester.getTopLeft(part).dy,
+      ];
+      expect(tops, <double>[...tops]..sort());
 
       for (final text in <String>[
         viewData.bite.nickname,
         ...viewData.bite.tags.map((tag) => '#${tag.label}'),
-        // Marked words (**산미**) are drawn as bold spans; the finder sees plain text.
-        viewData.bite.summary.replaceAll('**', ''),
-        '다음 술은 이렇게 골라보세요!',
-        '바르베라',
-        '내 입맛에 잘 맞았던 이유',
-        '조금 아쉽게 느껴졌던 이유',
+        '좋았던 맛의 정체',
+        '아쉬웠던 맛의 정체',
         '01',
         '02',
         viewData.positive.first.answer,
+        // Marked words (**산미**) are drawn as bold spans; the finder sees plain text.
         viewData.burden.single.text.replaceAll('**', ''),
-        '조금 더 자세히 알아볼까요?',
-        '접기',
+        viewData.bite.summary.replaceAll('**', ''),
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
       for (final text in <String>[
+        '조금 더 자세히 알아볼까요?',
+        '펼치기',
+        '접기',
         '술결 한입',
         '한눈에 보기 좋게, 민지님의 이번 술결에서 핵심만 정리했어요.',
         '핵심 요약',
@@ -116,68 +284,50 @@ void main() {
         '이번 발견',
         '취향 공식',
         '다음 선택',
+        '다음 방향',
+        '03',
         '술결 맞춤픽',
         '다음에 살펴볼 점',
         '다른 매력도 즐겨볼까요?',
+        '챙길 결',
+        '바꿀 결',
       ]) {
-        expect(find.text(text), findsNothing, reason: text);
+        expect(find.textContaining(text), findsNothing, reason: text);
       }
-      expect(
-        find.byKey(const ValueKey<String>('save-preference-button')),
-        findsOneWidget,
-      );
+      // The card ends on itself: no button under it.
+      expect(find.text('홈으로'), findsNothing);
       expect(tester.takeException(), isNull);
-
-      await tester.tap(find.byKey(const ValueKey<String>('taste-card-toggle')));
-      await tester.pumpAndSettle();
-      expect(find.text('펼치기'), findsOneWidget);
-      expect(positive, findsNothing);
-      expect(burden, findsNothing);
-      expect(
-        find.byKey(const ValueKey<String>('save-preference-button')),
-        findsOneWidget,
-      );
     },
   );
 
-  testWidgets('a section with nothing to say is left out, heading and all', (
+  testWidgets('a section with nothing to say is left out, heading and all, and '
+      'the next takes its number; the one-line summary always stays', (
     tester,
   ) async {
     await _pumpTasteCard(
       tester,
       viewData: _viewData(positive: const <TasteCardParagraphViewData>[]),
-      onSave: () {},
       viewportSize: const Size(402, 5200),
-      expanded: true,
     );
-    expect(find.text('내 입맛에 잘 맞았던 이유'), findsNothing);
-    expect(find.text('조금 아쉽게 느껴졌던 이유'), findsOneWidget);
+    expect(find.text('좋았던 맛의 정체'), findsNothing);
+    expect(find.text('아쉬웠던 맛의 정체'), findsOneWidget);
     expect(find.text('01'), findsOneWidget);
     expect(find.text('02'), findsNothing);
+    final summary = find.byKey(const ValueKey<String>('taste-card-summary'));
+    expect(summary, findsOneWidget);
 
     await _pumpTasteCard(
       tester,
       viewData: _viewData(
         positive: const <TasteCardParagraphViewData>[],
         burden: const <TasteCardParagraphViewData>[],
-        guide: null,
       ),
-      onSave: () {},
       viewportSize: const Size(402, 5200),
     );
-    expect(
-      find.byKey(const ValueKey<String>('taste-card-bridge')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('taste-card-guide')),
-      findsNothing,
-    );
-    expect(find.text('다음 술은 이렇게 골라보세요!'), findsNothing);
-    expect(
-      find.byKey(const ValueKey<String>('save-preference-button')),
-      findsOneWidget,
-    );
+    expect(summary, findsOneWidget);
+    expect(find.text('01'), findsNothing);
+    expect(find.byKey(const ValueKey<String>('taste-card-next')), findsNothing);
+    expect(find.text('다음 방향'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -208,9 +358,7 @@ void main() {
             ),
           ],
         ),
-        onSave: () {},
         viewportSize: const Size(402, 5200),
-        expanded: true,
       );
       // No line tells the reader about underlined words; the line says it.
       expect(find.text('점선 친 말을 누르면 뜻을 볼 수 있어요'), findsNothing);
@@ -265,7 +413,6 @@ void main() {
             TasteCardTagViewData(label: '떫은맛', kind: TasteCardTagKind.less),
           ],
         ),
-        onSave: () {},
         viewportSize: const Size(402, 5200),
       );
       final explained = find.byKey(
@@ -315,9 +462,7 @@ void main() {
           ),
         ],
       ),
-      onSave: () {},
       viewportSize: const Size(402, 5200),
-      expanded: true,
     );
     expect(
       find.byKey(const ValueKey<String>('taste-card-balanced')),
@@ -325,40 +470,19 @@ void main() {
     );
     expect(find.text('편안하게 다가왔던 이유'), findsOneWidget);
     expect(find.text('01'), findsOneWidget);
-    expect(find.text('내 입맛에 잘 맞았던 이유'), findsNothing);
-    expect(find.text('조금 아쉽게 느껴졌던 이유'), findsNothing);
-    expect(
-      find.byKey(const ValueKey<String>('taste-card-bridge')),
-      findsOneWidget,
-    );
+    expect(find.text('좋았던 맛의 정체'), findsNothing);
+    expect(find.text('아쉬웠던 맛의 정체'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the primary action under an app card leads home', (
+  testWidgets('on the web a bar fixed at the bottom opens the app', (
     tester,
   ) async {
-    await _pumpTasteCard(tester, onSave: () {});
-
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey<String>('save-preference-button')),
-      420,
-      scrollable: find.byType(Scrollable).last,
-    );
-
-    expect(find.text('홈으로'), findsOneWidget);
-  });
-
-  testWidgets('on the web a bar fixed at the bottom opens the app instead of '
-      'the save button', (tester) async {
     var opened = 0;
-    await _pumpTasteCard(tester, onSave: () {}, onOpenApp: () => opened++);
+    await _pumpTasteCard(tester, onOpenApp: () => opened++);
     final openApp = find.byKey(const ValueKey<String>('open-app-button'));
     expect(openApp, findsOneWidget);
-    expect(find.text('술결 앱에서 확인하기'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('save-preference-button')),
-      findsNothing,
-    );
+    expect(find.text('앱에서 확인하기'), findsOneWidget);
     // Visible at once, and still there once the card is scrolled.
     final before = tester.getTopLeft(openApp);
     expect(before.dy, lessThan(874));
@@ -368,45 +492,13 @@ void main() {
     await tester.tap(openApp);
     expect(opened, 1);
   });
-
-  testWidgets(
-    'a newly loaded snapshot starts folded even after the prior card was opened',
-    (tester) async {
-      await _pumpTasteCard(
-        tester,
-        viewData: _viewData(snapshotRef: 'snapshot-first'),
-        onSave: () {},
-        expanded: true,
-      );
-      expect(find.text('접기'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('taste-card-positive')),
-        findsOneWidget,
-      );
-
-      await _pumpTasteCard(
-        tester,
-        viewData: _viewData(snapshotRef: 'snapshot-second'),
-        onSave: () {},
-      );
-
-      expect(find.text('펼치기'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('taste-card-positive')),
-        findsNothing,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
 }
 
 Future<void> _pumpTasteCard(
   WidgetTester tester, {
-  required VoidCallback onSave,
   TasteCardSnapshotViewData? viewData,
   VoidCallback? onOpenApp,
   Size viewportSize = const Size(402, 874),
-  bool expanded = false,
 }) async {
   tester.view.physicalSize = viewportSize;
   tester.view.devicePixelRatio = 1;
@@ -420,17 +512,12 @@ Future<void> _pumpTasteCard(
       home: Scaffold(
         body: TasteCardScreen(
           viewData: viewData ?? designTasteCard,
-          onSave: onSave,
           onOpenApp: onOpenApp,
         ),
       ),
     ),
   );
   await tester.pumpAndSettle();
-  if (expanded) {
-    await tester.tap(find.byKey(const ValueKey<String>('taste-card-toggle')));
-    await tester.pumpAndSettle();
-  }
 }
 
 TasteCardSnapshotViewData _viewData({

@@ -3,16 +3,19 @@ import { resolveCaller } from "../../_shared/auth.ts";
 import { errorResponse } from "../../_shared/errors.ts";
 import { readJsonBody } from "../../_shared/http.ts";
 import {
+  AnonymousGenerationLimitError,
   TasteCardContractError,
   TasteCardOrchestrationError,
   TasteCardRepositoryError,
 } from "../../_shared/taste_card/service/errors.ts";
-import { SensoryQuestionnaireError } from "../../_shared/taste_card/record/questionnaire.ts";
+import { SensoryQuestionnaireError } from "../../_shared/record_reading/record/questionnaire.ts";
 import { handleTasteCardConversionRequest } from "../../taste-card-conversions/index.ts";
 import { handleTasteCardGenerationRequest } from "../../taste-card-generations/index.ts";
 import { handleTasteCardResultRequest } from "../../taste-card-results/index.ts";
 import { handleCompleteProfileRequest } from "../../complete-profile/index.ts";
 import { handleTasteFitRequest } from "../../taste-fit/index.ts";
+import { handleSavedTermsRequest } from "../../saved-terms/index.ts";
+import { handleQuestionnaireRequest } from "../../questionnaires/index.ts";
 import type { TasteCardOrchestratorDependencies } from "../../_shared/taste_card/service/orchestrator.ts";
 
 Deno.test("JSON transport rejects oversized bodies and malformed JSON", async () => {
@@ -52,6 +55,11 @@ Deno.test("error responses use an explicit status table and hide unknown codes",
       410,
       "anonymous_result_expired",
     ],
+    [
+      new TasteCardOrchestrationError("anonymous_result_claimed"),
+      409,
+      "anonymous_result_claimed",
+    ],
     [new TasteCardRepositoryError("P0002"), 404, "result_not_found"],
     [
       new TasteCardRepositoryError("42501", "owned by another account"),
@@ -88,6 +96,27 @@ Deno.test("error responses use an explicit status table and hide unknown codes",
     assertEquals(response.status, status);
     assertEquals(await response.json(), { error_code: code });
   }
+});
+
+Deno.test("a visitor's limit answers 429 with when the next card may be made", async () => {
+  const request = new Request("https://example.com");
+  const told = errorResponse(
+    request,
+    new AnonymousGenerationLimitError("2026-12-03T06:20:00.000Z"),
+  );
+  assertEquals(told.status, 429);
+  assertEquals(await told.json(), {
+    error_code: "anonymous_generation_limit_reached",
+    retry_at: "2026-12-03T06:20:00.000Z",
+  });
+  const untold = errorResponse(
+    request,
+    new AnonymousGenerationLimitError(null),
+  );
+  assertEquals(untold.status, 429);
+  assertEquals(await untold.json(), {
+    error_code: "anonymous_generation_limit_reached",
+  });
 });
 
 Deno.test("anonymous callers must present the anon key and unknown bearers are checked", async () => {
@@ -259,6 +288,47 @@ Deno.test("taste-card HTTP endpoints handle CORS and fail closed before reposito
   );
   assertEquals(unauthorizedDelete.status, 401);
 
+  // Correcting a record's answers needs a session, a JSON body of answers,
+  // and asks for no part; a part other than the answers is not read.
+  // A preview of the corrected note is a POST to /note.
+  const results = "https://example.test/functions/v1/taste-card-results";
+  const id = "?result_id=00000000-0000-4000-8000-000000000001";
+  const card = `${results}${id}`;
+  const patch = (body: unknown, url = card) =>
+    new Request(url, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const unauthorizedRevision = await handleTasteCardResultRequest(
+    patch({ answers: [] }),
+    unusedDependencies,
+    async () => null,
+  );
+  assertEquals(unauthorizedRevision.status, 401);
+  for (
+    const refused of [
+      patch({}),
+      patch({ answers: [] }),
+      patch({ answers: [] }, `${results}/answers${id}`),
+      new Request(`${results}/snapshot${id}`),
+      // The note of corrected answers is asked by POST to /note alone.
+      new Request(card, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers: [] }),
+      }),
+      new Request(`${results}/note${id}`),
+    ]
+  ) {
+    const response = await handleTasteCardResultRequest(
+      refused,
+      unusedDependencies,
+      async () => ({ user_id: "user-one" }),
+    );
+    assertEquals(response.status, 400);
+  }
+
   const wrongMethod = await handleTasteCardResultRequest(
     new Request(
       "https://example.test/functions/v1/taste-card-results?result_id=00000000-0000-4000-8000-000000000001",
@@ -274,9 +344,11 @@ Deno.test("every endpoint answers a method it does not take with 405", async () 
   const cases: Array<[string, (request: Request) => Promise<Response>]> = [
     ["PUT", (r) => handleTasteCardGenerationRequest(r)],
     ["GET", (r) => handleTasteCardConversionRequest(r)],
-    ["POST", (r) => handleTasteCardResultRequest(r)],
+    ["PUT", (r) => handleTasteCardResultRequest(r)],
+    ["GET", (r) => handleQuestionnaireRequest(r)],
     ["DELETE", (r) => handleCompleteProfileRequest(r)],
     ["GET", (r) => handleTasteFitRequest(r)],
+    ["DELETE", (r) => handleSavedTermsRequest(r)],
   ];
   for (const [method, handle] of cases) {
     const response = await handle(

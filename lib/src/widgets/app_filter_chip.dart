@@ -4,9 +4,9 @@ import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import 'app_press_scale.dart';
 
-/// One choice in a row of filters above a list (탐색's hashtags, the drink
-/// kinds over 보관한 술결 카드): the chosen one is filled wine, the rest are
-/// outlined on the page colour.
+/// One choice in a row of filters above a list (피드's hashtags, the kinds
+/// over 나의 용어 사전): the chosen one is filled wine, the rest are outlined
+/// on the page.
 class AppFilterChip extends StatelessWidget {
   const AppFilterChip({
     required this.label,
@@ -17,6 +17,13 @@ class AppFilterChip extends StatelessWidget {
 
   static const height = 34.0;
 
+  /// For an `AppTapSlop` along a row of these: what the chips lack of a tap
+  /// target, taken from the gap under the row. A row is often the first
+  /// thing on its page, with nothing of the page above it to take.
+  static const rowTapSlop = EdgeInsets.only(
+    bottom: AppSizes.minimumTapTarget - height,
+  );
+
   final String label;
   final bool selected;
   final VoidCallback onPressed;
@@ -26,7 +33,8 @@ class AppFilterChip extends StatelessWidget {
     height: height,
     child: AppPressScale(
       builder: (context, onPressedChanged) => Material(
-        color: selected ? AppColors.actionPrimary : AppColors.surfaceCanvas,
+        // Not chosen, it is an outline on the page's paper.
+        color: selected ? AppColors.actionPrimary : Colors.transparent,
         shape: StadiumBorder(
           side: BorderSide(
             color: selected ? AppColors.actionPrimary : AppColors.borderSubtle,

@@ -1,8 +1,14 @@
 import type { TasteCardAuthContext } from "../../auth.ts";
-import { canonicalJson, sha256Hex, stableId } from "./canonical.ts";
-import { buildSensoryRecord, categoryLabel } from "../record/record_builder.ts";
-import { withCardTerms } from "../writing/terms.ts";
+import { canonicalJson, sha256Hex, stableId } from "../../canonical.ts";
+import {
+  buildSensoryRecord,
+  categoryLabel,
+} from "../../record_reading/record/record_builder.ts";
+import { withCardTerms } from "../writing/help_balloons.ts";
+import { withAromaKeys, withNoteWords } from "../summary/note_redraw.ts";
 import { CARD_ENGINE_VERSION, writeCard } from "../writing/card_text.ts";
+import { lookOffered, withLookChosen, writeNote } from "../summary/note.ts";
+import type { SensoryRecord } from "../../record_reading/record/sensory_record.ts";
 import {
   anonymousSessionDigest,
   type ConversionTokenSigner,
@@ -17,12 +23,13 @@ import {
 } from "./repository.ts";
 import {
   SENSORY_QUESTIONNAIRE_VERSION,
+  sensoryOption,
   SensoryQuestionnaireError,
   validateSensoryAnswers,
   verifySensoryRegistry,
-} from "../record/questionnaire.ts";
-import { computeTasteLetters } from "../taste_letters.ts";
+} from "../../record_reading/record/questionnaire.ts";
 import {
+  ConversionTokenError,
   TasteCardOrchestrationError,
   TasteCardRepositoryError,
 } from "./errors.ts";
@@ -30,8 +37,11 @@ import {
   type AnonymousTasteCardConversionRequest,
   type CreateTasteCardResultRequest,
   type CreateTasteCardResultResponse,
+  type QuestionnaireAnswerInput,
+  type RecordLook,
   type RetryableErrorCode,
   TASTE_CARD_WIRE_SCHEMA_VERSION,
+  type TasteCardNote,
   type TasteCardResultEnvelope,
   type TasteCardView,
 } from "./types.ts";
@@ -46,12 +56,21 @@ export type TasteCardOrchestratorDependencies = {
 /** Anonymous results live 30 days from the first server receipt. */
 const ANONYMOUS_RESULT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** What the store answers a claim of a card it will not hand over. */
+const CLAIM_REFUSALS = new Set([
+  "anonymous_result_claimed",
+  "anonymous_result_expired",
+]);
+
 /** How long a caller waits before retrying after a transient catalog failure. */
 const RETRY_AFTER_MS = 30_000;
 
 /** The stored view with the dictionary's explanations of its words attached. */
 function explained(stored: TasteCardResultEnvelope): TasteCardResultEnvelope {
-  return { ...stored, view: withCardTerms(stored.view) };
+  return {
+    ...stored,
+    view: withAromaKeys(withNoteWords(withCardTerms(stored.view))),
+  };
 }
 
 export async function createTasteCardResult(
@@ -167,6 +186,9 @@ async function generateCard(
   },
   now: () => Date,
 ): Promise<CreateTasteCardResultResponse> {
+  // An attempt opened under the questionnaire before, tried again after it
+  // was retired: no card can be written from its answers, so it ends here.
+  await assertQuestionnaire(request);
   const requested = request.alcohol_identification;
   const catalog: CatalogMatch = await dependencies.repository.loadCatalog(
     requested.alcohol_item_id,
@@ -196,41 +218,21 @@ async function generateCard(
   const snapshot: TasteCardSnapshot = {
     engine_version: CARD_ENGINE_VERSION,
     record,
-    facts: card.facts,
   };
   const snapshotRef = await stableId("taste-card-snapshot-v3", snapshot);
   const generatedAt = now().toISOString();
-  const view: TasteCardView = {
-    product: {
-      drink_name_snapshot: identification.alcohol_name_snapshot,
-      user_name: userName,
-      image_reference: request.photo_asset_id !== null
-        ? { source: "user_photo", reference: request.photo_asset_id }
-        : catalog.image_reference !== null
-        ? { source: "catalog", reference: catalog.image_reference }
-        : null,
-      category_label: categoryLabel(product.category),
-      style_label: catalog.style_label,
-      abv_percent: catalog.abv_percent,
-    },
-    bite: {
-      nickname: card.nickname,
-      tags: card.tags.map((t) => ({ ...t })),
-      summary: card.summary,
-      brief: card.brief,
-      guide: card.guide,
-    },
-    positive: card.positive,
-    burden: card.burden,
-    balanced: card.balanced,
-    metadata: {
-      snapshot_ref: snapshotRef,
-      schema_version: 3,
-      engine_version: CARD_ENGINE_VERSION,
-      generated_at: generatedAt,
-      generated_from_record_ref: attempt.reserved_record_id,
-    },
-  };
+  const view = renderView({
+    record,
+    card,
+    catalog,
+    name: identification.alcohol_name_snapshot,
+    userName,
+    image: request.photo_asset_id !== null
+      ? { source: "user_photo", reference: request.photo_asset_id }
+      : catalogImage(catalog),
+    snapshotRef,
+    generatedAt,
+  });
   const issued = principal.kind === "anonymous"
     ? await issueConversion(
       dependencies,
@@ -254,6 +256,7 @@ async function generateCard(
     engine_version: CARD_ENGINE_VERSION,
     semantic_snapshot: snapshot,
     rendered_view: view,
+    look: view.note ? lookOffered(view.note, request.look) : {},
     generated_at: generatedAt,
     conversion_key_version: issued
       ? dependencies.token_signer.key_version
@@ -266,9 +269,6 @@ async function generateCard(
     stored.view.metadata.snapshot_ref !== snapshotRef
   ) {
     throw new TasteCardOrchestrationError("persisted_identity_mismatch");
-  }
-  if (principal.kind === "authenticated") {
-    await refreshTasteLetters(dependencies, principal.user_id);
   }
   return {
     state: "final",
@@ -283,6 +283,245 @@ async function generateCard(
         },
       },
   };
+}
+
+type ReadyCatalog = Extract<CatalogMatch, { status: "ready" }>;
+
+function catalogImage(
+  catalog: ReadyCatalog,
+): TasteCardView["product"]["image_reference"] {
+  return catalog.image_reference !== null
+    ? { source: "catalog", reference: catalog.image_reference }
+    : null;
+}
+
+/** The card as it is stored and shown: the drink's head, the written parts and the note. */
+function renderView(input: {
+  record: SensoryRecord;
+  card: ReturnType<typeof writeCard>;
+  catalog: ReadyCatalog;
+  name: string;
+  userName: string | null;
+  image: TasteCardView["product"]["image_reference"];
+  snapshotRef: string;
+  generatedAt: string;
+}): TasteCardView {
+  const { record, card, catalog } = input;
+  return {
+    product: {
+      drink_name_snapshot: input.name,
+      user_name: input.userName,
+      image_reference: input.image,
+      category_label: categoryLabel(catalog.product.category),
+      style_label: catalog.style_label,
+      abv_percent: catalog.abv_percent,
+    },
+    bite: {
+      nickname: card.nickname,
+      tags: card.tags.map((t) => ({ ...t })),
+      summary: card.summary,
+      brief: card.brief,
+      guide: null,
+    },
+    positive: card.positive,
+    burden: card.burden,
+    balanced: [],
+    note: writeNote(record, card.reading, catalog.bottle),
+    metadata: {
+      snapshot_ref: input.snapshotRef,
+      schema_version: 3,
+      engine_version: CARD_ENGINE_VERSION,
+      generated_at: input.generatedAt,
+      generated_from_record_ref: record.recordRef,
+    },
+  };
+}
+
+/**
+ * Writes one of the account's saved cards again from answers the member
+ * corrected. [answers] are the
+ * questions that changed; the record's other answers stay as they were.
+ * Answers that say what the record already holds change nothing.
+ */
+export async function reviseOwnedTasteCard(
+  dependencies: Pick<TasteCardOrchestratorDependencies, "repository" | "now">,
+  resultId: string,
+  answers: readonly QuestionnaireAnswerInput[],
+  auth: TasteCardAuthContext,
+): Promise<TasteCardResultEnvelope> {
+  const { repository } = dependencies;
+  const profile = await repository.getProfileGate(auth.user_id);
+  if (!profile.active) {
+    throw new TasteCardOrchestrationError("active_account_required");
+  }
+  const stored = await repository.getOwnedResult(resultId, auth.user_id);
+  const recordId = stored?.record_id ?? null;
+  const held = recordId && await repository.loadRecordAnswers(recordId);
+  if (!stored || !recordId || !held) {
+    throw new TasteCardOrchestrationError("result_not_found");
+  }
+  const saved = (card: TasteCardResultEnvelope): TasteCardResultEnvelope => ({
+    ...explained(card),
+    ownership_state: "saved",
+    conversion: null,
+  });
+  const merged = mergedAnswers(held.answers, answers);
+  // A record answered under another questionnaire cannot be re-answered
+  // question by question under this one: it keeps the card it has.
+  await assertQuestionnaire({
+    questionnaire_version: held.questionnaire_version,
+    answers: merged,
+  });
+  if (sameAnswers(held.answers, merged)) return saved(stored);
+
+  const catalog = await catalogToRewrite(repository, stored);
+  const record = buildSensoryRecord(recordId, merged, catalog.product);
+  const card = writeCard(record);
+  const snapshot: TasteCardSnapshot = {
+    engine_version: CARD_ENGINE_VERSION,
+    record,
+  };
+  const snapshotRef = await stableId("taste-card-snapshot-v3", snapshot);
+  const held_image = stored.view.product.image_reference;
+  let revised: TasteCardResultEnvelope;
+  try {
+    revised = await repository.reviseCard({
+      wire_schema_version: TASTE_CARD_WIRE_SCHEMA_VERSION,
+      result_id: resultId,
+      user_id: auth.user_id,
+      base_snapshot_ref: stored.snapshot_ref,
+      answers: merged,
+      snapshot_ref: snapshotRef,
+      engine_version: CARD_ENGINE_VERSION,
+      semantic_snapshot: snapshot,
+      rendered_view: renderView({
+        record,
+        card,
+        catalog,
+        name: catalog.name,
+        userName: stored.view.product.user_name,
+        // The reader's own photo stays; a catalog photo is the current one.
+        image: held_image?.source === "user_photo"
+          ? held_image
+          : catalogImage(catalog),
+        snapshotRef,
+        generatedAt: (dependencies.now ?? (() => new Date()))().toISOString(),
+      }),
+    });
+  } catch (error) {
+    if (
+      error instanceof TasteCardRepositoryError &&
+      error.message === "revision_conflict"
+    ) {
+      throw new TasteCardOrchestrationError("revision_conflict");
+    }
+    throw error;
+  }
+  return saved(revised);
+}
+
+/** The catalog's bottle a saved card is written again from. */
+async function catalogToRewrite(
+  repository: TasteCardRepository,
+  stored: TasteCardResultEnvelope,
+): Promise<ReadyCatalog> {
+  const catalog = await repository.loadCatalog(
+    stored.alcohol_identification.alcohol_item_id,
+  );
+  if (catalog.status === "unavailable_transient") {
+    throw new TasteCardOrchestrationError("catalog_unavailable");
+  }
+  // An item the catalog no longer serves has no product to write from.
+  if (catalog.status === "unidentified") {
+    throw new TasteCardOrchestrationError("catalog_item_not_found");
+  }
+  return catalog;
+}
+
+/**
+ * The note one of the account's saved cards would have once written again
+ * from the answers the member corrected ([answers], the questions that
+ * changed), as the card's note is served: what the note shows while the
+ * corrections wait to be sent. Nothing is stored.
+ */
+export async function previewOwnedTasteCardNote(
+  dependencies: Pick<TasteCardOrchestratorDependencies, "repository">,
+  resultId: string,
+  answers: readonly QuestionnaireAnswerInput[],
+  auth: TasteCardAuthContext,
+): Promise<{ note: TasteCardNote | null }> {
+  const { repository } = dependencies;
+  const profile = await repository.getProfileGate(auth.user_id);
+  if (!profile.active) {
+    throw new TasteCardOrchestrationError("active_account_required");
+  }
+  const stored = await repository.getOwnedResult(resultId, auth.user_id);
+  const recordId = stored?.record_id ?? null;
+  const held = recordId && await repository.loadRecordAnswers(recordId);
+  if (!stored || !recordId || !held) {
+    throw new TasteCardOrchestrationError("result_not_found");
+  }
+  const merged = mergedAnswers(held.answers, answers);
+  await assertQuestionnaire({
+    questionnaire_version: held.questionnaire_version,
+    answers: merged,
+  });
+  if (sameAnswers(held.answers, merged) || !stored.view.note) {
+    return { note: explained(stored).view.note ?? null };
+  }
+  const catalog = await catalogToRewrite(repository, stored);
+  const record = buildSensoryRecord(recordId, merged, catalog.product);
+  const note = withLookChosen(
+    writeNote(record, writeCard(record).reading, catalog.bottle),
+    lookChosen(stored.view.note),
+  );
+  return {
+    note: explained({ ...stored, view: { ...stored.view, note } }).view.note ??
+      null,
+  };
+}
+
+/** The look [note] has marked on its groups. */
+function lookChosen(note: TasteCardNote): RecordLook {
+  const look: RecordLook = {};
+  for (const group of note.appearance?.groups ?? []) {
+    if (group.chosen !== undefined) look[group.key] = group.chosen;
+  }
+  return look;
+}
+
+/** The record's answers with the questions in [changed] answered anew. */
+function mergedAnswers(
+  held: readonly QuestionnaireAnswerInput[],
+  changed: readonly QuestionnaireAnswerInput[],
+): QuestionnaireAnswerInput[] {
+  const merged = new Map(held.map((answer) => [answer.question_key, answer]));
+  for (const answer of changed) {
+    // A question answered with nothing is one left unanswered.
+    if (answer.selected_option_keys.length === 0) {
+      merged.delete(answer.question_key);
+    } else merged.set(answer.question_key, answer);
+  }
+  return [...merged.values()];
+}
+
+/** Whether two answer sets choose the same options of the same questions. */
+function sameAnswers(
+  a: readonly QuestionnaireAnswerInput[],
+  b: readonly QuestionnaireAnswerInput[],
+): boolean {
+  const canonical = (answers: readonly QuestionnaireAnswerInput[]) =>
+    JSON.stringify(
+      answers
+        .map((answer) =>
+          [
+            answer.question_key,
+            [...answer.selected_option_keys].sort(),
+          ] as const
+        )
+        .sort(([x], [y]) => x < y ? -1 : x > y ? 1 : 0),
+    );
+  return canonical(a) === canonical(b);
 }
 
 export async function convertAnonymousTasteCard(
@@ -302,7 +541,17 @@ export async function convertAnonymousTasteCard(
   );
   const claims = await dependencies.token_signer.verify(
     request.conversion_token,
-  );
+  ).catch((error) => {
+    // A week past the card the ticket no longer opens: the member is told
+    // so, not that something failed.
+    if (
+      error instanceof ConversionTokenError &&
+      error.code === "conversion_token_expired"
+    ) {
+      throw new TasteCardOrchestrationError("anonymous_result_expired");
+    }
+    throw error;
+  });
   if (
     claims.result_id !== request.result_id ||
     claims.anonymous_session_digest !== sessionDigest
@@ -315,18 +564,24 @@ export async function convertAnonymousTasteCard(
     snapshot_ref: claims.snapshot_ref,
     anonymous_session_digest: sessionDigest,
     idempotency_key: request.idempotency_key,
+  }).catch((error) => {
+    // The store's two refusals the member is told apart: another account
+    // took the card already, or its week to be taken has passed.
+    if (
+      error instanceof TasteCardRepositoryError &&
+      CLAIM_REFUSALS.has(error.message)
+    ) {
+      throw new TasteCardOrchestrationError(error.message);
+    }
+    throw error;
   });
   if (result.snapshot_ref !== claims.snapshot_ref) {
     throw new TasteCardOrchestrationError("converted_snapshot_mismatch");
   }
-  await refreshTasteLetters(dependencies, auth.user_id);
   return { ...explained(result), ownership_state: "saved", conversion: null };
 }
 
-/**
- * Deletes the record behind one of the account's saved cards, then recomputes
- * the account's 네 글자 without it.
- */
+/** Deletes the record behind one of the account's saved cards. */
 export async function deleteOwnedTasteCardRecord(
   dependencies: Pick<TasteCardOrchestratorDependencies, "repository">,
   resultId: string,
@@ -341,45 +596,7 @@ export async function deleteOwnedTasteCardRecord(
     auth.user_id,
   );
   if (!deleted) throw new TasteCardOrchestrationError("result_not_found");
-  await refreshTasteLetters(dependencies, auth.user_id);
   return { deleted: true };
-}
-
-/**
- * Recomputes the account's 네 글자 from every saved card and stores them.
- * The store refuses letters computed from cards that changed meanwhile (a
- * save and a delete at once), so then the cards are read again, up to three
- * times; any other failure would only repeat and is not tried again. The
- * record change is already saved, so a failure is logged and the letters
- * catch up on the next card instead of failing the request.
- */
-async function refreshTasteLetters(
-  dependencies: Pick<TasteCardOrchestratorDependencies, "repository">,
-  userId: string,
-): Promise<void> {
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const { records, source_record_ids } = await dependencies.repository
-        .loadTasteLetterRecords(userId);
-      const { state, changes } = computeTasteLetters(records);
-      await dependencies.repository.saveTasteLetters(
-        userId,
-        state,
-        changes,
-        source_record_ids,
-      );
-      return;
-    } catch (error) {
-      console.warn(
-        `taste_letters: not refreshed, attempt ${attempt} (${
-          error instanceof Error ? error.message : String(error)
-        })`,
-      );
-      const stale = error instanceof TasteCardRepositoryError &&
-        error.message === "taste_letters_stale";
-      if (!stale) return;
-    }
-  }
 }
 
 export async function getOwnedTasteCardResult(
@@ -399,9 +616,60 @@ export async function getOwnedTasteCardResult(
   return { ...explained(result), ownership_state: "saved", conversion: null };
 }
 
+/**
+ * What one of the account's saved records was answered with, for the member
+ * to correct. `revisable` is false for a record answered under another
+ * questionnaire: its answers cannot be re-answered under this one, so none
+ * are given.
+ */
+export async function getOwnedTasteCardAnswers(
+  dependencies: Pick<TasteCardOrchestratorDependencies, "repository">,
+  resultId: string,
+  auth: TasteCardAuthContext,
+): Promise<{
+  revisable: boolean;
+  answers: Pick<
+    QuestionnaireAnswerInput,
+    "question_key" | "selected_option_keys"
+  >[];
+}> {
+  const { repository } = dependencies;
+  const profile = await repository.getProfileGate(auth.user_id);
+  if (!profile.active) {
+    throw new TasteCardOrchestrationError("active_account_required");
+  }
+  const stored = await repository.getOwnedResult(resultId, auth.user_id);
+  const held = stored?.record_id
+    ? await repository.loadRecordAnswers(stored.record_id)
+    : null;
+  if (!held) throw new TasteCardOrchestrationError("result_not_found");
+  const revisable =
+    held.questionnaire_version === SENSORY_QUESTIONNAIRE_VERSION;
+  return {
+    revisable,
+    answers: revisable
+      ? held.answers.map(({ question_key, selected_option_keys }) => ({
+        question_key,
+        // An aroma stored under a word since folded into another is given
+        // as the one it is shown as, once.
+        selected_option_keys: [
+          ...new Set(
+            selected_option_keys.map((key) =>
+              sensoryOption(key)?.option_key ?? key
+            ),
+          ),
+        ],
+      }))
+      : [],
+  };
+}
+
 /** The questionnaire the request answered must be the one the server writes cards from. */
 async function assertQuestionnaire(
-  request: CreateTasteCardResultRequest,
+  request: Pick<
+    CreateTasteCardResultRequest,
+    "questionnaire_version" | "answers"
+  >,
 ): Promise<void> {
   if (request.questionnaire_version !== SENSORY_QUESTIONNAIRE_VERSION) {
     throw new TasteCardOrchestrationError("questionnaire_contract_invalid");

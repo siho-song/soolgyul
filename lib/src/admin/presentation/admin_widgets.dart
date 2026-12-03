@@ -9,7 +9,8 @@ import '../../core/format/dates.dart';
 String adminDateLabel(DateTime value) => formatDotDate(value.toLocal());
 
 Color adminStatusColor(AdminArticleStatus status) => switch (status) {
-  AdminArticleStatus.draft => AppColors.textTertiary,
+  AdminArticleStatus.draft ||
+  AdminArticleStatus.unknown => AppColors.textTertiary,
   AdminArticleStatus.published => AppColors.preferencePrimary,
   AdminArticleStatus.withdrawn => AppColors.actionDestructive,
 };
@@ -17,6 +18,8 @@ Color adminStatusColor(AdminArticleStatus status) => switch (status) {
 /// Why 발행 is greyed out on a post without photos: the explore tab shows a
 /// post by its cover.
 const adminPublishNeedsPhoto = '사진을 한 장 이상 올려야 발행할 수 있어요.';
+const adminPublishedNeedsPhoto =
+    '발행한 글의 마지막 사진은 지울 수 없어요. 다른 사진을 먼저 올리거나 글을 철회해 주세요.';
 
 /// Asks before a post goes up on the explore tab or comes down from it.
 /// [savesEdits] says that edits not saved yet go up with it.
@@ -34,8 +37,8 @@ Future<bool> confirmArticleStatus(
         !publishing
             ? '앱에서 바로 내려가요. 다시 발행하면 다시 보여요.'
             : savesEdits
-            ? '저장하지 않은 변경도 함께 저장되고, 앱의 탐색 탭에 바로 보여요.'
-            : '앱의 탐색 탭에 바로 보여요.',
+            ? '저장하지 않은 변경도 함께 저장되고, 앱의 피드 탭에 바로 보여요.'
+            : '앱의 피드 탭에 바로 보여요.',
       ),
       actions: <Widget>[
         TextButton(

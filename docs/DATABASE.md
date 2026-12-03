@@ -19,47 +19,50 @@
 | `users` | `auth.users`와 1:1인 제품 계정·프로필 | 닉네임·성인 확인·생년월일·계정 상태. 활성 owner 조회와 RPC-only 수정 |
 | `user_consents` | 약관·개인정보·마케팅 정책 version별 동의/철회 이력 | 기존 동의를 덮어쓰지 않는 append-only 이력 |
 | `user_drink_interests` | 사용자와 관심 주종(`alcohol_categories.interest_key`)의 다대다 관계 | FK, 사용자당 1~5개, owner read와 RPC-only mutation |
-| `user_liked_drink_cards` | 본인에게 발급된 술결카드의 private 좋아요 보관함 | `(user_id, drink_record_id)` PK, 활성 owner만 select/insert/delete, 계정·카드 purge cascade |
-| `user_saved_articles` | 사용자의 private 저장한 정보글 | `(user_id, article_id)` PK, 활성 owner만 select/insert/delete, 계정·글 삭제 cascade |
-| `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 활성 owner만 select, 쓰기는 `soolgyul_save_my_drink`·`soolgyul_unsave_my_drink` RPC만, 목록은 `soolgyul_my_saved_drinks`, 계정·상품 삭제 cascade |
+| `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 앱은 테이블을 읽지 않고 저장 여부는 `soolgyul_is_my_drink_saved`, 저장은 `save-drink` 함수가 그때의 판정을 붙여 `soolgyul_save_drink_for`(service-only)로, 해제는 `soolgyul_unsave_my_drink`, 목록은 `taste-fit` 함수가 service role로 부르는 `soolgyul_get_saved_drinks_for`(주종 하나 또는 전부), 계정·상품 삭제 cascade |
+| `user_fit_judgments` | 회원이 카메라·앨범 사진으로 판정할 때 찾은 상품 목록(술병·메뉴판·앨범), 최근 50개 | `id` PK(앱이 판정을 시작할 때 만든 id), client 직접 읽기·쓰기 없음. 넣기는 `label-find`·`photo-drinks`·`fit-list` 함수가 service role로 부르는 `soolgyul_add_to_fit_list_for`(보이는 술만 넣고, 보이지 않는 술을 찾았는지 `left_out`, 바뀔 때마다 `revision`을 올린다), 판정 하나 읽기는 `soolgyul_get_fit_list_for`, 목록은 `soolgyul_get_my_fit_judgments`(보이는 술이 없는 판정은 빼고), 지우기는 `soolgyul_delete_my_fit_judgments`(고른 것)·`soolgyul_clear_my_fit_judgments`, 계정 삭제 cascade |
+| `user_saved_terms` | 회원이 풀이 말풍선에서 저장한 용어의 사전 키(`aroma:cherry`) | `(user_id, term_key)` PK, table은 service-only이고 `saved-terms` 함수가 사전에 있는 키만 쓴다. 이름·풀이·주종은 저장하지 않고 사전에서 읽는다. 계정 삭제 cascade |
 | `user_push_devices` | 알림을 켠 기기의 알림 주소(FCM token)와 기기 종류 | token PK, 기기 하나는 한 계정에만 속하고 회원당 최근 10대, client는 등록·삭제 RPC만 쓰고 table은 service-only, 계정 삭제 cascade |
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
 | `catalog_unlisted_terms` | 카탈로그가 다루지 않는 술을 가리키는 낱말과 그 종류 | 공백·부호 없는 소문자 낱말 PK. 종류 `mass_market`은 일부러 다루지 않는 대중 막걸리·청주·매실주, `not_listed`는 다루는 주종인데 아직 카탈로그에 없는 알려진 술이다. service-only |
 | `catalog_search_other_names` | 카탈로그 이름에 없는, 사람들이 부르는 이름과 그 뜻 | 별명("와턱"), 달리 읽은 이름("겟케이칸"), 시장 표기("빌라엠"). 검색은 질의 전체나 낱말이 이 이름이면 뜻으로 바꿔 찾는다. service-only |
-| `admin_user_roles` | 별도 관리자 웹의 backend-owned 권한 grant | 계정당 `editor` 또는 `admin` 하나, client는 본인 role만 읽고 grant 변경 불가 |
-| `editorial_articles` | 탐색·보관함에서 쓰는 게시글(사진 갤러리 + 줄바꿈 있는 일반 글) | 본문, `instagram_url`(있으면 글 머리글의 인스타그램 버튼이 여는 주소), draft/published/withdrawn 상태. 피드는 공개 시각 최신순 |
+| `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다(`label-find` 함수가 service role로 `soolgyul_find_label_word_drinks`를 부른다) |
+| `catalog_label_name_rarity` | 상품마다 그 이름 낱말들의 드문 정도를 미리 적어 둔 것(materialized view) | 공개 상품 id와 `{낱말: 드문 정도}`. 낱말 검색이 답할 때마다 다시 세지 않도록 `catalog_label_words`와 함께 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다 |
+| `catalog_kind_spreads` | 카드 엔진이 읽는 주종별 집계 한 줄 | 공개 상품을 주종별로 센 값(수치 분포, 도수 분포, 품종·산지·제법마다 몇 병인지와 그 병들의 수치·향 분포)을 통째로 담는다. 밤마다 저장소의 집계 작업이 `soolgyul_kind_spreads_bottles`로 상품을 읽고 `soolgyul_store_kind_spreads`로 바꿔 넣는다. 두 함수는 작업 전용 비밀값이 있어야 열리고, 병 수가 절반 아래로 준 집계는 받지 않는다. table은 service-only이고 카드·궁합 함수가 읽는다 |
+| `admin_user_roles` | 별도 관리자 웹의 backend-owned 권한 grant | 계정당 `editor` 또는 `admin` 하나, client는 `soolgyul_admin_get_my_role`로 본인 role만 받고 테이블을 읽거나 바꾸지 않는다 |
+| `editorial_articles` | 탐색·보관함에서 쓰는 게시글(사진 갤러리 + 줄바꿈 있는 일반 글) | 본문, `instagram_url`(있으면 글 머리글의 인스타그램 버튼이 여는 주소), draft/published/withdrawn 상태. 피드는 공개 시각 최신순. client는 테이블을 읽지 않고 `soolgyul_get_published_posts`와 관리자 RPC로만 다룬다 |
 | `editorial_article_media_assets` | 게시글 소유 사진 | `sort_order`가 갤러리 순서이고 맨 앞 사진이 표지, Storage 경로 |
 | `editorial_article_interests` | 게시글이 다루는 관심 주종 | `(article_id, interest_key)` PK, `alcohol_categories.interest_key` FK. 줄이 없는 글은 특정 주종과 무관한 글 |
-| `site_posts` | soolgyul.com 공지사항·자주 묻는 질문 글(관리자 웹에서 작성) | `kind` notice/faq, 제목·줄바꿈 있는 본문, FAQ 순서 `sort_order`, draft/published/withdrawn. 발행본은 public read, editor는 초안만 쓰고 admin이 발행·삭제 |
-| `app_gates` | 플랫폼별(ios·android·web) 앱 출입 조건 | 이 버전 미만이면 업데이트 안내(`minimum_version`), 값이 있으면 점검 안내(`maintenance_message`). 누구나 읽고, 바꾸는 것은 SQL로만 |
+| `site_posts` | soolgyul.com 공지사항·자주 묻는 질문 글(관리자 웹에서 작성) | `kind` notice/faq, 제목·줄바꿈 있는 본문, FAQ 순서 `sort_order`, draft/published/withdrawn. 발행본은 소개 사이트가 publishable key로 읽는다. 관리자 웹은 `soolgyul_admin_*_site_post*` RPC로만 쓰며 editor는 초안만 쓰고 admin이 발행·삭제 |
+| `app_gates` | 플랫폼별(ios·android·web) 앱 출입 조건 | 이 버전 미만이면 업데이트 안내(`minimum_version`), 값이 있으면 점검 안내(`maintenance_message`). 지금 앱은 판정 RPC의 답만 받고, 스토어의 1.0 앱만 table을 직접 읽는다. 바꾸는 것은 SQL로만 |
 | `alcohol_categories` | primary 주종 정본 | 활성 row는 public read, service-managed write. `interest_key`는 그 주종을 사용자 관심 주종으로 내보이는 unique 키이며 모든 주종이 가진다 |
-| `producers` | 생산자(와이너리·증류소·양조장·브랜드) | `producer_key` unique, 한글·영문 이름, 라벨에 찍힌 원어 이름 `name_native`(사케는 일본어), 셋을 접은 검색 generated column |
+| `producers` | 생산자(와이너리·증류소·양조장·브랜드) | `producer_key` unique, 한글·영문 이름, 라벨에 찍힌 원어 이름 `name_native`(사케는 일본어), 다른 브랜드 이름 `other_names`, 이름들을 접은 검색 generated column |
+| `producer_styles` | 생산자의 하우스 스타일(주종별 한 줄) | 카드에 쓰는 이름, 맛 단계·향·소개 등 사전 생산자 항목을 `style`에 담고, 조사한 날 `researched_at`(못 찾은 것과 안 본 것을 가른다). 생산자 행은 스타일이 있으면 지워지지 않는다. service-only이고 카드·궁합 함수가 병과 함께 읽는다. `producer_style_spreads` view는 주종·축마다 높음·낮음 생산자 수를 센다 |
 | `catalog_taxonomy` | 검색·검증이 쓰는 분류 뼈대(산지 트리, 종류·원료·공정·숙성 키, 감각 태그 키) | `(term_type, term_key)` 정본. 아래 "분류 어휘" 절 참조 |
-| `alcohol_items` | 기록·검색의 단일 상품 단위. 빈티지·도수·연산 버전도 개별 행 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`(`catalog_taxonomy` region 행), ABV, vintage_year, age_statement_years, 공개 여부 `publish_status`, 검색 접기 generated column |
+| `alcohol_items` | 기록·검색의 단일 상품 단위. 빈티지·도수·연산 버전도 개별 행 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`(`catalog_taxonomy` region 행), ABV, vintage_year, age_statement_years, 공개 여부 `publish_status`, 라벨에 찍힌 다른 이름 `other_names`, 검색 접기 generated column |
 | `catalog_media_assets` | 상품당 하나의 이미지 | `alcohol_item_id` unique, `media_path`로 Storage 파일 연결 |
 | `alcohol_tasting_profiles` | 상품별 하나의 선택적 운영 감각 프로필 | 아래 "감각 프로필" 절 참조 |
-| `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID, 한 줄 메모 | owner는 읽기만, 쓰기는 service RPC. 예외는 owner가 메모만 바꾸는 RPC 하나. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상 |
-| `drink_record_answers` | 질문(`sensory_<구간>`)별로 고른 선지 key | record owner만 접근, parent 삭제 시 cascade |
+| `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상 |
+| `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 향·맛과 질감·마무리 메모 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
+| `drink_record_answers` | 질문(`sensory_<구간>`)별로 고른 선지 key | client 읽기 없음, 주인에게는 service 함수가 돌려준다. 회원이 답을 고치면 통째로 바뀌고 카드도 같은 자리에서 다시 쓰인다. parent 삭제 시 cascade |
 | `taste_cards` | 술결카드 결과와 내부 해석 근거 | 기록당 하나. 공개 rendered snapshot과 private semantic snapshot을 한 행에 둔다 |
 | `taste_card_generation_attempts` | 카드 생성 시도와 재시도 | principal별 idempotency key. 비회원 시도는 trigger가 세션당 24시간 10회, 주소당 24시간 5회, 전체 시간당 1000회로 막는다. 30일 뒤 삭제 |
-| `taste_letters` | 계정당 하나의 취향 조각 네 글자(향 F/R · 단맛 D/S · 무게 L/H · 여운 C/P)와 축별 기울기·근거가 된 기록 수 | 저장된 카드 전체를 다시 돌린 결과. 카드가 만들어지거나 익명 카드가 계정에 붙을 때 service RPC가 통째로 바꾼다. owner read |
-| `taste_letter_changes` | 글자가 처음 드러나거나 넘어간 순간 | 축·이전 글자·새 글자·기울기·넘긴 기록(병 이름). `taste_letters`와 함께 통째로 바뀌고 기록 삭제 시 cascade. owner read |
 | `support_inquiries` | 비공개 문의 내용·이메일·첨부 경로·답변 완료 시각 | 접수 UUID로 재시도 처리. 관리자 웹은 `admin` role만 `soolgyul_admin_*_support_inquir*` RPC로 읽고 답변 완료를 표시한다. 답변 6개월 뒤 `account-retention-purge`가 첨부 파일을 지우고 행을 `closed_support_inquiries`로 옮기며, 어느 문의에도 없는 첨부 파일은 올린 지 24시간 뒤 지운다 |
 | `closed_support_inquiries` | 답변 6개월이 지난 문의의 유형과 내용 | 주인·이메일·첨부·날짜 없이 보존하는 익명 기록. client 읽기 없음 |
 | `admin_access_logs` | 관리자가 문의를 읽거나 답변 상태를 바꾼 기록 (누가·언제·어디서·어느 문의) | 문의 RPC만 쓰고 client 읽기 없음. 2년 보관 뒤 삭제 |
 | `marketing_pushes` | 관리자가 보낸 마케팅 알림 기록 (누가·언제·제목과 내용·보낸 기기 수와 전달된 수) | 관리자 웹이 정한 id가 PK라 같은 발송은 한 번만 시작됨. 시작·조회는 admin RPC, 대상 기기 조회와 마감은 service 전용, client 읽기 없음 |
 | `sign_in_records` | 로그인한 시각·IP 주소·기기 정보 | `auth.sessions` trigger만 쓰고 client 읽기 없음. 3개월 뒤 삭제하며 탈퇴 계정의 행도 그 기간 동안 남는다 |
-| `retained_drink_records` | 회원이 지운 카드와 탈퇴 회원의 카드를 주인 없이 보존하는 익명 기록 | 아래 "탈퇴와 30일 보존" 절 참조 |
+| `retained_drink_records` | 회원이 지운 카드와 탈퇴 회원의 카드를 주인 없이 보존하는 익명 기록 | 아래 "탈퇴와 7일 보존" 절 참조 |
 | `drink_discovery_events` | 검색 선택·빈 검색·라벨 일치/불일치/선택(읽은 글자와 함께)·취향 핏 열람 이벤트 | 쓰기는 `soolgyul_record_discovery_event` RPC만, client 읽기 없음. 회원 행은 13개월 뒤나 계정 purge 때 계정 연결을 끊고 KST 날짜·출생연도 5년 구간·동의한 성별만 남긴다. 비회원 행은 처음부터 계정이 없다 |
 
 ### 감각 프로필
 
 `alcohol_tasting_profiles`는 `alcohol_item_id` unique다.
 
-- 네 구간 note(aroma·palate·texture·finish)와 세 구간 태그(`aroma_tags`, `palate_tags`, `finish_tags`)를 가진다.
-- 1~5 수치 아홉 개는 `sweetness`, `acidity`, `bitterness`, `astringency`, `body`, `carbonation`, `aroma_intensity`, `finish_length`, `finish_cleanliness`다.
-- 수치는 nullable이며 병에서 읽은 값만 저장한다. 수치별 근거 등급은 `level_sources`에 1~4 숫자로 적고(1 제조사 공식, 2 외부 평가, 3 사용자 평가 모음, 4 종류 추정), 등급 없는 수치는 미상이다.
-- 빈 수치는 카드가 사전(`catalog/dictionary/terms.json`)의 종류 줄 값으로 말한다. 알코올감은 column 없이 `abv_percent`를 사전의 주종·종류 줄에 적힌 다섯 단계에 놓아 읽는다.
+- 세 구간 태그(`aroma_tags`, `palate_tags`, `finish_tags`)를 가진다. 향·맛을 설명한 글은 두지 않는다.
+- 1~5 수치 아홉 개는 `sweetness`, `acidity`, `bitterness`, `astringency`, `body`, `carbonation`, `aroma_intensity`, `finish_length`, `finish_character`다.
+- 수치는 nullable이며 병에서 읽은 값만 저장한다. 수치마다 `level_sources`에 병에서 읽은 값(1)인지 종류에서 가져온 값(4)인지만 적고, 적지 않은 수치는 미상이다. 출처 이름은 남기지 않는다.
+- 빈 수치는 카드가 사전 주종 파일의 종류 값으로 말한다. 알코올감은 column 없이 `abv_percent`를 사전의 주종·종류에 적힌 다섯 단계에 놓아 읽는다.
 - 공개 여부는 상품의 `publish_status` 하나로 본다.
 
 ### 상품 모델
@@ -75,7 +78,7 @@
 ## 감각 사전과 연결
 
 - [감각 계약](specs/SENSORY_CATALOG.md): 향·향미·질감·피니시의 의미와 상품 경계.
-- `catalog/dictionary/terms.json`: 향·질감·여운 용어의 트리, 별칭, 원문 표현 규칙, 앱에 보이는 대표 표현, 한 줄 설명과 특성.
+- `catalog/dictionary/senses.json`: 향·질감·여운 용어의 트리, 별칭, 앱에 보이는 대표 표현, 한 줄 설명과 특성.
 - DB `catalog_taxonomy`: 활성 어휘와 적용 영역. 사용자 표시에는 `metadata.user_visible=true`도 확인한다.
 - 감각 설명과 해석 특성은 사전 파일에만 있고, 카드 함수는 함께 배포된 사전 사본을 읽는다.
 - 상품 연결은 `alcohol_tasting_profiles`의 구간별 태그가 담당한다. 연결이 없는 값은 감각 부재나 0이 아니다.
@@ -84,7 +87,7 @@
 
 ## 분류 어휘와 스토리 계약
 
-`catalog_taxonomy`는 DB가 검색과 검증에 쓰는 분류 뼈대만 투영한다. 설명문, 전체 후보, 주종 적용 범위, 배타 규칙, 검수 evidence는 하나의 사전 `catalog/dictionary/terms.json`이 소유한다.
+`catalog_taxonomy`는 DB가 검색과 검증에 쓰는 분류 뼈대만 투영한다. 설명문은 사전 트리(`catalog/dictionary`)가, 배정할 수 있는 키·주종 적용 범위·배타 규칙은 DB 용어표 계약(`config/catalog/enrichment_taxonomy_v2.json`)이, 검수 evidence는 `catalog/dictionary/evidence.json`이 소유한다.
 
 | Column | 계약 |
 |---|---|
@@ -120,9 +123,9 @@
 - Kakao·Apple·Google `auth.users` insert는 security-definer trigger가 같은 UUID의 `users` row 하나를 provision한다. `display_name`과 `age_confirmed_at`은 완료 전 null이며 확인·동의 시각을 꾸며 넣지 않는다. client는 계정·프로필 row를 직접 insert/update할 수 없다.
 - 마이페이지는 `soolgyul_get_my_profile_preferences`, `soolgyul_update_my_display_name`, `soolgyul_replace_my_drink_interests` RPC만 쓴다. mutation RPC는 UUID idempotency key, 활성 계정, owner lock, 입력 검증을 강제한다. 표시 이름은 2~12자, 관심 주종은 활성 key 1~5개다.
 - 가입은 `soolgyul_complete_my_profile` 하나다. 표시 이름, 연령 확인, 생년월일, 성별, 문서 버전별 필수 동의와 선택 마케팅 동의를 한 transaction에 저장하고, 수락 이력은 `user_consents`에 남긴다. 생년월일은 공개 응답에 넣지 않는다. RPC는 `users.auth_provider`가 Kakao·Apple·Google인지 확인한다.
-- 완료 상태는 `soolgyul_get_my_profile_status`이 현재 문서 버전 기준으로 조회한다.
+- 완료 상태는 `soolgyul_get_my_profile_status`이 현재 문서 버전 기준으로 조회한다. 현재 약관·개인정보 버전과 바뀐 내용 문구는 `soolgyul_policy_versions` 한 곳에 있다. 예전 버전으로 가입을 마친 회원은 상태에 `policy_update_required`로 표시되고, `soolgyul_accept_policy_update`가 새 버전 동의만 `user_consents`에 더한다.
 - 성인 프로필 완료 판정은 `soolgyul_adult_profile_complete` 하나가 정의한다. 연령 확인 시각과 현재 버전의 성인·약관·개인정보 동의가 모두 유효해야 하며 상태 RPC, 비회원 카드 귀속, 카드 생성 확정, Edge 프로필 게이트가 이 함수를 쓴다.
-- tasting note는 `aroma`, `palate`, `finish`, `texture` 구간별로 보존하고, 구간별 태그 배열은 구간 위치를 보존한다.
+- 구간별 태그 배열은 구간 위치를 보존한다.
 - 15번째 축 `tannin` column은 없다. `astringency`를 tannin 근거로 쓰지 않는다.
 - 개인 table은 owner RLS를 적용한다. 검수된 published catalog projection만 anon/authenticated read-only로 공개한다.
 - 가격, 판매처, 재고, 구매 링크는 catalog 범위에서 제외한다. 이미지는 `catalog_media_assets`로 관리하며 권리·검수 상태 필드는 없다.
@@ -131,21 +134,23 @@
 
 질문과 선지는 DB에 두지 않는다. 서버 코드의 버전 붙은 질문지(`record/questionnaire.ts`)가 정본이고, 기록은 답한 질문지의 버전 이름(`drink_records.questionnaire_version`)을 글자로 남긴다. 답변은 구간별 `question_key`와 `selected_option_keys`만 저장하고 문구는 그 버전의 질문지에서 찾는다. 직접 쓴 글은 답변으로 받지 않는다. 선지 수 제한은 질문지 코드가 검증한다.
 
-질문지가 바뀐 뒤에도 사용자가 실제로 본 질문과 선택을 복원할 수 있다. 한 줄 메모는 답변이 아니라 `drink_records.one_line_note`에 둔다.
+질문지가 바뀐 뒤에도 사용자가 실제로 본 질문과 선택을 복원할 수 있다. 한 줄 메모는 답변이 아니라 `tasting_notes.one_line_note`에 둔다.
 
 ## 술 식별
 
 `drink_records`는 항상 `alcohol_item_id`를 갖는다. 이름을 직접 적은 기록은 없으며, 상품 이름과 주종은 카탈로그에서 읽는다.
 
-이름 검색은 화면이 부르는 `soolgyul_search_catalog(text, integer, integer)`와 그 안의 `soolgyul_search_alcohol_catalog(text, integer, integer)` RPC만 쓴다. 앞의 것은 결과(`results`)와, 낱말이 카탈로그가 다루지 않는 술을 가리킬 때 그 종류(`not_carried`)를 함께 준다.
+이름 검색은 화면이 부르는 `soolgyul_search_catalog(text, integer)`, 그 안의 `soolgyul_catalog_name_search(text, integer, integer)`(서버 전용, `photo-drinks`도 쓴다)와 `soolgyul_search_alcohol_catalog(text, integer, integer)`만 쓴다. `soolgyul_catalog_name_search`는 결과(`results`)와, 낱말이 카탈로그가 다루지 않는 술을 가리킬 때 그 종류(`not_carried`)를 함께 준다. 화면이 부르는 것은 한 쪽 20개의 술(계약의 `Drink`), 화면에 보일 안내 문장, 비슷한 술뿐인지, 다음 쪽이 있는지를 준다.
 
 - active·published 상품을 한글명, 영문명, 생산자 이름으로 찾고 최대 20개를 반환한다.
 - 질의와 이름을 `soolgyul_fold_korean_sound`로 접어서 비교한다. 된소리→예사소리, ㅐ=ㅔ, ㅛ=ㅗ 같은 모음 짝, 끼어든 르·이 제거, 공백·부호 제거, 라틴 악센트 접기가 포함된다. 일본어 가나·한자는 그대로 남긴다.
 - 질의는 낱말 단위로 나뉘며 모든 낱말이 상품 이름이나 생산자 이름에 있으면 찾는다. 낱말이 이름에 있다는 것은 이름의 한 낱말 안에 들어 있거나, 이름의 어느 낱말 첫머리부터 붙여 쓴 대로 이어진다는 뜻이다. 앞 낱말의 끝과 뒤 낱말의 처음을 이어 붙인 것은 치지 않는다. 한두 글자 낱말과 혼자 친 한 음절은 이름 낱말의 첫머리여야 한다. 맨 앞의 "더"·"the"는 찾지 않는다.
+- 숙성 연수를 메뉴판이나 라벨처럼 적은 말("12y", "12yo", "12 years old", "21년산")은 먼저 숫자("12", "21년")로 바꿔 찾고, 그렇게 찾은 상품이 없을 때만 친 그대로 찾는다. "single malt"는 한 낱말로 본다.
 - 그런 상품이 없으면 같은 말을 달리 적어 다시 찾는다. 숫자 뒤의 "도"·"년산"을 떼고, 글자와 숫자를 띄우고, 한글로 읽은 알파벳("엠")을 글자로 바꾼다.
 - 그래도 없을 때만 비슷한 상품을 돌려준다. 비슷하다는 것은 질의의 낱말마다 첫 글자가 같고, trigram 유사도가 0.45 이상이거나 한 글자만 다른 이름·생산자 낱말이 있다는 뜻이다. 비슷한 상품도 없고 질의가 붙여 쓴 한글 한 낱말이면, 둘로 갈라 각 토막이 이름 낱말의 첫머리인 상품("조니블랙")을 준다.
+- `soolgyul_catalog_name_search`는 그래도 아무것도 없고 다루지 않는 술도 아닐 때, `soolgyul_catalog_partial_matches`가 고른 상품을 `near`로 한 쪽만 준다. 이름 낱말 하나하나를 `catalog_label_words`의 드문 정도로 세어, 친 말이 이름의 절반 이상을 말한 상품만, 많이 말한 것부터 주고, 같으면 친 숫자가 이름에 든 것을 앞에 둔다("돔 페리뇽 2012"). 숫자는 앞자리 수가 같으면 같은 말이고("12"와 "12년"), 붙여 친 말은 그 이름에 이웃한 두 낱말이면 둘로 읽는다("조니워커블루"). 친 말 가운데 숫자도 아니고 수천 개 이름에 든 낱말("샤또")도 아닌 첫 낱말은 이름에 있어야 한다. 이 첫 낱말 조건은 끌 수 있다(`first_word_held` false): 메뉴판 한 줄처럼 품종이나 산지로 시작하는 글을 찾을 때 쓴다.
 - 주종을 가리키는 낱말(위스키, 와인, 사케, 전통주)과 나라 이름은 이름에서 찾지 않고 그 주종·나라로 좁힌다. 좁힌 결과가 없거나 질의 전체가 어떤 상품의 이름이면 모든 낱말을 이름에서 찾는다. 주종·나라 낱말만 있으면 그 안의 알려진 상품을 기본 병부터, 생산자마다 한 병씩 돌아가며 준다.
-- style을 가리키는 낱말(막걸리, 싱글몰트, 레드 등)을 다른 낱말과 함께 치면, 나머지 낱말이 이름 낱말의 첫머리인 그 style 상품도 찾는다.
+- style을 가리키는 낱말(막걸리, 싱글몰트, 레드, single malt, bourbon, blended 등)을 다른 낱말과 함께 치면, 나머지 낱말이 이름 낱말의 첫머리이거나 영문 이름 안에 든 라틴 낱말인 그 style 상품도 찾는다.
 - 각 행의 `match_kind`는 `exact`(친 그대로의 철자가 이름에 있음), `sound`(소리만 같음), `near`(비슷함)이다.
 - 접은 글은 `alcohol_items.search_fold_text`와 `producers.search_fold_text` generated column에 두고 trigram index로 찾는다.
 - 같은 접기 규칙이 `tools/catalog/field_rules/check.py`의 `search_fold`에 있고 fixture `korean_sound_fold.json`이 둘을 맞춘다.
@@ -153,7 +158,7 @@
 - 친 철자는 `alcohol_items.search_typed_text` generated column(두 이름에서 공백·부호·악센트를 빼고 소문자로)에 둔다.
 - `catalog_unlisted_terms`의 낱말이 질의 전체이거나 첫 낱말이고, 그 낱말로 시작하는 상품 이름이 카탈로그에 없으면 다루지 않는 술로 본다. 이때는 `exact` 행만 주고, 그 낱말이 질의 전체이면 행을 주지 않는다.
 - Flutter는 이 RPC가 돌려주는 공개 column만 기록 선택 계약으로 받는다.
-- 라벨 사진에서 읽은 줄은 `soolgyul_search_alcohol_catalog_by_label(text[], integer)`로 찾는다. 모든 낱말이 들어 있는 상품이 없을 때, 접은 이름이 줄 전체를 한 덩어리로 거의 담고 있는(trigram 낱말 유사도 0.55 이상) 상품을 먼저, 낱말별 유사 상품을 그 뒤에 돌려준다. 한두 글자 틀리게 읽힌 이름과 띄어쓰기가 다른 이름을 찾기 위한 것이고, 손으로 친 이름 검색에는 쓰지 않는다.
+- 라벨 사진에서 읽은 줄은 `soolgyul_search_alcohol_catalog_by_label(text[], integer)`로 찾는다(`label-find` 함수가 service role로, 그 행을 `Drink`로 주는 `soolgyul_find_label_line_drinks`를 부른다). 모든 낱말이 들어 있는 상품이 없을 때, 접은 이름이 줄 전체를 한 덩어리로 거의 담고 있는(trigram 낱말 유사도 0.55 이상) 상품을 먼저, 낱말별 유사 상품을 그 뒤에 돌려준다. 한두 글자 틀리게 읽힌 이름과 띄어쓰기가 다른 이름을 찾기 위한 것이고, 손으로 친 이름 검색에는 쓰지 않는다. 각 행은 목록에 그리는 값과 함께 `label_facts`를 준다: 라벨에 적히는 사실(빈티지, 숙성 연수, 품종 key, 산지와 그 위 산지들의 이름, 생산자 이름, 알려진 상품과 기본 병 여부)이고, `label-find`가 라벨에서 읽은 글자와 맞춰 후보를 가린다.
 
 ## 술결카드 저장 구조
 
@@ -170,12 +175,11 @@
 - 모든 개인 table은 RLS를 쓴다. `soolgyul_account_active(user_id)`가 활성 계정인지 확인한다.
 - 권한은 명시적 grant만 쓴다. `postgres`의 기본 권한에서 `anon`·`authenticated`를 제거했고, client가 호출하는 RPC와 정책·제약에서 실행되는 검증 함수만 허용한다. 새 함수와 table은 필요한 역할에 직접 grant해야 노출된다.
 - 회원 record, answer, 공개 result는 활성 owner만 읽는다. private semantic snapshot은 client가 직접 읽지 않는다.
-- `user_liked_drink_cards`는 본인의 삭제되지 않은 record만 추가·조회한다. update, anon 접근, 공개 반응 수, 타인 카드 관계는 허용하지 않는다.
 - 검수된 published catalog projection만 비로그인 공개 읽기를 허용한다. 미공개 상품·media·tasting은 service-only다.
-- 검색 RPC `soolgyul_search_catalog`와 `soolgyul_search_alcohol_catalog`는 `search_path`를 고정한 `SECURITY DEFINER` 함수다. active·published 상품만 고정 SQL로 골라 공개 column(ID, 이름, 주종, style과 그 한글 이름, ABV, 사진 경로, 국가, 산지 한글 이름)만 반환한다. `PUBLIC` execute는 회수하고 `anon`·`authenticated`·`service_role`에만 허용한다.
-- 서비스 이미지는 공개 버킷 `alcohol-product-images`의 `{category_key}/{상품ID}.webp`에 둔다. 버킷은 코드에 고정하고 `catalog_media_assets.media_path`가 파일 경로를 연결한다. 상품당 하나이며 원본·썸네일을 따로 만들지 않는다. 전용 이미지가 없는 상품은 앱의 주종 기본 이미지를 쓴다.
+- 검색 RPC `soolgyul_search_catalog`와 `soolgyul_search_alcohol_catalog`는 `search_path`를 고정한 `SECURITY DEFINER` 함수다. active·published 상품만 고정 SQL로 골라 공개 값(ID, 이름, 주종, style과 그 한글 이름, ABV, 사진, 국가, 산지 한글 이름)만 반환한다. 앱이 받는 상품은 모두 `soolgyul_drink_json`이 만든 계약의 `Drink`이고, 기록 질문이 쓰는 분류(`category`)와 서버 주소 기준 사진 URL을 서버가 정한다. `PUBLIC` execute는 회수한다.
+- 서비스 이미지는 공개 버킷 `alcohol-product-images`의 `{category_key}/{상품ID}.webp`에 둔다. 버킷은 서버 코드(`soolgyul_catalog_photo_url`)에 고정하고 `catalog_media_assets.media_path`가 파일 경로를 연결한다. 상품당 하나이며 원본·썸네일을 따로 만들지 않는다. 전용 이미지가 없는 상품은 앱의 주종 기본 이미지를 쓴다.
 - `soolgyul-private` Storage bucket은 비공개이며 문의 첨부 사진을 둔다. object path 첫 segment가 owner UUID이며 활성 owner의 read/insert/update/delete만 허용한다.
-- 게시글 사진은 공개 버킷 `soolgyul-editorial`에 두고, 쓰기는 관리자 role(admin·editor)만 할 수 있다.
+- 게시글 사진은 공개 버킷 `soolgyul-editorial`에 두고, client policy 없이 `admin-article-photos`가 관리자 role(admin·editor)이 고칠 수 있는 글에만 서명된 업로드를 준다.
 - 카탈로그 수집 원문, 출처, 추정 여부와 DB에서 걷어낸 행·컬럼은 serving DB가 아니라 비공개 버킷 `soolgyul-catalog-snapshots`의 `catalog-archive/latest/`에만 보관한다. 다시 수집할 수 없는 자료이므로 지우지 않고, client policy 없이 service role로만 읽는다.
 - service-role 작업은 client policy와 분리하며 service key를 앱이나 evidence에 넣지 않는다.
 - Security Advisor의 공개 view `security_definer_view` ERROR와 함수 mutable `search_path` WARN은 허용하지 않는다. service-only table의 `RLS enabled, no policy` WARN은 의도된 deny-by-default이므로 없애려고 client read policy나 raw column grant를 추가하지 않는다.
@@ -185,12 +189,12 @@
 - 첫 접수 후 30일이 지난 미귀속 비회원 기록·답변·카드·시도 행은 매시간 도는 pg_cron 작업 `soolgyul-anonymous-retention`이 삭제한다. 그 안에 앱에서 로그인한 계정이 전환 티켓으로 가져가면 회원 기록이 된다.
 - 기록은 Storage object를 갖지 않으므로 Storage 정리는 없다. 집계 table은 만들지 않는다.
 
-## 탈퇴와 30일 보존
+## 탈퇴와 7일 보존
 
 1. 탈퇴 요청·복구는 소유자 RPC로 `users`의 현재 상태만 갱신하며 별도 탈퇴 이력 table은 없다.
 2. 요청 즉시 앱 로그인/조회, 추천·개인화·분석 사용을 차단한다.
-3. 30일 동안 삭제 대기 상태로 보관하고 그 안에 복구할 수 있다.
-4. 기간이 끝나면 `retained_drink_records`에 출생연도 5년 구간·동의한 성별·제품·고른 답·카드 해석만 별도 보존한다. 원본 회원/기록 ID, 세션 증명, 메모와 자유문장은 옮기지 않고 구조적인 이름·사진 연결도 제거한 익명정보다. 같은 단계에서 그 계정의 `drink_discovery_events`도 계정 연결을 끊는다. 회원이 카드를 직접 지울 때도 같은 방식으로 그 기록 하나를 바로 옮기고 원본을 삭제한다.
+3. 7일 동안 삭제 대기 상태로 보관하고 그 안에 복구할 수 있다.
+4. 기간이 끝나면 `retained_drink_records`에 출생연도 5년 구간·동의한 성별·제품·고른 답·카드 해석·구입 가격만 별도 보존한다. 원본 회원/기록 ID, 세션 증명, 메모와 자유문장은 옮기지 않고 구조적인 이름·사진 연결도 제거한 익명정보다. 같은 단계에서 그 계정의 `drink_discovery_events`도 계정 연결을 끊는다. 회원이 카드를 직접 지울 때도 같은 방식으로 그 기록 하나를 바로 옮기고 원본을 삭제한다.
 5. Storage 삭제 확인 후 보존과 서비스 기록 제거를 원자적으로 수행하고 계정을 `purged`로 잠근다. 이후 Auth Admin 삭제가 계정·연락처·관계를 최종 제거한다. 외부 삭제가 실패하면 재시도하며 보존 자료를 중복 생성하지 않는다.
 6. `account-deletion`은 Auth 서버로 요청자를 확인하고 신선한 소셜 증명의 소유자를 검증한 뒤 연결을 해제한다. 토큰은 저장하지 않고 재로그인 시 해제 표시를 무효화한다. `account-retention-purge`는 전용 예약 비밀값으로만 호출되며, 기한이 지난 계정은 대기 중 재로그인으로 해제 표시가 무효화됐더라도 모두 처리한다.
 7. 탈퇴 요청 전에 보존 범위와 복구 불가를 고지한다.

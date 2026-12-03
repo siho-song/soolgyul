@@ -22,6 +22,7 @@ Project rules for the coding agent (Claude Code). Rules tagged `CRITICAL` outran
 - CRITICAL: `main` and `dev` take no direct commits or pushes. Work happens on a feature branch cut from `dev` and lands in `dev` by PR (`gh pr create --base dev`). `dev` → `main` is a release PR that the user opens and merges; the agent never opens, merges or pushes to `main`, and `dev` is never deleted. (`tools/hooks/git_guard.sh`)
 - CRITICAL: Never commit `.env` files, credentials, signing keys, or service-role secrets. (`tools/hooks/secret_guard.sh`)
 - CRITICAL: Remote Supabase (database writes, Storage, Edge Function deploys, live migrations) is touched only when the user asks for it in the current conversation. Catalog, migration and function work ends locally with verification; applying it live is a separate request, never the next step of the local workflow. Remote reads are fine. The user opens remote writes for one turn by writing `#live` in the prompt; the next prompt without it closes them again. (`tools/hooks/live_guard.sh`)
+- A PR merged into `dev` leaves nothing behind: its worktree and local branch are removed in the same turn, and GitHub deletes the remote branch on merge. A worktree made without a branch (before/after comparison, mockup, device build) is removed when its task ends. (`tools/hooks/merge_cleanup.sh`)
 - Use conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`). Keep commits atomic by responsibility and change type. Commit and push only when the user asks.
 - Prefer the simplest implementation that meets the approved requirements. Use descriptive names; avoid unnecessary abstractions, layers, and speculative extensibility.
 - Split code into small, cohesive functions and modules by responsibility. Do not fragment straightforward logic into one-use wrappers.
@@ -29,7 +30,7 @@ Project rules for the coding agent (Claude Code). Rules tagged `CRITICAL` outran
 ## Data Work
 
 - The local catalog DB `manual-import/fill-work/rows.sqlite3` is the working copy and wins over live. Read catalog data there first.
-- Never estimate a value that can be collected (ABV, sensory levels, prices). A product whose fact or photo cannot be found stays empty.
+- Never estimate a fact that can be collected (ABV, grapes, region, process, prices). A product whose fact or photo cannot be found stays empty. Sensory levels (1–5) are the one exception: an empty level may be filled with the middle value of bottles of the same sub-kind, grape and region, marked as a kind estimate (source grade 4).
 - LLM batch work over many rows (classification, text generation, review) runs in subagents, never through an API script.
 
 ## Subagents
@@ -55,7 +56,7 @@ Project rules for the coding agent (Claude Code). Rules tagged `CRITICAL` outran
 
 ## Working Files (manual-import/fill-work)
 
-- Collected data and the basis of every filled value are kept; they cannot be collected again.
+- Collected values are kept; they cannot be collected again. Source names and URLs are not kept: a sensory level records only whether it was read for the bottle (1) or copied from its kind (4).
 - Back up the local DB only through `tools/catalog/backup_local_db.sh "note"`. It keeps the newest 7 backups plus one `--pin` (the state right before the last live sync) and deletes the rest. Never copy `rows.sqlite3` by hand.
 - One job, one folder under `manual-import/fill-work/collect/`, named `YYYY-MM-DD_slug`. Inside: `brief.md`, inputs, `out_N.jsonl`, the apply script and its log. No loose files at the `fill-work` root besides `rows.sqlite3`, `merge-map.csv`.
 
@@ -71,3 +72,15 @@ flutter test
 pytest -q
 deno test --allow-read --allow-env supabase/functions/_tests
 ```
+
+## Skill routing
+
+When the user's request matches an available skill, invoke it via the Skill tool. Route only to skills in the session's available-skills list; answer directly for quick questions or small scoped edits.
+
+Key routing rules:
+- Product ideas/brainstorming → invoke /office-hours
+- QA/testing site behavior → invoke /qa
+- Code review/diff check → invoke /review
+- Ship/deploy/PR → invoke /ship
+
+Do not suggest or auto-invoke other gstack skills: they run when the user types them, or when a running skill hands off to them (`gstack-config set proactive all` routes every skill).

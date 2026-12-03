@@ -1,17 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/errors/error_report.dart';
 import '../design/app_theme.dart';
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_paper.dart';
+import '../widgets/app_splash.dart';
+import '../widgets/failure_words.dart';
 
 /// Gets the app ready and then shows it. Whatever [start] needs (the server
 /// client, the phone's secure storage, a login SDK) can fail or be refused
 /// on a given phone; the member is then told and can try again, where the
 /// launch screen used to stay for good.
+///
+/// With [splash] the brand comes in on the 한지 meanwhile, and the app
+/// opens only once it has been shown ([AppSplash.shown]).
 class AppStart extends StatefulWidget {
-  const AppStart({required this.start, super.key});
+  const AppStart({required this.start, this.splash = false, super.key});
+
+  final bool splash;
 
   /// Prepares everything and gives the app. Runs again on a retry, so each
   /// step must stand being run twice.
@@ -23,7 +32,9 @@ class AppStart extends StatefulWidget {
 
 class _AppStartState extends State<AppStart> {
   Widget? _app;
-  bool _failed = false;
+
+  /// What the start failed with; null while it has not.
+  Object? _failure;
 
   @override
   void initState() {
@@ -31,31 +42,48 @@ class _AppStartState extends State<AppStart> {
     _run();
   }
 
+  /// Done once the brand has been shown; done at once without it.
+  late final Future<void> _splashShown = widget.splash
+      ? Future<void>.delayed(AppSplash.shown)
+      : Future<void>.value();
+
   Future<void> _run() async {
     try {
       final app = await widget.start();
+      await _splashShown;
       if (mounted) setState(() => _app = app);
     } catch (error, stack) {
       reportError(error, stack, where: 'start');
-      if (mounted) setState(() => _failed = true);
+      if (mounted) setState(() => _failure = error);
     }
   }
 
   void _retry() {
-    setState(() => _failed = false);
+    setState(() => _failure = null);
     _run();
   }
 
   @override
   Widget build(BuildContext context) {
-    final app = _app;
-    if (app != null) return app;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: appStatusBarStyle,
+      child: _app ?? _startScreen(),
+    );
+  }
+
+  Widget _startScreen() {
+    final failure = _failure;
+    final words = failureWords(
+      failure,
+      title: '앱을 시작하지 못했어요',
+      description: '다시 시도해 주세요.',
+    );
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: fixedTextScale,
       home: Scaffold(
-        body: _failed
+        body: failure != null
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.xl),
@@ -63,13 +91,13 @@ class _AppStartState extends State<AppStart> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '앱을 시작하지 못했어요',
+                        words.title,
                         style: AppTextStyles.sectionTitle,
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        '네트워크 연결을 확인한 뒤 다시 시도해 주세요.',
+                        words.description!,
                         style: AppTextStyles.body,
                         textAlign: TextAlign.center,
                       ),
@@ -84,6 +112,8 @@ class _AppStartState extends State<AppStart> {
                 ),
               )
             // The app's own loading screen follows within a moment.
+            : widget.splash
+            ? const AppPaper(child: AppSplash())
             : const SizedBox.expand(),
       ),
     );

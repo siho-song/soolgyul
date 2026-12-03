@@ -1,0 +1,1037 @@
+{
+ "key": "sake", "ko": "사케", "en": "Sake",
+ "abv": {"bounds": [10, 14, 17, 19], "range": [13.0, 16.5], "bounds_from": "보통 15~16%, 원주(겐슈) 17~20%, 저알코올 8~13%, 법정 22% 미만 — Sake Times"},
+ "kinds": [
+  {
+   "key": "junmai", "ko": "준마이", "en": "Junmai", "label": "純米",
+   "find": ["준마이슈", "junmai-shu", "도쿠베츠 준마이", "Tokubetsu junmai", "특별 준마이", "tokubetsu junmai-shu"],
+   "on_labels": ["Junmai", "Junmai-shu", "純米酒", "純米", "Tokubetsu Junmai", "特別純米酒", "特別純米", "준마이", "준마이슈", "토쿠베츠준마이슈", "토쿠베츠 준마이"],
+   "summary": "쌀·쌀누룩·물만으로 빚고 양조 알코올을 넣지 않아서 쌀맛과 감칠맛이 또렷한 사케예요", "abv": {"range": [13.0, 17.0]},
+   "taste": {"sweetness": "mid", "acidity": "high", "umami": 4, "body": "mid", "finish_length": "mid", "finish_character": "mid"},
+   "aroma_strength": "mid", "aromas": {"material": ["rice"], "nuruk": ["cereal"]},
+   "aromas_usually": {
+    "fermentation": {"from": "찐 쌀의 전분을 당으로 바꾸는 누룩곰팡이와 효모가 함께 발효하며 생기는"},
+    "melon": {"from": "쌀 겉부분을 깎아 내고 낮은 온도에서 천천히 발효할 때 효모가 만들어 내는"},
+    "apple": {"from": "찐 쌀과 쌀누룩을 낮은 온도에서 천천히 발효할 때 효모가 피워 올리는"}, "pear": {"from": "찐 쌀을 낮은 온도에서 천천히 발효할 때 효모가 만들어 내는"},
+    "banana": {"from": "쌀과 쌀누룩을 낮은 온도에서 발효할 때 효모가 만들어 내는"}, "floral": {"from": "찐 쌀을 차갑게 천천히 발효할 때 효모가 화사하게 피워 올리는"},
+    "grape": {"from": "쌀누룩과 효모가 낮은 온도에서 천천히 발효하며 만들어 내는"}, "green_apple": {"from": "찐 쌀을 차갑게 발효할 때 효모가 맑고 상큼하게 피워 올리는"},
+    "peach": {"from": "찐 쌀을 낮은 온도에서 천천히 발효할 때 효모가 달큰하게 피워 올리는"}, "nuruk": {"from": "쌀에 피운 누룩곰팡이(코지)가 전분을 당으로 바꾸며 남긴 구수한"},
+    "savory": {"from": "쌀 단백질에서 우러난 구수한 감칠맛 기운이 누룩·효모 발효를 거치며 깊어진"}
+   },
+   "styles": [
+    {
+     "key": "niigata_sake", "ko": "니가타 사케",
+     "summary": "일본 니가타현에서 눈 녹은 부드러운 물과 긴 겨울의 저온 발효로 빚는 사케예요. 발효 후 남는 당분이 적고 잡미 없이 깔끔하게 떨어지는 드라이한 맛으로 알려져 있어요.",
+     "place": "jp_niigata", "find": ["niigata", "니가타", "新潟"], "grapes": [], "making": [],
+     "taste": {"sweetness": 1, "acidity": 2, "umami": 2, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "nada_sake", "ko": "나다 사케",
+     "summary": "일본 효고현 나다에서 미네랄이 많은 경수 미야미즈로 빚는 사케예요. 발효가 힘차서 당분이 깔끔하게 다 발효되며, 산미와 감칠맛이 묵직하고 단단한 드라이 사케로 알려져 있어요.",
+     "place": "jp_hyogo", "find": ["nada", "나다", "灘"], "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "acidity": 4, "umami": 5, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "fushimi_sake", "ko": "후시미 사케",
+     "summary": "일본 교토 후시미에서 미네랄이 적은 부드러운 물 후시미즈로 빚는 사케예요. 나다보다 발효가 완만해 산미가 부드럽고 단맛이 은은한 '여자의 술'로 불려요",
+     "place": "jp_kyoto", "find": ["fushimi", "후시미", "伏見"], "grapes": [], "making": [],
+     "taste": {"sweetness": 4, "acidity": 2, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "yamagata_sake", "ko": "야마가타 사케",
+     "summary": "일본 야마가타현에서 현이 개발한 효모와 설국의 저온 환경으로 빚는 사케예요. 멜론·배 같은 과일 향이 풍부한 긴조 사케가 많아요",
+     "place": "jp_yamagata", "find": ["yamagata", "야마가타", "山形"], "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "acidity": 3, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "hiroshima_sake", "ko": "히로시마 사케",
+     "summary": "일본 히로시마현에서 미네랄이 적은 부드러운 물로 발효하는 방법을 처음 개발한 곳의 사케예요. 누룩을 깊이 번식시켜 부드럽고 깊은 감칠맛을 끌어내요",
+     "place": "jp_hiroshima", "find": ["hiroshima", "히로시마", "広島"], "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "acidity": 3, "umami": 4, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "miyagi_sake", "ko": "미야기 탄레이 카라구치",
+     "summary": "미네랄이 적은 부드러운 물과 한랭한 기후, 미야기 효모가 어우러져 향이 과하지 않고 식사와 잘 어울리는 깔끔하고 드라이한 맛을 내요.",
+     "place": "jp_miyagi", "grapes": [], "making": [],
+     "taste": {"sweetness": 2, "acidity": 2, "umami": 2, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "nagano_sake", "ko": "신슈 스타일 (고원 청량감)",
+     "summary": "높은 해발고도의 맑은 물과 서늘한 기후, 미야마니시키 쌀로 빚어 투명하고 상쾌한 산미와 깔끔한 목넘김이 특징이에요.",
+     "place": "jp_nagano", "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "acidity": 3, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "saga_sake", "ko": "사가현 농순 아마구치",
+     "summary": "일본 규슈 특유의 온난한 기후와 달큰한 음식 문화에 맞춰 쌀의 단맛과 진한 감칠맛이 부드럽고 풍성하게 퍼지는 스타일이 많아요.",
+     "place": "jp_saga", "grapes": [], "making": [],
+     "taste": {"sweetness": 4, "acidity": 3, "umami": 4, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "akita_sake", "ko": "아키타류 한조(寒造)",
+     "summary": "쿄카이 6호 효모의 본고장이자 미네랄이 적은 부드러운 물을 이용한 장기 저온 발효 덕분에 부드럽고 섬세한 감칠맛과 고운 산미가 어우러져요.",
+     "place": "jp_akita", "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "acidity": 3, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "fukuoka_sake", "ko": "지쿠고 스타일",
+     "summary": "현 자체 생산량이 많은 야마다니시키와 미네랄이 적은 부드러운 물을 바탕으로, 부드러운 단맛과 풍성한 감칠맛을 지닌 사케가 중심이에요.",
+     "place": "jp_fukuoka", "grapes": [], "making": [],
+     "taste": {"sweetness": 4, "acidity": 2, "umami": 4, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "nara_sake", "ko": "보다이모토 발상지·나라 전통",
+     "summary": "일본 청주 발상지로 꼽히는 나라현에서 자연 유산균을 먼저 배양해 발효하는 고전 제법(보다이모토)으로 빚어 깊은 감칠맛과 생기 있는 산미를 보여줘요.",
+     "place": "jp_nara", "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "acidity": 4, "umami": 4, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "fukui_sake", "ko": "에치젠 스타일",
+     "summary": "미네랄이 극히 적은 아주 부드러운 물로 천천히 저온 발효해 맑고 부드러운 목넘김과 절제된 감칠맛, 깔끔한 뒷맛을 내는 후쿠이현 사케가 많아요.",
+     "place": "jp_fukui", "grapes": [], "making": [],
+     "taste": {"sweetness": 2, "acidity": 2, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "iwate_sake", "ko": "난부 토지(南部杜氏) 스타일",
+     "summary": "일본 최대 양조 장인 집단(난부 토지)의 정교한 저온 발효 기술로 엄동설한의 추위 속에서 빚어, 향이 은은하고 쌀의 깊은 감칠맛이 부드럽게 이어져요.",
+     "place": "jp_iwate", "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "acidity": 3, "umami": 4, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "gifu_sake", "ko": "히다·미노 스타일",
+     "summary": "북부 히다 산간의 맑은 물과 히다호마레 쌀로 빚는 담백한 술부터 남부 미노 평원의 감칠맛 있는 술까지 지형에 따라 나뉘어요.",
+     "place": "jp_gifu", "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "acidity": 3, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "kochi_sake", "ko": "도사 탄레이 카라구치",
+     "summary": "고치현의 해산물 요리와 어울리도록 날카롭고 드라이하게 빚는 스타일과 파인애플처럼 화사한 과일 향을 내는 고치현 특산 효모(CEL-24)가 특징이에요.",
+     "place": "jp_kochi", "grapes": [], "making": [],
+     "taste": {"sweetness": 1, "acidity": 3, "umami": 2, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "shizuoka_sake", "ko": "시즈오카 긴조",
+     "summary": "시즈오카 효모(HD-1)와 미네랄이 적은 부드러운 물을 사용해 멜론·바나나 같은 은은한 과일 향과 둥글고 투명한 목넘김을 내는 긴조가 대표적이에요.",
+     "place": "jp_shizuoka", "grapes": [], "making": [],
+     "taste": {"sweetness": 2, "acidity": 2, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "hokkaido_sake", "ko": "홋카이도 탄레이 카라구치",
+     "summary": "혹독한 추위 속에서 깅푸·스이세이 등 지역 사케 전용 쌀을 저온 발효해, 맑고 서늘하며 신선한 해산물에 어울리는 깔끔하고 드라이한 맛을 내요.",
+     "place": "jp_hokkaido", "grapes": [], "making": [],
+     "taste": {"sweetness": 2, "acidity": 2, "umami": 2, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "ishikawa_sake", "ko": "노토 토지(能登杜氏) 스타일 (농순)",
+     "summary": "이시카와현 양조 장인들의 묵직하고 힘 있는 발효 기술을 바탕으로, 햐쿠만고쿠노시로 같은 지역 쌀의 풍미와 짙은 감칠맛을 진하고 두텁게 끌어내요.",
+     "place": "jp_ishikawa", "grapes": [], "making": [],
+     "taste": {"sweetness": 3, "acidity": 3, "umami": 5, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    },
+    {
+     "key": "toyama_sake", "ko": "엣추(도야마) 탄레이 스타일",
+     "summary": "북알프스의 맑은 눈 녹은 물로 빚어 투명하고 깨끗한 끝맛과 은은한 감칠맛이 도야마 해산물 요리와 잘 어우러져요.",
+     "place": "jp_toyama", "grapes": [], "making": [],
+     "taste": {"sweetness": 2, "acidity": 2, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
+     "aromas": {}
+    }
+   ],
+   "why": "양조알코올 없이 쌀·누룩·물만으로 빚고 쌀을 과하게 깎지 않아, 쌀 본연의 구수한 감칠맛과 탄탄한 산미, 둥근 바디감이 잘 살아나요.",
+   "aromas_how": {"material": "{술}의 주원료인 찐 쌀과 누룩이 발효되며 배어 나오는 구수한"}
+  },
+  {
+   "key": "ginjo", "ko": "긴조", "en": "Ginjo", "label": "吟醸", "find": ["긴죠", "ginjo-shu"],
+   "on_labels": ["Ginjo", "Ginjo-shu", "吟醸酒", "吟醸", "긴조", "긴죠", "긴죠슈"],
+   "summary": "쌀 겉을 40% 이상 깎아 낸 많이 깎아 낸 쌀의 맑은 속살로 낮은 온도에서 천천히 발효하고, 마지막에 양조 알코올을 조금 더하는 사케예요. 이렇게 빚으면 효모가 멜론·사과 같은 과일 풍미를 많이 만들고, 더한 알코올이 그 향을 끌어내 가볍고 깔끔하게 마셔져요",
+   "abv": {"range": [14.5, 17.0]},
+   "taste": {"sweetness": "mid", "acidity": "low", "umami": 2, "body": "low", "finish_length": "low", "finish_character": "low"},
+   "aroma_strength": "mid",
+   "aromas": {"yeast": ["melon", "pear", "green_apple", "banana", "peach"]},
+   "aromas_how": {"yeast": "쌀 겉부분을 깎아 내고 낮은 온도에서 천천히 발효하는 {술}에서 효모가 빚어낸 화사한"},
+   "aromas_usually": {
+    "rice": {"from": "겉부분을 40% 이상 깎아 낸 맑은 속살 쌀과 쌀누룩이 천천히 발효되며 우러나는"}
+   },
+   "styles": [],
+   "why": "쌀을 40% 이상 정미하고 소량의 양조알코올을 더해 향을 살렸기 때문에, 가볍고 산뜻한 바디감 속에 화사한 과일 아로마가 깔끔하게 드러나요."
+  },
+  {
+   "key": "daiginjo", "ko": "다이긴조", "en": "Daiginjo", "label": "大吟醸", "find": ["다이긴죠", "daiginjo-shu"],
+   "on_labels": ["Daiginjo", "Daiginjo-shu", "大吟醸酒", "大吟醸", "다이긴조", "다이긴죠", "다이긴죠슈"],
+   "summary": "쌀 겉부분을 절반 넘게 깎아 내고 낮은 온도에서 천천히 발효한 뒤 양조 알코올을 조금 더한 사케예요. 잡맛을 내는 겉부분이 없고 효모가 과일 풍미를 많이 만들어서, 향이 화려하고 맛이 깨끗해요",
+   "abv": {"range": [15.0, 17.0]},
+   "taste": {"sweetness": "mid", "acidity": "low", "umami": 2, "body": "low", "finish_length": "mid", "finish_character": "low"},
+   "aroma_strength": "mid",
+   "aromas": {"yeast": ["melon", "pear", "floral", "green_apple", "peach", "banana"]},
+   "aromas_how": {"yeast": "쌀 겉부분을 깎아 내고 낮은 온도에서 천천히 발효하는 {술}에서 효모가 빚어낸 화사한"},
+   "aromas_usually": {
+    "rice": {"from": "겉부분을 절반 이상 깎아 낸 쌀의 속살과 누룩이 낮은 온도에서 발효되며 우러나는 맑은"}
+   },
+   "styles": [],
+   "why": "쌀을 50% 이상 깎아낸 원액에 소량의 양조알코올을 더해 향기 성분을 끌어올렸기 때문에, 매우 가볍고 투명한 목넘김과 화려한 과일 향이 특징이에요."
+  },
+  {
+   "key": "junmai_ginjo", "ko": "준마이 긴조", "en": "Junmai ginjo", "label": "純米吟醸", "find": ["준마이긴조", "junmai ginjo-shu"],
+   "on_labels": ["Junmai Ginjo", "Junmai Ginjo-shu", "純米吟醸酒", "純米吟醸", "준마이 긴죠", "준마이긴죠", "준마이긴조", "준마이긴죠슈"],
+   "summary": "쌀을 40% 이상 깎아 내고 양조 알코올을 더하지 않은 채 낮은 온도에서 천천히 발효한 사케예요. 그렇게 발효하면 효모가 과일 풍미를 많이 만들고, 알코올을 더하지 않아 쌀의 감칠맛도 함께 남아요",
+   "abv": {"range": [14.0, 16.0]},
+   "taste": {"sweetness": "mid", "acidity": "mid", "umami": 3, "body": "low", "finish_length": "mid", "finish_character": "low"},
+   "aroma_strength": "mid",
+   "aromas": {"yeast": ["melon", "pear", "green_apple", "banana", "peach", "pineapple"], "material": ["rice"]},
+   "aromas_how": {"yeast": "쌀 겉부분을 깎아 내고 낮은 온도에서 천천히 발효하는 {술}에서 효모가 빚어낸 화사한"},
+   "aromas_usually": {
+    "rice": {"from": "겉부분을 40% 이상 깎아 낸 쌀과 쌀누룩만으로 천천히 발효해 우러나는 순수하고 구수한"},
+    "floral": {"from": "쌀 겉부분을 40% 이상 깎아 내고 낮은 온도에서 천천히 발효할 때 효모가 피워 올리는"},
+    "fermentation": {"from": "쌀누룩곰팡이와 효모가 낮은 온도에서 천천히 함께 발효하며 생기는"},
+    "grape": {"from": "깎아 낸 쌀을 낮은 온도에서 천천히 발효할 때 효모가 만들어 내는 상큼한"},
+    "cereal": {"from": "양조 알코올 없이 찐 쌀과 쌀누룩만으로 천천히 발효하며 우러나는"},
+    "ginjo_aroma": {"from": "쌀 겉부분을 40% 이상 깎아 내고 낮은 온도에서 천천히 발효할 때 효모가 만들어 내는"}
+   },
+   "styles": [],
+   "why": "쌀을 40% 이상 깎아내고 저온에서 천천히 발효시켜, 깔끔하고 가벼운 목넘김 속에 사과·멜론 같은 화사한 긴조 향이 은은하게 피어나요."
+  },
+  {
+   "key": "junmai_daiginjo", "ko": "준마이 다이긴조", "en": "Junmai daiginjo", "label": "純米大吟醸", "find": ["준마이다이긴조", "junmai daiginjo-shu"],
+   "on_labels": ["Junmai Daiginjo", "Junmai Daiginjo-shu", "純米大吟醸酒", "純米大吟醸", "준마이 다이긴죠", "준마이다이긴죠", "준마이다이긴조"],
+   "summary": "쌀 겉부분을 절반 이상 깎아 내고 양조 알코올 없이 쌀·누룩·물만으로 빚는 사케예요. 잡맛을 내는 겉부분을 덜어 내고 낮은 온도에서 천천히 발효해서, 효모가 만든 과일 향이 또렷하고 맛이 깨끗해요",
+   "abv": {"range": [14.0, 16.0]},
+   "taste": {"sweetness": "mid", "acidity": "low", "umami": 2, "body": "low", "finish_length": "mid", "finish_character": "low"},
+   "aroma_strength": "mid",
+   "aromas": {"yeast": ["melon", "pear", "acacia", "white_flower", "peach", "green_apple", "pineapple", "lychee"]},
+   "aromas_how": {"yeast": "쌀 겉부분을 깎아 내고 낮은 온도에서 천천히 발효하는 {술}에서 효모가 빚어낸 화사한"},
+   "aromas_usually": {
+    "rice": {"from": "겉부분을 절반 이상 깎아 낸 쌀과 쌀누룩만으로 천천히 발효해 우러나는 순수하고 맑은"},
+    "grape": {"from": "겉부분을 절반 이상 깎아 낸 쌀을 낮은 온도에서 천천히 발효할 때 효모가 피워 올리는"},
+    "banana": {"from": "절반 이상 깎아 낸 쌀을 낮은 온도에서 천천히 발효할 때 효모가 만들어 내는"},
+    "fermentation": {"from": "쌀누룩과 효모가 낮은 온도에서 천천히 함께 발효하며 생기는"}, "cereal": {"from": "양조 알코올 없이 깎아 낸 쌀과 쌀누룩만으로 발효하며 우러나는 단정한"}
+   },
+   "styles": [],
+   "why": "쌀의 겉면을 50% 이상 정성껏 깎아내어 단백질과 지방 등 잡미 원인을 줄였기 때문에, 잡미 없이 맑고 가벼운 바디감과 화사한 과일 향이 돋보여요."
+  },
+  {
+   "key": "honjozo", "ko": "혼조조", "en": "Honjozo", "label": "本醸造",
+   "find": ["혼죠조", "honjozo-shu", "도쿠베츠 혼조조", "Tokubetsu honjozo", "특별 혼조조", "tokubetsu honjozo-shu"],
+   "on_labels": ["Honjozo", "Honjozo-shu", "本醸造酒", "本醸造", "Tokubetsu Honjozo", "特別本醸造酒", "特別本醸造", "혼죠조", "혼조조", "토쿠베츠 혼죠조"],
+   "summary": "쌀을 30% 이상 깎고 양조 알코올을 조금 더해 가볍고 깔끔하게 마시도록 만든 사케예요",
+   "abv": {"range": [14.0, 18.0]},
+   "taste": {"sweetness": "low", "acidity": "low", "umami": 3, "body": "low", "finish_length": "low", "finish_character": "low"},
+   "aroma_strength": "low", "aromas": {"material": ["rice"], "nuruk": ["cereal"]},
+   "aromas_usually": {
+    "rice": {"from": "겉부분을 30% 이상 깎아 낸 쌀과 쌀누룩이 발효되며 우러나는 깔끔하고 담백한"},
+    "cereal": {"from": "찐 쌀과 쌀누룩이 발효되며 우러나는 담백하고 구수한"}, "melon": {"from": "깎아 낸 쌀을 낮은 온도에서 발효할 때 효모가 만들어 내는"}
+   },
+   "styles": [],
+   "why": "쌀을 30% 이상 깎고 소량의 양조알코올을 더해 빚어, 끈적임 없이 가볍고 깔끔하게 떨어지는 드라이한 목넘김이 특징이에요."
+  },
+  {
+   "key": "futsushu", "ko": "후쓰슈", "en": "Futsushu", "label": "普通酒", "find": ["보통주", "ordinary sake"],
+   "on_labels": ["Futsushu", "普通酒", "上撰", "佳撰", "후쓰슈", "후츠우슈"],
+   "summary": "쌀 깎는 비율 같은 등급 규정을 따르지 않고 빚는 일반 사케예요. 양조 알코올이나 당을 더하는 제품이 많아서 가볍고 무난한 것부터 달큰한 것까지 맛의 폭이 넓어요",
+   "abv": {"range": [13.0, 16.0]},
+   "taste": {"sweetness": "low", "acidity": "mid", "umami": 3, "body": "mid", "finish_length": "mid", "finish_character": "low"},
+   "aroma_strength": "low", "aromas": {"material": ["rice"]},
+   "aromas_usually": {
+    "rice": {"from": "찐 쌀과 쌀누룩이 함께 발효되며 우러나는 구수한"},
+    "fermentation": {"from": "쌀누룩곰팡이와 효모가 함께 발효하는 과정에서 자연스럽게 생기는"},
+    "melon": {"from": "쌀과 쌀누룩을 발효할 때 효모가 만들어 내는"}, "cereal": {"from": "겉부분을 덜 깎은 쌀과 쌀누룩이 발효되며 우러나는 구수한"},
+    "banana": {"from": "쌀과 쌀누룩을 발효할 때 효모가 만들어 내는 부드러운"}, "pear": {"from": "쌀과 쌀누룩이 발효될 때 효모가 자연스럽게 만들어 내는"},
+    "apple": {"from": "쌀과 쌀누룩이 발효될 때 효모가 만들어 내는 상큼한"}
+   },
+   "styles": [],
+   "why": "특정명칭주 기준에 얽매이지 않고 일상 음용에 맞춰 빚은 사케로, 과한 향이나 무게감 없이 무난하고 편안한 밸런스를 보여줘요."
+  }
+ ],
+ "label_words": [
+  {
+   "key": "kijoshu", "ko": "기조슈", "label": "貴醸酒", "find": ["Kijoshu"],
+   "summary": "물 대신 사케를 넣어 빚은 술이에요. 처음부터 알코올이 있어 발효가 느려지고 당이 남아서, 보통 사케보다 맛이 진하고 달아요.",
+   "taste": {"sweetness": 5, "umami": 5, "body": 5, "finish_character": 5},
+   "aromas": {"unsaid": ["sweet_aromatic", "dried_fruit", "fermentation"]},
+   "why": "물 대신 사케로 빚어 당도와 감칠맛이 극도로 농축되어 꿀처럼 진하고 달콤한 여운이 길게 남아요."
+  },
+  {
+   "key": "seimaibuai", "ko": "정미보합", "label": "精米歩合", "find": ["Seimaibuai", "Rice Polishing Ratio"],
+   "summary": "쌀을 깎고 남은 부분의 비율을 적은 숫자예요. 숫자가 낮을수록 쌀을 많이 깎은 것이라 잡미가 적고 깔끔하며, 높을수록 쌀 본래의 감칠맛이 진해요.",
+   "taste": {},
+   "aromas": {"unsaid": ["ginjo_aroma", "fresh_fruit", "cereal"]}
+  },
+  {
+   "key": "jozo_alcohol", "ko": "양조 알코올", "label": "醸造アルコール", "find": ["Jozo Alcohol"],
+   "summary": "사케를 빚는 중에 넣기도 하는 알코올이에요. 향을 끌어올리고 뒷맛을 산뜻하고 깔끔하게 정리해요.",
+   "taste": {"finish_length": 2, "finish_character": 1}, "aromas": {"unsaid": ["floral", "fresh_fruit"]}
+  },
+  {
+   "key": "kyokai_yeast", "ko": "쿄카이 효모", "label": "きょうかい酵母",
+   "find": ["協会酵母", "쿄카이 0호", "협회 0호", "きょうかい0号", "協会0号", "kyokai 0", "kyokai no. 0"],
+   "summary": "일본양조협회가 양조장에 나눠 주는 효모에 붙인 번호예요. 번호마다 만들어 내는 풍미가 달라서 술의 향이 달라져요. 1801호는 과일 풍미를 많이 만들어 화사한 긴조향을 내는 효모예요.",
+   "taste": {},
+   "aromas": {"unsaid": ["ginjo_aroma", "fresh_fruit", "floral"]}
+  },
+  {
+   "key": "taruzake", "ko": "타루자케", "label": "樽酒", "find": ["Taruzake"],
+   "summary": "삼나무 통에 한동안 담아 두었던 사케예요. 통의 나무 향이 술에 배어 산뜻한 삼나무 향이 나요.",
+   "taste": {"finish_character": 4}, "aromas": {"unsaid": ["wood", "cedar"]}
+  },
+  {
+   "key": "chokarakuchi", "ko": "초카라구치", "label": "超辛口",
+   "find": ["쵸카라구치", "초카라쿠치", "쵸카라쿠치", "오카라구치", "大辛口", "Chokarakuchi", "Cho Karakuchi", "Super Dry", "Extra Dry", "다이카라구치", "오오카라구치", "게키카라구치", "게키카라쿠치", "초가라구치", "쥰마이쵸카라구치"],
+   "summary": "카라구치보다 더 드라이하다는 표기예요. 단맛이 거의 없고 끝이 깔끔하게 끊어져요. 오카라구치(大辛口)라고도 적어요.",
+   "taste": {"sweetness": 1, "finish_character": 1}, "aromas": {},
+   "why": "잔당을 극한까지 발효시켜 단맛이 거의 없고 드라이하며, 삼킨 뒤 아주 개운하고 날카롭게 끊어져요."
+  },
+  {
+   "key": "karakuchi", "ko": "카라구치", "label": "辛口",
+   "find": ["카라쿠치", "Karakuchi", "호준카라쿠치", "호준카라구치", "본격카라구치", "센레츠카라구치", "가라구치", "카라쿠치긴죠", "카라구치킷도"],
+   "summary": "단맛이 적은 드라이한 사케라는 표기예요. 사케의 당도를 나타내는 기준(일본주도)에서 플러스 쪽으로 갈수록 당분을 끝까지 발효해 깔끔하고 드라이한 카라구치라고 불러요.",
+   "taste": {"sweetness": 2, "finish_character": 2}, "aromas": {}, "why": "단맛이 절제된 드라이한 스타일로, 입안을 깔끔하게 씻어 주며 산뜻하게 마무리돼요."
+  },
+  {
+   "key": "amakuchi", "ko": "아마구치", "label": "甘口", "find": ["아마쿠치", "Amakuchi"],
+   "summary": "단맛이 느껴지는 사케라는 표기예요. 사케의 당도를 나타내는 기준(일본주도)에서 마이너스 쪽으로 갈수록 당분이 많이 남아 달콤한 아마구치라고 불러요.",
+   "taste": {"sweetness": 4, "finish_character": 4}, "aromas": {}, "why": "쌀에서 우러난 부드러운 단맛과 감칠맛이 풍부해 삼킨 뒤에도 달콤한 여운이 입안에 남아요."
+  }
+ ],
+ "making": {
+  "ingredients": [
+   {
+    "key": "grain", "ko": "곡물", "en": "Grain", "find": ["곡류"],
+    "items": [
+     {
+      "key": "rice", "ko": "쌀", "en": "Rice", "find": ["미곡"],
+      "summary": "우리 술과 사케의 기본 원료예요. 라벨의 '쌀'은 보통 멥쌀을 가리키고, 멥쌀로 빚은 술은 찹쌀로 빚은 술보다 단맛이 적고 담백해요.",
+      "taste": {"umami": 4, "body": 3}, "aromas": {"material": ["cereal", "sweet_aromatic"]}, "given": true
+     },
+     {
+      "key": "rice_omachi", "ko": "오마치 쌀", "en": "Omachi rice", "find": ["오마치", "Omachi"],
+      "summary": "일본 오카야마현에서 재배되는 오래된 사케 양조용 쌀 품종이에요. 둥글고 풍부한 감칠맛과 묵직한 질감을 내요",
+      "taste": {"umami": 5, "body": 4, "finish_character": 4, "sweetness": 3, "acidity": 3, "finish_length": 4},
+      "aromas": {"material": ["cereal", "earth"]},
+      "why": "쌀알이 크고 심백이 넓어 발효 시 잘 녹아들기 때문에, 다른 주조호적미보다 야성적이고 풍부한 감칠맛과 묵직한 바디감이 우러나요."
+     }
+    ]
+   },
+   {
+    "key": "fruit", "ko": "과실", "en": "Fruit", "find": ["과일"],
+    "items": [
+     {
+      "key": "plum_fruit", "ko": "자두·매실", "en": "Plum", "find": ["매실", "플럼"],
+      "summary": "매실주(우메슈)와 한국 매실주·자두 와인에 쓰이는 과일이에요. 또렷한 산미와 상큼한 복숭아·살구 계열의 과즙 향을 내요.",
+      "taste": {"acidity": 4, "sweetness": 4}, "aromas": {"material": ["fresh_fruit"]}
+     },
+     {
+      "key": "citrus_fruit", "ko": "감귤류", "en": "Citrus fruit", "find": ["시트러스"],
+      "summary": "과실주나 사케·전통주 블렌딩에 쓰이는 감귤 계열 과실이에요. 상쾌한 산미와 껍질의 시트러스 향을 내요",
+      "taste": {"acidity": 4}, "aromas": {"material": ["fresh_fruit", "floral"]}
+     }
+    ]
+   },
+   {
+    "key": "water", "ko": "물", "en": "Water", "find": ["용수"],
+    "items": [
+     {
+      "key": "water_material", "ko": "물", "en": "Water", "find": ["용수", "정제수", "양조용수", "희석수"],
+      "summary": "모든 술의 바탕이 되는 원료예요. 미네랄이 많은 물(경수)과 적은 물(연수)에 따라 효모의 발효 속도와 술의 질감이 달라져요."
+     }
+    ]
+   },
+   {
+    "key": "other", "ko": "기타 원료", "en": "Other ingredient", "find": ["기타 재료"],
+    "items": [
+     {
+      "key": "yeast", "ko": "효모", "en": "Yeast", "find": ["이스트"],
+      "summary": "당분을 알코올과 이산화탄소로 바꾸는 발효 미생물이에요. 효모 종류에 따라 과일·꽃·빵 같은 다양한 향을 만들어내요",
+      "aromas": {"material": ["fresh_fruit", "ginjo_aroma", "fermentation"]}
+     },
+     {
+      "key": "lactic_bacteria", "ko": "유산균", "en": "Lactic acid bacteria", "find": ["젖산균"],
+      "summary": "젖산을 만들어 술에 부드러운 산미를 더하고 잡균 번식을 막는 미생물이에요. 요거트나 버터 같은 풍미를 내기도 해요",
+      "taste": {"acidity": 4, "umami": 4}, "aromas": {"material": ["dairy", "fermentation"]}
+     },
+     {
+      "key": "koji_starter", "ko": "코지", "en": "Koji", "find": ["입국", "쌀누룩", "쌀 누룩", "쌀국", "누룩곰팡이"],
+      "summary": "찐 쌀 등에 누룩곰팡이를 배양한 일본식 발효제(입국)예요. 전분을 당으로 바꾸고 사케 특유의 감칠맛과 향을 만들어요",
+      "taste": {"sweetness": 3, "umami": 4}, "aromas": {"material": ["fermentation", "sweet_aromatic"]}, "given": true
+     },
+     {
+      "key": "white_koji", "ko": "백국", "en": "White koji", "find": ["시로 코지"],
+      "summary": "구연산을 많이 생성하는 흰색 누룩곰팡이예요. 주로 소주나 일부 사케에 쓰여 상쾌하고 깔끔한 산미를 내요",
+      "taste": {"acidity": 4, "finish_character": 1}, "aromas": {"material": ["fresh_fruit", "fermentation"]},
+      "why": "백국균이 만들어 내는 풍부한 구연산의 상큼한 산미 덕분에 끝맛이 매우 산뜻하고 깔끔하게 떨어져요."
+     },
+     {
+      "key": "yellow_koji", "ko": "황국", "en": "Yellow koji", "find": ["키 코지"],
+      "summary": "쌀의 전분을 달콤한 당분으로 바꾸는 힘이 뛰어난 노란색 누룩곰팡이예요. 사케 양조의 표준 누룩으로 맑은 단맛과 구수한 감칠맛을 내요.",
+      "taste": {"umami": 4}, "aromas": {"material": ["fermentation", "cereal"]}
+     }
+    ]
+   }
+  ],
+  "processes": [
+   {
+    "key": "preparation", "ko": "전처리", "en": "Preparation", "find": ["원료 처리"],
+    "items": [
+     {
+      "key": "organic_certified", "ko": "유기 인증", "en": "Certified organic", "find": ["오가닉 인증", "유기농 인증"],
+      "on_labels": ["Organic", "Certified Organic", "USDA Organic", "Organic Wine", "Made with Organic Grapes", "오가닉", "유기농"],
+      "summary": "인증 기관이 확인한 유기농 재료로 만들었다는 표시예요. 재배와 양조에서 쓸 수 있는 것이 정해져 있고, 특히 미국 'Organic' 와인은 아황산염을 넣지 못하는 등 나라마다 기준이 달라요.",
+      "stage": "preparation", "same_lines_under": ["wine", "whisky", "korean_traditional"], "aromas": {"unsaid": ["fruit", "earth"]}
+     }
+    ]
+   },
+   {
+    "key": "fermentation", "ko": "발효", "en": "Fermentation", "find": ["발효 방식"],
+    "items": [
+     {
+      "key": "cultured_fermentation", "ko": "배양 효모 발효", "en": "Cultured fermentation", "find": ["선별 효모"],
+      "summary": "양조장이 선별해 배양한 단일 효모를 넣어 발효하는 방식이에요. 발효가 안정적이며 의도한 과일·꽃 향을 또렷하게 이끌어내요",
+      "stage": "fermentation", "same_lines_under": ["wine", "whisky", "korean_traditional"],
+      "taste": {"sweetness": "mid", "body": "mid", "acidity": "mid"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["fermentation", "fruit"]}
+     },
+     {
+      "key": "parallel_multiple_fermentation", "ko": "병행복발효", "en": "Parallel multiple fermentation", "find": ["병행 복발효"],
+      "summary": "누룩곰팡이가 쌀 전분을 당으로 바꾸는 과정과 효모가 그 당을 알코올로 바꾸는 발효가 한 통에서 동시에 일어나는 사케·전통주 특유의 발효법이에요.",
+      "stage": "fermentation", "same_lines_under": ["korean_traditional"],
+      "taste": {"sweetness": "mid", "body": "high", "acidity": "mid"},
+      "aroma_strength": "low", "aromas": {"unsaid": ["rice", "nuruk", "fruit"]}, "given": true
+     },
+     {
+      "key": "kimoto_starter", "ko": "기모토", "en": "Kimoto starter", "find": ["생모토"], "on_labels": ["生酛", "生酛造り", "生もと", "Kimoto", "기모토", "키모토"],
+      "summary": "젖산을 따로 넣지 않고 양조장에 사는 천연 젖산균을 불러들여 발효의 씨앗이 되는 밑술을 만드는 가장 오래된 방식이에요. 젖산균이 천천히 산을 쌓는 동안 구수한 감칠맛 성분이 풍부해져서, 바디가 든든하고 향이 깊은 술이 돼요.",
+      "stage": "fermentation",
+      "taste": {"body": "high", "sweetness": "mid", "acidity": "high", "finish_character": "high", "umami": "high", "finish_length": "high"},
+      "aroma_strength": "high",
+      "aromas": {"unsaid": ["lactic", "concentrated_umami", "nutty"]},
+      "why": "배양 유산균을 넣지 않고 쌀을 으깨 자연 유산균을 기르는 전통 방식으로 빚어, 짱짱한 산미와 묵직하고 복합적인 감칠맛이 살아나요."
+     },
+     {
+      "key": "yamahai_starter", "ko": "야마하이", "en": "Yamahai starter", "find": ["산폐"],
+      "on_labels": ["山廃", "山廃仕込", "山廃仕込み", "山廃酛", "Yamahai", "야마하이"],
+      "summary": "기모토에서 쌀을 으깨는 고된 작업을 생략한 전통 밑술 방식이에요. 천연 젖산균이 산을 만드는 동안 구수한 감칠맛이 많이 쌓여서, 맛이 진하고 중심이 든든하며 향에 깊이와 흙내 같은 개성이 나요.",
+      "stage": "fermentation",
+      "taste": {"body": "high", "sweetness": "high", "acidity": "high", "finish_character": "high", "umami": "high", "finish_length": "high"},
+      "aroma_strength": "high",
+      "aromas": {"unsaid": ["lactic", "animalic", "concentrated_umami"]},
+      "why": "쌀을 으깨는 과정을 생략한 채 자연 유산균을 유도해 발효하므로, 풍부한 아미노산에서 오는 진한 감칠맛과 높은 산미, 묵직한 바디감을 내요."
+     }
+    ]
+   },
+   {
+    "key": "blending", "ko": "블렌딩", "en": "Blending", "find": ["배합"],
+    "items": [
+     {
+      "key": "multi_vintage_blend", "ko": "다빈티지 블렌드", "en": "Multi-vintage blend", "find": ["논빈티지 블렌딩"],
+      "on_labels": ["NV", "Non-Vintage", "Nonvintage", "Multi-Vintage", "논빈티지", "논 빈티지"],
+      "summary": "여러 해에 거둔 와인을 섞어 만든 술이에요. 해마다 다른 작황을 섞어 평균 내기 때문에, 생산자가 해마다 같은 집 스타일을 유지할 수 있어요.",
+      "stage": "blending", "same_lines_under": ["wine"], "taste": {"sweetness": "mid", "body": "mid"}, "aromas": {"unsaid": ["toast", "nutty"]}
+     }
+    ]
+   },
+   {
+    "key": "filtration", "ko": "여과", "en": "Filtration", "find": ["필터링"],
+    "items": [
+     {
+      "key": "charcoal_filtration", "ko": "활성탄 여과", "en": "Charcoal filtration", "find": ["숯 여과"],
+      "on_labels": ["Charcoal Filtered", "Charcoal Mellowed", "Lincoln County Process", "Tennessee Whiskey", "차콜 필터드"],
+      "summary": "숯 층에 술을 통과시키거나 담가 두는 여과예요. 숯이 거친 성분을 빨아들여서, 한결 부드럽고 깔끔한 맛이 돼요.",
+      "stage": "filtration", "same_lines_under": ["korean_traditional", "whisky"], "taste": {"sweetness": "mid", "body": "low"},
+      "aromas": {"unsaid": ["clean_character"]}
+     },
+     {
+      "key": "unfiltered_claim", "ko": "무여과 표방", "en": "Unfiltered claim", "find": ["논필터드"],
+      "on_labels": ["Unfiltered", "Unfined & Unfiltered", "Unfined and Unfiltered", "無濾過", "Muroka", "언필터드", "무여과", "무로카"],
+      "summary": "거르지 않고 병에 담았다고 내세우는 표시예요. 고운 여과로 빠질 성분이 그대로 남아서 맛이 더 꽉 차지만, 병 바닥에 찌꺼기가 가라앉거나 살짝 흐릴 수 있어요.",
+      "stage": "filtration", "same_lines_under": ["wine", "whisky", "korean_traditional"],
+      "taste": {"body": "high", "sweetness": "mid", "acidity": "mid", "finish_character": "high", "umami": "high", "finish_length": "high"},
+      "aroma_strength": "low", "aromas": {"unsaid": ["yeast", "oily_character"]},
+      "why": "활성탄 여과를 거치지 않아 색과 향미 성분이 걸러지지 않고 그대로 남아, 쌀 본연의 진한 감칠맛과 묵직한 여운을 줘요."
+     },
+     {
+      "key": "coarse_filtered", "ko": "니고리", "en": "Nigori (coarse filtered)", "find": ["탁한 사케", "니고리자케"],
+      "on_labels": ["にごり", "にごり酒", "濁り酒", "Nigori", "Nigorizake", "活性清酒", "니고리", "니고리자케"],
+      "summary": "거친 천이나 망으로 성기게 걸러서 쌀 알갱이가 남아 뿌연 사케예요. 걸러 내지 않은 쌀 성분이 남아 입안이 걸쭉하고 크리미하며, 단 쪽이 많아요.",
+      "stage": "filtration",
+      "taste": {"body": "high", "sweetness": "high", "finish_character": "high", "acidity": "low", "umami": "high", "finish_length": "high"},
+      "aromas": {"unsaid": ["rice", "cream", "sugar_aroma"]},
+      "why": "성긴 체로 걸러 곱게 부서진 쌀 지게미(술지게미)가 남아 있어, 우윳빛 질감과 함께 크리미하고 묵직한 바디감과 부드러운 단맛을 내요."
+     }
+    ]
+   },
+   {
+    "key": "stabilization", "ko": "안정화·살균", "en": "Stabilization", "find": ["안정화"],
+    "items": [
+     {
+      "key": "pasteurised", "ko": "살균", "en": "Pasteurised", "find": ["가열 살균"],
+      "on_labels": ["火入れ", "一回火入れ", "Pasteurized", "Pasteurised", "히이레", "살균"],
+      "summary": "술을 데워서 효소와 미생물의 활동을 멈추는 공정이에요. 병 안에서 더 변하지 않아 오래 두고 팔 수 있는 대신, 갓 짠 듯한 싱싱한 느낌은 줄고 맛이 차분하게 가라앉아요.",
+      "stage": "stabilization", "same_lines_under": ["wine", "korean_traditional"], "taste": {"sweetness": "mid", "body": "mid"},
+      "aromas": {"unsaid": ["restrained_character", "rice"]}
+     },
+     {
+      "key": "unpasteurised", "ko": "비살균", "en": "Unpasteurised", "find": ["생", "나마"],
+      "on_labels": ["生酒", "生原酒", "Nama", "Namazake", "Unpasteurized", "Unpasteurised", "나마", "나마자케", "나마겐슈", "생주", "생막걸리"],
+      "summary": "한 번도 데우지 않고 병에 담은 술이에요. 효소와 효모가 살아 있어서 갓 짠 듯 싱싱하고 생동감 있는 맛이 나지만, 병 안에서 계속 변하기 때문에 늘 차갑게 보관해야 해요.",
+      "stage": "stabilization", "same_lines_under": ["wine", "korean_traditional"],
+      "taste": {"sweetness": "mid", "body": "mid", "acidity": "high", "finish_character": "high", "umami": "high", "finish_length": "high"},
+      "aroma_strength": "low",
+      "aromas": {"unsaid": ["fresh_fruit", "fruit", "fermentation"]},
+      "why": "병입 전후 열처리(화입)를 하지 않아 살아 있는 효소와 향기 성분이 그대로 남아, 신선한 과일 향과 생동감 있는 산미가 느껴져요."
+     }
+    ]
+   },
+   {
+    "key": "carbonation", "ko": "탄산 형성", "en": "Carbonation", "find": ["발포 방식"],
+    "items": [
+     {
+      "key": "bottle_secondary_fermentation", "ko": "병내 2차 발효", "en": "Bottle secondary fermentation", "find": ["전통 방식", "병 발효"],
+      "on_labels": ["Méthode Traditionnelle", "Traditional Method", "Méthode Champenoise", "Metodo Classico", "Classical Method", "Bottle Fermented", "Bottle-fermented", "Bottle Conditioned", "Fermented in this bottle", "메토도 클라시코", "보틀 컨디션드"],
+      "summary": "병 안에 효모와 설탕을 넣어 2차 발효를 일으키고 그 탄산을 병에 가두는 방식이에요. 효모 찌꺼기와 오래 닿아 있어서 빵·비스킷 같은 고소한 향과 크리미한 질감이 생겨요.",
+      "stage": "carbonation", "same_lines_under": ["wine"],
+      "taste": {"body": "high", "sweetness": "low", "acidity": "high"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]},
+      "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"}
+     },
+     {
+      "key": "tank_secondary_fermentation", "ko": "탱크 2차 발효", "en": "Tank secondary fermentation", "find": ["샤르마 방식"],
+      "on_labels": ["Charmat", "Charmat Method", "Metodo Martinotti", "Tank Method", "Cuve Close", "Metodo Italiano", "샤르마"],
+      "summary": "큰 스테인리스 압력 탱크에서 2차 발효를 하고 탄산이 든 채로 병에 옮기는 방식이에요. 병 발효보다 빠르고 값이 싸며, 효모와 짧게 닿아 포도의 신선한 과일 향이 그대로 앞서요.",
+      "stage": "carbonation", "same_lines_under": ["wine"], "taste": {"sweetness": "mid", "body": "low"}, "aromas": {"unsaid": ["fresh_fruit"]}
+     },
+     {
+      "key": "forced_carbonation", "ko": "탄산 주입", "en": "Forced carbonation", "find": ["강제 탄산"], "on_labels": ["Carbonated", "Aerated Sparkling Wine", "탄산"],
+      "summary": "발효로 생긴 탄산이 아니라 탄산가스를 직접 녹여 넣는 방식이에요. 거품이 굵고 빨리 날아가서, 발효 탄산보다 톡 쏘는 느낌이 거칠고 금방 가라앉아요.",
+      "stage": "carbonation", "same_lines_under": ["wine", "korean_traditional"], "taste": {"sweetness": "mid", "body": "mid"},
+      "aromas": {"unsaid": ["fresh_fruit", "fruit"]}
+     }
+    ]
+   },
+   {
+    "key": "bottling", "ko": "병입", "en": "Bottling", "find": ["패키징"],
+    "items": [
+     {
+      "key": "undiluted", "ko": "겐슈", "en": "Genshu (undiluted)", "find": ["원주", "무가수"],
+      "on_labels": ["原酒", "Genshu", "無加水", "生原酒", "겐슈", "나마겐슈", "원주", "무가수"],
+      "summary": "발효 후 압착한 술에 물을 섞어 희석하지 않고 그대로 병에 담은 술이에요. 물을 타지 않아 도수가 17~20도 안팎으로 높고 원액 본연의 진하고 묵직한 풍미가 살아 있어요.",
+      "stage": "bottling",
+      "taste": {"body": "high", "sweetness": "mid", "acidity": "high", "finish_length": "high", "finish_character": "high", "umami": "high"},
+      "aroma_strength": "low", "aromas": {"unsaid": ["rice", "alcohol_aroma"]},
+      "why": "발효가 끝난 원주에 물을 타지 않고 그대로 병입해 도수가 높고, 술 본연의 묵직한 바디감과 진한 감칠맛·산미가 농축되어 있어요."
+     }
+    ]
+   },
+   {
+    "key": "other", "ko": "기타 제조", "en": "Other process", "find": ["특수 제법"],
+    "items": [
+     {
+      "key": "rice_water_only_claim", "ko": "쌀과 물만 사용 표방", "en": "Rice and water only claim", "find": ["쌀과 물로만 양조 표방"],
+      "on_labels": ["純米", "純米酒", "Junmai", "純米吟醸", "純米大吟醸", "준마이", "쥰마이"],
+      "summary": "쌀과 쌀누룩, 물만으로 빚고 양조 알코올을 넣지 않았다는 표시예요. 알코올로 묽히거나 향을 띄우지 않아서 쌀에서 온 진한 맛이 그대로 남고, 양조장마다 개성이 뚜렷해요.",
+      "stage": "other", "taste": {"body": "high", "sweetness": "mid"}, "aromas": {"unsaid": ["rice", "concentrated_umami"]}
+     }
+    ]
+   }
+  ],
+  "maturations": [
+   {
+    "key": "maturation_vessel", "ko": "숙성 용기", "en": "Maturation vessel", "find": ["숙성통"],
+    "items": [
+     {
+      "key": "wooden_cask", "ko": "목재 캐스크", "en": "Wooden cask", "find": ["나무통"],
+      "on_labels": ["Oak Aged", "Barrel Aged", "Cask Aged", "Aged in Oak", "Barrique", "樽熟成", "樽酒", "오크 숙성", "배럴 에이지드", "배럴 숙성", "캐스크 숙성"],
+      "summary": "나무통, 보통 오크통에 술을 담아 두는 숙성이에요. 나무 내음이 술로 녹아 나와 바닐라·카라멜·향신료 향이 더해지고, 틈으로 드는 적은 공기가 타닌을 부드럽게 해요.",
+      "stage": "maturation", "same_lines_under": ["wine", "whisky", "korean_traditional"],
+      "taste": {"sweetness": "mid", "body": "high", "acidity": "high", "finish_character": "high"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["vanilla", "caramel", "spice"]},
+      "aromas_how": {"unsaid": "안쪽을 구운 나무통에서 숙성하는 동안 나무의 달콤하고 알싸한 기운이 배어든"},
+      "why": "삼나무 등 나무 통에서 숙성해 상쾌한 우드 향과 쌉싸름한 나무 풍미가 여운으로 남아요."
+     },
+     {
+      "key": "stainless_steel_vessel", "ko": "스테인리스 용기", "en": "Stainless-steel vessel", "find": ["스테인리스 탱크"],
+      "on_labels": ["Unoaked", "Unwooded", "Stainless Steel", "Inox", "언오크드", "언우디드"],
+      "summary": "나무 향이 배지 않는 스테인리스 탱크에서 발효하고 보관하는 거예요. 통 성분이 더해지지 않아서 포도 본래의 과일 향과 신선함이 그대로 드러나요.",
+      "stage": "maturation", "same_lines_under": ["wine", "korean_traditional"], "taste": {"sweetness": "mid", "body": "low"},
+      "aromas": {"unsaid": ["fresh_fruit", "citrus"]}
+     },
+     {
+      "key": "bottle_ageing", "ko": "병 숙성", "en": "Bottle ageing", "find": ["병입 숙성"],
+      "on_labels": ["Bottle Aged", "Aged in Bottle", "Madurado en Vidrio", "Vintage Port", "병 숙성"],
+      "summary": "병에 담은 뒤에도 오래 두어 익히는 거예요. 공기 없이 천천히 숙성되며 거친 타닌이 부드러워지고, 상큼한 과일 향 대신 가죽·흙·버섯 같은 깊은 숙성 향이 생기며 침전물이 가라앉아요.",
+      "stage": "maturation", "same_lines_under": ["wine", "whisky", "korean_traditional"], "taste": {"sweetness": "mid", "body": "mid"},
+      "aromas": {"unsaid": ["dried_fruit", "leather", "forest_floor"]},
+      "aromas_how": {"unsaid": "병에 담은 뒤 오래 숙성되면서 상큼한 과일 향은 잦아들고 깊고 묵직해진"}
+     }
+    ]
+   },
+   {
+    "key": "wood_species", "ko": "목재 종류", "en": "Wood species", "find": ["오크 종류"],
+    "items": [
+     {
+      "key": "oak_wood", "ko": "오크", "en": "Oak", "find": ["참나무"],
+      "on_labels": ["Oak", "Chêne", "Roble", "Oak Cask", "Oak Barrel", "오크", "오크통"],
+      "summary": "술통을 짜는 데 쓰는 참나무예요. 나무 속 성분이 바닐라 같은 향과 단 느낌, 타닌을 술에 주고, 결 사이로 드는 적은 공기가 술을 부드럽게 해요.",
+      "stage": "maturation", "same_lines_under": ["wine", "whisky", "korean_traditional"], "taste": {"sweetness": "mid", "body": "high"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["vanilla", "spice"]}, "aromas_how": {"unsaid": "참나무로 만든 통에서 숙성하는 동안 나무 속 풍미가 우러난"}
+     },
+     {
+      "key": "american_oak", "ko": "아메리칸 오크", "en": "American oak", "find": ["미국산 오크"],
+      "on_labels": ["American Oak", "American White Oak", "Quercus alba", "Roble Americano", "아메리칸 오크"],
+      "summary": "미국산 참나무(화이트 오크)로 만든 통이에요. 유럽산 참나무에 비해 바닐라와 코코넛 같은 달콤한 내음을 내는 성질이 풍부하고, 나무에서 우러나는 떫은 기운은 부드러운 편이에요.",
+      "stage": "maturation", "same_lines_under": ["wine", "whisky"], "taste": {"sweetness": "high", "body": "mid"},
+      "aromas": {"unsaid": ["vanilla", "coconut"]},
+      "aromas_how": {"unsaid": "달콤한 바닐라·코코넛 내음이 풍부한 미국산 참나무 통에서 숙성하며 자연스럽게 밴"}
+     },
+     {
+      "key": "european_oak", "ko": "유러피언 오크", "en": "European oak", "find": ["유럽산 오크"],
+      "on_labels": ["European Oak", "French Oak", "Spanish Oak", "Limousin", "Tronçais", "Allier", "Nevers", "Vosges", "Quercus robur", "Quercus petraea", "Slavonian Oak", "Hungarian Oak", "프렌치 오크", "유러피언 오크"],
+      "summary": "프랑스·스페인 등 유럽산 참나무로 짠 통이에요. 결이 촘촘해 향이 은근하게 배고, 비단 같은 타닌과 향신료·구운 아몬드 같은 향을 줘요.",
+      "stage": "maturation", "same_lines_under": ["wine", "whisky"], "taste": {"sweetness": "mid", "body": "high"}, "aromas": {"unsaid": ["spice"]},
+      "aromas_how": {"unsaid": "안쪽을 불에 구운 유럽산 참나무 통에서 알싸한 내음이 밴"}
+     },
+     {
+      "key": "mizunara_oak", "ko": "미즈나라 오크", "en": "Mizunara oak", "find": ["물참나무"],
+      "on_labels": ["Mizunara", "Mizunara Oak", "Mizunara Cask", "Japanese Oak", "ミズナラ", "水楢", "미즈나라", "미즈나라 캐스크"],
+      "summary": "일본산 물참나무(미즈나라)로 만든 통에서 숙성하는 방식이에요. 나무 특유의 향긋한 기운 덕분에 오래 숙성할수록 백단향(샌달우드)과 사찰의 향(인센스) 같은 고풍스러운 내음이 술에 깃들어요.",
+      "stage": "maturation", "same_lines_under": ["whisky"], "taste": {"sweetness": "mid", "body": "mid"}, "aromas": {"cask": ["sandalwood", "incense"]},
+      "aromas_how": {"cask": "일본산 물참나무 통에서 오래 숙성되면서 그윽한 향나무와 향신료 내음이 밴"}
+     }
+    ]
+   },
+   {
+    "key": "prior_fill", "ko": "이전 내용물", "en": "Prior fill", "find": ["시즈닝"],
+    "items": [
+     {
+      "key": "ex_bourbon_cask", "ko": "버번 캐스크", "en": "Ex-bourbon cask", "find": ["버번 배럴"],
+      "on_labels": ["Bourbon Cask", "Bourbon Barrel", "Ex-Bourbon", "First Fill Bourbon", "Refill Bourbon", "버번 캐스크", "버번 배럴"],
+      "summary": "버번을 담았던 아메리칸 오크 통에서 숙성해 바닐라·꿀 같은 단 향이 배어요", "stage": "maturation", "same_lines_under": ["wine", "whisky"],
+      "taste": {"body": "low", "sweetness": "high", "acidity": "high"},
+      "aroma_strength": "high", "aromas": {"cask": ["vanilla", "honey"]}, "always": ["vanilla"],
+      "aromas_how": {"cask": "안쪽을 불에 구워 버번을 담았던 오크통에서 숙성하며 나무의 달콤한 기운이 배어든"}
+     },
+     {
+      "key": "ex_sherry_cask", "ko": "셰리 캐스크", "en": "Ex-sherry cask", "find": ["쉐리 캐스크"],
+      "on_labels": ["Sherry Cask", "Sherry Oak", "Sherry Wood", "Sherry Butt", "Oloroso", "PX", "Pedro Ximénez", "Fino", "Amontillado", "Manzanilla", "셰리 캐스크", "쉐리 캐스크", "셰리 오크", "셰리 우드", "올로로쏘", "올로로소", "페드로 히메네즈", "셰리 버트"],
+      "summary": "셰리 와인을 담아 두었던 오크통에 위스키 같은 술을 넣어 숙성하는 방식이에요. 통 나무에 깊이 스며 있던 셰리의 진한 풍미가 숙성하는 동안 술로 옮겨 와서, 건포도 같은 말린 과일 향과 달큰한 깊이가 더해져요.",
+      "stage": "maturation", "same_lines_under": ["wine", "whisky"],
+      "taste": {"body": "high", "sweetness": "high", "acidity": "high"},
+      "aroma_strength": "high",
+      "aromas": {"cask": ["dried_fruit", "raisin", "dried_fig", "sherry", "spice"]},
+      "always": ["dried_fruit", "sherry"], "aromas_how": {"cask": "셰리 와인을 담아 두었던 오크통에서 숙성하는 동안 밴"}
+     },
+     {
+      "key": "ex_wine_cask", "ko": "와인 캐스크", "en": "Ex-wine cask", "find": ["와인 배럴"],
+      "on_labels": ["Wine Cask", "Red Wine Cask", "Wine Cask Finish", "Sauternes Cask", "Amarone Cask", "Madeira Cask", "Marsala Cask", "Bordeaux Cask", "와인 캐스크", "레드 와인 캐스크", "소테른 캐스크", "아마로네 캐스크", "마데이라 캐스크"],
+      "summary": "와인을 담았던 통에서 숙성하거나 마무리하는 방식이에요. 통에 스며 있던 와인의 과일 풍미가 숙성하는 동안 술로 옮겨 와서 과일 향이 더해져요",
+      "stage": "maturation", "same_lines_under": ["whisky", "korean_traditional"], "taste": {"sweetness": "low", "body": "mid"},
+      "aromas": {"cask": ["berry"]},
+      "aromas_how": {"cask": "와인을 담았던 통에서 숙성하며 통에 스며 있던 붉은 과일 향이 우러난"}
+     },
+     {
+      "key": "ex_port_cask", "ko": "포트 캐스크", "en": "Ex-port cask", "find": ["포트 와인 캐스크"],
+      "on_labels": ["Port Cask", "Port Pipe", "Port Wood", "Ruby Port Cask", "Tawny Port Cask", "포트 캐스크", "포트 파이프", "포트우드"],
+      "summary": "포트 와인을 담았던 통에 술을 옮겨 마저 숙성하는 마무리 과정이에요. 통 나무에 스며 있던 포트의 달큰한 붉은 과일 풍미가 숙성하는 동안 술로 옮겨 와서, 진한 붉은 과일 향이 더해져요",
+      "stage": "maturation", "same_lines_under": ["whisky", "korean_traditional"], "taste": {"sweetness": "high", "body": "high"},
+      "aromas": {"cask": ["berry", "plum"]}, "always": ["berry"],
+      "aromas_how": {"cask": "달콤하고 진한 포트 와인을 담았던 통에서 숙성하며 통에 스며 있던 향이 우러난"}
+     },
+     {
+      "key": "ex_rum_cask", "ko": "럼 캐스크", "en": "Ex-rum cask", "find": ["럼 배럴"],
+      "on_labels": ["Rum Cask", "Rum Barrel", "Rum Finish", "Rum Cask Finish", "럼 캐스크", "럼 배럴"],
+      "summary": "럼을 담았던 통에서 숙성하거나 마무리하는 방식이에요. 통에 스며 있던 럼의 당밀과 열대 과일 풍미가 숙성하는 동안 술로 옮겨 와서 달콤한 향이 더해져요",
+      "stage": "maturation", "same_lines_under": ["whisky"], "taste": {"sweetness": "high", "body": "high"},
+      "aromas": {"cask": ["tropical_fruit", "brown_sugar"]},
+      "aromas_how": {"cask": "사탕수수로 만든 럼을 담았던 통에서 숙성하며 통에 배어 있던 달콤한 향이 우러난"}
+     },
+     {
+      "key": "ex_brandy_cask", "ko": "브랜디 캐스크", "en": "Ex-brandy cask", "find": ["코냑 캐스크"],
+      "on_labels": ["Cognac Cask", "Armagnac Cask", "Brandy Cask", "Cognac Cask Finish", "꼬냑 캐스크", "코냑 캐스크", "브랜디 캐스크"],
+      "summary": "꼬냑·아르마냑 같은 포도 증류주(브랜디)를 담았던 오크통에서 숙성하는 방식이에요. 나무 결에 배어 있던 농익은 과일과 꽃 풍미가 위스키로 옮겨 와 부드럽게 더해져요.",
+      "stage": "maturation", "same_lines_under": ["whisky"], "taste": {"sweetness": "high", "body": "mid"}, "aromas": {"cask": ["dried_fruit"]},
+      "aromas_how": {"cask": "포도를 증류한 브랜디를 담았던 통에서 숙성하며 통에 배어 있던 향이 우러난"}
+     }
+    ]
+   },
+   {
+    "key": "maturation_regime", "ko": "숙성 운용", "en": "Maturation regime", "find": ["숙성 방식"],
+    "items": [
+     {
+      "key": "cask_finishing", "ko": "캐스크 피니시", "en": "Cask finishing", "find": ["피니시 숙성"],
+      "on_labels": ["Finish", "Finished in", "Cask Finish", "Wood Finish", "Double Matured", "Double Wood", "피니시", "캐스크 피니시", "우드 피니시", "더블 우드"],
+      "summary": "한 통에서 숙성을 마친 원액을 다른 통으로 옮겨 짧게 더 숙성하는 방식이에요. 두 번째 통의 향이 위에 덧입혀져요",
+      "stage": "maturation", "same_lines_under": ["wine", "whisky", "korean_traditional"], "taste": {"body": "high", "sweetness": "mid"},
+      "aroma_strength": "high", "aromas": {"unsaid": ["dried_fruit", "red_fruit", "spice"]},
+      "aromas_how": {"unsaid": "다른 술을 담았던 통으로 옮겨 한 번 더 숙성하면서 통의 향이 덧입혀진"}
+     },
+     {
+      "key": "single_cask_maturation", "ko": "단일 캐스크 숙성", "en": "Single-cask maturation", "find": ["싱글 배럴 숙성"],
+      "on_labels": ["Single Cask", "Single Barrel", "Cask No.", "Bottle No.", "싱글 캐스크", "싱글캐스크", "싱글 배럴", "싱글배럴"],
+      "summary": "여러 통을 섞지 않고 통 하나에서 나온 술만 병에 담는 방식이에요. 섞어서 고르게 만드는 과정이 없어서 그 통의 개성이 그대로 드러나고, 같은 이름이라도 통마다 맛이 달라요.",
+      "stage": "maturation", "same_lines_under": ["whisky", "korean_traditional"], "taste": {"sweetness": "mid", "body": "high"},
+      "aromas": {"unsaid": ["vanilla", "oak"]}
+     },
+     {
+      "key": "extended_maturation", "ko": "장기 숙성", "en": "Extended maturation", "find": ["고슈", "숙성 사케", "Koshu"],
+      "on_labels": ["古酒", "長期熟成酒", "熟成酒", "熟成古酒", "大古酒", "秘蔵酒", "Aged", "Koshu", "Aged Sake", "고슈", "장기숙성"],
+      "summary": "사케나 소주를 몇 년씩 오래 재워 두는 거예요. 시간이 지나며 성분이 서로 반응해 색이 호박빛으로 짙어지고, 견과류와 카라멜 같은 향이 생기며 맛이 부드럽고 복합적이 돼요.",
+      "stage": "maturation", "same_lines_under": ["korean_traditional"],
+      "taste": {"sweetness": "mid", "body": "high", "finish_character": "high", "acidity": "mid", "umami": "high", "finish_length": "high"},
+      "aromas": {"unsaid": ["caramel", "nutty"]},
+      "aromas_how": {"unsaid": "몇 년씩 오래 숙성되는 동안 술 속 성분이 천천히 익어 구수하고 달큰해진"},
+      "why": "오랜 시간 숙성되면서 당분과 아미노산이 결합(마이야르 반응)해, 신선한 과일 향 대신 카라멜·견과류·간장 같은 묵직하고 깊은 감칠맛이 생겨요."
+     }
+    ]
+   }
+  ]
+ },
+ "places": [
+  {
+   "key": "cn", "ko": "중국", "en": "China",
+   "summary": "닝샤와 산둥 반도를 중심으로 급성장한 와인 생산국이에요. 추운 겨울을 이겨내고 자란 카베르네 소비뇽과 마르슬랑(Marselan) 품종 레드가 나와요",
+   "places": [
+    {"key": "cn_jiangsu", "ko": "장쑤성", "en": "Jiangsu", "aliases": ["江苏", "Jiangsu Province"], "climate": null}
+   ]
+  },
+  {
+   "key": "jp", "ko": "일본", "en": "Japan", "aliases": ["日本", "Nippon"],
+   "summary": "쌀을 깎아 누룩곰팡이로 발효하는 사케와 맥아·곡물 위스키를 만드는 나라예요. 쌀을 많이 깎을수록 잡맛이 줄고 과일 향이 도드라져요.",
+   "places": [
+    {
+     "key": "jp_aichi", "ko": "아이치현", "en": "Aichi", "aliases": ["Aichi Prefecture", "愛知県", "아이치"],
+     "summary": "나고야 주변 산지로 된장·미림 등 진한 발효 음식에 어울리도록 쌀의 감칠맛을 두텁게 살려낸 묵직한 사케가 많아요.",
+     "climate": null
+    },
+    {
+     "key": "jp_akita", "ko": "아키타현", "en": "Akita", "aliases": ["Akita Prefecture", "秋田県", "아키타"],
+     "summary": "도호쿠 서부 일본해 연안의 곡창 지대예요. 혹독한 겨울 추위 속에서 천천히 저온 발효해 곱고 향긋하며 부드러운 사케를 빚어내요",
+     "climate": null
+    },
+    {
+     "key": "jp_aomori", "ko": "아오모리현", "en": "Aomori", "aliases": ["Aomori Prefecture", "青森県", "아오모리"],
+     "summary": "혼슈 최북단 혹한 산지로, 눈 덮인 겨울 동안 저온 발효하여 잡미 없이 맑고 은은한 단맛을 품은 사케가 나와요",
+     "climate": null,
+     "places": [
+      {"key": "jp_tsugaru", "ko": "쓰가루", "en": "Tsugaru", "aliases": ["津軽", "弘前", "히로사키"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_chiba", "ko": "치바현", "en": "Chiba", "aliases": ["지바현", "Chiba Prefecture", "千葉県", "치바"],
+     "summary": "도쿄 동쪽 온화한 해안 산지로 쌀의 단맛이 은은하고 부담 없이 넘어가 마시기 편한 사케를 선보여요",
+     "climate": null
+    },
+    {
+     "key": "jp_ehime", "ko": "에히메현", "en": "Ehime", "aliases": ["Ehime Prefecture", "愛媛県", "에히메"],
+     "summary": "세토내해의 온화한 해안 산지로 생선 요리와 어울리도록 은은하게 달콤하고 부드러운 사케를 주로 빚어요",
+     "climate": null
+    },
+    {
+     "key": "jp_fukui", "ko": "후쿠이현", "en": "Fukui", "aliases": ["Fukui Prefecture", "福井県", "후쿠이"],
+     "summary": "'코쿠류(黑龍)'의 산지로 구즈류강의 서늘한 눈 녹은 물로 빚어요. 쌀을 정성껏 깎아 화사한 과일 향과 비단결 같은 질감을 보여줘요",
+     "climate": null
+    },
+    {
+     "key": "jp_fukuoka", "ko": "후쿠오카현", "en": "Fukuoka", "aliases": ["Fukuoka Prefecture", "福岡県", "후쿠오카"],
+     "summary": "규슈 최대 곡창지대 츠쿠시 평야 쌀로 빚어, 맛이 풍성하고 부드러운 감칠맛의 준마이 사케가 발달했어요",
+     "climate": null,
+     "places": [
+      {"key": "jp_jojima", "ko": "조지마", "en": "Jojima", "aliases": ["城島", "久留米", "구루메"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_fukushima", "ko": "후쿠시마현", "en": "Fukushima", "aliases": ["Fukushima Prefecture", "福島県", "후쿠시마"],
+     "summary": "아이즈 분지의 혹한과 맑은 물로 빚어 일본 전국 신주 품평회 금상을 휩쓰는 곳이에요. 향이 화사하고 입안에 감도는 감칠맛이 매우 조화로워요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_minamiaizu", "ko": "미나미아이즈", "en": "Minamiaizu", "aliases": ["南会津"], "climate": null},
+      {"key": "jp_kitakata", "ko": "기타카타", "en": "Kitakata", "aliases": ["喜多方"], "climate": null},
+      {"key": "jp_aizu", "ko": "아이즈", "en": "Aizu", "aliases": ["会津", "会津若松", "아이즈와카마쓰"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_gifu", "ko": "기후현", "en": "Gifu", "aliases": ["Gifu Prefecture", "岐阜県", "기후"],
+     "summary": "히다산맥의 맑고 차가운 지하수로 사케를 빚어요. 겨울 혹한 속에서 빚어 맛이 흐트러짐 없이 또렷하고 잡미 없이 깔끔해요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_hida", "ko": "히다", "en": "Hida", "aliases": ["飛騨", "高山", "다카야마"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_gunma", "ko": "군마현", "en": "Gunma", "aliases": ["Gunma Prefecture", "群馬県", "군마"],
+     "summary": "간토 북부 산악 지대로 겨우내 내리는 눈 녹은 물로 빚어, 맛이 산뜻하고 청량한 드라이 사케가 주로 나와요",
+     "climate": null,
+     "places": [
+      {"key": "jp_tone_numata", "ko": "도네 누마타", "en": "Tone Numata", "aliases": ["利根沼田"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_hiroshima", "ko": "히로시마현", "en": "Hiroshima", "aliases": ["Hiroshima Prefecture", "広島県", "히로시마"],
+     "summary": "미네랄이 없는 극연수로 사케를 빚어내는 양조 기술을 완성한 유서 깊은 산지(사이죠)예요. 맛이 온화하고 감미로운 단맛이 돋보여요",
+     "climate": null,
+     "places": [
+      {"key": "jp_saijo", "ko": "사이조", "en": "Saijo", "aliases": ["西条", "東広島", "히가시히로시마"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_hokkaido", "ko": "홋카이도", "en": "Hokkaido", "aliases": ["Hokkaido Prefecture", "北海道"],
+     "summary": "일본 최북단의 서늘하고 맑은 자연환경을 지닌 산지예요. 깨끗한 사케와 함께 서늘한 기후를 살린 피노 누아와 샤르도네 와인을 빚어요.",
+     "climate": "moderate"
+    },
+    {
+     "key": "jp_hyogo", "ko": "효고현", "en": "Hyogo", "aliases": ["효고", "Hyogo Prefecture", "兵庫県"],
+     "summary": "세토내해 바닷가의 아카시 증류소(에이가시마 주조)가 자리한 산지로, 온화한 해풍 속에서 오크통 숙성을 거쳐 부드럽고 화사한 위스키를 생산해요.",
+     "climate": "moderate",
+     "places": [
+      {
+       "key": "jp_nishinomiya", "ko": "니시노미야", "en": "Nishinomiya", "aliases": ["西宮", "니시노미야시"],
+       "summary": "일본 효고현 대표 양조 지구의 핵심 지역으로 양조용 명수 '미야미즈(궁수)'가 솟는 곳이에요. 풍부한 미네랄 덕에 효모 발효가 힘차고 뒤끝이 깔끔한 드라이 사케가 나와요.",
+       "climate": "moderate"
+      },
+      {"key": "jp_nada_gogo", "ko": "나다 고고", "en": "Nada Gogo", "aliases": ["灘五郷", "灘", "나다"], "climate": null},
+      {"key": "jp_harima", "ko": "하리마", "en": "Harima", "aliases": ["はりま", "播磨"], "climate": null},
+      {"key": "jp_itami", "ko": "이타미", "en": "Itami", "aliases": ["伊丹"], "climate": null},
+      {"key": "jp_tamba", "ko": "단바", "en": "Tamba", "aliases": ["丹波", "丹波篠山", "단바사사야마"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_ibaraki", "ko": "이바라키현", "en": "Ibaraki", "aliases": ["Ibaraki Prefecture", "茨城県", "이바라키"],
+     "summary": "간토 평야 쌀과 풍부한 지하수를 써서 빚으며, 담백하고 편안하게 질리지 않고 마실 수 있는 사케가 주로 나와요",
+     "climate": null
+    },
+    {
+     "key": "jp_ishikawa", "ko": "이시카와현", "en": "Ishikawa", "aliases": ["Ishikawa Prefecture", "石川県", "이시카와"],
+     "summary": "겨울 바다의 풍요로운 해산물과 함께 발전한 산지예요. 전통 양조 장인(노토 토지)들이 자연 유산균을 키우는 방식(야마하이)으로 빚어 깊고 중후한 감칠맛을 내요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_hakusan", "ko": "하쿠산", "en": "Hakusan", "aliases": ["白山"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_iwate", "ko": "이와테현", "en": "Iwate", "aliases": ["Iwate Prefecture", "岩手県", "이와테"],
+     "summary": "일본 최대의 양조 장인 집단 '난부 토지'의 본고장이에요. 혹한기 저온 장기 발효로 빚어 맛이 부드럽고 향이 티 없이 맑아요",
+     "climate": null,
+     "places": [
+      {"key": "jp_nanbu", "ko": "난부", "en": "Nanbu", "aliases": ["南部", "盛岡", "모리오카"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_kagawa", "ko": "가가와현", "en": "Kagawa", "aliases": ["Kagawa Prefecture", "香川県", "가가와"],
+     "summary": "일본 시코쿠 북동부의 온화한 산지로 사누키 평야 쌀로 빚어, 양조 알코올을 섞지 않은 담백하고 부드러운 순미주(준마이) 사케가 주로 나와요.",
+     "climate": null
+    },
+    {
+     "key": "jp_kagoshima", "ko": "가고시마현", "en": "Kagoshima", "aliases": ["가고시마", "Kagoshima Prefecture", "鹿児島県"],
+     "summary": "일본 규슈 남단의 온화한 해안 산지로, 화산재 토양의 맑은 지하수와 따뜻한 기후를 살려 숙성이 빠르고 과일 향과 나무 내음이 화사한 싱글 몰트 위스키를 빚어요.",
+     "climate": null
+    },
+    {
+     "key": "jp_kanagawa", "ko": "가나가와현", "en": "Kanagawa", "aliases": ["Kanagawa Prefecture", "神奈川県", "가나가와"],
+     "summary": "도쿄 남쪽 단자와 산맥의 맑은 지하수로 빚어 신선하고 경쾌한 드라이 사케를 생산해요.", "climate": null
+    },
+    {
+     "key": "jp_kochi", "ko": "고치현", "en": "Kochi", "aliases": ["Kochi Prefecture", "高知県", "고치"],
+     "summary": "시코쿠 남부 태평양 연안의 산지예요. 풍부한 해산물 식문화와 어울리도록 단맛을 줄이고 칼칼하고 드라이하게(카라구치) 빚은 사케가 많아요",
+     "climate": null
+    },
+    {
+     "key": "jp_kumamoto", "ko": "구마모토현", "en": "Kumamoto", "aliases": ["Kumamoto Prefecture", "熊本県", "구마모토"],
+     "summary": "규슈 중부 산지로 '구마모토 효모(협회 9호)'의 발상지예요. 산미가 튀지 않고 은은한 멜론 향이 정돈된 차분한 사케가 나와요",
+     "climate": null
+    },
+    {
+     "key": "jp_kyoto", "ko": "교토부", "en": "Kyoto", "aliases": ["Kyoto Prefecture", "京都府", "교토"],
+     "summary": "유서 깊은 후시미 지역을 중심으로 발달한 사케 산지예요. 미네랄이 적은 무른 물(미네랄이 적은 부드러운 물)로 천천히 발효하여 비단처럼 부드럽고 매끄러운 맛을 내요",
+     "climate": null,
+     "places": [
+      {"key": "jp_fushimi", "ko": "후시미", "en": "Fushimi", "aliases": ["伏見"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_mie", "ko": "미에현", "en": "Mie", "aliases": ["Mie Prefecture", "三重県", "미에"],
+     "summary": "이세만과 스즈카산맥을 낀 중부 해안 산지예요. 맑은 지하수와 지역 양조용 쌀로 화사한 과일 향과 맑은 감칠맛을 지닌 사케를 빚어요.",
+     "climate": null
+    },
+    {
+     "key": "jp_miyagi", "ko": "미야기현", "en": "Miyagi", "aliases": ["Miyagi Prefecture", "宮城県", "미야기"],
+     "summary": "일본 도호쿠의 맑은 계곡과 숲을 품은 산지로, 닛카의 미야기쿄 증류소가 자리해 화사한 과일 향과 부드러운 몰트 위스키를 빚어요.",
+     "climate": null
+    },
+    {
+     "key": "jp_miyazaki", "ko": "미야자키현", "en": "Miyazaki", "aliases": ["Miyazaki Prefecture", "宮崎県", "미야자키"],
+     "summary": "규슈 남동부 산지로 보리와 고구마, 메밀로 빚는 증류식 소주의 천국이에요. 풍부한 곡물 향의 부드러운 소주가 나와요",
+     "climate": "moderate"
+    },
+    {
+     "key": "jp_nagano", "ko": "나가노현", "en": "Nagano", "aliases": ["Nagano Prefecture", "長野県", "나가노"],
+     "summary": "일본 알프스에 둘러싸인 고랭지 산지예요. 맑은 물과 혹한의 날씨 덕에 저온 장기 발효 사케가 발달하여 결이 곱고 깨끗해요",
+     "climate": null,
+     "places": [
+      {"key": "jp_shinano_omachi", "ko": "시나노 오마치", "en": "Shinano Omachi", "aliases": ["信濃大町", "大町"], "climate": null},
+      {"key": "jp_suwa", "ko": "스와", "en": "Suwa", "aliases": ["諏訪"], "climate": null},
+      {"key": "jp_saku", "ko": "사쿠", "en": "Saku", "aliases": ["佐久"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_nagasaki", "ko": "나가사키현", "en": "Nagasaki", "aliases": ["Nagasaki Prefecture", "長崎県", "나가사키"],
+     "summary": "규슈 서부의 반도와 섬으로 이루어진 산지예요. 보리 소주의 발상지로 알려진 이키섬의 보리 소주와 해산물에 어울리는 산뜻한 사케가 나와요",
+     "climate": null
+    },
+    {
+     "key": "jp_nara", "ko": "나라현", "en": "Nara", "aliases": ["Nara Prefecture", "奈良県", "나라"],
+     "summary": "일본 사케의 역사적 발상지로 꼽히는 곳이에요. 자연 유산균을 활용한 고대 사찰 양조법(보다이모토)이 전해져 쌀의 깊은 감칠맛과 산미가 묵직하게 살아있어요.",
+     "climate": null
+    },
+    {
+     "key": "jp_niigata", "ko": "니가타현", "en": "Niigata", "aliases": ["니가타", "Niigata Prefecture", "新潟県"],
+     "summary": "일본에서 양조장이 가장 많은 동해안 폭설 지대예요. 서늘한 겨울 기후와 미네랄이 적은 부드러운 물로 맑고 뒤끝이 깔끔하게 끊기는 드라이한 사케를 빚어요.",
+     "climate": "moderate",
+     "places": [
+      {"key": "jp_uonuma", "ko": "우오누마", "en": "Uonuma", "aliases": ["魚沼"], "climate": null},
+      {"key": "jp_sado", "ko": "사도", "en": "Sado", "aliases": ["佐渡"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_oita", "ko": "오이타현", "en": "Oita", "aliases": ["Oita Prefecture", "大分県", "오이타"],
+     "summary": "일본 규슈 북동부 산지로 낮은 압력과 온도에서 끓이는 감압 증류를 통해 무거운 잡미를 덜어낸 가볍고 깔끔한 보리 소주의 중심지예요.",
+     "climate": null
+    },
+    {
+     "key": "jp_okayama", "ko": "오카야마현", "en": "Okayama", "aliases": ["Okayama Prefecture", "岡山県", "오카야마"],
+     "summary": "가장 오래된 사케 전용 쌀 '오마치(雄町)'의 원산지예요. 알이 크고 잘 녹는 오마치 쌀 특유의 풍만하고 묵직한 감칠맛과 긴 여운의 사케가 나와요.",
+     "climate": null
+    },
+    {
+     "key": "jp_osaka", "ko": "오사카부", "en": "Osaka", "aliases": ["Osaka Prefecture", "大阪府", "오사카"],
+     "summary": "오사카와 교토 경계의 안개 잦은 야마자키 계곡을 품은 산지로, 일본 최초의 몰트 증류소인 야마자키 증류소가 자리해 깊고 우아한 싱글 몰트를 빚어요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_ikeda", "ko": "이케다", "en": "Ikeda", "aliases": ["池田"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_saga", "ko": "사가현", "en": "Saga", "aliases": ["Saga Prefecture", "佐賀県", "사가"],
+     "summary": "일본 규슈 북서부의 비옥한 평야 지대예요. 단맛을 억제하는 일반 사케와 달리, 쌀의 단맛과 진한 감칠맛을 풍성하게 살린 사케를 주로 빚어요.",
+     "climate": null
+    },
+    {
+     "key": "jp_saitama", "ko": "사이타마현", "en": "Saitama", "aliases": ["Saitama Prefecture", "埼玉県", "사이타마"],
+     "summary": "치치부 산맥의 맑은 지하수를 쓰는 산지로, 치치부 위스키 증류소와 함께 가볍고 부드러운 사케를 빚는 곳이에요",
+     "climate": null
+    },
+    {
+     "key": "jp_shiga", "ko": "시가현", "en": "Shiga", "aliases": ["Shiga Prefecture", "滋賀県", "시가"],
+     "summary": "일본 비와호 호숫가의 온화한 산지로, 일본에서 가장 작은 규모의 나가하마 증류소가 자리해 개성 있는 블렌디드 몰트와 싱글 몰트 위스키를 빚어요.",
+     "climate": null
+    },
+    {
+     "key": "jp_shimane", "ko": "시마네현", "en": "Shimane", "aliases": ["Shimane Prefecture", "島根県", "시마네"],
+     "summary": "일본 사케의 오랜 전통을 간직한 산지로, 쌀 본연의 묵직한 감칠맛과 적당한 산미를 지닌 정통 사케를 빚어내요.",
+     "climate": null
+    },
+    {
+     "key": "jp_shizuoka", "ko": "시즈오카현", "en": "Shizuoka", "aliases": ["Shizuoka Prefecture", "静岡県", "시즈오카", "静岡"],
+     "summary": "후지산 기슭의 맑은 눈 녹은 지하수와 서늘한 숲속 환경을 바탕으로, 기린 후지 고텐바 증류소와 시즈오카 증류소 등이 맑고 화사한 일본 위스키를 생산해요.",
+     "climate": null
+    },
+    {
+     "key": "jp_tochigi", "ko": "도치기현", "en": "Tochigi", "aliases": ["토치기현", "Tochigi Prefecture", "栃木県", "도치기"],
+     "summary": "닛코 연봉의 맑은 물로 빚어 과일 향이 화사하고 쌀의 감칠맛이 부드럽게 감도는 현대적인 사케가 발달했어요",
+     "climate": null
+    },
+    {
+     "key": "jp_tokushima", "ko": "도쿠시마현", "en": "Tokushima", "aliases": ["Tokushima Prefecture", "徳島県", "도쿠시마"],
+     "summary": "시코쿠 동부 산지로 요시노강 맑은 물과 쌀을 써서 모난 데 없이 부드럽고 온화한 맛의 사케를 생산해요.",
+     "climate": null
+    },
+    {
+     "key": "jp_tokyo", "ko": "도쿄도", "en": "Tokyo", "aliases": ["Tokyo Metropolis", "東京都", "도쿄"],
+     "summary": "다마가와 상류 산간 지역에 전통 양조장들이 남아있어, 지역 쌀과 맑은 지하수로 담백한 수제 사케를 빚어요.",
+     "climate": "moderate"
+    },
+    {
+     "key": "jp_tottori", "ko": "돗토리현", "en": "Tottori", "aliases": ["Tottori Prefecture", "鳥取県", "돗토리"],
+     "summary": "동해 연안의 산지로 강건한 토착 쌀 고리키(強力) 품종을 살려, 산미가 깊고 식사와 곁들이기 좋은 순미주(준마이) 사케를 빚어요.",
+     "climate": null
+    },
+    {
+     "key": "jp_toyama", "ko": "도야마현", "en": "Toyama", "aliases": ["Toyama Prefecture", "富山県", "도야마"],
+     "summary": "일본 다테야마 연봉의 눈 녹은 물이 흐르는 산지로, 사부로마루 증류소가 주물 솥 증류기와 강한 피트 맥아를 사용해 스모키하고 묵직한 위스키를 빚어요.",
+     "climate": null
+    },
+    {
+     "key": "jp_wakayama", "ko": "와카야마현", "en": "Wakayama", "aliases": ["Wakayama Prefecture", "和歌山県", "와카야마"],
+     "summary": "기이산맥의 풍부한 물과 온화한 기후를 지닌 간사이 남부 산지예요. 맑은 사케와 함께 특산품인 남고매(난코우메)로 담근 매실주(우메슈)를 생산해요",
+     "climate": null
+    },
+    {
+     "key": "jp_yamagata", "ko": "야마가타현", "en": "Yamagata", "aliases": ["Yamagata Prefecture", "山形県", "야마가타"],
+     "summary": "일본 도호쿠의 산악 분지와 투명한 눈 녹은 물이 어우러진 산지예요. 쌀을 많이 깎아 낮은 온도에서 발효해 사과와 멜론, 배 같은 화사한 과일 향이 살아있는 사케를 주로 빚어요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_shonai", "ko": "쇼나이", "en": "Shonai", "aliases": ["庄内"], "climate": null},
+      {"key": "jp_okitama", "ko": "오키타마", "en": "Okitama", "aliases": ["置賜"], "climate": null},
+      {"key": "jp_murayama", "ko": "무라야마", "en": "Murayama", "aliases": ["村山"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_yamaguchi", "ko": "야마구치현", "en": "Yamaguchi", "aliases": ["Yamaguchi Prefecture", "山口県", "야마구치"],
+     "summary": "혼슈 최서단의 산지로, 야마다니시키 쌀 겉부분을 절반 이상 깎아 내고 저온 발효해 잡맛 없이 화려한 향과 매끄러운 단맛의 최고급 사케(다이긴조)가 나와요.",
+     "climate": null,
+     "places": [
+      {"key": "jp_hagi", "ko": "하기", "en": "Hagi", "aliases": ["萩"], "climate": null}
+     ]
+    },
+    {
+     "key": "jp_yamanashi", "ko": "야마나시현", "en": "Yamanashi", "aliases": ["Yamanashi Prefecture", "山梨県", "야마나시"],
+     "summary": "후지산 북쪽 산지로 일본 와인의 수도예요. 일본 고유 청포도 고슈(甲州)로 빚어 은은한 유자 향과 맑고 섬세한 산미의 화이트 와인을 생산해요",
+     "climate": "moderate"
+    }
+   ]
+  },
+  {
+   "key": "us", "ko": "미국", "en": "United States", "aliases": ["USA", "US", "United States of America"],
+   "summary": "캘리포니아와 워싱턴의 진한 와인부터 켄터키 버번 위스키까지 다채로운 술을 빚는 나라예요. 볕이 좋은 와인은 과일 맛이 농밀하고, 불에 그을린 새 오크통에 숙성하는 버번은 진한 바닐라와 캐러멜 향을 내요",
+   "places": [
+    {
+     "key": "us_california", "ko": "캘리포니아", "en": "California", "aliases": ["CA"],
+     "summary": "미국 와인의 80% 이상을 생산하는 태평양 연안 산지예요. 풍부한 일조량과 해안 안개 속에서 카베르네 소비뇽과 샤르도네 등을 주로 빚어요",
+     "climate": "warm"
+    },
+    {
+     "key": "us_new_york_state", "ko": "뉴욕 스테이트", "en": "New York State", "aliases": ["New York", "뉴욕", "NY"],
+     "summary": "미국 북동부의 서늘한 와인 산지로 핑거 레이크스 호수 주변이 중심이에요. 겨울이 춥고 여름이 온화하여, 산미가 맑고 라임과 사과 향이 싱그러운 리슬링 화이트가 주로 나와요",
+     "climate": "moderate"
+    }
+   ]
+  }
+ ],
+ "relations": [
+  {"of": ["undiluted", "unpasteurised"], "how": ["support"], "on": ["acidity", "body", "umami"], "strength": "strong", "effect": "가수하지 않은 높은 도수(바디·감칠맛)와 열처리를 안 한 생주의 생동감(산미·프레시한 향)이 합쳐져 매우 강렬하고 진한 풍미를 냄", "line": "물을 타지 않은 원주의 묵직한 바디감에 열처리를 하지 않은 생주 특유의 신선하고 강렬한 풍미가 더해졌어요."},
+  {"of": ["unfiltered_claim", "unpasteurised"], "how": ["support"], "on": ["body", "umami"], "strength": "strong", "effect": "여과로 걸러내지 않은 쌀의 감칠맛·바디감과 생주의 톡 쏘는 신선함·화사한 향이 그대로 살아남", "when": "무로카 나마겐슈 계열 핵심", "line": "거르지 않은 쌀 본연의 진한 감칠맛과 열처리하지 않은 생주의 생동감 넘치는 신선함이 그대로 살아 있어요."},
+  {"of": ["undiluted", "unfiltered_claim"], "how": ["support"], "on": ["body", "finish_length", "umami"], "strength": "strong", "effect": "물을 타지 않은 묵직한 질감과 여과하지 않은 풍부한 감칠맛·여운이 겹쳐 매우 진하고 두터운 맛을 냄", "line": "물을 타지 않은 원주의 힘 있는 바디감에 여과하지 않은 쌀의 진한 감칠맛이 겹쳐 묵직한 여운을 남겨요."},
+  {"of": ["junmai", "unpasteurised"], "how": ["support"], "on": ["acidity", "body", "umami"], "strength": "mid", "effect": "쌀 본연의 구수한 감칠맛과 바디감에 생주 특유의 상큼한 산미와 신선함이 더해져 입체적이 됨", "line": "준마이 특유의 구수하고 탄탄한 쌀 감칠맛에 생주만의 신선하고 상큼한 생동감이 더해졌어요."},
+  {"of": ["junmai_ginjo", "unpasteurised"], "how": ["support"], "on": ["body"], "strength": "mid", "effect": "긴조의 화사한 과일 향(긴조향)과 깔끔한 바디에 생주의 신선하고 프레시한 청량감이 더해짐", "line": "준마이 긴조의 화사한 과일 향과 깔끔한 목넘김 위에 생주 특유의 신선하고 청량한 생동감이 살아나요."},
+  {"of": ["junmai", "undiluted"], "how": ["support"], "on": ["acidity", "body", "umami"], "strength": "mid", "effect": "준마이의 구수한 감칠맛과 산미에 원주의 높은 도수·묵직한 바디감이 더해져 힘 있고 진한 스타일이 됨", "line": "쌀의 감칠맛이 살아 있는 준마이에 물을 타지 않은 원주의 묵직한 바디감과 힘 있는 여운이 더해졌어요."},
+  {"of": ["junmai_ginjo", "undiluted"], "how": ["support", "oppose"], "on": ["body"], "strength": "mid", "effect": "가볍고 화사한 긴조 스타일에 원주의 높은 도수와 묵직한 바디감이 더해져, 향은 화사하지만 맛은 탄탄하고 진해짐", "line": "화사한 과일 향을 지닌 준마이 긴조에 원주의 묵직한 바디감이 더해져 향긋하면서도 탄탄한 무게감을 줘요."},
+  {"of": ["junmai_daiginjo", "unpasteurised"], "how": ["support"], "on": [], "strength": "mid", "effect": "고도로 정미한 쌀의 맑고 우아한 과일 향에 생주의 신선하고 투명한 생동감이 어우러짐", "line": "정성껏 깎아낸 쌀의 맑고 우아한 향기 위에 열처리하지 않은 생주만의 투명하고 신선한 생동감이 더해져요."},
+  {"of": ["junmai_daiginjo", "undiluted"], "how": ["support", "oppose"], "on": ["body", "umami"], "strength": "mid", "effect": "섬세하고 가벼운 다이긴조에 원주의 높은 도수·진한 감칠맛이 더해져 우아함과 농밀한 바디감을 동시에 갖춤", "line": "섬세하고 맑은 준마이 다이긴조에 원주의 진한 감칠맛과 묵직한 질감이 더해져 우아하면서도 밀도 높은 맛을 내요."},
+  {"of": ["junmai_ginjo", "rice_omachi"], "how": ["support", "oppose"], "on": ["body", "umami"], "strength": "mid", "effect": "깔끔하고 화사한 긴조 스타일에 진하고 구수한 감칠맛을 내는 오마치 쌀이 만나, 향은 화사하고 맛은 묵직하고 깊어짐", "line": "화사하고 깔끔한 긴조의 향에 감칠맛이 풍부한 오마치 쌀이 어우러져 여운이 묵직하고 깊게 남아요."},
+  {"of": ["junmai", "coarse_filtered"], "how": ["support"], "on": ["sweetness", "body", "umami"], "strength": "strong", "effect": "준마이의 탄탄한 감칠맛에 곱게 거른 쌀 지게미(니고리)가 더해져 크리미하고 묵직한 질감과 부드러운 단맛이 강조됨", "line": "쌀의 감칠맛이 살아 있는 준마이에 고운 쌀 입자가 어우러져 크리미한 질감과 부드러운 단맛이 더욱 도드라져요."},
+  {"of": ["junmai_daiginjo", "kimoto_starter"], "how": ["support", "oppose"], "on": ["acidity", "umami"], "strength": "mid", "effect": "맑고 가벼운 다이긴조에 자연 유산균 발효(기모토)의 짱짱한 산미와 깊은 감칠맛이 더해져 입체적인 구조감을 만듦", "line": "맑고 우아한 다이긴조에 전통 기모토 방식의 산뜻한 산미와 깊은 감칠맛이 더해져 입체적인 균형을 이뤄요."},
+  {"of": ["kimoto_starter"], "how": ["oppose"], "on": ["acidity", "umami"], "strength": "strong", "effect": "정미율이 높아질수록(다이긴조 쪽) 잡미가 줄고 맑아지지만, 기모토·야마하이 주모를 쓰면 산미와 깊은 감칠맛이 살아나 가벼워지는 것을 막아줌", "kinds": ["ginjo", "daiginjo", "junmai_ginjo", "junmai_daiginjo"], "line": "쌀을 많이 깎아 맑고 깔끔한 바탕 위에 전통 주모 방식이 더해져 산뜻한 산미와 깊은 감칠맛이 균형을 잡아줘요."},
+  {"of": ["yamahai_starter"], "how": ["oppose"], "on": ["acidity", "umami"], "strength": "strong", "effect": "정미율이 높아질수록(다이긴조 쪽) 잡미가 줄고 맑아지지만, 기모토·야마하이 주모를 쓰면 산미와 깊은 감칠맛이 살아나 가벼워지는 것을 막아줌", "kinds": ["ginjo", "daiginjo", "junmai_ginjo", "junmai_daiginjo"], "line": "쌀을 많이 깎아 맑고 깔끔한 바탕 위에 전통 주모 방식이 더해져 산뜻한 산미와 깊은 감칠맛이 균형을 잡아줘요."}
+ ]
+}

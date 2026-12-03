@@ -1,33 +1,40 @@
-import { stableId } from "./canonical.ts";
-import { catalogProduct } from "../record/record_builder.ts";
-import { bundledSensoryKnowledge } from "../dictionary/sensory_knowledge.ts";
+import { stableId } from "../../canonical.ts";
+import { catalogProduct } from "../../record_reading/record/record_builder.ts";
+import { kindByKey } from "../../record_reading/dictionary/dictionary.ts";
 import { parseTasteCardResultEnvelope } from "./serialization.ts";
-import type { CardFacts } from "../facts/facts.ts";
+import { readAccount } from "../../database/accounts.ts";
+import { readPublishedBottles } from "../../database/bottles.ts";
+import {
+  callRpc,
+  type ServiceRest,
+  serviceRest,
+} from "../../database/service_rest.ts";
+import { isJsonObject, stringsOf } from "../../json.ts";
+import {
+  answersOfRecordRow,
+  RECORD_ANSWERS_COLUMN,
+} from "../../record_reading/load_record_readings.ts";
+import { type NoteBottle, withLookChosen } from "../summary/note.ts";
 import type {
   SensoryProduct,
   SensoryRecord,
-} from "../record/sensory_record.ts";
-import {
-  type LetterChange,
-  letterMarks,
-  type LetterRecord,
-  type TasteLettersState,
-} from "../taste_letters.ts";
+} from "../../record_reading/record/sensory_record.ts";
 import type {
   AlcoholIdentificationView,
   CreateTasteCardResultRequest,
+  QuestionnaireAnswerInput,
+  RecordLook,
   RetryableErrorCode,
-  TASTE_CARD_WIRE_SCHEMA_VERSION,
   TasteCardResultEnvelope,
   TasteCardView,
 } from "./types.ts";
+import { TASTE_CARD_WIRE_SCHEMA_VERSION } from "./types.ts";
+import { boundedFetch } from "../../supabase.ts";
 import {
-  boundedFetch,
-  postgrestJson,
-  readAllPages,
-  serviceRoleHeaders,
-} from "../../supabase.ts";
-import { TasteCardContractError, TasteCardRepositoryError } from "./errors.ts";
+  AnonymousGenerationLimitError,
+  TasteCardContractError,
+  TasteCardRepositoryError,
+} from "./errors.ts";
 
 export type TasteCardPrincipal =
   | { kind: "authenticated"; user_id: string }
@@ -82,15 +89,16 @@ export type CatalogMatch =
     /** The style's name (준마이 긴조), when the item has a style. */
     style_label: string | null;
     abv_percent: number | null;
+    /** What the 테이스팅 노트's head states of the bottle. */
+    bottle: NoteBottle;
   }
   | { status: "unidentified" }
   | { status: "unavailable_transient" };
 
-/** The private snapshot that reproduces a card: the record and what was read from it. */
+/** The private snapshot a card can be written again from: the answers and the bottle as they were read that day. */
 export type TasteCardSnapshot = {
   engine_version: string;
   record: SensoryRecord;
-  facts: CardFacts;
 };
 
 export type FinalizeTasteCardGenerationInput = {
@@ -104,9 +112,34 @@ export type FinalizeTasteCardGenerationInput = {
   engine_version: string;
   semantic_snapshot: TasteCardSnapshot;
   rendered_view: TasteCardView;
+  /**
+   * The look sent with the answers, as far as the card's note offers it:
+   * kept on the record's note with the card.
+   */
+  look: RecordLook;
   generated_at: string;
   conversion_key_version: string | null;
   conversion_expires_at: string | null;
+};
+
+/** A card written again from corrected answers, replacing what the record held. */
+export type ReviseTasteCardInput = {
+  wire_schema_version: typeof TASTE_CARD_WIRE_SCHEMA_VERSION;
+  result_id: string;
+  user_id: string;
+  /** The card the revision was read from; a card changed since is not replaced. */
+  base_snapshot_ref: string;
+  answers: QuestionnaireAnswerInput[];
+  snapshot_ref: string;
+  engine_version: string;
+  semantic_snapshot: TasteCardSnapshot;
+  rendered_view: TasteCardView;
+};
+
+/** What a record was answered with, and under which questionnaire. */
+export type RecordAnswers = {
+  questionnaire_version: string;
+  answers: QuestionnaireAnswerInput[];
 };
 
 type ConvertAnonymousTasteCardInput = {
@@ -149,66 +182,58 @@ export interface TasteCardRepository {
   convertAnonymousTasteCard(
     input: ConvertAnonymousTasteCardInput,
   ): Promise<TasteCardResultEnvelope>;
+  /** The answers of a record; null when the record is gone. */
+  loadRecordAnswers(recordId: string): Promise<RecordAnswers | null>;
+  /**
+   * Replaces the account's card and its record's answers. Fails with
+   * `revision_conflict` when the card is no longer the one revised.
+   */
+  reviseCard(input: ReviseTasteCardInput): Promise<TasteCardResultEnvelope>;
   /**
    * Marks the record behind the account's card [resultId] deleted; false when
    * the card is not the account's or is already gone.
    */
   deleteOwnedRecord(resultId: string, userId: string): Promise<boolean>;
-  /**
-   * Every final card of the account: the letter marks of each record that
-   * kept its facts, and the ids of all the records read.
-   */
-  loadTasteLetterRecords(userId: string): Promise<TasteLetterSource>;
-  /**
-   * Replaces the account's four letters and the moments they changed. Fails
-   * when [sourceRecordIds] are no longer the account's cards.
-   */
-  saveTasteLetters(
-    userId: string,
-    state: TasteLettersState,
-    changes: readonly LetterChange[],
-    sourceRecordIds: readonly string[],
-  ): Promise<void>;
 }
-
-export type TasteLetterSource = {
-  records: LetterRecord[];
-  source_record_ids: string[];
-};
 
 type FetchLike = typeof fetch;
 
 const CATALOG_IMAGE_BUCKET = "alcohol-product-images";
 
+/**
+ * When a visitor at the limit may make a card again, read from the
+ * database's refusal (ISO 8601, UTC); null when it gave none that reads.
+ */
+export function retryMoment(details: string | undefined): string | null {
+  if (!details) return null;
+  const moment = new Date(details);
+  return Number.isNaN(moment.getTime()) ? null : moment.toISOString();
+}
+
 export class SupabaseTasteCardRepository implements TasteCardRepository {
+  private readonly rest: ServiceRest;
+
   constructor(
     private readonly supabase_url: string,
-    private readonly service_role_key: string,
-    private readonly fetch_impl: FetchLike = boundedFetch,
+    serviceRoleKey: string,
+    fetchImpl: FetchLike = boundedFetch,
   ) {
-    if (!supabase_url || !service_role_key) {
-      throw new Error("supabase_service_configuration_required");
-    }
+    this.rest = serviceRest(
+      supabase_url,
+      serviceRoleKey,
+      fetchImpl,
+      (code, message, transient, details) =>
+        new TasteCardRepositoryError(code, message, transient, details),
+    );
   }
 
   async getProfileGate(userId: string): Promise<TasteCardProfileGate> {
-    const rows = await this.rest<Array<Record<string, unknown>>>(
-      `users?id=eq.${encodeURIComponent(userId)}` +
-        "&select=display_name,account_status&limit=1",
-    );
-    const row = rows[0];
-    const active = row?.account_status === "active";
+    const { active, display_name } = await readAccount(this.rest, userId);
     const complete = active &&
       await this.rpc<boolean>("soolgyul_adult_profile_complete", {
           target_user_id: userId,
         }) === true;
-    return {
-      active,
-      complete_adult_profile: complete,
-      display_name: typeof row?.display_name === "string"
-        ? row.display_name
-        : null,
-    };
+    return { active, complete_adult_profile: complete, display_name };
   }
 
   async findAttempt(
@@ -262,9 +287,7 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
         error instanceof TasteCardRepositoryError &&
         error.message === "anonymous_generation_limit_reached"
       ) {
-        throw new TasteCardRepositoryError(
-          "anonymous_generation_limit_reached",
-        );
+        throw new AnonymousGenerationLimitError(retryMoment(error.details));
       }
       if (
         !(error instanceof TasteCardRepositoryError) || error.code !== "23505"
@@ -289,56 +312,46 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
   async loadCatalog(alcoholItemId: string): Promise<CatalogMatch> {
     try {
       const id = encodeURIComponent(alcoholItemId);
-      const [itemRows, profileRows, mediaRows] = await Promise.all([
-        this.rest<Record<string, unknown>[]>(
-          `alcohol_items?id=eq.${id}&publish_status=eq.published` +
-            "&select=id,name_ko,name_en,abv_percent,region_key,style_key," +
-            "ingredient_keys,production_process_keys,grape_variety_keys," +
-            "category:alcohol_categories(category_key)&limit=1",
-        ),
-        this.rest<Record<string, unknown>[]>(
-          `alcohol_tasting_profiles?alcohol_item_id=eq.${id}` +
-            "&select=alcohol_item_id,aroma_note,palate_note," +
-            "aroma_tags,palate_tags,finish_tags," +
-            "sweetness,acidity,bitterness,astringency,body," +
-            "carbonation,aroma_intensity,finish_length,finish_cleanliness," +
-            "level_sources&limit=1",
-        ),
+      const [bottles, mediaRows] = await Promise.all([
+        readPublishedBottles(this.rest, [alcoholItemId]),
         this.rest<Record<string, unknown>[]>(
           `catalog_media_assets?alcohol_item_id=eq.${id}` +
             "&publish_status=eq.published&select=alcohol_item_id,media_path" +
             "&limit=1",
         ),
       ]);
-      const item = itemRows[0];
-      if (!item || item.id !== alcoholItemId) return { status: "unidentified" };
-      const profile = profileRows.find((row) =>
-        row.alcohol_item_id === alcoholItemId
-      ) ?? null;
+      const bottle = bottles.get(alcoholItemId);
+      if (!bottle) return { status: "unidentified" };
+      const { item, profile } = bottle;
       const media = mediaRows.find((row) =>
         row.alcohol_item_id === alcoholItemId
       );
-      const styleRows = typeof item.style_key === "string"
-        ? await this.rest<Record<string, unknown>[]>(
-          "catalog_taxonomy?term_type=eq.style&term_key=eq." +
-            `${encodeURIComponent(item.style_key)}&select=label_ko&limit=1`,
-        )
-        : [];
-      const styleLabel = styleRows[0]?.label_ko;
-      const name = [item.name_ko, item.name_en].find((value) =>
-        typeof value === "string" && value.trim() !== ""
-      );
-      if (typeof name !== "string") return { status: "unidentified" };
+      const product = catalogProduct(item, profile);
+      // A bottle with no name in either language cannot be shown.
+      if (!product.name) return { status: "unidentified" };
+      // The kind's name as the dictionary has it, which a stored card's
+      // help balloons find the kind again by.
+      const label = kindByKey(product.styleKey)?.names.ko ?? null;
       return {
         status: "ready",
-        name: name.trim(),
-        product: catalogProduct(item, profile, bundledSensoryKnowledge),
-        style_label: typeof styleLabel === "string" && styleLabel.trim()
-          ? styleLabel.trim()
-          : null,
+        name: product.name,
+        product,
+        style_label: label,
         abv_percent: typeof item.abv_percent === "number"
           ? item.abv_percent
           : null,
+        bottle: {
+          style_label: label,
+          name_en: typeof item.name_en === "string" ? item.name_en : null,
+          producer: product.producer ?? null,
+          region_key: typeof item.region_key === "string"
+            ? item.region_key
+            : null,
+          vintage_year: positive(item.vintage_year),
+          age_years: positive(item.age_statement_years),
+          grape_keys: stringsOf(item.grape_variety_keys),
+          ingredient_keys: stringsOf(item.ingredient_keys),
+        },
         image_reference: typeof media?.media_path === "string"
           ? this.publicCatalogImageUrl(media.media_path)
           : null,
@@ -449,6 +462,30 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
     return result;
   }
 
+  async loadRecordAnswers(recordId: string): Promise<RecordAnswers | null> {
+    const rows = await this.rest<Record<string, unknown>[]>(
+      `drink_records?id=eq.${encodeURIComponent(recordId)}` +
+        `&select=questionnaire_version,${RECORD_ANSWERS_COLUMN}&limit=1`,
+    );
+    const row = rows[0];
+    if (!row || typeof row.questionnaire_version !== "string") return null;
+    return {
+      questionnaire_version: row.questionnaire_version,
+      answers: answersOfRecordRow(row),
+    };
+  }
+
+  async reviseCard(
+    input: ReviseTasteCardInput,
+  ): Promise<TasteCardResultEnvelope> {
+    const rows = await this.rpc<Record<string, unknown>[]>(
+      "soolgyul_revise_taste_card",
+      { input_bundle: input },
+    );
+    const value = Array.isArray(rows) ? rows[0] : rows;
+    return parseStoredEnvelope(value);
+  }
+
   async deleteOwnedRecord(resultId: string, userId: string): Promise<boolean> {
     try {
       await this.rpc("soolgyul_delete_owned_drink_record", {
@@ -464,56 +501,6 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
     }
   }
 
-  async loadTasteLetterRecords(userId: string): Promise<TasteLetterSource> {
-    // Every card, page by page: the store refuses letters whose source list
-    // misses one.
-    const rows = await readAllPages((page) =>
-      this.rest<Record<string, unknown>[]>(
-        "taste_cards?select=drink_record_id,facts:semantic_snapshot->facts," +
-          "drink_records!inner(user_id,created_at)" +
-          `&drink_records.user_id=eq.${encodeURIComponent(userId)}` +
-          "&lifecycle=eq.final" +
-          "&order=snapshot_created_at.asc,id.asc" + page,
-      )
-    );
-    const records: LetterRecord[] = [];
-    const sourceRecordIds: string[] = [];
-    for (const row of rows) {
-      const facts = row.facts as CardFacts | null;
-      const record = row.drink_records as { created_at?: unknown } | null;
-      if (typeof row.drink_record_id === "string") {
-        sourceRecordIds.push(row.drink_record_id);
-      }
-      // A card from before the engine kept its facts puts no mark.
-      if (
-        typeof row.drink_record_id !== "string" || !facts ||
-        !Array.isArray(facts.reactions) ||
-        typeof record?.created_at !== "string"
-      ) continue;
-      records.push({
-        record_id: row.drink_record_id,
-        product_name: facts.record.product_name,
-        recorded_at: record.created_at,
-        marks: letterMarks(facts),
-      });
-    }
-    return { records, source_record_ids: sourceRecordIds };
-  }
-
-  async saveTasteLetters(
-    userId: string,
-    state: TasteLettersState,
-    changes: readonly LetterChange[],
-    sourceRecordIds: readonly string[],
-  ): Promise<void> {
-    await this.rpc("soolgyul_save_taste_letters", {
-      target_user_id: userId,
-      state,
-      changes,
-      source_record_ids: sourceRecordIds,
-    });
-  }
-
   private publicCatalogImageUrl(storageObjectPath: string): string {
     if (/^https:\/\//i.test(storageObjectPath)) return storageObjectPath;
     const encodedPath = storageObjectPath
@@ -525,30 +512,8 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
     }/${encodedPath}`;
   }
 
-  private async rest<T = unknown>(
-    path: string,
-    init: RequestInit = {},
-  ): Promise<T> {
-    return await postgrestJson<T>(
-      this.fetch_impl,
-      `${this.supabase_url}/rest/v1/${path}`,
-      {
-        ...init,
-        headers: {
-          ...serviceRoleHeaders(this.service_role_key),
-          ...init.headers,
-        },
-      },
-      (code, message, transient) =>
-        new TasteCardRepositoryError(code, message, transient),
-    );
-  }
-
-  private async rpc<T = unknown>(name: string, body: unknown): Promise<T> {
-    return await this.rest<T>(`rpc/${name}`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
+  private rpc<T = unknown>(name: string, body: unknown): Promise<T> {
+    return callRpc<T>(this.rest, name, body);
   }
 }
 
@@ -568,6 +533,14 @@ const attemptColumns = [
   "created_at",
   "updated_at",
 ].join(",");
+
+/** A year or an age as the catalog keeps it; PostgREST sends a numeric as a number or a string. */
+function positive(value: unknown): number | null {
+  const number = typeof value === "string" ? Number(value) : value;
+  return typeof number === "number" && Number.isFinite(number) && number > 0
+    ? number
+    : null;
+}
 
 function parseAttempt(row: Record<string, unknown>): TasteCardAttempt {
   return {
@@ -636,11 +609,11 @@ function parseStoredEnvelope(value: unknown): TasteCardResultEnvelope {
   // Stored anonymous rows intentionally have no bearer token. Validate the
   // immutable snapshot as a saved envelope first; the orchestrator issues a
   // fresh conversion token before the value crosses the public boundary.
+  // The row's version stays in the store; a row of another is not a card.
+  if (row.wire_schema_version !== TASTE_CARD_WIRE_SCHEMA_VERSION) {
+    throw new TasteCardRepositoryError("stored_wire_schema_version_invalid");
+  }
   const parsed = parseStoredWire({
-    wire_schema_version: requiredString(
-      row.wire_schema_version,
-      "stored_wire_schema_version_missing",
-    ),
     result_id: requiredString(row.result_id, "stored_result_id_missing"),
     record_id: nullableString(row.record_id),
     snapshot_ref: requiredString(
@@ -653,9 +626,28 @@ function parseStoredEnvelope(value: unknown): TasteCardResultEnvelope {
     conversion: null,
     created_at: requiredString(row.created_at, "stored_created_at_missing"),
   });
+  // The look the record's note holds rides beside the stored card and is
+  // marked on the note's groups here, so every card read from the store
+  // carries it the same way.
+  const note = parsed.view.note;
+  const held = note ? withLookChosen(note, storedLook(row.look)) : note;
+  const withLook = held === note
+    ? parsed
+    : { ...parsed, view: { ...parsed.view, note: held } };
   return ownershipState === "anonymous"
-    ? { ...parsed, ownership_state: ownershipState }
-    : parsed;
+    ? { ...withLook, ownership_state: ownershipState }
+    : withLook;
+}
+
+/** The look as the store gives it; anything else is no look. */
+function storedLook(value: unknown): RecordLook {
+  if (!isJsonObject(value)) return {};
+  const look: RecordLook = {};
+  for (const field of ["appearance", "appearance_texture"] as const) {
+    const chosen = value[field];
+    if (typeof chosen === "string" && chosen !== "") look[field] = chosen;
+  }
+  return look;
 }
 
 function parseStoredWire(value: unknown): TasteCardResultEnvelope {
@@ -677,9 +669,7 @@ function isTransient(error: unknown): boolean {
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
+  return isJsonObject(value) ? value : {};
 }
 
 function requiredString(value: unknown, code: string): string {

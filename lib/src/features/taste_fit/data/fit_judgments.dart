@@ -1,0 +1,204 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../core/contract/api.g.dart';
+import '../../../core/errors/connection_failure.dart';
+import '../../catalog/data/catalog_drink.dart';
+
+export '../../../core/contract/api.g.dart'
+    show FitJudgmentSource, LabelLine, PhotoLine, PhotoList;
+
+/// Where the photos of a judgment came from, as a list names it: a
+/// bottle's label through the label camera, a menu through the menu
+/// camera, or a photo from the album.
+extension FitJudgmentSourceLabel on FitJudgmentSource {
+  String get label => switch (this) {
+    FitJudgmentSource.bottle => '술병',
+    FitJudgmentSource.menu => '메뉴판',
+    FitJudgmentSource.album => '앨범',
+    FitJudgmentSource.unknown => '사진',
+  };
+}
+
+/// One camera or album judgment: the drinks it found, in the order found.
+class FitJudgment {
+  const FitJudgment({
+    required this.id,
+    required this.source,
+    required this.judgedAt,
+    required this.drinks,
+  });
+
+  final String id;
+  final FitJudgmentSource source;
+  final DateTime judgedAt;
+  final List<CatalogDrink> drinks;
+}
+
+class FitJudgmentsPage {
+  const FitJudgmentsPage({required this.judgments, required this.total});
+  final List<FitJudgment> judgments;
+  final int total;
+}
+
+/// 최근 스캔한 술, kept on the account: the saved drinks gateway carries it,
+/// as one more list of the member's bottles.
+abstract interface class FitJudgments {
+  /// Newest first; [source] keeps one kind.
+  Future<FitJudgmentsPage> judgments({
+    FitJudgmentSource? source,
+    int offset = 0,
+    int limit = 20,
+  });
+
+  /// Adds the drink the bottle a label was read off shows to the camera
+  /// judgment [judgmentId], made when it is new; the list after. The server
+  /// finds the drink, checks it against [photo] and keeps it only when sure.
+  Future<FitListView> addLabel(
+    String judgmentId,
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
+  });
+
+  /// Adds the drinks a photo of a list of them names to the judgment
+  /// [judgmentId]; the list after.
+  Future<FitListView> addPhoto(
+    String judgmentId,
+    PhotoList kind,
+    List<PhotoLine> lines,
+  );
+
+  /// Adds a drink picked by name to the judgment [judgmentId]; the list after.
+  Future<FitListView> addDrink(
+    String judgmentId,
+    FitJudgmentSource source,
+    String drinkId,
+  );
+
+  /// The judgment [judgmentId] as the cards stand now.
+  Future<FitListView> list(String judgmentId);
+
+  Future<void> deleteJudgments(List<String> judgmentIds);
+
+  Future<void> clearJudgments();
+}
+
+/// One drink of a judgment's list with how it fits the member.
+class FitListRowView {
+  const FitListRowView({required this.drink, required this.verdict});
+
+  final CatalogDrink drink;
+  final TasteFitVerdict verdict;
+}
+
+/// A judgment's list as the server shows it: the drinks with a face, best
+/// fit first, and whether drinks were found that it leaves out.
+class FitListView {
+  const FitListView({
+    required this.judgmentId,
+    required this.revision,
+    required this.hasCards,
+    required this.noCardsNote,
+    required this.rows,
+    required this.leftOut,
+  });
+
+  /// The contract's list, each drink as the app shows it by [drinkOf].
+  factory FitListView.of(
+    FitList list,
+    CatalogDrink Function(Drink drink) drinkOf,
+  ) => FitListView(
+    judgmentId: list.judgmentId,
+    revision: list.revision,
+    hasCards: list.hasCards,
+    noCardsNote: list.noCardsNote,
+    rows: List<FitListRowView>.unmodifiable(<FitListRowView>[
+      for (final row in list.rows)
+        FitListRowView(drink: drinkOf(row.drink), verdict: row.verdict),
+    ]),
+    leftOut: list.leftOut,
+  );
+
+  final String judgmentId;
+
+  /// Goes up with every change; of two answers about one list, the higher
+  /// is the newer.
+  final int revision;
+  final bool hasCards;
+
+  /// Said in place of a verdict while the member has no card.
+  final String? noCardsNote;
+  final List<FitListRowView> rows;
+
+  /// Drinks were found that the list does not show.
+  final bool leftOut;
+
+  bool holds(String drinkId) => rows.any((row) => row.drink.id == drinkId);
+
+  /// The newer of this and [other].
+  FitListView newer(FitListView? other) =>
+      other != null && other.revision > revision ? other : this;
+}
+
+/// A list's question failed: refused ([code]) or never answered ([cause]).
+class FitListException implements Exception, RewordedFailure {
+  const FitListException({this.code, this.cause});
+
+  final String? code;
+
+  @override
+  final Object? cause;
+}
+
+/// The member's judgments as the screens share them: [changes] goes up
+/// whenever one is kept, grown, taken out or all are cleared, so a list on
+/// screen loads again.
+class FitJudgmentLog {
+  FitJudgmentLog(this.gateway);
+
+  final FitJudgments gateway;
+  final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
+  /// Adds what a bottle's label shows to [judgmentId]; see
+  /// [FitJudgments.addLabel].
+  Future<FitListView> addLabel(
+    String judgmentId,
+    List<LabelLine> lines, {
+    required bool cut,
+    Uint8List? photo,
+  }) => _kept(gateway.addLabel(judgmentId, lines, cut: cut, photo: photo));
+
+  Future<FitListView> addPhoto(
+    String judgmentId,
+    PhotoList kind,
+    List<PhotoLine> lines,
+  ) => _kept(gateway.addPhoto(judgmentId, kind, lines));
+
+  Future<FitListView> addDrink(
+    String judgmentId,
+    FitJudgmentSource source,
+    String drinkId,
+  ) => _kept(gateway.addDrink(judgmentId, source, drinkId));
+
+  Future<FitListView> list(String judgmentId) => gateway.list(judgmentId);
+
+  Future<FitListView> _kept(Future<FitListView> asked) async {
+    final list = await asked;
+    if (list.rows.isNotEmpty) changes.value++;
+    return list;
+  }
+
+  Future<void> delete(List<String> judgmentIds) async {
+    await gateway.deleteJudgments(judgmentIds);
+    changes.value++;
+  }
+
+  Future<void> clear() async {
+    await gateway.clearJudgments();
+    changes.value++;
+  }
+
+  /// Lists on screen load again, for judgments kept or taken out meanwhile
+  /// on another phone or the web.
+  void reread() => changes.value++;
+}

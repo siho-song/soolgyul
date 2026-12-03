@@ -12,31 +12,30 @@ import '../features/auth/data/social_auth_service.dart';
 import '../features/catalog/data/catalog_search_gateway.dart';
 import '../features/catalog/data/discovery_events.dart';
 import '../features/editorial/data/editorial_article_gateway.dart';
-import '../features/home/data/home_providers.dart';
-import '../features/home/data/next_drink_guides.dart';
+import '../features/glossary/data/saved_terms.dart';
+import '../features/glossary/data/saved_terms_provider.dart';
 import '../features/preferences/data/preference_history_content.dart';
 import '../features/preferences/data/preference_history_providers.dart';
-import '../features/home/data/taste_letters.dart';
 import '../features/onboarding/data/sensory_questionnaire_data.dart';
 import '../features/profile/data/profile_preferences_gateway.dart';
-import '../features/profile/data/profile_summary.dart';
-import '../features/profile/data/profile_summary_provider.dart';
-import '../features/profile/data/liked_cards_gateway.dart';
+import '../features/records/data/card_count.dart';
 import '../features/taste_fit/data/saved_drinks_gateway.dart';
-import '../features/records/data/record_note_gateway.dart';
+import '../features/records/data/tasting_note_gateway.dart';
 import '../features/profile/data/support_inquiry_gateway.dart';
 import '../features/notifications/data/notification_access.dart';
 import '../features/notifications/data/notification_prompt_memory.dart';
-import '../features/home_tour/data/home_tour_memory.dart';
 import '../features/profile/data/marketing_consent_gateway.dart';
 import '../features/profile/data/account_completion_gateway.dart';
 import '../features/profile/data/account_deletion_gateway.dart';
+import '../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../features/taste_card/data/taste_card_gateway.dart';
 import '../features/taste_fit/data/label_photo_picker.dart';
 import '../features/taste_fit/data/taste_fit_gateway.dart';
 import '../navigation/app_route.dart';
 import '../navigation/app_router.dart';
 import 'app_flow.dart';
+import 'state/visitor_keep.dart';
+import '../core/browser_keep.dart';
 import '../core/saved_views.dart';
 
 const _designQa = bool.fromEnvironment('SOOL_DESIGN_QA');
@@ -45,32 +44,31 @@ class App extends StatefulWidget {
   const App({
     this.socialAuthGateway,
     this.profilePreferencesGateway,
-    this.profileSummaryLoader,
-    this.likedCardsGateway,
+    this.cardCountLoader,
     this.savedDrinksGateway,
-    this.recordNoteGateway,
+    this.savedTermsGateway,
+    this.tastingNoteGateway,
     this.supportInquiryGateway,
     this.marketingConsentGateway,
     this.notificationAccess,
     this.notificationPromptMemory,
-    this.homeTourMemory,
     this.accountCompletionGateway,
     this.accountDeletionGateway,
     this.editorialArticleGateway,
     this.catalogSearchGateway,
     this.discoveryEvents,
     this.tasteCardGateway,
+    this.tasteCardAnswersGateway,
     this.tasteFitGateway,
-    this.tasteLettersGateway,
     this.labelPhotoPicker,
     this.savedViews,
     this.analytics = const NoAnalytics(),
-    this.nextDrinkGuidesGateway,
     this.preferenceHistoryGateway,
-    this.sensoryQuestionnaireLoader = loadSensoryQuestionnaireData,
+    this.sensoryQuestionnaireLoader = noSensoryQuestionnaire,
     this.isWeb = kIsWeb && !_designQa,
     this.incomingLinks,
     this.installReferrer,
+    this.browserKeep,
     super.key,
   });
 
@@ -84,31 +82,35 @@ class App extends StatefulWidget {
   final Stream<Uri>? incomingLinks;
   final Future<String?> Function()? installReferrer;
 
+  /// The web visitor's own browser, which keeps their answers and card so
+  /// a page loaded anew goes on from where they were. The app has none.
+  final BrowserKeep? browserKeep;
+
   final SocialAuthGateway? socialAuthGateway;
   final ProfilePreferencesGateway? profilePreferencesGateway;
-  final ProfileSummaryLoader? profileSummaryLoader;
-  final LikedCardsGateway? likedCardsGateway;
+  final CardCountLoader? cardCountLoader;
   final SavedDrinksGateway? savedDrinksGateway;
-  final RecordNoteGateway? recordNoteGateway;
+
+  /// Keeps 나의 용어 사전; `null` leaves the help balloons without a save.
+  final SavedTermsGateway? savedTermsGateway;
+  final TastingNoteGateway? tastingNoteGateway;
   final SupportInquiryGateway? supportInquiryGateway;
   final MarketingConsentGateway? marketingConsentGateway;
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
-  final HomeTourMemory? homeTourMemory;
   final AccountCompletionGateway? accountCompletionGateway;
   final AccountDeletionGateway? accountDeletionGateway;
   final EditorialArticleGateway? editorialArticleGateway;
   final CatalogSearchGateway? catalogSearchGateway;
   final DiscoveryEventGateway? discoveryEvents;
   final TasteCardGateway? tasteCardGateway;
+  final TasteCardAnswersGateway? tasteCardAnswersGateway;
   final TasteFitGateway? tasteFitGateway;
-  final TasteLettersGateway? tasteLettersGateway;
   final LabelPhotoPicker? labelPhotoPicker;
   final SavedViews? savedViews;
 
   /// Counts the screens opened and the steps reached.
   final Analytics analytics;
-  final NextDrinkGuidesGateway? nextDrinkGuidesGateway;
   final PreferenceHistoryGateway? preferenceHistoryGateway;
   final SensoryQuestionnaireLoader sensoryQuestionnaireLoader;
 
@@ -138,30 +140,34 @@ class _AppState extends State<App> {
         : nativeRequested.isEmpty
         ? AppRoute.appLoading
         : entryRoute;
+    final keep = widget.browserKeep;
+    final visitor = widget.isWeb && keep != null ? VisitorKeep(keep) : null;
+    final resume = visitor?.resume();
     _router = AppRouter(
       initialRoute: _initialRoute,
       redirect: widget.isWeb ? (route) => route.webRoute : null,
       child: AppFlow(
         initialRoute: _initialRoute,
         isWeb: widget.isWeb,
+        visitorKeep: visitor,
+        visitorResume: resume,
         incomingLinks: widget.incomingLinks,
         installReferrer: widget.installReferrer,
         socialAuthGateway: widget.socialAuthGateway,
         profilePreferencesGateway: widget.profilePreferencesGateway,
-        likedCardsGateway: widget.likedCardsGateway,
         savedDrinksGateway: widget.savedDrinksGateway,
-        recordNoteGateway: widget.recordNoteGateway,
+        tastingNoteGateway: widget.tastingNoteGateway,
         supportInquiryGateway: widget.supportInquiryGateway,
         marketingConsentGateway: widget.marketingConsentGateway,
         notificationAccess: widget.notificationAccess,
         notificationPromptMemory: widget.notificationPromptMemory,
-        homeTourMemory: widget.homeTourMemory,
         accountCompletionGateway: widget.accountCompletionGateway,
         accountDeletionGateway: widget.accountDeletionGateway,
         editorialArticleGateway: widget.editorialArticleGateway,
         catalogSearchGateway: widget.catalogSearchGateway,
         discoveryEvents: widget.discoveryEvents,
         tasteCardGateway: widget.tasteCardGateway,
+        tasteCardAnswersGateway: widget.tasteCardAnswersGateway,
         tasteFitGateway: widget.tasteFitGateway,
         labelPhotoPicker: widget.labelPhotoPicker,
         savedViews: widget.savedViews,
@@ -169,6 +175,7 @@ class _AppState extends State<App> {
         sensoryQuestionnaireLoader: widget.sensoryQuestionnaireLoader,
       ),
     );
+    if (resume != null) _router.resumeAt(resume.stack);
     _router.addListener(_countScreen);
     _countScreen();
   }
@@ -196,15 +203,8 @@ class _AppState extends State<App> {
       retry: (_, _) => null,
       observers: const [ErrorReportingObserver()],
       overrides: [
-        profileSummaryLoaderProvider.overrideWithValue(
-          widget.profileSummaryLoader,
-        ),
-        tasteLettersGatewayProvider.overrideWithValue(
-          widget.tasteLettersGateway,
-        ),
-        nextDrinkGuidesGatewayProvider.overrideWithValue(
-          widget.nextDrinkGuidesGateway,
-        ),
+        cardCountLoaderProvider.overrideWithValue(widget.cardCountLoader),
+        savedTermsGatewayProvider.overrideWithValue(widget.savedTermsGateway),
         preferenceHistoryGatewayProvider.overrideWithValue(
           widget.preferenceHistoryGateway,
         ),

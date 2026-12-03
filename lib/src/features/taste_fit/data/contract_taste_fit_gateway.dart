@@ -1,0 +1,82 @@
+import '../../../core/contract/api.g.dart';
+import '../../catalog/data/catalog_drink.dart';
+import 'taste_fit_gateway.dart';
+import 'taste_fit_verdict.dart';
+
+/// The fit check through the contract: a list judged in one call, and the
+/// search, the suggestions and the saved drinks with the verdicts already
+/// on them, in the server's order.
+class ContractTasteFitGateway implements TasteFitGateway {
+  const ContractTasteFitGateway(this._api);
+
+  final SoolgyulApi _api;
+
+  @override
+  Future<TasteFitResponse> judge(List<String> productIds) => _asked(
+    () async =>
+        TasteFitResponse.of(await _api.judgeTasteFit(drinkIds: productIds)),
+  );
+
+  @override
+  Future<FitSearchPage> search(String query, {int offset = 0}) => _asked(
+    () async {
+      final page = await _api.searchDrinksWithFit(
+        query: query.length > SoolgyulApi.searchDrinksWithFitQueryMaxLength
+            ? query.substring(0, SoolgyulApi.searchDrinksWithFitQueryMaxLength)
+            : query,
+        offset: offset < 0 ? 0 : offset,
+      );
+      return FitSearchPage(
+        rows: _rows(page.rows),
+        hasCards: page.hasCards,
+        noCardsNote: page.noCardsNote,
+        note: page.note,
+        hasMore: page.hasMore,
+      );
+    },
+  );
+
+  @override
+  Future<FitRowsView> suggested() => _asked(() async {
+    final answer = await _api.getSuggestedDrinksWithFit();
+    return FitRowsView(
+      rows: _rows(answer.rows),
+      hasCards: answer.hasCards,
+      noCardsNote: answer.noCardsNote,
+    );
+  });
+
+  @override
+  Future<SavedFitPage> saved({int offset = 0, String? kind}) =>
+      _asked(() async {
+        final page = await _api.getMySavedDrinksWithFit(
+          offset: offset,
+          kind: kind,
+        );
+        return SavedFitPage(
+          rows: _rows(page.rows),
+          hasCards: page.hasCards,
+          noCardsNote: page.noCardsNote,
+          total: page.total,
+        );
+      });
+
+  List<FitListRowView> _rows(List<FitListRow> rows) =>
+      List<FitListRowView>.unmodifiable(<FitListRowView>[
+        for (final row in rows)
+          FitListRowView(
+            drink: CatalogDrink.of(row.drink, _api),
+            verdict: row.verdict,
+          ),
+      ]);
+
+  static Future<T> _asked<T>(Future<T> Function() ask) async {
+    try {
+      return await ask();
+    } on ApiFailure catch (failure) {
+      throw TasteFitGatewayException(code: failure.code);
+    } catch (error) {
+      throw TasteFitGatewayException(cause: error);
+    }
+  }
+}

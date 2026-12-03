@@ -4,6 +4,7 @@ import '../../../../design/app_tokens.dart';
 import '../../../../widgets/app_chip.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_term_tooltip.dart';
+import '../../../glossary/presentation/widgets/save_term_button.dart';
 import '../../data/taste_fit_verdict.dart';
 
 /// Producer, grape, region and process as chips under the product name. A
@@ -15,12 +16,12 @@ class TasteFitFactChips extends StatefulWidget {
 
   final List<TasteFitFact> facts;
 
-  static String kindLabel(String kind) => switch (kind) {
-    'producer' => '생산자(와이너리)',
-    'grape' => '품종',
-    'region' => '산지',
-    'process' => '제조·숙성',
-    _ => '기본 정보',
+  static String kindLabel(TasteFitFactKind kind) => switch (kind) {
+    TasteFitFactKind.producer => '생산자',
+    TasteFitFactKind.grape => '품종',
+    TasteFitFactKind.region => '산지',
+    TasteFitFactKind.process => '제조·숙성',
+    TasteFitFactKind.unknown => '정보',
   };
 
   @override
@@ -37,6 +38,7 @@ class _TasteFitFactChipsState extends State<TasteFitFactChips> {
       title: fact.label,
       kind: TasteFitFactChips.kindLabel(fact.kind),
       text: fact.description!,
+      headerAction: saveTermAction(chipContext, fact.key),
     );
     if (mounted) setState(() => _open = null);
   }
@@ -54,7 +56,9 @@ class _TasteFitFactChipsState extends State<TasteFitFactChips> {
       children: <Widget>[
         for (final fact in widget.facts)
           Builder(
-            key: ValueKey<String>('taste-fit-fact-${fact.kind}-${fact.label}'),
+            key: ValueKey<String>(
+              'taste-fit-fact-${fact.kind.wire}-${fact.label}',
+            ),
             builder: (chipContext) {
               final open = identical(_open, fact);
               return AppChip(

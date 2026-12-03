@@ -29,6 +29,22 @@ class FakeAccountDeletionGateway implements AccountDeletionGateway {
     await afterScheduled?.call();
   }
 
+  /// What [requestedElsewhere] tells.
+  final refusals = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get requestedElsewhere => refusals.stream;
+
+  /// What [scheduledAfterSignOut] answers.
+  bool scheduledWhenSignedOut = false;
+  int signedOutAsks = 0;
+
+  @override
+  Future<bool> scheduledAfterSignOut() async {
+    signedOutAsks += 1;
+    return scheduledWhenSignedOut;
+  }
+
   @override
   Future<void> restore() async {
     restores += 1;

@@ -4,26 +4,44 @@ import 'package:flutter/material.dart';
 class AppColors {
   const AppColors._();
 
-  static const textPrimary = Color(0xFF161616);
-  static const textSecondary = Color(0xFF666666);
-  static const textTertiary = Color(0xFF777777);
-  static const textWarmTertiary = Color(0xFF8A7A71);
+  static const textPrimary = Color(0xFF2A2320);
+  static const textSecondary = Color(0xFF5E544D);
+  static const textTertiary = Color(0xFF6F645C);
+  static const textWarmTertiary = Color(0xFF76665C);
+
+  /// Placeholder text in an empty field; lighter than [textTertiary].
+  static const textHint = Color(0xFF8C8178);
   static const textOnPrimary = Color(0xFFFFFFFF);
 
   static const borderSubtle = Color(0xFFE7E1DC);
   static const borderStrong = Color(0xFFD9CFC8);
 
-  static const actionPrimary = Color(0xFF6F1422);
-  static const actionPrimaryStrong = Color(0xFF521018);
-  static const actionDestructive = Color(0xFFB3261E);
+  /// The border of a field while it is typed in.
+  static const borderFocused = textPrimary;
+
+  /// The blinking cursor of every field, and the marks of a selection.
+  static const inputCursor = Color(0xFF007AFF);
+
+  static const actionPrimary = Color(0xFF654434);
+  static const actionPrimaryStrong = Color(0xFF4C3327);
+  static const actionDestructive = Color(0xFFA3402E);
+
+  /// Error text and error field borders. Not [actionPrimary]: the brand
+  /// colour is brown, and an error must read as red.
+  static const statusError = actionDestructive;
   static const controlInactive = Color(0xFFD6D2CF);
 
-  // Shared app-header and help reference-screen colors.
-  static const headerTitle = Color(0xFF5F1010);
-  static const supportPlaceholder = Color(0xFF9C9B9B);
-  static const supportIconWarm = Color(0xFF978674);
+  /// The chosen step of a sensory gauge.
+  static const gaugeChosen = Color(0xFF5B3A2E);
 
-  static const surfaceCanvas = Color.fromRGBO(251, 246, 240, 1);
+  // Shared app-header and help reference-screen colors.
+  static const headerTitle = Color(0xFF4C3327);
+  static const supportPlaceholder = textHint;
+  static const supportIconWarm = Color(0xFF8C7A69);
+
+  /// The average colour of the page's paper (`AppPaper`): what a part
+  /// painted in one colour takes to match the page.
+  static const surfaceCanvas = Color.fromRGBO(251, 248, 244, 1);
   static const surfacePrimary = Color(0xFFFFFFFF);
 
   /// 앱 전역 기본 카드 배경색입니다. 베이지 화면 위에서 흰색으로 구분됩니다.
@@ -32,27 +50,25 @@ class AppColors {
   static const surfaceMuted = Color(0xFFF0ECE8);
   static const scrim = Color(0x94000000);
 
-  /// The sheet the home tour dims the screen with, around the lit part.
-  static const spotlightScrim = Color(0xB8000000);
-
   // Profile interest selection.
-  static const profileInterestSelectedSurface = Color(0xFFF7EEEE);
-  static const profileInterestSelectedBorder = Color(0xFFCAA9AC);
-  static const profileInterestSelectedIconSurface = Color(0xFFF8EAE8);
+  static const profileInterestSelectedSurface = Color(0xFFF7F1EE);
+  static const profileInterestSelectedBorder = Color(0xFFCAB4A9);
+  static const profileInterestSelectedIconSurface = Color(0xFFF8EDE8);
   static const profileInterestShadow = Color(0x0D6A3429);
 
-  // Home taste-letter and supporting-card colors.
-  static const homeLetterWine = Color(0xFF7C1E35);
-  static const homeLetterOlive = Color(0xFF4D5B2B);
-  static const homeLetterUnknown = Color(0xFF969088);
+  static const preferencePrimary = Color(0xFF3F5B45);
 
-  static const preferencePrimary = Color(0xFF2D4B38);
+  // A two-way segmented control: its track, and the chosen side's shadow.
+  static const segmentTrack = Color(0xFFF3EFEA);
+  static const segmentSelectedShadow = Color(0x14000000);
 }
 
 class AppDataColors {
   const AppDataColors._();
 
-  static const wine = AppColors.actionPrimary;
+  // Wine keeps its own colour: the brand colour is now brown and would read
+  // as whisky in a chart.
+  static const wine = Color(0xFF6F1422);
   static const whisky = Color(0xFFC87905);
   static const sake = Color(0xFF5D91B5);
   static const traditional = Color(0xFF7FA065);
@@ -106,8 +122,6 @@ class AppSpacing {
   static const screenX = 22.0;
   static const sheetX = 24.0;
   static const navHeight = 58.0;
-
-  static const pageDescriptionToContent = 18.0;
 }
 
 class AppSizes {
@@ -122,7 +136,6 @@ class AppSizes {
   static const iconSm = 16.0;
   static const iconMd = 20.0;
   static const iconLg = 24.0;
-  static const iconXl = 28.0;
   static const iconXxl = 32.0;
 }
 
@@ -146,12 +159,11 @@ class AppShadows {
     BoxShadow(color: Color(0x16000000), blurRadius: 18, offset: Offset(0, 6)),
   ];
 
-  static const homeLetterStrip = <BoxShadow>[
-    BoxShadow(color: Color(0x26000000), blurRadius: 5, offset: Offset(0, 2)),
-  ];
-
-  static const homeLetterTile = <BoxShadow>[
-    BoxShadow(color: Color(0x18000000), blurRadius: 5, offset: Offset(0, 2)),
+  /// A term's balloon floats over the text it explains: a clear drop and a
+  /// tight contact shadow, so it reads as lifted off the page.
+  static const balloon = <BoxShadow>[
+    BoxShadow(color: Color(0x2E3A2418), blurRadius: 24, offset: Offset(0, 10)),
+    BoxShadow(color: Color(0x1F3A2418), blurRadius: 4, offset: Offset(0, 1)),
   ];
 
   static const profileInterestCard = <BoxShadow>[
@@ -160,9 +172,5 @@ class AppShadows {
       blurRadius: 8,
       offset: Offset(0, 3),
     ),
-  ];
-
-  static const searchResults = <BoxShadow>[
-    BoxShadow(color: Color(0x0D000000), blurRadius: 20, offset: Offset(0, 8)),
   ];
 }
