@@ -45283,6 +45283,25 @@
   },
   {
     "term_type": "style",
+    "term_key": "flavored_wine",
+    "label_ko": "가향 와인",
+    "label_en": "Flavored wine",
+    "synonyms": [],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "style"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "wine"
+      ],
+      "category_key": "wine",
+      "definition": "와인에 과일·과즙·향신료·다른 술·탄산수를 섞거나 우려 만든 와인 음료(상그리아, 스프리츠, 벨리니, 글뤼바인). 일반 레드·화이트·스파클링 와인과 구별한다."
+    }
+  },
+  {
+    "term_type": "style",
     "term_key": "fortified_wine",
     "label_ko": "주정강화 와인",
     "label_en": "Fortified wine",

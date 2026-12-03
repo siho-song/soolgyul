@@ -1252,6 +1252,16 @@
     },
     {
       "kind": "style",
+      "key": "flavored_wine",
+      "categories": [
+        "wine"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "style",
       "key": "fortified_wine",
       "categories": [
         "wine"
@@ -1521,5 +1531,5 @@
       "excludes": []
     }
   ],
-  "contract_sha256": "af26694d6646a0a6a63c219a74a7a000862ede9372383efed18c26b7e377da5d"
+  "contract_sha256": "cf9656ab27702a26e473cd92c6930b32bd249f08b6cf772960eafa6b2d46d09b"
 }
