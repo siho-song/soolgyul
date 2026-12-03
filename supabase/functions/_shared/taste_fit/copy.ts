@@ -56,14 +56,14 @@ const FAMILY_TAGS: Partial<Record<AromaFamily, string>> = {
   effect_fresh_fruit: "#상큼한_과일향",
   effect_sour_fruit: "#새콤한_과일향",
   effect_ripe_fruit: "#농익은_과일향",
-  effect_floral: "#은은한_꽃향",
-  effect_sweet_scent: "#달큰한_향",
+  effect_floral: "#꽃향",
+  effect_sweet_scent: "#달큰한향",
   effect_wood: "#오크향",
-  effect_grain_nut: "#고소한_곡물향",
-  effect_green: "#풋풋한_허브향",
+  effect_grain_nut: "#곡물향",
+  effect_green: "#허브향",
   effect_roast: "#로스팅향",
   effect_smoke: "#스모키향",
-  effect_vegetal: "#풋풋한_채소향",
+  effect_vegetal: "#채소향",
 };
 
 /** 피트 and 스파이시 named by a bottle that carries none of it, in the words of the gauge's lowest step. */
@@ -158,14 +158,13 @@ function unjudged(verdict: Verdict): TasteFitCopy {
         headline: "비교할 정보가 부족해요",
         tags: [],
         sentence:
-          "이 술에 채워진 맛 정보가 기록하신 내용과 겹치지 않아 비교하지 못했어요.",
+          "이 술의 맛 정보가 기존 기록과 겹치지 않아서 비교하지 못했어요.",
       };
     default:
       return {
         headline: HEADLINES.no_info,
         tags: [],
-        sentence:
-          "맛 정보가 아직 채워지지 않은 술이라 취향과 비교해 드리기 어려워요.",
+        sentence: "아직 맛 정보가 없는 술이라 취향과 비교하기 어려워요.",
       };
   }
 }

@@ -776,7 +776,7 @@ Deno.test("the service answers every requested id in order and says whether card
   assertEquals(empty.has_cards, false);
   assertEquals(
     empty.no_cards_note,
-    "첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.",
+    "첫 기록을 남기시면 나와 잘 맞는 술인지 바로 알려드릴게요.",
   );
   // Without a record there is nothing of any kind to compare with.
   assertEquals(empty.verdicts[0].badge, "no_info");

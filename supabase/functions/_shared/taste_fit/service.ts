@@ -31,7 +31,7 @@ export const TASTE_FIT_MAX_PRODUCTS = 400;
 
 /** What a page says in place of a verdict when the member has no card yet. */
 export const TASTE_FIT_NO_CARDS_NOTE =
-  "첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.";
+  "첫 기록을 남기시면 나와 잘 맞는 술인지 바로 알려드릴게요.";
 
 /** Where a list puts a drink of each badge: the best fit first. */
 const RANK: Record<TasteFitBadge, number> = {
