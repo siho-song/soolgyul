@@ -136,7 +136,8 @@
   {"style_key": "gwahaju", "category_key": "korean_traditional", "name_ko": "과하주", "name_en": "Gwahaju", "definition": "발효주에 증류주를 더하는 혼양 방식의 한국 과하주. 약주나 증류식 소주 단독 유형과 구분한다.", "aliases": [], "applies_to_categories": ["korean_traditional"]},
   {"style_key": "single_pot_still_whisky", "category_key": "whisky", "name_ko": "싱글 팟 스틸 위스키", "name_en": "Single pot still whiskey", "definition": "Single Pot Still로 식별된 단일 증류소의 몰트·비몰트 곡물 팟스틸 위스키. 싱글몰트로 바꾸지 않는다.", "aliases": [], "applies_to_categories": ["whisky"]},
   {"style_key": "american_whisky", "category_key": "whisky", "name_ko": "아메리칸 위스키", "name_en": "American whiskey", "definition": "미국 위스키 중 버번·라이·테네시·특정 곡물 등 기존 계열로 설명되지 않는 제품. 원산지 확인을 요구하며 버번 요건을 추정하지 않는다.", "aliases": [], "applies_to_categories": ["whisky"]},
-  {"style_key": "vermouth", "category_key": "wine", "name_ko": "베르무트", "name_en": "Vermouth", "definition": "제품별 자료에서 베르무트로 식별된 방향성 와인. 일반 화이트·레드·순수 증류주와 구별한다.", "aliases": [], "applies_to_categories": ["wine"]}
+  {"style_key": "vermouth", "category_key": "wine", "name_ko": "베르무트", "name_en": "Vermouth", "definition": "제품별 자료에서 베르무트로 식별된 방향성 와인. 일반 화이트·레드·순수 증류주와 구별한다.", "aliases": [], "applies_to_categories": ["wine"]},
+  {"style_key": "flavored_wine", "category_key": "wine", "name_ko": "가향 와인", "name_en": "Flavored wine", "definition": "와인에 과일·과즙·향신료·다른 술·탄산수를 섞거나 우려 만든 와인 음료(상그리아, 스프리츠, 벨리니, 글뤼바인). 일반 레드·화이트·스파클링 와인과 구별한다.", "aliases": [], "applies_to_categories": ["wine"]}
  ],
  "sensory": {
   "phase_keys": ["aroma", "palate", "texture", "finish"],

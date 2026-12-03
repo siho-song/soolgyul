@@ -16,6 +16,7 @@ export enum CatalogStyleKey {
   Daiginjo = "daiginjo",
   DilutedSoju = "diluted_soju",
   DistilledSoju = "distilled_soju",
+  FlavoredWine = "flavored_wine",
   FortifiedWine = "fortified_wine",
   Futsushu = "futsushu",
   Ginjo = "ginjo",

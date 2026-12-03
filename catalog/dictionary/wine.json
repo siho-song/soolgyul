@@ -10033,6 +10033,13 @@
     "spice": {"from": "와인에 계피·정향·육두구 같은 향신료를 담가 우려낸"}, "cinnamon": {"from": "와인에 계피 껍질을 비롯한 향신료를 함께 담가 우려내며 배어 나온"}
    },
    "styles": []
+  },
+  {
+   "key": "flavored_wine", "ko": "가향 와인", "en": "Flavored wine",
+   "on_labels": ["Sangria", "Spritz", "Bellini", "Glühwein", "Gluhwein", "Vin Chaud", "상그리아", "스프리츠", "벨리니", "글뤼바인", "글루바인", "뱅쇼"],
+   "summary": "와인에 과일이나 과즙, 향신료, 다른 술, 탄산수를 섞거나 우려 만든 술이에요. 상그리아, 스프리츠, 벨리니, 글뤼바인이 여기에 들어요.",
+   "taste": {"sweetness": "varies", "acidity": "varies", "body": "varies", "finish_length": "varies", "finish_character": "varies"},
+   "aromas": {}, "styles": []
   }
  ],
  "grapes": [

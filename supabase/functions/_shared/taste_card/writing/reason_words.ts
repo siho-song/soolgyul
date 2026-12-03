@@ -289,6 +289,7 @@ export const KIND_NOUN: Readonly<Record<string, string>> = {
   rose_wine: "로제 와인",
   orange_wine: "오렌지 와인",
   sparkling_wine: "스파클링 와인",
+  flavored_wine: "가향 와인",
   port_wine: "포트 와인",
   fortified_wine: "주정강화 와인",
   sherry_wine: "셰리",
