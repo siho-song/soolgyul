@@ -164,10 +164,12 @@ Future<void> openScanCamera(
   ),
 );
 
-/// The album, for a screenshot or a photo already on the phone.
+/// The album, for screenshots or photos already on the phone: as many at
+/// once as the menu camera takes ([labelCameraShotsMax]). A picker that
+/// lets more through keeps the first of them.
 Future<List<XFile>> pickPhotoFromAlbum() async {
-  final photo = await ImagePicker().pickImage(source: ImageSource.gallery);
-  return <XFile>[?photo];
+  final photos = await ImagePicker().pickMultiImage(limit: labelCameraShotsMax);
+  return photos.take(labelCameraShotsMax).toList();
 }
 
 /// The label camera for the pages of a menu ([MenuCamera]).
@@ -549,7 +551,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
 
   /// From the reading of a menu back to its camera, the photos kept in its
   /// stack, as from a bottle's; closed from there, back to the list, or
-  /// out when there is none yet. From the reading of an album's photo,
+  /// out when there is none yet. From the reading of an album's photos,
   /// straight back to the list or out.
   Future<void> _backFromReading() async {
     _run += 1;
