@@ -168,9 +168,7 @@ Future<void> openScanCamera(
 /// once as the menu camera takes ([labelCameraShotsMax]). A picker that
 /// lets more through keeps the first of them.
 Future<List<XFile>> pickPhotoFromAlbum() async {
-  final photos = await ImagePicker().pickMultiImage(
-    limit: labelCameraShotsMax,
-  );
+  final photos = await ImagePicker().pickMultiImage(limit: labelCameraShotsMax);
   return photos.take(labelCameraShotsMax).toList();
 }
 
