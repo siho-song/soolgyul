@@ -321,6 +321,25 @@ void main() {
     expect(_listed, findsNWidgets(3));
   });
 
+  testWidgets('several album photos picked at once are read together, as a '
+      'cart: their drinks listed once each', (tester) async {
+    final catalog = _Catalog();
+    final reader = _Reader();
+    await _open(
+      tester,
+      batches: <List<String>>[
+        <String>['cart', 'deal'],
+      ],
+      catalog: catalog,
+      reader: reader,
+    );
+    expect(reader.read, <String>['cart', 'deal']);
+    expect(catalog.asked, <PhotoList>[PhotoList.cart, PhotoList.cart]);
+    expect(_listed, findsNWidgets(3));
+    expect(_row(_kubota), findsOneWidget);
+    expect(_row(_montes), findsOneWidget);
+  });
+
   testWidgets('one of several photos whose answer did not come is left '
       'out, and the others are listed', (tester) async {
     await _open(
