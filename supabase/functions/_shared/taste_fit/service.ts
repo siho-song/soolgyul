@@ -167,6 +167,7 @@ function judged(
         ...copyOf(missing, readerName),
         badge: "no_info",
         shown: false,
+        guessed: false,
         rank: RANK.no_info,
         gauges: [],
         facts: [],
@@ -177,8 +178,9 @@ function judged(
       drink_id: id,
       badge: verdict.badge,
       // A list shows a drink with its face, which a member without a card
-      // has none of.
-      shown: hasCards && verdict.badge !== "no_info",
+      // has none of; a guess is not among the judged, and is kept apart.
+      shown: hasCards && verdict.badge !== "no_info" && !verdict.guess,
+      guessed: verdict.guess !== undefined,
       rank: RANK[verdict.badge],
       ...copyOf(verdict, readerName),
       gauges: shownGauges(row),

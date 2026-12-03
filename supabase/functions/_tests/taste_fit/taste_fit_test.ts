@@ -172,6 +172,13 @@ const SWEET_WHITE = wine("모스카토", "white_wine", {
   astringency: 1,
   body: 2,
 }, ["peach", "floral"]);
+/** A kind of its own: a record of a red or a white does not judge it. */
+const PORT = wine("포트", "fortified_wine", {
+  sweetness: 5,
+  acidity: 2,
+  astringency: 3,
+  body: 5,
+}, ["dried_fruit", "chocolate"]);
 const TAKJU: Bottle = {
   name: "해창 12도",
   style_key: "takju",
@@ -256,28 +263,161 @@ Deno.test("one liked whisky does not make every whisky a match", () => {
   assertEquals(smoky.reasons[0], { family: "effect_smoke" });
 });
 
-Deno.test("a kind the reader has no record of is not judged, and the copy says so", () => {
-  const preferences = preferencesFromRecords([
-    recordOf(TAKJU, ["level:sweetness:4:liked", "level:body:5:liked"]),
-  ]);
-  const verdict = badgeForBottle(fit(DRY_RED), preferences);
-  assertEquals(verdict.badge, "no_info");
-  assertEquals(verdict.unjudged, "no_record");
-  const copy = composeCopy(verdict, "민지");
+/** What a bottle of a kind without a record says when no guess could be made. */
+const noGuessOf = (kind: string, kindWithParticle: string) =>
+  `아직 마셔본 ${kind} 기록이 없어 다른 술 기록만으로는 추측하기 어려웠어요. ` +
+  `${kindWithParticle} 드신 날 가벼운 메모라도 남겨 주시면, 다음부턴 취향에 맞을지 콕 짚어 드릴게요!`;
+
+Deno.test("a bottle of a kind the reader has no record of is guessed from their records of other kinds, under the face the guess leans to", () => {
+  const sweetAndHeavy = ["level:sweetness:4:liked", "level:body:5:liked"];
+  const preferences = preferencesFromRecords([recordOf(TAKJU, sweetAndHeavy)]);
+
+  // A taste is carried by where it stood in its own kind: sweet for a takju
+  // against dry for a wine is a difference, heavy against heavy is not.
+  const dry = badgeForBottle(fit(DRY_RED), preferences);
+  assertEquals(dry.badge, "unfamiliar");
+  assertEquals(dry.unjudged, undefined);
+  assertEquals(dry.guess?.side, "different");
+  assertEquals(dry.guess?.from, ["탁주"]);
+  assertEquals(dry.reasons, [{ axis: "sweetness", level: "low" }]);
+  assertEquals(dry.guess?.other, [{ axis: "body", level: "high" }]);
+  const dryCopy = composeCopy(dry, "민지");
+  // The headline alone says it is a guess; the sentence holds the bottle
+  // against the reader's taste, both sides of it, and names no one.
+  assertEquals(dryCopy.headline, "낯설 것 같아요");
+  assertEquals(
+    dryCopy.sentence,
+    "와인 중에서도 단맛이 적은 편이에요. " +
+      "평소 좋아하시는 단맛이 또렷한 술과는 다르지만, 좋아하시는 묵직한 무게감은 갖추고 있어요.",
+  );
+  assertEquals(dryCopy.tags.slice(0, 2), ["#은은한_단맛", "#묵직한_무게감"]);
+
+  // Only a difference: what the bottle is like, then what the reader likes.
+  const whisky = badgeForBottle(fit(BALVENIE), preferences);
+  assertEquals(whisky.guess?.side, "different");
+  assertEquals(
+    composeCopy(whisky, null).sentence,
+    "위스키 중에서도 무게감이 적당한 편이에요. " +
+      "평소 좋아하시는 묵직한 술과는 조금 다른 특징을 갖고 있어요.",
+  );
+
+  // On the reader's side on both tastes: a plain guess, and with a bottle
+  // they wanted again a near one, which wears the smile of a match.
+  const port = badgeForBottle(fit(PORT), preferences);
+  assertEquals([port.badge, port.guess?.side], ["neutral", "plain"]);
+  assertEquals(composeCopy(port, null).headline, "무난할 것 같아요");
+  const wanted = badgeForBottle(
+    fit(PORT),
+    preferencesFromRecords([
+      recordOf(TAKJU, ["revisit:wantAgain", ...sweetAndHeavy]),
+    ]),
+  );
+  assertEquals([wanted.badge, wanted.guess?.side], ["star", "near"]);
+  const wantedCopy = composeCopy(wanted, "민지");
+  assertEquals(wantedCopy.headline, "잘 맞을 것 같아요");
+  assertEquals(
+    wantedCopy.sentence,
+    "주정강화 와인 중에서도 평소 좋아하시는 묵직하고 단맛이 또렷한 특징을 갖고 있어요.",
+  );
+  assertEquals(wantedCopy.tags, ["#묵직한_무게감", "#또렷한_단맛"]);
+
+  // The same reader's takju is judged, not guessed.
+  const own = badgeForBottle(fit(TAKJU), preferences);
+  assertEquals([own.unjudged, own.guess], [undefined, undefined]);
+});
+
+Deno.test("a guess is carried by an aroma the reader liked and by a taste they minded", () => {
+  // A liked aroma is carried as it is.
+  const oak = badgeForBottle(
+    fit(SOFT_RED),
+    preferencesFromRecords([
+      recordOf(GLENFIDDICH, [
+        "aroma:nose:oak:liked",
+        "aroma:nose:vanilla:liked",
+        "level:body:3:liked",
+      ]),
+    ]),
+  );
+  assertEquals([oak.badge, oak.guess?.side], ["neutral", "plain"]);
+  assertEquals(oak.reasons, [{ family: "effect_wood" }]);
+  const oakCopy = composeCopy(oak, null);
+  assertEquals(oakCopy.sentence, "평소 좋아하시는 나무 향을 갖추고 있어요.");
+  assertEquals(oakCopy.tags, ["#오크향"]);
+
+  // What they minded in one kind is a burden in another, under the frown.
+  const sweet = badgeForBottle(
+    fit(SWEET_WHITE),
+    preferencesFromRecords([
+      recordOf(TAKJU, ["level:sweetness:4:disliked", "revisit:doNotWantAgain"]),
+    ]),
+  );
+  assertEquals([sweet.badge, sweet.guess?.side], ["caution", "burden"]);
+  const sweetCopy = composeCopy(sweet, null);
+  assertEquals(sweetCopy.headline, "아쉬울 것 같아요");
+  assertEquals(
+    sweetCopy.sentence,
+    "와인 중에서도 단맛이 또렷한 편이에요. 평소 조금 부담스러워하신 특징을 갖고 있어요.",
+  );
+});
+
+Deno.test("a guess that can name no reason is no guess: the bottle stays unjudged, and the copy says a guess was tried", () => {
+  // Nothing of the whisky record meets a red wine: its sweetness is not
+  // carried, its body only lies near, its aromas are not the wine's.
+  const preferences = preferencesFromRecords([BALVENIE_LIKED]);
+  for (const bottle of [DRY_RED, SOFT_RED, SWEET_WHITE]) {
+    const verdict = badgeForBottle(fit(bottle), preferences);
+    assertEquals(verdict.badge, "no_info", bottle.name);
+    assertEquals(verdict.unjudged, "no_record", bottle.name);
+    assertEquals(verdict.guess, undefined, bottle.name);
+  }
+  const copy = composeCopy(badgeForBottle(fit(DRY_RED), preferences), "민지");
   assertEquals(copy.headline, "아직 와인 기록이 없어요");
   assertEquals(copy.tags, []);
-  assertEquals(
-    copy.sentence,
-    "아직 마셔본 와인 기록이 없어서, 평소 입맛과 잘 맞을지 알아가는 단계예요. " +
-      "와인을 드신 날 가벼운 감상이라도 남겨 주시면, 다음부턴 취향 궁합을 콕 짚어 드릴게요!",
-  );
+  assertEquals(copy.sentence, noGuessOf("와인", "와인을"));
   // Each kind is named as the reader would say it.
-  assert(
-    composeCopy(badgeForBottle(fit(BALVENIE), preferences), null).sentence
-      .startsWith("아직 마셔본 위스키 기록이 없어서"),
+  assertEquals(
+    composeCopy(
+      badgeForBottle(
+        fit(MACALLAN),
+        preferencesFromRecords([
+          recordOf(DRY_RED, ["level:sweetness:1:liked", "level:body:4:liked"]),
+        ]),
+      ),
+      null,
+    ).sentence,
+    noGuessOf("위스키", "위스키를"),
   );
-  // The same reader's takju is judged.
-  assertEquals(badgeForBottle(fit(TAKJU), preferences).unjudged, undefined);
+});
+
+Deno.test("only what the reader answered is carried to another kind, and sweetness never to or from a whisky", () => {
+  const guessOf = (record: RecordForFit, bottle: Bottle) =>
+    badgeForBottle(fit(bottle), preferencesFromRecords([record]));
+
+  // A whisky's stored sweetness is another thing than a wine's.
+  assertEquals(
+    guessOf(recordOf(BALVENIE, ["level:sweetness:4:liked"]), SWEET_WHITE)
+      .unjudged,
+    "no_record",
+  );
+  const dry = recordOf(DRY_RED, ["level:sweetness:1:liked"]);
+  assertEquals(guessOf(dry, BALVENIE).unjudged, "no_record");
+  // Between two other kinds it is carried.
+  assertEquals(guessOf(dry, TAKJU).reasons, [
+    { axis: "sweetness", level: "high" },
+  ]);
+
+  // A taste only read off a bottle the reader wanted again was never
+  // answered: answered, a takju's sweetness makes a dry red different.
+  const answered = guessOf(
+    recordOf(TAKJU, ["revisit:wantAgain", "level:sweetness:4:liked"]),
+    DRY_RED,
+  );
+  assertEquals(answered.guess?.side, "different");
+  const implied = guessOf(
+    recordOf(TAKJU, ["revisit:wantAgain", "level:acidity:3:liked"]),
+    DRY_RED,
+  );
+  assertEquals(implied.unjudged, "no_record");
 });
 
 Deno.test("an aroma the reader minded is caught from the bottle's making too", () => {
@@ -725,6 +865,15 @@ class FakeRepository implements TasteFitRepository {
 const ID_A = "11111111-1111-4111-8111-111111111111";
 const ID_B = "22222222-2222-4222-8222-222222222222";
 
+/** A fixture bottle as the repository loads its catalog row. */
+const rowOf = (id: string, bottle: Bottle): TasteFitProductRow => ({
+  id,
+  bottle: fit(bottle),
+  category_key: bottle.category_key,
+  levels: bottle.levels,
+  product: productOf(bottle),
+});
+
 Deno.test("the service answers every requested id in order and says whether cards exist", async () => {
   const [balvenie] = await readProducts();
   const repository = new FakeRepository([BALVENIE_LIKED], [{
@@ -739,8 +888,12 @@ Deno.test("the service answers every requested id in order and says whether card
   // A drink without a face is left out of a list; the rest are ranked by
   // their face, the best first.
   assertEquals(
-    [response.verdicts[0].shown, response.verdicts[0].rank],
-    [false, 4],
+    [
+      response.verdicts[0].shown,
+      response.verdicts[0].guessed,
+      response.verdicts[0].rank,
+    ],
+    [false, false, 4],
   );
   const rank = { star: 0, neutral: 1, unfamiliar: 2, caution: 3 } as Record<
     string,
@@ -752,8 +905,12 @@ Deno.test("the service answers every requested id in order and says whether card
     ),
   );
   assertEquals(
-    [response.verdicts[1].shown, response.verdicts[1].rank],
-    [true, rank[response.verdicts[1].badge]],
+    [
+      response.verdicts[1].shown,
+      response.verdicts[1].guessed,
+      response.verdicts[1].rank,
+    ],
+    [true, false, rank[response.verdicts[1].badge]],
   );
   // A whisky's gauges leave sweetness out, and draw only what a record
   // of a whisky is asked, in its words.
@@ -781,6 +938,22 @@ Deno.test("the service answers every requested id in order and says whether card
   // Without a record there is nothing of any kind to compare with.
   assertEquals(empty.verdicts[0].badge, "no_info");
   assertEquals(empty.verdicts[0].shown, false);
+  assertEquals(empty.verdicts[0].guessed, false);
+});
+
+Deno.test("the service marks a guess, keeps it out of the judged and ranks it by its face", async () => {
+  const repository = new FakeRepository(
+    [recordOf(TAKJU, ["level:sweetness:4:liked", "level:body:5:liked"])],
+    [rowOf(ID_A, DRY_RED), rowOf(ID_B, TAKJU)],
+  );
+  const response = await fitOfBottlesForUser(repository, "user", [ID_A, ID_B]);
+  const [guess, judged] = response.verdicts;
+  assertEquals(
+    [guess.badge, guess.guessed, guess.shown, guess.rank],
+    ["unfamiliar", true, false, 2],
+  );
+  assertEquals(guess.headline, "낯설 것 같아요");
+  assertEquals([judged.guessed, judged.shown], [false, true]);
 });
 
 Deno.test("the service counts a record answered on the gauges", async () => {
@@ -866,6 +1039,7 @@ Deno.test("the endpoint requires a session and a valid id list", async () => {
     "drink_id",
     "facts",
     "gauges",
+    "guessed",
     "headline",
     "rank",
     "sentence",
@@ -1030,6 +1204,21 @@ Deno.test("saving a drink keeps the verdict judged then, never one the app sends
     signedIn,
   );
   assertEquals(kept, [["user", ID_A, null]]);
+
+  // Nor is a guess one: only a verdict is checked against a later record.
+  kept.length = 0;
+  await handleSaveDrinkRequest(
+    post({ drink_id: ID_B }),
+    {
+      fit: new FakeRepository(
+        [recordOf(TAKJU, ["level:sweetness:4:liked", "level:body:5:liked"])],
+        [rowOf(ID_B, DRY_RED)],
+      ),
+      saved,
+    },
+    signedIn,
+  );
+  assertEquals(kept, [["user", ID_B, null]]);
 
   const anonymous = await handleSaveDrinkRequest(
     post({ drink_id: ID_A }),

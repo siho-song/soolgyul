@@ -54,6 +54,7 @@ export function judgeBy(
           drink_id: id,
           badge,
           shown: hasCards && badge !== "no_info",
+          guessed: false,
           rank: RANK[badge],
           headline: badge,
           tags: [],

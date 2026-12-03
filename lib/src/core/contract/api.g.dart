@@ -2249,6 +2249,7 @@ class TasteFitVerdict {
     required this.drinkId,
     required this.badge,
     required this.shown,
+    required this.guessed,
     required this.rank,
     required this.headline,
     required this.tags,
@@ -2262,6 +2263,7 @@ class TasteFitVerdict {
         drinkId: json['drink_id'] as String,
         badge: TasteFitBadge.fromWire(json['badge'] as String),
         shown: json['shown'] as bool,
+        guessed: json['guessed'] as bool,
         rank: json['rank'] as int,
         headline: json['headline'] as String,
         tags: [
@@ -2287,6 +2289,9 @@ class TasteFitVerdict {
   /// Whether a list shows the drink with its face; a drink without one is left out.
   final bool shown;
 
+  /// The drink is of a kind the member has no record of, and the badge is a guess from their records of other kinds. A guessed drink is not shown among the judged ones.
+  final bool guessed;
+
   /// Where a list of verdicts puts the drink, the best fit lowest; drinks of one rank keep the order they were found in.
   final int rank;
 
@@ -2306,6 +2311,7 @@ class TasteFitVerdict {
     'drink_id': drinkId,
     'badge': badge.wire,
     'shown': shown,
+    'guessed': guessed,
     'rank': rank,
     'headline': headline,
     'tags': tags,

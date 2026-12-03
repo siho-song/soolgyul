@@ -16,7 +16,7 @@ import type {
   PlaceAxis,
 } from "../record_reading/facts/kind_place.ts";
 import { AROMA_EFFECTS } from "../record_reading/facts/aroma_effects.ts";
-import { josa } from "../korean.ts";
+import { andJoin, josa } from "../korean.ts";
 import type { Reason, TasteFitBadge, Verdict } from "./badge_for_bottle.ts";
 import type { FactKind } from "./fit_bottle.ts";
 
@@ -147,10 +147,11 @@ function unjudged(verdict: Verdict): TasteFitCopy {
         // Said as getting to know the reader, and tied to a day they drink
         // one anyway: the copy never asks anyone to drink this bottle.
         sentence:
-          `아직 마셔본 ${kind} 기록이 없어서, 평소 입맛과 잘 맞을지 알아가는 단계예요. ` +
+          // Said after a guess from the other kinds was tried and had nothing to name.
+          `아직 마셔본 ${kind} 기록이 없어 다른 술 기록만으로는 추측하기 어려웠어요. ` +
           `${
             josa(`${kind}{을}`)
-          } 드신 날 가벼운 감상이라도 남겨 주시면, 다음부턴 취향 궁합을 콕 짚어 드릴게요!`,
+          } 드신 날 가벼운 메모라도 남겨 주시면, 다음부턴 취향에 맞을지 콕 짚어 드릴게요!`,
       };
     }
     case "nothing_shared":
@@ -201,10 +202,321 @@ function sentence(verdict: Verdict, name: string | null): string {
   }
 }
 
+/**
+ * What a guess says under the face it wears: the headline, which alone tells
+ * a guess from a verdict ("… 것 같아요"), and the line that stands in when no
+ * reason can be worded.
+ */
+const GUESS_WORDS: Record<
+  NonNullable<Verdict["guess"]>["side"],
+  { headline: string; says: string }
+> = {
+  near: {
+    headline: "잘 맞을 것 같아요",
+    says: "평소 좋아하시는 스타일과 비슷한 특징을 갖고 있어요.",
+  },
+  plain: {
+    headline: "무난할 것 같아요",
+    says: "취향에서 크게 벗어나는 특징은 없어요.",
+  },
+  different: {
+    headline: "낯설 것 같아요",
+    says: "평소 좋아하시는 스타일과는 다른 특징을 갖고 있어요.",
+  },
+  burden: {
+    headline: "아쉬울 것 같아요",
+    says: "평소 조금 부담스러워하신 특징과 비슷한 면이 있어요.",
+  },
+};
+
+/** A third of a dimension as said before a noun ("묵직한 편") and before another word ("묵직하고 …"). */
+type SideWord = readonly [of: string, and: string];
+
+/** A dimension's low, middle and high third of a kind. */
+const AXIS_SIDES: Partial<
+  Record<PlaceAxis, readonly [SideWord, SideWord, SideWord]>
+> = {
+  sweetness: [
+    ["단맛이 적은", "단맛이 적고"],
+    ["단맛이 적당한", "단맛이 적당하고"],
+    ["단맛이 또렷한", "단맛이 또렷하고"],
+  ],
+  acidity: [
+    ["산미가 부드러운", "산미가 부드럽고"],
+    ["산미가 적당한", "산미가 적당하고"],
+    ["산미가 산뜻한", "산미가 산뜻하고"],
+  ],
+  bitterness: [
+    ["쌉쌀함이 옅은", "쌉쌀함이 옅고"],
+    ["쌉쌀함이 적당한", "쌉쌀함이 적당하고"],
+    ["쌉쌀함이 또렷한", "쌉쌀함이 또렷하고"],
+  ],
+  astringency: [
+    ["떫은맛이 적은", "떫은맛이 적고"],
+    ["떫은맛이 적당한", "떫은맛이 적당하고"],
+    ["떫은맛이 또렷한", "떫은맛이 또렷하고"],
+  ],
+  body: [
+    ["가벼운", "가볍고"],
+    ["무게감이 적당한", "무게감이 적당하고"],
+    ["묵직한", "묵직하고"],
+  ],
+  carbonation: [
+    ["탄산이 잔잔한", "탄산이 잔잔하고"],
+    ["탄산이 적당한", "탄산이 적당하고"],
+    ["탄산이 톡 쏘는", "탄산이 톡 쏘고"],
+  ],
+  finish_length: [
+    ["여운이 짧은", "여운이 짧고"],
+    ["여운이 적당한", "여운이 적당하고"],
+    ["여운이 긴", "여운이 길고"],
+  ],
+};
+
+/** "단맛이 또렷하고 묵직한": every word but the last joined by -고. */
+const together = (words: readonly SideWord[]) =>
+  words.map((word, index) => index < words.length - 1 ? word[1] : word[0])
+    .join(" ");
+
+/** What a bottle of a kind is called for short where its kind was already said: "…매력적인 와인이에요". */
+const SHORT_KIND: Readonly<Record<string, string>> = {
+  와인: "와인",
+  "스파클링 와인": "와인",
+  "주정강화 와인": "와인",
+  탁주: "탁주",
+  과실주: "과실주",
+  "증류식 소주": "소주",
+  위스키: "위스키",
+  사케: "사케",
+};
+const shortKind = (group: string | null | undefined) =>
+  SHORT_KIND[group ?? ""] ?? "술";
+
+/** Aroma names said as "…풍미" when they close a list of two or more ("… 과일 향과 달큰한 풍미"). */
+const AS_FLAVOR = new Set([
+  "달큰한 향",
+  "구수한 향",
+  "스모키한 향",
+  "묵직한 향",
+  "감칠맛 나는 향",
+  "크림 같은 향",
+]);
+function charms(nouns: readonly string[]): string {
+  const last = nouns[nouns.length - 1];
+  return andJoin(
+    nouns.length > 1 && AS_FLAVOR.has(last)
+      ? [...nouns.slice(0, -1), last.replace(/ 향$/, " 풍미")]
+      : nouns,
+  );
+}
+
+type AxisReason = Extract<Reason, { axis: PlaceAxis }>;
+
+/** A third the hashtag writes as one word and a sentence does not. */
+const TASTE_NOUN_AS_SAID: Readonly<Record<string, string>> = {
+  "톡쏘는 탄산": "톡 쏘는 탄산",
+};
+
+/** "묵직한 무게감": a dimension's third as the hashtag names it. */
+function tasteNoun(reason: AxisReason): string {
+  const noun = AXIS_TAGS[reason.axis][LEVEL_INDEX[reason.level]].slice(1)
+    .replace(/_/g, " ");
+  return TASTE_NOUN_AS_SAID[noun] ?? noun;
+}
+
+/**
+ * What a guess says, and the reasons it named: the bottle held against the
+ * reader's taste, from the reasons of both sides. A taste that only lies
+ * near what the reader liked is never named: "가벼운 편" and "묵직한 편"
+ * would both be said to a reader who liked the middle.
+ *
+ * First what the bottle is like, then how that stands to what the reader
+ * likes, each sentence ending on what the bottle has ("… 갖추고 있어요").
+ * Several tastes are joined by -고.
+ */
+function becauseOf(
+  verdict: Verdict,
+  kind: string,
+): { said: string[]; named: Reason[] } {
+  const { side, liked, likedFrom = {}, other = [] } = verdict.guess!;
+  const said: string[] = [];
+
+  if (side === "burden") {
+    const named: Reason[] = [];
+    const families: string[] = [];
+    for (const reason of verdict.reasons) {
+      if ("fact" in reason) continue;
+      if ("family" in reason) {
+        if (reason.absent) continue;
+        families.push(AROMA_EFFECTS[reason.family].noun);
+        named.push(reason);
+        continue;
+      }
+      const words = AXIS_SIDES[reason.axis];
+      if (!words) continue;
+      said.push(
+        `${kind} 중에서도 ${
+          words[LEVEL_INDEX[reason.level]][0]
+        } 편이에요. 평소 조금 부담스러워하신 특징을 갖고 있어요.`,
+      );
+      named.push(reason);
+    }
+    if (families.length > 0) {
+      said.push(
+        josa(`평소 조금 부담스러워하신 ${andJoin(families)}{을} 갖고 있어요.`),
+      );
+    }
+    return { said: said.slice(0, 2), named };
+  }
+
+  // The bottle's tastes off the reader's side and on it, and its aromas the
+  // reader liked or has no record of.
+  const off: { reason: AxisReason; bottle: SideWord; mine: SideWord }[] = [];
+  const on: { reason: AxisReason; bottle: SideWord }[] = [];
+  const likedAromas: { reason: Reason; noun: string }[] = [];
+  const newAromas: { reason: Reason; noun: string }[] = [];
+  const read = (reasons: readonly Reason[], differs: boolean) => {
+    for (const reason of reasons) {
+      if ("fact" in reason) continue;
+      if ("family" in reason) {
+        if (reason.absent) continue;
+        (differs ? newAromas : likedAromas).push({
+          reason,
+          noun: AROMA_EFFECTS[reason.family].noun,
+        });
+        continue;
+      }
+      const words = AXIS_SIDES[reason.axis];
+      const mine = liked[reason.axis];
+      if (!words || !mine) continue;
+      const bottle = words[LEVEL_INDEX[reason.level]];
+      if (differs) {
+        if (mine !== reason.level) {
+          off.push({ reason, bottle, mine: words[LEVEL_INDEX[mine]] });
+        }
+      } else if (mine === reason.level) on.push({ reason, bottle });
+    }
+  };
+  read(verdict.reasons, side === "different");
+  read(other, side !== "different");
+
+  const offs = off.slice(0, 2);
+  const aromas = likedAromas.map((aroma) => aroma.noun);
+  if (offs.length > 0) {
+    // "와인과는 다른 결" only when those likes were of wines; else 술.
+    const short = shortKind(verdict.group);
+    const sameKind = offs.every(({ reason }) => {
+      const kinds = likedFrom[reason.axis] ?? [];
+      return kinds.length > 0 &&
+        kinds.every((name) => shortKind(name) === short);
+    });
+    const usual = `평소 좋아하시는 ${
+      together(offs.map((taste) => taste.mine))
+    } ${sameKind ? short : "술"}{과}는`;
+    if (aromas.length > 0 || on.length > 0) {
+      // Both sides. A liked taste stands beside the differing ones as what
+      // the bottle is like; with no liked aroma it is what closes the
+      // sentence.
+      const ons = on.slice(0, 1);
+      const traits = [
+        ...offs.map((taste) => taste.bottle),
+        ...(aromas.length > 0 ? ons.map((taste) => taste.bottle) : []),
+      ];
+      said.push(`${kind} 중에서도 ${together(traits)} 편이에요.`);
+      said.push(josa(
+        aromas.length > 0
+          ? `${usual} 다른 결이지만, 좋아하시는 ${
+            charms(aromas)
+          }{을} 갖추고 있어요.`
+          : `${usual} 다르지만, 좋아하시는 ${
+            tasteNoun(ons[0].reason)
+          }{은} 갖추고 있어요.`,
+      ));
+      return {
+        said,
+        named: [
+          ...offs.map((taste) => taste.reason),
+          ...ons.map((taste) => taste.reason),
+          ...likedAromas.map((aroma) => aroma.reason),
+        ],
+      };
+    }
+    said.push(
+      `${kind} 중에서도 ${
+        together(offs.map((taste) => taste.bottle))
+      } 편이에요.`,
+    );
+    said.push(josa(`${usual} 조금 다른 특징을 갖고 있어요.`));
+    return { said, named: offs.map((taste) => taste.reason) };
+  }
+  if (side === "different") {
+    // Nothing of a taste to say: an aroma the records do not hold, or the
+    // stand-in line.
+    if (newAromas.length > 0) {
+      said.push(josa(
+        `지금까지 드신 기록엔 없던 ${
+          andJoin(newAromas.map((aroma) => aroma.noun))
+        }{을} 갖고 있어요.`,
+      ));
+    }
+    return { said, named: newAromas.map((aroma) => aroma.reason) };
+  }
+  const ons = on.slice(0, 2);
+  const tastes = together(ons.map((taste) => taste.bottle));
+  if (ons.length > 0 && aromas.length > 0) {
+    said.push(
+      `${kind} 중에서도 평소 좋아하시는 ${tastes} 편이고, 좋아하시는 ${
+        andJoin(aromas)
+      }도 갖추고 있어요.`,
+    );
+  } else if (ons.length > 0) {
+    said.push(
+      `${kind} 중에서도 평소 좋아하시는 ${tastes} 특징을 갖고 있어요.`,
+    );
+  } else if (aromas.length > 0) {
+    said.push(
+      josa(`평소 좋아하시는 ${andJoin(aromas)}{을} 갖추고 있어요.`),
+    );
+  }
+  return {
+    said,
+    named: [
+      ...ons.map((taste) => taste.reason),
+      ...likedAromas.map((aroma) => aroma.reason),
+    ],
+  };
+}
+
+function guessed(verdict: Verdict): TasteFitCopy {
+  const { side } = verdict.guess!;
+  const kind = verdict.group ?? "이 종류";
+  const words = GUESS_WORDS[side];
+  const { said, named } = becauseOf(verdict, kind);
+  const reasonTags = [
+    ...new Set(
+      named.map((r) =>
+        reasonTag(r, side === "burden" ? "caution" : "neutral", verdict.group)
+      ),
+    ),
+  ].slice(0, 3);
+  const aromaTags = verdict.aromas.flatMap((key) => {
+    const tag = aromaTag(key);
+    return tag ? [tag] : [];
+  }).slice(0, 3);
+  return {
+    headline: words.headline,
+    tags: [...new Set([...reasonTags, ...aromaTags])],
+    // No opener: the sentence is the bottle held against the reader's
+    // taste, and nothing before it.
+    sentence: said.length > 0 ? said.join(" ") : words.says,
+  };
+}
+
 export function composeCopy(
   verdict: Verdict,
   readerName: string | null,
 ): TasteFitCopy {
+  if (verdict.guess) return guessed(verdict);
   if (verdict.badge === "no_info") return unjudged(verdict);
   const reasonTags = [
     ...new Set(
