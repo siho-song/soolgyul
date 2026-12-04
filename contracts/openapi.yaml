@@ -2034,7 +2034,7 @@ components:
     TasteFitVerdict:
       type: object
       description: How one drink fits the member's cards.
-      required: [drink_id, badge, shown, guessed, rank, headline, tags, sentence, gauges, facts]
+      required: [drink_id, badge, shown, rank, headline, tags, sentence, gauges, facts]
       additionalProperties: false
       properties:
         drink_id: { type: string, format: uuid }
@@ -2045,7 +2045,8 @@ components:
           description: >
             The drink is of a kind the member has no record of, and the badge is a guess
             from their records of other kinds. A guessed drink is not shown among the
-            judged ones.
+            judged ones. The server always says it; an answer from a server older than
+            guessing has none, and its drinks are no guess.
         rank:
           type: integer
           minimum: 0
