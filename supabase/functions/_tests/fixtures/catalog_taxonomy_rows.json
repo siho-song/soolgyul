@@ -45796,6 +45796,44 @@
   },
   {
     "term_type": "style",
+    "term_key": "sweet_red_wine",
+    "label_ko": "스위트 레드 와인",
+    "label_en": "Sweet red wine",
+    "synonyms": [],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "style"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "wine"
+      ],
+      "category_key": "wine",
+      "definition": "검은 포도의 당분을 진하게 모아 단맛을 남긴 비주정강화 와인: 말린 포도(레초토, 파시토), 늦수확, 언 포도. 잔당 45g/L 이상(OIV·EU 스위트 기준)이거나 라벨·원산지가 그 방식을 말하는 병. 드라이 레드와 주정강화 와인(포트, 바뉠스)과 구별한다."
+    }
+  },
+  {
+    "term_type": "style",
+    "term_key": "sweet_white_wine",
+    "label_ko": "스위트 화이트 와인",
+    "label_en": "Sweet white wine",
+    "synonyms": [],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "style"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "wine"
+      ],
+      "category_key": "wine",
+      "definition": "청포도의 당분을 진하게 모아 단맛을 남긴 비주정강화 와인: 귀부(소테른, 토카이 아수, BA·TBA), 언 포도(아이스바인·아이스와인), 늦수확(방당주 타르디브, 레이트 하베스트), 말린 포도(빈산토, 파시토). 잔당 45g/L 이상(OIV·EU 스위트 기준)이거나 라벨·원산지가 그 방식을 말하는 병. 드라이·세미스위트 화이트와 구별한다."
+    }
+  },
+  {
+    "term_type": "style",
     "term_key": "takju",
     "label_ko": "탁주",
     "label_en": "Takju",

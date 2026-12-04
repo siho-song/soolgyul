@@ -33,6 +33,7 @@ const PALE_WINES = new Set([
   "sparkling_wine",
   "rose_wine",
   "orange_wine",
+  "sweet_white_wine",
 ]);
 const FORTIFIED_WINES = new Set([
   "fortified_wine",

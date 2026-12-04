@@ -44,6 +44,8 @@ class CatalogStyleKey(_CatalogKey):
     SINGLE_MALT_WHISKY = "single_malt_whisky"
     SINGLE_POT_STILL_WHISKY = "single_pot_still_whisky"
     SPARKLING_WINE = "sparkling_wine"
+    SWEET_RED_WINE = "sweet_red_wine"
+    SWEET_WHITE_WINE = "sweet_white_wine"
     TAKJU = "takju"
     TENNESSEE_WHISKY = "tennessee_whisky"
     VERMOUTH = "vermouth"

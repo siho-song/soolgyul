@@ -1472,6 +1472,26 @@
     },
     {
       "kind": "style",
+      "key": "sweet_red_wine",
+      "categories": [
+        "wine"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "style",
+      "key": "sweet_white_wine",
+      "categories": [
+        "wine"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "style",
       "key": "takju",
       "categories": [
         "korean_traditional"
@@ -1531,5 +1551,5 @@
       "excludes": []
     }
   ],
-  "contract_sha256": "cf9656ab27702a26e473cd92c6930b32bd249f08b6cf772960eafa6b2d46d09b"
+  "contract_sha256": "09b5e644a7da9a93627f97aa7d8eb7b2cc67b6cf52ef30f6d322966cdb7e54d1"
 }

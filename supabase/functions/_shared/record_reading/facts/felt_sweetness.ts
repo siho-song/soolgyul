@@ -17,9 +17,10 @@
  * against the catalog (Zinfandel and Primitivo above the red average, Médoc,
  * Chianti Classico and Barolo below it).
  *
- * Still wines only. A sparkling wine's sweetness is set by its dosage and a
- * fortified wine's by when the spirit stopped the ferment; their stored
- * numbers already spread across the scale.
+ * Dry still wines only. A sparkling wine's sweetness is set by its dosage, a
+ * fortified wine's by when the spirit stopped the ferment and a sweet wine's
+ * by how far its grapes were concentrated; their stored numbers already
+ * spread across the scale.
  */
 import { aromaLine } from "../dictionary/aromas.ts";
 import { AROMA_EFFECTS } from "./aroma_effects.ts";
