@@ -42,10 +42,11 @@ mixin SearchManyByOne implements CatalogSearchGateway {
 }
 
 /// A verdict as the server gives it: shown with a face unless [badge] is
-/// none, ranked by its face.
+/// none or the face is a [guessed] one, ranked by its face.
 TasteFitVerdict fitVerdict(
   String drinkId,
   TasteFitBadge badge, {
+  bool guessed = false,
   String headline = '',
   List<String> tags = const <String>[],
   String sentence = '',
@@ -54,7 +55,8 @@ TasteFitVerdict fitVerdict(
 }) => TasteFitVerdict(
   drinkId: drinkId,
   badge: badge,
-  shown: badge != TasteFitBadge.noInfo,
+  shown: badge != TasteFitBadge.noInfo && !guessed,
+  guessed: guessed,
   rank: badge.index,
   headline: headline,
   tags: tags,

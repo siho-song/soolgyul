@@ -31,7 +31,7 @@ export const TASTE_FIT_MAX_PRODUCTS = 400;
 
 /** What a page says in place of a verdict when the member has no card yet. */
 export const TASTE_FIT_NO_CARDS_NOTE =
-  "첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.";
+  "첫 기록을 남기시면 나와 잘 맞는 술인지 바로 알려드릴게요.";
 
 /** Where a list puts a drink of each badge: the best fit first. */
 const RANK: Record<TasteFitBadge, number> = {
@@ -167,6 +167,7 @@ function judged(
         ...copyOf(missing, readerName),
         badge: "no_info",
         shown: false,
+        guessed: false,
         rank: RANK.no_info,
         gauges: [],
         facts: [],
@@ -177,8 +178,9 @@ function judged(
       drink_id: id,
       badge: verdict.badge,
       // A list shows a drink with its face, which a member without a card
-      // has none of.
-      shown: hasCards && verdict.badge !== "no_info",
+      // has none of; a guess is not among the judged, and is kept apart.
+      shown: hasCards && verdict.badge !== "no_info" && !verdict.guess,
+      guessed: verdict.guess !== undefined,
       rank: RANK[verdict.badge],
       ...copyOf(verdict, readerName),
       gauges: shownGauges(row),

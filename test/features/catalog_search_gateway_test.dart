@@ -295,6 +295,7 @@ Map<String, Object?> _verdict(String id, String badge, int rank) =>
       'drink_id': id,
       'badge': badge,
       'shown': true,
+      'guessed': false,
       'rank': rank,
       'headline': '',
       'tags': <String>[],

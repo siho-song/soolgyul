@@ -2040,6 +2040,13 @@ components:
         drink_id: { type: string, format: uuid }
         badge: { $ref: '#/components/schemas/TasteFitBadge' }
         shown: { type: boolean, description: Whether a list shows the drink with its face; a drink without one is left out. }
+        guessed:
+          type: boolean
+          description: >
+            The drink is of a kind the member has no record of, and the badge is a guess
+            from their records of other kinds. A guessed drink is not shown among the
+            judged ones. The server always says it; an answer from a server older than
+            guessing has none, and its drinks are no guess.
         rank:
           type: integer
           minimum: 0

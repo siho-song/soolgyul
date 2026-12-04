@@ -486,6 +486,7 @@ export type TasteFitVerdict = {
   drink_id: string;
   badge: TasteFitBadge;
   shown: boolean;
+  guessed?: boolean;
   rank: number;
   headline: string;
   tags: string[];

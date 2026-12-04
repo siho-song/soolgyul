@@ -61,7 +61,8 @@ export class SupabaseSavedDrinksRepository implements SavedDrinksRepository {
 
 /**
  * Saves [drinkId] for [userId] with the badge the fit page shows for it now;
- * none for a member without a card to judge by.
+ * none for a member without a card to judge by, and none for a guess, which
+ * is no verdict to check later.
  */
 export async function saveDrinkForUser(
   fit: TasteFitRepository,
@@ -70,6 +71,7 @@ export async function saveDrinkForUser(
   drinkId: string,
 ): Promise<void> {
   const answer = await fitOfBottlesForUser(fit, userId, [drinkId]);
-  const badge = answer.has_cards ? answer.verdicts[0].badge : null;
+  const [verdict] = answer.verdicts;
+  const badge = answer.has_cards && !verdict.guessed ? verdict.badge : null;
   await saved.save(userId, drinkId, badge);
 }
