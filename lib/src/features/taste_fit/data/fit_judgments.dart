@@ -40,6 +40,10 @@ class FitJudgmentsPage {
   final int total;
 }
 
+/// How a photo from the album reads as a photo of one bottle: what the
+/// camera's list is sent of a shot ([FitJudgments.addLabel]).
+typedef BottleOfPhoto = ({List<LabelLine> lines, bool cut, Uint8List? photo});
+
 /// 최근 스캔한 술, kept on the account: the saved drinks gateway carries it,
 /// as one more list of the member's bottles.
 abstract interface class FitJudgments {
@@ -61,12 +65,15 @@ abstract interface class FitJudgments {
   });
 
   /// Adds the drinks a photo of a list of them names to the judgment
-  /// [judgmentId]; the list after.
+  /// [judgmentId]; the list after. A photo from the album may be of a
+  /// bottle instead: sent with how it reads as one ([bottle]), the server
+  /// tells which it is and finds a bottle as [addLabel] does.
   Future<FitListView> addPhoto(
     String judgmentId,
     PhotoList kind,
-    List<PhotoLine> lines,
-  );
+    List<PhotoLine> lines, {
+    BottleOfPhoto? bottle,
+  });
 
   /// Adds a drink picked by name to the judgment [judgmentId]; the list after.
   Future<FitListView> addDrink(
@@ -171,8 +178,9 @@ class FitJudgmentLog {
   Future<FitListView> addPhoto(
     String judgmentId,
     PhotoList kind,
-    List<PhotoLine> lines,
-  ) => _kept(gateway.addPhoto(judgmentId, kind, lines));
+    List<PhotoLine> lines, {
+    BottleOfPhoto? bottle,
+  }) => _kept(gateway.addPhoto(judgmentId, kind, lines, bottle: bottle));
 
   Future<FitListView> addDrink(
     String judgmentId,

@@ -657,7 +657,8 @@ extension _AppFlowPages on _AppFlowState {
     analytics: _gateways.analytics,
   );
 
-  /// A screenshot from the album, and the drinks it names, over home.
+  /// A screenshot or a bottle's photo from the album, and the drinks it
+  /// shows, over home.
   Future<void> _openPhotoDrinks(
     CatalogSearchGateway catalog,
     FitJudgmentLog log,
@@ -667,6 +668,7 @@ extension _AppFlowPages on _AppFlowState {
     list: list,
     catalogSearchGateway: catalog,
     reader: const PlatformLabelTextRecognizer(),
+    bottleRecognizer: const PlatformLabelTextRecognizer(),
     judgments: log,
     pickPhotos: onePhotoEach(_gateways.labelPhotoPicker),
     onSelect: _openTasteFitDetail,

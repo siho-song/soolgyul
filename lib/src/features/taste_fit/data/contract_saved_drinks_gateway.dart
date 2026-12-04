@@ -79,31 +79,58 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
         .timeout(_labelWait),
   );
 
+  /// What a server older than the bottle reading refuses an album photo
+  /// with: it takes a smaller request than one that carries a photo.
+  static const String _tooLarge = 'json_body_too_large';
+
   @override
   Future<FitListView> addPhoto(
     String judgmentId,
     PhotoList kind,
-    List<PhotoLine> lines,
-  ) => _list(
-    _api
-        .addPhotoToFitList(
-          judgmentId: judgmentId,
-          kind: kind,
-          lines: <PhotoLine>[
-            for (final line in lines.take(
-              SoolgyulApi.addPhotoToFitListLinesMaxItems,
-            ))
-              PhotoLine(
-                text: line.text.length > PhotoLine.textMaxLength
-                    ? line.text.substring(0, PhotoLine.textMaxLength)
-                    : line.text,
-                left: line.left.clamp(PhotoLine.leftMin, PhotoLine.leftMax),
-                top: line.top.clamp(PhotoLine.topMin, PhotoLine.topMax),
-              ),
-          ],
-        )
-        .timeout(_photoWait),
-  );
+    List<PhotoLine> lines, {
+    BottleOfPhoto? bottle,
+  }) async {
+    Future<FitListView> ask(BottleOfPhoto? bottle) => _list(
+      _api
+          .addPhotoToFitList(
+            judgmentId: judgmentId,
+            kind: kind,
+            lines: <PhotoLine>[
+              for (final line in lines.take(
+                SoolgyulApi.addPhotoToFitListLinesMaxItems,
+              ))
+                PhotoLine(
+                  text: line.text.length > PhotoLine.textMaxLength
+                      ? line.text.substring(0, PhotoLine.textMaxLength)
+                      : line.text,
+                  left: line.left.clamp(PhotoLine.leftMin, PhotoLine.leftMax),
+                  top: line.top.clamp(PhotoLine.topMin, PhotoLine.topMax),
+                ),
+            ],
+            bottle: bottle == null
+                ? null
+                : BottleRead(
+                    lines: bottle.lines
+                        .take(BottleRead.linesMaxItems)
+                        .toList(growable: false),
+                    cut: bottle.cut,
+                    photo: switch (bottle.photo) {
+                      final photo? => base64Encode(photo),
+                      null => null,
+                    },
+                  ),
+          )
+          .timeout(_photoWait),
+    );
+    if (bottle == null) return ask(null);
+    try {
+      return await ask(bottle);
+    } on FitListException catch (failure) {
+      if (failure.code != _tooLarge) rethrow;
+      // Asked as a list alone, which is all that server reads.
+      return ask(null);
+    }
+  }
 
   @override
   Future<FitListView> addDrink(
