@@ -198,7 +198,19 @@ export const COLOR_OF_KIND: Readonly<Record<string, string>> = {
   rose_wine: "rose",
   sparkling_wine: "sparkling",
   orange_wine: "orange",
+  sweet_white_wine: "white",
+  sweet_red_wine: "red",
 };
+
+/**
+ * Kinds whose regional styles are only their own: a sweet white is no dry
+ * Mosel white, and a dry Tokaji Furmint is no 토카이 아수.
+ */
+export const KINDS_MATCHED_BY_KIND: ReadonlySet<string> = new Set([
+  "fortified_wine",
+  "sweet_white_wine",
+  "sweet_red_wine",
+]);
 
 function abvBands(abv: Abv | undefined): AbvBands | undefined {
   return abv?.bounds?.length
@@ -251,10 +263,10 @@ function drinkTerms(drink: DrinkFile): Term[] {
           // The kind the style is a drink of: a place makes a red and a white
           // under one name, and a card's help opens the one it is about.
           kind_key: kind.key,
-          // A fortified wine has no colour to be matched by: its kind is.
+          // A fortified or sweet wine is matched by its kind, not its colour.
           kind_keys: style.also_of_kinds
             ? [kind.key, ...style.also_of_kinds]
-            : kind.key === "fortified_wine"
+            : KINDS_MATCHED_BY_KIND.has(kind.key)
             ? [kind.key]
             : undefined,
           region_key: style.place ?? undefined,

@@ -6,6 +6,7 @@
 import {
   COLOR_OF_KIND,
   grapeKeyOf,
+  KINDS_MATCHED_BY_KIND,
   regionsUpFrom,
   type Term,
   terms,
@@ -102,7 +103,9 @@ function namesOutsideGrapes(name: string, pattern: string): boolean {
  */
 export function regionalStyleOfWine(wine: WineBottle): string | null {
   const kind = wine.kind_key ?? "";
-  const color = COLOR_OF_KIND[kind];
+  const color = KINDS_MATCHED_BY_KIND.has(kind)
+    ? undefined
+    : COLOR_OF_KIND[kind];
   const region = placesBelowCountry(wine.region_key);
   const label = wine.name.toLowerCase();
   let best: { depth: number; key: string } | null = null;
