@@ -575,6 +575,12 @@ export type DiscoveryEvent =
 
 export type DiscoverySurface = "record" | "taste_fit";
 
+export type BottleRead = {
+  lines: LabelLine[];
+  cut: boolean;
+  photo?: string | null;
+};
+
 export type LabelLine = {
   text: string;
   left: number;
@@ -906,6 +912,7 @@ export type AddPhotoToFitListRequest = {
   judgment_id: string;
   kind: PhotoList;
   lines: PhotoLine[];
+  bottle?: BottleRead;
 };
 export type AddPhotoToFitListResponse = FitList;
 

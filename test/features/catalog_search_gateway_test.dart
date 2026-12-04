@@ -257,6 +257,8 @@ void main() {
           'lines': <Map<String, Object?>>[
             <String, Object?>{'text': 'x' * 200, 'left': 0, 'top': 1},
           ],
+          // Sent as a list alone.
+          'bottle': null,
         }),
         _call('fit-list', <String, Object?>{
           'judgment_id': 'j',

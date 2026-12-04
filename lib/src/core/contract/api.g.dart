@@ -2741,6 +2741,37 @@ enum DiscoverySurface {
       values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
 }
 
+/// How a photo from the album reads as a photo of one bottle: what the camera's list is sent of a shot. Left out for a menu, and by an app that does not read album photos this way; the photo is then a list.
+class BottleRead {
+  const BottleRead({required this.lines, required this.cut, this.photo});
+
+  factory BottleRead.fromJson(Map<String, Object?> json) => BottleRead(
+    lines: [
+      for (final item in json['lines'] as List<Object?>)
+        LabelLine.fromJson(item as Map<String, Object?>),
+    ],
+    cut: json['cut'] as bool,
+    photo: json['photo'] as String?,
+  );
+
+  static const linesMaxItems = 400;
+  static const photoMaxLength = 286720;
+
+  final List<LabelLine> lines;
+
+  /// The lines are of one bottle cut out of a photo of several.
+  final bool cut;
+
+  /// The bottle as a base64 JPEG; null or left out when the phone could not make it.
+  final String? photo;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'lines': lines.map((item) => item.toJson()).toList(),
+    'cut': cut,
+    if (photo != null) 'photo': photo,
+  };
+}
+
 /// One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.
 class LabelLine {
   const LabelLine({
@@ -4205,11 +4236,12 @@ class SoolgyulApi {
     return SavedFitDrinks.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Adds the catalog drinks a photo of a list of drinks names (a menu, a shopping app's cart) to the member's list of one judgment, from the lines the phone read off it; the list as it stands after.
+  /// Adds the catalog drinks a photo of a list of drinks names (a menu, a shopping app's cart) to the member's list of one judgment, from the lines the phone read off it; the list as it stands after. A photo from the album may be of a bottle instead: sent with `bottle`, the server tells which it is and finds a bottle as the camera's list does.
   Future<FitList> addPhotoToFitList({
     required String judgmentId,
     required PhotoList kind,
     required List<PhotoLine> lines,
+    BottleRead? bottle,
   }) async {
     final answer = await _call(
       const ApiRoute.function('photo-drinks', 'POST'),
@@ -4217,6 +4249,7 @@ class SoolgyulApi {
         'judgment_id': judgmentId,
         'kind': kind.wire,
         'lines': lines.map((item) => item.toJson()).toList(),
+        'bottle': bottle?.toJson(),
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);

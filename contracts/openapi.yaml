@@ -386,7 +386,9 @@ paths:
       summary: >
         Adds the catalog drinks a photo of a list of drinks names (a menu, a
         shopping app's cart) to the member's list of one judgment, from the
-        lines the phone read off it; the list as it stands after.
+        lines the phone read off it; the list as it stands after. A photo
+        from the album may be of a bottle instead: sent with `bottle`, the
+        server tells which it is and finds a bottle as the camera's list does.
       requestBody:
         required: true
         content:
@@ -403,6 +405,7 @@ paths:
                   minItems: 1
                   maxItems: 400
                   items: { $ref: '#/components/schemas/PhotoLine' }
+                bottle: { $ref: '#/components/schemas/BottleRead' }
       responses:
         '200':
           description: The list with the drinks the photo named.
@@ -2179,6 +2182,24 @@ components:
       description: The screen the reader looked from.
       type: string
       enum: [record, taste_fit]
+    BottleRead:
+      type: object
+      description: >
+        How a photo from the album reads as a photo of one bottle: what the
+        camera's list is sent of a shot. Left out for a menu, and by an app
+        that does not read album photos this way; the photo is then a list.
+      required: [lines, cut]
+      additionalProperties: false
+      properties:
+        lines:
+          type: array
+          maxItems: 400
+          items: { $ref: '#/components/schemas/LabelLine' }
+        cut: { type: boolean, description: The lines are of one bottle cut out of a photo of several. }
+        photo:
+          type: [string, 'null']
+          maxLength: 286720
+          description: The bottle as a base64 JPEG; null or left out when the phone could not make it.
     LabelLine:
       type: object
       description: One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.
