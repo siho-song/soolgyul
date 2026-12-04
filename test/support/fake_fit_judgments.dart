@@ -89,16 +89,23 @@ class FakeFitJudgments implements FitJudgments {
     ]);
   }
 
+  /// How each photo sent read as a bottle; `null` for one sent as a list alone.
+  final List<BottleOfPhoto?> bottles = <BottleOfPhoto?>[];
+
   @override
   Future<FitListView> addPhoto(
     String judgmentId,
     PhotoList kind,
-    List<PhotoLine> lines,
-  ) async => _add(
-    judgmentId,
-    kind == PhotoList.menu ? FitJudgmentSource.menu : FitJudgmentSource.album,
-    await photos!(lines, kind),
-  );
+    List<PhotoLine> lines, {
+    BottleOfPhoto? bottle,
+  }) async {
+    bottles.add(bottle);
+    return _add(
+      judgmentId,
+      kind == PhotoList.menu ? FitJudgmentSource.menu : FitJudgmentSource.album,
+      await photos!(lines, kind),
+    );
+  }
 
   @override
   Future<FitListView> addDrink(

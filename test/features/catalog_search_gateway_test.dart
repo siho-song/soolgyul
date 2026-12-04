@@ -242,6 +242,74 @@ void main() {
       expect(server.calls.single.$2['photo'], '/9g=');
     });
 
+    test('an album photo goes with how it reads as a bottle, the photo as '
+        'base64; a server that takes no such request is asked the list '
+        'alone', () async {
+      server.answer = (_) => _fitList(1);
+      const lines = <PhotoLine>[PhotoLine(text: 'GLENGRANT', left: 0, top: 0)];
+      const label = <LabelLine>[
+        LabelLine(
+          text: 'GLENGRANT',
+          left: 0.2,
+          top: 0.4,
+          width: 0.6,
+          height: 0.1,
+          confidence: 1,
+        ),
+      ];
+      await lists.addPhoto(
+        'j',
+        PhotoList.cart,
+        lines,
+        bottle: (
+          lines: label,
+          cut: false,
+          photo: Uint8List.fromList(<int>[0xff, 0xd8]),
+        ),
+      );
+      expect(server.calls.single.$1, 'photo-drinks');
+      expect(server.calls.single.$2['bottle'], <String, Object?>{
+        'lines': <Object?>[label.single.toJson()],
+        'cut': false,
+        'photo': '/9g=',
+      });
+
+      // A server older than the reading refuses the heavier request.
+      server.calls.clear();
+      server.answer = (_) => server.calls.last.$2['bottle'] == null
+          ? _fitList(2)
+          : const ApiFailure('json_body_too_large');
+      final list = await lists.addPhoto(
+        'j',
+        PhotoList.cart,
+        lines,
+        bottle: (lines: label, cut: false, photo: null),
+      );
+      expect(list.revision, 2);
+      expect(
+        <bool>[for (final call in server.calls) call.$2['bottle'] != null],
+        <bool>[true, false],
+      );
+
+      // Any other refusal is told as it is.
+      server.answer = (_) => const ApiFailure('judgment_not_found');
+      await expectLater(
+        lists.addPhoto(
+          'j',
+          PhotoList.cart,
+          lines,
+          bottle: (lines: label, cut: false, photo: null),
+        ),
+        throwsA(
+          isA<FitListException>().having(
+            (error) => error.code,
+            'code',
+            'judgment_not_found',
+          ),
+        ),
+      );
+    });
+
     test('a photo\'s lines go within the contract\'s limits, and a drink '
         'and a reopened list by their own operations', () async {
       server.answer = (_) => _fitList(1);

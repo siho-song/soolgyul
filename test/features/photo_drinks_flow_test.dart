@@ -60,6 +60,21 @@ class _Reader implements ListPhotoReader {
   }
 }
 
+/// Reads each photo as the label camera would a shot: one line, on a phone
+/// that cuts no bottle out.
+class _Label implements LabelTextRecognizer {
+  @override
+  Future<List<ReadLine>> recognizeLines(String imagePath) async => <ReadLine>[
+    ReadLine(
+      text: 'label of $imagePath',
+      left: 0.2,
+      top: 0.3,
+      width: 0.5,
+      height: 0.1,
+    ),
+  ];
+}
+
 /// Names what each photo's line says, as the server would; fails [fails]
 /// times first, and always on the photos of [failing], with [cause].
 class _Catalog with SearchManyByOne {
@@ -124,6 +139,7 @@ Future<List<TasteFitSelection>> _open(
   PhotoList list = PhotoList.cart,
   _Catalog? catalog,
   _Reader? reader,
+  LabelTextRecognizer? bottleRecognizer,
   List<bool>? asks,
   List<List<String>>? kept,
   FitJudgmentLog? judgments,
@@ -150,6 +166,7 @@ Future<List<TasteFitSelection>> _open(
                 list: list,
                 catalogSearchGateway: search,
                 reader: reader ?? _Reader(),
+                bottleRecognizer: bottleRecognizer,
                 pickPhotos:
                     ({
                       bool more = false,
@@ -338,6 +355,44 @@ void main() {
     expect(_listed, findsNWidgets(3));
     expect(_row(_kubota), findsOneWidget);
     expect(_row(_montes), findsOneWidget);
+  });
+
+  testWidgets('a photo from the album goes with how it reads as a bottle, '
+      'for the server to tell a bottle from a list', (tester) async {
+    final catalog = _Catalog();
+    final kept = _kept(catalog);
+    await _open(
+      tester,
+      batches: <List<String>>[
+        <String>['cart', 'blank'],
+      ],
+      catalog: catalog,
+      judgments: FitJudgmentLog(kept),
+      bottleRecognizer: _Label(),
+    );
+    // A photo that reads nothing as a list is not sent at all.
+    final bottle = kept.bottles.single!;
+    expect(
+      <String>[for (final line in bottle.lines) line.text],
+      <String>['label of cart'],
+    );
+    expect((bottle.cut, bottle.photo), (false, null));
+    expect(_listed, findsNWidgets(2));
+  });
+
+  testWidgets('a menu shot with the camera is a list, and is sent as one '
+      'alone', (tester) async {
+    final catalog = _Catalog();
+    final kept = _kept(catalog);
+    await _open(
+      tester,
+      photos: <String>['menu'],
+      list: PhotoList.menu,
+      catalog: catalog,
+      judgments: FitJudgmentLog(kept),
+      bottleRecognizer: _Label(),
+    );
+    expect(kept.bottles, <BottleOfPhoto?>[null]);
   });
 
   testWidgets('one of several photos whose answer did not come is left '
