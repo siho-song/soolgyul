@@ -285,11 +285,8 @@ function bottleRows(
   if (sheet === "wine" || sheet === "sparkling") {
     rows.push(
       [FACT_LABEL.grape, grapes],
+      // The year is the record's, kept and changed on its note, not here.
       [FACT_LABEL.region, regionName(bottle.region_key)],
-      [
-        FACT_LABEL.vintage,
-        bottle.vintage_year ? `${bottle.vintage_year}` : null,
-      ],
     );
   } else if (sheet === "whisky") {
     rows.push(

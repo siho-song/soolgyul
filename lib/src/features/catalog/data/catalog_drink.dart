@@ -111,9 +111,16 @@ class CatalogDrink {
 /// The catalog item the reader picked; every record points at one, whether
 /// it came from the production catalog or a local test fixture.
 class DrinkSelection {
-  const DrinkSelection.catalogMatch(this.catalogDrink);
+  const DrinkSelection.catalogMatch(this.catalogDrink, {this.vintageYear});
 
   final CatalogDrink catalogDrink;
+
+  /// The wine's year the member typed; null when it was left as NV.
+  final int? vintageYear;
+
+  /// The same drink with the year typed on the record screen.
+  DrinkSelection withVintage(int? year) =>
+      DrinkSelection.catalogMatch(catalogDrink, vintageYear: year);
 
   String get displayName => catalogDrink.displayName;
 

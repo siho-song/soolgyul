@@ -44,6 +44,8 @@ class AppTextField extends StatelessWidget {
     this.hasError = false,
     this.trailing,
     this.scrollPadding = const EdgeInsets.all(20),
+    this.horizontalPadding = AppSpacing.lg,
+    this.verticalPadding,
   }) : assert(controller == null || initialValue == null);
 
   final TextEditingController? controller;
@@ -75,6 +77,14 @@ class AppTextField extends StatelessWidget {
   final TextStyle? hintStyle;
   final AppTextFieldVariant variant;
   final AppTextFieldSize size;
+
+  /// The room left and right of the text; a field for a few characters
+  /// (a year) takes less.
+  final double horizontalPadding;
+
+  /// The room above and below the text when the size's own is too tall,
+  /// such as a field inside a line of text.
+  final double? verticalPadding;
 
   /// Shows a small spinner at the trailing edge, before the clear button.
   final bool isLoading;
@@ -146,8 +156,8 @@ class AppTextField extends StatelessWidget {
             ? AppColors.surfaceCard
             : AppColors.surfacePrimary,
         contentPadding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: metrics.verticalPadding,
+          horizontal: horizontalPadding,
+          vertical: verticalPadding ?? metrics.verticalPadding,
         ),
         prefixIcon: variant == AppTextFieldVariant.search
             ? const Padding(

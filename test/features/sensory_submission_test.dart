@@ -97,6 +97,17 @@ void main() {
     expect(payload, sharedFixture);
   });
 
+  test('a wine\'s typed year goes with the drink; none, and the key is left '
+      'out', () async {
+    final plain = await sent(submit());
+    expect(
+      (plain['alcohol_identification']! as Map).containsKey('vintage_year'),
+      isFalse,
+    );
+    final dated = await sent(submit(selection: _namedDrink.withVintage(2018)));
+    expect((dated['alcohol_identification']! as Map)['vintage_year'], 2018);
+  });
+
   test('only answered questions are sent: nothing left empty becomes '
       'unknown, absence, neutral or dislike', () {
     final request = submit();

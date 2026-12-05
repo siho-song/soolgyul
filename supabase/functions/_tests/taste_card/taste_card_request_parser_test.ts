@@ -106,3 +106,25 @@ Deno.test("the look chosen with the answers may come with the request, as option
     "look_option_invalid",
   );
 });
+
+Deno.test("a wine's year may come with the drink; none sent or null reads as before", () => {
+  const withYear = (year: unknown) =>
+    requestWithIdentification({
+      mode: "catalog_match",
+      alcohol_item_id: "20000000-0000-4000-8000-000000000001",
+      alcohol_name_snapshot: "테스트 와인",
+      category: "wine",
+      vintage_year: year,
+    });
+  const year = (value: unknown) =>
+    parseCreateTasteCardResultRequest(withYear(value)).alcohol_identification;
+  if (year(2018).vintage_year !== 2018) throw new Error("year lost");
+  if ("vintage_year" in year(null)) throw new Error("null year kept");
+  const plain = parseCreateTasteCardResultRequest(structuredClone(flutterWire));
+  if ("vintage_year" in plain.alcohol_identification) {
+    throw new Error("a year appeared from nowhere");
+  }
+  for (const bad of [18, 2018.5, "2018", 3000]) {
+    expectCode(rejectionCode(withYear(bad)), "vintage_year_invalid");
+  }
+});
