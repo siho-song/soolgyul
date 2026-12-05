@@ -192,6 +192,7 @@ async function generateCard(
   const requested = request.alcohol_identification;
   const catalog: CatalogMatch = await dependencies.repository.loadCatalog(
     requested.alcohol_item_id,
+    requested.vintage_year ?? null,
   );
   if (catalog.status === "unavailable_transient") {
     return await markRetryable(
@@ -427,6 +428,7 @@ async function catalogToRewrite(
 ): Promise<ReadyCatalog> {
   const catalog = await repository.loadCatalog(
     stored.alcohol_identification.alcohol_item_id,
+    stored.alcohol_identification.vintage_year ?? null,
   );
   if (catalog.status === "unavailable_transient") {
     throw new TasteCardOrchestrationError("catalog_unavailable");

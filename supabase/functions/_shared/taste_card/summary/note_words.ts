@@ -24,7 +24,6 @@ export const FACT_LABEL = {
   producer: "생산자",
   grape: "품종",
   region: "산지",
-  vintage: "빈티지",
   age: "숙성",
   cask: "캐스크",
   ingredient: "주원료",

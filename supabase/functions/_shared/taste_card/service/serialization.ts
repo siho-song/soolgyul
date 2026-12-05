@@ -645,9 +645,10 @@ function parseAlcoholIdentification(
   if (object.mode === "direct_input") {
     fail("direct_input_removed", `${path}.mode`);
   }
-  exactKeys(
+  optionalKeys(
     object,
     ["mode", "alcohol_item_id", "alcohol_name_snapshot", "category"],
+    ["vintage_year"],
     path,
   );
   if (string(object.mode, `${path}.mode`) !== "catalog_match") {
@@ -670,7 +671,25 @@ function parseAlcoholIdentification(
       `${path}.alcohol_name_snapshot`,
     ),
     category: category as AlcoholCategory | null,
+    // Left out when none is sent (absent or null), so a request without a
+    // year keeps the digest it had before years were taken.
+    ...(object.vintage_year != null
+      ? {
+        vintage_year: vintageYear(object.vintage_year, `${path}.vintage_year`),
+      }
+      : {}),
   };
+}
+
+/** A wine's year as a member types it: four digits, 1000 to 2200. */
+function vintageYear(value: unknown, path: string): number {
+  if (
+    typeof value !== "number" || !Number.isInteger(value) || value < 1000 ||
+    value > 2200
+  ) {
+    fail("vintage_year_invalid", path);
+  }
+  return value;
 }
 
 /**

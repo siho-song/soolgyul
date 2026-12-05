@@ -176,3 +176,17 @@ export async function readPublishedBottles(
   }
   return bottles;
 }
+
+/** The ABV collected for one year of a wine, from the vintage row under it; null when none. */
+export async function readVintageAbv(
+  rest: ServiceRest,
+  wineItemId: string,
+  vintageYear: number,
+): Promise<number | null> {
+  const rows = await rest<Row[]>(
+    `alcohol_items?wine_item_id=eq.${encodeURIComponent(wineItemId)}` +
+      `&vintage_year=eq.${vintageYear}&select=abv_percent&limit=1`,
+  );
+  const abv = rows[0]?.abv_percent;
+  return typeof abv === "number" ? abv : null;
+}

@@ -1372,6 +1372,7 @@ components:
           maxLength: 100
           description: Where it was bought, in words (an old stored choice comes back named).
         memo: { type: [string, 'null'], maxLength: 2000, description: 총평. }
+        vintage_year: { type: [integer, 'null'], minimum: 1000, maximum: 2200, description: "The wine's year; null for NV or not entered. Older servers leave it out." }
     TastingNotePatch:
       type: object
       description: The fields to set; a field left out stays as it is, a null clears it.
@@ -1391,6 +1392,7 @@ components:
         price_won: { type: [integer, 'null'], minimum: 1, maximum: 10000000 }
         purchase_place: { type: [string, 'null'], maxLength: 100 }
         memo: { type: [string, 'null'], maxLength: 2000 }
+        vintage_year: { type: [integer, 'null'], minimum: 1000, maximum: 2200 }
     SectionMemo: { type: [string, 'null'], maxLength: 200 }
     OccasionWords: { type: [string, 'null'], maxLength: 100 }
     RecordSummary:
@@ -1538,6 +1540,7 @@ components:
         alcohol_name_snapshot: { type: string, description: The drink's name as the member saw it. }
         category:
           anyOf: [{ $ref: '#/components/schemas/TasteCardCategory' }, { type: 'null' }]
+        vintage_year: { type: [integer, 'null'], minimum: 1000, maximum: 2200, description: "The wine's year as the member entered it; null or left out for NV or not entered." }
     TasteCardCategory:
       description: The drink's 주종, as the card engine tells them apart.
       type: string

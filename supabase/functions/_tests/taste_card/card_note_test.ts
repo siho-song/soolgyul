@@ -91,8 +91,9 @@ Deno.test("note: a red wine's sheet holds the bottle's rows, what was named and 
     "serving",
   ]);
   same(note.original_name, "Château Margaux");
-  // The kind and the ABV are the product's own; the sheet's rows are the rest.
-  same(note.facts.map((f) => f.label), ["생산자", "품종", "산지", "빈티지"]);
+  // The kind and the ABV are the product's own; the sheet's rows are the
+  // rest. The year is the record's, on its note, even when the card had one.
+  same(note.facts.map((f) => f.label), ["생산자", "품종", "산지"]);
   same(
     note.facts.find((f) => f.label === "품종")?.value,
     "까베르네 소비뇽 · 메를로",
