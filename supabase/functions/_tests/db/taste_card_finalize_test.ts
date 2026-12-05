@@ -377,3 +377,25 @@ Deno.test("finalize RPC: a card with neither a memo nor a look has no note", asy
   assert(canonicalJson(again.look) === "{}", "a card without a look has none");
   await db.close();
 });
+
+Deno.test("finalize RPC: a wine's year entered with the drink is on the record's first note", async () => {
+  const db = await createSupabaseLikeDatabase();
+  await seedAttempt(db);
+  await finalize(
+    db,
+    bundle({
+      request: { ...bundle().request, q7_free_text: null },
+      alcohol_identification: { ...identification, vintage_year: 2018 },
+      look: {},
+    }),
+  );
+  const { rows } = await db.query<{ vintage_year: number | null }>(
+    "select vintage_year from public.tasting_notes where drink_record_id = $1",
+    [RECORD],
+  );
+  assert(
+    rows.length === 1 && rows[0].vintage_year === 2018,
+    JSON.stringify(rows),
+  );
+  await db.close();
+});
