@@ -152,11 +152,13 @@ Future<TasteCardNoteOpener> _open(
   List<String>? nose,
   String? revisit,
   KeptDraft? kept,
+  String category = 'wine',
 }) async {
   tester.view.physicalSize = Size(width, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final envelope = validEnvelope();
+  (envelope['alcohol_identification']! as Map)['category'] = category;
   final note = viewOf(envelope)['note'] = gaugeNoteJson()
     ..['serving'] = <String, Object?>{
       'label': '음용 방식',
@@ -324,7 +326,8 @@ void main() {
       await tester.tap(cardTab);
       await tester.pumpAndSettle();
       // Still the note's form: the card did not come up under it.
-      expect(form.hitTestable(), findsOneWidget);
+      expect(form, findsOneWidget);
+      expect(_box('pairing').hitTestable(), findsOneWidget);
       expect(opener.editing, isTrue);
     }
 
@@ -961,6 +964,80 @@ void main() {
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsNothing);
     expect(find.text('2020.01.15'), findsOneWidget);
     expect(find.text('수정한 내용을 저장했어요.'), findsOneWidget);
+  });
+
+  testWidgets('a wine\'s note keeps its 빈티지: NV first, 빈티지 opens the '
+      'year box, and the year is kept and read back', (tester) async {
+    final notes = _Notes();
+    final opener = await _open(tester, notes: notes);
+    expect(find.byKey(const ValueKey('taste-card-note-vintage')), findsNothing);
+    await _edit(tester, opener);
+    final yearBox = find.byKey(const ValueKey('taste-card-note-vintage-year'));
+    expect(yearBox, findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('taste-card-note-vintage-choice')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(of: yearBox, matching: find.byType(EditableText)),
+      '2018',
+    );
+    await tester.runAsync(() => opener.done());
+    await tester.pumpAndSettle();
+    expect(notes.saves.single, {'vintage_year': 2018});
+    final cell = find.byKey(const ValueKey('taste-card-note-vintage'));
+    expect(
+      find.descendant(of: cell, matching: find.text('2018')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a kept year opens on 빈티지, and NV clears it', (tester) async {
+    final notes = _Notes({'vintage_year': 2018});
+    final opener = await _open(tester, notes: notes);
+    await _edit(tester, opener);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('taste-card-note-vintage-year')),
+        matching: find.text('2018'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('taste-card-note-nv')));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => opener.done());
+    await tester.pumpAndSettle();
+    expect(notes.saves.single, {'vintage_year': null});
+    expect(find.byKey(const ValueKey('taste-card-note-vintage')), findsNothing);
+  });
+
+  testWidgets('a year that cannot be one stops 완료', (tester) async {
+    final notes = _Notes();
+    final opener = await _open(tester, notes: notes);
+    await _edit(tester, opener);
+    await tester.tap(
+      find.byKey(const ValueKey('taste-card-note-vintage-choice')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('taste-card-note-vintage-year')),
+        matching: find.byType(EditableText),
+      ),
+      '201',
+    );
+    late bool saved;
+    await tester.runAsync(() async => saved = await opener.done());
+    await tester.pumpAndSettle();
+    expect(saved, isFalse);
+    expect(notes.saves, isEmpty);
+    expect(find.text('정보를 올바르게 입력해 주세요.'), findsOneWidget);
+  });
+
+  testWidgets('a note of a drink other than wine has no 빈티지', (tester) async {
+    final opener = await _open(tester, notes: _Notes(), category: 'whisky');
+    await _edit(tester, opener);
+    expect(find.byKey(const ValueKey('taste-card-note-nv')), findsNothing);
   });
 
   testWidgets('a save that fails keeps the form and says so', (tester) async {
