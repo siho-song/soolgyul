@@ -280,3 +280,31 @@ Deno.test("records: every record is read past the API's 1000-row cap, from the r
     assert(!url.search.includes("semantic_snapshot"));
   }
 });
+
+Deno.test("repository: a year entered for a wine row reads that year's own ABV", async () => {
+  const { repository, urls } = storeAnswering((url) => {
+    if (!url.pathname.endsWith("/alcohol_items")) return json([]);
+    if (url.searchParams.has("wine_item_id")) {
+      return json([{ abv_percent: 13.5 }]);
+    }
+    return json([{
+      id: ITEM,
+      name_ko: "런릭",
+      name_en: "Runrig",
+      abv_percent: 15,
+      style_key: "red_wine",
+      vintage_year: null,
+      grape_variety_keys: [],
+      ingredient_keys: [],
+    }]);
+  });
+  const plain = await repository.loadCatalog(ITEM);
+  assert(plain.status === "ready");
+  same([plain.abv_percent, plain.bottle.vintage_year], [15, null]);
+  same(urls.some((url) => url.searchParams.has("wine_item_id")), false);
+  const year = await repository.loadCatalog(ITEM, 2018);
+  assert(year.status === "ready");
+  same([year.abv_percent, year.bottle.vintage_year], [13.5, 2018]);
+  const asked = urls.find((url) => url.searchParams.has("wine_item_id"))!;
+  same(asked.searchParams.get("vintage_year"), "eq.2018");
+});

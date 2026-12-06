@@ -57,6 +57,7 @@ class TasteCardProductViewData {
     this.categoryLabel,
     this.styleLabel,
     this.abvPercent,
+    this.isWine = false,
   }) : assert(drinkNameSnapshot != '');
 
   final String drinkNameSnapshot;
@@ -67,6 +68,9 @@ class TasteCardProductViewData {
   /// 준마이 긴조, 레드 와인; older cards carry neither this nor the ABV.
   final String? styleLabel;
   final double? abvPercent;
+
+  /// Whether the record is of a wine, whose note keeps the bottle's year.
+  final bool isWine;
 }
 
 /// 술결 한입: the nickname, the 핵심 요약 (tags, then one line) and the guide.

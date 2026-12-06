@@ -145,6 +145,80 @@ void main() {
     expect(labelButton, findsOneWidget);
   });
 
+  group('빈티지 under a wine\'s name', () {
+    const wine = CatalogDrink(
+      id: 'croisade-sb',
+      displayName: '라 크라사드 소비뇽 블랑',
+      category: DrinkCategory.whiteWine,
+      categoryKey: 'wine',
+    );
+    const whisky = CatalogDrink(
+      id: 'glen-12',
+      displayName: '글렌 12년',
+      category: DrinkCategory.whisky,
+      categoryKey: 'whisky',
+    );
+
+    /// Picks [drink] through a label photo; gives what 다음 hands on.
+    Future<DrinkSelection? Function()> pick(
+      WidgetTester tester,
+      CatalogDrink drink,
+    ) async {
+      DrinkSelection? chosen;
+      await pumpTestScreen(
+        tester,
+        RecordDrinkSearchScreen(
+          catalogSearchGateway: FakeCatalog(<CatalogDrink>[drink]),
+          labelTextRecognizer: FakeLabelRecognizer(const <String>['LABEL']),
+          pickLabelPhoto: () async => XFile(labelPhotoPath),
+          onDrinkSelection: (selection) => chosen = selection,
+        ),
+      );
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('drink-search-label-button')),
+      );
+      await tester.pumpAndSettle();
+      return () => chosen;
+    }
+
+    testWidgets('NV is chosen first and sends no year', (tester) async {
+      final chosen = await pick(tester, wine);
+      expect(find.byKey(const ValueKey('selected-drink-nv')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('selected-drink-vintage-year')),
+        findsNothing,
+      );
+      await tester.tap(find.text('다음'));
+      expect(chosen()?.vintageYear, isNull);
+    });
+
+    testWidgets('빈티지 opens the year box, and the typed year goes on', (
+      tester,
+    ) async {
+      final chosen = await pick(tester, wine);
+      await tester.tap(
+        find.byKey(const ValueKey('selected-drink-vintage-choice')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('selected-drink-vintage-year')),
+          matching: find.byType(EditableText),
+        ),
+        '2018',
+      );
+      await tester.tap(find.text('다음'));
+      expect(chosen()?.vintageYear, 2018);
+    });
+
+    testWidgets('a drink other than wine has no 빈티지', (tester) async {
+      await pick(tester, whisky);
+      expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
+      expect(find.byKey(const ValueKey('selected-drink-nv')), findsNothing);
+    });
+  });
+
   testWidgets('an unreadable label asks for another photo', (tester) async {
     await pumpTestScreen(
       tester,

@@ -108,6 +108,7 @@ class TastingNote {
     required this.priceWon,
     required this.purchasePlace,
     required this.memo,
+    this.vintageYear,
   });
 
   factory TastingNote.fromJson(Map<String, Object?> json) => TastingNote(
@@ -128,6 +129,7 @@ class TastingNote {
     priceWon: json['price_won'] as int?,
     purchasePlace: json['purchase_place'] as String?,
     memo: json['memo'] as String?,
+    vintageYear: json['vintage_year'] as int?,
   );
 
   static const aromaMemoMaxLength = 200;
@@ -141,6 +143,8 @@ class TastingNote {
   static const priceWonMax = 10000000;
   static const purchasePlaceMaxLength = 100;
   static const memoMaxLength = 2000;
+  static const vintageYearMin = 1000;
+  static const vintageYearMax = 2200;
 
   /// Colour option key.
   final String? appearance;
@@ -174,6 +178,9 @@ class TastingNote {
   /// 총평.
   final String? memo;
 
+  /// The wine's year; null for NV or not entered. Older servers leave it out.
+  final int? vintageYear;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'appearance': appearance,
     'appearance_texture': appearanceTexture,
@@ -188,6 +195,7 @@ class TastingNote {
     'price_won': priceWon,
     'purchase_place': purchasePlace,
     'memo': memo,
+    if (vintageYear != null) 'vintage_year': vintageYear,
   };
 }
 
@@ -207,6 +215,7 @@ class TastingNotePatch {
     ToSet<int?>? priceWon,
     ToSet<String?>? purchasePlace,
     ToSet<String?>? memo,
+    ToSet<int?>? vintageYear,
   }) : _fields = <String, Object?>{
          if (appearance != null) 'appearance': appearance.value,
          if (appearanceTexture != null)
@@ -226,6 +235,7 @@ class TastingNotePatch {
          if (priceWon != null) 'price_won': priceWon.value,
          if (purchasePlace != null) 'purchase_place': purchasePlace.value,
          if (memo != null) 'memo': memo.value,
+         if (vintageYear != null) 'vintage_year': vintageYear.value,
        };
 
   final Map<String, Object?> _fields;
@@ -642,6 +652,7 @@ class DrinkIdentification {
     required this.alcoholItemId,
     required this.alcoholNameSnapshot,
     required this.category,
+    this.vintageYear,
   });
 
   factory DrinkIdentification.fromJson(Map<String, Object?> json) =>
@@ -651,7 +662,11 @@ class DrinkIdentification {
         category: (json['category'] == null
             ? null
             : TasteCardCategory.fromWire(json['category'] as String)),
+        vintageYear: json['vintage_year'] as int?,
       );
+
+  static const vintageYearMin = 1000;
+  static const vintageYearMax = 2200;
 
   final String alcoholItemId;
 
@@ -660,11 +675,15 @@ class DrinkIdentification {
 
   final TasteCardCategory? category;
 
+  /// The wine's year as the member entered it; null or left out for NV or not entered.
+  final int? vintageYear;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'mode': 'catalog_match',
     'alcohol_item_id': alcoholItemId,
     'alcohol_name_snapshot': alcoholNameSnapshot,
     'category': category?.wire,
+    if (vintageYear != null) 'vintage_year': vintageYear,
   };
 }
 

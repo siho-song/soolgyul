@@ -39,12 +39,12 @@
 | `producers` | 생산자(와이너리·증류소·양조장·브랜드) | `producer_key` unique, 한글·영문 이름, 라벨에 찍힌 원어 이름 `name_native`(사케는 일본어), 다른 브랜드 이름 `other_names`, 이름들을 접은 검색 generated column |
 | `producer_styles` | 생산자의 하우스 스타일(주종별 한 줄) | 카드에 쓰는 이름, 맛 단계·향·소개 등 사전 생산자 항목을 `style`에 담고, 조사한 날 `researched_at`(못 찾은 것과 안 본 것을 가른다). `making`은 생산자가 그 주종의 모든 병(`all`) 또는 한 종류의 모든 병을 만드는 방식(사전 양조 키와 비율·기간)이며, 병이 같은 묶음(숙성 용기, 오크 종류 등)의 양조를 밝히지 않았으면 병을 읽을 때 물려받는다. 생산자 행은 스타일이 있으면 지워지지 않는다. service-only이고 카드·궁합 함수가 병과 함께 읽는다. `producer_style_spreads` view는 주종·축마다 높음·낮음 생산자 수를 센다 |
 | `catalog_taxonomy` | 검색·검증이 쓰는 분류 뼈대(산지 트리, 종류·원료·공정·숙성 키, 감각 태그 키) | `(term_type, term_key)` 정본. 아래 "분류 어휘" 절 참조 |
-| `alcohol_items` | 기록·검색의 단일 상품 단위. 빈티지·도수·연산 버전도 개별 행 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`(`catalog_taxonomy` region 행), ABV, vintage_year, age_statement_years, 공개 여부 `publish_status`, 라벨에 찍힌 다른 이름 `other_names`, 양조 키별 비율·기간 `making_amounts`, 품종 비율 `grape_shares`, 적정 온도 범위, 수입사 권장 소비자가와 그 연도, 검색 접기 generated column |
+| `alcohol_items` | 기록·검색의 단일 상품 단위. 도수·연산 버전은 개별 행. 와인은 빈티지 없는 와인 줄이 단위이고, 빈티지 줄은 `wine_item_id`로 와인 줄을 가리키며 `publish_status = vintage`라 공개 읽기에서 빠진다 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`(`catalog_taxonomy` region 행), ABV, vintage_year, age_statement_years, 공개 여부 `publish_status`, 라벨에 찍힌 다른 이름 `other_names`, 양조 키별 비율·기간 `making_amounts`, 품종 비율 `grape_shares`, 적정 온도 범위, 수입사 권장 소비자가와 그 연도, 검색 접기 generated column |
 | `catalog_media_assets` | 상품당 하나의 이미지 | `alcohol_item_id` unique, `media_path`로 Storage 파일 연결 |
 | `catalog_photo_vectors` | 상품 사진을 사진 모델이 읽은 값(상품당 한 줄) | `alcohol_item_id` PK, 값을 만든 사진의 `media_path`, 읽은 모델 `model_key`, 숫자 768개 `photo_vector`(색인 없이 전부 비교). 라벨 카메라가 보낸 병 사진의 값과 가장 가까운 공개 상품을 `soolgyul_find_alike_photo_drinks`가 `Drink`로 준다(`label-find`가 service role로 부른다). client 읽기·쓰기 없음 |
 | `alcohol_tasting_profiles` | 상품별 하나의 선택적 운영 감각 프로필 | 아래 "감각 프로필" 절 참조 |
 | `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상 |
-| `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 향·맛과 질감·마무리 메모 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
+| `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 와인의 빈티지(없으면 NV), 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 향·맛과 질감·마무리 메모 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
 | `drink_record_answers` | 질문(`sensory_<구간>`)별로 고른 선지 key | client 읽기 없음, 주인에게는 service 함수가 돌려준다. 회원이 답을 고치면 통째로 바뀌고 카드도 같은 자리에서 다시 쓰인다. parent 삭제 시 cascade |
 | `taste_cards` | 술결카드 결과와 내부 해석 근거 | 기록당 하나. 공개 rendered snapshot과 private semantic snapshot을 한 행에 둔다 |
 | `taste_card_generation_attempts` | 카드 생성 시도와 재시도 | principal별 idempotency key. 비회원 시도는 trigger가 세션당 24시간 10회, 주소당 24시간 5회, 전체 시간당 1000회로 막는다. 30일 뒤 삭제 |
@@ -70,7 +70,7 @@
 
 - 주종은 `alcohol_category_id`, 세부 분류는 `style_key`, 생산자는 `producer_id`로 가리킨다. 표시명은 `name_ko`/`name_en`이다.
 - 서비스 공개 판정은 상품의 `publish_status` 하나다.
-- 릴리스 table은 없다. 빈티지·연산·edition·batch는 개별 `alcohol_items` 행이다.
+- 릴리스 table은 없다. 연산·edition·batch는 개별 `alcohol_items` 행이다. 와인 빈티지는 와인 줄 아래의 빈티지 줄이다.
 - 중복 상품은 참조를 canonical 상품으로 옮기고 행을 삭제하므로 redirect table은 없다.
 - 용량·판촉 포장 차이는 같은 상품으로 정리하고 용량은 저장하지 않는다.
 - 도수가 실제 판매 라인을 구분하면 도수별 상품을 유지하고 표시명에도 도수 숫자를 남긴다(`화요 17`).

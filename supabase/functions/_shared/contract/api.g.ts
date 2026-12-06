@@ -70,6 +70,7 @@ export type TastingNote = {
   price_won: number | null;
   purchase_place: string | null;
   memo: string | null;
+  vintage_year?: number | null;
 };
 
 export type TastingNotePatch = {
@@ -86,6 +87,7 @@ export type TastingNotePatch = {
   price_won?: number | null;
   purchase_place?: string | null;
   memo?: string | null;
+  vintage_year?: number | null;
 };
 
 export type RecordSummary = {
@@ -168,6 +170,7 @@ export type DrinkIdentification = {
   alcohol_item_id: string;
   alcohol_name_snapshot: string;
   category: TasteCardCategory | null;
+  vintage_year?: number | null;
 };
 
 export type TasteCardCategory =

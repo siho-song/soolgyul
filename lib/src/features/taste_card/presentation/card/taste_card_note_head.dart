@@ -78,6 +78,12 @@ class _NoteHead extends StatelessWidget {
           ].join(' · ');
     // As the form has them: two to a line, then the long ones across it.
     return <_NoteFactCell>[
+      if (product.isWine && written.vintageYear != null)
+        _NoteFactCell(
+          key: const ValueKey<String>('taste-card-note-vintage'),
+          label: '빈티지',
+          value: '${written.vintageYear}',
+        ),
       ?day('purchased_on', written.purchasedOn, '구매 날짜'),
       ?_revisitCell(),
       if (recordPrice?.price?.amount case final won?)
@@ -204,6 +210,7 @@ class _NoteHead extends StatelessWidget {
           draft: draft,
           serving: note.serving,
           revisit: _noteRevisitLabel(note),
+          isWine: product.isWine,
         ),
       ] else if (memo != null && memo.isNotEmpty)
         ..._noteMemoPart(section: 'overall', label: '총평', memo: memo),
