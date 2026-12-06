@@ -1,10 +1,12 @@
 // Drinks, lines and catalogs for the label search's tests.
+import type { Drink } from "../../_shared/contract/api.g.ts";
 import type {
   LabelCandidate,
   LabelDrink,
   LabelFacts,
 } from "../../_shared/label_find/drink.ts";
 import type { ReadLine } from "../../_shared/label_find/layout.ts";
+import type { PhotoVector } from "../../_shared/label_find/photo_alike.ts";
 import {
   type LabelCatalog,
   LabelSearchFailed,
@@ -87,12 +89,16 @@ export function candidate(
 /**
  * A catalog that answers each line from [byLine] and the words with the
  * [most] most found of [listed] and the drinks of the ids asked besides,
- * most found first and by id; a line in [failing] fails its call.
+ * most found first and by id; a line in [failing] fails its call. The
+ * picture search answers [alike], set by the test that asks it.
  */
 export class FakeLabelCatalog implements LabelCatalog {
   readonly lineCalls: string[][] = [];
   readonly wordCalls: { words: string[]; alsoIds: string[]; most: number }[] =
     [];
+  readonly photoCalls: { vector: PhotoVector; most: number }[] = [];
+  /** The picture search's drinks, nearest first; an [Error] fails the search. */
+  alike: Drink[] | Error = [];
 
   constructor(
     private readonly byLine: Record<string, LabelDrink[]> = {},
@@ -107,6 +113,13 @@ export class FakeLabelCatalog implements LabelCatalog {
       return Promise.reject(new LabelSearchFailed());
     }
     return Promise.resolve(lines.map((query) => this.byLine[query] ?? []));
+  }
+
+  byPhotoVector(vector: PhotoVector, most: number): Promise<Drink[]> {
+    this.photoCalls.push({ vector, most });
+    return this.alike instanceof Error
+      ? Promise.reject(this.alike)
+      : Promise.resolve(this.alike.slice(0, most));
   }
 
   byWords(

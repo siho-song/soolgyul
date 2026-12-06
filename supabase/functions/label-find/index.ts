@@ -1,6 +1,8 @@
 // The contract's findLabelDrinks: the drink a photo of a bottle shows, from
 // the lines the phone read off it, and checked against the bottle's photo
-// when the phone sent it. The photo goes to the model and is kept nowhere.
+// when the phone sent it. The photo goes to the model and is kept nowhere;
+// the numbers the phone's picture model read it into are compared with the
+// catalog's and kept nowhere either.
 // At /list (addLabelToFitList) the drink it surely shows is added to the
 // member's camera list, which is answered whole.
 import {
@@ -105,6 +107,7 @@ export async function handleLabelFindRequest(
       lines: asked.lines.length,
       cut: asked.cut,
       photo: asked.photo !== null,
+      vector: asked.photoVector !== null,
       state: answer.state,
       drinks: answer.drinks.length,
       ms: Date.now() - started,

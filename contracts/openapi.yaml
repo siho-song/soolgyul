@@ -538,6 +538,7 @@ paths:
                   type: [string, 'null']
                   maxLength: 286720
                   description: The bottle as a base64 JPEG, for the model's check; null or left out asks without it.
+                photo_vector: { $ref: '#/components/schemas/PhotoVector' }
       responses:
         '200':
           description: What the label shows.
@@ -573,6 +574,7 @@ paths:
                   type: [string, 'null']
                   maxLength: 286720
                   description: The bottle as a base64 JPEG; null or left out when the phone could not make it.
+                photo_vector: { $ref: '#/components/schemas/PhotoVector' }
       responses:
         '200':
           description: The list with the drink the photo showed, if any.
@@ -1341,7 +1343,7 @@ components:
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, query_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable, photo_description_invalid, account_deletion_requested, policy_version_invalid, signup_required]
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, query_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, photo_vector_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable, photo_description_invalid, account_deletion_requested, policy_version_invalid, signup_required]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -2200,6 +2202,21 @@ components:
           type: [string, 'null']
           maxLength: 286720
           description: The bottle as a base64 JPEG; null or left out when the phone could not make it.
+        photo_vector: { $ref: '#/components/schemas/PhotoVector' }
+    PhotoVector:
+      type: object
+      description: >
+        The bottle's photo as the phone's picture model read it: with it the
+        server also checks the drinks whose catalog photo looks like the
+        bottle, so a name the phone cannot read is still found. Left out by a
+        phone without the picture model. The server uses it only beside the
+        bottle's photo, and only when its catalog photos were read with the
+        same model; it is kept nowhere.
+      required: [model, values]
+      additionalProperties: false
+      properties:
+        model: { type: string, maxLength: 64, description: "The picture model's name: siglip2-base-patch16-224." }
+        values: { type: string, minLength: 4096, maxLength: 4096, description: "The model's 768 numbers, four bytes each with the low byte first, base64." }
     LabelLine:
       type: object
       description: One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.

@@ -1,9 +1,11 @@
 // Finds the drinks a photo's lines name by searching them as a typed name
 // is searched: which lines are searched (queries.ts), what the catalog
 // answers, and how the drinks found are weighed and decided (score.ts).
+import type { Drink } from "../contract/api.g.ts";
 import type { LabelCandidate, LabelDrink } from "./drink.ts";
 import { compareNum, dartSort } from "./dart.ts";
 import { groupLines, LabelGroup, type ReadLine } from "./layout.ts";
+import type { PhotoVector } from "./photo_alike.ts";
 import {
   isBackLabel,
   isCompanyLine,
@@ -41,6 +43,12 @@ export interface LabelCatalog {
     alsoIds: readonly string[],
     most: number,
   ): Promise<LabelCandidate[]>;
+
+  /**
+   * The drinks whose catalog photo looks most like the bottle photo a
+   * picture model read as [vector], nearest first and at most [most].
+   */
+  byPhotoVector(vector: PhotoVector, most: number): Promise<Drink[]>;
 }
 
 /** A catalog search failed: the database refused or did not answer in time. */
