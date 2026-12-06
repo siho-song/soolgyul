@@ -1,5 +1,6 @@
 import { PGlite } from "npm:@electric-sql/pglite@0.3.14";
 import { pg_trgm } from "npm:@electric-sql/pglite@0.3.14/contrib/pg_trgm";
+import { vector } from "npm:@electric-sql/pglite@0.3.14/vector";
 
 // A PGlite database that mimics a fresh Supabase project (client roles,
 // auth/storage/cron stubs and the permissive default privileges) with every
@@ -10,6 +11,7 @@ const MIGRATIONS_DIR = "supabase/migrations";
 export const SUPABASE_LIKE_PRELUDE = `
 create schema extensions;
 create extension pg_trgm with schema extensions;
+create extension vector with schema extensions;
 create function extensions.digest(input text, algorithm text) returns bytea
   language sql immutable as $$ select sha256(convert_to(input, 'UTF8')) $$;
 create role anon nologin;
@@ -70,7 +72,7 @@ $$;
 `;
 
 export async function createSupabaseLikeDatabase(): Promise<PGlite> {
-  const db = new PGlite({ extensions: { pg_trgm } });
+  const db = new PGlite({ extensions: { pg_trgm, vector } });
   await db.exec(SUPABASE_LIKE_PRELUDE);
   await applyMigrations(db);
   return db;
