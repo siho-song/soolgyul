@@ -2,8 +2,20 @@
 // decided on the server and checked against the bottle's photo when the
 // phone sent it.
 import { same } from "../helpers/assert.ts";
-import type { PhotoCheck } from "../../_shared/label_find/find.ts";
-import { LabelSearchFailed } from "../../_shared/label_find/line_search.ts";
+import {
+  checkedByPhoto,
+  type PhotoCheck,
+} from "../../_shared/label_find/find.ts";
+import { LabelGroup } from "../../_shared/label_find/layout.ts";
+import {
+  labelSearch,
+  LabelSearchFailed,
+} from "../../_shared/label_find/line_search.ts";
+import {
+  alikeDrinks,
+  CATALOG_PHOTO_MODEL,
+  oneOrder,
+} from "../../_shared/label_find/photo_alike.ts";
 import {
   findLabelDrinks,
   photoCheckOf,
@@ -53,6 +65,7 @@ Deno.test("label find: a whole photo is ranked by the label match from its words
     lines: label,
     cut: false,
     photo: null,
+    photoVector: null,
   });
   same(answer.drinks.map((one) => one.id)[0], GRANT_12);
   same(answer.queries, ["GLENGRANT"]);
@@ -67,6 +80,7 @@ Deno.test("label find: the line search's own answer stands when the word search 
     lines: [line("GLENGRANT")],
     cut: false,
     photo: null,
+    photoVector: null,
   });
   same(answer.drinks.map((one) => one.id), [GRANT_12]);
   same(answer.state, "unsure");
@@ -95,6 +109,7 @@ Deno.test("label find: of a photo of several bottles the answer is the one neare
     ],
     cut: false,
     photo: null,
+    photoVector: null,
   });
   same(answer.drinks.map((one) => one.id), [glenfiddich.drink.id]);
   same(answer.queries, ["글렌피딕"]);
@@ -106,6 +121,7 @@ Deno.test("label find: a cut-out bottle is matched by its words alone", async ()
     lines: [line("12 YEARS", { height: 0.02 }), line("GLENGRANT")],
     cut: true,
     photo: null,
+    photoVector: null,
   });
   same(catalog.lineCalls, []);
   same(answer.drinks.map((one) => one.id), [GRANT_12]);
@@ -117,6 +133,7 @@ Deno.test("label find: a label that names nothing says so, and a back label asks
     lines: [line("750ml"), line("ALC. 13.5% VOL.")],
     cut: false,
     photo: null,
+    photoVector: null,
   });
   same(empty, { state: "none", drinks: [], queries: [], back_side: false });
   const back = await findLabelDrinks(new FakeLabelCatalog(), null, {
@@ -127,6 +144,7 @@ Deno.test("label find: a label that names nothing says so, and a back label asks
     ],
     cut: false,
     photo: null,
+    photoVector: null,
   });
   same(back.state, "none");
   same(back.back_side, true);
@@ -135,7 +153,7 @@ Deno.test("label find: a label that names nothing says so, and a back label asks
 Deno.test("label find: the photo check decides, and a check that fails leaves the label match's answer", async () => {
   const catalog = () =>
     new FakeLabelCatalog({ "GLENGRANT": [grant12.drink] }, [grant12, grant10]);
-  const asked = { lines: label, cut: false, photo: PHOTO };
+  const asked = { lines: label, cut: false, photo: PHOTO, photoVector: null };
 
   const named = checkSaying(GRANT_10);
   const picked = await findLabelDrinks(catalog(), named.check, asked);
@@ -156,6 +174,7 @@ Deno.test("label find: the photo check decides, and a check that fails leaves th
   const unchecked = await findLabelDrinks(catalog(), null, {
     ...asked,
     photo: null,
+    photoVector: null,
   });
   same(failed, unchecked);
 
@@ -182,6 +201,137 @@ Deno.test("label find: a check that takes too long is no answer", async () => {
   let failed = false;
   await check(PHOTO, [GRANT_12], false).catch(() => failed = true);
   same(failed, true);
+});
+
+const POGGIO = "33333333-3333-4333-8333-333333333333";
+const poggio = drink(POGGIO, "포지오 알라 구아르디아", "Poggio Alla Guardia");
+
+/** 768 numbers as the phone sends them: four bytes each, low byte first, base64. */
+function wireNumbers(first: number[] = [0.5, -0.25]): string {
+  const bytes = new Uint8Array(768 * 4);
+  const view = new DataView(bytes.buffer);
+  first.forEach((number, n) => view.setFloat32(n * 4, number, true));
+  return btoa(String.fromCharCode(...bytes));
+}
+const VECTOR = { model: CATALOG_PHOTO_MODEL, values: new Float32Array(768) };
+
+Deno.test("label find: one order of the label match's drinks and the picture search's", () => {
+  // Named by both goes ahead; between equals the label match's goes first.
+  same(oneOrder(["a", "b", "c"], ["x", "b"]), ["b", "a", "x", "c"]);
+  same(oneOrder(["a", "b"], []), ["a", "b"]);
+  same(oneOrder([], ["x", "y"]), ["x", "y"]);
+});
+
+Deno.test("label find: the drinks that look like the bottle are checked beside the label match's, and one of them can be the answer", async () => {
+  const catalog = new FakeLabelCatalog(
+    { "GLENGRANT": [grant12.drink] },
+    [grant12, grant10],
+  );
+  catalog.alike = [poggio.drink, grant10.drink.drink];
+  const named = checkSaying(POGGIO);
+  const answer = await findLabelDrinks(catalog, named.check, {
+    lines: label,
+    cut: false,
+    photo: PHOTO,
+    photoVector: VECTOR,
+  });
+  same(catalog.photoCalls.map((call) => call.most), [20]);
+  same(named.asked, [{
+    ids: [GRANT_10, GRANT_12, POGGIO],
+    labelSure: false,
+  }]);
+  same(answer.state, "sure");
+  same(answer.drinks.map((one) => one.id), [POGGIO]);
+  same(answer.queries, ["GLENGRANT"]);
+});
+
+Deno.test("label find: a bottle whose label names nothing is checked against the drinks that look like it", async () => {
+  const catalog = new FakeLabelCatalog();
+  catalog.alike = [poggio.drink];
+  const named = checkSaying(POGGIO);
+  const asked = {
+    lines: [line("750ml")],
+    cut: false,
+    photo: PHOTO,
+    photoVector: VECTOR,
+  };
+  const answer = await findLabelDrinks(catalog, named.check, asked);
+  same(named.asked, [{ ids: [POGGIO], labelSure: false }]);
+  same(answer, {
+    state: "sure",
+    drinks: [poggio.drink],
+    queries: [],
+    back_side: false,
+  });
+  const none = await findLabelDrinks(catalog, checkSaying(null).check, asked);
+  same(none.state, "none");
+});
+
+Deno.test("label find: without the bottle's photo, with another picture model's numbers or with a picture search that fails, the label match's drinks are checked alone", async () => {
+  const catalog = () => {
+    const one = new FakeLabelCatalog({ "GLENGRANT": [grant12.drink] }, [
+      grant12,
+      grant10,
+    ]);
+    one.alike = [poggio.drink];
+    return one;
+  };
+  const asked = { lines: label, cut: false, photo: PHOTO, photoVector: VECTOR };
+
+  const unseen = catalog();
+  await findLabelDrinks(unseen, checkSaying(null).check, {
+    ...asked,
+    photo: null,
+  });
+  same(unseen.photoCalls, [], "no photo, no check, no picture search");
+
+  const other = catalog();
+  const otherCheck = checkSaying(null);
+  await findLabelDrinks(other, otherCheck.check, {
+    ...asked,
+    photoVector: { ...VECTOR, model: "another-model" },
+  });
+  same(other.photoCalls, []);
+  same(otherCheck.asked[0].ids, [GRANT_12, GRANT_10]);
+
+  const down = catalog();
+  down.alike = new Error("photo search down");
+  const downCheck = checkSaying(GRANT_12);
+  const answer = await findLabelDrinks(down, downCheck.check, asked);
+  same(downCheck.asked[0].ids, [GRANT_12, GRANT_10]);
+  same(answer.drinks.map((one) => one.id), [GRANT_12]);
+
+  const slow = catalog();
+  slow.byPhotoVector = () => new Promise(() => {});
+  same(await alikeDrinks(slow, VECTOR, 10), [], "late is none");
+});
+
+Deno.test("label find: the label match's sure word reaches the check only while its drink stands first", async () => {
+  const found = {
+    finds: [{
+      group: new LabelGroup([...label]),
+      search: labelSearch(["GLENGRANT"], [grant12.drink, grant10.drink], {
+        sure: true,
+      }),
+    }],
+    queries: ["GLENGRANT"],
+    backSide: false,
+  };
+  const alone = checkSaying(null);
+  await checkedByPhoto(found, PHOTO, alone.check);
+  same(alone.asked, [{ ids: [GRANT_12, GRANT_10], labelSure: true }]);
+
+  const agreed = checkSaying(null);
+  await checkedByPhoto(found, PHOTO, agreed.check, [
+    grant12.drink.drink,
+    poggio.drink,
+  ]);
+  same(agreed.asked, [{ ids: [GRANT_12, GRANT_10, POGGIO], labelSure: true }]);
+
+  // The picture search names the second drink first: it goes ahead.
+  const moved = checkSaying(null);
+  await checkedByPhoto(found, PHOTO, moved.check, [grant10.drink.drink]);
+  same(moved.asked, [{ ids: [GRANT_10, GRANT_12], labelSure: false }]);
 });
 
 function call(body: unknown): Request {
@@ -222,6 +372,29 @@ Deno.test("label find: the endpoint answers a signed-in member and refuses anyon
     [{ lines: wire }, "lines_invalid"],
     [{ lines: [{ text: "A", left: 0 }], cut: false }, "lines_invalid"],
     [{ lines: wire, cut: false, photo: "not a photo" }, "photo_invalid"],
+    [
+      { lines: wire, cut: false, photo_vector: "numbers" },
+      "photo_vector_invalid",
+    ],
+    [{
+      lines: wire,
+      cut: false,
+      photo_vector: { model: CATALOG_PHOTO_MODEL, values: "AAAA" },
+    }, "photo_vector_invalid"],
+    [{
+      lines: wire,
+      cut: false,
+      photo_vector: { model: "Not A Name", values: wireNumbers() },
+    }, "photo_vector_invalid"],
+    [{
+      lines: wire,
+      cut: false,
+      // Infinity where a number should stand.
+      photo_vector: {
+        model: CATALOG_PHOTO_MODEL,
+        values: wireNumbers([Infinity]),
+      },
+    }, "photo_vector_invalid"],
   ];
   for (const [refused, code] of refusals) {
     const response = await handleLabelFindRequest(
@@ -253,6 +426,29 @@ Deno.test("label find: the endpoint answers a signed-in member and refuses anyon
   );
   same((await withPhoto.json()).state, "sure");
   same(checked.asked.length, 1);
+
+  // The phone's numbers reach the picture search as they were sent.
+  const looked = new FakeLabelCatalog({ "GLENGRANT": [grant12.drink] }, [
+    grant12,
+  ]);
+  looked.alike = [poggio.drink];
+  const byLook = await handleLabelFindRequest(
+    call({
+      lines: wire,
+      cut: false,
+      photo: PHOTO,
+      photo_vector: { model: CATALOG_PHOTO_MODEL, values: wireNumbers() },
+    }),
+    looked,
+    checkSaying(POGGIO).check,
+    member,
+  );
+  same((await byLook.json()).drinks.map((one: { id: string }) => one.id), [
+    POGGIO,
+  ]);
+  same(looked.photoCalls[0].vector.model, CATALOG_PHOTO_MODEL);
+  same(looked.photoCalls[0].vector.values.length, 768);
+  same([...looked.photoCalls[0].vector.values.slice(0, 3)], [0.5, -0.25, 0]);
 });
 
 function listCall(body: unknown): Request {

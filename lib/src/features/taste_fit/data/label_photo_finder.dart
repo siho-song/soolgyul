@@ -13,6 +13,7 @@ class LabelPhotoRead {
     this.lines = const <ReadLine>[],
     this.cut = false,
     this.bottlePhoto,
+    this.bottleVector,
   });
 
   final List<ReadLine> lines;
@@ -25,6 +26,11 @@ class LabelPhotoRead {
   /// `null` on a phone that cannot make one.
   final Future<Uint8List?>? bottlePhoto;
 
+  /// The same bottle as the phone's picture model read it, while it is
+  /// being read; it completes with `null` when the phone could not, and is
+  /// `null` on a phone without the model.
+  final Future<PhotoVector?>? bottleVector;
+
   /// [lines] as the server is sent them.
   List<LabelLine> get wire => <LabelLine>[
     for (final line in lines) line.toWire(),
@@ -32,9 +38,9 @@ class LabelPhotoRead {
 }
 
 /// Reads a label photo on the phone: the text of the one bottle it was
-/// taken of, and that bottle's photo, which is what the server needs to
-/// name the drink. The phone reads the text and picks the bottle; nothing
-/// more.
+/// taken of, that bottle's photo, and the photo as the phone's picture
+/// model reads it, which is what the server needs to name the drink. The
+/// phone reads and picks the bottle; nothing more.
 class LabelPhotoReader {
   const LabelPhotoReader();
 
@@ -50,6 +56,10 @@ class LabelPhotoReader {
   }) async {
     final LabelBottleReader? reader = switch (recognizer) {
       final LabelBottleReader reader => reader,
+      _ => null,
+    };
+    final BottleVectorReader? pictures = switch (recognizer) {
+      final BottleVectorReader reader => reader,
       _ => null,
     };
     if (reader != null) {
@@ -74,12 +84,14 @@ class LabelPhotoReader {
           lines: lines,
           cut: true,
           bottlePhoto: _bottlePhoto(reader, path, box),
+          bottleVector: pictures?.bottleVector(path, box),
         );
       }
     }
     return LabelPhotoRead(
       lines: await recognizer.recognizeLines(path),
       bottlePhoto: reader == null ? null : _bottlePhoto(reader, path),
+      bottleVector: reader == null ? null : pictures?.bottleVector(path),
     );
   }
 
@@ -131,6 +143,7 @@ class LabelPhotoFinder {
       read.wire,
       cut: read.cut,
       photo: await read.bottlePhoto,
+      photoVector: await read.bottleVector,
     );
   }
 }

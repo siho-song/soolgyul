@@ -5,7 +5,7 @@ import '../../../core/errors/connection_failure.dart';
 import '../../catalog/data/catalog_drink.dart';
 
 export '../../../core/contract/api.g.dart'
-    show FitJudgmentSource, LabelLine, PhotoLine, PhotoList;
+    show FitJudgmentSource, LabelLine, PhotoLine, PhotoList, PhotoVector;
 
 /// Where the photos of a judgment came from, as a list names it: a
 /// bottle's label through the label camera, a menu through the menu
@@ -42,7 +42,12 @@ class FitJudgmentsPage {
 
 /// How a photo from the album reads as a photo of one bottle: what the
 /// camera's list is sent of a shot ([FitJudgments.addLabel]).
-typedef BottleOfPhoto = ({List<LabelLine> lines, bool cut, Uint8List? photo});
+typedef BottleOfPhoto = ({
+  List<LabelLine> lines,
+  bool cut,
+  Uint8List? photo,
+  PhotoVector? photoVector,
+});
 
 /// 최근 스캔한 술, kept on the account: the saved drinks gateway carries it,
 /// as one more list of the member's bottles.
@@ -56,12 +61,16 @@ abstract interface class FitJudgments {
 
   /// Adds the drink the bottle a label was read off shows to the camera
   /// judgment [judgmentId], made when it is new; the list after. The server
-  /// finds the drink, checks it against [photo] and keeps it only when sure.
+  /// finds the drink, checks it against [photo] and keeps it only when
+  /// sure. With [photoVector], the photo as the phone's picture model read
+  /// it, the check also takes in the drinks whose catalog photo looks like
+  /// the bottle.
   Future<FitListView> addLabel(
     String judgmentId,
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   });
 
   /// Adds the drinks a photo of a list of them names to the judgment
@@ -173,7 +182,16 @@ class FitJudgmentLog {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
-  }) => _kept(gateway.addLabel(judgmentId, lines, cut: cut, photo: photo));
+    PhotoVector? photoVector,
+  }) => _kept(
+    gateway.addLabel(
+      judgmentId,
+      lines,
+      cut: cut,
+      photo: photo,
+      photoVector: photoVector,
+    ),
+  );
 
   Future<FitListView> addPhoto(
     String judgmentId,

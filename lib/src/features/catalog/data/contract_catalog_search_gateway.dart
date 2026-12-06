@@ -45,6 +45,7 @@ class ContractCatalogSearchGateway implements CatalogSearchGateway {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   }) async {
     try {
       final answer = await _api
@@ -54,6 +55,7 @@ class ContractCatalogSearchGateway implements CatalogSearchGateway {
                 .toList(growable: false),
             cut: cut,
             photo: photo == null ? null : base64Encode(photo),
+            photoVector: photoVector,
           )
           .timeout(_labelWait);
       return LabelDrinks(

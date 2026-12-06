@@ -3,6 +3,7 @@
 // reads as a bottle's.
 import { SoolgyulHttpError } from "../http.ts";
 import type { ReadLine } from "./layout.ts";
+import { photoVectorFrom } from "./photo_alike.ts";
 import type { LabelFindRequest } from "./service.ts";
 
 /** The contract's limits: a shelf reads as 300 lines at most; a bottle cut out at 640 px is 30–90 kB, base64 a third more. */
@@ -14,9 +15,9 @@ export const LABEL_REQUEST_MAX_BODY_BYTES = 800 * 1024;
 /** `/9j/` is how the base64 of every JPEG begins. */
 const BASE64_JPEG = /^\/9j\/[A-Za-z0-9+/]+={0,2}$/;
 
-/** The label read in [fields] (`lines`, `cut`, `photo`); throws what the camera's request is refused with. */
+/** The label read in [fields] (`lines`, `cut`, `photo`, `photo_vector`); throws what the camera's request is refused with. */
 export function labelFindRequestFrom(fields: unknown): LabelFindRequest {
-  const { lines, cut, photo } =
+  const { lines, cut, photo, photo_vector } =
     (fields && typeof fields === "object" ? fields : {}) as Record<
       string,
       unknown
@@ -38,6 +39,7 @@ export function labelFindRequestFrom(fields: unknown): LabelFindRequest {
     lines: lines.map(lineFrom),
     cut,
     photo: typeof photo === "string" ? photo : null,
+    photoVector: photoVectorFrom(photo_vector),
   };
 }
 

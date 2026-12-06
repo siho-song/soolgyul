@@ -449,7 +449,12 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
         current: () => _current(run),
       );
       if (read.lines.isEmpty) return null;
-      return (lines: read.wire, cut: read.cut, photo: await read.bottlePhoto);
+      return (
+        lines: read.wire,
+        cut: read.cut,
+        photo: await read.bottlePhoto,
+        photoVector: await read.bottleVector,
+      );
     } on LabelTextRecognitionException {
       return null;
     }

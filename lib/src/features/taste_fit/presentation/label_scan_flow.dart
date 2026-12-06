@@ -322,6 +322,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         read.wire,
         cut: read.cut,
         photo: await read.bottlePhoto,
+        photoVector: await read.bottleVector,
       );
       return (list: list, failed: false, broke: false, error: null);
     } on FitListException catch (error) {

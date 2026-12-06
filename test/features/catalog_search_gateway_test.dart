@@ -12,6 +12,12 @@ import 'package:soolgyul/src/features/taste_fit/data/fit_judgments.dart';
 // contract's Drink, its category and photo decided by the server, and what
 // to say about a search and whether more pages follow are the server's.
 
+/// A bottle's photo as a phone's picture model read it.
+final PhotoVector _vector = PhotoVector(
+  model: 'siglip2-base-patch16-224',
+  values: 'A' * PhotoVector.valuesMaxLength,
+);
+
 /// A drink as the server answers it.
 Map<String, Object?> _drink(
   String id,
@@ -148,6 +154,7 @@ void main() {
       ],
       cut: true,
       photo: Uint8List.fromList(const <int>[0xFF, 0xD8, 0xFF]),
+      photoVector: _vector,
     );
 
     expect(
@@ -165,6 +172,10 @@ void main() {
         ],
         'cut': true,
         'photo': '/9j/',
+        'photo_vector': <String, Object?>{
+          'model': 'siglip2-base-patch16-224',
+          'values': _vector.values,
+        },
       }),
     );
     expect(found.state, LabelFindState.brand);
@@ -231,6 +242,7 @@ void main() {
         ],
         cut: true,
         photo: Uint8List.fromList(const <int>[0xFF, 0xD8]),
+        photoVector: _vector,
       );
       expect(
         <String>[for (final row in list.rows) row.drink.id],
@@ -240,6 +252,7 @@ void main() {
       expect(server.calls.single.$1, 'label-find/list');
       expect(server.calls.single.$2['judgment_id'], 'j');
       expect(server.calls.single.$2['photo'], '/9g=');
+      expect(server.calls.single.$2['photo_vector'], _vector.toJson());
     });
 
     test('an album photo goes with how it reads as a bottle, the photo as '
@@ -265,6 +278,7 @@ void main() {
           lines: label,
           cut: false,
           photo: Uint8List.fromList(<int>[0xff, 0xd8]),
+          photoVector: _vector,
         ),
       );
       expect(server.calls.single.$1, 'photo-drinks');
@@ -272,6 +286,7 @@ void main() {
         'lines': <Object?>[label.single.toJson()],
         'cut': false,
         'photo': '/9g=',
+        'photo_vector': _vector.toJson(),
       });
 
       // A server older than the reading refuses the heavier request.
@@ -283,7 +298,7 @@ void main() {
         'j',
         PhotoList.cart,
         lines,
-        bottle: (lines: label, cut: false, photo: null),
+        bottle: (lines: label, cut: false, photo: null, photoVector: null),
       );
       expect(list.revision, 2);
       expect(
@@ -298,7 +313,7 @@ void main() {
           'j',
           PhotoList.cart,
           lines,
-          bottle: (lines: label, cut: false, photo: null),
+          bottle: (lines: label, cut: false, photo: null, photoVector: null),
         ),
         throwsA(
           isA<FitListException>().having(

@@ -21,6 +21,7 @@ mixin SearchManyByOne implements CatalogSearchGateway {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   }) async {
     final queries = <String>[for (final line in lines) line.text];
     for (final query in queries) {
