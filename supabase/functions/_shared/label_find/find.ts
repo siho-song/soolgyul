@@ -1,7 +1,12 @@
 // Finds the drink a photo of a bottle shows, from the lines the phone read
 // off it, and puts the bottle's photo, when the phone sent it, to the
 // model's check: the server's whole answer to the label camera.
-import type { LabelFindAnswer, LabelFindState } from "../contract/api.g.ts";
+import type {
+  Drink,
+  LabelFindAnswer,
+  LabelFindState,
+} from "../contract/api.g.ts";
+import type { LabelDrink } from "./drink.ts";
 import { LabelGroup, type ReadLine } from "./layout.ts";
 import {
   type LabelCatalog,
@@ -11,6 +16,7 @@ import {
   searchCatalogByPhoto,
 } from "./line_search.ts";
 import { type LabelMatch, labelWordsAhead, matchLabelPhoto } from "./match.ts";
+import { oneOrder } from "./photo_alike.ts";
 import { labelSearchQueries } from "./queries.ts";
 
 /** The drink a label photo shows (at most one find), the lines searched for it, and whether it was a back label. */
@@ -113,23 +119,35 @@ export type PhotoCheck = (
 
 /**
  * [found] as the photo check leaves it: the one drink it names, sure, or no
- * drink at all. A check that gives no answer leaves [found] as it is.
+ * drink at all. The check is put the label match's drinks and [alike], the
+ * drinks whose catalog photo looks like the bottle, in one order; a bottle
+ * the label match found nothing for is checked against [alike] alone. A
+ * check that gives no answer leaves [found] as it is.
  */
 export async function checkedByPhoto(
   found: LabelFound,
   photo: string,
   check: PhotoCheck,
+  alike: readonly Drink[] = [],
 ): Promise<LabelFound> {
-  const find = found.finds.length === 1 ? found.finds[0] : null;
-  if (find === null) return found;
+  if (found.finds.length > 1) return found;
+  const find = found.finds[0] ?? null;
+  const byLabel = find?.search.matches ?? [];
+  if (byLabel.length === 0 && alike.length === 0) return found;
+  const drinks = new Map<string, LabelDrink>();
+  for (const drink of alike) drinks.set(drink.id, { drink, facts: null });
+  for (const drink of byLabel) drinks.set(drink.drink.id, drink);
+  const labelIds = byLabel.map((drink) => drink.drink.id);
+  const candidateIds = oneOrder(labelIds, alike.map((drink) => drink.id))
+    .slice(0, PHOTO_CHECK_CANDIDATES);
   let drinkId: string | null;
   try {
     drinkId = await check(
       photo,
-      find.search.matches.slice(0, PHOTO_CHECK_CANDIDATES).map((drink) =>
-        drink.drink.id
-      ),
-      find.search.sure,
+      candidateIds,
+      // The label match's word for its first drink holds while that drink
+      // still stands first.
+      (find?.search.sure ?? false) && candidateIds[0] === labelIds[0],
     );
   } catch (error) {
     console.error(JSON.stringify({
@@ -138,11 +156,23 @@ export async function checkedByPhoto(
     }));
     return found;
   }
-  const drink = find.search.matches.find((drink) => drink.drink.id === drinkId);
+  const drink = drinkId !== null && candidateIds.includes(drinkId)
+    ? drinks.get(drinkId)
+    : undefined;
+  if (alike.length > 0) {
+    console.log(JSON.stringify({
+      event: "label_find_by_photo",
+      alike: alike.length,
+      checked: candidateIds.filter((id) => !labelIds.includes(id)).length,
+      shown: drink !== undefined && !labelIds.includes(drink.drink.id),
+    }));
+  }
   return {
     finds: drink === undefined ? [] : [{
-      group: find.group,
-      search: labelSearch(find.search.queries, [drink], { sure: true }),
+      group: find?.group ?? new LabelGroup([]),
+      search: labelSearch(find?.search.queries ?? found.queries, [drink], {
+        sure: true,
+      }),
     }],
     queries: found.queries,
     backSide: found.backSide,

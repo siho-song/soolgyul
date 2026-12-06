@@ -236,6 +236,10 @@ export class RecordedCatalog implements LabelCatalog {
     throw new Error("the bench searches by lines only");
   }
 
+  byPhotoVector(): Promise<Drink[]> {
+    throw new Error("the bench searches by lines only");
+  }
+
   private async ask(lines: string[]): Promise<void> {
     const base = Deno.env.get("SB_URL");
     const key = Deno.env.get("SB_KEY");

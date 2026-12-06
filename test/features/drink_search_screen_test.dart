@@ -754,6 +754,7 @@ class _NothingToSearch extends FakeCatalog {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   }) async => LabelDrinks.nothing;
 }
 

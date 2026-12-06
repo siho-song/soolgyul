@@ -30,7 +30,7 @@ jobs:
 
       - name: Verify catalog preprocessing contracts
         run: |
-          python3 -m pip install pytest jsonschema pillow
+          python3 -m pip install pytest jsonschema pillow numpy
           python3 -m pytest -q
 
       - name: Install Deno

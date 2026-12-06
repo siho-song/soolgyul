@@ -26,6 +26,7 @@ export type FailureCode =
   | "judgment_not_found"
   | "discovery_event_invalid"
   | "photo_invalid"
+  | "photo_vector_invalid"
   | "label_search_unavailable"
   | "restore_window_closed"
   | "account_restore_unavailable"
@@ -582,6 +583,12 @@ export type BottleRead = {
   lines: LabelLine[];
   cut: boolean;
   photo?: string | null;
+  photo_vector?: PhotoVector;
+};
+
+export type PhotoVector = {
+  model: string;
+  values: string;
 };
 
 export type LabelLine = {
@@ -956,6 +963,7 @@ export type FindLabelDrinksRequest = {
   lines: LabelLine[];
   cut: boolean;
   photo?: string | null;
+  photo_vector?: PhotoVector;
 };
 export type FindLabelDrinksResponse = LabelFindAnswer;
 
@@ -964,6 +972,7 @@ export type AddLabelToFitListRequest = {
   lines: LabelLine[];
   cut: boolean;
   photo?: string | null;
+  photo_vector?: PhotoVector;
 };
 export type AddLabelToFitListResponse = FitList;
 

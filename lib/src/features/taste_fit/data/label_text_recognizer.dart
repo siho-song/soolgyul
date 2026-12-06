@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
+import '../../../core/contract/api.g.dart' show PhotoVector;
 import 'label_layout.dart';
 
 /// A grey, downscaled viewfinder frame.
@@ -105,6 +108,16 @@ abstract interface class LabelBottleReader {
   Future<Uint8List> bottlePhoto(String imagePath, [BottleBox? bottle]);
 }
 
+/// Reads a bottle's photo with the phone's picture model, for the server's
+/// picture search: a name the phone cannot read is found by how the bottle
+/// looks. A phone without the model is no such reader.
+abstract interface class BottleVectorReader {
+  /// The one bottle of [imagePath], the same that
+  /// [LabelBottleReader.bottlePhoto] shows for [bottle], as the picture
+  /// model read it; `null` when the phone could not.
+  Future<PhotoVector?> bottleVector(String imagePath, [BottleBox? bottle]);
+}
+
 class LabelTextRecognitionException implements Exception {
   const LabelTextRecognitionException();
 }
@@ -113,6 +126,7 @@ class PlatformLabelTextRecognizer
     implements
         LabelTextRecognizer,
         LabelBottleReader,
+        BottleVectorReader,
         LabelFrameTextDetector,
         ListPhotoReader {
   const PlatformLabelTextRecognizer();
@@ -226,6 +240,31 @@ class PlatformLabelTextRecognizer
       throw const LabelTextRecognitionException();
     } on MissingPluginException {
       throw const LabelTextRecognitionException();
+    }
+  }
+
+  /// `null` on a phone whose app has no picture model, as on one that
+  /// could not run it: the bottle is then found by its words alone.
+  @override
+  Future<PhotoVector?> bottleVector(
+    String imagePath, [
+    BottleBox? bottle,
+  ]) async {
+    try {
+      final read = await _channel.invokeMapMethod<String, Object?>(
+        'bottleVector',
+        <String, Object>{'path': imagePath, ...?bottle?.toChannel()},
+      );
+      final model = read?['model'];
+      final values = read?['values'];
+      if (model is! String || values is! Uint8List) return null;
+      final encoded = base64Encode(values);
+      if (encoded.length != PhotoVector.valuesMaxLength) return null;
+      return PhotoVector(model: model, values: encoded);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
     }
   }
 }

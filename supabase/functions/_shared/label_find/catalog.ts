@@ -1,6 +1,7 @@
 // The catalog searches a label is found with, asked of the database with
 // the service role: the line search, as a typed name is searched and a
-// letter or two off, and the word search, by the words of the drinks' names.
+// letter or two off, the word search, by the words of the drinks' names,
+// and the picture search, by how the catalog's photos look.
 import type { Drink } from "../contract/api.g.ts";
 import {
   boundedFetch,
@@ -13,6 +14,7 @@ import {
   labelFactsFrom,
 } from "./drink.ts";
 import { type LabelCatalog, LabelSearchFailed } from "./line_search.ts";
+import type { PhotoVector } from "./photo_alike.ts";
 import { LINE_ANSWERS } from "./score.ts";
 
 /** A drink one line names, as soolgyul_find_label_line_drinks answers it. */
@@ -64,6 +66,19 @@ export class SupabaseLabelCatalog implements LabelCatalog {
       nameRarity: new Map(Object.entries(row.name_rarity ?? {})),
       found: row.found,
     }));
+  }
+
+  async byPhotoVector(vector: PhotoVector, most: number): Promise<Drink[]> {
+    const drinks = await this.call<Drink[]>(
+      "soolgyul_find_alike_photo_drinks",
+      {
+        p_model_key: vector.model,
+        // The database reads a vector as text: [0.12,-0.03,...].
+        p_photo: `[${Array.from(vector.values).join(",")}]`,
+        p_limit: most,
+      },
+    );
+    return Array.isArray(drinks) ? drinks : [];
   }
 
   private async call<T>(

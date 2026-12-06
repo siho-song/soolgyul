@@ -48,6 +48,7 @@ enum FailureCode {
   judgmentNotFound('judgment_not_found'),
   discoveryEventInvalid('discovery_event_invalid'),
   photoInvalid('photo_invalid'),
+  photoVectorInvalid('photo_vector_invalid'),
   labelSearchUnavailable('label_search_unavailable'),
   restoreWindowClosed('restore_window_closed'),
   accountRestoreUnavailable('account_restore_unavailable'),
@@ -2762,7 +2763,12 @@ enum DiscoverySurface {
 
 /// How a photo from the album reads as a photo of one bottle: what the camera's list is sent of a shot. Left out for a menu, and by an app that does not read album photos this way; the photo is then a list.
 class BottleRead {
-  const BottleRead({required this.lines, required this.cut, this.photo});
+  const BottleRead({
+    required this.lines,
+    required this.cut,
+    this.photo,
+    this.photoVector,
+  });
 
   factory BottleRead.fromJson(Map<String, Object?> json) => BottleRead(
     lines: [
@@ -2771,6 +2777,9 @@ class BottleRead {
     ],
     cut: json['cut'] as bool,
     photo: json['photo'] as String?,
+    photoVector: (json['photo_vector'] == null
+        ? null
+        : PhotoVector.fromJson(json['photo_vector'] as Map<String, Object?>)),
   );
 
   static const linesMaxItems = 400;
@@ -2784,10 +2793,37 @@ class BottleRead {
   /// The bottle as a base64 JPEG; null or left out when the phone could not make it.
   final String? photo;
 
+  final PhotoVector? photoVector;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'lines': lines.map((item) => item.toJson()).toList(),
     'cut': cut,
     if (photo != null) 'photo': photo,
+    if (photoVector != null) 'photo_vector': photoVector?.toJson(),
+  };
+}
+
+/// The bottle's photo as the phone's picture model read it: with it the server also checks the drinks whose catalog photo looks like the bottle, so a name the phone cannot read is still found. Left out by a phone without the picture model. The server uses it only beside the bottle's photo, and only when its catalog photos were read with the same model; it is kept nowhere.
+class PhotoVector {
+  const PhotoVector({required this.model, required this.values});
+
+  factory PhotoVector.fromJson(Map<String, Object?> json) => PhotoVector(
+    model: json['model'] as String,
+    values: json['values'] as String,
+  );
+
+  static const modelMaxLength = 64;
+  static const valuesMaxLength = 4096;
+
+  /// The picture model's name: siglip2-base-patch16-224.
+  final String model;
+
+  /// The model's 768 numbers, four bytes each with the low byte first, base64.
+  final String values;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'model': model,
+    'values': values,
   };
 }
 
@@ -4346,6 +4382,7 @@ class SoolgyulApi {
     required List<LabelLine> lines,
     required bool cut,
     String? photo,
+    PhotoVector? photoVector,
   }) async {
     final answer = await _call(
       const ApiRoute.function('label-find', 'POST'),
@@ -4353,6 +4390,7 @@ class SoolgyulApi {
         'lines': lines.map((item) => item.toJson()).toList(),
         'cut': cut,
         'photo': photo,
+        'photo_vector': photoVector?.toJson(),
       },
     );
     return LabelFindAnswer.fromJson(answer as Map<String, Object?>);
@@ -4364,6 +4402,7 @@ class SoolgyulApi {
     required List<LabelLine> lines,
     required bool cut,
     String? photo,
+    PhotoVector? photoVector,
   }) async {
     final answer = await _call(
       const ApiRoute.function('label-find/list', 'POST'),
@@ -4372,6 +4411,7 @@ class SoolgyulApi {
         'lines': lines.map((item) => item.toJson()).toList(),
         'cut': cut,
         'photo': photo,
+        'photo_vector': photoVector?.toJson(),
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);
