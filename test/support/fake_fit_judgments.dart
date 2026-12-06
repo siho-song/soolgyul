@@ -76,11 +76,17 @@ class FakeFitJudgments implements FitJudgments {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   }) async {
     labels.add(<String>[for (final line in lines) line.text]);
     final LabelDrinks found;
     try {
-      found = await catalog!.findLabelDrinks(lines, cut: cut, photo: photo);
+      found = await catalog!.findLabelDrinks(
+        lines,
+        cut: cut,
+        photo: photo,
+        photoVector: photoVector,
+      );
     } on CatalogSearchException catch (error) {
       throw FitListException(cause: error);
     }

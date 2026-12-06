@@ -5,7 +5,8 @@ import 'dart:typed_data';
 import '../../../core/contract/api.g.dart';
 import 'catalog_drink.dart';
 
-export '../../../core/contract/api.g.dart' show LabelFindState, LabelLine;
+export '../../../core/contract/api.g.dart'
+    show LabelFindState, LabelLine, PhotoVector;
 
 /// One page a search answered: the drinks, the line to show with them and
 /// whether another page follows, all as the server said.
@@ -25,11 +26,14 @@ abstract interface class CatalogSearchGateway {
   /// The drink a photo of a bottle shows, from the [lines] the phone read
   /// off it ([cut] when they are of one bottle cut out of a photo of
   /// several). With [photo], the bottle as a JPEG, the server also has a
-  /// model check its answer; the photo is kept nowhere.
+  /// model check its answer; with [photoVector] too, the photo as the
+  /// phone's picture model read it, the check also takes in the drinks
+  /// whose catalog photo looks like the bottle. Neither is kept anywhere.
   Future<LabelDrinks> findLabelDrinks(
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   });
 
   /// The 자주 찾는 술 listed before anything is typed, as the server

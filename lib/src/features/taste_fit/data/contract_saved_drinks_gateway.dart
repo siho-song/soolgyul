@@ -66,6 +66,7 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   }) => _list(
     _api
         .addLabelToFitList(
@@ -75,6 +76,7 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
               .toList(growable: false),
           cut: cut,
           photo: photo == null ? null : base64Encode(photo),
+          photoVector: photoVector,
         )
         .timeout(_labelWait),
   );
@@ -118,6 +120,7 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
                       final photo? => base64Encode(photo),
                       null => null,
                     },
+                    photoVector: bottle.photoVector,
                   ),
           )
           .timeout(_photoWait),

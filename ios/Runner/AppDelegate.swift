@@ -47,6 +47,7 @@ import Vision
           result(FlutterError(code: "missing_path", message: "A photo path is required.", details: nil))
           return
         }
+        loadPictureModelAhead()
         findBottles(atPath: path) { boxes in
           DispatchQueue.main.async {
             if let boxes = boxes {
@@ -81,13 +82,7 @@ import Vision
           result(FlutterError(code: "missing_path", message: "A photo path is required.", details: nil))
           return
         }
-        var box: CGRect?
-        if let left = arguments["left"] as? Double, let top = arguments["top"] as? Double,
-          let right = arguments["right"] as? Double, let bottom = arguments["bottom"] as? Double
-        {
-          box = CGRect(x: left, y: top, width: right - left, height: bottom - top)
-        }
-        bottlePhoto(atPath: path, box: box) { jpeg in
+        bottlePhoto(atPath: path, box: boxNamed(by: arguments)) { jpeg in
           DispatchQueue.main.async {
             if let jpeg = jpeg {
               result(FlutterStandardTypedData(bytes: jpeg))
@@ -95,6 +90,16 @@ import Vision
               result(FlutterError(code: "photo_failed", message: nil, details: nil))
             }
           }
+        }
+      case "bottleVector":
+        guard let arguments = call.arguments as? [String: Any],
+          let path = arguments["path"] as? String
+        else {
+          result(FlutterError(code: "missing_path", message: "A photo path is required.", details: nil))
+          return
+        }
+        bottleVector(atPath: path, box: boxNamed(by: arguments)) { vector in
+          DispatchQueue.main.async { result(vector) }
         }
       case "hasText":
         guard let arguments = call.arguments as? [String: Any],
@@ -107,6 +112,7 @@ import Vision
           result(FlutterError(code: "bad_frame", message: "A luma frame is required.", details: nil))
           return
         }
+        loadPictureModelAhead()
         frameHasText(luma: luma.data, width: width, height: height, rotation: rotation) { found in
           DispatchQueue.main.async { result(found) }
         }
@@ -120,6 +126,21 @@ import Vision
       }
     }
   }
+}
+
+/// The box a call names (`left`, `top`, `right`, `bottom`, fractions of the
+/// photo from its top left); `nil` when it names none.
+private func boxNamed(by arguments: [String: Any]) -> CGRect? {
+  guard let left = arguments["left"] as? Double, let top = arguments["top"] as? Double,
+    let right = arguments["right"] as? Double, let bottom = arguments["bottom"] as? Double
+  else { return nil }
+  return CGRect(x: left, y: top, width: right - left, height: bottom - top)
+}
+
+/// Starts loading the picture model when the camera opens or a photo comes
+/// in, so the first bottle does not wait for it.
+private func loadPictureModelAhead() {
+  if #available(iOS 16.0, *) { PictureModel.loadAhead() }
 }
 
 /// Reads the label on the device with Apple Vision, top line first, each
@@ -182,7 +203,7 @@ private func readLabel(_ cgImage: CGImage, orientation: CGImagePropertyOrientati
 /// [readBottle], which is asked about it next.
 private func findBottles(atPath path: String, completion: @escaping ([[String: Double]]?) -> Void) {
   DispatchQueue.global(qos: .userInitiated).async {
-    guard let photo = UprightPhoto.of(path), let boxes = BottleDetector.shared?.detect(photo) else {
+    guard let boxes = BottlesOfPhoto.of(path) else {
       completion(nil)
       return
     }
@@ -227,19 +248,54 @@ private func readBottle(atPath path: String, box: CGRect, completion: @escaping 
 }
 
 /// The one bottle of a photo as a JPEG for the server's judge, which reads
-/// the label itself: [box], or with none given the largest thing the
-/// detector finds, cut out of the photo with a margin of 2% of the photo;
-/// the whole photo when the detector finds nothing. At most 640 px on its
-/// long side, the size the judge was measured at: larger costs more and
-/// finds no more.
+/// the label itself ([BottlePiece]).
 private func bottlePhoto(atPath path: String, box: CGRect?, completion: @escaping (Data?) -> Void) {
   DispatchQueue.global(qos: .userInitiated).async {
-    guard let photo = UprightPhoto.of(path) else {
+    completion(BottlePiece.of(path, box: box).flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.8) })
+  }
+}
+
+/// The one bottle of a photo ([BottlePiece]) as the picture model read it,
+/// for the server's picture search: the model's name and its 768 numbers.
+/// `nil` before iOS 16, in an app built without the model, and when the
+/// model could not be run; the bottle is then found by its words alone.
+private func bottleVector(atPath path: String, box: CGRect?, completion: @escaping ([String: Any]?) -> Void) {
+  DispatchQueue.global(qos: .userInitiated).async {
+    guard #available(iOS 16.0, *), let model = PictureModel.shared, let piece = BottlePiece.of(path, box: box),
+      let values = model.vector(of: piece)
+    else {
       completion(nil)
       return
     }
-    let bottle =
-      box ?? BottleDetector.shared?.detect(photo)?.max { $0.width * $0.height < $1.width * $1.height }
+    completion(["model": pictureModelName, "values": FlutterStandardTypedData(bytes: values)])
+  }
+}
+
+/// The one bottle of a photo as the server is shown it: the box given, or
+/// with none given the largest thing the detector finds, cut out of the
+/// photo with a margin of 2% of the photo; the whole photo when the
+/// detector finds nothing. At most 640 px on its long side, the size the
+/// judge was measured at: larger costs more and finds no more. The last one
+/// is kept: its photo and its numbers are asked for one after the other.
+private enum BottlePiece {
+  private static var key: String?
+  private static var image: CGImage?
+  private static let lock = NSLock()
+
+  static func of(_ path: String, box: CGRect?) -> CGImage? {
+    let key = "\(path) \(box.map { "\($0)" } ?? "largest")"
+    lock.lock()
+    defer { lock.unlock() }
+    if key == self.key, let image = image { return image }
+    guard let cut = cut(path, box) else { return nil }
+    self.key = key
+    image = cut
+    return cut
+  }
+
+  private static func cut(_ path: String, _ box: CGRect?) -> CGImage? {
+    guard let photo = UprightPhoto.of(path) else { return nil }
+    let bottle = box ?? BottlesOfPhoto.of(path)?.max { $0.width * $0.height < $1.width * $1.height }
     var piece = photo
     if let bottle = bottle {
       let width = CGFloat(photo.width)
@@ -252,12 +308,26 @@ private func bottlePhoto(atPath path: String, box: CGRect?, completion: @escapin
       ).integral
       piece = photo.cropping(to: cut) ?? photo
     }
-    let longSide = min(640, CGFloat(max(piece.width, piece.height)))
-    guard let scaled = scaledImage(piece, longSide: longSide) else {
-      completion(nil)
-      return
-    }
-    completion(UIImage(cgImage: scaled).jpegData(compressionQuality: 0.8))
+    return scaledImage(piece, longSide: min(640, CGFloat(max(piece.width, piece.height))))
+  }
+}
+
+/// What the detector finds in the last photo. It is kept because the label
+/// camera asks for a photo's bottles and then for its bottle photo, and the
+/// detector looks at the photo once.
+private enum BottlesOfPhoto {
+  private static var path: String?
+  private static var boxes: [CGRect]?
+  private static let lock = NSLock()
+
+  static func of(_ path: String) -> [CGRect]? {
+    lock.lock()
+    defer { lock.unlock() }
+    if path == self.path, let boxes = boxes { return boxes }
+    guard let photo = UprightPhoto.of(path), let found = BottleDetector.shared?.detect(photo) else { return nil }
+    self.path = path
+    boxes = found
+    return found
   }
 }
 

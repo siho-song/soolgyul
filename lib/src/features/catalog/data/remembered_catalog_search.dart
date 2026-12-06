@@ -47,7 +47,13 @@ class RememberedCatalogSearch implements CatalogSearchGateway {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
-  }) => _inner.findLabelDrinks(lines, cut: cut, photo: photo);
+    PhotoVector? photoVector,
+  }) => _inner.findLabelDrinks(
+    lines,
+    cut: cut,
+    photo: photo,
+    photoVector: photoVector,
+  );
 
   /// Passed through: [SuggestedDrinks] keeps them.
   @override

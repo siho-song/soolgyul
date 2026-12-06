@@ -31,6 +31,28 @@ const _balvenieLabel = <String>['THE BALVENIE', 'DoubleWood'];
 BottleBox _placed(double left, double top, double bottom) =>
     BottleBox(left: left, top: top, right: left + 0.2, bottom: bottom);
 
+/// A phone that also reads the bottle with a picture model.
+class _PictureReader extends FakeBottleReader implements BottleVectorReader {
+  _PictureReader(super.bottles);
+
+  static final PhotoVector reading = PhotoVector(
+    model: 'siglip2-base-patch16-224',
+    values: 'A' * PhotoVector.valuesMaxLength,
+  );
+
+  /// The bottle each reading was of; `null` for the one the phone chose.
+  final List<BottleBox?> pictured = <BottleBox?>[];
+
+  @override
+  Future<PhotoVector?> bottleVector(
+    String imagePath, [
+    BottleBox? bottle,
+  ]) async {
+    pictured.add(bottle);
+    return reading;
+  }
+}
+
 /// A server that finds both DoubleWoods for every label, unsure which; with
 /// the bottle's photo its check names [answer] (a drink's id, `null` for
 /// none), or the call fails when [answer] throws.
@@ -42,17 +64,22 @@ class _Server extends FakeCatalog {
   final List<({List<String> lines, bool cut, int? photoBytes})> asked =
       <({List<String> lines, bool cut, int? photoBytes})>[];
 
+  /// The picture model's reading each label came with; `null` for none.
+  final List<PhotoVector?> vectors = <PhotoVector?>[];
+
   @override
   Future<LabelDrinks> findLabelDrinks(
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   }) async {
     asked.add((
       lines: <String>[for (final line in lines) line.text],
       cut: cut,
       photoBytes: photo?.length,
     ));
+    vectors.add(photoVector);
     final queries = <String>[for (final line in lines) line.text];
     if (photo == null) {
       return LabelDrinks(
@@ -136,6 +163,29 @@ void main() {
       expect(found.drinks, hasLength(2));
     },
   );
+
+  test('a phone with the picture model sends what it read of the bottle the '
+      'photo shows; a phone without it sends none', () async {
+    final server = _Server(() => _doubleWood.id);
+    final middle = bottleCut(0.4, _balvenieLabel);
+    final pictured = _PictureReader(<BottleCut>[
+      bottleCut(0.0, const <String>['ARDBEG']),
+      middle,
+    ]);
+
+    await _find(server, pictured);
+    expect(server.vectors.single?.values, _PictureReader.reading.values);
+    expect(pictured.pictured.single, same(middle.box));
+
+    // One bottle: the phone picks it for the photo and the reading alike.
+    final alone = _PictureReader(const <BottleCut>[]);
+    await _find(server, alone);
+    expect(server.vectors.last, isNotNull);
+    expect(alone.pictured.single, isNull);
+
+    await _find(server, FakeBottleReader(const <BottleCut>[]));
+    expect(server.vectors.last, isNull);
+  });
 
   test('a photo that read nothing asks the server nothing', () async {
     final server = _Server(() => null);

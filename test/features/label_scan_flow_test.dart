@@ -103,6 +103,7 @@ class _Catalog with SearchManyByOne {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   }) async {
     final found = await super.findLabelDrinks(lines, cut: cut);
     if (photo == null || found.drinks.isEmpty) return found;
