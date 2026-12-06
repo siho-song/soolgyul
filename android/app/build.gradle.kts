@@ -70,9 +70,17 @@ android {
         }
     }
 
+    // The picture model is read where it lies in the app, which a packed
+    // file cannot be (MainActivity.pictureModel).
+    androidResources {
+        noCompress += "onnx"
+    }
+
     buildTypes {
         release {
             signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else null
+            // Added to the rules Flutter and the libraries bring.
+            proguardFile("proguard-rules.pro")
         }
     }
 }
@@ -105,4 +113,9 @@ dependencies {
     // model also reads Latin script; the Japanese one reads sake brands.
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+    // Runs the bottle detector (assets/models/bottle_detector.onnx) and the
+    // picture model (src/main/assets/photo_model/) at the
+    // iPhone app's version. 1.32.0 adds a telemetry provider that starts
+    // with the app: read a newer package's manifest before moving to it.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
 }
