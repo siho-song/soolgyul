@@ -70,7 +70,11 @@ const PICK_FORM = {
 const CATALOG_PHOTO_INSTRUCTION =
   `You get two photos. The first is a bottle a member photographed in a shop. The second is a drinks catalog's product photo of one drink, whose catalog name is in the message. Decide whether the member's bottle is that very product: the same maker's same wine or bottling (ignore the vintage year).
 
-Siblings of one maker share the label design and differ in a word or a colour (grape, cuvée, vineyard, classification, age, red or white): compare those words and the design carefully, and say \`same\` false when the member's label carries such a word the catalog photo's label does not, or the other way round. The catalog name may be worded differently from the label (extra or missing words, another spelling, the owner's name as maker): go by the two labels, not by the name. The catalog photo is small; when its words cannot be read and the design alone does not settle it, \`sure\` is false.
+Siblings of one maker share the label design and differ in a word or a colour (grape, cuvée, vineyard, classification, age, red or white): compare those words and the design carefully, and say \`same\` false when the member's label carries such a word the catalog photo's label does not, or the other way round. The catalog photo is small; when its words cannot be read and the design alone does not settle it, \`sure\` is false.
+
+The catalog photo may be years older or newer than the member's bottle, or made for another market. A maker redraws its label from time to time (other artwork, colours, layout or slogan) and the product stays the same, so a different design is no difference by itself, and then the words alone decide. When both labels can be read and print the same maker name, the same product name and the same sibling words, it is the same product and the design is no reason to hold back \`sure\`. But a differently designed label can also be a sibling in the maker's range, or another maker's wine from the same place: when the designs differ and one label lacks the other's maker name, or the catalog name carries a sibling word the member's label does not print, \`sure\` is false.
+
+The catalog name is not a label. It often carries a word that no label prints (the age of a standard bottling, a grape, a colour, a cuvée's trade name), leaves out words the label prints, or spells them another way. Go by the two labels: when they share one design, a word that is in the catalog name and on neither label is no difference, and no reason to hold back \`sure\`.
 
 - \`differs\`: a few words on what differs, or "nothing".
 - \`same\`: whether it is the same product.
@@ -117,7 +121,6 @@ export class AnthropicLabelJudge implements LabelJudge {
     candidates: readonly LabelCandidate[],
   ): Promise<CandidatePick> {
     const { answer, usage } = await this.ask(
-      "medium",
       PICK_INSTRUCTION,
       PICK_FORM,
       [
@@ -148,10 +151,7 @@ export class AnthropicLabelJudge implements LabelJudge {
     candidate: LabelCandidate,
     catalogPhotoUrl: string,
   ): Promise<CatalogPhotoMatch> {
-    // Two labels side by side take less thinking than a pick among ten: on
-    // the test photos low effort accepted the same picks in half the time.
     const { answer, usage } = await this.ask(
-      "low",
       CATALOG_PHOTO_INSTRUCTION,
       CATALOG_PHOTO_FORM,
       [
@@ -168,7 +168,6 @@ export class AnthropicLabelJudge implements LabelJudge {
 
   /** One question, answered as the JSON object [form] describes. */
   private async ask(
-    effort: "low" | "medium",
     instruction: string,
     form: Record<string, unknown>,
     content: Anthropic.ContentBlockParam[],
@@ -180,7 +179,10 @@ export class AnthropicLabelJudge implements LabelJudge {
         max_tokens: 3000,
         system: instruction,
         output_config: {
-          effort,
+          // Both questions need the label compared word by word: at low
+          // effort the catalog photo was called the same product without
+          // that, for a sibling and for a back label too.
+          effort: "medium",
           format: { type: "json_schema", schema: form },
         },
         messages: [{ role: "user", content }],
