@@ -7,6 +7,7 @@
 import type { ServiceRest } from "./service_rest.ts";
 import {
   type HouseSpread,
+  makingGroupOf,
   type ProducerStyleRow,
   rememberHouseSpreads,
   setProducerStyles,
@@ -30,7 +31,7 @@ const ITEM_COLUMNS = "id,name_ko,name_en,abv_percent,region_key,style_key," +
   "vintage_year,age_statement_years," +
   "category:alcohol_categories(category_key)," +
   "producer:producers(producer_key,name_ko,name_en," +
-  "styles:producer_styles(category_key,name_ko,name_en,style))";
+  "styles:producer_styles(category_key,name_ko,name_en,style,making))";
 const PROFILE_COLUMNS = "alcohol_item_id,aroma_tags,palate_tags,finish_tags," +
   TASTING_LEVEL_COLUMNS.join(",") + ",level_sources";
 
@@ -72,6 +73,45 @@ function takeProducerStyles(item: Row) {
   >[];
   delete producer.styles;
   setProducerStyles(producer.producer_key, styles);
+}
+
+/**
+ * Gives the bottle the ways its producer makes all its wines of the drink or
+ * of the bottle's kind (La Rioja Alta's reds age in American oak), where the
+ * bottle states nothing of that kind of making itself: what the bottle says
+ * of its own making wins. Reads the producer rows before they go to the
+ * dictionary.
+ */
+function takeProducerMaking(item: Row) {
+  const producer = item.producer as Row | null | undefined;
+  if (!producer || !Array.isArray(producer.styles)) return;
+  const drink = (item.category as Row | null | undefined)?.category_key;
+  if (typeof drink !== "string") return;
+  const style = (producer.styles as Row[]).find((s) =>
+    s.category_key === drink
+  );
+  const making = style?.making as
+    | Record<string, Record<string, unknown>>
+    | undefined;
+  if (!making) return;
+  const own = Array.isArray(item.production_process_keys)
+    ? item.production_process_keys as string[]
+    : [];
+  const stated = new Set(
+    own.map((key) => makingGroupOf(drink, key)).filter((g) => g !== null),
+  );
+  const scopes = [
+    "all",
+    ...(typeof item.style_key === "string" ? [item.style_key] : []),
+  ];
+  const taken = scopes
+    .flatMap((scope) => Object.keys(making[scope] ?? {}))
+    .filter((key, i, all) => {
+      const group = makingGroupOf(drink, key);
+      return all.indexOf(key) === i && group !== null && !stated.has(group) &&
+        !own.includes(key);
+    });
+  if (taken.length) item.production_process_keys = [...own, ...taken];
 }
 
 /** Hands these producers' rows to the dictionary, for what asks of a producer without a bottle (a saved term). */
@@ -129,9 +169,24 @@ export async function readPublishedBottles(
     }
     for (const item of items) {
       if (typeof item.id !== "string") continue;
+      takeProducerMaking(item);
       takeProducerStyles(item);
       bottles.set(item.id, { item, profile: profileOf.get(item.id) ?? null });
     }
   }
   return bottles;
+}
+
+/** The ABV collected for one year of a wine, from the vintage row under it; null when none. */
+export async function readVintageAbv(
+  rest: ServiceRest,
+  wineItemId: string,
+  vintageYear: number,
+): Promise<number | null> {
+  const rows = await rest<Row[]>(
+    `alcohol_items?wine_item_id=eq.${encodeURIComponent(wineItemId)}` +
+      `&vintage_year=eq.${vintageYear}&select=abv_percent&limit=1`,
+  );
+  const abv = rows[0]?.abv_percent;
+  return typeof abv === "number" ? abv : null;
 }

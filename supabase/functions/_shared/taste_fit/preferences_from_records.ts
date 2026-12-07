@@ -90,6 +90,13 @@ export type TastePreference = {
   share?: number;
   /** A burden's side holds most of the kind (kind-wide), so it cannot tell the kind's bottles apart at the drunk bottle's own place. */
   kindWide?: true;
+  /** Where the drunk bottle's number stands among its own kind (0 to 1), and the drink it was: what carries a taste to another kind. */
+  standing?: number;
+  category?: string | null;
+  /** Not answered, only read off a bottle the reader wanted again. */
+  implied?: true;
+  /** The kind (its group's name) a line carried to another kind was recorded in. */
+  from?: string;
 };
 
 /** A like or a burden on one aroma family. */
@@ -170,6 +177,7 @@ function burdenOn(
     level,
     weight: answerWeight(revisit, "burden"),
     ...(held >= KIND_WIDE ? { kindWide: true as const } : {}),
+    standing: place.standing,
   };
 }
 
@@ -203,10 +211,13 @@ function tastePreference(
       level,
       weight: answerWeight(revisit, "liked"),
       share: place.share,
+      standing: place.standing,
+      category: bottle.category,
     };
   }
   const reach = gauge.level > 3 ? "up" : gauge.level < 3 ? "down" : "near";
-  return burdenOn(axis, reach, level, place, revisit);
+  const burden = burdenOn(axis, reach, level, place, revisit);
+  return burden ? { ...burden, category: bottle.category } : null;
 }
 
 function peatSpicePreference(
@@ -310,6 +321,9 @@ function impliedLikes(
       level: known.level,
       weight: weight * IMPLIED,
       share: place.share,
+      standing: place.standing,
+      category: bottle.category,
+      implied: true,
     });
   }
 }

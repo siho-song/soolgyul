@@ -21,9 +21,15 @@ import {
   shownName,
   wrappedNamesJoined,
 } from "../../_shared/photo_drinks/service.ts";
+import {
+  ALBUM_LIST_LINES,
+  findAlbumDrinks,
+} from "../../_shared/photo_drinks/album.ts";
+import type { PhotoCheck } from "../../_shared/label_find/find.ts";
 import { handlePhotoDrinksRequest } from "../../photo-drinks/index.ts";
 import type { FitListRow } from "../../_shared/contract/api.g.ts";
 import { judgeBy, JUDGMENT, MemoryFitListStore } from "../fit_list/fakes.ts";
+import { candidate, FakeLabelCatalog, line } from "../label_find/helpers.ts";
 
 const USAGE = { input_tokens: 1000, output_tokens: 100 };
 
@@ -475,4 +481,251 @@ Deno.test("the endpoint adds the drinks a photo names to the member's list and a
   );
   assertEquals(down.status, 503);
   assertEquals(await down.json(), { error_code: "photo_drinks_unavailable" });
+});
+
+/** A reading as a list that listed [listed] drinks and found [names] of them in the catalog. */
+function listRead(listed: number, names: string[] = []) {
+  const calls = { list: 0 };
+  const asList = () => {
+    calls.list += 1;
+    return Promise.resolve({
+      drinks: names.map((name) => ({ name, drink: row(name) })),
+      trace: {
+        lines: 0,
+        names_a_drink: listed > 0,
+        listed,
+        by_search: 0,
+        asked: listed,
+        found: names.length,
+        input_tokens: 0,
+        output_tokens: 0,
+      },
+    });
+  };
+  return { asList, calls };
+}
+
+Deno.test("an album photo of few lines is found as a bottle and of many as a list; a list that names nothing was a bottle with much print", async () => {
+  const bottle = () => Promise.resolve<string | null>("id-병");
+
+  const few = listRead(2, ["닷사이 39"]);
+  assertEquals(
+    await findAlbumDrinks(ALBUM_LIST_LINES - 1, few.asList, bottle),
+    { drink_ids: ["id-병"], way: "bottle", list: null },
+  );
+  // The list was not read, and so not paid for.
+  assertEquals(few.calls.list, 0);
+
+  let asked = 0;
+  const many = await findAlbumDrinks(
+    ALBUM_LIST_LINES,
+    listRead(2, ["닷사이 39", "닷사이 39", "닷사이 23"]).asList,
+    () => {
+      asked += 1;
+      return bottle();
+    },
+  );
+  assertEquals(many.way, "list");
+  // A drink the photo names twice is one drink.
+  assertEquals(many.drink_ids, ["id-닷사이 39", "id-닷사이 23"]);
+  assertEquals(asked, 0);
+
+  // Much print, no drink of the catalog and one drink named at most.
+  for (const listed of [0, 1]) {
+    const printed = await findAlbumDrinks(40, listRead(listed).asList, bottle);
+    assertEquals(printed.way, "list_then_bottle", String(listed));
+    assertEquals(printed.drink_ids, ["id-병"]);
+  }
+  const unsure = await findAlbumDrinks(
+    40,
+    listRead(0).asList,
+    () => Promise.resolve(null),
+  );
+  assertEquals(unsure.drink_ids, []);
+
+  // A list of drinks the catalog lacks is not shown a look-alike bottle.
+  const lacking = await findAlbumDrinks(40, listRead(2).asList, () => {
+    asked += 1;
+    return bottle();
+  });
+  assertEquals([lacking.way, lacking.drink_ids, asked], ["list", [], 0]);
+});
+
+Deno.test("an album photo sent without its reading as a bottle is a list however few its lines", async () => {
+  const read = listRead(1, ["닷사이 39"]);
+  assertEquals(
+    (await findAlbumDrinks(3, read.asList, null)).drink_ids,
+    ["id-닷사이 39"],
+  );
+  const none = await findAlbumDrinks(3, listRead(0).asList, null);
+  assertEquals([none.way, none.drink_ids], ["list", []]);
+});
+
+const PHOTO = "/9j/4AAQSkZJRg==";
+const GRANT_12 = "11111111-1111-4111-8111-111111111111";
+const grant12 = candidate(GRANT_12, "글렌그란트 12년", "Glengrant 12 Year Old");
+const LABEL = [
+  line("GLENGRANT", { height: 0.1 }),
+  line("12 YEARS", { top: 0.55 }),
+];
+
+/** A model no test of a bottle's photo may reach. */
+const unasked: PhotoDrinkModel = {
+  listDrinks: () => Promise.reject(new Error("not asked")),
+  pickCandidates: () => Promise.reject(new Error("not asked")),
+};
+
+Deno.test("the endpoint finds the bottle of an album photo as the camera's list does, keeps it as an album judgment and counts the find or miss", async () => {
+  const member = () => Promise.resolve({ user_id: "member" });
+  const store = new MemoryFitListStore();
+  const fitList = { judge: () => judgeBy({ [GRANT_12]: "star" }), store };
+  const labelParts = (answer: string | null) => {
+    const asked: string[][] = [];
+    const check: PhotoCheck = (_photo, ids) => {
+      asked.push(ids);
+      return Promise.resolve(answer);
+    };
+    return {
+      asked,
+      parts: {
+        catalog: new FakeLabelCatalog({ "GLENGRANT": [grant12.drink] }, [
+          grant12,
+        ]),
+        check,
+      },
+    };
+  };
+  const few = [
+    { text: "GLENGRANT", left: 0.2, top: 0.4 },
+    { text: "12 YEARS", left: 0.2, top: 0.55 },
+  ];
+  const bottle = { lines: LABEL, cut: false, photo: PHOTO };
+
+  const found = labelParts(GRANT_12);
+  const answered = await handlePhotoDrinksRequest(
+    photoDrinksCall({
+      judgment_id: JUDGMENT,
+      kind: "cart",
+      lines: few,
+      bottle,
+    }),
+    catalogOf({}),
+    unasked,
+    member,
+    fitList,
+    found.parts,
+  );
+  assertEquals(answered.status, 200);
+  assertEquals(
+    (await answered.json()).rows.map((row: FitListRow) => row.drink.id),
+    [GRANT_12],
+  );
+  assertEquals(store.lists.get(JUDGMENT)?.source, "album");
+  // The model saw the bottle's photo with the label match's candidates.
+  assertEquals(found.asked, [[GRANT_12]]);
+
+  // The model says the photo is none of them: nothing joins the list.
+  const missed = await handlePhotoDrinksRequest(
+    photoDrinksCall({
+      judgment_id: JUDGMENT,
+      kind: "cart",
+      lines: few,
+      bottle,
+    }),
+    catalogOf({}),
+    unasked,
+    member,
+    fitList,
+    labelParts(null).parts,
+  );
+  assertEquals((await missed.json()).rows.length, 1);
+  assertEquals(store.recorded, [
+    {
+      user: "member",
+      kind: "label_match",
+      drink: GRANT_12,
+      query: "GLENGRANT",
+    },
+    { user: "member", kind: "label_miss", drink: null, query: "GLENGRANT" },
+  ]);
+
+  // A bottle's photo is heavier than a list's lines were allowed to be.
+  const heavy = await handlePhotoDrinksRequest(
+    photoDrinksCall({
+      judgment_id: JUDGMENT,
+      kind: "cart",
+      lines: few,
+      bottle: { ...bottle, photo: `/9j/${"A".repeat(200 * 1024)}` },
+    }),
+    catalogOf({}),
+    unasked,
+    member,
+    fitList,
+    labelParts(GRANT_12).parts,
+  );
+  assertEquals(heavy.status, 200);
+});
+
+Deno.test("the endpoint reads a menu as a menu whatever came with it, takes a reading without lines for none, and refuses a malformed one", async () => {
+  const member = () => Promise.resolve({ user_id: "member" });
+  const catalog = catalogOf({ "닷사이 39": ["닷사이 39"] }, {}, ["닷사이 39"]);
+  const listing = [{ name: "닷사이 39", other: "" }];
+  const fitList = () => ({
+    judge: () => judgeBy({ "id-닷사이 39": "star" }),
+    store: new MemoryFitListStore(),
+  });
+  const noLabel = {
+    catalog: new FakeLabelCatalog(),
+    check: () => Promise.reject(new Error("not asked")),
+  };
+  const bottle = { lines: LABEL, cut: false, photo: PHOTO };
+
+  for (
+    const body of [
+      { kind: "menu", bottle },
+      { kind: "cart", bottle: { lines: [], cut: false } },
+      { kind: "cart", bottle: null },
+    ]
+  ) {
+    // On a menu the model picks; a cart's exact name needs no picking.
+    const model = modelSaying(listing, () => 1);
+    const response = await handlePhotoDrinksRequest(
+      photoDrinksCall({ judgment_id: JUDGMENT, lines: LINE, ...body }),
+      catalog,
+      model,
+      member,
+      fitList(),
+      noLabel,
+    );
+    assertEquals(response.status, 200, JSON.stringify(body));
+    assertEquals(
+      (await response.json()).rows.map((row: FitListRow) => row.drink.id),
+      ["id-닷사이 39"],
+    );
+    assertEquals(model.read.length, 1);
+  }
+
+  const refusals: [unknown, string][] = [
+    [{ lines: "GLENGRANT", cut: false }, "lines_invalid"],
+    [{ lines: LABEL }, "lines_invalid"],
+    [{ lines: [{ text: "GLENGRANT" }], cut: false }, "lines_invalid"],
+    [{ lines: LABEL, cut: false, photo: "not a jpeg" }, "photo_invalid"],
+  ];
+  for (const [bottle, code] of refusals) {
+    const response = await handlePhotoDrinksRequest(
+      photoDrinksCall({
+        judgment_id: JUDGMENT,
+        kind: "cart",
+        lines: LINE,
+        bottle,
+      }),
+      catalog,
+      modelSaying(listing, () => 0),
+      member,
+      fitList(),
+      noLabel,
+    );
+    assertEquals(response.status, 400, JSON.stringify(bottle));
+    assertEquals(await response.json(), { error_code: code });
+  }
 });

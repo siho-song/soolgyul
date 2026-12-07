@@ -93,6 +93,12 @@ extension _AppFlowPages on _AppFlowState {
       suggestions: SuggestedDrinksFor.member(_account.gender),
       revision: _recordsRevision,
       onSelect: _openTasteFitDetail,
+      onTakePhoto: switch ((_gateways.catalogSearch, _fitJudgments)) {
+        (final catalog?, final log?) when !kIsWeb => () => unawaited(
+          _openScanCamera(catalog, log),
+        ),
+        _ => null,
+      },
     ),
     AppRoute.fitJudgments => switch (_fitJudgments) {
       final log? => FitJudgmentsScreen(
@@ -657,7 +663,8 @@ extension _AppFlowPages on _AppFlowState {
     analytics: _gateways.analytics,
   );
 
-  /// A screenshot from the album, and the drinks it names, over home.
+  /// A screenshot or a bottle's photo from the album, and the drinks it
+  /// shows, over home.
   Future<void> _openPhotoDrinks(
     CatalogSearchGateway catalog,
     FitJudgmentLog log,
@@ -667,6 +674,7 @@ extension _AppFlowPages on _AppFlowState {
     list: list,
     catalogSearchGateway: catalog,
     reader: const PlatformLabelTextRecognizer(),
+    bottleRecognizer: const PlatformLabelTextRecognizer(),
     judgments: log,
     pickPhotos: onePhotoEach(_gateways.labelPhotoPicker),
     onSelect: _openTasteFitDetail,

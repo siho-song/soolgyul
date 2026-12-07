@@ -26,6 +26,7 @@ export type FailureCode =
   | "judgment_not_found"
   | "discovery_event_invalid"
   | "photo_invalid"
+  | "photo_vector_invalid"
   | "label_search_unavailable"
   | "restore_window_closed"
   | "account_restore_unavailable"
@@ -69,6 +70,7 @@ export type TastingNote = {
   price_won: number | null;
   purchase_place: string | null;
   memo: string | null;
+  vintage_year?: number | null;
 };
 
 export type TastingNotePatch = {
@@ -85,6 +87,7 @@ export type TastingNotePatch = {
   price_won?: number | null;
   purchase_place?: string | null;
   memo?: string | null;
+  vintage_year?: number | null;
 };
 
 export type RecordSummary = {
@@ -167,6 +170,7 @@ export type DrinkIdentification = {
   alcohol_item_id: string;
   alcohol_name_snapshot: string;
   category: TasteCardCategory | null;
+  vintage_year?: number | null;
 };
 
 export type TasteCardCategory =
@@ -486,6 +490,7 @@ export type TasteFitVerdict = {
   drink_id: string;
   badge: TasteFitBadge;
   shown: boolean;
+  guessed?: boolean;
   rank: number;
   headline: string;
   tags: string[];
@@ -573,6 +578,18 @@ export type DiscoveryEvent =
   | "fit_view";
 
 export type DiscoverySurface = "record" | "taste_fit";
+
+export type BottleRead = {
+  lines: LabelLine[];
+  cut: boolean;
+  photo?: string | null;
+  photo_vector?: PhotoVector;
+};
+
+export type PhotoVector = {
+  model: string;
+  values: string;
+};
 
 export type LabelLine = {
   text: string;
@@ -905,6 +922,7 @@ export type AddPhotoToFitListRequest = {
   judgment_id: string;
   kind: PhotoList;
   lines: PhotoLine[];
+  bottle?: BottleRead;
 };
 export type AddPhotoToFitListResponse = FitList;
 
@@ -945,6 +963,7 @@ export type FindLabelDrinksRequest = {
   lines: LabelLine[];
   cut: boolean;
   photo?: string | null;
+  photo_vector?: PhotoVector;
 };
 export type FindLabelDrinksResponse = LabelFindAnswer;
 
@@ -953,6 +972,7 @@ export type AddLabelToFitListRequest = {
   lines: LabelLine[];
   cut: boolean;
   photo?: string | null;
+  photo_vector?: PhotoVector;
 };
 export type AddLabelToFitListResponse = FitList;
 

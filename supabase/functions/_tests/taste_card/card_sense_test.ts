@@ -480,8 +480,8 @@ Deno.test("card sense: a row tells each aroma by its own reason, or tells nothin
   // Words with a subject of their own stand around the name, not after 와인이.
   said(
     "peach",
-    bottle("wine", "white_wine", { regionKey: "fr_sauternes" }),
-    "복숭아 향은 껍질에 핀 이로운 곰팡이가 수분을 빼앗아 과즙이 잼처럼 진해진 포도로 빚은 소테른 화이트 와인의",
+    bottle("wine", "sweet_white_wine", { regionKey: "fr_sauternes" }),
+    "복숭아 향은 껍질에 핀 이로운 곰팡이가 수분을 빼앗아 과즙이 잼처럼 진해진 포도로 빚은 소테른 스위트 화이트 와인의",
   );
   said(
     "honey",

@@ -49,6 +49,7 @@ export type PlaceAxis = PlaceDimension | "alcohol";
  */
 export const POOL_MEMBERS: Readonly<Record<string, readonly string[]>> = {
   wine_still: ["red_wine", "white_wine", "rose_wine", "orange_wine"],
+  wine_sweet: ["sweet_white_wine", "sweet_red_wine"],
   wine_fortified_other: [
     "fortified_wine",
     "sherry_wine",
@@ -91,6 +92,7 @@ const GROUPS: readonly {
   category?: string;
 }[] = [
   { key: "wine", name: "와인", styles: POOL_MEMBERS.wine_still },
+  { key: "sweet_wine", name: "스위트 와인", styles: POOL_MEMBERS.wine_sweet },
   { key: "sparkling_wine", name: "스파클링 와인", styles: ["sparkling_wine"] },
   {
     key: "fortified_wine",

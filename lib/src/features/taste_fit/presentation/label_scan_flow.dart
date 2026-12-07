@@ -148,6 +148,13 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   /// The id this judgment's list is kept under.
   final String _judgmentId = createUuidV4();
 
+  /// Whether any photo gave words to look for, and whether the server
+  /// answered one of them. An empty list after an answer means the catalog
+  /// does not carry the drink yet; with no words at all, the label was not
+  /// read; words with no answer in time say only that nothing was found.
+  bool _readAny = false;
+  bool _answeredAny = false;
+
   /// What the camera reads now. Menu photos are only taken here: they go
   /// to [LabelScanFlow.onMenuPhotos] whole.
   late LabelCameraMode _mode = widget.startOnMenu
@@ -316,13 +323,16 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     if (read == null || read.lines.isEmpty) {
       return (list: null, failed: false, broke: false, error: null);
     }
+    _readAny = true;
     try {
       final list = await widget.judgments.addLabel(
         _judgmentId,
         read.wire,
         cut: read.cut,
         photo: await read.bottlePhoto,
+        photoVector: await read.bottleVector,
       );
+      _answeredAny = true;
       return (list: list, failed: false, broke: false, error: null);
     } on FitListException catch (error) {
       looking.sent = null;
@@ -507,6 +517,12 @@ class LabelScanFlowState extends State<LabelScanFlow> {
               tasteFitGateway: widget.tasteFitGateway,
               discoveryEvents: widget.discoveryEvents,
               onSelect: (selection) => Navigator.of(context).pop(selection),
+              // Back to this list's own camera: a photo from there joins
+              // the same list.
+              onTakePhoto: () {
+                Navigator.of(context).pop();
+                _more();
+              },
             ),
           ),
         ),
@@ -692,6 +708,16 @@ class LabelScanFlowState extends State<LabelScanFlow> {
           onSearch: () => unawaited(_search()),
           onClose: () => unawaited(_leaveResults()),
           onSelect: _select,
+          noneTitle: _answeredAny
+              ? labelResultsPreparingTitle
+              : _readAny
+              ? labelResultsNoneTitle
+              : labelResultsUnreadTitle,
+          noneNote: _answeredAny
+              ? labelResultsPreparingNote
+              : _readAny
+              ? labelResultsNoneNote
+              : labelResultsUnreadNote,
         ),
       },
     );

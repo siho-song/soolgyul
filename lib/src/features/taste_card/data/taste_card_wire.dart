@@ -41,7 +41,11 @@ abstract final class TasteCardWire {
         wire.TasteCardOwnership.saved ||
         wire.TasteCardOwnership.unknown => TasteCardOwnership.saved,
       },
-      viewData: _view(card.view),
+      viewData: _view(
+        card.view,
+        isWine:
+            card.alcoholIdentification.category == wire.TasteCardCategory.wine,
+      ),
       pendingConversion: conversion == null
           ? null
           : TasteCardPendingConversion(
@@ -71,7 +75,10 @@ abstract final class TasteCardWire {
       wire.QuestionAnswer(questionKey: key, selectedOptionKeys: value),
   ];
 
-  static TasteCardSnapshotViewData _view(wire.TasteCardView view) {
+  static TasteCardSnapshotViewData _view(
+    wire.TasteCardView view, {
+    bool isWine = false,
+  }) {
     final product = view.product;
     final bite = view.bite;
     final image = product.imageReference;
@@ -96,6 +103,7 @@ abstract final class TasteCardWire {
         categoryLabel: product.categoryLabel,
         styleLabel: product.styleLabel,
         abvPercent: product.abvPercent?.toDouble(),
+        isWine: isWine,
       ),
       bite: TasteCardBiteViewData(
         nickname: bite.nickname,

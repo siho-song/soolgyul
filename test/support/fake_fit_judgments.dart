@@ -76,11 +76,17 @@ class FakeFitJudgments implements FitJudgments {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   }) async {
     labels.add(<String>[for (final line in lines) line.text]);
     final LabelDrinks found;
     try {
-      found = await catalog!.findLabelDrinks(lines, cut: cut, photo: photo);
+      found = await catalog!.findLabelDrinks(
+        lines,
+        cut: cut,
+        photo: photo,
+        photoVector: photoVector,
+      );
     } on CatalogSearchException catch (error) {
       throw FitListException(cause: error);
     }
@@ -89,16 +95,23 @@ class FakeFitJudgments implements FitJudgments {
     ]);
   }
 
+  /// How each photo sent read as a bottle; `null` for one sent as a list alone.
+  final List<BottleOfPhoto?> bottles = <BottleOfPhoto?>[];
+
   @override
   Future<FitListView> addPhoto(
     String judgmentId,
     PhotoList kind,
-    List<PhotoLine> lines,
-  ) async => _add(
-    judgmentId,
-    kind == PhotoList.menu ? FitJudgmentSource.menu : FitJudgmentSource.album,
-    await photos!(lines, kind),
-  );
+    List<PhotoLine> lines, {
+    BottleOfPhoto? bottle,
+  }) async {
+    bottles.add(bottle);
+    return _add(
+      judgmentId,
+      kind == PhotoList.menu ? FitJudgmentSource.menu : FitJudgmentSource.album,
+      await photos!(lines, kind),
+    );
+  }
 
   @override
   Future<FitListView> addDrink(

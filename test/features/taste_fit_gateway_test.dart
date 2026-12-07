@@ -15,6 +15,7 @@ const Map<String, Object?> contractExample = <String, Object?>{
       'drink_id': '10000000-0000-4000-8000-000000000001',
       'badge': 'star',
       'shown': true,
+      'guessed': false,
       'rank': 0,
       'headline': '딱 맞는 PICK',
       'tags': <String>['#상큼한_과일향', '#침고이는_산미', '#부드러운_목넘김'],
@@ -82,7 +83,7 @@ void main() {
       '10000000-0000-4000-8000-000000000001',
     )!;
     expect(verdict.badge, TasteFitBadge.star);
-    expect((verdict.shown, verdict.rank), (true, 0));
+    expect((verdict.shown, verdict.guessed, verdict.rank), (true, false, 0));
     expect(verdict.headline, '딱 맞는 PICK');
     expect(verdict.tags, hasLength(3));
     expect(verdict.sentence, startsWith('평소 민지님께서 좋아하신'));
@@ -99,6 +100,27 @@ void main() {
       <(String, int)>[('당도', 1), ('바디', 2)],
     );
     expect(verdict.gauges.last.ends, <String>['라이트', '풀']);
+  });
+
+  test('an answer from a server that does not guess yet is read, and its '
+      'drinks are no guess', () async {
+    final verdicts = contractExample['verdicts']! as List<Object?>;
+    final older = <String, Object?>{...verdicts.single! as Map<String, Object?>}
+      ..remove('guessed');
+    final gateway = _gateway(
+      (_, _) async => <String, Object?>{
+        ...contractExample,
+        'verdicts': <Object?>[older],
+      },
+    );
+
+    final response = await gateway.judge(<String>['a']);
+
+    final verdict = response.verdictFor(
+      '10000000-0000-4000-8000-000000000001',
+    )!;
+    expect(verdict.badge, TasteFitBadge.star);
+    expect(verdict.guessed, isNot(true));
   });
 
   test('a reader without a card is told what the server says', () async {

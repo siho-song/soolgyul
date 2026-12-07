@@ -15,6 +15,7 @@ import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../data/fit_judgments.dart';
 import '../data/label_layout.dart';
+import '../data/label_photo_finder.dart';
 import '../data/label_photo_picker.dart';
 import '../data/label_text_recognizer.dart';
 import '../data/taste_fit_gateway.dart';
@@ -64,12 +65,15 @@ PhotoListPicker? onePhotoEach(LabelPhotoPicker? pick) => switch (pick) {
 /// Takes photos of [list] (a menu with the camera, several at a time; a
 /// cart from the album) and, when some are taken, opens the drinks they
 /// name ([PhotoDrinksFlow]); completes when the reader has closed them.
-/// [pickPhotos] stands in for the camera or the album.
+/// [pickPhotos] stands in for the camera or the album. With
+/// [bottleRecognizer] a photo from the album is also read as a photo of a
+/// bottle.
 Future<void> openPhotoDrinksFlow(
   BuildContext context, {
   required PhotoList list,
   required CatalogSearchGateway catalogSearchGateway,
   required ListPhotoReader reader,
+  LabelTextRecognizer? bottleRecognizer,
   required FitJudgmentLog judgments,
   required ValueChanged<TasteFitSelection> onSelect,
   PhotoListPicker? pickPhotos,
@@ -102,6 +106,8 @@ Future<void> openPhotoDrinksFlow(
         photos: photos,
         catalogSearchGateway: catalogSearchGateway,
         reader: reader,
+        // A menu is shot as a menu; what comes from the album may be either.
+        bottleRecognizer: list == PhotoList.menu ? null : bottleRecognizer,
         pickPhotos: pick,
         onSelect: onSelect,
         tasteFitGateway: tasteFitGateway,
@@ -288,9 +294,11 @@ class _MenuCameraState extends State<MenuCamera> {
 /// cart or deal list), from reading them to the list: the phone reads each
 /// photo's lines and sends them; the server names the catalog drinks in
 /// them, adds them to this judgment's list and answers the list, which the
-/// label camera's list shows as it comes. 더 찍기 (a menu) or 다른 사진 (a
-/// cart) adds what more photos name; 검색 adds a drink by its name. Closing
-/// the list asks first.
+/// label camera's list shows as it comes. A photo from the album may be of
+/// a bottle instead: the phone also reads it as the camera reads a shot
+/// ([bottleRecognizer]) and the server tells which it is. 더 찍기 (a menu)
+/// or 다른 사진 (a cart) adds what more photos name; 검색 adds a drink by its
+/// name. Closing the list asks first.
 class PhotoDrinksFlow extends StatefulWidget {
   const PhotoDrinksFlow({
     required this.list,
@@ -300,6 +308,7 @@ class PhotoDrinksFlow extends StatefulWidget {
     required this.pickPhotos,
     required this.judgments,
     required this.onSelect,
+    this.bottleRecognizer,
     this.tasteFitGateway,
     this.discoveryEvents,
     this.analytics = const NoAnalytics(),
@@ -314,6 +323,11 @@ class PhotoDrinksFlow extends StatefulWidget {
   /// The name search of 검색.
   final CatalogSearchGateway catalogSearchGateway;
   final ListPhotoReader reader;
+
+  /// Reads a photo as a photo of one bottle, as the label camera does, to
+  /// send beside its lines; `null` where every photo is a list (a menu's
+  /// camera).
+  final LabelTextRecognizer? bottleRecognizer;
   final PhotoListPicker pickPhotos;
 
   /// Opens a listed drink's fit page.
@@ -384,10 +398,11 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       final asked = <Future<Object?>>[];
       for (final photo in photos) {
         final lines = await _lines(photo);
+        final bottle = lines.isEmpty ? null : await _bottle(photo, run);
         if (!_current(run)) return;
         setState(() => _readCount += 1);
         // Its failure waits for the others to be read before it is told.
-        asked.add(_send(lines)..ignore());
+        asked.add(_send(lines, bottle)..ignore());
       }
       final lists = await Future.wait(asked);
       if (!_current(run)) return;
@@ -422,20 +437,43 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     }
   }
 
+  /// How [photo] reads as a photo of one bottle; `null` where every photo
+  /// is a list, and for a photo that reads nothing that way.
+  Future<BottleOfPhoto?> _bottle(XFile photo, int run) async {
+    final recognizer = widget.bottleRecognizer;
+    if (recognizer == null) return null;
+    try {
+      final read = await const LabelPhotoReader().read(
+        recognizer,
+        photo.path,
+        current: () => _current(run),
+      );
+      if (read.lines.isEmpty) return null;
+      return (
+        lines: read.wire,
+        cut: read.cut,
+        photo: await read.bottlePhoto,
+        photoVector: await read.bottleVector,
+      );
+    } on LabelTextRecognitionException {
+      return null;
+    }
+  }
+
   /// Stands for the answer to a photo the server gave none for.
   static const Object _unanswered = Object();
 
   /// The list after the photo read as [lines]; `null` for a photo that
   /// read nothing, [_unanswered] for one the server gave no answer for,
   /// [_failure] then saying why.
-  Future<Object?> _send(List<ReadLine> lines) async {
+  Future<Object?> _send(List<ReadLine> lines, BottleOfPhoto? bottle) async {
     if (lines.isEmpty) return null;
     try {
       return await widget.judgments
           .addPhoto(_judgmentId, widget.list, <PhotoLine>[
             for (final line in lines)
               PhotoLine(text: line.text, left: line.left, top: line.top),
-          ]);
+          ], bottle: bottle);
     } on FitListException catch (error) {
       _failure = error;
       return _unanswered;
@@ -486,6 +524,12 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
               tasteFitGateway: widget.tasteFitGateway,
               discoveryEvents: widget.discoveryEvents,
               onSelect: (selection) => Navigator.of(context).pop(selection),
+              // Back to this list's own camera: a photo from there joins
+              // the same list.
+              onTakePhoto: () {
+                Navigator.of(context).pop();
+                unawaited(_more());
+              },
             ),
           ),
         ),

@@ -38,6 +38,8 @@ export enum CatalogStyleKey {
   SingleMaltWhisky = "single_malt_whisky",
   SinglePotStillWhisky = "single_pot_still_whisky",
   SparklingWine = "sparkling_wine",
+  SweetRedWine = "sweet_red_wine",
+  SweetWhiteWine = "sweet_white_wine",
   Takju = "takju",
   TennesseeWhisky = "tennessee_whisky",
   Vermouth = "vermouth",

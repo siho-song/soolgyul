@@ -199,12 +199,14 @@ export function lookGroups(
     return [state(TURBIDITY_GROUP, TURBIDITY_PROMPT, TURBIDITY_CHOICES)];
   }
   if (category !== "wine" && category !== "whisky") return [];
-  // A sparkling wine is read on the white palette.
+  // A sparkling or sweet wine is read on the palette of its colour.
   const colors = COLOR_CHOICES[
     category === "whisky"
       ? "whisky"
-      : styleKey === "sparkling_wine"
+      : styleKey === "sparkling_wine" || styleKey === "sweet_white_wine"
       ? "white_wine"
+      : styleKey === "sweet_red_wine"
+      ? "red_wine"
       : styleKey ?? ""
   ];
   return [
@@ -283,11 +285,8 @@ function bottleRows(
   if (sheet === "wine" || sheet === "sparkling") {
     rows.push(
       [FACT_LABEL.grape, grapes],
+      // The year is the record's, kept and changed on its note, not here.
       [FACT_LABEL.region, regionName(bottle.region_key)],
-      [
-        FACT_LABEL.vintage,
-        bottle.vintage_year ? `${bottle.vintage_year}` : null,
-      ],
     );
   } else if (sheet === "whisky") {
     rows.push(

@@ -14,7 +14,13 @@ import { pickDrinkOfLabel } from "../../_shared/label_pick/service.ts";
 const FIRST = "11111111-1111-4111-8111-111111111111";
 const SECOND = "22222222-2222-4222-8222-222222222222";
 const PHOTO = "/9j/4AAQSkZJRg==";
-const USAGE = { input_tokens: 1500, output_tokens: 150 };
+/** A call whose instruction an earlier call had stored. */
+const USAGE = {
+  input_tokens: 600,
+  cache_creation_input_tokens: 0,
+  cache_read_input_tokens: 1300,
+  output_tokens: 150,
+};
 
 function candidate(id: string, photo = true): LabelCandidate {
   return {
@@ -174,7 +180,9 @@ Deno.test("no candidate left to judge asks the model nothing, and the trace adds
     picked: FIRST,
     model_sure: false,
     catalog_photo_same: true,
-    input_tokens: 3000,
+    input_tokens: 1200,
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 2600,
     output_tokens: 300,
   });
 });
@@ -192,8 +200,12 @@ Deno.test("a model that does not answer the pick is a 503, not a find", async ()
   );
 });
 
-/** A Messages API that answers [text], and keeps what it was sent. */
-function messagesApi(text: string, status = 200) {
+/** A Messages API that answers [text] and bills it by [usage], and keeps what it was sent. */
+function messagesApi(
+  text: string,
+  status = 200,
+  usage: Record<string, unknown> = USAGE,
+) {
   const sent: Record<string, unknown>[] = [];
   const fetchImpl = ((_url: unknown, init?: RequestInit) => {
     sent.push(JSON.parse(String(init?.body)));
@@ -209,7 +221,7 @@ function messagesApi(text: string, status = 200) {
               content: [{ type: "text", text }],
               stop_reason: "end_turn",
               stop_sequence: null,
-              usage: USAGE,
+              usage,
             }
             : { type: "error", error: { type: "invalid_request_error" } },
         ),
@@ -268,12 +280,48 @@ Deno.test("the catalog photo counts as the same product only when the model is s
     assertEquals(answer.same, same, text);
     assertEquals(
       (api.sent[0].output_config as Record<string, unknown>).effort,
-      "low",
+      "medium",
     );
     const content =
       (api.sent[0].messages as { content: Record<string, unknown>[] }[])[0]
         .content;
     assertEquals(content[1].source, { type: "url", url: picked.photo_url });
+  }
+});
+
+Deno.test("each question marks its instruction to be stored, and a call is billed by the counts the API gives", async () => {
+  const picked = candidate(FIRST);
+  const stored = {
+    input_tokens: 600,
+    cache_creation_input_tokens: 1300,
+    cache_read_input_tokens: 0,
+    output_tokens: 150,
+  };
+  const pickApi = messagesApi('{"read":"","pick":1,"sure":true}', 200, stored);
+  const pick = await new AnthropicLabelJudge("test-key", pickApi.fetchImpl)
+    .pickCandidate(PHOTO, [picked]);
+  assertEquals(pick.usage, stored);
+
+  // An API that leaves the cache counts out stored and read nothing.
+  const photoApi = messagesApi(
+    '{"differs":"nothing","same":true,"sure":true}',
+    200,
+    { input_tokens: 1500, output_tokens: 100 },
+  );
+  const match = await new AnthropicLabelJudge("test-key", photoApi.fetchImpl)
+    .matchCatalogPhoto(PHOTO, picked, picked.photo_url!);
+  assertEquals(match.usage, {
+    input_tokens: 1500,
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 0,
+    output_tokens: 100,
+  });
+
+  for (const [body] of [pickApi.sent, photoApi.sent]) {
+    const system = body.system as Record<string, unknown>[];
+    assertEquals(system.length, 1);
+    assertEquals(typeof system[0].text, "string");
+    assertEquals(system[0].cache_control, { type: "ephemeral" });
   }
 });
 

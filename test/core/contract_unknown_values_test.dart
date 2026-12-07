@@ -25,6 +25,7 @@ void main() {
           'drink_id': 'a',
           'badge': 'delighted',
           'shown': true,
+          'guessed': false,
           'rank': 0,
           'headline': '',
           'tags': <String>[],

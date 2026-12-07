@@ -7,8 +7,13 @@ const String tasteFitLabelButtonLabel = '라벨 사진으로 찾기';
 const String tasteFitLabelReadingHint = '라벨을 분석하고 있어요. 잠시만 기다려 주세요.';
 const String tasteFitLabelUnreadableHint =
     '라벨을 인식하지 못했어요. 라벨이 잘 보이도록 다시 촬영해 주세요.';
-const String tasteFitLabelNoMatchHint =
-    '라벨에서 술 이름을 찾지 못했어요. 다시 찍거나 이름으로 검색해 보세요.';
+
+/// A label was read and the catalog does not carry its drink yet.
+const String tasteFitLabelNoMatchHint = '아직 준비 중인 제품이에요. 금방 채워 넣을게요.';
+
+/// What an empty name search says where a label photo can be taken from
+/// the same screen.
+const String searchEmptyPhotoHint = '검색하신 술이 없나요? 라벨 사진을 찍어 보세요.';
 
 const String tasteFitLabelTiedHint =
     '라벨에서 브랜드까지만 읽혔어요. 품종이나 종류가 적힌 곳이 가려지지 않게 다시 찍거나, 아래에서 골라 주세요.';

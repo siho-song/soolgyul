@@ -5,7 +5,7 @@ import '../../../core/errors/connection_failure.dart';
 import '../../catalog/data/catalog_drink.dart';
 
 export '../../../core/contract/api.g.dart'
-    show FitJudgmentSource, LabelLine, PhotoLine, PhotoList;
+    show FitJudgmentSource, LabelLine, PhotoLine, PhotoList, PhotoVector;
 
 /// Where the photos of a judgment came from, as a list names it: a
 /// bottle's label through the label camera, a menu through the menu
@@ -40,6 +40,15 @@ class FitJudgmentsPage {
   final int total;
 }
 
+/// How a photo from the album reads as a photo of one bottle: what the
+/// camera's list is sent of a shot ([FitJudgments.addLabel]).
+typedef BottleOfPhoto = ({
+  List<LabelLine> lines,
+  bool cut,
+  Uint8List? photo,
+  PhotoVector? photoVector,
+});
+
 /// 최근 스캔한 술, kept on the account: the saved drinks gateway carries it,
 /// as one more list of the member's bottles.
 abstract interface class FitJudgments {
@@ -52,21 +61,28 @@ abstract interface class FitJudgments {
 
   /// Adds the drink the bottle a label was read off shows to the camera
   /// judgment [judgmentId], made when it is new; the list after. The server
-  /// finds the drink, checks it against [photo] and keeps it only when sure.
+  /// finds the drink, checks it against [photo] and keeps it only when
+  /// sure. With [photoVector], the photo as the phone's picture model read
+  /// it, the check also takes in the drinks whose catalog photo looks like
+  /// the bottle.
   Future<FitListView> addLabel(
     String judgmentId,
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
+    PhotoVector? photoVector,
   });
 
   /// Adds the drinks a photo of a list of them names to the judgment
-  /// [judgmentId]; the list after.
+  /// [judgmentId]; the list after. A photo from the album may be of a
+  /// bottle instead: sent with how it reads as one ([bottle]), the server
+  /// tells which it is and finds a bottle as [addLabel] does.
   Future<FitListView> addPhoto(
     String judgmentId,
     PhotoList kind,
-    List<PhotoLine> lines,
-  );
+    List<PhotoLine> lines, {
+    BottleOfPhoto? bottle,
+  });
 
   /// Adds a drink picked by name to the judgment [judgmentId]; the list after.
   Future<FitListView> addDrink(
@@ -166,13 +182,23 @@ class FitJudgmentLog {
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
-  }) => _kept(gateway.addLabel(judgmentId, lines, cut: cut, photo: photo));
+    PhotoVector? photoVector,
+  }) => _kept(
+    gateway.addLabel(
+      judgmentId,
+      lines,
+      cut: cut,
+      photo: photo,
+      photoVector: photoVector,
+    ),
+  );
 
   Future<FitListView> addPhoto(
     String judgmentId,
     PhotoList kind,
-    List<PhotoLine> lines,
-  ) => _kept(gateway.addPhoto(judgmentId, kind, lines));
+    List<PhotoLine> lines, {
+    BottleOfPhoto? bottle,
+  }) => _kept(gateway.addPhoto(judgmentId, kind, lines, bottle: bottle));
 
   Future<FitListView> addDrink(
     String judgmentId,

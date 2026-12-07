@@ -9,7 +9,7 @@ import pytest
 
 from pathlib import Path
 
-from tools.catalog.dictionary import producer_styles, project
+from tools.catalog.dictionary import item_facts, producer_styles, project
 
 FIXTURE = Path(__file__).resolve().parents[3] / "supabase/functions/_tests/fixtures/producer_styles.json"
 
@@ -354,4 +354,35 @@ def test_each_gauge_axis_has_the_catalog_name_the_app_and_the_server_pin(sheet):
         ("sweetness", "sweetness"), ("acidity", "acidity"), ("umami", "umami"), ("body", "body"),
         ("tannin", "astringency"), ("sparkling", "carbonation"), ("spice", "spice"), ("peat", "peat"),
         ("finish_length", "finish_length"), ("finish_character", "finish_character"),
+    ]
+
+
+def test_producer_making_names_a_making_and_a_kind_of_its_drink(tree):
+    rows = [{"producer_key": "krug", "category_key": "wine", "making": {
+        "all": {"wooden_cask": {"months": [6, 12]}, "peated_malt": {}},
+        "junmai": {"american_oak": {}},
+        "red_wine": {"new_oak_cask": {"share": [30, 120]}},
+    }}]
+    assert producer_styles.making_problems(rows, tree) == [
+        "krug: making peated_malt is not of wine",
+        "krug: scope junmai is not a kind of wine",
+        "krug: new_oak_cask share [30, 120] is out of range",
+    ]
+
+
+def test_bottle_amounts_name_its_own_making_and_grapes():
+    rows = [{
+        "id": "b1", "production_process_keys": ["wooden_cask"], "grape_variety_keys": ["pinot_noir"],
+        "making_amounts": {"wooden_cask": {"months": [18, 18], "share": [30, 30]},
+                           "american_oak": {"partial": True}},
+        "grape_shares": {"pinot_noir": [70, 70], "chardonnay": [40, 40]},
+        "serving_temp_low_c": 10, "serving_temp_high_c": 8,
+        "suggested_price_won": 290000,
+    }]
+    assert item_facts.problems(rows) == [
+        "b1: amount for american_oak, which the bottle does not state",
+        "b1: share for chardonnay, which the bottle does not name",
+        "b1: grape shares add up past 100",
+        "b1: serving temperature 10~8",
+        "b1: a price needs its year",
     ]

@@ -3,7 +3,10 @@ import { catalogProduct } from "../../record_reading/record/record_builder.ts";
 import { kindByKey } from "../../record_reading/dictionary/dictionary.ts";
 import { parseTasteCardResultEnvelope } from "./serialization.ts";
 import { readAccount } from "../../database/accounts.ts";
-import { readPublishedBottles } from "../../database/bottles.ts";
+import {
+  readPublishedBottles,
+  readVintageAbv,
+} from "../../database/bottles.ts";
 import {
   callRpc,
   type ServiceRest,
@@ -157,7 +160,11 @@ export interface TasteCardRepository {
     idempotencyKey: string,
   ): Promise<TasteCardAttempt | null>;
   beginAttempt(input: BeginTasteCardAttemptInput): Promise<TasteCardAttempt>;
-  loadCatalog(alcoholItemId: string): Promise<CatalogMatch>;
+  /** The wine row with this year's own facts when a year is given. */
+  loadCatalog(
+    alcoholItemId: string,
+    vintageYear?: number | null,
+  ): Promise<CatalogMatch>;
   markRetryable(input: {
     attempt_ref: string;
     error_code: RetryableErrorCode;
@@ -309,20 +316,28 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
    * Never borrows a related product's profile. Sensory descriptions come from
    * the bundled dictionary, not from a table.
    */
-  async loadCatalog(alcoholItemId: string): Promise<CatalogMatch> {
+  async loadCatalog(
+    alcoholItemId: string,
+    vintageYear: number | null = null,
+  ): Promise<CatalogMatch> {
     try {
       const id = encodeURIComponent(alcoholItemId);
-      const [bottles, mediaRows] = await Promise.all([
+      const [bottles, mediaRows, vintageAbv] = await Promise.all([
         readPublishedBottles(this.rest, [alcoholItemId]),
         this.rest<Record<string, unknown>[]>(
           `catalog_media_assets?alcohol_item_id=eq.${id}` +
             "&publish_status=eq.published&select=alcohol_item_id,media_path" +
             "&limit=1",
         ),
+        // The year's own ABV, when its row under the wine row has one.
+        vintageYear === null
+          ? Promise.resolve(null)
+          : readVintageAbv(this.rest, alcoholItemId, vintageYear),
       ]);
       const bottle = bottles.get(alcoholItemId);
       if (!bottle) return { status: "unidentified" };
-      const { item, profile } = bottle;
+      const item = withVintage(bottle.item, vintageYear, vintageAbv);
+      const { profile } = bottle;
       const media = mediaRows.find((row) =>
         row.alcohol_item_id === alcoholItemId
       );
@@ -699,4 +714,21 @@ export async function attemptRefFor(
   idempotencyKey: string,
 ): Promise<string> {
   return await stableId("taste-card-attempt", { principal, idempotencyKey });
+}
+
+/**
+ * The wine row as the year the member entered: that year, and the year's
+ * own ABV when its row has one. Everything else is the wine's.
+ */
+function withVintage(
+  item: Record<string, unknown>,
+  vintageYear: number | null,
+  vintageAbv: number | null,
+): Record<string, unknown> {
+  if (vintageYear === null) return item;
+  return {
+    ...item,
+    vintage_year: vintageYear,
+    ...(vintageAbv !== null ? { abv_percent: vintageAbv } : {}),
+  };
 }

@@ -1,6 +1,7 @@
 // The label camera's one question to the server: which drink the lines read
 // off a bottle name, checked against the bottle's photo when the phone sent
-// it.
+// it. With the photo as the phone's picture model read it, the drinks whose
+// catalog photo looks like the bottle are checked too.
 import { SoolgyulHttpError } from "../http.ts";
 import type { LabelFindAnswer } from "../contract/api.g.ts";
 import type { LabelCandidateRepository } from "../label_pick/candidates.ts";
@@ -14,6 +15,7 @@ import {
 } from "./find.ts";
 import type { ReadLine } from "./layout.ts";
 import { type LabelCatalog, LabelSearchFailed } from "./line_search.ts";
+import { alikeDrinks, type PhotoVector } from "./photo_alike.ts";
 
 export type LabelFindRequest = {
   lines: ReadLine[];
@@ -21,18 +23,26 @@ export type LabelFindRequest = {
   cut: boolean;
   /** The bottle as a base64 JPEG, for the model's check; `null` without. */
   photo: string | null;
+  /** That photo as the phone's picture model read it; `null` without. */
+  photoVector: PhotoVector | null;
 };
 
 /**
  * The drink the label of [request] shows. Without a photo, or without a
  * [check] to put it to, the label match's answer stands; with them, the
- * model's check decides it.
+ * model's check decides it, among the label match's drinks and the drinks
+ * that look like the bottle.
  */
 export async function findLabelDrinks(
   catalog: LabelCatalog,
   check: PhotoCheck | null,
   request: LabelFindRequest,
 ): Promise<LabelFindAnswer> {
+  const checked = request.photo !== null && check !== null;
+  // The catalog's photos are compared while the label is searched.
+  const alike = checked && request.photoVector !== null
+    ? alikeDrinks(catalog, request.photoVector)
+    : null;
   let found;
   try {
     found = await findLabelDrink(catalog, request.lines, request.cut);
@@ -47,14 +57,19 @@ export async function findLabelDrinks(
     throw error;
   }
   if (request.photo !== null && check !== null) {
-    found = await checkedByPhoto(found, request.photo, check);
+    found = await checkedByPhoto(
+      found,
+      request.photo,
+      check,
+      alike === null ? [] : await alike,
+    );
   }
   return labelFindAnswer(found);
 }
 
 /**
  * How long the photo check may take before the label match's answer stands.
- * The model mostly answers in two seconds, and in four to six when it also
+ * The model mostly answers in two seconds, and in five to eight when it also
  * looks at the catalog's photo, at times in more.
  */
 const CHECK_WAIT_MS = 12_000;

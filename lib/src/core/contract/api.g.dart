@@ -48,6 +48,7 @@ enum FailureCode {
   judgmentNotFound('judgment_not_found'),
   discoveryEventInvalid('discovery_event_invalid'),
   photoInvalid('photo_invalid'),
+  photoVectorInvalid('photo_vector_invalid'),
   labelSearchUnavailable('label_search_unavailable'),
   restoreWindowClosed('restore_window_closed'),
   accountRestoreUnavailable('account_restore_unavailable'),
@@ -107,6 +108,7 @@ class TastingNote {
     required this.priceWon,
     required this.purchasePlace,
     required this.memo,
+    this.vintageYear,
   });
 
   factory TastingNote.fromJson(Map<String, Object?> json) => TastingNote(
@@ -127,6 +129,7 @@ class TastingNote {
     priceWon: json['price_won'] as int?,
     purchasePlace: json['purchase_place'] as String?,
     memo: json['memo'] as String?,
+    vintageYear: json['vintage_year'] as int?,
   );
 
   static const aromaMemoMaxLength = 200;
@@ -140,6 +143,8 @@ class TastingNote {
   static const priceWonMax = 10000000;
   static const purchasePlaceMaxLength = 100;
   static const memoMaxLength = 2000;
+  static const vintageYearMin = 1000;
+  static const vintageYearMax = 2200;
 
   /// Colour option key.
   final String? appearance;
@@ -173,6 +178,9 @@ class TastingNote {
   /// 총평.
   final String? memo;
 
+  /// The wine's year; null for NV or not entered. Older servers leave it out.
+  final int? vintageYear;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'appearance': appearance,
     'appearance_texture': appearanceTexture,
@@ -187,6 +195,7 @@ class TastingNote {
     'price_won': priceWon,
     'purchase_place': purchasePlace,
     'memo': memo,
+    if (vintageYear != null) 'vintage_year': vintageYear,
   };
 }
 
@@ -206,6 +215,7 @@ class TastingNotePatch {
     ToSet<int?>? priceWon,
     ToSet<String?>? purchasePlace,
     ToSet<String?>? memo,
+    ToSet<int?>? vintageYear,
   }) : _fields = <String, Object?>{
          if (appearance != null) 'appearance': appearance.value,
          if (appearanceTexture != null)
@@ -225,6 +235,7 @@ class TastingNotePatch {
          if (priceWon != null) 'price_won': priceWon.value,
          if (purchasePlace != null) 'purchase_place': purchasePlace.value,
          if (memo != null) 'memo': memo.value,
+         if (vintageYear != null) 'vintage_year': vintageYear.value,
        };
 
   final Map<String, Object?> _fields;
@@ -641,6 +652,7 @@ class DrinkIdentification {
     required this.alcoholItemId,
     required this.alcoholNameSnapshot,
     required this.category,
+    this.vintageYear,
   });
 
   factory DrinkIdentification.fromJson(Map<String, Object?> json) =>
@@ -650,7 +662,11 @@ class DrinkIdentification {
         category: (json['category'] == null
             ? null
             : TasteCardCategory.fromWire(json['category'] as String)),
+        vintageYear: json['vintage_year'] as int?,
       );
+
+  static const vintageYearMin = 1000;
+  static const vintageYearMax = 2200;
 
   final String alcoholItemId;
 
@@ -659,11 +675,15 @@ class DrinkIdentification {
 
   final TasteCardCategory? category;
 
+  /// The wine's year as the member entered it; null or left out for NV or not entered.
+  final int? vintageYear;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'mode': 'catalog_match',
     'alcohol_item_id': alcoholItemId,
     'alcohol_name_snapshot': alcoholNameSnapshot,
     'category': category?.wire,
+    if (vintageYear != null) 'vintage_year': vintageYear,
   };
 }
 
@@ -2249,6 +2269,7 @@ class TasteFitVerdict {
     required this.drinkId,
     required this.badge,
     required this.shown,
+    this.guessed,
     required this.rank,
     required this.headline,
     required this.tags,
@@ -2262,6 +2283,7 @@ class TasteFitVerdict {
         drinkId: json['drink_id'] as String,
         badge: TasteFitBadge.fromWire(json['badge'] as String),
         shown: json['shown'] as bool,
+        guessed: json['guessed'] as bool?,
         rank: json['rank'] as int,
         headline: json['headline'] as String,
         tags: [
@@ -2287,6 +2309,9 @@ class TasteFitVerdict {
   /// Whether a list shows the drink with its face; a drink without one is left out.
   final bool shown;
 
+  /// The drink is of a kind the member has no record of, and the badge is a guess from their records of other kinds. A guessed drink is not shown among the judged ones. The server always says it; an answer from a server older than guessing has none, and its drinks are no guess.
+  final bool? guessed;
+
   /// Where a list of verdicts puts the drink, the best fit lowest; drinks of one rank keep the order they were found in.
   final int rank;
 
@@ -2306,6 +2331,7 @@ class TasteFitVerdict {
     'drink_id': drinkId,
     'badge': badge.wire,
     'shown': shown,
+    if (guessed != null) 'guessed': guessed,
     'rank': rank,
     'headline': headline,
     'tags': tags,
@@ -2733,6 +2759,72 @@ enum DiscoverySurface {
 
   static DiscoverySurface fromWire(String wire) =>
       values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
+}
+
+/// How a photo from the album reads as a photo of one bottle: what the camera's list is sent of a shot. Left out for a menu, and by an app that does not read album photos this way; the photo is then a list.
+class BottleRead {
+  const BottleRead({
+    required this.lines,
+    required this.cut,
+    this.photo,
+    this.photoVector,
+  });
+
+  factory BottleRead.fromJson(Map<String, Object?> json) => BottleRead(
+    lines: [
+      for (final item in json['lines'] as List<Object?>)
+        LabelLine.fromJson(item as Map<String, Object?>),
+    ],
+    cut: json['cut'] as bool,
+    photo: json['photo'] as String?,
+    photoVector: (json['photo_vector'] == null
+        ? null
+        : PhotoVector.fromJson(json['photo_vector'] as Map<String, Object?>)),
+  );
+
+  static const linesMaxItems = 400;
+  static const photoMaxLength = 286720;
+
+  final List<LabelLine> lines;
+
+  /// The lines are of one bottle cut out of a photo of several.
+  final bool cut;
+
+  /// The bottle as a base64 JPEG; null or left out when the phone could not make it.
+  final String? photo;
+
+  final PhotoVector? photoVector;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'lines': lines.map((item) => item.toJson()).toList(),
+    'cut': cut,
+    if (photo != null) 'photo': photo,
+    if (photoVector != null) 'photo_vector': photoVector?.toJson(),
+  };
+}
+
+/// The bottle's photo as the phone's picture model read it: with it the server also checks the drinks whose catalog photo looks like the bottle, so a name the phone cannot read is still found. Left out by a phone without the picture model. The server uses it only beside the bottle's photo, and only when its catalog photos were read with the same model; it is kept nowhere.
+class PhotoVector {
+  const PhotoVector({required this.model, required this.values});
+
+  factory PhotoVector.fromJson(Map<String, Object?> json) => PhotoVector(
+    model: json['model'] as String,
+    values: json['values'] as String,
+  );
+
+  static const modelMaxLength = 64;
+  static const valuesMaxLength = 4096;
+
+  /// The picture model's name: siglip2-base-patch16-224.
+  final String model;
+
+  /// The model's 768 numbers, four bytes each with the low byte first, base64.
+  final String values;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'model': model,
+    'values': values,
+  };
 }
 
 /// One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.
@@ -4199,11 +4291,12 @@ class SoolgyulApi {
     return SavedFitDrinks.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Adds the catalog drinks a photo of a list of drinks names (a menu, a shopping app's cart) to the member's list of one judgment, from the lines the phone read off it; the list as it stands after.
+  /// Adds the catalog drinks a photo of a list of drinks names (a menu, a shopping app's cart) to the member's list of one judgment, from the lines the phone read off it; the list as it stands after. A photo from the album may be of a bottle instead: sent with `bottle`, the server tells which it is and finds a bottle as the camera's list does.
   Future<FitList> addPhotoToFitList({
     required String judgmentId,
     required PhotoList kind,
     required List<PhotoLine> lines,
+    BottleRead? bottle,
   }) async {
     final answer = await _call(
       const ApiRoute.function('photo-drinks', 'POST'),
@@ -4211,6 +4304,7 @@ class SoolgyulApi {
         'judgment_id': judgmentId,
         'kind': kind.wire,
         'lines': lines.map((item) => item.toJson()).toList(),
+        'bottle': bottle?.toJson(),
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);
@@ -4288,6 +4382,7 @@ class SoolgyulApi {
     required List<LabelLine> lines,
     required bool cut,
     String? photo,
+    PhotoVector? photoVector,
   }) async {
     final answer = await _call(
       const ApiRoute.function('label-find', 'POST'),
@@ -4295,6 +4390,7 @@ class SoolgyulApi {
         'lines': lines.map((item) => item.toJson()).toList(),
         'cut': cut,
         'photo': photo,
+        'photo_vector': photoVector?.toJson(),
       },
     );
     return LabelFindAnswer.fromJson(answer as Map<String, Object?>);
@@ -4306,6 +4402,7 @@ class SoolgyulApi {
     required List<LabelLine> lines,
     required bool cut,
     String? photo,
+    PhotoVector? photoVector,
   }) async {
     final answer = await _call(
       const ApiRoute.function('label-find/list', 'POST'),
@@ -4314,6 +4411,7 @@ class SoolgyulApi {
         'lines': lines.map((item) => item.toJson()).toList(),
         'cut': cut,
         'photo': photo,
+        'photo_vector': photoVector?.toJson(),
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);

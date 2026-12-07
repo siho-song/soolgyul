@@ -7,6 +7,7 @@ part of '../taste_card_screen.dart';
 /// The keys of the form's boxes, by which each is found, scrolled to and
 /// focused.
 abstract final class _DraftBox {
+  static const vintage = 'vintage';
   static const rating = 'rating';
   static const purchasedOn = 'purchased_on';
   static const companionPlace = 'companion_place';
@@ -19,6 +20,7 @@ abstract final class _DraftBox {
 
   /// In the order they stand on the page.
   static const all = <String>[
+    vintage,
     rating,
     purchasedOn,
     price,
@@ -50,6 +52,7 @@ class _NoteDraft extends ChangeNotifier {
     }
     final note = entries.note;
     final opening = <String, String>{
+      _DraftBox.vintage: note?.vintageYear?.toString() ?? '',
       _DraftBox.rating: switch (note?.rating) {
         final stars? => stars.toDouble().toStringAsFixed(1),
         null => '',
@@ -89,6 +92,8 @@ class _NoteDraft extends ChangeNotifier {
       if (!box(_DraftBox.rating).focus.hasFocus) _checkRating();
     });
     _opening = opening;
+    nonVintage = ValueNotifier<bool>(note?.vintageYear == null)
+      ..addListener(_changed);
     servings = List<String>.of(entries.servings);
     appearance = note?.appearance;
     texture = note?.appearanceTexture;
@@ -138,6 +143,7 @@ class _NoteDraft extends ChangeNotifier {
       servings = <String>[...ways.whereType<String>()];
     }
     if (resumed['appearance'] case final String? key) appearance = key;
+    if (resumed['nonVintage'] case final bool nv) nonVintage.value = nv;
     if (resumed['texture'] case final String? key) texture = key;
     _changed();
   }
@@ -148,6 +154,7 @@ class _NoteDraft extends ChangeNotifier {
     'servings': servings,
     'appearance': appearance,
     'texture': texture,
+    'nonVintage': nonVintage.value,
     if (_answered case final answered?)
       'answers': <String>[for (final chosen in answered.values) ...chosen],
   };
@@ -163,6 +170,10 @@ class _NoteDraft extends ChangeNotifier {
   late final Map<String, String> _opening;
   final _wrong = <String>{};
   late List<String> servings;
+
+  /// Whether the wine is kept as NV; with 빈티지 chosen the year is the
+  /// [_DraftBox.vintage] box's.
+  late final ValueNotifier<bool> nonVintage;
 
   String? appearance;
   String? texture;
@@ -198,6 +209,7 @@ class _NoteDraft extends ChangeNotifier {
   bool get dirty =>
       _answersChanged ||
       _DraftBox.all.any((key) => text(key).trim() != _opening[key]) ||
+      _vintage() != entries.note?.vintageYear ||
       !listEquals(servings, entries.servings) ||
       appearance != entries.note?.appearance ||
       texture != entries.note?.appearanceTexture;
@@ -247,6 +259,24 @@ class _NoteDraft extends ChangeNotifier {
     return true;
   }
 
+  /// The year chosen: null for NV, for 빈티지 with nothing typed, or for a
+  /// year that cannot be one.
+  int? _vintage() {
+    if (nonVintage.value) return null;
+    final year = int.tryParse(text(_DraftBox.vintage).trim());
+    return year != null &&
+            year >= TastingNote.vintageYearMin &&
+            year <= TastingNote.vintageYearMax
+        ? year
+        : null;
+  }
+
+  /// Whether the 빈티지 box holds a year, or nothing.
+  bool _checkVintage() =>
+      nonVintage.value ||
+      text(_DraftBox.vintage).trim().isEmpty ||
+      _vintage() != null;
+
   /// The day a day box holds, or null for blank.
   DateTime? _day(String key) => dayOfDot(text(key).trim());
 
@@ -265,6 +295,7 @@ class _NoteDraft extends ChangeNotifier {
     _wrong
       ..clear()
       ..addAll([
+        if (!_checkVintage()) _DraftBox.vintage,
         if (!_checkRating()) _DraftBox.rating,
         for (final key in _DraftBox.days)
           if (!_checkDay(key)) key,
@@ -286,6 +317,9 @@ class _NoteDraft extends ChangeNotifier {
     }
     bool changed(String key) => text(key).trim() != _opening[key];
     final patch = TastingNotePatch(
+      vintageYear: _vintage() != entries.note?.vintageYear
+          ? ToSet(_vintage())
+          : null,
       purchasedOn: changed(_DraftBox.purchasedOn)
           ? ToSet(_day(_DraftBox.purchasedOn))
           : null,
@@ -336,6 +370,7 @@ class _NoteDraft extends ChangeNotifier {
     for (final box in _boxes.values) {
       box.dispose();
     }
+    nonVintage.dispose();
     super.dispose();
   }
 }
@@ -367,9 +402,13 @@ class _NoteEditForm extends StatelessWidget {
     required this.draft,
     required this.serving,
     required this.revisit,
+    required this.isWine,
   });
 
   final _NoteDraft draft;
+
+  /// A wine's note starts with its 빈티지.
+  final bool isWine;
 
   /// The kind's ways of drinking; null for a kind with none.
   final TasteCardNoteChoiceViewData? serving;
@@ -550,6 +589,23 @@ class _NoteEditForm extends StatelessWidget {
         key: const ValueKey<String>('taste-card-note-form'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          if (isWine) ...<Widget>[
+            _NoteFormField(
+              key: draft.box(_DraftBox.vintage).key,
+              label: '빈티지',
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: VintageField(
+                  controller: draft.box(_DraftBox.vintage).controller,
+                  focusNode: draft.box(_DraftBox.vintage).focus,
+                  nonVintage: draft.nonVintage,
+                  keyPrefix: 'taste-card-note',
+                  hasError: draft.isWrong(_DraftBox.vintage),
+                ),
+              ),
+            ),
+            gap,
+          ],
           pair(
             _text(
               _DraftBox.rating,

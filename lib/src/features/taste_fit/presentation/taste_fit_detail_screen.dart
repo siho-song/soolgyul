@@ -164,7 +164,11 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
               textAlign: TextAlign.center,
               style: AppTextStyles.sectionTitle,
             ),
-            if (noCardsNote == null && verdict != null) ...<Widget>[
+            // A drink that is not judged wears no label: its sentence
+            // says why.
+            if (noCardsNote == null &&
+                verdict != null &&
+                verdict.badge != TasteFitBadge.noInfo) ...<Widget>[
               const SizedBox(height: AppSpacing.sm),
               TasteFitHeadline(verdict: verdict),
             ],

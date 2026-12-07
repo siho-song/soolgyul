@@ -82,6 +82,10 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   /// field is touched again.
   bool _browsingResults = false;
   DrinkSelection? _selectedDrink;
+
+  /// The 빈티지 typed and the NV mark of the chosen wine.
+  final TextEditingController _vintage = TextEditingController();
+  final ValueNotifier<bool> _nonVintage = ValueNotifier<bool>(true);
   late final CatalogSearchSession _results = CatalogSearchSession(
     () => widget.catalogSearchGateway,
     events: () => widget.discoveryEvents,
@@ -178,6 +182,8 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     _results.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _vintage.dispose();
+    _nonVintage.dispose();
     super.dispose();
   }
 
@@ -285,11 +291,20 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
       text: drink.displayName,
       selection: TextSelection.collapsed(offset: drink.displayName.length),
     );
+    _vintage.clear();
+    _nonVintage.value = true;
     setState(() {
       _selectedDrink = drink;
       _browsingResults = false;
     });
     _searchFocusNode.unfocus();
+  }
+
+  /// The year typed under a wine's name, or null for NV or no four digits.
+  int? _typedVintage() {
+    if (_nonVintage.value) return null;
+    final year = int.tryParse(_vintage.text.trim());
+    return year != null && year >= 1000 && year <= 2200 ? year : null;
   }
 
   void _submitSelectedDrink() {
@@ -302,7 +317,7 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
         query: _pickQuery,
       );
       _results.recordLabelPick(selectedDrink.catalogId);
-      widget.onDrinkSelection(selectedDrink);
+      widget.onDrinkSelection(selectedDrink.withVintage(_typedVintage()));
     }
   }
 
@@ -367,7 +382,13 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
                 const SizedBox(height: AppSpacing.xl),
               ],
               if (_selectedDrink case final selected?) ...<Widget>[
-                SelectedDrinkCard(drink: selected.catalogDrink),
+                SelectedDrinkCard(
+                  drink: selected.catalogDrink,
+                  vintage: selected.catalogDrink.categoryKey == 'wine'
+                      ? _vintage
+                      : null,
+                  nonVintage: _nonVintage,
+                ),
                 if (_otherLabelCandidates case final others
                     when others.isNotEmpty) ...<Widget>[
                   const SizedBox(height: AppSpacing.xl),
@@ -484,7 +505,10 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
           ? (_results.labelBackSide
                 ? tasteFitLabelBackSideHint
                 : tasteFitLabelNoMatchHint)
-          : _results.note ?? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.',
+          : _results.note ??
+                (widget.labelTextRecognizer == null
+                    ? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'
+                    : searchEmptyPhotoHint),
     );
   }
 

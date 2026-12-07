@@ -27,6 +27,7 @@ abstract final class TasteCardSubmissionMapper {
         alcoholItemId: selection.catalogId,
         alcoholNameSnapshot: selection.displayName.trim(),
         category: _category(selection.category),
+        vintageYear: selection.vintageYear,
       ),
       answers: SensorySubmission.answers(flow: flow, registry: registry),
       look: look.isEmpty

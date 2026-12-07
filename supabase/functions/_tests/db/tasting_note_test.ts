@@ -342,6 +342,38 @@ Deno.test("tasting note", async (t) => {
   );
 
   await t.step(
+    "a wine's year is kept, changed and cleared like the other fields",
+    async () => {
+      await asUser(db, OWNER, async () => {
+        const saved = await db.query<{ note: Record<string, unknown> }>(
+          "select public.soolgyul_save_my_tasting_note($1, $2::jsonb) as note",
+          [OTHER_RECORD, JSON.stringify({ vintage_year: 2018 })],
+        );
+        expectNote(saved.rows[0].note.vintage_year, 2018, "saved year");
+        await save(db, OTHER_RECORD, { vintage_year: 2019, rating: 4 });
+        expectNote(
+          (await read(db, OTHER_RECORD)).vintage_year,
+          2019,
+          "changed",
+        );
+        await save(db, OTHER_RECORD, { vintage_year: null });
+        const cleared = await read(db, OTHER_RECORD);
+        expectNote(
+          [cleared.vintage_year, cleared.rating],
+          [null, 4],
+          "cleared",
+        );
+        for (const bad of [999, "2018", 2018.5]) {
+          await failsWith(
+            () => save(db, OTHER_RECORD, { vintage_year: bad }),
+            "note_invalid",
+          );
+        }
+      });
+    },
+  );
+
+  await t.step(
     "a record kept without its owner keeps the price, not the memo or the rest of the note",
     async () => {
       await db.query(
