@@ -18,6 +18,9 @@ import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_badge.dart';
 import '../../../widgets/app_state_view.dart';
 
+import 'widgets/label_photo_flow.dart';
+import 'widgets/label_scan_button.dart';
+
 export 'widgets/label_photo_flow.dart' show tasteFitLabelButtonLabel;
 
 /// A tapped row: the drink, its verdict when one came, what the server
@@ -43,6 +46,7 @@ class TasteFitSearchScreen extends StatefulWidget {
     this.discoveryEvents,
     this.suggestions,
     this.revision = 0,
+    this.onTakePhoto,
     super.key,
   });
 
@@ -61,6 +65,10 @@ class TasteFitSearchScreen extends StatefulWidget {
   /// Changes when a record was saved. The faces are drawn from the reader's
   /// cards, so the rows on screen ask for theirs again.
   final int revision;
+
+  /// Opens the label camera from the search field, for a drink the name
+  /// search does not find. Null shows no camera button (the web).
+  final VoidCallback? onTakePhoto;
 
   @override
   State<TasteFitSearchScreen> createState() => _TasteFitSearchScreenState();
@@ -260,6 +268,16 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
                 // stay where they are.
                 isLoading: _results.requestInFlight,
                 onClear: _hasResultsContext ? _clearSearch : null,
+                trailing: switch (widget.onTakePhoto) {
+                  final take? => LabelScanButton(
+                    key: const ValueKey<String>(
+                      'taste-fit-search-label-button',
+                    ),
+                    label: tasteFitLabelButtonLabel,
+                    onPressed: take,
+                  ),
+                  null => null,
+                },
               ),
               if (_results.failed) ...<Widget>[
                 const SizedBox(height: AppSpacing.lg),
@@ -330,7 +348,11 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
       );
     }
     return AppEmptyView(
-      message: _results.note ?? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.',
+      message:
+          _results.note ??
+          (widget.onTakePhoto == null
+              ? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'
+              : searchEmptyPhotoHint),
     );
   }
 }

@@ -363,7 +363,8 @@ void main() {
     await _shoot(tester, 'empty.jpg');
     await _tap(tester, 'label-camera-results');
 
-    expect(find.text(labelResultsNoneTitle), findsOneWidget);
+    expect(find.text(labelResultsUnreadTitle), findsOneWidget);
+    expect(find.text(labelResultsUnreadNote), findsOneWidget);
     expect(_key('label-results-more'), findsOneWidget);
     expect(_key('label-results-search'), findsOneWidget);
   });
@@ -596,6 +597,26 @@ void main() {
     expect(_key('label-camera-shots'), findsNothing);
   });
 
+  testWidgets('a label read and answered with no drink says the drink is '
+      'being prepared', (tester) async {
+    await _open(
+      tester,
+      photos: <String, List<BottleCut>>{
+        'a.jpg': <BottleCut>[
+          bottleCut(.05, const <String>['우리 막걸리', '생']),
+        ],
+      },
+    );
+    await _shoot(tester, 'a.jpg');
+    await _tap(tester, 'label-camera-results');
+
+    expect(find.text(labelResultsPreparingTitle), findsOneWidget);
+    expect(find.text(labelResultsPreparingNote), findsOneWidget);
+    expect(find.text(labelResultsNoneTitle), findsNothing);
+    expect(_key('label-results-more'), findsOneWidget);
+    expect(_key('label-results-search'), findsOneWidget);
+  });
+
   testWidgets('leaving 찾지 못했어요 is counted with nothing found', (tester) async {
     final counted = _Counted();
     await _open(
@@ -605,7 +626,7 @@ void main() {
     );
     await _shoot(tester, 'empty.jpg');
     await _tap(tester, 'label-camera-results');
-    expect(find.text(labelResultsNoneTitle), findsOneWidget);
+    expect(find.text(labelResultsUnreadTitle), findsOneWidget);
     await _tap(tester, 'label-results-close');
     await _tap(tester, 'label-leave');
     expect(counted.events, <String>[

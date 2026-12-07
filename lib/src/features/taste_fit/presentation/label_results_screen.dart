@@ -52,6 +52,15 @@ String labelResultsCheckingNote(int bottles) => '$bottles병은 아직 확인하
 const String labelResultsCheckingTitle = '술을 확인하고 있어요';
 const String labelResultsCheckingWait = '조금만 기다려 주세요.';
 const String labelResultsNoneTitle = '술을 찾지 못했어요';
+
+/// The camera's page when a label was read and the catalog does not carry
+/// its drink yet.
+const String labelResultsPreparingTitle = '아직 준비 중인 제품이에요';
+const String labelResultsPreparingNote = '금방 채워 넣을게요.';
+
+/// The camera's page when no photo gave any words to look for.
+const String labelResultsUnreadTitle = '라벨을 인식하지 못했어요';
+const String labelResultsUnreadNote = '라벨이 잘 보이도록 다시 촬영해 주세요.';
 const String labelResultsNoneNote = '라벨이 잘 보이게 가까이에서 다시 찍거나\n이름으로 검색해 보세요.';
 
 /// The drinks the photos showed, on a screen of their own: only the ones
@@ -72,6 +81,7 @@ class LabelResultsScreen extends StatelessWidget {
     this.checking = 0,
     this.moreLabel = labelResultsMoreLabel,
     this.moreIcon = AppIconAsset.camera,
+    this.noneTitle = labelResultsNoneTitle,
     this.noneNote = labelResultsNoneNote,
     this.failure,
     this.guessRows = const <FitListRowView>[],
@@ -102,6 +112,7 @@ class LabelResultsScreen extends StatelessWidget {
   final AppIconAsset moreIcon;
 
   /// What to do when nothing was found.
+  final String noneTitle;
   final String noneNote;
 
   /// The bottles whose answer is still out; they join the list, or drop
@@ -212,9 +223,7 @@ class LabelResultsScreen extends StatelessWidget {
                     : rows.isEmpty
                     ? _NothingFound(
                         checking: checking > 0,
-                        title: leftOut
-                            ? labelResultsUnjudgedTitle
-                            : labelResultsNoneTitle,
+                        title: leftOut ? labelResultsUnjudgedTitle : noneTitle,
                         note: leftOut ? labelResultsUnjudgedNote : noneNote,
                       )
                     : ListView(
