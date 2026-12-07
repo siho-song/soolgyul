@@ -505,7 +505,10 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
           ? (_results.labelBackSide
                 ? tasteFitLabelBackSideHint
                 : tasteFitLabelNoMatchHint)
-          : _results.note ?? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.',
+          : _results.note ??
+                (widget.labelTextRecognizer == null
+                    ? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'
+                    : searchEmptyPhotoHint),
     );
   }
 

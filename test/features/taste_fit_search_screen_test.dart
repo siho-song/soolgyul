@@ -275,6 +275,43 @@ void main() {
     expect(find.text('찾으시는 술의 이름을 검색해 보세요.'), findsOneWidget);
   });
 
+  testWidgets('with a camera, no match points at a label photo and the '
+      'button opens it', (tester) async {
+    var taken = 0;
+    await pumpTestScreen(
+      tester,
+      TasteFitSearchScreen(
+        catalogSearchGateway: FakeCatalog(const <CatalogDrink>[]),
+        onSelect: (_) {},
+        onTakePhoto: () => taken++,
+      ),
+    );
+
+    await typeSearch(tester, '없는 술');
+    expect(find.text('검색하신 술이 없나요? 라벨 사진을 찍어 보세요.'), findsOneWidget);
+    expect(find.text('일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('taste-fit-search-label-button')),
+    );
+    expect(taken, 1);
+  });
+
+  testWidgets('without a camera there is no camera button', (tester) async {
+    await pumpTestScreen(
+      tester,
+      TasteFitSearchScreen(
+        catalogSearchGateway: FakeCatalog(const <CatalogDrink>[]),
+        onSelect: (_) {},
+      ),
+    );
+
+    expect(
+      find.byKey(const ValueKey<String>('taste-fit-search-label-button')),
+      findsNothing,
+    );
+  });
+
   testWidgets('suggested drinks show with their badges before any search', (
     tester,
   ) async {

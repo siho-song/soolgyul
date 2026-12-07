@@ -508,6 +508,12 @@ class LabelScanFlowState extends State<LabelScanFlow> {
               tasteFitGateway: widget.tasteFitGateway,
               discoveryEvents: widget.discoveryEvents,
               onSelect: (selection) => Navigator.of(context).pop(selection),
+              // Back to this list's own camera: a photo from there joins
+              // the same list.
+              onTakePhoto: () {
+                Navigator.of(context).pop();
+                _more();
+              },
             ),
           ),
         ),

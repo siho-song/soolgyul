@@ -10,6 +10,10 @@ const String tasteFitLabelUnreadableHint =
 const String tasteFitLabelNoMatchHint =
     '라벨에서 술 이름을 찾지 못했어요. 다시 찍거나 이름으로 검색해 보세요.';
 
+/// What an empty name search says where a label photo can be taken from
+/// the same screen.
+const String searchEmptyPhotoHint = '검색하신 술이 없나요? 라벨 사진을 찍어 보세요.';
+
 const String tasteFitLabelTiedHint =
     '라벨에서 브랜드까지만 읽혔어요. 품종이나 종류가 적힌 곳이 가려지지 않게 다시 찍거나, 아래에서 골라 주세요.';
 

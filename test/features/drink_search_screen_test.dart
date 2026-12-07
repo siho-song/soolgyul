@@ -409,6 +409,28 @@ void main() {
     expect(find.textContaining('기록'), findsNothing);
   });
 
+  testWidgets('with a label reader, a search without a match points at a '
+      'label photo', (tester) async {
+    await pumpTestScreen(
+      tester,
+      RecordDrinkSearchScreen(
+        catalogSearchGateway: FakeCatalog(const <CatalogDrink>[]),
+        labelTextRecognizer: FakeLabelRecognizer(const <String>['LABEL']),
+        onDrinkSelection: (_) {},
+      ),
+    );
+
+    await tester.enterText(find.byType(TextFormField), '없는 술');
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+
+    expect(find.text('검색하신 술이 없나요? 라벨 사진을 찍어 보세요.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('drink-search-label-button')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('dragging the results puts the keyboard away and keeps the list '
       'under the finger', (tester) async {
     final gateway = PagedFakeCatalog(<CatalogDrink>[

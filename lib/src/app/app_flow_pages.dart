@@ -93,6 +93,12 @@ extension _AppFlowPages on _AppFlowState {
       suggestions: SuggestedDrinksFor.member(_account.gender),
       revision: _recordsRevision,
       onSelect: _openTasteFitDetail,
+      onTakePhoto: switch ((_gateways.catalogSearch, _fitJudgments)) {
+        (final catalog?, final log?) when !kIsWeb => () => unawaited(
+          _openScanCamera(catalog, log),
+        ),
+        _ => null,
+      },
     ),
     AppRoute.fitJudgments => switch (_fitJudgments) {
       final log? => FitJudgmentsScreen(
