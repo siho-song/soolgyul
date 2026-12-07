@@ -69,7 +69,7 @@ export async function findLabelDrinks(
 
 /**
  * How long the photo check may take before the label match's answer stands.
- * The model mostly answers in two seconds, and in four to six when it also
+ * The model mostly answers in two seconds, and in five to eight when it also
  * looks at the catalog's photo, at times in more.
  */
 const CHECK_WAIT_MS = 12_000;
