@@ -31,7 +31,10 @@ export type LabelPickTrace = {
   model_sure: boolean;
   /** What the catalog photo said of an unsure pick; absent when it was not asked. */
   catalog_photo_same?: boolean;
+  /** What the questions were billed by, added up: see [JudgeUsage]. */
   input_tokens: number;
+  cache_creation_input_tokens: number;
+  cache_read_input_tokens: number;
   output_tokens: number;
 };
 
@@ -56,11 +59,15 @@ export async function pickDrinkOfLabel(
     picked: null,
     model_sure: false,
     input_tokens: 0,
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 0,
     output_tokens: 0,
   };
   if (candidates.length === 0) return { drink_id: null, trace };
   const spend = (usage: JudgeUsage) => {
     trace.input_tokens += usage.input_tokens;
+    trace.cache_creation_input_tokens += usage.cache_creation_input_tokens;
+    trace.cache_read_input_tokens += usage.cache_read_input_tokens;
     trace.output_tokens += usage.output_tokens;
   };
 

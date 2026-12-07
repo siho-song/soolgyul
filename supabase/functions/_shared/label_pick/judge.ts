@@ -4,7 +4,19 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import type { LabelCandidate } from "./candidates.ts";
 
-export type JudgeUsage = { input_tokens: number; output_tokens: number };
+/**
+ * What one question was billed by. The instruction is in one of the two cache
+ * counts and never in `input_tokens`.
+ */
+export type JudgeUsage = {
+  /** What follows the instruction (the photos, the candidates), at the full price. */
+  input_tokens: number;
+  /** The instruction when this call stored it, at a quarter over the full price. */
+  cache_creation_input_tokens: number;
+  /** The instruction when an earlier call had stored it, at a tenth of the price. */
+  cache_read_input_tokens: number;
+  output_tokens: number;
+};
 
 export type CandidatePick = {
   /** The place of the picked candidate, counted from one; 0 for none of them. */
@@ -182,7 +194,14 @@ export class AnthropicLabelJudge implements LabelJudge {
       message = await this.client.messages.create({
         model: MODEL,
         max_tokens: 3000,
-        system: instruction,
+        // The instruction is the same on every call and most of what a call
+        // sends. Stored, it is billed at a tenth for the calls that come
+        // within five minutes of the one before.
+        system: [{
+          type: "text",
+          text: instruction,
+          cache_control: { type: "ephemeral" },
+        }],
         output_config: {
           // Both questions need the label compared word by word: at low
           // effort the catalog photo was called the same product without
@@ -217,6 +236,9 @@ export class AnthropicLabelJudge implements LabelJudge {
       answer: answer as Record<string, unknown>,
       usage: {
         input_tokens: message.usage.input_tokens,
+        cache_creation_input_tokens:
+          message.usage.cache_creation_input_tokens ?? 0,
+        cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,
         output_tokens: message.usage.output_tokens,
       },
     };
