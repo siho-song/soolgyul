@@ -953,3 +953,147 @@ export function usualAbvRange(
   return kindRow(drink, kindKey)?.abv?.range ?? fileOf(drink)?.abv?.range ??
     null;
 }
+
+/* ------------------------------------------------- rows a label names */
+
+/** The drink a kind is of (red_wine → wine), or null for no kind of the four. */
+export function drinkOfKind(kind: string): string | null {
+  return DRINKS.find((d) => d.kinds.some((k) => k.key === kind))?.key ?? null;
+}
+
+/**
+ * A name as label words are compared with it: a name in Latin letters as its
+ * run of plain lower-case words (accents dropped), at least three letters
+ * long; a name in another script as it is written.
+ */
+function labelKey(name: string | null | undefined): string | null {
+  const text = (name ?? "").trim();
+  if (!text) return null;
+  const plain = text.normalize("NFKD").replace(/\p{M}/gu, "");
+  if (/[^\x00-\x7F]/.test(plain)) return text;
+  const words = plain.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return words.length >= 3 ? words : null;
+}
+
+type NamedRow = {
+  field: "region" | "grape" | "ingredient" | "process";
+  key: string;
+  depth: number;
+};
+
+/** Every row of a drink a label can name, by each of its names. */
+const LABEL_NAMES = new Map<string, Map<string, NamedRow[]>>(
+  DRINKS.map((drink) => {
+    const names = new Map<string, NamedRow[]>();
+    const add = (name: string | null | undefined, row: NamedRow) => {
+      const key = labelKey(name);
+      if (key) names.set(key, [...(names.get(key) ?? []), row]);
+    };
+    const visit = (nodes: PlaceNode[], depth: number) => {
+      for (const node of nodes) {
+        for (const name of [node.en, node.ko, ...(node.aliases ?? [])]) {
+          add(name, { field: "region", key: node.key, depth });
+        }
+        visit(node.places ?? [], depth + 1);
+      }
+    };
+    visit(drink.places, 0);
+    for (const grape of drink.grapes ?? []) {
+      for (
+        const name of [
+          grape.label,
+          grape.ko,
+          ...(grape.find ?? []),
+          ...(grape.on_labels ?? []),
+        ]
+      ) {
+        add(name, { field: "grape", key: grape.key, depth: 0 });
+      }
+    }
+    for (const [part, groups] of Object.entries(drink.making ?? {})) {
+      const field = part === "ingredients" ? "ingredient" : "process";
+      for (const item of groups.flatMap((g) => g.items)) {
+        const ex = item.en?.match(/^ex-(.+)$/i)?.[1];
+        for (
+          const name of [
+            item.en,
+            item.label,
+            ...(item.find ?? []),
+            ...(item.on_labels ?? []),
+            ex,
+          ]
+        ) {
+          add(name, { field, key: item.key, depth: 0 });
+        }
+      }
+    }
+    return [drink.key, names];
+  }),
+);
+
+/** The making rows every bottle of a drink is made with, which tell no bottle apart. */
+export function givenMaking(
+  drink: string,
+): { ingredients: string[]; processes: string[] } {
+  const out = { ingredients: [] as string[], processes: [] as string[] };
+  for (const [part, groups] of Object.entries(fileOf(drink)?.making ?? {})) {
+    for (const item of groups.flatMap((g) => g.items)) {
+      if (item.given) {
+        (part === "ingredients" ? out.ingredients : out.processes).push(
+          item.key,
+        );
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The rows of a drink that words printed on a label name: the narrowest
+ * place among them, the grapes and the making, each in the order printed.
+ * In each word the longest runs of words that are a name count.
+ */
+export function rowsNamedOnLabel(drink: string, words: readonly string[]): {
+  region_key: string | null;
+  grape_keys: string[];
+  ingredient_keys: string[];
+  process_keys: string[];
+} {
+  const names = LABEL_NAMES.get(drink) ?? new Map<string, NamedRow[]>();
+  const found: NamedRow[] = [];
+  for (const word of words) {
+    const key = labelKey(word);
+    if (!key) continue;
+    if (!/^[a-z0-9 ]+$/.test(key)) {
+      found.push(...(names.get(key) ?? []));
+      continue;
+    }
+    const parts = key.split(" ");
+    for (let n = parts.length; n > 0; n--) {
+      const hits = [];
+      for (let start = 0; start + n <= parts.length; start++) {
+        hits.push(
+          ...(names.get(parts.slice(start, start + n).join(" ")) ?? []),
+        );
+      }
+      if (hits.length) {
+        found.push(...hits);
+        break;
+      }
+    }
+  }
+  const keys = (
+    field: NamedRow["field"],
+  ) => [...new Set(found.filter((r) => r.field === field).map((r) => r.key))];
+  const places = found.filter((r) => r.field === "region");
+  const deepest = places.reduce<NamedRow | null>(
+    (best, r) => !best || r.depth > best.depth ? r : best,
+    null,
+  );
+  return {
+    region_key: deepest?.key ?? null,
+    grape_keys: keys("grape"),
+    ingredient_keys: keys("ingredient"),
+    process_keys: keys("process"),
+  };
+}
