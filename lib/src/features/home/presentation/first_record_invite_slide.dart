@@ -430,7 +430,10 @@ class _ShotsPainter extends CustomPainter {
         Path()..addRRect(under),
       );
     }
-    canvas.drawRRect(front.deflate(.5), line..color = AppColors.textHint);
+    canvas.drawRRect(
+      front.deflate(.5),
+      line..color = AppColors.illustrationLine,
+    );
   }
 
   @override
@@ -480,7 +483,7 @@ class _Row extends StatelessWidget {
           // On the paper, held by the scan card's thin line.
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.chip),
-            border: Border.all(color: AppColors.textHint),
+            border: Border.all(color: AppColors.illustrationLine),
           ),
           child: Row(
             children: <Widget>[
