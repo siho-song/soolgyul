@@ -519,7 +519,10 @@ paths:
       summary: >
         The drink a photo of a bottle shows, from the lines the phone read off
         it. With the bottle's photo the server also has a model check its
-        answer against the label; the photo is kept nowhere.
+        answer against the label. A bottle no one is sure of has its label
+        read by the model, and the photo is kept with the reading (no
+        account) for the drink to be added; when the reading names the
+        drink surely, a temporary drink is made and answered as found.
       requestBody:
         required: true
         content:
@@ -554,7 +557,8 @@ paths:
         camera judgment, from the lines the phone read off it and the
         bottle's photo; the list as it stands after. The server finds the
         drink, has a model check it against the photo, and keeps it only
-        when it is sure; the photo is kept nowhere.
+        when it is sure. A bottle no one is sure of is read as at
+        findLabelDrinks, its photo kept with the reading.
       requestBody:
         required: true
         content:

@@ -4377,7 +4377,7 @@ class SoolgyulApi {
     );
   }
 
-  /// The drink a photo of a bottle shows, from the lines the phone read off it. With the bottle's photo the server also has a model check its answer against the label; the photo is kept nowhere.
+  /// The drink a photo of a bottle shows, from the lines the phone read off it. With the bottle's photo the server also has a model check its answer against the label. A bottle no one is sure of has its label read by the model, and the photo is kept with the reading (no account) for the drink to be added; when the reading names the drink surely, a temporary drink is made and answered as found.
   Future<LabelFindAnswer> findLabelDrinks({
     required List<LabelLine> lines,
     required bool cut,
@@ -4396,7 +4396,7 @@ class SoolgyulApi {
     return LabelFindAnswer.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Adds the drink a photo of a bottle shows to the member's list of one camera judgment, from the lines the phone read off it and the bottle's photo; the list as it stands after. The server finds the drink, has a model check it against the photo, and keeps it only when it is sure; the photo is kept nowhere.
+  /// Adds the drink a photo of a bottle shows to the member's list of one camera judgment, from the lines the phone read off it and the bottle's photo; the list as it stands after. The server finds the drink, has a model check it against the photo, and keeps it only when it is sure. A bottle no one is sure of is read as at findLabelDrinks, its photo kept with the reading.
   Future<FitList> addLabelToFitList({
     required String judgmentId,
     required List<LabelLine> lines,
