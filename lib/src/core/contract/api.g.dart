@@ -2668,7 +2668,7 @@ class SavedFitDrinks {
   };
 }
 
-/// The drinks one camera, menu or album judgment found, as a list shows them: only those with a face, best fit first.
+/// The drinks one camera, menu or album judgment found, as a list shows them: those with a face best fit first, with the drinks guessed from other kinds and those neither judged nor guessed kept apart.
 class FitList {
   const FitList({
     required this.judgmentId,
@@ -2676,6 +2676,8 @@ class FitList {
     required this.hasCards,
     required this.noCardsNote,
     required this.rows,
+    this.guessRows,
+    this.unjudgedRows,
     required this.leftOut,
   });
 
@@ -2688,6 +2690,18 @@ class FitList {
       for (final item in json['rows'] as List<Object?>)
         FitListRow.fromJson(item as Map<String, Object?>),
     ],
+    guessRows: (json['guess_rows'] == null
+        ? null
+        : [
+            for (final item in json['guess_rows'] as List<Object?>)
+              FitListRow.fromJson(item as Map<String, Object?>),
+          ]),
+    unjudgedRows: (json['unjudged_rows'] == null
+        ? null
+        : [
+            for (final item in json['unjudged_rows'] as List<Object?>)
+              FitListRow.fromJson(item as Map<String, Object?>),
+          ]),
     leftOut: json['left_out'] as bool,
   );
 
@@ -2706,7 +2720,13 @@ class FitList {
 
   final List<FitListRow> rows;
 
-  /// Drinks were found that the list does not show
+  /// The drinks guessed from the member's records of other kinds, in the order of their faces. A server older than these lists leaves both out.
+  final List<FitListRow>? guessRows;
+
+  /// The drinks neither judged nor guessed, in the order found.
+  final List<FitListRow>? unjudgedRows;
+
+  /// Drinks were found that rows do not show
   final bool leftOut;
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -2715,6 +2735,10 @@ class FitList {
     'has_cards': hasCards,
     'no_cards_note': noCardsNote,
     'rows': rows.map((item) => item.toJson()).toList(),
+    if (guessRows != null)
+      'guess_rows': guessRows?.map((item) => item.toJson()).toList(),
+    if (unjudgedRows != null)
+      'unjudged_rows': unjudgedRows?.map((item) => item.toJson()).toList(),
     'left_out': leftOut,
   };
 }
