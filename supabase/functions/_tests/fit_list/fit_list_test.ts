@@ -13,12 +13,14 @@ const DRINK = "b0000000-0000-4000-8000-000000000001";
 
 const names = (list: FitList) => list.rows.map((row) => row.drink.id);
 
-Deno.test("a list keeps the drinks with a face, best fit first and in the order found within a rank, and says what it left out", async () => {
+Deno.test("a list keeps every drink found: the judged best fit first, the guessed by face, the rest in the order found", async () => {
   const store = new MemoryFitListStore();
   const asked: string[][] = [];
   const judge = judgeBy(
     { caution: "caution", star: "star", neutral: "neutral", late: "star" },
     asked,
+    true,
+    { guess_caution: "caution", guess_star: "star" },
   );
   const first = await fitListAdding(
     judge,
@@ -26,16 +28,27 @@ Deno.test("a list keeps the drinks with a face, best fit first and in the order 
     "user",
     JUDGMENT,
     "bottle",
-    ["caution", "unjudged", "star"],
+    ["caution", "unjudged", "guess_caution", "star", "guess_star"],
   );
   assertEquals(names(first), ["star", "caution"]);
+  assertEquals(first.guess_rows?.map((row) => row.drink.id), [
+    "guess_star",
+    "guess_caution",
+  ]);
+  assertEquals(first.unjudged_rows?.map((row) => row.drink.id), ["unjudged"]);
+  // left_out still tells an app that lists only the faces.
   assertEquals([first.revision, first.left_out, first.has_cards], [
     1,
     true,
     true,
   ]);
-  // Only the drinks with a face are kept.
-  assertEquals(store.lists.get(JUDGMENT)?.ids, ["caution", "star"]);
+  assertEquals(store.lists.get(JUDGMENT)?.ids, [
+    "caution",
+    "unjudged",
+    "guess_caution",
+    "star",
+    "guess_star",
+  ]);
 
   const second = await fitListAdding(
     judge,
@@ -48,10 +61,11 @@ Deno.test("a list keeps the drinks with a face, best fit first and in the order 
   assertEquals(names(second), ["star", "late", "neutral", "caution"]);
   assertEquals(second.revision, 2);
   // The new drinks, then the ones held before them, each judged once.
-  assertEquals(asked, [["caution", "unjudged", "star"], ["late", "neutral"], [
-    "caution",
-    "star",
-  ]]);
+  assertEquals(asked, [
+    ["caution", "unjudged", "guess_caution", "star", "guess_star"],
+    ["late", "neutral"],
+    ["caution", "unjudged", "guess_caution", "star", "guess_star"],
+  ]);
 });
 
 Deno.test("a photo that found nothing makes no list, and a member without a card is told so", async () => {
@@ -80,6 +94,8 @@ Deno.test("a photo that found nothing makes no list, and a member without a card
     true,
     false,
   ]);
+  // Without a card nothing is judged or guessed: the drink waits unjudged.
+  assertEquals(cardless.unjudged_rows?.map((row) => row.drink.id), ["wine"]);
   assertEquals(cardless.no_cards_note, "첫 기록을 남기면");
 });
 

@@ -1,7 +1,8 @@
 /**
  * The list of one camera, menu or album judgment, held here: the app adds a
  * photo or a drink under the judgment's id, and is answered the whole list
- * as it shows it, the drinks with a face only, best fit first.
+ * as it shows it: the drinks with a face best fit first, then those guessed
+ * from other kinds and those neither judged nor guessed.
  */
 import { SoolgyulHttpError } from "../http.ts";
 import {
@@ -130,9 +131,9 @@ async function refused<T>(call: Promise<T>): Promise<T> {
 }
 
 /**
- * Adds the drinks [found] (in the order found) to [userId]'s judgment: those
- * the fit check shows with a face are kept, and the rest only noted as left
- * out. The list after.
+ * Adds the drinks [found] (in the order found) to [userId]'s judgment, every
+ * one of them; those the fit check shows with no face are also noted as left
+ * out, for an app that lists only the faces. The list after.
  */
 export async function fitListAdding(
   judge: FitJudge,
@@ -152,7 +153,7 @@ export async function fitListAdding(
     userId,
     judgmentId,
     source,
-    found.filter((id) => shown.has(id)),
+    found,
     found.some((id) => !shown.has(id)),
   );
   const known = new Map(
@@ -187,7 +188,9 @@ export async function fitListHeld(
 
 /**
  * The list as a screen shows it: the drinks with a face, the best fit
- * first, drinks of one rank in the order found.
+ * first; those guessed from the member's other kinds, in the order of their
+ * faces; and the rest in the order found. Drinks of one rank keep the order
+ * found.
  */
 export function fitListOf(
   held: HeldFitList,
@@ -195,17 +198,25 @@ export function fitListOf(
   hasCards: boolean,
   noCardsNote: string | null,
 ): FitList {
-  const rows = held.drinks.flatMap((drink, place) => {
+  const found = held.drinks.flatMap((drink, place) => {
     const verdict = verdicts.get(drink.id);
-    return verdict?.shown ? [{ drink, verdict, place }] : [];
+    return verdict ? [{ drink, verdict, place }] : [];
   });
-  rows.sort((a, b) => a.verdict.rank - b.verdict.rank || a.place - b.place);
+  const ranked = (rows: typeof found) =>
+    rows.sort((a, b) => a.verdict.rank - b.verdict.rank || a.place - b.place)
+      .map(({ drink, verdict }) => ({ drink, verdict }));
   return {
     judgment_id: held.judgment_id,
     revision: held.revision,
     has_cards: hasCards,
     no_cards_note: noCardsNote,
-    rows: rows.map(({ drink, verdict }) => ({ drink, verdict })),
+    rows: ranked(found.filter((row) => row.verdict.shown)),
+    guess_rows: ranked(
+      found.filter((row) => !row.verdict.shown && row.verdict.guessed),
+    ),
+    unjudged_rows: found.filter((row) =>
+      !row.verdict.shown && !row.verdict.guessed
+    ).map(({ drink, verdict }) => ({ drink, verdict })),
     left_out: held.left_out,
   };
 }

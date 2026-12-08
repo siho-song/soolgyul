@@ -566,6 +566,8 @@ export type FitList = {
   has_cards: boolean;
   no_cards_note: string | null;
   rows: FitListRow[];
+  guess_rows?: FitListRow[];
+  unjudged_rows?: FitListRow[];
   left_out: boolean;
 };
 

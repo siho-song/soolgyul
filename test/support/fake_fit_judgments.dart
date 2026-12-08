@@ -137,10 +137,11 @@ class FakeFitJudgments implements FitJudgments {
     if (failWrite) throw const FitListException();
     final asked = await _judge(found);
     final list = _lists[judgmentId] ?? <CatalogDrink>[];
+    // Every drink found is kept, as the server keeps it; one with no face
+    // is also noted as left out.
     for (final drink in found) {
-      if (asked.verdictFor(drink.id)?.shown ?? false) {
-        if (!list.any((held) => held.id == drink.id)) list.add(drink);
-      } else {
+      if (!list.any((held) => held.id == drink.id)) list.add(drink);
+      if (!(asked.verdictFor(drink.id)?.shown ?? false)) {
         _leftOut[judgmentId] = true;
       }
     }
@@ -177,21 +178,35 @@ class FakeFitJudgments implements FitJudgments {
     List<CatalogDrink> held,
     TasteFitResponse fit,
   ) {
-    final rows = <(int, FitListRowView)>[
+    final found = <(int, FitListRowView)>[
       for (final (place, drink) in held.indexed)
-        if (fit.verdictFor(drink.id) case final verdict? when verdict.shown)
+        if (fit.verdictFor(drink.id) case final verdict?)
           (place, FitListRowView(drink: drink, verdict: verdict)),
     ];
-    rows.sort((a, b) {
-      final byRank = a.$2.verdict.rank.compareTo(b.$2.verdict.rank);
-      return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
-    });
+    List<FitListRowView> ranked(Iterable<(int, FitListRowView)> rows) {
+      final sorted = rows.toList()
+        ..sort((a, b) {
+          final byRank = a.$2.verdict.rank.compareTo(b.$2.verdict.rank);
+          return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+        });
+      return <FitListRowView>[for (final (_, row) in sorted) row];
+    }
+
     return FitListView(
       judgmentId: judgmentId,
       revision: _revisions[judgmentId] ?? 0,
       hasCards: fit.hasCards,
       noCardsNote: fit.noCardsNote,
-      rows: <FitListRowView>[for (final (_, row) in rows) row],
+      rows: ranked(found.where((row) => row.$2.verdict.shown)),
+      guessRows: ranked(
+        found.where(
+          (row) => !row.$2.verdict.shown && (row.$2.verdict.guessed ?? false),
+        ),
+      ),
+      unjudgedRows: <FitListRowView>[
+        for (final (_, row) in found)
+          if (!row.verdict.shown && !(row.verdict.guessed ?? false)) row,
+      ],
       leftOut: _leftOut[judgmentId] ?? false,
     );
   }

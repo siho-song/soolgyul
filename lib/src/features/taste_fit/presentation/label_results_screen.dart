@@ -94,8 +94,7 @@ class LabelResultsScreen extends StatelessWidget {
   /// The finds under three tabs: [rows] under 확인, [guessRows] (guessed from
   /// records of other kinds, in the order of their faces) under 추측 and
   /// [unjudgedRows] (no verdict and no guess) under 미확인. Without it the
-  /// page lists [rows] alone, as the scan flows still ask: their lists do
-  /// not carry the other two yet.
+  /// page lists [rows] alone.
   final bool tabbed;
   final List<FitListRowView> guessRows;
   final List<FitListRowView> unjudgedRows;
