@@ -155,6 +155,12 @@ function apiOver(db: PGlite) {
       );
       return json(stale.rows.map((row) => row.name));
     }
+    if (path.endsWith("/rpc/soolgyul_due_label_read_photos")) {
+      const due = await db.query(
+        "select * from public.soolgyul_due_label_read_photos()",
+      );
+      return json(due.rows);
+    }
     if (path.endsWith("/storage/v1/object/soolgyul-private")) {
       await db.query(
         "delete from storage.objects where bucket_id = 'soolgyul-private' and name = any($1)",
@@ -196,7 +202,7 @@ Deno.test("the scheduled job closes the old inquiry and clears the photos nobody
     if (
       first.status !== 200 ||
       report !==
-        '{"completed":0,"failed":0,"inquiries":{"closed":1,"failed":0,"stale_uploads":1}}'
+        '{"completed":0,"failed":0,"inquiries":{"closed":1,"failed":0,"stale_uploads":1},"label_reads":{"removed":0,"failed":0}}'
     ) {
       throw new Error(`first run: ${first.status} ${report}`);
     }
