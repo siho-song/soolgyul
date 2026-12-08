@@ -34,7 +34,7 @@
 | `editorial_article_media_assets` | 게시글 소유 사진 | `sort_order`가 갤러리 순서이고 맨 앞 사진이 표지, Storage 경로 |
 | `editorial_article_interests` | 게시글이 다루는 관심 주종 | `(article_id, interest_key)` PK, `alcohol_categories.interest_key` FK. 줄이 없는 글은 특정 주종과 무관한 글 |
 | `site_posts` | soolgyul.com 공지사항·자주 묻는 질문 글(관리자 웹에서 작성) | `kind` notice/faq, 제목·줄바꿈 있는 본문, FAQ 순서 `sort_order`, draft/published/withdrawn. 발행본은 소개 사이트가 publishable key로 읽는다. 관리자 웹은 `soolgyul_admin_*_site_post*` RPC로만 쓰며 editor는 초안만 쓰고 admin이 발행·삭제 |
-| `app_gates` | 플랫폼별(ios·android·web) 앱 출입 조건 | 이 버전 미만이면 업데이트 안내(`minimum_version`), 값이 있으면 점검 안내(`maintenance_message`). 지금 앱은 판정 RPC의 답만 받고, 스토어의 1.0 앱만 table을 직접 읽는다. 바꾸는 것은 SQL로만 |
+| `app_gates` | 플랫폼별(ios·android·web) 앱 출입 조건 | 이 버전 미만이면 업데이트 안내(`minimum_version`), 값이 있으면 점검 안내(`maintenance_message`). 지금 앱은 판정 RPC의 답만 받고, 스토어의 1.0 앱만 table을 직접 읽는다. ios·android의 `minimum_version`은 매시간 작업이 스토어에 나가 있는 버전으로 올린다(내리지 않음). 그 밖에 바꾸는 것은 SQL로만 |
 | `alcohol_categories` | primary 주종 정본 | 활성 row는 public read, service-managed write. `interest_key`는 그 주종을 사용자 관심 주종으로 내보이는 unique 키이며 모든 주종이 가진다 |
 | `producers` | 생산자(와이너리·증류소·양조장·브랜드) | `producer_key` unique, 한글·영문 이름, 라벨에 찍힌 원어 이름 `name_native`(사케는 일본어), 다른 브랜드 이름 `other_names`, 이름들을 접은 검색 generated column |
 | `producer_styles` | 생산자의 하우스 스타일(주종별 한 줄) | 카드에 쓰는 이름, 맛 단계·향·소개 등 사전 생산자 항목을 `style`에 담고, 조사한 날 `researched_at`(못 찾은 것과 안 본 것을 가른다). `making`은 생산자가 그 주종의 모든 병(`all`) 또는 한 종류의 모든 병을 만드는 방식(사전 양조 키와 비율·기간)이며, 병이 같은 묶음(숙성 용기, 오크 종류 등)의 양조를 밝히지 않았으면 병을 읽을 때 물려받는다. 생산자 행은 스타일이 있으면 지워지지 않는다. service-only이고 카드·궁합 함수가 병과 함께 읽는다. `producer_style_spreads` view는 주종·축마다 높음·낮음 생산자 수를 센다 |

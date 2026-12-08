@@ -17,6 +17,9 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_get_suggested_drinks",
     // The night's count of the catalog: open only with the job's secret.
     "soolgyul_kind_spreads_bottles",
+    // The hourly job that raises the minimum to the stores' version: open
+    // only with the job's secret.
+    "soolgyul_raise_app_minimum",
     "soolgyul_record_discovery_event",
     // PostgREST's check before every request, run as the caller.
     "soolgyul_refuse_sessions_before_deletion",
