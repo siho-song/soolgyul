@@ -59,6 +59,9 @@ class _NoteSheet extends StatelessWidget {
     ]),
     builder: (context, _) => SingleChildScrollView(
       key: const ValueKey<String>('taste-card-note-scroll'),
+      // On every platform the tab's controller, which the screen scrolls to
+      // the top once edit mode ends.
+      primary: true,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
@@ -218,20 +221,6 @@ class _NoteSheet extends StatelessWidget {
     ];
   }
 }
-
-/// The owner's memo under what a section holds, only read.
-List<Widget> _noteMemoPart({
-  required String section,
-  required String memo,
-  String label = '메모',
-}) => <Widget>[
-  const SizedBox(height: AppSpacing.s14),
-  _NoteMemoRow(
-    key: ValueKey<String>('taste-card-note-memo-$section'),
-    label: label,
-    memo: memo,
-  ),
-];
 
 /// One row of the senses section: its name and what the reader answered.
 /// A [wide] row, in edit mode, puts its name over the questionnaire's own

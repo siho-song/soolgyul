@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../widgets/app_icon.dart';
+import '../../../../navigation/app_route.dart';
+import '../../../../navigation/saved_list_link.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../widgets/app_top_bar.dart';
 import '../../data/saved_drinks_gateway.dart';
@@ -89,9 +91,17 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
     ScaffoldMessengerState? messenger,
     String line, {
     bool success = false,
+    VoidCallback? onOpen,
   }) => messenger
     ?..hideCurrentSnackBar()
-    ..showSnackBar(appSnackBar(line, success: success));
+    ..showSnackBar(
+      appSnackBar(
+        line,
+        success: success,
+        actionLabel: onOpen == null ? null : savedListOpenLabel,
+        onAction: onOpen,
+      ),
+    );
 
   Future<void> _toggle() async {
     if (_busy || _saved == null) return;
@@ -99,6 +109,7 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
     final next = !_saved!;
     // The page may be left before the answer comes; it is told all the same.
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final open = openSavedListFrom(context, AppRoute.savedDrinks);
     setState(() => _busy = true);
     try {
       if (next) {
@@ -112,8 +123,13 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
       if (shown || !mounted) {
         _tell(
           messenger,
-          next ? '저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.' : '저장한 술에서 뺐어요.',
+          next
+              ? (open == null
+                    ? '저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.'
+                    : '저장한 술에 담았어요. 바로 확인해 볼까요?')
+              : '저장한 술에서 뺐어요.',
           success: true,
+          onOpen: next ? open : null,
         );
       }
     } catch (error) {
