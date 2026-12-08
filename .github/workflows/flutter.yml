@@ -1,11 +1,13 @@
 name: Flutter
 
+# Runs by itself only on the release PR (dev → main), the last step before
+# production, which ships from main. Any other branch is checked by hand
+# from the Actions tab or `gh workflow run flutter.yml --ref <branch>`.
 on:
   pull_request:
-  push:
     branches:
       - main
-      - dev
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -2,10 +2,11 @@
 # PostToolUse hook for Bash (Claude Code). Reads the tool call as JSON on stdin.
 # After a `gh pr merge` command it tidies what merged work leaves behind:
 # every local branch that is the head of a PR already merged into dev (same
-# name, same tip commit) loses its worktree and then the branch itself.
-# A worktree with uncommitted or untracked files is left alone and reported,
-# and main, master and dev are never touched. The remote branch is GitHub's
-# to delete (the repository deletes head branches on merge).
+# name, same tip commit) loses its worktree and then the branch itself, and
+# every such branch on origin is deleted there too. GitHub's own
+# delete-on-merge is off, because it would delete dev when the release PR
+# (dev → main) is merged. A worktree with uncommitted or untracked files is
+# left alone and reported, and main, master and dev are never touched.
 # What was removed, what was left, and the worktrees that have no branch go
 # back to the agent as context. Any other command passes "{}".
 set -euo pipefail
@@ -101,6 +102,21 @@ for line in branches.splitlines():
         removed.append(f"branch {name} (PR #{number})")
 
 git("worktree", "prune")
+
+# Remote branches of merged PRs, also those merged on github.com, but only
+# while their tip is still the merged commit (nothing pushed since).
+remote_heads = run(["git", "ls-remote", "--heads", "origin"], timeout=30).stdout
+for line in remote_heads.splitlines():
+    tip, _, ref = line.partition("\t")
+    name = ref[len("refs/heads/"):]
+    number = merged_heads.get((name, tip))
+    if number is None or name in PROTECTED_BRANCHES:
+        continue
+    if run(["git", "push", "origin", "--delete", name], timeout=30).returncode == 0:
+        removed.append(f"remote branch {name} (PR #{number})")
+    else:
+        left.append(f"remote branch {name} (PR #{number}): could not be deleted")
+
 run(["git", "fetch", "origin", "--prune", "--quiet"], timeout=30)
 
 no_branch = [t["path"] for t in worktrees()[1:] if t["branch"] is None]
