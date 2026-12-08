@@ -210,31 +210,3 @@ class _NoteRemark extends StatelessWidget {
     ),
   );
 }
-
-/// A memo under a line, only read: its name, then the owner's words
-/// (총평 : 첫 싱글 몰트로 좋았다).
-class _NoteMemoRow extends StatelessWidget {
-  const _NoteMemoRow({required this.label, required this.memo, super.key});
-
-  final String label;
-  final String memo;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: _TasteCardColors.ticketLine)),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm),
-      child: Text.rich(
-        TextSpan(
-          children: <InlineSpan>[
-            TextSpan(text: '$label : ', style: _NoteText.muted),
-            TextSpan(text: memo),
-          ],
-        ),
-        style: _NoteText.value,
-      ),
-    ),
-  );
-}

@@ -371,6 +371,38 @@ void main() {
     await expectOpen();
   });
 
+  testWidgets('edit mode left by 완료 or back reads the note from its top', (
+    tester,
+  ) async {
+    final opener = await _open(tester, notes: _Notes(_filled));
+    // A phone's height, so the form runs past the screen.
+    tester.view.physicalSize = const Size(402, 874);
+    await tester.pumpAndSettle();
+    final scroll = find.byKey(const ValueKey('taste-card-note-scroll'));
+    ScrollPosition position() => tester
+        .state<ScrollableState>(
+          find.descendant(of: scroll, matching: find.byType(Scrollable)).first,
+        )
+        .position;
+
+    Future<void> editDownThePage() async {
+      await _edit(tester, opener);
+      position().jumpTo(200);
+      await tester.pumpAndSettle();
+      expect(position().pixels, 200);
+    }
+
+    await editDownThePage();
+    expect(await opener.done(), isTrue);
+    await tester.pumpAndSettle();
+    expect(position().pixels, 0);
+
+    await editDownThePage();
+    await opener.back();
+    await tester.pumpAndSettle();
+    expect(position().pixels, 0);
+  });
+
   testWidgets('a card just made offers its form once, on the first visit '
       'to the note; 나중에 leaves it read', (tester) async {
     final opener = await _open(tester, notes: _Notes(), justMade: true);
@@ -830,9 +862,14 @@ void main() {
     expect(top(names.last), greaterThan(top(names.first)));
   });
 
-  testWidgets('no rating, no stars when read', (tester) async {
+  testWidgets('no rating, unmarked stars when read', (tester) async {
     await _open(tester, notes: _Notes());
-    expect(find.byKey(const ValueKey('taste-card-note-rating')), findsNothing);
+    final stars = find.byKey(const ValueKey('taste-card-note-rating'));
+    expect(stars, findsOneWidget);
+    expect(
+      find.descendant(of: stars, matching: findAppIcon(AppIconAsset.starFill)),
+      findsNothing,
+    );
   });
 
   testWidgets('in edit mode the rating is a number box: 3.50 is kept as '
@@ -970,7 +1007,13 @@ void main() {
       'year box, and the year is kept and read back', (tester) async {
     final notes = _Notes();
     final opener = await _open(tester, notes: notes);
-    expect(find.byKey(const ValueKey('taste-card-note-vintage')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('taste-card-note-vintage')),
+        matching: find.text('NV'),
+      ),
+      findsOneWidget,
+    );
     await _edit(tester, opener);
     final yearBox = find.byKey(const ValueKey('taste-card-note-vintage-year'));
     expect(yearBox, findsNothing);
@@ -1008,7 +1051,13 @@ void main() {
     await tester.runAsync(() => opener.done());
     await tester.pumpAndSettle();
     expect(notes.saves.single, {'vintage_year': null});
-    expect(find.byKey(const ValueKey('taste-card-note-vintage')), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('taste-card-note-vintage')),
+        matching: find.text('NV'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a year that cannot be one stops 완료', (tester) async {

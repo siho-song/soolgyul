@@ -391,20 +391,29 @@ class _Box {
   }
 }
 
-/// 기본 정보's form in edit mode: 평점 | 구매 날짜, 가격(원) | 구매처, then
-/// across the line 재음용 의사, 음용 방식, 누구와 어디서, 페어링 and 총평. The day is
+/// Where a part of 기본 정보's form stands, as the note is read: at the top,
+/// beside the bottle's facts, or under them.
+enum _NoteFormPart { top, bottle, rest }
+
+/// A part of 기본 정보's form in edit mode, in the places the note reads
+/// them: at the top 평점 | 재음용 의사, 구매 가격(원) | 구매처 and 총평; beside
+/// the bottle's facts a wine's 빈티지; under them 구매 날짜 | 음용 방식,
+/// 누구와 어디서 and 페어링. The day is
 /// typed as digits (20200105 or 200105, an impossible month or day not let
 /// in) and written out as 2020.01.05 once the box is left; the price
 /// shows its commas as it is typed. 음용 방식 and 재음용 의사 open their
 /// choices.
 class _NoteEditForm extends StatelessWidget {
   const _NoteEditForm({
+    required this.part,
     required this.draft,
     required this.serving,
     required this.revisit,
     required this.isWine,
+    super.key,
   });
 
+  final _NoteFormPart part;
   final _NoteDraft draft;
 
   /// A wine's note starts with its 빈티지.
@@ -585,11 +594,46 @@ class _NoteEditForm extends StatelessWidget {
               },
       );
       const gap = SizedBox(height: AppSpacing.md);
-      return Column(
-        key: const ValueKey<String>('taste-card-note-form'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (isWine) ...<Widget>[
+      final children = switch (part) {
+        _NoteFormPart.top => <Widget>[
+          pair(
+            _text(
+              _DraftBox.rating,
+              '평점',
+              '3.5',
+              keyboard: const TextInputType.numberWithOptions(decimal: true),
+              maxLength: 4,
+            ),
+            revisitBox,
+          ),
+          gap,
+          pair(
+            _text(
+              _DraftBox.price,
+              '구매 가격(원)',
+              '50,000',
+              keyboard: TextInputType.number,
+              formatters: const <TextInputFormatter>[_WonFormatter()],
+              maxLength: 10,
+            ),
+            _text(
+              _DraftBox.place,
+              '구매처',
+              '와인샵',
+              maxLength: TastingNote.purchasePlaceMaxLength,
+            ),
+          ),
+          gap,
+          _text(
+            _DraftBox.overall,
+            '총평',
+            '이 술을 한 줄로 남겨 보세요',
+            maxLength: TastingNote.memoMaxLength,
+            maxLines: 5,
+          ),
+        ],
+        _NoteFormPart.bottle => <Widget>[
+          if (isWine)
             _NoteFormField(
               key: draft.box(_DraftBox.vintage).key,
               label: '빈티지',
@@ -604,16 +648,9 @@ class _NoteEditForm extends StatelessWidget {
                 ),
               ),
             ),
-            gap,
-          ],
+        ],
+        _NoteFormPart.rest => <Widget>[
           pair(
-            _text(
-              _DraftBox.rating,
-              '평점',
-              '3.5',
-              keyboard: const TextInputType.numberWithOptions(decimal: true),
-              maxLength: 4,
-            ),
             _text(
               _DraftBox.purchasedOn,
               '구매 날짜',
@@ -622,28 +659,9 @@ class _NoteEditForm extends StatelessWidget {
               formatters: const <TextInputFormatter>[_DayFormatter()],
               maxLength: 10,
             ),
+            servingBox,
           ),
           gap,
-          pair(
-            _text(
-              _DraftBox.price,
-              '가격(원)',
-              '50,000',
-              keyboard: TextInputType.number,
-              formatters: const <TextInputFormatter>[_WonFormatter()],
-              maxLength: 10,
-            ),
-            _text(
-              _DraftBox.place,
-              '구매처',
-              '와인샵',
-              maxLength: TastingNote.purchasePlaceMaxLength,
-            ),
-          ),
-          gap,
-          revisitBox,
-          gap,
-          if (servingBox != null) ...<Widget>[servingBox, gap],
           _text(
             _DraftBox.companionPlace,
             '누구와 어디서',
@@ -657,15 +675,11 @@ class _NoteEditForm extends StatelessWidget {
             '스테이크, 치즈',
             maxLength: TastingNote.pairingMaxLength,
           ),
-          gap,
-          _text(
-            _DraftBox.overall,
-            '총평',
-            '이 술을 한 줄로 남겨 보세요',
-            maxLength: TastingNote.memoMaxLength,
-            maxLines: 5,
-          ),
         ],
+      };
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
       );
     },
   );
@@ -762,7 +776,7 @@ class _NoteStars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '평점 ${wordOf(rating)}점',
+    label: rating == 0 ? '평점 없음' : '평점 ${wordOf(rating)}점',
     child: Row(
       key: const ValueKey<String>('taste-card-note-rating'),
       mainAxisSize: MainAxisSize.min,

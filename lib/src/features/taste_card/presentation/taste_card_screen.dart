@@ -416,6 +416,25 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     opener.endEditing();
   }
 
+  /// Edit mode left, the note is read again from its top: the form's place
+  /// down the page says nothing about the note that reads in its stead.
+  void _noteToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // The note's page holds the route's controller while it is on screen.
+      final controller = mounted
+          ? PrimaryScrollController.maybeOf(context)
+          : null;
+      if (controller == null || !controller.hasClients) return;
+      unawaited(
+        controller.animateTo(
+          0,
+          duration: AppDurations.standard,
+          curve: Curves.easeOut,
+        ),
+      );
+    });
+  }
+
   /// The first visit to the note of a card just made offers its form.
   Future<void> _offerForm() async {
     if (_offered || !widget.offerNoteForm || _draft != null) return;
@@ -438,6 +457,7 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
         _draft!.dispose();
         _draft = null;
       });
+      _noteToTop();
     }
     final slot = opener?.take();
     if (slot == null) return;
