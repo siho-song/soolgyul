@@ -235,8 +235,7 @@ void main() {
     );
 
     expect(find.byType(LabelResultsScreen), findsOneWidget);
-    expect(find.text(labelResultsRankTitle), findsOneWidget);
-    expect(find.text(labelResultsRankNote), findsOneWidget);
+    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
     expect(_listed, findsNWidgets(2));
     expect(
       _top(tester, _kubota.displayName),
@@ -297,7 +296,7 @@ void main() {
       list: PhotoList.menu,
       catalog: catalog,
     );
-    expect(find.text(labelResultsRankNote), findsOneWidget);
+    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
     expect(_listed, findsNWidgets(2));
     expect(find.text(photoDrinksMoreLabel), findsNothing);
 

@@ -114,6 +114,9 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
   @override
   Widget build(BuildContext context) => LabelResultsScreen(
     rows: _list?.rows ?? const <FitListRowView>[],
+    guessRows: _list?.guessRows ?? const <FitListRowView>[],
+    unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
+    tabbed: true,
     leftOut: _list?.leftOut ?? false,
     checking: _list == null && _failure == null ? 1 : 0,
     closeAsBack: true,

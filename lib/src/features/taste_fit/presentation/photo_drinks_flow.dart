@@ -565,7 +565,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       builder: (context) => AppDialogBody(
         title: photoDrinksLeaveTitle,
         // Only a list kept on 최근 스캔한 술 can be seen there again.
-        body: (_list?.rows.isNotEmpty ?? false) ? photoDrinksLeaveBody : null,
+        body: (_list?.all.isNotEmpty ?? false) ? photoDrinksLeaveBody : null,
         actions: <Widget>[
           AppButton(
             label: labelResultsStayLabel,
@@ -645,6 +645,9 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
             )
           : LabelResultsScreen(
               rows: _list?.rows ?? const <FitListRowView>[],
+              guessRows: _list?.guessRows ?? const <FitListRowView>[],
+              unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
+              tabbed: true,
               leftOut: _list?.leftOut ?? false,
               moreLabel: menu ? labelResultsMoreLabel : photoDrinksMoreLabel,
               moreIcon: menu ? AppIconAsset.camera : AppIconAsset.photoUpload,

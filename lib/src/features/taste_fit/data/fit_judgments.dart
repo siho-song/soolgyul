@@ -108,7 +108,8 @@ class FitListRowView {
 }
 
 /// A judgment's list as the server shows it: the drinks with a face, best
-/// fit first, and whether drinks were found that it leaves out.
+/// fit first; those guessed from other kinds; those neither judged nor
+/// guessed; and whether drinks were found that [rows] leave out.
 class FitListView {
   const FitListView({
     required this.judgmentId,
@@ -117,6 +118,8 @@ class FitListView {
     required this.noCardsNote,
     required this.rows,
     required this.leftOut,
+    this.guessRows = const <FitListRowView>[],
+    this.unjudgedRows = const <FitListRowView>[],
   });
 
   /// The contract's list, each drink as the app shows it by [drinkOf].
@@ -128,12 +131,19 @@ class FitListView {
     revision: list.revision,
     hasCards: list.hasCards,
     noCardsNote: list.noCardsNote,
-    rows: List<FitListRowView>.unmodifiable(<FitListRowView>[
-      for (final row in list.rows)
-        FitListRowView(drink: drinkOf(row.drink), verdict: row.verdict),
-    ]),
+    rows: _views(list.rows, drinkOf),
+    guessRows: _views(list.guessRows ?? const <FitListRow>[], drinkOf),
+    unjudgedRows: _views(list.unjudgedRows ?? const <FitListRow>[], drinkOf),
     leftOut: list.leftOut,
   );
+
+  static List<FitListRowView> _views(
+    List<FitListRow> rows,
+    CatalogDrink Function(Drink drink) drinkOf,
+  ) => List<FitListRowView>.unmodifiable(<FitListRowView>[
+    for (final row in rows)
+      FitListRowView(drink: drinkOf(row.drink), verdict: row.verdict),
+  ]);
 
   final String judgmentId;
 
@@ -146,10 +156,24 @@ class FitListView {
   final String? noCardsNote;
   final List<FitListRowView> rows;
 
-  /// Drinks were found that the list does not show.
+  /// Guessed from the member's records of other kinds; empty from a server
+  /// older than these lists.
+  final List<FitListRowView> guessRows;
+
+  /// Neither judged nor guessed.
+  final List<FitListRowView> unjudgedRows;
+
+  /// Drinks were found that [rows] do not show.
   final bool leftOut;
 
-  bool holds(String drinkId) => rows.any((row) => row.drink.id == drinkId);
+  /// Every drink of the list, of the three groups.
+  List<FitListRowView> get all => <FitListRowView>[
+    ...rows,
+    ...guessRows,
+    ...unjudgedRows,
+  ];
+
+  bool holds(String drinkId) => all.any((row) => row.drink.id == drinkId);
 
   /// The newer of this and [other].
   FitListView newer(FitListView? other) =>
