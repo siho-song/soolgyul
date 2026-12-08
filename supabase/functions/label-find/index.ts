@@ -1,8 +1,10 @@
 // The contract's findLabelDrinks: the drink a photo of a bottle shows, from
 // the lines the phone read off it, and checked against the bottle's photo
-// when the phone sent it. The photo goes to the model and is kept nowhere;
-// the numbers the phone's picture model read it into are compared with the
-// catalog's and kept nowhere either.
+// when the phone sent it. The photo goes to the model. It is kept only for a
+// bottle no one is sure of: the model then reads the label, and the reading
+// is kept with the photo for the drink to be added (label_read), published
+// at once as a temporary drink when the reading settles one. The numbers
+// the phone's picture model read it into are kept nowhere.
 // At /list (addLabelToFitList) the drink it surely shows is added to the
 // member's camera list, which is answered whole.
 import {
@@ -38,7 +40,9 @@ import type { LabelCatalog } from "../_shared/label_find/line_search.ts";
 import {
   labelCatalogFromEnv,
   photoCheckFromEnv,
+  unfoundLabelFromEnv,
 } from "../_shared/label_find/live.ts";
+import type { UnfoundLabel } from "../_shared/label_read/service.ts";
 import {
   LABEL_REQUEST_MAX_BODY_BYTES,
   labelFindRequestFrom,
@@ -80,6 +84,7 @@ export async function handleLabelFindRequest(
   resolveAuth: (request: Request) => Promise<TasteCardAuthContext | null> =
     resolveCallerBySignature,
   fitList?: FitListParts,
+  unfound?: UnfoundLabel | null,
 ): Promise<Response> {
   const early = answerBeforeWork(request, ["POST"]);
   if (early !== null) return early;
@@ -101,6 +106,7 @@ export async function handleLabelFindRequest(
         ? photoCheckFromEnv()
         : check,
       asked,
+      unfound === undefined ? unfoundLabelFromEnv() : unfound,
     );
     console.log(JSON.stringify({
       event: "label_find",

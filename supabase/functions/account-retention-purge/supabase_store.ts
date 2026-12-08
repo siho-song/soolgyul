@@ -1,12 +1,17 @@
 import { RETENTION_DAYS, type WithdrawalPurgeStore } from "./finalize.ts";
 import type { InquiryRetentionStore } from "./inquiries.ts";
+import type { LabelReadRetentionStore } from "./label_reads.ts";
 import { serviceRoleHeaders } from "../_shared/supabase.ts";
 
 // A member's inquiry photo: <user id>/inquiries/<inquiry id>/<file>.
 const INQUIRY_UPLOAD = /^[0-9a-f-]{36}\/inquiries\/[0-9a-f-]{36}\/[^/]+$/;
+const LABEL_READ_PHOTO = /^label-reads\/[0-9a-f-]{36}\.jpg$/;
 
 export class SupabaseWithdrawalPurgeStore
-  implements WithdrawalPurgeStore, InquiryRetentionStore {
+  implements
+    WithdrawalPurgeStore,
+    InquiryRetentionStore,
+    LabelReadRetentionStore {
   constructor(
     private url: string,
     private key: string,
@@ -155,6 +160,29 @@ export class SupabaseWithdrawalPurgeStore
   async closeInquiry(id: string) {
     await this.call("/rest/v1/rpc/soolgyul_close_support_inquiry", "POST", {
       target_inquiry_id: id,
+    });
+  }
+  async listDueLabelReadPhotos() {
+    const rows = await this.call(
+      "/rest/v1/rpc/soolgyul_due_label_read_photos",
+      "POST",
+      {},
+    );
+    if (!Array.isArray(rows)) throw new Error("invalid_due_label_reads");
+    return rows as { id: string; photo_path: string }[];
+  }
+  // Only label reading photos, as for inquiry photos above.
+  async deleteLabelReadPhotos(paths: string[]) {
+    if (!paths.every((path) => LABEL_READ_PHOTO.test(path))) {
+      throw new Error("invalid_storage_path");
+    }
+    await this.call("/storage/v1/object/soolgyul-private", "DELETE", {
+      prefixes: paths,
+    });
+  }
+  async forgetLabelReadPhoto(id: string) {
+    await this.call("/rest/v1/rpc/soolgyul_forget_label_read_photo", "POST", {
+      p_id: id,
     });
   }
 }

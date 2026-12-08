@@ -183,64 +183,75 @@ export class AnthropicLabelJudge implements LabelJudge {
     return { same: answer.same === true && answer.sure === true, usage };
   }
 
-  /** One question, answered as the JSON object [form] describes. */
-  private async ask(
+  private ask(
     instruction: string,
     form: Record<string, unknown>,
     content: Anthropic.ContentBlockParam[],
-  ): Promise<{ answer: Record<string, unknown>; usage: JudgeUsage }> {
-    let message: Anthropic.Message;
-    try {
-      message = await this.client.messages.create({
-        model: MODEL,
-        max_tokens: 3000,
-        // The instruction is the same on every call and most of what a call
-        // sends. Stored, it is billed at a tenth for the calls that come
-        // within five minutes of the one before.
-        system: [{
-          type: "text",
-          text: instruction,
-          cache_control: { type: "ephemeral" },
-        }],
-        output_config: {
-          // Both questions need the label compared word by word: at low
-          // effort the catalog photo was called the same product without
-          // that, for a sibling and for a back label too.
-          effort: "medium",
-          format: { type: "json_schema", schema: form },
-        },
-        messages: [{ role: "user", content }],
-      });
-    } catch (error) {
-      if (error instanceof Anthropic.APIError) {
-        throw new LabelJudgeUnavailable(`api_${error.status ?? "unreachable"}`);
-      }
-      throw error;
-    }
-    if (message.stop_reason !== "end_turn") {
-      throw new LabelJudgeUnavailable(`stopped_${message.stop_reason}`);
-    }
-    const written = message.content
-      .flatMap((block) => block.type === "text" ? [block.text] : [])
-      .join("");
-    let answer: unknown;
-    try {
-      answer = JSON.parse(written);
-    } catch {
-      throw new LabelJudgeUnavailable("answer_unreadable");
-    }
-    if (!answer || typeof answer !== "object" || Array.isArray(answer)) {
-      throw new LabelJudgeUnavailable("answer_unreadable");
-    }
-    return {
-      answer: answer as Record<string, unknown>,
-      usage: {
-        input_tokens: message.usage.input_tokens,
-        cache_creation_input_tokens:
-          message.usage.cache_creation_input_tokens ?? 0,
-        cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,
-        output_tokens: message.usage.output_tokens,
-      },
-    };
+  ) {
+    // Both questions need the label compared word by word: at low effort the
+    // catalog photo was called the same product without that, for a sibling
+    // and for a back label too.
+    return askForJson(this.client, instruction, form, content, "medium");
   }
+}
+
+/**
+ * One question to the model, answered as the JSON object [form] describes.
+ * The instruction is the same on every call and most of what a call sends:
+ * stored, it is billed at a tenth for calls within five minutes of the last.
+ */
+export async function askForJson(
+  client: Anthropic,
+  instruction: string,
+  form: Record<string, unknown>,
+  content: Anthropic.ContentBlockParam[],
+  effort: "low" | "medium",
+): Promise<{ answer: Record<string, unknown>; usage: JudgeUsage }> {
+  let message: Anthropic.Message;
+  try {
+    message = await client.messages.create({
+      model: MODEL,
+      max_tokens: 3000,
+      system: [{
+        type: "text",
+        text: instruction,
+        cache_control: { type: "ephemeral" },
+      }],
+      output_config: {
+        effort,
+        format: { type: "json_schema", schema: form },
+      },
+      messages: [{ role: "user", content }],
+    });
+  } catch (error) {
+    if (error instanceof Anthropic.APIError) {
+      throw new LabelJudgeUnavailable(`api_${error.status ?? "unreachable"}`);
+    }
+    throw error;
+  }
+  if (message.stop_reason !== "end_turn") {
+    throw new LabelJudgeUnavailable(`stopped_${message.stop_reason}`);
+  }
+  const written = message.content
+    .flatMap((block) => block.type === "text" ? [block.text] : [])
+    .join("");
+  let answer: unknown;
+  try {
+    answer = JSON.parse(written);
+  } catch {
+    throw new LabelJudgeUnavailable("answer_unreadable");
+  }
+  if (!answer || typeof answer !== "object" || Array.isArray(answer)) {
+    throw new LabelJudgeUnavailable("answer_unreadable");
+  }
+  return {
+    answer: answer as Record<string, unknown>,
+    usage: {
+      input_tokens: message.usage.input_tokens,
+      cache_creation_input_tokens: message.usage.cache_creation_input_tokens ??
+        0,
+      cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,
+      output_tokens: message.usage.output_tokens,
+    },
+  };
 }

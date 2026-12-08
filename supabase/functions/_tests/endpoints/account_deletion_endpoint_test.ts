@@ -383,6 +383,9 @@ Deno.test("retention worker purges each due account and counts what failed", asy
     if (path.includes("/rpc/soolgyul_stale_inquiry_uploads")) {
       return response([]);
     }
+    if (path.includes("/rpc/soolgyul_due_label_read_photos")) {
+      return response([]);
+    }
     // Both accounts were cleared before; only their Auth users remain.
     return response([{
       account_status: "scheduled_deletion",
@@ -401,7 +404,7 @@ Deno.test("retention worker purges each due account and counts what failed", asy
   assert(result.status === 503);
   assert(
     JSON.stringify(await result.json()) ===
-      '{"completed":1,"failed":1,"inquiries":{"closed":0,"failed":0,"stale_uploads":0}}',
+      '{"completed":1,"failed":1,"inquiries":{"closed":0,"failed":0,"stale_uploads":0},"label_reads":{"removed":0,"failed":0}}',
   );
   assert(deletedAuth.join() === "gone,stuck");
   assert(tried.join() === "gone,stuck");
@@ -426,6 +429,9 @@ Deno.test("retention worker removes an old inquiry's photos before closing it, a
     if (path.includes("/rpc/soolgyul_stale_inquiry_uploads")) {
       return response([left]);
     }
+    if (path.includes("/rpc/soolgyul_due_label_read_photos")) {
+      return response([]);
+    }
     if (path.includes("/storage/v1/object/soolgyul-private")) {
       assert(init?.method === "DELETE");
       steps.push("files:" + body.prefixes.join());
@@ -449,7 +455,7 @@ Deno.test("retention worker removes an old inquiry's photos before closing it, a
   assert(result.status === 503);
   assert(
     JSON.stringify(await result.json()) ===
-      '{"completed":0,"failed":0,"inquiries":{"closed":1,"failed":1,"stale_uploads":1}}',
+      '{"completed":0,"failed":0,"inquiries":{"closed":1,"failed":1,"stale_uploads":1},"label_reads":{"removed":0,"failed":0}}',
   );
   assert(
     steps.join(" ") ===
