@@ -85,6 +85,8 @@ android {
     }
 }
 
+val pictureModelFile = file("src/main/assets/photo_model/siglip2-base-patch16-224.onnx")
+
 // Fail release packaging early instead of producing an unsigned or mis-configured build;
 // debug builds are unaffected.
 tasks.configureEach {
@@ -98,6 +100,12 @@ tasks.configureEach {
             if (kakaoNativeAppScheme.isEmpty()) {
                 throw GradleException(
                     "KAKAO_NATIVE_APP_SCHEME is missing: build with --dart-define-from-file=config/env/production.env.",
+                )
+            }
+            // Missing, or only a Git LFS pointer in a checkout without git-lfs.
+            if (pictureModelFile.length() < 1_000_000) {
+                throw GradleException(
+                    "The picture model is missing from src/main/assets/photo_model: run 'git lfs pull' and build again.",
                 )
             }
         }

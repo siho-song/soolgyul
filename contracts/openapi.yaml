@@ -519,7 +519,10 @@ paths:
       summary: >
         The drink a photo of a bottle shows, from the lines the phone read off
         it. With the bottle's photo the server also has a model check its
-        answer against the label; the photo is kept nowhere.
+        answer against the label. A bottle no one is sure of has its label
+        read by the model, and the photo is kept with the reading (no
+        account) for the drink to be added; when the reading names the
+        drink surely, a temporary drink is made and answered as found.
       requestBody:
         required: true
         content:
@@ -554,7 +557,8 @@ paths:
         camera judgment, from the lines the phone read off it and the
         bottle's photo; the list as it stands after. The server finds the
         drink, has a model check it against the photo, and keeps it only
-        when it is sure; the photo is kept nowhere.
+        when it is sure. A bottle no one is sure of is read as at
+        findLabelDrinks, its photo kept with the reading.
       requestBody:
         required: true
         content:
@@ -2166,7 +2170,8 @@ components:
       type: object
       description: >
         The drinks one camera, menu or album judgment found, as a list shows
-        them: only those with a face, best fit first.
+        them: those with a face best fit first, with the drinks guessed from
+        other kinds and those neither judged nor guessed kept apart.
       required: [judgment_id, revision, has_cards, no_cards_note, rows, left_out]
       additionalProperties: false
       properties:
@@ -2178,7 +2183,15 @@ components:
         has_cards: { type: boolean, description: Whether the member has a card to judge by. }
         no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
         rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
-        left_out: { type: boolean, description: Drinks were found that the list does not show, of a kind the member has not recorded. }
+        guess_rows:
+          type: array
+          description: The drinks guessed from the member's records of other kinds, in the order of their faces. A server older than these lists leaves both out.
+          items: { $ref: '#/components/schemas/FitListRow' }
+        unjudged_rows:
+          type: array
+          description: The drinks neither judged nor guessed, in the order found.
+          items: { $ref: '#/components/schemas/FitListRow' }
+        left_out: { type: boolean, description: Drinks were found that rows do not show, of a kind the member has not recorded. }
     DiscoveryEvent:
       description: What a reader did while looking for a drink.
       type: string

@@ -9,8 +9,12 @@ class AppColors {
   static const textTertiary = Color(0xFF6F645C);
   static const textWarmTertiary = Color(0xFF76665C);
 
-  /// Placeholder text in an empty field; lighter than [textTertiary].
-  static const textHint = Color(0xFF8C8178);
+  /// Placeholder text in an empty field: light, so it is not read as
+  /// something already written.
+  static const textHint = Color(0xFFB2A9A2);
+
+  /// The pencil lines of the home's drawings.
+  static const illustrationLine = Color(0xFF8C8178);
   static const textOnPrimary = Color(0xFFFFFFFF);
 
   static const borderSubtle = Color(0xFFE7E1DC);

@@ -468,7 +468,7 @@ class _PickCard extends StatelessWidget {
           // On the page paper, held by a line that reads at a glance.
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.card),
-            border: Border.all(color: AppColors.textHint),
+            border: Border.all(color: AppColors.illustrationLine),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

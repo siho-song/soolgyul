@@ -5,15 +5,17 @@ part of '../taste_card_screen.dart';
 // drinking as small cells two to a line, the owner's form, then 총평.
 
 /// The catalog photo when the drink has one, and beside it the drink, its
-/// name in its own language in grey, and the line the card's header writes
-/// (레드 와인 · 14% · 2026.11.15). Under a line, the bottle's other facts,
-/// how it was drunk and 재음용 의사; on a sheet only read, the price and
-/// where it was bought when written. Under another line, 총평.
+/// name in its own language in grey, the line the card's header writes
+/// (레드 와인 · 14% · 2026.11.15) and the owner's stars. On the owner's
+/// note only read, 재음용 의사, the price and where it was bought stand in
+/// one line under it, and every entry is drawn, a blank one as "-" and
+/// unmarked stars, so the owner sees what is left to write, and 총평 under
+/// them. Under a line, the bottle's other facts with the wine's 빈티지;
+/// under another, the rest of what the owner wrote: a name and its value on
+/// one line, two to a line where they fit, a long value across the line.
 ///
-/// On a sheet the owner writes on, the ways of drinking open their sheet,
-/// 재음용 의사 its question and 총평 its memo; under the cells a form takes
-/// when it was drunk and bought, with whom and where, the pairing, the
-/// price and where it was bought. The catalog's facts are not touched.
+/// On a sheet the owner writes on, the form's boxes stand where the note
+/// reads them (see [_NoteEditForm]); the catalog's facts are not touched.
 class _NoteHead extends StatelessWidget {
   const _NoteHead({
     required this.number,
@@ -44,31 +46,58 @@ class _NoteHead extends StatelessWidget {
   /// Larger than on the card: the sheet's head is about the bottle.
   static const _photoSize = 68.0;
 
-  /// What the owner wrote, as cells when the note is read; each only when
-  /// written.
+  /// What an entry the owner left blank shows.
+  static const blank = '-';
+
+  /// Whether the owner's own note is read, with what they wrote at hand:
+  /// then every entry is drawn, a blank one as [blank].
+  bool get _ownRead =>
+      draft == null && entries?.note != null && _readFailure == null;
+
+  /// 재음용 의사, the price and where it was bought, side by side under the
+  /// drink on the owner's note.
+  List<_NoteFactCell> _quickCells() {
+    final price = recordPrice?.price;
+    return <_NoteFactCell>[
+      _NoteFactCell(
+        key: const ValueKey<String>('taste-card-note-revisit'),
+        label: '재음용 의사',
+        value: _noteRevisitLabel(note) ?? blank,
+      ),
+      _NoteFactCell(
+        key: const ValueKey<String>('taste-card-note-price'),
+        label: '구매 가격',
+        value: switch (price?.amount) {
+          final won? => '${formatWon(won)}원',
+          null => blank,
+        },
+      ),
+      _NoteFactCell(
+        key: const ValueKey<String>('taste-card-note-place'),
+        label: '구매처',
+        value: price?.place ?? blank,
+      ),
+    ];
+  }
+
+  /// What else the owner wrote, as cells when the note is read; a blank
+  /// one as [blank].
   List<_NoteFactCell> _writtenCells() {
     final entries = this.entries;
     final written = entries?.note;
     if (entries == null || written == null) return const <_NoteFactCell>[];
-    _NoteFactCell? day(String field, DateTime? day, String label) =>
-        switch (day) {
-          final day? => _NoteFactCell(
-            key: ValueKey<String>('taste-card-note-$field'),
-            label: label,
-            value: dotDay(day),
-          ),
-          null => null,
-        };
-    _NoteFactCell? words(String field, String? text, String label) =>
-        switch (text) {
-          final text? => _NoteFactCell(
-            key: ValueKey<String>('taste-card-note-$field'),
-            label: label,
-            value: text,
-            wide: true,
-          ),
-          null => null,
-        };
+    _NoteFactCell day(String field, DateTime? day, String label) =>
+        _NoteFactCell(
+          key: ValueKey<String>('taste-card-note-$field'),
+          label: label,
+          value: day == null ? blank : dotDay(day),
+        );
+    _NoteFactCell words(String field, String? text, String label) =>
+        _NoteFactCell(
+          key: ValueKey<String>('taste-card-note-$field'),
+          label: label,
+          value: text ?? blank,
+        );
     final serving = note.serving;
     final ways = serving == null
         ? ''
@@ -76,30 +105,28 @@ class _NoteHead extends StatelessWidget {
             for (final option in serving.options)
               if (entries.servings.contains(option.key)) option.chosenLabel,
           ].join(' · ');
-    // As the form has them: two to a line, then the long ones across it.
     return <_NoteFactCell>[
-      if (product.isWine && written.vintageYear != null)
-        _NoteFactCell(
-          key: const ValueKey<String>('taste-card-note-vintage'),
-          label: '빈티지',
-          value: '${written.vintageYear}',
-        ),
-      ?day('purchased_on', written.purchasedOn, '구매 날짜'),
-      ?_revisitCell(),
-      if (recordPrice?.price?.amount case final won?)
-        _NoteFactCell(label: '가격', value: '${formatWon(won)}원'),
-      if (recordPrice?.price?.place case final place?)
-        _NoteFactCell(label: '구매처', value: place),
-      if (ways.isNotEmpty)
+      day('purchased_on', written.purchasedOn, '구매 날짜'),
+      if (serving != null)
         _NoteFactCell(
           key: const ValueKey<String>('taste-card-note-serving'),
-          label: serving!.label,
-          value: ways,
-          wide: true,
+          label: serving.label,
+          value: ways.isEmpty ? blank : ways,
         ),
-      ?words('companion_place', written.companionPlace, '누구와 어디서'),
-      ?words('pairing', written.pairing, '페어링'),
+      words('companion_place', written.companionPlace, '누구와 어디서'),
+      words('pairing', written.pairing, '페어링'),
     ];
+  }
+
+  /// The wine's 빈티지 the owner wrote, read beside the bottle's facts.
+  _NoteFactCell? _vintageCell() {
+    final written = entries?.note;
+    if (!product.isWine || written == null) return null;
+    return _NoteFactCell(
+      key: const ValueKey<String>('taste-card-note-vintage'),
+      label: '빈티지',
+      value: '${written.vintageYear ?? 'NV'}',
+    );
   }
 
   /// What the owner's own entries, price or 총평 failed to be read with;
@@ -141,18 +168,27 @@ class _NoteHead extends StatelessWidget {
     final line = _drinkFactsLine(product, recordedAt);
     final draft = this.draft;
     final memo = recordMemo?.memo;
-    // The bottle's facts, then under a line of their own what the member
-    // wrote.
+    // The bottle's facts with the wine's 빈티지, then under a line of their
+    // own the rest of what the member wrote.
     final facts = <_NoteFactCell>[
       for (final fact in note.facts)
         _NoteFactCell(label: fact.label, value: fact.value),
+      if (draft == null) ?_vintageCell(),
     ];
+    Widget form(_NoteFormPart part, {String? key}) => _NoteEditForm(
+      key: key == null ? null : ValueKey<String>(key),
+      part: part,
+      draft: draft!,
+      serving: note.serving,
+      revisit: _noteRevisitLabel(note),
+      isWine: product.isWine,
+    );
     final written = <_NoteFactCell>[
       if (draft == null) ...<_NoteFactCell>[
         // Another's card shows the price as the card has it.
         if (entries == null) ...<_NoteFactCell>[
           if (recordPrice?.price?.amount case final won?)
-            _NoteFactCell(label: '가격', value: '${formatWon(won)}원'),
+            _NoteFactCell(label: '구매 가격', value: '${formatWon(won)}원'),
           ?_revisitCell(),
         ] else
           ..._writtenCells(),
@@ -174,26 +210,64 @@ class _NoteHead extends StatelessWidget {
                   Text(original, style: _NoteText.muted),
                 if (line.isNotEmpty)
                   Text(line, style: _DrinkHeaderText.category),
-                // The member's stars, when the note is read and has some.
+                // The member's stars when the note is read: unmarked on
+                // their own note when none were given.
                 if (draft == null)
-                  if (entries?.note?.rating case final stars?)
+                  if (entries?.note?.rating?.toDouble() ??
+                          (_ownRead ? 0.0 : null)
+                      case final stars?)
                     Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                      child: _NoteStars(
-                        rating: stars.toDouble(),
-                        size: AppSizes.iconSm,
-                      ),
+                      child: _NoteStars(rating: stars, size: AppSizes.iconSm),
                     ),
               ],
             ),
           ),
         ],
       ),
-      for (final cells in [facts, written])
-        if (cells.isNotEmpty) ...<Widget>[
-          const _ParagraphRule(),
-          _NoteFactGrid(cells: cells),
+      if (_ownRead) ...<Widget>[
+        const SizedBox(height: AppSpacing.lg),
+        Row(
+          key: const ValueKey<String>('taste-card-note-quick'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            for (final (index, cell) in _quickCells().indexed) ...<Widget>[
+              if (index > 0) const SizedBox(width: AppSpacing.md),
+              Expanded(child: _NoteQuickCell(cell)),
+            ],
+          ],
+        ),
+      ],
+      // 총평 under them, across the line.
+      if (draft == null &&
+          _readFailure == null &&
+          (memo != null && memo.isNotEmpty || _ownRead)) ...<Widget>[
+        const SizedBox(height: AppSpacing.md),
+        _NoteQuickCell(
+          _NoteFactCell(
+            key: const ValueKey<String>('taste-card-note-memo-overall'),
+            label: '총평',
+            value: memo != null && memo.isNotEmpty ? memo : blank,
+          ),
+        ),
+      ],
+      // In edit mode the form stands where the note reads its parts.
+      if (draft != null) ...<Widget>[
+        const SizedBox(height: AppSpacing.lg),
+        form(_NoteFormPart.top, key: 'taste-card-note-form'),
+      ],
+      if (facts.isNotEmpty || draft != null && product.isWine) ...<Widget>[
+        const _ParagraphRule(),
+        if (facts.isNotEmpty) _NoteFactGrid(cells: facts),
+        if (draft != null && product.isWine) ...<Widget>[
+          if (facts.isNotEmpty) const SizedBox(height: AppSpacing.md),
+          form(_NoteFormPart.bottle),
         ],
+      ],
+      if (written.isNotEmpty) ...<Widget>[
+        const _ParagraphRule(),
+        _NoteFactGrid(cells: written),
+      ],
       // What the owner wrote could not be read: said so, not drawn as a
       // record with nothing written.
       if (draft == null && entries != null && _readFailure != null) ...<Widget>[
@@ -206,14 +280,8 @@ class _NoteHead extends StatelessWidget {
         ),
       ] else if (draft != null) ...<Widget>[
         const _ParagraphRule(),
-        _NoteEditForm(
-          draft: draft,
-          serving: note.serving,
-          revisit: _noteRevisitLabel(note),
-          isWine: product.isWine,
-        ),
-      ] else if (memo != null && memo.isNotEmpty)
-        ..._noteMemoPart(section: 'overall', label: '총평', memo: memo),
+        form(_NoteFormPart.rest),
+      ],
     ];
   }
 }
@@ -236,7 +304,12 @@ class _NoteFactGrid extends StatelessWidget {
         children: <Widget>[
           for (final cell in cells)
             SizedBox(
-              width: !cell.wide && _fitsOneLine(context, cell.shown, half)
+              width:
+                  _fitsOneLine(
+                    context,
+                    cell.shown,
+                    half - _NoteFactCell.labelWidth,
+                  )
                   ? half
                   : whole,
               child: cell,
@@ -263,30 +336,47 @@ class _NoteFactGrid extends StatelessWidget {
   }
 }
 
-/// One fact: its name in small grey over its value, only read.
+/// One fact on one line: its name in small grey, then its value, only read.
 class _NoteFactCell extends StatelessWidget {
-  const _NoteFactCell({
-    required this.label,
-    required this.value,
-    this.wide = false,
-    super.key,
-  });
+  const _NoteFactCell({required this.label, required this.value, super.key});
 
   final String label;
   final String value;
 
-  /// Whether the cell takes the whole line, as a long one does.
-  final bool wide;
-
   /// What the cell writes under its name.
   String get shown => value;
 
+  /// The width of the name before the value.
+  static const labelWidth = 86.0;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.baseline,
+    textBaseline: TextBaseline.alphabetic,
+    children: <Widget>[
+      SizedBox(
+        width: labelWidth,
+        child: Text(label, style: _NoteText.muted),
+      ),
+      Expanded(child: Text(value, style: _NoteText.value)),
+    ],
+  );
+}
+
+/// One of the three facts at the top: its name in small grey over its
+/// value.
+class _NoteQuickCell extends StatelessWidget {
+  const _NoteQuickCell(this.cell);
+
+  final _NoteFactCell cell;
+
   @override
   Widget build(BuildContext context) => Column(
+    key: cell.key,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
-      Text(label, style: _NoteText.muted),
-      Text(value, style: _NoteText.value),
+      Text(cell.label, style: _NoteText.muted),
+      Text(cell.value, style: _NoteText.value),
     ],
   );
 }

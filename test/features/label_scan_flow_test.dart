@@ -294,10 +294,11 @@ void main() {
     await _tap(tester, 'label-camera-results');
 
     expect(find.byType(LabelResultsScreen), findsOneWidget);
-    expect(find.text(labelResultsRankTitle), findsOneWidget);
-    expect(find.text(labelResultsRankNote), findsOneWidget);
-    // Smile, plain, frown; the wine nobody has a record to judge by is not
-    // listed.
+    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
+    // Smile, plain, frown under 확인; the wine nobody has a record to judge
+    // by waits under 미확인.
+    expect(find.text('확인 3'), findsOneWidget);
+    expect(find.text('미확인 1'), findsOneWidget);
     expect(_listed, findsNWidgets(3));
     expect(_top(tester, _glenfiddich), lessThan(_top(tester, _jameson)));
     expect(_top(tester, _jameson), lessThan(_top(tester, _ardbeg)));
@@ -306,12 +307,18 @@ void main() {
     // The rows run to the page's sides, in line with the title above them.
     expect(
       tester.getTopLeft(_key('label-find:${_glenfiddich.id}')).dx,
-      tester.getTopLeft(find.text(labelResultsRankTitle)).dx,
+      tester.getTopLeft(find.text(labelResultsRankNoteGrouped)).dx,
     );
-    final ranked = _key('label-results-ranked');
-    for (final place in <String>['1', '2', '3']) {
+    for (final (place, drink) in <(String, CatalogDrink)>[
+      ('1', _glenfiddich),
+      ('2', _jameson),
+      ('3', _ardbeg),
+    ]) {
       expect(
-        find.descendant(of: ranked, matching: find.text(place)),
+        find.descendant(
+          of: _key('label-find:${drink.id}'),
+          matching: find.text(place),
+        ),
         findsOneWidget,
       );
     }
@@ -720,8 +727,8 @@ void main() {
     expect(find.text(labelReadingFailedTitle), findsNothing);
   });
 
-  testWidgets('closing the finds says they can be seen again only when some '
-      'were kept on 최근 스캔한 술', (tester) async {
+  testWidgets('closing the finds says they can be seen again on 최근 스캔한 술, '
+      'a bottle without a face too', (tester) async {
     final photos = <String, List<BottleCut>>{
       'a.jpg': <BottleCut>[_ardbegCut(.05)],
       'm.jpg': <BottleCut>[_montesCut(.05)],
@@ -734,14 +741,15 @@ void main() {
     expect(find.text(labelResultsLeaveBody), findsOneWidget);
     await _tap(tester, 'label-leave');
 
-    // A bottle without a face is not kept.
+    // A bottle without a face is kept too, under 미확인.
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await _shoot(tester, 'm.jpg');
     await _tap(tester, 'label-camera-results');
+    expect(find.text('미확인 1'), findsOneWidget);
     await _tap(tester, 'label-results-close');
     expect(find.text(labelResultsLeaveTitle), findsOneWidget);
-    expect(find.text(labelResultsLeaveBody), findsNothing);
+    expect(find.text(labelResultsLeaveBody), findsOneWidget);
   });
 
   testWidgets('a small photo and its ✕ are named by their place, and a tap '

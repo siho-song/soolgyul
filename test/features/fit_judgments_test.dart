@@ -454,13 +454,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(labelResultsRankNote), findsOneWidget);
+    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
     // Back at the top left, no ✕; no more photos and no name search.
     expect(find.byKey(const ValueKey('label-results-back')), findsOneWidget);
     expect(find.byKey(const ValueKey('label-results-close')), findsNothing);
     expect(find.byKey(const ValueKey('label-results-more')), findsNothing);
     expect(find.byKey(const ValueKey('label-results-search')), findsNothing);
-    expect(find.text(labelResultsRankTitle), findsOneWidget);
     expect(
       tester.getTopLeft(find.text(_dassai.displayName)).dy,
       lessThan(tester.getTopLeft(find.text(_montes.displayName)).dy),
@@ -507,7 +506,7 @@ void main() {
     expect(find.text(labelResultsCheckingTitle), findsOneWidget);
     faces.answer.complete(await _Faces().judge(const <String>[]));
     await tester.pumpAndSettle();
-    expect(find.text(labelResultsRankTitle), findsOneWidget);
+    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
   });
 
   testWidgets('home leads to 더보기 and a judgment opens its list', (

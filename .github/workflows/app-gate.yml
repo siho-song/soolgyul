@@ -1,0 +1,41 @@
+name: Required update
+
+# Every hour the version each store gives out becomes the minimum version,
+# so a release is a required update once members can install it
+# (tools/app_gate/raise_to_store.ts). The job holds one secret, which opens
+# only the database function it calls.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-gate
+  cancel-in-progress: false
+
+jobs:
+  raise:
+    name: Raise the minimum to the stores' version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Read the stores and raise
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          APP_GATE_JOB_SECRET: ${{ secrets.APP_GATE_JOB_SECRET }}
+        run: deno run --allow-env --allow-net --allow-read tools/app_gate/raise_to_store.ts

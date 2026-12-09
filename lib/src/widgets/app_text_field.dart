@@ -234,7 +234,7 @@ class _TextFieldMetrics {
     return switch (size) {
       AppTextFieldSize.small => const _TextFieldMetrics(
         textStyle: AppTextStyle(fontSize: 16, color: AppColors.textPrimary),
-        hintStyle: AppTextStyle(fontSize: 16, color: AppColors.textTertiary),
+        hintStyle: AppTextStyle(fontSize: 16, color: AppColors.textHint),
         verticalPadding: 12,
         radius: AppRadii.sm,
         // A field that is not dense is never lower than 48.
@@ -246,7 +246,7 @@ class _TextFieldMetrics {
           fontWeight: FontWeight.w500,
         ),
         hintStyle: AppTextStyles.body.copyWith(
-          color: AppColors.textTertiary,
+          color: AppColors.textHint,
           fontWeight: FontWeight.w500,
         ),
         verticalPadding: 14,
@@ -258,7 +258,7 @@ class _TextFieldMetrics {
       ),
       AppTextFieldSize.large => const _TextFieldMetrics(
         textStyle: AppTextStyle(fontSize: 16, color: AppColors.textPrimary),
-        hintStyle: AppTextStyle(fontSize: 16, color: AppColors.textTertiary),
+        hintStyle: AppTextStyle(fontSize: 16, color: AppColors.textHint),
         verticalPadding: 12,
       ),
     };

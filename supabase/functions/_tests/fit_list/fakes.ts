@@ -37,11 +37,15 @@ export function drinkNamed(id: string): Drink {
   };
 }
 
-/** Judges each drink by [badges]; a drink not in it has no face. */
+/**
+ * Judges each drink by [badges], or guesses it by [guesses]; a drink in
+ * neither has no face.
+ */
 export function judgeBy(
   badges: Record<string, TasteFitBadge>,
   asked: string[][] = [],
   hasCards = true,
+  guesses: Record<string, TasteFitBadge> = {},
 ): FitJudge {
   return (ids): Promise<TasteFitAnswer> => {
     asked.push([...ids]);
@@ -49,12 +53,13 @@ export function judgeBy(
       has_cards: hasCards,
       no_cards_note: hasCards ? null : "첫 기록을 남기면",
       verdicts: ids.map((id) => {
-        const badge = badges[id] ?? "no_info";
+        const guessed = id in guesses;
+        const badge = badges[id] ?? guesses[id] ?? "no_info";
         return {
           drink_id: id,
           badge,
-          shown: hasCards && badge !== "no_info",
-          guessed: false,
+          shown: hasCards && badge !== "no_info" && !guessed,
+          guessed,
           rank: RANK[badge],
           headline: badge,
           tags: [],

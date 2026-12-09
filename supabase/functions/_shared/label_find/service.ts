@@ -16,6 +16,7 @@ import {
 import type { ReadLine } from "./layout.ts";
 import { type LabelCatalog, LabelSearchFailed } from "./line_search.ts";
 import { alikeDrinks, type PhotoVector } from "./photo_alike.ts";
+import type { UnfoundLabel } from "../label_read/service.ts";
 
 export type LabelFindRequest = {
   lines: ReadLine[];
@@ -31,12 +32,14 @@ export type LabelFindRequest = {
  * The drink the label of [request] shows. Without a photo, or without a
  * [check] to put it to, the label match's answer stands; with them, the
  * model's check decides it, among the label match's drinks and the drinks
- * that look like the bottle.
+ * that look like the bottle. A front label no one is sure of goes to
+ * [unfound], whose drink, when it settles one, is the answer.
  */
 export async function findLabelDrinks(
   catalog: LabelCatalog,
   check: PhotoCheck | null,
   request: LabelFindRequest,
+  unfound: UnfoundLabel | null = null,
 ): Promise<LabelFindAnswer> {
   const checked = request.photo !== null && check !== null;
   // The catalog's photos are compared while the label is searched.
@@ -64,7 +67,19 @@ export async function findLabelDrinks(
       alike === null ? [] : await alike,
     );
   }
-  return labelFindAnswer(found);
+  const answer = labelFindAnswer(found);
+  if (
+    answer.state === "sure" || answer.back_side || request.photo === null ||
+    check === null || unfound === null
+  ) return answer;
+  const drink = await unfound(
+    request.photo,
+    request.lines.map((line) => line.text),
+  )
+    .catch(() => null);
+  return drink === null
+    ? answer
+    : { ...answer, state: "sure", drinks: [drink] };
 }
 
 /**

@@ -1,0 +1,4 @@
+# The phone's picture model (88 and 91 MB) lives in Git LFS, so every
+# checkout that has git-lfs gets it and release builds carry it.
+ios/Runner/PhotoModel/** filter=lfs diff=lfs merge=lfs -text
+android/app/src/main/assets/photo_model/*.onnx filter=lfs diff=lfs merge=lfs -text

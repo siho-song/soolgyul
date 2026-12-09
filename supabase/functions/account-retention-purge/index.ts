@@ -1,5 +1,6 @@
 import { finalizeWithdrawnAccount } from "./finalize.ts";
 import { runInquiryRetention } from "./inquiries.ts";
+import { runLabelReadRetention } from "./label_reads.ts";
 import { SupabaseWithdrawalPurgeStore } from "./supabase_store.ts";
 
 export async function handleRetentionJob(
@@ -41,10 +42,12 @@ export async function handleRetentionJob(
       } // Do not emit identifiers or upstream payloads to logs.
     }
     const inquiries = await runInquiryRetention(store);
-    return reply(failed || inquiries.failed ? 503 : 200, {
+    const labelReads = await runLabelReadRetention(store);
+    return reply(failed || inquiries.failed || labelReads.failed ? 503 : 200, {
       completed,
       failed,
       inquiries,
+      label_reads: labelReads,
     });
   } catch {
     return reply(503, { error_code: "retention_job_failed" });

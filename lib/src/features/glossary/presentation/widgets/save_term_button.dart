@@ -5,6 +5,8 @@ import '../../../../design/app_tokens.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_icon_button.dart';
 import '../../../../core/async_shown.dart';
+import '../../../../navigation/app_route.dart';
+import '../../../../navigation/saved_list_link.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../widgets/app_state_view.dart';
 import '../../data/saved_terms_provider.dart';
@@ -48,6 +50,7 @@ class _SaveTermButtonState extends ConsumerState<SaveTermButton> {
   /// written when the term already is as asked.
   Future<void> _set(bool next, {bool reread = false}) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final open = next ? openSavedListFrom(context, AppRoute.savedTerms) : null;
     final terms = ref.read(savedTermsProvider.notifier);
     setState(() => _asked = next);
     String notice;
@@ -58,7 +61,11 @@ class _SaveTermButtonState extends ConsumerState<SaveTermButton> {
         write = list.any((term) => term.holds(widget.termKey)) != next;
       }
       if (write) await terms.setSaved(widget.termKey, saved: next);
-      notice = next ? '나의 용어 사전에 담았어요. 내 정보에서 다시 볼 수 있어요.' : '나의 용어 사전에서 뺐어요.';
+      notice = !next
+          ? '나의 용어 사전에서 뺐어요.'
+          : open == null
+          ? '나의 용어 사전에 담았어요. 내 정보에서 다시 볼 수 있어요.'
+          : '나의 용어 사전에 담았어요. 바로 확인해 볼까요?';
     } catch (error) {
       notice = failureLine(
         error,
@@ -68,7 +75,14 @@ class _SaveTermButtonState extends ConsumerState<SaveTermButton> {
     // The balloon may have closed meanwhile; the notice still shows.
     messenger
       ?..hideCurrentSnackBar()
-      ..showSnackBar(appSnackBar(notice, success: notice.startsWith('나의')));
+      ..showSnackBar(
+        appSnackBar(
+          notice,
+          success: notice.startsWith('나의'),
+          actionLabel: savedListOpenLabel,
+          onAction: notice.startsWith('나의 용어 사전에 담았') ? open : null,
+        ),
+      );
     if (mounted) setState(() => _asked = null);
   }
 

@@ -616,7 +616,7 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     if (!await _ask(
       title: labelResultsLeaveTitle,
       // Only a list kept on 최근 스캔한 술 can be seen there again.
-      body: (_list?.rows.isNotEmpty ?? false) ? labelResultsLeaveBody : null,
+      body: (_list?.all.isNotEmpty ?? false) ? labelResultsLeaveBody : null,
       stay: labelResultsStayLabel,
     )) {
       return;
@@ -702,6 +702,9 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         ),
         _Stage.results => LabelResultsScreen(
           rows: _list?.rows ?? const <FitListRowView>[],
+          guessRows: _list?.guessRows ?? const <FitListRowView>[],
+          unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
+          tabbed: true,
           leftOut: _list?.leftOut ?? false,
           checking: _checked.length,
           onMore: _more,
