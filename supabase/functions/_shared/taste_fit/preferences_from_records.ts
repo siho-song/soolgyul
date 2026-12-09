@@ -108,7 +108,8 @@ export type AromaPreference = {
 
 /**
  * A 피트 or 스파이시 gauge, held against whether a bottle carries the aroma at
- * all. A liked 4–5 wants it there and a liked 1–2 wants it away; a 4–5 marked
+ * all. A liked 4–5 wants it there and a liked 1–2 wants it away (a 2 at half
+ * the weight, and only against a bottle peated by character); a 4–5 marked
  * 아쉬웠어요 wants it away as a burden. The middle step, and too little of it,
  * ask for nothing a tag can show.
  */
@@ -117,6 +118,8 @@ export type PeatSpicePreference = {
   wants: "present" | "absent";
   side: "like" | "burden";
   weight: number;
+  /** A liked 2: a little of the aroma, which a tag saying it is there does not contradict. */
+  little?: true;
 };
 
 /** How the reader took a whole bottle (다시 마시고 싶은지), with the facts it is known by and the aromas it carried. */
@@ -137,6 +140,8 @@ export type KindPreferences = {
   aromas: AromaPreference[];
   peat_spice: PeatSpicePreference[];
   bottles: BottlePreference[];
+  /** The name of every bottle recorded in the group, once a record. */
+  recorded: string[];
   /** Every aroma family the reader's bottles of this group carried or the reader named. */
   met: Set<AromaFamily>;
 };
@@ -220,6 +225,9 @@ function tastePreference(
   return burden ? { ...burden, category: bottle.category } : null;
 }
 
+/** What a liked 2 on the 피트 or 스파이시 gauge weighs beside a liked 1. */
+const LITTLE_OF_IT = 0.5;
+
 function peatSpicePreference(
   gauge: GaugeLine,
   revisit: string,
@@ -233,7 +241,12 @@ function peatSpicePreference(
       tag: gauge.axis,
       wants: strong ? "present" : "absent",
       side: "like",
-      weight: answerWeight(revisit, "liked"),
+      // A liked 2 is a little of it, not none: it asks for the aroma away at
+      // half the weight of a liked 1, and a bottle that merely carries it is
+      // still within it.
+      weight: answerWeight(revisit, "liked") *
+        (gauge.level === 2 ? LITTLE_OF_IT : 1),
+      ...(gauge.level === 2 ? { little: true as const } : {}),
     };
   }
   return strong
@@ -337,6 +350,7 @@ function readRecord(mine: KindPreferences, record: RecordForFit) {
       mine.met.add(family);
     }
   }
+  mine.recorded.push(bottle.name);
   const whole = BOTTLE_WEIGHT[answers.revisit as Revisit];
   if (whole) {
     mine.bottles.push({
@@ -391,6 +405,7 @@ export function preferencesFromRecords(
         aromas: [],
         peat_spice: [],
         bottles: [],
+        recorded: [],
         met: new Set(),
       });
     }
