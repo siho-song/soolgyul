@@ -25,7 +25,8 @@
  *   tastes that weigh more than what matches: 낯설 수 있음. This is a
  *   statement of difference, never of dislike;
  * - several things inside what the reader liked, weighing enough together,
- *   or the very bottle the reader said they want again: 딱 맞음. One match is
+ *   or the bottle wanted again when it is the only one recorded in the
+ *   group: 딱 맞음. One match is
  *   never enough;
  * - otherwise 편안함: compared, and nothing stands out either way.
  *
@@ -95,6 +96,12 @@ export type Verdict = {
   reasons: readonly Reason[];
   /** Up to three of the bottle's aroma tags, those of a family in the reasons first. */
   aromas: readonly string[];
+  /**
+   * How close the bottle comes among those of its badge, higher closer: what
+   * matches less what differs or was minded. The reader's only bottle of the
+   * group, wanted again, comes first. Only a list's order reads it.
+   */
+  closeness: number;
   /**
    * The bottle is of a kind the reader has no record of, and was held
    * against their records of other kinds: the badge is the face of the
@@ -188,6 +195,7 @@ function borrowed(
       aromas,
       peat_spice: [],
       bottles: [],
+      recorded: [],
       met,
     },
     from,
@@ -228,6 +236,8 @@ const COMMON_FAMILY = 0.5;
 const FACT_BURDEN = 0.5;
 /** How many times what the reader minded counts against what they liked of a bottle. */
 const MINDED_COUNTS = 2;
+/** What the reader's one bottle wanted again adds to its closeness, so it leads its list. */
+const WANTED_AGAIN_FIRST = 10;
 
 /** The aroma family whose tags answer a 피트 or 스파이시 gauge. */
 const TAG_FAMILY: Readonly<Record<PeatSpicePreference["tag"], AromaFamily>> = {
@@ -474,6 +484,12 @@ function weighPeatSpice(
         .reduce((sum, line) => sum + line.weight, 0);
     const liked = weigh("like", has ? "present" : "absent");
     const other = weigh("like", has ? "absent" : "present");
+    // A little of it liked (a 2) is not against a bottle that carries it,
+    // unless it is a peated malt: a tag says the aroma is there, not how much.
+    const apart = lines.filter((line) =>
+      line.side === "like" && line.wants === "absent" &&
+      (!line.little || (tag === "peat" && smokyByCharacter(bottle)))
+    ).reduce((sum, line) => sum + line.weight, 0);
     const minded = has ? weigh("burden", "absent") : 0;
     const reason = has ? { family } : { family, absent: true as const };
     if (minded - liked >= BURDEN) {
@@ -492,9 +508,9 @@ function weighPeatSpice(
         reason,
         (liked / all) * Math.min(1, all) * (has ? 1 - share : share),
       );
-    } else if (has && other >= SETTLED) {
+    } else if (has && apart >= SETTLED) {
       // Only an aroma that is there counts against a bottle.
-      put(ground.different, reason, Math.min(1, other) * TAG_APART);
+      put(ground.different, reason, Math.min(1, apart) * TAG_APART);
     }
   }
 }
@@ -547,6 +563,7 @@ export function badgeForBottle(
     group: group?.name ?? null,
     reasons: [],
     aromas: [],
+    closeness: 0,
   });
   // A kind's usual numbers alone say nothing of this bottle.
   const ownLevels = Object.values(expectedLevels(bottle)).some((known) =>
@@ -595,16 +612,6 @@ export function badgeForBottle(
   };
   const total = (items: Weighed[]) =>
     items.reduce((sum, item) => sum + item.weight, 0);
-  const verdict = (badge: TasteFitBadge, items: Weighed[]): Verdict => {
-    const reasons = heaviest(items);
-    return {
-      badge,
-      group: group.name,
-      reasons,
-      aromas: aromasFor(allTags, reasons),
-    };
-  };
-
   const counted = matches.filter((item) => item.weight >= COUNTED);
   // Aromas count once however many liked families the bottle carries, and
   // facts once however many it shares: a bottle is never a match on its
@@ -627,7 +634,27 @@ export function badgeForBottle(
     mine.bottles.some((one) =>
       one.name === bottle.name && one.side === side && one.weight >= 1
     );
-  const wantedAgain = verySide("like");
+  // Wanted again, and the only bottle the reader has recorded in the group:
+  // nothing else they drank says otherwise yet. Once other bottles are
+  // recorded it is judged like any other, its own record among the rest.
+  const onlyOneWantedAgain = verySide("like") &&
+    mine.recorded.every((name) => name === bottle.name);
+  // Taken before a burden that is outweighed joins the light minds.
+  const closeness = (matched: number, known: (items: Weighed[]) => Weighed[]) =>
+    matched - total(known(different)) - total(known(light)) -
+    total(known(burdens)) * MINDED_COUNTS;
+  const ownCloseness = closeness(weight, (items) => items) +
+    (onlyOneWantedAgain ? WANTED_AGAIN_FIRST : 0);
+  const verdict = (badge: TasteFitBadge, items: Weighed[]): Verdict => {
+    const reasons = heaviest(items);
+    return {
+      badge,
+      group: group.name,
+      reasons,
+      aromas: aromasFor(allTags, reasons),
+      closeness: ownCloseness,
+    };
+  };
 
   // Read from other kinds, the bottle is only guessed at.
   if (lent) {
@@ -681,6 +708,7 @@ export function badgeForBottle(
         reasons,
         aromas: aromasFor(allTags, reasons),
         guess: { from: lent.from, side, liked, likedFrom, other },
+        closeness: closeness(metWeight, known),
       };
     };
     // A guess rests only on what is known of the bottle itself: a number
@@ -714,14 +742,14 @@ export function badgeForBottle(
       : guess("plain", metCounted, far);
   }
 
+  if (onlyOneWantedAgain) return verdict("star", counted);
   // What the reader minded speaks unless what they liked of the bottle
   // weighs more than twice as much: a reader remembers what disappointed
   // them more surely than what merely pleased. Outweighed, it still holds
   // back 딱 맞음.
   if (
-    !wantedAgain &&
-    (verySide("burden") ||
-      (burdens.length > 0 && total(burdens) * MINDED_COUNTS >= weight))
+    verySide("burden") ||
+    (burdens.length > 0 && total(burdens) * MINDED_COUNTS >= weight)
   ) {
     return verdict("caution", burdens);
   }
@@ -733,9 +761,8 @@ export function badgeForBottle(
     return verdict("unfamiliar", different);
   }
   if (
-    (wantedAgain ||
-      (weight >= MATCH && features >= 2 &&
-        Math.max(ground.beyond.up, ground.beyond.down) < BEYOND_TOGETHER)) &&
+    weight >= MATCH && features >= 2 &&
+    Math.max(ground.beyond.up, ground.beyond.down) < BEYOND_TOGETHER &&
     different.length === 0 && light.length === 0
   ) {
     return verdict("star", counted);
