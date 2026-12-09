@@ -41,6 +41,18 @@ const RANK: Record<TasteFitBadge, number> = {
   caution: 3,
   no_info: 4,
 };
+/** Places within one badge: a badge's ranks run from RANK × this, the closest fit lowest. */
+const RANK_PLACES = 1000;
+/** Closeness counted in hundredths, so 0.01 apart is one place. */
+const CLOSENESS_STEPS = 100;
+
+/** Where a list puts the drink: by its badge, then by how close it comes among that badge. */
+export function rankOf(verdict: Verdict): number {
+  const middle = RANK_PLACES / 2;
+  const place = Math.round(middle - verdict.closeness * CLOSENESS_STEPS);
+  return RANK[verdict.badge] * RANK_PLACES +
+    Math.min(RANK_PLACES - 1, Math.max(0, place));
+}
 
 /** The levels the detail screen shows: those a gauge is compared with. */
 const SHOWN_LEVELS: readonly string[] = Object.values(GAUGE_LEVEL_DIMENSION)
@@ -161,6 +173,7 @@ function judged(
         group: null,
         reasons: [],
         aromas: [],
+        closeness: 0,
       };
       return {
         drink_id: id,
@@ -168,7 +181,7 @@ function judged(
         badge: "no_info",
         shown: false,
         guessed: false,
-        rank: RANK.no_info,
+        rank: rankOf(missing),
         gauges: [],
         facts: [],
       };
@@ -181,7 +194,7 @@ function judged(
       // has none of; a guess is not among the judged, and is kept apart.
       shown: hasCards && verdict.badge !== "no_info" && !verdict.guess,
       guessed: verdict.guess !== undefined,
-      rank: RANK[verdict.badge],
+      rank: rankOf(verdict),
       ...copyOf(verdict, readerName),
       gauges: shownGauges(row),
       facts: productFacts(row.product),

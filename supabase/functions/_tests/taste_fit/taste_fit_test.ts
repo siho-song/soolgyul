@@ -17,6 +17,7 @@ import { SENSORY_QUESTIONNAIRE_VERSION } from "../../_shared/record_reading/reco
 import { productFacts } from "../../_shared/taste_fit/facts.ts";
 import {
   fitOfBottlesForUser,
+  rankOf,
   shownLevels,
 } from "../../_shared/taste_fit/service.ts";
 import {
@@ -789,6 +790,73 @@ Deno.test("피트 and 스파이시 are held against whether a bottle carries the
   assertEquals(reasons(BALVENIE, hot), ["neutral", null, []]);
 });
 
+/** A sherried whisky carrying 향신료 among its tags, as most whiskies do. */
+const SPICED = whisky(
+  "글렌피딕 15년",
+  40,
+  { sweetness: 3, acidity: 2, bitterness: 2, body: 3, finish_length: 4 },
+  ["honey", "vanilla", "dried_fruit", "spice"],
+  ["ex_bourbon_cask", "ex_sherry_cask"],
+);
+const SPICED_NEAR = {
+  ...MACALLAN,
+  levels: {
+    sweetness: 3,
+    acidity: 2,
+    bitterness: 2,
+    body: 3,
+    finish_length: 4,
+  },
+  aroma_tags: ["vanilla", "dried_fruit", "spice"],
+};
+
+Deno.test("the only bottle recorded, wanted again, is 딱 맞음 until other records say otherwise, and a little 스파이시 liked is no wall", () => {
+  const liked = (spice: number, gauge = "spice") =>
+    preferencesFromRecords([recordOf(SPICED, [
+      "revisit:wantAgain",
+      "aroma:nose:vanilla:liked",
+      "level:body:3:liked",
+      "level:finish_length:4:liked",
+      `level:${gauge}:${spice}:liked`,
+    ])]);
+  const two = liked(2);
+  // A liked 2 asks for the aroma away at half the weight of a liked 1.
+  assertEquals(
+    two.get("whisky")!.peat_spice.map((line) => line.weight),
+    liked(1).get("whisky")!.peat_spice.map((line) => line.weight / 2),
+  );
+  // The reader's only whisky, wanted again: 딱 맞음, 향신료 and all.
+  const own = badgeForBottle(fit(SPICED), two);
+  assertEquals(own.badge, "star");
+  // A bottle near it in every answer is 딱 맞음 too: a 향신료 tag says the
+  // aroma is there, not that there is more of it than a little.
+  const near = badgeForBottle(fit(SPICED_NEAR), two);
+  assertEquals(near.badge, "star");
+  // A liked 1 asks for none of it, and the same bottle is not 딱 맞음.
+  assert(badgeForBottle(fit(SPICED_NEAR), liked(1)).badge !== "star");
+  // A little 피트 liked is still apart from a peated malt.
+  assert(badgeForBottle(fit(LAPHROAIG), liked(2, "peat")).badge !== "star");
+  const plain = badgeForBottle(fit(BALVENIE), two);
+  assertEquals(plain.badge, "star");
+  // With other whiskies recorded it is judged like any other bottle: a
+  // later record that minded what it has can turn it.
+  const more = preferencesFromRecords([
+    recordOf(SPICED, ["revisit:wantAgain", "aroma:nose:vanilla:liked"]),
+    recordOf(MACALLAN, [
+      "revisit:doNotWantAgain",
+      "aroma:nose:vanilla:disliked",
+      "level:body:3:disliked",
+      "level:finish_length:4:disliked",
+    ]),
+  ]);
+  assertEquals(badgeForBottle(fit(SPICED), more).badge, "neutral");
+  // Among the 딱 맞음, the bottle wanted again first, then by how much
+  // matches; every one before any 편안함.
+  const ranks = [own, plain, near].map(rankOf);
+  assertEquals([...ranks].sort((a, b) => a - b), ranks);
+  assert(ranks.every((rank) => rank < 1000));
+});
+
 Deno.test("an aroma is held against every aroma the bottle carries, at whichever moment it was picked", () => {
   const tasted = { ...GLENFIDDICH, aroma_tags: ["vanilla", "smoke"] };
   const bottle = (
@@ -891,7 +959,7 @@ Deno.test("the service answers every requested id in order and says whether card
     [
       response.verdicts[0].shown,
       response.verdicts[0].guessed,
-      response.verdicts[0].rank,
+      Math.floor(response.verdicts[0].rank / 1000),
     ],
     [false, false, 4],
   );
@@ -908,7 +976,7 @@ Deno.test("the service answers every requested id in order and says whether card
     [
       response.verdicts[1].shown,
       response.verdicts[1].guessed,
-      response.verdicts[1].rank,
+      Math.floor(response.verdicts[1].rank / 1000),
     ],
     [true, false, rank[response.verdicts[1].badge]],
   );
@@ -949,7 +1017,7 @@ Deno.test("the service marks a guess, keeps it out of the judged and ranks it by
   const response = await fitOfBottlesForUser(repository, "user", [ID_A, ID_B]);
   const [guess, judged] = response.verdicts;
   assertEquals(
-    [guess.badge, guess.guessed, guess.shown, guess.rank],
+    [guess.badge, guess.guessed, guess.shown, Math.floor(guess.rank / 1000)],
     ["unfamiliar", true, false, 2],
   );
   assertEquals(guess.headline, "낯설 것 같아요");
