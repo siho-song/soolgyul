@@ -1,5 +1,5 @@
 // The landing page's app screens: the slides move on by themselves every
-// four seconds. A swipe, a scroll or a key starts the wait again, and a
+// three seconds. A swipe, a scroll or a key starts the wait again, and a
 // click or tap brings the next one, so a mouse that cannot swipe still can.
 // With reduced motion the slide changes without sliding (landing.css).
 (function () {
@@ -15,7 +15,7 @@
 
   function wait() {
     clearInterval(timer);
-    timer = setInterval(next, 4000);
+    timer = setInterval(next, 3000);
   }
 
   ['touchstart', 'wheel', 'keydown'].forEach(function (type) {
