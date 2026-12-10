@@ -16,6 +16,7 @@ import '../data/taste_fit_gateway.dart';
 import '../data/catalog_search_session.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_badge.dart';
+import '../../../widgets/app_section_action.dart';
 import '../../../widgets/app_state_view.dart';
 
 import 'widgets/label_photo_flow.dart';
@@ -347,12 +348,23 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
         child: AppLoadingView(compact: true),
       );
     }
+    // The label button in the field is easy to miss: the empty list
+    // offers it again where the eye already is.
     return AppEmptyView(
       message:
           _results.note ??
           (widget.onTakePhoto == null
               ? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'
               : searchEmptyPhotoHint),
+      action: switch (widget.onTakePhoto) {
+        final take? => AppSectionAction(
+          key: const ValueKey<String>('taste-fit-search-empty-label'),
+          label: tasteFitLabelButtonLabel,
+          large: true,
+          onPressed: take,
+        ),
+        null => null,
+      },
     );
   }
 }

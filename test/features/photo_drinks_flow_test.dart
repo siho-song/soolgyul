@@ -581,6 +581,26 @@ void main() {
     expect(find.text(menuDrinksNoneNote), findsOneWidget);
   });
 
+  testWidgets('an album photo that shows no drink offers 다른 사진 고르기, '
+      'which asks for more photos, under the line', (tester) async {
+    final asks = <bool>[];
+    await _open(tester, photos: <String>['none'], asks: asks);
+    expect(find.text(labelResultsNoneTitle), findsOneWidget);
+    expect(_key('label-results-more'), findsNothing);
+    expect(find.text(photoDrinksRetakeLabel), findsOneWidget);
+    expect(find.text(labelResultsSearchByNameLabel), findsOneWidget);
+
+    await tester.tap(_key('label-results-none-retake'));
+    await tester.pumpAndSettle();
+    expect(asks, <bool>[false, true]);
+  });
+
+  testWidgets('a menu that shows no drink offers 다시 찍기', (tester) async {
+    await _open(tester, photos: <String>['none'], list: PhotoList.menu);
+    expect(find.text(labelResultsRetakeLabel), findsOneWidget);
+    expect(find.text(photoDrinksRetakeLabel), findsNothing);
+  });
+
   testWidgets('no picked photo opens nothing, and is counted as left', (
     tester,
   ) async {

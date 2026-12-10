@@ -20,6 +20,7 @@ import '../../../widgets/app_text_field.dart';
 import 'widgets/drink_search_results.dart';
 import 'widgets/drink_search_note.dart';
 import 'widgets/selected_drink_card.dart';
+import '../../../widgets/app_section_action.dart';
 import '../../../widgets/app_state_view.dart';
 
 class RecordDrinkSearchScreen extends StatefulWidget {
@@ -500,8 +501,21 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
         child: AppLoadingView(compact: true),
       );
     }
+    final label = _results.labelQueries.isNotEmpty;
+    // The label button in the field is easy to miss: the empty list offers
+    // it again where the eye already is, as another try after a label.
     return AppEmptyView(
-      message: _results.labelQueries.isNotEmpty
+      action:
+          widget.labelTextRecognizer == null ||
+              widget.catalogSearchGateway == null
+          ? null
+          : AppSectionAction(
+              key: const ValueKey<String>('drink-search-empty-label'),
+              label: label ? labelRetakeLabel : tasteFitLabelButtonLabel,
+              large: true,
+              onPressed: _results.labelScanning ? null : _scanLabel,
+            ),
+      message: label
           ? (_results.labelBackSide
                 ? tasteFitLabelBackSideHint
                 : tasteFitLabelNoMatchHint)

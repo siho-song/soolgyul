@@ -363,17 +363,27 @@ void main() {
     expect(find.text(_glenfiddich.displayName), findsNothing);
   });
 
-  testWidgets('photos that show no drink say so, with 더 찍기 and 검색 above', (
-    tester,
-  ) async {
+  testWidgets('photos that show no drink say so, with 다시 찍기 and 이름으로 '
+      '검색 under the line instead of the chips above', (tester) async {
     await _open(tester, photos: const <String, List<BottleCut>>{});
     await _shoot(tester, 'empty.jpg');
     await _tap(tester, 'label-camera-results');
 
     expect(find.text(labelResultsUnreadTitle), findsOneWidget);
     expect(find.text(labelResultsUnreadNote), findsOneWidget);
-    expect(_key('label-results-more'), findsOneWidget);
-    expect(_key('label-results-search'), findsOneWidget);
+    expect(_key('label-results-more'), findsNothing);
+    expect(_key('label-results-search'), findsNothing);
+    expect(find.text(labelResultsRetakeLabel), findsOneWidget);
+    expect(find.text(labelResultsSearchByNameLabel), findsOneWidget);
+
+    await _tap(tester, 'label-results-none-search');
+    expect(find.text(labelSearchTitle), findsOneWidget);
+    await tester.tap(find.byTooltip('이전 화면으로 이동'));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, 'label-results-none-retake');
+    expect(_key('label-camera-shoot'), findsOneWidget);
+    expect(_key('label-camera-shots'), findsNothing);
   });
 
   testWidgets('a photo is read on the phone as it is taken, and sent once '
@@ -620,8 +630,8 @@ void main() {
     expect(find.text(labelResultsPreparingTitle), findsOneWidget);
     expect(find.text(labelResultsPreparingNote), findsOneWidget);
     expect(find.text(labelResultsNoneTitle), findsNothing);
-    expect(_key('label-results-more'), findsOneWidget);
-    expect(_key('label-results-search'), findsOneWidget);
+    expect(_key('label-results-none-retake'), findsOneWidget);
+    expect(_key('label-results-none-search'), findsOneWidget);
   });
 
   testWidgets('leaving 찾지 못했어요 is counted with nothing found', (tester) async {

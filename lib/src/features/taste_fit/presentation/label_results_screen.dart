@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
+import '../../../widgets/app_button.dart';
 import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
@@ -14,6 +15,10 @@ import 'widgets/taste_fit_badge.dart';
 
 const String labelResultsMoreLabel = '더 찍기';
 const String labelResultsSearchLabel = '검색';
+
+/// The buttons under the line of a page that found nothing.
+const String labelResultsRetakeLabel = '다시 찍기';
+const String labelResultsSearchByNameLabel = '이름으로 검색';
 const String labelResultsRankTitle = '잘 맞는 술 순위';
 
 /// Under the title of the ranking: what it leaves out.
@@ -68,7 +73,9 @@ const String labelResultsNoneNote = '라벨이 잘 보이게 가까이에서 다
 /// out (drinks of a kind the reader has not recorded, and names no drink
 /// was found for). 더 찍기 and 검색 stand at the top left and the ✕ that
 /// closes the finds at the top right; a list opened again ([closeAsBack])
-/// has only a back arrow at the top left. A row opens the drink's fit page.
+/// has only a back arrow at the top left. A page that found nothing has
+/// them as buttons under its line instead, the header keeping only the way
+/// out. A row opens the drink's fit page.
 class LabelResultsScreen extends StatelessWidget {
   const LabelResultsScreen({
     required this.rows,
@@ -81,6 +88,7 @@ class LabelResultsScreen extends StatelessWidget {
     this.checking = 0,
     this.moreLabel = labelResultsMoreLabel,
     this.moreIcon = AppIconAsset.camera,
+    this.retakeLabel = labelResultsRetakeLabel,
     this.noneTitle = labelResultsNoneTitle,
     this.noneNote = labelResultsNoneNote,
     this.failure,
@@ -110,6 +118,9 @@ class LabelResultsScreen extends StatelessWidget {
   final String moreLabel;
   final AppIconAsset moreIcon;
 
+  /// [onMore] as the button of a page that found nothing.
+  final String retakeLabel;
+
   /// What to do when nothing was found.
   final String noneTitle;
   final String noneNote;
@@ -124,8 +135,9 @@ class LabelResultsScreen extends StatelessWidget {
   /// Drinks were found that [rows] leave out.
   final bool leftOut;
 
-  /// `null` hides the chip: a judgment opened again from 최근 스캔한 술
-  /// takes no more photos and no name search.
+  /// `null` hides the chip. A judgment opened again ([closeAsBack]) shows
+  /// neither chip, since it takes no more photos and no name search into
+  /// its list; when it found nothing they are the buttons that start anew.
   final VoidCallback? onMore;
   final VoidCallback? onSearch;
   final VoidCallback onClose;
@@ -134,8 +146,16 @@ class LabelResultsScreen extends StatelessWidget {
   final bool closeAsBack;
   final ValueChanged<FitListRowView> onSelect;
 
+  /// No drink at all to list, and no failure standing in their place.
+  bool get _foundNothing =>
+      failure == null &&
+      rows.isEmpty &&
+      (!tabbed || (guessRows.isEmpty && unjudgedRows.isEmpty));
+
   @override
   Widget build(BuildContext context) {
+    // A page that found nothing has the ways on under its line.
+    final chips = !closeAsBack && !_foundNothing;
     return AppPaperScaffold(
       body: SafeArea(
         bottom: false,
@@ -160,7 +180,7 @@ class LabelResultsScreen extends StatelessWidget {
                     ),
                   ] else
                     const SizedBox(width: AppSpacing.sheetX),
-                  if (onMore case final more?) ...<Widget>[
+                  if (onMore case final more? when chips) ...<Widget>[
                     AppChip(
                       key: const ValueKey<String>('label-results-more'),
                       label: moreLabel,
@@ -171,7 +191,7 @@ class LabelResultsScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                   ],
-                  if (onSearch case final search?)
+                  if (onSearch case final search? when chips)
                     AppChip(
                       key: const ValueKey<String>('label-results-search'),
                       label: labelResultsSearchLabel,
@@ -224,6 +244,10 @@ class LabelResultsScreen extends StatelessWidget {
                         checking: checking > 0,
                         title: leftOut ? labelResultsUnjudgedTitle : noneTitle,
                         note: leftOut ? labelResultsUnjudgedNote : noneNote,
+                        retakeLabel: retakeLabel,
+                        retakeIcon: moreIcon,
+                        onRetake: onMore,
+                        onSearch: onSearch,
                       )
                     : ListView(
                         padding: EdgeInsets.fromLTRB(
@@ -284,18 +308,27 @@ class LabelResultsScreen extends StatelessWidget {
 }
 
 /// The page when the photos gave no drink: what happened and what to do,
-/// with 더 찍기 and 검색 in the header above it.
+/// with the buttons that do it under the line once nothing is still being
+/// checked.
 class _NothingFound extends StatelessWidget {
   const _NothingFound({
     required this.checking,
     required this.title,
     required this.note,
+    required this.retakeLabel,
+    required this.retakeIcon,
+    required this.onRetake,
+    required this.onSearch,
   });
 
   /// Whether some bottles' answers are still out.
   final bool checking;
   final String title;
   final String note;
+  final String retakeLabel;
+  final AppIconAsset retakeIcon;
+  final VoidCallback? onRetake;
+  final VoidCallback? onSearch;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -324,6 +357,25 @@ class _NothingFound extends StatelessWidget {
           textAlign: TextAlign.center,
           style: AppTextStyles.sheetBody,
         ),
+        if (!checking && (onRetake != null || onSearch != null))
+          const SizedBox(height: AppSpacing.xxl),
+        if (onRetake case final retake? when !checking)
+          AppButton(
+            key: const ValueKey<String>('label-results-none-retake'),
+            label: retakeLabel,
+            leadingIcon: retakeIcon,
+            onPressed: retake,
+          ),
+        if (onRetake != null && onSearch != null && !checking)
+          const SizedBox(height: AppSpacing.sm),
+        if (onSearch case final search? when !checking)
+          AppButton(
+            key: const ValueKey<String>('label-results-none-search'),
+            label: labelResultsSearchByNameLabel,
+            leadingIcon: AppIconAsset.search,
+            variant: AppButtonVariant.secondary,
+            onPressed: search,
+          ),
       ],
     ),
   );
