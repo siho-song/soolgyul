@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'fake_search.dart';
@@ -124,7 +125,11 @@ class TestCatalogGateway with SearchManyByOne {
   const TestCatalogGateway();
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async {
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async {
     final wanted = query.replaceAll(' ', '');
     return CatalogMatches(
       TestCatalog.drinks

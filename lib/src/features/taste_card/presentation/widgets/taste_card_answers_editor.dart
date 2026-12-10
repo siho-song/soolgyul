@@ -176,6 +176,22 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   /// reading failed with, or null.
   Future<Object?> ensureRead() => _load();
 
+  /// Whether the questionnaire was asked for its aroma words alone.
+  bool _wordsAsked = false;
+
+  /// Reads the questionnaire once, for its aroma words: the note names the
+  /// aromas of the palate and the finish by them. Listeners are told once
+  /// it is read; a failed read is not tried again until the form opens.
+  void readAromaWords() {
+    if (_disposed || _questions != null || _wordsAsked) return;
+    _wordsAsked = true;
+    unawaited(
+      _load().then((failure) {
+        if (failure == null && !_disposed) notifyListeners();
+      }),
+    );
+  }
+
   /// Reads the stored answers and the questionnaire, as far as they have
   /// not been read. Gives what the reading failed with, or null.
   Future<Object?> _load() async {

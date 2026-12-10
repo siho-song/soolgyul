@@ -45,7 +45,7 @@ class _NoteEmpty extends StatelessWidget {
 }
 
 /// 맛 밸런스 or 여운 밸런스: one row per gauge, in the server's order. With
-/// none the part says so, and offers to be answered where it can be.
+/// none the part says so; the header's 수정 is where it is answered.
 ///
 /// A card answered on the gauges ([worded]) lists what the reader chose in
 /// words alone, and a gauge they left unanswered is not listed, whatever

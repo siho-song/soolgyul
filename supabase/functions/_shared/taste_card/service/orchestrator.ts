@@ -26,6 +26,7 @@ import {
   sensoryOption,
   SensoryQuestionnaireError,
   validateSensoryAnswers,
+  validateStageAromas,
   verifySensoryRegistry,
 } from "../../record_reading/record/questionnaire.ts";
 import {
@@ -670,7 +671,7 @@ export async function getOwnedTasteCardAnswers(
 async function assertQuestionnaire(
   request: Pick<
     CreateTasteCardResultRequest,
-    "questionnaire_version" | "answers"
+    "questionnaire_version" | "answers" | "palate_aromas" | "finish_aromas"
   >,
 ): Promise<void> {
   if (request.questionnaire_version !== SENSORY_QUESTIONNAIRE_VERSION) {
@@ -681,6 +682,8 @@ async function assertQuestionnaire(
   await verifySensoryRegistry();
   try {
     validateSensoryAnswers(request.answers);
+    validateStageAromas(request.palate_aromas ?? []);
+    validateStageAromas(request.finish_aromas ?? []);
   } catch (error) {
     if (error instanceof SensoryQuestionnaireError) {
       throw new TasteCardOrchestrationError(

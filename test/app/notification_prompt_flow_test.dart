@@ -167,9 +167,9 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey<String>('record-delete-confirm')),
     );
-    for (var i = 0; i < 3; i++) {
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 50));
+    // Stepped, not settled: settling can run past the notice's own time.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
 
     expect(find.byType(TasteCardScreen), findsNothing);

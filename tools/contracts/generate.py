@@ -403,6 +403,11 @@ def dart_operation(model: Model, op: dict, method: str, route: tuple, body: dict
         value = dart_to_json(model, p, param_name(k))
         if k not in required and ref_name(p) and model.is_named(ref_name(p)):
             value = value.replace(f"{param_name(k)}.", f"{param_name(k)}?.", 1)
+        # An optional list the contract never lets be null is left out when
+        # there is none: a server that does not know it then never sees it.
+        t = dart_type(model, p)
+        if k not in required and t.startswith("List<") and not t.endswith("?"):
+            return f"'{k}': ?{value}"
         return f"'{k}': {value}"
     sends = ", ".join(sent(k, p) for k, p in props.items())
     result = dart_type(model, ok) if ok else "void"

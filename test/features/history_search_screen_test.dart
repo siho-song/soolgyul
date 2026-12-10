@@ -166,10 +166,33 @@ void main() {
   testWidgets('an account without a record is told so', (tester) async {
     await _pump(tester, _History(const <HistoryRecord>[]));
     expect(find.text('아직 남긴 기록이 없어요.'), findsOneWidget);
+    expect(find.text(historySearchStartRecordLabel), findsNothing);
     await tester.enterText(_field, '와인');
     await tester.pumpAndSettle();
     expect(find.text('아직 남긴 기록이 없어요.'), findsOneWidget);
     expect(find.text('검색 결과가 없어요.'), findsNothing);
+  });
+
+  testWidgets('an account without a record is offered its first', (
+    tester,
+  ) async {
+    var started = 0;
+    await pumpTestScreen(
+      tester,
+      withProviders(
+        history: _History(const <HistoryRecord>[]),
+        child: HistorySearchScreen(
+          onOpenCard: (_) {},
+          onStartRecord: () => started++,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(historySearchStartRecordLabel), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('history-search-start-record')),
+    );
+    expect(started, 1);
   });
 
   testWidgets('records that could not be read offer a retry', (tester) async {

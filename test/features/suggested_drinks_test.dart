@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
@@ -12,8 +13,11 @@ class _Catalog implements CatalogSearchGateway {
   bool failing = false;
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) =>
-      throw StateError('the list is the server choice');
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) => throw StateError('the list is the server choice');
 
   @override
   Future<LabelDrinks> findLabelDrinks(
@@ -24,7 +28,10 @@ class _Catalog implements CatalogSearchGateway {
   }) => throw StateError('the list is the server choice');
 
   @override
-  Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false}) async {
+  Future<List<CatalogDrink>> suggestedDrinks({
+    bool forEveryone = false,
+    DrinkType? kind,
+  }) async {
     calls.add(forEveryone);
     if (failing) throw const CatalogSearchException();
     return <CatalogDrink>[

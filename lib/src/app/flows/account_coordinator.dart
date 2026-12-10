@@ -8,6 +8,7 @@ import '../../widgets/failure_words.dart';
 
 import '../../features/auth/data/social_auth_service.dart';
 import '../../features/catalog/data/suggested_drinks.dart';
+import '../../features/catalog/presentation/widgets/drink_kind_tabs.dart';
 import '../../features/profile/data/account_completion_draft.dart';
 import '../../features/profile/data/account_completion_gateway.dart';
 import '../../features/profile/data/ad_consent_notice.dart';
@@ -776,6 +777,7 @@ class AccountCoordinator {
           SuggestedDrinks.load(
             catalogSearch,
             SuggestedDrinksFor.member(gender),
+            kind: drinkKindsInterestsFirst(interests).first,
           ),
         );
       }
