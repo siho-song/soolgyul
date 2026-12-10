@@ -32,7 +32,11 @@ export type SearchPage = {
 
 export interface FitRowsCatalog {
   /** A page of [query]'s drinks, of the 주종 [kind] or all. */
-  search(query: string, offset: number, kind: string | null): Promise<SearchPage>;
+  search(
+    query: string,
+    offset: number,
+    kind: string | null,
+  ): Promise<SearchPage>;
   /** The 자주 찾는 술 of [userId], of the 주종 [kind] or of all. */
   suggested(userId: string, kind: string | null): Promise<Drink[]>;
   saved(
