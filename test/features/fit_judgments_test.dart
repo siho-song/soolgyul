@@ -207,6 +207,8 @@ void main() {
       expect(find.text(fitJudgmentsTitle), findsOneWidget);
       expect(find.text(fitJudgmentsHomeEmpty), findsOneWidget);
       expect(find.text(fitJudgmentsMoreLabel), findsNothing);
+      // The 카메라로 찍기 tile above already opens the camera.
+      expect(find.text(fitJudgmentsScanLabel), findsNothing);
       expect(find.byType(FitJudgmentRow), findsNothing);
 
       await tester.runAsync(
@@ -271,10 +273,12 @@ void main() {
 
   group('the 더보기 screen', () {
     Future<(FakeFitJudgments, FitJudgmentsEditing)> pump(
-      WidgetTester tester,
-    ) async {
+      WidgetTester tester, {
+      List<FitJudgment>? stored,
+      VoidCallback? onScan,
+    }) async {
       final kept = FakeFitJudgments(
-        stored: <FitJudgment>[_menu, _album, _bottle],
+        stored: stored ?? <FitJudgment>[_menu, _album, _bottle],
       );
       final editing = FitJudgmentsEditing();
       addTearDown(editing.dispose);
@@ -292,6 +296,7 @@ void main() {
                 log: FitJudgmentLog(kept),
                 editing: editing,
                 onOpen: (_) {},
+                onScan: onScan,
               ),
             ),
           ],
@@ -414,6 +419,28 @@ void main() {
       expect(find.text(fitJudgmentsDeletePickedLabel(1)), findsOneWidget);
     });
 
+    testWidgets('with none at all it offers 술병 찍기, which opens the camera; '
+        'an empty kind does not', (tester) async {
+      var scans = 0;
+      await pump(tester, stored: <FitJudgment>[], onScan: () => scans++);
+      expect(find.text(fitJudgmentsEmpty), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fit-judgments-scan')));
+      expect(scans, 1);
+
+      await tester.tap(
+        find.byKey(const ValueKey('fit-judgments-filter-bottle')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(fitJudgmentsKindEmpty), findsOneWidget);
+      expect(find.text(fitJudgmentsScanLabel), findsNothing);
+    });
+
+    testWidgets('with some kept there is no 술병 찍기', (tester) async {
+      await pump(tester, stored: <FitJudgment>[_menu], onScan: () {});
+      expect(find.byType(FitJudgmentRow), findsOneWidget);
+      expect(find.text(fitJudgmentsScanLabel), findsNothing);
+    });
+
     testWidgets('전체 지우기 asks first, then empties it and the chip goes', (
       tester,
     ) async {
@@ -472,6 +499,61 @@ void main() {
     await tester.tap(find.text(_montes.displayName));
     expect(selected.single.drink, _montes);
     expect(selected.single.verdict?.badge, TasteFitBadge.caution);
+  });
+
+  testWidgets('a judgment opened again that shows no drink closes for a new '
+      'scan or the name search; with no camera the note names only the '
+      'search', (tester) async {
+    final empty = _judgment('bottle-9', FitJudgmentSource.bottle, const []);
+    final done = <String>[];
+    Future<void> open({required bool camera}) async {
+      await pumpTestScreen(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => openFitJudgment(
+              context,
+              judgment: empty,
+              log: FitJudgmentLog(
+                FakeFitJudgments(stored: <FitJudgment>[empty], fit: _Faces()),
+              ),
+              onSelect: (_) {},
+              onRetake: camera ? () => done.add('retake') : null,
+              onSearch: () => done.add('search'),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    await open(camera: true);
+    expect(find.text(labelResultsNoneNote), findsOneWidget);
+    expect(find.byKey(const ValueKey('label-results-more')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('label-results-none-retake')));
+    await tester.pumpAndSettle();
+    expect(done, <String>['retake']);
+    expect(find.byType(FitJudgmentResults), findsNothing);
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('label-results-none-search')));
+    await tester.pumpAndSettle();
+    expect(done, <String>['retake', 'search']);
+    expect(find.byType(FitJudgmentResults), findsNothing);
+
+    await open(camera: false);
+    expect(find.text(fitJudgmentNoneSearchNote), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('label-results-none-retake')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('label-results-none-search')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a judgment opened again says its drinks are being checked, '

@@ -411,12 +411,15 @@ void main() {
   });
 
   testWidgets('with a label reader, a search without a match points at a '
-      'label photo', (tester) async {
+      'label photo, and its button under the line takes one; a label that '
+      'found nothing offers another', (tester) async {
+    final recognizer = FakeLabelRecognizer(const <String>['LABEL']);
     await pumpTestScreen(
       tester,
       RecordDrinkSearchScreen(
         catalogSearchGateway: FakeCatalog(const <CatalogDrink>[]),
-        labelTextRecognizer: FakeLabelRecognizer(const <String>['LABEL']),
+        labelTextRecognizer: recognizer,
+        pickLabelPhoto: () async => XFile(labelPhotoPath),
         onDrinkSelection: (_) {},
       ),
     );
@@ -429,6 +432,41 @@ void main() {
     expect(
       find.byKey(const ValueKey<String>('drink-search-label-button')),
       findsOneWidget,
+    );
+    final again = find.byKey(
+      const ValueKey<String>('drink-search-empty-label'),
+    );
+    expect(
+      find.descendant(of: again, matching: find.text(tasteFitLabelButtonLabel)),
+      findsOneWidget,
+    );
+
+    await tester.tap(again);
+    await tester.pumpAndSettle();
+    expect(recognizer.paths, <String>[labelPhotoPath]);
+    expect(find.text(tasteFitLabelNoMatchHint), findsOneWidget);
+    expect(
+      find.descendant(of: again, matching: find.text(labelRetakeLabel)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('without a label reader an empty search offers no photo', (
+    tester,
+  ) async {
+    await pumpTestScreen(
+      tester,
+      RecordDrinkSearchScreen(
+        catalogSearchGateway: FakeCatalog(const <CatalogDrink>[]),
+        onDrinkSelection: (_) {},
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField), '없는 술');
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey<String>('drink-search-empty-label')),
+      findsNothing,
     );
   });
 

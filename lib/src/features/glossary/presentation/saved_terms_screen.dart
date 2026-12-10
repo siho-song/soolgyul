@@ -16,6 +16,10 @@ import '../../../widgets/kept_text.dart';
 import '../data/saved_terms.dart';
 import '../data/saved_terms_provider.dart';
 
+/// The page with no term saved, and where terms are saved from.
+const String savedTermsEmpty =
+    '저장한 용어가 아직 없어요.\n술결 카드나 술 정보의 용어를 누르면 담을 수 있어요.';
+
 /// 나의 용어 사전: the terms the reader saved from help balloons, newest
 /// first, each with its explanation. The chips keep the terms of one drink,
 /// or those every drink shares; a term's save mark takes it out.
@@ -167,7 +171,9 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
                 else if (shown.isEmpty)
                   // The same words whether nothing is saved or nothing
                   // under the chosen chip.
-                  const AppEmptyView(message: '저장한 용어가 아직 없어요.'),
+                  // Terms are kept from the help balloons, which open
+                  // from no page of their own: the line says where.
+                  const AppEmptyView(message: savedTermsEmpty),
                 for (final (index, term) in shown.indexed) ...<Widget>[
                   if (index > 0) const AppSectionRule(),
                   _SavedTermSection(
