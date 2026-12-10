@@ -534,16 +534,21 @@ Deno.test("product facts name the producer, grape, region and process with the d
 
 Deno.test("a place is told as the bottle's own drink tells it", async () => {
   const [balvenie] = await readProducts();
-  const at = (styleKey: string) =>
-    productFacts({ ...balvenie.product, styleKey, regionKey: "au_victoria" })
+  const at = (styleKey: string, regionKey: string) =>
+    productFacts({ ...balvenie.product, styleKey, regionKey })
       .find((f) => f.kind === "region")!;
-  // The wine file tells Victoria; the whisky file holds no Victoria, so a
+  // The wine file tells Bordeaux; the whisky file holds no Bordeaux, so a
   // whisky from there is told only by where it is, not by the wine words.
-  const wine = at("red_wine");
-  const whisky = at("single_malt_whisky");
-  assert(wine.description && wine.key === "region:au_victoria");
+  const wine = at("red_wine", "fr_bordeaux");
+  const whisky = at("single_malt_whisky", "fr_bordeaux");
+  assert(wine.description && wine.key === "region:fr_bordeaux");
   assertEquals(whisky.key, null);
   assert(whisky.description !== wine.description);
+  // Victoria is in both files: each drink reads its own words.
+  const victoria = (styleKey: string) =>
+    at(styleKey, "au_victoria").description;
+  assert(victoria("single_malt_whisky") !== victoria("red_wine"));
+  assert(victoria("single_malt_whisky")?.includes("멜버른"));
 });
 
 Deno.test("the gauges are the stored levels, as a shelf tag gives them; a whisky shows no sweetness", () => {
