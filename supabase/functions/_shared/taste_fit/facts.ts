@@ -6,9 +6,10 @@
  */
 import {
   caskOrMethodByKey,
+  drinkOfKind,
   grapeByKey,
   producerByKey,
-  regionByKey,
+  regionForDrink,
   regionPath,
   type Term,
 } from "../record_reading/dictionary/dictionary.ts";
@@ -45,7 +46,9 @@ export function productFacts(product: SensoryProduct): TasteFitFact[] {
     (product.grapeVarietyKeys ?? []).flatMap((key) => grapeByKey(key) ?? []),
   );
   for (const term of grapes) facts.push(factOf("grape", term));
-  const region = regionByKey(product.regionKey);
+  // A place is told as the bottle's own drink tells it (영동 under a makgeolli is not the wine capital).
+  const drink = product.styleKey ? drinkOfKind(product.styleKey) : null;
+  const region = regionForDrink(drink, product.regionKey);
   if (region) {
     const fact = factOf("region", region);
     // A place the dictionary does not explain is told by where it is.
