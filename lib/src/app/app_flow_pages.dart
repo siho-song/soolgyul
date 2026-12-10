@@ -105,6 +105,7 @@ extension _AppFlowPages on _AppFlowState {
         selection: selection,
         gateway: _gateways.tasteFit,
         revision: _recordsRevision,
+        saveButton: _tasteFitSaveButton(),
         onJudged: (verdict, noCardsNote) => refresh(
           () => _tasteFit = (
             drink: selection.drink,
@@ -412,19 +413,17 @@ extension _AppFlowPages on _AppFlowState {
     _tasteCard.save();
   }
 
-  /// The heart at the right end of a bottle's fit page, for a member.
-  List<Widget> _tasteFitHeaderActions() {
+  /// The save button on a bottle's fit page, for a member.
+  Widget? _tasteFitSaveButton() {
     final savedDrinks = _gateways.savedDrinks;
     final selection = _tasteFit;
-    if (savedDrinks == null || selection == null) return const <Widget>[];
-    return <Widget>[
-      TasteFitSaveButton(
-        key: ValueKey<String>('fit-save:${selection.drink.id}'),
-        drinkId: selection.drink.id,
-        gateway: savedDrinks,
-        onChanged: () => refresh(() => _savedDrinksRevision++),
-      ),
-    ];
+    if (savedDrinks == null || selection == null) return null;
+    return TasteFitSaveButton(
+      key: ValueKey<String>('fit-save:${selection.drink.id}'),
+      drinkId: selection.drink.id,
+      gateway: savedDrinks,
+      onChanged: () => refresh(() => _savedDrinksRevision++),
+    );
   }
 
   /// The web's result opens the card's claim link on the intro site: a
@@ -595,9 +594,6 @@ extension _AppFlowPages on _AppFlowState {
         sensorySkip: _sensorySkip,
         resultActions: route == AppRoute.onboardingResult
             ? _resultHeaderActions()
-            : const <Widget>[],
-        tasteFitActions: route == AppRoute.tasteFitDetail
-            ? _tasteFitHeaderActions()
             : const <Widget>[],
         fitJudgmentsActions: route == AppRoute.fitJudgments
             ? <Widget>[FitJudgmentsDeleteChip(editing: _judgmentsEditing)]

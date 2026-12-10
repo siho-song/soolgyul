@@ -5,11 +5,13 @@ import '../../../../widgets/app_icon.dart';
 import '../../../../navigation/app_route.dart';
 import '../../../../navigation/saved_list_link.dart';
 import '../../../../widgets/app_snack_bar.dart';
-import '../../../../widgets/app_top_bar.dart';
+import '../../../../widgets/app_press_scale.dart';
+import '../../../../design/app_typography.dart';
 import '../../data/saved_drinks_gateway.dart';
 
-/// The heart at the right end of a bottle's fit page: filled while the
-/// bottle is among 저장한 술.
+/// The wide save button under a bottle's verdict: a full heart and
+/// 저장했어요 while the bottle is among 저장한 술, pressed again to take it
+/// out.
 class TasteFitSaveButton extends StatefulWidget {
   const TasteFitSaveButton({
     required this.drinkId,
@@ -147,22 +149,107 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
   @override
   Widget build(BuildContext context) {
     final saved = _saved == true;
-    return AppTopBarIconAction(
+    final onPressed = _busy
+        ? null
+        : _loadFailed
+        ? _loadAndSave
+        : _toggle;
+    final meaning = _loadFailed
+        ? '저장 상태 다시 확인'
+        : _saved == null
+        ? '저장 여부 확인 중'
+        : saved
+        ? '저장한 술에서 빼기'
+        : '저장한 술에 담기';
+    return Semantics(
       key: const ValueKey<String>('taste-fit-save-button'),
-      icon: saved ? AppIconAsset.heartFill : AppIconAsset.heart,
-      color: saved ? AppColors.actionPrimary : AppColors.textPrimary,
-      onPressed: _busy
-          ? null
-          : _loadFailed
-          ? _loadAndSave
-          : _toggle,
-      tooltip: _loadFailed
-          ? '저장 상태 다시 확인'
-          : _saved == null
-          ? '저장 여부 확인 중'
-          : saved
-          ? '저장한 술에서 빼기'
-          : '저장한 술에 담기',
+      button: true,
+      enabled: onPressed != null,
+      label: meaning,
+      onTap: onPressed,
+      excludeSemantics: true,
+      child: _SaveFace(
+        label: saved ? '저장했어요' : '저장한 술에 담기',
+        saved: saved,
+        onPressed: onPressed,
+      ),
+    );
+  }
+}
+
+/// The wide save button: filled in the save colour while the bottle is not
+/// saved, so it is the one thing on the page that calls; a pale fill with a
+/// full heart once it is. While whether it is saved is still being read it
+/// shows paler, so the page does not shift when the answer comes.
+class _SaveFace extends StatelessWidget {
+  const _SaveFace({
+    required this.label,
+    required this.saved,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool saved;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    const colour = AppColors.actionSave;
+    final ink = saved ? colour : AppColors.textOnPrimary;
+    final face = AnimatedContainer(
+      duration: AppDurations.fast,
+      height: 52,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+      decoration: BoxDecoration(
+        color: saved
+            ? Color.alphaBlend(
+                colour.withValues(alpha: .08),
+                AppColors.surfacePrimary,
+              )
+            : colour,
+        borderRadius: BorderRadius.circular(AppRadii.control),
+        border: Border.all(
+          color: saved ? colour.withValues(alpha: .45) : colour,
+        ),
+        boxShadow: saved ? null : AppShadows.floatingControl,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          AppIcon(
+            saved ? AppIconAsset.heartFill : AppIconAsset.heart,
+            size: AppSizes.iconMd,
+            color: ink,
+          ),
+          const SizedBox(width: AppSpacing.s6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.buttonLabel.copyWith(
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+                color: ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Opacity(
+      opacity: onPressed == null && !saved ? .6 : 1,
+      child: AppPressScale(
+        builder: (context, onPressedChanged) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          onTapDown: (_) => onPressedChanged(true),
+          onTapUp: (_) => onPressedChanged(false),
+          onTapCancel: () => onPressedChanged(false),
+          child: face,
+        ),
+      ),
     );
   }
 }
