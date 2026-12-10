@@ -255,6 +255,24 @@ export function validateSensoryAnswers(
   if (sensations === 0) reject("sensation_required");
 }
 
+/** The most aromas one stage beside the nose may hold. */
+export const STAGE_AROMAS_MAX = 40;
+
+/**
+ * Checks the aromas a member picked for the palate or the finish: each an
+ * aroma the nose question offers, once, and no more than [STAGE_AROMAS_MAX].
+ * They are no answers: nothing of the card or the fit reads them.
+ */
+export function validateStageAromas(aromas: readonly string[]): void {
+  if (aromas.length > STAGE_AROMAS_MAX) reject("stage_aromas_too_many");
+  if (new Set(aromas).size !== aromas.length) reject("option_duplicate");
+  for (const aroma of aromas) {
+    if (!registry.has(`aroma:${AROMA_STAGE}:${aroma}:liked`)) {
+      reject("stage_aroma_unknown");
+    }
+  }
+}
+
 /* ------------------------------------------------------- the gauge sheet */
 
 /** One gauge as a drink's sheet shows it: its name and the word of each step. */

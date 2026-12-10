@@ -21,8 +21,7 @@ void main() {
   const cherryOnNose = SensoryAnswerItem.aroma('cherry');
   const tannin = SensoryAnswerItem.level('tannin');
 
-  test('the pages run revisit, nose, palate (with the finish), review, '
-      'complete; only '
+  test('the pages run revisit, nose, palate, finish, review, complete; only '
       'the revisit answer and the nose wait for an answer', () {
     final flow = create();
     expect(flow.current, SensoryPage.revisit);
@@ -37,9 +36,12 @@ void main() {
     flow.toggleAroma('cherry');
     flow.next();
 
-    // The palate page asks the finish under it; it may be left as it is.
+    // The palate and then the finish, each on its page, may be left as
+    // they are.
     expect(flow.current, SensoryPage.palate);
-    expect(flow.asksFinishWithPalate, isTrue);
+    expect(flow.canContinue, isTrue);
+    flow.next();
+    expect(flow.current, SensoryPage.finish);
     expect(flow.canContinue, isTrue);
     flow.next();
 
@@ -51,12 +53,17 @@ void main() {
       SensoryPage.revisit,
       SensoryPage.nose,
       SensoryPage.palate,
+      SensoryPage.finish,
       SensoryPage.review,
       SensoryPage.complete,
     ]);
 
     flow.back();
     expect(flow.current, SensoryPage.review);
+    flow.back();
+    expect(flow.current, SensoryPage.finish);
+    flow.back();
+    expect(flow.current, SensoryPage.palate);
     expect(flow.aromas, {'cherry'});
   });
 
@@ -73,16 +80,20 @@ void main() {
     expect(flow.isBurden(cherryOnNose), isFalse);
     expect(flow.canContinue, isTrue);
 
-    // The palate page, with the finish under it, is the last page that
+    // The palate page may be left empty; the finish page is the last that
     // takes a sensation, and the revisit answer alone makes no record.
     flow.next();
     expect(flow.current, SensoryPage.palate);
+    expect(flow.waitsForSensation, isFalse);
+    expect(flow.canContinue, isTrue);
+    flow.next();
+    expect(flow.current, SensoryPage.finish);
     expect(flow.hasSensation, isFalse);
     expect(flow.waitsForSensation, isTrue);
     expect(flow.canContinue, isFalse);
     expect(flow.next, throwsStateError);
 
-    // One step on one gauge is enough.
+    // One step on one gauge is enough, the palate's too.
     flow.chooseLevel('body', 4);
     expect(flow.waitsForSensation, isFalse);
     flow.next();
@@ -92,10 +103,12 @@ void main() {
       ..next()
       ..skipNose()
       ..next()
+      ..next()
       ..chooseLevel('finish_length', 3);
     expect(gaugeOnly.canContinue, isTrue);
 
     // A pick after the skip is an answer again.
+    flow.back();
     flow.back();
     flow.back();
     flow.toggleAroma('oak');
@@ -212,12 +225,8 @@ void main() {
     expect(flow.pages, [SensoryPage.palate, SensoryPage.complete]);
     expect(flow.onFirstQuestion, isTrue);
     expect(flow.onLastQuestion, isTrue);
-    // Asked again alone, the palate's page leaves the finish out, and the
-    // finish has a page of its own.
-    expect(flow.asksFinishWithPalate, isFalse);
     final finish = create(only: SensoryPart.finish);
     expect(finish.pages, [SensoryPage.finish, SensoryPage.complete]);
-    expect(finish.asksFinishWithPalate, isFalse);
 
     flow.chooseLevel('body', 4);
     expect(flow.pages, [
@@ -248,5 +257,28 @@ void main() {
       ),
       throwsFormatException,
     );
+  });
+
+  test('a kind asked no finish gauges has no finish page: the palate is the '
+      'last page that takes a sensation', () {
+    final palateOnly = definitions.forDrink('wine', 'red_wine').palate;
+    final flow = SensoryQuestionFlow(
+      aromaKeys: {'cherry'},
+      gauges: GaugeSet(palate: palateOnly, finish: const []),
+    )..setRevisit(RevisitIntent.wantAgain);
+    flow
+      ..next()
+      ..skipNose()
+      ..next();
+    expect(flow.pages, [
+      SensoryPage.revisit,
+      SensoryPage.nose,
+      SensoryPage.palate,
+      SensoryPage.complete,
+    ]);
+    expect(flow.waitsForSensation, isTrue);
+    flow.chooseLevel(palateOnly.first.axis, 2);
+    flow.next();
+    expect(flow.current, SensoryPage.review);
   });
 }
