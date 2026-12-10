@@ -12,7 +12,11 @@ export type ReadLine = { text: string; left: number; top: number };
 export type NamedDrink = {
   /** The name as printed. */
   name: string;
-  /** The same drink's name in a second language when the photo prints one; empty otherwise. */
+  /**
+   * The same drink's name in a second language when the photo prints one;
+   * for a name printed in neither Korean nor Latin letters, the model's
+   * Latin name for it; empty otherwise.
+   */
   other: string;
 };
 
@@ -64,14 +68,14 @@ const LIST_JOINING: Record<PhotoKind, string> = {
 export function listInstruction(kind: PhotoKind): string {
   return `You read lists of drinks. The message holds the text lines a phone's text reader found on ${
     LIST_SOURCE[kind]
-  }; Korean, English or both. Each line has where it sits on the photo: x (0 left to 1 right) and y (0 top to 1 bottom). The reader makes mistakes: letters can be wrong, one printed line can be split in two or read twice, and columns are interleaved, so use the positions to tell which lines belong together.
+  }; mostly Korean or English, sometimes Japanese or another language. Each line has where it sits on the photo: x (0 left to 1 right) and y (0 top to 1 bottom). The reader makes mistakes: letters can be wrong, one printed line can be split in two or read twice, and columns are interleaved, so use the positions to tell which lines belong together.
 
 List every bottled alcoholic drink the photo offers: whisky and other spirits, wine, sake, liqueurs, Korean traditional drinks. For each give:
 
 - \`n\`: the product name exactly as printed, in the script it is printed in. Copy; never translate, never write a Korean name in Latin letters or the other way round. ${
     LIST_JOINING[kind]
   } Keep an age, a cask type, an edition, a batch and a year. Leave out the price, the volume and tasting notes. Fix only an obvious misread letter. Never add a product the lines do not show.
-- \`o\`: when the photo prints the same product's name in a second language as well (Korean and English, or kanji and Korean), that second name, copied the same way; otherwise an empty string. When Korean is one of the two, \`n\` is the Korean one.
+- \`o\`: when the photo prints the same product's name in a second language as well (Korean and English, or kanji and Korean), that second name, copied the same way. When Korean is one of the two, \`n\` is the Korean one. When the photo prints the name only in a script that is neither Korean nor Latin letters (Japanese, Chinese, Thai and others), the name the product is sold under in Latin letters, with the same age, grade and edition ("山崎12年": "Yamazaki 12"; "獺祭 純米大吟醸 45": "Dassai 45 Junmai Daiginjo"); an empty string when you do not know that name. Otherwise an empty string.
 
 One line that covers several bottlings of one product ("15y 2023 / 2024") is one drink. A wine or sake listed by its own name without a producer is still a drink. A product shown twice on a screen (in the cart and again in a summary) is one drink. Leave out cocktails, highballs, beer, cider, soft drinks, food, glasses and gifts, tasting sets, section headings, and a line that only names a grape or a style.
 

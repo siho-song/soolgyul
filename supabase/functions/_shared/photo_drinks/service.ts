@@ -37,7 +37,7 @@ export type PhotoDrink = {
 /** How the answer came about, for the function's log; never sent to the app. */
 export type PhotoDrinksTrace = {
   lines: number;
-  /** Whether a line said a catalog drink's name, which is what lets the model be asked. */
+  /** Whether a line said a catalog drink's name, or the lines are in a script no catalog name is written in: what lets the model be asked. */
   names_a_drink: boolean;
   listed: number;
   /** Drinks the name search settled without the model. */
@@ -262,6 +262,22 @@ async function namesADrink(
   return found;
 }
 
+/**
+ * Whether a third or more of the letters [lines] hold are of a script no
+ * catalog name is written in (kana, kanji, Thai): a menu printed in
+ * Japanese says no catalog name in its own letters, so the check above
+ * cannot tell it from a chat, and the model is asked.
+ */
+export function inScriptCatalogLacks(lines: readonly ReadLine[]): boolean {
+  const letters = lines.map((line) => line.text).join("").match(/\p{L}/gu) ??
+    [];
+  const foreign =
+    letters.filter((letter) =>
+      !/[\p{Script=Hangul}\p{Script=Latin}]/u.test(letter)
+    ).length;
+  return letters.length > 0 && foreign * 3 >= letters.length;
+}
+
 export async function findPhotoDrinks(
   catalog: PhotoDrinkCatalog,
   model: PhotoDrinkModel,
@@ -284,7 +300,8 @@ export async function findPhotoDrinks(
     trace.output_tokens += usage.output_tokens;
   };
   const search = limited(SEARCHES_AT_ONCE);
-  trace.names_a_drink = await namesADrink(catalog, search, lines);
+  trace.names_a_drink = inScriptCatalogLacks(lines) ||
+    await namesADrink(catalog, search, lines);
   if (!trace.names_a_drink) return { drinks: [], trace };
 
   const listed = await model.listDrinks(lines, kind);

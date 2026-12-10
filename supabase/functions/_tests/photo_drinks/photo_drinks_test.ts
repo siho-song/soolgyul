@@ -16,6 +16,7 @@ import {
 } from "../../_shared/photo_drinks/model.ts";
 import {
   findPhotoDrinks,
+  inScriptCatalogLacks,
   nameToSearch,
   nameWordsSaid,
   shownName,
@@ -299,6 +300,42 @@ Deno.test("a photo no line of which says a catalog drink's name is not put to th
     "words 오늘 저녁 7시에 만나",
     "words 합계 12 000원",
   ]);
+});
+
+Deno.test("a menu printed in Japanese is put to the model, and a drink is found by the Latin name it gives", async () => {
+  const lines = [
+    { text: "ウイスキー", left: 0.1, top: 0.05 },
+    { text: "山崎12年 2,400円", left: 0.1, top: 0.1 },
+    { text: "白州 ハイボール", left: 0.1, top: 0.2 },
+  ];
+  assertEquals(inScriptCatalogLacks(lines), true);
+  // A Korean menu with a kanji or two is still checked against the catalog.
+  assertEquals(
+    inScriptCatalogLacks([{
+      text: "야마자키 12년 山崎 하이볼",
+      left: 0,
+      top: 0,
+    }]),
+    false,
+  );
+  const catalog = catalogOf({ "Yamazaki 12": ["야마자키 12년"] });
+  const model = modelSaying(
+    [{ name: "山崎12年", other: "Yamazaki 12" }],
+    () => 1,
+  );
+  const { drinks, trace } = await findPhotoDrinks(
+    catalog,
+    model,
+    lines,
+    "menu",
+  );
+  assertEquals(trace.names_a_drink, true);
+  // The catalog was not checked line by line first.
+  assertEquals(
+    catalog.asked.some((query) => query.includes("ウイスキー")),
+    false,
+  );
+  assertEquals(drinks, [{ name: "山崎12年", drink: row("야마자키 12년") }]);
 });
 
 Deno.test("each drink's candidates take one answer of every search in turn, six at most", async () => {
