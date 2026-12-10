@@ -13488,13 +13488,13 @@
     {
      "key": "am_vayots_dzor", "ko": "바요츠 조르", "en": "Vayots Dzor", "aliases": ["Վայոց Ձոր"],
      "summary": "6,100년 된 가장 오래된 양조 유적 아레니-1 동굴이 있는 아르메니아 남부 산악 지대예요. 해발 1,800m 가까이 오르는 화산암·석회암 토양에서 토착 품종 아레니를 빚어요",
-     "climate": null,
+     "climate": "moderate",
      "places": [
       {"key": "am_areni", "ko": "아레니", "en": "Areni", "aliases": ["Արենի"], "climate": null}
      ]
     },
     {"key": "am_ararat_valley", "ko": "아라라트 밸리", "en": "Ararat Valley", "aliases": ["Արարատյան դաշտ"], "climate": null},
-    {"key": "am_armavir", "ko": "아르마비르", "en": "Armavir", "aliases": ["Արմավիր"], "climate": null},
+    {"key": "am_armavir", "ko": "아르마비르", "en": "Armavir", "aliases": ["Արմավիր"], "climate": "warm"},
     {"key": "am_tavush", "ko": "타부시", "en": "Tavush", "aliases": ["Տավուշ"], "climate": null},
     {"key": "am_armenian_brandy", "ko": "아르메니안 브랜디", "en": "Armenian Brandy", "aliases": ["Հայկական կոնյაკ"], "climate": null},
     {"key": "am_yerevan", "ko": "예레반", "en": "Yerevan", "climate": null}
@@ -13691,7 +13691,7 @@
      ]
     },
     {
-     "key": "ar_catamarca", "ko": "카타마르카", "en": "Catamarca", "climate": null,
+     "key": "ar_catamarca", "ko": "카타마르카", "en": "Catamarca", "climate": "warm",
      "places": [
       {"key": "ar_tinogasta", "ko": "티노가스타", "en": "Tinogasta", "climate": null},
       {"key": "ar_santa_maria", "ko": "산타 마리아", "en": "Santa María", "climate": null}
@@ -13712,7 +13712,7 @@
     {
      "key": "ar_buenos_aires", "ko": "부에노스아이레스", "en": "Buenos Aires", "climate": null,
      "places": [
-      {"key": "ar_chapadmalal", "ko": "차파드말랄", "en": "Chapadmalal", "climate": null}
+      {"key": "ar_chapadmalal", "ko": "차파드말랄", "en": "Chapadmalal", "climate": "cool"}
      ]
     },
     {
@@ -14263,7 +14263,7 @@
     {"key": "be_haspengouwse_wijn", "ko": "하스펜하우스 베인", "en": "Haspengouwse Wijn", "climate": null},
     {"key": "be_flanders", "ko": "플랑드르", "en": "Flanders", "climate": null},
     {"key": "be_wallonia", "ko": "왈롱", "en": "Wallonia", "climate": null},
-    {"key": "be_haspengouw", "ko": "하스펑하우", "en": "Haspengouw", "climate": null, "aliases": ["Hesbaye"]}
+    {"key": "be_haspengouw", "ko": "하스펑하우", "en": "Haspengouw", "climate": "cool", "aliases": ["Hesbaye"]}
    ]
   },
   {
@@ -14305,29 +14305,29 @@
    "key": "br", "ko": "브라질", "en": "Brazil", "aliases": ["Brasil"], "summary": "남미에서 가장 큰 나라로, 산뜻한 화이트·레드 와인을 생산해요.",
    "places": [
     {
-     "key": "br_serra_gaucha", "ko": "세하 가우샤", "en": "Serra Gaúcha", "climate": null,
+     "key": "br_serra_gaucha", "ko": "세하 가우샤", "en": "Serra Gaúcha", "climate": "moderate",
      "places": [
-      {"key": "br_vale_dos_vinhedos", "ko": "발레 도스 비녜도스", "en": "Vale dos Vinhedos", "climate": null},
+      {"key": "br_vale_dos_vinhedos", "ko": "발레 도스 비녜도스", "en": "Vale dos Vinhedos", "climate": "moderate"},
       {
-       "key": "br_pinto_bandeira", "ko": "핀투 반데이라", "en": "Pinto Bandeira", "climate": null,
+       "key": "br_pinto_bandeira", "ko": "핀투 반데이라", "en": "Pinto Bandeira", "climate": "moderate",
        "places": [
         {"key": "br_altos_de_pinto_bandeira", "ko": "알토스 데 핀투 반데이라", "en": "Altos de Pinto Bandeira", "climate": null}
        ]
       },
       {"key": "br_monte_belo", "ko": "몬테 벨루", "en": "Monte Belo", "climate": null},
-      {"key": "br_farroupilha", "ko": "파호우필랴", "en": "Farroupilha", "climate": null},
+      {"key": "br_farroupilha", "ko": "파호우필랴", "en": "Farroupilha", "climate": "moderate"},
       {"key": "br_altos_montes", "ko": "알토스 몬테스", "en": "Altos Montes", "climate": null}
      ]
     },
-    {"key": "br_campanha_gaucha", "ko": "캄파냐 가우샤", "en": "Campanha Gaúcha", "climate": null, "aliases": ["Campanha"]},
-    {"key": "br_vale_do_sao_francisco", "ko": "발레 두 상 프란시스쿠", "en": "Vale do São Francisco", "climate": null},
+    {"key": "br_campanha_gaucha", "ko": "캄파냐 가우샤", "en": "Campanha Gaúcha", "climate": "moderate", "aliases": ["Campanha"]},
+    {"key": "br_vale_do_sao_francisco", "ko": "발레 두 상 프란시스쿠", "en": "Vale do São Francisco", "climate": "hot"},
     {"key": "br_vales_da_uva_goethe", "ko": "발레스 다 우바 괴테", "en": "Vales da Uva Goethe", "climate": null},
-    {"key": "br_rio_grande_do_sul", "ko": "히우그란지두술", "en": "Rio Grande do Sul", "climate": null},
-    {"key": "br_encruzilhada_do_sul", "ko": "엔크루지아다 두 술", "en": "Encruzilhada do Sul", "climate": null},
-    {"key": "br_santa_catarina", "ko": "산타 카타리나", "en": "Santa Catarina", "climate": null},
+    {"key": "br_rio_grande_do_sul", "ko": "히우그란지두술", "en": "Rio Grande do Sul", "climate": "moderate"},
+    {"key": "br_encruzilhada_do_sul", "ko": "엔크루지아다 두 술", "en": "Encruzilhada do Sul", "climate": "warm"},
+    {"key": "br_santa_catarina", "ko": "산타 카타리나", "en": "Santa Catarina", "climate": "cool"},
     {"key": "br_sao_paulo", "ko": "상파울루", "en": "São Paulo", "climate": null, "aliases": ["Sao Paulo"]},
     {"key": "br_serra_do_sudeste", "ko": "세하 두 수데스치", "en": "Serra do Sudeste", "climate": null},
-    {"key": "br_serra_negra", "ko": "세하 네그라", "en": "Serra Negra", "climate": null}
+    {"key": "br_serra_negra", "ko": "세하 네그라", "en": "Serra Negra", "climate": "cool"}
    ]
   },
   {
@@ -14420,7 +14420,7 @@
       {"key": "ca_tidal_bay", "ko": "타이달 베이", "en": "Tidal Bay", "climate": null}
      ]
     },
-    {"key": "ca_quebec", "ko": "퀘벡", "en": "Quebec", "aliases": ["Québec", "QC", "Valleyfield"], "climate": null}
+    {"key": "ca_quebec", "ko": "퀘벡", "en": "Quebec", "aliases": ["Québec", "QC", "Valleyfield"], "climate": "cool"}
    ]
   },
   {
@@ -14483,7 +14483,7 @@
      ]
     },
     {"key": "ch_neuchatel", "ko": "뇌샤텔", "en": "Neuchâtel", "climate": null},
-    {"key": "ch_ticino", "ko": "티치노", "en": "Ticino", "aliases": ["Tessin"], "climate": null},
+    {"key": "ch_ticino", "ko": "티치노", "en": "Ticino", "aliases": ["Tessin"], "climate": "moderate"},
     {
      "key": "ch_graubunden", "ko": "그라우뷘덴", "en": "Graubünden", "aliases": ["Grisons", "Bündner Herrschaft"],
      "summary": "스위스 동부 알프스 라인강 상류 계곡의 고산 산지예요. 산을 넘어오는 따뜻하고 건조한 바람(푄)과 석회질 점판암 토양 덕에 스위스 최고 수준의 피노 누아를 빚어요.",
@@ -14494,7 +14494,7 @@
      ]
     },
     {"key": "ch_zurich", "ko": "취리히", "en": "Zürich", "climate": null},
-    {"key": "ch_schaffhausen", "ko": "샤프하우젠", "en": "Schaffhausen", "climate": null},
+    {"key": "ch_schaffhausen", "ko": "샤프하우젠", "en": "Schaffhausen", "climate": "moderate"},
     {"key": "ch_aargau", "ko": "아르가우", "en": "Aargau", "climate": null},
     {"key": "ch_thurgau", "ko": "투르가우", "en": "Thurgau", "summary": "스위스 북동부 보덴 호수(콘스탄스 호수) 남안의 서늘한 구릉 산지예요. 호수의 온기 조절 덕에 블라우부르군더(피노 누아)와 뮐러-투르가우를 주로 빚어요", "climate": "cool"},
     {"key": "ch_luzern", "ko": "루체른", "en": "Luzern", "climate": null}
@@ -14790,7 +14790,7 @@
      ]
     },
     {
-     "key": "cz_cechy", "ko": "보헤미아", "en": "Čechy", "aliases": ["Bohemia"], "climate": null,
+     "key": "cz_cechy", "ko": "보헤미아", "en": "Čechy", "aliases": ["Bohemia"], "climate": "cool",
      "places": [
       {"key": "cz_litomericka", "ko": "리토메르지츠카", "en": "Litoměřická", "aliases": ["Litoměřice"], "climate": null},
       {"key": "cz_melnicka", "ko": "멜니츠카", "en": "Mělnická", "aliases": ["Mělník"], "climate": null}
@@ -15052,7 +15052,7 @@
      "aliases": ["Wurtemberg"]
     },
     {
-     "key": "de_mittelrhein", "ko": "미텔라인", "en": "Mittelrhein", "climate": null,
+     "key": "de_mittelrhein", "ko": "미텔라인", "en": "Mittelrhein", "climate": "cool",
      "places": [
       {
        "key": "de_loreley", "ko": "로렐라이", "en": "Loreley", "climate": null,
@@ -15071,7 +15071,7 @@
      ]
     },
     {
-     "key": "de_saale_unstrut", "ko": "잘레 운슈트루트", "en": "Saale-Unstrut", "climate": null,
+     "key": "de_saale_unstrut", "ko": "잘레 운슈트루트", "en": "Saale-Unstrut", "climate": "cool",
      "places": [
       {"key": "de_schloss_neuenburg", "ko": "슐로스 노이엔부르크", "en": "Schloss Neuenburg", "climate": null},
       {"key": "de_mansfelder_seen", "ko": "만스펠더 제엔", "en": "Mansfelder Seen", "climate": null},
@@ -15085,7 +15085,7 @@
       {"key": "de_elstertal", "ko": "엘스터탈", "en": "Elstertal", "climate": null}
      ]
     },
-    {"key": "de_oberrhein", "ko": "오버라인", "en": "Oberrhein", "climate": null}
+    {"key": "de_oberrhein", "ko": "오버라인", "en": "Oberrhein", "climate": "moderate"}
    ]
   },
   {
@@ -15493,7 +15493,7 @@
     {
      "key": "es_illes_balears", "ko": "발레아레스 제도", "en": "Illes Balears", "aliases": ["Islas Baleares", "Balearic Islands"], "climate": null,
      "places": [
-      {"key": "es_pla_i_llevant", "ko": "플라 이 예반트", "en": "Pla i Llevant", "climate": null},
+      {"key": "es_pla_i_llevant", "ko": "플라 이 예반트", "en": "Pla i Llevant", "climate": "warm"},
       {"key": "es_mallorca", "ko": "마요르카", "en": "Mallorca", "summary": "지중해 발레아레스 제도의 섬 산지로, 길고 따뜻한 여름을 지녔어요. 토착 품종 만토 네그로·카예트 레드와 프렌살 블랑 화이트로 유명해요", "climate": "hot"},
       {
        "key": "es_binissalem_mallorca", "ko": "비니살렘 마요르카", "en": "Binissalem Mallorca", "aliases": ["Binissalem", "Binissalem-Mallorca", "비니살렘"],
@@ -15505,11 +15505,11 @@
     {
      "key": "es_canarias", "ko": "카나리아 제도", "en": "Canarias",
      "aliases": ["Islas Canarias", "Canary Islands", "Islas Canarias VT", "이슬라스 카나리아스", "Kanariøyene"],
-     "climate": null,
+     "climate": "warm",
      "places": [
-      {"key": "es_tacoronte_acentejo", "ko": "타코론테 아센테호", "en": "Tacoronte-Acentejo", "climate": null},
-      {"key": "es_ycoden_daute_isora", "ko": "이코덴 다우테 이소라", "en": "Ycoden-Daute-Isora", "climate": null},
-      {"key": "es_lanzarote", "ko": "란사로테", "en": "Lanzarote", "climate": null},
+      {"key": "es_tacoronte_acentejo", "ko": "타코론테 아센테호", "en": "Tacoronte-Acentejo", "climate": "moderate"},
+      {"key": "es_ycoden_daute_isora", "ko": "이코덴 다우테 이소라", "en": "Ycoden-Daute-Isora", "climate": "warm"},
+      {"key": "es_lanzarote", "ko": "란사로테", "en": "Lanzarote", "climate": "warm"},
       {"key": "es_la_palma", "ko": "라 팔마", "en": "La Palma", "climate": null},
       {"key": "es_abona", "ko": "아보나", "en": "Abona", "climate": null},
       {"key": "es_valle_de_guimar", "ko": "바예 데 귀마르", "en": "Valle de Güímar", "climate": null},
@@ -15531,7 +15531,7 @@
      ]
     },
     {
-     "key": "es_pais_vasco", "ko": "바스크", "en": "País Vasco", "aliases": ["Euskadi", "Basque Country"], "climate": null,
+     "key": "es_pais_vasco", "ko": "바스크", "en": "País Vasco", "aliases": ["Euskadi", "Basque Country"], "climate": "moderate",
      "places": [
       {
        "key": "es_getariako_txakolina", "ko": "게타리아코 차콜리나", "en": "Getariako Txakolina", "aliases": ["Txakoli de Getaria", "Chacolí de Guetaria"],
@@ -16325,7 +16325,7 @@
     {
      "key": "fr_cognac", "ko": "꼬냑", "en": "Cognac", "aliases": ["코냑", "Charente", "샤랑트", "Alfred Giraud"],
      "summary": "프랑스 서부 샤랑트 지역의 석회질 산지예요. 위니 블랑 포도 와인을 전통 구리 솥(단식 증류기)으로 두 번 증류해 프렌치 오크통에 숙성한 브랜디를 빚어요.",
-     "climate": null,
+     "climate": "moderate",
      "places": [
       {"key": "fr_grande_champagne", "ko": "그랑 샹파뉴", "en": "Grande Champagne", "climate": null},
       {"key": "fr_petite_champagne", "ko": "쁘띠뜨 샹파뉴", "en": "Petite Champagne", "climate": null},
@@ -17027,10 +17027,10 @@
       {"key": "fr_saint_pourcain", "ko": "생 푸르생", "en": "Saint-Pourçain", "climate": null}
      ]
     },
-    {"key": "fr_charentais", "ko": "샤랑떼", "en": "Charentais", "climate": null},
+    {"key": "fr_charentais", "ko": "샤랑떼", "en": "Charentais", "climate": "moderate"},
     {"key": "fr_pommeau_de_normandie", "ko": "뽀모 드 노르망디", "en": "Pommeau de Normandie", "climate": null},
     {"key": "fr_franche_comte", "ko": "프랑슈 콩테", "en": "Franche-Comté", "climate": null},
-    {"key": "fr_landes", "ko": "랑드", "en": "Landes", "climate": null}
+    {"key": "fr_landes", "ko": "랑드", "en": "Landes", "climate": "moderate"}
    ]
   },
   {
@@ -17313,7 +17313,7 @@
       {"key": "gr_anchialos", "ko": "앙키알로스", "en": "Anchialos", "aliases": ["Αγχίαλος"], "climate": null},
       {"key": "gr_messenikola", "ko": "메세니콜라", "en": "Messenikola", "aliases": ["Μεσενικόλα"], "climate": null},
       {
-       "key": "gr_attica", "ko": "아티카", "en": "Attica", "aliases": ["Αττική"], "climate": null,
+       "key": "gr_attica", "ko": "아티카", "en": "Attica", "aliases": ["Αττική"], "climate": "warm",
        "places": [
         {"key": "gr_retsina_of_attica", "ko": "레치나 오브 아티카", "en": "Retsina of Attica", "aliases": ["Ρετσίνα Αττικής"], "climate": null},
         {"key": "gr_markopoulo", "ko": "마르코풀로", "en": "Markopoulo", "climate": null}
@@ -17324,18 +17324,18 @@
        "summary": "그리스 본토 동쪽에 길게 뻗은 큰 섬으로, 따뜻한 햇살과 바닷바람이 어우러져 향긋한 화이트와 균형 잡힌 레드 와인을 생산해요.",
        "climate": "warm"
       },
-      {"key": "gr_fthiotida", "ko": "프티오티다", "en": "Fthiotida", "climate": null},
-      {"key": "gr_slopes_of_kitherona", "ko": "슬로프스 오브 키테로나", "en": "Slopes of Kithaironas", "climate": null},
-      {"key": "gr_thebes", "ko": "테베", "en": "Thiva", "climate": null}
+      {"key": "gr_fthiotida", "ko": "프티오티다", "en": "Fthiotida", "climate": "warm"},
+      {"key": "gr_slopes_of_kitherona", "ko": "슬로프스 오브 키테로나", "en": "Slopes of Kithaironas", "climate": "moderate"},
+      {"key": "gr_thebes", "ko": "테베", "en": "Thiva", "climate": "warm"}
      ]
     },
     {
-     "key": "gr_ionian_islands", "ko": "이오니아 제도", "en": "Ionian Islands", "aliases": ["Ιόνιοι Νήσοι"], "climate": null,
+     "key": "gr_ionian_islands", "ko": "이오니아 제도", "en": "Ionian Islands", "aliases": ["Ιόνιοι Νήσοι"], "climate": "warm",
      "places": [
       {"key": "gr_robola_of_cephalonia", "ko": "로볼라 오브 케팔로니아", "en": "Robola of Cephalonia", "aliases": ["Ρομπόλα Κεφαλληνίας"], "climate": null},
       {"key": "gr_muscat_of_cephalonia", "ko": "머스캣 오브 케팔로니아", "en": "Muscat of Cephalonia", "aliases": ["Μοσχάτος Κεφαλληνίας"], "climate": null},
       {"key": "gr_mavrodaphne_of_cephalonia", "ko": "마브로다프네 오브 케팔로니아", "en": "Mavrodaphne of Cephalonia", "aliases": ["Μαυροδάφνη Κεφαλληνίας"], "climate": null},
-      {"key": "gr_cephalonia", "ko": "케팔로니아", "en": "Cephalonia", "climate": null}
+      {"key": "gr_cephalonia", "ko": "케팔로니아", "en": "Cephalonia", "climate": "warm"}
      ]
     }
    ]
@@ -17367,12 +17367,13 @@
      ]
     },
     {"key": "hr_hrvatsko_primorje", "ko": "흐르바츠코 프리모례", "en": "Hrvatsko primorje", "aliases": ["Kvarner"], "climate": null},
-    {"key": "hr_sjeverna_dalmacija", "ko": "북부 달마티아", "en": "Sjeverna Dalmacija", "aliases": ["Northern Dalmatia"], "climate": null},
+    {"key": "hr_sjeverna_dalmacija", "ko": "북부 달마티아", "en": "Sjeverna Dalmacija", "aliases": ["Northern Dalmatia"], "climate": "warm"},
     {"key": "hr_dalmatinska_zagora", "ko": "달마틴스카 자고라", "en": "Dalmatinska zagora", "aliases": ["Dalmatian Hinterland"], "climate": null},
     {
-     "key": "hr_srednja_i_juzna_dalmacija", "ko": "중남부 달마티아", "en": "Srednja i Južna Dalmacija", "aliases": ["Central and South Dalmatia"], "climate": null,
+     "key": "hr_srednja_i_juzna_dalmacija", "ko": "중남부 달마티아", "en": "Srednja i Južna Dalmacija", "aliases": ["Central and South Dalmatia"],
+     "climate": "warm",
      "places": [
-      {"key": "hr_dingac", "ko": "딩가치", "en": "Dingač", "climate": null},
+      {"key": "hr_dingac", "ko": "딩가치", "en": "Dingač", "climate": "warm"},
       {"key": "hr_postup", "ko": "포스투프", "en": "Postup", "climate": null}
      ]
     },
@@ -17432,13 +17433,13 @@
      "summary": "섹사르드에서 갈라져 나온 다뉴브강 서쪽의 석회질 황토 구릉 산지예요. 판논 지역에서 가장 서늘한 온대 대륙성 기후 아래 신선한 화이트와 가볍고 과일 풍미 있는 레드 와인을 생산해요",
      "climate": "moderate"
     },
-    {"key": "hu_somlo", "ko": "솜로", "en": "Somló", "aliases": ["Nagy-Somló", "너지 솜로"], "climate": null},
-    {"key": "hu_badacsony", "ko": "바다초니", "en": "Badacsony", "climate": null},
+    {"key": "hu_somlo", "ko": "솜로", "en": "Somló", "aliases": ["Nagy-Somló", "너지 솜로"], "climate": "moderate"},
+    {"key": "hu_badacsony", "ko": "바다초니", "en": "Badacsony", "climate": "moderate"},
     {"key": "hu_balatonfured_csopak", "ko": "벌러톤퓌레드 초파크", "en": "Balatonfüred-Csopak", "climate": null},
-    {"key": "hu_balatonboglar", "ko": "벌러톤보글라르", "en": "Balatonboglár", "climate": null},
+    {"key": "hu_balatonboglar", "ko": "벌러톤보글라르", "en": "Balatonboglár", "climate": "moderate"},
     {"key": "hu_balatonfelvidek", "ko": "벌러톤펠비데크", "en": "Balatonfelvidék", "climate": null},
     {"key": "hu_bukk", "ko": "뷔크", "en": "Bükk", "climate": null},
-    {"key": "hu_etyek_buda", "ko": "에티에크 부더", "en": "Etyek-Buda", "climate": null},
+    {"key": "hu_etyek_buda", "ko": "에티에크 부더", "en": "Etyek-Buda", "climate": "cool"},
     {"key": "hu_mor", "ko": "모르", "en": "Mór", "climate": null},
     {"key": "hu_neszmely", "ko": "네스메이", "en": "Neszmély", "climate": null},
     {
@@ -17462,8 +17463,8 @@
      "summary": "중부 유럽 최대 호수 벌러톤 주변의 현무암 화산 언덕과 구릉 지대예요. 호수가 반사하는 햇빛과 온기 조절 덕에 올라스리슬링과 스파클링·화이트 와인이 뛰어나요",
      "climate": "moderate"
     },
-    {"key": "hu_duna", "ko": "두너", "en": "Duna", "aliases": ["Danube"], "climate": null},
-    {"key": "hu_pannon", "ko": "판논", "en": "Pannon", "climate": null, "aliases": ["Dél-Pannónia"]}
+    {"key": "hu_duna", "ko": "두너", "en": "Duna", "aliases": ["Danube"], "climate": "moderate"},
+    {"key": "hu_pannon", "ko": "판논", "en": "Pannon", "climate": "moderate", "aliases": ["Dél-Pannónia"]}
    ]
   },
   {"key": "id", "ko": "인도네시아", "en": "Indonesia", "summary": "동남아시아에서 산뜻한 화이트와 로제·스파클링 와인을 생산하는 나라예요."},
@@ -17476,9 +17477,9 @@
      "summary": "갈릴리 호수에서 헤르몬산 쪽으로 해발 1,200m까지 오르는 현무암 고원 산지예요. 서늘한 고지대의 화산토에서 와인을 빚으며 이스라엘 와인의 '품질 혁명'이 시작된 곳으로 꼽혀요",
      "climate": "moderate"
     },
-    {"key": "il_galilee", "ko": "갈릴리", "en": "Galilee", "climate": null},
+    {"key": "il_galilee", "ko": "갈릴리", "en": "Galilee", "climate": "moderate"},
     {"key": "il_judean_hills", "ko": "주디안 힐스", "en": "Judean Hills", "climate": null},
-    {"key": "il_upper_galilee", "ko": "어퍼 갈릴리", "en": "Upper Galilee", "climate": null},
+    {"key": "il_upper_galilee", "ko": "어퍼 갈릴리", "en": "Upper Galilee", "climate": "moderate"},
     {"key": "il_shomron", "ko": "쇼므론", "en": "Shomron", "climate": null},
     {"key": "il_negev", "ko": "네게브", "en": "Negev", "climate": null},
     {"key": "il_samaria", "ko": "사마리아", "en": "Samaria", "climate": null}
@@ -18262,7 +18263,7 @@
      ]
     },
     {"key": "it_grappa", "ko": "그라파", "en": "Grappa", "climate": null},
-    {"key": "it_lison_pramaggiore", "ko": "리손 프라마조레", "en": "Lison Pramaggiore", "climate": null}
+    {"key": "it_lison_pramaggiore", "ko": "리손 프라마조레", "en": "Lison Pramaggiore", "climate": "moderate"}
    ]
   },
   {"key": "jo", "ko": "요르단", "en": "Jordan", "summary": "중동에서 진한 과일 풍미의 와인을 생산하는 산지예요."},
@@ -18416,7 +18417,7 @@
      "climate": "warm"
     },
     {"key": "lb_mount_lebanon", "ko": "마운트 레바논", "en": "Mount Lebanon", "climate": null},
-    {"key": "lb_jezzine", "ko": "제진", "en": "Jezzine", "climate": null}
+    {"key": "lb_jezzine", "ko": "제진", "en": "Jezzine", "climate": "warm"}
    ]
   },
   {
@@ -18668,7 +18669,7 @@
      ]
     },
     {
-     "key": "pt_tras_os_montes", "ko": "트라스 오스 몬테스", "en": "Trás-os-Montes", "aliases": ["Trás-os-Montes DOC"], "climate": null,
+     "key": "pt_tras_os_montes", "ko": "트라스 오스 몬테스", "en": "Trás-os-Montes", "aliases": ["Trás-os-Montes DOC"], "climate": "warm",
      "places": [
       {"key": "pt_chaves", "ko": "샤베스", "en": "Chaves", "climate": null},
       {"key": "pt_valpacos", "ko": "발파수스", "en": "Valpaços", "climate": null},
@@ -18676,7 +18677,7 @@
      ]
     },
     {
-     "key": "pt_duriense", "ko": "두리엔세", "en": "Duriense", "climate": null,
+     "key": "pt_duriense", "ko": "두리엔세", "en": "Duriense", "climate": "warm",
      "places": [
       {
        "key": "pt_douro", "ko": "도루", "en": "Douro",
@@ -18694,7 +18695,7 @@
     {
      "key": "pt_terras_do_dao", "ko": "테라스 두 당", "en": "Terras do Dão", "climate": null,
      "places": [
-      {"key": "pt_lafoes", "ko": "라폰이스", "en": "Lafões", "climate": null},
+      {"key": "pt_lafoes", "ko": "라폰이스", "en": "Lafões", "climate": "moderate"},
       {
        "key": "pt_dao_e_lafoes", "ko": "다웅 에 라포에스", "en": "Dao E Lafoes", "aliases": ["Dão e Lafões", "Dão", "Dao", "당", "다옹"],
        "summary": "산맥으로 둘러싸인 포르투갈 중북부 고원 산지예요. 화강암 흙과 서늘한 기운 덕에 산미가 우아하고 비단처럼 매끄러운 타닌의 레드가 나와요.",
@@ -18712,7 +18713,7 @@
      ]
     },
     {
-     "key": "pt_beira_atlantico", "ko": "베이라 아틀란티쿠", "en": "Beira Atlântico", "climate": null,
+     "key": "pt_beira_atlantico", "ko": "베이라 아틀란티쿠", "en": "Beira Atlântico", "climate": "moderate",
      "places": [
       {
        "key": "pt_bairrada", "ko": "바이라다", "en": "Bairrada",
@@ -18743,7 +18744,7 @@
      ]
     },
     {
-     "key": "pt_algarve", "ko": "알가르브", "en": "Algarve", "climate": null,
+     "key": "pt_algarve", "ko": "알가르브", "en": "Algarve", "climate": "hot",
      "places": [
       {"key": "pt_lagos", "ko": "라고스", "en": "Lagos", "climate": null},
       {"key": "pt_portimao", "ko": "포르티망", "en": "Portimão", "climate": null},
@@ -18754,7 +18755,7 @@
     {
      "key": "pt_terras_madeirenses", "ko": "테라스 마데이렌세스", "en": "Terras Madeirenses", "climate": null,
      "places": [
-      {"key": "pt_madeirense", "ko": "마데이렌세", "en": "Madeirense", "climate": null},
+      {"key": "pt_madeirense", "ko": "마데이렌세", "en": "Madeirense", "climate": "warm"},
       {"key": "pt_madeira", "ko": "마데이라", "en": "Madeira", "summary": "대서양의 아열대 화산섬 산지예요. 와인에 브랜디를 섞은 뒤 따뜻하게 데우며 공기와 닿게 숙성해 구운 견과, 캐러멜 향과 날카로운 산미를 지녀요.", "climate": "moderate"}
      ]
     },
@@ -18803,12 +18804,12 @@
      "climate": "warm"
     },
     {
-     "key": "ro_tarnave", "ko": "트르나베", "en": "Târnave", "climate": null,
+     "key": "ro_tarnave", "ko": "트르나베", "en": "Târnave", "climate": "cool",
      "places": [
       {"key": "ro_jidvei", "ko": "지드베이", "en": "Jidvei", "climate": null}
      ]
     },
-    {"key": "ro_dragasani", "ko": "드러거샤니", "en": "Drăgășani", "climate": null},
+    {"key": "ro_dragasani", "ko": "드러거샤니", "en": "Drăgășani", "climate": "moderate"},
     {"key": "ro_cotesti", "ko": "코테슈티", "en": "Cotești", "climate": null},
     {"key": "ro_odobesti", "ko": "오도베슈티", "en": "Odobești", "climate": null},
     {"key": "ro_panciu", "ko": "판치우", "en": "Panciu", "climate": null},
@@ -18822,13 +18823,13 @@
     {
      "key": "ro_dealurile_moldovei", "ko": "데알루릴레 몰도베이", "en": "Dealurile Moldovei", "climate": null,
      "places": [
-      {"key": "ro_vrancea", "ko": "브란체아", "en": "Vrancea", "climate": null}
+      {"key": "ro_vrancea", "ko": "브란체아", "en": "Vrancea", "climate": "moderate"}
      ]
     },
     {
      "key": "ro_colinele_dobrogei", "ko": "콜리넬레 도브로제이", "en": "Colinele Dobrogei", "climate": null,
      "places": [
-      {"key": "ro_sarica_niculitel", "ko": "사리카 니쿨리첼", "en": "Sarica-Niculițel", "climate": null}
+      {"key": "ro_sarica_niculitel", "ko": "사리카 니쿨리첼", "en": "Sarica-Niculițel", "climate": "warm"}
      ]
     },
     {"key": "ro_viile_timisului", "ko": "비일레 티미슐루이", "en": "Viile Timișului", "climate": null},
@@ -18993,12 +18994,12 @@
      "climate": "moderate"
     },
     {"key": "ua_zakarpattia", "ko": "자카르파탸", "en": "Zakarpattia", "aliases": ["Закарпаття", "Transcarpathia"], "climate": null},
-    {"key": "ua_shabo", "ko": "샤보", "en": "Shabo", "aliases": ["Шабо"], "climate": null},
+    {"key": "ua_shabo", "ko": "샤보", "en": "Shabo", "aliases": ["Шабо"], "climate": "moderate"},
     {"key": "ua_yalpuh", "ko": "얄푸흐", "en": "Yalpuh", "aliases": ["Ялпуг"], "climate": null},
     {"key": "ua_ashmanivka", "ko": "아슈마니브카", "en": "Ashmanivka", "aliases": ["Ашманівка"], "climate": null},
     {"key": "ua_prydunaiska_bessarabia", "ko": "프리두나이스카 베사라비아", "en": "Prydunaiska Bessarabia", "aliases": ["Придунайська Бессарабія"], "climate": null},
     {"key": "ua_bessarabia", "ko": "베사라비아", "en": "Bessarabia", "aliases": ["Бессарабія"], "climate": null},
-    {"key": "ua_mykolaiv", "ko": "미콜라이우", "en": "Mykolaiv", "climate": null}
+    {"key": "ua_mykolaiv", "ko": "미콜라이우", "en": "Mykolaiv", "climate": "warm"}
    ]
   },
   {
@@ -19930,7 +19931,7 @@
      ]
     },
     {
-     "key": "us_north_carolina", "ko": "노스캐롤라이나", "en": "North Carolina", "climate": null,
+     "key": "us_north_carolina", "ko": "노스캐롤라이나", "en": "North Carolina", "climate": "hot",
      "places": [
       {
        "key": "us_yadkin_valley", "ko": "야드킨 밸리", "en": "Yadkin Valley", "climate": null,
@@ -19990,26 +19991,26 @@
      ]
     },
     {
-     "key": "uy_canelones", "ko": "카넬로네스", "en": "Canelones", "climate": null,
+     "key": "uy_canelones", "ko": "카넬로네스", "en": "Canelones", "climate": "moderate",
      "places": [
       {"key": "uy_atlantida", "ko": "아틀란티다", "en": "Atlántida", "climate": null, "aliases": ["Atlàntida"]}
      ]
     },
-    {"key": "uy_montevideo", "ko": "몬테비데오", "en": "Montevideo", "climate": null},
+    {"key": "uy_montevideo", "ko": "몬테비데오", "en": "Montevideo", "climate": "moderate"},
     {"key": "uy_san_jose", "ko": "산 호세", "en": "San José", "climate": null},
     {
      "key": "uy_colonia", "ko": "콜로니아", "en": "Colonia", "climate": null,
      "places": [
-      {"key": "uy_carmelo", "ko": "카르멜로", "en": "Carmelo", "climate": null}
+      {"key": "uy_carmelo", "ko": "카르멜로", "en": "Carmelo", "climate": "moderate"}
      ]
     },
     {
-     "key": "uy_rivera", "ko": "리베라", "en": "Rivera", "climate": null,
+     "key": "uy_rivera", "ko": "리베라", "en": "Rivera", "climate": "warm",
      "places": [
-      {"key": "uy_cerro_chapeu", "ko": "세로 차페우", "en": "Cerro Chapeu", "climate": null}
+      {"key": "uy_cerro_chapeu", "ko": "세로 차페우", "en": "Cerro Chapeu", "climate": "warm"}
      ]
     },
-    {"key": "uy_salto", "ko": "살토", "en": "Salto", "climate": null},
+    {"key": "uy_salto", "ko": "살토", "en": "Salto", "climate": "warm"},
     {"key": "uy_paysandu", "ko": "파이산두", "en": "Paysandú", "climate": null}
    ]
   },
@@ -20219,17 +20220,17 @@
      "summary": "스웨덴 서해안 스카게라크 해협과 베네른 호수 사이에 걸친 서늘한 산지예요. 스웨덴에서 가장 널리 심는 솔라리스와 론도 등의 품종으로 산미가 높은 와인을 빚어요",
      "climate": "cool"
     },
-    {"key": "se_skane", "ko": "스코네", "en": "Skåne", "climate": null}
+    {"key": "se_skane", "ko": "스코네", "en": "Skåne", "climate": "cool"}
    ]
   },
   {
    "key": "mx", "ko": "멕시코", "en": "Mexico", "aliases": ["México"],
    "places": [
-    {"key": "mx_valle_de_guadalupe", "ko": "발레 데 과달루페", "en": "Valle de Guadalupe", "climate": null},
-    {"key": "mx_valle_de_parras", "ko": "바예 데 파라스", "en": "Valle de Parras", "climate": null},
+    {"key": "mx_valle_de_guadalupe", "ko": "발레 데 과달루페", "en": "Valle de Guadalupe", "climate": "warm"},
+    {"key": "mx_valle_de_parras", "ko": "바예 데 파라스", "en": "Valle de Parras", "climate": "warm"},
     {"key": "mx_baja_california", "ko": "바하칼리포르니아", "en": "Baja California", "climate": null},
     {"key": "mx_ensenada", "ko": "엔세나다", "en": "Ensenada", "climate": null},
-    {"key": "mx_aguascalientes", "ko": "아과스칼리엔테스", "en": "Aguascalientes", "climate": null}
+    {"key": "mx_aguascalientes", "ko": "아과스칼리엔테스", "en": "Aguascalientes", "climate": "warm"}
    ]
   },
   {
