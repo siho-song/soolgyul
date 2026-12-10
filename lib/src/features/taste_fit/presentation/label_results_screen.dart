@@ -65,8 +65,8 @@ const String labelResultsPreparingNote = '금방 채워 넣을게요.';
 
 /// The camera's page when no photo gave any words to look for.
 const String labelResultsUnreadTitle = '라벨을 인식하지 못했어요';
-const String labelResultsUnreadNote = '라벨이 잘 보이도록 다시 촬영해 주세요.';
-const String labelResultsNoneNote = '라벨이 잘 보이게 가까이에서 다시 찍거나\n이름으로 검색해 보세요.';
+const String labelResultsUnreadNote = '술 이름이 있는 앞면 라벨이 보이게 다시 찍어 주세요.';
+const String labelResultsNoneNote = '술 이름이 있는 앞면 라벨이 보이게 다시 찍거나\n이름으로 검색해 보세요.';
 
 /// The drinks the photos showed, on a screen of their own: only the ones
 /// with a fit face, ranked best first, under a line that says what is left

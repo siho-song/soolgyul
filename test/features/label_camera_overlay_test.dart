@@ -181,4 +181,28 @@ void main() {
     expect(find.text(labelCameraGuide), findsOneWidget);
     expect(toast.bottom, lessThan(tester.getTopLeft(_key('shoot')).dy));
   });
+
+  testWidgets('the picture shows corners for the front label only when asked, '
+      'centred on it', (tester) async {
+    await pumpTestScreen(
+      tester,
+      const LabelCameraPictureArea(
+        labelCorners: true,
+        child: ColoredBox(color: Colors.black),
+      ),
+    );
+    final picture = tester.getRect(find.byType(AspectRatio));
+    final corners = tester.getRect(
+      find.descendant(of: _key('corners'), matching: find.byType(CustomPaint)),
+    );
+    expect(corners.center.dx, moreOrLessEquals(picture.center.dx));
+    expect(corners.center.dy, moreOrLessEquals(picture.center.dy));
+    expect(corners.width, lessThan(picture.width));
+
+    await pumpTestScreen(
+      tester,
+      const LabelCameraPictureArea(child: ColoredBox(color: Colors.black)),
+    );
+    expect(_key('corners'), findsNothing);
+  });
 }
