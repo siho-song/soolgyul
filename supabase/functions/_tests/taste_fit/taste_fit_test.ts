@@ -1362,16 +1362,20 @@ function drinkNamed(id: string): Drink {
 class FakeRowsCatalog implements FitRowsCatalog {
   readonly asked: unknown[][] = [];
   constructor(private readonly ids: string[]) {}
-  search(query: string, offset: number): Promise<SearchPage> {
-    this.asked.push(["search", query, offset]);
+  search(
+    query: string,
+    offset: number,
+    kind: string | null,
+  ): Promise<SearchPage> {
+    this.asked.push(["search", query, offset, kind]);
     return Promise.resolve({
       drinks: this.ids.map(drinkNamed),
       note: "비슷한 술이에요.",
       has_more: true,
     });
   }
-  suggested(userId: string): Promise<Drink[]> {
-    this.asked.push(["suggested", userId]);
+  suggested(userId: string, kind: string | null): Promise<Drink[]> {
+    this.asked.push(["suggested", userId, kind]);
     return Promise.resolve(this.ids.map(drinkNamed));
   }
   saved(userId: string, offset: number, kind: string | null) {
@@ -1424,8 +1428,8 @@ Deno.test("the search, the suggestions and the saved list come with each drink's
   })).json();
   assertEquals(saved.total, 7);
   assertEquals(catalog.asked, [
-    ["search", "발베니", 20],
-    ["suggested", "user"],
+    ["search", "발베니", 20, null],
+    ["suggested", "user", null],
     ["saved", "user", 30, "whisky"],
   ]);
 
@@ -1454,6 +1458,58 @@ Deno.test("the search, the suggestions and the saved list come with each drink's
     ]);
   }
   assertEquals((await call("/saved", { method: "POST" })).status, 405);
+});
+
+Deno.test("a 주종 chip keeps the search and the 자주 찾는 술 to that 주종", async () => {
+  const catalog = new FakeRowsCatalog([ID_A]);
+  const call = (path: string, init: RequestInit) =>
+    handleTasteFitRequest(
+      new Request(`https://edge.test/functions/v1/taste-fit${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...init,
+      }),
+      new FakeRepository([BALVENIE_LIKED], []),
+      () => Promise.resolve({ user_id: "user" }),
+      catalog,
+    );
+
+  for (
+    const init of [
+      { body: JSON.stringify({ query: "발베니", kind: "whisky" }) },
+      { body: JSON.stringify({ kind: "sake" }) },
+      // An app before the chips: no 주종, and a body the list never read.
+      { body: "{}" },
+      { body: "" },
+    ]
+  ) {
+    const path = init.body.includes("query") ? "/search" : "/suggested";
+    const answered = await call(path, { method: "POST", ...init });
+    assertEquals(answered.status, 200);
+    await answered.body?.cancel();
+  }
+  assertEquals(catalog.asked, [
+    ["search", "발베니", 0, "whisky"],
+    ["suggested", "user", "sake"],
+    ["suggested", "user", null],
+    ["suggested", "user", null],
+  ]);
+
+  for (
+    const [path, body] of [
+      ["/search", { query: "발베니", kind: "beer" }],
+      ["/suggested", { kind: "beer" }],
+      ["/suggested", { kind: 3 }],
+    ] as [string, unknown][]
+  ) {
+    const refused = await call(path, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    assertEquals([refused.status, (await refused.json()).error_code], [
+      400,
+      "kind_invalid",
+    ]);
+  }
 });
 
 /** A whisky recorded under the first questionnaire, as such records were stored. */

@@ -59,7 +59,6 @@ abstract final class AppHeaderPolicy {
     VoidCallback? onEditorialInstagram,
     ValueListenable<SensorySkip?>? sensorySkip,
     List<Widget> resultActions = const <Widget>[],
-    List<Widget> tasteFitActions = const <Widget>[],
     List<Widget> fitJudgmentsActions = const <Widget>[],
     bool resultShowsSavedCard = false,
     VoidCallback? resultOnClose,
@@ -140,10 +139,7 @@ abstract final class AppHeaderPolicy {
         onPressed: onBack,
         title: '나의 용어 사전',
       ),
-      AppRoute.tasteFitDetail => AppTopBar.back(
-        onPressed: onBack,
-        actions: tasteFitActions,
-      ),
+      AppRoute.tasteFitDetail => AppTopBar.back(onPressed: onBack),
     };
   }
 }

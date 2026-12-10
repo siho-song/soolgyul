@@ -160,21 +160,34 @@ class _NoteSheet extends StatelessWidget {
                 ),
               ),
             ),
-            for (final (key, label, gauges) in [
-              ('palate', '맛과 질감', questions.gauges.palate),
-              ('finish', '여운', questions.gauges.finish),
+            for (final (stage, label, gauges) in [
+              (AromaStage.palate, '맛과 질감', questions.gauges.palate),
+              (AromaStage.finish, '여운', questions.gauges.finish),
             ])
               if (gauges.isNotEmpty)
                 (
-                  key: key,
+                  key: stage.name,
                   label: label,
                   wide: true,
                   wrong: draft.isWrong(_NoteDraft.senses),
-                  content: SensoryGaugeList(
-                    gauges: gauges,
-                    levelOf: flow.level,
-                    onChoose: (axis, level) =>
-                        draft.answer((flow) => flow.chooseLevel(axis, level)),
+                  // The gauges, and beside them the aromas felt there,
+                  // which are the note's own.
+                  content: StageAromaTabs(
+                    key: ValueKey<String>('stage-aromas:${stage.name}'),
+                    stage: stage,
+                    gaugesLabel: label,
+                    gauges: SensoryGaugeList(
+                      gauges: gauges,
+                      levelOf: flow.level,
+                      onChoose: (axis, level) =>
+                          draft.answer((flow) => flow.chooseLevel(axis, level)),
+                    ),
+                    selected: flow.aromasAt(stage),
+                    onToggle: (key) =>
+                        draft.answer((flow) => flow.toggleAromaAt(stage, key)),
+                    showAll: true,
+                    menu: questions.aromaMenu,
+                    label: (key) => questions.registry.aromaLabel(key) ?? key,
                   ),
                 ),
           ] else ...<_NoteSenseRow>[
@@ -202,6 +215,7 @@ class _NoteSheet extends StatelessWidget {
                     const SizedBox(height: AppSpacing.md),
                     _NoteAromaChips(groups: note.texture),
                   ],
+                  ..._stageAromas(AromaStage.palate, entries, answers),
                 ],
               ),
             ),
@@ -210,9 +224,15 @@ class _NoteSheet extends StatelessWidget {
               label: '여운',
               wide: false,
               wrong: false,
-              content: _NoteBalanceRows(
-                rows: note.finishBalance ?? const [],
-                worded: worded,
+              content: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _NoteBalanceRows(
+                    rows: note.finishBalance ?? const [],
+                    worded: worded,
+                  ),
+                  ..._stageAromas(AromaStage.finish, entries, answers),
+                ],
               ),
             ),
           ],
@@ -220,6 +240,49 @@ class _NoteSheet extends StatelessWidget {
       ),
     ];
   }
+}
+
+/// The aromas the owner noted at [stage] (the palate or the finish), under
+/// that row's gauges: a small 느낀 향 over them, each with its picture,
+/// named by the questionnaire's words. Nothing until the note and those
+/// words are read; the words are asked for once the note holds any.
+List<Widget> _stageAromas(
+  AromaStage stage,
+  TastingNoteEditor? entries,
+  TasteCardAnswersEditor? answers,
+) {
+  final keys = switch (stage) {
+    AromaStage.palate => entries?.note?.palateAromas,
+    AromaStage.finish => entries?.note?.finishAromas,
+    AromaStage.nose => null,
+  };
+  if (keys == null || keys.isEmpty || answers == null) return const [];
+  final registry = answers.questions?.registry;
+  if (registry == null) {
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => answers.readAromaWords(),
+    );
+    return const [];
+  }
+  final marks = <TasteCardNoteMarkViewData>[
+    for (final key in keys)
+      if (registry.aromaLabel(key) case final label?)
+        TasteCardNoteMarkViewData(label: label, aromaKey: key),
+  ];
+  if (marks.isEmpty) return const [];
+  return <Widget>[
+    const SizedBox(height: AppSpacing.lg),
+    Text('느낀 향', style: _NoteText.muted),
+    const SizedBox(height: AppSpacing.sm),
+    KeyedSubtree(
+      key: ValueKey<String>('taste-card-note-${stage.name}-aromas'),
+      child: _NoteAromaGrid(
+        groups: <TasteCardNoteGroupViewData>[
+          TasteCardNoteGroupViewData(label: '느낀 향', marks: marks),
+        ],
+      ),
+    ),
+  ];
 }
 
 /// One row of the senses section: its name and what the reader answered.

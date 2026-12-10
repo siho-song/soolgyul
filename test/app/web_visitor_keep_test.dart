@@ -121,6 +121,7 @@ Future<void> _pickDrink(WidgetTester tester) async {
 Future<void> _sendWhileTheCardIsMade(WidgetTester tester) async {
   await tapSensoryOption(tester, 'revisit:unsure');
   await tapSensoryOption(tester, 'nose:unsure');
+  await tapSensoryOption(tester, 'sensory-next');
   await tapSensoryOption(tester, 'gauge:finish_length:3');
   await tapSensoryOption(tester, 'sensory-next');
   final save = find.byKey(const ValueKey('sensory-next'));
@@ -158,6 +159,7 @@ void main() {
       AppRoute.onboardingQuestions,
     ]);
     expect(find.byKey(const ValueKey('sensory-step:nose')), findsOneWidget);
+    await tapSensoryOption(tester, 'sensory-next');
     await tapSensoryOption(tester, 'sensory-next');
     await tapSensoryOption(tester, 'sensory-next');
     await tapSensoryOption(tester, 'sensory-next');

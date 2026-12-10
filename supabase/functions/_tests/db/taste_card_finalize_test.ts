@@ -399,3 +399,44 @@ Deno.test("finalize RPC: a wine's year entered with the drink is on the record's
   );
   await db.close();
 });
+
+Deno.test("finalize RPC: the aromas of the palate and the finish sent with the answers are on the record's first note", async () => {
+  const db = await createSupabaseLikeDatabase();
+  await seedAttempt(db);
+  await finalize(
+    db,
+    bundle({
+      request: {
+        ...bundle().request,
+        q7_free_text: null,
+        palate_aromas: ["vanilla", "cherry"],
+        finish_aromas: ["oak"],
+      },
+      look: {},
+    }),
+  );
+  const { rows } = await db.query<Record<string, unknown>>(
+    `select palate_aromas, finish_aromas, one_line_note
+     from public.tasting_notes where drink_record_id = $1`,
+    [RECORD],
+  );
+  assert(
+    canonicalJson(rows) === canonicalJson([{
+      palate_aromas: ["vanilla", "cherry"],
+      finish_aromas: ["oak"],
+      one_line_note: null,
+    }]),
+    JSON.stringify(rows),
+  );
+  // The answers stored are the questionnaire's alone.
+  const answers = await db.query<{ question_key: string }>(
+    "select question_key from public.drink_record_answers where drink_record_id = $1 order by 1",
+    [RECORD],
+  );
+  assert(
+    canonicalJson(answers.rows.map((row) => row.question_key)) ===
+      canonicalJson(["sensory_nose_aroma", "sensory_revisit"]),
+    JSON.stringify(answers.rows),
+  );
+  await db.close();
+});

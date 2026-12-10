@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/core/analytics.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
@@ -95,8 +96,11 @@ class _Catalog with SearchManyByOne {
       };
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async =>
-      CatalogMatches(const <CatalogDrink>[]);
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async => CatalogMatches(const <CatalogDrink>[]);
 
   Future<List<CatalogDrink>> name(List<PhotoLine> lines, PhotoList list) async {
     asked.add(list);
@@ -579,6 +583,26 @@ void main() {
       'it again', (tester) async {
     await _open(tester, photos: <String>['none'], list: PhotoList.menu);
     expect(find.text(menuDrinksNoneNote), findsOneWidget);
+  });
+
+  testWidgets('an album photo that shows no drink offers 다른 사진 고르기, '
+      'which asks for more photos, under the line', (tester) async {
+    final asks = <bool>[];
+    await _open(tester, photos: <String>['none'], asks: asks);
+    expect(find.text(labelResultsNoneTitle), findsOneWidget);
+    expect(_key('label-results-more'), findsNothing);
+    expect(find.text(photoDrinksRetakeLabel), findsOneWidget);
+    expect(find.text(labelResultsSearchByNameLabel), findsOneWidget);
+
+    await tester.tap(_key('label-results-none-retake'));
+    await tester.pumpAndSettle();
+    expect(asks, <bool>[false, true]);
+  });
+
+  testWidgets('a menu that shows no drink offers 다시 찍기', (tester) async {
+    await _open(tester, photos: <String>['none'], list: PhotoList.menu);
+    expect(find.text(labelResultsRetakeLabel), findsOneWidget);
+    expect(find.text(photoDrinksRetakeLabel), findsNothing);
   });
 
   testWidgets('no picked photo opens nothing, and is counted as left', (

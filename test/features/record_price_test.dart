@@ -547,6 +547,133 @@ void main() {
     expect(gateway.revisions, 0);
   });
 
+  testWidgets('read, the aromas of the palate and the finish stand under '
+      'their rows\' gauges, named by the questionnaire\'s words', (
+    tester,
+  ) async {
+    final answers = _answersEditor(_Answers());
+    addTearDown(answers.dispose);
+    await _open(
+      tester,
+      notes: _Notes({
+        'palate_aromas': ['vanilla', 'cherry'],
+        'finish_aromas': ['smoke'],
+      }),
+      answers: answers,
+    );
+    // The words are read once the note holds such aromas.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    Finder within(String row, String text) => find.descendant(
+      of: find.byKey(ValueKey<String>('taste-card-note-$row')),
+      matching: find.text(text),
+    );
+    final words = questionnaireData('wine', 'red_wine').registry;
+    for (final (row, key) in [
+      ('palate-aromas', 'vanilla'),
+      ('palate-aromas', 'cherry'),
+      ('finish-aromas', 'smoke'),
+    ]) {
+      expect(within(row, words.aromaLabel(key)!), findsOneWidget);
+    }
+    expect(within('palate', '느낀 향'), findsOneWidget);
+    expect(within('finish', '느낀 향'), findsOneWidget);
+    // Nothing is corrected by reading.
+    expect(answers.hasPending, isFalse);
+  });
+
+  testWidgets('a note with none shows no 느낀 향 and reads no words', (
+    tester,
+  ) async {
+    final gateway = _Answers()..held = Completer<void>();
+    final answers = _answersEditor(gateway);
+    addTearDown(answers.dispose);
+    await _open(tester, notes: _Notes(), answers: answers);
+    expect(find.text('느낀 향'), findsNothing);
+    expect(answers.questions, isNull);
+  });
+
+  testWidgets('in edit mode 맛과 질감 and 여운 have their gauges and 느낀 향 '
+      'as tabs, opening on the note\'s aromas; 향 has none, and 완료 keeps '
+      'them on the note, not as answers', (tester) async {
+    final gateway = _Answers();
+    final answers = _answersEditor(gateway);
+    addTearDown(answers.dispose);
+    final notes = _Notes({
+      'palate_aromas': ['vanilla'],
+    });
+    final opener = await _open(tester, notes: notes, answers: answers);
+    await _editWithAnswers(tester, opener);
+    expect(find.byType(AromaPicker), findsOneWidget, reason: '향 alone');
+    expect(find.byKey(const ValueKey('stage-tabs:palate')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stage-tabs:finish')), findsOneWidget);
+    Future<void> tap(String key) async {
+      final target = find.byKey(ValueKey<String>(key));
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    final [first, second] = aromaMenuFor(
+      'wine',
+      'red_wine',
+    ).keys.where((key) => key != 'vanilla').take(2).toList();
+    await tap('stage-tab:palate:aromas');
+    await tap('aroma:palate:$first');
+    await tap('stage-tab:finish:aromas');
+    await tap('aroma:finish:$second');
+    expect(opener.dirty, isTrue);
+    late bool saved;
+    await tester.runAsync(() async => saved = await opener.done());
+    await tester.pumpAndSettle();
+    expect(saved, isTrue);
+    expect(notes.saves.single, {
+      'palate_aromas': ['vanilla', first],
+      'finish_aromas': [second],
+    });
+    expect(answers.hasPending, isFalse);
+    expect(gateway.previews, isEmpty);
+  });
+
+  testWidgets('every aroma of the palate taken off clears it on the note', (
+    tester,
+  ) async {
+    final answers = _answersEditor(_Answers());
+    addTearDown(answers.dispose);
+    final notes = _Notes({
+      'palate_aromas': ['vanilla'],
+    });
+    final opener = await _open(tester, notes: notes, answers: answers);
+    await _editWithAnswers(tester, opener);
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byKey(const ValueKey('stage-tab:palate:aromas')));
+    final [group] = [
+      for (final (index, group) in aromaMenuFor(
+        'wine',
+        'red_wine',
+      ).groups.indexed)
+        if (group.chips.any((aroma) => aroma.key == 'vanilla')) index,
+    ];
+    final palate = find.byKey(const ValueKey('stage-aromas:palate'));
+    await tap(
+      find.descendant(
+        of: palate,
+        matching: find.byKey(ValueKey('aroma-tab:$group')),
+      ),
+    );
+    await tap(find.byKey(const ValueKey('aroma:palate:vanilla')));
+    await tester.runAsync(() async => opener.done());
+    await tester.pumpAndSettle();
+    expect(notes.saves.single, {'palate_aromas': null});
+  });
+
   testWidgets('leaving the form drops what was changed in it', (tester) async {
     final answers = _answersEditor(_Answers());
     addTearDown(answers.dispose);

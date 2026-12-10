@@ -95,10 +95,12 @@ class SensorySession {
   /// taken up that wait for them.
   bool get hasAnswers => flow != null || _keptAnswers != null;
 
-  /// The answers as the phone and the browser keep them.
+  /// The answers as the phone and the browser keep them, with the aromas
+  /// of the palate and the finish.
   List<String> get keptAnswers => switch ((data, flow)) {
     (final data?, final flow?) => <String>[
       for (final chosen in data.registry.readAnswers(flow).values) ...chosen,
+      ...data.registry.keptStageAromas(flow),
     ],
     _ => <String>[...?_keptAnswers],
   };
@@ -106,11 +108,12 @@ class SensorySession {
   /// The page the answers stand on.
   SensoryPage get keptPage => flow?.current ?? _keptPage ?? SensoryPage.revisit;
 
-  /// Serializes the current answers and the look sent with them, for
-  /// change detection.
+  /// Serializes the current answers and what is sent with them (the look,
+  /// the aromas of the palate and the finish), for change detection.
   String currentFingerprint() {
     return jsonEncode({
       'answers': data!.registry.readAnswers(flow!),
+      'stage_aromas': data!.registry.keptStageAromas(flow!),
       'look': {
         for (final field in look.keys.toList()..sort()) field: look[field],
       },

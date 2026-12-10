@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
@@ -269,6 +270,10 @@ void main() {
     expect(find.text('찾으시는 술의 이름을 검색해 보세요.'), findsOneWidget);
     await typeSearch(tester, '없는 술');
     expect(find.text('일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('taste-fit-search-empty-label')),
+      findsNothing,
+    );
 
     await tester.tap(find.byTooltip('입력 내용 삭제'));
     await tester.pump();
@@ -295,6 +300,12 @@ void main() {
       find.byKey(const ValueKey<String>('taste-fit-search-label-button')),
     );
     expect(taken, 1);
+
+    // The empty list offers it again under its line.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('taste-fit-search-empty-label')),
+    );
+    expect(taken, 2);
   });
 
   testWidgets('without a camera there is no camera button', (tester) async {
@@ -672,7 +683,11 @@ class _GatedCatalog with SearchManyByOne {
   final calls = <Completer<void>>[];
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async {
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async {
     final call = Completer<void>();
     calls.add(call);
     await call.future;

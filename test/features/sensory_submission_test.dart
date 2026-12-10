@@ -108,6 +108,33 @@ void main() {
     expect((dated['alcohol_identification']! as Map)['vintage_year'], 2018);
   });
 
+  test('the aromas of the palate and the finish go beside the answers, in '
+      'the order picked, and never among them', () async {
+    flow
+      ..toggleAroma('cherry')
+      ..toggleAromaAt(AromaStage.palate, 'vanilla')
+      ..toggleAromaAt(AromaStage.palate, 'smoke')
+      ..toggleAromaAt(AromaStage.finish, 'cherry');
+    final body = await sent(submit());
+    expect(body['palate_aromas'], ['vanilla', 'smoke']);
+    expect(body['finish_aromas'], ['cherry']);
+    expect(
+      (body['answers']! as List)
+          .expand((answer) => (answer as Map)['selected_option_keys'] as List)
+          .where((key) => (key as String).startsWith('aroma:')),
+      ['aroma:nose:cherry:liked'],
+    );
+    final plain = await sent(
+      submit(
+        selectedFlow: newFlow()
+          ..setRevisit(RevisitIntent.wantAgain)
+          ..toggleAroma('cherry'),
+      ),
+    );
+    expect(plain.containsKey('palate_aromas'), isFalse);
+    expect(plain.containsKey('finish_aromas'), isFalse);
+  });
+
   test('only answered questions are sent: nothing left empty becomes '
       'unknown, absence, neutral or dislike', () {
     final request = submit();

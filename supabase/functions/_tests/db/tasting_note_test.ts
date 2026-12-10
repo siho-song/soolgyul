@@ -374,6 +374,65 @@ Deno.test("tasting note", async (t) => {
   );
 
   await t.step(
+    "the aromas of the palate and the finish are kept in the order picked, each once, and cleared alone",
+    async () => {
+      await asUser(db, OWNER, async () => {
+        // A record with none reads them as empty lists.
+        const blank = await read(db, OTHER_RECORD);
+        expectNote(
+          [blank.palate_aromas, blank.finish_aromas],
+          [[], []],
+          "none yet",
+        );
+        const saved = await db.query<{ note: Record<string, unknown> }>(
+          "select public.soolgyul_save_my_tasting_note($1, $2::jsonb) as note",
+          [
+            OTHER_RECORD,
+            JSON.stringify({
+              palate_aromas: ["vanilla", "cherry", "vanilla"],
+              finish_aromas: ["oak"],
+            }),
+          ],
+        );
+        expectNote(
+          [saved.rows[0].note.palate_aromas, saved.rows[0].note.finish_aromas],
+          [["vanilla", "cherry"], ["oak"]],
+          "saved aromas",
+        );
+        // One stage cleared leaves the other; an empty list clears as null.
+        await save(db, OTHER_RECORD, { palate_aromas: [] });
+        const one = await read(db, OTHER_RECORD);
+        expectNote(
+          [one.palate_aromas, one.finish_aromas],
+          [[], ["oak"]],
+          "palate cleared",
+        );
+        await save(db, OTHER_RECORD, { finish_aromas: null });
+        const none = await read(db, OTHER_RECORD);
+        expectNote(
+          [none.palate_aromas, none.finish_aromas],
+          [[], []],
+          "both cleared",
+        );
+        for (
+          const bad of [
+            { palate_aromas: "cherry" },
+            { palate_aromas: ["Cherry"] },
+            { palate_aromas: [3] },
+            { palate_aromas: [null] },
+            { finish_aromas: ["cherry; drop table"] },
+            {
+              finish_aromas: Array.from({ length: 41 }, (_, i) => `aroma_${i}`),
+            },
+          ]
+        ) {
+          await failsWith(() => save(db, OTHER_RECORD, bad), "note_invalid");
+        }
+      });
+    },
+  );
+
+  await t.step(
     "a record kept without its owner keeps the price, not the memo or the rest of the note",
     async () => {
       await db.query(

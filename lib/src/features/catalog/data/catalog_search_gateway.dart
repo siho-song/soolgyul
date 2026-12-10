@@ -2,6 +2,7 @@ import '../../../core/errors/connection_failure.dart';
 import 'dart:collection';
 import 'dart:typed_data';
 
+import '../../../core/catalog/drink_type.dart';
 import '../../../core/contract/api.g.dart';
 import 'catalog_drink.dart';
 
@@ -20,8 +21,13 @@ class CatalogMatches extends UnmodifiableListView<CatalogDrink> {
 }
 
 abstract interface class CatalogSearchGateway {
-  /// [offset] skips the matches already shown, for the next page.
-  Future<CatalogMatches> search(String query, {int offset = 0});
+  /// [offset] skips the matches already shown, for the next page; [kind]
+  /// keeps the matches to that 주종, null to every 주종.
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  });
 
   /// The drink a photo of a bottle shows, from the [lines] the phone read
   /// off it ([cut] when they are of one bottle cut out of a photo of
@@ -38,8 +44,12 @@ abstract interface class CatalogSearchGateway {
 
   /// The 자주 찾는 술 listed before anything is typed, as the server
   /// chooses them for the caller; [forEveryone] asks for the one list the
-  /// first record's search shows whoever opens it.
-  Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false});
+  /// first record's search shows whoever opens it; [kind] asks for those
+  /// of one 주종, null for the list across every 주종.
+  Future<List<CatalogDrink>> suggestedDrinks({
+    bool forEveryone = false,
+    DrinkType? kind,
+  });
 }
 
 /// What the server made of a label photo: how sure it is of the first of
