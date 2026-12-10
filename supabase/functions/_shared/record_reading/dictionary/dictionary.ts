@@ -668,6 +668,22 @@ export function regionByKey(key: string | null | undefined): Term | null {
   return termByKey("region", key);
 }
 
+/**
+ * A place as a bottle of [drink] reads it: its names, and what that drink's
+ * own file says of it. A place the drink's file does not hold says nothing,
+ * so 영동 under a makgeolli is not told as Korea's wine capital. With no
+ * drink it is the place as the first file holds it.
+ */
+export function regionForDrink(
+  drink: string | null | undefined,
+  key: string | null | undefined,
+): Term | null {
+  const shared = regionByKey(key);
+  if (!shared || !drink) return shared;
+  const own = placeOf(drink, shared.key);
+  return { ...shared, summary: own?.summary, climate: own?.climate };
+}
+
 /** An ingredient by its key (glutinous_rice). */
 export function ingredientByKey(key: string | null | undefined): Term | null {
   return termByKey("ingredient", key);
