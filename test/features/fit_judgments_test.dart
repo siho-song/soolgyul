@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
@@ -681,8 +682,11 @@ void main() {
 /// A catalog with nothing in it.
 class _PhotoCatalog with SearchManyByOne {
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async =>
-      CatalogMatches(const <CatalogDrink>[]);
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async => CatalogMatches(const <CatalogDrink>[]);
 }
 
 /// Judgments that answer only once [answer] completes.

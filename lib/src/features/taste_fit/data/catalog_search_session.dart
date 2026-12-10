@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/catalog/drink_type.dart';
 import '../../../core/errors/error_report.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
@@ -23,11 +24,16 @@ class CatalogSearchSession extends ChangeNotifier {
     this.pageOf,
     this.events,
     this.surface = DiscoverySurface.record,
+    this.kind,
   });
 
   final CatalogSearchGateway? Function() _gateway;
   final DiscoveryEventGateway? Function()? events;
   final DiscoverySurface surface;
+
+  /// The 주종 a typed name is searched in, read at each page; null searches
+  /// every 주종. A label read is never kept to one.
+  final DrinkType? Function()? kind;
 
   /// Each page that arrives (the first, a label's, one more) with the search
   /// it answers; [isCurrent] tells whether that search still stands. When it
@@ -45,7 +51,7 @@ class CatalogSearchSession extends ChangeNotifier {
     int offset,
   ) => switch (pageOf) {
     final ask? => ask(query, offset),
-    null => gateway.search(query, offset: offset),
+    null => gateway.search(query, offset: offset, kind: kind?.call()),
   };
 
   List<CatalogDrink> matches = const <CatalogDrink>[];

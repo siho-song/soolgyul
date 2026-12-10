@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/core/analytics.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
@@ -87,7 +88,11 @@ class _Catalog with SearchManyByOne {
   final Map<String, Completer<void>> slow = <String, Completer<void>>{};
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async {
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async {
     if (fails > 0) {
       fails -= 1;
       throw CatalogSearchException(cause: cause);

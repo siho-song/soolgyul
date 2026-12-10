@@ -142,7 +142,7 @@
 
 `drink_records`는 항상 `alcohol_item_id`를 갖는다. 이름을 직접 적은 기록은 없으며, 상품 이름과 주종은 카탈로그에서 읽는다.
 
-이름 검색은 화면이 부르는 `soolgyul_search_catalog(text, integer)`, 그 안의 `soolgyul_catalog_name_search(text, integer, integer)`(서버 전용, `photo-drinks`도 쓴다)와 `soolgyul_search_alcohol_catalog(text, integer, integer)`만 쓴다. `soolgyul_catalog_name_search`는 결과(`results`)와, 낱말이 카탈로그가 다루지 않는 술을 가리킬 때 그 종류(`not_carried`)를 함께 준다. 화면이 부르는 것은 한 쪽 20개의 술(계약의 `Drink`), 화면에 보일 안내 문장, 비슷한 술뿐인지, 다음 쪽이 있는지를 준다.
+이름 검색은 화면이 부르는 `soolgyul_search_catalog(text, integer, text)`, 그 안의 `soolgyul_catalog_name_search(text, integer, integer, text)`(서버 전용, `photo-drinks`도 쓴다)와 `soolgyul_search_alcohol_catalog(text, integer, integer, text)`만 쓴다. 마지막 인자(주종 키)를 주면 답과 다음 쪽이 그 주종 안에서만 나오고, 비우면 모든 주종에서 찾는다. `soolgyul_catalog_name_search`는 결과(`results`)와, 낱말이 카탈로그가 다루지 않는 술을 가리킬 때 그 종류(`not_carried`)를 함께 준다. 화면이 부르는 것은 한 쪽 20개의 술(계약의 `Drink`), 화면에 보일 안내 문장, 비슷한 술뿐인지, 다음 쪽이 있는지를 준다.
 
 - active·published 상품을 한글명, 영문명, 생산자 이름으로 찾고 최대 20개를 반환한다.
 - 질의와 이름을 `soolgyul_fold_korean_sound`로 접어서 비교한다. 된소리→예사소리, ㅐ=ㅔ, ㅛ=ㅗ 같은 모음 짝, 끼어든 르·이 제거, 공백·부호 제거, 라틴 악센트 접기가 포함된다. 일본어 가나·한자는 그대로 남긴다.

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../../core/catalog/drink_type.dart';
 import '../../../core/contract/api.g.dart';
 import '../../../core/errors/error_report.dart';
 import 'catalog_drink.dart';
@@ -22,13 +23,18 @@ class ContractCatalogSearchGateway implements CatalogSearchGateway {
   CatalogDrink _drink(Drink drink) => CatalogDrink.of(drink, _api);
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async {
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async {
     final words = query.trim();
     if (words.isEmpty) return CatalogMatches(const <CatalogDrink>[]);
     try {
       final answer = await _api.searchCatalog(
         query: words,
         offset: offset < 0 ? 0 : offset,
+        kind: kind?.key,
       );
       return CatalogMatches(
         [for (final drink in answer.drinks) _drink(drink)],
@@ -72,9 +78,15 @@ class ContractCatalogSearchGateway implements CatalogSearchGateway {
   }
 
   @override
-  Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false}) async {
+  Future<List<CatalogDrink>> suggestedDrinks({
+    bool forEveryone = false,
+    DrinkType? kind,
+  }) async {
     try {
-      final drinks = await _api.getSuggestedDrinks(forEveryone: forEveryone);
+      final drinks = await _api.getSuggestedDrinks(
+        forEveryone: forEveryone,
+        kind: kind?.key,
+      );
       return [for (final drink in drinks) _drink(drink)];
     } catch (error, stack) {
       _failed(error, stack);
