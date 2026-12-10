@@ -50,13 +50,21 @@ export const TASTE_CARD_WIRE_SCHEMA_VERSION =
 export type CreateTasteCardResultRequest =
   & Omit<
     CreateTasteCardRequest,
-    "answers" | "q7_free_text" | "photo_asset_id" | "look"
+    | "answers"
+    | "q7_free_text"
+    | "photo_asset_id"
+    | "look"
+    | "palate_aromas"
+    | "finish_aromas"
   >
   & {
     answers: QuestionnaireAnswerInput[];
     q7_free_text: string | null;
     photo_asset_id: string | null;
     look?: RecordLook;
+    /** Left out for none, as are the finish's. */
+    palate_aromas?: string[];
+    finish_aromas?: string[];
   };
 
 export type AnonymousTasteCardConversionRequest = ConvertTasteCardRequest;

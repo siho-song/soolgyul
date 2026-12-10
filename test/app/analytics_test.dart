@@ -95,6 +95,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('sensory-step:nose')), findsOneWidget);
       await tapSensoryOption(tester, 'nose:unsure');
+      // The finish has a page of its own, counted as its own screen.
+      await tapSensoryOption(tester, 'sensory-next');
+      expect(find.byKey(const ValueKey('sensory-step:finish')), findsOneWidget);
 
       expect(
         counted.screens.where((name) => name.startsWith('recordQuestions')),
@@ -102,6 +105,7 @@ void main() {
           'recordQuestions',
           'recordQuestions_nose',
           'recordQuestions_palate',
+          'recordQuestions_finish',
         ],
       );
     },

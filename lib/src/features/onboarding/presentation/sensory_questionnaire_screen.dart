@@ -21,6 +21,7 @@ import 'sensory/aroma_picker.dart';
 import 'sensory/sensory_gauge.dart';
 import 'sensory/sensory_question_copy.dart';
 import 'sensory/sensory_review.dart';
+import 'sensory/stage_aroma_tabs.dart';
 
 /// What a record after the first asks beside 재음용 의사: the colour and the
 /// texture its 테이스팅 노트 keeps, which are saved there once the record
@@ -240,28 +241,24 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
     ];
   }
 
-  /// The finish under the palate's gauges: its heading and description,
-  /// then its gauges.
-  List<Widget> _finishSection() {
-    const copy = SensoryQuestionCopy(SensoryPage.finish);
-    return [
-      const SizedBox(height: _lookSectionGap),
-      Semantics(
-        header: true,
-        child: KeptText(copy.title, style: AppTextStyles.sectionTitle),
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      KeptText(copy.description, style: AppTextStyles.onboardingBody),
-      const SizedBox(height: AppSpacing.lg),
-      KeyedSubtree(
-        key: const ValueKey('sensory-finish-section'),
-        child: _gauges(_flow.gauges.finish),
-      ),
-    ];
+  /// The gauges of the palate or the finish, and beside them, as a second
+  /// tab, the aromas felt there. A part asked again on its own has its
+  /// gauges alone: those aromas are changed on the tasting note.
+  Widget _stage(AromaStage stage, String label, List<SensoryGauge> gauges) {
+    if (_revising) return _gauges(gauges);
+    return StageAromaTabs(
+      key: ValueKey('stage-aromas:${stage.name}'),
+      stage: stage,
+      gaugesLabel: label,
+      gauges: _gauges(gauges),
+      selected: _flow.aromasAt(stage),
+      onToggle: (key) => _change(() => _flow.toggleAromaAt(stage, key)),
+      menu: widget.aromaMenu,
+      label: _aromaLabel,
+    );
   }
 
-  /// The room between 재음용 의사, 색상 and 질감, and between the palate's
-  /// gauges and the finish's.
+  /// The room between 재음용 의사, 색상 and 질감.
   static const _lookSectionGap = 48.0;
 
   List<Widget> _options() => switch (_page) {
@@ -279,10 +276,11 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
     ],
     SensoryPage.nose => [_aromas()],
     SensoryPage.palate => [
-      _gauges(_flow.gauges.palate),
-      if (_flow.asksFinishWithPalate) ..._finishSection(),
+      _stage(AromaStage.palate, '맛과 질감', _flow.gauges.palate),
     ],
-    SensoryPage.finish => [_gauges(_flow.gauges.finish)],
+    SensoryPage.finish => [
+      _stage(AromaStage.finish, '여운', _flow.gauges.finish),
+    ],
     SensoryPage.review => [
       SensoryReview(flow: _flow, aromaLabel: _aromaLabel, onChanged: _change),
     ],

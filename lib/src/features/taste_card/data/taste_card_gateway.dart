@@ -74,6 +74,8 @@ class CreateTasteCardResultRequest {
     required this.answers,
     this.anonymousSessionId,
     this.look,
+    this.palateAromas = const <String>[],
+    this.finishAromas = const <String>[],
   });
 
   final String idempotencyKey;
@@ -89,6 +91,13 @@ class CreateTasteCardResultRequest {
   /// with the card to whoever claims it. Null for none.
   final RecordLook? look;
 
+  /// The aromas picked on the palate and in the finish, in the order
+  /// picked: kept on the record's note with the look, never read into the
+  /// card. Empty ones are not sent, so a server that does not know them
+  /// takes the request as before.
+  final List<String> palateAromas;
+  final List<String> finishAromas;
+
   /// Asks [api] for the card (contract createTasteCard).
   Future<TasteCardOutcome> sendTo(SoolgyulApi api) => api.createTasteCard(
     idempotencyKey: idempotencyKey,
@@ -97,6 +106,8 @@ class CreateTasteCardResultRequest {
     alcoholIdentification: alcoholIdentification,
     answers: answers,
     look: look,
+    palateAromas: palateAromas.isEmpty ? null : palateAromas,
+    finishAromas: finishAromas.isEmpty ? null : finishAromas,
   );
 }
 

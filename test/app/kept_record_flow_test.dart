@@ -180,10 +180,13 @@ Future<void> _answerTwoPages(WidgetTester tester) async {
   expect(find.byKey(const ValueKey('sensory-step:palate')), findsOneWidget);
 }
 
-/// From the palate on: a step on the sweetness, then the review and 저장.
-/// [settle] false leaves the card being made on screen.
+/// From the palate on: a step on the sweetness, the finish's page as it
+/// stands, then the review and 저장. [settle] false leaves the card being
+/// made on screen.
 Future<void> _finish(WidgetTester tester, {bool settle = true}) async {
   await tapSensoryOption(tester, 'gauge:sweetness:2');
+  await tapSensoryOption(tester, 'sensory-next');
+  expect(find.byKey(const ValueKey('sensory-step:finish')), findsOneWidget);
   await tapSensoryOption(tester, 'sensory-next');
   if (settle) return tapSensoryOption(tester, 'sensory-next');
   await tester.tap(find.byKey(const ValueKey('sensory-next')));

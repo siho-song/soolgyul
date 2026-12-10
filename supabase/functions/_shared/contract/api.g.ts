@@ -71,6 +71,8 @@ export type TastingNote = {
   purchase_place: string | null;
   memo: string | null;
   vintage_year?: number | null;
+  palate_aromas?: string[];
+  finish_aromas?: string[];
 };
 
 export type TastingNotePatch = {
@@ -88,6 +90,8 @@ export type TastingNotePatch = {
   purchase_place?: string | null;
   memo?: string | null;
   vintage_year?: number | null;
+  palate_aromas?: string[] | null;
+  finish_aromas?: string[] | null;
 };
 
 export type RecordSummary = {
@@ -843,6 +847,8 @@ export type CreateTasteCardRequest = {
   q7_free_text?: string | null;
   photo_asset_id?: string | null;
   look?: RecordLook | null;
+  palate_aromas?: string[];
+  finish_aromas?: string[];
 };
 export type CreateTasteCardResponse = TasteCardOutcome;
 

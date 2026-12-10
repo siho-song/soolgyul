@@ -107,6 +107,45 @@ Deno.test("the look chosen with the answers may come with the request, as option
   );
 });
 
+Deno.test("the aromas of the palate and the finish may come with the request; none, null or empty reads as before", () => {
+  const withAromas = (fields: Record<string, unknown>) => ({
+    ...structuredClone(flutterWire) as Record<string, unknown>,
+    ...fields,
+  });
+  const parsed = parseCreateTasteCardResultRequest(
+    withAromas({
+      palate_aromas: ["cherry", "vanilla"],
+      finish_aromas: ["oak"],
+    }),
+  );
+  if (JSON.stringify(parsed.palate_aromas) !== '["cherry","vanilla"]') {
+    throw new Error(`palate ${JSON.stringify(parsed.palate_aromas)}`);
+  }
+  if (JSON.stringify(parsed.finish_aromas) !== '["oak"]') {
+    throw new Error(`finish ${JSON.stringify(parsed.finish_aromas)}`);
+  }
+  // Left out, null or empty: the request reads, and digests, as before.
+  for (
+    const none of [{}, { palate_aromas: null }, {
+      palate_aromas: [],
+      finish_aromas: [],
+    }]
+  ) {
+    const plain = parseCreateTasteCardResultRequest(withAromas(none));
+    if ("palate_aromas" in plain || "finish_aromas" in plain) {
+      throw new Error(`aromas from nowhere: ${JSON.stringify(none)}`);
+    }
+  }
+  expectCode(
+    rejectionCode(withAromas({ palate_aromas: "cherry" })),
+    "array_required",
+  );
+  expectCode(
+    rejectionCode(withAromas({ finish_aromas: [3] })),
+    "string_required",
+  );
+});
+
 Deno.test("a wine's year may come with the drink; none sent or null reads as before", () => {
   const withYear = (year: unknown) =>
     requestWithIdentification({

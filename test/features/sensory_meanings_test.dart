@@ -100,4 +100,48 @@ void main() {
       'sensory_palate_level',
     ]);
   });
+
+  test('the aromas of the palate and the finish are kept beside the answers '
+      'and read back, never sent as answers or counted as sensed', () {
+    final flow = registry.createFlow(redWine)
+      ..setRevisit(RevisitIntent.wantAgain)
+      ..toggleAromaAt(AromaStage.palate, 'vanilla')
+      ..toggleAromaAt(AromaStage.palate, 'cherry')
+      ..toggleAromaAt(AromaStage.finish, 'smoke');
+    expect(flow.hasSensation, isFalse);
+    expect(flow.aromas, isEmpty);
+    expect(registry.readAnswers(flow)['sensory_nose_aroma'], isEmpty);
+    expect(
+      flow.reviewItems(SensoryReviewSection.nose),
+      isEmpty,
+      reason: 'no burden is asked of them',
+    );
+    final kept = registry.keptStageAromas(flow);
+    expect(kept, [
+      'aroma:palate:vanilla',
+      'aroma:palate:cherry',
+      'aroma:finish:smoke',
+    ]);
+
+    final back = registry.createFlow(redWine);
+    registry.restoreAnswers(back, [
+      ...kept,
+      'aroma:nose:jasmine:liked',
+      // An aroma not offered, or a stage unknown, is left out.
+      'aroma:palate:invented',
+      'aroma:mouth:cherry',
+    ]);
+    expect(back.aromasAt(AromaStage.palate), ['vanilla', 'cherry']);
+    expect(back.aromasAt(AromaStage.finish), ['smoke']);
+    expect(back.aromas, ['jasmine']);
+
+    // A second tap unpicks, at its own stage only.
+    back.toggleAromaAt(AromaStage.palate, 'vanilla');
+    expect(back.aromasAt(AromaStage.palate), ['cherry']);
+    expect(back.aromasAt(AromaStage.finish), ['smoke']);
+    expect(
+      () => back.toggleAromaAt(AromaStage.finish, 'invented'),
+      throwsArgumentError,
+    );
+  });
 }

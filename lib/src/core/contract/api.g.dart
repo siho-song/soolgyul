@@ -109,6 +109,8 @@ class TastingNote {
     required this.purchasePlace,
     required this.memo,
     this.vintageYear,
+    this.palateAromas,
+    this.finishAromas,
   });
 
   factory TastingNote.fromJson(Map<String, Object?> json) => TastingNote(
@@ -130,6 +132,18 @@ class TastingNote {
     purchasePlace: json['purchase_place'] as String?,
     memo: json['memo'] as String?,
     vintageYear: json['vintage_year'] as int?,
+    palateAromas: (json['palate_aromas'] == null
+        ? null
+        : [
+            for (final item in json['palate_aromas'] as List<Object?>)
+              item as String,
+          ]),
+    finishAromas: (json['finish_aromas'] == null
+        ? null
+        : [
+            for (final item in json['finish_aromas'] as List<Object?>)
+              item as String,
+          ]),
   );
 
   static const aromaMemoMaxLength = 200;
@@ -181,6 +195,12 @@ class TastingNote {
   /// The wine's year; null for NV or not entered. Older servers leave it out.
   final int? vintageYear;
 
+  /// The aromas felt on the palate, by the questionnaire's aroma keys, in the order picked; empty for none. Older servers leave it out.
+  final List<String>? palateAromas;
+
+  /// The aromas felt in the finish, likewise.
+  final List<String>? finishAromas;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'appearance': appearance,
     'appearance_texture': appearanceTexture,
@@ -196,6 +216,8 @@ class TastingNote {
     'purchase_place': purchasePlace,
     'memo': memo,
     if (vintageYear != null) 'vintage_year': vintageYear,
+    if (palateAromas != null) 'palate_aromas': palateAromas,
+    if (finishAromas != null) 'finish_aromas': finishAromas,
   };
 }
 
@@ -216,6 +238,8 @@ class TastingNotePatch {
     ToSet<String?>? purchasePlace,
     ToSet<String?>? memo,
     ToSet<int?>? vintageYear,
+    ToSet<List<String>?>? palateAromas,
+    ToSet<List<String>?>? finishAromas,
   }) : _fields = <String, Object?>{
          if (appearance != null) 'appearance': appearance.value,
          if (appearanceTexture != null)
@@ -236,6 +260,8 @@ class TastingNotePatch {
          if (purchasePlace != null) 'purchase_place': purchasePlace.value,
          if (memo != null) 'memo': memo.value,
          if (vintageYear != null) 'vintage_year': vintageYear.value,
+         if (palateAromas != null) 'palate_aromas': palateAromas.value,
+         if (finishAromas != null) 'finish_aromas': finishAromas.value,
        };
 
   final Map<String, Object?> _fields;
@@ -4041,6 +4067,8 @@ class SoolgyulApi {
   static const createTasteCardQuestionnaireVersionMaxLength = 64;
   static const createTasteCardAnswersMaxItems = 64;
   static const createTasteCardQ7FreeTextMaxLength = 2000;
+  static const createTasteCardPalateAromasMaxItems = 40;
+  static const createTasteCardFinishAromasMaxItems = 40;
   static const reviseTasteCardAnswersMaxItems = 16;
   static const previewTasteCardNoteAnswersMaxItems = 16;
   static const searchCatalogOffsetMin = 0;
@@ -4147,6 +4175,8 @@ class SoolgyulApi {
     String? q7FreeText,
     String? photoAssetId,
     RecordLook? look,
+    List<String>? palateAromas,
+    List<String>? finishAromas,
   }) async {
     final answer = await _call(
       const ApiRoute.function('taste-card-generations', 'POST'),
@@ -4159,6 +4189,8 @@ class SoolgyulApi {
         'q7_free_text': q7FreeText,
         'photo_asset_id': photoAssetId,
         'look': look?.toJson(),
+        'palate_aromas': ?palateAromas,
+        'finish_aromas': ?finishAromas,
       },
     );
     return TasteCardOutcome.fromJson(answer as Map<String, Object?>);

@@ -159,6 +159,8 @@ paths:
                 look:
                   anyOf: [{ $ref: '#/components/schemas/RecordLook' }, { type: 'null' }]
                   description: The look chosen with the answers, kept on the record's note in the same write as the card; null or left out for none.
+                palate_aromas: { $ref: '#/components/schemas/StageAromas' }
+                finish_aromas: { $ref: '#/components/schemas/StageAromas' }
       responses:
         '200':
           description: The card, or when to ask again.
@@ -1386,6 +1388,14 @@ components:
           description: Where it was bought, in words (an old stored choice comes back named).
         memo: { type: [string, 'null'], maxLength: 2000, description: 총평. }
         vintage_year: { type: [integer, 'null'], minimum: 1000, maximum: 2200, description: "The wine's year; null for NV or not entered. Older servers leave it out." }
+        palate_aromas:
+          type: array
+          description: The aromas felt on the palate, by the questionnaire's aroma keys, in the order picked; empty for none. Older servers leave it out.
+          items: { type: string }
+        finish_aromas:
+          type: array
+          description: The aromas felt in the finish, likewise.
+          items: { type: string }
     TastingNotePatch:
       type: object
       description: The fields to set; a field left out stays as it is, a null clears it.
@@ -1406,6 +1416,17 @@ components:
         purchase_place: { type: [string, 'null'], maxLength: 100 }
         memo: { type: [string, 'null'], maxLength: 2000 }
         vintage_year: { type: [integer, 'null'], minimum: 1000, maximum: 2200 }
+        palate_aromas: { type: [array, 'null'], maxItems: 40, items: { type: string } }
+        finish_aromas: { type: [array, 'null'], maxItems: 40, items: { type: string } }
+    StageAromas:
+      type: array
+      description: >
+        Aromas a member felt on the palate or in the finish, by the
+        questionnaire's aroma keys, in the order picked. Kept on the record's
+        tasting note with the card; the card and the fit do not read them.
+        Left out for none.
+      maxItems: 40
+      items: { type: string }
     SectionMemo: { type: [string, 'null'], maxLength: 200 }
     OccasionWords: { type: [string, 'null'], maxLength: 100 }
     RecordSummary:
