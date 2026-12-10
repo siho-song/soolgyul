@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/analytics.dart';
@@ -173,8 +174,20 @@ Future<void> openScanCamera(
 /// The album, for screenshots or photos already on the phone: as many at
 /// once as the menu camera takes ([labelCameraShotsMax]). A picker that
 /// lets more through keeps the first of them.
-Future<List<XFile>> pickPhotoFromAlbum() async {
-  final photos = await ImagePicker().pickMultiImage(limit: labelCameraShotsMax);
+Future<List<XFile>> pickPhotoFromAlbum({
+  Future<List<XFile>> Function()? openAlbum,
+}) async {
+  final List<XFile> photos;
+  try {
+    photos =
+        await (openAlbum ??
+            () => ImagePicker().pickMultiImage(limit: labelCameraShotsMax))();
+  } on PlatformException catch (error) {
+    // A second tap opens the album again and cancels the first request;
+    // the first one ends with nothing picked.
+    if (error.code == 'multiple_request') return const [];
+    rethrow;
+  }
   return photos.take(labelCameraShotsMax).toList();
 }
 
