@@ -1,7 +1,7 @@
 // The catalog searches a drink named on a photo is looked up with: the
 // name search members type into, and the search for drinks most of whose
-// name the words say, in any order; and the drinks found, as the
-// contract's Drinks the app is answered with.
+// name the words say, in any order; the other names the candidates go by;
+// and the drinks found, as the contract's Drinks the app is answered with.
 import {
   boundedFetch,
   postgrestJson,
@@ -38,7 +38,17 @@ export interface PhotoDrinkCatalog {
     limit: number,
     fromFront?: boolean,
   ): Promise<CatalogRow[]>;
+
+  /**
+   * The names each of the drinks [ids] goes by besides its catalog names
+   * (the name its own market sells it under: 山崎), by its id; a drink with
+   * none is left out.
+   */
+  otherNames(ids: readonly string[]): Promise<Map<string, string[]>>;
 }
+
+/** Drinks one read of other names asks for: an address holds only so many ids. */
+const IDS_A_READ = 60;
 
 export class SupabasePhotoDrinkCatalog implements PhotoDrinkCatalog {
   constructor(
@@ -72,6 +82,33 @@ export class SupabasePhotoDrinkCatalog implements PhotoDrinkCatalog {
       { target_query: query, target_limit: limit, first_word_held: fromFront },
     );
     return Array.isArray(rows) ? rows.filter(isRow) : [];
+  }
+
+  async otherNames(ids: readonly string[]): Promise<Map<string, string[]>> {
+    const reads: Promise<unknown[]>[] = [];
+    for (let start = 0; start < ids.length; start += IDS_A_READ) {
+      const some = ids.slice(start, start + IDS_A_READ);
+      reads.push(postgrestJson<unknown[]>(
+        this.fetch_impl,
+        `${this.supabase_url}/rest/v1/alcohol_items` +
+          `?id=in.(${some.map(encodeURIComponent).join(",")})` +
+          "&other_names=neq.%7B%7D&select=id,other_names",
+        { headers: serviceRoleHeaders(this.service_role_key) },
+        (code, message) =>
+          new Error(`photo_drinks_other_names_${code}: ${message}`),
+      ));
+    }
+    const names = new Map<string, string[]>();
+    for (const row of (await Promise.all(reads)).flat()) {
+      if (!isRow(row) || !Array.isArray(row.other_names)) continue;
+      names.set(
+        row.id,
+        row.other_names.filter((name): name is string =>
+          typeof name === "string"
+        ),
+      );
+    }
+    return names;
   }
 
   private call<T>(name: string, parameters: Record<string, unknown>) {

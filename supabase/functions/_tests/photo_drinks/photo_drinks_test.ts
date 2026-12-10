@@ -15,6 +15,7 @@ import {
   picksFrom,
 } from "../../_shared/photo_drinks/model.ts";
 import {
+  drinkByName,
   findPhotoDrinks,
   inScriptCatalogLacks,
   nameToSearch,
@@ -47,11 +48,16 @@ function row(name: string): CatalogRow {
 /** The line of a photo every test catalog finds a drink in. */
 const DRINK_LINE = "닷사이 준마이 다이긴죠";
 
-/** A catalog that answers each query from [names] and [words], exactly when [exact] names it. */
+/**
+ * A catalog that answers each query from [names] and [words], exactly when
+ * [exact] names it; [others] are the other names its drinks go by, by the
+ * drink's name.
+ */
 function catalogOf(
   names: Record<string, string[]>,
   words: Record<string, string[]> = {},
   exact: string[] = [],
+  others: Record<string, string[]> = {},
 ): PhotoDrinkCatalog & { asked: string[] } {
   const asked: string[] = [];
   return {
@@ -68,6 +74,17 @@ function catalogOf(
       const said = query.startsWith(DRINK_LINE) ? [DRINK_LINE] : [];
       return Promise.resolve((words[query] ?? said).map(row));
     },
+    otherNames: (ids) =>
+      Promise.resolve(
+        new Map(
+          Object.entries(others)
+            .map(([name, goesBy]): [string, string[]] => [
+              `id-${name}`,
+              goesBy,
+            ])
+            .filter(([id]) => ids.includes(id)),
+        ),
+      ),
   };
 }
 
@@ -151,20 +168,21 @@ Deno.test("the questions show the lines in reading order and take only a drink's
   assertEquals(picksFrom("1=1b\n2=1b\n3=0\n9=9a", 3), [2, 0, 0]);
 });
 
-Deno.test("a drink the name search names alone and exactly is taken without asking the model", async () => {
+Deno.test("a drink one candidate is named as, or the name search names alone and exactly, is taken without asking the model", async () => {
   const catalog = catalogOf(
     {
-      "몬테스 알파 카베르네 소비뇽": ["몬테스 알파 카베르네 소비뇽"],
+      // A shop's shorter name, which the search still names alone.
+      "몬테스 알파 까베르네": ["몬테스 알파 카베르네 소비뇽"],
       "돔 페리뇽 블랑 2012": [],
       "돔 페리뇽 블랑": [],
       "닷사이 39": ["닷사이 39", "닷사이 39 하나비에"],
     },
     { "돔 페리뇽 블랑 2012": ["돔 페리뇽 2012", "돔 페리뇽 1973"] },
-    ["몬테스 알파 카베르네 소비뇽", "닷사이 39"],
+    ["몬테스 알파 까베르네", "닷사이 39"],
   );
   const model = modelSaying(
     [
-      { name: "몬테스 알파 카베르네 소비뇽 750ml", other: "" },
+      { name: "몬테스 알파 까베르네 750ml", other: "" },
       { name: "돔 페리뇽 블랑 2012", other: "" },
       { name: "닷사이 39", other: "" },
       { name: "모르는 술", other: "" },
@@ -175,32 +193,124 @@ Deno.test("a drink the name search names alone and exactly is taken without aski
   assertEquals(
     drinks.map((drink) => [drink.name, drink.drink?.name_ko ?? null]),
     [
-      ["몬테스 알파 카베르네 소비뇽", "몬테스 알파 카베르네 소비뇽"],
+      ["몬테스 알파 까베르네", "몬테스 알파 카베르네 소비뇽"],
       ["돔 페리뇽 블랑 2012", "돔 페리뇽 2012"],
-      // Two exact answers are two bottles to choose from.
-      ["닷사이 39", null],
+      // Of two exact answers the one named just so.
+      ["닷사이 39", "닷사이 39"],
       ["모르는 술", null],
     ],
   );
   // A drink with no candidate is not asked about either.
   assertEquals(
     model.asked.map((question) => question.map((drink) => drink.name)),
-    [["돔 페리뇽 블랑 2012", "닷사이 39"]],
+    [["돔 페리뇽 블랑 2012"]],
   );
-  assertEquals(model.asked[0][1].candidates, [
-    "닷사이 39 |  | 와인 | 13%",
-    "닷사이 39 하나비에 |  | 와인 | 13%",
+  assertEquals(model.asked[0][0].candidates, [
+    "돔 페리뇽 2012 |  | 와인 | 13%",
+    "돔 페리뇽 1973 |  | 와인 | 13%",
   ]);
   assertEquals(trace, {
     lines: 1,
     names_a_drink: true,
     listed: 4,
+    by_name: 1,
     by_search: 1,
-    asked: 2,
-    found: 2,
+    asked: 1,
+    found: 3,
     input_tokens: 2000,
     output_tokens: 200,
   });
+});
+
+Deno.test("a printed name is one candidate's own name, or the name its market sells it under, and never a brand's", () => {
+  const named = (
+    name_ko: string,
+    name_en: string | null = null,
+  ): CatalogRow => ({ ...row(name_ko), name_en });
+  const plain = named("글렌피딕 12년", "Glenfiddich 12 Year Old");
+  const finish = named("글렌피딕 12년 셰리 캐스크 피니시");
+  const none = new Map<string, string[]>();
+  // The age's word, the article and the spacing are the list's.
+  for (
+    const printed of [
+      "글렌피딕 12",
+      "Glenfiddich 12y",
+      "The Glenfiddich 12 Years Old 700ml",
+    ]
+  ) {
+    assertEquals(drinkByName(printed, [finish, plain], none), plain, printed);
+  }
+  assertEquals(drinkByName("글렌피딕", [finish, plain], none), null);
+  assertEquals(drinkByName("글렌피딕 12 셰리", [finish, plain], none), null);
+  // Two rows of one name are two bottles to choose from.
+  assertEquals(
+    drinkByName("글렌피딕 12", [plain, named("글렌피딕 12")], none),
+    null,
+  );
+  assertEquals(drinkByName("#", [plain], none), null);
+
+  const reserve = named("야마자키 디스틸러스 리저브");
+  const twelve = named("야마자키 12년", "Yamazaki 12 Year Old");
+  const others = new Map([
+    [reserve.id, ["山崎"]],
+    [twelve.id, ["山崎12年"]],
+  ]);
+  assertEquals(drinkByName("山崎", [twelve, reserve], others), reserve);
+  assertEquals(drinkByName("山崎 12年", [twelve, reserve], others), twelve);
+  assertEquals(drinkByName("山崎18年", [twelve, reserve], others), null);
+
+  // A distillery's name kept on another bottle to search by names no bottle.
+  const lagg = named("라그 만자니야 쉐리 피니쉬");
+  const arran = named("아란 10년");
+  const kept = new Map([[lagg.id, ["아란"]]]);
+  assertEquals(drinkByName("아란", [arran, lagg], kept), null);
+  assertEquals(drinkByName("아란", [lagg], kept), lagg);
+});
+
+Deno.test("on a menu a drink is taken by its name without the model, and the other names of every candidate are read at once", async () => {
+  const asked: string[][] = [];
+  const catalog: PhotoDrinkCatalog = {
+    ...catalogOf(
+      {
+        "山崎": ["야마자키 12년", "야마자키 디스틸러스 리저브"],
+        "맥캘란 12": ["맥캘란 12년 셰리 오크", "맥캘란 12년 더블 캐스크"],
+      },
+      {},
+      ["山崎", "맥캘란 12"],
+    ),
+    otherNames: (ids) => {
+      asked.push([...ids]);
+      return Promise.resolve(
+        new Map([["id-야마자키 디스틸러스 리저브", ["山崎"]]]),
+      );
+    },
+  };
+  const model = modelSaying(
+    [{ name: "山崎", other: "Yamazaki" }, { name: "맥캘란 12", other: "" }],
+    () => 0,
+  );
+  const { drinks, trace } = await findPhotoDrinks(
+    catalog,
+    model,
+    [{ text: "山崎 1,800円", left: 0.1, top: 0.1 }],
+    "menu",
+  );
+  assertEquals(
+    drinks.map((drink) => drink.drink?.name_ko ?? null),
+    ["야마자키 디스틸러스 리저브", null],
+  );
+  // The brand and an age fit two bottles: the model is asked, of that drink only.
+  assertEquals(
+    model.asked.map((question) => question.map((drink) => drink.name)),
+    [["맥캘란 12"]],
+  );
+  assertEquals(asked, [[
+    "id-야마자키 12년",
+    "id-야마자키 디스틸러스 리저브",
+    "id-맥캘란 12년 셰리 오크",
+    "id-맥캘란 12년 더블 캐스크",
+  ]]);
+  assertEquals([trace.by_name, trace.by_search, trace.asked], [1, 0, 1]);
 });
 
 Deno.test("a shop's product name cut onto the next line is joined back, and nothing else is", () => {
@@ -248,13 +358,15 @@ Deno.test("a cart's cut names reach the model joined, a menu's lines as read, ea
 });
 
 Deno.test("on a menu the model judges a drink even when the name search names it alone and exactly", async () => {
-  const catalog = catalogOf({ "Riesling": ["리슬링"] }, {}, ["Riesling"]);
+  const catalog = catalogOf({ "Riesling": ["리슬링 트로켄"] }, {}, [
+    "Riesling",
+  ]);
   const model = modelSaying([{ name: "Riesling", other: "" }], () => 0);
   const menu = await findPhotoDrinks(catalog, model, LINE, "menu");
   assertEquals(menu.drinks, [{ name: "Riesling", drink: null }]);
   assertEquals(model.asked.length, 1);
   const cart = await findPhotoDrinks(catalog, model, LINE, "cart");
-  assertEquals(cart.drinks[0].drink?.name_ko, "리슬링");
+  assertEquals(cart.drinks[0].drink?.name_ko, "리슬링 트로켄");
   assertEquals(model.asked.length, 1);
 });
 
@@ -361,7 +473,7 @@ Deno.test("drinks are asked about four to a question, and a failed question leav
   const names: Record<string, string[]> = {};
   const listed: NamedDrink[] = [];
   for (let n = 1; n <= 9; n++) {
-    names[`술 ${n}`] = [`술 ${n}`, `술 ${n} 리저브`];
+    names[`술 ${n}`] = [`술 ${n} 오크`, `술 ${n} 리저브`];
     listed.push({ name: `술 ${n}`, other: "" });
   }
   let questions = 0;
@@ -383,17 +495,38 @@ Deno.test("drinks are asked about four to a question, and a failed question leav
   assertEquals(questions, 3);
   assertEquals(
     drinks.map((drink) => drink.drink?.name_ko ?? null),
-    ["술 1", "술 2", "술 3", "술 4", null, null, null, null, "술 9"],
+    [
+      "술 1 오크",
+      "술 2 오크",
+      "술 3 오크",
+      "술 4 오크",
+      null,
+      null,
+      null,
+      null,
+      "술 9 오크",
+    ],
   );
 });
 
-Deno.test("the catalog is asked through the project's search functions", async () => {
+Deno.test("the catalog is asked through the project's search functions, and for other names sixty drinks a read", async () => {
   const calls: Array<[string, unknown]> = [];
+  const reads: string[] = [];
   const catalog = new SupabasePhotoDrinkCatalog(
     "https://project.test",
     "service-key",
     ((input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
+      if (url.includes("/rest/v1/alcohol_items?")) {
+        reads.push(url.split("/rest/v1/")[1]);
+        const body = url.includes("id-1,")
+          ? [
+            { id: "id-1", other_names: ["山崎", 7] },
+            { id: "id-2", other_names: null },
+          ]
+          : [{ id: "id-61", other_names: ["白州"] }];
+        return Promise.resolve(new Response(JSON.stringify(body)));
+      }
       calls.push([url.split("/rpc/")[1], JSON.parse(String(init?.body))]);
       const body = url.endsWith("soolgyul_catalog_name_search")
         ? {
@@ -423,6 +556,20 @@ Deno.test("the catalog is asked through the project's search functions", async (
       first_word_held: false,
     }],
   ]);
+
+  const ids = Array.from({ length: 61 }, (_, index) => `id-${index + 1}`);
+  assertEquals(
+    [...await catalog.otherNames(ids)],
+    [["id-1", ["山崎"]], ["id-61", ["白州"]]],
+  );
+  assertEquals(reads, [
+    `alcohol_items?id=in.(${
+      ids.slice(0, 60).join(",")
+    })&other_names=neq.%7B%7D&select=id,other_names`,
+    "alcohol_items?id=in.(id-61)&other_names=neq.%7B%7D&select=id,other_names",
+  ]);
+  assertEquals([...await catalog.otherNames([])], []);
+  assertEquals(reads.length, 2);
 });
 
 function photoDrinksCall(body: unknown): Request {
@@ -531,6 +678,7 @@ function listRead(listed: number, names: string[] = []) {
         lines: 0,
         names_a_drink: listed > 0,
         listed,
+        by_name: 0,
         by_search: 0,
         asked: listed,
         found: names.length,
