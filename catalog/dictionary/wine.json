@@ -10087,7 +10087,7 @@
   },
   {
    "key": "pinot_noir", "ko": "피노 누아", "label": "Pinot Noir",
-   "find": ["pinot noir", "pinot-noir", "pinotnoir", "pinot nero", "피노 누아", "피노누아", "피노 누와", "피노누와", "삐노 누아", "삐노누아", "피노 노아", "피노 네로", "피노네로", "spatburgunder", "spätburgunder", "슈페트부르군더", "슈패트부르군더"],
+   "find": ["pinot noir", "pinot-noir", "pinotnoir", "pinot nero", "피노 누아", "피노누아", "피노 누와", "피노누와", "삐노 누아", "삐노누아", "피노 노아", "피노 네로", "피노네로", "spatburgunder", "spätburgunder", "슈페트부르군더", "슈패트부르군더", "frühburgunder (p noir précoce)"],
    "on_labels": ["Bourgogne Rouge", "Red Burgundy", "Blauburgunder", "Sancerre Rouge", "부르고뉴 루즈", "블라우부르군더"],
    "colors": ["red"],
    "summary": "서늘한 기후에서 주로 자라는 껍질 얇은 레드 품종이에요. 타닌이 부드럽고 맑은 루비빛을 띠며, 싱그러운 산미와 함께 딸기·체리 같은 붉은 과일과 섬세한 꽃 향이 돋보여요.",
@@ -10103,7 +10103,7 @@
   },
   {
    "key": "syrah", "ko": "시라·쉬라즈", "label": "Syrah·Shiraz",
-   "find": ["syrah", "shiraz", "시라즈", "쉬라즈", "씨라", "카베르네 시라", "까베르네 시라", "시라 비오니에", "쉬라 비오니에", "그르나슈 시라", "시라 그르나슈", "시라 로제"],
+   "find": ["syrah", "shiraz", "시라즈", "쉬라즈", "씨라", "카베르네 시라", "까베르네 시라", "시라 비오니에", "쉬라 비오니에", "그르나슈 시라", "시라 그르나슈", "시라 로제", "시라"],
    "on_labels": ["Hermitage", "Côte-Rôtie", "Cornas", "Crozes-Hermitage", "Saint-Joseph", "Shiraz Viognier", "Syrah Viognier", "에르미타주", "꼬뜨 로띠", "꼬르나스", "코르나스", "크로즈 에르미타주", "생 조셉"],
    "colors": ["red"],
    "summary": "프랑스 북부 론이 고향이고 호주에서는 쉬라즈라고 부르는 레드 품종이에요. 껍질이 두꺼워 껍질째 발효하면 색과 타닌이 많이 우러나 진하고 묵직해지고, 껍질에 쌓인 알싸한 기운 때문에 흑후추 향이 나요.",
@@ -10143,8 +10143,8 @@
    "aroma_strength": 3
   },
   {
-   "key": "riesling", "ko": "리슬링", "label": "Riesling", "find": ["riesling", "리슬링", "리즐링", "리이슬링"], "on_labels": ["Riesling", "Rhein Riesling", "리슬링"],
-   "colors": ["white", "sparkling"],
+   "key": "riesling", "ko": "리슬링", "label": "Riesling", "find": ["riesling", "리슬링", "리즐링", "리이슬링", "rhine riesling"],
+   "on_labels": ["Riesling", "Rhein Riesling", "리슬링"], "colors": ["white", "sparkling"],
    "summary": "독일과 알자스에서 많이 기르는 화이트 품종이에요. 과즙 속 천연 산미를 많이 간직하고 꽃·과일 내음이 풍부한 포도라 향이 또렷하고, 드라이부터 달콤한 와인까지 두루 만들어요.",
    "styles": ["alsace_white", "mosel_white", "niederosterreich_white"],
    "abv": {"range": [8.0, 13.0]},
@@ -10157,7 +10157,7 @@
   },
   {
    "key": "moscato", "ko": "모스카토·머스캣", "label": "Moscato·Muscat",
-   "find": ["moscato", "moscatel", "muscat", "muskateller", "모스카토", "모스까또", "모스까토", "모스카또", "모스카텔", "무스카토", "무스캇", "무스카트", "머스캣", "머스켓", "무스카텔러", "뮈스카텔러", "뮈스까 ", "뮈스카 ", "뮈스까 드", "뮈스까 블랑", "뮈스까 쁘띠", "sárga muskotály", "샤르가 무슈코타이", "샤르가무슈코타이", "모스카토·머스캣"],
+   "find": ["moscato", "moscatel", "muscat", "muskateller", "모스카토", "모스까또", "모스까토", "모스카또", "모스카텔", "무스카토", "무스캇", "무스카트", "머스캣", "머스켓", "무스카텔러", "뮈스카텔러", "뮈스까 ", "뮈스카 ", "뮈스까 드", "뮈스까 블랑", "뮈스까 쁘띠", "sárga muskotály", "샤르가 무슈코타이", "샤르가무슈코타이", "모스카토·머스캣", "muscat blanc", "muscat à petits grains", "moscatel galego", "muscatel", "moscatel de alejandría", "moscatell", "muscat d'alexandrie", "muscat blanc à p.g", "moscatel branco", "muscat canelli", "gelber muskateller", "muscat de frontignan", "moscatel de grano menudo"],
    "on_labels": ["Moscato d'Asti", "Asti", "Asti Spumante", "Moscato Bianco", "Muscat Blanc à Petits Grains", "Muscat de Beaumes-de-Venise", "Moscato Giallo", "Moscato Rosa", "Moscatello", "Moschato", "Muskat", "Muscat of Alexandria", "Moscatel de Setúbal", "모스카토 다스티", "아스티", "아스티 스푸만테", "봄 드 브니즈", "세투발"],
    "colors": ["white", "sparkling"],
    "summary": "꽃과 포도 향을 내는 내음이 유독 많은 품종이라, 발효를 거쳐도 그 향이 와인에 그대로 남아요. 이 향을 살리고 당분을 남기려고 발효를 일찍 멈춰 달콤하게 만드는 경우가 많아요.",
@@ -10230,7 +10230,7 @@
   },
   {
    "key": "montepulciano", "ko": "몬테풀치아노 다브루쪼", "label": "Montepulciano d'Abruzzo",
-   "find": ["montepulciano d'", "montepulciano d’", "montepulciano d`", "montepulciano d abruzzo", "montepulciano dal", "몬테풀치아노 다", "몬테풀치아노다", "몬테풀차노 다", "몬떼풀치아노 다", "몬떼뿔치아노 다", "몬테뿔치아노 다", "몬테풀치아노 달"],
+   "find": ["montepulciano d'", "montepulciano d’", "montepulciano d`", "montepulciano d abruzzo", "montepulciano dal", "몬테풀치아노 다", "몬테풀치아노다", "몬테풀차노 다", "몬떼풀치아노 다", "몬떼뿔치아노 다", "몬테뿔치아노 다", "몬테풀치아노 달", "몬테풀치아노"],
    "on_labels": ["Montepulciano d'Abruzzo", "Montepulciano d'Abruzzo Riserva", "Colline Teramane", "Cerasuolo d'Abruzzo", "Rosso Conero", "Rosso Piceno", "Offida Rosso", "몬테풀치아노 다브루쪼", "체라수올로", "로쏘 피체노", "로쏘 코네로"],
    "colors": ["red"],
    "summary": "이탈리아 중부 아브루쪼에서 많이 기르는 레드 품종이에요. 껍질에 색소가 많아 와인 색이 진하고, 타닌은 거칠지 않고 매끄럽고 촘촘해서 편하게 마셔져요.",
@@ -10269,7 +10269,7 @@
   },
   {
    "key": "grenache", "ko": "그르나슈·가르나차", "label": "Grenache·Garnacha",
-   "find": ["grenache", "garnacha", "cannonau", "그르나슈", "그르나쉬", "그레나슈", "그레나쉬", "가르나차", "가르나챠", "가르나샤", "칸노나우", "까노나우", "gamay del trasimeno", "가메 델 트라시메노"],
+   "find": ["grenache", "garnacha", "cannonau", "그르나슈", "그르나쉬", "그레나슈", "그레나쉬", "가르나차", "가르나챠", "가르나샤", "칸노나우", "까노나우", "gamay del trasimeno", "가메 델 트라시메노", "garnatxa", "lledoner pelut"],
    "on_labels": ["Grenache Noir", "Garnacha", "Garnacha Tinta", "Cannonau", "Cannonau di Sardegna", "가르나차", "칸노나우", "칸노나우 디 사르데냐"],
    "colors": ["red"],
    "summary": "더운 남프랑스와 스페인에서 많이 기르는 레드 품종이에요. 껍질이 얇아 우러나는 색과 타닌은 옅지만, 늦게까지 익히면서 당이 많이 쌓여 발효하면 도수가 높아지고 딸기 같은 붉은 과일 향이 나요",
@@ -10335,7 +10335,7 @@
   },
   {
    "key": "sangiovese", "ko": "산지오베제(키안티·브루넬로)", "label": "Sangiovese",
-   "find": ["sangiovese", "sangioveto", "산지오베제", "산지오베세", "산죠베제", "산죠베세", "상지오베제", "산지오배제", "산제오베제", "산조베제", "morellino", "모렐리노"],
+   "find": ["sangiovese", "sangioveto", "산지오베제", "산지오베세", "산죠베제", "산죠베세", "상지오베제", "산지오배제", "산제오베제", "산조베제", "morellino", "모렐리노", "sangiovese grosso", "brunello"],
    "on_labels": ["Chianti", "Chianti Classico", "Chianti Classico Riserva", "Gran Selezione", "Chianti Rufina", "Chianti Superiore", "Brunello di Montalcino", "Rosso di Montalcino", "Vino Nobile di Montepulciano", "Prugnolo Gentile", "Morellino di Scansano", "Carmignano", "Nielluccio", "Sangiovese di Romagna", "키안티", "키안티 클라시코", "키안티 클라시코 리제르바", "그란 셀레지오네", "브루넬로 디 몬탈치노", "로쏘 디 몬탈치노", "비노 노빌레 디 몬테풀치아노"],
    "colors": ["red"],
    "summary": "이탈리아 토스카나에서 키안티와 브루넬로를 만드는 대표 검은 포도예요. 체리처럼 새콤한 내음이 풍부하고 잘 익어도 신맛이 많이 남는 품종이라, 새콤한 체리 향에 산미와 타닌이 모두 높은 와인이 돼요.",
@@ -10463,7 +10463,8 @@
    "aroma_strength": 4
   },
   {
-   "key": "gamay", "ko": "가메(보졸레)", "label": "Gamay", "find": ["gamay", "가메이", "갸메", "가메 누아", "가메누아", "가메 느와"],
+   "key": "gamay", "ko": "가메(보졸레)", "label": "Gamay",
+   "find": ["gamay", "가메이", "갸메", "가메 누아", "가메누아", "가메 느와", "가메", "가메(100%)"],
    "on_labels": ["Beaujolais", "Beaujolais-Villages", "Beaujolais Nouveau", "Beaujolais Supérieur", "Morgon", "Fleurie", "Moulin-à-Vent", "Brouilly", "Côte de Brouilly", "Juliénas", "Chénas", "Chiroubles", "Régnié", "Saint-Amour", "Gamay Noir", "Gamay Noir à Jus Blanc", "Touraine Gamay", "보졸레", "보졸레 빌라주", "보졸레 누보", "모르공", "플뢰리", "물랭 아 방", "브루이", "쥘리에나"],
    "colors": ["red"],
    "summary": "프랑스 보졸레에서 주로 기르는 레드 품종이에요. 껍질이 얇아 우러나는 타닌이 적고, 포도알을 터뜨리지 않고 송이째 발효하는 경우가 많아 가볍고 화사한 과일 향이 톡 튀어요.",
@@ -10478,7 +10479,7 @@
   },
   {
    "key": "rkatsiteli", "ko": "르카치텔리", "label": "Rkatsiteli",
-   "find": ["rkatsiteli", "르카치텔리", "르카찌텔리", "르까찌뗄리", "르까치텔리", "르카찌뗄리", "르카치텔", "르카시텔리", "tsinandali", "치난달리", "찌난달리", "씨난달리"],
+   "find": ["rkatsiteli", "르카치텔리", "르카찌텔리", "르까찌뗄리", "르까치텔리", "르카찌뗄리", "르카치텔", "르카시텔리", "tsinandali", "치난달리", "찌난달리", "씨난달리", "rkatsiteli b"],
    "on_labels": ["Rkatsiteli", "Tsinandali", "르카치텔리", "치난달리"], "colors": ["white"],
    "summary": "조지아에서 가장 많이 심는 청포도 품종이에요. 품종 자체의 향은 담백하고 천연 산미가 많아 새콤하며, 땅에 묻은 항아리에서 껍질째 발효하면 껍질의 색과 타닌이 우러나 호박색의 떫은 와인이 돼요.",
    "abv": {"range": [12.0, 14.5]},
@@ -10546,7 +10547,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "garganega", "ko": "가르가네가", "label": "Garganega", "find": ["garganega", "가르가네가"], "colors": ["white"],
+   "key": "garganega", "ko": "가르가네가", "label": "Garganega", "find": ["garganega", "가르가네가", "grecanico"], "colors": ["white"],
    "summary": "소아베에 쓰는 화이트 품종이에요. 백도, 아몬드, 감귤, 흰 꽃 향이 나고 산미가 높아요",
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["white_peach", "tangerine", "acacia", "almond"]},
@@ -10571,14 +10572,15 @@
    "aroma_strength": 3
   },
   {
-   "key": "parellada", "ko": "파레야다", "label": "Parellada", "find": ["parellada", "파레야다"], "colors": ["white", "sparkling"],
+   "key": "parellada", "ko": "파레야다", "label": "Parellada", "find": ["parellada", "파레야다", "빠레야다"], "colors": ["white", "sparkling"],
    "summary": "스페인 까바 스파클링에 쓰는 화이트 품종이에요. 레몬·감귤 꽃·청사과 향이 나고 은은하고 섬세한 꽃내음을 더해줘요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 1},
    "aromas": {"material": ["lemon_lime", "grapefruit", "citrus_blossom", "green_apple"]},
    "aroma_strength": 2
   },
   {
-   "key": "pinot_meunier", "ko": "피노 뫼니에", "label": "Pinot Meunier", "find": ["pinot meunier", "meunier", "피노 뫼니에", "뫼니에"],
+   "key": "pinot_meunier", "ko": "피노 뫼니에", "label": "Pinot Meunier",
+   "find": ["pinot meunier", "meunier", "피노 뫼니에", "뫼니에", "schwarzriesling"],
    "colors": ["red", "sparkling"],
    "summary": "샴페인에 쓰는 붉은 포도 품종이에요. 둥근 붉은 과일 맛을 주고 숙성 초기부터 향과 맛이 부드럽게 피어나서, 샤르도네와 피노 누아를 섞은 맛을 편안하게 이어줘요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
@@ -10588,7 +10590,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "cinsault", "ko": "생소", "label": "Cinsault", "find": ["cinsault", "cinsaut", "생쏘", "쌩쏘"], "colors": ["red", "rose"],
+   "key": "cinsault", "ko": "생소", "label": "Cinsault", "find": ["cinsault", "cinsaut", "생쏘", "쌩쏘", "쌩소"], "colors": ["red", "rose"],
    "summary": "남프랑스 로제와 프로방스 로제에 쓰는 품종이에요. 산뜻한 붉은 베리 향에 낮은 떫은맛과 신선한 산미를 줘서 로제를 산뜻하게 만들어요",
    "taste": {"sweetness": 1, "acidity": 3, "body": 2, "astringency": 2, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["raspberry", "redcurrant", "rose", "white_pepper"]},
@@ -10597,7 +10599,7 @@
   },
   {
    "key": "carignan", "ko": "카리냥·카리녜나", "label": "Carignan·Cariñena",
-   "find": ["carignan", "carignano", "mazuelo", "카리냥", "까리냥", "마수엘로"],
+   "find": ["carignan", "carignano", "mazuelo", "카리냥", "까리냥", "마수엘로", "cariñena", "samsó", "carignane"],
    "colors": ["red"],
    "summary": "스페인과 남프랑스 레드에 쓰는 품종이에요. 블랙베리, 크랜베리, 감초, 흙내음이 나고 짙은 색과 높은 떫은맛, 강한 산미로 입안을 채우는 단단한 짜임새를 줘요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 3, "finish_character": 3},
@@ -10616,7 +10618,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "mauzac", "ko": "모작", "label": "Mauzac", "find": ["mauzac"], "colors": ["white", "sparkling"],
+   "key": "mauzac", "ko": "모작", "label": "Mauzac", "find": ["mauzac", "mauzac blanc"], "colors": ["white", "sparkling"],
    "summary": "크레망 드 리무와 블랑케트 드 리무에 쓰는 화이트 품종이에요. 풋사과 껍질, 신선한 풀, 허브 향에 개성 있는 쌉싸름한 여운이 있어요",
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["green_apple", "herbal"], "ripeness": ["grass"]},
@@ -10631,7 +10633,9 @@
    "aroma_strength": 4
   },
   {
-   "key": "arinto", "ko": "아린투", "label": "Arinto", "find": ["arinto", "아린투", "아린토"], "colors": ["white", "sparkling"],
+   "key": "arinto", "ko": "아린투", "label": "Arinto",
+   "find": ["arinto", "아린투", "아린토", "arinto de bucelas", "pederna", "assario branco"],
+   "colors": ["white", "sparkling"],
    "summary": "포르투갈 비뉴 베르데에 쓰는 화이트 품종이에요. 레몬, 자몽, 청사과, 짭조름한 돌 내음이 나고 칼칼하고 날카로운 산미를 줘요.",
    "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
    "aromas": {"material": ["lemon", "grapefruit", "green_apple"], "soil": ["wet_stone"]},
@@ -10655,7 +10659,9 @@
    "aromas_how": {"ageing": "{술}{을} 오크통에서 공기와 조금씩 닿게 하며 오래 숙성하는 동안 농축되어 생기는"}
   },
   {
-   "key": "auxerrois", "ko": "오세루아", "label": "Auxerrois", "find": ["auxerrois", "오세루아", "옥세루아"], "colors": ["white", "sparkling"],
+   "key": "auxerrois", "ko": "오세루아", "label": "Auxerrois",
+   "find": ["auxerrois", "오세루아", "옥세루아", "pinot auxerrois", "auxerrois blanc"],
+   "colors": ["white", "sparkling"],
    "summary": "알자스 화이트와 크레망 달자스에 쓰는 화이트 품종이에요. 흰 복숭아, 서양배, 허브, 시트러스, 부드러운 꽃향이 나요",
    "taste": {"sweetness": 1, "acidity": 2, "body": 3, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["white_peach", "pear", "herbal", "lemon_lime", "acacia", "chamomile"]},
@@ -10681,7 +10687,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "vinhao", "ko": "빈냥", "label": "Vinhão", "find": ["vinhão", "빈냥", "수상", "sousão"], "colors": ["red"],
+   "key": "vinhao", "ko": "빈냥", "label": "Vinhão", "find": ["vinhão", "빈냥", "수상", "sousão", "souson"], "colors": ["red"],
    "summary": "포르투갈 비뉴 베르데 지역의 대표 레드 품종으로, 매우 진한 색과 날카로운 산미, 야생 베리 풍미를 줘요.",
    "taste": {"sweetness": 1, "acidity": 5, "body": 4, "astringency": 4, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["sour_cherry", "strawberry", "raspberry", "cranberry"]},
@@ -10695,7 +10701,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "savagnin", "ko": "사바냥", "label": "Savagnin", "find": ["savagnin", "사바냥"], "colors": ["white"],
+   "key": "savagnin", "ko": "사바냥", "label": "Savagnin", "find": ["savagnin", "사바냥", "savagnin blanc (heida)"], "colors": ["white"],
    "summary": "프랑스 쥐라 지방을 대표하는 청포도로, 노란 와인(뱅 존)의 주원료이며 높은 산미와 공기와 닿아 숙성할 때 생기는 호두·카레 같은 고소한 풍미를 내요.",
    "taste": {"sweetness": 1, "acidity": 5, "body": 4, "finish_length": 5, "finish_character": 4},
    "aromas": {"material": ["green_apple", "lemon"], "ageing": ["almond", "walnut", "spice"]},
@@ -10716,7 +10722,7 @@
   },
   {
    "key": "grenache_blanc", "ko": "그르나슈 블랑", "label": "Grenache Blanc",
-   "find": ["grenache blanc", "그르나슈 블랑", "그르나슈블랑", "garnacha blanca", "가르나차 블랑카", "가르나차블랑카"],
+   "find": ["grenache blanc", "그르나슈 블랑", "그르나슈블랑", "garnacha blanca", "가르나차 블랑카", "가르나차블랑카", "white grenache"],
    "colors": ["white"],
    "summary": "남프랑스와 스페인 북부에서 자라는 청포도로, 높은 알코올과 둥근 질감, 배·복숭아·허브 향을 와인에 더해줘요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 4, "finish_length": 3, "finish_character": 3},
@@ -10726,7 +10732,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "marsanne", "ko": "마르산", "label": "Marsanne", "find": ["marsanne", "마르산"], "colors": ["white"],
+   "key": "marsanne", "ko": "마르산", "label": "Marsanne", "find": ["marsanne", "마르산", "마르산느"], "colors": ["white"],
    "summary": "프랑스 북부 론이 원산지인 청포도로, 무거운 바디감과 밀랍·아몬드·배 풍미를 주며 루산과 자주 블렌딩돼요.",
    "taste": {"sweetness": 2, "acidity": 2, "body": 4, "finish_length": 4, "finish_character": 4},
    "aromas": {"material": ["pear", "quince", "apricot", "almond", "honeysuckle"], "ageing": ["honey"]},
@@ -10758,7 +10764,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "cortese", "ko": "코르테제", "label": "Cortese", "find": ["cortese", "코르테제"], "colors": ["white"],
+   "key": "cortese", "ko": "코르테제", "label": "Cortese", "find": ["cortese", "코르테제", "fernanda"], "colors": ["white"],
    "summary": "이탈리아 피에몬테 남동부 가비(Gavi) 지역의 대표 청포도로, 레몬·청사과 향과 날카로운 산미를 지닌 드라이 화이트를 빚어요.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 1},
    "aromas": {"material": ["lime", "green_apple", "white_peach", "almond"]},
@@ -10780,7 +10786,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "catarratto", "ko": "카타라토", "label": "Catarratto", "find": ["catarratto", "카타라토"], "colors": ["white"],
+   "key": "catarratto", "ko": "카타라토", "label": "Catarratto", "find": ["catarratto", "카타라토", "catarratto bianco"], "colors": ["white"],
    "summary": "시칠리아에서 가장 널리 재배되는 토착 청포도 중 하나로, 감귤류와 흰 꽃, 짭짤한 돌 내음과 탄탄한 바디감을 줘요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["lemon", "grapefruit", "white_flower", "medicinal_herb"]},
@@ -10794,14 +10800,18 @@
    "aroma_strength": 3
   },
   {
-   "key": "vernaccia", "ko": "베르나차", "label": "Vernaccia", "find": ["vernaccia", "베르나차", "베르나차 디 산 지미냐노"], "colors": ["white"],
+   "key": "vernaccia", "ko": "베르나차", "label": "Vernaccia",
+   "find": ["vernaccia", "베르나차", "베르나차 디 산 지미냐노", "vernaccia di san gimignano"],
+   "colors": ["white"],
    "summary": "이탈리아 토스카나 산 지미냐노에서 자라는 청포도로, 시트러스와 아몬드, 약간의 쌉쌀한 돌 내음 끝맛이 특징이에요.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["lemon_lime", "green_apple", "almond"], "soil": ["flint"]},
    "aroma_strength": 2
   },
   {
-   "key": "trebbiano", "ko": "트레비아노", "label": "Trebbiano", "find": ["trebbiano", "트레비아노", "우니 블랑", "ugni blanc"], "colors": ["white"],
+   "key": "trebbiano", "ko": "트레비아노", "label": "Trebbiano",
+   "find": ["trebbiano", "트레비아노", "우니 블랑", "ugni blanc", "procanico", "trebbiano toscano"],
+   "colors": ["white"],
    "summary": "이탈리아 전역과 프랑스(우니 블랑)에서 널리 자라는 청포도로, 높은 산미와 가벼운 시트러스·사과 풍미를 지녀요.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 1},
    "aromas": {"material": ["green_apple", "lemon", "almond"]}, "also_keys": ["ugni_blanc", "trebbiano_toscano"],
@@ -10818,7 +10828,9 @@
    "aroma_strength": 3
   },
   {
-   "key": "lambrusco", "ko": "람브루스코", "label": "Lambrusco", "find": ["lambrusco", "람브루스코"], "colors": ["red"],
+   "key": "lambrusco", "ko": "람브루스코", "label": "Lambrusco",
+   "find": ["lambrusco", "람브루스코", "lambrusco grasparossa", "lambrusco maestri"],
+   "colors": ["red"],
    "summary": "이탈리아 에밀리아 로마냐의 고대 토착 적포도 품종군으로, 붉은 베리와 제비꽃 향이 풍부한 레드 스파클링을 빚어요.",
    "taste": {"sweetness": "varies", "acidity": 4, "body": 2, "astringency": 2, "finish_length": 2, "finish_character": "varies"},
    "aromas": {"material": ["raspberry", "blackberry", "violet"]},
@@ -10918,7 +10930,9 @@
    "aroma_strength": 3
   },
   {
-   "key": "refosco", "ko": "레포스코", "label": "Refosco", "find": ["refosco", "레포스코", "레포스코 달 페둔콜로 로쏘"], "colors": ["red"],
+   "key": "refosco", "ko": "레포스코", "label": "Refosco",
+   "find": ["refosco", "레포스코", "레포스코 달 페둔콜로 로쏘", "refosco dal peduncolo rosso"],
+   "colors": ["red"],
    "summary": "이탈리아 북동부 프리울리에서 자라는 적포도로, 짙은 자주빛과 야생 블랙베리·후추 향, 찌릿한 산미가 특징이에요.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["blackberry", "plum", "pepper", "herbal"]},
@@ -10969,7 +10983,9 @@
    "aroma_strength": 3
   },
   {
-   "key": "alicante_bouschet", "ko": "알리칸테 부셰", "label": "Alicante Bouschet", "find": ["alicante bouschet", "알리칸테 부셰", "알리칸테부셰"], "colors": ["red"],
+   "key": "alicante_bouschet", "ko": "알리칸테 부셰", "label": "Alicante Bouschet",
+   "find": ["alicante bouschet", "알리칸테 부셰", "알리칸테부셰", "garnacha tintorera", "알리칸테 부쉐"],
+   "colors": ["red"],
    "summary": "껍질뿐 아니라 속살(과육)까지 붉은 교배 적포도로, 포르투갈 알렌테주에서 매우 진한 색감과 농밀한 과일 풍미·향신료 내음을 더해줘요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 5},
    "aromas": {"material": ["blackberry", "black_plum", "pepper"], "cask": ["dark_chocolate", "vanilla"]},
@@ -10988,7 +11004,7 @@
   },
   {
    "key": "malvasia", "ko": "말바시아", "label": "Malvasia",
-   "find": ["malvasia", "말바시아", "말바시아 리오하나", "malvasia riojana"],
+   "find": ["malvasia", "말바시아", "말바시아 리오하나", "malvasia riojana", "malvasia bianca"],
    "colors": ["white"],
    "summary": "지중해와 스페인 리오하 등에서 자라는 향긋한 청포도 계열로, 잘 익은 복숭아와 살구·흰 꽃 향, 도톰하고 부드러운 질감을 와인에 줘요.",
    "taste": {"sweetness": "varies", "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 4},
@@ -11047,7 +11063,9 @@
    "aroma_strength": 3
   },
   {
-   "key": "zweigelt", "ko": "츠바이겔트", "label": "Zweigelt", "find": ["zweigelt", "츠바이겔트", "로트부르거", "rotburger"], "colors": ["red"],
+   "key": "zweigelt", "ko": "츠바이겔트", "label": "Zweigelt",
+   "find": ["zweigelt", "츠바이겔트", "로트부르거", "rotburger", "blauer zweigelt"],
+   "colors": ["red"],
    "summary": "오스트리아에서 가장 널리 재배되는 적포도(블라우프랜키쉬×상트 로랑 교배)로, 붉은 체리와 부드러운 타닌, 유연한 산미를 줘요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["sour_cherry", "raspberry", "pepper", "violet"]},
@@ -11055,7 +11073,7 @@
   },
   {
    "key": "st_laurent", "ko": "상트 로랑", "label": "St. Laurent",
-   "find": ["st. laurent", "상트 로랑", "상트로랑", "상크트 로랑", "sankt laurent"],
+   "find": ["st. laurent", "상트 로랑", "상트로랑", "상크트 로랑", "sankt laurent", "saint-laurent"],
    "colors": ["red"],
    "summary": "오스트리아 부르겐란트와 테르멘레기온에서 자라는 피노 누아 계열 적포도로, 짙은 체리·스파이스 향과 벨벳 같은 질감을 줘요.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": 3},
@@ -11084,7 +11102,9 @@
    "aroma_strength": 3
   },
   {
-   "key": "verdicchio_bianco", "ko": "베르디키오", "label": "Verdicchio", "find": ["verdicchio", "베르디키오"], "colors": ["white"],
+   "key": "verdicchio_bianco", "ko": "베르디키오", "label": "Verdicchio",
+   "find": ["verdicchio", "베르디키오", "turbiana", "trebbiano di soave", "trebbiano di lugana"],
+   "colors": ["white"],
    "summary": "이탈리아 마르케와 루가나에서 자라는 청포도로, 높은 산미와 레몬·짭조름한 돌 내음·쌉쌀한 아몬드 여운을 줘요.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 3, "finish_length": 4, "finish_character": 1},
    "aromas": {"material": ["lemon", "green_apple", "almond"], "soil": ["saline"]},
@@ -11122,7 +11142,9 @@
    "aromas": {"material": ["cherry", "herbal", "dried_fruit"]}, "aroma_strength": 2
   },
   {
-   "key": "touriga_franca", "ko": "투리가 프랑카", "label": "Touriga Franca", "find": ["touriga franca", "투리가 프랑카", "투리가프랑카", "투리가 프란세사"], "colors": ["red"],
+   "key": "touriga_franca", "ko": "투리가 프랑카", "label": "Touriga Franca",
+   "find": ["touriga franca", "투리가 프랑카", "투리가프랑카", "투리가 프란세사", "투리가 프란카", "touriga francesa"],
+   "colors": ["red"],
    "summary": "포르투갈 도우루에서 가장 널리 재배되는 포트·레드 품종이에요. 장미·야생화 향과 입안을 채우는 탄탄한 짜임새를 지녀 투리가 나시오날과 자주 블렌딩돼요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
    "aromas": {"material": ["rose", "blackberry", "floral", "herbal"]},
@@ -11153,7 +11175,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "canaiolo", "ko": "카나이올로", "label": "Canaiolo", "find": ["canaiolo", "카나이올로", "카나이올로 네로"], "colors": ["red"],
+   "key": "canaiolo", "ko": "카나이올로", "label": "Canaiolo", "find": ["canaiolo", "카나이올로", "카나이올로 네로", "canaiolo nero"], "colors": ["red"],
    "summary": "이탈리아 토스카나에서 산지오베제와 전통적으로 블렌딩되는 보조 품종입니다. 부드러운 타닌과 붉은 베리·제비꽃 향으로 산지오베제의 날카로움을 누그러뜨립니다.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["berry", "cherry", "violet"]}, "aroma_strength": 2
@@ -11181,14 +11203,16 @@
    "aroma_strength": 3
   },
   {
-   "key": "colorino", "ko": "콜로리노", "label": "Colorino", "find": ["colorino", "콜로리노"], "colors": ["red"],
+   "key": "colorino", "ko": "콜로리노", "label": "Colorino", "find": ["colorino", "콜로리노", "colorino del valdarno"], "colors": ["red"],
    "summary": "이탈리아 토스카나에서 와인의 색과 떫은 타닌의 힘을 보강하기 위해 소량 섞는 품종이에요. 짙은 루비빛 색상과 촘촘한 타닌, 검은 자두 풍미를 더해줘요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 3, "finish_character": 4},
    "aromas": {"material": ["black_plum", "blackberry", "violet"]},
    "aroma_strength": 2
   },
   {
-   "key": "graciano", "ko": "그라시아노", "label": "Graciano", "find": ["graciano", "그라시아노", "모라스텔", "minustellu", "미누스텔루"], "colors": ["red"],
+   "key": "graciano", "ko": "그라시아노", "label": "Graciano",
+   "find": ["graciano", "그라시아노", "모라스텔", "minustellu", "미누스텔루", "tinta miuda", "tintilla de rota", "cagnulari"],
+   "colors": ["red"],
    "summary": "스페인 리오하의 장기 숙성 레드 블렌딩에 쓰이는 품종이에요. 선명한 산미와 짙은 색, 제비꽃·감초·후추 향이 더해져 템프라니요 와인이 오래 숙성되어도 생기를 잃지 않게 받쳐줘요.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
    "aromas": {"material": ["violet", "blackberry", "pepper", "liquorice"]},
@@ -11213,7 +11237,7 @@
   },
   {
    "key": "palomino", "ko": "팔로미노", "label": "Palomino",
-   "find": ["palomino", "팔로미노", "listan blanco", "리스탄 블랑코", "perrum", "페룸"],
+   "find": ["palomino", "팔로미노", "listan blanco", "리스탄 블랑코", "perrum", "페룸", "palomino fino (listan)"],
    "colors": ["white"],
    "summary": "스페인 헤레즈의 석회질 토양에서 자라는 셰리 와인의 주원료로, 포르투갈 알렌테주에서는 페룸이라고 불러요. 품종 자체의 향이 과하지 않고 산미가 순해서, 효모 막 아래 숙성이나 공기와 닿아 익는 과정에서 생기는 견과 풍미를 오롯이 담아내요.",
    "taste": {"sweetness": 1, "acidity": 2, "body": 2, "finish_length": 3, "finish_character": 1},
@@ -11222,21 +11246,21 @@
    "aromas_how": {"ageing": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}{이} 고소하게 익어가며 생긴"}
   },
   {
-   "key": "silvaner", "ko": "실바너", "label": "Silvaner", "find": ["silvaner", "실바너", "실바네르"], "colors": ["white"],
+   "key": "silvaner", "ko": "실바너", "label": "Silvaner", "find": ["silvaner", "실바너", "실바네르", "sylvaner"], "colors": ["white"],
    "summary": "독일 프랑켄과 프랑스 알자스에서 주로 재배되는 청포도예요. 리슬링보다 산미가 순하고 풋사과·허브 향과 흙내음, 깔끔하고 짭조름한 돌 내음이 돋보여요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["green_apple", "herbal", "earth"], "soil": ["wet_stone"]},
    "also_keys": ["sylvaner"], "aroma_strength": 2
   },
   {
-   "key": "viosinho", "ko": "비오지뉴", "label": "Viosinho", "find": ["viosinho", "비오지뉴"], "colors": ["white"],
+   "key": "viosinho", "ko": "비오지뉴", "label": "Viosinho", "find": ["viosinho", "비오지뉴", "비오시뉴"], "colors": ["white"],
    "summary": "포르투갈 도우루 밸리의 고품질 화이트 및 화이트 포트용 청포도입니다. 알코올 도수가 높으면서도 산미가 잘 살아 있고 살구·흰 꽃 향이 화사합니다.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["apricot", "acacia", "orange_blossom", "peach", "lemon_lime", "grapefruit"]},
    "aroma_strength": 4
   },
   {
-   "key": "friulano", "ko": "프리울라노", "label": "Friulano", "find": ["friulano", "프리울라노", "토카이 프리울라노"], "colors": ["white"],
+   "key": "friulano", "ko": "프리울라노", "label": "Friulano", "find": ["friulano", "프리울라노", "토카이 프리울라노", "tocai friulano"], "colors": ["white"],
    "summary": "이탈리아 프리울리에서 자라는 미디엄 바디 청포도입니다. 배·복숭아의 부드러운 과일 풍미와 함께 끝맛에 쌉싸름한 아몬드 여운이 남습니다.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["pear", "peach", "acacia", "almond"]},
@@ -11280,7 +11304,9 @@
    "aroma_strength": 3
   },
   {
-   "key": "ribolla_gialla", "ko": "리볼라 잘라", "label": "Ribolla Gialla", "find": ["ribolla gialla", "리볼라 잘라", "리볼라잘라", "레불라"], "colors": ["white"],
+   "key": "ribolla_gialla", "ko": "리볼라 잘라", "label": "Ribolla Gialla",
+   "find": ["ribolla gialla", "리볼라 잘라", "리볼라잘라", "레불라", "ribolla"],
+   "colors": ["white"],
    "summary": "이탈리아 프리울리와 슬로베니아 고리슈카 브르다의 토착 청포도예요. 경쾌한 산미와 레몬·사과 향을 지니며, 껍질째 오래 발효해 오렌지 와인으로 빚으면 견과류·홍차 향이 깊어져요.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["lemon", "green_apple", "white_flower", "almond"]},
@@ -11346,7 +11372,9 @@
    "aroma_strength": 2
   },
   {
-   "key": "muller_thurgau", "ko": "뮐러 투르가우", "label": "Müller-Thurgau", "find": ["müller-thurgau", "뮐러 투르가우", "뮐러투르가우", "리바너"], "colors": ["white"],
+   "key": "muller_thurgau", "ko": "뮐러 투르가우", "label": "Müller-Thurgau",
+   "find": ["müller-thurgau", "뮐러 투르가우", "뮐러투르가우", "리바너", "rivaner"],
+   "colors": ["white"],
    "summary": "리슬링과 마들렌 로얄을 교배한 독일·오스트리아·북부 이탈리아의 청포도입니다. 산미가 부드럽고 청사과·머스캣·흰 꽃 향이 은은해 편하게 마시기 좋습니다.",
    "taste": {"sweetness": 2, "acidity": 2, "body": 2, "finish_length": 2, "finish_character": 3},
    "aromas": {"material": ["green_apple", "muscat", "white_flower", "peach", "apricot"]},
@@ -11366,7 +11394,9 @@
    "aromas": {"material": ["ripe_cherry", "berry", "spice"]}, "aroma_strength": 3
   },
   {
-   "key": "nerello_cappuccio", "ko": "네렐로 카푸치오", "label": "Nerello Cappuccio", "find": ["nerello cappuccio", "네렐로 카푸치오", "네렐로카푸치오"], "colors": ["red"],
+   "key": "nerello_cappuccio", "ko": "네렐로 카푸치오", "label": "Nerello Cappuccio",
+   "find": ["nerello cappuccio", "네렐로 카푸치오", "네렐로카푸치오", "nerello capuccio"],
+   "colors": ["red"],
    "summary": "시칠리아 에트나 화산 지대에서 네렐로 마스칼레제와 블렌딩되는 토착 품종입니다. 짙은 색과 부드러운 질감, 검은 베리 향을 더해 주품종의 강한 타닌을 보완합니다.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["berry", "plum", "violet", "herbal"]},
@@ -11412,7 +11442,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "azal_blanco", "ko": "아잘", "label": "Azal", "find": ["azal", "아잘", "아잘 브랑코"], "colors": ["white"],
+   "key": "azal_blanco", "ko": "아잘", "label": "Azal", "find": ["azal", "아잘", "아잘 브랑코", "azal branco"], "colors": ["white"],
    "summary": "포르투갈 비뉴 베르데에서 가장 늦게 익는 산미 높은 청포도예요. 청사과·레몬·라임의 짜릿한 시트러스 산미와 가볍고 산뜻하게 끊기는 바디감을 줘요.",
    "taste": {"sweetness": 2, "acidity": 5, "body": 1, "finish_length": 2, "finish_character": 1},
    "aromas": {"material": ["green_apple", "lemon", "lime", "pear"]},
@@ -11426,7 +11456,7 @@
    "aroma_strength": 3
   },
   {
-   "key": "inzolia", "ko": "인졸리아", "label": "Inzolia", "find": ["inzolia", "인졸리아", "안소니카", "ansonica"], "colors": ["white"],
+   "key": "inzolia", "ko": "인졸리아", "label": "Inzolia", "find": ["inzolia", "인졸리아", "안소니카", "ansonica", "insolia"], "colors": ["white"],
    "summary": "이탈리아 시칠리아와 토스카나 해안에서 자라는 고대 토착 청포도입니다. 산미는 온화하고 시트러스·사과·아몬드와 바닷바람 같은 짭짤한 여운을 지닙니다.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["lemon_lime", "apple", "almond"], "soil": ["saline"]},
@@ -11454,7 +11484,9 @@
    "aroma_strength": 3
   },
   {
-   "key": "picpoul", "ko": "픽풀", "label": "Picpoul", "find": ["picpoul", "픽풀", "피크풀 블랑"], "colors": ["white"],
+   "key": "picpoul", "ko": "픽풀", "label": "Picpoul",
+   "find": ["picpoul", "픽풀", "피크풀 블랑", "picpoul blanc", "picapoll blanco", "piquepoul blanc"],
+   "colors": ["white"],
    "summary": "프랑스 랑그독 해안에서 굴과 곁들이는 화이트로 유명한 청포도예요. '입술을 찌른다'는 이름처럼 톡 쏘는 높은 산미와 레몬·짭짤한 돌 내음이 특징이에요.",
    "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 2, "finish_character": 1},
    "aromas": {"material": ["lemon", "lime", "white_flower"], "soil": ["saline"]},
@@ -11468,7 +11500,7 @@
    "aroma_strength": 4
   },
   {
-   "key": "xinomavro", "ko": "크시노마브로", "label": "Xinomavro", "find": ["xinomavro", "크시노마브로"], "colors": ["red"],
+   "key": "xinomavro", "ko": "크시노마브로", "label": "Xinomavro", "find": ["xinomavro", "크시노마브로", "xynomavro"], "colors": ["red"],
    "summary": "그리스 북부 나우사의 대표 붉은 포도 품종이에요. 쨍하고 높은 산미와 단단한 타닌, 말린 토마토·올리브·붉은 베리·향신료가 어우러진 다층적인 풍미를 지녀요.",
    "taste": {"sweetness": 2, "acidity": 5, "body": 4, "astringency": 5, "finish_length": 5, "finish_character": 4},
    "aromas": {"material": ["tomato", "olive", "strawberry", "tomato_leaf", "pepper"]},
@@ -11495,7 +11527,9 @@
    "aroma_strength": 4
   },
   {
-   "key": "fernao_pires", "ko": "페르나옹 피레스", "label": "Fernão Pires", "find": ["fernão pires", "페르나옹 피레스", "페르나옹피레스", "마리아 고메스"], "colors": ["white"],
+   "key": "fernao_pires", "ko": "페르나옹 피레스", "label": "Fernão Pires",
+   "find": ["fernão pires", "페르나옹 피레스", "페르나옹피레스", "마리아 고메스", "maria gomes"],
+   "colors": ["white"],
    "summary": "포르투갈에서 가장 널리 심어진 향기로운 청포도예요. 오렌지 꽃·라임·열대과일과 알싸한 향신료 향이 풍부하며 갓 출시됐을 때 신선하게 마시는 스타일에 적합해요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "finish_length": 2, "finish_character": 3},
    "aromas": {"material": ["orange_blossom", "lime", "mango", "pineapple", "lychee", "spice"]},
@@ -11530,14 +11564,16 @@
    "aromas": {"material": ["violet", "black_cherry", "plum"]}, "aroma_strength": 3
   },
   {
-   "key": "raboso", "ko": "라보소", "label": "Raboso", "find": ["raboso", "라보소", "라보소 피아베"], "colors": ["red"],
+   "key": "raboso", "ko": "라보소", "label": "Raboso", "find": ["raboso", "라보소", "라보소 피아베", "raboso piave"], "colors": ["red"],
    "summary": "이탈리아 베네토의 피아베 강 유역에서 자라는 야성적인 토착 적포도입니다. 매우 높은 산미와 거친 타닌, 사워 체리·야생 베리 향을 지녀 장기 숙성이나 스파클링에 쓰입니다.",
    "taste": {"sweetness": 2, "acidity": 5, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
    "aromas": {"material": ["sour_cherry", "raspberry", "blackberry", "strawberry", "violet", "herbal"]},
    "aroma_strength": 3
   },
   {
-   "key": "siria", "ko": "시리아", "label": "Síria", "find": ["síria", "시리아", "코데가", "códega"], "colors": ["white"],
+   "key": "siria", "ko": "시리아", "label": "Síria",
+   "find": ["síria", "시리아", "코데가", "códega", "roupeiro", "siria b"],
+   "colors": ["white"],
    "summary": "포르투갈 내륙 고지대와 도우루에서 자라는 향기로운 청포도예요. 감귤류·흰 복숭아·야생화 향이 화사하지만 공기와 닿으면 향이 빨리 변하는 편이라 신선할 때 마시는 스타일이 많아요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["lemon_lime", "grapefruit", "white_peach", "acacia", "chamomile"]},
@@ -11609,7 +11645,7 @@
   },
   {
    "key": "malvasia_istriana", "ko": "말바시아 이스트리아나", "label": "Malvasia Istriana",
-   "find": ["malvasia istriana", "말바시아 이스트리아나", "말바시아이스트리아나", "말바지야 이스타르스카"],
+   "find": ["malvasia istriana", "말바시아 이스트리아나", "말바시아이스트리아나", "말바지야 이스타르스카", "malvazija istarska"],
    "colors": ["white"],
    "summary": "아드리아해 연안(이탈리아 프리울리·크로아티아·슬로베니아)에서 자라는 청포도예요. 다른 말바시아와 달리 드라이하고 짭짤한 돌 내음과 살구·아몬드 풍미가 뚜렷해요.",
    "taste": {"sweetness": 2, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
@@ -11659,7 +11695,7 @@
    "aromas": {"material": ["apricot", "honey", "orange_peel"]}, "aroma_strength": 4
   },
   {
-   "key": "grolleau_noir", "ko": "그롤로 누아", "label": "Grolleau Noir", "find": ["grolleau noir", "그롤로 누아", "그롤로누아"], "colors": ["red"],
+   "key": "grolleau_noir", "ko": "그롤로 누아", "label": "Grolleau Noir", "find": ["grolleau noir", "그롤로 누아", "그롤로누아", "groslot"], "colors": ["red"],
    "summary": "프랑스 루아르 밸리에서 로제 당주와 가벼운 레드를 만드는 적포도입니다. 타닌이 적고 산미가 경쾌하며 딸기·라즈베리·붉은 커런트의 상큼한 과실 향이 돋보입니다.",
    "taste": {"sweetness": 2, "acidity": 4, "body": 2, "astringency": 1, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["strawberry", "raspberry", "redcurrant"]},
@@ -11752,7 +11788,9 @@
    "aromas": {"material": ["mango", "tangerine"]}, "why": "따뜻한 기후의 둥근 바디감과 열대과일·아몬드 풍미가 차분하고 안정적인 여운을 줘요.", "aroma_strength": 3
   },
   {
-   "key": "incrocio_manzoni", "ko": "인크로치오 만조니", "label": "Incrocio Manzoni", "find": ["incrocio manzoni", "인크로치오 만조니", "인크로치오만조니"], "colors": ["white"],
+   "key": "incrocio_manzoni", "ko": "인크로치오 만조니", "label": "Incrocio Manzoni",
+   "find": ["incrocio manzoni", "인크로치오 만조니", "인크로치오만조니", "manzoni bianco"],
+   "colors": ["white"],
    "summary": "리슬링과 피노 비앙코를 교배한 이탈리아 북부 품종으로, 시트러스·흰 복숭아 향과 깔끔한 돌 내음·산미를 내요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["green_apple", "peach", "white_flower"]},
@@ -11811,7 +11849,9 @@
    "aromas": {"material": ["raspberry", "rose", "cherry"]}, "why": "산딸기와 장미 향 뒤에 높은 산미와 쌉싸름한 타닌이 적당한 길이로 남아요.", "aroma_strength": 3
   },
   {
-   "key": "hondarrabi_zuri", "ko": "온다라비 수리", "label": "Hondarrabi Zuri", "find": ["hondarrabi zuri", "온다라비 수리", "온다라비수리"], "colors": ["white"],
+   "key": "hondarrabi_zuri", "ko": "온다라비 수리", "label": "Hondarrabi Zuri",
+   "find": ["hondarrabi zuri", "온다라비 수리", "온다라비수리", "hondarribi zuri"],
+   "colors": ["white"],
    "summary": "스페인 바스크 지방 차콜리 와인의 주품종으로, 풋사과·라임·바다 내음과 짜릿한 산미, 미세한 탄산감을 내요.",
    "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 2, "finish_character": 1},
    "aromas": {"material": ["lime", "green_apple"], "soil": ["wet_stone"]},
@@ -11864,20 +11904,22 @@
    "aroma_strength": 3
   },
   {
-   "key": "chasselas", "ko": "샤슬라", "label": "Chasselas", "find": ["chasselas", "샤슬라"], "colors": ["white"],
+   "key": "chasselas", "ko": "샤슬라", "label": "Chasselas", "find": ["chasselas", "샤슬라", "gutedel"], "colors": ["white"],
    "summary": "스위스와 프랑스 사부아를 대표하는 청포도로, 은은한 흰 꽃·부싯돌 같은 돌 내음과 순하고 부드러운 질감, 낮은 산미를 지녀요.",
    "taste": {"sweetness": 1, "acidity": 2, "body": 2, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["white_flower", "pear"], "soil": ["wet_stone"]},
    "why": "순한 산미와 은은한 흰 꽃·미네랄 풍미가 자극 없이 부드럽고 깔끔하게 사라져요.", "aroma_strength": 2
   },
   {
-   "key": "malagousia", "ko": "말라구지아", "label": "Malagousia", "find": ["malagousia", "말라구지아"], "colors": ["white"],
+   "key": "malagousia", "ko": "말라구지아", "label": "Malagousia", "find": ["malagousia", "말라구지아", "malagouzia"], "colors": ["white"],
    "summary": "그리스의 아로마틱 토착 청포도로, 복숭아·자스민·오렌지 껍질의 화사한 향과 부드럽고 둥근 바디감을 자랑해요.",
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["peach", "jasmine", "orange"]}, "why": "복숭아와 자스민의 화사한 아로마와 부드러운 바디감이 기분 좋은 여운을 남겨요.", "aroma_strength": 4
   },
   {
-   "key": "garnatxa_peluda", "ko": "가르나차 펠루다", "label": "Garnatxa Peluda", "find": ["garnatxa peluda", "가르나차 펠루다", "가르나차펠루다"], "colors": ["red"],
+   "key": "garnatxa_peluda", "ko": "가르나차 펠루다", "label": "Garnatxa Peluda",
+   "find": ["garnatxa peluda", "가르나차 펠루다", "가르나차펠루다", "garnacha peluda", "garnacha peluda n"],
+   "colors": ["red"],
    "summary": "스페인 프리오랏·몬산트에서 자라는 잎에 솜털이 난 그르나슈 변종으로, 알코올 도수가 낮고 산미와 신선한 붉은 베리 향이 뛰어나요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 2},
    "aromas": {"material": ["raspberry", "mediterranean_herb", "liquorice"]},
@@ -11916,7 +11958,8 @@
    "why": "시트러스와 흰 꽃, 탄탄한 미네랄리티와 오크 숙성의 견과류 여운이 길게 이어져요.", "aroma_strength": 3
   },
   {
-   "key": "codega_do_larinho", "ko": "코데가 두 라리뉴", "label": "Códega do Larinho", "find": ["códega do larinho", "코데가 두 라리뉴", "코데가두라리뉴"],
+   "key": "codega_do_larinho", "ko": "코데가 두 라리뉴", "label": "Códega do Larinho",
+   "find": ["códega do larinho", "코데가 두 라리뉴", "코데가두라리뉴", "codega de larinho"],
    "colors": ["white"],
    "summary": "포르투갈 도루 계곡의 토착 청포도로, 화사한 꽃향과 복숭아·감귤 과일 풍미, 부드러운 질감을 더해줘요.",
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 3},
@@ -11950,7 +11993,9 @@
    "why": "야생 딸기와 석류, 허브 풍미와 짭조름한 미네랄 산미가 산뜻하게 떨어져요.", "aroma_strength": 3
   },
   {
-   "key": "petit_courbu", "ko": "쁘띠 쿠르뷔", "label": "Petit Courbu", "find": ["petit courbu", "쁘띠 쿠르뷔", "쁘띠쿠르뷔"], "colors": ["white"],
+   "key": "petit_courbu", "ko": "쁘띠 쿠르뷔", "label": "Petit Courbu",
+   "find": ["petit courbu", "쁘띠 쿠르뷔", "쁘띠쿠르뷔", "hondarrabi zuri zerratia"],
+   "colors": ["white"],
    "summary": "프랑스 남서부 쥐랑송·파슈랭 뒤 빅 빌의 토착 청포도로, 꿀·배·레몬 향과 탄탄한 산미, 둥근 질감을 내요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 4, "finish_character": 3},
    "aromas": {"material": ["pear", "lemon", "honey"]}, "why": "꿀과 배, 레몬의 농축된 풍미와 탄탄한 산미가 조화를 이루며 긴 여운을 남겨요.", "aroma_strength": 3
@@ -11974,7 +12019,7 @@
    "aromas": {"material": ["blackberry", "rosemary", "earth"]}, "why": "짙은 블랙베리와 지중해 허브, 단단한 타닌과 흙내음이 입안에 묵직하게 남아요.", "aroma_strength": 3
   },
   {
-   "key": "corvinone", "ko": "코르비노네", "label": "Corvinone", "find": ["corvinone", "코르비노네", "꼬르비노네"], "colors": ["red"],
+   "key": "corvinone", "ko": "코르비노네", "label": "Corvinone", "find": ["corvinone", "코르비노네", "꼬르비노네", "corvina grossa"], "colors": ["red"],
    "summary": "이탈리아 발폴리첼라와 아마로네의 핵심 적포도로, 코르비나보다 포도알이 크며 말린 체리·자두·후추 향과 입안을 채우는 탄탄한 짜임새를 줘요.",
    "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 4, "finish_character": 4},
    "aromas": {"material": ["dried_fruit", "plum", "black_pepper"]},
@@ -11999,7 +12044,7 @@
    "aromas": {"material": ["lemon_peel", "almond", "saline"]}, "why": "마데이라 특유의 강렬한 산미와 레몬 껍질, 구운 아몬드, 소금기 여운이 극도로 길게 남아요.", "aroma_strength": 2
   },
   {
-   "key": "moschofilero", "ko": "모스코필레로", "label": "Moschofilero", "find": ["moschofilero", "모스코필레로"], "colors": ["white"],
+   "key": "moschofilero", "ko": "모스코필레로", "label": "Moschofilero", "find": ["moschofilero", "모스코필레로", "moschophilero"], "colors": ["white"],
    "summary": "그리스 만티니아 고원지대의 분홍빛 껍질 품종으로, 장미 꽃잎·리치·레몬의 화려한 향과 상큼한 산미, 가벼운 바디를 지녀요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["rose", "lychee", "lemon"]}, "why": "장미 꽃잎과 리치의 화려한 향 뒤에 상큼한 산미가 가볍고 깔끔하게 떨어져요.", "aroma_strength": 4
@@ -12083,7 +12128,9 @@
    "aromas": {"material": ["green_apple", "pear", "lemon"]}, "why": "풋사과와 레몬의 짜릿한 산미가 가볍고 상쾌하게 입안을 정리해 줘요.", "aroma_strength": 2
   },
   {
-   "key": "boal", "ko": "보알", "label": "Boal", "find": ["boal", "보알"], "colors": ["white"],
+   "key": "boal", "ko": "보알", "label": "Boal",
+   "find": ["boal", "보알", "malvasia fina", "bual", "boal branco"],
+   "colors": ["white"],
    "summary": "포르투갈 마데이라 섬의 미디엄 스위트 마데이라 주품종으로, 카라멜·말린 무화과·구운 견과류와 높은 산미가 균형을 이뤄요.",
    "taste": {"sweetness": 3, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 5},
    "aromas": {"material": ["dried_fig", "caramel", "walnut"]}, "why": "카라멜, 말린 무화과, 구운 호두의 농밀한 단맛과 높은 산미가 매우 길고 진하게 남아요.", "aroma_strength": 3
@@ -12107,7 +12154,9 @@
    "aromas": {"material": ["cherry", "bay_leaf", "herbal"]}, "why": "야생 체리와 월계수 잎, 허브 풍미가 부드러운 타닌과 함께 안정적으로 이어져요.", "aroma_strength": 3
   },
   {
-   "key": "mondeuse_noire", "ko": "몽뒤즈 누아르", "label": "Mondeuse Noire", "find": ["mondeuse noire", "몽뒤즈 누아르", "몽뒤즈누아르"], "colors": ["red"],
+   "key": "mondeuse_noire", "ko": "몽뒤즈 누아르", "label": "Mondeuse Noire",
+   "find": ["mondeuse noire", "몽뒤즈 누아르", "몽뒤즈누아르", "mondeuse", "mondeuse noir"],
+   "colors": ["red"],
    "summary": "프랑스 사부아의 대표 토착 적포도로, 짙은 보랏빛과 블랙베리·제비꽃·흑후추 향, 생동감 있는 산미와 팽팽한 타닌을 지녀요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 4, "finish_length": 4, "finish_character": 4},
    "aromas": {"material": ["blackberry", "black_pepper", "violet"]},
@@ -12146,7 +12195,7 @@
    "aromas": {"material": ["rose", "raspberry", "clove"]}, "why": "강렬한 장미 꽃잎과 라즈베리, 정향 향의 스위트한 여운이 진하고 길게 머물러요.", "aroma_strength": 4
   },
   {
-   "key": "portugieser", "ko": "포르투기저", "label": "Portugieser", "find": ["portugieser", "포르투기저"], "colors": ["red"],
+   "key": "portugieser", "ko": "포르투기저", "label": "Portugieser", "find": ["portugieser", "포르투기저", "blauer portugieser"], "colors": ["red"],
    "summary": "독일 팔츠·라인헤센에서 널리 재배되는 적포도로, 색이 가볍고 붉은 체리·딸기 과일 풍미와 낮은 타닌의 편한 와인을 만들어요.",
    "taste": {"sweetness": 1, "acidity": 3, "body": 2, "astringency": 2, "finish_length": 2, "finish_character": 2},
    "aromas": {"material": ["red_cherry", "strawberry", "herbal"]},
@@ -12220,7 +12269,7 @@
   },
   {
    "key": "listan_prieto", "ko": "리스탄 프리에토", "label": "Listán Prieto",
-   "find": ["listán prieto", "리스탄 프리에토", "listan prieto", "리스탄 프리토", "pais", "파이스"],
+   "find": ["listán prieto", "리스탄 프리에토", "listan prieto", "리스탄 프리토", "pais", "파이스", "el país"],
    "colors": ["red"],
    "summary": "스페인 카나리아 제도와 남미 칠레 등지에서 오래 재배된 고대 적포도예요. 색이 옅고 가벼운 바디감에 상큼한 붉은 과실과 흙 내음이 소박하게 어우러져요.",
    "taste": {"sweetness": 1, "acidity": 3, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 3},
@@ -12295,7 +12344,7 @@
   },
   {
    "key": "sciaccarellu", "ko": "샤카렐루", "label": "Sciaccarellu",
-   "find": ["sciaccarellu", "샤카렐루", "sciaccarello", "샤카렐로", "mammolo"],
+   "find": ["sciaccarellu", "샤카렐루", "sciaccarello", "샤카렐로", "mammolo", "sciacarello"],
    "colors": ["red"],
    "summary": "프랑스 코르시카섬 아작시오 지역을 대표하는 토착 적포도예요. 색이 맑고 바디감이 섬세하며, 붉은 베리와 지중해 허브·후추 향이 우아하게 퍼져요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 4, "finish_character": 3},
@@ -12333,7 +12382,7 @@
   },
   {
    "key": "carcajolu", "ko": "카르카졸로", "label": "Carcajolu Noir",
-   "find": ["carcajolu noir", "카르카졸로", "carcajolo", "carcajolo nero", "카르카졸로 네로", "parraleta", "파랄레타"],
+   "find": ["carcajolu noir", "카르카졸로", "carcajolo", "carcajolo nero", "카르카졸로 네로", "parraleta", "파랄레타", "tinta caiada"],
    "colors": ["red"],
    "summary": "코르시카와 스페인 소몬타노 등지에서 소량 재배되는 고대 적포도예요. 색이 진하고 산미가 또렷하며, 검은 과실과 향신료 풍미가 탄탄하게 잡혀 있어요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
@@ -12360,7 +12409,7 @@
   },
   {
    "key": "fer_servadou", "ko": "페르 세르바두", "label": "Fer Servadou",
-   "find": ["fer servadou", "페르 세르바두", "braucol", "브로콜", "mansois", "망수아"],
+   "find": ["fer servadou", "페르 세르바두", "braucol", "브로콜", "mansois", "망수아", "fer (braucol, servadou)", "pinenc"],
    "colors": ["red"],
    "summary": "프랑스 남서부 가이약과 마르시악을 대표하는 토착 적포도예요. 라즈베리와 카시스 과일 풍미에 톡 쏘는 후추·피망 향이 어우러져 생기 있는 인상을 줘요.",
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
@@ -13447,7 +13496,8 @@
     {"key": "am_ararat_valley", "ko": "아라라트 밸리", "en": "Ararat Valley", "aliases": ["Արարատյան դաշտ"], "climate": null},
     {"key": "am_armavir", "ko": "아르마비르", "en": "Armavir", "aliases": ["Արմավիր"], "climate": null},
     {"key": "am_tavush", "ko": "타부시", "en": "Tavush", "aliases": ["Տավուշ"], "climate": null},
-    {"key": "am_armenian_brandy", "ko": "아르메니안 브랜디", "en": "Armenian Brandy", "aliases": ["Հայկական կոնյაკ"], "climate": null}
+    {"key": "am_armenian_brandy", "ko": "아르메니안 브랜디", "en": "Armenian Brandy", "aliases": ["Հայկական կոնյაკ"], "climate": null},
+    {"key": "am_yerevan", "ko": "예레반", "en": "Yerevan", "climate": null}
    ]
   },
   {
@@ -13573,7 +13623,8 @@
        ]
       },
       {"key": "ar_trevelin", "ko": "트레벨린", "en": "Trevelin", "climate": null},
-      {"key": "ar_sarmiento", "ko": "사르미엔토", "en": "Sarmiento", "climate": null}
+      {"key": "ar_sarmiento", "ko": "사르미엔토", "en": "Sarmiento", "climate": null},
+      {"key": "ar_la_pampa", "ko": "라 팜파", "en": "La Pampa", "climate": null}
      ]
     },
     {
@@ -13582,7 +13633,8 @@
      "climate": "moderate",
      "places": [
       {
-       "key": "ar_calchaqui_valley", "ko": "칼차키 밸리", "en": "Calchaqui Valley", "aliases": ["Valles Calchaquíes", "Calchaquí Valley"],
+       "key": "ar_calchaqui_valley", "ko": "칼차키 밸리", "en": "Calchaqui Valley",
+       "aliases": ["Valles Calchaquíes", "Calchaquí Valley", "Valle Calchaquí"],
        "summary": "안데스 깊은 협곡 고원 산지로, 극심한 일교차 덕에 향이 극도로 응축된 토론테스와 묵직한 레드가 나와요",
        "climate": "moderate",
        "places": [
@@ -13604,7 +13656,7 @@
      "climate": "warm",
      "places": [
       {
-       "key": "ar_tulum", "ko": "툴룸", "en": "Tulum", "aliases": ["Valle del Tulum", "툴룸 밸리"],
+       "key": "ar_tulum", "ko": "툴룸", "en": "Tulum", "aliases": ["Valle del Tulum", "툴룸 밸리", "Tulum Valley"],
        "summary": "산 후안 강변 충적토 계곡으로, 검은 과일 맛이 진하고 둥글둥글한 시라와 말벡 레드가 나와요",
        "climate": "warm"
       },
@@ -13634,7 +13686,8 @@
        "places": [
         {"key": "ar_chilecito", "ko": "칠레시토", "en": "Chilecito", "climate": null}
        ]
-      }
+      },
+      {"key": "ar_famatina", "ko": "파마티나", "en": "Famatina", "climate": null}
      ]
     },
     {
@@ -13693,7 +13746,8 @@
        "climate": "moderate",
        "places": [
         {"key": "at_gols", "ko": "골스", "en": "Gols", "climate": null},
-        {"key": "at_illmitz", "ko": "일미츠", "en": "Illmitz", "climate": null}
+        {"key": "at_illmitz", "ko": "일미츠", "en": "Illmitz", "climate": null},
+        {"key": "at_heideboden", "ko": "하이데보덴", "en": "Heideboden", "climate": null}
        ]
       },
       {
@@ -13779,7 +13833,7 @@
      ]
     },
     {
-     "key": "at_steiermark", "ko": "슈타이어마르크", "en": "Steiermark", "aliases": ["Styria"],
+     "key": "at_steiermark", "ko": "슈타이어마르크", "en": "Steiermark", "aliases": ["Styria", "Steirerland"],
      "summary": "슬로베니아 국경의 알프스 남쪽 언덕 산지예요. 가파른 사면에서 자란 소비뇽 블랑으로 풀잎 향 싱그럽고 날카로운 산미의 화이트를 빚어요",
      "climate": "cool",
      "places": [
@@ -13900,7 +13954,7 @@
      ]
     },
     {
-     "key": "au_south_australia", "ko": "사우스 오스트레일리아", "en": "South Australia", "aliases": ["SA"],
+     "key": "au_south_australia", "ko": "사우스 오스트레일리아", "en": "South Australia", "aliases": ["SA", "남호주"],
      "summary": "바로사 밸리와 맥라렌 베일 등을 품은 호주 최대 와인 생산 주예요. 덥고 건조한 기후에서 고목 쉬라즈와 카베르네 소비뇽 등을 주로 빚어요",
      "climate": "warm",
      "places": [
@@ -14012,7 +14066,7 @@
     {
      "key": "au_south_eastern_australia", "ko": "사우스 이스턴 오스트레일리아", "en": "South Eastern Australia",
      "summary": "남동부 여러 주의 포도를 블렌딩할 때 쓰는 광역 명칭으로, 과일 맛이 친근하고 목넘김이 편안한 가성비 데일리 와인이 주로 나와요",
-     "climate": "warm"
+     "climate": "warm", "aliases": ["South E. Australia"]
     },
     {
      "key": "au_tasmania", "ko": "태즈메이니아", "en": "Tasmania",
@@ -14020,7 +14074,9 @@
      "summary": "호주 본토 남쪽의 서늘한 해양성 섬 산지예요. 남극해 찬바람 덕분에 산미가 날카롭고 섬세해 스파클링 와인과 피노 누아를 주로 생산해요",
      "climate": "cool",
      "places": [
-      {"key": "au_coal_river_valley", "ko": "콜 리버 밸리", "en": "Coal River Valley", "aliases": ["Tasmania Coal River Valley"], "climate": null}
+      {"key": "au_coal_river_valley", "ko": "콜 리버 밸리", "en": "Coal River Valley", "aliases": ["Tasmania Coal River Valley"], "climate": null},
+      {"key": "au_freycinet_coast", "ko": "프레이시넷 코스트", "en": "Freycinet Peninsula", "climate": null},
+      {"key": "au_southern_tasmania", "ko": "서던 태즈메이니아", "en": "Southern Tasmania", "climate": null}
      ]
     },
     {
@@ -14189,7 +14245,13 @@
     }
    ]
   },
-  {"key": "az", "ko": "아제르바이잔", "en": "Azerbaijan", "aliases": ["Azərbaycan"], "summary": "카스피해 서쪽 캅카스의 아제르바이잔은 포도와 와인을 오래 길러 온 나라예요. 지금도 토착 품종과 국제 품종으로 레드와 화이트 와인을 만들어요"},
+  {
+   "key": "az", "ko": "아제르바이잔", "en": "Azerbaijan", "aliases": ["Azərbaycan"],
+   "summary": "카스피해 서쪽 캅카스의 아제르바이잔은 포도와 와인을 오래 길러 온 나라예요. 지금도 토착 품종과 국제 품종으로 레드와 화이트 와인을 만들어요",
+   "places": [
+    {"key": "az_gabala", "ko": "가발라", "en": "Gabala", "climate": null}
+   ]
+  },
   {
    "key": "be", "ko": "벨기에", "en": "Belgium", "aliases": ["België", "Belgique"], "summary": "산뜻한 스파클링과 화이트·레드 와인을 소량 빚는 나라예요.",
    "places": [
@@ -14197,7 +14259,11 @@
      "key": "be_heuvelland", "ko": "회벨란트", "en": "Heuvelland",
      "summary": "벨기에 서부 프랑스 국경 인근 구릉 지대예요. 철분을 머금은 모래·점토 언덕에서 샤르도네와 피노 누아 등으로 일반 스틸 와인과 스파클링 와인을 빚어요.",
      "climate": "cool"
-    }
+    },
+    {"key": "be_haspengouwse_wijn", "ko": "하스펜하우스 베인", "en": "Haspengouwse Wijn", "climate": null},
+    {"key": "be_flanders", "ko": "플랑드르", "en": "Flanders", "climate": null},
+    {"key": "be_wallonia", "ko": "왈롱", "en": "Wallonia", "climate": null},
+    {"key": "be_haspengouw", "ko": "하스펑하우", "en": "Haspengouw", "climate": null, "aliases": ["Hesbaye"]}
    ]
   },
   {
@@ -14231,7 +14297,8 @@
     {"key": "bg_melnik", "ko": "멜니크", "en": "Melnik", "aliases": ["Мелник"], "climate": null},
     {"key": "bg_sungurlare", "ko": "순구를라레", "en": "Sungurlare", "aliases": ["Сунгурларе"], "climate": null},
     {"key": "bg_pomorie", "ko": "포모리에", "en": "Pomorie", "aliases": ["Поморие"], "climate": null},
-    {"key": "bg_evksinograd", "ko": "에브크시노그라드", "en": "Evksinograd", "aliases": ["Евксиноград"], "climate": null}
+    {"key": "bg_evksinograd", "ko": "에브크시노그라드", "en": "Evksinograd", "aliases": ["Евксиноград"], "climate": null},
+    {"key": "bg_struma_river_valley", "ko": "스트루마 리버 밸리", "en": "Struma River Valley", "climate": null}
    ]
   },
   {
@@ -14252,9 +14319,15 @@
       {"key": "br_altos_montes", "ko": "알토스 몬테스", "en": "Altos Montes", "climate": null}
      ]
     },
-    {"key": "br_campanha_gaucha", "ko": "캄파냐 가우샤", "en": "Campanha Gaúcha", "climate": null},
+    {"key": "br_campanha_gaucha", "ko": "캄파냐 가우샤", "en": "Campanha Gaúcha", "climate": null, "aliases": ["Campanha"]},
     {"key": "br_vale_do_sao_francisco", "ko": "발레 두 상 프란시스쿠", "en": "Vale do São Francisco", "climate": null},
-    {"key": "br_vales_da_uva_goethe", "ko": "발레스 다 우바 괴테", "en": "Vales da Uva Goethe", "climate": null}
+    {"key": "br_vales_da_uva_goethe", "ko": "발레스 다 우바 괴테", "en": "Vales da Uva Goethe", "climate": null},
+    {"key": "br_rio_grande_do_sul", "ko": "히우그란지두술", "en": "Rio Grande do Sul", "climate": null},
+    {"key": "br_encruzilhada_do_sul", "ko": "엔크루지아다 두 술", "en": "Encruzilhada do Sul", "climate": null},
+    {"key": "br_santa_catarina", "ko": "산타 카타리나", "en": "Santa Catarina", "climate": null},
+    {"key": "br_sao_paulo", "ko": "상파울루", "en": "São Paulo", "climate": null, "aliases": ["Sao Paulo"]},
+    {"key": "br_serra_do_sudeste", "ko": "세하 두 수데스치", "en": "Serra do Sudeste", "climate": null},
+    {"key": "br_serra_negra", "ko": "세하 네그라", "en": "Serra Negra", "climate": null}
    ]
   },
   {
@@ -14365,7 +14438,8 @@
         {"key": "ch_dezaley", "ko": "데잘레", "en": "Dézaley", "climate": null},
         {"key": "ch_calamin", "ko": "칼라맹", "en": "Calamin", "climate": null},
         {"key": "ch_epesses", "ko": "에페스", "en": "Epesses", "climate": null},
-        {"key": "ch_saint_saphorin", "ko": "생 사포랭", "en": "Saint-Saphorin", "climate": null}
+        {"key": "ch_saint_saphorin", "ko": "생 사포랭", "en": "Saint-Saphorin", "climate": null},
+        {"key": "ch_chardonne", "ko": "샤르돈", "en": "Chardonne", "climate": null}
        ]
       },
       {
@@ -14396,7 +14470,9 @@
       {"key": "ch_sion", "ko": "시옹", "en": "Sion", "climate": null},
       {"key": "ch_sierre", "ko": "시에르", "en": "Sierre", "climate": null},
       {"key": "ch_vetroz", "ko": "베트로즈", "en": "Vétroz", "climate": null},
-      {"key": "ch_salgesch", "ko": "잘게슈", "en": "Salgesch", "aliases": ["Salquenen"], "climate": null}
+      {"key": "ch_salgesch", "ko": "잘게슈", "en": "Salgesch", "aliases": ["Salquenen"], "climate": null},
+      {"key": "ch_saint_leonard", "ko": "생 레오나르", "en": "Saint-Léonard", "climate": null},
+      {"key": "ch_visperterminen", "ko": "피스퍼테르미넨", "en": "Visperterminen", "climate": null}
      ]
     },
     {
@@ -14414,13 +14490,14 @@
      "climate": "cool",
      "places": [
       {"key": "ch_maienfeld", "ko": "마이엔펠트", "en": "Maienfeld", "climate": null},
-      {"key": "ch_malans", "ko": "말란스", "en": "Malans", "climate": null}
+      {"key": "ch_malans", "ko": "말란스", "en": "Malans", "climate": null, "aliases": ["Malanser"]}
      ]
     },
     {"key": "ch_zurich", "ko": "취리히", "en": "Zürich", "climate": null},
     {"key": "ch_schaffhausen", "ko": "샤프하우젠", "en": "Schaffhausen", "climate": null},
     {"key": "ch_aargau", "ko": "아르가우", "en": "Aargau", "climate": null},
-    {"key": "ch_thurgau", "ko": "투르가우", "en": "Thurgau", "summary": "스위스 북동부 보덴 호수(콘스탄스 호수) 남안의 서늘한 구릉 산지예요. 호수의 온기 조절 덕에 블라우부르군더(피노 누아)와 뮐러-투르가우를 주로 빚어요", "climate": "cool"}
+    {"key": "ch_thurgau", "ko": "투르가우", "en": "Thurgau", "summary": "스위스 북동부 보덴 호수(콘스탄스 호수) 남안의 서늘한 구릉 산지예요. 호수의 온기 조절 덕에 블라우부르군더(피노 누아)와 뮐러-투르가우를 주로 빚어요", "climate": "cool"},
+    {"key": "ch_luzern", "ko": "루체른", "en": "Luzern", "climate": null}
    ]
   },
   {
@@ -14459,7 +14536,8 @@
        "summary": "바다 절벽에 위치한 최극단 해안 산지로, 서늘한 바닷바람 덕에 산미가 찌릿한 소비뇽 블랑과 섬세한 피노 누아가 소량 나와요",
        "climate": "moderate"
       },
-      {"key": "cl_valle_de_quilpue", "ko": "킬푸에 밸리", "en": "Valle de Quilpué", "climate": null}
+      {"key": "cl_valle_de_quilpue", "ko": "킬푸에 밸리", "en": "Valle de Quilpué", "climate": null},
+      {"key": "cl_aconcagua_costa", "ko": "아콩카구아 코스타", "en": "Aconcagua Costa", "climate": null}
      ]
     },
     {
@@ -14612,7 +14690,7 @@
      ]
     },
     {
-     "key": "cl_southern_region", "ko": "서던 리젼", "en": "Southern Region", "aliases": ["Sur", "남부 지역"],
+     "key": "cl_southern_region", "ko": "서던 리젼", "en": "Southern Region", "aliases": ["Sur", "남부 지역", "Del Sur"],
      "summary": "칠레 남부의 서늘하고 강수량이 많은 산지 구역이에요. 비오비오와 이타타를 품고 산미가 생생한 피노 누아와 파이스, 향기로운 화이트 와인이 나와요",
      "climate": "moderate",
      "places": [
@@ -14633,7 +14711,8 @@
        "summary": "칠레 남부에서 400년 양조 역사를 지닌 산지예요. 화강암 모래 토양의 고목에서 자란 생소와 파이스 품종으로 붉은 과일 향 맑고 가벼운 내추럴 와인을 빚어요.",
        "climate": "moderate",
        "places": [
-        {"key": "cl_coelemu", "ko": "코엘레무", "en": "Coelemu", "summary": "바다와 가까운 이타타의 작은 마을로, 오래된 고목 생소로 빚어 산딸기 향 싱그럽고 타닌이 여린 레드가 나와요", "climate": "moderate"}
+        {"key": "cl_coelemu", "ko": "코엘레무", "en": "Coelemu", "summary": "바다와 가까운 이타타의 작은 마을로, 오래된 고목 생소로 빚어 산딸기 향 싱그럽고 타닌이 여린 레드가 나와요", "climate": "moderate"},
+        {"key": "cl_portezuelo", "ko": "포르테수엘로", "en": "Portezuelo", "climate": null}
        ]
       },
       {
@@ -14657,7 +14736,8 @@
       {"key": "cl_valle_del_cautin", "ko": "카우틴 밸리", "en": "Valle del Cautín", "climate": null},
       {"key": "cl_valle_de_osorno", "ko": "오소르노 밸리", "en": "Valle de Osorno", "climate": null}
      ]
-    }
+    },
+    {"key": "cl_secano_interior", "ko": "세카노 인테리오르", "en": "Secano Interior", "climate": null}
    ]
   },
   {
@@ -14681,7 +14761,8 @@
        "climate": "moderate"
       }
      ]
-    }
+    },
+    {"key": "cn_yunnan", "ko": "윈난", "en": "Yunnan", "climate": null}
    ]
   },
   {
@@ -14750,7 +14831,8 @@
       {"key": "de_tuniberg", "ko": "투니베르크", "en": "Tuniberg", "climate": null},
       {"key": "de_bodensee", "ko": "보덴제", "en": "Bodensee", "climate": null},
       {"key": "de_tauberfranken", "ko": "타우버프랑켄", "en": "Tauberfranken", "climate": null}
-     ]
+     ],
+     "aliases": ["Badischer"]
     },
     {
      "key": "de_bayern", "ko": "바이에른", "en": "Bayern", "aliases": ["Bavaria", "바바리아"],
@@ -14782,7 +14864,7 @@
      ]
     },
     {
-     "key": "de_mosel", "ko": "모젤", "en": "Mosel", "aliases": ["모젤-자르-루버", "Mosel-Saar-Ruwer"],
+     "key": "de_mosel", "ko": "모젤", "en": "Mosel", "aliases": ["모젤-자르-루버", "Mosel-Saar-Ruwer", "der Mosel"],
      "summary": "모젤강을 따라 깎아지른 청색·적색 점판암(슬레이트) 비탈로 이어진 산지예요. 서늘한 기후 속에서 리슬링 단일 품종으로 화이트 와인을 주로 빚어요",
      "climate": "cool",
      "places": [
@@ -14835,7 +14917,9 @@
        "places": [
         {"key": "de_wiltingen", "ko": "빌팅엔", "en": "Wiltingen", "climate": null},
         {"key": "de_ockfen", "ko": "옥펜", "en": "Ockfen", "climate": null},
-        {"key": "de_ayl", "ko": "아일", "en": "Ayl", "climate": null}
+        {"key": "de_ayl", "ko": "아일", "en": "Ayl", "climate": null},
+        {"key": "de_kanzem", "ko": "칸첸", "en": "Kanzem", "climate": null},
+        {"key": "de_wawern", "ko": "바베른", "en": "Wawern", "climate": null}
        ]
       },
       {"key": "de_obermosel", "ko": "오버모젤", "en": "Obermosel", "climate": null},
@@ -14846,7 +14930,8 @@
         {"key": "de_mertesdorf", "ko": "메르테스도르프", "en": "Mertesdorf", "climate": null}
        ]
       },
-      {"key": "de_moseltor", "ko": "모젤토어", "en": "Moseltor", "climate": null}
+      {"key": "de_moseltor", "ko": "모젤토어", "en": "Moseltor", "climate": null},
+      {"key": "de_leiwen", "ko": "라이벤", "en": "Leiwen", "climate": null}
      ]
     },
     {
@@ -14909,7 +14994,8 @@
         {"key": "de_hochheim", "ko": "호흐하임", "en": "Hochheim", "aliases": ["Hochheim am Main"], "climate": null},
         {"key": "de_assmannshausen", "ko": "아스만스하우젠", "en": "Assmannshausen", "climate": null}
        ]
-      }
+      },
+      {"key": "de_lorch", "ko": "로르흐", "en": "Lorch", "climate": null}
      ]
     },
     {
@@ -14930,8 +15016,10 @@
        "places": [
         {"key": "de_westhofen", "ko": "베스트호펜", "en": "Westhofen", "climate": null}
        ]
-      }
-     ]
+      },
+      {"key": "de_molsheim", "ko": "묄스하임", "en": "Mölsheim", "climate": null}
+     ],
+     "aliases": ["Rheinischer"]
     },
     {
      "key": "de_ahr", "ko": "아르", "en": "Ahr",
@@ -14960,7 +15048,8 @@
       {"key": "de_remstal_stuttgart", "ko": "렘스탈 슈투트가르트", "en": "Remstal-Stuttgart", "climate": null},
       {"key": "de_wurttembergisch_unterland", "ko": "뷔르템베르기슈 운터란트", "en": "Württembergisch Unterland", "climate": null},
       {"key": "de_kocher_jagst_tauber", "ko": "코허 야그스트 타우버", "en": "Kocher-Jagst-Tauber", "climate": null}
-     ]
+     ],
+     "aliases": ["Wurtemberg"]
     },
     {
      "key": "de_mittelrhein", "ko": "미텔라인", "en": "Mittelrhein", "climate": null,
@@ -14995,7 +15084,8 @@
       {"key": "de_mei_en", "ko": "마이센", "en": "Meißen", "climate": null},
       {"key": "de_elstertal", "ko": "엘스터탈", "en": "Elstertal", "climate": null}
      ]
-    }
+    },
+    {"key": "de_oberrhein", "ko": "오버라인", "en": "Oberrhein", "climate": null}
    ]
   },
   {
@@ -15030,7 +15120,7 @@
    "summary": "템프라니요와 가르나차 레드, 카바 스파클링, 셰리까지 폭넓게 빚는 와인 대국이에요. 풍부한 일조량 덕에 과일 맛이 진하고, 오크통에서 오래 숙성하여 부드러운 바닐라 향을 품은 레드가 많아요",
    "places": [
     {
-     "key": "es_andalucia", "ko": "안달루시아", "en": "Andalucía", "aliases": ["Andalusia", "Andalucia"],
+     "key": "es_andalucia", "ko": "안달루시아", "en": "Andalucía", "aliases": ["Andalusia", "Andalucia", "Andaloucia"],
      "summary": "스페인 남부의 뜨겁고 건조한 태양 아래 자리한 산지예요. 분필처럼 하얀 석회암 토양에서 팔로미노로 드라이한 셰리를, 페드로 히메네스로 달콤한 와인을 빚어요.",
      "climate": "warm",
      "places": [
@@ -15067,7 +15157,12 @@
        "climate": "cool"
       },
       {"key": "es_condado_de_huelva", "ko": "콘다도 데 우엘바", "en": "Condado de Huelva", "climate": null},
-      {"key": "es_granada", "ko": "그라나다", "en": "Granada", "climate": null},
+      {
+       "key": "es_granada", "ko": "그라나다", "en": "Granada", "climate": null,
+       "places": [
+        {"key": "es_granada_sur_oeste", "ko": "그라나다 수르오에스테", "en": "Granada Sur-Oeste", "climate": null}
+       ]
+      },
       {"key": "es_cadiz", "ko": "카디스", "en": "Cádiz", "climate": null}
      ]
     },
@@ -15099,12 +15194,13 @@
       },
       {"key": "es_ribera_del_jiloca", "ko": "리베라 델 힐로카", "en": "Ribera del Jiloca", "climate": null},
       {"key": "es_pago_ayles", "ko": "파고 아일레스", "en": "Pago Aylés", "climate": null},
-      {"key": "es_valdejalon", "ko": "발데할론", "en": "Valdejalón", "climate": null}
+      {"key": "es_valdejalon", "ko": "발데할론", "en": "Valdejalón", "climate": null},
+      {"key": "es_valle_del_cinca", "ko": "바예 델 신카", "en": "Valle del Cinca", "climate": null}
      ]
     },
     {
      "key": "es_castilla_la_mancha", "ko": "카스티야 라 만차", "en": "Castilla-La Mancha",
-     "aliases": ["Castilla La Mancha", "Castile-La Mancha", "카스티야-라만차"],
+     "aliases": ["Castilla La Mancha", "Castile-La Mancha", "카스티야-라만차", "Kastilia-La Mancha"],
      "summary": "스페인 중부의 넓은 평원 산지로, 온화하고 건조한 기후 덕에 잘 익은 과일 풍미의 템프라니요 레드와 산뜻한 아이렌 화이트를 합리적인 가격에 생산해요.",
      "climate": "hot",
      "places": [
@@ -15261,7 +15357,8 @@
       },
       {"key": "es_ribeiro", "ko": "리베이로", "en": "Ribeiro", "summary": "갈리시아 내륙 산지로, 트레이사두라 품종을 블렌딩하여 흰 꽃과 풋사과 향, 은은한 돌 내음이 조화로운 상쾌한 화이트를 빚어요.", "climate": "cool"},
       {"key": "es_valdeorras", "ko": "발데오라스", "en": "Valdeorras", "summary": "갈리시아 최동단 편암 계곡 산지예요. 고델로 청포도로 빚은 화이트가 명물로, 도톰한 바디감과 복숭아 향, 맑고 단단한 산미를 보여줘요", "climate": "cool"},
-      {"key": "es_monterrei", "ko": "몬테레이", "en": "Monterrei", "climate": null}
+      {"key": "es_monterrei", "ko": "몬테레이", "en": "Monterrei", "climate": null},
+      {"key": "es_barbanza_e_iria", "ko": "바르반사 에 이리아", "en": "Barbanza e Iria", "climate": null}
      ]
     },
     {
@@ -15287,7 +15384,7 @@
      "places": [
       {"key": "es_bierzo", "ko": "비에르소", "en": "Bierzo", "summary": "산악 지대로 둘러싸인 서늘한 북서부 산지예요. 멘시아 품종으로 빚어 붉은 베리와 제비꽃 향, 섬세한 산미를 지닌 우아한 레드가 나와요", "climate": "moderate"},
       {
-       "key": "es_toro", "ko": "토로", "en": "Toro", "aliases": ["또로"],
+       "key": "es_toro", "ko": "토로", "en": "Toro", "aliases": ["또로", "카스티야 > 토로"],
        "summary": "두에로 강변의 뜨겁고 메마른 모래 토양 산지예요. '틴타 데 토로'라 불리는 템프라니요로 빚어, 잉크처럼 검붉은 색과 야성적인 타닌의 강렬한 레드가 나와요",
        "climate": "warm"
       },
@@ -15309,7 +15406,8 @@
       {"key": "es_cebreros", "ko": "세브레로스", "en": "Cebreros", "climate": null},
       {"key": "es_abadia_retuerta", "ko": "아바디아 레투에르타", "en": "Abadía Retuerta", "climate": null},
       {"key": "es_uruena", "ko": "우루에냐", "en": "Urueña", "climate": null},
-      {"key": "es_dehesa_penalba", "ko": "데에사 페냘바", "en": "Dehesa Peñalba", "climate": null}
+      {"key": "es_dehesa_penalba", "ko": "데에사 페냘바", "en": "Dehesa Peñalba", "climate": null},
+      {"key": "es_sierra_de_salamanca", "ko": "시에라 데 살라망카", "en": "Sierra de Salamanca", "climate": null}
      ]
     },
     {
@@ -15323,7 +15421,8 @@
        "climate": "moderate"
       },
       {"key": "es_prado_de_irache", "ko": "프라도 데 이라체", "en": "Prado de Irache", "climate": null},
-      {"key": "es_pago_de_otazu", "ko": "파고 데 오타수", "en": "Pago de Otazu", "climate": null}
+      {"key": "es_pago_de_otazu", "ko": "파고 데 오타수", "en": "Pago de Otazu", "climate": null, "aliases": ["Otazu"]},
+      {"key": "es_ribera_del_queiles", "ko": "리베라 델 케일레스", "en": "Ribera del Queiles", "climate": null}
      ]
     },
     {
@@ -15369,7 +15468,8 @@
       {"key": "es_los_balagueses", "ko": "로스 발라게세스", "en": "Los Balagueses", "climate": null},
       {"key": "es_chozas_carrascal", "ko": "초사스 카라스칼", "en": "Chozas Carrascal", "climate": null},
       {"key": "es_vera_de_estenas", "ko": "베라 데 에스테나스", "en": "Vera de Estenas", "climate": null},
-      {"key": "es_castello", "ko": "카스테요", "en": "Castelló", "climate": null}
+      {"key": "es_castello", "ko": "카스테요", "en": "Castelló", "climate": null},
+      {"key": "es_pago_de_tharsys", "ko": "파고 데 타르시스", "en": "Pago de Tharsys", "climate": null}
      ]
     },
     {
@@ -15404,7 +15504,7 @@
     },
     {
      "key": "es_canarias", "ko": "카나리아 제도", "en": "Canarias",
-     "aliases": ["Islas Canarias", "Canary Islands", "Islas Canarias VT", "이슬라스 카나리아스"],
+     "aliases": ["Islas Canarias", "Canary Islands", "Islas Canarias VT", "이슬라스 카나리아스", "Kanariøyene"],
      "climate": null,
      "places": [
       {"key": "es_tacoronte_acentejo", "ko": "타코론테 아센테호", "en": "Tacoronte-Acentejo", "climate": null},
@@ -15827,7 +15927,10 @@
       {
        "key": "fr_cote_d_or", "ko": "꼬뜨 도르", "en": "Cote d'Or", "aliases": ["Côte d'Or", "Côte-d'Or"],
        "summary": "부르고뉴 중부의 석회암 단층 비탈로 이어진 핵심 산지예요. 꼬뜨 드 뉘와 꼬뜨 드 본을 아우르며 피노 누아 레드와 샤르도네 화이트를 빚어내요",
-       "climate": "moderate"
+       "climate": "moderate",
+       "places": [
+        {"key": "fr_bourgogne_cote_d_or", "ko": "부르고뉴 꼬뜨 도르", "en": "Bourgogne Côte d'Or", "climate": null}
+       ]
       },
       {
        "key": "fr_cote_de_beaune", "ko": "꼬뜨 드 본", "en": "Côte de Beaune",
@@ -15840,7 +15943,12 @@
          "climate": "moderate",
          "places": [
           {"key": "fr_charlemagne", "ko": "샤를마뉴", "en": "Charlemagne", "climate": null},
-          {"key": "fr_corton", "ko": "꼬르통", "en": "Corton", "climate": null},
+          {
+           "key": "fr_corton", "ko": "꼬르통", "en": "Corton", "climate": null,
+           "places": [
+            {"key": "fr_corton_les_bressandes", "ko": "꼬르통 레 브레상드", "en": "Corton Les Bressandes", "climate": null}
+           ]
+          },
           {"key": "fr_corton_charlemagne", "ko": "코르통 샤를마뉴", "en": "Corton-Charlemagne", "aliases": ["꼬르통 샤를마뉴"], "climate": null}
          ]
         },
@@ -15887,7 +15995,10 @@
         {
          "key": "fr_meursault", "ko": "뫼르소", "en": "Meursault", "aliases": ["뫼르쏘"],
          "summary": "부르고뉴 꼬뜨 드 본 중남부의 석회질 점토 산지예요. 오크 숙성을 거쳐 구운 아몬드와 버터, 헤이즐넛 풍미와 기름진 질감을 지닌 샤르도네가 나와요.",
-         "climate": "moderate"
+         "climate": "moderate",
+         "places": [
+          {"key": "fr_meursault_blagny", "ko": "뫼르소 블라니", "en": "Meursault-Blagny", "climate": null}
+         ]
         },
         {
          "key": "fr_monthelie", "ko": "몽텔리", "en": "Monthelie", "aliases": ["몽뗄리", "Monthélie"],
@@ -16032,7 +16143,7 @@
          "summary": "부르고뉴에서 성벽으로 둘러싸인 단일 특급 포도밭 '끌로 드 부조'가 있는 마을이에요. 석회질과 점토 토양 덕에 묵직하고 흙내음 깊은 피노 누아 레드가 나와요.",
          "climate": "moderate",
          "places": [
-          {"key": "fr_clos_de_vougeot", "ko": "끌로 드 부조", "en": "Clos de Vougeot", "aliases": ["끌로 부조"], "climate": null}
+          {"key": "fr_clos_de_vougeot", "ko": "끌로 드 부조", "en": "Clos de Vougeot", "aliases": ["끌로 부조", "Clos Vougeot Grand Cru"], "climate": null}
          ]
         }
        ]
@@ -16057,7 +16168,20 @@
           {"key": "fr_macon_chaintre", "ko": "마콩 샹트레", "en": "Mâcon-Chaintré", "climate": null},
           {"key": "fr_macon_fuisse", "ko": "마콩 퓌세", "en": "Mâcon-Fuissé", "climate": null},
           {"key": "fr_macon_loche", "ko": "마콩 로셰", "en": "Mâcon-Loché", "climate": null},
-          {"key": "fr_macon_lugny", "ko": "마콩 뤼니", "en": "Mâcon-Lugny", "climate": null}
+          {"key": "fr_macon_lugny", "ko": "마콩 뤼니", "en": "Mâcon-Lugny", "climate": null},
+          {"key": "fr_macon_milly_lamartine", "ko": "마콩 밀리 라마르틴", "en": "Mâcon-Milly-Lamartine", "climate": null},
+          {"key": "fr_macon_la_roche_vineuse", "ko": "마콩 라 로슈 비뇌즈", "en": "Mâcon-La Roche-Vineuse", "climate": null},
+          {"key": "fr_macon_chardonnay", "ko": "마콩 샤르도네", "en": "Mâcon-Chardonnay", "climate": null},
+          {"key": "fr_macon_aze", "ko": "마콩 아제", "en": "Mâcon-Azé", "climate": null},
+          {"key": "fr_macon_bussieres", "ko": "마콩 뷔시에르", "en": "Mâcon-Bussières", "climate": null},
+          {"key": "fr_macon_davaye", "ko": "마콩 다바예", "en": "Mâcon-Davayé", "climate": null},
+          {"key": "fr_macon_ige", "ko": "마콩 이제", "en": "Mâcon-Igé", "climate": null},
+          {"key": "fr_macon_pierreclos", "ko": "마콩 피에르클로", "en": "Mâcon-Pierreclos", "climate": null},
+          {"key": "fr_macon_prisse", "ko": "마콩 프리세", "en": "Mâcon-Prissé", "climate": null},
+          {"key": "fr_macon_solutre_pouilly", "ko": "마콩 솔뤼트레 푸이", "en": "Mâcon-Solutré", "climate": null},
+          {"key": "fr_macon_vergisson", "ko": "마콩 베르지송", "en": "Mâcon-Vergisson", "climate": null},
+          {"key": "fr_macon_verze", "ko": "마콩 베르제", "en": "Mâcon-Verzé", "climate": null},
+          {"key": "fr_macon_vinzelles", "ko": "마콩 뱅젤", "en": "Mâcon-Vinzelles", "climate": null}
          ]
         },
         {
@@ -16100,7 +16224,10 @@
        "key": "fr_coteaux_bourguignons", "ko": "꼬또 부르기뇽", "en": "Coteaux Bourguignons",
        "summary": "샤블리부터 보졸레까지 부르고뉴 전역에 걸친 광역 산지 등급이에요. 피노 누아·가메·샤르도네 등 다양한 품종을 섞어 빚는 것을 허용해요.",
        "climate": "cool"
-      }
+      },
+      {"key": "fr_bourgogne_coulanges_la_vineuse", "ko": "부르고뉴 쿨랑주 라 비뇌즈", "en": "Bourgogne Coulanges-la-Vineuse", "climate": null},
+      {"key": "fr_bourgogne_mousseux", "ko": "부르고뉴 무스", "en": "Bourgogne Mousseux", "climate": null},
+      {"key": "fr_coteaux_de_l_auxois", "ko": "꼬또 드 록수아", "en": "Coteaux de l'Auxois", "climate": null}
      ]
     },
     {
@@ -16113,7 +16240,7 @@
      ]
     },
     {
-     "key": "fr_champagne", "ko": "샹빠뉴", "en": "Champagne", "aliases": ["샹파뉴", "샴페인"],
+     "key": "fr_champagne", "ko": "샹빠뉴", "en": "Champagne", "aliases": ["샹파뉴", "샴페인", "상파뉴"],
      "summary": "프랑스 북동부의 서늘한 분필 같은 석회암 산지예요. 샤르도네, 피노 누아, 피노 뫼니에 등을 병 속에서 한 번 더 발효해 기포를 만든 스파클링 와인 샴페인을 빚어요.",
      "climate": "cool",
      "places": [
@@ -16271,7 +16398,9 @@
          "climate": "cool",
          "places": [
           {"key": "fr_anjou_villages", "ko": "앙주 빌라주", "en": "Anjou-Villages", "climate": null},
-          {"key": "fr_anjou_villages_brissac", "ko": "앙주 빌라주 브리삭", "en": "Anjou-Villages Brissac", "climate": null}
+          {"key": "fr_anjou_villages_brissac", "ko": "앙주 빌라주 브리삭", "en": "Anjou-Villages Brissac", "climate": null},
+          {"key": "fr_rose_d_anjou", "ko": "로제 당주", "en": "Rosé d'Anjou", "climate": null},
+          {"key": "fr_cabernet_d_anjou", "ko": "카베르네 당주", "en": "Cabernet d'Anjou", "climate": null}
          ]
         },
         {
@@ -16312,7 +16441,7 @@
        ]
       },
       {
-       "key": "fr_central_loire", "ko": "센트럴 루아르", "en": "Central Loire", "aliases": ["Centre-Loire", "상트르 루아르"],
+       "key": "fr_central_loire", "ko": "센트럴 루아르", "en": "Central Loire", "aliases": ["Centre-Loire", "상트르 루아르", "Upper Loire"],
        "summary": "루아르강 상류의 상세르와 뿌이-퓌메를 품은 내륙 산지예요. 석회질과 부싯돌(실렉스) 토양에서 소비뇽 블랑으로 화이트 와인을 빚어요",
        "climate": "cool",
        "places": [
@@ -16335,7 +16464,8 @@
         },
         {"key": "fr_pouilly_sur_loire", "ko": "푸이 쉬르 루아르", "en": "Pouilly-sur-Loire", "climate": null},
         {"key": "fr_quincy", "ko": "깽시", "en": "Quincy", "climate": null},
-        {"key": "fr_coteaux_du_giennois", "ko": "꼬또 뒤 지에누아", "en": "Coteaux du Giennois", "climate": null}
+        {"key": "fr_coteaux_du_giennois", "ko": "꼬또 뒤 지에누아", "en": "Coteaux du Giennois", "climate": null},
+        {"key": "fr_coteaux_de_la_charite", "ko": "꼬또 드 라 샤리떼", "en": "Côtes de la Charité", "climate": null}
        ]
       },
       {
@@ -16383,7 +16513,9 @@
         {"key": "fr_vouvray", "ko": "부브레", "en": "Vouvray", "summary": "슈냉 블랑 단일 품종으로 와인을 빚는 유서 깊은 산지예요. 높은 산미를 바탕으로 드라이 화이트부터 달콤한 와인, 섬세한 스파클링까지 다채롭게 생산해요", "climate": "cool"},
         {"key": "fr_montlouis_sur_loire", "ko": "몽루이 쉬르 루아르", "en": "Montlouis-sur-Loire", "climate": null},
         {"key": "fr_cheverny", "ko": "슈베르니", "en": "Cheverny", "climate": null},
-        {"key": "fr_cour_cheverny", "ko": "꾸르 슈베르니", "en": "Cour-Cheverny", "climate": null}
+        {"key": "fr_cour_cheverny", "ko": "꾸르 슈베르니", "en": "Cour-Cheverny", "climate": null},
+        {"key": "fr_touraine_amboise", "ko": "투렌 앙부아즈", "en": "Touraine-Amboise", "climate": null},
+        {"key": "fr_valencay", "ko": "발랑세", "en": "Valençay", "climate": null}
        ]
       },
       {"key": "fr_coteaux_du_vendomois", "ko": "꼬또 뒤 방도무아", "en": "Coteaux du Vendômois", "climate": null},
@@ -16397,7 +16529,11 @@
        "key": "fr_coteaux_du_loir", "ko": "꼬또 뒤 루아르", "en": "Coteaux du Loir", "aliases": ["코토 뒤 루아르"],
        "summary": "루아르 지류인 루아르(Loir)강 유역의 서늘한 산지로, 산뜻한 슈냉 블랑 화이트와 스파이시한 피노 도니스 레드를 빚어요.",
        "climate": "cool"
-      }
+      },
+      {"key": "fr_cote_roannaise", "ko": "꼬뜨 로아네즈", "en": "Côte Roannaise", "climate": null},
+      {"key": "fr_cotes_du_forez", "ko": "꼬뜨 뒤 포레", "en": "Côtes-du-forez", "climate": null},
+      {"key": "fr_fiefs_vendeens", "ko": "피에프 방데앙", "en": "Fiefs-vendéens", "climate": null},
+      {"key": "fr_haut_poitou", "ko": "오 푸아투", "en": "Haut-Poitou", "climate": null}
      ]
     },
     {
@@ -16420,7 +16556,8 @@
      "climate": "moderate",
      "places": [
       {
-       "key": "fr_cotes_du_rhone", "ko": "꼬뜨 뒤 론", "en": "Côtes du Rhone", "aliases": ["Côtes du Rhône", "Cotes du Rhone"],
+       "key": "fr_cotes_du_rhone", "ko": "꼬뜨 뒤 론", "en": "Côtes du Rhone",
+       "aliases": ["Côtes du Rhône", "Cotes du Rhone", "Côtes-du-Rhône"],
        "summary": "론강 유역 전역을 아우르는 넓은 산지예요. 따뜻한 지중해성 기후와 온화한 대륙성 기후 아래 그르나슈와 시라 등을 블렌딩해 와인을 빚어요",
        "climate": "hot",
        "places": [
@@ -16434,8 +16571,16 @@
          "summary": "남부 론의 햇살 가득한 남향 언덕 산지로, 그르나슈 중심의 진한 드라이 레드와 발효 중 도수 높은 술을 더해 포도 단맛을 살린 전통 스위트 와인을 함께 빚어내요.",
          "climate": "hot"
         },
-        {"key": "fr_sablet", "ko": "사블레", "en": "Sablet", "summary": "모래 섞인 석회질 토양의 작은 마을 산지로, 그르나슈 기반의 부드럽고 향긋한 과일 향 레드가 주로 나와요", "climate": "hot"},
-        {"key": "fr_seguret", "ko": "세귀레", "en": "Seguret", "summary": "프랑스 남부 론의 중세 마을 언덕에 자리한 산지로, 시라와 그르나슈를 블렌딩해 섬세하고 부드러운 질감의 과일 맛 레드를 빚어내요.", "climate": "hot"},
+        {
+         "key": "fr_sablet", "ko": "사블레", "en": "Sablet",
+         "summary": "모래 섞인 석회질 토양의 작은 마을 산지로, 그르나슈 기반의 부드럽고 향긋한 과일 향 레드가 주로 나와요",
+         "climate": "hot", "aliases": ["Côtes-du-Rhône-Villages 'Sablet'"]
+        },
+        {
+         "key": "fr_seguret", "ko": "세귀레", "en": "Seguret",
+         "summary": "프랑스 남부 론의 중세 마을 언덕에 자리한 산지로, 시라와 그르나슈를 블렌딩해 섬세하고 부드러운 질감의 과일 맛 레드를 빚어내요.",
+         "climate": "hot", "aliases": ["Côtes-du-Rhône-Villages 'Seguret'"]
+        },
         {"key": "fr_vinsobres", "ko": "뱅소브르", "en": "Vinsobres", "summary": "남부 론 최북단 높은 언덕에 위치한 마을 산지예요. 서늘한 고도 덕분에 진한 과일 맛 속에서도 맑고 팽팽한 산미가 살아있는 레드가 나와요", "climate": "warm"}
        ]
       },
@@ -16454,7 +16599,21 @@
        "summary": "론 강 서쪽 언덕 산지로, 샤르도네 화이트와 가벼운 과일 향 레드를 가성비 좋고 편안하게 빚어내는 곳이에요",
        "climate": "moderate"
       },
-      {"key": "fr_cotes_du_rhone_villages", "ko": "꼬뜨 뒤 론 빌라주", "en": "Côtes du Rhône Villages", "climate": null},
+      {
+       "key": "fr_cotes_du_rhone_villages", "ko": "꼬뜨 뒤 론 빌라주", "en": "Côtes du Rhône Villages", "climate": null,
+       "places": [
+        {
+         "key": "fr_cotes_du_rhone_villages_plan_de_dieu", "ko": "꼬뜨 뒤 론 빌라주 플랑 드 디외", "en": "Côtes du Rhône Villages Plan de Dieu", "climate": null,
+         "aliases": ["Côtes-du-Rhône-Villages 'Plan de Dieu'"]
+        },
+        {"key": "fr_chusclan", "ko": "쉬스클랑", "en": "Chusclan", "climate": null, "aliases": ["Côtes-du-Rhône-Villages 'Chusclan'"]},
+        {"key": "fr_visan", "ko": "비장", "en": "Visan", "climate": null, "aliases": ["Côtes-du-Rhône-Villages 'Visan'"]},
+        {"key": "fr_valreas", "ko": "발레아", "en": "Valréas", "climate": null, "aliases": ["Côtes-du-Rhône-Villages 'Valréas'"]},
+        {"key": "fr_laudun", "ko": "로됭", "en": "Laudun", "climate": null, "aliases": ["Côtes-du-Rhône-Villages 'Laudun'"]},
+        {"key": "fr_plan_de_dieu", "ko": "플랑 드 디외", "en": "Plan de Dieu", "climate": null},
+        {"key": "fr_saint_maurice", "ko": "생 모리스", "en": "Saint-Maurice", "climate": null}
+       ]
+      },
       {
        "key": "fr_rhone_septentrional", "ko": "북부 론", "en": "Rhône Septentrional", "aliases": ["Northern Rhône"],
        "summary": "론 밸리 북쪽, 비엔에서 발랑스까지 론강을 따라 이어진 가파른 화강암 비탈 산지예요. 대륙성 기후 아래 시라 단일 품종 레드와 비오니에·마르산 화이트를 빚어요",
@@ -16577,7 +16736,11 @@
       }
      ]
     },
-    {"key": "fr_savoie_bugey", "ko": "사부아 뷔게이", "en": "Savoie-Bugey", "summary": "알프스 기슭 사부아 옆 산지로, 토착 품종으로 가벼운 화이트와 산뜻한 스파클링 와인을 주로 빚어내요", "climate": "moderate"},
+    {
+     "key": "fr_savoie_bugey", "ko": "사부아 뷔게이", "en": "Savoie-Bugey",
+     "summary": "알프스 기슭 사부아 옆 산지로, 토착 품종으로 가벼운 화이트와 산뜻한 스파클링 와인을 주로 빚어내요",
+     "climate": "moderate", "aliases": ["Savoie et Bugey"]
+    },
     {
      "key": "fr_southern_france", "ko": "서던 프랑스", "en": "Southern France", "aliases": ["Sud de la France"],
      "summary": "랑그독, 루시옹, 프로방스를 아우르는 지중해 연안 산지예요. 햇볕이 풍부하고 건조한 기후에서 시라, 그르나슈, 무르베드르 등을 주로 길러요",
@@ -16600,7 +16763,12 @@
           },
           {"key": "fr_cremant_de_limoux", "ko": "크레망 드 리무", "en": "Crémant de Limoux", "climate": null},
           {"key": "fr_blanquette_de_limoux", "ko": "블랑께뜨 드 리무", "en": "Blanquette de Limoux", "climate": null},
-          {"key": "fr_saint_chinian", "ko": "생 시니앙", "en": "Saint-Chinian", "climate": null},
+          {
+           "key": "fr_saint_chinian", "ko": "생 시니앙", "en": "Saint-Chinian", "climate": null,
+           "places": [
+            {"key": "fr_saint_chinian_roquebrun", "ko": "생 시니앙 로크브룅", "en": "Saint-Chinian Roquebrun", "climate": null}
+           ]
+          },
           {"key": "fr_terrasses_du_larzac", "ko": "테라스 뒤 라르작", "en": "Terrasses du Larzac", "climate": null},
           {"key": "fr_la_clape", "ko": "라 클라프", "en": "La Clape", "climate": null},
           {"key": "fr_picpoul_de_pinet", "ko": "픽풀 드 피네", "en": "Picpoul de Pinet", "climate": null},
@@ -16608,7 +16776,18 @@
           {"key": "fr_cabardes", "ko": "카바르데스", "en": "Cabardès", "climate": null},
           {"key": "fr_malepere", "ko": "말페르", "en": "Malepère", "climate": null},
           {"key": "fr_cite_de_carcassonne", "ko": "시떼 드 카르카손", "en": "Cité de Carcassonne", "climate": null},
-          {"key": "fr_herault", "ko": "에로", "en": "Hérault", "aliases": ["Pays d'Hérault"], "climate": null},
+          {
+           "key": "fr_herault", "ko": "에로", "en": "Hérault", "aliases": ["Pays d'Hérault"], "climate": null,
+           "places": [
+            {"key": "fr_cotes_de_thongue", "ko": "꼬뜨 드 통그", "en": "Côtes de Thongue", "climate": null},
+            {"key": "fr_saint_guilhem_le_desert", "ko": "생 길렘 르 데제르", "en": "Saint-Guilhem-le-Désert", "climate": null, "aliases": ["Saint-Guilhem-le-Desert"]},
+            {"key": "fr_cotes_de_thau", "ko": "꼬뜨 드 토", "en": "Côtes de Thau", "climate": null},
+            {"key": "fr_coteaux_de_beziers", "ko": "꼬또 드 베지에", "en": "Coteaux de Béziers", "climate": null, "aliases": ["Coteaux du Libron"]},
+            {"key": "fr_gres_de_montpellier", "ko": "그레 드 몽펠리에", "en": "Grès de Montpellier", "climate": null},
+            {"key": "fr_montpeyroux", "ko": "몽페루", "en": "Montpeyroux", "climate": null},
+            {"key": "fr_saint_christol", "ko": "생 크리스톨", "en": "Saint-Christol", "climate": null}
+           ]
+          },
           {
            "key": "fr_aude", "ko": "오드", "en": "Aude",
            "summary": "카르카손과 나르본, 리무를 품은 오드 주 전역을 아우르는 프랑스 랑그독 서부의 지역 표시 등급(IGP) 산지예요. 지중해와 대서양의 영향을 함께 받아 다양한 와인이 나와요.",
@@ -16658,8 +16837,15 @@
           {
            "key": "fr_gard", "ko": "가드", "en": "Gard", "aliases": ["가르"],
            "summary": "프랑스 남부 론 강 서쪽의 산지로, 그르나슈·시라·까리냥으로 빚은 레드가 중심이에요. 온화하고 볕이 좋아 잘 익은 과일 맛의 풍성한 와인이 주로 나와요",
-           "climate": "hot"
-          }
+           "climate": "hot",
+           "places": [
+            {"key": "fr_cevennes", "ko": "세벤", "en": "Cévennes", "climate": null, "aliases": ["Cevennes"]},
+            {"key": "fr_coteaux_du_pont_du_gard", "ko": "꼬또 뒤 퐁 뒤 가르", "en": "Coteaux du Pont du Gard", "climate": null},
+            {"key": "fr_duche_d_uzes", "ko": "뒤셰 뒤제스", "en": "Duché d'Uzès", "climate": null}
+           ]
+          },
+          {"key": "fr_sable_de_camargue", "ko": "사블 드 카마르그", "en": "Sable de Camargue", "climate": null},
+          {"key": "fr_val_de_montferrand", "ko": "발 드 몽페랑", "en": "Val de Montferrand", "climate": null}
          ]
         },
         {
@@ -16737,7 +16923,9 @@
         {"key": "fr_mediterranee", "ko": "메디테라네", "en": "Méditerranée", "climate": null},
         {"key": "fr_alpilles", "ko": "알피유", "en": "Alpilles", "climate": null},
         {"key": "fr_var", "ko": "바르", "en": "Var", "climate": null},
-        {"key": "fr_maures", "ko": "모르", "en": "Maures", "climate": null}
+        {"key": "fr_maures", "ko": "모르", "en": "Maures", "climate": null},
+        {"key": "fr_bouches_du_rhone", "ko": "부슈뒤론", "en": "Bouches-du-Rhône", "climate": null, "aliases": ["Bouches-du-Rhone"]},
+        {"key": "fr_alpes_de_haute_provence", "ko": "알프 드 오트 프로방스", "en": "Alpes-de-Haute-Provence", "climate": null}
        ]
       }
      ]
@@ -16789,7 +16977,7 @@
        "climate": "moderate"
       },
       {
-       "key": "fr_cotes_de_gascogne", "ko": "꼬뜨 드 가스꼬뉴", "en": "Côtes de Gascogne", "aliases": ["가스코뉴", "가스꼬뉴", "꼬뜨 드 가스코뉴"],
+       "key": "fr_cotes_de_gascogne", "ko": "꼬뜨 드 가스꼬뉴", "en": "Côtes de Gascogne", "aliases": ["가스코뉴", "가스꼬뉴", "꼬뜨 드 가스코뉴", "Gascogne"],
        "summary": "콜롱바르, 그로 망상 품종으로 빚는 가성비 화이트 산지예요. 상큼한 레몬과 자몽 향이 톡 쏘듯 가볍고 상쾌해요.",
        "climate": "moderate"
       },
@@ -16811,7 +16999,7 @@
        "summary": "툴루즈 북쪽 약 35km, 타른강 계곡을 내려다보는 충적 테라스 산지예요. 제비꽃과 감초 향이 특징인 고유 적포도 네그레트(Négrette) 중심의 레드와 로제로 유명해요",
        "climate": "warm"
       },
-      {"key": "fr_pacherenc_du_vic_bilh", "ko": "파슈랭 뒤 빅 빌", "en": "Pacherenc du Vic-Bilh", "climate": null},
+      {"key": "fr_pacherenc_du_vic_bilh", "ko": "파슈랭 뒤 빅 빌", "en": "Pacherenc du Vic-Bilh", "climate": null, "aliases": ["Pacherenc du Vic-Bilh Sec"]},
       {"key": "fr_irouleguy", "ko": "이루레기", "en": "Irouléguy", "climate": null},
       {"key": "fr_marcillac", "ko": "마르시약", "en": "Marcillac", "climate": null},
       {"key": "fr_comte_tolosan", "ko": "꽁떼 똘로장", "en": "Comté Tolosan", "climate": null},
@@ -16826,16 +17014,23 @@
         {"key": "fr_armagnac_tenareze", "ko": "아르마냑 테나레즈", "en": "Armagnac-Ténarèze", "climate": null},
         {"key": "fr_haut_armagnac", "ko": "오 아르마냑", "en": "Haut-Armagnac", "climate": null}
        ]
-      }
+      },
+      {"key": "fr_saint_mont", "ko": "생몽", "en": "Saint-Mont", "climate": null},
+      {"key": "fr_agenais", "ko": "아즈네", "en": "Agenais", "climate": null}
      ]
     },
     {
      "key": "fr_auvergne", "ko": "오베르뉴", "en": "Auvergne",
      "summary": "프랑스 중앙 산괴(마시프 상트랄) 퓌드돔의 화산 지대 구릉 산지예요. 현무암과 점토 석회질 토양, 연교차가 큰 기후에서 가메와 피노 누아, 샤르도네를 빚어요",
-     "climate": "cool"
+     "climate": "cool",
+     "places": [
+      {"key": "fr_saint_pourcain", "ko": "생 푸르생", "en": "Saint-Pourçain", "climate": null}
+     ]
     },
     {"key": "fr_charentais", "ko": "샤랑떼", "en": "Charentais", "climate": null},
-    {"key": "fr_pommeau_de_normandie", "ko": "뽀모 드 노르망디", "en": "Pommeau de Normandie", "climate": null}
+    {"key": "fr_pommeau_de_normandie", "ko": "뽀모 드 노르망디", "en": "Pommeau de Normandie", "climate": null},
+    {"key": "fr_franche_comte", "ko": "프랑슈 콩테", "en": "Franche-Comté", "climate": null},
+    {"key": "fr_landes", "ko": "랑드", "en": "Landes", "climate": null}
    ]
   },
   {
@@ -16857,7 +17052,11 @@
        "summary": "잉글랜드 남동부 하얀 석회암·점토 구릉을 아우르는 영국 최초의 지역 단위 원산지 보호(PDO) 산지예요. 쨍한 산미와 고운 기포의 전통 방식 스파클링으로 명성이 높아요.",
        "climate": "cool"
       },
-      {"key": "gb_darnibole", "ko": "다니볼", "en": "Darnibole", "climate": null}
+      {"key": "gb_darnibole", "ko": "다니볼", "en": "Darnibole", "climate": null},
+      {"key": "gb_oxfordshire", "ko": "옥스퍼드셔", "en": "Oxfordshire", "climate": null},
+      {"key": "gb_cornwall", "ko": "콘월", "en": "Cornwall", "climate": null},
+      {"key": "gb_devon", "ko": "데번", "en": "Devon", "climate": null},
+      {"key": "gb_buckinghamshire", "ko": "버킹엄셔", "en": "Buckinghamshire", "climate": null}
      ]
     },
     {
@@ -16966,10 +17165,13 @@
     {
      "key": "gr_central_greece_and_attica", "ko": "센트럴 그리스 앤드 아티카", "en": "Central Greece and Attica",
      "summary": "아테네를 둘러싼 중부 산지로, 소나무 송진을 넣어 솔 향 그윽한 그리스 전통 와인 '레치나(Retsina)'와 담백한 사바티아노 화이트가 나와요",
-     "climate": "warm"
+     "climate": "warm",
+     "places": [
+      {"key": "gr_attiki", "ko": "아티키", "en": "Attiki", "climate": null}
+     ]
     },
     {
-     "key": "gr_crete", "ko": "크레타", "en": "Crete", "aliases": ["Kriti", "Κρήτη"],
+     "key": "gr_crete", "ko": "크레타", "en": "Crete", "aliases": ["Kriti", "Κρήτη", "Kreta", "Kreeta"],
      "summary": "지중해 남단 거대한 섬으로, 고대 품종 비디아노 화이트와 리아티코 레드로 잘 익은 과즙 맛의 풍성한 와인을 빚어요",
      "climate": "warm",
      "places": [
@@ -16990,12 +17192,12 @@
      ]
     },
     {
-     "key": "gr_macedonia", "ko": "마케도니아", "en": "Macedonia", "aliases": ["Makedonia", "Μακεδονία"],
+     "key": "gr_macedonia", "ko": "마케도니아", "en": "Macedonia", "aliases": ["Makedonia", "Μακεδονία", "Macedoine"],
      "summary": "그리스 북부 산악 산지로 토착 품종 크시노마브로 레드의 고향이에요. 떫은 타닌과 산미가 단단하며 말린 토마토, 올리브 향을 품어요.",
      "climate": "warm",
      "places": [
       {
-       "key": "gr_amindeo", "ko": "아민데오", "en": "Amindeo", "aliases": ["Amyndeo", "Αμύνταιο", "Amyntaio"],
+       "key": "gr_amindeo", "ko": "아민데오", "en": "Amindeo", "aliases": ["Amyndeo", "Αμύνταιο", "Amyntaio", "Amyndeon"],
        "summary": "북부 해발 600m 호숫가 서늘한 고원 산지예요. 큰 일교차 덕에 산미가 화사하게 살아있는 크시노마브로 레드와 스파클링, 상큼한 로제가 나와요",
        "climate": "moderate"
       },
@@ -17012,11 +17214,19 @@
       {"key": "gr_goumenissa", "ko": "구메니사", "en": "Goumenissa", "aliases": ["Γουμένισσα"], "climate": null},
       {"key": "gr_slopes_of_meliton", "ko": "슬로프스 오브 멜리톤", "en": "Slopes of Meliton", "aliases": ["Πλαγιές Μελίτωνα", "Plagies Melitona"], "climate": null},
       {"key": "gr_drama", "ko": "드라마", "en": "Drama", "aliases": ["Δράμα"], "climate": null},
-      {"key": "gr_kavala", "ko": "카발라", "en": "Kavala", "aliases": ["Καβάλα"], "climate": null}
+      {
+       "key": "gr_kavala", "ko": "카발라", "en": "Kavala", "aliases": ["Καβάλα"], "climate": null,
+       "places": [
+        {"key": "gr_pangeon", "ko": "팡게온", "en": "Pangeon", "climate": null}
+       ]
+      },
+      {"key": "gr_florina", "ko": "플로리나", "en": "Florina", "climate": null},
+      {"key": "gr_thessaloniki", "ko": "테살로니키", "en": "Thessaloniki", "climate": null}
      ]
     },
     {
-     "key": "gr_peloponnese", "ko": "펠로폰네소스", "en": "Peloponnese", "aliases": ["Peloponnesos", "Peloponnisos", "Πελοπόννησος"],
+     "key": "gr_peloponnese", "ko": "펠로폰네소스", "en": "Peloponnese",
+     "aliases": ["Peloponnesos", "Peloponnisos", "Πελοπόννησος", "Peloponnes"],
      "summary": "남부 반도 산지로 아기오르기티코 레드와 모스코필레로 화이트의 중심지예요. 고도가 높아 햇볕 속에서도 산미가 신선하게 유지돼요",
      "climate": "warm",
      "places": [
@@ -17044,7 +17254,11 @@
        "key": "gr_slopes_of_aigialeia", "ko": "슬로프스 오브 에이길리아", "en": "Slopes of Aigialeia", "aliases": ["Πλαγιές Αιγιαλείας"],
        "summary": "펠로폰네소스 북부 코린트만을 내려다보는 북향 산악 비탈 지대예요. 해발 1,000m를 넘나드는 고도와 바닷바람 덕에 로디티스 화이트와 산뜻한 로제가 뛰어나요",
        "climate": "cool"
-      }
+      },
+      {"key": "gr_achaia", "ko": "아카이아", "en": "Achaia", "climate": null},
+      {"key": "gr_arkadia", "ko": "아르카디아", "en": "Arcadia", "climate": null},
+      {"key": "gr_korinthos", "ko": "코린토스", "en": "Korinthos", "climate": null},
+      {"key": "gr_lakonia", "ko": "라코니아", "en": "Lakonia", "climate": null}
      ]
     },
     {
@@ -17060,7 +17274,14 @@
      ]
     },
     {"key": "gr_thessaly", "ko": "테살리아", "en": "Thessaly", "aliases": ["Thessalia"], "summary": "신화의 올림포스 산자락 산지로, 림니오 품종과 국제 품종을 블렌딩해 다부진 레드를 생산해요", "climate": "warm"},
-    {"key": "gr_thrace", "ko": "트라케", "en": "Thrace", "aliases": ["Thraki"], "summary": "북동부 터키 접경 산지로, 온화한 해안 구릉에서 진한 과일 맛의 토착 레드 와인을 빚어요", "climate": "warm"},
+    {
+     "key": "gr_thrace", "ko": "트라케", "en": "Thrace", "aliases": ["Thraki"],
+     "summary": "북동부 터키 접경 산지로, 온화한 해안 구릉에서 진한 과일 맛의 토착 레드 와인을 빚어요",
+     "climate": "warm",
+     "places": [
+      {"key": "gr_avdira", "ko": "아브디라", "en": "Avdira", "climate": null}
+     ]
+    },
     {
      "key": "gr_aegean_islands", "ko": "에게 해 제도", "en": "Aegean Islands", "aliases": ["Αιγαίο Πέλαγος"], "climate": null,
      "places": [
@@ -17094,14 +17315,18 @@
       {
        "key": "gr_attica", "ko": "아티카", "en": "Attica", "aliases": ["Αττική"], "climate": null,
        "places": [
-        {"key": "gr_retsina_of_attica", "ko": "레치나 오브 아티카", "en": "Retsina of Attica", "aliases": ["Ρετσίνα Αττικής"], "climate": null}
+        {"key": "gr_retsina_of_attica", "ko": "레치나 오브 아티카", "en": "Retsina of Attica", "aliases": ["Ρετσίνα Αττικής"], "climate": null},
+        {"key": "gr_markopoulo", "ko": "마르코풀로", "en": "Markopoulo", "climate": null}
        ]
       },
       {
        "key": "gr_evia", "ko": "에비아", "en": "Evia", "aliases": ["에보이아", "Euboea"],
        "summary": "그리스 본토 동쪽에 길게 뻗은 큰 섬으로, 따뜻한 햇살과 바닷바람이 어우러져 향긋한 화이트와 균형 잡힌 레드 와인을 생산해요.",
        "climate": "warm"
-      }
+      },
+      {"key": "gr_fthiotida", "ko": "프티오티다", "en": "Fthiotida", "climate": null},
+      {"key": "gr_slopes_of_kitherona", "ko": "슬로프스 오브 키테로나", "en": "Slopes of Kithaironas", "climate": null},
+      {"key": "gr_thebes", "ko": "테베", "en": "Thiva", "climate": null}
      ]
     },
     {
@@ -17109,7 +17334,8 @@
      "places": [
       {"key": "gr_robola_of_cephalonia", "ko": "로볼라 오브 케팔로니아", "en": "Robola of Cephalonia", "aliases": ["Ρομπόλα Κεφαλληνίας"], "climate": null},
       {"key": "gr_muscat_of_cephalonia", "ko": "머스캣 오브 케팔로니아", "en": "Muscat of Cephalonia", "aliases": ["Μοσχάτος Κεφαλληνίας"], "climate": null},
-      {"key": "gr_mavrodaphne_of_cephalonia", "ko": "마브로다프네 오브 케팔로니아", "en": "Mavrodaphne of Cephalonia", "aliases": ["Μαυροδάφνη Κεφαλληνίας"], "climate": null}
+      {"key": "gr_mavrodaphne_of_cephalonia", "ko": "마브로다프네 오브 케팔로니아", "en": "Mavrodaphne of Cephalonia", "aliases": ["Μαυροδάφνη Κεφαλληνίας"], "climate": null},
+      {"key": "gr_cephalonia", "ko": "케팔로니아", "en": "Cephalonia", "climate": null}
      ]
     }
    ]
@@ -17119,7 +17345,7 @@
    "summary": "아드리아해 달마티아 해안에서 플라바츠 말리(진판델의 조상) 품종으로 볕을 듬뿍 받아 농밀하고 묵직한 레드를 빚어내요",
    "places": [
     {
-     "key": "hr_dalmatia", "ko": "달마티아", "en": "Dalmatia", "aliases": ["Dalmacija"],
+     "key": "hr_dalmatia", "ko": "달마티아", "en": "Dalmatia", "aliases": ["Dalmacija", "Dalmatian Coast"],
      "summary": "크로아티아 남쪽 아드리아 해안과 섬들의 산지로, 플라바츠 말리 레드와 포시프 화이트가 대표적이에요. 뜨거운 햇볕과 바다에 반사된 빛 덕에 포도가 잘 익어 진하고 묵직한 풍미를 내요.",
      "climate": "moderate"
     },
@@ -17152,7 +17378,8 @@
     },
     {"key": "hr_hrvatsko_podunavlje", "ko": "크로아티아 다뉴브", "en": "Hrvatsko Podunavlje", "aliases": ["Croatian Danube"], "climate": null},
     {"key": "hr_zagorje_me_imurje", "ko": "자고례 메지무례", "en": "Zagorje-Međimurje", "climate": null},
-    {"key": "hr_plesivica", "ko": "플레시비차", "en": "Plešivica", "climate": null}
+    {"key": "hr_plesivica", "ko": "플레시비차", "en": "Plešivica", "climate": null},
+    {"key": "hr_slavonija_i_podunavlje", "ko": "슬라보니아 포두나블레", "en": "Slavonia and the Croatian Danube", "climate": null}
    ]
   },
   {
@@ -17170,7 +17397,7 @@
        "climate": "moderate"
       },
       {
-       "key": "hu_tokaji", "ko": "토카이", "en": "Tokaji", "aliases": ["토카이-헤갈라야", "Tokaj-Hegyalja", "Tokaj"],
+       "key": "hu_tokaji", "ko": "토카이", "en": "Tokaji", "aliases": ["토카이-헤갈라야", "Tokaj-Hegyalja", "Tokaj", "Tokai"],
        "summary": "헝가리 북동부 두 강이 만나는 안개 잦은 화산토 구릉 산지예요. 껍질에 핀 이로운 곰팡이가 수분을 빼앗은 푸르민트 포도로 빚어 살구와 아카시아 꿀 향, 높은 산미의 아수 디저트 와인이 나와요.",
        "climate": "moderate",
        "places": [
@@ -17236,7 +17463,7 @@
      "climate": "moderate"
     },
     {"key": "hu_duna", "ko": "두너", "en": "Duna", "aliases": ["Danube"], "climate": null},
-    {"key": "hu_pannon", "ko": "판논", "en": "Pannon", "climate": null}
+    {"key": "hu_pannon", "ko": "판논", "en": "Pannon", "climate": null, "aliases": ["Dél-Pannónia"]}
    ]
   },
   {"key": "id", "ko": "인도네시아", "en": "Indonesia", "summary": "동남아시아에서 산뜻한 화이트와 로제·스파클링 와인을 생산하는 나라예요."},
@@ -17248,7 +17475,13 @@
      "key": "il_golan_heights", "ko": "골란 하이츠", "en": "Golan Heights",
      "summary": "갈릴리 호수에서 헤르몬산 쪽으로 해발 1,200m까지 오르는 현무암 고원 산지예요. 서늘한 고지대의 화산토에서 와인을 빚으며 이스라엘 와인의 '품질 혁명'이 시작된 곳으로 꼽혀요",
      "climate": "moderate"
-    }
+    },
+    {"key": "il_galilee", "ko": "갈릴리", "en": "Galilee", "climate": null},
+    {"key": "il_judean_hills", "ko": "주디안 힐스", "en": "Judean Hills", "climate": null},
+    {"key": "il_upper_galilee", "ko": "어퍼 갈릴리", "en": "Upper Galilee", "climate": null},
+    {"key": "il_shomron", "ko": "쇼므론", "en": "Shomron", "climate": null},
+    {"key": "il_negev", "ko": "네게브", "en": "Negev", "climate": null},
+    {"key": "il_samaria", "ko": "사마리아", "en": "Samaria", "climate": null}
    ]
   },
   {
@@ -17278,7 +17511,14 @@
       {"key": "it_tullum", "ko": "툴룸", "en": "Tullum", "aliases": ["Terre Tollesi"], "climate": null},
       {"key": "it_montepulciano_d_abruzzo", "ko": "몬테풀치아노 다브루초", "en": "Montepulciano d'Abruzzo", "climate": null},
       {"key": "it_trebbiano_d_abruzzo", "ko": "트레비아노 다브루초", "en": "Trebbiano d'Abruzzo", "climate": null},
-      {"key": "it_cerasuolo_d_abruzzo", "ko": "체라수올로 다브루초", "en": "Cerasuolo d'Abruzzo", "climate": null}
+      {"key": "it_cerasuolo_d_abruzzo", "ko": "체라수올로 다브루초", "en": "Cerasuolo d'Abruzzo", "climate": null},
+      {"key": "it_terre_di_chieti", "ko": "떼레 디 키에티", "en": "Terre di Chieti", "climate": null},
+      {"key": "it_colline_pescaresi", "ko": "콜리네 페스카레시", "en": "Colline Pescaresi", "climate": null},
+      {"key": "it_colline_teatine", "ko": "콜리네 테아티네", "en": "Colline Teatine", "climate": null},
+      {"key": "it_villamagna", "ko": "빌라마냐", "en": "Villamagna", "climate": null},
+      {"key": "it_colli_aprutini", "ko": "콜리 아프루티니", "en": "Colli Aprutini", "climate": null},
+      {"key": "it_controguerra", "ko": "콘트로궤라", "en": "Controguerra", "climate": null},
+      {"key": "it_ortona", "ko": "오르토나", "en": "Ortona", "climate": null}
      ]
     },
     {
@@ -17299,7 +17539,8 @@
      "summary": "장화 앞코에 위치한 덥고 건조한 남부 산지예요. 고대 그리스 시절부터 내려온 갈리오포 품종으로 붉은 과일 맛이 잘 익은 소박한 레드를 빚어내요",
      "climate": "moderate",
      "places": [
-      {"key": "it_ciro", "ko": "치로", "en": "Cirò", "climate": null}
+      {"key": "it_ciro", "ko": "치로", "en": "Cirò", "climate": null},
+      {"key": "it_val_di_neto", "ko": "발 디 네토", "en": "Val di Neto", "climate": null}
      ]
     },
     {
@@ -17316,10 +17557,21 @@
        ]
       },
       {"key": "it_taurasi", "ko": "타우라시", "en": "Taurasi", "climate": null},
-      {"key": "it_fiano_di_avellino", "ko": "피아노 디 아벨리노", "en": "Fiano di Avellino", "climate": null},
+      {"key": "it_fiano_di_avellino", "ko": "피아노 디 아벨리노", "en": "Fiano di Avellino", "climate": null, "aliases": ["Fiano de Avellino"]},
       {"key": "it_greco_di_tufo", "ko": "그레코 디 투포", "en": "Greco di Tufo", "climate": null},
       {"key": "it_aglianico_del_taburno", "ko": "알리아니코 델 타부르노", "en": "Aglianico del Taburno", "climate": null},
-      {"key": "it_lacryma_christi_del_vesuvio", "ko": "라크리마 크리스티 델 베수비오", "en": "Lacryma Christi del Vesuvio", "aliases": ["Vesuvio"], "climate": null}
+      {"key": "it_lacryma_christi_del_vesuvio", "ko": "라크리마 크리스티 델 베수비오", "en": "Lacryma Christi del Vesuvio", "aliases": ["Vesuvio"], "climate": null},
+      {"key": "it_costa_d_amalfi", "ko": "코스타 다말피", "en": "Costa d'Amalfi", "climate": null},
+      {"key": "it_paestum", "ko": "파이스툼", "en": "Paestum", "climate": null},
+      {"key": "it_falanghina_del_sannio", "ko": "팔랑기나 델 산니오", "en": "Falanghina del Sannio", "climate": null},
+      {"key": "it_taburno", "ko": "타부르노", "en": "Taburno", "climate": null},
+      {"key": "it_sannio", "ko": "산니오", "en": "Sannio", "climate": null},
+      {"key": "it_beneventano", "ko": "베네벤타노", "en": "Beneventano", "climate": null, "aliases": ["Falanghina del Beneventano"]},
+      {"key": "it_falerno_del_massico", "ko": "팔레르노 델 마시코", "en": "Falerno del Massico", "climate": null},
+      {"key": "it_campi_flegrei", "ko": "캄피 플레그레이", "en": "Campi Flegrei", "climate": null},
+      {"key": "it_penisola_sorrentina", "ko": "페니솔라 소렌티나", "en": "Penisola Sorrentina", "climate": null},
+      {"key": "it_roccamonfina", "ko": "로카몬피나", "en": "Roccamonfina", "climate": null},
+      {"key": "it_terre_del_volturno", "ko": "테레 델 볼투르노", "en": "Terre del Volturno", "climate": null}
      ]
     },
     {
@@ -17346,18 +17598,26 @@
       {
        "key": "it_romagna", "ko": "로마냐", "en": "Romagna",
        "summary": "볼로냐에서 리미니까지 아펜니노 구릉에 걸친 로마냐 지역의 핵심 원산지 지정 산지예요. 산지오베제 레드와 토착 청포도 파가데비트·트레비아노 화이트가 대표적이에요.",
-       "climate": "warm"
+       "climate": "warm",
+       "places": [
+        {"key": "it_sangiovese_di_romagna", "ko": "산지오베제 디 로마냐", "en": "Sangiovese di Romagna", "climate": null}
+       ]
       },
       {
        "key": "it_rubicone", "ko": "루비코네", "en": "Rubicone",
        "summary": "아드리아해와 아펜니노 산맥 사이 로마냐 전역에 걸친 지역 표시 등급(IGT) 산지예요. 산지오베제를 비롯한 여러 품종으로 화이트·로제·레드를 폭넓게 생산해요.",
        "climate": "warm"
-      }
+      },
+      {"key": "it_colli_piacentini", "ko": "콜리 피아첸티니", "en": "Colli Piacentini", "climate": null},
+      {"key": "it_modena", "ko": "모데나", "en": "Modena", "climate": null},
+      {"key": "it_colli_di_rimini", "ko": "콜리 디 리미니", "en": "Colli di Rimini", "climate": null},
+      {"key": "it_forli", "ko": "포를리", "en": "Forlì", "climate": null},
+      {"key": "it_gutturnio", "ko": "구투르니오", "en": "Gutturnio", "climate": null}
      ]
     },
     {
      "key": "it_friuli_venezia_giulia", "ko": "프리울리 베네찌아 줄리아", "en": "Friuli Venezia Giulia",
-     "aliases": ["Friuli-Venezia Giulia", "Friuli", "프리울리", "프리울리 베네치아 줄리아"],
+     "aliases": ["Friuli-Venezia Giulia", "Friuli", "프리울리", "프리울리 베네치아 줄리아", "Friuli-Venezia Giuli"],
      "summary": "슬로베니아 국경과 맞닿은 이탈리아 북동부 산지예요. 알프스의 찬 공기와 아드리아해의 온기가 만나 화이트 와인과 오렌지 와인을 주로 빚어요",
      "climate": "moderate",
      "places": [
@@ -17380,7 +17640,10 @@
        "summary": "이탈리아 북동부 프리울리 베네찌아 줄리아 네 지방 전역을 아우르는 지역 표시 등급(IGT) 산지예요. 알프스와 아드리아해 사이의 온화한 기후에서 산뜻한 화이트와 오렌지 와인을 빚어요.",
        "climate": "moderate"
       },
-      {"key": "it_grappa_friulana", "ko": "그라파 프리울라나", "en": "Grappa Friulana", "aliases": ["Grappa del Friuli"], "climate": null}
+      {"key": "it_grappa_friulana", "ko": "그라파 프리울라나", "en": "Grappa Friulana", "aliases": ["Grappa del Friuli"], "climate": null},
+      {"key": "it_friuli_aquileia", "ko": "프리울리 아퀼레이아", "en": "Friuli Aquileia", "climate": null},
+      {"key": "it_carso", "ko": "카르소", "en": "Carso", "climate": null},
+      {"key": "it_friuli_latisana", "ko": "프리울리 라티사나", "en": "Friuli Latisana", "climate": null}
      ]
     },
     {
@@ -17396,7 +17659,10 @@
       },
       {"key": "it_cannellino_di_frascati", "ko": "칸넬리노 디 프라스카티", "en": "Cannellino di Frascati", "climate": null},
       {"key": "it_cesanese_del_piglio", "ko": "체사네세 델 필리오", "en": "Cesanese del Piglio", "climate": null},
-      {"key": "it_est_est_est_di_montefiascone", "ko": "에스트 에스트 에스트 디 몬테피아스코네", "en": "Est! Est!! Est!!! di Montefiascone", "climate": null}
+      {"key": "it_est_est_est_di_montefiascone", "ko": "에스트 에스트 에스트 디 몬테피아스코네", "en": "Est! Est!! Est!!! di Montefiascone", "climate": null},
+      {"key": "it_cesanese_di_olevano_romano", "ko": "체사네세 디 올레바노 로마노", "en": "Cesanese di Olevano Romano", "climate": null},
+      {"key": "it_cori", "ko": "코리", "en": "Cori", "climate": null},
+      {"key": "it_velletri", "ko": "벨레트리", "en": "Velletri", "climate": null}
      ]
     },
     {
@@ -17414,7 +17680,8 @@
        "summary": "리구리아 동단과 토스카나 경계 마그라강 양쪽 언덕에 걸친 산지예요. 바닷바람이 더하는 짭짤한 미네랄의 베르멘티노 화이트가 뛰어나요",
        "climate": "warm"
       },
-      {"key": "it_rossese_di_dolceacqua", "ko": "로세세 디 돌체아콰", "en": "Rossese di Dolceacqua", "aliases": ["Dolceacqua"], "climate": null}
+      {"key": "it_rossese_di_dolceacqua", "ko": "로세세 디 돌체아콰", "en": "Rossese di Dolceacqua", "aliases": ["Dolceacqua"], "climate": null},
+      {"key": "it_riviera_ligure_di_ponente", "ko": "리비에라 리구레 디 포넨테", "en": "Riviera Ligure di Ponente", "climate": null}
      ]
     },
     {
@@ -17431,16 +17698,31 @@
        "key": "it_oltrepo_pavese", "ko": "올트레포 파베제", "en": "Oltrepò Pavese",
        "aliases": ["Oltrepo Pavese", "Oltrepò Pavese Metodo Classico", "올트레포 파베세 메토도 클라시코", "올트레포 파베세"],
        "summary": "롬바르디아 남부 포강 남쪽 아펜니노 산맥 기슭의 구릉지예요. 피노 네로가 약 2,900ha로 가장 많이 심겨 있고, 이 포도로 스파클링과 레드를 빚어요",
-       "climate": "moderate"
+       "climate": "moderate",
+       "places": [
+        {"key": "it_pinot_nero_dell_oltrepo_pavese", "ko": "피노 네로 델 올트레포 파베제", "en": "Pinot Nero dell’Oltrepò Pavese", "climate": null}
+       ]
       },
       {"key": "it_valtellina", "ko": "발텔리나 수페리오레", "en": "Valtellina", "aliases": ["Valtellina Superiore"], "climate": null},
-      {"key": "it_sforzato_di_valtellina", "ko": "스포르차토 디 발텔리나", "en": "Sforzato di Valtellina", "aliases": ["Sfursat di Valtellina"], "climate": null},
+      {
+       "key": "it_sforzato_di_valtellina", "ko": "스포르차토 디 발텔리나", "en": "Sforzato di Valtellina",
+       "aliases": ["Sfursat di Valtellina", "Sforzato della Valtellina"],
+       "climate": null
+      },
       {"key": "it_moscato_di_scanzo", "ko": "모스카토 디 스칸초", "en": "Moscato di Scanzo", "aliases": ["Scanzo"], "climate": null},
-      {"key": "it_grappa_lombarda", "ko": "그라파 롬바르다", "en": "Grappa Lombarda", "aliases": ["Grappa di Lombardia"], "climate": null}
+      {"key": "it_grappa_lombarda", "ko": "그라파 롬바르다", "en": "Grappa Lombarda", "aliases": ["Grappa di Lombardia"], "climate": null},
+      {"key": "it_provincia_di_pavia", "ko": "프로빈치아 디 파비아", "en": "Provincia di Pavia", "climate": null},
+      {"key": "it_terrazze_retiche_di_sondrio", "ko": "테라체 레티케 디 손드리오", "en": "Terrazze Retiche di Sondrio", "climate": null},
+      {"key": "it_benaco_bresciano", "ko": "베나코 브레시아노", "en": "Benaco Bresciano", "climate": null},
+      {"key": "it_curtefranca", "ko": "쿠르테프랑카", "en": "Curtefranca", "climate": null},
+      {"key": "it_alpi_retiche", "ko": "알피 레티케", "en": "Alpi Retiche", "climate": null},
+      {"key": "it_bergamasca", "ko": "베르가마스카", "en": "Bergamasca", "climate": null},
+      {"key": "it_valtenesi", "ko": "발테네시", "en": "Valtenesi", "climate": null}
      ]
     },
     {
-     "key": "it_marche", "ko": "마르케", "en": "Marche", "aliases": ["Marches", "Le Marche", "Marche IGT"],
+     "key": "it_marche", "ko": "마르케", "en": "Marche",
+     "aliases": ["Marches", "Le Marche", "Marche IGT", "The Marches"],
      "summary": "중부 아드리아해 연안의 언덕 산지예요. 또렷한 산미와 끝맛에 은은한 쌉쌀한 아몬드 향이 감도는 베르디키오 화이트와, 부드러운 몬테풀치아노 레드가 나와요",
      "climate": "moderate",
      "places": [
@@ -17463,13 +17745,19 @@
        "key": "it_lacrima_di_morro_d_alba", "ko": "라크리마 디 모로 달바", "en": "Lacrima di Morro d'Alba",
        "summary": "마르케 중부 아드리아해 내륙의 구릉 마을 모로 달바 일대 산지예요. 장미와 제비꽃 향이 폭발적인 희귀 토착 적포도 라크리마 단일 품종 와인으로 유명해요",
        "climate": "warm"
-      }
+      },
+      {"key": "it_falerio", "ko": "팔레리오", "en": "Falerio", "climate": null},
+      {"key": "it_serrapetrona", "ko": "세라페트로나", "en": "Serrapetrona", "climate": null}
      ]
     },
     {
      "key": "it_molise", "ko": "몰리제", "en": "Molise", "aliases": ["몰리세"],
      "summary": "남부 아브루쪼 아래의 조용한 산지로, 몬테풀치아노와 알리아니코로 빚은 과일 맛 진하고 소박한 레드 와인이 주로 나와요",
-     "climate": "moderate"
+     "climate": "moderate",
+     "places": [
+      {"key": "it_biferno", "ko": "비페르노", "en": "Biferno", "climate": null},
+      {"key": "it_tintilia_del_molise", "ko": "틴틸리아 델 몰리제", "en": "Tintilia del Molise", "climate": null}
+     ]
     },
     {
      "key": "it_piemonte", "ko": "피에몬테", "en": "Piemonte", "aliases": ["Piedmont", "피에몬트", "Piemonte DOC"],
@@ -17485,7 +17773,10 @@
       {
        "key": "it_asti", "ko": "아스티", "en": "Asti", "aliases": ["아스띠", "Moscato d'Asti", "Asti Spumante"],
        "summary": "피에몬테 동남부 모스카토와 바르베라 재배 중심지예요. 석회질 언덕에서 빚는 아스티 스푸만테, 모스카토 다스티, 바르베라 다스티가 나와요",
-       "climate": "moderate"
+       "climate": "moderate",
+       "places": [
+        {"key": "it_grignolino_d_asti", "ko": "그리뇰리노 다스티", "en": "Grignolino d'Asti", "climate": null}
+       ]
       },
       {
        "key": "it_barbaresco", "ko": "바르바레스코", "en": "Barbaresco",
@@ -17555,7 +17846,8 @@
          "summary": "피에몬테 랑게 지역의 알바 주변 석회암 구릉지 산지예요. 다른 품종보다 일찍 익는 돌체토 100%로 빚어 진한 보랏빛과 싱싱한 체리·아몬드 여운의 데일리 레드로 사랑받아요.",
          "climate": "moderate"
         },
-        {"key": "it_nebbiolo_d_alba", "ko": "네비올로 달바", "en": "Nebbiolo d'Alba", "climate": null}
+        {"key": "it_nebbiolo_d_alba", "ko": "네비올로 달바", "en": "Nebbiolo d'Alba", "climate": null},
+        {"key": "it_verduno", "ko": "베르두노", "en": "Verduno", "climate": null}
        ]
       },
       {
@@ -17567,7 +17859,8 @@
          "key": "it_nizza", "ko": "니차", "en": "Nizza", "aliases": ["니짜"],
          "summary": "피에몬테 몬페라토 아스티 지방의 니차 몬페라토를 중심으로 18개 마을에 걸친 최상급 구릉지 산지예요. 바르베라 100%로 빚어 농축된 과실 맛과 오래 숙성할수록 깊어지는 힘이 뛰어나요.",
          "climate": "moderate"
-        }
+        },
+        {"key": "it_grignolino_del_monferrato_casalese", "ko": "그리뇰리노 델 몬페라토 카잘레제", "en": "Grignolino del Monferrato Casalese", "climate": null}
        ]
       },
       {"key": "it_trezzo_tinella", "ko": "트레조 티넬라", "en": "Trezzo Tinella", "summary": "랑게 고지대의 작은 마을 산지로, 서늘한 바람을 받아 산미가 맑고 향이 고운 나쉐타 화이트와 모스카토를 생산해요", "climate": "moderate"},
@@ -17584,14 +17877,20 @@
       {"key": "it_dolcetto_di_ovada", "ko": "돌체토 디 오바다 수페리오레", "en": "Dolcetto di Ovada", "aliases": ["Dolcetto di Ovada Superiore", "Ovada"], "climate": null},
       {"key": "it_alta_langa", "ko": "알타 랑가", "en": "Alta Langa", "climate": null},
       {"key": "it_erbaluce_di_caluso", "ko": "에르발루체 디 칼루소", "en": "Erbaluce di Caluso", "aliases": ["Caluso"], "climate": null},
-      {"key": "it_ruche_di_castagnole_monferrato", "ko": "루케 디 카스타뇰레 몬페라토", "en": "Ruchè di Castagnole Monferrato", "climate": null},
+      {"key": "it_ruche_di_castagnole_monferrato", "ko": "루케 디 카스타뇰레 몬페라토", "en": "Ruchè di Castagnole Monferrato", "climate": null, "aliases": ["Ruchè"]},
       {"key": "it_grappa_di_barolo", "ko": "그라파 디 바롤로", "en": "Grappa di Barolo", "climate": null},
       {"key": "it_grappa_piemontese", "ko": "그라파 피에몬테세", "en": "Grappa Piemontese", "aliases": ["Grappa del Piemonte"], "climate": null},
       {
        "key": "it_colli_tortonesi", "ko": "콜리 토르토네시", "en": "Colli Tortonesi", "aliases": ["데르토나", "Derthona"],
        "summary": "피에몬테 남동부 구릉지에 자리한 산지로, 토착 품종 티모라쏘로 빚은 미네랄감 풍부한 화이트 와인이 유명해요.",
        "climate": "moderate"
-      }
+      },
+      {"key": "it_coste_della_sesia", "ko": "코스테 델라 세시아", "en": "Coste della Sesia", "climate": null},
+      {"key": "it_carema", "ko": "카레마", "en": "Carema", "climate": null},
+      {"key": "it_boca", "ko": "보카", "en": "Boca", "climate": null},
+      {"key": "it_bramaterra", "ko": "브라마테라", "en": "Bramaterra", "climate": null},
+      {"key": "it_rubino_di_cantavenna", "ko": "루비노 디 칸타벤나", "en": "Rubino di Cantavenna", "climate": null},
+      {"key": "it_verduno_pelaverga", "ko": "베르두노 펠라베르가", "en": "Verduno Pelaverga", "climate": null}
      ]
     },
     {
@@ -17605,14 +17904,29 @@
        "summary": "살렌토 반도의 햇볕 뜨거운 평원 산지예요. 프리미티보 품종으로 빚어 농익은 자두 잼과 무화과 향, 높은 알코올의 진득한 레드가 나와요",
        "climate": "hot"
       },
-      {"key": "it_salento", "ko": "살렌토", "en": "Salento", "summary": "이탈리아 남단 반도 산지로 두 바다의 바람을 맞아요. 네그로아마로와 프리미티보로 빚은 풍만하고 따뜻한 레드와 로제가 주로 나와요", "climate": "hot"},
+      {
+       "key": "it_salento", "ko": "살렌토", "en": "Salento",
+       "summary": "이탈리아 남단 반도 산지로 두 바다의 바람을 맞아요. 네그로아마로와 프리미티보로 빚은 풍만하고 따뜻한 레드와 로제가 주로 나와요",
+       "climate": "hot",
+       "places": [
+        {"key": "it_squinzano", "ko": "스퀸차노", "en": "Squinzano", "climate": null}
+       ]
+      },
       {
        "key": "it_castel_del_monte", "ko": "카스텔 델 몬테 로쏘 리제르바", "en": "Castel del Monte",
        "aliases": ["Castel del Monte Rosso Riserva", "Castel del Monte Nero di Troia Riserva", "카스텔 델 몬테 네로 디 트로이아 리제르바", "Castel del Monte Bombino Nero", "카스텔 델 몬테 봄비노 네로"],
        "climate": null
       },
       {"key": "it_salice_salentino", "ko": "살리체 살렌티노", "en": "Salice Salentino", "climate": null},
-      {"key": "it_gioia_del_colle", "ko": "조이아 델 콜레", "en": "Gioia del Colle", "climate": null}
+      {"key": "it_gioia_del_colle", "ko": "조이아 델 콜레", "en": "Gioia del Colle", "climate": null},
+      {"key": "it_brindisi", "ko": "브린디시", "en": "Brindisi", "climate": null},
+      {"key": "it_valle_d_itria", "ko": "발레 디트리아", "en": "Valle d'Itria", "climate": null},
+      {"key": "it_san_severo", "ko": "산 세베로", "en": "San Severo", "climate": null},
+      {"key": "it_tarantino", "ko": "타란티노", "en": "Tarantino", "climate": null},
+      {"key": "it_nardo", "ko": "나르도", "en": "Nardò", "climate": null},
+      {"key": "it_leverano", "ko": "레베라노", "en": "Leverano", "climate": null},
+      {"key": "it_locorotondo", "ko": "로코로톤도", "en": "Locorotondo", "climate": null},
+      {"key": "it_murgia", "ko": "무르자", "en": "Murgia", "climate": null}
      ]
     },
     {
@@ -17625,7 +17939,13 @@
       {"key": "it_cannonau_di_sardegna", "ko": "칸노나우 디 사르데냐", "en": "Cannonau di Sardegna", "climate": null},
       {"key": "it_carignano_del_sulcis", "ko": "카리냐노 델 술치스", "en": "Carignano del Sulcis", "climate": null},
       {"key": "it_vermentino_di_sardegna", "ko": "베르멘티노 디 사르데냐", "en": "Vermentino di Sardegna", "climate": null},
-      {"key": "it_isola_dei_nuraghi", "ko": "이솔라 데이 누라기", "en": "Isola dei Nuraghi", "climate": null}
+      {"key": "it_isola_dei_nuraghi", "ko": "이솔라 데이 누라기", "en": "Isola dei Nuraghi", "climate": null},
+      {"key": "it_alghero", "ko": "알게로", "en": "Alghero", "climate": null},
+      {"key": "it_monica_di_sardegna", "ko": "모니카 디 사르데냐", "en": "Monica di Sardegna", "climate": null},
+      {"key": "it_romangia", "ko": "로만지아", "en": "Romangia", "climate": null},
+      {"key": "it_valle_del_tirso", "ko": "발레 델 티르소", "en": "Valle del Tirso", "climate": null},
+      {"key": "it_nasco_di_cagliari", "ko": "나스코 디 칼리아리", "en": "Nasco di Cagliari", "climate": null},
+      {"key": "it_nuragus_di_cagliari", "ko": "누라구스 디 칼리아리", "en": "Nuragus di Cagliari", "climate": null}
      ]
     },
     {
@@ -17651,7 +17971,11 @@
        "summary": "이탈리아 시칠리아 섬 전역을 포괄하는 지역 표시 등급(IGT)이에요. 토착 품종과 국제 품종을 자유롭게 양조할 수 있어 혁신적인 오렌지 와인과 내추럴 와인이 활발히 생산돼요.",
        "climate": "hot"
       },
-      {"key": "it_grappa_siciliana", "ko": "그라파 시칠리아나", "en": "Grappa Siciliana", "aliases": ["Grappa di Sicilia"], "climate": null}
+      {"key": "it_grappa_siciliana", "ko": "그라파 시칠리아나", "en": "Grappa Siciliana", "aliases": ["Grappa di Sicilia"], "climate": null},
+      {"key": "it_salina", "ko": "살리나", "en": "Salina", "climate": null},
+      {"key": "it_contessa_entellina", "ko": "콘테사 엔텔리나", "en": "Contessa Entellina", "climate": null},
+      {"key": "it_faro", "ko": "파로", "en": "Faro", "climate": null},
+      {"key": "it_mamertino_di_milazzo", "ko": "마메르티노 디 밀라초", "en": "Mamertino di Milazzo", "climate": null}
      ]
     },
     {
@@ -17729,7 +18053,10 @@
       {
        "key": "it_montepulciano", "ko": "몬테풀치아노", "en": "Montepulciano", "aliases": ["몬떼풀치아노"],
        "summary": "토스카나 남동부 사암·점토 언덕에 자리한 도시 산지예요. 산지오베제(프루뇰로 젠틸레)를 주축으로 오크 숙성한 대표 레드 '비노 노빌레'를 빚어요.",
-       "climate": "warm"
+       "climate": "warm",
+       "places": [
+        {"key": "it_vin_santo_di_montepulciano", "ko": "빈 산토 디 몬테풀치아노", "en": "Vin Santo di Montepulciano", "climate": null}
+       ]
       },
       {"key": "it_siena", "ko": "시에나", "en": "Siena", "summary": "키안티 클라시코와 몬탈치노를 아우르는 와인의 중심지로, 산지오베제 품종의 다채로운 레드가 집중적으로 생산돼요", "climate": "warm"},
       {
@@ -17760,7 +18087,17 @@
        "key": "it_sant_antimo", "ko": "산탄티모", "en": "Sant'Antimo", "aliases": ["Sant Antimo"],
        "summary": "이탈리아 토스카나 몬탈치노와 같은 지역에 속하며, 산지오베제 외에도 까베르네·메를로 등 다양한 품종을 자유롭게 빚는 원산지 보증(DOC) 산지예요.",
        "climate": "warm"
-      }
+      },
+      {"key": "it_costa_toscana", "ko": "코스타 토스카나", "en": "Costa Toscana", "climate": null},
+      {"key": "it_cortona", "ko": "코르토나", "en": "Cortona", "climate": null},
+      {"key": "it_colli_della_toscana_centrale", "ko": "콜리 델라 토스카나 첸트랄레", "en": "Colli della Toscana Centrale", "climate": null},
+      {"key": "it_pomino", "ko": "포미노", "en": "Pomino", "climate": null},
+      {"key": "it_orcia", "ko": "오르차", "en": "Orcia", "climate": null},
+      {"key": "it_colline_lucchesi", "ko": "콜리네 루케시", "en": "Colline Lucchesi", "climate": null},
+      {"key": "it_montecarlo", "ko": "몬테카를로", "en": "Montecarlo", "climate": null},
+      {"key": "it_monteregio_di_massa_marittima", "ko": "몬테레조 디 마사 마리티마", "en": "Monteregio di Massa Marittima", "climate": null},
+      {"key": "it_sovana", "ko": "소바나", "en": "Sovana", "climate": null},
+      {"key": "it_valdichiana", "ko": "발디키아나", "en": "Valdichiana Toscana", "climate": null}
      ]
     },
     {
@@ -17790,7 +18127,9 @@
       },
       {"key": "it_vigneti_delle_dolomiti", "ko": "비녜티 델레 돌로미티", "en": "Vigneti delle Dolomiti", "aliases": ["Weinberg Dolomiten"], "climate": null},
       {"key": "it_grappa_trentina", "ko": "그라파 트렌티나", "en": "Grappa Trentina", "aliases": ["Grappa del Trentino"], "climate": null},
-      {"key": "it_grappa_dell_alto_adige", "ko": "그라파 델 알토 아디제", "en": "Grappa dell'Alto Adige", "aliases": ["Südtiroler Grappa"], "climate": null}
+      {"key": "it_grappa_dell_alto_adige", "ko": "그라파 델 알토 아디제", "en": "Grappa dell'Alto Adige", "aliases": ["Südtiroler Grappa"], "climate": null},
+      {"key": "it_vallagarina", "ko": "발라가리나", "en": "Vallagarina", "climate": null},
+      {"key": "it_valdadige_terradeiforti", "ko": "발다디제 테라데이포르티", "en": "Valdadige Terradeiforti", "climate": null}
      ]
     },
     {
@@ -17814,7 +18153,11 @@
        "climate": "moderate"
       },
       {"key": "it_umbertide", "ko": "움베르티데", "en": "Umbertide", "climate": null},
-      {"key": "it_sagrantino_di_montefalco", "ko": "사그란티노 디 몬테팔코", "en": "Sagrantino di Montefalco", "aliases": ["Montefalco Sagrantino"], "climate": null}
+      {"key": "it_sagrantino_di_montefalco", "ko": "사그란티노 디 몬테팔코", "en": "Sagrantino di Montefalco", "aliases": ["Montefalco Sagrantino"], "climate": null},
+      {"key": "it_colli_martani", "ko": "콜리 마르타니", "en": "Colli Martani", "climate": null},
+      {"key": "it_colli_perugini", "ko": "콜리 페루지니", "en": "Colli Perugini", "climate": null},
+      {"key": "it_lago_di_corbara", "ko": "라고 디 코르바라", "en": "Lago di Corbara", "climate": null},
+      {"key": "it_spoleto", "ko": "스폴레토", "en": "Spoleto", "climate": null}
      ]
     },
     {
@@ -17830,7 +18173,10 @@
       {
        "key": "it_bardolino", "ko": "바르돌리노", "en": "Bardolino", "aliases": ["Bardolino Superiore", "바르돌리노 수페리오레"],
        "summary": "가르다 호수 동쪽 기슭의 온화한 산지예요. 코르비나로 빚어 색이 맑고 산딸기 향이 산뜻한 가벼운 레드와 로제(키아레토)가 주로 나와요",
-       "climate": "moderate"
+       "climate": "moderate",
+       "places": [
+        {"key": "it_bardolino_chiaretto", "ko": "바르돌리노 키아레토", "en": "Bardolino Chiaretto", "climate": null}
+       ]
       },
       {"key": "it_colli_euganei", "ko": "꼴리 에가네이", "en": "Colli Euganei", "summary": "파도바 남쪽 화산 언덕 산지로, 미네랄감 있는 레드와 오렌지 꽃 향이 달콤한 모스카토 스파클링이 나와요", "climate": "moderate"},
       {
@@ -17846,7 +18192,10 @@
       {
        "key": "it_prosecco", "ko": "프로세코", "en": "Prosecco", "aliases": ["프로쎄코"],
        "summary": "이탈리아 베네토와 프리울리에 걸쳐 글레라 품종을 기르는 산지예요. 커다란 압력 탱크에서 한 번 더 발효해 기포를 가둔 스파클링과 약발포 와인을 빚어요.",
-       "climate": "moderate"
+       "climate": "moderate",
+       "places": [
+        {"key": "it_prosecco_treviso", "ko": "프로세코 트레비소", "en": "Prosecco Treviso", "climate": null, "aliases": ["Prosecco di Treviso"]}
+       ]
       },
       {
        "key": "it_soave", "ko": "소아베", "en": "Soave", "aliases": ["Soave Superiore", "소아베 수페리오레"],
@@ -17868,7 +18217,9 @@
        "climate": "moderate",
        "places": [
         {"key": "it_valpolicella_ripasso", "ko": "발폴리첼라 리파소", "en": "Valpolicella Ripasso", "climate": null},
-        {"key": "it_valpolicella_classico", "ko": "발폴리첼라 클라시코", "en": "Valpolicella Classico", "climate": null}
+        {"key": "it_valpolicella_classico", "ko": "발폴리첼라 클라시코", "en": "Valpolicella Classico", "climate": null},
+        {"key": "it_valpantena", "ko": "발판테나", "en": "Valpantena", "climate": null, "aliases": ["Amarone della Valpolicella Valpantena"]},
+        {"key": "it_valpolicella_valpantena", "ko": "발폴리첼라 발판테나", "en": "Valpolicella Valpantena", "climate": null}
        ]
       },
       {
@@ -17876,7 +18227,9 @@
        "summary": "아마로네와 소아베 와인의 중심 도시로, 베네토를 대표하는 레드와 화이트 와인이 집중되는 산지예요",
        "climate": "moderate",
        "places": [
-        {"key": "it_lugana", "ko": "루가나", "en": "Lugana", "summary": "가르다 호수 남쪽 백점토 토양 산지예요. 투르비아나 품종으로 빚어 감귤과 복숭아 향, 팽팽한 산미와 짭조름한 풍미의 드라이 화이트가 나와요", "climate": "moderate"}
+        {"key": "it_lugana", "ko": "루가나", "en": "Lugana", "summary": "가르다 호수 남쪽 백점토 토양 산지예요. 투르비아나 품종으로 빚어 감귤과 복숭아 향, 팽팽한 산미와 짭조름한 풍미의 드라이 화이트가 나와요", "climate": "moderate"},
+        {"key": "it_rosso_veronese", "ko": "로쏘 베로네제", "en": "Rosso Veronese", "climate": null},
+        {"key": "it_custoza", "ko": "비앙코 디 쿠스토차", "en": "Bianco di Custoza", "climate": null}
        ]
       },
       {
@@ -17884,7 +18237,8 @@
        "summary": "베로나 동쪽 언덕 산지로, 국제 품종 레드와 토착 품종 베스파이올라로 빚은 산뜻한 화이트 와인이 나와요",
        "climate": "moderate",
        "places": [
-        {"key": "it_fara_vicentino", "ko": "파라 비센티노", "en": "Fara Vicentino", "summary": "비첸차 북쪽 언덕의 작은 마을 산지로, 산미가 살아있는 드라이 화이트와 디저트 와인을 소량 생산해요", "climate": "moderate"}
+        {"key": "it_fara_vicentino", "ko": "파라 비센티노", "en": "Fara Vicentino", "summary": "비첸차 북쪽 언덕의 작은 마을 산지로, 산미가 살아있는 드라이 화이트와 디저트 와인을 소량 생산해요", "climate": "moderate"},
+        {"key": "it_colli_berici", "ko": "콜리 베리치", "en": "Colli Berici", "climate": null}
        ]
       },
       {"key": "it_colli_trevigiani", "ko": "콜리 트레비자니", "en": "Colli Trevigiani", "climate": null},
@@ -17897,10 +18251,18 @@
       {"key": "it_piave_malanotte", "ko": "피아베 말라노테", "en": "Piave Malanotte", "aliases": ["Malanotte del Piave"], "climate": null},
       {"key": "it_delle_venezie", "ko": "델레 베네치에", "en": "Delle Venezie", "climate": null},
       {"key": "it_trevenezie", "ko": "트레베네치에", "en": "Trevenezie", "climate": null},
-      {"key": "it_grappa_veneta", "ko": "그라파 베네타", "en": "Grappa Veneta", "aliases": ["Grappa del Veneto"], "climate": null}
+      {"key": "it_grappa_veneta", "ko": "그라파 베네타", "en": "Grappa Veneta", "aliases": ["Grappa del Veneto"], "climate": null},
+      {"key": "it_garda", "ko": "가르다", "en": "Garda", "climate": null},
+      {"key": "it_venezia", "ko": "베네치아", "en": "Venezia", "climate": null},
+      {"key": "it_breganze", "ko": "브레간체", "en": "Breganze", "climate": null},
+      {"key": "it_montello_e_colli_asolani", "ko": "몬텔로 에 콜리 아졸라니", "en": "Montello e Colli Asolani", "climate": null},
+      {"key": "it_marca_trevigiana", "ko": "마르카 트레비자나", "en": "Marca Trevigiana", "climate": null},
+      {"key": "it_piave", "ko": "피아베", "en": "Piave", "climate": null},
+      {"key": "it_gambellara", "ko": "감벨라라", "en": "Gambellara", "climate": null}
      ]
     },
-    {"key": "it_grappa", "ko": "그라파", "en": "Grappa", "climate": null}
+    {"key": "it_grappa", "ko": "그라파", "en": "Grappa", "climate": null},
+    {"key": "it_lison_pramaggiore", "ko": "리손 프라마조레", "en": "Lison Pramaggiore", "climate": null}
    ]
   },
   {"key": "jo", "ko": "요르단", "en": "Jordan", "summary": "중동에서 진한 과일 풍미의 와인을 생산하는 산지예요."},
@@ -18048,13 +18410,26 @@
    "summary": "고대 페니키아 때부터 포도를 길러온 산지로 베카 밸리가 중심이에요. 해발 1,000m 고원에서 카베르네와 생소로 빚어 스파이시하고 깊은 레드가 나와요",
    "places": [
     {
-     "key": "lb_bekaa_valley", "ko": "베카 밸리", "en": "Bekaa Valley", "aliases": ["Bekaa", "Beqaa Valley", "Beqaa"],
+     "key": "lb_bekaa_valley", "ko": "베카 밸리", "en": "Bekaa Valley",
+     "aliases": ["Bekaa", "Beqaa Valley", "Beqaa", "Vallée de la Bekaa"],
      "summary": "레바논 산맥 사이 해발 1,000m 안팎의 비옥한 고원 분지 산지예요. 맑은 지중해 햇볕과 서늘한 밤공기 속에서 장기 숙성되는 레드 블렌드를 빚어요",
      "climate": "warm"
-    }
+    },
+    {"key": "lb_mount_lebanon", "ko": "마운트 레바논", "en": "Mount Lebanon", "climate": null},
+    {"key": "lb_jezzine", "ko": "제진", "en": "Jezzine", "climate": null}
    ]
   },
-  {"key": "ma", "ko": "모로코", "en": "Morocco", "aliases": ["Maroc"], "summary": "북아프리카 아틀라스산맥 자락에서 프랑스 영향을 받아 와인을 빚는 곳으로, 과일 맛 진한 레드와 옅은 분홍빛이 감도는 드라이 로제(뱅 그리)가 나와요."},
+  {
+   "key": "ma", "ko": "모로코", "en": "Morocco", "aliases": ["Maroc"],
+   "summary": "북아프리카 아틀라스산맥 자락에서 프랑스 영향을 받아 와인을 빚는 곳으로, 과일 맛 진한 레드와 옅은 분홍빛이 감도는 드라이 로제(뱅 그리)가 나와요.",
+   "places": [
+    {"key": "ma_beni_m_tir", "ko": "베니 음티르", "en": "Beni M'tir", "climate": null},
+    {"key": "ma_el_jadida", "ko": "엘자디다", "en": "El-Jadida", "climate": null},
+    {"key": "ma_les_coteaux_de_l_atlas", "ko": "레 꼬또 드 라틀라스", "en": "Coteaux de l'Atlas", "climate": null},
+    {"key": "ma_meknes", "ko": "메크네스", "en": "Meknès/Fès Region", "climate": null},
+    {"key": "ma_zenata", "ko": "제나타", "en": "Zenatta", "climate": null}
+   ]
+  },
   {
    "key": "md", "ko": "몰도바", "en": "Moldova",
    "summary": "루마니아와 우크라이나 사이 몰도바는 포도밭이 아주 많은 와인 나라로, 레드·화이트·스파클링을 고루 만들어요. 페테아스카 알바 같은 토착 품종과 메를로, 까베르네 소비뇽이 함께 쓰여요",
@@ -18077,7 +18452,10 @@
     {
      "key": "md_valul_lui_traian", "ko": "발룰 루이 트라이안", "en": "Valul lui Traian",
      "summary": "몰도바 남서부 프루트강 동쪽의 따뜻한 구릉 지리적 표시(PGI) 산지예요. 기름진 검은 흙과 높은 기온 덕에 적포도가 재배 면적의 60%를 차지하는 레드 중심 산지예요.",
-     "climate": "warm"
+     "climate": "warm",
+     "places": [
+      {"key": "md_etulia", "ko": "에툴리아", "en": "Etulia", "climate": null}
+     ]
     },
     {"key": "md_divin", "ko": "디빈", "en": "Divin", "climate": null}
    ]
@@ -18184,7 +18562,8 @@
         {"key": "nz_awatere_valley", "ko": "아와테레 밸리", "en": "Awatere Valley", "climate": null},
         {"key": "nz_waihopai_valley", "ko": "와이호파이 밸리", "en": "Waihopai Valley", "climate": null},
         {"key": "nz_wairau_valley", "ko": "와이라우 밸리", "en": "Wairau Valley", "climate": null},
-        {"key": "nz_southern_valleys", "ko": "서던 밸리스", "en": "Southern Valleys", "climate": null}
+        {"key": "nz_southern_valleys", "ko": "서던 밸리스", "en": "Southern Valleys", "climate": null},
+        {"key": "nz_blenheim", "ko": "블레넘", "en": "Blenheim", "climate": null}
        ]
       },
       {"key": "nz_nelson", "ko": "넬슨", "en": "Nelson", "summary": "남섬 북서쪽 끝 햇살이 가장 풍부한 산지예요. 말보로보다 과일 맛이 한결 온화하고 질감이 부드러운 샤르도네와 피노 누아가 나와요", "climate": "cool"},
@@ -18248,7 +18627,7 @@
     },
     {
      "key": "pt_peninsula_de_setubal", "ko": "페닌슐라 데 세투발", "en": "Peninsula de Setubal",
-     "aliases": ["Península de Setúbal", "페닌술라 데 세투발", "Terras do Sado"],
+     "aliases": ["Península de Setúbal", "페닌술라 데 세투발", "Terras do Sado", "Setúbal Peninsula"],
      "summary": "포르투갈 리스본 남쪽 타구스강 건너편의 모래·석회암 반도 산지예요. 카스텔랑 레드와 함께, 발효 중 도수 높은 술을 더해 오렌지 껍질 향과 달콤함을 살린 스위트 와인 모스카텔 드 세투발을 빚어요.",
      "climate": "moderate",
      "places": [
@@ -18360,7 +18739,7 @@
     {
      "key": "pt_terras_de_cister", "ko": "테라스 데 시스테르", "en": "Terras de Cister", "climate": null,
      "places": [
-      {"key": "pt_tavora_varosa", "ko": "타보라 바로자", "en": "Távora-Varosa", "climate": null}
+      {"key": "pt_tavora_varosa", "ko": "타보라 바로자", "en": "Távora-Varosa", "climate": null, "aliases": ["Távora é Varosa"]}
      ]
     },
     {
@@ -18378,7 +18757,8 @@
       {"key": "pt_madeirense", "ko": "마데이렌세", "en": "Madeirense", "climate": null},
       {"key": "pt_madeira", "ko": "마데이라", "en": "Madeira", "summary": "대서양의 아열대 화산섬 산지예요. 와인에 브랜디를 섞은 뒤 따뜻하게 데우며 공기와 닿게 숙성해 구운 견과, 캐러멜 향과 날카로운 산미를 지녀요.", "climate": "moderate"}
      ]
-    }
+    },
+    {"key": "pt_beiras", "ko": "베이라스", "en": "Beiras", "climate": null}
    ]
   },
   {
@@ -18395,7 +18775,8 @@
      "summary": "루마니아 남부 다뉴브 평원 쪽의 산지로, 따뜻하고 해가 많아 과일 맛이 진하고 부드러운 메를로와 페테아스카 네아그라 레드를 주로 생산해요.",
      "climate": "moderate",
      "places": [
-      {"key": "ro_oprisor", "ko": "오프리소르", "en": "Oprisor", "summary": "루마니아 남서쪽 올테니아 안, 다뉴브 강 가까이 있는 작은 언덕 산지로 주로 메를로 레드와 샤르도네 화이트가 나와요", "climate": "moderate"}
+      {"key": "ro_oprisor", "ko": "오프리소르", "en": "Oprisor", "summary": "루마니아 남서쪽 올테니아 안, 다뉴브 강 가까이 있는 작은 언덕 산지로 주로 메를로 레드와 샤르도네 화이트가 나와요", "climate": "moderate"},
+      {"key": "ro_mehedinti", "ko": "메헤딘치", "en": "Mehedinți", "climate": null}
      ]
     },
     {
@@ -18438,9 +18819,21 @@
      "summary": "루마니아 남부 카르파티아 산맥 남쪽 기슭을 따라 펼쳐진 구릉 지대예요. 따뜻한 대륙성 기후 아래 레드와 화이트 와인을 두루 생산해요",
      "climate": "warm"
     },
-    {"key": "ro_dealurile_moldovei", "ko": "데알루릴레 몰도베이", "en": "Dealurile Moldovei", "climate": null},
-    {"key": "ro_colinele_dobrogei", "ko": "콜리넬레 도브로제이", "en": "Colinele Dobrogei", "climate": null},
-    {"key": "ro_viile_timisului", "ko": "비일레 티미슐루이", "en": "Viile Timișului", "climate": null}
+    {
+     "key": "ro_dealurile_moldovei", "ko": "데알루릴레 몰도베이", "en": "Dealurile Moldovei", "climate": null,
+     "places": [
+      {"key": "ro_vrancea", "ko": "브란체아", "en": "Vrancea", "climate": null}
+     ]
+    },
+    {
+     "key": "ro_colinele_dobrogei", "ko": "콜리넬레 도브로제이", "en": "Colinele Dobrogei", "climate": null,
+     "places": [
+      {"key": "ro_sarica_niculitel", "ko": "사리카 니쿨리첼", "en": "Sarica-Niculițel", "climate": null}
+     ]
+    },
+    {"key": "ro_viile_timisului", "ko": "비일레 티미슐루이", "en": "Viile Timișului", "climate": null},
+    {"key": "ro_dealurile_olteniei", "ko": "데알루릴레 올테니에이", "en": "Dealurile Olteniei", "climate": null},
+    {"key": "ro_transylvania", "ko": "트란실바니아", "en": "Transylvania", "climate": null}
    ]
   },
   {
@@ -18451,7 +18844,12 @@
      "key": "rs_fruska_gora", "ko": "프루슈카 고라", "en": "Fruška Gora", "aliases": ["Fruska Gora"],
      "summary": "다뉴브강 남쪽 완만한 언덕에 펼쳐진 세르비아의 유서 깊은 와인 산지로, 짭조름한 돌 내음이 살아 있는 화이트와 내추럴 와인이 돋보여요.",
      "climate": "moderate"
-    }
+    },
+    {"key": "rs_srem", "ko": "스렘", "en": "Srem", "climate": null},
+    {"key": "rs_subotica_horgos", "ko": "수보티차 호르고시", "en": "Subotica-Horgoš", "climate": null},
+    {"key": "rs_sumadija_great_morava", "ko": "슈마디야 벨리카 모라바", "en": "Šumadija-Great Morava", "climate": null},
+    {"key": "rs_toplica", "ko": "토플리차", "en": "Toplica", "climate": null},
+    {"key": "rs_tri_morave", "ko": "트리 모라베", "en": "Three Moravas", "climate": null}
    ]
   },
   {
@@ -18462,7 +18860,12 @@
      "key": "ru_krasnodar", "ko": "크라스노다르", "en": "Krasnodar Krai",
      "aliases": ["Krasnodar", "쿠반", "Kuban", "Краснодарский край", "Кубань"],
      "summary": "흑해와 아조프해 사이 러시아 남쪽 끝의 와인 산지예요. 타만 반도와 아브라우-듀르소 주변에서 스파클링과 화이트 와인을 많이 만들어요",
-     "climate": "warm"
+     "climate": "warm",
+     "places": [
+      {"key": "ru_krymsk", "ko": "크림스크", "en": "Krymsk", "climate": null},
+      {"key": "ru_taman_peninsula", "ko": "타만 반도", "en": "Taman Peninsula", "climate": null},
+      {"key": "ru_gelendzhik", "ko": "겔렌지크", "en": "Gelendzhik", "climate": null}
+     ]
     }
    ]
   },
@@ -18476,7 +18879,8 @@
      "climate": "moderate",
      "places": [
       {
-       "key": "si_stajerska_slovenija", "ko": "슈타예르스카 슬로베니아", "en": "Stajerska Slovenija", "aliases": ["Štajerska Slovenija", "슈타예르스카 슬로베니야", "Styria"],
+       "key": "si_stajerska_slovenija", "ko": "슈타예르스카 슬로베니아", "en": "Stajerska Slovenija",
+       "aliases": ["Štajerska Slovenija", "슈타예르스카 슬로베니야", "Styria", "Štajerska"],
        "summary": "오스트리아 슈타이어마르크와 맞닿은 언덕 산지로 꽃 향 화사하고 산미가 살아있는 드라이 화이트를 빚어요",
        "climate": "moderate"
       },
@@ -18544,7 +18948,13 @@
     {"key": "sk_vychodoslovenska", "ko": "비호도슬로벤스카", "en": "Východoslovenská", "aliases": ["East Slovak"], "climate": null}
    ]
   },
-  {"key": "th", "ko": "태국", "en": "Thailand", "summary": "동남아시아 태국은 쌀로 만든 술과 라거 맥주로 알려진 나라예요. 덥고 습한 날씨에 맞게 시원하고 가벼운 라거를 많이 마셔요"},
+  {
+   "key": "th", "ko": "태국", "en": "Thailand",
+   "summary": "동남아시아 태국은 쌀로 만든 술과 라거 맥주로 알려진 나라예요. 덥고 습한 날씨에 맞게 시원하고 가벼운 라거를 많이 마셔요",
+   "places": [
+    {"key": "th_chao_phraya_delta", "ko": "짜오프라야 델타", "en": "Chao Praya Delta", "climate": null}
+   ]
+  },
   {
    "key": "tr", "ko": "튀르키예", "en": "Türkiye", "aliases": ["Turkey", "터키"], "summary": "지중해와 흑해를 품은 고대 와인 발상지 중 하나로, 레드와 화이트 와인을 생산해요.",
    "places": [
@@ -18556,13 +18966,21 @@
     {
      "key": "tr_thrace_marmara", "ko": "트라키아 마르마라", "en": "Thrace & Marmara",
      "summary": "튀르키예 북서부 트라키아와 마르마라해 연안 구릉 지대예요. 와인 생산자가 많이 모여 있고 보르도 품종과 토착 품종 파파스카라시로 빚은 와인이 대표적이에요.",
-     "climate": "moderate"
+     "climate": "moderate", "aliases": ["Thrace"]
     },
     {
      "key": "tr_aegean", "ko": "에게해 지역", "en": "Aegean", "aliases": ["Ege"],
      "summary": "튀르키예 서부 에게해 연안과 이즈미르·우를라 일대를 아우르는 최대 와인 생산 지대예요. 온화한 지중해성 기후 아래 국제 품종과 토착 품종 와인을 폭넓게 생산해요",
-     "climate": "hot"
-    }
+     "climate": "hot",
+     "places": [
+      {"key": "tr_denizli", "ko": "데니즐리", "en": "Denizli", "climate": null}
+     ]
+    },
+    {"key": "tr_nevsehir", "ko": "네브셰히르", "en": "Nevşehir", "climate": null, "aliases": ["Nevşehir Province"]},
+    {"key": "tr_eastern_anatolia", "ko": "동부 아나톨리아", "en": "Eastern Anatolia", "climate": null},
+    {"key": "tr_ankara", "ko": "앙카라", "en": "Ankara", "climate": null},
+    {"key": "tr_central_anatolia", "ko": "중앙 아나톨리아", "en": "Central Anatolia", "climate": null},
+    {"key": "tr_diyarbakir", "ko": "디야르바크르", "en": "Diyarbakır", "climate": null}
    ]
   },
   {
@@ -18570,7 +18988,7 @@
    "summary": "흑해 북쪽 우크라이나는 오데사 주변 흑해 연안을 중심으로 와인을 만들어요. 특히 스파클링 와인을 오래 만들어 왔고 샤르도네·리슬링 같은 화이트 품종이 많이 쓰여요",
    "places": [
     {
-     "key": "ua_odesa", "ko": "오데사", "en": "Odesa", "aliases": ["Odessa"],
+     "key": "ua_odesa", "ko": "오데사", "en": "Odesa", "aliases": ["Odessa", "Одеса"],
      "summary": "우크라이나 남쪽 흑해 연안의 오데사는 우크라이나 와인이 가장 많이 나오는 지역이에요. 바다 가까이에서 샤르도네·리슬링·피노 블랑으로 화이트와 스파클링을 주로 만들어요",
      "climate": "moderate"
     },
@@ -18579,7 +18997,8 @@
     {"key": "ua_yalpuh", "ko": "얄푸흐", "en": "Yalpuh", "aliases": ["Ялпуг"], "climate": null},
     {"key": "ua_ashmanivka", "ko": "아슈마니브카", "en": "Ashmanivka", "aliases": ["Ашманівка"], "climate": null},
     {"key": "ua_prydunaiska_bessarabia", "ko": "프리두나이스카 베사라비아", "en": "Prydunaiska Bessarabia", "aliases": ["Придунайська Бессарабія"], "climate": null},
-    {"key": "ua_bessarabia", "ko": "베사라비아", "en": "Bessarabia", "aliases": ["Бессарабія"], "climate": null}
+    {"key": "ua_bessarabia", "ko": "베사라비아", "en": "Bessarabia", "aliases": ["Бессарабія"], "climate": null},
+    {"key": "ua_mykolaiv", "ko": "미콜라이우", "en": "Mykolaiv", "climate": null}
    ]
   },
   {
@@ -19228,7 +19647,8 @@
          "climate": "cool"
         },
         {
-         "key": "us_yamhill_carlton", "ko": "얌힐-칼튼", "en": "Yamhill-Carlton", "aliases": ["Yamhill Carlton", "얌힐 칼튼"],
+         "key": "us_yamhill_carlton", "ko": "얌힐-칼튼", "en": "Yamhill-Carlton",
+         "aliases": ["Yamhill Carlton", "얌힐 칼튼", "Yamhill-Carlton District"],
          "summary": "오래된 해저 퇴적토로 이루어진 말발굽 모양의 산지예요. 산미는 부드럽고 블랙베리와 자두, 흙내음, 담뱃잎 향이 도는 묵직한 피노 누아가 나와요",
          "climate": "cool"
         },
@@ -19569,7 +19989,12 @@
       {"key": "uy_garzon", "ko": "가르손", "en": "Garzón", "climate": null}
      ]
     },
-    {"key": "uy_canelones", "ko": "카넬로네스", "en": "Canelones", "climate": null},
+    {
+     "key": "uy_canelones", "ko": "카넬로네스", "en": "Canelones", "climate": null,
+     "places": [
+      {"key": "uy_atlantida", "ko": "아틀란티다", "en": "Atlántida", "climate": null, "aliases": ["Atlàntida"]}
+     ]
+    },
     {"key": "uy_montevideo", "ko": "몬테비데오", "en": "Montevideo", "climate": null},
     {"key": "uy_san_jose", "ko": "산 호세", "en": "San José", "climate": null},
     {
@@ -19578,7 +20003,12 @@
       {"key": "uy_carmelo", "ko": "카르멜로", "en": "Carmelo", "climate": null}
      ]
     },
-    {"key": "uy_rivera", "ko": "리베라", "en": "Rivera", "climate": null},
+    {
+     "key": "uy_rivera", "ko": "리베라", "en": "Rivera", "climate": null,
+     "places": [
+      {"key": "uy_cerro_chapeu", "ko": "세로 차페우", "en": "Cerro Chapeu", "climate": null}
+     ]
+    },
     {"key": "uy_salto", "ko": "살토", "en": "Salto", "climate": null},
     {"key": "uy_paysandu", "ko": "파이산두", "en": "Paysandú", "climate": null}
    ]
@@ -19627,7 +20057,10 @@
           {
            "key": "za_wellington", "ko": "웰링턴", "en": "Wellington",
            "summary": "산맥으로 둘러싸인 따뜻한 내륙 분지 산지예요. 화강암과 점토질 토양에서 과즙 맛이 도톰한 시라·그르나슈 등 론 품종 레드와 포도 묘목을 생산해요",
-           "climate": "warm"
+           "climate": "warm",
+           "places": [
+            {"key": "za_limietberg", "ko": "리미트베르흐", "en": "Limietberg", "climate": null}
+           ]
           },
           {"key": "za_simonsberg_paarl", "ko": "시몬스버그 팔", "en": "Simonsberg-Paarl", "climate": null},
           {"key": "za_voor_paardeberg", "ko": "보르 파르데버그", "en": "Voor Paardeberg", "climate": null}
@@ -19761,7 +20194,8 @@
         {"key": "za_citrusdal_valley", "ko": "시트러스달 밸리", "en": "Citrusdal Valley", "climate": null}
        ]
       }
-     ]
+     ],
+     "aliases": ["WO Western Cape"]
     },
     {
      "key": "za_northern_cape", "ko": "노던 케이프", "en": "Northern Cape", "climate": null,
@@ -19784,7 +20218,43 @@
      "key": "se_vastra_gotaland", "ko": "베스트라예탈란드", "en": "Västra Götaland",
      "summary": "스웨덴 서해안 스카게라크 해협과 베네른 호수 사이에 걸친 서늘한 산지예요. 스웨덴에서 가장 널리 심는 솔라리스와 론도 등의 품종으로 산미가 높은 와인을 빚어요",
      "climate": "cool"
-    }
+    },
+    {"key": "se_skane", "ko": "스코네", "en": "Skåne", "climate": null}
+   ]
+  },
+  {
+   "key": "mx", "ko": "멕시코", "en": "Mexico", "aliases": ["México"],
+   "places": [
+    {"key": "mx_valle_de_guadalupe", "ko": "발레 데 과달루페", "en": "Valle de Guadalupe", "climate": null},
+    {"key": "mx_valle_de_parras", "ko": "바예 데 파라스", "en": "Valle de Parras", "climate": null},
+    {"key": "mx_baja_california", "ko": "바하칼리포르니아", "en": "Baja California", "climate": null},
+    {"key": "mx_ensenada", "ko": "엔세나다", "en": "Ensenada", "climate": null},
+    {"key": "mx_aguascalientes", "ko": "아과스칼리엔테스", "en": "Aguascalientes", "climate": null}
+   ]
+  },
+  {
+   "key": "nl", "ko": "네덜란드", "en": "Netherlands", "aliases": ["Nederland", "Holland"],
+   "places": [
+    {"key": "nl_limburg", "ko": "림뷔르흐", "en": "Limburg", "climate": null},
+    {"key": "nl_zeeland", "ko": "제일란트", "en": "Zeeland", "climate": null}
+   ]
+  },
+  {
+   "key": "bo", "ko": "볼리비아", "en": "Bolivia",
+   "places": [
+    {"key": "bo_tarija", "ko": "타리하", "en": "Tarija", "climate": null}
+   ]
+  },
+  {
+   "key": "ps", "ko": "팔레스타인", "en": "Palestine",
+   "places": [
+    {"key": "ps_bethlehem", "ko": "베들레헴", "en": "Bethlehem", "climate": null}
+   ]
+  },
+  {
+   "key": "mk", "ko": "북마케도니아", "en": "North Macedonia",
+   "places": [
+    {"key": "mk_vardar_river_valley", "ko": "바르다르 리버 밸리", "en": "Vardar River Valley", "climate": null}
    ]
   }
  ],
