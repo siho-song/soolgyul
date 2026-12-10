@@ -64,12 +64,7 @@ extension _AppFlowPages on _AppFlowState {
       startingRecord: _startingRecord,
       // Reading photos is on-device; the web has no reader. The list a
       // photo makes is kept on the account.
-      onScanCamera: switch ((_gateways.catalogSearch, _fitJudgments)) {
-        (final catalog?, final log?) when !kIsWeb => () => unawaited(
-          _openScanCamera(catalog, log),
-        ),
-        _ => null,
-      },
+      onScanCamera: _scanCamera,
       onFindInPhoto: switch ((_gateways.catalogSearch, _fitJudgments)) {
         (final catalog?, final log?) when !kIsWeb => () => unawaited(
           _openPhotoDrinks(catalog, log, PhotoList.cart),
@@ -93,18 +88,14 @@ extension _AppFlowPages on _AppFlowState {
       suggestions: SuggestedDrinksFor.member(_account.gender),
       revision: _recordsRevision,
       onSelect: _openTasteFitDetail,
-      onTakePhoto: switch ((_gateways.catalogSearch, _fitJudgments)) {
-        (final catalog?, final log?) when !kIsWeb => () => unawaited(
-          _openScanCamera(catalog, log),
-        ),
-        _ => null,
-      },
+      onTakePhoto: _scanCamera,
     ),
     AppRoute.fitJudgments => switch (_fitJudgments) {
       final log? => FitJudgmentsScreen(
         log: log,
         editing: _judgmentsEditing,
         onOpen: _openFitJudgment,
+        onScan: _scanCamera,
       ),
       null => const SizedBox.shrink(),
     },
@@ -136,6 +127,11 @@ extension _AppFlowPages on _AppFlowState {
     ),
     AppRoute.historySearch => HistorySearchScreen(
       onOpenCard: (resultId) => unawaited(_tasteCard.open(resultId)),
+      // A record starts over home, where 기록하기 is.
+      onStartRecord: () {
+        router.replaceRoot(AppRoute.home);
+        unawaited(_startRecord());
+      },
     ),
     // Explore
     AppRoute.explore => ExploreScreen(
@@ -643,6 +639,22 @@ extension _AppFlowPages on _AppFlowState {
   /// this flow builds under itself, so its own context has none above it.
   BuildContext get _overPages => router.navigatorKey.currentContext ?? context;
 
+  /// Opens the label camera; `null` where there is none: reading photos
+  /// is on-device, the web has no reader, and the list a photo makes is
+  /// kept on the account.
+  VoidCallback? get _scanCamera =>
+      switch ((_gateways.catalogSearch, _fitJudgments)) {
+        (final catalog?, final log?) when !kIsWeb => () => unawaited(
+          _openScanCamera(catalog, log),
+        ),
+        _ => null,
+      };
+
+  /// 내게 맞는 술 찾기's name search, unless it is the page already under.
+  void _openFitSearch() {
+    if (_route != AppRoute.tasteFitSearch) router.push(AppRoute.tasteFitSearch);
+  }
+
   /// The camera for a bottle's label or a menu, over home.
   Future<void> _openScanCamera(
     CatalogSearchGateway catalog,
@@ -691,6 +703,8 @@ extension _AppFlowPages on _AppFlowState {
       judgment: judgment,
       log: _fitJudgments!,
       onSelect: _openTasteFitDetail,
+      onRetake: _scanCamera,
+      onSearch: _openFitSearch,
     ),
   );
 

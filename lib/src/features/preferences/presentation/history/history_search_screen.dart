@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/format/dates.dart';
 import '../../../../design/app_layout.dart';
 import '../../../../design/app_tokens.dart';
+import '../../../../widgets/app_section_action.dart';
 import '../../../../widgets/app_state_view.dart';
 import '../../../../widgets/app_text_field.dart';
 import '../../../catalog/data/catalog_drink.dart';
@@ -11,14 +12,24 @@ import '../../../recording/presentation/widgets/drink_search_results.dart';
 import '../../data/preference_history_content.dart';
 import '../../data/preference_history_providers.dart';
 
+const String historySearchStartRecordLabel = '첫 한 잔 기록하기';
+
 /// 기록 검색: every record of the account, newest first, narrowed to the
 /// ones whose drink's name holds what is typed. A row opens the record's
-/// card, and this page stays under it with what was typed.
+/// card, and this page stays under it with what was typed. An account with
+/// no record yet is offered its first ([onStartRecord]).
 class HistorySearchScreen extends ConsumerStatefulWidget {
-  const HistorySearchScreen({required this.onOpenCard, super.key});
+  const HistorySearchScreen({
+    required this.onOpenCard,
+    this.onStartRecord,
+    super.key,
+  });
 
   /// Opens the saved card with this result id.
   final ValueChanged<String> onOpenCard;
+
+  /// Starts a record, as 기록하기 on the home does.
+  final VoidCallback? onStartRecord;
 
   @override
   ConsumerState<HistorySearchScreen> createState() =>
@@ -80,7 +91,20 @@ class _HistorySearchScreenState extends ConsumerState<HistorySearchScreen> {
             );
     }
     if (records.isEmpty) {
-      return const Center(child: AppEmptyView(message: '아직 남긴 기록이 없어요.'));
+      return Center(
+        child: AppEmptyView(
+          message: '아직 남긴 기록이 없어요.',
+          action: switch (widget.onStartRecord) {
+            final start? => AppSectionAction(
+              key: const ValueKey<String>('history-search-start-record'),
+              label: historySearchStartRecordLabel,
+              large: true,
+              onPressed: start,
+            ),
+            null => null,
+          },
+        ),
+      );
     }
     final typed = _plain(_controller.text);
     final matches = <DrinkSelection>[
