@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
@@ -85,12 +86,17 @@ void main() {
       'has_more': true,
     };
 
-    final results = await gateway.search(' 스파클링 ', offset: 40);
+    final results = await gateway.search(
+      ' 스파클링 ',
+      offset: 40,
+      kind: DrinkType.wine,
+    );
 
     expect(server.calls, [
       _call('soolgyul_search_catalog', <String, Object?>{
         'p_query': '스파클링',
         'p_offset': 40,
+        'p_kind': 'wine',
       }),
     ]);
     expect(results.note, '입력하신 이름과 비슷한 술이에요.');
@@ -118,13 +124,17 @@ void main() {
   test('the 자주 찾는 술 are the server choice', () async {
     server.answer = (_) => <Object?>[_drink('id-1', '화요 25')];
 
-    final drinks = await gateway.suggestedDrinks(forEveryone: true);
+    final drinks = await gateway.suggestedDrinks(
+      forEveryone: true,
+      kind: DrinkType.koreanTraditional,
+    );
 
     expect(drinks.single.displayName, '화요 25');
     expect(
       server.calls.single,
       _call('soolgyul_get_suggested_drinks', <String, Object?>{
         'p_for_everyone': true,
+        'p_kind': 'korean_traditional',
       }),
     );
   });

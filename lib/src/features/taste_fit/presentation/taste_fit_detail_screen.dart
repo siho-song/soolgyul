@@ -29,6 +29,7 @@ class TasteFitDetailScreen extends StatefulWidget {
     this.gateway,
     this.onJudged,
     this.revision = 0,
+    this.saveButton,
     super.key,
   });
 
@@ -42,6 +43,9 @@ class TasteFitDetailScreen extends StatefulWidget {
   /// Changes when a record was saved. The verdict is drawn from the
   /// reader's cards, so the page asks for it again.
   final int revision;
+
+  /// The member's save button, right under the verdict; none for a guest.
+  final Widget? saveButton;
 
   @override
   State<TasteFitDetailScreen> createState() => _TasteFitDetailScreenState();
@@ -150,6 +154,7 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
       ?drink.styleLabel,
     ].join(' · ');
     final gauges = verdict?.gauges ?? const <TasteFitGauge>[];
+    final saveButton = widget.saveButton;
     return AppPageScrollView(
       topPadding: AppSpacing.md,
       bottomPadding: AppSpacing.xxxl,
@@ -199,6 +204,11 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
             // A verdict already shown stays while it is asked for again.
             if (_verdictPart(verdict, noCardsNote)
                 case final part?) ...<Widget>[const AppSectionRule(), part],
+            // Where the reader lands after the verdict's sentence.
+            if (saveButton != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.xl),
+              saveButton,
+            ],
             // The bottle's levels on its kind's gauges, as the server
             // worded them.
             if (gauges.isNotEmpty) ...<Widget>[

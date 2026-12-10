@@ -1,3 +1,4 @@
+import '../../../core/catalog/drink_type.dart';
 import '../../../core/contract/api.g.dart';
 import '../../catalog/data/catalog_drink.dart';
 import 'taste_fit_gateway.dart';
@@ -18,27 +19,30 @@ class ContractTasteFitGateway implements TasteFitGateway {
   );
 
   @override
-  Future<FitSearchPage> search(String query, {int offset = 0}) => _asked(
-    () async {
-      final page = await _api.searchDrinksWithFit(
-        query: query.length > SoolgyulApi.searchDrinksWithFitQueryMaxLength
-            ? query.substring(0, SoolgyulApi.searchDrinksWithFitQueryMaxLength)
-            : query,
-        offset: offset < 0 ? 0 : offset,
-      );
-      return FitSearchPage(
-        rows: _rows(page.rows),
-        hasCards: page.hasCards,
-        noCardsNote: page.noCardsNote,
-        note: page.note,
-        hasMore: page.hasMore,
-      );
-    },
-  );
+  Future<FitSearchPage> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) => _asked(() async {
+    final page = await _api.searchDrinksWithFit(
+      query: query.length > SoolgyulApi.searchDrinksWithFitQueryMaxLength
+          ? query.substring(0, SoolgyulApi.searchDrinksWithFitQueryMaxLength)
+          : query,
+      offset: offset < 0 ? 0 : offset,
+      kind: kind?.key,
+    );
+    return FitSearchPage(
+      rows: _rows(page.rows),
+      hasCards: page.hasCards,
+      noCardsNote: page.noCardsNote,
+      note: page.note,
+      hasMore: page.hasMore,
+    );
+  });
 
   @override
-  Future<FitRowsView> suggested() => _asked(() async {
-    final answer = await _api.getSuggestedDrinksWithFit();
+  Future<FitRowsView> suggested({DrinkType? kind}) => _asked(() async {
+    final answer = await _api.getSuggestedDrinksWithFit(kind: kind?.key);
     return FitRowsView(
       rows: _rows(answer.rows),
       hasCards: answer.hasCards,

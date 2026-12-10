@@ -4281,19 +4281,23 @@ class SoolgyulApi {
   Future<CatalogSearchAnswer> searchCatalog({
     required String query,
     int? offset,
+    String? kind,
   }) async {
     final answer = await _call(
       const ApiRoute.rpc('soolgyul_search_catalog', 'POST'),
-      <String, Object?>{'p_query': query, 'p_offset': offset},
+      <String, Object?>{'p_query': query, 'p_offset': offset, 'p_kind': kind},
     );
     return CatalogSearchAnswer.fromJson(answer as Map<String, Object?>);
   }
 
   /// The 자주 찾는 술 listed under a search field before anything is typed, chosen for the caller.
-  Future<List<Drink>> getSuggestedDrinks({bool? forEveryone}) async {
+  Future<List<Drink>> getSuggestedDrinks({
+    bool? forEveryone,
+    String? kind,
+  }) async {
     final answer = await _call(
       const ApiRoute.rpc('soolgyul_get_suggested_drinks', 'POST'),
-      <String, Object?>{'p_for_everyone': forEveryone},
+      <String, Object?>{'p_for_everyone': forEveryone, 'p_kind': kind},
     );
     return [
       for (final item in answer as List<Object?>)
@@ -4314,19 +4318,20 @@ class SoolgyulApi {
   Future<FitSearchAnswer> searchDrinksWithFit({
     required String query,
     int? offset,
+    String? kind,
   }) async {
     final answer = await _call(
       const ApiRoute.function('taste-fit/search', 'POST'),
-      <String, Object?>{'query': query, 'offset': offset},
+      <String, Object?>{'query': query, 'offset': offset, 'kind': kind},
     );
     return FitSearchAnswer.fromJson(answer as Map<String, Object?>);
   }
 
   /// The 자주 찾는 술 the member is shown before anything is typed, each with how it fits their cards.
-  Future<FitRows> getSuggestedDrinksWithFit() async {
+  Future<FitRows> getSuggestedDrinksWithFit({String? kind}) async {
     final answer = await _call(
       const ApiRoute.function('taste-fit/suggested', 'POST'),
-      <String, Object?>{},
+      <String, Object?>{'kind': kind},
     );
     return FitRows.fromJson(answer as Map<String, Object?>);
   }

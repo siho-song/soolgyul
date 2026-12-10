@@ -18,7 +18,10 @@ import type {
 } from "../contract/api.g.ts";
 import type { FitJudge } from "./service.ts";
 
-/** The 주종 a saved list may be kept to: catalog category keys. */
+/**
+ * The 주종 a list may be kept to: catalog category keys, the keys a
+ * member's 관심 주종 are.
+ */
 export const DRINK_KINDS = ["wine", "whisky", "sake", "korean_traditional"];
 
 export type SearchPage = {
@@ -28,8 +31,10 @@ export type SearchPage = {
 };
 
 export interface FitRowsCatalog {
-  search(query: string, offset: number): Promise<SearchPage>;
-  suggested(userId: string): Promise<Drink[]>;
+  /** A page of [query]'s drinks, of the 주종 [kind] or all. */
+  search(query: string, offset: number, kind: string | null): Promise<SearchPage>;
+  /** The 자주 찾는 술 of [userId], of the 주종 [kind] or of all. */
+  suggested(userId: string, kind: string | null): Promise<Drink[]>;
   saved(
     userId: string,
     offset: number,
@@ -48,18 +53,25 @@ export class SupabaseFitRowsCatalog implements FitRowsCatalog {
     this.rest = serviceRest(supabaseUrl, serviceRoleKey, fetchImpl);
   }
 
-  search(query: string, offset: number): Promise<SearchPage> {
+  // No 주종 is sent as no argument, so a database without the argument
+  // still answers.
+  search(
+    query: string,
+    offset: number,
+    kind: string | null,
+  ): Promise<SearchPage> {
     return callRpc<SearchPage>(this.rest, "soolgyul_search_catalog", {
       p_query: query,
       p_offset: offset,
+      ...(kind === null ? {} : { p_kind: kind }),
     });
   }
 
-  async suggested(userId: string): Promise<Drink[]> {
+  async suggested(userId: string, kind: string | null): Promise<Drink[]> {
     const drinks = await callRpc<Drink[] | null>(
       this.rest,
       "soolgyul_get_suggested_drinks_for",
-      { p_user_id: userId },
+      { p_user_id: userId, ...(kind === null ? {} : { p_kind: kind }) },
     );
     return drinks ?? [];
   }
@@ -101,12 +113,13 @@ export async function searchWithFit(
   judge: FitJudge,
   query: string,
   offset: number,
+  kind: string | null = null,
 ): Promise<FitSearchAnswer> {
   const words = query.trim();
   if (words === "") {
     return { ...(await fitRowsOf(judge, [])), note: null, has_more: false };
   }
-  const page = await catalog.search(words, offset);
+  const page = await catalog.search(words, offset, kind);
   return {
     ...(await fitRowsOf(judge, page.drinks)),
     note: page.note,
@@ -118,8 +131,9 @@ export async function suggestedWithFit(
   catalog: FitRowsCatalog,
   judge: FitJudge,
   userId: string,
+  kind: string | null = null,
 ): Promise<FitRows> {
-  return fitRowsOf(judge, await catalog.suggested(userId));
+  return fitRowsOf(judge, await catalog.suggested(userId, kind));
 }
 
 export async function savedWithFit(

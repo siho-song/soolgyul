@@ -4,6 +4,9 @@ import 'package:image_picker/image_picker.dart';
 import '../label_camera_screen.dart';
 
 const String tasteFitLabelButtonLabel = '라벨 사진으로 찾기';
+
+/// The label button again, after a label photo found nothing.
+const String labelRetakeLabel = '라벨 다시 찍기';
 const String tasteFitLabelReadingHint = '라벨을 분석하고 있어요. 잠시만 기다려 주세요.';
 const String tasteFitLabelUnreadableHint =
     '라벨을 인식하지 못했어요. 라벨이 잘 보이도록 다시 촬영해 주세요.';

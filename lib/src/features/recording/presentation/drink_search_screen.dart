@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../core/catalog/drink_type.dart';
 import '../../../design/app_layout.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
@@ -9,6 +10,7 @@ import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../../catalog/data/suggested_drinks.dart';
+import '../../catalog/presentation/widgets/drink_kind_tabs.dart';
 import '../../onboarding/presentation/widgets/onboarding_layout.dart';
 import '../../taste_fit/data/label_photo_picker.dart';
 import '../../taste_fit/data/label_text_recognizer.dart';
@@ -20,6 +22,7 @@ import '../../../widgets/app_text_field.dart';
 import 'widgets/drink_search_results.dart';
 import 'widgets/drink_search_note.dart';
 import 'widgets/selected_drink_card.dart';
+import '../../../widgets/app_section_action.dart';
 import '../../../widgets/app_state_view.dart';
 
 class RecordDrinkSearchScreen extends StatefulWidget {
@@ -35,8 +38,19 @@ class RecordDrinkSearchScreen extends StatefulWidget {
     this.suggestions,
     this.labelTextRecognizer,
     this.pickLabelPhoto,
+    this.drinkKinds,
+    this.initialKind,
     super.key,
   });
+
+  /// The 주종 chips under the field, in their order; the chosen 주종 keeps
+  /// the 자주 찾는 술 and the typed search to it. Null shows no chips and
+  /// searches every 주종.
+  final List<DrinkType>? drinkKinds;
+
+  /// The chip chosen when the page opens, when it is one of [drinkKinds]
+  /// (the 주종 of the drink chosen before); otherwise the first chip.
+  final DrinkType? initialKind;
 
   final ValueChanged<DrinkSelection> onDrinkSelection;
   final String? initialDrinkName;
@@ -89,12 +103,29 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   late final CatalogSearchSession _results = CatalogSearchSession(
     () => widget.catalogSearchGateway,
     events: () => widget.discoveryEvents,
+    kind: () => _kind,
   )..addListener(_rebuild);
+
+  /// The chosen 주종 chip; null without chips.
+  late DrinkType? _kind = switch (widget.drinkKinds) {
+    final kinds? when kinds.contains(widget.initialKind) => widget.initialKind,
+    final kinds => kinds?.firstOrNull,
+  };
+
+  /// The reader tapped a chip, so a later list of chips (the member's 관심
+  /// 주종 arriving) does not move the choice.
+  bool _kindTapped = false;
 
   /// The words typed when [_selectedDrink] was chosen from the results;
   /// `null` for a suggestion or a label's candidate.
   String? _pickQuery;
-  List<CatalogDrink> _suggestedDrinks = const <CatalogDrink>[];
+
+  /// The 자주 찾는 술 of each 주종 loaded (null for every 주종).
+  final Map<DrinkType?, List<CatalogDrink>> _suggestedLists =
+      <DrinkType?, List<CatalogDrink>>{};
+
+  List<CatalogDrink> get _suggestedDrinks =>
+      _suggestedLists[_kind] ?? const <CatalogDrink>[];
 
   String get _searchQuery => _searchController.text.trim();
 
@@ -129,7 +160,31 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     super.didUpdateWidget(oldWidget);
     // The member's gender can arrive after the screen opens.
     if (oldWidget.suggestions != widget.suggestions) {
+      _suggestedLists.clear();
       unawaited(_loadSuggestedDrinks());
+    }
+    // So can their 관심 주종: the first chip is chosen again until the
+    // reader has chosen one.
+    final kinds = widget.drinkKinds;
+    if (!listEquals(oldWidget.drinkKinds, kinds) &&
+        !_kindTapped &&
+        kinds?.firstOrNull != _kind) {
+      _showKind(kinds?.firstOrNull);
+    }
+  }
+
+  void _selectKind(DrinkType kind) {
+    _kindTapped = true;
+    _showKind(kind);
+  }
+
+  /// Lists [kind]'s 자주 찾는 술 and searches the name typed again in it.
+  void _showKind(DrinkType? kind) {
+    setState(() => _kind = kind);
+    unawaited(_loadSuggestedDrinks());
+    if (_searchQuery.isNotEmpty && widget.catalogSearchGateway != null) {
+      // The rows of the other 주종 go at once; the spinner holds their place.
+      _results.search(_searchQuery, immediate: true);
     }
   }
 
@@ -142,19 +197,40 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     if (gateway == null) {
       return;
     }
+    final kind = _kind;
     // Usually prefetched on the page before, so this is already in memory.
-    final cached = SuggestedDrinks.cached(whose);
+    final cached = SuggestedDrinks.cached(whose, kind: kind);
     if (cached != null) {
-      _suggestedDrinks = cached;
+      _suggestedLists[kind] = cached;
       return;
     }
-    final resolved = await SuggestedDrinks.load(gateway, whose);
+    final resolved = await SuggestedDrinks.load(gateway, whose, kind: kind);
     // A list asked for before the member's gender arrived is dropped.
     if (!mounted || whose != widget.suggestions) {
       return;
     }
-    setState(() => _suggestedDrinks = resolved);
+    setState(() => _suggestedLists[kind] = resolved);
   }
+
+  /// The chips stand while the field searches by name: not over a chosen
+  /// drink, nor over what a label photo found.
+  bool get _showsKindTabs =>
+      widget.drinkKinds != null &&
+      _kind != null &&
+      _selectedDrink == null &&
+      !_results.labelScanning &&
+      _results.labelQueries.isEmpty;
+
+  List<Widget> _buildKindTabs() => <Widget>[
+    if (_showsKindTabs) ...<Widget>[
+      const SizedBox(height: AppSpacing.md),
+      DrinkKindTabs(
+        kinds: widget.drinkKinds!,
+        selected: _kind!,
+        onSelected: _selectKind,
+      ),
+    ],
+  ];
 
   List<DrinkSelection> get _visibleSuggestions =>
       !_hasResultsContext && _selectedDrink == null
@@ -370,6 +446,7 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
             descriptionStyle: AppTextStyles.recordingQuestionDescription,
             childrenBuilder: (context, layout) => <Widget>[
               _buildSearchField(),
+              ..._buildKindTabs(),
               ..._buildSearchStatus(),
               const SizedBox(height: AppSpacing.sm),
               const SizedBox(height: AppSpacing.md),
@@ -500,8 +577,21 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
         child: AppLoadingView(compact: true),
       );
     }
+    final label = _results.labelQueries.isNotEmpty;
+    // The label button in the field is easy to miss: the empty list offers
+    // it again where the eye already is, as another try after a label.
     return AppEmptyView(
-      message: _results.labelQueries.isNotEmpty
+      action:
+          widget.labelTextRecognizer == null ||
+              widget.catalogSearchGateway == null
+          ? null
+          : AppSectionAction(
+              key: const ValueKey<String>('drink-search-empty-label'),
+              label: label ? labelRetakeLabel : tasteFitLabelButtonLabel,
+              large: true,
+              onPressed: _results.labelScanning ? null : _scanLabel,
+            ),
+      message: label
           ? (_results.labelBackSide
                 ? tasteFitLabelBackSideHint
                 : tasteFitLabelNoMatchHint)
@@ -527,6 +617,7 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           _buildSearchField(),
+          ..._buildKindTabs(),
           ..._buildSearchStatus(),
           const SizedBox(height: AppSpacing.sm),
           Expanded(
