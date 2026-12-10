@@ -891,11 +891,13 @@ export type PreviewTasteCardNoteResponse = TasteCardNotePreview;
 export type SearchCatalogRequest = {
   p_query: string;
   p_offset?: number;
+  p_kind?: string;
 };
 export type SearchCatalogResponse = CatalogSearchAnswer;
 
 export type GetSuggestedDrinksRequest = {
   p_for_everyone?: boolean;
+  p_kind?: string;
 };
 export type GetSuggestedDrinksResponse = Drink[];
 
@@ -907,10 +909,13 @@ export type JudgeTasteFitResponse = TasteFitAnswer;
 export type SearchDrinksWithFitRequest = {
   query: string;
   offset?: number;
+  kind?: string;
 };
 export type SearchDrinksWithFitResponse = FitSearchAnswer;
 
-export type GetSuggestedDrinksWithFitRequest = Record<string, never>;
+export type GetSuggestedDrinksWithFitRequest = {
+  kind?: string;
+};
 export type GetSuggestedDrinksWithFitResponse = FitRows;
 
 export type GetMySavedDrinksWithFitRequest = Record<string, never>;

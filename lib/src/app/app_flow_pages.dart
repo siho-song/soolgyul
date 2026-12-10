@@ -91,6 +91,8 @@ extension _AppFlowPages on _AppFlowState {
       tasteFitGateway: _gateways.tasteFit,
       discoveryEvents: _gateways.discoveryEvents,
       suggestions: SuggestedDrinksFor.member(_account.gender),
+      // The member's 관심 주종 lead the chips; the first is chosen.
+      drinkKinds: drinkKindsInterestsFirst(_account.interests),
       revision: _recordsRevision,
       onSelect: _openTasteFitDetail,
       onTakePhoto: switch ((_gateways.catalogSearch, _fitJudgments)) {
@@ -195,6 +197,9 @@ extension _AppFlowPages on _AppFlowState {
       initialDrinkName: _record.state.drinkSelection?.displayName,
       onDrinkSelection: _record.continueWithDrinkSelection,
       suggestions: SuggestedDrinksFor.member(_account.gender),
+      initialKind: DrinkType.fromKey(
+        _record.state.drinkSelection?.catalogDrink.categoryKey,
+      ),
       // Label reading is on-device; the web has no recognizer.
       labelTextRecognizer: kIsWeb ? null : const PlatformLabelTextRecognizer(),
     ),
@@ -212,6 +217,7 @@ extension _AppFlowPages on _AppFlowState {
         SuggestedDrinks.load(
           catalogSearch,
           const SuggestedDrinksFor.everyone(),
+          kind: drinkKindsInterestsFirst(_account.interests).first,
         ),
       );
     }
@@ -229,6 +235,9 @@ extension _AppFlowPages on _AppFlowState {
     onDrinkSelection: _onboarding.continueWithDrinkSelection,
     // Onboarding shows one list whoever opens it.
     suggestions: const SuggestedDrinksFor.everyone(),
+    initialKind: DrinkType.fromKey(
+      _onboarding.state.entryDraft.drinkSelection?.catalogDrink.categoryKey,
+    ),
   );
 
   /// The first record and every record after it open the same search page.
@@ -237,7 +246,11 @@ extension _AppFlowPages on _AppFlowState {
     required ValueChanged<DrinkSelection> onDrinkSelection,
     required SuggestedDrinksFor suggestions,
     LabelTextRecognizer? labelTextRecognizer,
+    DrinkType? initialKind,
   }) => RecordDrinkSearchScreen(
+    // The member's 관심 주종 lead the chips; a visitor's start on 와인.
+    drinkKinds: drinkKindsInterestsFirst(_account.interests),
+    initialKind: initialKind,
     initialDrinkName: initialDrinkName,
     labelTextRecognizer: labelTextRecognizer,
     pickLabelPhoto: _gateways.labelPhotoPicker,
