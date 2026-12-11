@@ -284,6 +284,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CatalogSearchAnswer' }
         default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_get_home_lineups:
+    post:
+      operationId: getHomeLineups
+      summary: The 인기 라인업 the home shows as cards, one list of well-known bottles for a 주종, in the order shown.
+      responses:
+        '200':
+          description: The cards; none when no list is shown.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HomeLineup' }
+        default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_get_suggested_drinks:
     post:
       operationId: getSuggestedDrinks
@@ -375,6 +388,30 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FitRows' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/lineup:
+    post:
+      operationId: getHomeLineupWithFit
+      summary: >
+        One of the home's 인기 라인업 with how each bottle fits the member's
+        cards. Every bottle the member's records can say anything of is
+        judged or guessed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key]
+              additionalProperties: false
+              properties:
+                key: { type: string, maxLength: 40, description: The lineup's key, as its card gave it. }
+      responses:
+        '200':
+          description: The lineup's bottles.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LineupFitList' }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/taste-fit/saved:
     get:
       operationId: getMySavedDrinksWithFit
@@ -415,6 +452,13 @@ paths:
                   maxItems: 400
                   items: { $ref: '#/components/schemas/PhotoLine' }
                 bottle: { $ref: '#/components/schemas/BottleRead' }
+                choose_bottles:
+                  type: boolean
+                  description: >
+                    The app shows a name several bottles go by for the member to
+                    tell the bottle of (FitList.names). Without it the server
+                    answers such a name of a menu with one bottle or none, as it
+                    does an app older than those names.
       responses:
         '200':
           description: The list with the drinks the photo named.
@@ -610,7 +654,7 @@ paths:
         default: { $ref: '#/components/responses/Failure' }
     post:
       operationId: addDrinkToFitList
-      summary: Adds a drink the member picked by name to the list of one judgment; the list as it stands after.
+      summary: Adds a drink the member picked by name, or told as the bottle of a name on it, to the list of one judgment; the list as it stands after.
       requestBody:
         required: true
         content:
@@ -623,6 +667,14 @@ paths:
                 judgment_id: { type: string, format: uuid, description: The list the app made an id for when the judgment began. }
                 source: { $ref: '#/components/schemas/FitJudgmentSource' }
                 drink_id: { type: string, format: uuid }
+                name:
+                  type: string
+                  maxLength: 200
+                  description: >
+                    The name on the list (FitListName.name) the member tells
+                    this drink to be the bottle of. The name leaves the list,
+                    and the drink picked for it leaves too when it is another
+                    bottle. Left out for a drink picked by name.
       responses:
         '200':
           description: The list with the drink.
@@ -2220,6 +2272,79 @@ components:
           description: The drinks neither judged nor guessed, in the order found.
           items: { $ref: '#/components/schemas/FitListRow' }
         left_out: { type: boolean, description: Drinks were found that rows do not show, of a kind the member has not recorded. }
+        names:
+          type: array
+          description: >
+            The names a menu printed that several bottles go by, each placed
+            under one of the list's three groups; names of one place stand in
+            the order given. A server older than these names leaves it out.
+          items: { $ref: '#/components/schemas/FitListName' }
+    FitListGroup:
+      description: The group of a list a name stands under.
+      type: string
+      enum: [judged, guessed, unjudged]
+    FitListName:
+      type: object
+      description: >
+        A name a menu printed that several catalog bottles go by ("맥켈란
+        12y"). The member tells which bottle it is by adding that bottle to
+        the list under the name (addDrinkToFitList with name), and the name
+        then leaves it. With picked, a drink of the list was picked for the
+        name: that drink is listed as any other, and the name is shown on its
+        row instead of as a row of its own. Without it, under judged or
+        guessed its bottles all wear one face, and the name stands among the
+        group's drinks with that face; a name whose bottles differ stands
+        under unjudged, before its drinks.
+      required: [name, bottles, group, above]
+      additionalProperties: false
+      properties:
+        name: { type: string, description: The name as the menu printed it. }
+        bottles:
+          type: array
+          minItems: 2
+          description: The bottles it may be, each with how it fits the member.
+          items: { $ref: '#/components/schemas/FitListRow' }
+        group: { $ref: '#/components/schemas/FitListGroup' }
+        above:
+          type: integer
+          minimum: 0
+          description: How many of the group's drinks stand above the name; with picked, the place of that drink in the group, counted from 0.
+        picked:
+          type: string
+          format: uuid
+          description: The drink of the list picked for the name, its first bottle. Left out when none was picked.
+    HomeLineup:
+      type: object
+      description: One 인기 라인업 as the home's card shows it.
+      required: [key, kind, note, count, photos]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: What the list is asked for by. }
+        kind: { type: string, description: 'Its 주종''s key (wine, whisky, sake, korean_traditional).' }
+        note: { type: string, description: 'What the bottles are, under the 주종''s name (마트 5~10만 원대).' }
+        count: { type: integer, minimum: 1, description: How many bottles the list has. }
+        photos:
+          type: array
+          description: The photos of its first bottles that have one, in the list's order; three at most.
+          items: { type: string, format: uri-reference }
+    LineupFitList:
+      type: object
+      description: >
+        A 인기 라인업 as its page shows it: the bottles judged from the
+        member's records of their own kind best fit first, then those
+        guessed from other kinds in the order of their faces. Every bottle
+        of the list is in one of the two; one that nothing can be said of
+        is left out.
+      required: [key, kind, note, has_cards, no_cards_note, rows, guess_rows]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        kind: { type: string, description: 'Its 주종''s key (wine, whisky, sake, korean_traditional).' }
+        note: { type: string, description: 'What the bottles are (마트 5~10만 원대).' }
+        has_cards: { type: boolean, description: Whether the member has a card to judge by. }
+        no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
+        rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+        guess_rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
     DiscoveryEvent:
       description: What a reader did while looking for a drink.
       type: string

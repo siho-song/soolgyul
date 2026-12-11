@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
-import 'package:soolgyul/src/features/home/presentation/home_screens.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
@@ -77,7 +76,7 @@ void main() {
     await _openHome(tester, records: 0);
 
     expect(find.byKey(_invite), findsOneWidget);
-    expect(find.byType(ScanShowcase), findsNothing);
+    expect(find.byKey(const ValueKey<String>('home-find-copy')), findsNothing);
 
     await tester.ensureVisible(find.byKey(_start));
     await tester.tap(find.byKey(_start));
@@ -92,7 +91,10 @@ void main() {
     await _openHome(tester, records: 2);
 
     expect(find.byKey(_invite), findsNothing);
-    expect(find.byType(ScanShowcase), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('home-find-copy')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the invite goes on turning while the member stays on the '

@@ -40,11 +40,13 @@ import '../features/glossary/presentation/saved_terms_screen.dart';
 import '../features/profile/presentation/saved_drinks_screen.dart';
 import '../features/taste_fit/data/fit_judgments.dart';
 import '../features/taste_fit/presentation/fit_judgments_screens.dart';
+import '../features/taste_fit/presentation/fit_lineup_screen.dart';
 import '../features/taste_fit/presentation/widgets/fit_judgments_section.dart';
 import '../features/taste_fit/data/saved_drinks_gateway.dart';
 import '../features/taste_fit/presentation/widgets/taste_fit_save_button.dart';
 import '../features/notifications/data/notification_access.dart';
 import '../features/notifications/data/notification_prompt_memory.dart';
+import '../features/store_review/data/store_review.dart';
 import '../features/profile/data/marketing_consent_gateway.dart';
 import '../features/profile/data/profile_preferences_gateway.dart';
 import '../features/preferences/data/preference_history_providers.dart';
@@ -84,6 +86,7 @@ import 'flows/claim_coordinator.dart';
 import 'flows/app_gateways.dart';
 import 'flows/flow_host.dart';
 import 'flows/notification_prompt_coordinator.dart';
+import 'flows/store_review_coordinator.dart';
 import 'flows/onboarding_coordinator.dart';
 import 'flows/record_coordinator.dart';
 import 'flows/record_keeper.dart';
@@ -119,6 +122,7 @@ class AppFlow extends ConsumerStatefulWidget {
     this.marketingConsentGateway,
     this.notificationAccess,
     this.notificationPromptMemory,
+    this.storeReview,
     this.accountCompletionGateway,
     this.accountDeletionGateway,
     this.editorialArticleGateway,
@@ -154,6 +158,7 @@ class AppFlow extends ConsumerStatefulWidget {
   final MarketingConsentGateway? marketingConsentGateway;
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
+  final StoreReview? storeReview;
   final AccountCompletionGateway? accountCompletionGateway;
   final AccountDeletionGateway? accountDeletionGateway;
   final EditorialArticleGateway? editorialArticleGateway;
@@ -180,6 +185,7 @@ class AppFlow extends ConsumerStatefulWidget {
     marketingConsent: marketingConsentGateway,
     notifications: notificationAccess,
     notificationPromptMemory: notificationPromptMemory,
+    storeReview: storeReview,
     accountCompletion: accountCompletionGateway,
     accountDeletion: accountDeletionGateway,
     editorialArticle: editorialArticleGateway,
@@ -219,6 +225,11 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
         _gateways,
         pagesSettled: _leavingPages.settled,
       );
+  late final StoreReviewCoordinator _storeReview = StoreReviewCoordinator(
+    this,
+    _gateways,
+    pagesSettled: _leavingPages.settled,
+  );
 
   /// The record being answered, kept on the phone.
   late final RecordKeeper _recordKeeper = RecordKeeper(_gateways.savedViews);
@@ -282,7 +293,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   }
 
   /// Asks about notifications when the member has just left a bottle's fit
-  /// or a newly saved card.
+  /// or a newly saved card, and for a store review after a fit.
   void _routeChanged() {
     final previous = _lastRoute;
     final current = router.currentRoute;
@@ -306,7 +317,23 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     // Leaving 최근 스캔한 술 ends the picking.
     if (current != AppRoute.fitJudgments) _judgmentsEditing.stop();
     _onboarding.keepVisitorProgress(current);
-    if (ask) unawaited(_notificationPrompt.offer());
+    final fit = _tasteFit;
+    if (previous == AppRoute.tasteFitDetail &&
+        !router.stack.contains(previous) &&
+        fit != null &&
+        fit.verdict != null &&
+        fit.noCardsNote == null) {
+      unawaited(_fitLeft(askNotifications: ask));
+    } else if (ask) {
+      unawaited(_notificationPrompt.offer());
+    }
+  }
+
+  /// Back from a fit that showed its verdict: one question at most, the
+  /// notifications first.
+  Future<void> _fitLeft({required bool askNotifications}) async {
+    final asked = askNotifications && await _notificationPrompt.offer();
+    await _storeReview.fitLeft(mayAsk: !asked);
   }
 
   /// A card was saved, claimed or deleted: what is drawn from the reader's

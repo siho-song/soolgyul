@@ -32,6 +32,8 @@ class _History implements PreferenceHistoryGateway {
 const _invite = ValueKey<String>('first-record-invite');
 const _slides = ValueKey<String>('first-record-invite-slides');
 const _start = ValueKey<String>('first-record-invite-start');
+const _scans = ValueKey<String>('test-scans');
+const _lineups = ValueKey<String>('test-lineups');
 
 /// One frame of the test clock.
 const _tick = Duration(milliseconds: 16);
@@ -64,8 +66,10 @@ Future<void> _pump(
 
 /// The home of a member whose newest record's date is still on its way.
 Future<({_History history, List<String> taps})> _pumpHome(
-  WidgetTester tester,
-) async {
+  WidgetTester tester, {
+  Widget? fitJudgments,
+  Widget? lineups,
+}) async {
   final history = _History();
   final taps = <String>[];
   await _pump(
@@ -75,6 +79,8 @@ Future<({_History history, List<String> taps})> _pumpHome(
       child: HomeScreen(
         onOpenTasteFit: () => taps.add('fit'),
         onStartRecord: () => taps.add('record'),
+        fitJudgments: fitJudgments,
+        lineups: lineups,
       ),
     ),
   );
@@ -138,8 +144,9 @@ double _check(WidgetTester tester, int slide, int row) => tester
     .scale
     .value;
 
+/// The home's own parts: the line about finding a drink and its tiles.
 void _expectBoxes(Matcher matcher) {
-  expect(find.byType(ScanShowcase), matcher);
+  expect(find.byKey(const ValueKey<String>('home-find-copy')), matcher);
 }
 
 void main() {
@@ -173,6 +180,37 @@ void main() {
 
       expect(find.byKey(_invite), findsNothing);
       _expectBoxes(findsOneWidget);
+    });
+
+    testWidgets('with a record draws the lineups after the scans made '
+        'lately', (tester) async {
+      final home = await _pumpHome(
+        tester,
+        fitJudgments: const SizedBox(key: _scans, height: 40),
+        lineups: const SizedBox(key: _lineups, height: 40),
+      );
+      home.history.arrive(latest: DateTime(2026, 11, 30));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.byKey(_lineups)).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(_scans)).dy),
+      );
+    });
+
+    testWidgets('without a record draws neither the scans nor the lineups, '
+        'only the invite', (tester) async {
+      final home = await _pumpHome(
+        tester,
+        fitJudgments: const SizedBox(key: _scans, height: 40),
+        lineups: const SizedBox(key: _lineups, height: 40),
+      );
+      home.history.arrive(latest: null);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(_invite), findsOneWidget);
+      expect(find.byKey(_scans), findsNothing);
+      expect(find.byKey(_lineups), findsNothing);
     });
 
     testWidgets('whose records failed to load keeps its boxes', (tester) async {

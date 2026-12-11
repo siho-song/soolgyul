@@ -259,6 +259,8 @@ void main() {
         <String>['b', 'a'],
       );
       expect([list.revision, list.leftOut], [2, true]);
+      // A server older than the names several bottles go by sends none.
+      expect(list.names, isEmpty);
       expect(server.calls.single.$1, 'label-find/list');
       expect(server.calls.single.$2['judgment_id'], 'j');
       expect(server.calls.single.$2['photo'], '/9g=');
@@ -342,6 +344,7 @@ void main() {
         PhotoLine(text: 'x' * 250, left: -0.1, top: 1.2),
       ]);
       await lists.addDrink('j', FitJudgmentSource.album, 'a');
+      await lists.addDrink('j', FitJudgmentSource.menu, 'b', name: '맥켈란 12y');
       await lists.list('j');
       expect(server.calls, <Matcher>[
         _call('photo-drinks', <String, Object?>{
@@ -352,14 +355,95 @@ void main() {
           ],
           // Sent as a list alone.
           'bottle': null,
+          // The app lets the member tell the bottle of a name several go by.
+          'choose_bottles': true,
         }),
         _call('fit-list', <String, Object?>{
           'judgment_id': 'j',
           'source': 'album',
           'drink_id': 'a',
+          'name': null,
+        }),
+        // Told as the bottle of a name on the list.
+        _call('fit-list', <String, Object?>{
+          'judgment_id': 'j',
+          'source': 'menu',
+          'drink_id': 'b',
+          'name': '맥켈란 12y',
         }),
         _call('fit-list', const <String, Object?>{}),
       ]);
+    });
+
+    test('a list answers the names several bottles go by, each with its '
+        'bottles and where it stands', () async {
+      server.answer = (_) => <String, Object?>{
+        ..._fitList(3),
+        'names': <Object?>[
+          <String, Object?>{
+            'name': '맥켈란 12y',
+            'group': 'judged',
+            'above': 1,
+            'picked': 'c',
+            'bottles': <Object?>[
+              <String, Object?>{
+                'drink': _drink('c', '맥캘란 12년 셰리 오크'),
+                'verdict': _verdict('c', 'star', 0),
+              },
+              <String, Object?>{
+                'drink': _drink('d', '맥캘란 12년 더블 캐스크'),
+                'verdict': _verdict('d', 'star', 0),
+              },
+            ],
+          },
+          // A group this app does not know yet is still a name to tell.
+          <String, Object?>{
+            'name': '발베니 12y',
+            'group': 'later',
+            'above': 0,
+            'bottles': <Object?>[
+              <String, Object?>{
+                'drink': _drink('e', '발베니 12년 더블우드'),
+                'verdict': _verdict('e', 'star', 0),
+              },
+              <String, Object?>{
+                'drink': _drink('f', '발베니 12년 싱글 배럴'),
+                'verdict': _verdict('f', 'caution', 3),
+              },
+            ],
+          },
+        ],
+      };
+      final list = await lists.list('j');
+      expect(
+        <Object>[
+          for (final name in list.names)
+            <Object>[
+              name.name,
+              name.group,
+              name.above,
+              <String>[for (final bottle in name.bottles) bottle.drink.id],
+              // The drink of the list picked for the name, when one was.
+              name.picked ?? '',
+            ],
+        ],
+        <Object>[
+          <Object>[
+            '맥켈란 12y',
+            FitListGroup.judged,
+            1,
+            <String>['c', 'd'],
+            'c',
+          ],
+          <Object>[
+            '발베니 12y',
+            FitListGroup.unknown,
+            0,
+            <String>['e', 'f'],
+            '',
+          ],
+        ],
+      );
     });
 
     test('a refusal or a broken answer is a failed list, and only the broken '

@@ -573,6 +573,35 @@ export type FitList = {
   guess_rows?: FitListRow[];
   unjudged_rows?: FitListRow[];
   left_out: boolean;
+  names?: FitListName[];
+};
+
+export type FitListGroup = "judged" | "guessed" | "unjudged";
+
+export type FitListName = {
+  name: string;
+  bottles: FitListRow[];
+  group: FitListGroup;
+  above: number;
+  picked?: string;
+};
+
+export type HomeLineup = {
+  key: string;
+  kind: string;
+  note: string;
+  count: number;
+  photos: string[];
+};
+
+export type LineupFitList = {
+  key: string;
+  kind: string;
+  note: string;
+  has_cards: boolean;
+  no_cards_note: string | null;
+  rows: FitListRow[];
+  guess_rows: FitListRow[];
 };
 
 export type DiscoveryEvent =
@@ -901,6 +930,9 @@ export type SearchCatalogRequest = {
 };
 export type SearchCatalogResponse = CatalogSearchAnswer;
 
+export type GetHomeLineupsRequest = Record<string, never>;
+export type GetHomeLineupsResponse = HomeLineup[];
+
 export type GetSuggestedDrinksRequest = {
   p_for_everyone?: boolean;
   p_kind?: string;
@@ -924,6 +956,11 @@ export type GetSuggestedDrinksWithFitRequest = {
 };
 export type GetSuggestedDrinksWithFitResponse = FitRows;
 
+export type GetHomeLineupWithFitRequest = {
+  key: string;
+};
+export type GetHomeLineupWithFitResponse = LineupFitList;
+
 export type GetMySavedDrinksWithFitRequest = Record<string, never>;
 export type GetMySavedDrinksWithFitQuery = {
   offset?: string;
@@ -936,6 +973,7 @@ export type AddPhotoToFitListRequest = {
   kind: PhotoList;
   lines: PhotoLine[];
   bottle?: BottleRead;
+  choose_bottles?: boolean;
 };
 export type AddPhotoToFitListResponse = FitList;
 
@@ -999,6 +1037,7 @@ export type AddDrinkToFitListRequest = {
   judgment_id: string;
   source: FitJudgmentSource;
   drink_id: string;
+  name?: string;
 };
 export type AddDrinkToFitListResponse = FitList;
 

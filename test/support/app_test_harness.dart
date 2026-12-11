@@ -15,6 +15,7 @@ import 'package:soolgyul/src/features/profile/data/account_deletion_gateway.dart
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 
 import 'sensory_fixtures.dart';
@@ -229,6 +230,7 @@ Future<void> pumpAppAtDebugScreen(
   TastingNoteGateway? tastingNoteGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
+  TasteFitGateway? tasteFitGateway,
 ]) async {
   _configureViewport(tester, viewport);
 
@@ -253,6 +255,7 @@ Future<void> pumpAppAtDebugScreen(
       tastingNoteGateway: tastingNoteGateway,
       accountDeletionGateway: accountDeletionGateway,
       preferenceHistoryGateway: preferenceHistoryGateway,
+      tasteFitGateway: tasteFitGateway,
       sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
     ),
   );
@@ -270,6 +273,7 @@ Future<void> pumpAppAtRoute(
   TastingNoteGateway? tastingNoteGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
+  TasteFitGateway? tasteFitGateway,
 ]) {
   return pumpAppAtDebugScreen(
     tester,
@@ -282,6 +286,7 @@ Future<void> pumpAppAtRoute(
     tastingNoteGateway,
     accountDeletionGateway,
     preferenceHistoryGateway,
+    tasteFitGateway,
   );
 }
 

@@ -236,7 +236,7 @@ void main() {
       );
     }
 
-    Future<void> offer(WidgetTester tester) async {
+    Future<bool> offer(WidgetTester tester) async {
       final done = coordinator.offer();
       await tester.pumpAndSettle();
       return done;
@@ -345,7 +345,7 @@ void main() {
       expect(find.byType(NotificationPromptSheet), findsOneWidget);
       await tester.tap(find.text('다음에 할게요'));
       await tester.pumpAndSettle();
-      await done;
+      expect(await done, isTrue);
     });
 
     testWidgets('shows nothing to a member already asked twice', (
@@ -353,7 +353,7 @@ void main() {
     ) async {
       await pump(tester);
       memory.record = const NotificationPromptRecord(asks: 2);
-      await offer(tester);
+      expect(await offer(tester), isFalse);
       expect(find.byType(NotificationPromptSheet), findsNothing);
     });
 

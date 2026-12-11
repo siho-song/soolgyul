@@ -8,7 +8,9 @@ import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_paper.dart';
 import '../../../widgets/app_segments.dart';
+import '../../../widgets/app_sheet.dart';
 import '../../catalog/data/catalog_drink.dart';
+import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../data/fit_judgments.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_badge.dart';
@@ -40,6 +42,21 @@ const String labelResultsNoGroundNote = '아직 기록이 없는 주종이라\n�
 const String labelResultsNoJudgedNote = '확인된 술이 없어요.';
 const String labelResultsNoGuessedNote = '추측해 본 술이 없어요.';
 const String labelResultsNoUnjudgedNote = '확인하지 못한 술이 없어요.';
+
+/// Over the names a menu printed that several bottles go by.
+const String labelResultsOneOfNote = '이름만으로는 어느 병인지 알 수 없어요.\n눌러서 병을 골라 주세요.';
+
+/// Under such a name, in the place of a drink's kind and strength; and on
+/// the row of the drink picked for one, to press for the other bottles.
+String labelResultsOneOfCount(int bottles) => '$bottles병 중 하나';
+
+/// On the sheet that lists the bottles of one such name.
+const String labelResultsOneOfSheetNote =
+    '같은 이름으로 불리는 병이 여럿이에요.\n메뉴의 술과 같은 병을 골라 주세요.';
+
+/// On that sheet when one of the bottles was picked and is listed.
+const String labelResultsOneOfPickedSheetNote =
+    '같은 이름으로 불리는 병이 여럿이라\n한 병을 골라 보여 드렸어요.\n메뉴의 술이 다른 병이면 골라 주세요.';
 
 /// A tab of the finds: judged from the member's records of the drink's own
 /// kind, guessed from their records of other kinds, or neither.
@@ -93,19 +110,41 @@ class LabelResultsScreen extends StatelessWidget {
     this.noneNote = labelResultsNoneNote,
     this.failure,
     this.guessRows = const <FitListRowView>[],
-    this.unjudgedRows = const <FitListRowView>[],
+    this.unjudgedRows,
     this.tabbed = false,
+    this.tabs = true,
     this.firstTab,
+    this.title,
+    this.names = const <FitListNameView>[],
+    this.onChoose,
     super.key,
   });
 
-  /// The finds under three tabs: [rows] under 확인, [guessRows] (guessed from
-  /// records of other kinds, in the order of their faces) under 추측 and
-  /// [unjudgedRows] (no verdict and no guess) under 미확인. Without it the
-  /// page lists [rows] alone.
+  /// What the list is, beside the back arrow; `null` for the finds of a
+  /// photo, which need no name.
+  final String? title;
+
+  /// The names a menu printed that several bottles go by, on a tabbed
+  /// page, each where the server placed it: on the row of the drink picked
+  /// for it, among the drinks of 확인 or 추측 with the one face its bottles
+  /// wear, or under 미확인 before its drinks. A name opens the sheet of its
+  /// bottles, and the one chosen there is handed to [onChoose].
+  final List<FitListNameView> names;
+  final void Function(FitListNameView name, FitListRowView bottle)? onChoose;
+
+  /// The finds under tabs: [rows] under 확인, [guessRows] (guessed from
+  /// records of other kinds, the likeliest fit first) under 추측, both
+  /// placed in their order, and [unjudgedRows] (no verdict and no guess)
+  /// under 미확인. Without it the page lists [rows] alone.
   final bool tabbed;
+
+  /// A [tabbed] page without its tabs: the groups that have a drink one
+  /// after another in one list, each under its line.
+  final bool tabs;
   final List<FitListRowView> guessRows;
-  final List<FitListRowView> unjudgedRows;
+
+  /// `null` for a list that leaves no drink unjudged: it has no 미확인 tab.
+  final List<FitListRowView>? unjudgedRows;
 
   /// The tab a tabbed page opens on; null opens the first that has a drink.
   final LabelResultsGroup? firstTab;
@@ -150,7 +189,24 @@ class LabelResultsScreen extends StatelessWidget {
   bool get _foundNothing =>
       failure == null &&
       rows.isEmpty &&
-      (!tabbed || (guessRows.isEmpty && unjudgedRows.isEmpty));
+      (!tabbed ||
+          (guessRows.isEmpty &&
+              (unjudgedRows?.isEmpty ?? true) &&
+              names.isEmpty));
+
+  /// Opens the sheet of [name]'s bottles; the one pressed goes to
+  /// [onChoose].
+  static Future<void> _openBottles(
+    BuildContext context,
+    FitListNameView name,
+    void Function(FitListNameView name, FitListRowView bottle)? onChoose,
+  ) async {
+    final chosen = await showAppSheet<FitListRowView>(
+      context: context,
+      builder: (context) => _NameSheet(name),
+    );
+    if (chosen != null) onChoose?.call(name, chosen);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +256,18 @@ class LabelResultsScreen extends StatelessWidget {
                       tone: AppChipTone.neutral,
                       onPressed: search,
                     ),
-                  const Spacer(),
+                  if (title case final title?)
+                    Expanded(
+                      child: Text(
+                        title,
+                        key: const ValueKey<String>('label-results-title'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.appHeaderTitle,
+                      ),
+                    )
+                  else
+                    const Spacer(),
                   if (!closeAsBack) ...<Widget>[
                     AppIconButton(
                       key: const ValueKey<String>('label-results-close'),
@@ -222,15 +289,19 @@ class LabelResultsScreen extends StatelessWidget {
             if (tabbed &&
                 (rows.isNotEmpty ||
                     guessRows.isNotEmpty ||
-                    unjudgedRows.isNotEmpty))
+                    (unjudgedRows?.isNotEmpty ?? false) ||
+                    names.isNotEmpty))
               Expanded(
                 child: _Tabs(
+                  tabs: tabs,
                   checking: checking,
                   firstTab: firstTab,
+                  names: names,
+                  onChoose: onChoose,
                   groups: <LabelResultsGroup, List<FitListRowView>>{
                     LabelResultsGroup.judged: rows,
                     LabelResultsGroup.guessed: guessRows,
-                    LabelResultsGroup.unjudged: unjudgedRows,
+                    LabelResultsGroup.unjudged: ?unjudgedRows,
                   },
                   onSelect: onSelect,
                 ),
@@ -286,7 +357,7 @@ class LabelResultsScreen extends StatelessWidget {
                           const SizedBox(height: AppSpacing.lg),
                           _Rows(
                             key: const ValueKey<String>('label-results-ranked'),
-                            rows: <_FindRow>[
+                            rows: <Widget>[
                               for (final (index, row) in rows.indexed)
                                 _FindRow(
                                   drink: row.drink,
@@ -400,7 +471,7 @@ class _Checking extends StatelessWidget {
 class _Rows extends StatelessWidget {
   const _Rows({required this.rows, super.key});
 
-  final List<_FindRow> rows;
+  final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -416,19 +487,26 @@ class _Rows extends StatelessWidget {
 
 /// One find: its place among the ranked, then name and kind · strength,
 /// then the face. The best of the finds wears its 1 on the app's wine when
-/// its face is the smile.
+/// its face is the smile. A find picked for a name several bottles go by
+/// says so before its face, and that opens the other bottles.
 class _FindRow extends StatelessWidget {
   const _FindRow({
     required this.drink,
     required this.place,
     required this.badge,
     required this.onTap,
+    this.oneOf,
+    this.onChoose,
   });
 
   final CatalogDrink drink;
   final int? place;
   final TasteFitBadge? badge;
   final VoidCallback onTap;
+
+  /// The name the menu printed that this drink was picked for.
+  final FitListNameView? oneOf;
+  final void Function(FitListNameView name, FitListRowView bottle)? onChoose;
 
   @override
   Widget build(BuildContext context) {
@@ -471,9 +549,151 @@ class _FindRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
+              if (oneOf case final name?) ...<Widget>[
+                AppChip(
+                  key: ValueKey<String>('label-one-of:${drink.id}'),
+                  label: labelResultsOneOfCount(name.bottles.length),
+                  variant: AppChipVariant.outline,
+                  size: AppChipSize.compact,
+                  tone: AppChipTone.neutral,
+                  onPressed: () =>
+                      LabelResultsScreen._openBottles(context, name, onChoose),
+                ),
+                if (badge != null) const SizedBox(width: AppSpacing.sm),
+              ],
               if (badge != null) TasteFitRowBadge(badge),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A name several bottles go by: the name as the menu printed it, then how
+/// many bottles it may be; it opens the sheet of those bottles.
+class _NameRow extends StatelessWidget {
+  const _NameRow({
+    required this.name,
+    required this.onChoose,
+    this.among = false,
+    this.place,
+  });
+
+  final FitListNameView name;
+  final void Function(FitListNameView name, FitListRowView bottle)? onChoose;
+
+  /// Whether the name stands among drinks, as a drink's row does: its
+  /// [place] at the left when the rows are placed, the one face its
+  /// bottles wear at the right, and no arrow.
+  final bool among;
+  final int? place;
+
+  @override
+  Widget build(BuildContext context) {
+    // Among drinks every bottle wears this one face.
+    final badge = among ? name.bottles.first.verdict.badge : null;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey<String>('label-name:${name.name}'),
+        canRequestFocus: false,
+        onTap: () => LabelResultsScreen._openBottles(context, name, onChoose),
+        child: SizedBox(
+          height: 56,
+          child: Row(
+            children: <Widget>[
+              if (place case final place?) ...<Widget>[
+                _Place(place, best: place == 1 && badge == TasteFitBadge.star),
+                const SizedBox(width: AppSpacing.s10),
+              ],
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      name.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.menuItemTitle,
+                    ),
+                    Text(
+                      labelResultsOneOfCount(name.bottles.length),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              if (!among)
+                const AppIcon(
+                  AppIconAsset.next,
+                  size: AppSizes.iconMd,
+                  color: AppColors.textSecondary,
+                )
+              else if (badge case final badge?)
+                TasteFitRowBadge(badge),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bottles one printed name may be, as search results are listed:
+/// photo, names, kind and strength, and the face of how each fits; the one
+/// picked for the name and listed is marked. The bottle pressed is the
+/// sheet's answer.
+class _NameSheet extends StatelessWidget {
+  const _NameSheet(this.name);
+
+  final FitListNameView name;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottles = <String, FitListRowView>{
+      for (final bottle in name.bottles) bottle.drink.id: bottle,
+    };
+    final picked = bottles[name.picked];
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: appSheetPadding(context),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            AppSheetHeading(
+              title: name.name,
+              description: picked == null
+                  ? labelResultsOneOfSheetNote
+                  : labelResultsOneOfPickedSheetNote,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            DrinkSearchResults(
+              drinks: <DrinkSelection>[
+                for (final bottle in name.bottles)
+                  DrinkSelection.catalogMatch(bottle.drink),
+              ],
+              selectedDrink: picked == null
+                  ? null
+                  : DrinkSelection.catalogMatch(picked.drink),
+              onDrinkSelected: (chosen) =>
+                  Navigator.of(context).pop(bottles[chosen.catalogId]),
+              trailingBuilder: (drink) {
+                final verdict = bottles[drink.id]!.verdict;
+                // A bottle neither judged nor guessed has no face, as
+                // under 미확인.
+                return verdict.shown || (verdict.guessed ?? false)
+                    ? TasteFitRowBadge(verdict.badge)
+                    : const SizedBox.shrink();
+              },
+            ),
+          ],
         ),
       ),
     );
@@ -514,15 +734,26 @@ class _Place extends StatelessWidget {
   }
 }
 
-/// The finds under their three tabs, each with its count; the three always
-/// stand, and one without a drink says so.
+/// The finds under the tabs of their [groups], each with its count; the
+/// tabs always stand, and one without a drink says so. Without [tabs], the
+/// groups that have a drink stand one after another.
 class _Tabs extends StatefulWidget {
   const _Tabs({
     required this.groups,
     required this.onSelect,
     required this.checking,
+    required this.tabs,
+    required this.names,
+    required this.onChoose,
     this.firstTab,
   });
+
+  final bool tabs;
+
+  /// The names several bottles go by, each under the tab the server put
+  /// it under.
+  final List<FitListNameView> names;
+  final void Function(FitListNameView name, FitListRowView bottle)? onChoose;
 
   /// The photos whose answer is still out.
   final int checking;
@@ -535,15 +766,52 @@ class _Tabs extends StatefulWidget {
 }
 
 class _TabsState extends State<_Tabs> {
-  /// The page opens on the first tab that has a drink.
+  /// The name the drink [drinkId] of the list was picked for, if any.
+  FitListNameView? _pickedFor(String drinkId) {
+    for (final name in widget.names) {
+      if (name.picked == drinkId) return name;
+    }
+    return null;
+  }
+
+  /// The names that are rows of their own under [group]: among its drinks
+  /// for 확인 and 추측, and every other before the drinks of 미확인.
+  List<FitListNameView> _namesOf(LabelResultsGroup group) => <FitListNameView>[
+    for (final name in widget.names)
+      if (name.picked == null &&
+          switch (name.group) {
+                FitListGroup.judged => LabelResultsGroup.judged,
+                FitListGroup.guessed => LabelResultsGroup.guessed,
+                _ => LabelResultsGroup.unjudged,
+              } ==
+              group)
+        name,
+  ];
+
+  /// How many rows [group] holds.
+  int _countOf(LabelResultsGroup group) =>
+      (widget.groups[group]?.length ?? 0) + _namesOf(group).length;
+
+  /// The page opens on the first tab that has a row.
   late LabelResultsGroup _tab =
       widget.firstTab ??
-      widget.groups.entries
-          .firstWhere(
-            (entry) => entry.value.isNotEmpty,
-            orElse: () => widget.groups.entries.first,
-          )
-          .key;
+      widget.groups.keys.firstWhere(
+        (group) => _countOf(group) > 0,
+        orElse: () => widget.groups.keys.first,
+      );
+
+  /// The [names] the member is to tell the bottle of, under the line that
+  /// says what to do.
+  List<Widget> _toChoose(List<FitListNameView> names) => <Widget>[
+    const Text(labelResultsOneOfNote, style: AppTextStyles.sheetBody),
+    const SizedBox(height: AppSpacing.lg),
+    _Rows(
+      rows: <Widget>[
+        for (final name in names)
+          _NameRow(name: name, onChoose: widget.onChoose),
+      ],
+    ),
+  ];
 
   static String _emptyOf(LabelResultsGroup group) => switch (group) {
     LabelResultsGroup.judged => labelResultsNoJudgedNote,
@@ -559,9 +827,15 @@ class _TabsState extends State<_Tabs> {
 
   /// What stands under the tabs for [group].
   List<Widget> _body(LabelResultsGroup group) {
-    final rows = widget.groups[group]!;
-    // Only the judged are placed in order; a guess is no rank.
-    final ranked = group == LabelResultsGroup.judged;
+    final rows = widget.groups[group] ?? const <FitListRowView>[];
+    // Under 미확인 the names come first, to be told the bottle of: they
+    // are what the member can do something about. Under the other tabs
+    // they stand among the drinks.
+    final among = group != LabelResultsGroup.unjudged;
+    final names = _namesOf(group);
+    // The judged and the guessed come best fit first and are placed in
+    // that order; a drink that could not be checked has no place.
+    final ranked = group != LabelResultsGroup.unjudged;
     // While photos are still being read: under the rows, in the middle,
     // the turning ring on a line of its own and the count under it.
     final checking = <Widget>[
@@ -576,7 +850,23 @@ class _TabsState extends State<_Tabs> {
         ),
       ],
     ];
-    if (rows.isEmpty) {
+    // The drinks of the tab and the names among them, in the order the
+    // server gave: a name stands after the drinks above it.
+    final entries = <Object>[
+      for (final (index, row) in rows.indexed) ...<Object>[
+        if (among)
+          for (final name in names)
+            if (name.above == index) name,
+        row,
+      ],
+      if (among)
+        for (final name in names)
+          if (name.above >= rows.length) name,
+    ];
+    if (entries.isEmpty && names.isNotEmpty) {
+      return <Widget>[..._toChoose(names), ...checking];
+    }
+    if (entries.isEmpty) {
       return <Widget>[
         const SizedBox(height: AppSpacing.massive),
         Text(
@@ -588,20 +878,35 @@ class _TabsState extends State<_Tabs> {
       ];
     }
     return <Widget>[
+      if (!among && names.isNotEmpty) ...<Widget>[
+        ..._toChoose(names),
+        const SizedBox(height: AppSpacing.xxl),
+      ],
       Text(_noteOf(group), style: AppTextStyles.sheetBody),
       const SizedBox(height: AppSpacing.lg),
       _Rows(
-        rows: <_FindRow>[
-          for (final (index, row) in rows.indexed)
-            _FindRow(
-              drink: row.drink,
-              place: ranked && rows.length > 1 ? index + 1 : null,
-              // A guess wears the face of the verdict it leans to.
-              badge: group == LabelResultsGroup.unjudged
-                  ? null
-                  : row.verdict.badge,
-              onTap: () => widget.onSelect(row),
-            ),
+        rows: <Widget>[
+          for (final (index, entry) in entries.indexed)
+            switch (entry) {
+              final FitListNameView name => _NameRow(
+                name: name,
+                onChoose: widget.onChoose,
+                among: true,
+                place: ranked && entries.length > 1 ? index + 1 : null,
+              ),
+              final FitListRowView row => _FindRow(
+                drink: row.drink,
+                place: ranked && entries.length > 1 ? index + 1 : null,
+                // A guess wears the face of the verdict it leans to.
+                badge: group == LabelResultsGroup.unjudged
+                    ? null
+                    : row.verdict.badge,
+                onTap: () => widget.onSelect(row),
+                oneOf: _pickedFor(row.drink.id),
+                onChoose: widget.onChoose,
+              ),
+              _ => const SizedBox.shrink(),
+            },
         ],
       ),
       ...checking,
@@ -610,18 +915,34 @@ class _TabsState extends State<_Tabs> {
 
   @override
   Widget build(BuildContext context) {
+    final padding = EdgeInsets.fromLTRB(
+      AppSpacing.sheetX,
+      AppSpacing.md,
+      AppSpacing.sheetX,
+      AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+    );
+    if (!widget.tabs) {
+      final shown = <LabelResultsGroup>[
+        for (final group in widget.groups.keys)
+          if (_countOf(group) > 0) group,
+      ];
+      return ListView(
+        padding: padding,
+        children: <Widget>[
+          for (final (index, group) in shown.indexed) ...<Widget>[
+            if (index != 0) const SizedBox(height: AppSpacing.xxl),
+            ..._body(group),
+          ],
+        ],
+      );
+    }
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.sheetX,
-        AppSpacing.md,
-        AppSpacing.sheetX,
-        AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: padding,
       children: <Widget>[
         AppSegments<LabelResultsGroup>(
-          options: LabelResultsGroup.values,
+          options: widget.groups.keys.toList(),
           selected: _tab,
-          label: (group) => '${group.tab} ${widget.groups[group]!.length}',
+          label: (group) => '${group.tab} ${_countOf(group)}',
           onChanged: (group) => setState(() => _tab = group),
         ),
         const SizedBox(height: AppSpacing.xl),

@@ -5,7 +5,13 @@ import '../../../core/errors/connection_failure.dart';
 import '../../catalog/data/catalog_drink.dart';
 
 export '../../../core/contract/api.g.dart'
-    show FitJudgmentSource, LabelLine, PhotoLine, PhotoList, PhotoVector;
+    show
+        FitJudgmentSource,
+        FitListGroup,
+        LabelLine,
+        PhotoLine,
+        PhotoList,
+        PhotoVector;
 
 /// Where the photos of a judgment came from, as a list names it: a
 /// bottle's label through the label camera, a menu through the menu
@@ -84,12 +90,16 @@ abstract interface class FitJudgments {
     BottleOfPhoto? bottle,
   });
 
-  /// Adds a drink picked by name to the judgment [judgmentId]; the list after.
+  /// Adds a drink picked by name to the judgment [judgmentId]; the list
+  /// after. With [name], the drink is told as the bottle of that name on
+  /// the list: the name leaves, and the bottle picked for it with it when
+  /// that was another one.
   Future<FitListView> addDrink(
     String judgmentId,
     FitJudgmentSource source,
-    String drinkId,
-  );
+    String drinkId, {
+    String? name,
+  });
 
   /// The judgment [judgmentId] as the cards stand now.
   Future<FitListView> list(String judgmentId);
@@ -107,9 +117,38 @@ class FitListRowView {
   final TasteFitVerdict verdict;
 }
 
+/// A name a menu printed that several bottles go by ("맥켈란 12y"), placed
+/// by the server. With [picked], a drink of the list was picked for it:
+/// that drink is listed as any other and wears the name on its row.
+/// Without, the name is a row of its own under [group], after the first
+/// [above] of its drinks; under 확인 or 추측 its bottles all wear one face.
+/// The member tells which bottle it is by adding that bottle to the list
+/// under the name, and the name leaves.
+class FitListNameView {
+  const FitListNameView({
+    required this.name,
+    required this.bottles,
+    required this.group,
+    required this.above,
+    this.picked,
+  });
+
+  /// The name as the menu printed it.
+  final String name;
+
+  /// The bottles it may be, each with how it fits the member.
+  final List<FitListRowView> bottles;
+  final FitListGroup group;
+  final int above;
+
+  /// The id of the list's drink picked for the name; `null` for none.
+  final String? picked;
+}
+
 /// A judgment's list as the server shows it: the drinks with a face, best
 /// fit first; those guessed from other kinds; those neither judged nor
-/// guessed; and whether drinks were found that [rows] leave out.
+/// guessed; the names several bottles go by; and whether drinks were found
+/// that [rows] leave out.
 class FitListView {
   const FitListView({
     required this.judgmentId,
@@ -120,6 +159,7 @@ class FitListView {
     required this.leftOut,
     this.guessRows = const <FitListRowView>[],
     this.unjudgedRows = const <FitListRowView>[],
+    this.names = const <FitListNameView>[],
   });
 
   /// The contract's list, each drink as the app shows it by [drinkOf].
@@ -135,6 +175,16 @@ class FitListView {
     guessRows: _views(list.guessRows ?? const <FitListRow>[], drinkOf),
     unjudgedRows: _views(list.unjudgedRows ?? const <FitListRow>[], drinkOf),
     leftOut: list.leftOut,
+    names: List<FitListNameView>.unmodifiable(<FitListNameView>[
+      for (final name in list.names ?? const <FitListName>[])
+        FitListNameView(
+          name: name.name,
+          bottles: _views(name.bottles, drinkOf),
+          group: name.group,
+          above: name.above,
+          picked: name.picked,
+        ),
+    ]),
   );
 
   static List<FitListRowView> _views(
@@ -162,6 +212,9 @@ class FitListView {
 
   /// Neither judged nor guessed.
   final List<FitListRowView> unjudgedRows;
+
+  /// The names several bottles go by; empty from a server older than them.
+  final List<FitListNameView> names;
 
   /// Drinks were found that [rows] do not show.
   final bool leftOut;
@@ -227,8 +280,9 @@ class FitJudgmentLog {
   Future<FitListView> addDrink(
     String judgmentId,
     FitJudgmentSource source,
-    String drinkId,
-  ) => _kept(gateway.addDrink(judgmentId, source, drinkId));
+    String drinkId, {
+    String? name,
+  }) => _kept(gateway.addDrink(judgmentId, source, drinkId, name: name));
 
   Future<FitListView> list(String judgmentId) => gateway.list(judgmentId);
 

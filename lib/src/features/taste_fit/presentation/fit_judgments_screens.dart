@@ -17,6 +17,7 @@ import '../../../widgets/app_tap_slop.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../data/fit_judgments.dart';
 import 'label_results_screen.dart';
+import 'label_scan_flow.dart' show labelSearchAddedNotice;
 import 'taste_fit_search_screen.dart'
     show TasteFitSelection, tasteFitJudgeFailedMessage;
 
@@ -30,8 +31,6 @@ String fitJudgmentsDeletePickedLabel(int picked) =>
 const String fitJudgmentsClearTitle = '스캔한 술을 모두 삭제할까요?';
 const String fitJudgmentsClearBody = '삭제한 스캔 기록은 되돌릴 수 없어요.';
 const String fitJudgmentsEmpty = '카메라나 앨범 사진으로 스캔한 술이 여기에 쌓여요.';
-const String fitJudgmentsHomeEmpty =
-    '아직 스캔한 술이 없어요.\n술병이나 메뉴판을 찍으면 여기에 모아 둘게요.';
 const String fitJudgmentsKindEmpty = '선택한 종류로 스캔한 술이 없어요.';
 
 /// The button of an empty 최근 스캔한 술 that opens the label camera.
@@ -128,6 +127,33 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
     }
   }
 
+  /// Adds [bottle], told as the bottle of [name] (a name several go by),
+  /// to the list, and says so; told to be the bottle already listed for
+  /// the name, only the name leaves and nothing is said.
+  Future<void> _choose(FitListNameView name, FitListRowView bottle) async {
+    final listed = bottle.drink.id == name.picked;
+    final FitListView list;
+    try {
+      list = await widget.log.addDrink(
+        widget.judgment.id,
+        widget.judgment.source,
+        bottle.drink.id,
+        name: name.name,
+      );
+    } on FitListException {
+      if (mounted) showAppSnackBar(context, tasteFitJudgeFailedMessage);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _list = list.newer(_list));
+    if (!listed) {
+      showAppSnackBar(
+        context,
+        labelSearchAddedNotice(bottle.drink.displayName),
+      );
+    }
+  }
+
   void _select(FitListRowView row) => widget.onSelect((
     drink: row.drink,
     verdict: row.verdict,
@@ -149,6 +175,8 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
     rows: _list?.rows ?? const <FitListRowView>[],
     guessRows: _list?.guessRows ?? const <FitListRowView>[],
     unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
+    names: _list?.names ?? const <FitListNameView>[],
+    onChoose: (name, bottle) => unawaited(_choose(name, bottle)),
     tabbed: true,
     leftOut: _list?.leftOut ?? false,
     checking: _list == null && _failure == null ? 1 : 0,

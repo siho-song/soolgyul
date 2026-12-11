@@ -64,6 +64,7 @@ dependencies:
   firebase_analytics: ^12.6.1
   firebase_messaging: ^16.7.1
   app_settings: ^9.0.1
+  in_app_review: ^2.0.12
 dev_dependencies:
   flutter_test:
     sdk: flutter

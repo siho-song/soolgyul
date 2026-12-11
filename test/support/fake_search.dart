@@ -311,6 +311,33 @@ mixin FitRowsByJudging implements TasteFitGateway {
     );
   }
 
+  /// The home's 인기 라인업, and the bottles of whichever is opened.
+  List<LineupCard> get lineupCards => const <LineupCard>[];
+  List<CatalogDrink> get lineupRows => const <CatalogDrink>[];
+
+  @override
+  Future<List<LineupCard>> lineups() async => lineupCards;
+
+  @override
+  Future<LineupFitView> lineup(String key) async {
+    final card = lineupCards.firstWhere((card) => card.key == key);
+    final rows = await _rows(lineupRows);
+    return LineupFitView(
+      kind: card.kind,
+      note: card.note,
+      rows: <FitListRowView>[
+        for (final row in rows.rows)
+          if (row.verdict.shown) row,
+      ],
+      guessRows: <FitListRowView>[
+        for (final row in rows.rows)
+          if (!row.verdict.shown && (row.verdict.guessed ?? false)) row,
+      ],
+      hasCards: rows.hasCards,
+      noCardsNote: rows.noCardsNote,
+    );
+  }
+
   /// The 주종 of each 자주 찾는 술 list asked for, in order.
   final List<DrinkType?> suggestedKinds = <DrinkType?>[];
 
@@ -373,6 +400,8 @@ class FakeTasteFit with FitRowsByJudging {
     this.catalog,
     this.suggestions = const <CatalogDrink>[],
     this.savedDrinks = const <CatalogDrink>[],
+    this.lineupCardList = const <LineupCard>[],
+    this.lineupDrinks = const <CatalogDrink>[],
   });
 
   final TasteFitResponse response;
@@ -381,6 +410,8 @@ class FakeTasteFit with FitRowsByJudging {
   CatalogSearchGateway? catalog;
   final List<CatalogDrink> suggestions;
   final List<CatalogDrink> savedDrinks;
+  final List<LineupCard> lineupCardList;
+  final List<CatalogDrink> lineupDrinks;
   final List<List<String>> requests = <List<String>>[];
 
   @override
@@ -389,6 +420,10 @@ class FakeTasteFit with FitRowsByJudging {
   List<CatalogDrink> get suggestedRows => suggestions;
   @override
   List<CatalogDrink> get savedRows => savedDrinks;
+  @override
+  List<LineupCard> get lineupCards => lineupCardList;
+  @override
+  List<CatalogDrink> get lineupRows => lineupDrinks;
 
   @override
   Future<TasteFitResponse> judge(List<String> productIds) async {

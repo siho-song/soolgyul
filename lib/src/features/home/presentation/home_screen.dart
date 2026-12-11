@@ -11,7 +11,6 @@ import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_surface.dart';
 import '../../preferences/data/preference_history_providers.dart';
 import 'first_record_invite.dart';
-import 'scan_showcase.dart';
 
 /// The home tab: the fit search. A member who has no record yet is shown
 /// the first-record invite in its place.
@@ -23,6 +22,7 @@ class HomeScreen extends ConsumerWidget {
     this.onScanCamera,
     this.onFindInPhoto,
     this.fitJudgments,
+    this.lineups,
     this.onRefresh,
     super.key,
   });
@@ -42,10 +42,16 @@ class HomeScreen extends ConsumerWidget {
   final VoidCallback? onScanCamera;
   final VoidCallback? onFindInPhoto;
 
-  /// 최근 스캔한 술, under the fit search; with no judgment yet it keeps its
-  /// title and says so. `null` leaves it out.
+  /// 최근 스캔한 술, under the fit search; with no scan yet it is not
+  /// there. `null` leaves it out.
   final Widget? fitJudgments;
 
+  /// The 인기 라인업 cards: right under the fit search for a
+  /// member with no scan, under 최근 스캔한 술 otherwise. `null` leaves it
+  /// out.
+  final Widget? lineups;
+
+  static const String findCopy = '술병·메뉴판 찍고 나한테 맞는 술 찾기';
   static const String searchChipLabel = '술 검색';
   static const String scanCameraLabel = '카메라로 찍기';
   static const String scanCameraNote = '술병 · 메뉴판';
@@ -124,7 +130,8 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  /// The home's parts: the fit search and the judgments made lately.
+  /// The home's parts: the fit search, the scans made lately and the
+  /// lineups to check without a photo.
   List<Widget> _parts() => <Widget>[
     AppSection(
       child: Column(
@@ -132,9 +139,13 @@ class HomeScreen extends ConsumerWidget {
         children: <Widget>[
           // Room under the header, and for the stack's top edge.
           const SizedBox(height: AppSpacing.xl),
-          const ScanShowcase(),
+          const Text(
+            findCopy,
+            key: ValueKey<String>('home-find-copy'),
+            style: AppTextStyles.cardTitle,
+          ),
           if (onScanCamera != null || onFindInPhoto != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.md),
             // Two plain cards side by side, each as tall as the taller.
             IntrinsicHeight(
               child: Row(
@@ -170,6 +181,7 @@ class HomeScreen extends ConsumerWidget {
       ),
     ),
     ?fitJudgments,
+    ?lineups,
   ];
 }
 
