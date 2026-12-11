@@ -702,7 +702,10 @@
   {
    "key": "cn", "ko": "중국", "en": "China", "summary": null,
    "places": [
-    {"key": "cn_jiangsu", "ko": "장쑤성", "en": "Jiangsu", "aliases": ["江苏", "Jiangsu Province"], "climate": null}
+    {
+     "key": "cn_jiangsu", "ko": "장쑤성", "en": "Jiangsu", "aliases": ["江苏", "Jiangsu Province"], "climate": null,
+     "summary": "중국 동부 장쑤성 단양시에서는 일본 회사가 현지 양조장과 손잡고 청주를 빚어요. 신맛을 조금 세게 잡아 기름진 중국 요리에도 밀리지 않는 묵직한 사케를 목표로 해요."
+    }
    ]
   },
   {
