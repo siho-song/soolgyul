@@ -16,8 +16,10 @@
  * dictionary term that names it.
  */
 import {
+  drinkOfKind,
   kindKeyByName,
   plainName,
+  regionForDrink,
   type Term,
   termByKey,
   terms,
@@ -371,6 +373,17 @@ function unfamiliar(term: Term): boolean {
 function causeTerm(word: string, kindKey?: string): TermHelp | null {
   const hit = namedRow([word]);
   if (!hit || !unfamiliar(hit.term)) return null;
+  // A place is explained as the card's drink tells it, or not at all; a
+  // wine's style of that name (빅토리아's red) is not what a whisky card means.
+  const drink = kindKey ? drinkOfKind(kindKey) : null;
+  const otherDrinks = hit.term.type === "regional_style" && drink &&
+    drinkOfKind(hit.term.kind_key ?? "") !== drink;
+  if (drink && (hit.term.type === "region" || otherDrinks)) {
+    const place = hit.term.type === "region"
+      ? hit.term
+      : terms("region").find((t) => t.names.ko === bare(word));
+    return place ? termHelp(regionForDrink(drink, place.key)) : null;
+  }
   if (hit.term.type !== "regional_style") return hit.entry;
   const own = styleOfKind(word, kindKey);
   return own && own !== hit.term ? termHelp(own) ?? hit.entry : hit.entry;

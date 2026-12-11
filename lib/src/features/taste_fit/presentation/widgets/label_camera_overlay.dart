@@ -33,6 +33,7 @@ class LabelCameraPictureArea extends StatelessWidget {
   const LabelCameraPictureArea({
     required this.child,
     this.modes = false,
+    this.labelCorners = false,
     super.key,
   });
 
@@ -40,6 +41,9 @@ class LabelCameraPictureArea extends StatelessWidget {
 
   /// Whether the band holds the modes over the shutter.
   final bool modes;
+
+  /// Draws the four corners a front label is lined up in.
+  final bool labelCorners;
 
   @override
   Widget build(BuildContext context) {
@@ -59,13 +63,86 @@ class LabelCameraPictureArea extends StatelessWidget {
             padding: EdgeInsets.only(top: top + math.max(0, spare)),
             child: AspectRatio(
               aspectRatio: labelCameraPictureRatio,
-              child: ClipRect(child: child),
+              child: ClipRect(
+                child: labelCorners
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: <Widget>[
+                          child,
+                          const _LabelCorners(
+                            key: ValueKey<String>('label-camera-corners'),
+                          ),
+                        ],
+                      )
+                    : child,
+              ),
             ),
           ),
         );
       },
     );
   }
+}
+
+/// The part of the picture a front label should fill, as a share of the
+/// picture's width and height.
+const double _labelCornersWidth = 0.7;
+const double _labelCornersHeight = 0.6;
+
+/// Four corner marks in the middle of the picture: no bottle outline, since
+/// bottles differ, only where the front label goes.
+class _LabelCorners extends StatelessWidget {
+  const _LabelCorners({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Center(
+        child: FractionallySizedBox(
+          widthFactor: _labelCornersWidth,
+          heightFactor: _labelCornersHeight,
+          child: const CustomPaint(painter: _LabelCornersPainter()),
+        ),
+      ),
+    );
+  }
+}
+
+class _LabelCornersPainter extends CustomPainter {
+  const _LabelCornersPainter();
+
+  static const double _arm = 28;
+  static const double _radius = 10;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    final w = size.width;
+    final h = size.height;
+    // Each corner: down an arm, round the corner, along an arm.
+    for (final (x, y, dx, dy) in <(double, double, double, double)>[
+      (0, 0, 1, 1),
+      (w, 0, -1, 1),
+      (0, h, 1, -1),
+      (w, h, -1, -1),
+    ]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, y + dy * _arm)
+          ..lineTo(x, y + dy * _radius)
+          ..quadraticBezierTo(x, y, x + dx * _radius, y)
+          ..lineTo(x + dx * _arm, y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LabelCornersPainter oldDelegate) => false;
 }
 
 /// Everything drawn over the viewfinder. Pure so tests can render it.
