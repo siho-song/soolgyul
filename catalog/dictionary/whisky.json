@@ -1343,7 +1343,7 @@
       {"key": "us_bardstown", "ko": "바즈타운", "en": "Bardstown", "climate": null},
       {"key": "us_louisville", "ko": "루이빌", "en": "Louisville", "climate": null},
       {"key": "us_frankfort", "ko": "프랭크퍼트", "en": "Frankfort", "climate": null},
-      {"key": "us_lawrenceburg", "ko": "로렌스버그", "en": "Lawrenceburg", "aliases": ["MGP Indiana"], "climate": null},
+      {"key": "us_lawrenceburg", "ko": "로렌스버그", "en": "Lawrenceburg", "climate": null},
       {"key": "us_clermont", "ko": "클레어몬트", "en": "Clermont", "climate": null},
       {"key": "us_loretto", "ko": "로레토", "en": "Loretto", "climate": null},
       {"key": "us_versailles", "ko": "베르사유", "en": "Versailles", "climate": null},

@@ -28902,11 +28902,9 @@
     "synonyms": [
       "Daejeon Metropolitan City",
       "Taejon",
-      "대전광역시",
-      "대정",
-      "대정읍"
+      "대전광역시"
     ],
-    "parent_term_key": "kr_seogwipo",
+    "parent_term_key": "kr",
     "applicable_sections": [
       "region"
     ],
@@ -37286,9 +37284,7 @@
     "term_key": "us_lawrenceburg",
     "label_ko": "로렌스버그",
     "label_en": "Lawrenceburg",
-    "synonyms": [
-      "MGP Indiana"
-    ],
+    "synonyms": [],
     "parent_term_key": "us_kentucky",
     "applicable_sections": [
       "region"
