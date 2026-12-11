@@ -82,7 +82,12 @@
       "wet_stone",
       "fermentation",
       "savory",
-      "olive"
+      "olive",
+      "animalic",
+      "sulfurous",
+      "vinegar",
+      "solvent",
+      "wet_paper"
      ]
     }
    ]
@@ -139,7 +144,8 @@
       "earl_grey",
       "sandalwood",
       "pepper",
-      "ginger"
+      "ginger",
+      "cat_pee"
      ]
     },
     {
@@ -168,7 +174,12 @@
       "mineral",
       "wet_stone",
       "saline",
-      "fermentation"
+      "fermentation",
+      "petrol",
+      "sulfurous",
+      "vinegar",
+      "solvent",
+      "wet_paper"
      ]
     }
    ]
@@ -309,7 +320,11 @@
       "leather",
       "mineral",
       "wet_stone",
-      "saline"
+      "saline",
+      "medicinal",
+      "sulfurous",
+      "alcohol_aroma",
+      "solvent"
      ]
     }
    ]
@@ -378,7 +393,9 @@
       "ginger",
       "liquorice",
       "tobacco",
-      "leather"
+      "leather",
+      "alcohol_aroma",
+      "solvent"
      ]
     }
    ]
@@ -447,7 +464,9 @@
       "nuruk",
       "yeast",
       "fermentation",
-      "savory"
+      "savory",
+      "soy_sauce",
+      "sulfurous"
      ]
     }
    ]
@@ -467,7 +486,8 @@
       "corn",
       "cream",
       "lactic",
-      "fermentation"
+      "fermentation",
+      "sour_spoiled"
      ]
     },
     {
@@ -546,7 +566,8 @@
       "almond",
       "peanut",
       "chestnut",
-      "sesame"
+      "sesame",
+      "alcohol_aroma"
      ]
     },
     {

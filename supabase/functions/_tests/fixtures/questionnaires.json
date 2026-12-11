@@ -502,6 +502,50 @@
       {
         "key": "leather",
         "label": "가죽"
+      },
+      {
+        "key": "medicinal",
+        "label": "소독약"
+      },
+      {
+        "key": "sulfurous",
+        "label": "유황"
+      },
+      {
+        "key": "alcohol_aroma",
+        "label": "알코올"
+      },
+      {
+        "key": "solvent",
+        "label": "아세톤"
+      },
+      {
+        "key": "petrol",
+        "label": "페트롤"
+      },
+      {
+        "key": "animalic",
+        "label": "동물 냄새"
+      },
+      {
+        "key": "vinegar",
+        "label": "식초"
+      },
+      {
+        "key": "sour_spoiled",
+        "label": "쉰내"
+      },
+      {
+        "key": "cat_pee",
+        "label": "오줌 냄새"
+      },
+      {
+        "key": "wet_paper",
+        "label": "젖은 종이"
+      },
+      {
+        "key": "soy_sauce",
+        "label": "간장"
       }
     ],
     "aroma_menu": [
@@ -582,7 +626,12 @@
           "wet_stone",
           "fermentation",
           "savory",
-          "olive"
+          "olive",
+          "animalic",
+          "sulfurous",
+          "vinegar",
+          "solvent",
+          "wet_paper"
         ]
       }
     ],
@@ -1358,6 +1407,50 @@
       {
         "key": "leather",
         "label": "가죽"
+      },
+      {
+        "key": "medicinal",
+        "label": "소독약"
+      },
+      {
+        "key": "sulfurous",
+        "label": "유황"
+      },
+      {
+        "key": "alcohol_aroma",
+        "label": "알코올"
+      },
+      {
+        "key": "solvent",
+        "label": "아세톤"
+      },
+      {
+        "key": "petrol",
+        "label": "페트롤"
+      },
+      {
+        "key": "animalic",
+        "label": "동물 냄새"
+      },
+      {
+        "key": "vinegar",
+        "label": "식초"
+      },
+      {
+        "key": "sour_spoiled",
+        "label": "쉰내"
+      },
+      {
+        "key": "cat_pee",
+        "label": "오줌 냄새"
+      },
+      {
+        "key": "wet_paper",
+        "label": "젖은 종이"
+      },
+      {
+        "key": "soy_sauce",
+        "label": "간장"
       }
     ],
     "aroma_menu": [
@@ -1410,7 +1503,8 @@
           "earl_grey",
           "sandalwood",
           "pepper",
-          "ginger"
+          "ginger",
+          "cat_pee"
         ]
       },
       {
@@ -1439,7 +1533,12 @@
           "mineral",
           "wet_stone",
           "saline",
-          "fermentation"
+          "fermentation",
+          "petrol",
+          "sulfurous",
+          "vinegar",
+          "solvent",
+          "wet_paper"
         ]
       }
     ],
@@ -2197,6 +2296,50 @@
       {
         "key": "leather",
         "label": "가죽"
+      },
+      {
+        "key": "medicinal",
+        "label": "소독약"
+      },
+      {
+        "key": "sulfurous",
+        "label": "유황"
+      },
+      {
+        "key": "alcohol_aroma",
+        "label": "알코올"
+      },
+      {
+        "key": "solvent",
+        "label": "아세톤"
+      },
+      {
+        "key": "petrol",
+        "label": "페트롤"
+      },
+      {
+        "key": "animalic",
+        "label": "동물 냄새"
+      },
+      {
+        "key": "vinegar",
+        "label": "식초"
+      },
+      {
+        "key": "sour_spoiled",
+        "label": "쉰내"
+      },
+      {
+        "key": "cat_pee",
+        "label": "오줌 냄새"
+      },
+      {
+        "key": "wet_paper",
+        "label": "젖은 종이"
+      },
+      {
+        "key": "soy_sauce",
+        "label": "간장"
       }
     ],
     "aroma_menu": [
@@ -2249,7 +2392,8 @@
           "earl_grey",
           "sandalwood",
           "pepper",
-          "ginger"
+          "ginger",
+          "cat_pee"
         ]
       },
       {
@@ -2278,7 +2422,12 @@
           "mineral",
           "wet_stone",
           "saline",
-          "fermentation"
+          "fermentation",
+          "petrol",
+          "sulfurous",
+          "vinegar",
+          "solvent",
+          "wet_paper"
         ]
       }
     ],
@@ -3066,6 +3215,50 @@
       {
         "key": "leather",
         "label": "가죽"
+      },
+      {
+        "key": "medicinal",
+        "label": "소독약"
+      },
+      {
+        "key": "sulfurous",
+        "label": "유황"
+      },
+      {
+        "key": "alcohol_aroma",
+        "label": "알코올"
+      },
+      {
+        "key": "solvent",
+        "label": "아세톤"
+      },
+      {
+        "key": "petrol",
+        "label": "페트롤"
+      },
+      {
+        "key": "animalic",
+        "label": "동물 냄새"
+      },
+      {
+        "key": "vinegar",
+        "label": "식초"
+      },
+      {
+        "key": "sour_spoiled",
+        "label": "쉰내"
+      },
+      {
+        "key": "cat_pee",
+        "label": "오줌 냄새"
+      },
+      {
+        "key": "wet_paper",
+        "label": "젖은 종이"
+      },
+      {
+        "key": "soy_sauce",
+        "label": "간장"
       }
     ],
     "aroma_menu": [
@@ -3149,7 +3342,11 @@
           "leather",
           "mineral",
           "wet_stone",
-          "saline"
+          "saline",
+          "medicinal",
+          "sulfurous",
+          "alcohol_aroma",
+          "solvent"
         ]
       }
     ],
@@ -3919,6 +4116,50 @@
       {
         "key": "leather",
         "label": "가죽"
+      },
+      {
+        "key": "medicinal",
+        "label": "소독약"
+      },
+      {
+        "key": "sulfurous",
+        "label": "유황"
+      },
+      {
+        "key": "alcohol_aroma",
+        "label": "알코올"
+      },
+      {
+        "key": "solvent",
+        "label": "아세톤"
+      },
+      {
+        "key": "petrol",
+        "label": "페트롤"
+      },
+      {
+        "key": "animalic",
+        "label": "동물 냄새"
+      },
+      {
+        "key": "vinegar",
+        "label": "식초"
+      },
+      {
+        "key": "sour_spoiled",
+        "label": "쉰내"
+      },
+      {
+        "key": "cat_pee",
+        "label": "오줌 냄새"
+      },
+      {
+        "key": "wet_paper",
+        "label": "젖은 종이"
+      },
+      {
+        "key": "soy_sauce",
+        "label": "간장"
       }
     ],
     "aroma_menu": [
@@ -3983,7 +4224,9 @@
           "nuruk",
           "yeast",
           "fermentation",
-          "savory"
+          "savory",
+          "soy_sauce",
+          "sulfurous"
         ]
       }
     ],
@@ -4678,6 +4921,50 @@
       {
         "key": "leather",
         "label": "가죽"
+      },
+      {
+        "key": "medicinal",
+        "label": "소독약"
+      },
+      {
+        "key": "sulfurous",
+        "label": "유황"
+      },
+      {
+        "key": "alcohol_aroma",
+        "label": "알코올"
+      },
+      {
+        "key": "solvent",
+        "label": "아세톤"
+      },
+      {
+        "key": "petrol",
+        "label": "페트롤"
+      },
+      {
+        "key": "animalic",
+        "label": "동물 냄새"
+      },
+      {
+        "key": "vinegar",
+        "label": "식초"
+      },
+      {
+        "key": "sour_spoiled",
+        "label": "쉰내"
+      },
+      {
+        "key": "cat_pee",
+        "label": "오줌 냄새"
+      },
+      {
+        "key": "wet_paper",
+        "label": "젖은 종이"
+      },
+      {
+        "key": "soy_sauce",
+        "label": "간장"
       }
     ],
     "aroma_menu": [
@@ -4693,7 +4980,8 @@
           "corn",
           "cream",
           "lactic",
-          "fermentation"
+          "fermentation",
+          "sour_spoiled"
         ]
       },
       {
@@ -5471,6 +5759,50 @@
       {
         "key": "leather",
         "label": "가죽"
+      },
+      {
+        "key": "medicinal",
+        "label": "소독약"
+      },
+      {
+        "key": "sulfurous",
+        "label": "유황"
+      },
+      {
+        "key": "alcohol_aroma",
+        "label": "알코올"
+      },
+      {
+        "key": "solvent",
+        "label": "아세톤"
+      },
+      {
+        "key": "petrol",
+        "label": "페트롤"
+      },
+      {
+        "key": "animalic",
+        "label": "동물 냄새"
+      },
+      {
+        "key": "vinegar",
+        "label": "식초"
+      },
+      {
+        "key": "sour_spoiled",
+        "label": "쉰내"
+      },
+      {
+        "key": "cat_pee",
+        "label": "오줌 냄새"
+      },
+      {
+        "key": "wet_paper",
+        "label": "젖은 종이"
+      },
+      {
+        "key": "soy_sauce",
+        "label": "간장"
       }
     ],
     "aroma_menu": [
@@ -5551,7 +5883,12 @@
           "wet_stone",
           "fermentation",
           "savory",
-          "olive"
+          "olive",
+          "animalic",
+          "sulfurous",
+          "vinegar",
+          "solvent",
+          "wet_paper"
         ]
       }
     ],
