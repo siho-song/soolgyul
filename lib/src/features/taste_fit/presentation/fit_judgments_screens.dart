@@ -30,8 +30,6 @@ String fitJudgmentsDeletePickedLabel(int picked) =>
 const String fitJudgmentsClearTitle = '스캔한 술을 모두 삭제할까요?';
 const String fitJudgmentsClearBody = '삭제한 스캔 기록은 되돌릴 수 없어요.';
 const String fitJudgmentsEmpty = '카메라나 앨범 사진으로 스캔한 술이 여기에 쌓여요.';
-const String fitJudgmentsHomeEmpty =
-    '아직 스캔한 술이 없어요.\n술병이나 메뉴판을 찍으면 여기에 모아 둘게요.';
 const String fitJudgmentsKindEmpty = '선택한 종류로 스캔한 술이 없어요.';
 
 /// The button of an empty 최근 스캔한 술 that opens the label camera.

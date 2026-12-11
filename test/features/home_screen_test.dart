@@ -37,13 +37,6 @@ Future<void> pumpPage(WidgetTester tester, Widget page) async {
   await tester.pump(const Duration(milliseconds: 300));
 }
 
-/// The showcase's note as it is shown, not the unseen ones that hold its
-/// room.
-Finder shownNote(ScanScene scene) => find.descendant(
-  of: find.byKey(const ValueKey<String>('home-scan-note')),
-  matching: find.text(scene.note),
-);
-
 Future<({List<String> taps})> pumpHome(
   WidgetTester tester, {
   bool findInPhoto = false,
@@ -69,7 +62,7 @@ void main() {
     testWidgets('shows the fit search, and nothing else', (tester) async {
       await pumpHome(tester);
 
-      expect(find.byType(ScanShowcase), findsOneWidget);
+      expect(find.text(HomeScreen.findCopy), findsOneWidget);
       expect(find.text('나의 취향 조각'), findsNothing);
       // One part on the page, no box, no line.
       expect(find.byType(AppSection), findsOneWidget);
@@ -146,11 +139,10 @@ void main() {
     });
 
     testWidgets('the 술 검색 chip beside 기록하기 opens the taste-fit search, '
-        'and the scan showcase leads the page', (tester) async {
+        'and the line about finding a drink leads the page', (tester) async {
       final result = await pumpHome(tester);
 
-      expect(find.byType(ScanShowcase), findsOneWidget);
-      expect(shownNote(ScanScene.menu), findsOneWidget);
+      expect(find.text(HomeScreen.findCopy), findsOneWidget);
       final search = find.byKey(const ValueKey<String>('home-search-chip'));
       final record = find.byKey(const ValueKey<String>('home-record-chip'));
       expect(tester.getCenter(search).dy, tester.getCenter(record).dy);
@@ -161,67 +153,6 @@ void main() {
       await tester.tap(search);
       await tester.pumpAndSettle();
       expect(result.taps, <String>['fit']);
-    });
-
-    testWidgets('the showcase plays the menu, the bottle, the cart and the '
-        'drink photo in turn, and stops with the page', (tester) async {
-      await pumpHome(tester);
-      for (final scene in <ScanScene>[
-        ScanScene.bottle,
-        ScanScene.cart,
-        ScanScene.photo,
-        ScanScene.menu,
-      ]) {
-        await tester.pump(ScanShowcase.sceneTime);
-        expect(shownNote(scene), findsOneWidget);
-      }
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-
-    testWidgets('with reduced motion a scene shows whole and stays until '
-        'it is swiped', (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(
-        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-      );
-      await pumpHome(tester);
-
-      // The card is in at once, and the scene does not turn by itself.
-      expect(find.text(ScanScene.menu.pick.name), findsOneWidget);
-      await tester.pump(ScanShowcase.sceneTime * 3);
-      expect(shownNote(ScanScene.menu), findsOneWidget);
-      expect(find.text(ScanScene.menu.pick.name), findsOneWidget);
-
-      final stage = find.byKey(const ValueKey<String>('home-scan-showcase'));
-      await tester.fling(stage, const Offset(-200, 0), 800);
-      await tester.pump();
-      expect(shownNote(ScanScene.bottle), findsOneWidget);
-      expect(find.text(ScanScene.bottle.pick.name), findsOneWidget);
-      await tester.fling(stage, const Offset(200, 0), 800);
-      await tester.pump();
-      expect(shownNote(ScanScene.menu), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-
-    testWidgets('where only the longer notes break onto two lines, nothing '
-        'under the showcase moves as the scenes turn', (tester) async {
-      await pumpHome(tester, scanCamera: true, findInPhoto: true);
-      tester.view.physicalSize = const Size(400, 780);
-      await tester.pump();
-      final camera = find.byKey(const ValueKey<String>('home-scan-camera'));
-      final top = tester.getTopLeft(camera).dy;
-      for (final scene in <ScanScene>[
-        ScanScene.bottle,
-        ScanScene.cart,
-        ScanScene.photo,
-      ]) {
-        await tester.pump(ScanShowcase.sceneTime);
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(shownNote(scene), findsOneWidget);
-        expect(tester.getTopLeft(camera).dy, top);
-      }
-      await tester.pumpWidget(const SizedBox.shrink());
     });
 
     testWidgets('카메라로 찍기 and 앨범에서 찾기 sit side by side and open '

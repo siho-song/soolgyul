@@ -187,7 +187,6 @@ void main() {
       expect(find.text('메뉴판 · 2026.11.30'), findsOneWidget);
       expect(find.text('앨범 · 2026.11.30'), findsOneWidget);
       expect(find.byType(FitJudgmentRow), findsNWidgets(3));
-      expect(find.text(fitJudgmentsHomeEmpty), findsNothing);
 
       await tester.tap(find.text('몬테스 알파 시라 외 2병'));
       expect(opened, <String>['menu-1']);
@@ -195,7 +194,7 @@ void main() {
       expect(more, 1);
     });
 
-    testWidgets('with none keeps the title and says so without 더보기; one '
+    testWidgets('with none is not drawn at all, no title and no note; one '
         'kept takes its place; a list read again that fails keeps the rows '
         'and says so', (tester) async {
       final kept = FakeFitJudgments(
@@ -204,8 +203,7 @@ void main() {
       );
       final log = FitJudgmentLog(kept);
       await pump(tester, log);
-      expect(find.text(fitJudgmentsTitle), findsOneWidget);
-      expect(find.text(fitJudgmentsHomeEmpty), findsOneWidget);
+      expect(find.text(fitJudgmentsTitle), findsNothing);
       expect(find.text(fitJudgmentsMoreLabel), findsNothing);
       // The 카메라로 찍기 tile above already opens the camera.
       expect(find.text(fitJudgmentsScanLabel), findsNothing);
@@ -217,7 +215,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(fitJudgmentsTitle), findsOneWidget);
       expect(find.text(_dassai.displayName), findsOneWidget);
-      expect(find.text(fitJudgmentsHomeEmpty), findsNothing);
       expect(find.text(fitJudgmentsMoreLabel), findsOneWidget);
 
       kept.failLoad = true;
@@ -239,11 +236,12 @@ void main() {
         ),
       );
       expect(find.text(fitJudgmentsTitle), findsNothing);
-      expect(find.text(fitJudgmentsHomeEmpty), findsNothing);
 
+      // With nothing kept, the answer leaves the section undrawn too.
       kept.answer.complete();
       await tester.pumpAndSettle();
-      expect(find.text(fitJudgmentsHomeEmpty), findsOneWidget);
+      expect(find.text(fitJudgmentsTitle), findsNothing);
+      expect(find.byType(FitJudgmentRow), findsNothing);
     });
 
     testWidgets('a list that fails at first says so with the retry, and '

@@ -93,19 +93,31 @@ class LabelResultsScreen extends StatelessWidget {
     this.noneNote = labelResultsNoneNote,
     this.failure,
     this.guessRows = const <FitListRowView>[],
-    this.unjudgedRows = const <FitListRowView>[],
+    this.unjudgedRows,
     this.tabbed = false,
+    this.tabs = true,
     this.firstTab,
+    this.title,
     super.key,
   });
 
-  /// The finds under three tabs: [rows] under 확인, [guessRows] (guessed from
+  /// What the list is, beside the back arrow; `null` for the finds of a
+  /// photo, which need no name.
+  final String? title;
+
+  /// The finds under tabs: [rows] under 확인, [guessRows] (guessed from
   /// records of other kinds, in the order of their faces) under 추측 and
   /// [unjudgedRows] (no verdict and no guess) under 미확인. Without it the
   /// page lists [rows] alone.
   final bool tabbed;
+
+  /// A [tabbed] page without its tabs: the groups that have a drink one
+  /// after another in one list, each under its line.
+  final bool tabs;
   final List<FitListRowView> guessRows;
-  final List<FitListRowView> unjudgedRows;
+
+  /// `null` for a list that leaves no drink unjudged: it has no 미확인 tab.
+  final List<FitListRowView>? unjudgedRows;
 
   /// The tab a tabbed page opens on; null opens the first that has a drink.
   final LabelResultsGroup? firstTab;
@@ -150,7 +162,7 @@ class LabelResultsScreen extends StatelessWidget {
   bool get _foundNothing =>
       failure == null &&
       rows.isEmpty &&
-      (!tabbed || (guessRows.isEmpty && unjudgedRows.isEmpty));
+      (!tabbed || (guessRows.isEmpty && (unjudgedRows?.isEmpty ?? true)));
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +212,18 @@ class LabelResultsScreen extends StatelessWidget {
                       tone: AppChipTone.neutral,
                       onPressed: search,
                     ),
-                  const Spacer(),
+                  if (title case final title?)
+                    Expanded(
+                      child: Text(
+                        title,
+                        key: const ValueKey<String>('label-results-title'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.appHeaderTitle,
+                      ),
+                    )
+                  else
+                    const Spacer(),
                   if (!closeAsBack) ...<Widget>[
                     AppIconButton(
                       key: const ValueKey<String>('label-results-close'),
@@ -222,15 +245,16 @@ class LabelResultsScreen extends StatelessWidget {
             if (tabbed &&
                 (rows.isNotEmpty ||
                     guessRows.isNotEmpty ||
-                    unjudgedRows.isNotEmpty))
+                    (unjudgedRows?.isNotEmpty ?? false)))
               Expanded(
                 child: _Tabs(
+                  tabs: tabs,
                   checking: checking,
                   firstTab: firstTab,
                   groups: <LabelResultsGroup, List<FitListRowView>>{
                     LabelResultsGroup.judged: rows,
                     LabelResultsGroup.guessed: guessRows,
-                    LabelResultsGroup.unjudged: unjudgedRows,
+                    LabelResultsGroup.unjudged: ?unjudgedRows,
                   },
                   onSelect: onSelect,
                 ),
@@ -514,15 +538,19 @@ class _Place extends StatelessWidget {
   }
 }
 
-/// The finds under their three tabs, each with its count; the three always
-/// stand, and one without a drink says so.
+/// The finds under the tabs of their [groups], each with its count; the
+/// tabs always stand, and one without a drink says so. Without [tabs], the
+/// groups that have a drink stand one after another.
 class _Tabs extends StatefulWidget {
   const _Tabs({
     required this.groups,
     required this.onSelect,
     required this.checking,
+    required this.tabs,
     this.firstTab,
   });
+
+  final bool tabs;
 
   /// The photos whose answer is still out.
   final int checking;
@@ -610,16 +638,32 @@ class _TabsState extends State<_Tabs> {
 
   @override
   Widget build(BuildContext context) {
+    final padding = EdgeInsets.fromLTRB(
+      AppSpacing.sheetX,
+      AppSpacing.md,
+      AppSpacing.sheetX,
+      AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+    );
+    if (!widget.tabs) {
+      final shown = <LabelResultsGroup>[
+        for (final MapEntry(key: group, value: rows) in widget.groups.entries)
+          if (rows.isNotEmpty) group,
+      ];
+      return ListView(
+        padding: padding,
+        children: <Widget>[
+          for (final (index, group) in shown.indexed) ...<Widget>[
+            if (index != 0) const SizedBox(height: AppSpacing.xxl),
+            ..._body(group),
+          ],
+        ],
+      );
+    }
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.sheetX,
-        AppSpacing.md,
-        AppSpacing.sheetX,
-        AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: padding,
       children: <Widget>[
         AppSegments<LabelResultsGroup>(
-          options: LabelResultsGroup.values,
+          options: widget.groups.keys.toList(),
           selected: _tab,
           label: (group) => '${group.tab} ${widget.groups[group]!.length}',
           onChanged: (group) => setState(() => _tab = group),
