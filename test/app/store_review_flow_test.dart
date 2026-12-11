@@ -71,6 +71,9 @@ Future<void> _pumpApp(
     ),
   );
   await tester.pumpAndSettle();
+  // The search starts on 와인; the bottle is a whisky.
+  await tester.tap(find.text('위스키'));
+  await tester.pumpAndSettle();
 }
 
 /// Picks the bottle from the search, then goes back from its fit.
