@@ -13527,15 +13527,18 @@
          "summary": "아르헨티나 말벡의 역사적 원조 산지예요. 멘도사 강변 충적토의 고목에서 자란 말벡으로 빚어 자두 잼과 모카 향의 둥글고 부드러운 레드가 나와요",
          "climate": "warm",
          "places": [
-          {"key": "ar_agrelo", "ko": "아그렐로", "en": "Agrelo", "climate": null},
+          {"key": "ar_agrelo", "ko": "아그렐로", "en": "Agrelo", "climate": null, "summary": "루한 데 쿠요 남쪽 안데스 서쪽 산기슭에 자리한 소지역이에요. 아르헨티나에서 가장 뛰어난 말벡 산지로 꼽는 사람이 많아요."},
           {
            "key": "ar_alto_agrelo", "ko": "알토 아그렐로", "en": "Alto Agrelo",
            "summary": "루한 데 쿠요 남서쪽 끝 아그렐로의 높은 지대로, 안데스 산기슭 해발 1,000m 이상 충적토 지대예요. 점토가 섞인 깊은 토양에서 말벡과 까베르네 소비뇽을 빚어요",
            "climate": "moderate"
           },
           {"key": "ar_las_compuertas", "ko": "라스 콤푸에르타스", "en": "Las Compuertas", "climate": null, "summary": "루한 데 쿠요의 소지역으로, 100년이 넘은 말벡 고목이 많은 곳이에요. 카베르네 프랑과 샤르도네도 뛰어나게 나와요."},
-          {"key": "ar_vistalba", "ko": "비스탈바", "en": "Vistalba", "climate": null},
-          {"key": "ar_perdriel", "ko": "페드리엘", "en": "Perdriel", "climate": null},
+          {
+           "key": "ar_vistalba", "ko": "비스탈바", "en": "Vistalba", "climate": null,
+           "summary": "멘도사 루한 데 쿠요에서 이름난 소지역 중 하나예요. 1924년에 심은 포도밭처럼 오래된 나무가 남아 있고, 말벡과 카베르네 소비뇽으로 진하고 농축된 레드를 빚어요."
+          },
+          {"key": "ar_perdriel", "ko": "페드리엘", "en": "Perdriel", "climate": null, "summary": "멘도사 루한 지구에 속한 마을 산지예요. 이 지구는 말벡이 특히 잘 자라고, 포도밭 대부분이 충적토예요."},
           {"key": "ar_chacras_de_coria", "ko": "차크라스 데 코리아", "en": "Chacras de Coria", "climate": null},
           {"key": "ar_ugarteche", "ko": "우가르테체", "en": "Ugarteche", "climate": null}
          ]
@@ -13553,7 +13556,10 @@
          "summary": "투푼가토 화산 아래 서늘한 고원 산지로, 산미가 생생한 샤르도네 화이트와 신선한 산딸기 향의 말벡이 나와요",
          "climate": "cool",
          "places": [
-          {"key": "ar_san_pablo", "ko": "산 파블로", "en": "San Pablo", "climate": null},
+          {
+           "key": "ar_san_pablo", "ko": "산 파블로", "en": "San Pablo", "climate": null,
+           "summary": "멘도사 우코 밸리 투누얀에 있는 IG 산지예요. 고도와 산맥이 가까워 우코 밸리에서 가장 추운 곳 중 하나이고, 석회질 토양에서 화이트와 여러 스타일의 레드를 키워요."
+          },
           {"key": "ar_el_peral", "ko": "엘 페랄", "en": "El Peral", "climate": null},
           {"key": "ar_la_carrera", "ko": "라 카레라", "en": "La Carrera", "climate": null},
           {
@@ -13571,8 +13577,12 @@
            "summary": "우코 밸리 투누얀 안데스 산기슭의 해발 1,000~1,700m 거친 바위·자갈 지대예요. 척박한 충적 선상지에서 야생 허브 향이 도는 말벡과 까베르네 프랑을 빚어요",
            "climate": "moderate"
           },
-          {"key": "ar_vista_flores", "ko": "비스타 플로레스", "en": "Vista Flores", "climate": null}
-         ]
+          {
+           "key": "ar_vista_flores", "ko": "비스타 플로레스", "en": "Vista Flores", "climate": null,
+           "summary": "멘도사 우코 밸리에 속한 포도밭 지역으로, 해발 1,050m에 자리한 포도밭도 있어요. 이 산지가 속한 우코 밸리는 해발 900~1,200m이고 전통적으로 세미용과 말벡을 길러 왔어요."
+          }
+         ],
+         "summary": "멘도사 우코 밸리의 한가운데, 투누얀강 변에 자리한 지역이에요. 비스타 플로레스에는 오래된 말벡 포도나무가 있고, 진한 색과 향의 말벡이 나와요."
         },
         {
          "key": "ar_san_carlos", "ko": "산 카를로스", "en": "San Carlos", "climate": null,
@@ -13601,7 +13611,7 @@
        "places": [
         {"key": "ar_barrancas", "ko": "바랑카스", "en": "Barrancas", "climate": null, "summary": "마이푸 안에서 더 따뜻한 지역이에요. 더 짙고 부드러운 말벡, 카베르네 소비뇽, 시라가 나와요."},
         {"key": "ar_russell", "ko": "러셀", "en": "Russell", "climate": null},
-        {"key": "ar_lunlunta", "ko": "룬룬타", "en": "Lunlunta", "climate": null}
+        {"key": "ar_lunlunta", "ko": "룬룬타", "en": "Lunlunta", "climate": null, "summary": "멘도사 마이푸 구역에 속해, 와인 라벨에 산지로 적히는 마을 이름이에요."}
        ],
        "summary": "멘도사 시 남쪽에 있는 아르헨티나에서 가장 오래된 포도 재배 지역이에요. 기본적으로 레드 와인 산지로, 카베르네 소비뇽과 카베르네 프랑이 뛰어나요."
       },
@@ -14121,7 +14131,10 @@
        "key": "au_freycinet_coast", "ko": "프레이시넷 코스트", "en": "Freycinet Peninsula", "climate": null,
        "summary": "태즈메이니아 동해안의 프레이시넷 반도 일대 산지예요. 태즈메이니아에서 비교적 따뜻한 편이라 레드 와인으로 두각을 나타내기 시작했어요."
       },
-      {"key": "au_southern_tasmania", "ko": "서던 태즈메이니아", "en": "Southern Tasmania", "climate": null}
+      {
+       "key": "au_southern_tasmania", "ko": "서던 태즈메이니아", "en": "Southern Tasmania", "climate": null,
+       "summary": "태즈메이니아 남부 호바트 근처에 포도밭이 많이 모여 있어요. 이 산지가 속한 태즈메이니아는 남극해에서 부는 서풍으로 식는 온화한 해양성 기후이고, 피노 누아와 샤르도네, 소비뇽 블랑을 주로 길러요."
+      }
      ]
     },
     {
@@ -14185,7 +14198,8 @@
          "climate": "moderate"
         },
         {"key": "au_upper_goulburn", "ko": "어퍼 골번", "en": "Upper Goulburn", "summary": "골번 강 상류의 서늘한 고랭지 산지로 가볍고 청아한 산미의 피노 누아와 리슬링이 나와요", "climate": "moderate"}
-       ]
+       ],
+       "summary": "빅토리아주의 와인 존으로, 벤디고와 히스코트 같은 산지를 품고 있어요. 레드 와인이 중심이고 쉬라즈가 앞서며, 벤디고와 히스코트는 카베르네 소비뇽에서 블랙 프루트 느낌이 나와요."
       },
       {
        "key": "au_north_east_victoria", "ko": "노스 이스트 빅토리아", "en": "North East Victoria", "climate": null,
@@ -14407,7 +14421,7 @@
      "key": "br_sao_paulo", "ko": "상파울루", "en": "São Paulo", "climate": null, "aliases": ["Sao Paulo"],
      "summary": "브라질 상파울루주에서는 1월에 가지치기를 해 포도나무가 겨울 주기로 자라게 하는 겨울 수확(이중 가지치기) 와인을 만들어요. 에스피리투 산투 두 피냘의 구아스파리(Guaspari) 시라가 대표 사례로 꼽혀요."
     },
-    {"key": "br_serra_do_sudeste", "ko": "세하 두 수데스치", "en": "Serra do Sudeste", "climate": null},
+    {"key": "br_serra_do_sudeste", "ko": "세하 두 수데스치", "en": "Serra do Sudeste", "climate": null, "summary": "히우그란지두술주의 와인 산지 네 곳 중 하나예요. 남동부는 완만한 구릉에 화강암과 편마암 땅이 이어져요."},
     {"key": "br_serra_negra", "ko": "세하 네그라", "en": "Serra Negra", "climate": "cool"}
    ]
   },
@@ -14544,7 +14558,7 @@
       {
        "key": "ch_la_cote", "ko": "라 꼬뜨", "en": "La Côte", "climate": null,
        "places": [
-        {"key": "ch_fechy", "ko": "페시", "en": "Féchy", "climate": null},
+        {"key": "ch_fechy", "ko": "페시", "en": "Féchy", "climate": null, "summary": "레만호 기슭, 로잔과 제네바 사이 쥐라산맥 자락에 있는 마을 산지예요. 샤슬라로 꽃과 라임꽃 향이 나고 가볍고 산도가 아주 낮은 부드러운 화이트를 빚어요."},
         {"key": "ch_morges", "ko": "모르주", "en": "Morges", "climate": null}
        ],
        "summary": "레만호 지역에서 가장 큰 와인 산지로, 레만호를 내려다보는 포도밭이 2,000헥타르가 넘어요. 이곳에서도 샤슬라가 으뜸 품종이에요."
@@ -14567,7 +14581,7 @@
      "climate": "moderate",
      "places": [
       {"key": "ch_fully", "ko": "퓔리", "en": "Fully", "climate": null},
-      {"key": "ch_sion", "ko": "시옹", "en": "Sion", "climate": null},
+      {"key": "ch_sion", "ko": "시옹", "en": "Sion", "climate": null, "summary": "스위스 발레주의 주도로, 주 한가운데쯤에 자리한 도시 산지예요. 계단식 포도밭 풍경 속에서 발레 와인이 도시의 큰 주제예요."},
       {"key": "ch_sierre", "ko": "시에르", "en": "Sierre", "climate": null},
       {"key": "ch_vetroz", "ko": "베트로즈", "en": "Vétroz", "climate": null},
       {
@@ -14716,7 +14730,7 @@
           }
          ]
         },
-        {"key": "cl_valle_del_claro", "ko": "클라로 밸리", "en": "Valle del Claro", "climate": null}
+        {"key": "cl_valle_del_claro", "ko": "클라로 밸리", "en": "Valle del Claro", "climate": null, "summary": "칠레 마울레 밸리를 이루는 세 구역(클라로, 론코밀라, 투투벤) 중 하나예요."}
        ]
       },
       {
@@ -14909,7 +14923,10 @@
      "places": [
       {"key": "cz_mikulovska", "ko": "미쿨로프스카", "en": "Mikulovská", "aliases": ["Mikulov"], "climate": null},
       {"key": "cz_slovacka", "ko": "슬로바츠카", "en": "Slovácká", "aliases": ["Slovácko"], "climate": null},
-      {"key": "cz_znojemska", "ko": "즈노옘스카", "en": "Znojemská", "aliases": ["Znojmo"], "climate": null},
+      {
+       "key": "cz_znojemska", "ko": "즈노옘스카", "en": "Znojemská", "aliases": ["Znojmo"], "climate": null,
+       "summary": "모라비아 남부의 네 주요 와인 산지 가운데 가장 작은 하위 산지예요. 체코-모라비아 고원의 비그늘이라 서늘하고 땅에 돌이 많아, 벨틀린스케 젤레네, 리슬링, 소비뇽 등이 잘 돼요."
+      },
       {
        "key": "cz_velkopavlovicka", "ko": "벨코파블로비츠카", "en": "Velkopavlovická", "aliases": ["Velké Pavlovice"],
        "summary": "체코 모라비아 남부 석회질 점토·황토 구릉으로 이루어진 대표 세부 산지예요. 적포도가 우세한 체코 레드 와인의 중심지로 프랑코브카·생트 로랑과 그뤼너 벨트리너로 유명해요.",
@@ -14959,7 +14976,10 @@
        "key": "de_markgraflerland", "ko": "마르크그레플러란트", "en": "Markgräflerland", "climate": null,
        "summary": "바덴 남서부 프라이부르크에서 스위스 국경까지 이어지는 산지예요. 구텔(샤슬라) 품종의 편하게 마시는 화이트 와인으로 알려져 있어요."
       },
-      {"key": "de_kraichgau", "ko": "크라이히가우", "en": "Kraichgau", "climate": null},
+      {
+       "key": "de_kraichgau", "ko": "크라이히가우", "en": "Kraichgau", "climate": null,
+       "summary": "바덴의 아홉 구역 중 하나예요. 점토와 이회암부터 조개껍데기 석회암까지 토양이 다양하고 흔히 뢰스나 사질 롬이 덮고 있으며, 리슬링과 그라우부르군더 등을 길러요."
+      },
       {"key": "de_badische_bergstra_e", "ko": "바디셰 베르크슈트라세", "en": "Badische Bergstraße", "climate": null},
       {"key": "de_breisgau", "ko": "브라이스가우", "en": "Breisgau", "climate": null, "summary": "바덴 지역에서 오펜부르크 남쪽부터 프라이부르크까지 이어지는 구역이에요. 지역 기상 통계로 평균 기온과 일조 시간이 가장 높은 곳이에요."},
       {"key": "de_tuniberg", "ko": "투니베르크", "en": "Tuniberg", "climate": null, "summary": "프라이부르크 서쪽, 카이저슈툴 남쪽의 낮고 평평한 석회암 언덕이에요. 부르군더 계열 품종을 주로 재배하고 비교적 가벼운 스타일의 와인이 나와요."},
@@ -14996,7 +15016,7 @@
          "key": "de_escherndorf", "ko": "에셔른도르프", "en": "Escherndorf", "climate": null,
          "summary": "프랑켄 마인강 포크아허 마인슐라이페에 있는 와인 마을이에요. 남향 경사지 에셔른도르퍼 룸프에서 질바너와 뮐러투르가우, 리슬링을 주로 길러요."
         },
-        {"key": "de_randersacker", "ko": "란더스아커", "en": "Randersacker", "climate": null}
+        {"key": "de_randersacker", "ko": "란더스아커", "en": "Randersacker", "climate": null, "summary": "바이에른 프랑켄의 뷔르츠부르크 남쪽, 마인강 변에 자리한 와인 마을이에요. 땅이 조개껍데기가 섞인 석회암으로 이뤄져 있어요."}
        ]
       },
       {"key": "de_mainviereck", "ko": "마인피어에크", "en": "Mainviereck", "climate": null},
@@ -15080,7 +15100,7 @@
         {"key": "de_ockfen", "ko": "옥펜", "en": "Ockfen", "climate": null, "summary": "모젤 지역의 자르 구역에 속한 와인 마을이에요. 재배하는 포도의 약 96%가 화이트 품종이에요."},
         {"key": "de_ayl", "ko": "아일", "en": "Ayl", "climate": null, "summary": "모젤 지역의 자르 구역에 속한 와인 마을이에요. 재배하는 포도의 약 94%가 화이트 품종이에요."},
         {"key": "de_kanzem", "ko": "칸첸", "en": "Kanzem", "climate": null, "summary": "자르강변에 자리한 마을로 와인 품질로 이름이 높아요. 폰 오테그라펜(von Othegraven) 와이너리가 이곳에 있어요."},
-        {"key": "de_wawern", "ko": "바베른", "en": "Wawern", "climate": null}
+        {"key": "de_wawern", "ko": "바베른", "en": "Wawern", "climate": null, "summary": "예부터 농업과 포도 재배가 주된 수입원이었던 포도 재배 마을이에요."}
        ],
        "summary": "자르강 하류의 와인 산지로, 주로 리슬링을 생산해요."
       },
@@ -15145,7 +15165,7 @@
          "summary": "팔츠 미텔하르트의 소도시로 와인 사업, 특히 젝트(스파클링)로 알려져 있어요. 면적 기준으로 팔츠에서 가장 큰 와인 재배 중심지 가운데 하나예요."
         },
         {"key": "de_ruppertsberg", "ko": "루페르츠베르크", "en": "Ruppertsberg", "climate": null, "summary": "팔츠 미텔하르트에 있는 마을로 팔츠에서 가장 큰 와인 재배 중심지 가운데 하나예요."},
-        {"key": "de_konigsbach", "ko": "쾨니히스바흐", "en": "Königsbach", "climate": null},
+        {"key": "de_konigsbach", "ko": "쾨니히스바흐", "en": "Königsbach", "climate": null, "summary": "팔츠의 포도 재배 마을로 노이슈타트 안 데어 바인슈트라세 북쪽 끝에 있어요. 이곳의 이디히 포도밭은 석회암 지반 위에 자리해요."},
         {
          "key": "de_kallstadt", "ko": "칼슈타트", "en": "Kallstadt", "climate": null,
          "summary": "팔츠의 도이체 바인슈트라세 변 와인 마을이에요. 자우마겐, 슈타인아커 같은 단일 포도밭이 있고 쾰러-루프레히트(Koehler-Ruprecht) 와이너리가 이곳에 있어요."
@@ -15235,10 +15255,13 @@
       {
        "key": "de_wonnegau", "ko": "보네가우", "en": "Wonnegau", "climate": null,
        "places": [
-        {"key": "de_westhofen", "ko": "베스트호펜", "en": "Westhofen", "climate": null}
+        {"key": "de_westhofen", "ko": "베스트호펜", "en": "Westhofen", "climate": null, "summary": "라인헤센 보네가우 지역의 와인 마을이에요. 모르슈타인, 아우러더, 키르히슈필 같은 포도밭이 있어요."}
        ]
       },
-      {"key": "de_molsheim", "ko": "묄스하임", "en": "Mölsheim", "climate": null}
+      {
+       "key": "de_molsheim", "ko": "묄스하임", "en": "Mölsheim", "climate": null,
+       "summary": "프림강 위 해발 약 300m 능선에 자리해 첼러탈의 동쪽 관문을 이루는 마을이에요. 이곳의 에르스테 라게 '아우프 뎀 칼코펜' 포도밭은 석회암 토양에서 리슬링 등을 길러요."
+      }
      ],
      "aliases": ["Rheinischer"]
     },
@@ -15572,7 +15595,10 @@
      "summary": "페네데스를 중심으로 스페인 전역에서 샴페인처럼 병 속에서 한 번 더 발효해 기포를 만드는 스파클링 명칭이에요. 고운 기포와 풋사과 향, 구운 빵의 고소함을 합리적으로 누릴 수 있어요.",
      "climate": "warm",
      "places": [
-      {"key": "es_comtats_de_barcelona", "ko": "꼼따츠 드 바르셀로나", "en": "Comtats de Barcelona", "climate": null},
+      {
+       "key": "es_comtats_de_barcelona", "ko": "꼼따츠 드 바르셀로나", "en": "Comtats de Barcelona", "climate": null,
+       "summary": "카바 DO가 인정하는 4개 구역 가운데 하나로, 카바 생산의 95% 넘게 이곳에 몰려 있어요. 하위 구역 발스 다노이아-포이스는 자렐로, 마카베오, 파레야다 블렌드가 특징이에요."
+      },
       {"key": "es_valle_del_ebro", "ko": "바예 델 에브로", "en": "Valle del Ebro", "climate": null},
       {"key": "es_vinedos_de_almendralejo", "ko": "비녜도스 데 알멘드랄레호", "en": "Viñedos de Almendralejo", "climate": null},
       {"key": "es_requena", "ko": "레케나", "en": "Requena", "aliases": ["Zona de Levante"], "climate": null}
@@ -15851,7 +15877,8 @@
        "summary": "대서양 카나리아 제도 테네리페 화산섬 산지예요. 오래된 포도나무의 리스탄 네그로로 빚어 붉은 과일 향에 매캐한 화산재 같은 짭조름한 돌 내음과 훈연 향이 감도는 독특한 레드가 나와요.",
        "climate": "moderate"
       }
-     ]
+     ],
+     "summary": "필록세라 피해에서 떨어져 있어 전통 포도밭에 오래된 고유 품종이 남아 있고, 접목 묘목을 쓰지 않는 생산자도 있어요. 리스탄 블랑코와 리스탄 네그로를 가장 널리 심고, 말바시아 볼카니카를 대표 품종으로 꼽아요."
     },
     {
      "key": "es_cantabria", "ko": "칸타브리아", "en": "Cantabria", "climate": null,
@@ -16781,7 +16808,7 @@
         {"key": "fr_bouzy", "ko": "부지", "en": "Bouzy", "climate": null, "summary": "몽타뉴 드 랭스 남동쪽에 자리한 샹파뉴 그랑 크뤼(100%) 마을이에요. 마을 주변에서 비발포 스틸 와인(꼬또 샹프누아)도 만들어요."},
         {"key": "fr_ecueil", "ko": "에퀴유", "en": "Ecueil", "climate": null, "summary": "몽타뉴 드 랭스 지역에 있는 프리미에 크뤼 등급의 샹파뉴 마을이에요. 토양은 석회질 점토와 모래가 섞여 있어요."},
         {"key": "fr_verzy", "ko": "베르지", "en": "Verzy", "climate": null, "summary": "몽타뉴 드 랭스 북쪽 사면에 있는 샹파뉴 그랑 크뤼(100%) 마을로, 땅이 포도밭과 숲으로 나뉘어요."},
-        {"key": "fr_villers_allerand", "ko": "빌레 알르랑", "en": "Villers-Allerand", "climate": null},
+        {"key": "fr_villers_allerand", "ko": "빌레 알르랑", "en": "Villers-Allerand", "climate": null, "summary": "예부터 붉은 와인으로 이름난 마을이에요. 1364년 샤를 5세 대관식 때 이 마을의 와인이 언급됐어요."},
         {"key": "fr_villers_marmery", "ko": "빌레 마르므리", "en": "Villers-Marmery", "aliases": ["빌레 마르메리"], "climate": null, "summary": "샹파뉴 포도 재배와 샴페인 양조로 먹고 사는 마을이에요."},
         {"key": "fr_verzenay", "ko": "베르즈네", "en": "Verzenay", "climate": null, "summary": "몽타뉴 드 랭스 북쪽 사면, 샹파뉴 포도밭 한가운데 자리한 그랑 크뤼(100%) 마을이에요."},
         {"key": "fr_mailly_champagne", "ko": "마이 샹파뉴", "en": "Mailly-Champagne", "climate": null},
@@ -17734,7 +17761,10 @@
     },
     {"key": "fr_charentais", "ko": "샤랑떼", "en": "Charentais", "climate": "moderate", "summary": "샤랑트와 샤랑트마리팀 두 도에서 나는 IGP(지리적 보호 표시) 와인이에요."},
     {"key": "fr_pommeau_de_normandie", "ko": "뽀모 드 노르망디", "en": "Pommeau de Normandie", "climate": null},
-    {"key": "fr_franche_comte", "ko": "프랑슈 콩테", "en": "Franche-Comté", "climate": null},
+    {
+     "key": "fr_franche_comte", "ko": "프랑슈 콩테", "en": "Franche-Comté", "climate": null,
+     "summary": "두, 오트손, 벨포르, 쥐라에서 수확하고 양조하는 IGP 산지예요. 레드·로제에는 피노 누아, 가메, 풀사르, 트루소를, 화이트에는 샤르도네, 사바냥 등을 써서 스틸과 스파클링 와인을 빚어요."
+    },
     {"key": "fr_landes", "ko": "랑드", "en": "Landes", "climate": "moderate", "summary": "랑드 도 전체가 산지인 IGP 와인 산지로 튀르상 AOC 옆에 있어요. 스틸과 스파클링, 늦수확 와인을 허용하고 화이트와 로제, 레드를 만들어요."}
    ]
   },
@@ -17760,7 +17790,7 @@
       {"key": "gb_darnibole", "ko": "다니볼", "en": "Darnibole", "climate": null},
       {"key": "gb_oxfordshire", "ko": "옥스퍼드셔", "en": "Oxfordshire", "climate": null},
       {"key": "gb_cornwall", "ko": "콘월", "en": "Cornwall", "climate": null, "summary": "잉글랜드 남서쪽 끝 콘월 지방이에요. 1989년 카멜 밸리에 포도나무를 처음 심었고, 콘월 최초로 전통 방식 스파클링 와인을 만들기 시작했어요."},
-      {"key": "gb_devon", "ko": "데번", "en": "Devon", "climate": null},
+      {"key": "gb_devon", "ko": "데번", "en": "Devon", "climate": null, "summary": "잉글랜드 데번에서는 동부 데번에 있는 라임 베이 와이너리가 와인을 빚어요."},
       {
        "key": "gb_buckinghamshire", "ko": "버킹엄셔", "en": "Buckinghamshire", "climate": null,
        "summary": "템스강이 내려다보이는 칠턴 구릉의 마을 마를로 일대 산지예요. 샤르도네, 피노 누아, 피노 뫼니에를 키우기 좋은 곳으로 꼽혀요."
@@ -17854,7 +17884,10 @@
       {"key": "ge_akhoebi", "ko": "아호에비", "en": "Akhoebi", "aliases": ["ახოები"], "climate": null},
       {"key": "ge_tsarapi", "ko": "차라피", "en": "Tsarapi", "aliases": ["წარაფი"], "climate": null},
       {"key": "ge_magraani", "ko": "마그라아니", "en": "Magraani", "aliases": ["მაგრაანი"], "climate": null},
-      {"key": "ge_akhmeta", "ko": "아흐메타", "en": "Akhmeta", "aliases": ["ახმეტა"], "climate": null},
+      {
+       "key": "ge_akhmeta", "ko": "아흐메타", "en": "Akhmeta", "aliases": ["ახმეტა"], "climate": null,
+       "summary": "카헤티 중부 알라자니강 상류에 있는 아흐메타 지리적 표시 산지로, 포도밭은 해발 400~800m예요. 카쿠리 므츠바네로 화이트와 앰버 와인을 빚고, 앰버는 크베브리에서만 껍질째 발효해요."
+      },
       {"key": "ge_zegaani", "ko": "제가아니", "en": "Zegaani", "aliases": ["ზეგაანი"], "climate": null}
      ]
     },
@@ -18236,7 +18269,10 @@
     },
     {"key": "hu_balatonfelvidek", "ko": "벌러톤펠비데크", "en": "Balatonfelvidék", "climate": null},
     {"key": "hu_bukk", "ko": "뷔크", "en": "Bükk", "climate": null},
-    {"key": "hu_etyek_buda", "ko": "에티에크 부더", "en": "Etyek-Buda", "climate": "cool"},
+    {
+     "key": "hu_etyek_buda", "ko": "에티에크 부더", "en": "Etyek-Buda", "climate": "cool",
+     "summary": "부다와 에티에크, 벨렌체 호수 주변 포도밭을 아우르는 산지로, 토양은 석회암, 백운암, 사암 기반이에요. 거의 화이트 와인만 만들고, 일찍 수확해 스파클링 와인 베이스로도 만들어요."
+    },
     {"key": "hu_mor", "ko": "모르", "en": "Mór", "climate": null},
     {"key": "hu_neszmely", "ko": "네스메이", "en": "Neszmély", "climate": null},
     {
@@ -18254,7 +18290,10 @@
     {"key": "hu_csongrad", "ko": "촌그라드", "en": "Csongrád", "climate": null},
     {"key": "hu_pecs", "ko": "페치", "en": "Pécs", "climate": null},
     {"key": "hu_zala", "ko": "절러", "en": "Zala", "climate": null},
-    {"key": "hu_felso_magyarorszag", "ko": "펠쇠 머저로르사그", "en": "Felső-Magyarország", "aliases": ["Upper Hungary"], "climate": null},
+    {
+     "key": "hu_felso_magyarorszag", "ko": "펠쇠 머저로르사그", "en": "Felső-Magyarország", "aliases": ["Upper Hungary"], "climate": null,
+     "summary": "헝가리 북부의 와인 산지로 뷔크, 에게르, 마트라 세 구역이 속하고, 산이 찬바람을 막아 줘요. 에게르는 화산 응회암, 마트라는 안산암 기반 화산토, 뷔크는 석회암과 화산토가 섞인 땅이에요."
+    },
     {
      "key": "hu_balaton", "ko": "벌러톤", "en": "Balaton",
      "summary": "중부 유럽 최대 호수 벌러톤 주변의 현무암 화산 언덕과 구릉 지대예요. 호수가 반사하는 햇빛과 온기 조절 덕에 올라스리슬링과 스파클링·화이트 와인이 뛰어나요",
@@ -18284,8 +18323,14 @@
      "key": "il_galilee", "ko": "갈릴리", "en": "Galilee", "climate": "moderate",
      "summary": "이스라엘 북부의 산지로 골란 고원, 어퍼 갈릴리, 로어 갈릴리를 아우르고, 이스라엘 와인 양조 대부분이 이곳에서 이뤄져요. 고도가 높고 서늘해 카베르네 소비뇽, 메를로, 시라 같은 레드를 키워요."
     },
-    {"key": "il_judean_hills", "ko": "주디안 힐스", "en": "Judean Hills", "climate": null},
-    {"key": "il_upper_galilee", "ko": "어퍼 갈릴리", "en": "Upper Galilee", "climate": "moderate"},
+    {
+     "key": "il_judean_hills", "ko": "주디안 힐스", "en": "Judean Hills", "climate": null,
+     "summary": "예루살렘 서쪽과 남쪽으로 이어지는 구릉 지대로, 포도밭이 해발 약 1,000m까지 올라가요. 서늘한 밤과 석회암 토양 덕에 카베르네 소비뇽, 메를로, 시라, 샤르도네로 이스라엘 상위 산지로 꼽혀요."
+    },
+    {
+     "key": "il_upper_galilee", "ko": "어퍼 갈릴리", "en": "Upper Galilee", "climate": "moderate",
+     "summary": "어퍼 갈릴리 일부 지역에는 화산 활동으로 생긴 현무암과 점토, 응회암 층이 있어요. 달톤, 레카나티 같은 와이너리가 람랏 달톤 산업단지에 모여 있어요."
+    },
     {"key": "il_shomron", "ko": "쇼므론", "en": "Shomron", "climate": null},
     {"key": "il_negev", "ko": "네게브", "en": "Negev", "climate": null},
     {"key": "il_samaria", "ko": "사마리아", "en": "Samaria", "climate": null}
@@ -18299,6 +18344,11 @@
      "key": "in_nashik", "ko": "나시크", "en": "Nashik",
      "summary": "뭄바이 북동쪽 데칸 고원 해발 600m 지대에 자리한 '인도의 와인 수도'예요. 열대 기후 속에서도 높은 고도와 큰 일교차 덕에 슈냉 블랑·쉬라즈와 스파클링을 생산해요",
      "climate": "hot"
+    },
+    {
+     "key": "in_bengaluru", "ko": "벵갈루루", "en": "Bengaluru", "aliases": ["Bangalore", "Karnataka", "Amrut"],
+     "summary": "인도 남부 카르나타카의 벵갈루루 인근 산지로, 인도의 큰 와인 산지 가운데 하나예요. 카르나타카 포도밭은 해발 200m 안팎에 자리하고, 벵갈루루에서 차로 한 시간 거리인 난디 힐스 기슭에 그로버 잠파 포도원이 있어요.",
+     "climate": null
     }
    ]
   },
@@ -18378,7 +18428,7 @@
        "key": "it_ciro", "ko": "치로", "en": "Cirò", "climate": null,
        "summary": "칼라브리아 동쪽 실라산 기슭에서 이오니아해안까지 이어지는 산지예요. 레드는 갈리오포를 95% 이상 써서 빚고, 화이트와 로제는 그레코 비안코 90% 이상으로 아주 적게 만들어요."
       },
-      {"key": "it_val_di_neto", "ko": "발 디 네토", "en": "Val di Neto", "climate": null}
+      {"key": "it_val_di_neto", "ko": "발 디 네토", "en": "Val di Neto", "climate": null, "summary": "칼라브리아 크로토네 주의 여러 코무네에 걸친 IGP 산지예요. 칼라브리아에서 허용된 품종을 자유롭게 섞어 화이트, 로제, 레드를 빚어요."}
      ]
     },
     {
@@ -18548,9 +18598,15 @@
        "climate": "moderate"
       },
       {"key": "it_grappa_friulana", "ko": "그라파 프리울라나", "en": "Grappa Friulana", "aliases": ["Grappa del Friuli"], "climate": null},
-      {"key": "it_friuli_aquileia", "ko": "프리울리 아퀼레이아", "en": "Friuli Aquileia", "climate": null},
+      {
+       "key": "it_friuli_aquileia", "ko": "프리울리 아퀼레이아", "en": "Friuli Aquileia", "climate": null,
+       "summary": "프리울리 베네치아 줄리아의 DOC로 1975년에 인정받았어요. 메를로, 레포스코, 카베르네와 프리울라노, 피노 그리지오, 샤르도네 등을 주요 품종으로 삼고, 메를로 와인은 메를로 100%로 빚어요."
+      },
       {"key": "it_carso", "ko": "카르소", "en": "Carso", "climate": null, "summary": "트리에스테 근처 이스트라 반도에 있고 해양성 기후인 산지예요. 붉은 품종 테라노로 레드를, 말바시아 이스트리아나로 꿀·아몬드 향의 화이트를 빚어요"},
-      {"key": "it_friuli_latisana", "ko": "프리울리 라티사나", "en": "Friuli Latisana", "climate": null}
+      {
+       "key": "it_friuli_latisana", "ko": "프리울리 라티사나", "en": "Friuli Latisana", "climate": null,
+       "summary": "우디네 현에서 바르모, 리비냐노, 라티사나, 리냐노 사비아도로 같은 마을의 포도밭에서 나는 DOC 산지예요. 프리울라노, 샤르도네 같은 화이트와 메를로, 카베르네 소비뇽 같은 레드 품종을 인정해요."
+      }
      ]
     },
     {
@@ -19336,7 +19392,10 @@
        "summary": "페루자 남쪽 언덕 산지로, 산지오베제를 중심으로 빚어 단단한 타닌감과 우아한 산미의 균형 잡힌 레드가 나와요",
        "climate": "moderate"
       },
-      {"key": "it_umbertide", "ko": "움베르티데", "en": "Umbertide", "climate": null},
+      {
+       "key": "it_umbertide", "ko": "움베르티데", "en": "Umbertide", "climate": null,
+       "summary": "움브리아 페루자 주의 마을로, 콜리 알토티베리니 와인 지대에 속해요. 이 지대의 대표 품종은 그레케토, 트레비아노, 산지오베제이고 카베르네 소비뇽과 메를로도 더해졌어요."
+      },
       {
        "key": "it_sagrantino_di_montefalco", "ko": "사그란티노 디 몬테팔코", "en": "Sagrantino di Montefalco", "aliases": ["Montefalco Sagrantino"], "climate": null,
        "summary": "페루자 지방 몬테팔코와 주변 마을에서 나는 DOCG 산지예요. 사그란티노 100%로 빚고 최소 37개월, 그중 12개월 이상 오크통에서 숙성해야 해요. 드라이가 대부분이고 파시토도 있어요."
@@ -19455,7 +19514,7 @@
         }
        ]
       },
-      {"key": "it_colli_trevigiani", "ko": "콜리 트레비자니", "en": "Colli Trevigiani", "climate": null},
+      {"key": "it_colli_trevigiani", "ko": "콜리 트레비자니", "en": "Colli Trevigiani", "climate": null, "summary": "베네토의 IGT 산지로, 화이트·레드·로제와 약발포성 와인을 모두 아우르는 산지예요."},
       {
        "key": "it_amarone_della_valpolicella", "ko": "아마로네 델라 발폴리첼라", "en": "Amarone della Valpolicella", "climate": null,
        "summary": "베로나 지방 발폴리첼라에서 말린 포도로 빚는 DOCG예요. 코르비나와 론디넬라 등을 쓰고 2년 이상 숙성해 진하고 드라이한 레드를 만들어요."
@@ -19884,8 +19943,8 @@
      "summary": "남부의 넓고 뜨거운 황금빛 평원 산지예요. 일조량이 풍부하여 잘 익은 검은 과일 맛에 질감이 매끄럽고 둥글둥글한 레드가 나와요",
      "climate": "warm",
      "places": [
-      {"key": "pt_borba", "ko": "보르바", "en": "Borba", "climate": null},
-      {"key": "pt_evora", "ko": "에보라", "en": "Évora", "climate": null},
+      {"key": "pt_borba", "ko": "보르바", "en": "Borba", "climate": null, "summary": "알렌테주 DOC의 여덟 하위 산지 중 하나예요. 아라고네스(Aragonez)와 트린카데이라 같은 품종이 주를 이뤄요."},
+      {"key": "pt_evora", "ko": "에보라", "en": "Évora", "climate": null, "summary": "알렌테주 와인 산지의 하위 산지 여덟 곳 중 하나예요."},
       {"key": "pt_granja_amareleja", "ko": "그란자 아마렐레자", "en": "Granja-Amareleja", "climate": null},
       {"key": "pt_moura", "ko": "모우라", "en": "Moura", "climate": null},
       {
@@ -20142,7 +20201,7 @@
      "climate": "moderate",
      "places": [
       {"key": "ro_oprisor", "ko": "오프리소르", "en": "Oprisor", "summary": "루마니아 남서쪽 올테니아 안, 다뉴브 강 가까이 있는 작은 언덕 산지로 주로 메를로 레드와 샤르도네 화이트가 나와요", "climate": "moderate"},
-      {"key": "ro_mehedinti", "ko": "메헤딘치", "en": "Mehedinți", "climate": null}
+      {"key": "ro_mehedinti", "ko": "메헤딘치", "en": "Mehedinți", "climate": null, "summary": "루마니아 남서부 올테니아의 메헤딘치 군에 속한 산지예요. 코르코바 와이너리가 카베르네 소비뇽, 메를로, 페테아스카 네아그라 같은 품종을 길러요."}
      ]
     },
     {
@@ -20189,7 +20248,10 @@
     {
      "key": "ro_dealurile_moldovei", "ko": "데알루릴레 몰도베이", "en": "Dealurile Moldovei", "climate": null,
      "places": [
-      {"key": "ro_vrancea", "ko": "브란체아", "en": "Vrancea", "climate": "moderate"}
+      {
+       "key": "ro_vrancea", "ko": "브란체아", "en": "Vrancea", "climate": "moderate",
+       "summary": "루마니아 최대 와인 산지 몰도베이 구릉이 코트나리에서 브란체아까지 이어져요. 브란체아의 포도밭은 오도베슈티, 판치우, 코테슈티 세 포도원으로 나뉘어요."
+      }
      ]
     },
     {
@@ -20243,7 +20305,10 @@
        "key": "ru_taman_peninsula", "ko": "타만 반도", "en": "Taman Peninsula", "climate": null,
        "summary": "흑해와 아조프해 사이에 있는 크라스노다르(쿠반) 지역의 반도예요. 이 반도가 속한 크라스노다르 지방에 러시아 포도밭의 약 80%가 몰려 있어요."
       },
-      {"key": "ru_gelendzhik", "ko": "겔렌지크", "en": "Gelendzhik", "climate": null}
+      {
+       "key": "ru_gelendzhik", "ko": "겔렌지크", "en": "Gelendzhik", "climate": null,
+       "summary": "높은 마르코트흐 산맥이 대륙에서 오는 기단을 막아 주는 산지예요. 이회토 토양에서 블랙베리와 체리 향, 잘 익은 타닌의 아주 무르익은 레드가 나와요."
+      }
      ]
     }
    ]
@@ -20517,7 +20582,10 @@
            "summary": "멘도시노 해안 쪽의 서늘한 고지대 산지로, 포도밭이 모두 해발 1,200피트 이상에 있어요. 1990년대 이후 피노 누아가 가장 흔한 품종이고, 진판델도 많이 길러요."
           },
           {"key": "us_eagle_peak_mendocino_county", "ko": "이글 피크 멘도시노 카운티", "en": "Eagle Peak Mendocino County", "climate": null},
-          {"key": "us_comptche", "ko": "콤프체", "en": "Comptche", "climate": null},
+          {
+           "key": "us_comptche", "ko": "콤프체", "en": "Comptche", "climate": null,
+           "summary": "멘도시노 카운티 안쪽의 AVA로, 태평양 해안에서 약 11마일 들어간 낮은 계곡이에요. 숲과 가파른 능선에 둘러싸여 주변보다 서늘하고, 재배 품종은 피노 누아뿐이에요."
+          },
           {
            "key": "us_anderson_valley", "ko": "앤더슨 밸리", "en": "Anderson Valley",
            "summary": "캘리포니아 태평양 바다 안개가 깊숙이 밀려드는 서늘한 골짜기 산지예요. 찌릿한 산미와 붉은 베리 향의 피노 누아와 병 속에서 한 번 더 발효해 만드는 스파클링 와인이 나와요.",
@@ -20976,7 +21044,10 @@
        "key": "us_contra_costa_county", "ko": "콘트라 코스타 카운티", "en": "Contra Costa County", "climate": null,
        "summary": "샌프란시스코 베이 지역 카르키네즈 해협 남쪽 기슭, 콩코드에서 브렌트우드에 이르는 산지예요. 진판델을 가장 많이 키우고 쁘띠 시라, 무르베드르, 샤르도네, 카베르네 소비뇽도 길러요."
       },
-      {"key": "us_santa_cruz_county", "ko": "산타 크루즈 카운티", "en": "Santa Cruz County", "climate": null},
+      {
+       "key": "us_santa_cruz_county", "ko": "산타 크루즈 카운티", "en": "Santa Cruz County", "climate": null,
+       "summary": "캘리포니아 산타 크루즈 카운티는 산타 크루즈 마운틴즈 AVA가 걸쳐 있는 세 카운티 중 하나예요. 이 AVA는 태평양 바람과 안개 영향으로 생육기에 대체로 서늘하고, 피노 누아·카베르네 소비뇽·샤르도네를 고르게 길러요."
+      },
       {
        "key": "us_calaveras_county", "ko": "칼라베라스 카운티", "en": "Calaveras County", "climate": null,
        "summary": "시에라 풋힐즈 AVA에 속한 카운티예요. 이 AVA에서는 진판델을 가장 많이 키우고, 포도밭은 해발 460~910m에 주로 있어요."
@@ -21461,7 +21532,10 @@
     {
      "key": "uy_canelones", "ko": "카넬로네스", "en": "Canelones", "climate": "moderate",
      "places": [
-      {"key": "uy_atlantida", "ko": "아틀란티다", "en": "Atlántida", "climate": null, "aliases": ["Atlàntida"]}
+      {
+       "key": "uy_atlantida", "ko": "아틀란티다", "en": "Atlántida", "climate": null, "aliases": ["Atlàntida"],
+       "summary": "카넬로네스에 속한 마을로, 대서양에서 4km쯤 떨어져 있어요. 나라에서 가장 서늘한 재배 지역 가운데 하나이고 피에몬테 품종과 타나를 길러요."
+      }
      ],
      "summary": "몬테비데오 북동쪽에 있는 우루과이 포도 재배의 중심지예요. 전체 포도밭의 약 3분의 2가 이곳에 있고, 타나를 비롯해 알바리뇨와 소비뇽 블랑으로 알려져 있어요."
     },

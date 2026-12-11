@@ -889,7 +889,10 @@
      "key": "ca_nova_scotia", "ko": "노바스코샤", "en": "Nova Scotia", "aliases": ["NS", "Glenville"], "climate": null,
      "summary": "케이프브레턴섬 글렌빌에 있는 글렌오라 증류소의 산지예요. 캐나다에서 흔한 라이가 아니라 싱글 몰트 위스키 '글렌 브레턴 레어'를 만들어요."
     },
-    {"key": "ca_quebec", "ko": "퀘벡", "en": "Quebec", "aliases": ["Québec", "QC", "Valleyfield"], "climate": null},
+    {
+     "key": "ca_quebec", "ko": "퀘벡", "en": "Quebec", "aliases": ["Québec", "QC", "Valleyfield"], "climate": null,
+     "summary": "퀘벡에서는 그랑비의 라 쇼프리 같은 소규모 증류소가 곡물에서 병까지 직접 위스키와 증류주를 빚어요. 퀘벡산 메이플 시럽이나 수액을 발효·증류하는 '아세룸'이라는 새 증류주 분류도 생겼어요."
+    },
     {
      "key": "ca_manitoba", "ko": "매니토바", "en": "Manitoba", "aliases": ["MB"], "climate": null,
      "places": [
@@ -1072,7 +1075,10 @@
      "aliases": ["English", "잉글리시", "English Wine", "English Regional", "잉글리시 리저널", "English Regional Wine"],
      "climate": null,
      "places": [
-      {"key": "gb_london", "ko": "런던", "en": "London", "climate": null},
+      {
+       "key": "gb_london", "ko": "런던", "en": "London", "climate": null,
+       "summary": "런던에는 런던 디스틸러리 컴퍼니가 100년 넘는 공백 끝에 처음으로 위스키 증류소를 열었고, 파크 로열의 빔버는 2016년에 문을 열어 2019년 9월 첫 싱글 몰트를 내놓았어요."
+      },
       {
        "key": "gb_warwickshire", "ko": "워릭셔", "en": "Warwickshire", "climate": null,
        "summary": "잉글랜드 코츠월드 지역에 속한 주로, 남쪽 끝 스타워턴에 코츠월드 증류소가 있어요. 긴 발효와 2회 증류로 싱글 몰트를 만들어 주로 버번 배럴과 와인 STR 캐스크에서 숙성해요."
@@ -1469,7 +1475,7 @@
        "summary": "오하이오강변의 켄터키 도시예요. 위스키 로(Whiskey Row)에 1840년대부터 1920년대까지 위스키 회사 50여 곳이 모였고, 지금은 올드 포레스터 등 증류소가 들어서 있어요."
       },
       {"key": "us_frankfort", "ko": "프랭크퍼트", "en": "Frankfort", "climate": null},
-      {"key": "us_lawrenceburg", "ko": "로렌스버그", "en": "Lawrenceburg", "climate": null},
+      {"key": "us_lawrenceburg", "ko": "로렌스버그", "en": "Lawrenceburg", "climate": null, "summary": "켄터키주 앤더슨 카운티에 있는 도시로, 포 로지스 증류소와 와일드 터키 버번 증류소가 자리한 버번 산지예요."},
       {"key": "us_clermont", "ko": "클레어몬트", "en": "Clermont", "climate": null, "summary": "켄터키 불릿 카운티, 루이빌 남쪽에 있는 마을로 짐 빔(Jim Beam) 증류소가 있어요."},
       {"key": "us_loretto", "ko": "로레토", "en": "Loretto", "climate": null},
       {"key": "us_versailles", "ko": "베르사유", "en": "Versailles", "climate": null},
@@ -1517,7 +1523,7 @@
      "key": "us_maryland", "ko": "메릴랜드", "en": "Maryland", "climate": null,
      "summary": "한때 라이 위스키의 큰 산지였던 미국 동부 주예요. 금주법 이전에 증류소가 40곳 넘게 있었고, 최근 메릴랜드 스타일 라이를 되살리는 증류소가 늘었어요."
     },
-    {"key": "us_nevada", "ko": "네바다", "en": "Nevada", "climate": null},
+    {"key": "us_nevada", "ko": "네바다", "en": "Nevada", "climate": null, "summary": "네바다에서는 라스베이거스의 스모크 왜건이 인디애나에서 산 원액을 옮겨 와 네바다 사막에서 오크통 숙성해 버번을 내놓아요."},
     {"key": "us_ohio", "ko": "오하이오", "en": "Ohio", "climate": null, "summary": "오하이오의 클리블랜드에서 압력 숙성 위스키를 만드는 곳이에요. 클리블랜드 위스키가 고압 탱크로 숙성 기간을 크게 줄인 버번을 내놓아요."},
     {
      "key": "us_texas", "ko": "텍사스", "en": "Texas", "aliases": ["TX"], "climate": null,
