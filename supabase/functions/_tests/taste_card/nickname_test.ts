@@ -236,12 +236,21 @@ Deno.test("nickname: every aroma and every gauge step alone yields a card with a
       if (!writeCard(record).nickname) throw new Error(option.option_key);
     }
   }
-  // Every aroma a reader can pick belongs to a group a name is made of.
+  // Every aroma a reader can pick belongs to a group a name is made of, but
+  // the 복합·특이 ones (소독약, 젖은 종이 …): liking one names no card.
   const unnamed = sensoryOptions().flatMap((option) =>
     option.kind === "aroma" && option.reaction === "liked" &&
       !groupOfAroma(option.aroma)
       ? [option.aroma]
       : []
   );
-  equal(unnamed, []);
+  equal(unnamed, [
+    "medicinal",
+    "sulfurous",
+    "alcohol_aroma",
+    "solvent",
+    "petrol",
+    "cat_pee",
+    "wet_paper",
+  ]);
 });

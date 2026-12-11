@@ -700,8 +700,7 @@
  },
  "places": [
   {
-   "key": "cn", "ko": "중국", "en": "China",
-   "summary": "닝샤와 산둥 반도를 중심으로 급성장한 와인 생산국이에요. 추운 겨울을 이겨내고 자란 카베르네 소비뇽과 마르슬랑(Marselan) 품종 레드가 나와요",
+   "key": "cn", "ko": "중국", "en": "China", "summary": null,
    "places": [
     {"key": "cn_jiangsu", "ko": "장쑤성", "en": "Jiangsu", "aliases": ["江苏", "Jiangsu Province"], "climate": null}
    ]
@@ -787,7 +786,7 @@
     },
     {
      "key": "jp_hokkaido", "ko": "홋카이도", "en": "Hokkaido", "aliases": ["Hokkaido Prefecture", "北海道"],
-     "summary": "일본 최북단의 서늘하고 맑은 자연환경을 지닌 산지예요. 깨끗한 사케와 함께 서늘한 기후를 살린 피노 누아와 샤르도네 와인을 빚어요.",
+     "summary": "산과 강에서 나오는 풍부하고 좋은 물로 사케를 빚어요. 준마이가 많고 가볍고 드라이하며 깔끔한 맛이 특징이에요.",
      "climate": "moderate"
     },
     {
@@ -996,23 +995,22 @@
     },
     {
      "key": "jp_yamanashi", "ko": "야마나시현", "en": "Yamanashi", "aliases": ["Yamanashi Prefecture", "山梨県", "야마나시"],
-     "summary": "후지산 북쪽 산지로 일본 와인의 수도예요. 일본 고유 청포도 고슈(甲州)로 빚어 은은한 유자 향과 맑고 섬세한 산미의 화이트 와인을 생산해요",
+     "summary": "남알프스, 야쓰가타케, 지치부 산자락 등 여섯 수계의 연수로 사케를 빚어요. 부드럽고 깔끔한 맛이 나요.",
      "climate": "moderate"
     }
    ]
   },
   {
-   "key": "us", "ko": "미국", "en": "United States", "aliases": ["USA", "US", "United States of America"],
-   "summary": "캘리포니아와 워싱턴의 진한 와인부터 켄터키 버번 위스키까지 다채로운 술을 빚는 나라예요. 볕이 좋은 와인은 과일 맛이 농밀하고, 불에 그을린 새 오크통에 숙성하는 버번은 진한 바닐라와 캐러멜 향을 내요",
+   "key": "us", "ko": "미국", "en": "United States", "aliases": ["USA", "US", "United States of America"], "summary": null,
    "places": [
     {
      "key": "us_california", "ko": "캘리포니아", "en": "California", "aliases": ["CA"],
-     "summary": "미국 와인의 80% 이상을 생산하는 태평양 연안 산지예요. 풍부한 일조량과 해안 안개 속에서 카베르네 소비뇽과 샤르도네 등을 주로 빚어요",
+     "summary": "교토에서 시작한 다카라 양조장이 버클리에서 사케를 빚는 곳이에요. 쇼치쿠바이 클래식 같은 준마이 스타일이 나와요.",
      "climate": "warm"
     },
     {
      "key": "us_new_york_state", "ko": "뉴욕 스테이트", "en": "New York State", "aliases": ["New York", "뉴욕", "NY"],
-     "summary": "미국 북동부의 서늘한 와인 산지로 핑거 레이크스 호수 주변이 중심이에요. 겨울이 춥고 여름이 온화하여, 산미가 맑고 라임과 사과 향이 싱그러운 리슬링 화이트가 주로 나와요",
+     "summary": "뉴욕주 하이드파크에 다사이 블루 양조장이 있어요. 준마이 다이긴조만 빚고 야마다 니시키 쌀 100%를 써요.",
      "climate": "moderate"
     }
    ]

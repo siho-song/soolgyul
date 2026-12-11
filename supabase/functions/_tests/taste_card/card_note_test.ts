@@ -151,7 +151,7 @@ Deno.test("note: a red wine's sheet holds the bottle's rows, what was named and 
   // What the member may fill in: a red wine's colour, how it clings to the
   // glass, and how the bottle was opened.
   same(note.appearance?.groups.map((g) => [g.key, g.options.length]), [
-    ["appearance", 8],
+    ["appearance", 5],
     ["appearance_texture", 3],
   ]);
   assert(

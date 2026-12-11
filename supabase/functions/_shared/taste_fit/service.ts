@@ -5,7 +5,11 @@
  */
 import { composeCopy } from "./copy.ts";
 import { productFacts } from "./facts.ts";
-import { badgeForBottle, type Verdict } from "./badge_for_bottle.ts";
+import {
+  badgeForBottle,
+  type Verdict,
+  type VerdictOptions,
+} from "./badge_for_bottle.ts";
 import { preferencesFromRecords } from "./preferences_from_records.ts";
 import { SoolgyulHttpError } from "../http.ts";
 import {
@@ -122,9 +126,14 @@ export function fitOfBottlesForUser(
   return fitJudgeForUser(repository, userId)(productIds);
 }
 
-/** Judges drinks for [userId], one list at a time; the member is read once, on the first. */
+/**
+ * Judges drinks for [userId], one list at a time; the member is read once,
+ * on the first. With `always`, every bottle the records can say anything of
+ * is given a face ([VerdictOptions]).
+ */
 export type FitJudge = (
   productIds: readonly string[],
+  options?: VerdictOptions,
 ) => Promise<TasteFitAnswer>;
 
 export function fitJudgeForUser(
@@ -132,13 +141,13 @@ export function fitJudgeForUser(
   userId: string,
 ): FitJudge {
   let member: ReturnType<typeof loadMember> | null = null;
-  return async (productIds) => {
+  return async (productIds, options) => {
     member ??= loadMember(repository, userId);
     const [{ reader, records }, rows] = await Promise.all([
       member,
       productIds.length === 0 ? [] : repository.loadProducts(productIds),
     ]);
-    return judged(reader, records, rows, productIds);
+    return judged(reader, records, rows, productIds, options);
   };
 }
 
@@ -159,6 +168,7 @@ function judged(
   records: RecordForFit[],
   rows: TasteFitProductRow[],
   productIds: readonly string[],
+  options?: VerdictOptions,
 ): TasteFitAnswer {
   const readerName = reader.display_name;
   const preferences = preferencesFromRecords(records);
@@ -186,7 +196,7 @@ function judged(
         facts: [],
       };
     }
-    const verdict = badgeForBottle(row.bottle, preferences);
+    const verdict = badgeForBottle(row.bottle, preferences, options);
     return {
       drink_id: id,
       badge: verdict.badge,

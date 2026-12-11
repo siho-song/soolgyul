@@ -1,8 +1,8 @@
 /**
  * The lists the fit screens show, each drink with its verdict for the
- * member: a page of a name search, the 자주 찾는 술 and a page of 저장한
- * 술. The drinks are read here, judged here, and answered in the order the
- * list gives them.
+ * member: a page of a name search, the 자주 찾는 술, a page of 저장한 술
+ * and one of the home's 인기 라인업. The drinks are read here, judged
+ * here, and answered in the order the list gives them.
  */
 import {
   callRpc,
@@ -10,15 +10,20 @@ import {
   serviceRest,
 } from "../database/service_rest.ts";
 import { boundedFetch } from "../supabase.ts";
+import { SoolgyulHttpError } from "../http.ts";
 import type {
   Drink,
   FitRows,
   FitSearchAnswer,
+  LineupFitList,
   SavedFitDrinks,
 } from "../contract/api.g.ts";
 import type { FitJudge } from "./service.ts";
 
-/** The 주종 a saved list may be kept to: catalog category keys. */
+/**
+ * The 주종 a list may be kept to: catalog category keys, the keys a
+ * member's 관심 주종 are.
+ */
 export const DRINK_KINDS = ["wine", "whisky", "sake", "korean_traditional"];
 
 export type SearchPage = {
@@ -27,14 +32,30 @@ export type SearchPage = {
   has_more: boolean;
 };
 
+/** One of the home's 인기 라인업: its bottles in the list's order. */
+export type Lineup = {
+  key: string;
+  kind: string;
+  note: string;
+  drinks: Drink[];
+};
+
 export interface FitRowsCatalog {
-  search(query: string, offset: number): Promise<SearchPage>;
-  suggested(userId: string): Promise<Drink[]>;
+  /** A page of [query]'s drinks, of the 주종 [kind] or all. */
+  search(
+    query: string,
+    offset: number,
+    kind: string | null,
+  ): Promise<SearchPage>;
+  /** The 자주 찾는 술 of [userId], of the 주종 [kind] or of all. */
+  suggested(userId: string, kind: string | null): Promise<Drink[]>;
   saved(
     userId: string,
     offset: number,
     kind: string | null,
   ): Promise<{ total: number; drinks: Drink[] }>;
+  /** The shown lineup [key]; null when there is none. */
+  lineup(key: string): Promise<Lineup | null>;
 }
 
 export class SupabaseFitRowsCatalog implements FitRowsCatalog {
@@ -48,18 +69,25 @@ export class SupabaseFitRowsCatalog implements FitRowsCatalog {
     this.rest = serviceRest(supabaseUrl, serviceRoleKey, fetchImpl);
   }
 
-  search(query: string, offset: number): Promise<SearchPage> {
+  // No 주종 is sent as no argument, so a database without the argument
+  // still answers.
+  search(
+    query: string,
+    offset: number,
+    kind: string | null,
+  ): Promise<SearchPage> {
     return callRpc<SearchPage>(this.rest, "soolgyul_search_catalog", {
       p_query: query,
       p_offset: offset,
+      ...(kind === null ? {} : { p_kind: kind }),
     });
   }
 
-  async suggested(userId: string): Promise<Drink[]> {
+  async suggested(userId: string, kind: string | null): Promise<Drink[]> {
     const drinks = await callRpc<Drink[] | null>(
       this.rest,
       "soolgyul_get_suggested_drinks_for",
-      { p_user_id: userId },
+      { p_user_id: userId, ...(kind === null ? {} : { p_kind: kind }) },
     );
     return drinks ?? [];
   }
@@ -73,6 +101,12 @@ export class SupabaseFitRowsCatalog implements FitRowsCatalog {
       p_user_id: userId,
       p_offset: offset,
       p_kind: kind,
+    });
+  }
+
+  lineup(key: string): Promise<Lineup | null> {
+    return callRpc<Lineup | null>(this.rest, "soolgyul_get_home_lineup_for", {
+      p_key: key,
     });
   }
 }
@@ -101,12 +135,13 @@ export async function searchWithFit(
   judge: FitJudge,
   query: string,
   offset: number,
+  kind: string | null = null,
 ): Promise<FitSearchAnswer> {
   const words = query.trim();
   if (words === "") {
     return { ...(await fitRowsOf(judge, [])), note: null, has_more: false };
   }
-  const page = await catalog.search(words, offset);
+  const page = await catalog.search(words, offset, kind);
   return {
     ...(await fitRowsOf(judge, page.drinks)),
     note: page.note,
@@ -118,8 +153,9 @@ export async function suggestedWithFit(
   catalog: FitRowsCatalog,
   judge: FitJudge,
   userId: string,
+  kind: string | null = null,
 ): Promise<FitRows> {
-  return fitRowsOf(judge, await catalog.suggested(userId));
+  return fitRowsOf(judge, await catalog.suggested(userId, kind));
 }
 
 export async function savedWithFit(
@@ -131,4 +167,46 @@ export async function savedWithFit(
 ): Promise<SavedFitDrinks> {
   const page = await catalog.saved(userId, offset, kind);
   return { ...(await fitRowsOf(judge, page.drinks)), total: page.total };
+}
+
+/**
+ * The lineup [key] as its page shows it. Every bottle is given a face where
+ * the member's records can say anything of it: the bottles judged from
+ * records of their own kind best fit first, then those guessed from other
+ * kinds in the order of their faces. Bottles of one rank keep the list's
+ * order. What is left (a member with no card, a bottle with no data) stays
+ * in the list's order.
+ */
+export async function lineupWithFit(
+  catalog: FitRowsCatalog,
+  judge: FitJudge,
+  key: string,
+): Promise<LineupFitList> {
+  const lineup = await catalog.lineup(key);
+  if (!lineup) throw new SoolgyulHttpError(404, "lineup_not_found");
+  const answer = await judge(
+    lineup.drinks.map((drink) => drink.id),
+    { always: true },
+  );
+  const verdicts = new Map(
+    answer.verdicts.map((verdict) => [verdict.drink_id, verdict]),
+  );
+  const found = lineup.drinks.flatMap((drink, place) => {
+    const verdict = verdicts.get(drink.id);
+    return verdict ? [{ drink, verdict, place }] : [];
+  });
+  const ranked = (rows: typeof found) =>
+    rows.sort((a, b) => a.verdict.rank - b.verdict.rank || a.place - b.place)
+      .map(({ drink, verdict }) => ({ drink, verdict }));
+  return {
+    key: lineup.key,
+    kind: lineup.kind,
+    note: lineup.note,
+    has_cards: answer.has_cards,
+    no_cards_note: answer.no_cards_note,
+    rows: ranked(found.filter((row) => row.verdict.shown)),
+    guess_rows: ranked(
+      found.filter((row) => !row.verdict.shown && row.verdict.guessed),
+    ),
+  };
 }

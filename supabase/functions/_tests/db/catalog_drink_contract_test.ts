@@ -66,6 +66,7 @@ async function search(
   db: PGlite,
   query: string,
   offset = 0,
+  kind: string | null = null,
 ): Promise<Answer> {
   const { rows } = await asRole(
     db,
@@ -73,8 +74,8 @@ async function search(
     null,
     () =>
       db.query<{ answer: Answer }>(
-        "select public.soolgyul_search_catalog($1, $2) as answer",
-        [query, offset],
+        "select public.soolgyul_search_catalog($1, $2, $3) as answer",
+        [query, offset, kind],
       ),
   );
   return rows[0].answer;
@@ -222,6 +223,98 @@ Deno.test("the 자주 찾는 술 follow who asks, and the label search answers D
     const line = rows[0].found.find((row) => row.drink.id === RED);
     same(line?.line, 1, "the drink of the second line");
     same(line?.drink.category, "red_wine", "as a Drink");
+  } finally {
+    await db.close();
+  }
+});
+
+Deno.test("a search screen's chip keeps the search and the 자주 찾는 술 to one 주종", async () => {
+  const db = await setUp();
+  try {
+    await db.exec(`
+      insert into public.catalog_search_signals (alcohol_item_id, known) values
+        ('${RED}', true), ('${BALVENIE}', true), ('${JOHNNIE}', true);
+      insert into public.alcohol_items (name_ko, alcohol_category_id, publish_status, published_at)
+        select '세라 위스키 ' || n, '${WHISKY}', 'published', now() from generate_series(1, 3) as n;
+    `);
+    const names = (answer: Answer) => answer.drinks.map((drink) => drink.name);
+
+    const whisky = await search(db, "세라", 0, "whisky");
+    same(
+      names(whisky),
+      ["세라 위스키 1", "세라 위스키 2", "세라 위스키 3"],
+      "a name of that 주종 alone",
+    );
+    same(whisky.has_more, false, "no page past them");
+    const wine = await search(db, "세라", 0, "wine");
+    same(wine.drinks.length, 20, "a page of the other 주종");
+    same(wine.has_more, true, "its next page follows");
+    same((await search(db, "세라", 20, "wine")).drinks.length, 5, "the rest");
+    same(
+      (await search(db, "세라")).drinks.length,
+      20,
+      "no chip searches every 주종",
+    );
+    same(
+      names(await search(db, "발베니", 0, "wine")),
+      [],
+      "a bottle of another 주종 is not answered",
+    );
+    same(
+      names(await search(db, "", 0, "whisky")),
+      ["발베니 더블우드 12년", "조니워커 블랙 라벨"],
+      "nothing typed lists the 주종's known bottles",
+    );
+
+    // The chosen bottles: two whiskies out of order, a sake, a whisky of
+    // the same name filed as a wine, and one not published.
+    await db.exec(`
+      insert into public.alcohol_categories (category_key, name_ko, sort_order) values
+        ('sake', '사케', 3);
+      insert into public.alcohol_items (name_ko, alcohol_category_id, publish_status, published_at) values
+        ('로얄살루트 21년', '${WHISKY}', 'published', now()),
+        ('발베니 12년 더블우드', '${WHISKY}', 'published', now()),
+        ('글렌피딕 15년', '${WINE}', 'published', now()),
+        ('히비키 하모니', '${WHISKY}', 'staging', null),
+        ('간바레 오또상', (select id from public.alcohol_categories where category_key = 'sake'), 'published', now());
+    `);
+    const suggested = async (kind: string | null) => {
+      const { rows } = await db.query<{ drinks: Drink[] }>(
+        "select public.soolgyul_get_suggested_drinks(false, $1) as drinks",
+        [kind],
+      );
+      return rows[0].drinks.map((drink) => drink.name);
+    };
+    same(
+      await asUser(db, WOMAN, () => suggested("whisky")),
+      ["발베니 12년 더블우드", "로얄살루트 21년"],
+      "the whisky chip's bottles in their order, the same for her",
+    );
+    same(
+      await asUser(db, MAN, () => suggested("whisky")),
+      ["발베니 12년 더블우드", "로얄살루트 21년"],
+      "and for him: no gender list, no known bottles padding it",
+    );
+    same(
+      await asUser(db, MAN, () => suggested("sake")),
+      ["간바레 오또상"],
+      "the sake chip's bottles",
+    );
+    same(
+      await asUser(db, MAN, () => suggested("wine")),
+      [],
+      "a name of another 주종 or none published is left out",
+    );
+    same(
+      await asUser(db, MAN, () => suggested(null)),
+      ["발베니 더블우드 12년", "글렌피딕 15년", "조니워커 블랙 라벨"],
+      "no 주종 is the list as before, by name alone",
+    );
+    same(
+      await asUser(db, WOMAN, () => suggested(null)),
+      ["칸티 모스카토 다스티 DOCG", "조니워커 블랙 라벨"],
+      "hers as before",
+    );
   } finally {
     await db.close();
   }

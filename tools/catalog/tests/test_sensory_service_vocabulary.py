@@ -11,15 +11,15 @@ from tools.catalog.normalization.sensory_service_vocabulary import (
 
 def test_every_source_has_exactly_one_explicit_outcome():
     vocabulary = load_service_vocabulary()
-    assert {"red_fruit", "clean_finish", "alcohol_aroma"} <= vocabulary.hidden
+    assert {"red_fruit", "clean_finish", "ester"} <= vocabulary.hidden
     assert vocabulary.source.keys() <= vocabulary.targets.keys()
     assert len(project_service_terms()) == len(vocabulary.groups) + len(vocabulary.hidden) + len(vocabulary.pending)
 
 
 def test_hidden_and_pending_are_distinct_and_unknowns_fail_closed():
     vocabulary = load_service_vocabulary()
-    assert vocabulary.normalize(["red_fruit", "clean_finish", "alcohol_aroma"]) == ["red_fruit", "clean_finish", "alcohol_aroma"]
-    assert vocabulary.normalize(["red_fruit", "clean_finish", "alcohol_aroma"], visible_only=True) == []
+    assert vocabulary.normalize(["red_fruit", "clean_finish", "ester"]) == ["red_fruit", "clean_finish", "ester"]
+    assert vocabulary.normalize(["red_fruit", "clean_finish", "ester"], visible_only=True) == []
     assert vocabulary.normalize(["cranberry", "rhubarb", "fruit"]) == ["cranberry", "rhubarb", "fruit"]
     assert vocabulary.normalize(["cranberry", "fruit", "apple"], visible_only=True) == ["cranberry", "apple"]
     with pytest.raises(ValueError, match="unreviewed"):

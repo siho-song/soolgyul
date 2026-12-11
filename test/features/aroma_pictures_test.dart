@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
+import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_picture.dart';
 
 import '../support/sensory_fixtures.dart';
 
@@ -34,5 +36,26 @@ void main() {
       File('pubspec.yaml').readAsStringSync(),
       contains('    - $folder/\n'),
     );
+  });
+
+  testWidgets('an aroma this build has no picture of keeps its room empty '
+      'and reports no error', (tester) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: AromaPicture(
+            OnboardingAromaChip('not_in_this_build'),
+            size: 20,
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(AromaPicture)), const Size(20, 20));
   });
 }

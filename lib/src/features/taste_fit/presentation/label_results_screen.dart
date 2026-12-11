@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
+import '../../../widgets/app_button.dart';
 import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
@@ -14,6 +15,10 @@ import 'widgets/taste_fit_badge.dart';
 
 const String labelResultsMoreLabel = '더 찍기';
 const String labelResultsSearchLabel = '검색';
+
+/// The buttons under the line of a page that found nothing.
+const String labelResultsRetakeLabel = '다시 찍기';
+const String labelResultsSearchByNameLabel = '이름으로 검색';
 const String labelResultsRankTitle = '잘 맞는 술 순위';
 
 /// Under the title of the ranking: what it leaves out.
@@ -60,15 +65,17 @@ const String labelResultsPreparingNote = '금방 채워 넣을게요.';
 
 /// The camera's page when no photo gave any words to look for.
 const String labelResultsUnreadTitle = '라벨을 인식하지 못했어요';
-const String labelResultsUnreadNote = '라벨이 잘 보이도록 다시 촬영해 주세요.';
-const String labelResultsNoneNote = '라벨이 잘 보이게 가까이에서 다시 찍거나\n이름으로 검색해 보세요.';
+const String labelResultsUnreadNote = '술 이름이 있는 앞면 라벨이 보이게 다시 찍어 주세요.';
+const String labelResultsNoneNote = '술 이름이 있는 앞면 라벨이 보이게 다시 찍거나\n이름으로 검색해 보세요.';
 
 /// The drinks the photos showed, on a screen of their own: only the ones
 /// with a fit face, ranked best first, under a line that says what is left
 /// out (drinks of a kind the reader has not recorded, and names no drink
 /// was found for). 더 찍기 and 검색 stand at the top left and the ✕ that
 /// closes the finds at the top right; a list opened again ([closeAsBack])
-/// has only a back arrow at the top left. A row opens the drink's fit page.
+/// has only a back arrow at the top left. A page that found nothing has
+/// them as buttons under its line instead, the header keeping only the way
+/// out. A row opens the drink's fit page.
 class LabelResultsScreen extends StatelessWidget {
   const LabelResultsScreen({
     required this.rows,
@@ -81,23 +88,36 @@ class LabelResultsScreen extends StatelessWidget {
     this.checking = 0,
     this.moreLabel = labelResultsMoreLabel,
     this.moreIcon = AppIconAsset.camera,
+    this.retakeLabel = labelResultsRetakeLabel,
     this.noneTitle = labelResultsNoneTitle,
     this.noneNote = labelResultsNoneNote,
     this.failure,
     this.guessRows = const <FitListRowView>[],
-    this.unjudgedRows = const <FitListRowView>[],
+    this.unjudgedRows,
     this.tabbed = false,
+    this.tabs = true,
     this.firstTab,
+    this.title,
     super.key,
   });
 
-  /// The finds under three tabs: [rows] under 확인, [guessRows] (guessed from
-  /// records of other kinds, in the order of their faces) under 추측 and
-  /// [unjudgedRows] (no verdict and no guess) under 미확인. Without it the
-  /// page lists [rows] alone.
+  /// What the list is, beside the back arrow; `null` for the finds of a
+  /// photo, which need no name.
+  final String? title;
+
+  /// The finds under tabs: [rows] under 확인, [guessRows] (guessed from
+  /// records of other kinds, the likeliest fit first) under 추측, both
+  /// placed in their order, and [unjudgedRows] (no verdict and no guess)
+  /// under 미확인. Without it the page lists [rows] alone.
   final bool tabbed;
+
+  /// A [tabbed] page without its tabs: the groups that have a drink one
+  /// after another in one list, each under its line.
+  final bool tabs;
   final List<FitListRowView> guessRows;
-  final List<FitListRowView> unjudgedRows;
+
+  /// `null` for a list that leaves no drink unjudged: it has no 미확인 tab.
+  final List<FitListRowView>? unjudgedRows;
 
   /// The tab a tabbed page opens on; null opens the first that has a drink.
   final LabelResultsGroup? firstTab;
@@ -109,6 +129,9 @@ class LabelResultsScreen extends StatelessWidget {
   /// The chip that adds more photos.
   final String moreLabel;
   final AppIconAsset moreIcon;
+
+  /// [onMore] as the button of a page that found nothing.
+  final String retakeLabel;
 
   /// What to do when nothing was found.
   final String noneTitle;
@@ -124,8 +147,9 @@ class LabelResultsScreen extends StatelessWidget {
   /// Drinks were found that [rows] leave out.
   final bool leftOut;
 
-  /// `null` hides the chip: a judgment opened again from 최근 스캔한 술
-  /// takes no more photos and no name search.
+  /// `null` hides the chip. A judgment opened again ([closeAsBack]) shows
+  /// neither chip, since it takes no more photos and no name search into
+  /// its list; when it found nothing they are the buttons that start anew.
   final VoidCallback? onMore;
   final VoidCallback? onSearch;
   final VoidCallback onClose;
@@ -134,8 +158,16 @@ class LabelResultsScreen extends StatelessWidget {
   final bool closeAsBack;
   final ValueChanged<FitListRowView> onSelect;
 
+  /// No drink at all to list, and no failure standing in their place.
+  bool get _foundNothing =>
+      failure == null &&
+      rows.isEmpty &&
+      (!tabbed || (guessRows.isEmpty && (unjudgedRows?.isEmpty ?? true)));
+
   @override
   Widget build(BuildContext context) {
+    // A page that found nothing has the ways on under its line.
+    final chips = !closeAsBack && !_foundNothing;
     return AppPaperScaffold(
       body: SafeArea(
         bottom: false,
@@ -160,7 +192,7 @@ class LabelResultsScreen extends StatelessWidget {
                     ),
                   ] else
                     const SizedBox(width: AppSpacing.sheetX),
-                  if (onMore case final more?) ...<Widget>[
+                  if (onMore case final more? when chips) ...<Widget>[
                     AppChip(
                       key: const ValueKey<String>('label-results-more'),
                       label: moreLabel,
@@ -171,7 +203,7 @@ class LabelResultsScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                   ],
-                  if (onSearch case final search?)
+                  if (onSearch case final search? when chips)
                     AppChip(
                       key: const ValueKey<String>('label-results-search'),
                       label: labelResultsSearchLabel,
@@ -180,7 +212,18 @@ class LabelResultsScreen extends StatelessWidget {
                       tone: AppChipTone.neutral,
                       onPressed: search,
                     ),
-                  const Spacer(),
+                  if (title case final title?)
+                    Expanded(
+                      child: Text(
+                        title,
+                        key: const ValueKey<String>('label-results-title'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.appHeaderTitle,
+                      ),
+                    )
+                  else
+                    const Spacer(),
                   if (!closeAsBack) ...<Widget>[
                     AppIconButton(
                       key: const ValueKey<String>('label-results-close'),
@@ -202,15 +245,16 @@ class LabelResultsScreen extends StatelessWidget {
             if (tabbed &&
                 (rows.isNotEmpty ||
                     guessRows.isNotEmpty ||
-                    unjudgedRows.isNotEmpty))
+                    (unjudgedRows?.isNotEmpty ?? false)))
               Expanded(
                 child: _Tabs(
+                  tabs: tabs,
                   checking: checking,
                   firstTab: firstTab,
                   groups: <LabelResultsGroup, List<FitListRowView>>{
                     LabelResultsGroup.judged: rows,
                     LabelResultsGroup.guessed: guessRows,
-                    LabelResultsGroup.unjudged: unjudgedRows,
+                    LabelResultsGroup.unjudged: ?unjudgedRows,
                   },
                   onSelect: onSelect,
                 ),
@@ -224,6 +268,10 @@ class LabelResultsScreen extends StatelessWidget {
                         checking: checking > 0,
                         title: leftOut ? labelResultsUnjudgedTitle : noneTitle,
                         note: leftOut ? labelResultsUnjudgedNote : noneNote,
+                        retakeLabel: retakeLabel,
+                        retakeIcon: moreIcon,
+                        onRetake: onMore,
+                        onSearch: onSearch,
                       )
                     : ListView(
                         padding: EdgeInsets.fromLTRB(
@@ -284,18 +332,27 @@ class LabelResultsScreen extends StatelessWidget {
 }
 
 /// The page when the photos gave no drink: what happened and what to do,
-/// with 더 찍기 and 검색 in the header above it.
+/// with the buttons that do it under the line once nothing is still being
+/// checked.
 class _NothingFound extends StatelessWidget {
   const _NothingFound({
     required this.checking,
     required this.title,
     required this.note,
+    required this.retakeLabel,
+    required this.retakeIcon,
+    required this.onRetake,
+    required this.onSearch,
   });
 
   /// Whether some bottles' answers are still out.
   final bool checking;
   final String title;
   final String note;
+  final String retakeLabel;
+  final AppIconAsset retakeIcon;
+  final VoidCallback? onRetake;
+  final VoidCallback? onSearch;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -324,6 +381,25 @@ class _NothingFound extends StatelessWidget {
           textAlign: TextAlign.center,
           style: AppTextStyles.sheetBody,
         ),
+        if (!checking && (onRetake != null || onSearch != null))
+          const SizedBox(height: AppSpacing.xxl),
+        if (onRetake case final retake? when !checking)
+          AppButton(
+            key: const ValueKey<String>('label-results-none-retake'),
+            label: retakeLabel,
+            leadingIcon: retakeIcon,
+            onPressed: retake,
+          ),
+        if (onRetake != null && onSearch != null && !checking)
+          const SizedBox(height: AppSpacing.sm),
+        if (onSearch case final search? when !checking)
+          AppButton(
+            key: const ValueKey<String>('label-results-none-search'),
+            label: labelResultsSearchByNameLabel,
+            leadingIcon: AppIconAsset.search,
+            variant: AppButtonVariant.secondary,
+            onPressed: search,
+          ),
       ],
     ),
   );
@@ -462,15 +538,19 @@ class _Place extends StatelessWidget {
   }
 }
 
-/// The finds under their three tabs, each with its count; the three always
-/// stand, and one without a drink says so.
+/// The finds under the tabs of their [groups], each with its count; the
+/// tabs always stand, and one without a drink says so. Without [tabs], the
+/// groups that have a drink stand one after another.
 class _Tabs extends StatefulWidget {
   const _Tabs({
     required this.groups,
     required this.onSelect,
     required this.checking,
+    required this.tabs,
     this.firstTab,
   });
+
+  final bool tabs;
 
   /// The photos whose answer is still out.
   final int checking;
@@ -508,8 +588,9 @@ class _TabsState extends State<_Tabs> {
   /// What stands under the tabs for [group].
   List<Widget> _body(LabelResultsGroup group) {
     final rows = widget.groups[group]!;
-    // Only the judged are placed in order; a guess is no rank.
-    final ranked = group == LabelResultsGroup.judged;
+    // The judged and the guessed come best fit first and are placed in
+    // that order; a drink that could not be checked has no place.
+    final ranked = group != LabelResultsGroup.unjudged;
     // While photos are still being read: under the rows, in the middle,
     // the turning ring on a line of its own and the count under it.
     final checking = <Widget>[
@@ -558,16 +639,32 @@ class _TabsState extends State<_Tabs> {
 
   @override
   Widget build(BuildContext context) {
+    final padding = EdgeInsets.fromLTRB(
+      AppSpacing.sheetX,
+      AppSpacing.md,
+      AppSpacing.sheetX,
+      AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+    );
+    if (!widget.tabs) {
+      final shown = <LabelResultsGroup>[
+        for (final MapEntry(key: group, value: rows) in widget.groups.entries)
+          if (rows.isNotEmpty) group,
+      ];
+      return ListView(
+        padding: padding,
+        children: <Widget>[
+          for (final (index, group) in shown.indexed) ...<Widget>[
+            if (index != 0) const SizedBox(height: AppSpacing.xxl),
+            ..._body(group),
+          ],
+        ],
+      );
+    }
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.sheetX,
-        AppSpacing.md,
-        AppSpacing.sheetX,
-        AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
-      ),
+      padding: padding,
       children: <Widget>[
         AppSegments<LabelResultsGroup>(
-          options: LabelResultsGroup.values,
+          options: widget.groups.keys.toList(),
           selected: _tab,
           label: (group) => '${group.tab} ${widget.groups[group]!.length}',
           onChanged: (group) => setState(() => _tab = group),

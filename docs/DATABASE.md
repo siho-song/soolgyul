@@ -24,6 +24,8 @@
 | `user_saved_terms` | 회원이 풀이 말풍선에서 저장한 용어의 사전 키(`aroma:cherry`) | `(user_id, term_key)` PK, table은 service-only이고 `saved-terms` 함수가 사전에 있는 키만 쓴다. 이름·풀이·주종은 저장하지 않고 사전에서 읽는다. 계정 삭제 cascade |
 | `user_push_devices` | 알림을 켠 기기의 알림 주소(FCM token)와 기기 종류 | token PK, 기기 하나는 한 계정에만 속하고 회원당 최근 10대, client는 등록·삭제 RPC만 쓰고 table은 service-only, 계정 삭제 cascade |
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
+| `home_lineups` | 홈의 인기 라인업 카드(주종별로 사람들이 자주 사고 주문하는 술 목록 하나) | `lineup_key` PK, 주종, 카드에 쓰는 한 줄 `note`, 순서, 노출 여부 `is_shown`. service-only이고 카드는 로그인한 회원이 `soolgyul_get_home_lineups`로 받는다(공개 상품이 있는 노출 목록만, 병 수와 앞쪽 사진 세 장) |
+| `home_lineup_drinks` | 라인업에 든 상품과 그 순서 | `(lineup_key, alcohol_item_id)` PK, 목록·상품 삭제 cascade. service-only이고 `taste-fit` 함수가 `soolgyul_get_home_lineup_for`로 읽어 회원별 판정을 붙인다 |
 | `catalog_unlisted_terms` | 카탈로그가 다루지 않는 술을 가리키는 낱말과 그 종류 | 공백·부호 없는 소문자 낱말 PK. 종류 `mass_market`은 일부러 다루지 않는 대중 막걸리·청주·매실주, `not_listed`는 다루는 주종인데 아직 카탈로그에 없는 알려진 술이다. service-only |
 | `catalog_search_other_names` | 카탈로그 이름에 없는, 사람들이 부르는 이름과 그 뜻 | 별명("와턱"), 달리 읽은 이름("겟케이칸"), 시장 표기("빌라엠"). 검색은 질의 전체나 낱말이 이 이름이면 뜻으로 바꿔 찾는다. service-only |
 | `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다(`label-find` 함수가 service role로 `soolgyul_find_label_word_drinks`를 부른다) |
@@ -45,7 +47,7 @@
 | `label_reads` | 라벨 검색이 찾지 못한 병을 모델이 읽은 것: 읽은 답, 폰이 읽은 글자, 비공개 버킷 `label-reads/`의 사진 경로, 상태(`temporary`·`matched`·`preparing`·`done`·`dismissed`), 임시 상품이면 그 `alcohol_item_id` | 계정 연결 없음. 쓰기는 `label-find`가 service role로 부르는 `soolgyul_keep_label_read`만: 모델이 확실하게 읽은 네 주종의 술은 같은 이름의 공개 상품이 없으면 공개 상품으로 바로 만들고(임시 상품 = `temporary` 행이 가리키는 상품), 아니면 `preparing`으로 둔다. 사진은 정리(`done`·`dismissed`)되거나 90일이 지나면 `account-retention-purge`가 지운다. client 읽기·쓰기 없음 |
 | `alcohol_tasting_profiles` | 상품별 하나의 선택적 운영 감각 프로필 | 아래 "감각 프로필" 절 참조 |
 | `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상 |
-| `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 와인의 빈티지(없으면 NV), 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 향·맛과 질감·마무리 메모 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
+| `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 와인의 빈티지(없으면 NV), 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 향·맛과 질감·마무리 메모, 맛과 여운에서 느낀 향(질문지의 향 키, 고른 순서). 맛·여운의 향은 카드 생성 요청과 함께 와서 첫 노트에 들어가고 카드·맞는 술 판정은 읽지 않는다 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
 | `drink_record_answers` | 질문(`sensory_<구간>`)별로 고른 선지 key | client 읽기 없음, 주인에게는 service 함수가 돌려준다. 회원이 답을 고치면 통째로 바뀌고 카드도 같은 자리에서 다시 쓰인다. parent 삭제 시 cascade |
 | `taste_cards` | 술결카드 결과와 내부 해석 근거 | 기록당 하나. 공개 rendered snapshot과 private semantic snapshot을 한 행에 둔다 |
 | `taste_card_generation_attempts` | 카드 생성 시도와 재시도 | principal별 idempotency key. 비회원 시도는 trigger가 세션당 24시간 10회, 주소당 24시간 5회, 전체 시간당 1000회로 막는다. 30일 뒤 삭제 |
@@ -142,7 +144,7 @@
 
 `drink_records`는 항상 `alcohol_item_id`를 갖는다. 이름을 직접 적은 기록은 없으며, 상품 이름과 주종은 카탈로그에서 읽는다.
 
-이름 검색은 화면이 부르는 `soolgyul_search_catalog(text, integer)`, 그 안의 `soolgyul_catalog_name_search(text, integer, integer)`(서버 전용, `photo-drinks`도 쓴다)와 `soolgyul_search_alcohol_catalog(text, integer, integer)`만 쓴다. `soolgyul_catalog_name_search`는 결과(`results`)와, 낱말이 카탈로그가 다루지 않는 술을 가리킬 때 그 종류(`not_carried`)를 함께 준다. 화면이 부르는 것은 한 쪽 20개의 술(계약의 `Drink`), 화면에 보일 안내 문장, 비슷한 술뿐인지, 다음 쪽이 있는지를 준다.
+이름 검색은 화면이 부르는 `soolgyul_search_catalog(text, integer, text)`, 그 안의 `soolgyul_catalog_name_search(text, integer, integer, text)`(서버 전용, `photo-drinks`도 쓴다)와 `soolgyul_search_alcohol_catalog(text, integer, integer, text)`만 쓴다. 마지막 인자(주종 키)를 주면 답과 다음 쪽이 그 주종 안에서만 나오고, 비우면 모든 주종에서 찾는다. `soolgyul_catalog_name_search`는 결과(`results`)와, 낱말이 카탈로그가 다루지 않는 술을 가리킬 때 그 종류(`not_carried`)를 함께 준다. 화면이 부르는 것은 한 쪽 20개의 술(계약의 `Drink`), 화면에 보일 안내 문장, 비슷한 술뿐인지, 다음 쪽이 있는지를 준다.
 
 - active·published 상품을 한글명, 영문명, 생산자 이름으로 찾고 최대 20개를 반환한다.
 - 질의와 이름을 `soolgyul_fold_korean_sound`로 접어서 비교한다. 된소리→예사소리, ㅐ=ㅔ, ㅛ=ㅗ 같은 모음 짝, 끼어든 르·이 제거, 공백·부호 제거, 라틴 악센트 접기가 포함된다. 일본어 가나·한자는 그대로 남긴다.

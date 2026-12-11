@@ -413,3 +413,23 @@ Deno.test("withCardTerms explains every word of a chip and every gauge, and leav
   assertEquals("term" in stored.picks[1].words![0], false);
   assertEquals("term" in stored.levels[0], false);
 });
+
+Deno.test("a place in a reason is explained as the card's drink tells it, or not at all", () => {
+  // The wine file tells 보르도 (its red); the whisky file holds no 보르도.
+  const told = (kindKey: string) =>
+    textTerms("**보르도**에서 왔어요.", kindKey).map((t) => t.label);
+  assertEquals(told("red_wine"), ["보르도"]);
+  assertEquals(told("single_malt_whisky"), []);
+  // 빅토리아 is in both files: a whisky card reads the whisky words, not the wine's style.
+  const victoria = (kindKey: string) =>
+    textTerms("**빅토리아**에서 왔어요.", kindKey)[0]?.description;
+  assert(victoria("single_malt_whisky")?.includes("멜버른"));
+  assert(victoria("single_malt_whisky") !== victoria("red_wine"));
+  // 스페이사이드 is told by the whisky file.
+  assertEquals(
+    textTerms("**스페이사이드**에서 왔어요.", "single_malt_whisky").map((t) =>
+      t.label
+    ),
+    ["스페이사이드"],
+  );
+});

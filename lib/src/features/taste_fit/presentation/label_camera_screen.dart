@@ -28,7 +28,7 @@ class LabelShot {
 }
 
 /// What to shoot, on the toast before the first photo.
-const String labelCameraGuide = '라벨이 잘 보이게 한 병씩 찍어 주세요';
+const String labelCameraGuide = '술 이름이 있는 앞면 라벨을 틀에 맞춰 주세요';
 const String labelCameraMenuGuide = '메뉴판의 술 이름이 잘 보이게 찍어 주세요';
 
 /// What the camera reads: one bottle's label at a time, or a menu's list.
@@ -386,6 +386,7 @@ class _LabelCameraScreenState extends State<LabelCameraScreen>
             if (controller != null)
               LabelCameraPictureArea(
                 modes: widget.mode != null,
+                labelCorners: widget.mode != LabelCameraMode.menu,
                 child: _Viewfinder(controller: controller),
               ),
             LabelCameraOverlay(

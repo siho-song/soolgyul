@@ -11,11 +11,10 @@ import '../../data/fit_judgments.dart';
 import '../fit_judgments_screens.dart';
 
 /// 최근 스캔한 술 on the home: the last few camera or album scans, each
-/// opening its list again, and 더보기 to all of them. A list read with none
-/// in it keeps the title and says there is none yet, without 더보기; until
-/// the first answer the section is not there at all. A list that did not
-/// load says so under the title, with the retry, under what it showed
-/// before.
+/// opening its list again, and 더보기 to all of them. With no scan yet, and
+/// until the first answer, the section is not there at all. A list that
+/// did not load says so under the title, with the retry, under what it
+/// showed before.
 class FitJudgmentsSection extends StatefulWidget {
   const FitJudgmentsSection({
     required this.log,
@@ -92,8 +91,9 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
   @override
   Widget build(BuildContext context) {
     final failure = _loadError;
-    if (!_loaded && failure == null) return const SizedBox.shrink();
-    final none = _judgments.isEmpty && failure == null;
+    if (failure == null && (!_loaded || _judgments.isEmpty)) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -110,7 +110,7 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
                       style: AppTextStyles.sectionTitle,
                     ),
                   ),
-                  if (!none)
+                  if (_judgments.isNotEmpty)
                     AppSectionAction(
                       key: const ValueKey<String>('home-judgments-more'),
                       label: fitJudgmentsMoreLabel,
@@ -119,11 +119,6 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              if (none)
-                const AppEmptyView(
-                  key: ValueKey<String>('home-judgments-none'),
-                  message: fitJudgmentsHomeEmpty,
-                ),
               if (failure != null) ...<Widget>[
                 AppCardError(
                   key: const ValueKey<String>('home-judgments-failed'),

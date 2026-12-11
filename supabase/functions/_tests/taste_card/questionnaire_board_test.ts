@@ -117,7 +117,7 @@ Deno.test("questionnaire: the menus draw every offered aroma once each, and no o
       inMenus.add(key);
     }
   }
-  equal(inMenus.size, 125);
+  equal(inMenus.size, 136);
   equal([...inMenus].sort(), [...offered].sort());
 });
 

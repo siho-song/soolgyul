@@ -91,7 +91,7 @@ Future<void> _open(WidgetTester tester, String tab) async {
 
 void main() {
   testWidgets(
-    'the finds stand under 확인 · 추측 · 미확인 with their counts; the judged are placed in order, and an empty tab says so',
+    'the finds stand under 확인 · 추측 · 미확인 with their counts; the judged and the guessed are placed in order, and an empty tab says so',
     (tester) async {
       await _pump(
         tester,
@@ -99,11 +99,14 @@ void main() {
           _judged(_macallan, TasteFitBadge.star),
           _judged(_laphroaig, TasteFitBadge.neutral),
         ],
-        guessRows: <FitListRowView>[_guessed(_cabernet, TasteFitBadge.star)],
+        guessRows: <FitListRowView>[
+          _guessed(_cabernet, TasteFitBadge.star),
+          _guessed(_sake, TasteFitBadge.neutral),
+        ],
       );
 
       expect(find.text('확인 2'), findsOneWidget);
-      expect(find.text('추측 1'), findsOneWidget);
+      expect(find.text('추측 2'), findsOneWidget);
       expect(find.text('미확인 0'), findsOneWidget);
       // No title in a tab: one line says what it holds.
       expect(find.text(labelResultsRankTitle), findsNothing);
@@ -120,14 +123,18 @@ void main() {
         findsOneWidget,
       );
 
-      // A guess wears the face it leans to, and no place.
-      await _open(tester, '추측 1');
+      // A guess wears the face it leans to, and its place among the guesses.
+      await _open(tester, '추측 2');
       expect(find.text(labelResultsGuessNote), findsOneWidget);
       expect(_row(_macallan), findsNothing);
       expect(_faceIn(_cabernet), findsOneWidget);
       expect(
         find.descendant(of: _row(_cabernet), matching: find.text('1')),
-        findsNothing,
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: _row(_sake), matching: find.text('2')),
+        findsOneWidget,
       );
 
       await _open(tester, '미확인 0');

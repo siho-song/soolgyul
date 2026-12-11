@@ -251,7 +251,7 @@ void main() {
     await filter('sake');
     expect(shown(), isEmpty);
     // A chip with no term says what an empty dictionary says.
-    expect(find.text('저장한 용어가 아직 없어요.'), findsOneWidget);
+    expect(find.text(savedTermsEmpty), findsOneWidget);
     expect(find.textContaining('에 저장한 용어가 없어요'), findsNothing);
     expect(find.text('총 0개'), findsOneWidget);
     await filter('all');
@@ -320,7 +320,7 @@ void main() {
     await tester.pumpWidget(_app(const SavedTermsScreen(), gateway: _Terms()));
     await tester.pumpAndSettle();
     // The empty dictionary says only that it is empty.
-    expect(find.text('저장한 용어가 아직 없어요.'), findsOneWidget);
+    expect(find.text(savedTermsEmpty), findsOneWidget);
     expect(find.textContaining('밑줄 친 단어'), findsNothing);
     expect(find.text('총 0개'), findsOneWidget);
 

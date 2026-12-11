@@ -1,7 +1,7 @@
 /** An aroma as a reason: where it comes from. */
 import type { Cause } from "../evidence/evidence.ts";
 import { aromaEffect } from "../../record_reading/facts/aroma_effects.ts";
-import { short } from "./words.ts";
+import { scentPhrase, short } from "./words.ts";
 import {
   giver,
   namedByPlace,
@@ -258,7 +258,7 @@ export function tellAroma(
   cause: Cause | null,
   card: Card,
 ): Told | null {
-  const aroma = `**${short(key)} 향**`;
+  const aroma = `**${scentPhrase(short(key))}**`;
   // 이 레드 와인은 레드 와인 특유의 … says the kind twice.
   const own = cause && cause.ko !== card.kind
     ? aromaFrom(cause, key, card)
@@ -274,7 +274,7 @@ export function tellAroma(
   if (!from) return null;
   return {
     name: aromaLabel(key),
-    brief: `${short(key)} 향`,
+    brief: scentPhrase(short(key)),
     whole: true,
     causes: [],
     marks: [],

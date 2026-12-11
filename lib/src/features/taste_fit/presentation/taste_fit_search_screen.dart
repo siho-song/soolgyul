@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/catalog/drink_type.dart';
 import '../../../design/app_layout.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
@@ -12,10 +14,12 @@ import '../../catalog/data/discovery_events.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../../recording/presentation/widgets/drink_search_note.dart';
 import '../../catalog/data/suggested_drinks.dart';
+import '../../catalog/presentation/widgets/drink_kind_tabs.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/catalog_search_session.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_badge.dart';
+import '../../../widgets/app_section_action.dart';
 import '../../../widgets/app_state_view.dart';
 
 import 'widgets/label_photo_flow.dart';
@@ -47,8 +51,14 @@ class TasteFitSearchScreen extends StatefulWidget {
     this.suggestions,
     this.revision = 0,
     this.onTakePhoto,
+    this.drinkKinds,
     super.key,
   });
+
+  /// The 주종 chips under the field, in their order; the first is chosen
+  /// when the page opens. The chosen 주종 keeps the 자주 찾는 술 and the
+  /// search to it. Null shows no chips and searches every 주종.
+  final List<DrinkType>? drinkKinds;
 
   final ValueChanged<TasteFitSelection> onSelect;
   final CatalogSearchGateway? catalogSearchGateway;
@@ -82,7 +92,15 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     pageOf: _searchPage,
     events: () => widget.discoveryEvents,
     surface: DiscoverySurface.tasteFit,
+    kind: () => _kind,
   )..addListener(_rebuild);
+
+  /// The chosen 주종 chip; null without chips.
+  late DrinkType? _kind = widget.drinkKinds?.firstOrNull;
+
+  /// The reader tapped a chip, so a later list of chips (the member's 관심
+  /// 주종 arriving) does not move the choice.
+  bool _kindTapped = false;
 
   /// The verdict of every drink of the results on screen, as the server
   /// gave it with its page.
@@ -93,8 +111,16 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
   String? _noCardsNote;
   bool _hasCards = true;
 
-  /// Shown before any search, each with its verdict.
-  List<FitListRowView> _suggested = const <FitListRowView>[];
+  /// Shown before any search, each with its verdict, for each 주종 asked
+  /// (null for the list across every 주종).
+  final Map<DrinkType?, FitRowsView> _suggestedLists =
+      <DrinkType?, FitRowsView>{};
+
+  /// The 주종 whose 자주 찾는 술 are on the wire.
+  final Set<DrinkType?> _suggestionsAsked = <DrinkType?>{};
+
+  List<FitListRowView> get _suggested =>
+      _suggestedLists[_kind]?.rows ?? const <FitListRowView>[];
 
   String get _query => _searchController.text.trim();
 
@@ -113,11 +139,46 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     // the lists on screen again.
     if (oldWidget.revision != widget.revision ||
         oldWidget.suggestions != widget.suggestions) {
+      _suggestedLists.clear();
       unawaited(_loadSuggestions());
       if (_hasResultsContext) {
         _results.search(_query, immediate: true, keepShown: true);
       }
     }
+    // The member's 관심 주종 can arrive after the page opens: the first chip
+    // is chosen again until the reader has chosen one.
+    final kinds = widget.drinkKinds;
+    if (!listEquals(oldWidget.drinkKinds, kinds) &&
+        !_kindTapped &&
+        kinds?.firstOrNull != _kind) {
+      _showKind(kinds?.firstOrNull);
+    }
+  }
+
+  void _selectKind(DrinkType kind) {
+    _kindTapped = true;
+    _showKind(kind);
+  }
+
+  /// Lists [kind]'s 자주 찾는 술 and searches the name typed again in it.
+  void _showKind(DrinkType? kind) {
+    setState(() {
+      _kind = kind;
+      if (!_hasResultsContext) _showListState(_suggestedLists[kind]);
+    });
+    if (!_suggestedLists.containsKey(kind)) unawaited(_loadSuggestions());
+    if (_hasResultsContext) {
+      // The rows of the other 주종 go at once; the spinner holds their place.
+      _verdicts.clear();
+      _results.search(_query, immediate: true);
+    }
+  }
+
+  /// Whether the member has a card, as [list] said it.
+  void _showListState(FitRowsView? list) {
+    if (list == null) return;
+    _hasCards = list.hasCards;
+    _noCardsNote = list.noCardsNote;
   }
 
   void _rebuild() {
@@ -132,7 +193,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     }
     final FitSearchPage page;
     try {
-      page = await gateway.search(query, offset: offset);
+      page = await gateway.search(query, offset: offset, kind: _kind);
     } on TasteFitGatewayException catch (error) {
       throw CatalogSearchException(cause: error);
     }
@@ -153,23 +214,27 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     );
   }
 
+  /// The 자주 찾는 술 of the chosen 주종. An answer that comes after the
+  /// reader moved to another chip is kept for when they come back.
   Future<void> _loadSuggestions() async {
     final gateway = widget.tasteFitGateway;
     if (widget.suggestions == null || gateway == null) return;
+    final kind = _kind;
+    // Each caller builds the page after asking.
+    _suggestionsAsked.add(kind);
     final FitRowsView list;
     try {
-      list = await gateway.suggested();
+      list = await gateway.suggested(kind: kind);
     } on TasteFitGatewayException {
       // The field is still there to type in.
+      if (mounted) setState(() => _suggestionsAsked.remove(kind));
       return;
     }
     if (!mounted) return;
     setState(() {
-      _suggested = list.rows;
-      if (!_hasResultsContext) {
-        _hasCards = list.hasCards;
-        _noCardsNote = list.noCardsNote;
-      }
+      _suggestionsAsked.remove(kind);
+      _suggestedLists[kind] = list;
+      if (!_hasResultsContext && kind == _kind) _showListState(list);
     });
   }
 
@@ -279,6 +344,17 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
                   null => null,
                 },
               ),
+              if ((widget.drinkKinds, _kind) case (
+                final kinds?,
+                final kind?,
+              )) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                DrinkKindTabs(
+                  kinds: kinds,
+                  selected: kind,
+                  onSelected: _selectKind,
+                ),
+              ],
               if (_results.failed) ...<Widget>[
                 const SizedBox(height: AppSpacing.lg),
                 AppCardError(
@@ -303,6 +379,12 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
 
   Widget _buildResults() {
     if (!_hasResultsContext) {
+      if (_suggested.isEmpty && _suggestionsAsked.contains(_kind)) {
+        return const Align(
+          alignment: Alignment.topCenter,
+          child: AppLoadingView(compact: true),
+        );
+      }
       if (_suggested.isEmpty) {
         return const Center(
           child: AppEmptyView(message: '찾으시는 술의 이름을 검색해 보세요.'),
@@ -347,12 +429,23 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
         child: AppLoadingView(compact: true),
       );
     }
+    // The label button in the field is easy to miss: the empty list
+    // offers it again where the eye already is.
     return AppEmptyView(
       message:
           _results.note ??
           (widget.onTakePhoto == null
               ? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'
               : searchEmptyPhotoHint),
+      action: switch (widget.onTakePhoto) {
+        final take? => AppSectionAction(
+          key: const ValueKey<String>('taste-fit-search-empty-label'),
+          label: tasteFitLabelButtonLabel,
+          large: true,
+          onPressed: take,
+        ),
+        null => null,
+      },
     );
   }
 }

@@ -30,6 +30,10 @@ class AppColors {
   static const actionPrimaryStrong = Color(0xFF4C3327);
   static const actionDestructive = Color(0xFFA3402E);
 
+  /// The save button of a bottle's page: a clear tomato red that stands out
+  /// from the page's low browns, white letters on it at 4.5:1.
+  static const actionSave = Color(0xFFD6402F);
+
   /// Error text and error field borders. Not [actionPrimary]: the brand
   /// colour is brown, and an error must read as red.
   static const statusError = actionDestructive;

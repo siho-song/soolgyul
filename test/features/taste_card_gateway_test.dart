@@ -115,6 +115,40 @@ void main() {
       });
     });
 
+    test('the aromas of the palate and the finish go with the request only '
+        'when some were picked', () async {
+      late Map<String, Object?> body;
+      final api = SoolgyulApi((route, sending, {query = const {}}) async {
+        body = sending;
+        throw const ApiFailure(null);
+      }, server: Uri.parse('https://example.test'));
+      CreateTasteCardResultRequest request({
+        List<String> palate = const <String>[],
+        List<String> finish = const <String>[],
+      }) => CreateTasteCardResultRequest(
+        idempotencyKey: '20000000-0000-4000-8000-000000000001',
+        questionnaireVersion: 'sensory-questionnaire-v2',
+        alcoholIdentification: const DrinkIdentification(
+          alcoholItemId: '30000000-0000-4000-8000-000000000001',
+          alcoholNameSnapshot: '테스트 술',
+          category: TasteCardCategory.wine,
+        ),
+        answers: const <QuestionAnswer>[],
+        palateAromas: palate,
+        finishAromas: finish,
+      );
+      await expectLater(
+        request(palate: ['vanilla', 'cherry']).sendTo(api),
+        throwsA(isA<ApiFailure>()),
+      );
+      expect(body['palate_aromas'], <String>['vanilla', 'cherry']);
+      expect(body.containsKey('finish_aromas'), isFalse);
+      // None picked: a server that does not know the fields never sees them.
+      await expectLater(request().sendTo(api), throwsA(isA<ApiFailure>()));
+      expect(body.containsKey('palate_aromas'), isFalse);
+      expect(body.containsKey('finish_aromas'), isFalse);
+    });
+
     test('generated request identifiers are RFC 4122 UUID v4 values', () {
       final value = createUuidV4();
       expect(
@@ -232,11 +266,11 @@ void main() {
         'read', (tester) async {
       await openNote(tester, sentCard());
       expect(find.text('색상'), findsOneWidget);
-      expect(find.text('자줏빛'), findsOneWidget);
+      expect(find.text('루비'), findsOneWidget);
       expect(find.text('점성'), findsOneWidget);
       expect(find.text('진득하고 오일리함'), findsOneWidget);
       // Only the one chosen of each, and nothing to write in.
-      expect(find.text('보랏빛'), findsNothing);
+      expect(find.text('자주'), findsNothing);
       expect(find.text('가볍고 산뜻함'), findsNothing);
       expect(
         find.byKey(const ValueKey<String>('taste-card-note-form')),

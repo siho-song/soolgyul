@@ -63,6 +63,32 @@ final _star = fitVerdict(
 );
 
 void main() {
+  testWidgets('the save button stands right under the verdict, above the '
+      'levels', (tester) async {
+    const save = SizedBox(key: ValueKey<String>('save'), height: 52);
+    await pumpTestScreen(
+      tester,
+      TasteFitDetailScreen(
+        selection: (
+          drink: _drink,
+          verdict: _star,
+          noCardsNote: null,
+          judged: true,
+        ),
+        saveButton: save,
+      ),
+    );
+    final top = tester.getTopLeft(find.byKey(const ValueKey<String>('save')));
+    expect(
+      top.dy,
+      greaterThan(tester.getBottomLeft(find.text(_star.sentence)).dy),
+    );
+    expect(
+      top.dy,
+      lessThan(tester.getTopLeft(find.byType(TasteFitLevelCard)).dy),
+    );
+  });
+
   testWidgets('renders the verdict card and the levels, and no record button', (
     tester,
   ) async {

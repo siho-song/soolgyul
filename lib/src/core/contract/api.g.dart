@@ -109,6 +109,8 @@ class TastingNote {
     required this.purchasePlace,
     required this.memo,
     this.vintageYear,
+    this.palateAromas,
+    this.finishAromas,
   });
 
   factory TastingNote.fromJson(Map<String, Object?> json) => TastingNote(
@@ -130,6 +132,18 @@ class TastingNote {
     purchasePlace: json['purchase_place'] as String?,
     memo: json['memo'] as String?,
     vintageYear: json['vintage_year'] as int?,
+    palateAromas: (json['palate_aromas'] == null
+        ? null
+        : [
+            for (final item in json['palate_aromas'] as List<Object?>)
+              item as String,
+          ]),
+    finishAromas: (json['finish_aromas'] == null
+        ? null
+        : [
+            for (final item in json['finish_aromas'] as List<Object?>)
+              item as String,
+          ]),
   );
 
   static const aromaMemoMaxLength = 200;
@@ -181,6 +195,12 @@ class TastingNote {
   /// The wine's year; null for NV or not entered. Older servers leave it out.
   final int? vintageYear;
 
+  /// The aromas felt on the palate, by the questionnaire's aroma keys, in the order picked; empty for none. Older servers leave it out.
+  final List<String>? palateAromas;
+
+  /// The aromas felt in the finish, likewise.
+  final List<String>? finishAromas;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'appearance': appearance,
     'appearance_texture': appearanceTexture,
@@ -196,6 +216,8 @@ class TastingNote {
     'purchase_place': purchasePlace,
     'memo': memo,
     if (vintageYear != null) 'vintage_year': vintageYear,
+    if (palateAromas != null) 'palate_aromas': palateAromas,
+    if (finishAromas != null) 'finish_aromas': finishAromas,
   };
 }
 
@@ -216,6 +238,8 @@ class TastingNotePatch {
     ToSet<String?>? purchasePlace,
     ToSet<String?>? memo,
     ToSet<int?>? vintageYear,
+    ToSet<List<String>?>? palateAromas,
+    ToSet<List<String>?>? finishAromas,
   }) : _fields = <String, Object?>{
          if (appearance != null) 'appearance': appearance.value,
          if (appearanceTexture != null)
@@ -236,6 +260,8 @@ class TastingNotePatch {
          if (purchasePlace != null) 'purchase_place': purchasePlace.value,
          if (memo != null) 'memo': memo.value,
          if (vintageYear != null) 'vintage_year': vintageYear.value,
+         if (palateAromas != null) 'palate_aromas': palateAromas.value,
+         if (finishAromas != null) 'finish_aromas': finishAromas.value,
        };
 
   final Map<String, Object?> _fields;
@@ -2743,6 +2769,109 @@ class FitList {
   };
 }
 
+/// One 인기 라인업 as the home's card shows it.
+class HomeLineup {
+  const HomeLineup({
+    required this.key,
+    required this.kind,
+    required this.note,
+    required this.count,
+    required this.photos,
+  });
+
+  factory HomeLineup.fromJson(Map<String, Object?> json) => HomeLineup(
+    key: json['key'] as String,
+    kind: json['kind'] as String,
+    note: json['note'] as String,
+    count: json['count'] as int,
+    photos: [
+      for (final item in json['photos'] as List<Object?>) item as String,
+    ],
+  );
+
+  static const countMin = 1;
+
+  /// What the list is asked for by.
+  final String key;
+
+  /// Its 주종's key (wine, whisky, sake, korean_traditional).
+  final String kind;
+
+  /// What the bottles are, under the 주종's name (마트 5~10만 원대).
+  final String note;
+
+  /// How many bottles the list has.
+  final int count;
+
+  /// The photos of its first bottles that have one, in the list's order; three at most.
+  final List<String> photos;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'kind': kind,
+    'note': note,
+    'count': count,
+    'photos': photos,
+  };
+}
+
+/// A 인기 라인업 as its page shows it: the bottles judged from the member's records of their own kind best fit first, then those guessed from other kinds in the order of their faces. Every bottle of the list is in one of the two; one that nothing can be said of is left out.
+class LineupFitList {
+  const LineupFitList({
+    required this.key,
+    required this.kind,
+    required this.note,
+    required this.hasCards,
+    required this.noCardsNote,
+    required this.rows,
+    required this.guessRows,
+  });
+
+  factory LineupFitList.fromJson(Map<String, Object?> json) => LineupFitList(
+    key: json['key'] as String,
+    kind: json['kind'] as String,
+    note: json['note'] as String,
+    hasCards: json['has_cards'] as bool,
+    noCardsNote: json['no_cards_note'] as String?,
+    rows: [
+      for (final item in json['rows'] as List<Object?>)
+        FitListRow.fromJson(item as Map<String, Object?>),
+    ],
+    guessRows: [
+      for (final item in json['guess_rows'] as List<Object?>)
+        FitListRow.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  final String key;
+
+  /// Its 주종's key (wine, whisky, sake, korean_traditional).
+  final String kind;
+
+  /// What the bottles are (마트 5~10만 원대).
+  final String note;
+
+  /// Whether the member has a card to judge by.
+  final bool hasCards;
+
+  /// What a page says in place of a verdict without a card; null with one.
+  final String? noCardsNote;
+
+  final List<FitListRow> rows;
+
+  final List<FitListRow> guessRows;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'kind': kind,
+    'note': note,
+    'has_cards': hasCards,
+    'no_cards_note': noCardsNote,
+    'rows': rows.map((item) => item.toJson()).toList(),
+    'guess_rows': guessRows.map((item) => item.toJson()).toList(),
+  };
+}
+
 /// What a reader did while looking for a drink.
 enum DiscoveryEvent {
   searchPick('search_pick'),
@@ -4041,12 +4170,15 @@ class SoolgyulApi {
   static const createTasteCardQuestionnaireVersionMaxLength = 64;
   static const createTasteCardAnswersMaxItems = 64;
   static const createTasteCardQ7FreeTextMaxLength = 2000;
+  static const createTasteCardPalateAromasMaxItems = 40;
+  static const createTasteCardFinishAromasMaxItems = 40;
   static const reviseTasteCardAnswersMaxItems = 16;
   static const previewTasteCardNoteAnswersMaxItems = 16;
   static const searchCatalogOffsetMin = 0;
   static const judgeTasteFitDrinkIdsMaxItems = 400;
   static const searchDrinksWithFitQueryMaxLength = 200;
   static const searchDrinksWithFitOffsetMin = 0;
+  static const getHomeLineupWithFitKeyMaxLength = 40;
   static const addPhotoToFitListLinesMaxItems = 400;
   static const getMyFitJudgmentsOffsetMin = 0;
   static const getMyFitJudgmentsLimitMin = 1;
@@ -4147,6 +4279,8 @@ class SoolgyulApi {
     String? q7FreeText,
     String? photoAssetId,
     RecordLook? look,
+    List<String>? palateAromas,
+    List<String>? finishAromas,
   }) async {
     final answer = await _call(
       const ApiRoute.function('taste-card-generations', 'POST'),
@@ -4159,6 +4293,8 @@ class SoolgyulApi {
         'q7_free_text': q7FreeText,
         'photo_asset_id': photoAssetId,
         'look': look?.toJson(),
+        'palate_aromas': ?palateAromas,
+        'finish_aromas': ?finishAromas,
       },
     );
     return TasteCardOutcome.fromJson(answer as Map<String, Object?>);
@@ -4249,19 +4385,35 @@ class SoolgyulApi {
   Future<CatalogSearchAnswer> searchCatalog({
     required String query,
     int? offset,
+    String? kind,
   }) async {
     final answer = await _call(
       const ApiRoute.rpc('soolgyul_search_catalog', 'POST'),
-      <String, Object?>{'p_query': query, 'p_offset': offset},
+      <String, Object?>{'p_query': query, 'p_offset': offset, 'p_kind': kind},
     );
     return CatalogSearchAnswer.fromJson(answer as Map<String, Object?>);
   }
 
+  /// The 인기 라인업 the home shows as cards, one list of well-known bottles for a 주종, in the order shown.
+  Future<List<HomeLineup>> getHomeLineups() async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_get_home_lineups', 'POST'),
+      <String, Object?>{},
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        HomeLineup.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
   /// The 자주 찾는 술 listed under a search field before anything is typed, chosen for the caller.
-  Future<List<Drink>> getSuggestedDrinks({bool? forEveryone}) async {
+  Future<List<Drink>> getSuggestedDrinks({
+    bool? forEveryone,
+    String? kind,
+  }) async {
     final answer = await _call(
       const ApiRoute.rpc('soolgyul_get_suggested_drinks', 'POST'),
-      <String, Object?>{'p_for_everyone': forEveryone},
+      <String, Object?>{'p_for_everyone': forEveryone, 'p_kind': kind},
     );
     return [
       for (final item in answer as List<Object?>)
@@ -4282,21 +4434,31 @@ class SoolgyulApi {
   Future<FitSearchAnswer> searchDrinksWithFit({
     required String query,
     int? offset,
+    String? kind,
   }) async {
     final answer = await _call(
       const ApiRoute.function('taste-fit/search', 'POST'),
-      <String, Object?>{'query': query, 'offset': offset},
+      <String, Object?>{'query': query, 'offset': offset, 'kind': kind},
     );
     return FitSearchAnswer.fromJson(answer as Map<String, Object?>);
   }
 
   /// The 자주 찾는 술 the member is shown before anything is typed, each with how it fits their cards.
-  Future<FitRows> getSuggestedDrinksWithFit() async {
+  Future<FitRows> getSuggestedDrinksWithFit({String? kind}) async {
     final answer = await _call(
       const ApiRoute.function('taste-fit/suggested', 'POST'),
-      <String, Object?>{},
+      <String, Object?>{'kind': kind},
     );
     return FitRows.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// One of the home's 인기 라인업 with how each bottle fits the member's cards. Every bottle the member's records can say anything of is judged or guessed.
+  Future<LineupFitList> getHomeLineupWithFit({required String key}) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit/lineup', 'POST'),
+      <String, Object?>{'key': key},
+    );
+    return LineupFitList.fromJson(answer as Map<String, Object?>);
   }
 
   /// One page of the member's saved drinks, newest first, of one 주종 or all, each with how it fits their cards now.

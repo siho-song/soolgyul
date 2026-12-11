@@ -46,7 +46,13 @@ export function parseCreateTasteCardResultRequest(
       "alcohol_identification",
       "answers",
     ],
-    ["q7_free_text", "photo_asset_id", "look"],
+    [
+      "q7_free_text",
+      "photo_asset_id",
+      "look",
+      "palate_aromas",
+      "finish_aromas",
+    ],
     "$request",
   );
   const answers = array(object.answers, "$request.answers");
@@ -97,7 +103,26 @@ export function parseCreateTasteCardResultRequest(
     ...(object.look != null
       ? { look: parseRecordLook(object.look, "$request.look") }
       : {}),
+    // Likewise left out for none: an empty list is none.
+    ...stageAromas(object, "palate_aromas"),
+    ...stageAromas(object, "finish_aromas"),
   };
+}
+
+/**
+ * The aromas sent for the palate or the finish, as keys; none when the
+ * field is absent, null or empty. Whether each is an aroma the
+ * questionnaire offers is checked with the answers.
+ */
+function stageAromas(
+  object: Record<string, unknown>,
+  field: "palate_aromas" | "finish_aromas",
+): { palate_aromas?: string[] } | { finish_aromas?: string[] } {
+  if (object[field] == null) return {};
+  const aromas = array(object[field], `$request.${field}`).map((item, index) =>
+    string(item, `$request.${field}[${index}]`)
+  );
+  return aromas.length === 0 ? {} : { [field]: aromas };
 }
 
 /**

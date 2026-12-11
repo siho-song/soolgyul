@@ -3,9 +3,9 @@ import 'dart:collection';
 import 'revisit_intent.dart';
 import 'sensory_gauges.dart';
 
-/// The pages of the questionnaire. The whole flow asks the palate's gauges
-/// and the finish's on one page, [palate]; [finish] is the page of the
-/// finish asked again on its own.
+/// The pages of the questionnaire. The palate's gauges are asked on
+/// [palate] and the finish's on a page of their own, [finish], which a kind
+/// of drink asked no finish gauges does not have.
 enum SensoryPage { revisit, nose, palate, finish, review, complete }
 
 /// A part of the questionnaire asked again on its own, of a record already
@@ -21,6 +21,12 @@ enum SensoryPart {
     finish => SensoryPage.finish,
   };
 }
+
+/// Where an aroma was felt: on the nose, which the questionnaire asks and
+/// the card reads, or on the palate or in the finish, which a member may
+/// add. Those two are kept on the record's tasting note and nothing reads
+/// them into the card.
+enum AromaStage { nose, palate, finish }
 
 /// The headings the review page lists the answers under.
 enum SensoryReviewSection {
@@ -54,8 +60,7 @@ class SensoryAnswerItem {
 
 /// Shared in-memory navigation contract. No DB writes or card interpretation.
 ///
-/// After 재음용 의사 the pages run nose, then palate with the finish under
-/// it: aromas picked on the nose, and a step from 1 to 5 on each gauge the
+/// After 재음용 의사 the pages run nose, palate, then finish: aromas picked on the nose, and a step from 1 to 5 on each gauge the
 /// drink is asked. Any one
 /// page may be left empty, but not all of them: a record says at least one
 /// thing that was sensed. The flow ends on the review page, where an answer
@@ -79,6 +84,8 @@ class SensoryQuestionFlow {
   RevisitIntent? get revisit => _revisit;
 
   final _aromas = <String>{};
+  final _palateAromas = <String>{};
+  final _finishAromas = <String>{};
   final _levels = <String, int>{};
   final _burdens = <String>{};
   bool _noseSkipped = false;
@@ -89,6 +96,28 @@ class SensoryQuestionFlow {
   /// The aromas picked on the nose, in the order they were picked. The set
   /// is a live view: it shows later picks too.
   Set<String> get aromas => UnmodifiableSetView(_aromas);
+
+  /// The aromas picked at [stage], in the order they were picked; a live
+  /// view. The palate's and the finish's are no answers: they are left out
+  /// of [hasSensation], the review page and the burdens.
+  Set<String> aromasAt(AromaStage stage) => switch (stage) {
+    AromaStage.nose => aromas,
+    AromaStage.palate => UnmodifiableSetView(_palateAromas),
+    AromaStage.finish => UnmodifiableSetView(_finishAromas),
+  };
+
+  /// Picks an aroma at [stage], or unpicks one already picked there; on the
+  /// nose as [toggleAroma] does.
+  void toggleAromaAt(AromaStage stage, String key) {
+    final picked = switch (stage) {
+      AromaStage.nose => null,
+      AromaStage.palate => _palateAromas,
+      AromaStage.finish => _finishAromas,
+    };
+    if (picked == null) return toggleAroma(key);
+    if (!aromaKeys.contains(key)) throw ArgumentError.value(key, 'aroma');
+    if (!picked.remove(key)) picked.add(key);
+  }
 
   /// Whether the nose question was passed with SKIP, nothing picked.
   bool get noseSkipped => _noseSkipped;
@@ -192,7 +221,12 @@ class SensoryQuestionFlow {
   List<SensoryPage> get pages => List.unmodifiable([
     ...switch (only) {
       final part? => [part._page],
-      null => const [SensoryPage.revisit, SensoryPage.nose, SensoryPage.palate],
+      null => [
+        SensoryPage.revisit,
+        SensoryPage.nose,
+        SensoryPage.palate,
+        if (gauges.finish.isNotEmpty) SensoryPage.finish,
+      ],
     },
     if (_asksReview) SensoryPage.review,
     SensoryPage.complete,
@@ -215,12 +249,12 @@ class SensoryQuestionFlow {
   /// still holds none. The page is not left so: the revisit answer alone
   /// makes no record.
   bool get waitsForSensation =>
-      _current == (only?._page ?? SensoryPage.palate) && !hasSensation;
+      _current == (only?._page ?? _lastSensedPage) && !hasSensation;
 
-  /// Whether the page shown asks the finish's gauges under the palate's:
-  /// the palate page of the whole flow.
-  bool get asksFinishWithPalate =>
-      only == null && _current == SensoryPage.palate;
+  /// The last page of the whole flow that takes sensations: the finish, or
+  /// the palate for a kind asked no finish gauges.
+  SensoryPage get _lastSensedPage =>
+      gauges.finish.isEmpty ? SensoryPage.palate : SensoryPage.finish;
 
   bool get canContinue => switch (_current) {
     _ when waitsForSensation => false,

@@ -53,6 +53,7 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_complete_my_profile",
     "soolgyul_delete_my_fit_judgments",
     "soolgyul_get_app_gate",
+    "soolgyul_get_home_lineups",
     "soolgyul_get_marketing_consent",
     "soolgyul_get_my_deletion_state",
     "soolgyul_get_my_drink_history",

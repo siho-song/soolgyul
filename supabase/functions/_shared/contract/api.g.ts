@@ -71,6 +71,8 @@ export type TastingNote = {
   purchase_place: string | null;
   memo: string | null;
   vintage_year?: number | null;
+  palate_aromas?: string[];
+  finish_aromas?: string[];
 };
 
 export type TastingNotePatch = {
@@ -88,6 +90,8 @@ export type TastingNotePatch = {
   purchase_place?: string | null;
   memo?: string | null;
   vintage_year?: number | null;
+  palate_aromas?: string[] | null;
+  finish_aromas?: string[] | null;
 };
 
 export type RecordSummary = {
@@ -571,6 +575,24 @@ export type FitList = {
   left_out: boolean;
 };
 
+export type HomeLineup = {
+  key: string;
+  kind: string;
+  note: string;
+  count: number;
+  photos: string[];
+};
+
+export type LineupFitList = {
+  key: string;
+  kind: string;
+  note: string;
+  has_cards: boolean;
+  no_cards_note: string | null;
+  rows: FitListRow[];
+  guess_rows: FitListRow[];
+};
+
 export type DiscoveryEvent =
   | "search_pick"
   | "search_empty"
@@ -843,6 +865,8 @@ export type CreateTasteCardRequest = {
   q7_free_text?: string | null;
   photo_asset_id?: string | null;
   look?: RecordLook | null;
+  palate_aromas?: string[];
+  finish_aromas?: string[];
 };
 export type CreateTasteCardResponse = TasteCardOutcome;
 
@@ -891,11 +915,16 @@ export type PreviewTasteCardNoteResponse = TasteCardNotePreview;
 export type SearchCatalogRequest = {
   p_query: string;
   p_offset?: number;
+  p_kind?: string;
 };
 export type SearchCatalogResponse = CatalogSearchAnswer;
 
+export type GetHomeLineupsRequest = Record<string, never>;
+export type GetHomeLineupsResponse = HomeLineup[];
+
 export type GetSuggestedDrinksRequest = {
   p_for_everyone?: boolean;
+  p_kind?: string;
 };
 export type GetSuggestedDrinksResponse = Drink[];
 
@@ -907,11 +936,19 @@ export type JudgeTasteFitResponse = TasteFitAnswer;
 export type SearchDrinksWithFitRequest = {
   query: string;
   offset?: number;
+  kind?: string;
 };
 export type SearchDrinksWithFitResponse = FitSearchAnswer;
 
-export type GetSuggestedDrinksWithFitRequest = Record<string, never>;
+export type GetSuggestedDrinksWithFitRequest = {
+  kind?: string;
+};
 export type GetSuggestedDrinksWithFitResponse = FitRows;
+
+export type GetHomeLineupWithFitRequest = {
+  key: string;
+};
+export type GetHomeLineupWithFitResponse = LineupFitList;
 
 export type GetMySavedDrinksWithFitRequest = Record<string, never>;
 export type GetMySavedDrinksWithFitQuery = {

@@ -131,7 +131,10 @@ void main() {
     expect(flow.noseSkipped, isTrue);
     expect(flow.current, SensoryPage.palate);
     expect(find.text('SKIP'), findsNothing);
-    // The finish stands under the palate's gauges, on the same page.
+    // The finish has a page of its own, with no SKIP either.
+    await tester.tap(find.byKey(const ValueKey('sensory-next')));
+    await tester.pumpAndSettle();
+    expect(flow.current, SensoryPage.finish);
     expect(find.text('여운(Finish)'), findsOneWidget);
     expect(find.text('SKIP'), findsNothing);
   });
@@ -284,6 +287,71 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the aroma question stays the nose\'s alone: no tabs of the '
+      'palate or the finish over its menu', (tester) async {
+    await pump(tester, flowAt(SensoryPage.nose));
+    expect(find.byKey(const ValueKey('stage-tabs:palate')), findsNothing);
+    expect(find.byKey(const ValueKey('stage-tabs:finish')), findsNothing);
+    expect(find.byKey(const ValueKey('aroma-tab:0')), findsOneWidget);
+  });
+
+  testWidgets('the palate page and then the finish page each open on their '
+      'gauges, with 느낀 향 as a second tab: picks there are kept apart, '
+      'counted on the tab, and never hold 다음', (tester) async {
+    final flow = flowAt(SensoryPage.palate)..startGaugesInTheMiddle();
+    final [first, second] = menu.keys.take(2).toList();
+    await pump(tester, flow);
+    String tabWords(String stage) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(ValueKey('stage-tab:$stage:aromas')),
+            matching: find.byType(Text),
+          ),
+        )
+        .data!;
+    expect(find.byKey(const ValueKey('stage-tabs:palate')), findsOneWidget);
+    expect(find.byKey(const ValueKey('stage-tabs:finish')), findsNothing);
+    expect(tabWords('palate'), '느낀 향 (선택)');
+    // The gauges are shown first: the tabs stand over them.
+    expect(find.byKey(const ValueKey('gauge:sweetness:3')), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('stage-tabs:palate'))).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const ValueKey('gauge:sweetness:3'))).dy,
+      ),
+    );
+
+    await tap(tester, 'stage-tab:palate:aromas');
+    expect(find.byKey(const ValueKey('gauge:sweetness:3')), findsNothing);
+    expect(find.text('마실 때 입안에서 느낀 향이 있다면 골라 주세요.'), findsOneWidget);
+    await tap(tester, 'aroma:palate:$first');
+    await tap(tester, 'aroma:palate:$second');
+    expect(flow.aromasAt(AromaStage.palate).toList(), [first, second]);
+    expect(flow.aromas, isEmpty);
+    expect(tabWords('palate'), '느낀 향 2');
+    expect(nextButton(tester).onPressed, isNotNull);
+
+    await tap(tester, 'sensory-next');
+    expect(flow.current, SensoryPage.finish);
+    expect(find.text('여운(Finish)'), findsOneWidget);
+    expect(tabWords('finish'), '느낀 향 (선택)');
+    expect(find.byKey(const ValueKey('gauge:finish_length:3')), findsOneWidget);
+    await tap(tester, 'stage-tab:finish:aromas');
+    expect(find.text('삼킨 뒤에 남은 향이 있다면 골라 주세요.'), findsOneWidget);
+    await tap(tester, 'aroma:finish:$first');
+    expect(flow.aromasAt(AromaStage.finish).toList(), [first]);
+    expect(tabWords('finish'), '느낀 향 1');
+    expect(nextButton(tester).onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a part asked again on its own asks its gauges alone, with no '
+      'tabs', (tester) async {
+    final flow = registry.createFlow(redWine, only: SensoryPart.palate);
+    await pump(tester, flow);
+    expect(find.byKey(const ValueKey('stage-tabs:palate')), findsNothing);
+  });
+
   testWidgets('a double tap on 다음 or SKIP moves one question, not two', (
     tester,
   ) async {
@@ -294,9 +362,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // 다음 on the palate: the second tap would save the review unread.
+    // 다음 on the finish: the second tap would save the review unread.
     var saved = 0;
-    final byNext = flowAt(SensoryPage.palate)..chooseLevel('body', 3);
+    final byNext = flowAt(SensoryPage.finish)..chooseLevel('body', 3);
     await pump(tester, byNext, complete: () => saved++);
     await doubleTap(find.byKey(const ValueKey('sensory-next')));
     expect(byNext.current, SensoryPage.review);
@@ -379,10 +447,7 @@ void main() {
     final high = find.text(body.ends!.$2);
     expect(low, findsOneWidget);
     expect(high, findsOneWidget);
-    expect(
-      find.text('보통'),
-      findsNWidgets(redWine.palate.length + redWine.finish.length),
-    );
+    expect(find.text('보통'), findsNWidgets(redWine.palate.length));
     expect(tester.getCenter(low).dx, lessThan(stop(tester, 'body', 2).dx));
     expect(tester.getCenter(high).dx, greaterThan(stop(tester, 'body', 4).dx));
     expect(
@@ -474,7 +539,8 @@ void main() {
       'on a gauge leaves its choice; a sideways one still moves it', (
     tester,
   ) async {
-    final flow = flowAt(SensoryPage.palate);
+    // The palate asked again on its own: its gauges alone fit the page.
+    final flow = registry.createFlow(redWine, only: SensoryPart.palate);
     await pump(tester, flow);
     final scrollables = tester.stateList<ScrollableState>(
       find.byType(Scrollable),
@@ -541,10 +607,19 @@ void main() {
           .map(
             (widget) => (widget.key! as ValueKey<String>).value.substring(11),
           );
-      expect(shown, [...axes, for (final gauge in gauges.finish) gauge.axis]);
+      expect(shown, axes);
       for (final gauge in gauges.palate) {
         expect(find.text(gauge.label), findsOneWidget);
       }
+      // The finish's gauges are asked on the page after.
+      await pump(tester, flowAt(SensoryPage.finish, gauges));
+      expect(
+        find.byWidgetPredicate((widget) {
+          final key = widget.key;
+          return key is ValueKey<String> && key.value.startsWith('gauge-name:');
+        }),
+        findsNWidgets(gauges.finish.length),
+      );
     });
   }
 
@@ -565,6 +640,7 @@ void main() {
       ..chooseLevel('tannin', 4)
       ..chooseLevel('finish_length', 4)
       ..chooseLevel('finish_character', 3)
+      ..next()
       ..next();
     var completed = 0;
     await pump(tester, flow, complete: () => completed++);
@@ -679,6 +755,7 @@ void main() {
     }
     flow
       ..next()
+      ..next()
       ..next();
     await pump(tester, flow);
 
@@ -698,7 +775,9 @@ void main() {
   testWidgets('a group with nothing answered is left out of the review, '
       'heading and all', (tester) async {
     final flow = flowAt(SensoryPage.palate)..chooseLevel('body', 5);
-    flow.next();
+    flow
+      ..next()
+      ..next();
     expect(flow.current, SensoryPage.review);
     await pump(tester, flow);
     expect(find.byKey(const ValueKey('review-section:palate')), findsOneWidget);
@@ -756,9 +835,13 @@ void main() {
   testWidgets('the last page that takes sensations is not left while the '
       'record holds none, and says so over its button', (tester) async {
     final note = find.text(SensoryQuestionCopy.sensationRequired);
-    // The whole flow: the nose skipped and the palate page, with the
-    // finish under it, left empty.
-    final flow = flowAt(SensoryPage.palate);
+    // The whole flow: the nose skipped and the palate page left empty; the
+    // finish page is the last that takes sensations.
+    final palate = flowAt(SensoryPage.palate);
+    await pump(tester, palate);
+    expect(note, findsNothing);
+    expect(nextButton(tester).onPressed, isNotNull);
+    final flow = flowAt(SensoryPage.finish);
     await pump(tester, flow);
     expect(note, findsOneWidget);
     expect(nextButton(tester).onPressed, isNull);
@@ -863,51 +946,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the palate page asks the finish under its gauges; a part '
-      'asked again shows its own gauges alone', (tester) async {
-    final flow = flowAt(SensoryPage.palate);
-    await pump(tester, flow);
+  testWidgets('the palate and the finish each have a page, the finish\'s '
+      'heading over its gauges; a part asked again shows its own alone', (
+    tester,
+  ) async {
     const finishDescription = '목 넘김 뒤에 남은 느낌을 가볍게 선택해 주세요.';
     final heading = find.text('여운(Finish)');
-    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
-    expect(heading, findsOneWidget);
-    expect(find.text(finishDescription), findsOneWidget);
-    // The palate's gauges, the finish's heading and description, then its
-    // gauges, top to bottom.
     final lastPalate = redWine.palate.last.axis;
     final firstFinish = redWine.finish.first.axis;
-    expect(
-      tester.getTopLeft(heading).dy,
-      greaterThan(
-        tester.getBottomLeft(find.byKey(ValueKey('gauge:$lastPalate:1'))).dy,
-      ),
-    );
-    expect(
-      tester.getTopLeft(find.text(finishDescription)).dy,
-      greaterThan(tester.getBottomLeft(heading).dy),
-    );
+    final flow = flowAt(SensoryPage.palate);
+    await pump(tester, flow);
+    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
+    expect(heading, findsNothing);
+    expect(find.byKey(ValueKey('gauge:$firstFinish:1')), findsNothing);
+    await tap(tester, 'gauge:$lastPalate:2');
+    await tap(tester, 'sensory-next');
+
+    expect(flow.current, SensoryPage.finish);
+    expect(find.text('맛과 질감(Palate)'), findsNothing);
+    expect(heading, findsOneWidget);
+    expect(find.text(finishDescription), findsOneWidget);
     expect(
       tester.getTopLeft(find.byKey(ValueKey('gauge-name:$firstFinish'))).dy,
       greaterThan(tester.getBottomLeft(find.text(finishDescription)).dy),
     );
-    expect(
-      tester.getSemantics(heading),
-      isSemantics(label: '여운(Finish)', isHeader: true),
-    );
-    // Both parts are answered on the one page.
-    await tap(tester, 'gauge:$lastPalate:2');
     await tap(tester, 'gauge:$firstFinish:4');
     expect(flow.level(lastPalate), 2);
     expect(flow.level(firstFinish), 4);
+    // 이전 is the app's back: the palate page comes back as it was.
+    flow.back();
+    await pump(tester, flow);
+    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
 
-    // Asked again alone, the palate has no finish, and the finish has a
-    // page of its own.
     await pump(tester, registry.createFlow(redWine, only: SensoryPart.palate));
     expect(heading, findsNothing);
     expect(find.byKey(ValueKey('gauge:$firstFinish:1')), findsNothing);
     await pump(tester, registry.createFlow(redWine, only: SensoryPart.finish));
     expect(find.text('맛과 질감(Palate)'), findsNothing);
     expect(heading, findsOneWidget);
+    expect(find.byKey(const ValueKey('stage-tabs:finish')), findsNothing);
     expect(find.byKey(ValueKey('gauge:$firstFinish:1')), findsOneWidget);
     expect(find.byKey(ValueKey('gauge:$lastPalate:1')), findsNothing);
     expect(tester.takeException(), isNull);

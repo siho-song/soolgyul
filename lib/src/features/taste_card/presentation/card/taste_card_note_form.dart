@@ -47,10 +47,25 @@ class _NoteDraft extends ChangeNotifier {
     this.kept,
     Object? resumed,
   }) : flow = _resumedFlow(answers, flow, resumed) {
+    final note = entries.note;
     if (flow case final flow?) {
       _openingAnswers = answers!.questions!.registry.readAnswers(flow);
     }
-    final note = entries.note;
+    if (this.flow case final flow?) {
+      // The aromas of the palate and the finish are the note's, not the
+      // answers': the form starts from the note's unless the phone kept
+      // the form's own.
+      if (!(resumed is Map && resumed['answers'] is List)) {
+        for (final (stage, kept) in [
+          (AromaStage.palate, note?.palateAromas),
+          (AromaStage.finish, note?.finishAromas),
+        ]) {
+          for (final key in kept ?? const <String>[]) {
+            if (flow.aromaKeys.contains(key)) flow.toggleAromaAt(stage, key);
+          }
+        }
+      }
+    }
     final opening = <String, String>{
       _DraftBox.vintage: note?.vintageYear?.toString() ?? '',
       _DraftBox.rating: switch (note?.rating) {
@@ -156,7 +171,10 @@ class _NoteDraft extends ChangeNotifier {
     'texture': texture,
     'nonVintage': nonVintage.value,
     if (_answered case final answered?)
-      'answers': <String>[for (final chosen in answered.values) ...chosen],
+      'answers': <String>[
+        for (final chosen in answered.values) ...chosen,
+        ...answers!.questions!.registry.keptStageAromas(flow!),
+      ],
   };
 
   /// Where 향 stands, which the page is brought to when nothing sensed is
@@ -206,8 +224,24 @@ class _NoteDraft extends ChangeNotifier {
     _changed();
   }
 
+  /// The aromas of [stage] as the form holds them, when they differ from
+  /// the note's; null when they are the same, or cannot be changed.
+  List<String>? _changedAromas(AromaStage stage) {
+    final flow = this.flow;
+    if (flow == null) return null;
+    final now = flow.aromasAt(stage).toList();
+    final stored = switch (stage) {
+      AromaStage.palate => entries.note?.palateAromas,
+      AromaStage.finish => entries.note?.finishAromas,
+      AromaStage.nose => null,
+    };
+    return listEquals(now, stored ?? const <String>[]) ? null : now;
+  }
+
   bool get dirty =>
       _answersChanged ||
+      _changedAromas(AromaStage.palate) != null ||
+      _changedAromas(AromaStage.finish) != null ||
       _DraftBox.all.any((key) => text(key).trim() != _opening[key]) ||
       _vintage() != entries.note?.vintageYear ||
       !listEquals(servings, entries.servings) ||
@@ -351,6 +385,14 @@ class _NoteDraft extends ChangeNotifier {
       memo: changed(_DraftBox.overall)
           ? ToSet(_words(text(_DraftBox.overall)))
           : null,
+      palateAromas: switch (_changedAromas(AromaStage.palate)) {
+        final aromas? => ToSet(aromas.isEmpty ? null : aromas),
+        null => null,
+      },
+      finishAromas: switch (_changedAromas(AromaStage.finish)) {
+        final aromas? => ToSet(aromas.isEmpty ? null : aromas),
+        null => null,
+      },
     );
     final failure = await entries.save(patch);
     // The answers are kept as corrections, which the card is written again

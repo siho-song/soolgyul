@@ -477,5 +477,38 @@
   ],
   "leather": [
     "leather"
+  ],
+  "medicinal": [
+    "medicinal"
+  ],
+  "sulfurous": [
+    "sulfurous"
+  ],
+  "alcohol_aroma": [
+    "alcohol_aroma"
+  ],
+  "solvent": [
+    "solvent"
+  ],
+  "petrol": [
+    "petrol"
+  ],
+  "animalic": [
+    "animalic"
+  ],
+  "vinegar": [
+    "vinegar"
+  ],
+  "sour_spoiled": [
+    "sour_spoiled"
+  ],
+  "cat_pee": [
+    "cat_pee"
+  ],
+  "wet_paper": [
+    "wet_paper"
+  ],
+  "soy_sauce": [
+    "soy_sauce"
   ]
 }

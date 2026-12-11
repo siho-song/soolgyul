@@ -1,3 +1,4 @@
+import '../../../core/catalog/drink_type.dart';
 import '../../../core/errors/connection_failure.dart';
 import 'fit_judgments.dart';
 import 'taste_fit_verdict.dart';
@@ -48,21 +49,73 @@ class SavedFitPage extends FitRowsView {
   final int total;
 }
 
+/// One of the home's 인기 라인업 as its card shows it: well-known bottles
+/// of a 주종, which open as a list judged against the member's taste.
+class LineupCard {
+  const LineupCard({
+    required this.key,
+    required this.kind,
+    required this.note,
+    required this.count,
+    required this.photos,
+  });
+
+  /// What the list is asked for by.
+  final String key;
+  final DrinkType kind;
+
+  /// What the bottles are, under the 주종's name.
+  final String note;
+
+  /// How many bottles the list has.
+  final int count;
+
+  /// The photos of its first bottles, in their order.
+  final List<String> photos;
+}
+
+/// A 인기 라인업 as its page shows it: the bottles judged from the member's
+/// records of their own kind, best fit first, and those guessed from other
+/// kinds. Every bottle of the list is in one of the two.
+class LineupFitView extends FitRowsView {
+  const LineupFitView({
+    required this.kind,
+    required this.note,
+    required super.rows,
+    required super.hasCards,
+    super.noCardsNote,
+    this.guessRows = const <FitListRowView>[],
+  });
+
+  /// The 주종, or null for one this app does not know.
+  final DrinkType? kind;
+  final String note;
+  final List<FitListRowView> guessRows;
+}
+
 abstract interface class TasteFitGateway {
   /// Judges catalog drinks, a whole list in one call, against the
   /// signed-in reader's cards. Fails as a whole when any of them could not
   /// be judged.
   Future<TasteFitResponse> judge(List<String> productIds);
 
-  /// One page of the drinks a typed name finds, in the search's order.
-  Future<FitSearchPage> search(String query, {int offset = 0});
+  /// One page of the drinks a typed name finds, in the search's order, of
+  /// the 주종 [kind] or of every 주종.
+  Future<FitSearchPage> search(String query, {int offset = 0, DrinkType? kind});
 
-  /// The 자주 찾는 술 the member is shown before anything is typed.
-  Future<FitRowsView> suggested();
+  /// The 자주 찾는 술 the member is shown before anything is typed, of the
+  /// 주종 [kind] or across every 주종.
+  Future<FitRowsView> suggested({DrinkType? kind});
 
   /// One page of the member's saved drinks, newest first, of the 주종
   /// [kind] (its key) or all.
   Future<SavedFitPage> saved({int offset = 0, String? kind});
+
+  /// The 인기 라인업 the home shows as cards, in the order shown.
+  Future<List<LineupCard>> lineups();
+
+  /// The lineup a card names by [key], every bottle with its verdict.
+  Future<LineupFitView> lineup(String key);
 }
 
 class TasteFitGatewayException implements Exception, RewordedFailure {

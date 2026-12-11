@@ -64,12 +64,7 @@ extension _AppFlowPages on _AppFlowState {
       startingRecord: _startingRecord,
       // Reading photos is on-device; the web has no reader. The list a
       // photo makes is kept on the account.
-      onScanCamera: switch ((_gateways.catalogSearch, _fitJudgments)) {
-        (final catalog?, final log?) when !kIsWeb => () => unawaited(
-          _openScanCamera(catalog, log),
-        ),
-        _ => null,
-      },
+      onScanCamera: _scanCamera,
       onFindInPhoto: switch ((_gateways.catalogSearch, _fitJudgments)) {
         (final catalog?, final log?) when !kIsWeb => () => unawaited(
           _openPhotoDrinks(catalog, log, PhotoList.cart),
@@ -84,6 +79,20 @@ extension _AppFlowPages on _AppFlowState {
         ),
         null => null,
       },
+      lineups: switch (_gateways.tasteFit) {
+        final gateway? => HomeLineupsSection(
+          gateway: gateway,
+          onOpen: (lineup) => unawaited(
+            openFitLineup(
+              _overPages,
+              lineup: lineup,
+              gateway: gateway,
+              onSelect: _openTasteFitDetail,
+            ),
+          ),
+        ),
+        null => null,
+      },
       onRefresh: _reloadRecords,
     ),
     AppRoute.tasteFitSearch => TasteFitSearchScreen(
@@ -91,20 +100,18 @@ extension _AppFlowPages on _AppFlowState {
       tasteFitGateway: _gateways.tasteFit,
       discoveryEvents: _gateways.discoveryEvents,
       suggestions: SuggestedDrinksFor.member(_account.gender),
+      // The member's 관심 주종 lead the chips; the first is chosen.
+      drinkKinds: drinkKindsInterestsFirst(_account.interests),
       revision: _recordsRevision,
       onSelect: _openTasteFitDetail,
-      onTakePhoto: switch ((_gateways.catalogSearch, _fitJudgments)) {
-        (final catalog?, final log?) when !kIsWeb => () => unawaited(
-          _openScanCamera(catalog, log),
-        ),
-        _ => null,
-      },
+      onTakePhoto: _scanCamera,
     ),
     AppRoute.fitJudgments => switch (_fitJudgments) {
       final log? => FitJudgmentsScreen(
         log: log,
         editing: _judgmentsEditing,
         onOpen: _openFitJudgment,
+        onScan: _scanCamera,
       ),
       null => const SizedBox.shrink(),
     },
@@ -114,6 +121,7 @@ extension _AppFlowPages on _AppFlowState {
         selection: selection,
         gateway: _gateways.tasteFit,
         revision: _recordsRevision,
+        saveButton: _tasteFitSaveButton(),
         onJudged: (verdict, noCardsNote) => refresh(
           () => _tasteFit = (
             drink: selection.drink,
@@ -135,6 +143,11 @@ extension _AppFlowPages on _AppFlowState {
     ),
     AppRoute.historySearch => HistorySearchScreen(
       onOpenCard: (resultId) => unawaited(_tasteCard.open(resultId)),
+      // A record starts over home, where 기록하기 is.
+      onStartRecord: () {
+        router.replaceRoot(AppRoute.home);
+        unawaited(_startRecord());
+      },
     ),
     // Explore
     AppRoute.explore => ExploreScreen(
@@ -195,6 +208,9 @@ extension _AppFlowPages on _AppFlowState {
       initialDrinkName: _record.state.drinkSelection?.displayName,
       onDrinkSelection: _record.continueWithDrinkSelection,
       suggestions: SuggestedDrinksFor.member(_account.gender),
+      initialKind: DrinkType.fromKey(
+        _record.state.drinkSelection?.catalogDrink.categoryKey,
+      ),
       // Label reading is on-device; the web has no recognizer.
       labelTextRecognizer: kIsWeb ? null : const PlatformLabelTextRecognizer(),
     ),
@@ -212,6 +228,7 @@ extension _AppFlowPages on _AppFlowState {
         SuggestedDrinks.load(
           catalogSearch,
           const SuggestedDrinksFor.everyone(),
+          kind: drinkKindsInterestsFirst(_account.interests).first,
         ),
       );
     }
@@ -229,6 +246,9 @@ extension _AppFlowPages on _AppFlowState {
     onDrinkSelection: _onboarding.continueWithDrinkSelection,
     // Onboarding shows one list whoever opens it.
     suggestions: const SuggestedDrinksFor.everyone(),
+    initialKind: DrinkType.fromKey(
+      _onboarding.state.entryDraft.drinkSelection?.catalogDrink.categoryKey,
+    ),
   );
 
   /// The first record and every record after it open the same search page.
@@ -237,7 +257,11 @@ extension _AppFlowPages on _AppFlowState {
     required ValueChanged<DrinkSelection> onDrinkSelection,
     required SuggestedDrinksFor suggestions,
     LabelTextRecognizer? labelTextRecognizer,
+    DrinkType? initialKind,
   }) => RecordDrinkSearchScreen(
+    // The member's 관심 주종 lead the chips; a visitor's start on 와인.
+    drinkKinds: drinkKindsInterestsFirst(_account.interests),
+    initialKind: initialKind,
     initialDrinkName: initialDrinkName,
     labelTextRecognizer: labelTextRecognizer,
     pickLabelPhoto: _gateways.labelPhotoPicker,
@@ -416,19 +440,17 @@ extension _AppFlowPages on _AppFlowState {
     _tasteCard.save();
   }
 
-  /// The heart at the right end of a bottle's fit page, for a member.
-  List<Widget> _tasteFitHeaderActions() {
+  /// The save button on a bottle's fit page, for a member.
+  Widget? _tasteFitSaveButton() {
     final savedDrinks = _gateways.savedDrinks;
     final selection = _tasteFit;
-    if (savedDrinks == null || selection == null) return const <Widget>[];
-    return <Widget>[
-      TasteFitSaveButton(
-        key: ValueKey<String>('fit-save:${selection.drink.id}'),
-        drinkId: selection.drink.id,
-        gateway: savedDrinks,
-        onChanged: () => refresh(() => _savedDrinksRevision++),
-      ),
-    ];
+    if (savedDrinks == null || selection == null) return null;
+    return TasteFitSaveButton(
+      key: ValueKey<String>('fit-save:${selection.drink.id}'),
+      drinkId: selection.drink.id,
+      gateway: savedDrinks,
+      onChanged: () => refresh(() => _savedDrinksRevision++),
+    );
   }
 
   /// The web's result opens the card's claim link on the intro site: a
@@ -600,9 +622,6 @@ extension _AppFlowPages on _AppFlowState {
         resultActions: route == AppRoute.onboardingResult
             ? _resultHeaderActions()
             : const <Widget>[],
-        tasteFitActions: route == AppRoute.tasteFitDetail
-            ? _tasteFitHeaderActions()
-            : const <Widget>[],
         fitJudgmentsActions: route == AppRoute.fitJudgments
             ? <Widget>[FitJudgmentsDeleteChip(editing: _judgmentsEditing)]
             : const <Widget>[],
@@ -646,6 +665,22 @@ extension _AppFlowPages on _AppFlowState {
   /// Where a screen opened over the pages goes: the app's navigator, which
   /// this flow builds under itself, so its own context has none above it.
   BuildContext get _overPages => router.navigatorKey.currentContext ?? context;
+
+  /// Opens the label camera; `null` where there is none: reading photos
+  /// is on-device, the web has no reader, and the list a photo makes is
+  /// kept on the account.
+  VoidCallback? get _scanCamera =>
+      switch ((_gateways.catalogSearch, _fitJudgments)) {
+        (final catalog?, final log?) when !kIsWeb => () => unawaited(
+          _openScanCamera(catalog, log),
+        ),
+        _ => null,
+      };
+
+  /// 내게 맞는 술 찾기's name search, unless it is the page already under.
+  void _openFitSearch() {
+    if (_route != AppRoute.tasteFitSearch) router.push(AppRoute.tasteFitSearch);
+  }
 
   /// The camera for a bottle's label or a menu, over home.
   Future<void> _openScanCamera(
@@ -695,6 +730,8 @@ extension _AppFlowPages on _AppFlowState {
       judgment: judgment,
       log: _fitJudgments!,
       onSelect: _openTasteFitDetail,
+      onRetake: _scanCamera,
+      onSearch: _openFitSearch,
     ),
   );
 
