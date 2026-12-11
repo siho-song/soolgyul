@@ -573,6 +573,17 @@ export type FitList = {
   guess_rows?: FitListRow[];
   unjudged_rows?: FitListRow[];
   left_out: boolean;
+  names?: FitListName[];
+};
+
+export type FitListGroup = "judged" | "guessed" | "unjudged";
+
+export type FitListName = {
+  name: string;
+  bottles: FitListRow[];
+  group: FitListGroup;
+  above: number;
+  picked?: string;
 };
 
 export type HomeLineup = {
@@ -962,6 +973,7 @@ export type AddPhotoToFitListRequest = {
   kind: PhotoList;
   lines: PhotoLine[];
   bottle?: BottleRead;
+  choose_bottles?: boolean;
 };
 export type AddPhotoToFitListResponse = FitList;
 
@@ -1025,6 +1037,7 @@ export type AddDrinkToFitListRequest = {
   judgment_id: string;
   source: FitJudgmentSource;
   drink_id: string;
+  name?: string;
 };
 export type AddDrinkToFitListResponse = FitList;
 
