@@ -122,7 +122,9 @@ function reasonTag(
 /** "#체리향", "#레몬_라임향"; an aroma the dictionary cannot name is left out. */
 function aromaTag(key: string): string | null {
   const name = aromaName(key);
-  return name ? `#${name.replace(/[·\s]+/g, "_")}향` : null;
+  if (!name) return null;
+  const tag = name.replace(/[·\s]+/g, "_");
+  return /(냄새|내)$/.test(name) ? `#${tag}` : `#${tag}향`;
 }
 
 const HEADLINES: Record<TasteFitBadge, string> = {

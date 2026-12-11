@@ -1,6 +1,6 @@
 /** The words of a sense: its noun, what each step of it is called, and the forms a sentence takes of them. */
 import { type GaugeAxis } from "../../record_reading/facts/facts.ts";
-import { short } from "./words.ts";
+import { scentPhrase, short } from "./words.ts";
 
 export type Side = "none" | "low" | "mid" | "high";
 
@@ -240,7 +240,7 @@ export function mindedName(axis: GaugeAxis, level: number): string {
 }
 
 /** An aroma as a 핵심 요약 tag names it: 쌀 향. */
-export const aromaTagName = (key: string) => `${short(key)} 향`;
+export const aromaTagName = (key: string) => scentPhrase(short(key));
 
 /**
  * The subtitle's word for little sweetness. A tag and a sentence tell the
