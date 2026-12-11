@@ -881,6 +881,22 @@
      ]
     },
     {
+     "key": "kr_daejeon", "ko": "대전", "en": "Daejeon", "aliases": ["대전광역시", "Taejon", "Daejeon Metropolitan City"],
+     "summary": "동춘당 은진 송씨 종가에서 대대로 내려온 가양주 문화가 살아있는 곳이에요. 솔잎 새순을 넣은 송순주와 국화주 등 단아하고 맑은 약주가 전해져요",
+     "climate": null,
+     "places": [
+      {
+       "key": "kr_daedeok", "ko": "대전 대덕구", "en": "Daejeon Daedeok-gu", "aliases": ["대덕", "Daedeok", "대덕구", "Daedeok-gu"],
+       "summary": "동춘당 송씨 종가의 가양주 송순주의 고장으로, 봄철 갓 자란 소나무 새순을 넣어 빚어 청량하고 은은한 솔향을 내요",
+       "climate": null
+      },
+      {"key": "kr_daejeon_dong_gu", "ko": "대전 동구", "en": "Daejeon Dong-gu", "climate": null},
+      {"key": "kr_daejeon_jung_gu", "ko": "대전 중구", "en": "Daejeon Jung-gu", "climate": null},
+      {"key": "kr_daejeon_seo_gu", "ko": "대전 서구", "en": "Daejeon Seo-gu", "climate": null},
+      {"key": "kr_daejeon_yuseong_gu", "ko": "대전 유성구", "en": "Daejeon Yuseong-gu", "aliases": ["유성구", "Yuseong-gu"], "climate": null}
+     ]
+    },
+    {
      "key": "kr_gangwondo", "ko": "강원도", "en": "Gangwondo",
      "aliases": ["강원", "Gangwon-do", "Gangwon", "Gangwon Province", "강원특별자치도"],
      "summary": "태백산맥의 맑은 물과 산간 지대 곡식을 살려 술을 빚는 고장이에요. 옥수수와 감자로 빚은 토속주부터 정갈한 증류식 소주와 수제 약주까지 두루 나와요",
@@ -1231,24 +1247,7 @@
        "climate": null,
        "places": [
         {"key": "kr_seongsan", "ko": "성산읍", "en": "Seongsan", "aliases": ["성산", "오메기술", "고소리술"], "climate": null},
-        {"key": "kr_pyoseon", "ko": "표선면", "en": "Pyoseon", "aliases": ["표선"], "climate": null},
-        {
-         "key": "kr_daejeon", "ko": "대전", "en": "Daejeon",
-         "aliases": ["대전광역시", "Taejon", "Daejeon Metropolitan City", "대정읍", "대정"],
-         "summary": "동춘당 은진 송씨 종가에서 대대로 내려온 가양주 문화가 살아있는 곳이에요. 솔잎 새순을 넣은 송순주와 국화주 등 단아하고 맑은 약주가 전해져요",
-         "climate": null,
-         "places": [
-          {
-           "key": "kr_daedeok", "ko": "대전 대덕구", "en": "Daejeon Daedeok-gu", "aliases": ["대덕", "Daedeok", "대덕구", "Daedeok-gu"],
-           "summary": "동춘당 송씨 종가의 가양주 송순주의 고장으로, 봄철 갓 자란 소나무 새순을 넣어 빚어 청량하고 은은한 솔향을 내요",
-           "climate": null
-          },
-          {"key": "kr_daejeon_dong_gu", "ko": "대전 동구", "en": "Daejeon Dong-gu", "climate": null},
-          {"key": "kr_daejeon_jung_gu", "ko": "대전 중구", "en": "Daejeon Jung-gu", "climate": null},
-          {"key": "kr_daejeon_seo_gu", "ko": "대전 서구", "en": "Daejeon Seo-gu", "climate": null},
-          {"key": "kr_daejeon_yuseong_gu", "ko": "대전 유성구", "en": "Daejeon Yuseong-gu", "aliases": ["유성구", "Yuseong-gu"], "climate": null}
-         ]
-        }
+        {"key": "kr_pyoseon", "ko": "표선면", "en": "Pyoseon", "aliases": ["표선"], "climate": null}
        ]
       }
      ]
