@@ -856,7 +856,10 @@
        "summary": "황토 땅과 큰 일교차 덕분에 당도 높은 사과가 자라는 고장이에요. 예산 사과로 발효한 사과 와인과 이를 오크통에 숙성한 사과 브랜디를 빚어내요",
        "climate": null
       },
-      {"key": "kr_boryeong", "ko": "보령시", "en": "Boryeong", "aliases": ["보령"], "climate": null},
+      {
+       "key": "kr_boryeong", "ko": "보령시", "en": "Boryeong", "aliases": ["보령"], "climate": null,
+       "summary": "충남 보령 성주산 자락의 성주면에 보령전통주 양조장이 있어요. 보령쌀과 찹쌀 누룩, 성주산에서 내려온 맑은 물로 '만세보령주'를 빚어요."
+      },
       {
        "key": "kr_cheongyang", "ko": "청양군", "en": "Cheongyang", "aliases": ["청양"], "climate": null,
        "summary": "충남 청양에서 하동 정씨 종가에 전해지는 구기자주를 빚어요. 멥쌀과 찹쌀, 누룩, 구기자, 두충, 황국, 감초 등으로 빚고 충청남도 무형유산으로 지정됐어요."
@@ -939,7 +942,10 @@
        "summary": "춘천에서는 춘천의 쌀과 물, 누룩으로 탁주와 약주, 과하주를 빚고 전통 소줏고리로 소주도 내리는 양조장이 있어요. 지시울 양조장은 인공 감미료를 쓰지 않고 모든 과정을 수제로 해요."
       },
       {"key": "kr_donghae", "ko": "동해시", "en": "Donghae", "aliases": ["동해"], "climate": null, "summary": "동해시에는 탁주를 빚는 낙천막걸리가 있어요. 이곳 막걸리는 러시아 수출 계약으로도 이어졌어요."},
-      {"key": "kr_gangneung", "ko": "강릉시", "en": "Gangneung", "aliases": ["강릉"], "climate": null},
+      {
+       "key": "kr_gangneung", "ko": "강릉시", "en": "Gangneung", "aliases": ["강릉"], "climate": null,
+       "summary": "강원 강릉에서는 생쌀 발효로 빚은 이양주를 감압증류해 증류식 소주 '강릉소주'를 만들어요. 진정브루잉도 강릉 쌀로 술을 빚어요."
+      },
       {
        "key": "kr_hoengseong", "ko": "횡성군", "en": "Hoengseong", "aliases": ["횡성"], "climate": null,
        "summary": "해발 500m의 둔내면에 국내 최대 규모의 전통주 양조장이 있는 고장이에요. 국순당 횡성양조장에서 주천강 인근 지하 청정수로 백세주 같은 약주와 탁주, 과실주, 증류주 등을 빚어요."
@@ -963,7 +969,10 @@
        "summary": "감자로 빚는 술 '서주(薯酒)'가 나는 곳이에요. 오대서주양조가 탁주 형태로 전해지던 감자술을 맑은 민속주로 다시 빚었고, 도수는 13도로 맞춰요."
       },
       {"key": "kr_jeongseon", "ko": "정선군", "en": "Jeongseon", "aliases": ["정선"], "climate": null},
-      {"key": "kr_goseong", "ko": "강원 고성군", "en": "Goseong", "aliases": ["강원 고성", "강원도 고성군", "Goseong-gun"], "climate": null}
+      {
+       "key": "kr_goseong", "ko": "강원 고성군", "en": "Goseong", "aliases": ["강원 고성", "강원도 고성군", "Goseong-gun"], "climate": null,
+       "summary": "강원 고성군 간성읍에 달홀주조가 있어요. 고성 쌀로 증류식 소주 '달홀진주'를 빚고, 해양심층수를 첨가한 '달홀주'도 만들어요."
+      }
      ]
     },
     {
@@ -1170,6 +1179,10 @@
       {
        "key": "kr_ulleung", "ko": "울릉군", "en": "Ulleung", "aliases": ["울릉", "울릉도"], "climate": null,
        "summary": "울릉도는 물이 풍부한 섬이에요. 대표 술로 호박막걸리를 꼽고, 저동리 일대의 마가목 열매로 마가목막걸리도 빚어요."
+      },
+      {
+       "key": "kr_yeongju", "ko": "영주시", "en": "Yeongju", "aliases": ["영주", "Yeongju-si"], "climate": null,
+       "summary": "소백산 산록 고원에 자리한 경북 영주는 사과를 특산물로 꼽는 고장이에요. 북부 산악지대는 배수가 잘되는 사양토라 사과를 키우기 좋고, 산내들 와이너리는 캠벨얼리로 드라이하거나 달콤한 와인을 빚어요."
       }
      ]
     },
@@ -1234,7 +1247,10 @@
        "key": "kr_sacheon", "ko": "사천시", "en": "Sacheon", "aliases": ["사천"], "climate": null,
        "summary": "한려수도 해상의 중심도시 사천은 해풍 맞은 국내산 키위를 발효한 참다래 와인으로 알려진 곳이에요. 이 와인은 사천시와 영농조합법인 오름주가가 함께 개발했어요."
       },
-      {"key": "kr_geoje", "ko": "거제시", "en": "Geoje", "aliases": ["거제", "거제도"], "climate": null},
+      {
+       "key": "kr_geoje", "ko": "거제시", "en": "Geoje", "aliases": ["거제", "거제도"], "climate": null,
+       "summary": "거제시 사등면 성포마을에 성포양조장이 있어요. 거제에서 재배한 친환경쌀과 토종 밀로 띄운 누룩으로 '행운 청주'를 빚고, 2011년 거제 최초로 유자 막걸리를 내놨어요."
+      },
       {"key": "kr_uiryeong", "ko": "의령군", "en": "Uiryeong", "aliases": ["의령"], "climate": null},
       {"key": "kr_hapcheon", "ko": "합천군", "en": "Hapcheon", "aliases": ["합천"], "climate": null},
       {"key": "kr_goseong_gyeongnam", "ko": "경남 고성군", "en": "Goseong Gyeongnam", "aliases": ["경남 고성", "경상남도 고성군"], "climate": null}
@@ -1428,7 +1444,7 @@
        "summary": "전남 장성군에는 군의 전통식품 산업화 지원으로 탁주, 약주, 청주, 소주 제조시설을 갖춘 청산녹수가 있어요. 2017년 농림축산식품부 '찾아가는 양조장'에 뽑힌 곳이에요."
       },
       {"key": "kr_mokpo", "ko": "목포시", "en": "Mokpo", "aliases": ["목포"], "climate": null},
-      {"key": "kr_suncheon", "ko": "순천시", "en": "Suncheon", "aliases": ["순천"], "climate": null},
+      {"key": "kr_suncheon", "ko": "순천시", "en": "Suncheon", "aliases": ["순천"], "climate": null, "summary": "순천시 낙안면에 낙안화목양조장이 있어요. 순천은 도심에도 1급수 하천이 흐를 만큼 물이 맑다고 해요."},
       {"key": "kr_gurye", "ko": "구례군", "en": "Gurye", "aliases": ["구례"], "climate": null},
       {"key": "kr_hwasun", "ko": "화순군", "en": "Hwasun", "aliases": ["화순"], "climate": null},
       {
@@ -1438,7 +1454,10 @@
       {"key": "kr_yeongam", "ko": "영암군", "en": "Yeongam", "aliases": ["영암"], "climate": null},
       {"key": "kr_muan", "ko": "무안군", "en": "Muan", "aliases": ["무안"], "climate": null},
       {"key": "kr_hampyeong", "ko": "함평군", "en": "Hampyeong", "aliases": ["함평"], "climate": null},
-      {"key": "kr_yeonggwang", "ko": "영광군", "en": "Yeonggwang", "aliases": ["영광"], "climate": null},
+      {
+       "key": "kr_yeonggwang", "ko": "영광군", "en": "Yeonggwang", "aliases": ["영광"], "climate": null,
+       "summary": "전남 영광군 대마면의 대마주조는 찰보리로 보리막걸리와 보리소주를 빚어요. 영광군의 주조장 9곳을 통폐합해 남은 군내 유일한 양조장이에요."
+      },
       {"key": "kr_sinan", "ko": "신안군", "en": "Sinan", "aliases": ["신안"], "climate": null}
      ]
     },
@@ -1489,7 +1508,10 @@
       {"key": "kr_seoul_gangseo_gu", "ko": "서울 강서구", "en": "Seoul Gangseo-gu", "climate": null},
       {"key": "kr_seoul_guro_gu", "ko": "서울 구로구", "en": "Seoul Guro-gu", "aliases": ["구로구", "Guro-gu"], "climate": null},
       {"key": "kr_seoul_geumcheon_gu", "ko": "서울 금천구", "en": "Seoul Geumcheon-gu", "aliases": ["금천구", "Geumcheon-gu"], "climate": null},
-      {"key": "kr_seoul_yeongdeungpo_gu", "ko": "서울 영등포구", "en": "Seoul Yeongdeungpo-gu", "aliases": ["영등포구", "Yeongdeungpo-gu"], "climate": null},
+      {
+       "key": "kr_seoul_yeongdeungpo_gu", "ko": "서울 영등포구", "en": "Seoul Yeongdeungpo-gu", "aliases": ["영등포구", "Yeongdeungpo-gu"], "climate": null,
+       "summary": "서울 영등포구 문래동 일대에 날씨양조장이 있어요. 막걸리로 날씨와 계절을 전하려는 마음을 담은 술을 빚어요."
+      },
       {"key": "kr_seoul_dongjak_gu", "ko": "서울 동작구", "en": "Seoul Dongjak-gu", "aliases": ["동작구", "Dongjak-gu"], "climate": null},
       {"key": "kr_seoul_gwanak_gu", "ko": "서울 관악구", "en": "Seoul Gwanak-gu", "aliases": ["관악구", "Gwanak-gu"], "climate": null},
       {"key": "kr_seoul_gangnam_gu", "ko": "서울 강남구", "en": "Seoul Gangnam-gu", "aliases": ["강남구", "Gangnam-gu"], "climate": null},
