@@ -13596,7 +13596,7 @@
            "key": "ar_la_consulta", "ko": "라 콘술타", "en": "La Consulta", "climate": null,
            "summary": "우코 밸리 남쪽 산 카를로스 지역에 속한 산지예요. 해발 약 3,600피트(약 1,100m)의 고지에서 말벡을 키우며, 안데스의 찬 기운 덕에 신선하고 선형적인 구조의 말벡이 나와요."
           },
-          {"key": "ar_el_cepillo", "ko": "엘 세피요", "en": "El Cepillo", "climate": null}
+          {"key": "ar_el_cepillo", "ko": "엘 세피요", "en": "El Cepillo", "climate": null, "summary": "멘도사 우코 밸리 남쪽에 있는 산지예요. 낮은 동쪽 구역은 자갈 바닥 위에 석회질 토양이 깔렸고, 밤에 찬 공기가 고여 일교차가 커요."}
          ],
          "summary": "우코 밸리 남쪽 끝에 있는 산지예요. 오래된 말벡 고목 구획이 있어 값비싸고 이름난 병이 여기서 나와요."
         }
@@ -13780,7 +13780,10 @@
        "places": [
         {"key": "at_gols", "ko": "골스", "en": "Gols", "climate": null},
         {"key": "at_illmitz", "ko": "일미츠", "en": "Illmitz", "climate": null},
-        {"key": "at_heideboden", "ko": "하이데보덴", "en": "Heideboden", "climate": null}
+        {
+         "key": "at_heideboden", "ko": "하이데보덴", "en": "Heideboden", "climate": null,
+         "summary": "노이지들러 호수 동쪽 기슭에 있는 이름난 포도밭 지대예요. 비옥한 토양에 기후가 좋아 여러 품종과 와인 스타일에 어울리고, 츠바이겔트와 블라우프랭키쉬 레드를 빚어요."
+        }
        ]
       },
       {
@@ -15332,7 +15335,10 @@
       {"key": "de_elstertal", "ko": "엘스터탈", "en": "Elstertal", "climate": null}
      ]
     },
-    {"key": "de_oberrhein", "ko": "오버라인", "en": "Oberrhein", "climate": "moderate"}
+    {
+     "key": "de_oberrhein", "ko": "오버라인", "en": "Oberrhein", "climate": "moderate",
+     "summary": "보덴제와 오버라인 지구대, 베르크슈트라세, 타우버프랑켄 사이에 걸친 광역 란트바인 산지예요. 부르군더 계열 품종을 특히 많이 쓰고, 뮐러-투르가우와 리슬링 등으로 화이트·로제·레드를 빚어요."
+    }
    ]
   },
   {
@@ -19547,7 +19553,7 @@
        "key": "it_delle_venezie", "ko": "델레 베네치에", "en": "Delle Venezie", "climate": null,
        "summary": "프리울리 베네치아 줄리아, 베네토, 트렌토 지방의 포도밭 전체를 아우르는 DOC 산지예요. 화이트는 샤르도네, 피노 비앙코, 가르가네가 등을 섞고 피노 그리지오는 그 품종을 85% 이상 써서 빚어요."
       },
-      {"key": "it_trevenezie", "ko": "트레베네치에", "en": "Trevenezie", "climate": null},
+      {"key": "it_trevenezie", "ko": "트레베네치에", "en": "Trevenezie", "climate": null, "summary": "베네토, 프리울리 베네치아 줄리아 전역과 트렌토 지방을 아우르는 광역 IGP 산지예요. 화이트, 로제, 레드 와인을 만들 수 있어요."},
       {"key": "it_grappa_veneta", "ko": "그라파 베네타", "en": "Grappa Veneta", "aliases": ["Grappa del Veneto"], "climate": null},
       {"key": "it_garda", "ko": "가르다", "en": "Garda", "climate": null, "summary": "가르다 호수 주변 롬바르디아와 베네토 마을에 걸친 DOC 산지예요. 바르베라, 카베르네, 샤르도네, 메를로, 피노 그리지오, 리슬링 같은 품종별 와인을 빚어요."},
       {
@@ -19728,7 +19734,7 @@
      "climate": "warm"
     },
     {"key": "lb_mount_lebanon", "ko": "마운트 레바논", "en": "Mount Lebanon", "climate": null, "summary": "레바논산맥의 비옥한 비탈에 자리한 산지예요. 포도밭이 해발 약 1,000m에 있어 서늘하고 상쾌하며 밤낮 기온 차가 커요."},
-    {"key": "lb_jezzine", "ko": "제진", "en": "Jezzine", "climate": "warm"}
+    {"key": "lb_jezzine", "ko": "제진", "en": "Jezzine", "climate": "warm", "summary": "레바논 남부의 제진 일대는 고지대 와인 산지로 꼽혀요."}
    ]
   },
   {
@@ -20300,7 +20306,7 @@
      "summary": "흑해와 아조프해 사이 러시아 남쪽 끝의 와인 산지예요. 타만 반도와 아브라우-듀르소 주변에서 스파클링과 화이트 와인을 많이 만들어요",
      "climate": "warm",
      "places": [
-      {"key": "ru_krymsk", "ko": "크림스크", "en": "Krymsk", "climate": null},
+      {"key": "ru_krymsk", "ko": "크림스크", "en": "Krymsk", "climate": null, "summary": "러시아 크라스노다르 지방의 크림스크 구역이에요. 레프카디아 밸리와 샤토 앙드레 같은 와이너리가 이곳에 있어요."},
       {
        "key": "ru_taman_peninsula", "ko": "타만 반도", "en": "Taman Peninsula", "climate": null,
        "summary": "흑해와 아조프해 사이에 있는 크라스노다르(쿠반) 지역의 반도예요. 이 반도가 속한 크라스노다르 지방에 러시아 포도밭의 약 80%가 몰려 있어요."
