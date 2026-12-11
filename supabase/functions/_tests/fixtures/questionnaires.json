@@ -829,44 +829,26 @@
         "options": [
           {
             "key": "purple",
-            "label": "보랏빛",
+            "label": "자주",
             "swatch": "#4E1D3B",
             "icon": null
           },
           {
             "key": "ruby",
-            "label": "자줏빛",
-            "swatch": "#6E1528",
-            "icon": null
-          },
-          {
-            "key": "deep_ruby",
-            "label": "짙은 루비",
+            "label": "루비",
             "swatch": "#801323",
             "icon": null
           },
           {
             "key": "garnet",
-            "label": "석류석빛",
+            "label": "가넷",
             "swatch": "#932C2A",
             "icon": null
           },
           {
-            "key": "deep_garnet",
-            "label": "짙은 가넷",
-            "swatch": "#741F1A",
-            "icon": null
-          },
-          {
             "key": "tawny",
-            "label": "벽돌빛",
+            "label": "황갈색",
             "swatch": "#8A3C1F",
-            "icon": null
-          },
-          {
-            "key": "red_brown",
-            "label": "붉은 갈색",
-            "swatch": "#6E331A",
             "icon": null
           },
           {
@@ -1705,57 +1687,27 @@
         "prompt": "색상을 선택해 주세요",
         "options": [
           {
-            "key": "water",
-            "label": "물빛",
-            "swatch": "#F9F9F0",
-            "icon": null
-          },
-          {
-            "key": "green_yellow",
-            "label": "연한 녹황색",
+            "key": "lemon_green",
+            "label": "레몬-그린",
             "swatch": "#E6EBB2",
             "icon": null
           },
           {
             "key": "lemon",
-            "label": "레몬색",
+            "label": "레몬",
             "swatch": "#EFDB68",
             "icon": null
           },
           {
-            "key": "straw",
-            "label": "짚색",
-            "swatch": "#E2C75E",
-            "icon": null
-          },
-          {
-            "key": "pale_gold",
-            "label": "연한 금빛",
-            "swatch": "#D8B43C",
-            "icon": null
-          },
-          {
             "key": "gold",
-            "label": "황금색",
+            "label": "금색",
             "swatch": "#C79E2E",
-            "icon": null
-          },
-          {
-            "key": "deep_gold",
-            "label": "짙은 골드",
-            "swatch": "#B28325",
             "icon": null
           },
           {
             "key": "amber",
             "label": "호박색",
             "swatch": "#AA6F1E",
-            "icon": null
-          },
-          {
-            "key": "tawny",
-            "label": "황갈색",
-            "swatch": "#8E561F",
             "icon": null
           },
           {
@@ -2624,57 +2576,27 @@
         "prompt": "색상을 선택해 주세요",
         "options": [
           {
-            "key": "water",
-            "label": "물빛",
-            "swatch": "#F9F9F0",
-            "icon": null
-          },
-          {
-            "key": "green_yellow",
-            "label": "연한 녹황색",
+            "key": "lemon_green",
+            "label": "레몬-그린",
             "swatch": "#E6EBB2",
             "icon": null
           },
           {
             "key": "lemon",
-            "label": "레몬색",
+            "label": "레몬",
             "swatch": "#EFDB68",
             "icon": null
           },
           {
-            "key": "straw",
-            "label": "짚색",
-            "swatch": "#E2C75E",
-            "icon": null
-          },
-          {
-            "key": "pale_gold",
-            "label": "연한 금빛",
-            "swatch": "#D8B43C",
-            "icon": null
-          },
-          {
             "key": "gold",
-            "label": "황금색",
+            "label": "금색",
             "swatch": "#C79E2E",
-            "icon": null
-          },
-          {
-            "key": "deep_gold",
-            "label": "짙은 골드",
-            "swatch": "#B28325",
             "icon": null
           },
           {
             "key": "amber",
             "label": "호박색",
             "swatch": "#AA6F1E",
-            "icon": null
-          },
-          {
-            "key": "tawny",
-            "label": "황갈색",
-            "swatch": "#8E561F",
             "icon": null
           },
           {
