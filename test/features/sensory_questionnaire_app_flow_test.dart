@@ -538,7 +538,7 @@ void main() {
       tester.getTopLeft(find.text('점성')).dy,
       greaterThan(tester.getTopLeft(find.text('색상')).dy),
     );
-    expect(find.text('자줏빛'), findsOneWidget);
+    expect(find.text('루비'), findsOneWidget);
     expect(find.text('매끄럽고 적당함'), findsOneWidget);
   });
 

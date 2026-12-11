@@ -38,7 +38,7 @@ export const SENSORY_QUESTIONNAIRE_VERSION = "sensory-questionnaire-v2";
  * of this one.
  */
 const SENSORY_REGISTRY_SHA256 =
-  "14b42a3431cf6e6cce5fd5a663ece1811bf379efed3ba732ecb892a56ebc4b1b";
+  "70796a74e4848d5754f7c8737a6d23527cde0f68937cfbdebbdae3a2602d2e1d";
 
 /** The gauges of each step, in the order of the axes: every axis some kind asks there. */
 const levelAxes = (step: "palate" | "finish"): readonly GaugeAxis[] =>

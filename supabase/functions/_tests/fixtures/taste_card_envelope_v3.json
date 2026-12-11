@@ -210,38 +210,23 @@
             "options": [
               {
                 "key": "purple",
-                "label": "보랏빛",
+                "label": "자주",
                 "swatch": "#4E1D3B"
               },
               {
                 "key": "ruby",
-                "label": "자줏빛",
-                "swatch": "#6E1528"
-              },
-              {
-                "key": "deep_ruby",
-                "label": "짙은 루비",
+                "label": "루비",
                 "swatch": "#801323"
               },
               {
                 "key": "garnet",
-                "label": "석류석빛",
+                "label": "가넷",
                 "swatch": "#932C2A"
               },
               {
-                "key": "deep_garnet",
-                "label": "짙은 가넷",
-                "swatch": "#741F1A"
-              },
-              {
                 "key": "tawny",
-                "label": "벽돌빛",
+                "label": "황갈색",
                 "swatch": "#8A3C1F"
-              },
-              {
-                "key": "red_brown",
-                "label": "붉은 갈색",
-                "swatch": "#6E331A"
               },
               {
                 "key": "brown",

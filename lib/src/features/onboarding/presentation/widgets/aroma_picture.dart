@@ -35,6 +35,10 @@ class AromaPicture extends StatelessWidget {
       height: side,
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
+      // An aroma the server offers before this build carries its picture
+      // keeps its room, empty, and reports nothing.
+      errorBuilder: (context, error, stackTrace) =>
+          SizedBox(width: side, height: side),
     );
   }
 }

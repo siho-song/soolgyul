@@ -28902,11 +28902,9 @@
     "synonyms": [
       "Daejeon Metropolitan City",
       "Taejon",
-      "대전광역시",
-      "대정",
-      "대정읍"
+      "대전광역시"
     ],
-    "parent_term_key": "kr_seogwipo",
+    "parent_term_key": "kr",
     "applicable_sections": [
       "region"
     ],
@@ -37286,9 +37284,7 @@
     "term_key": "us_lawrenceburg",
     "label_ko": "로렌스버그",
     "label_en": "Lawrenceburg",
-    "synonyms": [
-      "MGP Indiana"
-    ],
+    "synonyms": [],
     "parent_term_key": "us_kentucky",
     "applicable_sections": [
       "region"
@@ -41176,12 +41172,19 @@
     ],
     "is_active": true,
     "metadata": {
-      "onboarding_selectable": false,
+      "onboarding_selectable": true,
       "sensory_service": {
-        "status": "hidden",
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "alcohol_aroma"
+        ],
+        "status": "representative",
         "version": "2.0.0"
       },
-      "user_visible": false
+      "user_visible": true
     }
   },
   {
@@ -41219,7 +41222,7 @@
   {
     "term_type": "sensory_descriptor",
     "term_key": "animalic",
-    "label_ko": "동물성",
+    "label_ko": "동물 냄새",
     "label_en": null,
     "synonyms": [],
     "parent_term_key": null,
@@ -41230,12 +41233,19 @@
     ],
     "is_active": true,
     "metadata": {
-      "onboarding_selectable": false,
+      "onboarding_selectable": true,
       "sensory_service": {
-        "status": "hidden",
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "animalic"
+        ],
+        "status": "representative",
         "version": "2.0.0"
       },
-      "user_visible": false
+      "user_visible": true
     }
   },
   {
@@ -42141,6 +42151,35 @@
         "is_representative": true,
         "source_keys": [
           "cashew"
+        ],
+        "status": "representative",
+        "version": "2.0.0"
+      },
+      "user_visible": true
+    }
+  },
+  {
+    "term_type": "sensory_descriptor",
+    "term_key": "cat_pee",
+    "label_ko": "오줌 냄새",
+    "label_en": null,
+    "synonyms": [],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "aroma",
+      "finish",
+      "palate"
+    ],
+    "is_active": true,
+    "metadata": {
+      "onboarding_selectable": true,
+      "sensory_service": {
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "cat_pee"
         ],
         "status": "representative",
         "version": "2.0.0"
@@ -43547,8 +43586,6 @@
       "발사믹",
       "발효",
       "브렛",
-      "식초",
-      "식초 향",
       "야생 발효",
       "야생 발효 향",
       "왁스 향"
@@ -45328,7 +45365,7 @@
   {
     "term_type": "sensory_descriptor",
     "term_key": "medicinal",
-    "label_ko": "약품",
+    "label_ko": "소독약",
     "label_en": null,
     "synonyms": [],
     "parent_term_key": null,
@@ -45339,12 +45376,19 @@
     ],
     "is_active": true,
     "metadata": {
-      "onboarding_selectable": false,
+      "onboarding_selectable": true,
       "sensory_service": {
-        "status": "hidden",
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "medicinal"
+        ],
+        "status": "representative",
         "version": "2.0.0"
       },
-      "user_visible": false
+      "user_visible": true
     }
   },
   {
@@ -46407,7 +46451,7 @@
   {
     "term_type": "sensory_descriptor",
     "term_key": "petrol",
-    "label_ko": "석유",
+    "label_ko": "페트롤",
     "label_en": null,
     "synonyms": [],
     "parent_term_key": null,
@@ -46418,12 +46462,19 @@
     ],
     "is_active": true,
     "metadata": {
-      "onboarding_selectable": false,
+      "onboarding_selectable": true,
       "sensory_service": {
-        "status": "hidden",
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "petrol"
+        ],
+        "status": "representative",
         "version": "2.0.0"
       },
-      "user_visible": false
+      "user_visible": true
     }
   },
   {
@@ -47357,7 +47408,6 @@
     "label_ko": "감칠맛",
     "label_en": null,
     "synonyms": [
-      "간장",
       "고기",
       "바베큐",
       "바비큐",
@@ -47587,7 +47637,7 @@
   {
     "term_type": "sensory_descriptor",
     "term_key": "solvent",
-    "label_ko": "용제",
+    "label_ko": "아세톤",
     "label_en": null,
     "synonyms": [],
     "parent_term_key": null,
@@ -47597,12 +47647,77 @@
     ],
     "is_active": true,
     "metadata": {
-      "onboarding_selectable": false,
+      "onboarding_selectable": true,
       "sensory_service": {
-        "status": "hidden",
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "solvent"
+        ],
+        "status": "representative",
         "version": "2.0.0"
       },
-      "user_visible": false
+      "user_visible": true
+    }
+  },
+  {
+    "term_type": "sensory_descriptor",
+    "term_key": "sour_spoiled",
+    "label_ko": "쉰내",
+    "label_en": null,
+    "synonyms": [],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "aroma",
+      "finish",
+      "palate"
+    ],
+    "is_active": true,
+    "metadata": {
+      "onboarding_selectable": true,
+      "sensory_service": {
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "sour_spoiled"
+        ],
+        "status": "representative",
+        "version": "2.0.0"
+      },
+      "user_visible": true
+    }
+  },
+  {
+    "term_type": "sensory_descriptor",
+    "term_key": "soy_sauce",
+    "label_ko": "간장",
+    "label_en": null,
+    "synonyms": [],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "aroma",
+      "finish",
+      "palate"
+    ],
+    "is_active": true,
+    "metadata": {
+      "onboarding_selectable": true,
+      "sensory_service": {
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "soy_sauce"
+        ],
+        "status": "representative",
+        "version": "2.0.0"
+      },
+      "user_visible": true
     }
   },
   {
@@ -47757,12 +47872,19 @@
     ],
     "is_active": true,
     "metadata": {
-      "onboarding_selectable": false,
+      "onboarding_selectable": true,
       "sensory_service": {
-        "status": "hidden",
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "sulfurous"
+        ],
+        "status": "representative",
         "version": "2.0.0"
       },
-      "user_visible": false
+      "user_visible": true
     }
   },
   {
@@ -48265,6 +48387,35 @@
   },
   {
     "term_type": "sensory_descriptor",
+    "term_key": "vinegar",
+    "label_ko": "식초",
+    "label_en": null,
+    "synonyms": [],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "aroma",
+      "finish",
+      "palate"
+    ],
+    "is_active": true,
+    "metadata": {
+      "onboarding_selectable": true,
+      "sensory_service": {
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "vinegar"
+        ],
+        "status": "representative",
+        "version": "2.0.0"
+      },
+      "user_visible": true
+    }
+  },
+  {
+    "term_type": "sensory_descriptor",
     "term_key": "violet",
     "label_ko": "제비꽃",
     "label_en": null,
@@ -48416,6 +48567,34 @@
         "version": "2.0.0"
       },
       "user_visible": false
+    }
+  },
+  {
+    "term_type": "sensory_descriptor",
+    "term_key": "wet_paper",
+    "label_ko": "젖은 종이",
+    "label_en": null,
+    "synonyms": [],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "aroma",
+      "finish"
+    ],
+    "is_active": true,
+    "metadata": {
+      "onboarding_selectable": true,
+      "sensory_service": {
+        "category_key": "earthy_spices_savory",
+        "category_label_ko": "나무·자연·향신료·기타",
+        "domain": "descriptor",
+        "is_representative": true,
+        "source_keys": [
+          "wet_paper"
+        ],
+        "status": "representative",
+        "version": "2.0.0"
+      },
+      "user_visible": true
     }
   },
   {
