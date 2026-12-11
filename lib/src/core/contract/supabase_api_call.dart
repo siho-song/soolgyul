@@ -6,7 +6,7 @@ import 'api_call.dart';
 /// PostgREST, an Edge Function by name. A refusal comes back as
 /// [ApiFailure] with the server's code. An answer that arrives after another
 /// account signed in is dropped, so one account's data never reaches the
-/// next.
+/// next. Answers that are the same for every account skip that check.
 ApiCall supabaseApiCall(
   SupabaseClient client,
 ) => (route, body, {query = const <String, String>{}}) async {
@@ -22,7 +22,8 @@ ApiCall supabaseApiCall(
         body: route.method == 'GET' || route.method == 'DELETE' ? null : body,
       )).data,
     };
-    if (client.auth.currentUser?.id != asker) {
+    if (!_sameForEveryAccount.contains(route.name) &&
+        client.auth.currentUser?.id != asker) {
       throw StateError('the signed-in account changed');
     }
     return answer;
@@ -42,6 +43,10 @@ ApiCall supabaseApiCall(
     );
   }
 };
+
+/// Routes whose answer does not depend on who asks: whether this app version
+/// may go on.
+const _sameForEveryAccount = {'soolgyul_get_app_gate'};
 
 /// An upload address of the server's storage
 /// (`/storage/v1/object/<bucket>/<path>`) sent the bytes through Supabase,
