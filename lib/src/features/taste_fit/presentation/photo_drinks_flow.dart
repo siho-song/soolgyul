@@ -12,6 +12,7 @@ import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_top_bar.dart';
+import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../data/fit_judgments.dart';
@@ -550,8 +551,15 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       ),
     );
     if (chosen == null || !mounted) return;
-    final drink = chosen.drink;
-    if (_list?.holds(drink.id) ?? false) {
+    await _add(chosen.drink);
+  }
+
+  /// Adds [drink], picked by name or told as the bottle of [name] (a name
+  /// several go by), to the list, and says so. Told to be the bottle
+  /// already listed for the name, only the name leaves and nothing is said.
+  Future<void> _add(CatalogDrink drink, {FitListNameView? name}) async {
+    final listed = _list?.holds(drink.id) ?? false;
+    if (listed && name == null) {
       showAppSnackBar(context, labelSearchListedNotice);
       return;
     }
@@ -563,6 +571,7 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
             ? FitJudgmentSource.menu
             : FitJudgmentSource.album,
         drink.id,
+        name: name?.name,
       );
     } on FitListException {
       if (mounted) showAppSnackBar(context, tasteFitJudgeFailedMessage);
@@ -570,7 +579,9 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     }
     if (!mounted) return;
     setState(() => _take(list));
-    showAppSnackBar(context, labelSearchAddedNotice(drink.displayName));
+    if (!listed) {
+      showAppSnackBar(context, labelSearchAddedNotice(drink.displayName));
+    }
   }
 
   Future<void> _leave() async {
@@ -661,6 +672,9 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
               rows: _list?.rows ?? const <FitListRowView>[],
               guessRows: _list?.guessRows ?? const <FitListRowView>[],
               unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
+              names: _list?.names ?? const <FitListNameView>[],
+              onChoose: (name, bottle) =>
+                  unawaited(_add(bottle.drink, name: name)),
               tabbed: true,
               leftOut: _list?.leftOut ?? false,
               moreLabel: menu ? labelResultsMoreLabel : photoDrinksMoreLabel,

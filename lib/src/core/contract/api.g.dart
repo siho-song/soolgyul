@@ -2705,6 +2705,7 @@ class FitList {
     this.guessRows,
     this.unjudgedRows,
     required this.leftOut,
+    this.names,
   });
 
   factory FitList.fromJson(Map<String, Object?> json) => FitList(
@@ -2729,6 +2730,12 @@ class FitList {
               FitListRow.fromJson(item as Map<String, Object?>),
           ]),
     leftOut: json['left_out'] as bool,
+    names: (json['names'] == null
+        ? null
+        : [
+            for (final item in json['names'] as List<Object?>)
+              FitListName.fromJson(item as Map<String, Object?>),
+          ]),
   );
 
   static const revisionMin = 0;
@@ -2755,6 +2762,9 @@ class FitList {
   /// Drinks were found that rows do not show
   final bool leftOut;
 
+  /// The names a menu printed that several bottles go by, each placed under one of the list's three groups; names of one place stand in the order given. A server older than these names leaves it out.
+  final List<FitListName>? names;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'judgment_id': judgmentId,
     'revision': revision,
@@ -2766,6 +2776,73 @@ class FitList {
     if (unjudgedRows != null)
       'unjudged_rows': unjudgedRows?.map((item) => item.toJson()).toList(),
     'left_out': leftOut,
+    if (names != null) 'names': names?.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// The group of a list a name stands under.
+enum FitListGroup {
+  judged('judged'),
+  guessed('guessed'),
+  unjudged('unjudged'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
+
+  const FitListGroup(this.wire);
+  final String wire;
+
+  /// The values the contract names, without [unknown].
+  static List<FitListGroup> get known =>
+      values.where((value) => value != unknown).toList();
+
+  static FitListGroup fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
+}
+
+/// A name a menu printed that several catalog bottles go by ("맥켈란 12y"). The member tells which bottle it is by adding that bottle to the list under the name (addDrinkToFitList with name), and the name then leaves it. With picked, a drink of the list was picked for the name: that drink is listed as any other, and the name is shown on its row instead of as a row of its own. Without it, under judged or guessed its bottles all wear one face, and the name stands among the group's drinks with that face; a name whose bottles differ stands under unjudged, before its drinks.
+class FitListName {
+  const FitListName({
+    required this.name,
+    required this.bottles,
+    required this.group,
+    required this.above,
+    this.picked,
+  });
+
+  factory FitListName.fromJson(Map<String, Object?> json) => FitListName(
+    name: json['name'] as String,
+    bottles: [
+      for (final item in json['bottles'] as List<Object?>)
+        FitListRow.fromJson(item as Map<String, Object?>),
+    ],
+    group: FitListGroup.fromWire(json['group'] as String),
+    above: json['above'] as int,
+    picked: json['picked'] as String?,
+  );
+
+  static const aboveMin = 0;
+
+  /// The name as the menu printed it.
+  final String name;
+
+  /// The bottles it may be, each with how it fits the member.
+  final List<FitListRow> bottles;
+
+  final FitListGroup group;
+
+  /// How many of the group's drinks stand above the name; with picked, the place of that drink in the group, counted from 0.
+  final int above;
+
+  /// The drink of the list picked for the name, its first bottle. Left out when none was picked.
+  final String? picked;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': name,
+    'bottles': bottles.map((item) => item.toJson()).toList(),
+    'group': group.wire,
+    'above': above,
+    if (picked != null) 'picked': picked,
   };
 }
 
@@ -4187,6 +4264,7 @@ class SoolgyulApi {
   static const findLabelDrinksPhotoMaxLength = 286720;
   static const addLabelToFitListLinesMaxItems = 400;
   static const addLabelToFitListPhotoMaxLength = 286720;
+  static const addDrinkToFitListNameMaxLength = 200;
   static const getAppGateInstalledVersionMaxLength = 64;
   static const setMySavedTermKeyMaxLength = 120;
   static const completeMyProfileDisplayNameMaxLength = 12;
@@ -4483,6 +4561,7 @@ class SoolgyulApi {
     required PhotoList kind,
     required List<PhotoLine> lines,
     BottleRead? bottle,
+    bool? chooseBottles,
   }) async {
     final answer = await _call(
       const ApiRoute.function('photo-drinks', 'POST'),
@@ -4491,6 +4570,7 @@ class SoolgyulApi {
         'kind': kind.wire,
         'lines': lines.map((item) => item.toJson()).toList(),
         'bottle': bottle?.toJson(),
+        'choose_bottles': chooseBottles,
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);
@@ -4613,11 +4693,12 @@ class SoolgyulApi {
     return FitList.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Adds a drink the member picked by name to the list of one judgment; the list as it stands after.
+  /// Adds a drink the member picked by name, or told as the bottle of a name on it, to the list of one judgment; the list as it stands after.
   Future<FitList> addDrinkToFitList({
     required String judgmentId,
     required FitJudgmentSource source,
     required String drinkId,
+    String? name,
   }) async {
     final answer = await _call(
       const ApiRoute.function('fit-list', 'POST'),
@@ -4625,6 +4706,7 @@ class SoolgyulApi {
         'judgment_id': judgmentId,
         'source': source.wire,
         'drink_id': drinkId,
+        'name': name,
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);

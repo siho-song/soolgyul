@@ -16,7 +16,11 @@ typedef PhotoNamer =
 /// (its first drink only when sure), a photo of a list named by [photos],
 /// each drink judged by [fit], and a list answers the drinks with a face,
 /// best fit first. The drinks of a kept one are looked up in [catalog] by
-/// id.
+/// id. A menu's photo also prints the names of [untold], each of which
+/// several bottles go by: a name stays until one of its bottles joins the
+/// list, among the judged when its bottles all wear one face there, and
+/// under 미확인 otherwise. A name of [picks] is listed as the bottle picked
+/// for it, and stays on that bottle until the member tells the bottle.
 class FakeFitJudgments implements FitJudgments {
   FakeFitJudgments({
     List<FitJudgment> stored = const <FitJudgment>[],
@@ -24,6 +28,8 @@ class FakeFitJudgments implements FitJudgments {
     this.catalog,
     this.fit,
     this.photos,
+    this.untold = const <String, List<CatalogDrink>>{},
+    this.picks = const <String, String>{},
   }) : stored = <FitJudgment>[...stored];
 
   final List<FitJudgment> stored;
@@ -33,6 +39,19 @@ class FakeFitJudgments implements FitJudgments {
   final CatalogSearchGateway? catalog;
   final TasteFitGateway? fit;
   final PhotoNamer? photos;
+
+  /// The names every menu photo prints that several bottles go by.
+  final Map<String, List<CatalogDrink>> untold;
+
+  /// The id of the bottle picked for a name of [untold].
+  final Map<String, String> picks;
+
+  /// The names each drink was told as the bottle of, in order.
+  final List<(String drinkId, String name)> told = <(String, String)>[];
+
+  /// Each list's names not told yet.
+  final Map<String, Map<String, List<CatalogDrink>>> _names =
+      <String, Map<String, List<CatalogDrink>>>{};
 
   final List<FitJudgmentSource?> askedSources = <FitJudgmentSource?>[];
 
@@ -106,10 +125,19 @@ class FakeFitJudgments implements FitJudgments {
     BottleOfPhoto? bottle,
   }) async {
     bottles.add(bottle);
+    if (kind == PhotoList.menu && untold.isNotEmpty) {
+      (_names[judgmentId] ??= <String, List<CatalogDrink>>{}).addAll(untold);
+    }
     return _add(
       judgmentId,
       kind == PhotoList.menu ? FitJudgmentSource.menu : FitJudgmentSource.album,
-      await photos!(lines, kind),
+      <CatalogDrink>[
+        ...await photos!(lines, kind),
+        if (kind == PhotoList.menu)
+          for (final MapEntry(key: name, value: bottles) in untold.entries)
+            if (picks[name] case final picked?)
+              bottles.firstWhere((bottle) => bottle.id == picked),
+      ],
     );
   }
 
@@ -117,8 +145,20 @@ class FakeFitJudgments implements FitJudgments {
   Future<FitListView> addDrink(
     String judgmentId,
     FitJudgmentSource source,
-    String drinkId,
-  ) => _add(judgmentId, source, <CatalogDrink>[_drink(drinkId)]);
+    String drinkId, {
+    String? name,
+  }) {
+    // Told as the bottle of [name]: the name leaves, and its pick with it
+    // when that was another bottle.
+    if (name != null && (_names[judgmentId]?.remove(name) != null)) {
+      told.add((drinkId, name));
+      final picked = picks[name];
+      if (picked != null && picked != drinkId) {
+        _lists[judgmentId]?.removeWhere((drink) => drink.id == picked);
+      }
+    }
+    return _add(judgmentId, source, <CatalogDrink>[_drink(drinkId)]);
+  }
 
   @override
   Future<FitListView> list(String judgmentId) async {
@@ -126,7 +166,25 @@ class FakeFitJudgments implements FitJudgments {
     final held =
         _lists[judgmentId] ??
         stored.firstWhere((one) => one.id == judgmentId).drinks;
-    return _view(judgmentId, held, await _judge(held));
+    return _viewed(judgmentId, held);
+  }
+
+  /// The list of [held] with the names not told yet, their bottles judged.
+  Future<FitListView> _viewed(
+    String judgmentId,
+    List<CatalogDrink> held,
+  ) async {
+    final names = _names[judgmentId];
+    return _view(
+      judgmentId,
+      held,
+      await _judge(held),
+      names == null || names.isEmpty
+          ? null
+          : await _judge(<CatalogDrink>[
+              for (final bottles in names.values) ...bottles,
+            ]),
+    );
   }
 
   Future<FitListView> _add(
@@ -145,7 +203,17 @@ class FakeFitJudgments implements FitJudgments {
         _leftOut[judgmentId] = true;
       }
     }
-    if (list.isEmpty && !(_leftOut[judgmentId] ?? false)) {
+    // A name stays while its pick is listed; one without a pick is told
+    // once a bottle of it is on the list.
+    bool listed(String id) => list.any((held) => held.id == id);
+    _names[judgmentId]?.removeWhere(
+      (name, bottles) =>
+          !(picks[name] != null && listed(picks[name]!)) &&
+          bottles.any((bottle) => listed(bottle.id)),
+    );
+    if (list.isEmpty &&
+        !(_leftOut[judgmentId] ?? false) &&
+        (_names[judgmentId]?.isEmpty ?? true)) {
       return _view(judgmentId, list, asked);
     }
     _lists[judgmentId] = list;
@@ -162,7 +230,7 @@ class FakeFitJudgments implements FitJudgments {
         ),
       );
     }
-    return _view(judgmentId, list, await _judge(list));
+    return _viewed(judgmentId, list);
   }
 
   Future<TasteFitResponse> _judge(List<CatalogDrink> drinks) async {
@@ -176,8 +244,9 @@ class FakeFitJudgments implements FitJudgments {
   FitListView _view(
     String judgmentId,
     List<CatalogDrink> held,
-    TasteFitResponse fit,
-  ) {
+    TasteFitResponse fit, [
+    TasteFitResponse? bottleFit,
+  ]) {
     final found = <(int, FitListRowView)>[
       for (final (place, drink) in held.indexed)
         if (fit.verdictFor(drink.id) case final verdict?)
@@ -192,12 +261,30 @@ class FakeFitJudgments implements FitJudgments {
       return <FitListRowView>[for (final (_, row) in sorted) row];
     }
 
+    final rows = ranked(found.where((row) => row.$2.verdict.shown));
     return FitListView(
       judgmentId: judgmentId,
       revision: _revisions[judgmentId] ?? 0,
       hasCards: fit.hasCards,
       noCardsNote: fit.noCardsNote,
-      rows: ranked(found.where((row) => row.$2.verdict.shown)),
+      names: <FitListNameView>[
+        if (bottleFit != null)
+          for (final MapEntry(key: name, value: drinks)
+              in _names[judgmentId]!.entries)
+            _name(
+              name,
+              <FitListRowView>[
+                for (final drink in drinks)
+                  FitListRowView(
+                    drink: drink,
+                    verdict: bottleFit.verdictFor(drink.id)!,
+                  ),
+              ],
+              rows,
+              held,
+            ),
+      ],
+      rows: rows,
       guessRows: ranked(
         found.where(
           (row) => !row.$2.verdict.shown && (row.$2.verdict.guessed ?? false),
@@ -208,6 +295,40 @@ class FakeFitJudgments implements FitJudgments {
           if (!row.verdict.shown && !(row.verdict.guessed ?? false)) row,
       ],
       leftOut: _leftOut[judgmentId] ?? false,
+    );
+  }
+
+  /// [name] where the server would put it among [rows].
+  FitListNameView _name(
+    String name,
+    List<FitListRowView> bottles,
+    List<FitListRowView> rows,
+    List<CatalogDrink> held,
+  ) {
+    final picked = picks[name];
+    if (picked != null && held.any((drink) => drink.id == picked)) {
+      final above = rows.indexWhere((row) => row.drink.id == picked);
+      return FitListNameView(
+        name: name,
+        bottles: bottles,
+        group: above < 0 ? FitListGroup.unjudged : FitListGroup.judged,
+        above: above < 0 ? 0 : above,
+        picked: picked,
+      );
+    }
+    final alike = bottles.every(
+      (bottle) =>
+          bottle.verdict.shown &&
+          bottle.verdict.badge == bottles.first.verdict.badge,
+    );
+    final rank = bottles
+        .map((bottle) => bottle.verdict.rank)
+        .reduce((a, b) => a > b ? a : b);
+    return FitListNameView(
+      name: name,
+      bottles: bottles,
+      group: alike ? FitListGroup.judged : FitListGroup.unjudged,
+      above: alike ? rows.where((row) => row.verdict.rank <= rank).length : 0,
     );
   }
 
