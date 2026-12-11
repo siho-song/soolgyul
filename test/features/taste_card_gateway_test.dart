@@ -266,11 +266,11 @@ void main() {
         'read', (tester) async {
       await openNote(tester, sentCard());
       expect(find.text('색상'), findsOneWidget);
-      expect(find.text('자줏빛'), findsOneWidget);
+      expect(find.text('루비'), findsOneWidget);
       expect(find.text('점성'), findsOneWidget);
       expect(find.text('진득하고 오일리함'), findsOneWidget);
       // Only the one chosen of each, and nothing to write in.
-      expect(find.text('보랏빛'), findsNothing);
+      expect(find.text('자주'), findsNothing);
       expect(find.text('가볍고 산뜻함'), findsNothing);
       expect(
         find.byKey(const ValueKey<String>('taste-card-note-form')),
