@@ -106,9 +106,9 @@ class LabelResultsScreen extends StatelessWidget {
   final String? title;
 
   /// The finds under tabs: [rows] under 확인, [guessRows] (guessed from
-  /// records of other kinds, in the order of their faces) under 추측 and
-  /// [unjudgedRows] (no verdict and no guess) under 미확인. Without it the
-  /// page lists [rows] alone.
+  /// records of other kinds, the likeliest fit first) under 추측, both
+  /// placed in their order, and [unjudgedRows] (no verdict and no guess)
+  /// under 미확인. Without it the page lists [rows] alone.
   final bool tabbed;
 
   /// A [tabbed] page without its tabs: the groups that have a drink one
@@ -588,8 +588,9 @@ class _TabsState extends State<_Tabs> {
   /// What stands under the tabs for [group].
   List<Widget> _body(LabelResultsGroup group) {
     final rows = widget.groups[group]!;
-    // Only the judged are placed in order; a guess is no rank.
-    final ranked = group == LabelResultsGroup.judged;
+    // The judged and the guessed come best fit first and are placed in
+    // that order; a drink that could not be checked has no place.
+    final ranked = group != LabelResultsGroup.unjudged;
     // While photos are still being read: under the rows, in the middle,
     // the turning ring on a line of its own and the count under it.
     final checking = <Widget>[

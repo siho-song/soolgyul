@@ -134,8 +134,15 @@ void main() {
     expect(find.text('확인 0'), findsOneWidget);
     expect(find.text('추측 2'), findsOneWidget);
     expect(find.text(labelResultsGuessNote), findsOneWidget);
-    expect(_row(_macallan), findsOneWidget);
-    expect(_row(_laphroaig), findsOneWidget);
+    // Guesses are placed in the server's order, as the judged are.
+    expect(
+      find.descendant(of: _row(_macallan), matching: find.text('1')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: _row(_laphroaig), matching: find.text('2')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a tap on a row selects its drink with its verdict, judged', (
