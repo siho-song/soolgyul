@@ -79,6 +79,20 @@ extension _AppFlowPages on _AppFlowState {
         ),
         null => null,
       },
+      lineups: switch (_gateways.tasteFit) {
+        final gateway? => HomeLineupsSection(
+          gateway: gateway,
+          onOpen: (lineup) => unawaited(
+            openFitLineup(
+              _overPages,
+              lineup: lineup,
+              gateway: gateway,
+              onSelect: _openTasteFitDetail,
+            ),
+          ),
+        ),
+        null => null,
+      },
       onRefresh: _reloadRecords,
     ),
     AppRoute.tasteFitSearch => TasteFitSearchScreen(

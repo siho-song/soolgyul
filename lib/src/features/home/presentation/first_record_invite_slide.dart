@@ -6,7 +6,6 @@ import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/kept_text.dart';
-import 'scan_showcase.dart';
 
 /// One slide of the first-record invite: a picture, the things read from
 /// it (none when the picture says it all), and what that gives the member.
@@ -274,7 +273,7 @@ class _Picture extends StatelessWidget {
         child: image,
       );
     }
-    // The label shot as the home's scan scene draws its photos: on the
+    // The label shot sits on the
     // paper, the brand's corner brackets round the bottle, and more shots
     // peeking out at the top right, as photos taken one after another
     // stack up.
@@ -344,7 +343,7 @@ class _Picture extends StatelessWidget {
   }
 }
 
-/// The scan scene's corner brackets round a camera's frame, and the line
+/// The corner brackets round a camera's frame, and the line
 /// that reads the label from the top of the frame to its foot while [scan]
 /// runs.
 class _ViewfinderPainter extends CustomPainter {
@@ -390,8 +389,8 @@ class _ViewfinderPainter extends CustomPainter {
   bool shouldRepaint(_ViewfinderPainter old) => old.scan != scan;
 }
 
-/// The label shot's frame and the two shots under it, as the scan scene's
-/// photos: the front one a thin grey-brown line on the paper, the ones
+/// The label shot's frame and the two shots under it: the front one a thin
+/// grey-brown line on the paper, the ones
 /// under it peeking out at the top right in the scene's shades, each drawn
 /// only where nothing in front of it stands.
 class _ShotsPainter extends CustomPainter {
@@ -537,4 +536,35 @@ class _Check extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The four corners of a viewfinder, in the brand colour, drawn over the
+/// invite's label shot.
+class ScanCornersPainter extends CustomPainter {
+  const ScanCornersPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const arm = AppSpacing.xl;
+    final paint = Paint()
+      ..color = AppColors.actionPrimary
+      ..strokeWidth = AppSpacing.xs - 1
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final w = size.width;
+    final h = size.height;
+    for (final (corner, dx, dy) in <(Offset, double, double)>[
+      (Offset.zero, 1, 1),
+      (Offset(w, 0), -1, 1),
+      (Offset(0, h), 1, -1),
+      (Offset(w, h), -1, -1),
+    ]) {
+      canvas
+        ..drawLine(corner, corner + Offset(arm * dx, 0), paint)
+        ..drawLine(corner, corner + Offset(0, arm * dy), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(ScanCornersPainter oldDelegate) => false;
 }

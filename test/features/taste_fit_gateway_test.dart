@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/features/taste_fit/data/contract_taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
+
+import '../support/fake_search.dart' show noCardsNote;
 
 // The fit check comes through the contract's judgeTasteFit: the whole list
 // in one call, each verdict with where a list puts it and whether it shows,
@@ -138,6 +141,110 @@ void main() {
     expect(response.noCardsNote, '첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.');
   });
 
+  test('the home lineups keep the cards of a 주종 the app knows, in the '
+      "server's order, with their photos read against the server", () async {
+    final calls = <(String, Map<String, Object?>)>[];
+    final gateway = _gateway((route, body) async {
+      calls.add((route.name, body));
+      return <Object?>[
+        _lineup('mart-whisky', 'whisky', '마트 5~10만 원대', 12, <String>[
+          '/storage/v1/object/public/drink-photos/a.webp',
+          'https://cdn.example.com/b.webp',
+        ]),
+        _lineup('mead', 'mead', '꿀로 빚은 술', 3, <String>[]),
+        _lineup('korean', 'korean_traditional', '막걸리', 5, <String>[]),
+      ];
+    });
+
+    final lineups = await gateway.lineups();
+
+    expect(calls, [_call('soolgyul_get_home_lineups', <String, Object?>{})]);
+    expect(lineups.map((card) => card.key), <String>['mart-whisky', 'korean']);
+    final first = lineups.first;
+    expect(first.kind, DrinkType.whisky);
+    expect((first.note, first.count), ('마트 5~10만 원대', 12));
+    expect(first.photos, <String>[
+      'https://example.supabase.co/storage/v1/object/public/drink-photos/a.webp',
+      'https://cdn.example.com/b.webp',
+    ]);
+    expect(lineups.last.kind, DrinkType.koreanTraditional);
+  });
+
+  test('a lineup asked by its key maps rows and guess_rows to the two lists, '
+      'in order', () async {
+    final calls = <(String, Map<String, Object?>)>[];
+    final gateway = _gateway((route, body) async {
+      calls.add((route.name, body));
+      return <String, Object?>{
+        'key': 'mart-whisky',
+        'kind': 'whisky',
+        'note': '마트 5~10만 원대',
+        'has_cards': true,
+        'no_cards_note': null,
+        'rows': <Object?>[
+          _row('w1', 'star', shown: true, photo: '/photos/w1.webp'),
+          _row('w2', 'neutral', shown: true),
+        ],
+        'guess_rows': <Object?>[_row('w3', 'neutral', guessed: true)],
+      };
+    });
+
+    final list = await gateway.lineup('mart-whisky');
+
+    expect(calls, [
+      _call('taste-fit/lineup', <String, Object?>{'key': 'mart-whisky'}),
+    ]);
+    expect(list.kind, DrinkType.whisky);
+    expect(
+      (list.note, list.hasCards, list.noCardsNote),
+      ('마트 5~10만 원대', true, null),
+    );
+    expect(list.rows.map((row) => row.drink.id), <String>['w1', 'w2']);
+    expect(list.guessRows.map((row) => row.drink.id), <String>['w3']);
+    expect(list.rows.first.verdict.badge, TasteFitBadge.star);
+    expect(list.guessRows.single.verdict.guessed, isTrue);
+    expect(
+      list.rows.first.drink.photoUrl,
+      'https://example.supabase.co/photos/w1.webp',
+    );
+  });
+
+  test('a lineup of a 주종 the app does not know comes with no kind, and a '
+      'refusal becomes a gateway exception', () async {
+    final unknown = _gateway(
+      (_, _) async => <String, Object?>{
+        'key': 'mead',
+        'kind': 'mead',
+        'note': '꿀로 빚은 술',
+        'has_cards': false,
+        'no_cards_note': noCardsNote,
+        'rows': <Object?>[],
+        'guess_rows': <Object?>[],
+      },
+    );
+    final list = await unknown.lineup('mead');
+    expect(list.kind, isNull);
+    expect((list.hasCards, list.noCardsNote), (false, noCardsNote));
+
+    final refused = _gateway(
+      (_, _) async => throw const ApiFailure('lineup_not_found'),
+    );
+    await expectLater(
+      refused.lineup('gone'),
+      throwsA(
+        isA<TasteFitGatewayException>().having(
+          (error) => error.code,
+          'code',
+          'lineup_not_found',
+        ),
+      ),
+    );
+    await expectLater(
+      refused.lineups(),
+      throwsA(isA<TasteFitGatewayException>()),
+    );
+  });
+
   test('a refusal becomes a gateway exception with its code', () async {
     final gateway = _gateway(
       (_, _) async => throw const ApiFailure('authorization_required'),
@@ -164,6 +271,55 @@ void main() {
     );
   });
 }
+
+Map<String, Object?> _lineup(
+  String key,
+  String kind,
+  String note,
+  int count,
+  List<String> photos,
+) => <String, Object?>{
+  'key': key,
+  'kind': kind,
+  'note': note,
+  'count': count,
+  'photos': photos,
+};
+
+/// A row of a lineup's list: a drink and its verdict.
+Map<String, Object?> _row(
+  String id,
+  String badge, {
+  bool shown = false,
+  bool guessed = false,
+  String? photo,
+}) => <String, Object?>{
+  'drink': <String, Object?>{
+    'id': id,
+    'name': '술 $id',
+    'name_en': null,
+    'category': 'whisky',
+    'category_key': 'whisky',
+    'style_key': null,
+    'style_label': null,
+    'abv': null,
+    'country_code': null,
+    'region': null,
+    'photo_url': photo,
+  },
+  'verdict': <String, Object?>{
+    'drink_id': id,
+    'badge': badge,
+    'shown': shown,
+    'guessed': guessed,
+    'rank': 0,
+    'headline': '',
+    'tags': <String>[],
+    'sentence': '',
+    'gauges': <Object?>[],
+    'facts': <Object?>[],
+  },
+};
 
 /// A call sent through the contract: the operation's route and its body.
 Matcher _call(String name, Map<String, Object?> body) =>

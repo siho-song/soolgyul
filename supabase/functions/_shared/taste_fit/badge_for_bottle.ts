@@ -547,9 +547,19 @@ function aromasFor(tags: readonly string[], reasons: readonly Reason[]) {
   return [...own, ...tags.filter((tag) => !own.includes(tag))].slice(0, 3);
 }
 
+/**
+ * A list whose every bottle is given a face (the home's 인기 라인업): where
+ * the reader's records give no reason that can be worded, the bottle is
+ * still guessed at, on the side the weighing leans to, and says so in the
+ * guess's stand-in line. Only a bottle with no data of its own, or a reader
+ * whose records say nothing, is left unjudged.
+ */
+export type VerdictOptions = { always?: boolean };
+
 export function badgeForBottle(
   bottle: FitBottle,
   preferences: Preferences,
+  { always = false }: VerdictOptions = {},
 ): Verdict {
   const group = kindGroup(
     bottle.style_key ?? bottle.region_entry,
@@ -695,7 +705,7 @@ export function badgeForBottle(
       const reasons = heaviest(items).filter((reason) =>
         nameable(reason, side)
       );
-      if (reasons.length === 0) return unjudged("no_record");
+      if (reasons.length === 0 && !always) return unjudged("no_record");
       // What the side the guess did not take can also name (a difference
       // beside a plain guess, a match beside a different one).
       const other = heaviest(others).filter((reason) =>
@@ -729,7 +739,7 @@ export function badgeForBottle(
       return guess("burden", burdens);
     }
     if (met.length === 0 && far.length === 0 && burdens.length === 0) {
-      return unjudged("no_record");
+      return always ? guess("plain", []) : unjudged("no_record");
     }
     if (ground.stark || total(far) > total(met)) {
       return guess("different", far, metCounted);
@@ -755,7 +765,7 @@ export function badgeForBottle(
   }
   light.push(...burdens);
   if (ground.compared === 0 && different.length === 0) {
-    return unjudged("nothing_shared");
+    return always ? verdict("neutral", []) : unjudged("nothing_shared");
   }
   if (ground.stark || total(different) > total(matches)) {
     return verdict("unfamiliar", different);

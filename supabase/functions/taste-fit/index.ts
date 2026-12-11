@@ -23,6 +23,7 @@ import {
 import {
   DRINK_KINDS,
   type FitRowsCatalog,
+  lineupWithFit,
   savedWithFit,
   searchWithFit,
   suggestedWithFit,
@@ -30,6 +31,7 @@ import {
 } from "../_shared/taste_fit/rows.ts";
 import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
 import type {
+  GetHomeLineupWithFitRequest,
   JudgeTasteFitRequest,
   SearchDrinksWithFitRequest,
 } from "../_shared/contract/api.g.ts";
@@ -113,7 +115,22 @@ async function suggestedKindFrom(request: Request): Promise<string | null> {
     : null;
 }
 
-/** The route after the function's name: "", "/search", "/suggested" or "/saved". */
+/** The contract's limit on a lineup's key. */
+const MAX_LINEUP_KEY_LENGTH = 40;
+
+function lineupKeyFrom(body: unknown): string {
+  const key = body && typeof body === "object"
+    ? (body as Partial<Record<keyof GetHomeLineupWithFitRequest, unknown>>).key
+    : undefined;
+  if (
+    typeof key !== "string" || key === "" || key.length > MAX_LINEUP_KEY_LENGTH
+  ) {
+    throw new SoolgyulHttpError(400, "lineup_key_invalid");
+  }
+  return key;
+}
+
+/** The route after the function's name: "", "/search", "/suggested", "/lineup" or "/saved". */
 function routeOf(request: Request): string {
   const path = new URL(request.url).pathname;
   const at = path.indexOf("/taste-fit");
@@ -170,6 +187,14 @@ export async function handleTasteFitRequest(
             auth.user_id,
             kind,
           ),
+        );
+      }
+      case "/lineup": {
+        const key = lineupKeyFrom(await readJsonBody(request));
+        return jsonResponse(
+          request,
+          200,
+          await lineupWithFit(catalog ?? catalogFromEnv(), judge, key),
         );
       }
       case "/saved": {

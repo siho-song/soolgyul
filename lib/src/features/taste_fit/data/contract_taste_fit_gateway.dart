@@ -65,6 +65,37 @@ class ContractTasteFitGateway implements TasteFitGateway {
         );
       });
 
+  @override
+  Future<List<LineupCard>> lineups() => _asked(
+    () async => List<LineupCard>.unmodifiable(<LineupCard>[
+      for (final lineup in await _api.getHomeLineups())
+        // A 주종 this app does not know has no card.
+        if (DrinkType.fromKey(lineup.kind) case final kind?)
+          LineupCard(
+            key: lineup.key,
+            kind: kind,
+            note: lineup.note,
+            count: lineup.count,
+            photos: <String>[
+              for (final photo in lineup.photos) ?_api.url(photo),
+            ],
+          ),
+    ]),
+  );
+
+  @override
+  Future<LineupFitView> lineup(String key) => _asked(() async {
+    final list = await _api.getHomeLineupWithFit(key: key);
+    return LineupFitView(
+      kind: DrinkType.fromKey(list.kind),
+      note: list.note,
+      rows: _rows(list.rows),
+      guessRows: _rows(list.guessRows),
+      hasCards: list.hasCards,
+      noCardsNote: list.noCardsNote,
+    );
+  });
+
   List<FitListRowView> _rows(List<FitListRow> rows) =>
       List<FitListRowView>.unmodifiable(<FitListRowView>[
         for (final row in rows)

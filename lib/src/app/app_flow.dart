@@ -40,6 +40,7 @@ import '../features/glossary/presentation/saved_terms_screen.dart';
 import '../features/profile/presentation/saved_drinks_screen.dart';
 import '../features/taste_fit/data/fit_judgments.dart';
 import '../features/taste_fit/presentation/fit_judgments_screens.dart';
+import '../features/taste_fit/presentation/fit_lineup_screen.dart';
 import '../features/taste_fit/presentation/widgets/fit_judgments_section.dart';
 import '../features/taste_fit/data/saved_drinks_gateway.dart';
 import '../features/taste_fit/presentation/widgets/taste_fit_save_button.dart';

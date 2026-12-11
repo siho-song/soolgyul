@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soolgyul/src/features/home/presentation/scan_showcase.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
 import 'package:soolgyul/src/core/saved_views.dart';
@@ -164,7 +163,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_currentRoute(tester), AppRoute.home);
-      expect(find.byType(ScanShowcase), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('home-find-copy')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an account without a card opens home, and 기록하기 starts the '
