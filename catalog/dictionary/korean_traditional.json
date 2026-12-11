@@ -737,7 +737,7 @@
        "key": "kr_yeongdo", "ko": "부산 영도구", "en": "Busan Yeongdo-gu", "aliases": ["영도", "Yeongdo", "영도구", "Yeongdo-gu"],
        "summary": "바닷바람이 부는 부산 남항 앞의 섬 지역이에요.", "climate": "moderate"
       },
-      {"key": "kr_busan_jung_gu", "ko": "부산 중구", "en": "Busan Jung-gu", "climate": null},
+      {"key": "kr_busan_jung_gu", "ko": "부산 중구", "en": "Busan Jung-gu", "climate": null, "summary": "부산 중구 중앙동 40계단 근처에 양조장 40계단 발효소가 있어요. 복분자를 넣어 빛깔과 향이 특색 있는 과하주를 빚어요."},
       {"key": "kr_busan_seo_gu", "ko": "부산 서구", "en": "Busan Seo-gu", "climate": null},
       {"key": "kr_busan_dong_gu", "ko": "부산 동구", "en": "Busan Dong-gu", "climate": null},
       {"key": "kr_busanjin_gu", "ko": "부산 부산진구", "en": "Busanjin-gu", "aliases": ["부산진구"], "climate": null},
@@ -796,7 +796,10 @@
       {"key": "kr_okcheon", "ko": "옥천군", "en": "Okcheon", "aliases": ["옥천"], "climate": null, "summary": "충북 옥천에는 1930년대 금강변에서 시작한 이원양조장이 있어요. 4대째 전통 막걸리만 빚고 있어요."},
       {"key": "kr_jeungpyeong", "ko": "증평군", "en": "Jeungpyeong", "aliases": ["증평"], "climate": null},
       {"key": "kr_jincheon", "ko": "진천군", "en": "Jincheon", "aliases": ["진천"], "climate": null},
-      {"key": "kr_eumseong", "ko": "음성군", "en": "Eumseong", "aliases": ["음성"], "climate": null}
+      {
+       "key": "kr_eumseong", "ko": "음성군", "en": "Eumseong", "aliases": ["음성"], "climate": null,
+       "summary": "음성군에는 음성의 다올찬 쌀과 청결고추씨로 북한 가양주 방식의 술을 빚는 양조장 하나도가가 자리해요. 쌀로 빚은 25도 증류식 소주 '농태기'도 만들어요."
+      }
      ]
     },
     {
@@ -900,9 +903,15 @@
        "climate": null
       },
       {"key": "kr_daejeon_dong_gu", "ko": "대전 동구", "en": "Daejeon Dong-gu", "climate": null},
-      {"key": "kr_daejeon_jung_gu", "ko": "대전 중구", "en": "Daejeon Jung-gu", "climate": null},
+      {
+       "key": "kr_daejeon_jung_gu", "ko": "대전 중구", "en": "Daejeon Jung-gu", "climate": null,
+       "summary": "중구 산성동에는 우리술협동조합이 있어요. 집에서 빚는 가양주 방식으로 100일간 저온 발효한 수제 탁주 '100일의 꿈'을 빚어요."
+      },
       {"key": "kr_daejeon_seo_gu", "ko": "대전 서구", "en": "Daejeon Seo-gu", "climate": null},
-      {"key": "kr_daejeon_yuseong_gu", "ko": "대전 유성구", "en": "Daejeon Yuseong-gu", "aliases": ["유성구", "Yuseong-gu"], "climate": null}
+      {
+       "key": "kr_daejeon_yuseong_gu", "ko": "대전 유성구", "en": "Daejeon Yuseong-gu", "aliases": ["유성구", "Yuseong-gu"], "climate": null,
+       "summary": "유성구에는 양조장 주방장양조장이 있어요. 계약 재배한 약쑥(애엽)으로 쑥막걸리 '쑥크레'를 빚어요."
+      }
      ]
     },
     {
@@ -1090,10 +1099,19 @@
        "summary": "연천에서는 지역에서 나는 율무와 쌀로 막걸리와 약주, 증류주를 빚어요. 연천양조는 율무 막걸리에 이어 동동주와 율무 증류주까지 만들어요."
       },
       {"key": "kr_suwon", "ko": "수원시", "en": "Suwon", "aliases": ["수원"], "climate": null},
-      {"key": "kr_seongnam", "ko": "성남시", "en": "Seongnam", "aliases": ["성남"], "climate": null},
+      {
+       "key": "kr_seongnam", "ko": "성남시", "en": "Seongnam", "aliases": ["성남"], "climate": null,
+       "summary": "성남시 상대원동에는 양조장 내올담이 있어요. 탁주는 5주 발효에 4주, 약주는 5주 발효에 10주 숙성해 빚고 소주도 만들어요."
+      },
       {"key": "kr_bucheon", "ko": "부천시", "en": "Bucheon", "aliases": ["부천"], "climate": null},
-      {"key": "kr_gwangmyeong", "ko": "광명시", "en": "Gwangmyeong", "aliases": ["광명"], "climate": null},
-      {"key": "kr_dongducheon", "ko": "동두천시", "en": "Dongducheon", "aliases": ["동두천"], "climate": null},
+      {
+       "key": "kr_gwangmyeong", "ko": "광명시", "en": "Gwangmyeong", "aliases": ["광명"], "climate": null,
+       "summary": "광명시에는 특산미인 백작수수쌀로 전통주를 빚는 한국양조연구소가 있어요. 1인 양조장 미소주방은 쌀과 계절 농산물로 한정판 탁주를 빚어요."
+      },
+      {
+       "key": "kr_dongducheon", "ko": "동두천시", "en": "Dongducheon", "aliases": ["동두천"], "climate": null,
+       "summary": "동두천시 광암동에는 양조장 한통술이노베이션이 있어요. 향온곡 누룩에 연꽃과 구절초를 더해 막걸리 '한통의 술'을 빚어요."
+      },
       {"key": "kr_gunpo", "ko": "군포시", "en": "Gunpo", "aliases": ["군포"], "climate": null},
       {"key": "kr_uiwang", "ko": "의왕시", "en": "Uiwang", "aliases": ["의왕"], "climate": null},
       {"key": "kr_hanam", "ko": "하남시", "en": "Hanam", "aliases": ["하남"], "climate": null}
@@ -1503,11 +1521,17 @@
       {"key": "kr_seoul_gangbuk_gu", "ko": "서울 강북구", "en": "Seoul Gangbuk-gu", "aliases": ["강북구", "Gangbuk-gu"], "climate": null},
       {"key": "kr_seoul_dobong_gu", "ko": "서울 도봉구", "en": "Seoul Dobong-gu", "aliases": ["도봉구", "Dobong-gu"], "climate": null},
       {"key": "kr_seoul_nowon_gu", "ko": "서울 노원구", "en": "Seoul Nowon-gu", "aliases": ["노원구", "Nowon-gu"], "climate": null},
-      {"key": "kr_seoul_seodaemun_gu", "ko": "서울 서대문구", "en": "Seoul Seodaemun-gu", "aliases": ["서대문구", "Seodaemun-gu"], "climate": null},
+      {
+       "key": "kr_seoul_seodaemun_gu", "ko": "서울 서대문구", "en": "Seoul Seodaemun-gu", "aliases": ["서대문구", "Seodaemun-gu"], "climate": null,
+       "summary": "서대문구 신촌의 이대앞양조장은 쌀과 누룩, 물로 막걸리를 빚어요. 드렁큰팩토리는 연꽃과 아까시나무꽃, 목련꽃잎을 넣은 술을 빚어요."
+      },
       {"key": "kr_seoul_yangcheon_gu", "ko": "서울 양천구", "en": "Seoul Yangcheon-gu", "aliases": ["양천구", "Yangcheon-gu"], "climate": null},
       {"key": "kr_seoul_gangseo_gu", "ko": "서울 강서구", "en": "Seoul Gangseo-gu", "climate": null},
       {"key": "kr_seoul_guro_gu", "ko": "서울 구로구", "en": "Seoul Guro-gu", "aliases": ["구로구", "Guro-gu"], "climate": null},
-      {"key": "kr_seoul_geumcheon_gu", "ko": "서울 금천구", "en": "Seoul Geumcheon-gu", "aliases": ["금천구", "Geumcheon-gu"], "climate": null},
+      {
+       "key": "kr_seoul_geumcheon_gu", "ko": "서울 금천구", "en": "Seoul Geumcheon-gu", "aliases": ["금천구", "Geumcheon-gu"], "climate": null,
+       "summary": "금천구 독산동에는 국내산 쌀을 상압 증류해 소주를 빚는 지비지스피리츠가 자리해요."
+      },
       {
        "key": "kr_seoul_yeongdeungpo_gu", "ko": "서울 영등포구", "en": "Seoul Yeongdeungpo-gu", "aliases": ["영등포구", "Yeongdeungpo-gu"], "climate": null,
        "summary": "서울 영등포구 문래동 일대에 날씨양조장이 있어요. 막걸리로 날씨와 계절을 전하려는 마음을 담은 술을 빚어요."
