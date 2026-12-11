@@ -36,6 +36,8 @@ abstract final class TasteCardSubmissionMapper {
               appearance: look['appearance'],
               appearanceTexture: look['appearance_texture'],
             ),
+      palateAromas: flow.aromasAt(AromaStage.palate).toList(),
+      finishAromas: flow.aromasAt(AromaStage.finish).toList(),
     );
   }
 }

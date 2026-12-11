@@ -225,3 +225,10 @@ export function levelWord(
   if (level >= 5 && words.most) return words.most;
   return level >= 4 ? words.much : level <= 2 ? words.little : words.mid;
 }
+
+/**
+ * An aroma name as a phrase about its smell: 쌀 향, but 오줌 냄새 and 쉰내 as
+ * they are, since they already say 냄새.
+ */
+export const scentPhrase = (name: string) =>
+  /(냄새|내)$/.test(name) ? name : `${name} 향`;

@@ -206,7 +206,8 @@ Future<void> _answerEveryPage(
   expect(find.text('맛과 질감(Palate)'), findsOneWidget);
   await tapSensoryOption(tester, 'gauge:sweetness:2');
   await tapSensoryOption(tester, 'gauge:tannin:4');
-  // The finish stands under the palate's gauges, on the same page.
+  await _next(tester);
+  // The finish has a page of its own.
   expect(find.text('여운(Finish)'), findsOneWidget);
   await tapSensoryOption(tester, 'gauge:finish_length:4');
   await _next(tester);
@@ -537,7 +538,7 @@ void main() {
       tester.getTopLeft(find.text('점성')).dy,
       greaterThan(tester.getTopLeft(find.text('색상')).dy),
     );
-    expect(find.text('자줏빛'), findsOneWidget);
+    expect(find.text('루비'), findsOneWidget);
     expect(find.text('매끄럽고 적당함'), findsOneWidget);
   });
 
@@ -559,6 +560,8 @@ void main() {
     await tester.pumpAndSettle();
     // A page already skipped may be left again with 다음.
     expect(find.text('향(Aroma)'), findsOneWidget);
+    await _next(tester);
+    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
     await _next(tester);
     expect(find.text('여운(Finish)'), findsOneWidget);
     // Every gauge starts on its middle step, which is an answer: the page
@@ -694,6 +697,7 @@ void main() {
         await tapSensoryOption(tester, 'sensory-next');
         await tapSensoryOption(tester, 'nose:unsure');
         await tapSensoryOption(tester, 'gauge:sweetness:1');
+        await tapSensoryOption(tester, 'sensory-next');
         await tapSensoryOption(tester, 'gauge:finish_length:5');
         await tapSensoryOption(tester, 'sensory-next');
         // The review is the last page; nothing is sent before its 저장.

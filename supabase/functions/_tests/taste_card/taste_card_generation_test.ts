@@ -265,6 +265,54 @@ Deno.test("generation: the look sent with the answers is kept as far as the card
   );
 });
 
+Deno.test("generation: the aromas of the palate and the finish go to the record's note and leave the card as it is", async () => {
+  const made = async (fields: Parameters<typeof request>[1]) => {
+    const repository = new MemoryTasteCardRepository(margaux);
+    const outcome = await createTasteCardResult(
+      testDependencies(repository),
+      request(cherryAnswers, fields),
+      null,
+    );
+    assert(outcome.state === "final");
+    return repository.finalized!;
+  };
+  const plain = await made({});
+  const picked = await made({
+    palate_aromas: ["vanilla", "cherry"],
+    finish_aromas: ["oak"],
+  });
+  // The finalizer keeps them on the note from the request it is given.
+  same(picked.request.palate_aromas, ["vanilla", "cherry"]);
+  same(picked.request.finish_aromas, ["oak"]);
+  assert(!("palate_aromas" in plain.request), "none sent, none kept");
+  // Neither the card nor what it was read from knows of them.
+  same(picked.semantic_snapshot.record, plain.semantic_snapshot.record);
+  same(picked.rendered_view.bite, plain.rendered_view.bite);
+  same(picked.rendered_view.positive, plain.rendered_view.positive);
+  same(picked.rendered_view.burden, plain.rendered_view.burden);
+  same(picked.rendered_view.note, plain.rendered_view.note);
+  // An aroma the questionnaire does not offer, or one twice, is refused.
+  for (
+    const fields of [
+      { palate_aromas: ["not_an_aroma"] },
+      { finish_aromas: ["oak", "oak"] },
+      { palate_aromas: Array.from({ length: 41 }, () => "oak") },
+    ]
+  ) {
+    const repository = new MemoryTasteCardRepository(margaux);
+    await rejects(
+      () =>
+        createTasteCardResult(
+          testDependencies(repository),
+          request(cherryAnswers, fields),
+          null,
+        ),
+      "sensory_questionnaire_invalid",
+    );
+    same(repository.attempts.size, 0, "no attempt for a refused request");
+  }
+});
+
 Deno.test("generation: the look kept with a visitor's card is marked on the note of the card as it is sent, made, replayed and claimed", async () => {
   const repository = new MemoryTasteCardRepository(margaux);
   const deps = testDependencies(repository);

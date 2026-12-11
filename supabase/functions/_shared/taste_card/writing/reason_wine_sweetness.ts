@@ -18,7 +18,7 @@ import {
 } from "../../record_reading/facts/wine_sweetness.ts";
 import type { RecordReading } from "../../record_reading/read_record.ts";
 import type { Section } from "../selection/selection.ts";
-import { short } from "./words.ts";
+import { scentPhrase, short } from "./words.ts";
 import { type Feel } from "./reason_feel.ts";
 import { sweetFruit, sweetScent } from "./reason_glass.ts";
 
@@ -116,7 +116,9 @@ export function tellWineSweetness(
   );
   if (!causes.length) return null;
   const liked = section === "liked";
-  const aromas = named.slice(0, MAX_AROMAS).map((key) => `**${short(key)} 향**`)
+  const aromas = named.slice(0, MAX_AROMAS).map((key) =>
+    `**${scentPhrase(short(key))}**`
+  )
     .join("{과} ");
   const soft =
     SOFT[causes.filter((c) => c !== "aroma" && c !== "body").join("+")];

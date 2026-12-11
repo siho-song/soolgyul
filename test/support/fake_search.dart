@@ -39,8 +39,14 @@ mixin SearchManyByOne implements CatalogSearchGateway {
   @override
   Future<List<CatalogDrink>> suggestedDrinks({
     bool forEveryone = false,
+    DrinkType? kind,
   }) async => const <CatalogDrink>[];
 }
+
+/// Whether [drink] is of the 주종 [kind]; every drink is of no 주종 (null).
+bool isOfKind(CatalogDrink drink, DrinkType? kind) =>
+    kind == null ||
+    (DrinkType.fromKey(drink.categoryKey) ?? drink.category.type) == kind;
 
 /// A verdict as the server gives it: shown with a face unless [badge] is
 /// none or the face is a [guessed] one, ranked by its face.
@@ -85,18 +91,36 @@ TasteFitResponse fitAnswer(
 /// What the server says in place of a verdict to a reader without a card.
 const String noCardsNote = '첫 기록을 남기면 나와 잘 맞는지 확인할 수 있어요.';
 
-/// Answers every search with the same drinks and keeps the queries.
+/// Answers every search with the same drinks, those of the 주종 asked
+/// for, and keeps the queries and the 주종 asked for.
 class FakeCatalog with SearchManyByOne {
   FakeCatalog(this.results);
 
   final List<CatalogDrink> results;
   final List<String> queries = <String>[];
 
+  /// The 주종 of each search, in order.
+  final List<DrinkType?> kinds = <DrinkType?>[];
+
+  /// The 주종 of each 자주 찾는 술 list asked for, in order.
+  final List<DrinkType?> suggestedKinds = <DrinkType?>[];
+
   /// [results] as they are when they carry the server's note.
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async {
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async {
     queries.add(query);
+    kinds.add(kind);
     final page = results;
+    if (kind != null) {
+      return CatalogMatches(
+        page.where((drink) => isOfKind(drink, kind)).toList(),
+        note: page is CatalogMatches ? page.note : null,
+      );
+    }
     return page is CatalogMatches ? page : CatalogMatches(page);
   }
 
@@ -104,7 +128,11 @@ class FakeCatalog with SearchManyByOne {
   @override
   Future<List<CatalogDrink>> suggestedDrinks({
     bool forEveryone = false,
-  }) async => results;
+    DrinkType? kind,
+  }) async {
+    suggestedKinds.add(kind);
+    return results.where((drink) => isOfKind(drink, kind)).toList();
+  }
 }
 
 /// Pages [all] twenty at a time by offset and keeps the offsets asked for.
@@ -115,7 +143,11 @@ class PagedFakeCatalog with SearchManyByOne {
   final List<int> offsets = <int>[];
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async {
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async {
     offsets.add(offset);
     return CatalogMatches(
       all.skip(offset).take(20).toList(),
@@ -132,7 +164,11 @@ class FailingCatalog with SearchManyByOne {
   final Object? cause;
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) {
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) {
     throw CatalogSearchException(cause: cause);
   }
 }
@@ -150,7 +186,11 @@ class FlakyCatalog with SearchManyByOne {
   Object? cause;
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async {
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async {
     queries.add(query);
     if (failing) throw CatalogSearchException(cause: cause);
     return CatalogMatches(results);
@@ -271,13 +311,48 @@ mixin FitRowsByJudging implements TasteFitGateway {
     );
   }
 
+  /// The home's 인기 라인업, and the bottles of whichever is opened.
+  List<LineupCard> get lineupCards => const <LineupCard>[];
+  List<CatalogDrink> get lineupRows => const <CatalogDrink>[];
+
   @override
-  Future<FitSearchPage> search(String query, {int offset = 0}) async {
+  Future<List<LineupCard>> lineups() async => lineupCards;
+
+  @override
+  Future<LineupFitView> lineup(String key) async {
+    final card = lineupCards.firstWhere((card) => card.key == key);
+    final rows = await _rows(lineupRows);
+    return LineupFitView(
+      kind: card.kind,
+      note: card.note,
+      rows: <FitListRowView>[
+        for (final row in rows.rows)
+          if (row.verdict.shown) row,
+      ],
+      guessRows: <FitListRowView>[
+        for (final row in rows.rows)
+          if (!row.verdict.shown && (row.verdict.guessed ?? false)) row,
+      ],
+      hasCards: rows.hasCards,
+      noCardsNote: rows.noCardsNote,
+    );
+  }
+
+  /// The 주종 of each 자주 찾는 술 list asked for, in order.
+  final List<DrinkType?> suggestedKinds = <DrinkType?>[];
+
+  @override
+  Future<FitSearchPage> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async {
     final CatalogMatches page;
     try {
       page = await (rowsCatalog ?? FakeCatalog(const <CatalogDrink>[])).search(
         query,
         offset: offset,
+        kind: kind,
       );
     } on CatalogSearchException catch (error) {
       throw TasteFitGatewayException(cause: error.cause ?? error);
@@ -293,17 +368,19 @@ mixin FitRowsByJudging implements TasteFitGateway {
   }
 
   @override
-  Future<FitRowsView> suggested() => _rows(suggestedRows);
+  Future<FitRowsView> suggested({DrinkType? kind}) {
+    suggestedKinds.add(kind);
+    return _rows(<CatalogDrink>[
+      for (final drink in suggestedRows)
+        if (isOfKind(drink, kind)) drink,
+    ]);
+  }
 
   @override
   Future<SavedFitPage> saved({int offset = 0, String? kind}) async {
     final kept = <CatalogDrink>[
       for (final drink in savedRows)
-        if (kind == null ||
-            (DrinkType.fromKey(drink.categoryKey) ?? drink.category.type)
-                    ?.key ==
-                kind)
-          drink,
+        if (isOfKind(drink, DrinkType.fromKey(kind))) drink,
     ];
     final rows = await _rows(kept.skip(offset).take(savedPageSize).toList());
     return SavedFitPage(
@@ -323,6 +400,8 @@ class FakeTasteFit with FitRowsByJudging {
     this.catalog,
     this.suggestions = const <CatalogDrink>[],
     this.savedDrinks = const <CatalogDrink>[],
+    this.lineupCardList = const <LineupCard>[],
+    this.lineupDrinks = const <CatalogDrink>[],
   });
 
   final TasteFitResponse response;
@@ -331,6 +410,8 @@ class FakeTasteFit with FitRowsByJudging {
   CatalogSearchGateway? catalog;
   final List<CatalogDrink> suggestions;
   final List<CatalogDrink> savedDrinks;
+  final List<LineupCard> lineupCardList;
+  final List<CatalogDrink> lineupDrinks;
   final List<List<String>> requests = <List<String>>[];
 
   @override
@@ -339,6 +420,10 @@ class FakeTasteFit with FitRowsByJudging {
   List<CatalogDrink> get suggestedRows => suggestions;
   @override
   List<CatalogDrink> get savedRows => savedDrinks;
+  @override
+  List<LineupCard> get lineupCards => lineupCardList;
+  @override
+  List<CatalogDrink> get lineupRows => lineupDrinks;
 
   @override
   Future<TasteFitResponse> judge(List<String> productIds) async {

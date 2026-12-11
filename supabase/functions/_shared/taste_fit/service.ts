@@ -5,7 +5,11 @@
  */
 import { composeCopy } from "./copy.ts";
 import { productFacts } from "./facts.ts";
-import { badgeForBottle, type Verdict } from "./badge_for_bottle.ts";
+import {
+  badgeForBottle,
+  type Verdict,
+  type VerdictOptions,
+} from "./badge_for_bottle.ts";
 import { preferencesFromRecords } from "./preferences_from_records.ts";
 import { SoolgyulHttpError } from "../http.ts";
 import {
@@ -41,6 +45,18 @@ const RANK: Record<TasteFitBadge, number> = {
   caution: 3,
   no_info: 4,
 };
+/** Places within one badge: a badge's ranks run from RANK × this, the closest fit lowest. */
+const RANK_PLACES = 1000;
+/** Closeness counted in hundredths, so 0.01 apart is one place. */
+const CLOSENESS_STEPS = 100;
+
+/** Where a list puts the drink: by its badge, then by how close it comes among that badge. */
+export function rankOf(verdict: Verdict): number {
+  const middle = RANK_PLACES / 2;
+  const place = Math.round(middle - verdict.closeness * CLOSENESS_STEPS);
+  return RANK[verdict.badge] * RANK_PLACES +
+    Math.min(RANK_PLACES - 1, Math.max(0, place));
+}
 
 /** The levels the detail screen shows: those a gauge is compared with. */
 const SHOWN_LEVELS: readonly string[] = Object.values(GAUGE_LEVEL_DIMENSION)
@@ -110,9 +126,14 @@ export function fitOfBottlesForUser(
   return fitJudgeForUser(repository, userId)(productIds);
 }
 
-/** Judges drinks for [userId], one list at a time; the member is read once, on the first. */
+/**
+ * Judges drinks for [userId], one list at a time; the member is read once,
+ * on the first. With `always`, every bottle the records can say anything of
+ * is given a face ([VerdictOptions]).
+ */
 export type FitJudge = (
   productIds: readonly string[],
+  options?: VerdictOptions,
 ) => Promise<TasteFitAnswer>;
 
 export function fitJudgeForUser(
@@ -120,13 +141,13 @@ export function fitJudgeForUser(
   userId: string,
 ): FitJudge {
   let member: ReturnType<typeof loadMember> | null = null;
-  return async (productIds) => {
+  return async (productIds, options) => {
     member ??= loadMember(repository, userId);
     const [{ reader, records }, rows] = await Promise.all([
       member,
       productIds.length === 0 ? [] : repository.loadProducts(productIds),
     ]);
-    return judged(reader, records, rows, productIds);
+    return judged(reader, records, rows, productIds, options);
   };
 }
 
@@ -147,6 +168,7 @@ function judged(
   records: RecordForFit[],
   rows: TasteFitProductRow[],
   productIds: readonly string[],
+  options?: VerdictOptions,
 ): TasteFitAnswer {
   const readerName = reader.display_name;
   const preferences = preferencesFromRecords(records);
@@ -161,6 +183,7 @@ function judged(
         group: null,
         reasons: [],
         aromas: [],
+        closeness: 0,
       };
       return {
         drink_id: id,
@@ -168,12 +191,12 @@ function judged(
         badge: "no_info",
         shown: false,
         guessed: false,
-        rank: RANK.no_info,
+        rank: rankOf(missing),
         gauges: [],
         facts: [],
       };
     }
-    const verdict = badgeForBottle(row.bottle, preferences);
+    const verdict = badgeForBottle(row.bottle, preferences, options);
     return {
       drink_id: id,
       badge: verdict.badge,
@@ -181,7 +204,7 @@ function judged(
       // has none of; a guess is not among the judged, and is kept apart.
       shown: hasCards && verdict.badge !== "no_info" && !verdict.guess,
       guessed: verdict.guess !== undefined,
-      rank: RANK[verdict.badge],
+      rank: rankOf(verdict),
       ...copyOf(verdict, readerName),
       gauges: shownGauges(row),
       facts: productFacts(row.product),

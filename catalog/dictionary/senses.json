@@ -1464,9 +1464,10 @@
    "summary": "구운 고기 육즙, 말린 육포, 가죽처럼 감칠맛 넘치고 묵직한 무게감을 더해주는 깊은 풍미 계열이에요.",
    "words": [
     {
-     "key": "animalic", "ko": "동물성", "en": "Animalic", "aliases": ["동물", "동물성 향"],
-     "summary": "가죽이나 사향처럼 술에 중후한 깊이와 묵직한 무게감을 더해주는 야생적이고 본능적인 향이에요.",
-     "traits": ["animalic_scent"], "said_of": ["aroma", "finish", "palate"],
+     "key": "animalic", "ko": "동물 냄새", "en": "Animalic", "aliases": ["동물", "동물성 향", "동물성", "말똥", "마구간", "브렛"],
+     "summary": "마구간이나 말, 헛간을 떠올리게 하는 브렛 냄새로, 일부 레드 와인과 내추럴 와인에서 나고 깊이로 즐기는 사람도 있는 향이에요",
+     "traits": ["animalic_scent"], "said_of": ["aroma", "finish", "palate"], "choice": {"order": 164, "group": "earthy_spices_savory"},
+     "search": ["마구간", "말똥", "헛간", "농장"], "search_related": ["leather", "earth"],
      "words": [
       {
        "key": "leather", "ko": "가죽", "en": "Leather", "aliases": ["가죽", "가죽 향"], "summary": "오래된 가죽 소파나 재킷에서 나는 묵직하고 쌉쌀하며 차분한 숙성 향이에요.",
@@ -1478,7 +1479,7 @@
     {
      "key": "savory", "ko": "감칠맛", "en": "Savory", "aliases": ["세이보리", "세이보리 향"], "summary": "진하게 우려낸 육수나 구운 요리처럼 입맛을 돋우는 짭조름하고 기름진 감칠맛의 향미예요",
      "traits": ["savory_scent"], "said_of": ["aroma", "finish", "palate"],
-     "choice": {"order": 130, "group": "earthy_spices_savory", "found_by": ["고기", "베이컨", "세이보리", "간장", "육수", "바베큐", "바비큐"]},
+     "choice": {"order": 130, "group": "earthy_spices_savory", "found_by": ["고기", "베이컨", "세이보리", "육수", "바베큐", "바비큐"]},
      "search": ["육포", "국물", "된장", "우마미", "짭조름", "짭짤"], "search_related": ["mushroom", "olive", "smoke"],
      "words": [
       {
@@ -1496,6 +1497,12 @@
        "traits": ["green_scent", "savory_scent", "vegetal_scent"], "said_of": ["aroma", "palate", "finish"],
        "choice": {"order": 131, "group": "earthy_spices_savory", "said_of": ["aroma", "finish", "palate"], "found_by": ["검은 올리브", "그린 올리브"]},
        "search": ["올리브유", "짭조름", "짭짤", "기름진"], "search_related": ["savory", "saline"]
+      },
+      {
+       "key": "soy_sauce", "ko": "간장", "en": "Soy sauce", "aliases": ["간장 냄새", "장향", "노향"],
+       "summary": "오래 숙성한 사케의 노향이나 장향 바이주에서 나는 간장 같은 짭조름하고 구수한 향이에요",
+       "traits": ["savory_scent"], "said_of": ["aroma", "finish", "palate"], "choice": {"order": 169, "group": "earthy_spices_savory"},
+       "search": ["장", "노향", "숙성 사케", "바이주"], "search_related": ["savory", "mushroom"]
       }
      ]
     }
@@ -1508,7 +1515,7 @@
     {
      "key": "fermentation", "ko": "발효향", "en": "Fermentation", "aliases": ["발효"], "summary": "빵 반죽이나 막걸리처럼 미생물이 빚어낸 은근하고 구수한 발효 내음이에요",
      "traits": ["fermented_scent"], "said_of": ["aroma", "finish", "palate"],
-     "choice": {"order": 136, "group": "earthy_spices_savory", "found_by": ["브렛", "발효", "발사믹", "식초", "식초 향", "야생 발효 향", "야생 발효", "왁스 향"]},
+     "choice": {"order": 136, "group": "earthy_spices_savory", "found_by": ["브렛", "발효", "발사믹", "야생 발효 향", "야생 발효", "왁스 향"]},
      "search": ["술빵", "술지게미", "삭힌", "시큼", "쿰쿰", "구수"], "search_related": ["yeast", "nuruk", "cheese"],
      "words": [
       {
@@ -1540,6 +1547,16 @@
        "key": "wild_fermentation", "ko": "야생 발효", "en": "Wild fermentation aroma", "aliases": ["야생 발효", "야생 발효 향"],
        "summary": "가죽, 마구간, 젖은 짚단을 연상시키는 꿉꿉하면서도 시큼하고 야성적인 발효 냄새예요. 벨기에 람빅 맥주나 자연주의 내추럴 와인의 매력적인 악센트예요",
        "said_of": ["aroma", "palate", "finish"]
+      },
+      {
+       "key": "vinegar", "ko": "식초", "en": "Vinegar", "aliases": ["시큼한 냄새", "휘발산", "식초 향"], "summary": "와인에서 휘발산이 높을 때 올라오는, 식초처럼 코를 찌르는 날카로운 신 향이에요",
+       "traits": ["sharp_scent"], "said_of": ["aroma", "finish", "palate"], "choice": {"order": 165, "group": "earthy_spices_savory"},
+       "search": ["시큼", "새콤", "식초 냄새", "휘발성 산"], "search_related": ["solvent", "fermentation"]
+      },
+      {
+       "key": "sour_spoiled", "ko": "쉰내", "en": "Sour", "aliases": ["쉰 냄새", "시큼한 냄새"], "summary": "막걸리가 시어지거나 지나치게 발효됐을 때 올라오는 시큼하게 쉰 향이에요",
+       "traits": ["fermented_scent"], "said_of": ["aroma", "finish", "palate"], "choice": {"order": 166, "group": "earthy_spices_savory"},
+       "search": ["쉰", "시큼", "상한", "과발효"], "search_related": ["fermentation", "lactic"]
       }
      ]
     },
@@ -1667,24 +1684,47 @@
      "said_of": ["aroma", "finish", "palate"],
      "words": [
       {
-       "key": "alcohol_aroma", "ko": "알코올", "en": "Alcohol aroma", "aliases": ["알코올 향", "알코올향", "알콜향"],
-       "summary": "높은 도수의 술을 들이켤 때 코와 목을 화끈하게 깨워주는 알싸한 자극이에요", "traits": ["sharp_scent"], "said_of": ["aroma"]
+       "key": "alcohol_aroma", "ko": "알코올", "en": "Alcohol aroma", "aliases": ["알코올 향", "알코올향", "알콜향"], "summary": "도수 높은 증류주에 코를 댈 때 콧속을 찌릿하게 찌르는 에탄올 향이에요",
+       "traits": ["sharp_scent"], "said_of": ["aroma"], "choice": {"order": 161, "group": "earthy_spices_savory"}, "search": ["알콜", "에탄올", "독한", "도수", "찌릿"],
+       "search_related": ["solvent", "medicinal"]
       },
       {"key": "ester", "ko": "에스테르", "en": "Ester", "summary": "과일 맛 풍선껌이나 사탕처럼 화사하고 은은하게 코를 찌르는 향긋함이에요", "said_of": ["aroma"]},
       {
-       "key": "medicinal", "ko": "약품", "en": "Medicinal", "aliases": ["소독약"], "summary": "알코올 솜이나 소독 밴드처럼 코를 찌르는 화하고 알싸한 약품 냄새예요", "traits": ["sharp_scent"],
-       "said_of": ["aroma", "finish", "palate"]
+       "key": "medicinal", "ko": "소독약", "en": "Medicinal", "aliases": ["약품", "병원 냄새", "정로환", "요오드 냄새"],
+       "summary": "아일라 같은 피트 위스키에서 올라오는 병원 소독약이나 정로환 같은 페놀 향이에요", "traits": ["sharp_scent"], "said_of": ["aroma", "finish", "palate"],
+       "choice": {"order": 159, "group": "earthy_spices_savory"}, "search": ["병원", "정로환", "페놀", "아일라", "약 냄새"], "search_related": ["peat", "smoke", "saline"]
       },
       {
-       "key": "petrol", "ko": "석유", "en": "Petrol", "aliases": ["석유", "석유 향"], "summary": "오래 잘 숙성된 고급 리슬링 와인에서 풍기는 독특하고 매끄러운 등유·기름 내음이에요.",
-       "said_of": ["aroma", "finish", "palate"]
+       "key": "petrol", "ko": "페트롤", "en": "Petrol", "aliases": ["석유", "석유 향", "휘발유", "등유"],
+       "summary": "숙성된 리슬링에서 나는 등유·휘발유 같은 기름 냄새(TDN)로, 리슬링을 좋아하는 사람들이 일부러 찾는 향이에요",
+       "said_of": ["aroma", "finish", "palate"], "choice": {"order": 163, "group": "earthy_spices_savory"}, "search": ["리슬링", "기름", "등유", "휘발유", "TDN"],
+       "search_related": ["wet_stone", "mineral"]
       },
       {"key": "phenolic", "ko": "페놀릭", "en": "Phenolic", "summary": "치과 소독약이나 연기처럼 알싸하고 스파이시하게 감각을 자극하는 냄새예요", "said_of": ["palate"]},
       {
-       "key": "solvent", "ko": "용제", "en": "Solvent", "aliases": ["아세톤"], "summary": "매니큐어를 지우는 아세톤처럼 코를 날카롭게 찌르는 톡 쏘는 냄새예요", "traits": ["sharp_scent"],
-       "said_of": ["aroma", "finish"]
+       "key": "solvent", "ko": "아세톤", "en": "Solvent", "aliases": ["용제", "매니큐어", "리무버", "시너"],
+       "summary": "매니큐어 리무버 같은 에틸 아세테이트 냄새로, 조금이면 과일 향을 띄워 주지만 많으면 흠이 되는 향이에요",
+       "traits": ["sharp_scent"], "said_of": ["aroma", "finish"], "choice": {"order": 162, "group": "earthy_spices_savory"},
+       "search": ["매니큐어", "리무버", "시너", "에틸 아세테이트"], "search_related": ["alcohol_aroma", "vinegar"]
       },
-      {"key": "sulfurous", "ko": "유황", "en": "Sulfurous", "aliases": ["황 계열"], "summary": "성냥을 갓 켰거나 온천가에 섰을 때처럼 코를 찡하게 자극하는 냄새예요", "said_of": ["aroma", "finish", "palate"]}
+      {
+       "key": "sulfurous", "ko": "유황", "en": "Sulfurous", "aliases": ["황 계열", "성냥", "썩은 달걀", "환원취"],
+       "summary": "갓 켠 성냥이나 썩은 달걀 같은 황 냄새로, 어린 화이트 와인·스크루캡 와인과 셰리 캐스크 위스키에서 나고 샤블리풍 화이트의 성냥 같은 부싯돌 기운은 반기는 사람도 있는 향이에요",
+       "said_of": ["aroma", "finish", "palate"], "choice": {"order": 160, "group": "earthy_spices_savory"}, "search": ["성냥", "달걀", "환원", "부싯돌"],
+       "search_related": ["wet_stone", "sherry"]
+      },
+      {
+       "key": "cat_pee", "ko": "오줌 냄새", "en": "Cat pee", "aliases": ["지린내", "고양이 오줌", "캣피"],
+       "summary": "소비뇽 블랑에서 나는 고양이 오줌 같은 지린 냄새(티올)로, 이 포도다운 개성이라며 반기는 사람도 있는 향이에요",
+       "said_of": ["aroma", "finish", "palate"], "choice": {"order": 167, "group": "earthy_spices_savory"}, "search": ["고양이", "오줌", "소비뇽 블랑", "티올"],
+       "search_related": ["grass", "passion_fruit"]
+      },
+      {
+       "key": "wet_paper", "ko": "젖은 종이", "en": "Wet cardboard", "aliases": ["젖은 신문지", "젖은 박스", "부쇼네", "코르크 냄새"],
+       "summary": "젖은 골판지나 눅눅한 신문지 같은 코르크 오염(TCA) 냄새로, 과일 향을 가려 버려 흠으로 꼽히는 향이에요",
+       "said_of": ["aroma", "finish"], "choice": {"order": 168, "group": "earthy_spices_savory"}, "search": ["골판지", "신문지", "코르크", "눅눅", "TCA"],
+       "search_related": ["earth", "mushroom"]
+      }
      ]
     }
    ]

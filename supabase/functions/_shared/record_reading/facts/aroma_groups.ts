@@ -2,7 +2,9 @@
  * The groups the aromas a reader can pick fall in: the dictionary's aroma
  * families that hold an offered aroma (catalog/dictionary/senses.json), so
  * 사과 and 체리 are 과일 and 누룩 and 요거트 발효·효모. Read by every part
- * that speaks of aromas by group (the card's name, a bottle's tags). Each group carries the word a card's name calls it by.
+ * that speaks of aromas by group (the card's name, a bottle's tags). Each
+ * group carries the word a card's name calls it by; a family without one is
+ * no group.
  */
 import { SENSE_ROWS } from "../dictionary/aromas.ts";
 
@@ -21,7 +23,9 @@ export const AROMA_GROUPS: readonly AromaGroup[] = (() => {
   for (const row of SENSE_ROWS) {
     if (!row.word.choice || row.type !== "aroma" || !row.family) continue;
     const { key, name_word } = row.family;
-    if (!name_word) throw new Error(`aroma_family_without_name_word:${key}`);
+    // A family with no name word (복합·특이: 소독약, 젖은 종이 …) is no
+    // group: its aromas never name a card.
+    if (!name_word) continue;
     let group = groups.get(key);
     if (!group) {
       group = { name_word, aromas: [] };

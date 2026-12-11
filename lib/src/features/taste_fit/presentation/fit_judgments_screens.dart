@@ -10,6 +10,7 @@ import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_icon.dart';
+import '../../../widgets/app_section_action.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_tap_slop.dart';
@@ -29,9 +30,10 @@ String fitJudgmentsDeletePickedLabel(int picked) =>
 const String fitJudgmentsClearTitle = '스캔한 술을 모두 삭제할까요?';
 const String fitJudgmentsClearBody = '삭제한 스캔 기록은 되돌릴 수 없어요.';
 const String fitJudgmentsEmpty = '카메라나 앨범 사진으로 스캔한 술이 여기에 쌓여요.';
-const String fitJudgmentsHomeEmpty =
-    '아직 스캔한 술이 없어요.\n술병이나 메뉴판을 찍으면 여기에 모아 둘게요.';
 const String fitJudgmentsKindEmpty = '선택한 종류로 스캔한 술이 없어요.';
+
+/// The button of an empty 최근 스캔한 술 that opens the label camera.
+const String fitJudgmentsScanLabel = '술병 찍기';
 const String fitJudgmentsLoadFailed = '스캔한 술을 불러오지 못했어요.';
 
 /// A judgment's first drink, and how many more: 몬테스 알파 시라 외 5병.
@@ -45,20 +47,33 @@ String fitJudgmentHeadline(FitJudgment judgment) {
 String fitJudgmentMeta(FitJudgment judgment) =>
     '${judgment.source.label} · ${formatDotDate(judgment.judgedAt)}';
 
+/// What a list opened again says when it shows no drink and only the name
+/// search can be offered.
+const String fitJudgmentNoneSearchNote = '이름으로 검색해 보세요.';
+
 /// Opens [judgment]'s list again over the page: its drinks ranked by the
 /// faces the member's cards give them now, as the server answers it. It
 /// takes no more photos and no name search; a drink opens its fit page
-/// through [onSelect].
+/// through [onSelect]. A list that shows no drink offers a new scan
+/// ([onRetake]) and the name search ([onSearch]), each opened once this
+/// page is closed.
 Future<void> openFitJudgment(
   BuildContext context, {
   required FitJudgment judgment,
   required FitJudgmentLog log,
   required ValueChanged<TasteFitSelection> onSelect,
+  VoidCallback? onRetake,
+  VoidCallback? onSearch,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
-    builder: (_) =>
-        FitJudgmentResults(judgment: judgment, log: log, onSelect: onSelect),
+    builder: (_) => FitJudgmentResults(
+      judgment: judgment,
+      log: log,
+      onSelect: onSelect,
+      onRetake: onRetake,
+      onSearch: onSearch,
+    ),
   ),
 );
 
@@ -67,12 +82,19 @@ class FitJudgmentResults extends StatefulWidget {
     required this.judgment,
     required this.log,
     required this.onSelect,
+    this.onRetake,
+    this.onSearch,
     super.key,
   });
 
   final FitJudgment judgment;
   final FitJudgmentLog log;
   final ValueChanged<TasteFitSelection> onSelect;
+
+  /// A new scan and the name search, offered when the list shows no drink;
+  /// `null` offers none.
+  final VoidCallback? onRetake;
+  final VoidCallback? onSearch;
 
   @override
   State<FitJudgmentResults> createState() => _FitJudgmentResultsState();
@@ -111,6 +133,15 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
     judged: true,
   ));
 
+  /// Closes this page, then does [then].
+  VoidCallback? _closeThen(VoidCallback? then) => switch (then) {
+    final then? => () {
+      Navigator.of(context).pop();
+      then();
+    },
+    null => null,
+  };
+
   @override
   Widget build(BuildContext context) => LabelResultsScreen(
     rows: _list?.rows ?? const <FitListRowView>[],
@@ -120,6 +151,12 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
     leftOut: _list?.leftOut ?? false,
     checking: _list == null && _failure == null ? 1 : 0,
     closeAsBack: true,
+    onMore: _closeThen(widget.onRetake),
+    onSearch: _closeThen(widget.onSearch),
+    // The note names only what the page offers.
+    noneNote: widget.onRetake == null
+        ? fitJudgmentNoneSearchNote
+        : labelResultsNoneNote,
     failure: switch (_failure) {
       final failure? => Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sheetX),
@@ -261,17 +298,22 @@ class FitJudgmentsDeleteChip extends StatelessWidget {
 /// 최근 스캔한 술 in full: the chips over the list keep one source; a row
 /// opens its list again. While [editing] picks, a row is checked instead,
 /// and the bar at the bottom takes out the checked ones or all of them.
+/// With none kept at all it offers the label camera ([onScan]).
 class FitJudgmentsScreen extends StatefulWidget {
   const FitJudgmentsScreen({
     required this.log,
     required this.editing,
     required this.onOpen,
+    this.onScan,
     super.key,
   });
 
   final FitJudgmentLog log;
   final FitJudgmentsEditing editing;
   final ValueChanged<FitJudgment> onOpen;
+
+  /// Opens the label camera; `null` where there is none (the web).
+  final VoidCallback? onScan;
 
   /// The judgments kept on the account; one page holds them all.
   static const int pageSize = 50;
@@ -520,6 +562,15 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
         child: AppEmptyView(
           icon: AppIconAsset.camera,
           message: _source == null ? fitJudgmentsEmpty : fitJudgmentsKindEmpty,
+          action: switch (widget.onScan) {
+            final scan? when _source == null => AppSectionAction(
+              key: const ValueKey<String>('fit-judgments-scan'),
+              label: fitJudgmentsScanLabel,
+              large: true,
+              onPressed: scan,
+            ),
+            _ => null,
+          },
         ),
       );
     }

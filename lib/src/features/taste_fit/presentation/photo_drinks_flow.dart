@@ -39,6 +39,7 @@ import 'widgets/label_reading_screen.dart';
 import 'widgets/label_shots_review_screen.dart';
 
 const String photoDrinksMoreLabel = '다른 사진';
+const String photoDrinksRetakeLabel = '다른 사진 고르기';
 const String photoDrinksNoneNote = '술 이름이 잘 보이는 사진을 고르거나\n이름으로 검색해 보세요.';
 const String menuDrinksGuide = labelCameraMenuGuide;
 const String menuDrinksNoneNote = '술 이름이 잘 보이게 다시 찍거나\n이름으로 검색해 보세요.';
@@ -651,6 +652,9 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
               leftOut: _list?.leftOut ?? false,
               moreLabel: menu ? labelResultsMoreLabel : photoDrinksMoreLabel,
               moreIcon: menu ? AppIconAsset.camera : AppIconAsset.photoUpload,
+              retakeLabel: menu
+                  ? labelResultsRetakeLabel
+                  : photoDrinksRetakeLabel,
               noneNote: menu ? menuDrinksNoneNote : photoDrinksNoneNote,
               onMore: () => unawaited(_more()),
               onSearch: () => unawaited(_search()),

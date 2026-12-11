@@ -15,6 +15,7 @@ import 'package:soolgyul/src/features/profile/data/account_deletion_gateway.dart
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 import 'package:soolgyul/src/features/records/data/tasting_note_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 
 import 'sensory_fixtures.dart';
@@ -67,13 +68,14 @@ Future<void> tapSensoryOption(WidgetTester tester, String key) async {
 }
 
 /// Answers as little as a record takes after 재음용 의사: the nose is left
-/// by the header's SKIP, the palate page takes the one sensation a record
-/// needs on the finish's gauges under it (여운의 길이 3), and the review's 저장 sends
-/// the record with that answer liked.
+/// by the header's SKIP, the palate page is passed as it stands, the finish
+/// page takes the one sensation a record needs (여운의 길이 3), and the
+/// review's 저장 sends the record with that answer liked.
 Future<void> completeSensoryQuestionsWithOneAnswer(WidgetTester tester) async {
   await tapSensoryOption(tester, 'nose:unsure');
   expect(find.byKey(const ValueKey('sensory-step:palate')), findsOneWidget);
-  // The finish's gauges stand under the palate's, on the same page.
+  await tapSensoryOption(tester, 'sensory-next');
+  expect(find.byKey(const ValueKey('sensory-step:finish')), findsOneWidget);
   await tapSensoryOption(tester, 'gauge:finish_length:3');
   await tapSensoryOption(tester, 'sensory-next');
   expect(find.byKey(const ValueKey('sensory-step:review')), findsOneWidget);
@@ -228,6 +230,7 @@ Future<void> pumpAppAtDebugScreen(
   TastingNoteGateway? tastingNoteGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
+  TasteFitGateway? tasteFitGateway,
 ]) async {
   _configureViewport(tester, viewport);
 
@@ -252,6 +255,7 @@ Future<void> pumpAppAtDebugScreen(
       tastingNoteGateway: tastingNoteGateway,
       accountDeletionGateway: accountDeletionGateway,
       preferenceHistoryGateway: preferenceHistoryGateway,
+      tasteFitGateway: tasteFitGateway,
       sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
     ),
   );
@@ -269,6 +273,7 @@ Future<void> pumpAppAtRoute(
   TastingNoteGateway? tastingNoteGateway,
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
+  TasteFitGateway? tasteFitGateway,
 ]) {
   return pumpAppAtDebugScreen(
     tester,
@@ -281,6 +286,7 @@ Future<void> pumpAppAtRoute(
     tastingNoteGateway,
     accountDeletionGateway,
     preferenceHistoryGateway,
+    tasteFitGateway,
   );
 }
 

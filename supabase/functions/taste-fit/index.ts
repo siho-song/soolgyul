@@ -23,6 +23,7 @@ import {
 import {
   DRINK_KINDS,
   type FitRowsCatalog,
+  lineupWithFit,
   savedWithFit,
   searchWithFit,
   suggestedWithFit,
@@ -30,6 +31,7 @@ import {
 } from "../_shared/taste_fit/rows.ts";
 import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
 import type {
+  GetHomeLineupWithFitRequest,
   JudgeTasteFitRequest,
   SearchDrinksWithFitRequest,
 } from "../_shared/contract/api.g.ts";
@@ -68,7 +70,9 @@ function offsetOf(value: unknown): number {
     : 0;
 }
 
-function searchFrom(body: unknown): { query: string; offset: number } {
+function searchFrom(
+  body: unknown,
+): { query: string; offset: number; kind: string | null } {
   const fields = (body && typeof body === "object" ? body : {}) as Partial<
     Record<keyof SearchDrinksWithFitRequest, unknown>
   >;
@@ -78,18 +82,55 @@ function searchFrom(body: unknown): { query: string; offset: number } {
   ) {
     throw new SoolgyulHttpError(400, "query_invalid");
   }
-  return { query: fields.query, offset: offsetOf(fields.offset) };
+  return {
+    query: fields.query,
+    offset: offsetOf(fields.offset),
+    kind: kindOf(fields.kind),
+  };
 }
 
-function kindOf(value: string | null): string | null {
-  if (value === null || value === "") return null;
-  if (!DRINK_KINDS.includes(value)) {
+/** The 주종 asked for, null for all; another value is refused. */
+function kindOf(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string" || !DRINK_KINDS.includes(value)) {
     throw new SoolgyulHttpError(400, "kind_invalid");
   }
   return value;
 }
 
-/** The route after the function's name: "", "/search", "/suggested" or "/saved". */
+/**
+ * The 주종 of a 자주 찾는 술 request, null for all. The list was asked for
+ * without reading the body before the 주종 chips, so a body that cannot be
+ * read is not refused; a 주종 that is not one is.
+ */
+async function suggestedKindFrom(request: Request): Promise<string | null> {
+  let body: unknown;
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return null;
+  }
+  return body && typeof body === "object"
+    ? kindOf((body as Record<string, unknown>).kind)
+    : null;
+}
+
+/** The contract's limit on a lineup's key. */
+const MAX_LINEUP_KEY_LENGTH = 40;
+
+function lineupKeyFrom(body: unknown): string {
+  const key = body && typeof body === "object"
+    ? (body as Partial<Record<keyof GetHomeLineupWithFitRequest, unknown>>).key
+    : undefined;
+  if (
+    typeof key !== "string" || key === "" || key.length > MAX_LINEUP_KEY_LENGTH
+  ) {
+    throw new SoolgyulHttpError(400, "lineup_key_invalid");
+  }
+  return key;
+}
+
+/** The route after the function's name: "", "/search", "/suggested", "/lineup" or "/saved". */
 function routeOf(request: Request): string {
   const path = new URL(request.url).pathname;
   const at = path.indexOf("/taste-fit");
@@ -120,7 +161,9 @@ export async function handleTasteFitRequest(
         return jsonResponse(request, 200, await judge(drinkIds));
       }
       case "/search": {
-        const { query, offset } = searchFrom(await readJsonBody(request));
+        const { query, offset, kind } = searchFrom(
+          await readJsonBody(request),
+        );
         return jsonResponse(
           request,
           200,
@@ -129,10 +172,12 @@ export async function handleTasteFitRequest(
             judge,
             query,
             offset,
+            kind,
           ),
         );
       }
-      case "/suggested":
+      case "/suggested": {
+        const kind = await suggestedKindFrom(request);
         return jsonResponse(
           request,
           200,
@@ -140,8 +185,18 @@ export async function handleTasteFitRequest(
             catalog ?? catalogFromEnv(),
             judge,
             auth.user_id,
+            kind,
           ),
         );
+      }
+      case "/lineup": {
+        const key = lineupKeyFrom(await readJsonBody(request));
+        return jsonResponse(
+          request,
+          200,
+          await lineupWithFit(catalog ?? catalogFromEnv(), judge, key),
+        );
+      }
       case "/saved": {
         const params = new URL(request.url).searchParams;
         return jsonResponse(

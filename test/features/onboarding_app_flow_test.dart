@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/format/dates.dart';
-import 'package:soolgyul/src/features/home/presentation/scan_showcase.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/onboarding_entry_screens.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
@@ -234,7 +233,10 @@ void main() {
     homeGateway.emit(SocialAuthSessionEvent.signedIn);
     await tester.pumpAndSettle();
 
-    expect(find.byType(ScanShowcase), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('home-find-copy')),
+      findsOneWidget,
+    );
     expect(find.text('술결에서 어떻게 불러드릴까요?'), findsNothing);
   });
 
@@ -309,7 +311,8 @@ void main() {
     // A whisky is asked its peat, not its acidity.
     expect(find.byKey(const ValueKey('gauge:acidity:1')), findsNothing);
     await tapSensoryOption(tester, 'gauge:peat:5');
-    // The finish's gauges stand under the palate's.
+    await tapSensoryOption(tester, 'sensory-next');
+    // The finish has a page of its own.
     expect(find.text('여운(Finish)'), findsOneWidget);
     await tapSensoryOption(tester, 'sensory-next');
     await tapSensoryOption(tester, 'review:level:peat');

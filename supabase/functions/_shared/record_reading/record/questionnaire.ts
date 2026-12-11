@@ -38,7 +38,7 @@ export const SENSORY_QUESTIONNAIRE_VERSION = "sensory-questionnaire-v2";
  * of this one.
  */
 const SENSORY_REGISTRY_SHA256 =
-  "14b42a3431cf6e6cce5fd5a663ece1811bf379efed3ba732ecb892a56ebc4b1b";
+  "70796a74e4848d5754f7c8737a6d23527cde0f68937cfbdebbdae3a2602d2e1d";
 
 /** The gauges of each step, in the order of the axes: every axis some kind asks there. */
 const levelAxes = (step: "palate" | "finish"): readonly GaugeAxis[] =>
@@ -253,6 +253,24 @@ export function validateSensoryAnswers(
   }
   if (revisits !== 1) reject("revisit_required");
   if (sensations === 0) reject("sensation_required");
+}
+
+/** The most aromas one stage beside the nose may hold. */
+export const STAGE_AROMAS_MAX = 40;
+
+/**
+ * Checks the aromas a member picked for the palate or the finish: each an
+ * aroma the nose question offers, once, and no more than [STAGE_AROMAS_MAX].
+ * They are no answers: nothing of the card or the fit reads them.
+ */
+export function validateStageAromas(aromas: readonly string[]): void {
+  if (aromas.length > STAGE_AROMAS_MAX) reject("stage_aromas_too_many");
+  if (new Set(aromas).size !== aromas.length) reject("option_duplicate");
+  for (const aroma of aromas) {
+    if (!registry.has(`aroma:${AROMA_STAGE}:${aroma}:liked`)) {
+      reject("stage_aroma_unknown");
+    }
+  }
 }
 
 /* ------------------------------------------------------- the gauge sheet */

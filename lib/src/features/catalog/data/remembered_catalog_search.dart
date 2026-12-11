@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../../core/catalog/drink_type.dart';
 import 'catalog_drink.dart';
 import 'catalog_search_gateway.dart';
 
@@ -28,14 +29,18 @@ class RememberedCatalogSearch implements CatalogSearchGateway {
       <String, ({DateTime at, CatalogMatches drinks})>{};
 
   @override
-  Future<CatalogMatches> search(String query, {int offset = 0}) async {
-    final key = '${query.trim()}\n$offset';
+  Future<CatalogMatches> search(
+    String query, {
+    int offset = 0,
+    DrinkType? kind,
+  }) async {
+    final key = '${query.trim()}\n$offset\n${kind?.key}';
     final kept = _answers.remove(key);
     if (kept != null && _now().difference(kept.at) < keptFor) {
       _answers[key] = kept;
       return kept.drinks;
     }
-    final drinks = await _inner.search(query, offset: offset);
+    final drinks = await _inner.search(query, offset: offset, kind: kind);
     _answers[key] = (at: _now(), drinks: drinks);
     if (_answers.length > capacity) _answers.remove(_answers.keys.first);
     return drinks;
@@ -57,6 +62,8 @@ class RememberedCatalogSearch implements CatalogSearchGateway {
 
   /// Passed through: [SuggestedDrinks] keeps them.
   @override
-  Future<List<CatalogDrink>> suggestedDrinks({bool forEveryone = false}) =>
-      _inner.suggestedDrinks(forEveryone: forEveryone);
+  Future<List<CatalogDrink>> suggestedDrinks({
+    bool forEveryone = false,
+    DrinkType? kind,
+  }) => _inner.suggestedDrinks(forEveryone: forEveryone, kind: kind);
 }

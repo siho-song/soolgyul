@@ -133,14 +133,40 @@ class SensoryMeaningRegistry {
     };
   }
 
+  /// The aromas picked on the palate and in the finish as the phone keeps
+  /// them beside the answers: `aroma:palate:<key>`, `aroma:finish:<key>`.
+  /// They are never sent as answers; [restoreAnswers] reads them back.
+  List<String> keptStageAromas(SensoryQuestionFlow flow) => [
+    for (final stage in _keptStages)
+      for (final key in flow.aromasAt(stage)) 'aroma:${stage.name}:$key',
+  ];
+
+  static const _keptStages = [AromaStage.palate, AromaStage.finish];
+
+  /// A kept aroma of the palate or the finish, or null for any other id.
+  static (AromaStage, String)? _keptStageAroma(String id) {
+    final parts = id.split(':');
+    if (parts.length != 3 || parts[0] != 'aroma') return null;
+    final stage = AromaStage.values.asNameMap()[parts[1]];
+    return stage == null || stage == AromaStage.nose ? null : (stage, parts[2]);
+  }
+
   /// The inverse of [readAnswers]: marks in [flow] the answers stored under
   /// [ids], as the server gives them (an aroma stored under a word since
-  /// folded into another comes as that one). An aroma the flow does not
+  /// folded into another comes as that one), and the palate's and the
+  /// finish's aromas kept beside them ([keptStageAromas]). An aroma the flow does not
   /// offer, or a gauge the flow's kind of drink is not asked, is left out.
   void restoreAnswers(SensoryQuestionFlow flow, Iterable<String> ids) {
     final stored = ids.toList();
     if (stored.contains(_noseSkipped)) flow.skipNose();
     for (final id in stored) {
+      if (_keptStageAroma(id) case (final stage, final key)) {
+        if (flow.aromaKeys.contains(key) &&
+            !flow.aromasAt(stage).contains(key)) {
+          flow.toggleAromaAt(stage, key);
+        }
+        continue;
+      }
       if (id.startsWith('revisit:')) {
         final intent = RevisitIntent.values.asNameMap()[id.substring(8)];
         if (intent != null) flow.setRevisit(intent);
