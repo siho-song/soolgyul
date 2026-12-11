@@ -122,6 +122,9 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
                     },
                     photoVector: bottle.photoVector,
                   ),
+            // This app lets the member tell the bottle of a name several
+            // go by.
+            chooseBottles: true,
           )
           .timeout(_photoWait),
     );
@@ -139,12 +142,14 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
   Future<FitListView> addDrink(
     String judgmentId,
     FitJudgmentSource source,
-    String drinkId,
-  ) => _list(
+    String drinkId, {
+    String? name,
+  }) => _list(
     _api.addDrinkToFitList(
       judgmentId: judgmentId,
       source: source,
       drinkId: drinkId,
+      name: name,
     ),
   );
 

@@ -61,11 +61,23 @@ Finder _row(CatalogDrink drink) =>
 Finder _faceIn(CatalogDrink drink) =>
     find.descendant(of: _row(drink), matching: find.byType(TasteFitRowBadge));
 
+const _macallanDouble = CatalogDrink(
+  id: 'macallan-12-double',
+  displayName: '맥캘란 12년 더블 캐스크',
+  category: DrinkCategory.whisky,
+  styleLabel: '싱글 몰트 위스키',
+  abvPercent: 40,
+);
+
+Finder _name(String name) => find.byKey(ValueKey<String>('label-name:$name'));
+
 Future<void> _pump(
   WidgetTester tester, {
   List<FitListRowView> rows = const <FitListRowView>[],
   List<FitListRowView> guessRows = const <FitListRowView>[],
   List<FitListRowView> unjudgedRows = const <FitListRowView>[],
+  List<FitListNameView> names = const <FitListNameView>[],
+  void Function(FitListNameView name, FitListRowView bottle)? onChoose,
   int checking = 0,
   ValueChanged<FitListRowView>? onSelect,
 }) => pumpTestScreen(
@@ -74,6 +86,8 @@ Future<void> _pump(
     rows: rows,
     guessRows: guessRows,
     unjudgedRows: unjudgedRows,
+    names: names,
+    onChoose: onChoose,
     tabbed: true,
     leftOut: false,
     checking: checking,
@@ -220,6 +234,203 @@ void main() {
       expect(find.text('확인 0'), findsNothing);
       expect(find.text(labelResultsCheckingTitle), findsOneWidget);
       expect(find.text(labelResultsCheckingWait), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a name several bottles go by stands among the judged with the one face '
+    'its bottles wear, at the place the server gave, and counts in its tab',
+    (tester) async {
+      await _pump(
+        tester,
+        rows: <FitListRowView>[
+          _judged(_laphroaig, TasteFitBadge.star),
+          _judged(_cabernet, TasteFitBadge.caution),
+        ],
+        names: <FitListNameView>[
+          FitListNameView(
+            name: '맥켈란 12y',
+            bottles: <FitListRowView>[
+              _judged(_macallan, TasteFitBadge.neutral),
+              _judged(_macallanDouble, TasteFitBadge.neutral),
+            ],
+            group: FitListGroup.judged,
+            above: 1,
+          ),
+        ],
+      );
+
+      expect(find.text('확인 3'), findsOneWidget);
+      expect(find.text('미확인 0'), findsOneWidget);
+      // Among drinks no line asks for a choice.
+      expect(find.text(labelResultsOneOfNote), findsNothing);
+      expect(find.text(labelResultsOneOfCount(2)), findsOneWidget);
+      final tops = <double>[
+        tester.getTopLeft(_row(_laphroaig)).dy,
+        tester.getTopLeft(_name('맥켈란 12y')).dy,
+        tester.getTopLeft(_row(_cabernet)).dy,
+      ];
+      expect(tops, orderedEquals(<double>[...tops]..sort()));
+      expect(
+        tester
+            .widget<TasteFitRowBadge>(
+              find.descendant(
+                of: _name('맥켈란 12y'),
+                matching: find.byType(TasteFitRowBadge),
+              ),
+            )
+            .badge,
+        TasteFitBadge.neutral,
+      );
+      // Placed second of three.
+      expect(
+        find.descendant(of: _name('맥켈란 12y'), matching: find.text('2')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'a name whose bottles fit differently stands first under 미확인, to be '
+    'told the bottle of: its sheet lists the bottles with their faces, and '
+    'the one pressed is handed over',
+    (tester) async {
+      final chosen = <(String, String)>[];
+      final name = FitListNameView(
+        name: '맥켈란 12y',
+        bottles: <FitListRowView>[
+          _judged(_macallan, TasteFitBadge.star),
+          _judged(_macallanDouble, TasteFitBadge.caution),
+        ],
+        group: FitListGroup.unjudged,
+        above: 0,
+      );
+      await _pump(
+        tester,
+        rows: <FitListRowView>[_judged(_laphroaig, TasteFitBadge.star)],
+        unjudgedRows: <FitListRowView>[_unjudged(_sake)],
+        names: <FitListNameView>[name],
+        onChoose: (name, bottle) => chosen.add((name.name, bottle.drink.id)),
+      );
+
+      expect(find.text('확인 1'), findsOneWidget);
+      expect(find.text('미확인 2'), findsOneWidget);
+      await _open(tester, '미확인 2');
+      expect(find.text(labelResultsOneOfNote), findsOneWidget);
+      expect(find.text(labelResultsNoGroundNote), findsOneWidget);
+      expect(
+        tester.getTopLeft(_name('맥켈란 12y')).dy,
+        lessThan(tester.getTopLeft(_row(_sake)).dy),
+      );
+      // No face before the bottle is told.
+      expect(
+        find.descendant(
+          of: _name('맥켈란 12y'),
+          matching: find.byType(TasteFitRowBadge),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(_name('맥켈란 12y'));
+      await tester.pumpAndSettle();
+      expect(find.text(labelResultsOneOfSheetNote), findsOneWidget);
+      expect(find.text(_macallan.displayName), findsOneWidget);
+      expect(find.text(_macallanDouble.displayName), findsOneWidget);
+      await tester.tap(find.text(_macallanDouble.displayName));
+      await tester.pumpAndSettle();
+      expect(find.text(labelResultsOneOfSheetNote), findsNothing);
+      expect(chosen, <(String, String)>[('맥켈란 12y', _macallanDouble.id)]);
+    },
+  );
+
+  testWidgets(
+    'a drink picked for a name several bottles go by is listed as any '
+    'other and says so before its face; that opens the bottles with the '
+    'pick marked, and the one pressed is handed over',
+    (tester) async {
+      final chosen = <(String, String)>[];
+      final selected = <String>[];
+      final name = FitListNameView(
+        name: '맥켈란 12y',
+        bottles: <FitListRowView>[
+          _judged(_macallan, TasteFitBadge.star),
+          _judged(_macallanDouble, TasteFitBadge.caution),
+        ],
+        group: FitListGroup.judged,
+        above: 1,
+        picked: _macallan.id,
+      );
+      await _pump(
+        tester,
+        rows: <FitListRowView>[
+          _judged(_laphroaig, TasteFitBadge.star),
+          _judged(_macallan, TasteFitBadge.star),
+        ],
+        names: <FitListNameView>[name],
+        onChoose: (name, bottle) => chosen.add((name.name, bottle.drink.id)),
+        onSelect: (row) => selected.add(row.drink.id),
+      );
+
+      // The name is no row of its own and counts for nothing.
+      expect(find.text('확인 2'), findsOneWidget);
+      expect(find.text('미확인 0'), findsOneWidget);
+      expect(_name('맥켈란 12y'), findsNothing);
+      expect(find.text(labelResultsOneOfNote), findsNothing);
+      final mark = find.descendant(
+        of: _row(_macallan),
+        matching: find.text(labelResultsOneOfCount(2)),
+      );
+      expect(mark, findsOneWidget);
+      expect(_faceIn(_macallan), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _row(_laphroaig),
+          matching: find.text(labelResultsOneOfCount(2)),
+        ),
+        findsNothing,
+      );
+
+      // The row itself still opens the drink.
+      await tester.tap(find.text(_macallan.displayName));
+      await tester.pumpAndSettle();
+      expect(selected, <String>[_macallan.id]);
+      expect(find.text(labelResultsOneOfPickedSheetNote), findsNothing);
+
+      await tester.tap(mark);
+      await tester.pumpAndSettle();
+      expect(find.text(labelResultsOneOfPickedSheetNote), findsOneWidget);
+      expect(find.text('맥켈란 12y'), findsOneWidget);
+      await tester.tap(find.text(_macallanDouble.displayName));
+      await tester.pumpAndSettle();
+      expect(find.text(labelResultsOneOfPickedSheetNote), findsNothing);
+      expect(chosen, <(String, String)>[('맥켈란 12y', _macallanDouble.id)]);
+      expect(selected, <String>[_macallan.id]);
+    },
+  );
+
+  testWidgets(
+    'a list of names alone opens on 미확인 with only the line that asks for '
+    'a choice',
+    (tester) async {
+      await _pump(
+        tester,
+        names: <FitListNameView>[
+          FitListNameView(
+            name: '맥켈란 12y',
+            bottles: <FitListRowView>[
+              _judged(_macallan, TasteFitBadge.star),
+              _unjudged(_macallanDouble),
+            ],
+            group: FitListGroup.unjudged,
+            above: 0,
+          ),
+        ],
+      );
+      expect(find.text('미확인 1'), findsOneWidget);
+      expect(_name('맥켈란 12y'), findsOneWidget);
+      expect(find.text(labelResultsOneOfNote), findsOneWidget);
+      expect(find.text(labelResultsNoGroundNote), findsNothing);
+      expect(find.text(labelResultsNoneTitle), findsNothing);
     },
   );
 }

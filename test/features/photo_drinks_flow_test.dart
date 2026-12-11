@@ -14,7 +14,7 @@ import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart'
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_results_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_scan_flow.dart'
-    show labelCameraLeaveTitle;
+    show labelCameraLeaveTitle, labelSearchAddedNotice, labelSearchListedNotice;
 import 'package:soolgyul/src/features/taste_fit/presentation/photo_drinks_flow.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_reading_screen.dart';
@@ -695,4 +695,165 @@ void main() {
       throwsA(isA<PlatformException>()),
     );
   });
+
+  testWidgets('a menu name several bottles go by waits under 미확인; the '
+      'bottle chosen on its sheet joins the list and the name leaves', (
+    tester,
+  ) async {
+    const sherry = CatalogDrink(
+      id: 'macallan-12-sherry',
+      displayName: '맥캘란 12년 셰리 오크',
+      category: DrinkCategory.whisky,
+      styleLabel: '싱글 몰트 위스키',
+      abvPercent: 40,
+    );
+    const doubleCask = CatalogDrink(
+      id: 'macallan-12-double',
+      displayName: '맥캘란 12년 더블 캐스크',
+      category: DrinkCategory.whisky,
+      styleLabel: '싱글 몰트 위스키',
+      abvPercent: 40,
+    );
+    final catalog = _Catalog();
+    final kept = FakeFitJudgments(
+      photos: catalog.name,
+      drinks: const <CatalogDrink>[sherry, doubleCask],
+      untold: const <String, List<CatalogDrink>>{
+        '맥켈란 12y': <CatalogDrink>[sherry, doubleCask],
+      },
+      fit: FakeTasteFit(
+        _fit(<String, TasteFitBadge>{
+          _dassai.id: TasteFitBadge.neutral,
+          _kubota.id: TasteFitBadge.star,
+          sherry.id: TasteFitBadge.star,
+          doubleCask.id: TasteFitBadge.caution,
+        }),
+      ),
+    );
+    await _open(
+      tester,
+      photos: <String>['cart'],
+      list: PhotoList.menu,
+      catalog: catalog,
+      judgments: FitJudgmentLog(kept),
+    );
+    expect(find.text('확인 2'), findsOneWidget);
+    expect(find.text('미확인 1'), findsOneWidget);
+
+    await tester.tap(find.text('미확인 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('맥켈란 12y'), findsOneWidget);
+    expect(find.text(labelResultsOneOfCount(2)), findsOneWidget);
+
+    await tester.tap(find.text('맥켈란 12y'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sherry.displayName));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(labelSearchAddedNotice(sherry.displayName)),
+      findsOneWidget,
+    );
+    expect(find.text('확인 3'), findsOneWidget);
+    expect(find.text('미확인 0'), findsOneWidget);
+    expect(find.text('맥켈란 12y'), findsNothing);
+    expect(kept.drinkIdsOf(kept.stored.single.id), <String>[
+      _dassai.id,
+      _kubota.id,
+      sherry.id,
+    ]);
+  });
+
+  for (final tellsPick in <bool>[false, true]) {
+    testWidgets(
+      'a bottle picked for a menu name stays listed with the name '
+      'on it; told ${tellsPick ? 'itself only the name leaves' : 'another bottle it leaves for that one'}',
+      (tester) async {
+        const sherry = CatalogDrink(
+          id: 'macallan-12-sherry',
+          displayName: '맥캘란 12년 셰리 오크',
+          category: DrinkCategory.whisky,
+          styleLabel: '싱글 몰트 위스키',
+          abvPercent: 40,
+        );
+        const doubleCask = CatalogDrink(
+          id: 'macallan-12-double',
+          displayName: '맥캘란 12년 더블 캐스크',
+          category: DrinkCategory.whisky,
+          styleLabel: '싱글 몰트 위스키',
+          abvPercent: 40,
+        );
+        Future<FakeFitJudgments> opened() async {
+          final catalog = _Catalog();
+          final kept = FakeFitJudgments(
+            photos: catalog.name,
+            drinks: const <CatalogDrink>[sherry, doubleCask],
+            untold: const <String, List<CatalogDrink>>{
+              '맥켈란 12y': <CatalogDrink>[doubleCask, sherry],
+            },
+            picks: const <String, String>{'맥켈란 12y': 'macallan-12-double'},
+            fit: FakeTasteFit(
+              _fit(<String, TasteFitBadge>{
+                _dassai.id: TasteFitBadge.neutral,
+                _kubota.id: TasteFitBadge.star,
+                sherry.id: TasteFitBadge.star,
+                doubleCask.id: TasteFitBadge.caution,
+              }),
+            ),
+          );
+          await _open(
+            tester,
+            photos: <String>['cart'],
+            list: PhotoList.menu,
+            catalog: catalog,
+            judgments: FitJudgmentLog(kept),
+          );
+          // The pick is one of the judged; the name is on its row alone.
+          expect(find.text('확인 3'), findsOneWidget);
+          expect(find.text('미확인 0'), findsOneWidget);
+          expect(find.text(doubleCask.displayName), findsOneWidget);
+          expect(find.text('맥켈란 12y'), findsNothing);
+          await tester.tap(find.text(labelResultsOneOfCount(2)));
+          await tester.pumpAndSettle();
+          expect(find.text(labelResultsOneOfPickedSheetNote), findsOneWidget);
+          return kept;
+        }
+
+        if (!tellsPick) {
+          final other = await opened();
+          await tester.tap(find.text(sherry.displayName));
+          await tester.pumpAndSettle();
+          expect(
+            find.text(labelSearchAddedNotice(sherry.displayName)),
+            findsOneWidget,
+          );
+          expect(find.text('확인 3'), findsOneWidget);
+          expect(find.text(labelResultsOneOfCount(2)), findsNothing);
+          expect(other.told, <(String, String)>[(sherry.id, '맥켈란 12y')]);
+          expect(other.drinkIdsOf(other.stored.single.id), <String>[
+            _dassai.id,
+            _kubota.id,
+            sherry.id,
+          ]);
+
+          return;
+        }
+        final same = await opened();
+        await tester.tap(find.text(doubleCask.displayName).last);
+        await tester.pumpAndSettle();
+        expect(find.text(labelSearchListedNotice), findsNothing);
+        expect(
+          find.text(labelSearchAddedNotice(doubleCask.displayName)),
+          findsNothing,
+        );
+        expect(find.text('확인 3'), findsOneWidget);
+        expect(find.text(labelResultsOneOfCount(2)), findsNothing);
+        expect(same.told, <(String, String)>[(doubleCask.id, '맥켈란 12y')]);
+        expect(same.drinkIdsOf(same.stored.single.id), <String>[
+          _dassai.id,
+          _kubota.id,
+          doubleCask.id,
+        ]);
+      },
+    );
+  }
 }
