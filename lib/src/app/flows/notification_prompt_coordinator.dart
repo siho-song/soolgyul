@@ -36,33 +36,37 @@ class NotificationPromptCoordinator {
   static const _longestWait = Duration(seconds: 3);
 
   /// Shows the question on the page the member has just arrived at, when
-  /// the member may be asked now.
-  Future<void> offer() async {
+  /// the member may be asked now; true when it was shown.
+  Future<bool> offer() async {
     final access = _gateways.notifications;
     final memory = _gateways.notificationPromptMemory;
-    if (_busy || access == null || memory == null || _gateways.isWeb) return;
+    if (_busy || access == null || memory == null || _gateways.isWeb) {
+      return false;
+    }
     _busy = true;
+    var shown = false;
     try {
       final record = await memory.read();
-      if (record == null) return;
+      if (record == null) return false;
       final allowed = mayAskForNotifications(
         status: await access.load(),
         record: record,
         now: now(),
       );
-      if (!allowed) return;
+      if (!allowed) return false;
       final route = _host.router.currentRoute;
       // One frame for the navigator to take the new pages in, then the wait
       // for the page that was left.
       await WidgetsBinding.instance.endOfFrame;
       await pagesSettled().timeout(_longestWait);
-      if (!_host.mounted || _host.router.currentRoute != route) return;
+      if (!_host.mounted || _host.router.currentRoute != route) return false;
       final context = _host.router.navigatorKey.currentContext;
-      if (context == null || !context.mounted) return;
+      if (context == null || !context.mounted) return false;
+      shown = true;
       final accepted = await showNotificationPromptSheet(context);
       if (accepted != true) {
         await memory.rememberAsked(now());
-        return;
+        return true;
       }
       final NotificationStatus status;
       try {
@@ -74,13 +78,14 @@ class NotificationPromptCoordinator {
             failureLine(error, '알림을 켜지 못했어요. 잠시 후 내 정보의 설정에서 다시 켜 주세요.'),
           );
         }
-        return;
+        return true;
       }
       if (status != NotificationStatus.on) {
         await memory.rememberAsked(now());
-        return;
+        return true;
       }
       await _agreeToMarketing();
+      return true;
     } on TimeoutException {
       // The page never came to rest: the next moment asks instead.
     } catch (error, stack) {
@@ -88,6 +93,7 @@ class NotificationPromptCoordinator {
     } finally {
       _busy = false;
     }
+    return shown;
   }
 
   /// The question says that turning notifications on agrees to marketing

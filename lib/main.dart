@@ -42,6 +42,7 @@ import 'src/features/onboarding/data/sensory_questionnaire_data.dart';
 import 'src/features/notifications/data/notification_access.dart';
 import 'src/features/notifications/data/phone_notification_access.dart';
 import 'src/features/notifications/data/notification_prompt_memory.dart';
+import 'src/features/store_review/data/store_review.dart';
 import 'src/features/profile/data/marketing_consent_gateway.dart';
 import 'src/features/profile/data/contract_account_completion_gateway.dart';
 import 'src/features/profile/data/account_deletion_gateway.dart';
@@ -233,6 +234,7 @@ Widget _app(
     notificationPromptMemory: DeviceNotificationPromptMemory(
       accountId: () => supabaseClient.auth.currentUser?.id,
     ),
+    storeReview: const DeviceStoreReview(),
     profilePreferencesGateway: ContractProfilePreferencesGateway(
       api,
       saved: savedViews,
