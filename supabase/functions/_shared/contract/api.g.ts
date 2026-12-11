@@ -575,6 +575,24 @@ export type FitList = {
   left_out: boolean;
 };
 
+export type HomeLineup = {
+  key: string;
+  kind: string;
+  note: string;
+  count: number;
+  photos: string[];
+};
+
+export type LineupFitList = {
+  key: string;
+  kind: string;
+  note: string;
+  has_cards: boolean;
+  no_cards_note: string | null;
+  rows: FitListRow[];
+  guess_rows: FitListRow[];
+};
+
 export type DiscoveryEvent =
   | "search_pick"
   | "search_empty"
@@ -901,6 +919,9 @@ export type SearchCatalogRequest = {
 };
 export type SearchCatalogResponse = CatalogSearchAnswer;
 
+export type GetHomeLineupsRequest = Record<string, never>;
+export type GetHomeLineupsResponse = HomeLineup[];
+
 export type GetSuggestedDrinksRequest = {
   p_for_everyone?: boolean;
   p_kind?: string;
@@ -923,6 +944,11 @@ export type GetSuggestedDrinksWithFitRequest = {
   kind?: string;
 };
 export type GetSuggestedDrinksWithFitResponse = FitRows;
+
+export type GetHomeLineupWithFitRequest = {
+  key: string;
+};
+export type GetHomeLineupWithFitResponse = LineupFitList;
 
 export type GetMySavedDrinksWithFitRequest = Record<string, never>;
 export type GetMySavedDrinksWithFitQuery = {

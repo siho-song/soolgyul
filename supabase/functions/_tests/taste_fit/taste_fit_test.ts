@@ -390,6 +390,41 @@ Deno.test("a guess that can name no reason is no guess: the bottle stays unjudge
   );
 });
 
+Deno.test("a list that gives every bottle a face guesses where no reason can be worded, in the guess's stand-in line", () => {
+  const preferences = preferencesFromRecords([BALVENIE_LIKED]);
+  for (const bottle of [DRY_RED, SOFT_RED, SWEET_WHITE]) {
+    const verdict = badgeForBottle(fit(bottle), preferences, { always: true });
+    assertEquals(verdict.unjudged, undefined, bottle.name);
+    assertEquals(verdict.guess?.from, ["위스키"], bottle.name);
+    assertEquals(verdict.reasons, [], bottle.name);
+    const copy = composeCopy(verdict, "민지");
+    assertEquals(
+      [copy.headline, copy.sentence],
+      verdict.guess?.side === "different"
+        ? [
+          "낯설 것 같아요",
+          "평소 좋아하시는 스타일과는 다른 특징을 갖고 있어요.",
+        ]
+        : ["무난할 것 같아요", "취향에서 크게 벗어나는 특징은 없어요."],
+      bottle.name,
+    );
+  }
+  // A guess that names its reasons is the same with or without it.
+  const takju = preferencesFromRecords([
+    recordOf(TAKJU, ["level:sweetness:4:liked", "level:body:5:liked"]),
+  ]);
+  assertEquals(
+    badgeForBottle(fit(DRY_RED), takju, { always: true }),
+    badgeForBottle(fit(DRY_RED), takju),
+  );
+  // A reader with no record is not guessed at.
+  assertEquals(
+    badgeForBottle(fit(DRY_RED), preferencesFromRecords([]), { always: true })
+      .unjudged,
+    "no_record",
+  );
+});
+
 Deno.test("only what the reader answered is carried to another kind, and sweetness never to or from a whisky", () => {
   const guessOf = (record: RecordForFit, bottle: Bottle) =>
     badgeForBottle(fit(bottle), preferencesFromRecords([record]));
@@ -1396,7 +1431,70 @@ class FakeRowsCatalog implements FitRowsCatalog {
     this.asked.push(["saved", userId, offset, kind]);
     return Promise.resolve({ total: 7, drinks: this.ids.map(drinkNamed) });
   }
+  lineup(key: string) {
+    this.asked.push(["lineup", key]);
+    return Promise.resolve(
+      key === "mart_whisky"
+        ? {
+          key,
+          kind: "whisky",
+          note: "마트 5~10만 원대",
+          drinks: this.ids.map(drinkNamed),
+        }
+        : null,
+    );
+  }
 }
+
+Deno.test("a lineup comes with every bottle judged or guessed: the judged best fit first, a bottle of another kind as a guess", async () => {
+  const products = await readProducts();
+  const whisky = products.find((p) => p.name_ko === "발베니 더블우드 12년")!;
+  const wine = products.find((p) => p.name_ko === "몬테스 알파 시라")!;
+  const repository = new FakeRepository([BALVENIE_LIKED], [
+    { ...whisky, id: ID_A },
+    { ...wine, id: ID_B },
+  ]);
+  const catalog = new FakeRowsCatalog([ID_B, ID_A]);
+  const call = (body: unknown) =>
+    handleTasteFitRequest(
+      new Request("https://edge.test/functions/v1/taste-fit/lineup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      repository,
+      () => Promise.resolve({ user_id: "user" }),
+      catalog,
+    );
+
+  const answered = await call({ key: "mart_whisky" });
+  assertEquals(answered.status, 200);
+  const list = await answered.json();
+  assertEquals([list.key, list.kind, list.note, list.has_cards], [
+    "mart_whisky",
+    "whisky",
+    "마트 5~10만 원대",
+    true,
+  ]);
+  assertEquals(list.rows.map((row: FitListRow) => row.drink.id), [ID_A]);
+  // A wine against a whisky record alone is a guess, never left unjudged.
+  assertEquals(list.guess_rows.map((row: FitListRow) => row.drink.id), [ID_B]);
+  assertEquals(list.guess_rows[0].verdict.guessed, true);
+  assertEquals("unjudged_rows" in list, false);
+
+  const unknown = await call({ key: "no_such_list" });
+  assertEquals([unknown.status, (await unknown.json()).error_code], [
+    404,
+    "lineup_not_found",
+  ]);
+  for (const body of [{}, { key: "" }, { key: 3 }, { key: "x".repeat(41) }]) {
+    const refused = await call(body);
+    assertEquals([refused.status, (await refused.json()).error_code], [
+      400,
+      "lineup_key_invalid",
+    ]);
+  }
+});
 
 Deno.test("the search, the suggestions and the saved list come with each drink's verdict, in the list's own order", async () => {
   const [balvenie] = await readProducts();
