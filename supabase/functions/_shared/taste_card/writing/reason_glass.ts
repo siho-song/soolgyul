@@ -3,7 +3,7 @@ import { aromaEffect } from "../../record_reading/facts/aroma_effects.ts";
 import type { PerceptionRow } from "../evidence/perception.ts";
 import { type GaugeAxis, gaugeOf } from "../../record_reading/facts/facts.ts";
 import { andJoin } from "../../korean.ts";
-import { short } from "./words.ts";
+import { scentPhrase, short } from "./words.ts";
 import { AXIS, nameOf } from "./reason_words.ts";
 
 /** What a row of the table of senses names by a making key, as a thing. */
@@ -31,7 +31,9 @@ export function thing(said: string): Thing | null {
     AXIS[axis].noun,
   ];
   const ofAroma = (key: string): Thing | null =>
-    short(key) === key ? null : [`${short(key)} 향`, `${short(key)} 향`];
+    short(key) === key
+      ? null
+      : [scentPhrase(short(key)), scentPhrase(short(key))];
   if (p[0] === "answer") return ofAxis(p[1] as GaugeAxis, Number(p[2]));
   if (p[0] === "abv") {
     // 13.5% 도수가 read as a number to a reader who knows 13.5% as an ordinary
