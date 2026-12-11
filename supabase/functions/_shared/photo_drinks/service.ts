@@ -1,9 +1,10 @@
 // Which catalog drinks a photo of a list of them names (a menu, a shopping
 // app's cart): the model lists the drinks from the lines the phone read,
 // each is looked up by name, and the model picks among the candidates. A
-// drink the name search alone names exactly and as the only answer is taken
-// without asking: on the test menus and carts that search was right 133 of
-// 142 times, more often than the model on the same drinks.
+// drink one candidate alone goes by the printed name of is taken without
+// asking; so is, on a cart, a drink the name search alone names exactly and
+// as the only answer: on the test menus and carts that search was right 133
+// of 142 times, more often than the model on the same drinks.
 import type { CatalogRow, PhotoDrinkCatalog } from "./catalog.ts";
 import {
   type DrinkToPick,
@@ -37,9 +38,11 @@ export type PhotoDrink = {
 /** How the answer came about, for the function's log; never sent to the app. */
 export type PhotoDrinksTrace = {
   lines: number;
-  /** Whether a line said a catalog drink's name, which is what lets the model be asked. */
+  /** Whether a line said a catalog drink's name, or the lines are in a script no catalog name is written in: what lets the model be asked. */
   names_a_drink: boolean;
   listed: number;
+  /** Drinks taken as the one candidate that goes by the printed name, without the model. */
+  by_name: number;
   /** Drinks the name search settled without the model. */
   by_search: number;
   /** Drinks the model was asked to pick for. */
@@ -68,6 +71,42 @@ export function shownName(name: string): string {
     .replace(/\b\d+(?:\.\d+)?\s*(?:cl|ml|l)\b/gi, " ")
     .replace(/(^|\s)[^\p{L}\p{N}\s]+(?=\s|$)/gu, " ")
     .replace(/\s+/g, " ").trim() || name.trim();
+}
+
+/** A name with what a list and the catalog write differently taken out: the article, the age's word, spaces and marks. */
+function wholeName(name: string): string {
+  return nameToSearch(name).toLowerCase()
+    .replace(/(\d+)\s*(?:년산|년|年)/g, "$1")
+    .replace(/^the\s+/, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/**
+ * The one of [candidates] a drink printed as [printed] is by its name
+ * alone, or `null`: the one named exactly so; else the one that goes by it
+ * as another name ("山崎", of the bottle its own market sells under the
+ * brand's bare name), unless a candidate's own name begins with it. Such a
+ * name is a brand's ("아란"), kept on a bottle as a word to search by, and
+ * says no one bottle.
+ */
+export function drinkByName(
+  printed: string,
+  candidates: readonly CatalogRow[],
+  otherNames: ReadonlyMap<string, readonly string[]>,
+): CatalogRow | null {
+  const said = wholeName(printed);
+  if (said === "") return null;
+  const own = (row: CatalogRow) =>
+    [row.name_ko, row.name_en].map((name) => wholeName(name ?? ""));
+  const named = candidates.filter((row) => own(row).includes(said));
+  if (named.length > 0) return named.length === 1 ? named[0] : null;
+  if (
+    candidates.some((row) => own(row).some((name) => name.startsWith(said)))
+  ) return null;
+  const going = candidates.filter((row) =>
+    (otherNames.get(row.id) ?? []).some((name) => wholeName(name) === said)
+  );
+  return going.length === 1 ? going[0] : null;
 }
 
 /** A candidate as the picking question shows it. */
@@ -262,6 +301,22 @@ async function namesADrink(
   return found;
 }
 
+/**
+ * Whether a third or more of the letters [lines] hold are of a script no
+ * catalog name is written in (kana, kanji, Thai): a menu printed in
+ * Japanese says no catalog name in its own letters, so the check above
+ * cannot tell it from a chat, and the model is asked.
+ */
+export function inScriptCatalogLacks(lines: readonly ReadLine[]): boolean {
+  const letters = lines.map((line) => line.text).join("").match(/\p{L}/gu) ??
+    [];
+  const foreign =
+    letters.filter((letter) =>
+      !/[\p{Script=Hangul}\p{Script=Latin}]/u.test(letter)
+    ).length;
+  return letters.length > 0 && foreign * 3 >= letters.length;
+}
+
 export async function findPhotoDrinks(
   catalog: PhotoDrinkCatalog,
   model: PhotoDrinkModel,
@@ -273,6 +328,7 @@ export async function findPhotoDrinks(
     lines: read.length,
     names_a_drink: false,
     listed: 0,
+    by_name: 0,
     by_search: 0,
     asked: 0,
     found: 0,
@@ -284,7 +340,8 @@ export async function findPhotoDrinks(
     trace.output_tokens += usage.output_tokens;
   };
   const search = limited(SEARCHES_AT_ONCE);
-  trace.names_a_drink = await namesADrink(catalog, search, lines);
+  trace.names_a_drink = inScriptCatalogLacks(lines) ||
+    await namesADrink(catalog, search, lines);
   if (!trace.names_a_drink) return { drinks: [], trace };
 
   const listed = await model.listDrinks(lines, kind);
@@ -295,12 +352,22 @@ export async function findPhotoDrinks(
   const looked = await Promise.all(
     named.map((drink) => lookUp(catalog, search, drink)),
   );
-  // On a menu a short line can name a catalog drink exactly that it is not
-  // ("Riesling" for the bottle called just 리슬링): there the model judges every one.
-  const found: Array<CatalogRow | null> = looked.map((one) =>
-    kind === "cart" ? one.settled : null
+  // Which bottle a bare name is ("山崎", "글렌피딕 12") the model answered
+  // one way and then another; the catalog's names say it.
+  const otherNames = await catalog.otherNames([
+    ...new Set(looked.flatMap((one) => one.candidates.map((row) => row.id))),
+  ]);
+  const byName = named.map((drink, index) =>
+    drinkByName(drink.name, looked[index].candidates, otherNames)
   );
-  trace.by_search = found.filter((row) => row !== null).length;
+  trace.by_name = byName.filter((row) => row !== null).length;
+  // On a menu a short line can hold every word of one catalog name and be
+  // another drink ("Riesling" for a bottle called 리슬링 트로켄): what the
+  // search alone settles is taken on a cart only.
+  const found: Array<CatalogRow | null> = looked.map((one, index) =>
+    byName[index] ?? (kind === "cart" ? one.settled : null)
+  );
+  trace.by_search = found.filter((row) => row !== null).length - trace.by_name;
 
   const toAsk = named.flatMap((drink, index) =>
     found[index] === null && looked[index].candidates.length > 0
