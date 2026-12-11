@@ -743,12 +743,15 @@
       {"key": "kr_busanjin_gu", "ko": "부산 부산진구", "en": "Busanjin-gu", "aliases": ["부산진구"], "climate": null},
       {"key": "kr_busan_dongnae_gu", "ko": "부산 동래구", "en": "Busan Dongnae-gu", "aliases": ["동래구", "Dongnae-gu"], "climate": null},
       {"key": "kr_busan_nam_gu", "ko": "부산 남구", "en": "Busan Nam-gu", "climate": null},
-      {"key": "kr_busan_buk_gu", "ko": "부산 북구", "en": "Busan Buk-gu", "climate": null},
+      {"key": "kr_busan_buk_gu", "ko": "부산 북구", "en": "Busan Buk-gu", "climate": null, "summary": "부산 북구 만덕동에 벗드림 양조장이 있어요. 찹쌀 100%로 빚은 볼빨간막걸리를 만들어요."},
       {"key": "kr_busan_haeundae_gu", "ko": "부산 해운대구", "en": "Busan Haeundae-gu", "aliases": ["해운대구", "Haeundae-gu"], "climate": null},
       {"key": "kr_busan_saha_gu", "ko": "부산 사하구", "en": "Busan Saha-gu", "aliases": ["사하구", "Saha-gu"], "climate": null},
       {"key": "kr_busan_gangseo_gu", "ko": "부산 강서구", "en": "Busan Gangseo-gu", "climate": null},
       {"key": "kr_busan_yeonje_gu", "ko": "부산 연제구", "en": "Busan Yeonje-gu", "aliases": ["연제구", "Yeonje-gu"], "climate": null},
-      {"key": "kr_busan_suyeong_gu", "ko": "부산 수영구", "en": "Busan Suyeong-gu", "aliases": ["수영구", "Suyeong-gu"], "climate": null},
+      {
+       "key": "kr_busan_suyeong_gu", "ko": "부산 수영구", "en": "Busan Suyeong-gu", "aliases": ["수영구", "Suyeong-gu"], "climate": null,
+       "summary": "부산 광안리 해변 근처 도심에 우리술을 빚는 양조장 꿀꺽하우스가 있어요. 쌀로 술을 빚어요."
+      },
       {"key": "kr_busan_sasang_gu", "ko": "부산 사상구", "en": "Busan Sasang-gu", "aliases": ["사상구", "Sasang-gu"], "climate": null},
       {"key": "kr_gijang", "ko": "기장군", "en": "Gijang", "aliases": ["기장"], "climate": null}
      ]
@@ -790,7 +793,7 @@
        "summary": "포도 농사에 알맞은 환경이라 40여 곳의 와이너리가 모인 고장이에요. 영동 포도를 참나무 통과 대나무 통에서 발효하는 와인도 나와요.",
        "climate": "moderate"
       },
-      {"key": "kr_okcheon", "ko": "옥천군", "en": "Okcheon", "aliases": ["옥천"], "climate": null},
+      {"key": "kr_okcheon", "ko": "옥천군", "en": "Okcheon", "aliases": ["옥천"], "climate": null, "summary": "충북 옥천에는 1930년대 금강변에서 시작한 이원양조장이 있어요. 4대째 전통 막걸리만 빚고 있어요."},
       {"key": "kr_jeungpyeong", "ko": "증평군", "en": "Jeungpyeong", "aliases": ["증평"], "climate": null},
       {"key": "kr_jincheon", "ko": "진천군", "en": "Jincheon", "aliases": ["진천"], "climate": null},
       {"key": "kr_eumseong", "ko": "음성군", "en": "Eumseong", "aliases": ["음성"], "climate": null}
@@ -854,7 +857,10 @@
        "climate": null
       },
       {"key": "kr_boryeong", "ko": "보령시", "en": "Boryeong", "aliases": ["보령"], "climate": null},
-      {"key": "kr_cheongyang", "ko": "청양군", "en": "Cheongyang", "aliases": ["청양"], "climate": null},
+      {
+       "key": "kr_cheongyang", "ko": "청양군", "en": "Cheongyang", "aliases": ["청양"], "climate": null,
+       "summary": "충남 청양에서 하동 정씨 종가에 전해지는 구기자주를 빚어요. 멥쌀과 찹쌀, 누룩, 구기자, 두충, 황국, 감초 등으로 빚고 충청남도 무형유산으로 지정됐어요."
+      },
       {"key": "kr_gyeryong", "ko": "계룡시", "en": "Gyeryong", "aliases": ["계룡"], "climate": null},
       {"key": "kr_buyeo", "ko": "부여군", "en": "Buyeo", "aliases": ["부여"], "climate": null},
       {"key": "kr_taean", "ko": "태안군", "en": "Taean", "aliases": ["태안"], "climate": null}
@@ -928,16 +934,25 @@
        "summary": "김삿갓면 예밀리 마을에서 직접 재배한 캠벨 포도로 와인을 빚는 곳이에요. 산뜻한 산미와 친근한 과즙 단맛의 한국 와인을 선보여요",
        "climate": null
       },
-      {"key": "kr_chuncheon", "ko": "춘천시", "en": "Chuncheon", "aliases": ["춘천"], "climate": null},
+      {
+       "key": "kr_chuncheon", "ko": "춘천시", "en": "Chuncheon", "aliases": ["춘천"], "climate": null,
+       "summary": "춘천에서는 춘천의 쌀과 물, 누룩으로 탁주와 약주, 과하주를 빚고 전통 소줏고리로 소주도 내리는 양조장이 있어요. 지시울 양조장은 인공 감미료를 쓰지 않고 모든 과정을 수제로 해요."
+      },
       {"key": "kr_donghae", "ko": "동해시", "en": "Donghae", "aliases": ["동해"], "climate": null},
       {"key": "kr_gangneung", "ko": "강릉시", "en": "Gangneung", "aliases": ["강릉"], "climate": null},
-      {"key": "kr_hoengseong", "ko": "횡성군", "en": "Hoengseong", "aliases": ["횡성"], "climate": null},
+      {
+       "key": "kr_hoengseong", "ko": "횡성군", "en": "Hoengseong", "aliases": ["횡성"], "climate": null,
+       "summary": "해발 500m의 둔내면에 국내 최대 규모의 전통주 양조장이 있는 고장이에요. 국순당 횡성양조장에서 주천강 인근 지하 청정수로 백세주 같은 약주와 탁주, 과실주, 증류주 등을 빚어요."
+      },
       {"key": "kr_hwacheon", "ko": "화천군", "en": "Hwacheon", "aliases": ["화천"], "climate": null},
-      {"key": "kr_samcheok", "ko": "삼척시", "en": "Samcheok", "aliases": ["삼척"], "climate": null},
+      {"key": "kr_samcheok", "ko": "삼척시", "en": "Samcheok", "aliases": ["삼척"], "climate": null, "summary": "강원 삼척에서는 지역에서 생산되는 쌀과 신선한 농산물로 전통주를 빚어요."},
       {"key": "kr_yangyang", "ko": "양양군", "en": "Yangyang", "aliases": ["양양"], "climate": null},
       {"key": "kr_taebaek", "ko": "태백시", "en": "Taebaek", "aliases": ["태백"], "climate": null},
       {"key": "kr_sokcho", "ko": "속초시", "en": "Sokcho", "aliases": ["속초"], "climate": null},
-      {"key": "kr_pyeongchang", "ko": "평창군", "en": "Pyeongchang", "aliases": ["평창"], "climate": null},
+      {
+       "key": "kr_pyeongchang", "ko": "평창군", "en": "Pyeongchang", "aliases": ["평창"], "climate": null,
+       "summary": "감자로 빚는 술 '서주(薯酒)'가 나는 곳이에요. 오대서주양조가 탁주 형태로 전해지던 감자술을 맑은 민속주로 다시 빚었고, 도수는 13도로 맞춰요."
+      },
       {"key": "kr_jeongseon", "ko": "정선군", "en": "Jeongseon", "aliases": ["정선"], "climate": null},
       {"key": "kr_goseong", "ko": "강원 고성군", "en": "Goseong", "aliases": ["강원 고성", "강원도 고성군", "Goseong-gun"], "climate": null}
      ]
@@ -947,7 +962,7 @@
      "summary": "무등산 자락의 맑은 물과 지역 누룩으로 빚는 생막걸리가 유명해요. 효모가 살아있어 탄산감이 싱그럽고 목넘김이 산뜻한 막걸리를 주로 선보여요",
      "climate": "moderate",
      "places": [
-      {"key": "kr_gwangju_dong_gu", "ko": "광주 동구", "en": "Gwangju Dong-gu", "climate": null},
+      {"key": "kr_gwangju_dong_gu", "ko": "광주 동구", "en": "Gwangju Dong-gu", "climate": null, "summary": "광주 동구 동명동에 꿈브루어리가 있어요. 지역 특산주 ‘꿈의 대화’를 전통 양조 기법으로 빚어요."},
       {"key": "kr_gwangju_seo_gu", "ko": "광주 서구", "en": "Gwangju Seo-gu", "climate": null},
       {"key": "kr_gwangju_nam_gu", "ko": "광주 남구", "en": "Gwangju Nam-gu", "climate": null},
       {"key": "kr_gwangju_buk_gu", "ko": "광주 북구", "en": "Gwangju Buk-gu", "climate": null},
@@ -1050,9 +1065,12 @@
        "climate": null
       },
       {"key": "kr_anseong", "ko": "안성시", "en": "Anseong", "aliases": ["안성"], "climate": null},
-      {"key": "kr_goyang", "ko": "고양시", "en": "Goyang", "aliases": ["고양"], "climate": null},
-      {"key": "kr_yangju", "ko": "양주시", "en": "Yangju", "aliases": ["양주"], "climate": null},
-      {"key": "kr_yeoncheon", "ko": "연천군", "en": "Yeoncheon", "aliases": ["연천"], "climate": null},
+      {"key": "kr_goyang", "ko": "고양시", "en": "Goyang", "aliases": ["고양"], "climate": null, "summary": "고양은 가와지쌀이 나는 송포들녘을 품은 곳으로, 1915년부터 이어진 배다리도가가 가와지쌀 100%로 탁주를 빚어요."},
+      {"key": "kr_yangju", "ko": "양주시", "en": "Yangju", "aliases": ["양주"], "climate": null, "summary": "양주골 쌀로 전통주를 빚는 고장이에요. 쌀과 누룩, 물만으로 이화주를 빚고, 삼양주 방식으로 탁주와 약주도 만들어요."},
+      {
+       "key": "kr_yeoncheon", "ko": "연천군", "en": "Yeoncheon", "aliases": ["연천"], "climate": null,
+       "summary": "연천에서는 지역에서 나는 율무와 쌀로 막걸리와 약주, 증류주를 빚어요. 연천양조는 율무 막걸리에 이어 동동주와 율무 증류주까지 만들어요."
+      },
       {"key": "kr_suwon", "ko": "수원시", "en": "Suwon", "aliases": ["수원"], "climate": null},
       {"key": "kr_seongnam", "ko": "성남시", "en": "Seongnam", "aliases": ["성남"], "climate": null},
       {"key": "kr_bucheon", "ko": "부천시", "en": "Bucheon", "aliases": ["부천"], "climate": null},
@@ -1122,10 +1140,19 @@
        "climate": "moderate"
       },
       {"key": "kr_yeongdeok", "ko": "영덕군", "en": "Yeongdeok", "aliases": ["영덕", "Yeongdeok-gun"], "summary": "영덕 복숭아와 사과, 바닷바람을 맞고 자란 쌀로 발효주를 빚는 곳이에요", "climate": null},
-      {"key": "kr_gumi", "ko": "구미시", "en": "Gumi", "aliases": ["구미", "선산", "선산읍", "선산약주", "Seonsan"], "climate": null},
-      {"key": "kr_yeongyang", "ko": "영양군", "en": "Yeongyang", "aliases": ["영양"], "climate": null},
-      {"key": "kr_gyeongsan", "ko": "경산시", "en": "Gyeongsan", "aliases": ["경산"], "climate": null},
-      {"key": "kr_uiseong", "ko": "의성군", "en": "Uiseong", "aliases": ["의성"], "climate": null},
+      {
+       "key": "kr_gumi", "ko": "구미시", "en": "Gumi", "aliases": ["구미", "선산", "선산읍", "선산약주", "Seonsan"], "climate": null,
+       "summary": "경북 구미의 선산주조가 막걸리를 빚는 고장이에요. 선산 멥쌀과 찹쌀, 전통 누룩만 써서 60일 이상 자연발효해요."
+      },
+      {
+       "key": "kr_yeongyang", "ko": "영양군", "en": "Yeongyang", "aliases": ["영양"], "climate": null,
+       "summary": "경북 영양 청기면에서 일월산 약초를 넣은 증류주를 빚는 고장이에요. 영양초화주는 쌀과 누룩에 일월산 약초 12가지를 넣어 보름 발효한 뒤 소줏고리로 내려요."
+      },
+      {
+       "key": "kr_gyeongsan", "ko": "경산시", "en": "Gyeongsan", "aliases": ["경산"], "climate": null,
+       "summary": "롯데칠성(롯데주류) 경산공장이 있어 과실주를 빚는 고장이에요. 공장 지하 저장고에서 와인과 매실주 같은 과실주를 숙성·발효해요."
+      },
+      {"key": "kr_uiseong", "ko": "의성군", "en": "Uiseong", "aliases": ["의성"], "climate": null, "summary": "경북 의성에서 의성 사과로 와인을 빚는 고장이에요. 한국애플리즈는 사과를 황토 옹기에서 숙성한 사과와인을 내놓아요."},
       {"key": "kr_cheongsong", "ko": "청송군", "en": "Cheongsong", "aliases": ["청송"], "climate": null},
       {"key": "kr_cheongdo", "ko": "청도군", "en": "Cheongdo", "aliases": ["청도"], "climate": null},
       {"key": "kr_goryeong", "ko": "고령군", "en": "Goryeong", "aliases": ["고령"], "climate": null},
@@ -1185,7 +1212,7 @@
        "climate": null
       },
       {"key": "kr_geochang", "ko": "거창군", "en": "Geochang", "aliases": ["거창"], "climate": null},
-      {"key": "kr_haman", "ko": "함안군", "en": "Haman", "aliases": ["함안"], "climate": null},
+      {"key": "kr_haman", "ko": "함안군", "en": "Haman", "aliases": ["함안"], "climate": null, "summary": "경남 함안 군북면에 청년이 창업한 빛올양조연구소가 있는 고장이에요. 일월삼주 같은 약주·청주류 전통주를 빚어요."},
       {"key": "kr_jinju", "ko": "진주시", "en": "Jinju", "aliases": ["진주"], "climate": null},
       {"key": "kr_tongyeong", "ko": "통영시", "en": "Tongyeong", "aliases": ["통영"], "climate": null},
       {"key": "kr_sacheon", "ko": "사천시", "en": "Sacheon", "aliases": ["사천"], "climate": null},
@@ -1213,7 +1240,10 @@
       {"key": "kr_incheon_jung_gu", "ko": "인천 중구", "en": "Incheon Jung-gu", "climate": null},
       {"key": "kr_incheon_dong_gu", "ko": "인천 동구", "en": "Incheon Dong-gu", "climate": null},
       {"key": "kr_incheon_michuhol_gu", "ko": "인천 미추홀구", "en": "Incheon Michuhol-gu", "aliases": ["미추홀구", "Michuhol-gu"], "climate": null},
-      {"key": "kr_incheon_namdong_gu", "ko": "인천 남동구", "en": "Incheon Namdong-gu", "aliases": ["남동구", "Namdong-gu"], "climate": null},
+      {
+       "key": "kr_incheon_namdong_gu", "ko": "인천 남동구", "en": "Incheon Namdong-gu", "aliases": ["남동구", "Namdong-gu"], "climate": null,
+       "summary": "인천 남동구에는 전통주 업체 송도향이 있어요. '오마이갓 스파클링 봄꽃'이라는 쌀 스파클링 술을 빚어요."
+      },
       {"key": "kr_incheon_bupyeong_gu", "ko": "인천 부평구", "en": "Incheon Bupyeong-gu", "aliases": ["부평구", "Bupyeong-gu"], "climate": null},
       {"key": "kr_incheon_gyeyang_gu", "ko": "인천 계양구", "en": "Incheon Gyeyang-gu", "aliases": ["계양구", "Gyeyang-gu"], "climate": null},
       {"key": "kr_incheon_seo_gu", "ko": "인천 서구", "en": "Incheon Seo-gu", "climate": null},
@@ -1304,10 +1334,10 @@
        "climate": null
       },
       {"key": "kr_jinan", "ko": "진안군", "en": "Jinan", "aliases": ["진안"], "climate": null},
-      {"key": "kr_namwon", "ko": "남원시", "en": "Namwon", "aliases": ["남원", "남원읍"], "climate": null},
+      {"key": "kr_namwon", "ko": "남원시", "en": "Namwon", "aliases": ["남원", "남원읍"], "climate": null, "summary": "전북 남원에는 술소리가 있어요. 남원 쌀과 전통누룩으로 약주를, 지리산 자락 암반수로 막걸리를 빚어요."},
       {"key": "kr_gunsan", "ko": "군산시", "en": "Gunsan", "aliases": ["군산"], "climate": null},
       {"key": "kr_gimje", "ko": "김제시", "en": "Gimje", "aliases": ["김제"], "climate": null},
-      {"key": "kr_imsil", "ko": "임실군", "en": "Imsil", "aliases": ["임실"], "climate": null}
+      {"key": "kr_imsil", "ko": "임실군", "en": "Imsil", "aliases": ["임실"], "climate": null, "summary": "전북 임실군 삼계면의 산수영농조합에서 상황버섯으로 빚은 산수상황버섯주를 만들어요."}
      ]
     },
     {
@@ -1368,8 +1398,11 @@
        "summary": "여수 앞바다 금오도 갯바람을 맞고 자란 방풍나물을 넣어 빚은 방풍막걸리가 명물이에요. 은은한 약초 향과 쌉쌀한 끝맛이 매력적이에요",
        "climate": "moderate"
       },
-      {"key": "kr_gokseong", "ko": "곡성군", "en": "Gokseong", "aliases": ["곡성"], "climate": null},
-      {"key": "kr_jangseong", "ko": "장성군", "en": "Jangseong", "aliases": ["장성"], "climate": null},
+      {"key": "kr_gokseong", "ko": "곡성군", "en": "Gokseong", "aliases": ["곡성"], "climate": null, "summary": "전남 곡성군에는 농업회사법인 시향가가 있어요. 곡성산 가루미(바로미2) 쌀 100%로 증류식 소주를 빚어요."},
+      {
+       "key": "kr_jangseong", "ko": "장성군", "en": "Jangseong", "aliases": ["장성"], "climate": null,
+       "summary": "전남 장성군에는 군의 전통식품 산업화 지원으로 탁주, 약주, 청주, 소주 제조시설을 갖춘 청산녹수가 있어요. 2017년 농림축산식품부 '찾아가는 양조장'에 뽑힌 곳이에요."
+      },
       {"key": "kr_mokpo", "ko": "목포시", "en": "Mokpo", "aliases": ["목포"], "climate": null},
       {"key": "kr_suncheon", "ko": "순천시", "en": "Suncheon", "aliases": ["순천"], "climate": null},
       {"key": "kr_gurye", "ko": "구례군", "en": "Gurye", "aliases": ["구례"], "climate": null},
@@ -1447,7 +1480,7 @@
         {"key": "kr_dudong", "ko": "두동면", "en": "Dudong", "aliases": ["두동", "복순도가"], "climate": null}
        ]
       },
-      {"key": "kr_ulsan_jung_gu", "ko": "울산 중구", "en": "Ulsan Jung-gu", "climate": null},
+      {"key": "kr_ulsan_jung_gu", "ko": "울산 중구", "en": "Ulsan Jung-gu", "climate": null, "summary": "울산 중구 구루미6길에 운곡도가 양조장이 있어요. 이곳의 대표 술은 '토끼구름' 막걸리예요."},
       {"key": "kr_ulsan_nam_gu", "ko": "울산 남구", "en": "Ulsan Nam-gu", "climate": null},
       {"key": "kr_ulsan_dong_gu", "ko": "울산 동구", "en": "Ulsan Dong-gu", "climate": null},
       {"key": "kr_ulsan_buk_gu", "ko": "울산 북구", "en": "Ulsan Buk-gu", "climate": null}
