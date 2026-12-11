@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:soolgyul/src/core/catalog/drink_type.dart';
@@ -677,5 +678,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(photoDrinksLeaveTitle), findsOneWidget);
     expect(find.text(photoDrinksLeaveBody), findsNothing);
+  });
+
+  test('an album request cancelled by a second tap picks nothing', () async {
+    expect(
+      await pickPhotoFromAlbum(
+        openAlbum: () async =>
+            throw PlatformException(code: 'multiple_request'),
+      ),
+      isEmpty,
+    );
+    await expectLater(
+      pickPhotoFromAlbum(
+        openAlbum: () async => throw PlatformException(code: 'no_access'),
+      ),
+      throwsA(isA<PlatformException>()),
+    );
   });
 }
