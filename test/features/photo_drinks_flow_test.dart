@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,13 +82,15 @@ class _Label implements LabelTextRecognizer {
 }
 
 /// Names what each photo's line says, as the server would; fails [fails]
-/// times first, and always on the photos of [failing], with [cause].
+/// times first, and always on the photos of [failing], with [cause]. While
+/// [hold] is set, every answer waits for it.
 class _Catalog with SearchManyByOne {
   _Catalog({this.fails = 0, this.failing = const <String>{}, this.cause});
 
   int fails;
   final Set<String> failing;
   final Object? cause;
+  Completer<void>? hold;
 
   /// What each photo asked about was said to be a list of.
   final List<PhotoList> asked = <PhotoList>[];
@@ -105,6 +111,7 @@ class _Catalog with SearchManyByOne {
 
   Future<List<CatalogDrink>> name(List<PhotoLine> lines, PhotoList list) async {
     asked.add(list);
+    if (hold case final hold?) await hold.future;
     if (fails > 0 || failing.contains(lines.first.text)) {
       if (fails > 0) fails -= 1;
       throw FitListException(cause: cause);
@@ -149,6 +156,7 @@ Future<List<TasteFitSelection>> _open(
   List<List<String>>? kept,
   FitJudgmentLog? judgments,
   Analytics analytics = const NoAnalytics(),
+  bool settle = true,
 }) async {
   final search = catalog ?? _Catalog();
   final selected = <TasteFitSelection>[];
@@ -199,11 +207,32 @@ Future<List<TasteFitSelection>> _open(
     ),
   );
   await tester.tap(find.text('open'));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await _pumpFrames(tester);
+  }
   return selected;
 }
 
+/// Lets the page move on without waiting for the reading's animation.
+Future<void> _pumpFrames(WidgetTester tester) async {
+  for (var i = 0; i < 10; i += 1) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Finder _key(String key) => find.byKey(ValueKey<String>(key));
+
+/// The iPhone's swipe in from the left edge of the page.
+Future<void> _swipeFromEdge(WidgetTester tester) async {
+  await tester.dragFrom(
+    tester.getTopLeft(find.byKey(const ValueKey('edge-swipe-back'))) +
+        const Offset(5, 300),
+    const Offset(200, 0),
+  );
+  await tester.pumpAndSettle();
+}
 
 /// The events counted, each with its details.
 class _Counted implements Analytics {
@@ -435,6 +464,21 @@ void main() {
     expect(_listed, findsNWidgets(3));
   });
 
+  testWidgets('on the iPhone a swipe from the edge of the list asks before '
+      'it closes', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await _open(tester, photos: <String>['cart']);
+    expect(find.byType(LabelResultsScreen), findsOneWidget);
+
+    await _swipeFromEdge(tester);
+    expect(find.text(photoDrinksLeaveTitle), findsOneWidget);
+    await tester.tap(_key('photo-drinks-leave'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoDrinksFlow), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('a reading whose connection failed says so', (tester) async {
     await _open(
       tester,
@@ -488,6 +532,60 @@ void main() {
     expect(asks.last, isTrue);
     expect(find.byType(LabelResultsScreen), findsOneWidget);
     expect(_listed, findsNWidgets(3));
+  });
+
+  testWidgets('back from a menu still being read, the reading goes on: the '
+      'same photos asked for again wait for it, read and sent once', (
+    tester,
+  ) async {
+    final reader = _Reader();
+    final catalog = _Catalog()..hold = Completer<void>();
+    await _open(
+      tester,
+      batches: <List<String>>[
+        <String>['cart', 'deal'],
+        <String>['cart', 'deal'],
+      ],
+      list: PhotoList.menu,
+      catalog: catalog,
+      reader: reader,
+      settle: false,
+    );
+    expect(find.byType(LabelReadingScreen), findsOneWidget);
+    expect(catalog.asked, hasLength(2));
+
+    await tester.binding.handlePopRoute();
+    await _pumpFrames(tester);
+    expect(find.byType(LabelReadingScreen), findsOneWidget);
+    expect(reader.read, <String>['cart', 'deal']);
+    expect(catalog.asked, hasLength(2));
+
+    catalog.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(_listed, findsNWidgets(3));
+    expect(reader.read, <String>['cart', 'deal']);
+    expect(catalog.asked, hasLength(2));
+  });
+
+  testWidgets('back to the list from more photos still being read, their '
+      'drinks join it when answered', (tester) async {
+    final catalog = _Catalog();
+    await _open(tester, photos: <String>['cart', 'deal'], catalog: catalog);
+    expect(_listed, findsNWidgets(2));
+
+    catalog.hold = Completer<void>();
+    await tester.tap(find.text(photoDrinksMoreLabel));
+    await _pumpFrames(tester);
+    expect(find.byType(LabelReadingScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await _pumpFrames(tester);
+    expect(find.byType(LabelResultsScreen), findsOneWidget);
+    expect(_row(_montes), findsNothing);
+
+    catalog.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(_listed, findsNWidgets(3));
+    expect(_row(_montes), findsOneWidget);
   });
 
   testWidgets('back from the first reading of a menu, the camera closed leaves '
@@ -754,7 +852,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('확인 3'), findsOneWidget);
-    expect(find.text('미확인 0'), findsOneWidget);
+    expect(find.textContaining('미확인'), findsNothing);
     expect(find.text('맥켈란 12y'), findsNothing);
     expect(kept.drinkIdsOf(kept.stored.single.id), <String>[
       _dassai.id,
@@ -809,7 +907,7 @@ void main() {
           );
           // The pick is one of the judged; the name is on its row alone.
           expect(find.text('확인 3'), findsOneWidget);
-          expect(find.text('미확인 0'), findsOneWidget);
+          expect(find.textContaining('미확인'), findsNothing);
           expect(find.text(doubleCask.displayName), findsOneWidget);
           expect(find.text('맥켈란 12y'), findsNothing);
           await tester.tap(find.text(labelResultsOneOfCount(2)));

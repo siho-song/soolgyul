@@ -62,3 +62,56 @@ Deno.test("a wine's sweetness word says where its sweetness comes from", () => {
     );
   }
 });
+
+Deno.test("a making row's help text decides nothing on a card", async () => {
+  // Only the research, `why` and `card_may_say` may let a card name a way of
+  // making, a cask or an ingredient as giving a taste or an aroma; `summary`
+  // is help text, free to be rewritten or hidden.
+  const { givesAroma, howOf, makes } = await import(
+    "../../_shared/taste_card/selection/causation.ts"
+  );
+  const { senseChoices } = await import(
+    "../../_shared/record_reading/dictionary/aromas.ts"
+  );
+  const axes = [
+    "sweetness",
+    "acidity",
+    "umami",
+    "body",
+    "tannin",
+    "spice",
+    "sparkling",
+    "peat",
+    "finish_length",
+    "finish_character",
+  ] as const;
+  const aromas = senseChoices().map((c) => c.key);
+  for (const drink of ["wine", "whisky", "sake", "korean_traditional"]) {
+    for (const groups of Object.values(drinkFile(drink)!.making)) {
+      for (const item of groups.flatMap((g) => g.items)) {
+        if (!item.summary) continue;
+        for (const factor of ["making", "cask", "ingredient"] as const) {
+          const cause = {
+            factor,
+            key: item.key,
+            ko: "\u0000",
+            rank: 1,
+            on: "bottle" as const,
+          };
+          for (const axis of axes) {
+            assertEquals(
+              makes(cause, axis),
+              howOf(cause, axis) !== null,
+              `${drink} ${item.key} ${axis}`,
+            );
+          }
+          assertEquals(
+            aromas.filter((a) => givesAroma(cause, a)),
+            [],
+            `${drink} ${item.key}`,
+          );
+        }
+      }
+    }
+  }
+});

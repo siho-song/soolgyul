@@ -184,10 +184,7 @@ export async function lineupWithFit(
 ): Promise<LineupFitList> {
   const lineup = await catalog.lineup(key);
   if (!lineup) throw new SoolgyulHttpError(404, "lineup_not_found");
-  const answer = await judge(
-    lineup.drinks.map((drink) => drink.id),
-    { always: true },
-  );
+  const answer = await judge(lineup.drinks.map((drink) => drink.id));
   const verdicts = new Map(
     answer.verdicts.map((verdict) => [verdict.drink_id, verdict]),
   );

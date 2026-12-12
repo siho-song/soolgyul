@@ -13074,7 +13074,11 @@
    {
     "key": "grape", "ko": "포도", "en": "Grape", "find": ["포도 원료"],
     "items": [
-     {"key": "grape", "ko": "포도", "en": "Grape", "find": ["양조용 포도"], "summary": "와인과 일부 증류주·과실주의 주원료인 과실이에요. 품종과 기후에 따라 당도와 산미, 타닌과 과일 향이 결정돼요", "given": true}
+     {
+      "key": "grape", "ko": "포도", "en": "Grape", "find": ["양조용 포도"],
+      "summary": "와인과 일부 증류주·과실주의 주원료인 과실이에요. 품종과 기후에 따라 당도와 산미, 타닌과 과일 향이 결정돼요",
+      "given": true, "card_may_say": {"tastes": ["acidity", "tannin"]}
+     }
     ]
    },
    {
@@ -13083,17 +13087,19 @@
      {
       "key": "peach_fruit", "ko": "복숭아", "en": "Peach", "find": ["피치"],
       "summary": "과실주와 한국 와인에 쓰이는 과실이에요. 부드러운 단맛과 달콤하고 화사한 핵과류 향을 더해줘요",
-      "taste": {"sweetness": 3, "acidity": 3}, "aromas": {}
+      "taste": {"sweetness": 3, "acidity": 3}, "aromas": {}, "card_may_say": {"tastes": ["sweetness"]}
      },
      {
       "key": "citrus_fruit", "ko": "감귤류", "en": "Citrus fruit", "find": ["시트러스"],
       "summary": "과실주나 사케·전통주 블렌딩에 쓰이는 감귤 계열 과실이에요. 상쾌한 산미와 껍질의 시트러스 향을 내요",
-      "taste": {"acidity": 4}, "aromas": {}
+      "taste": {"acidity": 4}, "aromas": {},
+      "card_may_say": {"tastes": ["acidity"], "aromas": ["tangerine_mandarin"]}
      },
      {
       "key": "berry_fruit", "ko": "베리류", "en": "Berry fruit", "find": ["베리"],
       "summary": "복분자·블루베리·라즈베리 등 작은 열매류 과실이에요. 짙은 과실 색감과 새콤달콤한 베리 향을 더해줘요",
-      "taste": {"sweetness": 3, "acidity": 3}, "aromas": {}
+      "taste": {"sweetness": 3, "acidity": 3}, "aromas": {},
+      "card_may_say": {"tastes": ["sweetness", "acidity"], "aromas": ["raspberry", "omija_bokbunja", "blueberry"]}
      }
     ]
    },
@@ -13102,18 +13108,24 @@
     "items": [
      {
       "key": "water_material", "ko": "물", "en": "Water", "find": ["용수", "정제수", "양조용수", "희석수"],
-      "summary": "모든 술의 바탕이 되는 원료예요. 미네랄이 많은 물(경수)과 적은 물(연수)에 따라 효모의 발효 속도와 술의 질감이 달라져요."
+      "summary": "모든 술의 바탕이 되는 원료예요. 미네랄이 많은 물(경수)과 적은 물(연수)에 따라 효모의 발효 속도와 술의 질감이 달라져요.",
+      "card_may_say": {"tastes": ["body"], "aromas": ["mineral", "fermentation", "yeast"]}
      }
     ]
    },
    {
     "key": "other", "ko": "기타 원료", "en": "Other ingredient", "find": ["기타 재료"],
     "items": [
-     {"key": "yeast", "ko": "효모", "en": "Yeast", "find": ["이스트"], "summary": "당분을 알코올과 이산화탄소로 바꾸는 발효 미생물이에요. 효모 종류에 따라 과일·꽃·빵 같은 다양한 향을 만들어내요"},
+     {
+      "key": "yeast", "ko": "효모", "en": "Yeast", "find": ["이스트"],
+      "summary": "당분을 알코올과 이산화탄소로 바꾸는 발효 미생물이에요. 효모 종류에 따라 과일·꽃·빵 같은 다양한 향을 만들어내요",
+      "card_may_say": {"tastes": ["sweetness", "spice"], "aromas": ["fermentation", "yeast", "alcohol_aroma"]}
+     },
      {
       "key": "lactic_bacteria", "ko": "유산균", "en": "Lactic acid bacteria", "find": ["젖산균"],
       "summary": "젖산을 만들어 술에 부드러운 산미를 더하고 잡균 번식을 막는 미생물이에요. 요거트나 버터 같은 풍미를 내기도 해요",
-      "taste": {"acidity": 2}, "aromas": {}
+      "taste": {"acidity": 2}, "aromas": {},
+      "card_may_say": {"tastes": ["acidity"], "aromas": ["butter", "lactic"]}
      }
     ]
    }
@@ -13129,19 +13141,21 @@
       "stage": "preparation", "same_lines_under": ["korean_traditional"],
       "taste": {"astringency": "high", "body": "high", "sweetness": "mid"},
       "aromas": {"unsaid": ["black_fruit", "spice", "dried_fruit"]},
-      "why": "떫은맛의 주원인인 타닌은 포도 껍질과 씨에 들어 있으므로 침용 시간이 길어질수록 떫은맛이 강하게 우러나요."
+      "why": "떫은맛의 주원인인 타닌은 포도 껍질과 씨에 들어 있으므로 침용 시간이 길어질수록 떫은맛이 강하게 우러나요.",
+      "card_may_say": {"tastes": ["body", "tannin", "sparkling"], "aromas": ["grape", "fermentation"]}
      },
      {
       "key": "organic_certified", "ko": "유기 인증", "en": "Certified organic", "find": ["오가닉 인증", "유기농 인증"],
       "on_labels": ["Organic", "Certified Organic", "USDA Organic", "Organic Wine", "Made with Organic Grapes", "오가닉", "유기농"],
       "summary": "인증 기관이 확인한 유기농 재료로 만들었다는 표시예요. 재배와 양조에서 쓸 수 있는 것이 정해져 있고, 특히 미국 'Organic' 와인은 아황산염을 넣지 못하는 등 나라마다 기준이 달라요.",
-      "stage": "preparation", "same_lines_under": ["whisky", "sake", "korean_traditional"], "aromas": {"unsaid": ["fruit", "earth"]}
+      "stage": "preparation", "same_lines_under": ["whisky", "sake", "korean_traditional"], "aromas": {"unsaid": ["fruit", "earth"]},
+      "card_may_say": {"aromas": ["pear"]}
      },
      {
       "key": "biodynamic_certified", "ko": "바이오다이내믹 인증", "en": "Certified biodynamic", "find": ["생명역동농법 인증"],
       "on_labels": ["Biodynamic", "Certified Biodynamic", "Demeter", "바이오다이나믹", "바이오다이내믹"],
       "summary": "유기농에 더해 천연 허브·광물 거름을 쓰고 해와 달의 주기에 맞춘 농법으로 길렀다고 인증받은 표시예요. 데메터 같은 기관에서 인증하며, 맛 자체를 정해 주는 표시는 아니에요.",
-      "stage": "preparation", "aromas": {"unsaid": ["earth", "fruit"]}
+      "stage": "preparation", "aromas": {"unsaid": ["earth", "fruit"]}, "card_may_say": {"aromas": ["herbal"]}
      },
      {
       "key": "natural_wine_claim", "ko": "내추럴 와인 표방", "en": "Natural wine claim", "find": ["자연주의 와인"],
@@ -13149,13 +13163,15 @@
       "summary": "농약 없이 기른 포도를 야생 효모로 발효하고 첨가물을 거의 넣지 않았다고 내세우는 와인이에요. 법적 정의는 없고 프랑스의 'Vin Méthode Nature' 표시만 기준이 정해져 있어요. 여과와 아황산염을 줄인 만큼 흐리고 병마다 편차가 있을 수 있어요.",
       "stage": "preparation",
       "taste": {"sweetness": "low", "acidity": "high", "finish_character": "high"},
-      "aromas": {"unsaid": ["wild_fermentation", "fruit", "yeast"]}
+      "aromas": {"unsaid": ["wild_fermentation", "fruit", "yeast"]},
+      "card_may_say": {"aromas": ["grape", "fermentation", "yeast"]}
      },
      {
       "key": "appassimento", "ko": "아파시멘토", "en": "Appassimento",
       "summary": "수확한 포도를 그늘에서 몇 달 동안 말려 수분을 날린 뒤 빚는 방법이에요. 당과 알코올이 높아지고 건자두·초콜릿 같은 농축된 풍미가 생겨요",
       "aromas": {"unsaid": ["plum", "chocolate"]},
-      "aromas_how": {"unsaid": "수확한 포도를 그늘에서 말려 수분을 날린 뒤 건포도처럼 농축된 포도로 빚어서 피어나는"}
+      "aromas_how": {"unsaid": "수확한 포도를 그늘에서 말려 수분을 날린 뒤 건포도처럼 농축된 포도로 빚어서 피어나는"},
+      "card_may_say": {"tastes": ["spice"], "aromas": ["plum", "grape", "prune", "alcohol_aroma"]}
      },
      {
       "key": "noble_rot", "ko": "귀부", "en": "Noble rot",
@@ -13164,12 +13180,18 @@
       "aromas": {"unsaid": ["honey", "apricot", "dried_fruit", "orange_tangerine"]},
       "aromas_how": {
        "unsaid": {"honey": "껍질에 핀 이로운 곰팡이가 수분을 빼앗아 당분과 과즙이 꿀처럼 짙어진 포도로 빚어서 생기는", "apricot": "껍질에 핀 이로운 곰팡이가 수분을 빼앗아 당분과 과즙이 꿀처럼 짙어진 포도로 빚어서 생기는", "dried_fruit": "껍질에 핀 이로운 곰팡이가 수분을 빼앗아 당분과 과즙이 꿀처럼 짙어진 포도로 빚어서 생기는", "citrus": "", "orange_tangerine": ""}
-      }
+      },
+      "card_may_say": {"tastes": ["sweetness", "body"], "aromas": ["apricot", "grape", "marmalade", "wheat", "honey"]}
      },
-     {"key": "ice_wine_pressing", "ko": "동결 포도 압착", "en": "Ice wine pressing", "summary": "나무에 달린 채 언 포도를 수확해 언 채로 짜서, 얼음은 남기고 진한 즙만 받아 빚는 방법이에요"},
+     {
+      "key": "ice_wine_pressing", "ko": "동결 포도 압착", "en": "Ice wine pressing",
+      "summary": "나무에 달린 채 언 포도를 수확해 언 채로 짜서, 얼음은 남기고 진한 즙만 받아 빚는 방법이에요",
+      "card_may_say": {"aromas": ["grape"]}
+     },
      {
       "key": "direct_pressing", "ko": "직접 압착", "en": "Direct pressing",
-      "summary": "수확한 적포도를 으깬 뒤 껍질과 오래 담가 두지 않고 곧바로 짜내 과즙만 발효함으로써, 옅은 분홍빛과 신선한 과일 풍미, 깔끔한 산미를 살리는 로제 양조 방식이에요."
+      "summary": "수확한 적포도를 으깬 뒤 껍질과 오래 담가 두지 않고 곧바로 짜내 과즙만 발효함으로써, 옅은 분홍빛과 신선한 과일 풍미, 깔끔한 산미를 살리는 로제 양조 방식이에요.",
+      "card_may_say": {"tastes": ["acidity", "finish_character"], "aromas": ["grape", "fermentation"]}
      }
     ]
    },
@@ -13181,7 +13203,8 @@
       "summary": "양조장이 선별해 배양한 단일 효모를 넣어 발효하는 방식이에요. 발효가 안정적이며 의도한 과일·꽃 향을 또렷하게 이끌어내요",
       "stage": "fermentation", "same_lines_under": ["whisky", "sake", "korean_traditional"],
       "taste": {"sweetness": "mid", "body": "mid", "acidity": "mid", "astringency": "low", "carbonation": "mid"},
-      "aroma_strength": "high", "aromas": {"unsaid": ["fermentation", "fruit"]}, "given": true
+      "aroma_strength": "high", "aromas": {"unsaid": ["fermentation", "fruit"]}, "given": true,
+      "card_may_say": {"aromas": ["pear", "fermentation", "yeast"]}
      },
      {
       "key": "spontaneous_fermentation", "ko": "자연발효", "en": "Spontaneous fermentation", "find": ["야생 발효"],
@@ -13189,7 +13212,8 @@
       "summary": "배양 효모를 따로 넣지 않고 포도밭·양조장 공기와 기구에 사는 야생 효모와 균에 발효를 맡기는 방식이에요. 어떤 균이 자라느냐에 따라 개성이 달라지고, 시큼하고 야생적인 풍미가 나는 경우가 많아요.",
       "stage": "fermentation",
       "taste": {"sweetness": "low", "body": "high", "acidity": "high", "finish_length": "high", "finish_character": "high"},
-      "aromas": {"unsaid": ["wild_fermentation"]}
+      "aromas": {"unsaid": ["wild_fermentation"]},
+      "card_may_say": {"tastes": ["acidity"], "aromas": ["pear", "grape", "fermentation", "yeast"]}
      },
      {
       "key": "mixed_culture_fermentation", "ko": "혼합 배양 발효", "en": "Mixed-culture fermentation", "find": ["믹스드 컬처"],
@@ -13197,27 +13221,35 @@
       "summary": "일반 효모에 젖산균이나 야생 효모(브렛) 같은 다른 미생물을 함께 써서 발효하는 방식이에요. 젖산균이 요구르트 같은 신맛을, 야생 효모가 가죽·농장 같은 개성 있는 향을 더해 복합적인 풍미를 만들어요.",
       "stage": "fermentation",
       "taste": {"acidity": "high", "body": "low", "sweetness": "low"},
-      "aromas": {"unsaid": ["brett", "lactic"]}
+      "aromas": {"unsaid": ["brett", "lactic"]},
+      "card_may_say": {"tastes": ["acidity"], "aromas": ["fermentation", "yeast", "leather"]}
      },
      {
       "key": "malolactic_fermentation", "ko": "말로락틱 발효", "en": "Malolactic fermentation", "find": ["유산 발효", "MLF"],
       "summary": "알코올 발효 후 젖산균이 날카로운 사과산을 부드러운 젖산으로 변환하는 발효예요. 뾰족한 산미가 온화해지며 질감이 둥글어지고, 부산물로 버터나 크림 같은 고소한 풍미가 더해져요.",
       "stage": "fermentation",
       "taste": {"acidity": "low", "body": "high", "sweetness": "mid"},
-      "aromas": {"unsaid": ["butter"]}, "aromas_how": {"unsaid": "유산균 발효를 거치면서 우유나 버터처럼 고소해진"}
+      "aromas": {"unsaid": ["butter"]}, "aromas_how": {"unsaid": "유산균 발효를 거치면서 우유나 버터처럼 고소해진"},
+      "card_may_say": {"tastes": ["acidity", "body", "spice"], "aromas": ["apple", "butter", "cream", "fermentation", "alcohol_aroma"]}
      },
      {
       "key": "carbonic_maceration", "ko": "탄산침용", "en": "Carbonic maceration",
       "summary": "산소 없는 밀폐 탱크에서 포도알 안에서 먼저 발효가 일어나게 하는 방법이에요. 타닌은 적게 우러나고 바나나·딸기 사탕 같은 화사한 향이 생겨요",
       "taste": {"body": "low", "astringency": "low"}, "aromas": {"unsaid": ["strawberry"]},
-      "aromas_how": {"unsaid": "포도를 으깨지 않고 송이째 밀폐된 통에서 발효할 때 포도알 내부에서 화사하게 피어나는"}
+      "aromas_how": {"unsaid": "포도를 으깨지 않고 송이째 밀폐된 통에서 발효할 때 포도알 내부에서 화사하게 피어나는"},
+      "card_may_say": {"tastes": ["tannin"], "aromas": ["strawberry", "grape", "banana", "wheat", "fermentation"]}
      },
      {
       "key": "halted_fermentation", "ko": "발효 중단", "en": "Halted fermentation",
       "summary": "발효 도중 온도를 급히 낮추고 걸러 효모를 멈추는 방법이에요. 포도의 당이 남아 달고 도수가 낮아요",
-      "taste": {"sweetness": "high", "body": "low"}, "aromas": {"unsaid": ["grape"]}, "aromas_how": {"unsaid": "발효를 일찍 멈춰 단맛과 과일 향을 남겨 빚을 때 나타나는"}
+      "taste": {"sweetness": "high", "body": "low"}, "aromas": {"unsaid": ["grape"]}, "aromas_how": {"unsaid": "발효를 일찍 멈춰 단맛과 과일 향을 남겨 빚을 때 나타나는"},
+      "card_may_say": {"tastes": ["sweetness", "spice"], "aromas": ["grape", "fermentation", "yeast"]}
      },
-     {"key": "ripasso", "ko": "리파소", "en": "Ripasso", "summary": "포도를 그늘에서 말려 진하게 빚은 와인(아마로네 등)을 짜고 남은 건포도 같은 껍질 위에 일반 레드 와인을 부어 한 번 더 발효하는 방법이에요."}
+     {
+      "key": "ripasso", "ko": "리파소", "en": "Ripasso",
+      "summary": "포도를 그늘에서 말려 진하게 빚은 와인(아마로네 등)을 짜고 남은 건포도 같은 껍질 위에 일반 레드 와인을 부어 한 번 더 발효하는 방법이에요.",
+      "card_may_say": {"aromas": ["grape", "raisin", "fermentation"]}
+     }
     ]
    },
    {
@@ -13266,12 +13298,13 @@
       "summary": "한 번도 데우지 않고 병에 담은 술이에요. 효소와 효모가 살아 있어서 갓 짠 듯 싱싱하고 생동감 있는 맛이 나지만, 병 안에서 계속 변하기 때문에 늘 차갑게 보관해야 해요.",
       "stage": "stabilization", "same_lines_under": ["sake", "korean_traditional"],
       "taste": {"sweetness": "mid", "body": "mid", "acidity": "mid", "carbonation": "low"},
-      "aroma_strength": "low", "aromas": {"unsaid": ["fresh_fruit", "fruit"]}
+      "aroma_strength": "low", "aromas": {"unsaid": ["fresh_fruit", "fruit"]}, "card_may_say": {"aromas": ["yeast"]}
      },
      {
       "key": "cold_stabilised", "ko": "저온 안정화", "en": "Cold stabilised", "find": ["콜드 스태빌라이즈드"],
       "summary": "병에 담기 전 술을 영하권으로 차갑게 식혀 와인 속 주석산 결정(와인 다이아몬드)이나 침전물을 미리 가라앉혀 걸러내는 공정이에요. 술의 투명도를 높여줘요.",
-      "stage": "stabilization", "taste": {"sweetness": "mid", "body": "mid"}, "aromas": {"unsaid": ["clean_character", "fruit"]}
+      "stage": "stabilization", "taste": {"sweetness": "mid", "body": "mid"}, "aromas": {"unsaid": ["clean_character", "fruit"]},
+      "card_may_say": {"aromas": ["almond"]}
      }
     ]
    },
@@ -13285,7 +13318,8 @@
       "stage": "carbonation", "same_lines_under": ["sake"],
       "taste": {"carbonation": "high", "body": "high", "sweetness": "low", "acidity": "high", "finish_character": "low"},
       "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]},
-      "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"}
+      "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"},
+      "card_may_say": {"tastes": ["body", "sparkling"], "aromas": ["fermentation", "yeast"]}
      },
      {
       "key": "tank_secondary_fermentation", "ko": "탱크 2차 발효", "en": "Tank secondary fermentation", "find": ["샤르마 방식"],
@@ -13293,16 +13327,22 @@
       "summary": "큰 스테인리스 압력 탱크에서 2차 발효를 하고 탄산이 든 채로 병에 옮기는 방식이에요. 병 발효보다 빠르고 값이 싸며, 효모와 짧게 닿아 포도의 신선한 과일 향이 그대로 앞서요.",
       "stage": "carbonation", "same_lines_under": ["sake"],
       "taste": {"carbonation": "high", "sweetness": "mid", "body": "low"},
-      "aromas": {}
+      "aromas": {},
+      "card_may_say": {"tastes": ["sparkling"], "aromas": ["grape", "fermentation", "yeast"]}
      },
      {
       "key": "forced_carbonation", "ko": "탄산 주입", "en": "Forced carbonation", "find": ["강제 탄산"], "on_labels": ["Carbonated", "Aerated Sparkling Wine", "탄산"],
       "summary": "발효로 생긴 탄산이 아니라 탄산가스를 직접 녹여 넣는 방식이에요. 거품이 굵고 빨리 날아가서, 발효 탄산보다 톡 쏘는 느낌이 거칠고 금방 가라앉아요.",
       "stage": "carbonation", "same_lines_under": ["sake", "korean_traditional"],
       "taste": {"carbonation": "high", "sweetness": "mid", "body": "mid"},
-      "aromas": {"unsaid": ["fresh_fruit", "fruit"]}
+      "aromas": {"unsaid": ["fresh_fruit", "fruit"]},
+      "card_may_say": {"tastes": ["sparkling"], "aromas": ["fermentation"]}
      },
-     {"key": "ancestral_method", "ko": "앙세스트랄 방식", "en": "Méthode ancestrale", "summary": "첫 발효가 끝나기 전에 병에 담아, 남은 당이 병 안에서 발효하며 생긴 탄산을 가두는 방법이에요"}
+     {
+      "key": "ancestral_method", "ko": "앙세스트랄 방식", "en": "Méthode ancestrale",
+      "summary": "첫 발효가 끝나기 전에 병에 담아, 남은 당이 병 안에서 발효하며 생긴 탄산을 가두는 방법이에요",
+      "card_may_say": {"tastes": ["sweetness", "sparkling"], "aromas": ["fermentation"]}
+     }
     ]
    },
    {
@@ -13315,7 +13355,8 @@
       "stage": "other", "same_lines_under": ["korean_traditional"],
       "taste": {"body": "high", "sweetness": "high", "acidity": "mid", "astringency": "low", "finish_length": "high"},
       "aroma_strength": "high", "aromas": {"unsaid": ["dried_fruit", "alcohol_aroma"]},
-      "why": "높은 잔당과 글리세롤의 진득한 질감이 타닌의 단백질 응고 작용을 감싸주어 떫은맛이 덜 느껴져요."
+      "why": "높은 잔당과 글리세롤의 진득한 질감이 타닌의 단백질 응고 작용을 감싸주어 떫은맛이 덜 느껴져요.",
+      "card_may_say": {"tastes": ["sweetness", "spice"], "aromas": ["fermentation", "yeast"]}
      }
     ]
    }
@@ -13332,14 +13373,16 @@
       "taste": {"sweetness": "mid", "body": "high", "acidity": "high", "astringency": "low"},
       "aroma_strength": "high", "aromas": {"unsaid": ["vanilla", "caramel", "spice"]},
       "aromas_how": {"unsaid": "안쪽을 구운 나무통에서 숙성하는 동안 나무의 달콤하고 알싸한 기운이 배어든"},
-      "why": "새 오크의 목재 타닌 용출은 거의 없는 상태에서 미세한 산소 접촉만 일어나 원액의 거친 타닌이 부드럽게 둥글어져요."
+      "why": "새 오크의 목재 타닌 용출은 거의 없는 상태에서 미세한 산소 접촉만 일어나 원액의 거친 타닌이 부드럽게 둥글어져요.",
+      "card_may_say": {"tastes": ["body", "tannin"], "aromas": ["vanilla", "oak"]}
      },
      {
       "key": "stainless_steel_vessel", "ko": "스테인리스 용기", "en": "Stainless-steel vessel", "find": ["스테인리스 탱크"],
       "on_labels": ["Unoaked", "Unwooded", "Stainless Steel", "Inox", "언오크드", "언우디드"],
       "summary": "나무 향이 배지 않는 스테인리스 탱크에서 발효하고 보관하는 거예요. 통 성분이 더해지지 않아서 포도 본래의 과일 향과 신선함이 그대로 드러나요.",
       "stage": "maturation", "same_lines_under": ["sake", "korean_traditional"], "taste": {"sweetness": "mid", "body": "low"},
-      "aromas": {"unsaid": ["citrus"]}
+      "aromas": {"unsaid": ["citrus"]},
+      "card_may_say": {"aromas": ["pear", "grape", "fermentation"]}
      },
      {
       "key": "amphora_vessel", "ko": "암포라", "en": "Amphora", "find": ["점토 항아리"],
@@ -13347,12 +13390,14 @@
       "summary": "흙으로 구운 큰 항아리에서 발효하고 숙성하는 방식이에요. 나무 향은 들지 않고, 조지아의 전통 토기 항아리(크베브리)처럼 껍질째 몇 달 담가 두면 타닌이 많고 호박빛을 띠는 와인이 돼요.",
       "stage": "maturation", "same_lines_under": ["korean_traditional"],
       "taste": {"sweetness": "low", "body": "high", "astringency": "high", "finish_length": "high"},
-      "aromas": {"unsaid": ["fresh_fruit", "dried_fruit"]}
+      "aromas": {"unsaid": ["fresh_fruit", "dried_fruit"]},
+      "card_may_say": {"tastes": ["tannin"], "aromas": ["earth", "fermentation"]}
      },
      {
       "key": "concrete_vessel", "ko": "콘크리트 용기", "en": "Concrete vessel", "find": ["콘크리트 탱크"],
       "summary": "달걀 모양 탱크(에그 탱크)나 시멘트 조 같은 콘크리트 탱크에서 발효·숙성하는 방식이에요. 눈에 보이지 않는 미세한 틈으로 공기가 아주 조금씩 통하면서도 오크 향 없이 순수한 과일 맛과 도톰한 질감을 살려요.",
-      "stage": "maturation", "taste": {"sweetness": "mid", "body": "mid"}, "aromas": {"unsaid": ["fresh_fruit", "mineral"]}
+      "stage": "maturation", "taste": {"sweetness": "mid", "body": "mid"}, "aromas": {"unsaid": ["fresh_fruit", "mineral"]},
+      "card_may_say": {"tastes": ["body"], "aromas": ["fermentation", "oak"]}
      },
      {
       "key": "bottle_ageing", "ko": "병 숙성", "en": "Bottle ageing", "find": ["병입 숙성"],
@@ -13362,7 +13407,8 @@
       "taste": {"astringency": "low", "sweetness": "mid", "body": "mid"},
       "aromas": {"unsaid": ["dried_fruit", "leather", "forest_floor"]},
       "aromas_how": {"unsaid": "병에 담은 뒤 오래 숙성되면서 상큼한 과일 향은 잦아들고 깊고 묵직해진"},
-      "why": "병 속에서 포도의 타닌 분자들이 서로 결합(중합)해 침전물로 가라앉으면서 혀를 조이는 떫은맛이 매끄러워져요."
+      "why": "병 속에서 포도의 타닌 분자들이 서로 결합(중합)해 침전물로 가라앉으면서 혀를 조이는 떫은맛이 매끄러워져요.",
+      "card_may_say": {"tastes": ["tannin"], "aromas": ["earth", "mushroom", "leather"]}
      }
     ]
    },
@@ -13379,7 +13425,8 @@
       "aromas_how": {
        "unsaid": {"vanilla": "안쪽을 은근하게 구운 참나무 통에서 숙성하는 동안 나무의 바닐린 성분이 배어든", "spice": "참나무로 만든 통에서 숙성하는 동안 나무 속 풍미가 우러난"}
       },
-      "why": "새 오크와 중고 오크가 혼재하나, 오크 숙성을 표기한 와인은 대개 오크 풍미와 목재 타닌 보강을 의도한 경우가 많아요."
+      "why": "새 오크와 중고 오크가 혼재하나, 오크 숙성을 표기한 와인은 대개 오크 풍미와 목재 타닌 보강을 의도한 경우가 많아요.",
+      "card_may_say": {"tastes": ["body", "tannin"], "aromas": ["vanilla"]}
      },
      {
       "key": "american_oak", "ko": "아메리칸 오크", "en": "American oak", "find": ["미국산 오크"],
@@ -13389,7 +13436,8 @@
       "taste": {"astringency": "high", "sweetness": "high", "body": "mid"},
       "aromas": {"unsaid": ["vanilla", "coconut"]},
       "aromas_how": {"unsaid": "달콤한 바닐라·코코넛 내음이 풍부한 미국산 참나무 통에서 숙성하며 자연스럽게 밴"},
-      "why": "유러피언 오크보다 나무 타닌 함량은 적지만 새 통 사용 비율이 높아 바닐라 풍미와 함께 오크 유래 떫은맛을 더해요."
+      "why": "유러피언 오크보다 나무 타닌 함량은 적지만 새 통 사용 비율이 높아 바닐라 풍미와 함께 오크 유래 떫은맛을 더해요.",
+      "card_may_say": {"tastes": ["sweetness", "tannin"], "aromas": ["coconut", "vanilla", "oak"]}
      },
      {
       "key": "european_oak", "ko": "유러피언 오크", "en": "European oak", "find": ["유럽산 오크"],
@@ -13398,7 +13446,8 @@
       "stage": "maturation", "same_lines_under": ["whisky", "sake"],
       "taste": {"sweetness": "mid", "body": "high", "astringency": "high"},
       "aromas": {"unsaid": ["spice"]}, "aromas_how": {"unsaid": "안쪽을 불에 구운 유럽산 참나무 통에서 알싸한 내음이 밴"},
-      "why": "아메리칸 오크보다 나무 결이 치밀하고 목재 타닌 함량이 높아 와인에 단단하고 촘촘한 떫은맛의 골격을 부여해요."
+      "why": "아메리칸 오크보다 나무 결이 치밀하고 목재 타닌 함량이 높아 와인에 단단하고 촘촘한 떫은맛의 골격을 부여해요.",
+      "card_may_say": {"tastes": ["tannin"], "aromas": ["pear", "almond"]}
      }
     ]
    },
@@ -13413,7 +13462,7 @@
       "taste": {"body": "high", "sweetness": "high", "finish_length": "high", "astringency": "high"},
       "aromas": {"cask": ["oak", "vanilla", "spice"]}, "always": ["oak", "vanilla"],
       "aromas_how": {"cask": "한 번도 술을 담지 않은 새 오크통에서 숙성하며 생나무의 그윽한 기운이 배어든"},
-      "why": "오크 목재 자체에 남아 있는 엘라기타닌이 와인에 직접 우러나와 구조감과 떫은맛이 강해져요."
+      "why": "오크 목재 자체에 남아 있는 엘라기타닌이 와인에 직접 우러나와 구조감과 떫은맛이 강해져요.", "card_may_say": {"aromas": ["pear", "vanilla", "oak"]}
      },
      {
       "key": "ex_bourbon_cask", "ko": "버번 캐스크", "en": "Ex-bourbon cask", "find": ["버번 배럴"],
@@ -13421,7 +13470,8 @@
       "summary": "버번을 담았던 아메리칸 오크 통에서 숙성해 바닐라·꿀 같은 단 향이 배어요", "stage": "maturation", "same_lines_under": ["whisky", "sake"],
       "taste": {"body": "low", "sweetness": "high", "acidity": "high"},
       "aroma_strength": "high", "aromas": {"cask": ["vanilla", "honey"]}, "always": ["vanilla"],
-      "aromas_how": {"cask": "안쪽을 불에 구워 버번을 담았던 오크통에서 숙성하며 나무의 달콤한 기운이 배어든"}
+      "aromas_how": {"cask": "안쪽을 불에 구워 버번을 담았던 오크통에서 숙성하며 나무의 달콤한 기운이 배어든"},
+      "card_may_say": {"aromas": ["pear", "vanilla", "honey", "oak"]}
      },
      {
       "key": "ex_sherry_cask", "ko": "셰리 캐스크", "en": "Ex-sherry cask", "find": ["쉐리 캐스크"],
@@ -13430,7 +13480,8 @@
       "stage": "maturation", "same_lines_under": ["whisky", "sake"],
       "taste": {"body": "high", "sweetness": "high", "acidity": "high"},
       "aroma_strength": "high", "aromas": {"cask": ["dried_fruit", "sherry", "spice"]}, "always": ["dried_fruit", "sherry"],
-      "aromas_how": {"cask": "셰리 와인을 담아 두었던 오크통에서 숙성하는 동안 밴"}
+      "aromas_how": {"cask": "셰리 와인을 담아 두었던 오크통에서 숙성하는 동안 밴"},
+      "card_may_say": {"tastes": ["sweetness"], "aromas": ["grape", "raisin", "sherry", "oak"]}
      }
     ]
    },
@@ -13443,7 +13494,8 @@
       "summary": "통 안쪽을 불로 은근히 그을려 나무 내음을 변화시키는 처리예요. 그을린 정도에 따라 타닌이 줄고 바닐라·토피·모카 같은 구운 향이 생겨요.",
       "stage": "maturation", "same_lines_under": ["whisky"], "taste": {"sweetness": "mid", "body": "mid"},
       "aromas": {"unsaid": ["toast", "vanilla", "toffee"]},
-      "aromas_how": {"unsaid": "안쪽을 불로 은근히 그을린 통에서 구수하게 구워진 나무 내음이 우러난"}
+      "aromas_how": {"unsaid": "안쪽을 불로 은근히 그을린 통에서 구수하게 구워진 나무 내음이 우러난"},
+      "card_may_say": {"tastes": ["tannin"], "aromas": ["toffee", "vanilla", "mocha"]}
      }
     ]
    },
@@ -13464,12 +13516,15 @@
       "summary": "통을 나이순으로 쌓아 두고, 가장 오래된 통에서 일부만 꺼내며 젊은 통의 술로 채워 가는 숙성이에요. 평균 나이가 해마다 조금씩 올라가고 아주 오래된 술이 늘 섞여 있어서, 숙성감이 깊으면서도 맛이 일정해요.",
       "stage": "maturation", "taste": {"sweetness": "mid", "body": "high"}, "aromas": {"unsaid": ["nutty", "dried_fruit", "caramel"]}
      },
-     {"key": "lees_ageing", "ko": "앙금 숙성", "en": "Sur lie", "summary": "발효가 끝난 뒤 가라앉은 효모 앙금 위에 와인을 두고 숙성하는 방법이에요"},
+     {
+      "key": "lees_ageing", "ko": "앙금 숙성", "en": "Sur lie", "summary": "발효가 끝난 뒤 가라앉은 효모 앙금 위에 와인을 두고 숙성하는 방법이에요",
+      "card_may_say": {"aromas": ["fermentation", "yeast"]}
+     },
      {
       "key": "extended_maturation", "ko": "장기 숙성", "en": "Extended maturation", "find": ["고슈", "숙성 사케", "Koshu"],
       "on_labels": ["古酒", "長期熟成酒", "熟成酒", "熟成古酒", "大古酒", "秘蔵酒", "Aged", "Koshu", "Aged Sake", "고슈", "장기숙성"],
       "summary": "사케나 소주를 몇 년씩 오래 재워 두는 거예요. 시간이 지나며 성분이 서로 반응해 색이 호박빛으로 짙어지고, 견과류와 카라멜 같은 향이 생기며 맛이 부드럽고 복합적이 돼요.",
-      "stage": "maturation"
+      "stage": "maturation", "card_may_say": {"tastes": ["body"]}
      }
     ]
    }

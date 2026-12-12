@@ -315,14 +315,16 @@
      {
       "key": "rice", "ko": "쌀", "en": "Rice", "find": ["미곡"],
       "summary": "우리 술과 사케의 기본 원료예요. 라벨의 '쌀'은 보통 멥쌀을 가리키고, 멥쌀로 빚은 술은 찹쌀로 빚은 술보다 단맛이 적고 담백해요.",
-      "taste": {"umami": 4, "body": 3}, "aromas": {"material": ["cereal", "sweet_aromatic"]}, "given": true
+      "taste": {"umami": 4, "body": 3}, "aromas": {"material": ["cereal", "sweet_aromatic"]}, "given": true,
+      "card_may_say": {"tastes": ["sweetness"], "aromas": ["rice"]}
      },
      {
       "key": "rice_omachi", "ko": "오마치 쌀", "en": "Omachi rice", "find": ["오마치", "Omachi"],
       "summary": "일본 오카야마현에서 재배되는 오래된 사케 양조용 쌀 품종이에요. 둥글고 풍부한 감칠맛과 묵직한 질감을 내요",
       "taste": {"umami": 5, "body": 4, "finish_character": 4, "sweetness": 3, "acidity": 3, "finish_length": 4},
       "aromas": {"material": ["cereal", "earth"]},
-      "why": "쌀알이 크고 심백이 넓어 발효 시 잘 녹아들기 때문에, 다른 주조호적미보다 야성적이고 풍부한 감칠맛과 묵직한 바디감이 우러나요."
+      "why": "쌀알이 크고 심백이 넓어 발효 시 잘 녹아들기 때문에, 다른 주조호적미보다 야성적이고 풍부한 감칠맛과 묵직한 바디감이 우러나요.",
+      "card_may_say": {"tastes": ["umami", "body"], "aromas": ["pear", "rice", "savory", "heavy_texture"]}
      }
     ]
    },
@@ -332,12 +334,14 @@
      {
       "key": "plum_fruit", "ko": "자두·매실", "en": "Plum", "find": ["매실", "플럼"],
       "summary": "매실주(우메슈)와 한국 매실주·자두 와인에 쓰이는 과일이에요. 또렷한 산미와 상큼한 복숭아·살구 계열의 과즙 향을 내요.",
-      "taste": {"acidity": 4, "sweetness": 4}, "aromas": {"material": ["fresh_fruit"]}
+      "taste": {"acidity": 4, "sweetness": 4}, "aromas": {"material": ["fresh_fruit"]},
+      "card_may_say": {"tastes": ["acidity"], "aromas": ["peach", "apricot", "plum", "ume"]}
      },
      {
       "key": "citrus_fruit", "ko": "감귤류", "en": "Citrus fruit", "find": ["시트러스"],
       "summary": "과실주나 사케·전통주 블렌딩에 쓰이는 감귤 계열 과실이에요. 상쾌한 산미와 껍질의 시트러스 향을 내요",
-      "taste": {"acidity": 4}, "aromas": {"material": ["fresh_fruit", "floral"]}
+      "taste": {"acidity": 4}, "aromas": {"material": ["fresh_fruit", "floral"]},
+      "card_may_say": {"tastes": ["acidity"], "aromas": ["tangerine_mandarin"]}
      }
     ]
    },
@@ -346,7 +350,8 @@
     "items": [
      {
       "key": "water_material", "ko": "물", "en": "Water", "find": ["용수", "정제수", "양조용수", "희석수"],
-      "summary": "모든 술의 바탕이 되는 원료예요. 미네랄이 많은 물(경수)과 적은 물(연수)에 따라 효모의 발효 속도와 술의 질감이 달라져요."
+      "summary": "모든 술의 바탕이 되는 원료예요. 미네랄이 많은 물(경수)과 적은 물(연수)에 따라 효모의 발효 속도와 술의 질감이 달라져요.",
+      "card_may_say": {"tastes": ["body"], "aromas": ["mineral", "fermentation", "yeast"]}
      }
     ]
    },
@@ -356,28 +361,33 @@
      {
       "key": "yeast", "ko": "효모", "en": "Yeast", "find": ["이스트"],
       "summary": "당분을 알코올과 이산화탄소로 바꾸는 발효 미생물이에요. 효모 종류에 따라 과일·꽃·빵 같은 다양한 향을 만들어내요",
-      "aromas": {"material": ["fresh_fruit", "ginjo_aroma", "fermentation"]}
+      "aromas": {"material": ["fresh_fruit", "ginjo_aroma", "fermentation"]},
+      "card_may_say": {"tastes": ["sweetness", "spice"], "aromas": ["fermentation", "yeast", "alcohol_aroma"]}
      },
      {
       "key": "lactic_bacteria", "ko": "유산균", "en": "Lactic acid bacteria", "find": ["젖산균"],
       "summary": "젖산을 만들어 술에 부드러운 산미를 더하고 잡균 번식을 막는 미생물이에요. 요거트나 버터 같은 풍미를 내기도 해요",
-      "taste": {"acidity": 4, "umami": 4}, "aromas": {"material": ["dairy", "fermentation"]}
+      "taste": {"acidity": 4, "umami": 4}, "aromas": {"material": ["dairy", "fermentation"]},
+      "card_may_say": {"tastes": ["acidity"], "aromas": ["butter", "lactic"]}
      },
      {
       "key": "koji_starter", "ko": "코지", "en": "Koji", "find": ["입국", "쌀누룩", "쌀 누룩", "쌀국", "누룩곰팡이"],
       "summary": "찐 쌀 등에 누룩곰팡이를 배양한 일본식 발효제(입국)예요. 전분을 당으로 바꾸고 사케 특유의 감칠맛과 향을 만들어요",
-      "taste": {"sweetness": 3, "umami": 4}, "aromas": {"material": ["fermentation", "sweet_aromatic"]}, "given": true
+      "taste": {"sweetness": 3, "umami": 4}, "aromas": {"material": ["fermentation", "sweet_aromatic"]}, "given": true,
+      "card_may_say": {"tastes": ["umami"], "aromas": ["pear", "rice", "savory", "fermentation", "nuruk"]}
      },
      {
       "key": "white_koji", "ko": "백국", "en": "White koji", "find": ["시로 코지"],
       "summary": "구연산을 많이 생성하는 흰색 누룩곰팡이예요. 주로 소주나 일부 사케에 쓰여 상쾌하고 깔끔한 산미를 내요",
       "taste": {"acidity": 4, "finish_character": 1}, "aromas": {"material": ["fresh_fruit", "fermentation"]},
-      "why": "백국균이 만들어 내는 풍부한 구연산의 상큼한 산미 덕분에 끝맛이 매우 산뜻하고 깔끔하게 떨어져요."
+      "why": "백국균이 만들어 내는 풍부한 구연산의 상큼한 산미 덕분에 끝맛이 매우 산뜻하고 깔끔하게 떨어져요.",
+      "card_may_say": {"tastes": ["acidity", "finish_character"], "aromas": ["nuruk"]}
      },
      {
       "key": "yellow_koji", "ko": "황국", "en": "Yellow koji", "find": ["키 코지"],
       "summary": "쌀의 전분을 달콤한 당분으로 바꾸는 힘이 뛰어난 노란색 누룩곰팡이예요. 사케 양조의 표준 누룩으로 맑은 단맛과 구수한 감칠맛을 내요.",
-      "taste": {"umami": 4}, "aromas": {"material": ["fermentation", "cereal"]}
+      "taste": {"umami": 4}, "aromas": {"material": ["fermentation", "cereal"]},
+      "card_may_say": {"tastes": ["sweetness", "umami"], "aromas": ["rice", "savory", "nuruk"]}
      }
     ]
    }
@@ -390,7 +400,8 @@
       "key": "organic_certified", "ko": "유기 인증", "en": "Certified organic", "find": ["오가닉 인증", "유기농 인증"],
       "on_labels": ["Organic", "Certified Organic", "USDA Organic", "Organic Wine", "Made with Organic Grapes", "오가닉", "유기농"],
       "summary": "인증 기관이 확인한 유기농 재료로 만들었다는 표시예요. 재배와 양조에서 쓸 수 있는 것이 정해져 있고, 특히 미국 'Organic' 와인은 아황산염을 넣지 못하는 등 나라마다 기준이 달라요.",
-      "stage": "preparation", "same_lines_under": ["wine", "whisky", "korean_traditional"], "aromas": {"unsaid": ["fruit", "earth"]}
+      "stage": "preparation", "same_lines_under": ["wine", "whisky", "korean_traditional"], "aromas": {"unsaid": ["fruit", "earth"]},
+      "card_may_say": {"aromas": ["pear"]}
      }
     ]
    },
@@ -402,14 +413,16 @@
       "summary": "양조장이 선별해 배양한 단일 효모를 넣어 발효하는 방식이에요. 발효가 안정적이며 의도한 과일·꽃 향을 또렷하게 이끌어내요",
       "stage": "fermentation", "same_lines_under": ["wine", "whisky", "korean_traditional"],
       "taste": {"sweetness": "mid", "body": "mid", "acidity": "mid"},
-      "aroma_strength": "high", "aromas": {"unsaid": ["fermentation", "fruit"]}
+      "aroma_strength": "high", "aromas": {"unsaid": ["fermentation", "fruit"]},
+      "card_may_say": {"aromas": ["pear", "fermentation", "yeast"]}
      },
      {
       "key": "parallel_multiple_fermentation", "ko": "병행복발효", "en": "Parallel multiple fermentation", "find": ["병행 복발효"],
       "summary": "누룩곰팡이가 쌀 전분을 당으로 바꾸는 과정과 효모가 그 당을 알코올로 바꾸는 발효가 한 통에서 동시에 일어나는 사케·전통주 특유의 발효법이에요.",
       "stage": "fermentation", "same_lines_under": ["korean_traditional"],
       "taste": {"sweetness": "mid", "body": "high", "acidity": "mid"},
-      "aroma_strength": "low", "aromas": {"unsaid": ["rice", "nuruk", "fruit"]}, "given": true
+      "aroma_strength": "low", "aromas": {"unsaid": ["rice", "nuruk", "fruit"]}, "given": true,
+      "card_may_say": {"tastes": ["spice"], "aromas": ["rice", "fermentation", "yeast", "nuruk", "alcohol_aroma"]}
      },
      {
       "key": "kimoto_starter", "ko": "기모토", "en": "Kimoto starter", "find": ["생모토"], "on_labels": ["生酛", "生酛造り", "生もと", "Kimoto", "기모토", "키모토"],
@@ -418,7 +431,8 @@
       "taste": {"body": "high", "sweetness": "mid", "acidity": "high", "finish_character": "high", "umami": "high", "finish_length": "high"},
       "aroma_strength": "high",
       "aromas": {"unsaid": ["lactic", "concentrated_umami", "nutty"]},
-      "why": "배양 유산균을 넣지 않고 쌀을 으깨 자연 유산균을 기르는 전통 방식으로 빚어, 짱짱한 산미와 묵직하고 복합적인 감칠맛이 살아나요."
+      "why": "배양 유산균을 넣지 않고 쌀을 으깨 자연 유산균을 기르는 전통 방식으로 빚어, 짱짱한 산미와 묵직하고 복합적인 감칠맛이 살아나요.",
+      "card_may_say": {"tastes": ["umami", "body"], "aromas": ["savory", "fermentation"]}
      },
      {
       "key": "yamahai_starter", "ko": "야마하이", "en": "Yamahai starter", "find": ["산폐"],
@@ -428,7 +442,8 @@
       "taste": {"body": "high", "sweetness": "high", "acidity": "high", "finish_character": "high", "umami": "high", "finish_length": "high"},
       "aroma_strength": "high",
       "aromas": {"unsaid": ["lactic", "animalic", "concentrated_umami"]},
-      "why": "쌀을 으깨는 과정을 생략한 채 자연 유산균을 유도해 발효하므로, 풍부한 아미노산에서 오는 진한 감칠맛과 높은 산미, 묵직한 바디감을 내요."
+      "why": "쌀을 으깨는 과정을 생략한 채 자연 유산균을 유도해 발효하므로, 풍부한 아미노산에서 오는 진한 감칠맛과 높은 산미, 묵직한 바디감을 내요.",
+      "card_may_say": {"tastes": ["umami"], "aromas": ["rice", "earth", "savory"]}
      }
     ]
    },
@@ -451,7 +466,7 @@
       "on_labels": ["Charcoal Filtered", "Charcoal Mellowed", "Lincoln County Process", "Tennessee Whiskey", "차콜 필터드"],
       "summary": "숯 층에 술을 통과시키거나 담가 두는 여과예요. 숯이 거친 성분을 빨아들여서, 한결 부드럽고 깔끔한 맛이 돼요.",
       "stage": "filtration", "same_lines_under": ["korean_traditional", "whisky"], "taste": {"sweetness": "mid", "body": "low"},
-      "aromas": {"unsaid": ["clean_character"]}
+      "aromas": {"unsaid": ["clean_character"]}, "card_may_say": {"tastes": ["body", "finish_character"]}
      },
      {
       "key": "unfiltered_claim", "ko": "무여과 표방", "en": "Unfiltered claim", "find": ["논필터드"],
@@ -469,7 +484,8 @@
       "stage": "filtration",
       "taste": {"body": "high", "sweetness": "high", "finish_character": "high", "acidity": "low", "umami": "high", "finish_length": "high"},
       "aromas": {"unsaid": ["rice", "cream", "sugar_aroma"]},
-      "why": "성긴 체로 걸러 곱게 부서진 쌀 지게미(술지게미)가 남아 있어, 우윳빛 질감과 함께 크리미하고 묵직한 바디감과 부드러운 단맛을 내요."
+      "why": "성긴 체로 걸러 곱게 부서진 쌀 지게미(술지게미)가 남아 있어, 우윳빛 질감과 함께 크리미하고 묵직한 바디감과 부드러운 단맛을 내요.",
+      "card_may_say": {"tastes": ["body"], "aromas": ["rice"]}
      }
     ]
    },
@@ -491,7 +507,8 @@
       "taste": {"sweetness": "mid", "body": "mid", "acidity": "high", "finish_character": "high", "umami": "high", "finish_length": "high"},
       "aroma_strength": "low",
       "aromas": {"unsaid": ["fresh_fruit", "fruit", "fermentation"]},
-      "why": "병입 전후 열처리(화입)를 하지 않아 살아 있는 효소와 향기 성분이 그대로 남아, 신선한 과일 향과 생동감 있는 산미가 느껴져요."
+      "why": "병입 전후 열처리(화입)를 하지 않아 살아 있는 효소와 향기 성분이 그대로 남아, 신선한 과일 향과 생동감 있는 산미가 느껴져요.",
+      "card_may_say": {"aromas": ["yeast"]}
      }
     ]
    },
@@ -505,19 +522,22 @@
       "stage": "carbonation", "same_lines_under": ["wine"],
       "taste": {"body": "high", "sweetness": "low", "acidity": "high"},
       "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]},
-      "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"}
+      "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"},
+      "card_may_say": {"tastes": ["body", "sparkling"], "aromas": ["fermentation", "yeast"]}
      },
      {
       "key": "tank_secondary_fermentation", "ko": "탱크 2차 발효", "en": "Tank secondary fermentation", "find": ["샤르마 방식"],
       "on_labels": ["Charmat", "Charmat Method", "Metodo Martinotti", "Tank Method", "Cuve Close", "Metodo Italiano", "샤르마"],
       "summary": "큰 스테인리스 압력 탱크에서 2차 발효를 하고 탄산이 든 채로 병에 옮기는 방식이에요. 병 발효보다 빠르고 값이 싸며, 효모와 짧게 닿아 포도의 신선한 과일 향이 그대로 앞서요.",
-      "stage": "carbonation", "same_lines_under": ["wine"], "taste": {"sweetness": "mid", "body": "low"}, "aromas": {"unsaid": ["fresh_fruit"]}
+      "stage": "carbonation", "same_lines_under": ["wine"], "taste": {"sweetness": "mid", "body": "low"}, "aromas": {"unsaid": ["fresh_fruit"]},
+      "card_may_say": {"tastes": ["sparkling"], "aromas": ["grape", "fermentation", "yeast"]}
      },
      {
       "key": "forced_carbonation", "ko": "탄산 주입", "en": "Forced carbonation", "find": ["강제 탄산"], "on_labels": ["Carbonated", "Aerated Sparkling Wine", "탄산"],
       "summary": "발효로 생긴 탄산이 아니라 탄산가스를 직접 녹여 넣는 방식이에요. 거품이 굵고 빨리 날아가서, 발효 탄산보다 톡 쏘는 느낌이 거칠고 금방 가라앉아요.",
       "stage": "carbonation", "same_lines_under": ["wine", "korean_traditional"], "taste": {"sweetness": "mid", "body": "mid"},
-      "aromas": {"unsaid": ["fresh_fruit", "fruit"]}
+      "aromas": {"unsaid": ["fresh_fruit", "fruit"]},
+      "card_may_say": {"tastes": ["sparkling"], "aromas": ["fermentation"]}
      }
     ]
    },
@@ -531,7 +551,8 @@
       "stage": "bottling",
       "taste": {"body": "high", "sweetness": "mid", "acidity": "high", "finish_length": "high", "finish_character": "high", "umami": "high"},
       "aroma_strength": "low", "aromas": {"unsaid": ["rice", "alcohol_aroma"]},
-      "why": "발효가 끝난 원주에 물을 타지 않고 그대로 병입해 도수가 높고, 술 본연의 묵직한 바디감과 진한 감칠맛·산미가 농축되어 있어요."
+      "why": "발효가 끝난 원주에 물을 타지 않고 그대로 병입해 도수가 높고, 술 본연의 묵직한 바디감과 진한 감칠맛·산미가 농축되어 있어요.",
+      "card_may_say": {"tastes": ["body", "spice"], "aromas": ["fermentation"]}
      }
     ]
    },
@@ -542,7 +563,8 @@
       "key": "rice_water_only_claim", "ko": "쌀과 물만 사용 표방", "en": "Rice and water only claim", "find": ["쌀과 물로만 양조 표방"],
       "on_labels": ["純米", "純米酒", "Junmai", "純米吟醸", "純米大吟醸", "준마이", "쥰마이"],
       "summary": "쌀과 쌀누룩, 물만으로 빚고 양조 알코올을 넣지 않았다는 표시예요. 알코올로 묽히거나 향을 띄우지 않아서 쌀에서 온 진한 맛이 그대로 남고, 양조장마다 개성이 뚜렷해요.",
-      "stage": "other", "taste": {"body": "high", "sweetness": "mid"}, "aromas": {"unsaid": ["rice", "concentrated_umami"]}
+      "stage": "other", "taste": {"body": "high", "sweetness": "mid"}, "aromas": {"unsaid": ["rice", "concentrated_umami"]},
+      "card_may_say": {"tastes": ["spice"], "aromas": ["rice", "nuruk", "alcohol_aroma"]}
      }
     ]
    }
@@ -559,14 +581,16 @@
       "taste": {"sweetness": "mid", "body": "high", "acidity": "high", "finish_character": "high"},
       "aroma_strength": "high", "aromas": {"unsaid": ["vanilla", "caramel", "spice"]},
       "aromas_how": {"unsaid": "안쪽을 구운 나무통에서 숙성하는 동안 나무의 달콤하고 알싸한 기운이 배어든"},
-      "why": "삼나무 등 나무 통에서 숙성해 상쾌한 우드 향과 쌉싸름한 나무 풍미가 여운으로 남아요."
+      "why": "삼나무 등 나무 통에서 숙성해 상쾌한 우드 향과 쌉싸름한 나무 풍미가 여운으로 남아요.",
+      "card_may_say": {"tastes": ["body", "tannin"], "aromas": ["vanilla", "oak"]}
      },
      {
       "key": "stainless_steel_vessel", "ko": "스테인리스 용기", "en": "Stainless-steel vessel", "find": ["스테인리스 탱크"],
       "on_labels": ["Unoaked", "Unwooded", "Stainless Steel", "Inox", "언오크드", "언우디드"],
       "summary": "나무 향이 배지 않는 스테인리스 탱크에서 발효하고 보관하는 거예요. 통 성분이 더해지지 않아서 포도 본래의 과일 향과 신선함이 그대로 드러나요.",
       "stage": "maturation", "same_lines_under": ["wine", "korean_traditional"], "taste": {"sweetness": "mid", "body": "low"},
-      "aromas": {"unsaid": ["fresh_fruit", "citrus"]}
+      "aromas": {"unsaid": ["fresh_fruit", "citrus"]},
+      "card_may_say": {"aromas": ["pear", "grape", "fermentation"]}
      },
      {
       "key": "bottle_ageing", "ko": "병 숙성", "en": "Bottle ageing", "find": ["병입 숙성"],
@@ -574,7 +598,8 @@
       "summary": "병에 담은 뒤에도 오래 두어 익히는 거예요. 공기 없이 천천히 숙성되며 거친 타닌이 부드러워지고, 상큼한 과일 향 대신 가죽·흙·버섯 같은 깊은 숙성 향이 생기며 침전물이 가라앉아요.",
       "stage": "maturation", "same_lines_under": ["wine", "whisky", "korean_traditional"], "taste": {"sweetness": "mid", "body": "mid"},
       "aromas": {"unsaid": ["dried_fruit", "leather", "forest_floor"]},
-      "aromas_how": {"unsaid": "병에 담은 뒤 오래 숙성되면서 상큼한 과일 향은 잦아들고 깊고 묵직해진"}
+      "aromas_how": {"unsaid": "병에 담은 뒤 오래 숙성되면서 상큼한 과일 향은 잦아들고 깊고 묵직해진"},
+      "card_may_say": {"tastes": ["tannin"], "aromas": ["earth", "mushroom", "leather"]}
      }
     ]
    },
@@ -586,7 +611,8 @@
       "on_labels": ["Oak", "Chêne", "Roble", "Oak Cask", "Oak Barrel", "오크", "오크통"],
       "summary": "술통을 짜는 데 쓰는 참나무예요. 나무 속 성분이 바닐라 같은 향과 단 느낌, 타닌을 술에 주고, 결 사이로 드는 적은 공기가 술을 부드럽게 해요.",
       "stage": "maturation", "same_lines_under": ["wine", "whisky", "korean_traditional"], "taste": {"sweetness": "mid", "body": "high"},
-      "aroma_strength": "high", "aromas": {"unsaid": ["vanilla", "spice"]}, "aromas_how": {"unsaid": "참나무로 만든 통에서 숙성하는 동안 나무 속 풍미가 우러난"}
+      "aroma_strength": "high", "aromas": {"unsaid": ["vanilla", "spice"]}, "aromas_how": {"unsaid": "참나무로 만든 통에서 숙성하는 동안 나무 속 풍미가 우러난"},
+      "card_may_say": {"tastes": ["body", "tannin"], "aromas": ["vanilla"]}
      },
      {
       "key": "american_oak", "ko": "아메리칸 오크", "en": "American oak", "find": ["미국산 오크"],
@@ -594,21 +620,24 @@
       "summary": "미국산 참나무(화이트 오크)로 만든 통이에요. 유럽산 참나무에 비해 바닐라와 코코넛 같은 달콤한 내음을 내는 성질이 풍부하고, 나무에서 우러나는 떫은 기운은 부드러운 편이에요.",
       "stage": "maturation", "same_lines_under": ["wine", "whisky"], "taste": {"sweetness": "high", "body": "mid"},
       "aromas": {"unsaid": ["vanilla", "coconut"]},
-      "aromas_how": {"unsaid": "달콤한 바닐라·코코넛 내음이 풍부한 미국산 참나무 통에서 숙성하며 자연스럽게 밴"}
+      "aromas_how": {"unsaid": "달콤한 바닐라·코코넛 내음이 풍부한 미국산 참나무 통에서 숙성하며 자연스럽게 밴"},
+      "card_may_say": {"tastes": ["sweetness", "tannin"], "aromas": ["coconut", "vanilla", "oak"]}
      },
      {
       "key": "european_oak", "ko": "유러피언 오크", "en": "European oak", "find": ["유럽산 오크"],
       "on_labels": ["European Oak", "French Oak", "Spanish Oak", "Limousin", "Tronçais", "Allier", "Nevers", "Vosges", "Quercus robur", "Quercus petraea", "Slavonian Oak", "Hungarian Oak", "프렌치 오크", "유러피언 오크"],
       "summary": "프랑스·스페인 등 유럽산 참나무로 짠 통이에요. 결이 촘촘해 향이 은근하게 배고, 비단 같은 타닌과 향신료·구운 아몬드 같은 향을 줘요.",
       "stage": "maturation", "same_lines_under": ["wine", "whisky"], "taste": {"sweetness": "mid", "body": "high"}, "aromas": {"unsaid": ["spice"]},
-      "aromas_how": {"unsaid": "안쪽을 불에 구운 유럽산 참나무 통에서 알싸한 내음이 밴"}
+      "aromas_how": {"unsaid": "안쪽을 불에 구운 유럽산 참나무 통에서 알싸한 내음이 밴"},
+      "card_may_say": {"tastes": ["tannin"], "aromas": ["pear", "almond"]}
      },
      {
       "key": "mizunara_oak", "ko": "미즈나라 오크", "en": "Mizunara oak", "find": ["물참나무"],
       "on_labels": ["Mizunara", "Mizunara Oak", "Mizunara Cask", "Japanese Oak", "ミズナラ", "水楢", "미즈나라", "미즈나라 캐스크"],
       "summary": "일본산 물참나무(미즈나라)로 만든 통에서 숙성하는 방식이에요. 나무 특유의 향긋한 기운 덕분에 오래 숙성할수록 백단향(샌달우드)과 사찰의 향(인센스) 같은 고풍스러운 내음이 술에 깃들어요.",
       "stage": "maturation", "same_lines_under": ["whisky"], "taste": {"sweetness": "mid", "body": "mid"}, "aromas": {"cask": ["sandalwood", "incense"]},
-      "aromas_how": {"cask": "일본산 물참나무 통에서 오래 숙성되면서 그윽한 향나무와 향신료 내음이 밴"}
+      "aromas_how": {"cask": "일본산 물참나무 통에서 오래 숙성되면서 그윽한 향나무와 향신료 내음이 밴"},
+      "card_may_say": {"aromas": ["sandalwood"]}
      }
     ]
    },
@@ -621,7 +650,8 @@
       "summary": "버번을 담았던 아메리칸 오크 통에서 숙성해 바닐라·꿀 같은 단 향이 배어요", "stage": "maturation", "same_lines_under": ["wine", "whisky"],
       "taste": {"body": "low", "sweetness": "high", "acidity": "high"},
       "aroma_strength": "high", "aromas": {"cask": ["vanilla", "honey"]}, "always": ["vanilla"],
-      "aromas_how": {"cask": "안쪽을 불에 구워 버번을 담았던 오크통에서 숙성하며 나무의 달콤한 기운이 배어든"}
+      "aromas_how": {"cask": "안쪽을 불에 구워 버번을 담았던 오크통에서 숙성하며 나무의 달콤한 기운이 배어든"},
+      "card_may_say": {"aromas": ["pear", "vanilla", "honey", "oak"]}
      },
      {
       "key": "ex_sherry_cask", "ko": "셰리 캐스크", "en": "Ex-sherry cask", "find": ["쉐리 캐스크"],
@@ -631,7 +661,8 @@
       "taste": {"body": "high", "sweetness": "high", "acidity": "high"},
       "aroma_strength": "high",
       "aromas": {"cask": ["dried_fruit", "raisin", "dried_fig", "sherry", "spice"]},
-      "always": ["dried_fruit", "sherry"], "aromas_how": {"cask": "셰리 와인을 담아 두었던 오크통에서 숙성하는 동안 밴"}
+      "always": ["dried_fruit", "sherry"], "aromas_how": {"cask": "셰리 와인을 담아 두었던 오크통에서 숙성하는 동안 밴"},
+      "card_may_say": {"tastes": ["sweetness"], "aromas": ["grape", "raisin", "sherry", "oak"]}
      },
      {
       "key": "ex_wine_cask", "ko": "와인 캐스크", "en": "Ex-wine cask", "find": ["와인 배럴"],
@@ -639,7 +670,8 @@
       "summary": "와인을 담았던 통에서 숙성하거나 마무리하는 방식이에요. 통에 스며 있던 와인의 과일 풍미가 숙성하는 동안 술로 옮겨 와서 과일 향이 더해져요",
       "stage": "maturation", "same_lines_under": ["whisky", "korean_traditional"], "taste": {"sweetness": "low", "body": "mid"},
       "aromas": {"cask": ["berry"]},
-      "aromas_how": {"cask": "와인을 담았던 통에서 숙성하며 통에 스며 있던 붉은 과일 향이 우러난"}
+      "aromas_how": {"cask": "와인을 담았던 통에서 숙성하며 통에 스며 있던 붉은 과일 향이 우러난"},
+      "card_may_say": {"tastes": ["finish_character"]}
      },
      {
       "key": "ex_port_cask", "ko": "포트 캐스크", "en": "Ex-port cask", "find": ["포트 와인 캐스크"],
@@ -647,7 +679,8 @@
       "summary": "포트 와인을 담았던 통에 술을 옮겨 마저 숙성하는 마무리 과정이에요. 통 나무에 스며 있던 포트의 달큰한 붉은 과일 풍미가 숙성하는 동안 술로 옮겨 와서, 진한 붉은 과일 향이 더해져요",
       "stage": "maturation", "same_lines_under": ["whisky", "korean_traditional"], "taste": {"sweetness": "high", "body": "high"},
       "aromas": {"cask": ["berry", "plum"]}, "always": ["berry"],
-      "aromas_how": {"cask": "달콤하고 진한 포트 와인을 담았던 통에서 숙성하며 통에 스며 있던 향이 우러난"}
+      "aromas_how": {"cask": "달콤하고 진한 포트 와인을 담았던 통에서 숙성하며 통에 스며 있던 향이 우러난"},
+      "card_may_say": {"tastes": ["sweetness", "finish_character"]}
      },
      {
       "key": "ex_rum_cask", "ko": "럼 캐스크", "en": "Ex-rum cask", "find": ["럼 배럴"],
@@ -655,14 +688,16 @@
       "summary": "럼을 담았던 통에서 숙성하거나 마무리하는 방식이에요. 통에 스며 있던 럼의 당밀과 열대 과일 풍미가 숙성하는 동안 술로 옮겨 와서 달콤한 향이 더해져요",
       "stage": "maturation", "same_lines_under": ["whisky"], "taste": {"sweetness": "high", "body": "high"},
       "aromas": {"cask": ["tropical_fruit", "brown_sugar"]},
-      "aromas_how": {"cask": "사탕수수로 만든 럼을 담았던 통에서 숙성하며 통에 배어 있던 달콤한 향이 우러난"}
+      "aromas_how": {"cask": "사탕수수로 만든 럼을 담았던 통에서 숙성하며 통에 배어 있던 달콤한 향이 우러난"},
+      "card_may_say": {"tastes": ["sweetness", "finish_character"], "aromas": ["wheat"]}
      },
      {
       "key": "ex_brandy_cask", "ko": "브랜디 캐스크", "en": "Ex-brandy cask", "find": ["코냑 캐스크"],
       "on_labels": ["Cognac Cask", "Armagnac Cask", "Brandy Cask", "Cognac Cask Finish", "꼬냑 캐스크", "코냑 캐스크", "브랜디 캐스크"],
       "summary": "꼬냑·아르마냑 같은 포도 증류주(브랜디)를 담았던 오크통에서 숙성하는 방식이에요. 나무 결에 배어 있던 농익은 과일과 꽃 풍미가 위스키로 옮겨 와 부드럽게 더해져요.",
       "stage": "maturation", "same_lines_under": ["whisky"], "taste": {"sweetness": "high", "body": "mid"}, "aromas": {"cask": ["dried_fruit"]},
-      "aromas_how": {"cask": "포도를 증류한 브랜디를 담았던 통에서 숙성하며 통에 배어 있던 향이 우러난"}
+      "aromas_how": {"cask": "포도를 증류한 브랜디를 담았던 통에서 숙성하며 통에 배어 있던 향이 우러난"},
+      "card_may_say": {"tastes": ["body"], "aromas": ["pear", "grape", "oak"]}
      }
     ]
    },
@@ -692,7 +727,8 @@
       "taste": {"sweetness": "mid", "body": "high", "finish_character": "high", "acidity": "mid", "umami": "high", "finish_length": "high"},
       "aromas": {"unsaid": ["caramel", "nutty"]},
       "aromas_how": {"unsaid": "몇 년씩 오래 숙성되는 동안 술 속 성분이 천천히 익어 구수하고 달큰해진"},
-      "why": "오랜 시간 숙성되면서 당분과 아미노산이 결합(마이야르 반응)해, 신선한 과일 향 대신 카라멜·견과류·간장 같은 묵직하고 깊은 감칠맛이 생겨요."
+      "why": "오랜 시간 숙성되면서 당분과 아미노산이 결합(마이야르 반응)해, 신선한 과일 향 대신 카라멜·견과류·간장 같은 묵직하고 깊은 감칠맛이 생겨요.",
+      "card_may_say": {"tastes": ["body"]}
      }
     ]
    }

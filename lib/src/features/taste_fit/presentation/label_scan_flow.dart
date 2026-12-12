@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -11,6 +12,7 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_top_bar.dart';
+import '../../../widgets/edge_swipe_back.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../data/fit_judgments.dart';
@@ -84,9 +86,14 @@ class LabelScanFlow extends StatefulWidget {
     this.discoveryEvents,
     this.onMenuPhotos,
     this.startOnMenu = false,
+    this.onStartRecord,
     this.analytics = const NoAnalytics(),
     super.key,
   });
+
+  /// 기록하기 on the list of a member without a card: starts their first
+  /// record once this page has closed. `null` shows no button.
+  final VoidCallback? onStartRecord;
 
   /// The name search of 검색.
   final CatalogSearchGateway catalogSearchGateway;
@@ -621,7 +628,10 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     )) {
       return;
     }
-    if (!mounted) return;
+    if (mounted) _closeResults();
+  }
+
+  void _closeResults() {
     countPhotoFindLeft(
       widget.analytics,
       kind: LabelCameraMode.bottle.name,
@@ -631,6 +641,16 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     );
     Navigator.of(context).pop();
   }
+
+  /// 기록하기: the list is kept on 최근 스캔한 술, so the page closes
+  /// without asking and the record starts.
+  VoidCallback? get _startRecord => switch (widget.onStartRecord) {
+    final start? => () {
+      _closeResults();
+      start();
+    },
+    null => null,
+  };
 
   /// The system back.
   void _back() {
@@ -647,6 +667,15 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         unawaited(_leaveResults());
     }
   }
+
+  /// The iPhone's swipe from the left edge, as the system back, on the
+  /// reading and the list; the camera takes none, so no photo is lost to a
+  /// swipe meant for the shutter.
+  Widget _edgeBack(Widget page) => EdgeSwipeBack(
+    enabled: !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS,
+    onBack: _back,
+    child: page,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -692,35 +721,41 @@ class LabelScanFlowState extends State<LabelScanFlow> {
               ),
           ],
         ),
-        _Stage.reading => LabelReadingScreen(
-          shots: _shots,
-          read: _readCount,
-          failed: _failed,
-          failure: _failure,
-          onBack: _backToCamera,
-          onRetry: () => unawaited(_read()),
+        _Stage.reading => _edgeBack(
+          LabelReadingScreen(
+            shots: _shots,
+            read: _readCount,
+            failed: _failed,
+            failure: _failure,
+            onBack: _backToCamera,
+            onRetry: () => unawaited(_read()),
+          ),
         ),
-        _Stage.results => LabelResultsScreen(
-          rows: _list?.rows ?? const <FitListRowView>[],
-          guessRows: _list?.guessRows ?? const <FitListRowView>[],
-          unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
-          tabbed: true,
-          leftOut: _list?.leftOut ?? false,
-          checking: _checked.length,
-          onMore: _more,
-          onSearch: () => unawaited(_search()),
-          onClose: () => unawaited(_leaveResults()),
-          onSelect: _select,
-          noneTitle: _answeredAny
-              ? labelResultsPreparingTitle
-              : _readAny
-              ? labelResultsNoneTitle
-              : labelResultsUnreadTitle,
-          noneNote: _answeredAny
-              ? labelResultsPreparingNote
-              : _readAny
-              ? labelResultsNoneNote
-              : labelResultsUnreadNote,
+        _Stage.results => _edgeBack(
+          LabelResultsScreen(
+            rows: _list?.rows ?? const <FitListRowView>[],
+            guessRows: _list?.guessRows ?? const <FitListRowView>[],
+            unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
+            tabbed: true,
+            noCardsNote: _list?.noCardsNote,
+            onStartRecord: _startRecord,
+            leftOut: _list?.leftOut ?? false,
+            checking: _checked.length,
+            onMore: _more,
+            onSearch: () => unawaited(_search()),
+            onClose: () => unawaited(_leaveResults()),
+            onSelect: _select,
+            noneTitle: _answeredAny
+                ? labelResultsPreparingTitle
+                : _readAny
+                ? labelResultsNoneTitle
+                : labelResultsUnreadTitle,
+            noneNote: _answeredAny
+                ? labelResultsPreparingNote
+                : _readAny
+                ? labelResultsNoneNote
+                : labelResultsUnreadNote,
+          ),
         ),
       },
     );

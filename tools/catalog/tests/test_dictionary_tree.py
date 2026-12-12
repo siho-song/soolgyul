@@ -348,6 +348,25 @@ def test_why_a_row_tastes_so_is_a_sentence_in_the_dictionary_tone(tree):
                 assert row["why"].endswith("요."), (drink, row["key"], row["why"][-12:])
 
 
+CARD_TASTES = ("sweetness", "acidity", "umami", "body", "tannin", "spice", "sparkling", "peat",
+               "finish_length", "finish_character")
+
+
+def test_what_a_card_may_say_of_a_making_row_names_known_tastes_and_aromas(tree):
+    # card_may_say is what the card reads instead of the help text (summary).
+    aromas = {word["key"] for word, _, _, _ in project.senses(tree)}
+    for drink in project.DRINKS:
+        for part in project.MAKING_PARTS:
+            for group in tree["drinks"][drink]["making"][part]:
+                for item in group["items"]:
+                    said = item.get("card_may_say")
+                    if said is None:
+                        continue
+                    assert set(said) <= {"tastes", "aromas"} and said, (drink, item["key"])
+                    assert set(said.get("tastes", [])) <= set(CARD_TASTES), (drink, item["key"])
+                    assert set(said.get("aromas", [])) <= aromas, (drink, item["key"])
+
+
 def test_each_gauge_axis_has_the_catalog_name_the_app_and_the_server_pin(sheet):
     # The same pairs as the app's and the server's tests, in the order a record keeps its answers.
     assert list(project.catalog_names(sheet).items()) == [
