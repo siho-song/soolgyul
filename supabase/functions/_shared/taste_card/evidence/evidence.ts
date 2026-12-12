@@ -118,6 +118,8 @@ export type Cause = {
   climate?: string;
   /** Why the cause tastes so. */
   why?: string;
+  /** A making, cask or ingredient: the tastes and aromas it may be named as giving beyond `why`. */
+  card_may_say?: { tastes?: readonly string[]; aromas?: readonly string[] };
   /** A grape from a cooler or a warmer place, and what it is like there. */
   in_climate?: { side: "cooler" | "warmer"; text: string };
 };
@@ -341,6 +343,7 @@ function causeOf(p: Placed, axis: string): Cause {
     tendency: { axis, step: p.step },
     ...(f.climate ? { climate: f.climate } : {}),
     ...(f.why ? { why: f.why } : {}),
+    ...(f.card_may_say ? { card_may_say: f.card_may_say } : {}),
     ...(f.in_climate ? { in_climate: f.in_climate } : {}),
   };
 }
@@ -600,6 +603,7 @@ export function findEvidence(prepared: RecordReading): EvidenceResult {
           on: f.on,
           aroma: hit,
           aroma_source: source,
+          ...(f.card_may_say ? { card_may_say: f.card_may_say } : {}),
           ...aromaDetail(f, source, hit, line.aroma),
         });
         break;

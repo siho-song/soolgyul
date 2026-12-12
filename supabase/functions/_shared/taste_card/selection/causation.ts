@@ -10,11 +10,9 @@
  * fermentation gives the bubbles, not the acidity (the user's review,
  * 2026-11-21: "제법이 담당하는 맛 축과 산지·품종이 담당하는 맛 축을
  * 엇갈리지 않게"). So such a cause is named for a taste only when the
- * dictionary's own sentence about it speaks of that taste.
+ * research or the row's own card fields (`why`, `card_may_say`) say so.
  */
 import {
-  caskOrMethodByKey,
-  ingredientByKey,
   researchedMaking,
   researchedNotMaking,
 } from "../../record_reading/dictionary/dictionary.ts";
@@ -22,7 +20,7 @@ import type { Cause } from "../evidence/evidence.ts";
 import type { GaugeAxis } from "../../record_reading/facts/facts.ts";
 import { short } from "../writing/words.ts";
 
-/** The words a dictionary sentence names each gauge's taste by. */
+/** The words a row's `why` names each gauge's taste by. */
 const SPOKEN: Readonly<Record<GaugeAxis, RegExp>> = {
   sweetness: /단맛|달콤|달큰|당분|당이|드라이/,
   acidity: /산미|산도|새콤|신맛|시큼/,
@@ -40,21 +38,19 @@ const SPOKEN: Readonly<Record<GaugeAxis, RegExp>> = {
 /** The factors whose level is a tendency of drinks made so, not the drink's own. */
 const MADE_SO: ReadonlySet<string> = new Set(["making", "cask", "ingredient"]);
 
-/** What the dictionary says of a way of making, a cask or an ingredient. */
-const saidOf = (key: string): string =>
-  (ingredientByKey(key) ?? caskOrMethodByKey(key))?.summary ?? "";
-
 /**
  * Whether the cause may be named as where an aroma comes from: a way of
- * making, a cask or an ingredient only when its dictionary sentence names
- * the aroma (셰리 캐스크의 건포도 향), since the aromas listed for it are
- * otherwise those of drinks made so.
+ * making, a cask or an ingredient only when its row's `why` names the aroma
+ * or its `card_may_say` lists it (셰리 캐스크의 건포도 향), since the aromas
+ * listed for it are otherwise those of drinks made so. The row's `summary`
+ * is help text and decides nothing here.
  */
 export function givesAroma(cause: Cause, aroma: string): boolean {
   if (!MADE_SO.has(cause.factor)) return true;
   const name = short(aroma);
   return name !== aroma &&
-    (`${saidOf(cause.key)} ${cause.why ?? ""}`.includes(name) ||
+    ((cause.why ?? "").includes(name) ||
+      (cause.card_may_say?.aromas ?? []).includes(aroma) ||
       cause.ko.includes(name) || name.includes(cause.ko));
 }
 
@@ -124,8 +120,8 @@ export function processOf(
 /**
  * Whether the cause may be named as what gives the bottle this taste. What
  * the research settled goes first: a pair it found to make the taste, or
- * found not to. A pair it did not look at falls back on whether the
- * dictionary's sentence about the cause speaks of the taste.
+ * found not to. A pair it did not look at falls back on the row's card
+ * fields: its `why` speaks of the taste, or its `card_may_say` lists it.
  */
 export function makes(cause: Cause, axis: GaugeAxis): boolean {
   if (howOf(cause, axis)) return true;
@@ -134,7 +130,8 @@ export function makes(cause: Cause, axis: GaugeAxis): boolean {
     researchedNotMaking(table, cause.key, axis)
   );
   if (denied) return false;
-  return SPOKEN[axis].test(`${saidOf(cause.key)} ${cause.why ?? ""}`);
+  return SPOKEN[axis].test(cause.why ?? "") ||
+    (cause.card_may_say?.tastes ?? []).includes(axis);
 }
 
 /**

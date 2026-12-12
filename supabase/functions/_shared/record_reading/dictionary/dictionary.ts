@@ -800,6 +800,7 @@ export type {
   AgeNode,
   Aromas,
   AromasHow,
+  CardMaySay,
   GrapeNode,
   KindNode,
   LabelWordNode,

@@ -37,6 +37,7 @@ import {
   ageRow,
   type Aromas,
   type AromasHow,
+  type CardMaySay,
   drinkKeys,
   grapeKeyOf,
   type GrapeNode,
@@ -101,6 +102,8 @@ export type Factor = {
   peat?: string;
   /** Why the row tastes so, as the dictionary says it. */
   why?: string;
+  /** A making, cask or ingredient row: the tastes and aromas a card may name it as giving beyond `why`. */
+  card_may_say?: CardMaySay;
   /** A grape from a cooler or a warmer place: which, and what it is like there. */
   in_climate?: { side: "cooler" | "warmer"; text: string };
   /**
@@ -203,6 +206,7 @@ type Row = {
   aromas_how?: AromasHow;
   aroma_strength?: Level;
   why?: string;
+  card_may_say?: CardMaySay;
 };
 
 function factorOf(
@@ -224,6 +228,7 @@ function factorOf(
     ...(row.aromas_how ? { aromas_how: row.aromas_how } : {}),
     ...(strength ? { aroma_strength: strength } : {}),
     ...(row.why ? { why: row.why } : {}),
+    ...(row.card_may_say ? { card_may_say: row.card_may_say } : {}),
     ...extra,
   };
 }
