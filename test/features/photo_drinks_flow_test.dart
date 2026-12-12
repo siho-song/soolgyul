@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -221,6 +223,16 @@ Future<void> _pumpFrames(WidgetTester tester) async {
 }
 
 Finder _key(String key) => find.byKey(ValueKey<String>(key));
+
+/// The iPhone's swipe in from the left edge of the page.
+Future<void> _swipeFromEdge(WidgetTester tester) async {
+  await tester.dragFrom(
+    tester.getTopLeft(find.byKey(const ValueKey('edge-swipe-back'))) +
+        const Offset(5, 300),
+    const Offset(200, 0),
+  );
+  await tester.pumpAndSettle();
+}
 
 /// The events counted, each with its details.
 class _Counted implements Analytics {
@@ -450,6 +462,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(reader.read, <String>['cart', 'deal', 'cart', 'deal']);
     expect(_listed, findsNWidgets(3));
+  });
+
+  testWidgets('on the iPhone a swipe from the edge of the list asks before '
+      'it closes', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await _open(tester, photos: <String>['cart']);
+    expect(find.byType(LabelResultsScreen), findsOneWidget);
+
+    await _swipeFromEdge(tester);
+    expect(find.text(photoDrinksLeaveTitle), findsOneWidget);
+    await tester.tap(_key('photo-drinks-leave'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoDrinksFlow), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a reading whose connection failed says so', (tester) async {
