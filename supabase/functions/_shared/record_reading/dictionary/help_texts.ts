@@ -13,6 +13,8 @@ import type { Term } from "./dictionary.ts";
 const EVERY_DRINK = "all";
 
 let texts: ReadonlyMap<string, string> = new Map();
+/** How many times the texts were taken in: what is built from them is built again when it moves. */
+let taken = 0;
 
 const keyOf = (drink: string, type: string, key: string) =>
   `${drink}|${type}|${key}`;
@@ -20,6 +22,24 @@ const keyOf = (drink: string, type: string, key: string) =>
 /** Takes in the shown texts, "drink|term_type|term_key" to the text, in place of those read before. */
 export function useHelpTexts(shown: Readonly<Record<string, string>>): void {
   texts = new Map(Object.entries(shown));
+  taken++;
+}
+
+/**
+ * What [build] makes of the texts, made again once they are read anew. A
+ * table of the help words is built on first use, never as its module loads:
+ * a function loads its modules before it has read the texts.
+ */
+export function builtFromHelp<T>(build: () => T): () => T {
+  let builtAt = -1;
+  let built: T;
+  return () => {
+    if (builtAt !== taken) {
+      built = build();
+      builtAt = taken;
+    }
+    return built;
+  };
 }
 
 /** The text of a term as [drink] tells it, or as every drink does; null when there is none. */

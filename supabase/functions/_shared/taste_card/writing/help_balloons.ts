@@ -27,6 +27,7 @@ import {
   type TermHelp,
   termHelp,
 } from "../../record_reading/dictionary/term_help.ts";
+import { builtFromHelp } from "../../record_reading/dictionary/help_texts.ts";
 import { aromaShort } from "./words.ts";
 import type {
   TasteCardGuidePick,
@@ -141,7 +142,7 @@ const UNFAMILIAR_AROMAS: ReadonlySet<string> = new Set([
 ]);
 
 /** Every word the card may set in bold or tag, to the term that explains it. */
-const WORDS: ReadonlyMap<string, TermHelp> = (() => {
+const words = builtFromHelp((): ReadonlyMap<string, TermHelp> => {
   const map = new Map<string, TermHelp>();
   const put = (word: string, e: TermHelp | null) => {
     const key = fold(word);
@@ -162,7 +163,7 @@ const WORDS: ReadonlyMap<string, TermHelp> = (() => {
     }
   }
   return map;
-})();
+});
 
 /**
  * The explained words of a text, in the order they are set in bold, each
@@ -173,7 +174,7 @@ export function textTerms(text: string, kindKey?: string): TasteCardTerm[] {
   const out: TasteCardTerm[] = [];
   for (const [, word] of text.matchAll(/\*\*(.+?)\*\*/g)) {
     if (out.some((t) => t.word === word)) continue;
-    const sense = WORDS.get(fold(word));
+    const sense = words().get(fold(word));
     if (sense) {
       out.push({ word, ...sense });
       continue;
@@ -191,7 +192,7 @@ export function textTerms(text: string, kindKey?: string): TasteCardTerm[] {
  * (여운 and 긴 여운 open the same balloon), or null when nothing explains it.
  */
 export function explainedBy(word: string, kindKey?: string): string | null {
-  const e = WORDS.get(fold(word)) ?? causeTerm(word, kindKey);
+  const e = words().get(fold(word)) ?? causeTerm(word, kindKey);
   return e ? `${e.kind}:${e.label}` : null;
 }
 
@@ -203,18 +204,20 @@ export function tagTerm(label: string): TasteCardTerm | null {
   // (적은단맛, 강한떫은맛) opens nothing.
   const named = word.replace(/없음$/, "");
   for (let from = 0; from < named.length - 1; from++) {
-    const e = WORDS.get(named.slice(from));
+    const e = words().get(named.slice(from));
     if (e) return { word: label, ...e };
   }
   return null;
 }
 
 /** A cask or method the guide names, by the name its chip opens with. */
-const PICK_TERMS: ReadonlyMap<string, TermHelp> = new Map(
-  terms("process", "maturation").flatMap((t) => {
-    const e = termHelp(t);
-    return e ? [[t.names.ko, e] as const] : [];
-  }),
+const pickTerms = builtFromHelp((): ReadonlyMap<string, TermHelp> =>
+  new Map(
+    terms("process", "maturation").flatMap((t) => {
+      const e = termHelp(t);
+      return e ? [[t.names.ko, e] as const] : [];
+    }),
+  )
 );
 
 /**
@@ -223,7 +226,7 @@ const PICK_TERMS: ReadonlyMap<string, TermHelp> = new Map(
  * a chip carried its words; [wordTerm] explains every word.
  */
 export function pickTerm(keyword: string): TasteCardTerm | null {
-  const e = PICK_TERMS.get(keyword.replace(/\(.*\)$/, "").trim());
+  const e = pickTerms().get(keyword.replace(/\(.*\)$/, "").trim());
   return e ? { word: keyword, ...e } : null;
 }
 
@@ -287,7 +290,7 @@ const NAMINGS: readonly ((t: Term) => (string | undefined)[])[] = [
 
 type Named = { sureness: number; entry: TermHelp; term: Term };
 
-const WORD_TERMS: ReadonlyMap<string, Named> = (() => {
+const wordTerms = builtFromHelp((): ReadonlyMap<string, Named> => {
   const map = new Map<string, Named>();
   const explained = WORD_ROWS.flatMap((t) => {
     const e = termHelp(t);
@@ -302,7 +305,7 @@ const WORD_TERMS: ReadonlyMap<string, Named> = (() => {
     }
   });
   return map;
-})();
+});
 
 /**
  * The spellings a chip word may be looked up by: itself, and both sides of
@@ -319,7 +322,7 @@ function spellings(text: string): string[] {
 function namedRow(spelled: readonly string[]): Named | null {
   let found: Named | undefined;
   for (const s of spelled) {
-    const hit = WORD_TERMS.get(foldLabel(s));
+    const hit = wordTerms().get(foldLabel(s));
     if (hit && (!found || hit.sureness < found.sureness)) found = hit;
   }
   return found ?? null;

@@ -3,6 +3,7 @@ import {
   plainName,
   terms,
 } from "../../record_reading/dictionary/dictionary.ts";
+import { builtFromHelp } from "../../record_reading/dictionary/help_texts.ts";
 import { explainedBy } from "./help_balloons.ts";
 import { AXIS } from "./reason_words.ts";
 
@@ -47,7 +48,7 @@ export const KIND_NAMES: ReadonlySet<string> = new Set(
  * grains and label words by theirs. A maker is marked only on its own
  * bottle (마시 is also 마시기 좋아요).
  */
-export const EXPLAINED: readonly string[] = (() => {
+const explained = builtFromHelp((): readonly string[] => {
   const names = new Set<string>([
     ...Object.values(AXIS).map((a) => a.noun),
     "신맛",
@@ -77,7 +78,7 @@ export const EXPLAINED: readonly string[] = (() => {
     n.replace(/\s/g, "").length >= 2 && !NOT_A_NAME.has(n) &&
     explainedBy(n) !== null
   ).sort((a, b) => b.length - a.length);
-})();
+});
 
 /** The line with each explained word marked once, where a word begins. */
 export function explainedWords(line: string, own: readonly string[]): string {
@@ -87,9 +88,10 @@ export function explainedWords(line: string, own: readonly string[]): string {
     ),
   );
   let text = line;
+  const known = explained();
   const names = [
-    ...own.filter((n) => n.length >= 2 && !EXPLAINED.includes(n)),
-    ...EXPLAINED,
+    ...own.filter((n) => n.length >= 2 && !known.includes(n)),
+    ...known,
   ];
   for (const name of names) {
     if (!text.includes(name)) continue;
