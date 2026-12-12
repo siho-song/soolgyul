@@ -84,6 +84,7 @@ Future<void> openPhotoDrinksFlow(
   PhotoListPicker? pickPhotos,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
+  VoidCallback? onStartRecord,
   Analytics analytics = const NoAnalytics(),
 }) async {
   final navigator = Navigator.of(context);
@@ -117,6 +118,7 @@ Future<void> openPhotoDrinksFlow(
         onSelect: onSelect,
         tasteFitGateway: tasteFitGateway,
         discoveryEvents: discoveryEvents,
+        onStartRecord: onStartRecord,
         judgments: judgments,
         analytics: analytics,
       ),
@@ -136,6 +138,7 @@ Future<void> openScanCamera(
   required ValueChanged<TasteFitSelection> onSelect,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
+  VoidCallback? onStartRecord,
   Analytics analytics = const NoAnalytics(),
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
@@ -146,6 +149,7 @@ Future<void> openScanCamera(
       onSelect: onSelect,
       tasteFitGateway: tasteFitGateway,
       discoveryEvents: discoveryEvents,
+      onStartRecord: onStartRecord,
       judgments: judgments,
       analytics: analytics,
       onMenuPhotos: (photos) {
@@ -165,6 +169,7 @@ Future<void> openScanCamera(
               onSelect: onSelect,
               tasteFitGateway: tasteFitGateway,
               discoveryEvents: discoveryEvents,
+              onStartRecord: onStartRecord,
               judgments: judgments,
               analytics: analytics,
             ),
@@ -328,9 +333,14 @@ class PhotoDrinksFlow extends StatefulWidget {
     this.bottleRecognizer,
     this.tasteFitGateway,
     this.discoveryEvents,
+    this.onStartRecord,
     this.analytics = const NoAnalytics(),
     super.key,
   });
+
+  /// 기록하기 on the list of a member without a card: starts their first
+  /// record once this page has closed. `null` shows no button.
+  final VoidCallback? onStartRecord;
 
   final PhotoList list;
 
@@ -368,7 +378,8 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   late List<XFile> _photos = widget.photos;
 
   /// How many of [_photos] the phone has read.
-  int _readCount = 0;
+  int get _readCount =>
+      _photos.where((photo) => _phoneRead.contains(photo.path)).length;
   bool _reading = true;
   bool _failed = false;
 
@@ -384,8 +395,20 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   /// The judgment's list as the server last answered it.
   FitListView? _list;
 
-  /// Goes up with every reading, so a reading left behind lists nothing.
+  /// Goes up with every reading, so a reading left behind moves no page;
+  /// its answers still join the list.
   int _run = 0;
+
+  /// Each photo's answer by its path: read on the phone one photo at a
+  /// time and sent as soon as it is read. Going back does not stop it, and
+  /// the same photo asked for again takes this answer instead of being
+  /// read and sent again. A failed answer is let go, so trying again sends
+  /// the photo again.
+  final Map<String, Future<Object?>> _answers = <String, Future<Object?>>{};
+
+  /// The photos the phone has read, and the end of the last one's reading.
+  final Set<String> _phoneRead = <String>{};
+  Future<void> _phoneTurn = Future<void>.value();
 
   /// The id this judgment's list is kept under.
   final String _judgmentId = createUuidV4();
@@ -406,23 +429,21 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     final run = ++_run;
     setState(() {
       _photos = photos;
-      _readCount = 0;
       _reading = true;
       _failed = false;
       _failure = null;
     });
     try {
-      final asked = <Future<Object?>>[];
-      for (final photo in photos) {
-        final lines = await _lines(photo);
-        final bottle = lines.isEmpty ? null : await _bottle(photo, run);
-        if (!_current(run)) return;
-        setState(() => _readCount += 1);
-        // Its failure waits for the others to be read before it is told.
-        asked.add(_send(lines, bottle)..ignore());
+      // Each failure waits for the others to be answered before it is told.
+      final lists = await Future.wait(<Future<Object?>>[
+        for (final photo in photos) _answer(photo),
+      ]);
+      if (!mounted) return;
+      if (!_current(run)) {
+        // Gone back from, the reading still adds what it found.
+        setState(() => lists.forEach(_take));
+        return;
       }
-      final lists = await Future.wait(asked);
-      if (!_current(run)) return;
       if (lists.isNotEmpty && lists.every((list) => list == _unanswered)) {
         setState(() => _failed = true);
         return;
@@ -445,6 +466,40 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     }
   }
 
+  Future<Object?> _answer(XFile photo) =>
+      _answers[photo.path] ??= _readAndSend(photo);
+
+  Future<Object?> _readAndSend(XFile photo) async {
+    final path = photo.path;
+    final before = _phoneTurn;
+    final turn = Completer<void>();
+    _phoneTurn = turn.future;
+    try {
+      final List<ReadLine> lines;
+      final BottleOfPhoto? bottle;
+      try {
+        await before;
+        lines = await _lines(photo);
+        bottle = lines.isEmpty ? null : await _bottle(photo);
+      } finally {
+        turn.complete();
+        _phoneRead.add(path);
+        if (mounted) setState(() {});
+      }
+      final answer = await _send(lines, bottle);
+      if (answer == _unanswered) _letGo(path);
+      return answer;
+    } catch (_) {
+      _letGo(path);
+      rethrow;
+    }
+  }
+
+  void _letGo(String path) {
+    _answers.remove(path);
+    _phoneRead.remove(path);
+  }
+
   Future<List<ReadLine>> _lines(XFile photo) async {
     try {
       return await widget.reader.readList(photo.path);
@@ -456,14 +511,14 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
 
   /// How [photo] reads as a photo of one bottle; `null` where every photo
   /// is a list, and for a photo that reads nothing that way.
-  Future<BottleOfPhoto?> _bottle(XFile photo, int run) async {
+  Future<BottleOfPhoto?> _bottle(XFile photo) async {
     final recognizer = widget.bottleRecognizer;
     if (recognizer == null) return null;
     try {
       final read = await const LabelPhotoReader().read(
         recognizer,
         photo.path,
-        current: () => _current(run),
+        current: () => mounted,
       );
       if (read.lines.isEmpty) return null;
       return (
@@ -609,7 +664,10 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
         ],
       ),
     );
-    if (!(leave ?? false) || !mounted) return;
+    if ((leave ?? false) && mounted) _close();
+  }
+
+  void _close() {
     countPhotoFindLeft(
       widget.analytics,
       kind: widget.list.name,
@@ -620,10 +678,22 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     Navigator.of(context).pop();
   }
 
+  /// 기록하기: the list is kept on 최근 스캔한 술, so the page closes
+  /// without asking and the record starts.
+  VoidCallback? get _startRecord => switch (widget.onStartRecord) {
+    final start? => () {
+      _close();
+      start();
+    },
+    null => null,
+  };
+
   /// From the reading of a menu back to its camera, the photos kept in its
   /// stack, as from a bottle's; closed from there, back to the list, or
   /// out when there is none yet. From the reading of an album's photos,
-  /// straight back to the list or out.
+  /// straight back to the list or out. The reading goes on behind: its
+  /// answers join the list, and the same photos asked for again wait for
+  /// it instead of starting over.
   Future<void> _backFromReading() async {
     _run += 1;
     setState(() => _failed = false);
@@ -679,6 +749,8 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
                 onChoose: (name, bottle) =>
                     unawaited(_add(bottle.drink, name: name)),
                 tabbed: true,
+                noCardsNote: _list?.noCardsNote,
+                onStartRecord: _startRecord,
                 leftOut: _list?.leftOut ?? false,
                 moreLabel: menu ? labelResultsMoreLabel : photoDrinksMoreLabel,
                 moreIcon: menu ? AppIconAsset.camera : AppIconAsset.photoUpload,

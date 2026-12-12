@@ -86,9 +86,14 @@ class LabelScanFlow extends StatefulWidget {
     this.discoveryEvents,
     this.onMenuPhotos,
     this.startOnMenu = false,
+    this.onStartRecord,
     this.analytics = const NoAnalytics(),
     super.key,
   });
+
+  /// 기록하기 on the list of a member without a card: starts their first
+  /// record once this page has closed. `null` shows no button.
+  final VoidCallback? onStartRecord;
 
   /// The name search of 검색.
   final CatalogSearchGateway catalogSearchGateway;
@@ -623,7 +628,10 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     )) {
       return;
     }
-    if (!mounted) return;
+    if (mounted) _closeResults();
+  }
+
+  void _closeResults() {
     countPhotoFindLeft(
       widget.analytics,
       kind: LabelCameraMode.bottle.name,
@@ -633,6 +641,16 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     );
     Navigator.of(context).pop();
   }
+
+  /// 기록하기: the list is kept on 최근 스캔한 술, so the page closes
+  /// without asking and the record starts.
+  VoidCallback? get _startRecord => switch (widget.onStartRecord) {
+    final start? => () {
+      _closeResults();
+      start();
+    },
+    null => null,
+  };
 
   /// The system back.
   void _back() {
@@ -719,6 +737,8 @@ class LabelScanFlowState extends State<LabelScanFlow> {
             guessRows: _list?.guessRows ?? const <FitListRowView>[],
             unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
             tabbed: true,
+            noCardsNote: _list?.noCardsNote,
+            onStartRecord: _startRecord,
             leftOut: _list?.leftOut ?? false,
             checking: _checked.length,
             onMore: _more,

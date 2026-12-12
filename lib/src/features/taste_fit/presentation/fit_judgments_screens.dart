@@ -56,8 +56,9 @@ const String fitJudgmentNoneSearchNote = '이름으로 검색해 보세요.';
 /// faces the member's cards give them now, as the server answers it. It
 /// takes no more photos and no name search; a drink opens its fit page
 /// through [onSelect]. A list that shows no drink offers a new scan
-/// ([onRetake]) and the name search ([onSearch]), each opened once this
-/// page is closed.
+/// ([onRetake]) and the name search ([onSearch]), and the list of a member
+/// without a card their first record ([onStartRecord]), each opened once
+/// this page is closed.
 Future<void> openFitJudgment(
   BuildContext context, {
   required FitJudgment judgment,
@@ -65,6 +66,7 @@ Future<void> openFitJudgment(
   required ValueChanged<TasteFitSelection> onSelect,
   VoidCallback? onRetake,
   VoidCallback? onSearch,
+  VoidCallback? onStartRecord,
 }) => Navigator.of(context).push<void>(
   // From the side, as a page on the way: the iPhone's swipe goes back.
   MaterialPageRoute<void>(
@@ -74,6 +76,7 @@ Future<void> openFitJudgment(
       onSelect: onSelect,
       onRetake: onRetake,
       onSearch: onSearch,
+      onStartRecord: onStartRecord,
     ),
   ),
 );
@@ -85,6 +88,7 @@ class FitJudgmentResults extends StatefulWidget {
     required this.onSelect,
     this.onRetake,
     this.onSearch,
+    this.onStartRecord,
     super.key,
   });
 
@@ -96,6 +100,10 @@ class FitJudgmentResults extends StatefulWidget {
   /// `null` offers none.
   final VoidCallback? onRetake;
   final VoidCallback? onSearch;
+
+  /// 기록하기 on the list of a member without a card; `null` shows no
+  /// button.
+  final VoidCallback? onStartRecord;
 
   @override
   State<FitJudgmentResults> createState() => _FitJudgmentResultsState();
@@ -178,6 +186,8 @@ class _FitJudgmentResultsState extends State<FitJudgmentResults> {
     names: _list?.names ?? const <FitListNameView>[],
     onChoose: (name, bottle) => unawaited(_choose(name, bottle)),
     tabbed: true,
+    noCardsNote: _list?.noCardsNote,
+    onStartRecord: _closeThen(widget.onStartRecord),
     leftOut: _list?.leftOut ?? false,
     checking: _list == null && _failure == null ? 1 : 0,
     closeAsBack: true,
