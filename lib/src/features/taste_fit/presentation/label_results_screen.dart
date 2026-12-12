@@ -38,10 +38,12 @@ const String labelResultsRankNoteGrouped = '취향에 맞는 순으로 모았어
 const String labelResultsGuessNote = '아직 기록이 없는 주종이라\n다른 술 취향을 바탕으로 뽑아봤어요.';
 const String labelResultsNoGroundNote = '아직 기록이 없는 주종이라\n지금 정보만으로는 확인할 수 없어요.';
 
+/// At the bottom of the list of a member without a card.
+const String labelResultsRecordLabel = '기록하기';
+
 /// What an empty tab says.
 const String labelResultsNoJudgedNote = '확인된 술이 없어요.';
 const String labelResultsNoGuessedNote = '추측해 본 술이 없어요.';
-const String labelResultsNoUnjudgedNote = '확인하지 못한 술이 없어요.';
 
 /// Over the names a menu printed that several bottles go by.
 const String labelResultsOneOfNote = '이름만으로는 어느 병인지 알 수 없어요.\n눌러서 병을 골라 주세요.';
@@ -117,8 +119,20 @@ class LabelResultsScreen extends StatelessWidget {
     this.title,
     this.names = const <FitListNameView>[],
     this.onChoose,
+    this.noCardsNote,
+    this.onStartRecord,
     super.key,
   });
+
+  /// What a member without a card is told over the drinks found on a
+  /// [tabbed] page, which then stand in one list with no face, place or
+  /// tab: nothing can be judged for them yet. `null` for a member with a
+  /// card.
+  final String? noCardsNote;
+
+  /// 기록하기, kept at the bottom of the screen under the list of a member
+  /// without a card; `null` shows no button.
+  final VoidCallback? onStartRecord;
 
   /// What the list is, beside the back arrow; `null` for the finds of a
   /// photo, which need no name.
@@ -135,7 +149,8 @@ class LabelResultsScreen extends StatelessWidget {
   /// The finds under tabs: [rows] under 확인, [guessRows] (guessed from
   /// records of other kinds, the likeliest fit first) under 추측, both
   /// placed in their order, and [unjudgedRows] (no verdict and no guess)
-  /// under 미확인. Without it the page lists [rows] alone.
+  /// under 미확인, a tab that stands only while it holds something.
+  /// Without it the page lists [rows] alone.
   final bool tabbed;
 
   /// A [tabbed] page without its tabs: the groups that have a drink one
@@ -298,6 +313,8 @@ class LabelResultsScreen extends StatelessWidget {
                   firstTab: firstTab,
                   names: names,
                   onChoose: onChoose,
+                  noCardsNote: noCardsNote,
+                  onStartRecord: onStartRecord,
                   groups: <LabelResultsGroup, List<FitListRowView>>{
                     LabelResultsGroup.judged: rows,
                     LabelResultsGroup.guessed: guessRows,
@@ -734,9 +751,12 @@ class _Place extends StatelessWidget {
   }
 }
 
-/// The finds under the tabs of their [groups], each with its count; the
-/// tabs always stand, and one without a drink says so. Without [tabs], the
-/// groups that have a drink stand one after another.
+/// The finds under the tabs of their [groups], each with its count; 확인
+/// and 추측 always stand, and one without a drink says so, while 미확인
+/// stands only when it holds something. Without [tabs], the groups that
+/// have a drink stand one after another. For a member without a card
+/// ([noCardsNote]) there are no groups: every drink found in one list
+/// under the note, and 기록하기 kept at the bottom of the screen.
 class _Tabs extends StatefulWidget {
   const _Tabs({
     required this.groups,
@@ -745,10 +765,14 @@ class _Tabs extends StatefulWidget {
     required this.tabs,
     required this.names,
     required this.onChoose,
+    this.noCardsNote,
+    this.onStartRecord,
     this.firstTab,
   });
 
   final bool tabs;
+  final String? noCardsNote;
+  final VoidCallback? onStartRecord;
 
   /// The names several bottles go by, each under the tab the server put
   /// it under.
@@ -813,17 +837,72 @@ class _TabsState extends State<_Tabs> {
     ),
   ];
 
-  static String _emptyOf(LabelResultsGroup group) => switch (group) {
-    LabelResultsGroup.judged => labelResultsNoJudgedNote,
-    LabelResultsGroup.guessed => labelResultsNoGuessedNote,
-    LabelResultsGroup.unjudged => labelResultsNoUnjudgedNote,
-  };
+  /// What an empty tab says; 미확인 never stands empty.
+  static String _emptyOf(LabelResultsGroup group) =>
+      group == LabelResultsGroup.guessed
+      ? labelResultsNoGuessedNote
+      : labelResultsNoJudgedNote;
 
   static String _noteOf(LabelResultsGroup group) => switch (group) {
     LabelResultsGroup.judged => labelResultsRankNoteGrouped,
     LabelResultsGroup.guessed => labelResultsGuessNote,
     LabelResultsGroup.unjudged => labelResultsNoGroundNote,
   };
+
+  /// While photos are still being read: under the rows, in the middle,
+  /// the turning ring on a line of its own and the count under it.
+  List<Widget> get _checking => <Widget>[
+    if (widget.checking > 0) ...<Widget>[
+      const SizedBox(height: AppSpacing.xxl),
+      const Center(child: _Checking()),
+      const SizedBox(height: AppSpacing.sm),
+      Text(
+        labelResultsCheckingNote(widget.checking),
+        textAlign: TextAlign.center,
+        style: AppTextStyles.sheetBody,
+      ),
+    ],
+  ];
+
+  /// The list of a member without a card: [note], then the names to tell
+  /// the bottle of and every drink found, in the order the groups give
+  /// them, with no face and no place.
+  List<Widget> _withoutCards(String note) {
+    final names = <FitListNameView>[
+      for (final name in widget.names)
+        if (name.picked == null) name,
+    ];
+    final rows = <FitListRowView>[
+      for (final group in widget.groups.values) ...group,
+    ];
+    return <Widget>[
+      Text(
+        note,
+        key: const ValueKey<String>('label-results-no-cards'),
+        style: AppTextStyles.sheetBody,
+      ),
+      const SizedBox(height: AppSpacing.xxl),
+      if (names.isNotEmpty) ...<Widget>[
+        ..._toChoose(names),
+        if (rows.isNotEmpty) const SizedBox(height: AppSpacing.xxl),
+      ],
+      if (rows.isNotEmpty)
+        _Rows(
+          rows: <Widget>[
+            for (final row in rows)
+              _FindRow(
+                drink: row.drink,
+                place: null,
+                badge: null,
+                onTap: () => widget.onSelect(row),
+                oneOf: _pickedFor(row.drink.id),
+                onChoose: widget.onChoose,
+              ),
+          ],
+        ),
+      ..._checking,
+    ];
+  }
 
   /// What stands under the tabs for [group].
   List<Widget> _body(LabelResultsGroup group) {
@@ -836,20 +915,7 @@ class _TabsState extends State<_Tabs> {
     // The judged and the guessed come best fit first and are placed in
     // that order; a drink that could not be checked has no place.
     final ranked = group != LabelResultsGroup.unjudged;
-    // While photos are still being read: under the rows, in the middle,
-    // the turning ring on a line of its own and the count under it.
-    final checking = <Widget>[
-      if (widget.checking > 0) ...<Widget>[
-        const SizedBox(height: AppSpacing.xxl),
-        const Center(child: _Checking()),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          labelResultsCheckingNote(widget.checking),
-          textAlign: TextAlign.center,
-          style: AppTextStyles.sheetBody,
-        ),
-      ],
-    ];
+    final checking = _checking;
     // The drinks of the tab and the names among them, in the order the
     // server gave: a name stands after the drinks above it.
     final entries = <Object>[
@@ -921,6 +987,38 @@ class _TabsState extends State<_Tabs> {
       AppSpacing.sheetX,
       AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
     );
+    if (widget.noCardsNote case final note?) {
+      final record = widget.onStartRecord;
+      if (record == null) {
+        return ListView(padding: padding, children: _withoutCards(note));
+      }
+      // 기록하기 stays at the bottom of the screen, under the part that
+      // scrolls: a long list never pushes it out of sight.
+      return Column(
+        children: <Widget>[
+          Expanded(
+            child: ListView(
+              padding: padding.copyWith(bottom: AppSpacing.xl),
+              children: _withoutCards(note),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.sheetX,
+              AppSpacing.sm,
+              AppSpacing.sheetX,
+              AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+            ),
+            child: AppButton(
+              key: const ValueKey<String>('label-results-record'),
+              label: labelResultsRecordLabel,
+              size: AppButtonSize.prominent,
+              onPressed: record,
+            ),
+          ),
+        ],
+      );
+    }
     if (!widget.tabs) {
       final shown = <LabelResultsGroup>[
         for (final group in widget.groups.keys)
@@ -936,17 +1034,24 @@ class _TabsState extends State<_Tabs> {
         ],
       );
     }
+    // 미확인 is a tab only while it holds something: a member with a card
+    // is given a face for every drink the catalog knows anything of.
+    final options = <LabelResultsGroup>[
+      for (final group in widget.groups.keys)
+        if (group != LabelResultsGroup.unjudged || _countOf(group) > 0) group,
+    ];
+    final tab = options.contains(_tab) ? _tab : options.first;
     return ListView(
       padding: padding,
       children: <Widget>[
         AppSegments<LabelResultsGroup>(
-          options: widget.groups.keys.toList(),
-          selected: _tab,
+          options: options,
+          selected: tab,
           label: (group) => '${group.tab} ${_countOf(group)}',
           onChanged: (group) => setState(() => _tab = group),
         ),
         const SizedBox(height: AppSpacing.xl),
-        ..._body(_tab),
+        ..._body(tab),
       ],
     );
   }

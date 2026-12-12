@@ -80,6 +80,8 @@ Future<void> _pump(
   void Function(FitListNameView name, FitListRowView bottle)? onChoose,
   int checking = 0,
   ValueChanged<FitListRowView>? onSelect,
+  String? noCardsNote,
+  VoidCallback? onStartRecord,
 }) => pumpTestScreen(
   tester,
   LabelResultsScreen(
@@ -89,6 +91,8 @@ Future<void> _pump(
     names: names,
     onChoose: onChoose,
     tabbed: true,
+    noCardsNote: noCardsNote,
+    onStartRecord: onStartRecord,
     leftOut: false,
     checking: checking,
     onClose: () {},
@@ -105,7 +109,7 @@ Future<void> _open(WidgetTester tester, String tab) async {
 
 void main() {
   testWidgets(
-    'the finds stand under 확인 · 추측 · 미확인 with their counts; the judged and the guessed are placed in order, and an empty tab says so',
+    'the finds stand under 확인 and 추측 with their counts, placed in order; an empty one says so, and 미확인 is no tab while it holds nothing',
     (tester) async {
       await _pump(
         tester,
@@ -121,7 +125,7 @@ void main() {
 
       expect(find.text('확인 2'), findsOneWidget);
       expect(find.text('추측 2'), findsOneWidget);
-      expect(find.text('미확인 0'), findsOneWidget);
+      expect(find.textContaining('미확인'), findsNothing);
       // No title in a tab: one line says what it holds.
       expect(find.text(labelResultsRankTitle), findsNothing);
       expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
@@ -150,12 +154,69 @@ void main() {
         find.descendant(of: _row(_sake), matching: find.text('2')),
         findsOneWidget,
       );
-
-      await _open(tester, '미확인 0');
-      expect(find.text(labelResultsNoUnjudgedNote), findsOneWidget);
-      expect(find.text(labelResultsNoGroundNote), findsNothing);
     },
   );
+
+  testWidgets('a tab without a drink says so', (tester) async {
+    await _pump(
+      tester,
+      rows: <FitListRowView>[_judged(_macallan, TasteFitBadge.star)],
+    );
+
+    await _open(tester, '추측 0');
+    expect(find.text(labelResultsNoGuessedNote), findsOneWidget);
+    expect(find.text(labelResultsGuessNote), findsNothing);
+  });
+
+  testWidgets('a member without a card sees every drink found in one list, '
+      'with no face, place or tab, under the note; 기록하기 stays at the '
+      'bottom of the screen', (tester) async {
+    var started = 0;
+    const note = '첫 기록을 남기시면 나와 잘 맞는 술인지 바로 알려드릴게요.';
+    await _pump(
+      tester,
+      unjudgedRows: <FitListRowView>[_unjudged(_macallan), _unjudged(_sake)],
+      noCardsNote: note,
+      onStartRecord: () => started += 1,
+    );
+
+    expect(find.text(note), findsOneWidget);
+    expect(find.textContaining('확인'), findsNothing);
+    expect(find.textContaining('추측'), findsNothing);
+    expect(find.text(labelResultsNoGroundNote), findsNothing);
+    for (final drink in <CatalogDrink>[_macallan, _sake]) {
+      expect(_row(drink), findsOneWidget);
+      expect(_faceIn(drink), findsNothing);
+    }
+    expect(
+      find.descendant(of: _row(_macallan), matching: find.text('1')),
+      findsNothing,
+    );
+    // The note stands over the drinks; the button under them, at the
+    // bottom of the screen and outside what scrolls.
+    expect(
+      tester.getTopLeft(find.text(note)).dy,
+      lessThan(tester.getTopLeft(_row(_macallan)).dy),
+    );
+    final button = find.byKey(const ValueKey<String>('label-results-record'));
+    expect(
+      tester.getTopLeft(button).dy,
+      greaterThan(tester.getBottomLeft(_row(_sake)).dy),
+    );
+    expect(
+      tester.getBottomLeft(button).dy,
+      greaterThan(
+        tester.view.physicalSize.height / tester.view.devicePixelRatio - 80,
+      ),
+    );
+    expect(
+      find.ancestor(of: button, matching: find.byType(Scrollable)),
+      findsNothing,
+    );
+
+    await tester.tap(find.text(labelResultsRecordLabel));
+    expect(started, 1);
+  });
 
   testWidgets(
     'the page opens on the first tab that has a drink; a drink that could not be checked has no face',
@@ -261,7 +322,7 @@ void main() {
       );
 
       expect(find.text('확인 3'), findsOneWidget);
-      expect(find.text('미확인 0'), findsOneWidget);
+      expect(find.textContaining('미확인'), findsNothing);
       // Among drinks no line asks for a choice.
       expect(find.text(labelResultsOneOfNote), findsNothing);
       expect(find.text(labelResultsOneOfCount(2)), findsOneWidget);
@@ -373,7 +434,7 @@ void main() {
 
       // The name is no row of its own and counts for nothing.
       expect(find.text('확인 2'), findsOneWidget);
-      expect(find.text('미확인 0'), findsOneWidget);
+      expect(find.textContaining('미확인'), findsNothing);
       expect(_name('맥켈란 12y'), findsNothing);
       expect(find.text(labelResultsOneOfNote), findsNothing);
       final mark = find.descendant(
