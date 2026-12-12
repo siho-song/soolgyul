@@ -11,11 +11,14 @@
  *    have again: the place and grape of a wine, the distillery and cask of a
  *    whisky, the brewery and grade of a sake, the brewery and what it is
  *    made from for a Korean drink;
- * 3. nothing else: a bottle that shares neither is not judged.
+ * 3. nothing else: a bottle that shares neither is 편안함, with no reason
+ *    to name.
  *
  * The badges:
  *
- * - no record in the group: not judged, and the reader is told so;
+ * - no record in the group: guessed from the reader's records of other
+ *   kinds (below), and unjudged only for a reader with no record at all or
+ *   a bottle nothing is known of;
  * - a number the reader called a burden, not outweighed by a like on the same
  *   number, or the facts of a bottle they would not have again: 아쉬움;
  * - a strong character the reader has never met in this group (the smoke of
@@ -88,8 +91,8 @@ export type Reason =
 
 export type Verdict = {
   badge: TasteFitBadge;
-  /** Why no badge is shown: the bottle has no data, the reader has no record of its kind, or the two share nothing. */
-  unjudged?: "no_data" | "no_record" | "nothing_shared";
+  /** Why no badge is shown: the bottle has no data, or the reader has no record to read it from. */
+  unjudged?: "no_data" | "no_record";
   /** The group of kinds the bottle belongs to, as the reader would say it. */
   group: string | null;
   /** What the verdict rests on, heaviest first, at most three. */
@@ -548,18 +551,15 @@ function aromasFor(tags: readonly string[], reasons: readonly Reason[]) {
 }
 
 /**
- * A list whose every bottle is given a face (the home's 인기 라인업): where
- * the reader's records give no reason that can be worded, the bottle is
- * still guessed at, on the side the weighing leans to, and says so in the
- * guess's stand-in line. Only a bottle with no data of its own, or a reader
- * whose records say nothing, is left unjudged.
+ * Every bottle a reader with a record asks of is given a face: where the
+ * records give no reason that can be worded, the bottle is still judged or
+ * guessed at, on the side the weighing leans to, and its copy says so in a
+ * stand-in line. Only a bottle with no data of its own, or a reader with no
+ * record, is left unjudged.
  */
-export type VerdictOptions = { always?: boolean };
-
 export function badgeForBottle(
   bottle: FitBottle,
   preferences: Preferences,
-  { always = false }: VerdictOptions = {},
 ): Verdict {
   const group = kindGroup(
     bottle.style_key ?? bottle.region_entry,
@@ -694,8 +694,8 @@ export function badgeForBottle(
       // A guess names what it rests on, the reader's side beside the
       // bottle's. A taste that only lies near what the reader liked is not
       // a reason to name ("가벼운 편이라 가까워요" and "묵직한 편이라
-      // 가까워요" would both be said to a reader who liked the middle), and
-      // a guess with nothing to name is no guess.
+      // 가까워요" would both be said to a reader who liked the middle); a
+      // guess with nothing to name says its side's stand-in line.
       const nameable = (reason: Reason, as: GuessSide) =>
         "family" in reason ? !reason.absent : "axis" in reason &&
           (as === "burden" ||
@@ -705,7 +705,6 @@ export function badgeForBottle(
       const reasons = heaviest(items).filter((reason) =>
         nameable(reason, side)
       );
-      if (reasons.length === 0 && !always) return unjudged("no_record");
       // What the side the guess did not take can also name (a difference
       // beside a plain guess, a match beside a different one).
       const other = heaviest(others).filter((reason) =>
@@ -739,7 +738,7 @@ export function badgeForBottle(
       return guess("burden", burdens);
     }
     if (met.length === 0 && far.length === 0 && burdens.length === 0) {
-      return always ? guess("plain", []) : unjudged("no_record");
+      return guess("plain", []);
     }
     if (ground.stark || total(far) > total(met)) {
       return guess("different", far, metCounted);
@@ -765,7 +764,7 @@ export function badgeForBottle(
   }
   light.push(...burdens);
   if (ground.compared === 0 && different.length === 0) {
-    return always ? verdict("neutral", []) : unjudged("nothing_shared");
+    return verdict("neutral", []);
   }
   if (ground.stark || total(different) > total(matches)) {
     return verdict("unfamiliar", different);

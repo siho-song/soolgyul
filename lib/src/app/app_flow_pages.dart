@@ -695,6 +695,7 @@ extension _AppFlowPages on _AppFlowState {
     onSelect: _openTasteFitDetail,
     tasteFitGateway: _gateways.tasteFit,
     discoveryEvents: _gateways.discoveryEvents,
+    onStartRecord: _onboarding.startFlow,
     analytics: _gateways.analytics,
   );
 
@@ -715,6 +716,7 @@ extension _AppFlowPages on _AppFlowState {
     onSelect: _openTasteFitDetail,
     tasteFitGateway: _gateways.tasteFit,
     discoveryEvents: _gateways.discoveryEvents,
+    onStartRecord: _onboarding.startFlow,
     analytics: _gateways.analytics,
   );
 
@@ -732,6 +734,8 @@ extension _AppFlowPages on _AppFlowState {
       onSelect: _openTasteFitDetail,
       onRetake: _scanCamera,
       onSearch: _openFitSearch,
+      // Only a member without a card is offered it: their first record.
+      onStartRecord: _onboarding.startFlow,
     ),
   );
 

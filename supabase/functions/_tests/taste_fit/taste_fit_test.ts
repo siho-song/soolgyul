@@ -361,39 +361,12 @@ Deno.test("a guess is carried by an aroma the reader liked and by a taste they m
   );
 });
 
-Deno.test("a guess that can name no reason is no guess: the bottle stays unjudged, and the copy says a guess was tried", () => {
-  // Nothing of the whisky record meets a red wine: its sweetness is not
-  // carried, its body only lies near, its aromas are not the wine's.
+Deno.test("a guess that can name no reason is still a guess, in its side's stand-in line", () => {
+  // Nothing of the whisky record can be named of a wine: its sweetness is
+  // not carried, its body only lies near, its aromas are not the wine's.
   const preferences = preferencesFromRecords([BALVENIE_LIKED]);
   for (const bottle of [DRY_RED, SOFT_RED, SWEET_WHITE]) {
     const verdict = badgeForBottle(fit(bottle), preferences);
-    assertEquals(verdict.badge, "no_info", bottle.name);
-    assertEquals(verdict.unjudged, "no_record", bottle.name);
-    assertEquals(verdict.guess, undefined, bottle.name);
-  }
-  const copy = composeCopy(badgeForBottle(fit(DRY_RED), preferences), "민지");
-  assertEquals(copy.headline, "아직 와인 기록이 없어요");
-  assertEquals(copy.tags, []);
-  assertEquals(copy.sentence, noGuessOf("와인", "와인을"));
-  // Each kind is named as the reader would say it.
-  assertEquals(
-    composeCopy(
-      badgeForBottle(
-        fit(MACALLAN),
-        preferencesFromRecords([
-          recordOf(DRY_RED, ["level:sweetness:1:liked", "level:body:4:liked"]),
-        ]),
-      ),
-      null,
-    ).sentence,
-    noGuessOf("위스키", "위스키를"),
-  );
-});
-
-Deno.test("a list that gives every bottle a face guesses where no reason can be worded, in the guess's stand-in line", () => {
-  const preferences = preferencesFromRecords([BALVENIE_LIKED]);
-  for (const bottle of [DRY_RED, SOFT_RED, SWEET_WHITE]) {
-    const verdict = badgeForBottle(fit(bottle), preferences, { always: true });
     assertEquals(verdict.unjudged, undefined, bottle.name);
     assertEquals(verdict.guess?.from, ["위스키"], bottle.name);
     assertEquals(verdict.reasons, [], bottle.name);
@@ -409,34 +382,28 @@ Deno.test("a list that gives every bottle a face guesses where no reason can be 
       bottle.name,
     );
   }
-  // A guess that names its reasons is the same with or without it.
-  const takju = preferencesFromRecords([
-    recordOf(TAKJU, ["level:sweetness:4:liked", "level:body:5:liked"]),
-  ]);
-  assertEquals(
-    badgeForBottle(fit(DRY_RED), takju, { always: true }),
-    badgeForBottle(fit(DRY_RED), takju),
-  );
-  // A reader with no record is not guessed at.
-  assertEquals(
-    badgeForBottle(fit(DRY_RED), preferencesFromRecords([]), { always: true })
-      .unjudged,
-    "no_record",
-  );
+  // A reader with no record is not guessed at, and is told so.
+  const none = badgeForBottle(fit(DRY_RED), preferencesFromRecords([]));
+  assertEquals([none.badge, none.unjudged], ["no_info", "no_record"]);
+  const copy = composeCopy(none, "민지");
+  assertEquals(copy.headline, "아직 와인 기록이 없어요");
+  assertEquals(copy.tags, []);
+  assertEquals(copy.sentence, noGuessOf("와인", "와인을"));
 });
 
 Deno.test("only what the reader answered is carried to another kind, and sweetness never to or from a whisky", () => {
   const guessOf = (record: RecordForFit, bottle: Bottle) =>
     badgeForBottle(fit(bottle), preferencesFromRecords([record]));
 
+  // What a guess with nothing carried comes to: plain, and no reason named.
+  const nothingCarried = (verdict: ReturnType<typeof guessOf>) =>
+    assertEquals([verdict.guess?.side, verdict.reasons], ["plain", []]);
   // A whisky's stored sweetness is another thing than a wine's.
-  assertEquals(
-    guessOf(recordOf(BALVENIE, ["level:sweetness:4:liked"]), SWEET_WHITE)
-      .unjudged,
-    "no_record",
+  nothingCarried(
+    guessOf(recordOf(BALVENIE, ["level:sweetness:4:liked"]), SWEET_WHITE),
   );
   const dry = recordOf(DRY_RED, ["level:sweetness:1:liked"]);
-  assertEquals(guessOf(dry, BALVENIE).unjudged, "no_record");
+  nothingCarried(guessOf(dry, BALVENIE));
   // Between two other kinds it is carried.
   assertEquals(guessOf(dry, TAKJU).reasons, [
     { axis: "sweetness", level: "high" },
@@ -453,7 +420,7 @@ Deno.test("only what the reader answered is carried to another kind, and sweetne
     recordOf(TAKJU, ["revisit:wantAgain", "level:acidity:3:liked"]),
     DRY_RED,
   );
-  assertEquals(implied.unjudged, "no_record");
+  nothingCarried(implied);
 });
 
 Deno.test("an aroma the reader minded is caught from the bottle's making too", () => {
@@ -506,9 +473,14 @@ Deno.test("answers that say nothing a bottle can be held against decide nothing"
   ]);
   const mine = preferences.get("whisky")!;
   assertEquals([mine.tastes, mine.aromas, mine.peat_spice], [[], [], []]);
+  // The bottle is still given a face: nothing stands out either way.
   const verdict = badgeForBottle(fit(BALVENIE), preferences);
-  assertEquals(verdict.unjudged, "nothing_shared");
-  assertEquals(composeCopy(verdict, "민지").headline, "비교할 정보가 부족해요");
+  assertEquals([verdict.badge, verdict.unjudged, verdict.reasons], [
+    "neutral",
+    undefined,
+    [],
+  ]);
+  assertEquals(composeCopy(verdict, "민지").headline, "무난한 PICK");
 });
 
 Deno.test("the copy names the bottle's place in its own kind and whose taste it is", () => {
@@ -789,7 +761,7 @@ Deno.test("피트 and 스파이시 are held against whether a bottle carries the
   assertEquals(reasons(ARDBEG, wanted), ["neutral", null, [smoke]]);
   // A bottle without it is not counted against: its tags may only be short.
   assertEquals(reasons(BALVENIE, wanted), ["neutral", null, []]);
-  assertEquals(reasons(UNTAGGED, wanted), ["no_info", "nothing_shared", []]);
+  assertEquals(reasons(UNTAGGED, wanted), ["neutral", null, []]);
 
   // 피트 없는 쪽이 좋았다: a bottle without it matches by its absence, a
   // peated one is another kind of bottle, never a burden.
@@ -807,7 +779,7 @@ Deno.test("피트 and 스파이시 are held against whether a bottle carries the
   assertEquals(reasons(LAPHROAIG, unwanted), ["unfamiliar", null, [smoke]]);
   assertEquals(reasons(ARDBEG, unwanted), ["unfamiliar", null, [smoke]]);
   // No tags is not "no peat": nothing is said of the bottle nobody tagged.
-  assertEquals(reasons(UNTAGGED, unwanted), ["no_info", "nothing_shared", []]);
+  assertEquals(reasons(UNTAGGED, unwanted), ["neutral", null, []]);
 
   // 피트가 과해서 아쉬웠다: a peated bottle is a caution.
   const burden = preferencesFromRecords([
@@ -816,7 +788,7 @@ Deno.test("피트 and 스파이시 are held against whether a bottle carries the
   assertEquals(reasons(LAPHROAIG, burden), ["caution", null, [smoke]]);
   assertEquals(reasons(ARDBEG, burden), ["caution", null, [smoke]]);
   assertEquals(reasons(BALVENIE, burden), ["neutral", null, []]);
-  assertEquals(reasons(UNTAGGED, burden), ["no_info", "nothing_shared", []]);
+  assertEquals(reasons(UNTAGGED, burden), ["neutral", null, []]);
 
   // 스파이시 reads the same way on the 향신료 tags.
   const spice = { family: "effect_spice" as const };

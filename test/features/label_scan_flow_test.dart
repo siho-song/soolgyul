@@ -21,6 +21,7 @@ import 'package:soolgyul/src/features/taste_fit/presentation/label_scan_flow.dar
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_reading_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_shots_review_screen.dart';
+import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_badge.dart';
 import 'package:soolgyul/src/widgets/failure_words.dart';
 
 import '../support/app_test_harness.dart';
@@ -200,6 +201,7 @@ Future<List<TasteFitSelection>> _open(
   FakeDiscoveryEvents? events,
   LabelTextRecognizer? recognizer,
   ValueChanged<List<XFile>>? onMenuPhotos,
+  VoidCallback? onStartRecord,
   Analytics analytics = const NoAnalytics(),
 }) async {
   final selected = <TasteFitSelection>[];
@@ -231,6 +233,7 @@ Future<List<TasteFitSelection>> _open(
                     discoveryEvents: events,
                     onSelect: selected.add,
                     onMenuPhotos: onMenuPhotos,
+                    onStartRecord: onStartRecord,
                     analytics: analytics,
                   ),
                 ),
@@ -366,6 +369,49 @@ void main() {
     expect(_listed, findsNothing);
     expect(find.text(_ardbeg.displayName), findsNothing);
     expect(find.text(_glenfiddich.displayName), findsNothing);
+  });
+
+  testWidgets('a member without a card sees the drinks found with no tab and '
+      'no face; 기록하기 closes the list without asking and starts the record', (
+    tester,
+  ) async {
+    const note = '첫 기록을 남기시면 나와 잘 맞는 술인지 바로 알려드릴게요.';
+    var started = 0;
+    await _open(
+      tester,
+      photos: <String, List<BottleCut>>{
+        'a.jpg': <BottleCut>[_ardbegCut(.05)],
+        'b.jpg': <BottleCut>[_glenfiddichCut(.05)],
+      },
+      fit: FakeTasteFit(
+        TasteFitResponse(
+          hasCards: false,
+          noCardsNote: note,
+          verdicts: <String, TasteFitVerdict>{
+            for (final drink in <CatalogDrink>[_ardbeg, _glenfiddich])
+              drink.id: fitVerdict(drink.id, TasteFitBadge.noInfo),
+          },
+        ),
+      ),
+      onStartRecord: () => started += 1,
+    );
+    await _shoot(tester, 'a.jpg');
+    await _shoot(tester, 'b.jpg');
+    await _tap(tester, 'label-camera-results');
+
+    expect(find.text(note), findsOneWidget);
+    expect(find.textContaining('미확인'), findsNothing);
+    expect(find.textContaining('추측'), findsNothing);
+    expect(find.text(_ardbeg.displayName), findsOneWidget);
+    expect(find.text(_glenfiddich.displayName), findsOneWidget);
+    expect(find.byType(TasteFitRowBadge), findsNothing);
+
+    await _tap(tester, 'label-results-record');
+    await tester.pumpAndSettle();
+    expect(started, 1);
+    // No question first: the page is gone.
+    expect(find.text(labelResultsLeaveTitle), findsNothing);
+    expect(find.text('open'), findsOneWidget);
   });
 
   testWidgets('photos that show no drink say so, with 다시 찍기 and 이름으로 '

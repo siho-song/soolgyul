@@ -149,20 +149,14 @@ function unjudged(verdict: Verdict): TasteFitCopy {
         // Said as getting to know the reader, and tied to a day they drink
         // one anyway: the copy never asks anyone to drink this bottle.
         sentence:
-          // Said after a guess from the other kinds was tried and had nothing to name.
+          // Said of a kind outside the groups the fit compares: no record
+          // of another kind is read for it.
           `아직 마셔본 ${kind} 기록이 없어 다른 술 기록만으로는 추측하기 어려웠어요. ` +
           `${
             josa(`${kind}{을}`)
           } 드신 날 가벼운 메모라도 남겨 주시면, 다음부턴 취향에 맞을지 콕 짚어 드릴게요!`,
       };
     }
-    case "nothing_shared":
-      return {
-        headline: "비교할 정보가 부족해요",
-        tags: [],
-        sentence:
-          "이 술의 맛 정보가 기존 기록과 겹치지 않아서 비교하지 못했어요.",
-      };
     default:
       return {
         headline: HEADLINES.no_info,

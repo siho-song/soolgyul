@@ -825,7 +825,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('확인 3'), findsOneWidget);
-    expect(find.text('미확인 0'), findsOneWidget);
+    expect(find.textContaining('미확인'), findsNothing);
     expect(find.text('맥켈란 12y'), findsNothing);
     expect(kept.drinkIdsOf(kept.stored.single.id), <String>[
       _dassai.id,
@@ -880,7 +880,7 @@ void main() {
           );
           // The pick is one of the judged; the name is on its row alone.
           expect(find.text('확인 3'), findsOneWidget);
-          expect(find.text('미확인 0'), findsOneWidget);
+          expect(find.textContaining('미확인'), findsNothing);
           expect(find.text(doubleCask.displayName), findsOneWidget);
           expect(find.text('맥켈란 12y'), findsNothing);
           await tester.tap(find.text(labelResultsOneOfCount(2)));
