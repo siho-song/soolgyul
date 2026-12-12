@@ -148,8 +148,6 @@ function profileDescriptors(
         label: choice.label,
         family: groupOfAroma(choice.key) ?? choice.group,
         traits: choice.traits,
-        // Only the name's own dictionary entry explains it.
-        description: choice.description,
         evidenceRefs: [column],
       });
     }

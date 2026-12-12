@@ -79,7 +79,6 @@ export type StyleNode = {
   key: string;
   ko: string;
   label?: string;
-  summary: string | null;
   place: string | null;
   find?: string[];
   find_not?: string[];
@@ -109,7 +108,6 @@ export type KindNode = {
   find?: string[];
   /** Words its bottles print that are not its name (demi-sec on a sparkling wine). */
   on_labels?: string[];
-  summary: string | null;
   abv?: Abv;
   taste?: Taste;
   aroma_strength?: Level;
@@ -131,7 +129,6 @@ export type GrapeNode = {
   find?: string[];
   on_labels?: string[];
   colors?: string[];
-  summary: string | null;
   styles?: string[];
   abv?: Abv;
   taste?: Taste;
@@ -200,7 +197,6 @@ export type LabelWordNode = {
   ko: string;
   label?: string;
   find?: string[];
-  summary?: string | null;
   explained_by?: string;
   /** The kinds the word means this in (섹 is dry on a still wine, off-dry on a sparkling one). */
   kinds?: string[];
@@ -226,7 +222,6 @@ export type AgeNode = {
   ko: string;
   kinds: string[];
   years: [number | null, number | null];
-  summary?: string;
   taste_change?: Record<string, "up" | "down" | "same">;
   aromas_more?: string[];
   aromas_less?: string[];
@@ -253,7 +248,6 @@ export type PlaceNode = {
   ko: string;
   en?: string;
   aliases?: string[];
-  summary: string | null;
   climate?: string | null;
   places?: PlaceNode[];
 };
@@ -265,7 +259,6 @@ export type TagNode = {
   label?: string;
   find?: string[];
   on_labels?: string[];
-  summary: string | null;
   stage?: string;
   /** What it does to this drink. */
   taste?: Taste;
@@ -280,8 +273,8 @@ export type TagNode = {
   why?: string;
   /**
    * The tastes (gauge axes) and aromas a card may name this row as giving,
-   * beyond what `why` says. The card reads this, never `summary`, which is
-   * the help text alone.
+   * beyond what `why` says. The row's help text is in the database
+   * (help_texts.ts) and decides nothing on a card.
    */
   card_may_say?: CardMaySay;
 };
@@ -310,7 +303,6 @@ export type WordNode = {
   ko: string;
   en?: string;
   aliases?: string[];
-  summary: string | null;
   traits?: string[];
   said_of?: string[];
   choice?: Choice;
@@ -330,7 +322,6 @@ export type FamilyNode = {
   kind?: string;
   /** The word a card's name calls an aroma family by (프루티, 우디). */
   name_word?: string;
-  summary: string | null;
   traits?: string[];
   pending?: Pending;
   words: WordNode[];
@@ -347,12 +338,11 @@ export type SensesFile = {
     key: string;
     ko: string;
     en?: string;
-    summary: string | null;
     traits?: string[];
   }[];
   families: FamilyNode[];
   words_of_no_family: Record<string, WordNode[]>;
-  traits: { key: string; ko: string; summary: string }[];
+  traits: { key: string; ko: string }[];
 };
 
 export const DRINKS = [

@@ -63,10 +63,10 @@ Deno.test("a wine's sweetness word says where its sweetness comes from", () => {
   }
 });
 
-Deno.test("a making row's help text decides nothing on a card", async () => {
+Deno.test("a making row gives a card nothing beyond its research, why and card_may_say", async () => {
   // Only the research, `why` and `card_may_say` may let a card name a way of
-  // making, a cask or an ingredient as giving a taste or an aroma; `summary`
-  // is help text, free to be rewritten or hidden.
+  // making, a cask or an ingredient as giving a taste or an aroma; its help
+  // text is in the database, free to be rewritten or hidden.
   const { givesAroma, howOf, makes } = await import(
     "../../_shared/taste_card/selection/causation.ts"
   );
@@ -89,7 +89,6 @@ Deno.test("a making row's help text decides nothing on a card", async () => {
   for (const drink of ["wine", "whisky", "sake", "korean_traditional"]) {
     for (const groups of Object.values(drinkFile(drink)!.making)) {
       for (const item of groups.flatMap((g) => g.items)) {
-        if (!item.summary) continue;
         for (const factor of ["making", "cask", "ingredient"] as const) {
           const cause = {
             factor,

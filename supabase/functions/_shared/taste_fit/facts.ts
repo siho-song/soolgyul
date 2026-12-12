@@ -9,7 +9,7 @@ import {
   drinkOfKind,
   grapeByKey,
   producerByKey,
-  regionForDrink,
+  regionByKey,
   regionPath,
   type Term,
 } from "../record_reading/dictionary/dictionary.ts";
@@ -20,8 +20,12 @@ import type { TasteFitFact } from "../contract/api.g.ts";
 export type { TasteFitFact };
 
 /** A term of the dictionary as a fact of the bottle. */
-function factOf(kind: TasteFitFact["kind"], term: Term): TasteFitFact {
-  const help = termHelp(term);
+function factOf(
+  kind: TasteFitFact["kind"],
+  term: Term,
+  drink?: string | null,
+): TasteFitFact {
+  const help = termHelp(term, drink);
   return {
     kind,
     label: term.names.ko,
@@ -48,9 +52,9 @@ export function productFacts(product: SensoryProduct): TasteFitFact[] {
   for (const term of grapes) facts.push(factOf("grape", term));
   // A place is told as the bottle's own drink tells it (영동 under a makgeolli is not the wine capital).
   const drink = product.styleKey ? drinkOfKind(product.styleKey) : null;
-  const region = regionForDrink(drink, product.regionKey);
+  const region = regionByKey(product.regionKey);
   if (region) {
-    const fact = factOf("region", region);
+    const fact = factOf("region", region, drink);
     // A place the dictionary does not explain is told by where it is.
     facts.push({
       ...fact,

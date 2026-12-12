@@ -98,7 +98,6 @@ export function sampleProduct(
       section: "aroma",
       family: "test",
       traits: [],
-      description: null,
       evidenceRefs: ["test"],
     });
   }

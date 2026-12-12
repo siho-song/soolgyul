@@ -1,3 +1,4 @@
+import "../dictionary_help_fixture.ts";
 import "../producer_styles_fixture.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { readRecord } from "../../_shared/record_reading/read_record.ts";

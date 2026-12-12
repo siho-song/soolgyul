@@ -125,7 +125,6 @@ def test_every_word_for_what_is_sensed_folds_into_an_offered_word_or_is_kept_bac
         if "shown_as" in w:
             assert w["shown_as"] is None or w["shown_as"] in words, key
         assert set(w.get("traits", [])) <= traits, key
-        assert (w.get("summary") or "").strip(), key
 
 
 def test_the_db_term_contract_names_only_rows_the_dictionary_has(tree):
@@ -187,20 +186,17 @@ def test_a_find_word_is_written_in_lower_case(tree):
                 assert word == word.lower(), (row["key"], word)
 
 
-def test_label_words_are_explained(tree):
-    """A label word explains itself or names the row that does."""
-    explained = {k["key"]: k for d in tree["drinks"].values() for k in d["kinds"]}
-    explained |= {s["key"]: s for d in tree["drinks"].values() for s, _ in project.styles(d)}
-    explained |= {i["key"]: i for part in ("ingredients", "processes", "maturations")
+def test_a_label_word_explained_by_another_row_names_a_row_there_is(tree):
+    """생막걸리 opens 비살균's help: the row it names must be there."""
+    explained = {k["key"] for d in tree["drinks"].values() for k in d["kinds"]}
+    explained |= {s["key"] for d in tree["drinks"].values() for s, _ in project.styles(d)}
+    explained |= {i["key"] for part in ("ingredients", "processes", "maturations")
                   for i, _ in project.name_tags(tree, part)}
     for drink in tree["drinks"].values():
         for word in drink["label_words"]:
             target = word.get("explained_by")
             if target:
-                assert "summary" not in word, word["key"]
-                assert (explained[target.split(":")[1]].get("summary") or "").strip(), word["key"]
-            else:
-                assert (word.get("summary") or "").strip(), word["key"]
+                assert target.split(":")[1] in explained, word["key"]
 
 
 def test_a_shared_place_or_making_row_is_one_row(tree):
@@ -353,7 +349,7 @@ CARD_TASTES = ("sweetness", "acidity", "umami", "body", "tannin", "spice", "spar
 
 
 def test_what_a_card_may_say_of_a_making_row_names_known_tastes_and_aromas(tree):
-    # card_may_say is what the card reads instead of the help text (summary).
+    # card_may_say is what the card reads instead of the help text.
     aromas = {word["key"] for word, _, _, _ in project.senses(tree)}
     for drink in project.DRINKS:
         for part in project.MAKING_PARTS:

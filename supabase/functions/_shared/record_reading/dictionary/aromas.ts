@@ -142,8 +142,6 @@ export type SenseChoice = {
   found_by: string[];
   /** Where the word can be said: aroma, palate, finish. */
   said_of: string[];
-  /** The dictionary's explanation of the word, or null. */
-  description: string | null;
   /** The impressions the word gives. */
   traits: string[];
 };
@@ -173,20 +171,12 @@ const SHOWN_AS: ReadonlyMap<string, string | null> = (() => {
   return out;
 })();
 
-/** What the dictionary says of a word, by key; a family of the same key speaks where the word does not. */
-const SAID: ReadonlyMap<string, { description: string; traits: string[] }> =
-  (() => {
-    const out = new Map<string, { description: string; traits: string[] }>();
-    for (const row of [...SENSE_FAMILIES, ...SENSE_ROWS.map((r) => r.word)]) {
-      if (row.summary) {
-        out.set(row.key, {
-          description: row.summary,
-          traits: row.traits ?? [],
-        });
-      }
-    }
-    return out;
-  })();
+/** The impressions a word gives, by key; a family of the same key speaks where the word does not. */
+const TRAITS: ReadonlyMap<string, string[]> = new Map(
+  [...SENSE_FAMILIES, ...SENSE_ROWS.map((r) => r.word)]
+    .filter((row) => row.traits?.length)
+    .map((row) => [row.key, row.traits!]),
+);
 
 const CHOICES: readonly SenseChoice[] = (() => {
   const taggable = new Set(
@@ -204,8 +194,7 @@ const CHOICES: readonly SenseChoice[] = (() => {
       ).map(([key]) => key),
       found_by: word.choice!.found_by ?? [],
       said_of: word.choice!.said_of ?? word.said_of ?? [],
-      description: SAID.get(word.key)?.description ?? null,
-      traits: SAID.get(word.key)?.traits ?? [],
+      traits: TRAITS.get(word.key) ?? [],
     }));
 })();
 
