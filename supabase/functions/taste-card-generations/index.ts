@@ -16,7 +16,7 @@ import {
   tasteCardDependenciesFromEnv,
 } from "../_shared/taste_card/service/dependencies.ts";
 import { parseCreateTasteCardResultRequest } from "../_shared/taste_card/service/serialization.ts";
-import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
+import { serveWithLiveDictionary } from "../_shared/record_reading/dictionary/help_live.ts";
 import type { CreateTasteCardResponse } from "../_shared/contract/api.g.ts";
 
 export async function handleTasteCardGenerationRequest(
@@ -47,5 +47,7 @@ export async function handleTasteCardGenerationRequest(
 }
 
 if (import.meta.main) {
-  serveWithKindSpreads((request) => handleTasteCardGenerationRequest(request));
+  serveWithLiveDictionary((request) =>
+    handleTasteCardGenerationRequest(request)
+  );
 }

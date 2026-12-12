@@ -27,7 +27,7 @@ import {
   type FitListStore,
   SupabaseFitListStore,
 } from "../_shared/fit_list/list.ts";
-import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
+import { serveWithLiveDictionary } from "../_shared/record_reading/dictionary/help_live.ts";
 import type {
   AddDrinkToFitListRequest,
   FitJudgmentSource,
@@ -122,5 +122,5 @@ export async function handleFitListRequest(
 }
 
 if (import.meta.main) {
-  serveWithKindSpreads((request) => handleFitListRequest(request));
+  serveWithLiveDictionary((request) => handleFitListRequest(request));
 }

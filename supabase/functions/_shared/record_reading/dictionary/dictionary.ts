@@ -79,6 +79,7 @@ export type Term = {
     aliases?: string[];
     label_patterns?: string[];
   };
+  /** A producer: what its house style (producer_styles) says it is. Every other row's help is in help_texts.ts. */
   summary?: string;
   taste?: Record<string, TermTrait>;
   aromas?: TermAroma[];
@@ -239,7 +240,6 @@ function drinkTerms(drink: DrinkFile): Term[] {
         label: kind.label,
         aliases: kind.find,
       }),
-      summary: kind.summary ?? undefined,
       taste: tasteOf(kind),
       aromas: aromasOf(kind),
       label_words: kind.on_labels,
@@ -256,7 +256,6 @@ function drinkTerms(drink: DrinkFile): Term[] {
             label: style.label,
             label_patterns: style.find,
           }),
-          summary: style.summary ?? undefined,
           taste: tasteOf(style),
           aromas: aromasOf(style),
           color: style.color ?? COLOR_OF_KIND[kind.key],
@@ -290,7 +289,6 @@ function drinkTerms(drink: DrinkFile): Term[] {
         label: grape.label,
         label_patterns: grape.find,
       }),
-      summary: grape.summary ?? undefined,
       taste: tasteOf(grape),
       aromas: aromasOf(grape),
       colors: grape.colors,
@@ -303,7 +301,6 @@ function drinkTerms(drink: DrinkFile): Term[] {
       type: "label_word",
       categories: of,
       names: stated({ ko: word.ko, label: word.label, aliases: word.find }),
-      summary: word.summary ?? undefined,
       explained_by: word.explained_by,
     }) as Term);
   }
@@ -339,7 +336,6 @@ function makingTerm(
       label: item.label,
       aliases: item.find,
     }),
-    summary: item.summary ?? undefined,
     taste: effect ? tasteOf(effect) : undefined,
     aromas: effect ? aromasOf(effect) : undefined,
     label_words: item.on_labels,
@@ -355,7 +351,7 @@ function groupTerm(group: TagGroup, groupType: string): Term {
 }
 
 /**
- * Each making row once: names and summary as the first drink file holds it,
+ * Each making row once: names as the first drink file holds it,
  * what it does as the first drink file that says. The flat list the older
  * card code reads.
  */
@@ -404,7 +400,6 @@ function placeTerm(
     parent: above,
     categories,
     names: stated({ ko: node.ko, en: node.en, aliases: node.aliases }),
-    summary: node.summary ?? undefined,
     climate: node.climate ?? undefined,
   }) as Term;
   // A country's parent is stated as none, the way every reader expects it.
@@ -491,7 +486,6 @@ function senseTerms(): Term[] {
       key: family.key,
       type: "aroma_family",
       names: { ko: family.ko },
-      summary: family.summary ?? undefined,
       traits: family.traits,
     }) as Term);
   }
@@ -501,7 +495,6 @@ function senseTerms(): Term[] {
       type,
       parent: above ?? undefined,
       names: stated({ ko: word.ko, en: word.en, aliases: word.aliases }),
-      summary: word.summary ?? undefined,
       traits: word.traits,
     }) as Term);
   }
@@ -510,7 +503,6 @@ function senseTerms(): Term[] {
       key: trait.key,
       type: "trait",
       names: { ko: trait.ko },
-      summary: trait.summary,
     });
   }
   return out;
@@ -523,7 +515,6 @@ function axisTerms(): Term[] {
       key: axis.key,
       type: "axis",
       names: stated({ ko: axis.ko, en: axis.en }),
-      summary: axis.summary ?? undefined,
       traits: axis.traits,
     }) as Term
   );
@@ -666,22 +657,6 @@ export function producerByKey(key: string | null | undefined): Term | null {
 /** A place by its key (fr_bourgogne). */
 export function regionByKey(key: string | null | undefined): Term | null {
   return termByKey("region", key);
-}
-
-/**
- * A place as a bottle of [drink] reads it: its names, and what that drink's
- * own file says of it. A place the drink's file does not hold says nothing,
- * so 영동 under a makgeolli is not told as Korea's wine capital. With no
- * drink it is the place as the first file holds it.
- */
-export function regionForDrink(
-  drink: string | null | undefined,
-  key: string | null | undefined,
-): Term | null {
-  const shared = regionByKey(key);
-  if (!shared || !drink) return shared;
-  const own = placeOf(drink, shared.key);
-  return { ...shared, summary: own?.summary, climate: own?.climate };
 }
 
 /** An ingredient by its key (glutinous_rice). */

@@ -47,7 +47,6 @@ export type SensoryProductDescriptor = {
   section: "aroma" | "palate" | "texture" | "finish";
   family: string;
   traits: readonly string[];
-  description: string | null;
   evidenceRefs: readonly string[];
 };
 

@@ -21,7 +21,7 @@ import {
 } from "../_shared/taste_card/service/orchestrator.ts";
 import { parseReviseTasteCardRequest } from "../_shared/taste_card/service/serialization.ts";
 import { tasteCardDependenciesFromEnv } from "../_shared/taste_card/service/dependencies.ts";
-import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
+import { serveWithLiveDictionary } from "../_shared/record_reading/dictionary/help_live.ts";
 import type {
   DeleteTasteCardResponse,
   GetTasteCardAnswersResponse,
@@ -116,5 +116,5 @@ function resultIdOf(request: Request): string {
 }
 
 if (import.meta.main) {
-  serveWithKindSpreads((request) => handleTasteCardResultRequest(request));
+  serveWithLiveDictionary((request) => handleTasteCardResultRequest(request));
 }

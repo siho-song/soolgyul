@@ -21,7 +21,7 @@
 | `user_drink_interests` | 사용자와 관심 주종(`alcohol_categories.interest_key`)의 다대다 관계 | FK, 사용자당 1~5개, owner read와 RPC-only mutation |
 | `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 앱은 테이블을 읽지 않고 저장 여부는 `soolgyul_is_my_drink_saved`, 저장은 `save-drink` 함수가 그때의 판정을 붙여 `soolgyul_save_drink_for`(service-only)로, 해제는 `soolgyul_unsave_my_drink`, 목록은 `taste-fit` 함수가 service role로 부르는 `soolgyul_get_saved_drinks_for`(주종 하나 또는 전부), 계정·상품 삭제 cascade |
 | `user_fit_judgments` | 회원이 카메라·앨범 사진으로 판정할 때 찾은 상품 목록(술병·메뉴판·앨범), 최근 50개 | `id` PK(앱이 판정을 시작할 때 만든 id), client 직접 읽기·쓰기 없음. 넣기는 `label-find`·`photo-drinks`·`fit-list` 함수가 service role로 부르는 `soolgyul_add_to_fit_list_for`(보이는 술만 넣고, 보이지 않는 술을 찾았는지 `left_out`, 바뀔 때마다 `revision`을 올린다), 판정 하나 읽기는 `soolgyul_get_fit_list_for`, 목록은 `soolgyul_get_my_fit_judgments`(보이는 술이 없는 판정은 빼고), 지우기는 `soolgyul_delete_my_fit_judgments`(고른 것)·`soolgyul_clear_my_fit_judgments`, 계정 삭제 cascade |
-| `user_saved_terms` | 회원이 풀이 말풍선에서 저장한 용어의 사전 키(`aroma:cherry`) | `(user_id, term_key)` PK, table은 service-only이고 `saved-terms` 함수가 사전에 있는 키만 쓴다. 이름·풀이·주종은 저장하지 않고 사전에서 읽는다. 계정 삭제 cascade |
+| `user_saved_terms` | 회원이 풀이 말풍선에서 저장한 용어의 사전 키(`aroma:cherry`) | `(user_id, term_key)` PK, table은 service-only이고 `saved-terms` 함수가 사전에 있는 키만 쓴다. 이름·주종은 사전에서, 풀이는 `dictionary_help`에서 읽고 저장하지 않는다. 계정 삭제 cascade |
 | `user_push_devices` | 알림을 켠 기기의 알림 주소(FCM token)와 기기 종류 | token PK, 기기 하나는 한 계정에만 속하고 회원당 최근 10대, client는 등록·삭제 RPC만 쓰고 table은 service-only, 계정 삭제 cascade |
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
 | `home_lineups` | 홈의 인기 라인업 카드(주종별로 사람들이 자주 사고 주문하는 술 목록 하나) | `lineup_key` PK, 주종, 카드에 쓰는 한 줄 `note`, 순서, 노출 여부 `is_shown`. service-only이고 카드는 로그인한 회원이 `soolgyul_get_home_lineups`로 받는다(공개 상품이 있는 노출 목록만, 병 수와 앞쪽 사진 세 장) |
@@ -40,6 +40,7 @@
 | `alcohol_categories` | primary 주종 정본 | 활성 row는 public read, service-managed write. `interest_key`는 그 주종을 사용자 관심 주종으로 내보이는 unique 키이며 모든 주종이 가진다 |
 | `producers` | 생산자(와이너리·증류소·양조장·브랜드) | `producer_key` unique, 한글·영문 이름, 라벨에 찍힌 원어 이름 `name_native`(사케는 일본어), 다른 브랜드 이름 `other_names`, 이름들을 접은 검색 generated column |
 | `producer_styles` | 생산자의 하우스 스타일(주종별 한 줄) | 카드에 쓰는 이름, 맛 단계·향·소개 등 사전 생산자 항목을 `style`에 담고, 조사한 날 `researched_at`(못 찾은 것과 안 본 것을 가른다). `making`은 생산자가 그 주종의 모든 병(`all`) 또는 한 종류의 모든 병을 만드는 방식(사전 양조 키와 비율·기간)이며, 병이 같은 묶음(숙성 용기, 오크 종류 등)의 양조를 밝히지 않았으면 병을 읽을 때 물려받는다. 생산자 행은 스타일이 있으면 지워지지 않는다. service-only이고 카드·궁합 함수가 병과 함께 읽는다. `producer_style_spreads` view는 주종·축마다 높음·낮음 생산자 수를 센다 |
+| `dictionary_help` | 사전 용어의 도움말 글(주종별 하나) | `(drink, term_type, term_key)` PK. `drink`는 주종 또는 모든 술의 감각 표현인 `all`이고, 같은 용어면 주종 행을 먼저 쓴다. `shown`을 끄면 그 글은 보이지 않는다. service-only이고 말풍선·병 정보·나의 용어 사전을 답하는 함수가 `dictionary_help_shown` view로 보이는 글을 한 번에 읽어 몇 분씩 둔다. 카드 문장은 이 글을 읽지 않는다 |
 | `catalog_taxonomy` | 검색·검증이 쓰는 분류 뼈대(산지 트리, 종류·원료·공정·숙성 키, 감각 태그 키) | `(term_type, term_key)` 정본. 아래 "분류 어휘" 절 참조 |
 | `alcohol_items` | 기록·검색의 단일 상품 단위. 도수·연산 버전은 개별 행. 와인은 빈티지 없는 와인 줄이 단위이고, 빈티지 줄은 `wine_item_id`로 와인 줄을 가리키며 `publish_status = vintage`라 공개 읽기에서 빠진다 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`(`catalog_taxonomy` region 행), ABV, vintage_year, age_statement_years, 공개 여부 `publish_status`, 라벨에 찍힌 다른 이름 `other_names`, 양조 키별 비율·기간 `making_amounts`, 품종 비율 `grape_shares`, 적정 온도 범위, 수입사 권장 소비자가와 그 연도, 검색 접기 generated column |
 | `catalog_media_assets` | 상품당 하나의 이미지 | `alcohol_item_id` unique, `media_path`로 Storage 파일 연결 |
@@ -82,16 +83,16 @@
 ## 감각 사전과 연결
 
 - [감각 계약](specs/SENSORY_CATALOG.md): 향·향미·질감·피니시의 의미와 상품 경계.
-- `catalog/dictionary/senses.json`: 향·질감·여운 용어의 트리, 별칭, 앱에 보이는 대표 표현, 한 줄 설명과 특성.
+- `catalog/dictionary/senses.json`: 향·질감·여운 용어의 트리, 별칭, 앱에 보이는 대표 표현과 특성. 한 줄 설명은 `dictionary_help`에 있다.
 - DB `catalog_taxonomy`: 활성 어휘와 적용 영역. 사용자 표시에는 `metadata.user_visible=true`도 확인한다.
-- 감각 설명과 해석 특성은 사전 파일에만 있고, 카드 함수는 함께 배포된 사전 사본을 읽는다.
+- 해석 특성은 사전 파일에만 있고, 카드 함수는 함께 배포된 사전 사본을 읽는다.
 - 상품 연결은 `alcohol_tasting_profiles`의 구간별 태그가 담당한다. 연결이 없는 값은 감각 부재나 0이 아니다.
 - 감각 프로필 통합은 같은 상품 안에서만 한다. 구간 없는 태그를 aroma·finish 양쪽에 복제하지 않는다.
 - 별도 감각 관리자 table은 만들지 않는다.
 
 ## 분류 어휘와 스토리 계약
 
-`catalog_taxonomy`는 DB가 검색과 검증에 쓰는 분류 뼈대만 투영한다. 설명문은 사전 트리(`catalog/dictionary`)가, 배정할 수 있는 키·주종 적용 범위·배타 규칙은 DB 용어표 계약(`config/catalog/enrichment_taxonomy_v2.json`)이, 검수 evidence는 `catalog/dictionary/evidence.json`이 소유한다.
+`catalog_taxonomy`는 DB가 검색과 검증에 쓰는 분류 뼈대만 투영한다. 용어의 정의는 사전 트리(`catalog/dictionary`)가, 도움말 글은 `dictionary_help`가, 배정할 수 있는 키·주종 적용 범위·배타 규칙은 DB 용어표 계약(`config/catalog/enrichment_taxonomy_v2.json`)이, 검수 evidence는 `catalog/dictionary/evidence.json`이 소유한다.
 
 | Column | 계약 |
 |---|---|

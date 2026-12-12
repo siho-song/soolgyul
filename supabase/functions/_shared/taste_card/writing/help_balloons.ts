@@ -19,7 +19,6 @@ import {
   drinkOfKind,
   kindKeyByName,
   plainName,
-  regionForDrink,
   type Term,
   termByKey,
   terms,
@@ -382,7 +381,7 @@ function causeTerm(word: string, kindKey?: string): TermHelp | null {
     const place = hit.term.type === "region"
       ? hit.term
       : terms("region").find((t) => t.names.ko === bare(word));
-    return place ? termHelp(regionForDrink(drink, place.key)) : null;
+    return place ? termHelp(place, drink) : null;
   }
   if (hit.term.type !== "regional_style") return hit.entry;
   const own = styleOfKind(word, kindKey);

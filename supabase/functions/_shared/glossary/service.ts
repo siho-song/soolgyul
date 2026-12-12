@@ -5,6 +5,7 @@ import {
   type Term,
 } from "../record_reading/dictionary/dictionary.ts";
 import { styleKindLabel } from "../record_reading/dictionary/term_help.ts";
+import { helpOf } from "../record_reading/dictionary/help_texts.ts";
 import { type GlossaryTerm, glossaryTerm } from "./glossary.ts";
 import type { SavedTermsRepository } from "./repository.ts";
 import type {
@@ -73,7 +74,7 @@ function listed(
       categories: own?.categories ?? [],
       description: "",
       saved_at: at,
-      intro: region.summary?.trim() || null,
+      intro: helpOf(region)?.trim() || null,
       own: false,
       parts: [],
     };

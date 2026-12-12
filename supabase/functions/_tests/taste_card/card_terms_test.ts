@@ -1,3 +1,4 @@
+import "../dictionary_help_fixture.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   levelTerm,
