@@ -82,6 +82,7 @@ Future<void> openPhotoDrinksFlow(
   PhotoListPicker? pickPhotos,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
+  VoidCallback? onStartRecord,
   Analytics analytics = const NoAnalytics(),
 }) async {
   final navigator = Navigator.of(context);
@@ -115,6 +116,7 @@ Future<void> openPhotoDrinksFlow(
         onSelect: onSelect,
         tasteFitGateway: tasteFitGateway,
         discoveryEvents: discoveryEvents,
+        onStartRecord: onStartRecord,
         judgments: judgments,
         analytics: analytics,
       ),
@@ -134,6 +136,7 @@ Future<void> openScanCamera(
   required ValueChanged<TasteFitSelection> onSelect,
   TasteFitGateway? tasteFitGateway,
   DiscoveryEventGateway? discoveryEvents,
+  VoidCallback? onStartRecord,
   Analytics analytics = const NoAnalytics(),
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
@@ -144,6 +147,7 @@ Future<void> openScanCamera(
       onSelect: onSelect,
       tasteFitGateway: tasteFitGateway,
       discoveryEvents: discoveryEvents,
+      onStartRecord: onStartRecord,
       judgments: judgments,
       analytics: analytics,
       onMenuPhotos: (photos) {
@@ -163,6 +167,7 @@ Future<void> openScanCamera(
               onSelect: onSelect,
               tasteFitGateway: tasteFitGateway,
               discoveryEvents: discoveryEvents,
+              onStartRecord: onStartRecord,
               judgments: judgments,
               analytics: analytics,
             ),
@@ -326,9 +331,14 @@ class PhotoDrinksFlow extends StatefulWidget {
     this.bottleRecognizer,
     this.tasteFitGateway,
     this.discoveryEvents,
+    this.onStartRecord,
     this.analytics = const NoAnalytics(),
     super.key,
   });
+
+  /// 기록하기 on the list of a member without a card: starts their first
+  /// record once this page has closed. `null` shows no button.
+  final VoidCallback? onStartRecord;
 
   final PhotoList list;
 
@@ -607,7 +617,10 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
         ],
       ),
     );
-    if (!(leave ?? false) || !mounted) return;
+    if ((leave ?? false) && mounted) _close();
+  }
+
+  void _close() {
     countPhotoFindLeft(
       widget.analytics,
       kind: widget.list.name,
@@ -617,6 +630,16 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     );
     Navigator.of(context).pop();
   }
+
+  /// 기록하기: the list is kept on 최근 스캔한 술, so the page closes
+  /// without asking and the record starts.
+  VoidCallback? get _startRecord => switch (widget.onStartRecord) {
+    final start? => () {
+      _close();
+      start();
+    },
+    null => null,
+  };
 
   /// From the reading of a menu back to its camera, the photos kept in its
   /// stack, as from a bottle's; closed from there, back to the list, or
@@ -676,6 +699,8 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
               onChoose: (name, bottle) =>
                   unawaited(_add(bottle.drink, name: name)),
               tabbed: true,
+              noCardsNote: _list?.noCardsNote,
+              onStartRecord: _startRecord,
               leftOut: _list?.leftOut ?? false,
               moreLabel: menu ? labelResultsMoreLabel : photoDrinksMoreLabel,
               moreIcon: menu ? AppIconAsset.camera : AppIconAsset.photoUpload,
