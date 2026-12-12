@@ -399,7 +399,7 @@ void main() {
     // The bar is on screen before any scrolling and stays after it.
     final openApp = find.byKey(const ValueKey<String>('open-app-button'));
     expect(openApp, findsOneWidget);
-    expect(find.text('앱에서 확인하기'), findsOneWidget);
+    expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
     // The web keeps its header: no X, no 수정 or 삭제.
     expect(
       find.byKey(const ValueKey<String>('app-top-bar-close')),
