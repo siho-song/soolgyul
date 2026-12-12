@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/catalog/drink_type.dart';
@@ -7,6 +9,8 @@ import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/fit_lineup_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_results_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_screen.dart';
+
+import 'package:soolgyul/src/design/app_theme.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
@@ -143,6 +147,43 @@ void main() {
       find.descendant(of: _row(_laphroaig), matching: find.text('2')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('opened from the side, on the iPhone a swipe from the left '
+      'edge leads back', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final gateway = _gateway();
+    useTestViewport(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => openFitLineup(
+                  context,
+                  lineup: _card,
+                  gateway: gateway,
+                  onSelect: (_) {},
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FitLineupResults), findsOneWidget);
+
+    await tester.dragFrom(const Offset(5, 400), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(FitLineupResults), findsNothing);
+    expect(find.text('open'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a tap on a row selects its drink with its verdict, judged', (

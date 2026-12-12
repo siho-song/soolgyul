@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
@@ -257,6 +259,16 @@ Future<void> _shoot(
 }
 
 Finder _key(String key) => find.byKey(ValueKey<String>(key));
+
+/// The iPhone's swipe in from the left edge of the page.
+Future<void> _swipeFromEdge(WidgetTester tester) async {
+  await tester.dragFrom(
+    tester.getTopLeft(find.byKey(const ValueKey('edge-swipe-back'))) +
+        const Offset(5, 300),
+    const Offset(200, 0),
+  );
+  await tester.pumpAndSettle();
+}
 
 Future<void> _tap(WidgetTester tester, String key) async {
   await tester.tap(_key(key));
@@ -725,6 +737,34 @@ void main() {
 
     await _tap(tester, 'label-camera-results');
     expect(find.text(_ardbeg.displayName), findsOneWidget);
+  });
+
+  testWidgets('on the iPhone a swipe from the edge is the back of the reading '
+      'and of the list; the camera takes none', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await _open(
+      tester,
+      photos: <String, List<BottleCut>>{
+        'a.jpg': <BottleCut>[_ardbegCut(.05)],
+      },
+      catalog: _Catalog(fails: 1),
+    );
+    await _shoot(tester, 'a.jpg');
+    expect(_key('edge-swipe-back'), findsNothing);
+
+    await _tap(tester, 'label-camera-results');
+    expect(find.byType(LabelReadingScreen), findsOneWidget);
+    await _swipeFromEdge(tester);
+    expect(_key('label-camera-shots'), findsOneWidget);
+
+    await _tap(tester, 'label-camera-results');
+    expect(find.byType(LabelResultsScreen), findsOneWidget);
+    await _swipeFromEdge(tester);
+    expect(find.text(labelResultsLeaveTitle), findsOneWidget);
+    await _tap(tester, 'label-leave');
+    expect(find.byType(LabelScanFlow), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a reading whose connection failed says so', (tester) async {

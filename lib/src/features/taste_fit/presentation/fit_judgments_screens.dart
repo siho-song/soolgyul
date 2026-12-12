@@ -66,8 +66,8 @@ Future<void> openFitJudgment(
   VoidCallback? onRetake,
   VoidCallback? onSearch,
 }) => Navigator.of(context).push<void>(
+  // From the side, as a page on the way: the iPhone's swipe goes back.
   MaterialPageRoute<void>(
-    fullscreenDialog: true,
     builder: (_) => FitJudgmentResults(
       judgment: judgment,
       log: log,

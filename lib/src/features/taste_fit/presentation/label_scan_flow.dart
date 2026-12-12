@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -11,6 +12,7 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_top_bar.dart';
+import '../../../widgets/edge_swipe_back.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
 import '../data/fit_judgments.dart';
@@ -648,6 +650,15 @@ class LabelScanFlowState extends State<LabelScanFlow> {
     }
   }
 
+  /// The iPhone's swipe from the left edge, as the system back, on the
+  /// reading and the list; the camera takes none, so no photo is lost to a
+  /// swipe meant for the shutter.
+  Widget _edgeBack(Widget page) => EdgeSwipeBack(
+    enabled: !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS,
+    onBack: _back,
+    child: page,
+  );
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -692,35 +703,39 @@ class LabelScanFlowState extends State<LabelScanFlow> {
               ),
           ],
         ),
-        _Stage.reading => LabelReadingScreen(
-          shots: _shots,
-          read: _readCount,
-          failed: _failed,
-          failure: _failure,
-          onBack: _backToCamera,
-          onRetry: () => unawaited(_read()),
+        _Stage.reading => _edgeBack(
+          LabelReadingScreen(
+            shots: _shots,
+            read: _readCount,
+            failed: _failed,
+            failure: _failure,
+            onBack: _backToCamera,
+            onRetry: () => unawaited(_read()),
+          ),
         ),
-        _Stage.results => LabelResultsScreen(
-          rows: _list?.rows ?? const <FitListRowView>[],
-          guessRows: _list?.guessRows ?? const <FitListRowView>[],
-          unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
-          tabbed: true,
-          leftOut: _list?.leftOut ?? false,
-          checking: _checked.length,
-          onMore: _more,
-          onSearch: () => unawaited(_search()),
-          onClose: () => unawaited(_leaveResults()),
-          onSelect: _select,
-          noneTitle: _answeredAny
-              ? labelResultsPreparingTitle
-              : _readAny
-              ? labelResultsNoneTitle
-              : labelResultsUnreadTitle,
-          noneNote: _answeredAny
-              ? labelResultsPreparingNote
-              : _readAny
-              ? labelResultsNoneNote
-              : labelResultsUnreadNote,
+        _Stage.results => _edgeBack(
+          LabelResultsScreen(
+            rows: _list?.rows ?? const <FitListRowView>[],
+            guessRows: _list?.guessRows ?? const <FitListRowView>[],
+            unjudgedRows: _list?.unjudgedRows ?? const <FitListRowView>[],
+            tabbed: true,
+            leftOut: _list?.leftOut ?? false,
+            checking: _checked.length,
+            onMore: _more,
+            onSearch: () => unawaited(_search()),
+            onClose: () => unawaited(_leaveResults()),
+            onSelect: _select,
+            noneTitle: _answeredAny
+                ? labelResultsPreparingTitle
+                : _readAny
+                ? labelResultsNoneTitle
+                : labelResultsUnreadTitle,
+            noneNote: _answeredAny
+                ? labelResultsPreparingNote
+                : _readAny
+                ? labelResultsNoneNote
+                : labelResultsUnreadNote,
+          ),
         ),
       },
     );
