@@ -482,7 +482,8 @@ void main() {
     await _pumpTasteCard(tester, onOpenApp: () => opened++);
     final openApp = find.byKey(const ValueKey<String>('open-app-button'));
     expect(openApp, findsOneWidget);
-    expect(find.text('앱에서 확인하기'), findsOneWidget);
+    expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
+    expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsOneWidget);
     // Visible at once, and still there once the card is scrolled.
     final before = tester.getTopLeft(openApp);
     expect(before.dy, lessThan(874));
@@ -491,6 +492,37 @@ void main() {
     expect(tester.getTopLeft(openApp), before);
     await tester.tap(openApp);
     expect(opened, 1);
+  });
+
+  testWidgets(
+    'on the web the card ends with a blurred peek at the top three, which opens the app',
+    (tester) async {
+      var opened = 0;
+      await _pumpTasteCard(tester, onOpenApp: () => opened++);
+      final teaser = find.byKey(const ValueKey<String>('top-drink-teaser'));
+      await tester.scrollUntilVisible(
+        teaser,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('내게 맞는 술 찾기'), findsOneWidget);
+      expect(find.byType(ImageFiltered), findsNWidgets(3));
+      await tester.tap(teaser);
+      expect(opened, 1);
+    },
+  );
+
+  testWidgets('in the app the card has no peek at the top three', (
+    tester,
+  ) async {
+    await _pumpTasteCard(tester);
+    expect(
+      find.byKey(
+        const ValueKey<String>('top-drink-teaser'),
+        skipOffstage: false,
+      ),
+      findsNothing,
+    );
   });
 }
 

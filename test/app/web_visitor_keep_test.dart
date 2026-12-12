@@ -283,7 +283,7 @@ void main() {
     expect(find.byType(TasteCardScreen), findsOneWidget);
     expect(cards.createRequests, hasLength(1));
     // The way into the app goes on: the card still holds its ticket.
-    expect(find.text('앱에서 확인하기'), findsOneWidget);
+    expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
 
     _router(tester).pop();
     await tester.pumpAndSettle();
