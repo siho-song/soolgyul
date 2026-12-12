@@ -5,6 +5,7 @@
  * same wherever it is opened, and can be saved from every place or from none.
  */
 import { kindByKey, type Term, termByKey, termKey } from "./dictionary.ts";
+import { helpOf } from "./help_texts.ts";
 
 /** What a help balloon shows of a term. */
 export type TermHelp = {
@@ -80,20 +81,25 @@ export function kindWordOf(term: Term): string | null {
 }
 
 /**
- * The help a term opens, or null when the dictionary does not explain it. A
- * label word another row explains (생막걸리 → 비살균) opens that row.
+ * The help a term opens, as a bottle of [drink] reads it (help_texts.ts),
+ * or null when the help does not explain it. A label word another row
+ * explains (생막걸리 → 비살균) opens that row.
  */
-export function termHelp(term: Term | null | undefined): TermHelp | null {
+export function termHelp(
+  term: Term | null | undefined,
+  drink?: string | null,
+): TermHelp | null {
   if (!term) return null;
   const [type, key] = term.explained_by?.split(":") ?? [];
   const told = termByKey(type ?? "", key) ?? term;
   const kind = kindWordOf(told);
-  if (!kind || !told.summary) return null;
+  const description = kind ? helpOf(told, drink) : null;
+  if (!kind || !description) return null;
   return {
     ...(SAVED_TYPES.has(told.type) ? { key: termKey(told) } : {}),
     label: told.names.ko,
     kind,
-    description: told.summary,
+    description,
   };
 }
 

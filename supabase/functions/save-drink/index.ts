@@ -23,7 +23,7 @@ import {
   saveDrinkForUser,
   SupabaseSavedDrinksRepository,
 } from "../_shared/taste_fit/save_drink.ts";
-import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
+import { serveWithLiveDictionary } from "../_shared/record_reading/dictionary/help_live.ts";
 import type { SaveMyDrinkRequest } from "../_shared/contract/api.g.ts";
 
 function drinkIdFrom(body: unknown): string {
@@ -66,5 +66,5 @@ export async function handleSaveDrinkRequest(
 }
 
 if (import.meta.main) {
-  serveWithKindSpreads((request) => handleSaveDrinkRequest(request));
+  serveWithLiveDictionary((request) => handleSaveDrinkRequest(request));
 }

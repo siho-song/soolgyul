@@ -17,7 +17,7 @@ import {
 } from "../_shared/taste_card/service/orchestrator.ts";
 import { tasteCardDependenciesFromEnv } from "../_shared/taste_card/service/dependencies.ts";
 import { parseAnonymousTasteCardConversionRequest } from "../_shared/taste_card/service/serialization.ts";
-import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
+import { serveWithLiveDictionary } from "../_shared/record_reading/dictionary/help_live.ts";
 import type { ConvertTasteCardResponse } from "../_shared/contract/api.g.ts";
 
 export async function handleTasteCardConversionRequest(
@@ -47,5 +47,7 @@ export async function handleTasteCardConversionRequest(
 }
 
 if (import.meta.main) {
-  serveWithKindSpreads((request) => handleTasteCardConversionRequest(request));
+  serveWithLiveDictionary((request) =>
+    handleTasteCardConversionRequest(request)
+  );
 }

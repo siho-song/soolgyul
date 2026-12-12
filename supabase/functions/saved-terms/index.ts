@@ -26,6 +26,7 @@ import type {
   GetMySavedTermsResponse,
   SetMySavedTermRequest,
 } from "../_shared/contract/api.g.ts";
+import { serveWithHelpTexts } from "../_shared/record_reading/dictionary/help_live.ts";
 
 function changeFrom(body: unknown): SavedTermChange {
   const { key, saved } =
@@ -71,5 +72,5 @@ export async function handleSavedTermsRequest(
 }
 
 if (import.meta.main) {
-  Deno.serve((request) => handleSavedTermsRequest(request));
+  serveWithHelpTexts((request) => handleSavedTermsRequest(request));
 }

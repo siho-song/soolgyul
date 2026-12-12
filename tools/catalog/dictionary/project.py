@@ -16,7 +16,10 @@ the database (producer_styles.py checks them against this tree).
 
 A place or a making row that two drinks share sits in both files under one
 key, with the same names and the same place above it; what it says
-(summary, climate, effect) is the drink's own. The term table in the
+(climate, effect) is the drink's own.
+
+Help texts (what a help balloon says a term is) are not here either: they
+are rows of dictionary_help in the database, one per drink and term. The term table in the
 database holds one row per key, the union of the drink files.
 
 A row holds values and links to other rows by key, never a copy of them.

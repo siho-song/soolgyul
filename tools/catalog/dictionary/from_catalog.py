@@ -47,15 +47,20 @@ def percentile_range(values: list[float]) -> list[float]:
 
 
 
-def with_field(node: dict, name: str, value, after: str) -> None:
-    """Sets (or with no value removes) a field of a node, keeping the field order."""
+def with_field(node: dict, name: str, value, after: tuple[str, ...]) -> None:
+    """Sets (or with no value removes) a field of a node where it stands, or
+    a new one after the last of `after` the node has."""
+    if name in node and value:
+        node[name] = value
+        return
     rest = [(k, v) for k, v in node.items() if k != name]
+    anchor = next((a for a in reversed(after) if a in dict(rest)), None)
     node.clear()
-    if value and after not in dict(rest):
+    if value and anchor is None:
         node[name] = value
     for k, v in rest:
         node[k] = v
-        if k == after and value:
+        if k == anchor and value:
             node[name] = value
 
 
@@ -85,7 +90,7 @@ def set_abv_range(node: dict, facts: dict | None) -> None:
     abv.pop("range", None)
     if facts:
         abv = {**({"bounds": abv.pop("bounds")} if "bounds" in abv else {}), "range": facts["abv_range"], **abv}
-    with_field(node, "abv", abv, "summary")
+    with_field(node, "abv", abv, ("key", "ko", "en", "label", "find", "on_labels", "colors"))
 
 
 def apply(tree: dict) -> dict:

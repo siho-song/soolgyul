@@ -29,7 +29,7 @@ import {
   suggestedWithFit,
   SupabaseFitRowsCatalog,
 } from "../_shared/taste_fit/rows.ts";
-import { serveWithKindSpreads } from "../_shared/record_reading/facts/kind_spreads_live.ts";
+import { serveWithLiveDictionary } from "../_shared/record_reading/dictionary/help_live.ts";
 import type {
   GetHomeLineupWithFitRequest,
   JudgeTasteFitRequest,
@@ -220,5 +220,5 @@ export async function handleTasteFitRequest(
 }
 
 if (import.meta.main) {
-  serveWithKindSpreads((request) => handleTasteFitRequest(request));
+  serveWithLiveDictionary((request) => handleTasteFitRequest(request));
 }
