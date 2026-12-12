@@ -278,7 +278,15 @@ export type TagNode = {
   given?: boolean;
   /** Why it tastes so, in a sentence or two. */
   why?: string;
+  /**
+   * The tastes (gauge axes) and aromas a card may name this row as giving,
+   * beyond what `why` says. The card reads this, never `summary`, which is
+   * the help text alone.
+   */
+  card_may_say?: CardMaySay;
 };
+
+export type CardMaySay = { tastes?: string[]; aromas?: string[] };
 
 export type TagGroup = {
   key: string;
