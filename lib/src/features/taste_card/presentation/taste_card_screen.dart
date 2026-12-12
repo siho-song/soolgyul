@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import '../../../design/app_tokens.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -674,6 +675,8 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
         ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 28)),
+      if (widget.onOpenApp case final onOpenApp?)
+        SliverToBoxAdapter(child: _TopDrinkTeaser(onPressed: onOpenApp)),
       const SliverToBoxAdapter(child: SizedBox(height: 34)),
     ];
   }
@@ -723,6 +726,12 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
                             recordMemo: widget.recordMemo,
                             answers: widget.answers,
                             draft: _draft,
+                            trailing: switch (widget.onOpenApp) {
+                              final onOpenApp? => _TopDrinkTeaser(
+                                onPressed: onOpenApp,
+                              ),
+                              null => null,
+                            },
                           ),
                         ),
                       ],

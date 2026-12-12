@@ -25,6 +25,7 @@ class _NoteSheet extends StatelessWidget {
     this.recordMemo,
     this.answers,
     this.draft,
+    this.trailing,
   });
 
   final TasteCardNoteViewData note;
@@ -46,6 +47,9 @@ class _NoteSheet extends StatelessWidget {
 
   /// The form in edit mode; null while the note is only read.
   final _NoteDraft? draft;
+
+  /// Drawn under the last part: on the web, the peek at the app's list.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -71,7 +75,7 @@ class _NoteSheet extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: _parts(context),
+        children: <Widget>[..._parts(context), ?trailing],
       ),
     ),
   );
