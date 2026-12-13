@@ -227,6 +227,27 @@ export type AgeNode = {
   aromas_less?: string[];
 };
 
+/**
+ * The grain recipe of a maker's bottles: what stands beside the corn in a
+ * bourbon (밀, 호밀 조금, 호밀 많이). One maker may make more than one, so a
+ * row can ask for a word of the brand line in the bottle's name. The rows
+ * are read in order and the first that fits a bottle speaks of it; a bottle
+ * no row fits has no recipe written.
+ */
+export type GrainRecipeNode = {
+  /** The makers whose bottles it is of, by the key the catalog links a bottle to. */
+  makers: string[];
+  kinds: string[];
+  /** Words of a bottle's name that tell the brand line; none where every bottle of the makers is made so. */
+  find?: string[];
+  /** Words of a name that take the bottle out of the row (another recipe, or one nobody stated). */
+  not?: string[];
+  recipe: "wheated" | "traditional" | "high_rye";
+  /** The share of rye, or of wheat, in percent as it was researched: one number, or the range it is believed to lie in. */
+  rye?: number | [number, number];
+  wheat?: number;
+};
+
 export type DrinkFile = {
   key: string;
   ko: string;
@@ -236,6 +257,7 @@ export type DrinkFile = {
   grapes?: GrapeNode[];
   label_words: LabelWordNode[];
   ages?: AgeNode[];
+  grain_recipes?: GrainRecipeNode[];
   /** The places its bottles come from, with the places above them. */
   places: PlaceNode[];
   /** Its ingredients, processes and maturations, by part. */
