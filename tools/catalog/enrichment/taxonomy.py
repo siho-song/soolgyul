@@ -401,6 +401,18 @@ def validate_taxonomy_registry(
         elif applies != {category}:
             errors.append(f"primary_styles.{key} must apply only to its category_key {category}")
         styles_by_category[category] += 1
+        # A kind the rules place inside another (port inside liqueur wine,
+        # Tennessee whiskey inside bourbon) names that kind of the same drink,
+        # one level up only.
+        parent = style.get("parent_style_key")
+        if parent is not None:
+            above = style_map.get(parent)
+            if above is None or parent == key:
+                errors.append(f"primary_styles.{key} has unknown parent_style_key: {parent}")
+            elif above["category_key"] != category:
+                errors.append(f"primary_styles.{key} parent {parent} is another drink's kind")
+            elif above.get("parent_style_key") is not None:
+                errors.append(f"primary_styles.{key} parent {parent} is itself under another kind")
     missing_style_categories = category_keys - set(styles_by_category)
     if missing_style_categories:
         errors.append(f"categories without a primary style: {sorted(missing_style_categories)}")

@@ -209,6 +209,7 @@
       "properties": {
         "style_key": {"$ref": "#/$defs/stableKey"},
         "category_key": {"$ref": "#/$defs/stableKey"},
+        "parent_style_key": {"$ref": "#/$defs/stableKey"},
         "name_ko": {"type": "string", "minLength": 1},
         "name_en": {"type": "string", "minLength": 1},
         "definition": {"type": "string", "minLength": 1},

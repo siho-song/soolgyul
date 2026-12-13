@@ -200,7 +200,7 @@
    "why": "법적으로 옥수수를 80% 이상 사용하여 버번보다도 옥수수 유래의 직관적이고 달콤한 곡물·버터 풍미가 가장 강하게 나타나요."
   },
   {
-   "key": "tennessee_whisky", "ko": "테네시 위스키", "en": "Tennessee whiskey", "find": ["테네시 위스키 계열"],
+   "key": "tennessee_whisky", "ko": "테네시 위스키", "en": "Tennessee whiskey", "parent": "bourbon", "find": ["테네시 위스키 계열"],
    "on_labels": ["Tennessee Whiskey", "Tennessee Whisky", "Tennessee Sour Mash Whiskey", "Jack Daniel's", "George Dickel", "테네시 위스키", "잭 다니엘", "조지 디켈"],
    "taste": {"sweetness": "high", "body": "high", "spice": 3, "peat": 1, "finish_length": "mid", "finish_character": "mid"},
    "aroma_strength": "high", "aromas": {"cask": ["vanilla", "caramel", "oak"]},
