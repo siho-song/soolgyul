@@ -68,8 +68,12 @@ const nameOf = (sheet: Sheet, item: string): string | null => {
 /** Hardly any smoke up to here, and plainly smoky from there. */
 const NO_SMOKE = 0.7;
 const SMOKY = 2.5;
-/** No smoke and no taster's note of it: the hashtag says so only up to here. */
-const CLEAN = 0.5;
+/**
+ * A house that does not peat (or none known to) and no taster's note of
+ * smoke: the hashtag says so only up to here. A bottle of a house that
+ * peats lightly is not called clean of smoke for its notes not naming it.
+ */
+const CLEAN = 0.3;
 
 const CASK_WORDS: Readonly<Record<string, { said: string; tag: string }>> = {
   sherry: { said: "셰리 통", tag: "#셰리_캐스크" },
@@ -159,7 +163,8 @@ function smokeShared(liked: number, asked: number): Said | null {
     case "smoky":
       return said("스모키한", "스모키하고", "스모키해요");
     default:
-      return someSmoke(asked);
+      // Said by the fainter of the two, so neither is overstated.
+      return someSmoke(Math.min(liked, asked));
   }
 }
 
@@ -549,7 +554,11 @@ function sentence(verdict: Verdict, ground: LikenessGround, who: string) {
         ? starSentence(basis, ground, who)
         : plainSentence(basis, ground, who);
     case "thin":
-      return `이 술은 알려진 정보가 적어서, ${who}기록하신 ${words.bottles}와 얼마나 닮았는지 가리기 어려웠어요.`;
+      return basis.of === "recorded"
+        ? josa(
+          `${who}기록하신 ${words.bottles}{은} 알려진 정보가 적어서, 이 술과 얼마나 닮았는지 가리기 어려웠어요.`,
+        )
+        : `이 술은 알려진 정보가 적어서, ${who}기록하신 ${words.bottles}와 얼마나 닮았는지 가리기 어려웠어요.`;
     case "none_liked":
       return josa(
         `${who}기록하신 ${words.bottles}{은} 모두 다시 마시고 싶지 않다고 하신 술이어서, 이 술이 맞을지 가리기 어려웠어요.`,

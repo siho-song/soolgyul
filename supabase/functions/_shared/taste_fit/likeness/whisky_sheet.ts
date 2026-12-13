@@ -116,6 +116,8 @@ const PEAT_TAGS: ReadonlySet<string> = new Set(["peat", "smoke_peat"]);
 const SMOKE_NOTE = "smoke";
 /** The label saying it: 피티드, Peated, Smoky. */
 const PEAT_ON_LABEL = /피티드|스모키|스모크|peated|\bpeat\b|smok(e|y)/i;
+/** Of an American whiskey only peat itself says it: 스모크 웨건 and 올 스모키 are brands. */
+const PEAT_ON_AMERICAN_LABEL = /피티드|피트|peated|\bpeat\b/i;
 /** The label saying there is none, which the words above are part of: 언피티드, 논 피티드, Unpeated. */
 const NO_PEAT_ON_LABEL = /언피티드|논[ -]?피티드|unpeated|non[- ]?peated/i;
 /** The label saying there is much: 헤빌리 피티드, Heavily Peated. Plainly smoky, whatever the house usually makes. */
@@ -145,7 +147,7 @@ function smokeOf(
   // a house that does not peat, a taster's word alone names a touch of
   // smoke (탐두 12년, 글렌피딕 40년 carry it once among a dozen notes).
   const stated = bottle.processes.includes("peated_malt") ||
-    PEAT_ON_LABEL.test(bottle.name);
+    (american ? PEAT_ON_AMERICAN_LABEL : PEAT_ON_LABEL).test(bottle.name);
   const named = tags.some((tag) => PEAT_TAGS.has(tag));
   const peated = stated || (named && house !== 0);
   const marks: Marks | null = peated

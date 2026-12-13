@@ -183,6 +183,13 @@ function takeRecord(taste: Collected, { answers, bottle }: RecordForFit) {
       unanswered++;
       continue;
     }
+    // The mark sits on the bottle's own place where the answer agrees with
+    // it. Where the sheet puts the bottle more than a step from what the
+    // member felt (a peat of 4칸 on a bottle read as hardly smoky), it sits
+    // where they felt it: "too much" there would otherwise be said of
+    // every whisky.
+    const felt = answer.atStep[line.level - 1];
+    const place = scaleOf(sheet, answer.item);
     taste.minded.push({
       item: answer.item,
       side: line.side === "high"
@@ -190,7 +197,7 @@ function takeRecord(taste: Collected, { answers, bottle }: RecordForFit) {
         : line.side === "middle"
         ? "at"
         : "low",
-      at: scaleOf(sheet, answer.item) ?? answer.atStep[line.level - 1],
+      at: place !== null && Math.abs(place - felt) <= 1 ? place : felt,
       from: bottle.name,
       weight: line.weight,
     });

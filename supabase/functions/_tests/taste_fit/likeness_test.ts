@@ -681,6 +681,82 @@ Deno.test("the member's own weights, once switched on, widen what a strand reach
   assert(closeness(on) > closeness(off));
 });
 
+Deno.test("a recorded bottle little is known of does not hide a match with another", () => {
+  // 토민툴 틀라스: a kind and a strength, nothing else written. Beside it
+  // 글렌피딕 18년 scores full on the little both state.
+  const sparse = record("토민툴 틀라스 스페이사이드 싱글 몰트");
+  assertEquals(face(GLENFIDDICH, "글렌피딕 18년"), "star");
+  // Recording it too takes no 딱 맞음 away, whichever was recorded first.
+  assertEquals(face([sparse, ...GLENFIDDICH], "글렌피딕 18년"), "star");
+  assertEquals(face([...GLENFIDDICH, sparse], "글렌피딕 18년"), "star");
+  // And a bottle below the line is held against the bottle enough is known of.
+  const plain = judge([sparse, ...GLENFIDDICH], "더 글렌드로낙 12년");
+  assertEquals(plain.badge, "neutral");
+  const basis = plain.likeness!.basis;
+  assertEquals(basis.is === "like" && basis.nearest, "글렌피딕 15년");
+  // With that record alone nothing can be compared, and the sentence says
+  // it of the record, not of the bottle asked about.
+  const alone = judge([sparse], "글렌피딕 18년");
+  assertEquals(alone.badge, "neutral");
+  assertEquals(alone.likeness!.basis, { is: "thin", of: "recorded" });
+  assertEquals(
+    composeLikenessCopy(alone, "민지").sentence,
+    "민지님께서 기록하신 위스키는 알려진 정보가 적어서, 이 술과 얼마나 닮았는지 가리기 어려웠어요.",
+  );
+  // The bottle asked about is the one little is known of.
+  const asked = judge(GLENFIDDICH, "시그나토리 2016 부나하벤 8년 100 프루프");
+  assertEquals(asked.likeness!.basis, { is: "thin", of: "asked" });
+  assertEquals(
+    composeLikenessCopy(asked, "민지").sentence,
+    "이 술은 알려진 정보가 적어서, 민지님께서 기록하신 위스키와 얼마나 닮았는지 가리기 어려웠어요.",
+  );
+});
+
+Deno.test("a mark of too much or too little peat sits where the member felt it, not where the sheet misplaces the bottle", () => {
+  // 피트 4칸이 아쉬웠다, of a bottle whose sheet reads hardly any smoke:
+  // the mark is of strong peat, and an unpeated malt does not carry it.
+  const tooMuch = [
+    record("브룩라디 더 클래식 라디", [
+      "revisit:wouldAcceptAgain",
+      "level:peat:4:disliked",
+    ]),
+  ];
+  assertEquals(face(tooMuch, "글렌피딕 12년") === "caution", false);
+  assertEquals(face(tooMuch, "라프로익 10년"), "caution");
+  // 피트 2칸이 아쉬웠다, of a heavily peated malt: the mark is of little
+  // peat, and another heavily peated malt does not carry it.
+  const tooLittle = [
+    record("아드벡 10년", [
+      "revisit:wouldAcceptAgain",
+      "level:peat:2:disliked",
+    ]),
+  ];
+  assertEquals(face(tooLittle, "라가불린 16년") === "caution", false);
+  // Where the sheet and the answer agree the mark sits on the bottle's own
+  // place: 탈리스커's peat was too much, and bottles as smoky carry it.
+  const talisker = [
+    record("탈리스커 10년", [
+      "revisit:wouldAcceptAgain",
+      "level:peat:4:disliked",
+    ]),
+  ];
+  assertEquals(face(talisker, "라프로익 10년"), "caution");
+  assertEquals(face(talisker, "글렌피딕 12년") === "caution", false);
+});
+
+Deno.test("smoke in a bourbon's brand name is not peat", () => {
+  // 스모크 웨건 is a brand; nothing of its making or its notes says smoke.
+  assertEquals(sheet("스모크 웨건 스트레이트 버번").items.smoke, {
+    scale: 0,
+    sure: 1,
+  });
+  assertEquals(
+    face([record("버팔로 트레이스")], "스모크 웨건 스트레이트 버번") ===
+      "unfamiliar",
+    false,
+  );
+});
+
 /* -------------------------------------------------------------- the copy */
 
 Deno.test("the sentence names the recorded bottle and says only facts", () => {

@@ -12,20 +12,25 @@
  *   2. it lies outside what the member has tried on a dividing item: a
  *      frame they never drank, a place on a dividing scale far beyond
  *      their range                                             → 낯선
- *   3. too little of it is known to compare, or the member took no
- *      bottle of the group well                                → 무난
+ *   3. the member took no bottle of the group well             → 무난
  *   4. it is very like a bottle they liked: over that bottle's own line,
  *      which asks for more where many bottles are as near (line.ts)
  *                                                              → 딱 맞음
- *   5. it is far from every bottle they have recorded          → 낯선
- *   6. otherwise                                               → 무난
+ *   5. too little is known to compare it with any liked bottle → 무난
+ *   6. it is far from every bottle they have recorded          → 낯선
+ *   7. otherwise                                               → 무난
+ *
+ * A bottle is compared only with the liked bottles enough is known of on
+ * both sides: a record nothing much is written of scores full on the little
+ * it states, and must neither hide a match with another record nor be named
+ * as the nearest.
  *
  * 아쉬운 comes only from what the member marked, never from a taste they
  * have not drunk; 낯선 says "not met yet", never "disliked". A bottle whose
  * dividing item is unknown is never 딱 맞음: a malt whose smoke nobody
  * wrote down may be a peated one.
  *
- * A dividing item makes a bottle 낯선 in 2 alone. 5 reads what kind of
+ * A dividing item makes a bottle 낯선 in 2 alone. 6 reads what kind of
  * bottle the other items make it (its maker aside), against every recorded
  * bottle whether or not it was liked: how much a bottle was wanted again
  * decides 딱 맞음, not whether its like has been met.
@@ -65,7 +70,8 @@ export type Basis =
   /** The very bottle the member recorded and took well, with what they answered of having it again. */
   | { is: "same"; revisit: Revisit }
   | ({ is: "like" } & Compared)
-  | { is: "thin" }
+  /** Too little is known to compare: of the asked bottle, or of the bottles the member recorded. */
+  | { is: "thin"; of: "asked" | "recorded" }
   /** The member recorded bottles of the group and took none of them well. */
   | { is: "none_liked" }
   | { is: "frame" }
@@ -115,18 +121,20 @@ export function likenessVerdict(
     reader.dividing.every((item) => sheet.items[item] && other.items[item]);
   const { from, sure } = numbers.lines.star;
 
-  // The liked bottle it comes closest to, and the closest whose own line it is over.
+  // Among the liked bottles enough is known of to compare: the one it comes
+  // closest to, and the closest whose own line it is over.
   let best: Best | null = null;
   let match: Best | null = null;
   for (const strand of taste.strands) {
     for (const liked of strand.bottles) {
       const like = likeness(liked.sheet, sheet, numbers, strand.weights);
+      if (like.known < numbers.minKnown) continue;
       const effective = like.score * liked.wanted;
       const found = { bottle: liked, strand, like, effective };
       if (!best || effective > best.effective) best = found;
       if (
         effective >= from && (!match || effective > match.effective) &&
-        like.known >= numbers.minKnown && dividingKnown(liked.sheet) &&
+        dividingKnown(liked.sheet) &&
         (effective >= sure || effective >= starLine(liked.sheet, reader))
       ) {
         match = found;
@@ -243,16 +251,36 @@ export function likenessVerdict(
     }
   }
 
-  // 3. The member took no bottle of the group well, or too little is known to compare.
-  if (!best) return verdict("neutral", { is: "none_liked" });
-  if (best.like.known < numbers.minKnown) {
-    return verdict("neutral", { is: "thin" });
+  // 3. The member took no bottle of the group well.
+  if (taste.liked.length === 0) {
+    return verdict("neutral", { is: "none_liked" });
   }
 
   // 4. Very like a liked bottle: over that bottle's own line.
   if (match) return verdict("star", { is: "like", ...comparedBest(match) });
 
-  // 5. Far from every recorded bottle on what the dividing items leave,
+  // 5. Too little is known to compare it with any liked bottle. It is said
+  // of the asked bottle unless more is written of it than of every bottle
+  // the member recorded.
+  if (!best) {
+    const stated = (of: Sheet) => {
+      const weight = (items: readonly string[]) =>
+        items.reduce((sum, item) => sum + numbers.items[item].weight, 0);
+      const all = weight(of.asked);
+      return all > 0
+        ? weight(of.asked.filter((item) => of.items[item])) / all
+        : 0;
+    };
+    const fullest = Math.max(
+      ...taste.liked.map((liked) => stated(liked.sheet)),
+    );
+    return verdict("neutral", {
+      is: "thin",
+      of: stated(sheet) > fullest ? "recorded" : "asked",
+    });
+  }
+
+  // 6. Far from every recorded bottle on what the dividing items leave,
   // where enough of both bottles is known to say so.
   const apart = nearestRecorded(sheet, taste);
   if (

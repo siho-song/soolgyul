@@ -1223,5 +1223,45 @@
       "rich_character",
       "smoke"
     ]
+  },
+  {
+    "name": "토민툴 틀라스 스페이사이드 싱글 몰트",
+    "style": "single_malt_whisky",
+    "producer": "angus_dundee",
+    "producer_name": "앵거스 던디",
+    "processes": [],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": null,
+    "aromas": [],
+    "palate": [],
+    "finish": []
+  },
+  {
+    "name": "스모크 웨건 스트레이트 버번",
+    "style": "bourbon",
+    "producer": "smoke_wagon",
+    "producer_name": "스모크 왜건",
+    "processes": [
+      "american_oak",
+      "charred_cask",
+      "new_oak_cask",
+      "non_chill_filtered"
+    ],
+    "ingredients": [],
+    "abv": 46.25,
+    "age": null,
+    "aromas": [
+      "caramel",
+      "honey",
+      "vanilla",
+      "oak",
+      "toast",
+      "spice",
+      "tobacco",
+      "cinnamon"
+    ],
+    "palate": [],
+    "finish": []
   }
 ]
