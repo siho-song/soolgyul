@@ -93,7 +93,7 @@ const MAKER_OF_GROUP: Readonly<Record<string, string>> = {
 const LEVEL_INDEX = { low: 0, mid: 1, high: 2 } as const;
 
 /** "네비올로(바롤로·바르바레스코)" and "피노 그리지오·피노 그리" are tagged by their first name. */
-const hashtagWord = (name: string) =>
+export const hashtagWord = (name: string) =>
   name.split(/[(·]/)[0].trim().replace(/\s+/g, "_");
 
 function reasonTag(
@@ -120,14 +120,14 @@ function reasonTag(
 }
 
 /** "#체리향", "#레몬_라임향"; an aroma the dictionary cannot name is left out. */
-function aromaTag(key: string): string | null {
+export function aromaTag(key: string): string | null {
   const name = aromaName(key);
   if (!name) return null;
   const tag = name.replace(/[·\s]+/g, "_");
   return /(냄새|내)$/.test(name) ? `#${tag}` : `#${tag}향`;
 }
 
-const HEADLINES: Record<TasteFitBadge, string> = {
+export const HEADLINES: Record<TasteFitBadge, string> = {
   star: "딱 맞는 PICK",
   neutral: "무난한 PICK",
   unfamiliar: "낯선 PICK",
@@ -136,7 +136,7 @@ const HEADLINES: Record<TasteFitBadge, string> = {
 };
 
 /** "민지님께서 " or, for a reader without a display name, nothing. */
-const reader = (name: string | null, suffix: string) =>
+export const reader = (name: string | null, suffix: string) =>
   name ? `${name}님${suffix}` : "";
 
 function unjudged(verdict: Verdict): TasteFitCopy {

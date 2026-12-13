@@ -1,0 +1,310 @@
+/**
+ * A whisky's sheet.
+ *
+ *   frame     스카치식 (malt and blend) or 미국식 (bourbon, rye …)
+ *   smoke     0 to 4: how smoky. The catalog has no number for it. The
+ *             maker's house style says how strong, and the bottle's own
+ *             marks (a peated malt, a taster naming peat or smoke, the word
+ *             on the label) say whether it is there.
+ *   cask      what it aged in: 셰리 쪽, 와인 쪽, 버번 쪽, 새 오크, 그 밖
+ *   abv, age  as the catalog states them
+ *   producer  스카치식: the distillery; an independent bottler is not a cause
+ *             of taste
+ *   kind      스카치식: single malt, blended …
+ *   distillery, grain
+ *             미국식: the kind is the grain by law (버번, 라이, 밀), and the
+ *             distillery its yeast and house character
+ *   recipe    미국식, the kinds made mostly of corn: what stands beside the
+ *             corn. 밀 버번 (wheat in place of rye), 호밀이 많은 버번 (a
+ *             fifth of rye or more) and the rest. Read from the bottle's own
+ *             ingredients, or from its brand line in the dictionary; a
+ *             bottle neither speaks of states none.
+ *   families  the aroma families that repeat when the same whisky is
+ *             written down twice (measured 2026-12-13); vanilla, honey and
+ *             spice are on nearly every whisky and are not read
+ *
+ * The bottle's own sweetness, body and acidity numbers are not read: two
+ * sources of the same whisky disagree on them as much as two whiskies do.
+ */
+import {
+  grainRecipeRow,
+  producerRow,
+} from "../../record_reading/dictionary/dictionary.ts";
+import {
+  type AromaFamily,
+  familiesOfBottle,
+} from "../../record_reading/facts/kind_place.ts";
+import { SURE } from "./numbers.ts";
+import type { Item, MakerFacts, Sheet, SheetBottle } from "./sheet.ts";
+
+export const SCOTCH_TYPE = "scotch_type";
+export const AMERICAN = "american";
+
+const AMERICAN_KINDS: ReadonlySet<string> = new Set([
+  "bourbon",
+  "rye_whisky",
+  "tennessee_whisky",
+  "american_whisky",
+  "wheat_whisky",
+  "corn_whisky",
+]);
+
+/** The kinds made mostly of corn, where the grain beside it tells one bottle from another. */
+const CORN_KINDS: ReadonlySet<string> = new Set([
+  "bourbon",
+  "tennessee_whisky",
+  "corn_whisky",
+]);
+
+/** The kinds that age in new charred oak by law. A rye may be a Canadian one, aged in used casks. */
+const NEW_OAK_BY_LAW: ReadonlySet<string> = new Set([
+  "bourbon",
+  "tennessee_whisky",
+  "wheat_whisky",
+]);
+
+const ASKED: Readonly<Record<string, readonly string[]>> = {
+  [SCOTCH_TYPE]: [
+    "smoke",
+    "cask",
+    "abv",
+    "age",
+    "producer",
+    "kind",
+    "families",
+  ],
+  [AMERICAN]: [
+    "smoke",
+    "cask",
+    "abv",
+    "age",
+    "distillery",
+    "grain",
+    "recipe",
+    "families",
+  ],
+};
+
+/** The maker's house style of peat, as a place on the smoke scale. */
+const HOUSE_SMOKE: Readonly<Record<string, number>> = {
+  none: 0,
+  light: 1,
+  medium: 2.5,
+  heavy: 4,
+};
+
+type Marks = "peated" | "note" | "without";
+
+/** The smoke of a bottle whose maker's level is known, by what the bottle's own marks say. */
+const SMOKE_BY_HOUSE: Readonly<
+  Record<number, Readonly<Record<Marks, number>>>
+> = {
+  0: { peated: 2, note: 0.7, without: 0 },
+  1: { peated: 1.5, note: 1.2, without: 0.5 },
+  2.5: { peated: 3, note: 2.5, without: 1.5 },
+  4: { peated: 4, note: 4, without: 3 },
+};
+/** The same where the maker's level is unknown, or the maker makes both. */
+const SMOKE_BY_MARKS: Readonly<Record<Marks, number>> = {
+  peated: 2.5,
+  note: 1.2,
+  without: 0.3,
+};
+
+/** Tags a taster uses for a peated malt, and the one a touch of smoke also gets. */
+const PEAT_TAGS: ReadonlySet<string> = new Set(["peat", "smoke_peat"]);
+const SMOKE_NOTE = "smoke";
+/** The label saying it: 피티드, Peated, Smoky. */
+const PEAT_ON_LABEL = /피티드|스모키|스모크|peated|\bpeat\b|smok(e|y)/i;
+/** The label saying there is none, which the words above are part of: 언피티드, 논 피티드, Unpeated. */
+const NO_PEAT_ON_LABEL = /언피티드|논[ -]?피티드|unpeated|non[- ]?peated/i;
+
+function smokeOf(
+  bottle: SheetBottle,
+  maker: MakerFacts | null,
+  american: boolean,
+): Item | null {
+  // A house that peats its malt names the bottle it did not.
+  if (NO_PEAT_ON_LABEL.test(bottle.name)) {
+    return { scale: 0, sure: SURE.bottle };
+  }
+  const written = maker && !maker.bottler && typeof maker.peat === "string"
+    ? HOUSE_SMOKE[maker.peat]
+    : undefined;
+  // An American whiskey is not peated unless the bottle says so: a maker
+  // whose level nobody wrote is read as a house without peat.
+  const house = written ?? (american ? 0 : undefined);
+  const tags = bottle.tags.map((tag) => tag.key);
+  const peated = bottle.processes.includes("peated_malt") ||
+    tags.some((tag) => PEAT_TAGS.has(tag)) || PEAT_ON_LABEL.test(bottle.name);
+  const marks: Marks | null = peated
+    ? "peated"
+    : tags.length === 0
+    ? null
+    : tags.includes(SMOKE_NOTE)
+    ? "note"
+    : "without";
+  if (house !== undefined) {
+    if (marks === null) {
+      // By the rule of its kind for an American whiskey, by its maker otherwise.
+      return { scale: house, sure: american ? SURE.rule : SURE.maker };
+    }
+    const sure = marks === "peated"
+      ? (house > 0 ? SURE.bottle : SURE.maker)
+      : marks === "note"
+      ? SURE.rule
+      : (house <= 1 ? SURE.bottle : SURE.maker);
+    return { scale: SMOKE_BY_HOUSE[house][marks], sure };
+  }
+  if (marks === null) return null;
+  return {
+    scale: SMOKE_BY_MARKS[marks],
+    sure: marks === "without" ? SURE.rule : SURE.maker,
+  };
+}
+
+/** The cask keys of the catalog by what they do to a whisky. */
+const CASK_GROUP: Readonly<Record<string, string>> = {
+  ex_sherry_cask: "sherry",
+  european_oak: "sherry",
+  ex_port_cask: "wine",
+  ex_wine_cask: "wine",
+  ex_brandy_cask: "wine",
+  ex_bourbon_cask: "bourbon",
+  american_oak: "bourbon",
+  ex_rye_cask: "bourbon",
+  new_oak_cask: "new_oak",
+  charred_cask: "new_oak",
+  ex_rum_cask: "other",
+  ex_beer_cask: "other",
+  mizunara_oak: "other",
+};
+
+const groupsOf = (keys: readonly string[]) =>
+  [...new Set(keys.flatMap((key) => CASK_GROUP[key] ?? []))].sort();
+
+function caskOf(
+  bottle: SheetBottle,
+  maker: MakerFacts | null,
+  american: boolean,
+): Item | null {
+  if (american) {
+    // "American oak" written of an American whiskey is the new charred oak
+    // it aged in, not a cask that held bourbon.
+    const stated = groupsOf(
+      bottle.processes.filter((key) => key !== "american_oak"),
+    );
+    // New charred oak by law, whatever cask finished it; for the other
+    // kinds by rule, where no cask is written.
+    if (NEW_OAK_BY_LAW.has(bottle.style_key ?? "")) {
+      return {
+        set: [...new Set(["new_oak", ...stated])].sort(),
+        sure: stated.length > 0 ? SURE.bottle : SURE.rule,
+      };
+    }
+    return stated.length > 0
+      ? { set: stated, sure: SURE.bottle }
+      : { set: ["new_oak"], sure: SURE.rule };
+  }
+  const own = groupsOf(bottle.processes);
+  if (own.length > 0) return { set: own, sure: SURE.bottle };
+  const house = maker && !maker.bottler
+    ? groupsOf(maker.house_casks ?? [])
+    : [];
+  return house.length > 0 ? { set: house, sure: SURE.maker } : null;
+}
+
+/** The families that told one whisky from another when the same whisky was written twice. */
+const TELLING: ReadonlySet<AromaFamily> = new Set<AromaFamily>([
+  "effect_earth",
+  "effect_savory",
+  "effect_dairy",
+  "effect_green",
+  "effect_sour_fruit",
+  "effect_aged",
+  "effect_floral",
+  "effect_roast",
+  "effect_mineral",
+]);
+
+function familiesOf(bottle: SheetBottle): Item | null {
+  const tags = bottle.tags.map((tag) => tag.key);
+  if (tags.length === 0) return null;
+  const families = [...familiesOfBottle(tags)].filter((family) =>
+    TELLING.has(family)
+  ).sort();
+  // A taster's notes are weak evidence even where they repeat.
+  return { set: families, sure: SURE.maker };
+}
+
+/**
+ * What stands beside the corn: the bottle's own ingredients say a 밀 버번
+ * (wheat and no rye); otherwise its brand line in the dictionary does.
+ */
+function recipeOf(bottle: SheetBottle): Item | null {
+  if (!CORN_KINDS.has(bottle.style_key ?? "")) return null;
+  const made = bottle.ingredients;
+  if (made.includes("wheat") && !made.includes("rye")) {
+    return { name: "wheated", sure: SURE.bottle };
+  }
+  const line = grainRecipeRow("whisky", {
+    name: bottle.name,
+    kind: bottle.style_key,
+    maker: bottle.producer_key,
+  });
+  return line ? { name: line.recipe, sure: SURE.rule } : null;
+}
+
+/**
+ * The maker's row is read from the dictionary unless it is handed in (a
+ * reference bottle carries its own).
+ */
+export function whiskySheet(
+  bottle: SheetBottle,
+  maker: MakerFacts | null = producerRow("whisky", bottle.producer_key),
+): Sheet {
+  const american = AMERICAN_KINDS.has(bottle.style_key ?? "");
+  const frame = american ? AMERICAN : SCOTCH_TYPE;
+  const items: Record<string, Item> = {};
+  const put = (item: string, value: Item | null) => {
+    if (value) items[item] = value;
+  };
+  put("smoke", smokeOf(bottle, maker, american));
+  put("cask", caskOf(bottle, maker, american));
+  put(
+    "abv",
+    bottle.abv?.of === "bottle"
+      ? { scale: bottle.abv.percent, sure: SURE.bottle }
+      : null,
+  );
+  put(
+    "age",
+    typeof bottle.age_years === "number"
+      ? { scale: bottle.age_years, sure: SURE.bottle }
+      : null,
+  );
+  const producer = bottle.producer_key ?? bottle.producer;
+  // 미국식 weighs its distillery more, so it is written as another item.
+  put(
+    american ? "distillery" : "producer",
+    producer && !maker?.bottler ? { name: producer, sure: SURE.bottle } : null,
+  );
+  if (american) {
+    put(
+      "grain",
+      bottle.style_key ? { name: bottle.style_key, sure: SURE.bottle } : null,
+    );
+    put("recipe", recipeOf(bottle));
+  } else {
+    put(
+      "kind",
+      bottle.style_key ? { name: bottle.style_key, sure: SURE.bottle } : null,
+    );
+  }
+  put("families", familiesOf(bottle));
+  // The recipe is asked only of the kinds it can be written of.
+  const asked = american && !CORN_KINDS.has(bottle.style_key ?? "")
+    ? ASKED[frame].filter((item) => item !== "recipe")
+    : ASKED[frame];
+  return { frame, asked, items };
+}

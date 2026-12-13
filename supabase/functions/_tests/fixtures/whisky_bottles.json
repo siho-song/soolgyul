@@ -1,0 +1,1111 @@
+[
+  {
+    "name": "글렌피딕 12년",
+    "style": "single_malt_whisky",
+    "producer": "glenfiddich",
+    "producer_name": "글렌피딕",
+    "processes": [
+      "ex_bourbon_cask",
+      "ex_sherry_cask",
+      "multi_cask_blend"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": 12,
+    "aromas": [
+      "floral",
+      "pear",
+      "oak",
+      "rose"
+    ],
+    "palate": [
+      "fresh_fruit",
+      "malt",
+      "toffee"
+    ],
+    "finish": [
+      "sweet_aromatic",
+      "gentle_character",
+      "spice",
+      "cinnamon"
+    ]
+  },
+  {
+    "name": "글렌피딕 15년",
+    "style": "single_malt_whisky",
+    "producer": "glenfiddich",
+    "producer_name": "글렌피딕",
+    "processes": [
+      "ex_bourbon_cask",
+      "ex_sherry_cask",
+      "multi_cask_blend",
+      "new_oak_cask"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": 15,
+    "aromas": [
+      "honey",
+      "vanilla",
+      "apple",
+      "walnut",
+      "orange"
+    ],
+    "palate": [
+      "sweet_aromatic",
+      "sherry",
+      "spice",
+      "raisin",
+      "cinnamon"
+    ],
+    "finish": [
+      "jammy",
+      "spice",
+      "oak",
+      "cinnamon"
+    ]
+  },
+  {
+    "name": "글렌피딕 18년",
+    "style": "single_malt_whisky",
+    "producer": "glenfiddich",
+    "producer_name": "글렌피딕",
+    "processes": [
+      "ex_bourbon_cask",
+      "ex_sherry_cask",
+      "multi_cask_blend"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": 18,
+    "aromas": [
+      "wood",
+      "apple",
+      "cinnamon",
+      "grape",
+      "oak"
+    ],
+    "palate": [
+      "fresh_fruit",
+      "ginger",
+      "sherry"
+    ],
+    "finish": [
+      "sweet_aromatic"
+    ]
+  },
+  {
+    "name": "발베니 12년 더블우드",
+    "style": "single_malt_whisky",
+    "producer": "balvenie",
+    "producer_name": "발베니",
+    "processes": [
+      "cask_finishing",
+      "ex_sherry_cask",
+      "multi_cask_blend"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": 12,
+    "aromas": [
+      "fresh_fruit",
+      "sherry",
+      "honey"
+    ],
+    "palate": [
+      "nutty",
+      "cinnamon",
+      "spice",
+      "almond"
+    ],
+    "finish": [
+      "complex_character",
+      "gentle_character"
+    ]
+  },
+  {
+    "name": "맥캘란 12년 셰리 오크",
+    "style": "single_malt_whisky",
+    "producer": "macallan",
+    "producer_name": "맥캘란",
+    "processes": [
+      "ex_sherry_cask"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": 12,
+    "aromas": [
+      "dried_fruit",
+      "oak",
+      "spice",
+      "raisin",
+      "cinnamon"
+    ],
+    "palate": [
+      "nutmeg",
+      "gentle_character",
+      "fragrant_character"
+    ],
+    "finish": [
+      "ginger"
+    ]
+  },
+  {
+    "name": "더 글렌드로낙 12년",
+    "style": "single_malt_whisky",
+    "producer": "glendronach",
+    "producer_name": "글렌드로낙",
+    "processes": [
+      "ex_sherry_cask",
+      "non_chill_filtered",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "malted_barley"
+    ],
+    "abv": 43.0,
+    "age": 12,
+    "aromas": [
+      "sweet_aromatic",
+      "vanilla",
+      "nutty",
+      "almond"
+    ],
+    "palate": [
+      "apple",
+      "oak",
+      "caramel",
+      "toffee"
+    ],
+    "finish": [
+      "raisin",
+      "fresh_fruit"
+    ]
+  },
+  {
+    "name": "더 글렌리벳 12년",
+    "style": "single_malt_whisky",
+    "producer": "glenlivet",
+    "producer_name": "글렌리벳",
+    "processes": [
+      "ex_bourbon_cask"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": 12,
+    "aromas": [
+      "pineapple",
+      "vanilla",
+      "floral",
+      "honey",
+      "fresh_fruit",
+      "cinnamon",
+      "rose"
+    ],
+    "palate": [
+      "apple",
+      "banana",
+      "sweet_aromatic",
+      "citrus",
+      "spice",
+      "orange",
+      "cinnamon"
+    ],
+    "finish": [
+      "gentle_character",
+      "hazelnut",
+      "fragrant_character"
+    ]
+  },
+  {
+    "name": "조니워커 블루 라벨",
+    "style": "blended_whisky",
+    "producer": "johnnie_walker",
+    "producer_name": "조니워커",
+    "processes": [
+      "ex_sherry_cask",
+      "peated_malt",
+      "wooden_cask"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": null,
+    "aromas": [
+      "raisin",
+      "honey",
+      "hazelnut",
+      "white_flower",
+      "sandalwood",
+      "smoke",
+      "toffee",
+      "yeast"
+    ],
+    "palate": [
+      "chocolate",
+      "dried_fruit",
+      "fruit",
+      "ginger",
+      "honey",
+      "malt",
+      "oak",
+      "orange_tangerine",
+      "peat",
+      "rose",
+      "tropical_fruit",
+      "apple",
+      "fresh_fig",
+      "dark_chocolate",
+      "raisin",
+      "orange",
+      "coconut"
+    ],
+    "finish": [
+      "pepper",
+      "smoke_peat",
+      "spice",
+      "toffee",
+      "sesame"
+    ]
+  },
+  {
+    "name": "발렌타인 파이니스트",
+    "style": "blended_whisky",
+    "producer": "ballantines",
+    "producer_name": "발렌타인",
+    "processes": [
+      "wooden_cask"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": null,
+    "aromas": [
+      "apple",
+      "vanilla",
+      "honey",
+      "malt",
+      "floral",
+      "rose"
+    ],
+    "palate": [
+      "apple",
+      "malt",
+      "oak",
+      "vanilla"
+    ],
+    "finish": [
+      "floral",
+      "rose"
+    ]
+  },
+  {
+    "name": "하이랜드 파크 12년",
+    "style": "single_malt_whisky",
+    "producer": "highland_park",
+    "producer_name": "하이랜드 파크",
+    "processes": [
+      "ex_sherry_cask",
+      "peated_malt"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": 12,
+    "aromas": [
+      "peat",
+      "complex_character",
+      "brown_sugar"
+    ],
+    "palate": [
+      "honey",
+      "malt",
+      "balanced_character"
+    ],
+    "finish": [
+      "smoke",
+      "rich_character"
+    ]
+  },
+  {
+    "name": "탈리스커 10년",
+    "style": "single_malt_whisky",
+    "producer": "talisker",
+    "producer_name": "탈리스커",
+    "processes": [
+      "american_oak",
+      "peated_malt"
+    ],
+    "ingredients": [],
+    "abv": 45.8,
+    "age": 10,
+    "aromas": [
+      "peat",
+      "saline",
+      "mineral",
+      "citrus",
+      "orange"
+    ],
+    "palate": [
+      "fresh_fruit",
+      "smoke",
+      "malt",
+      "pepper"
+    ],
+    "finish": [
+      "sweet_aromatic",
+      "spice",
+      "pepper"
+    ]
+  },
+  {
+    "name": "라프로익 10년",
+    "style": "single_malt_whisky",
+    "producer": "laphroaig",
+    "producer_name": "라프로익",
+    "processes": [
+      "ex_bourbon_cask",
+      "peated_malt"
+    ],
+    "ingredients": [],
+    "abv": 40.0,
+    "age": 10,
+    "aromas": [
+      "peat",
+      "smoke",
+      "saline"
+    ],
+    "palate": [
+      "lemon",
+      "vanilla",
+      "spice",
+      "cinnamon"
+    ],
+    "finish": [
+      "spice",
+      "oak"
+    ]
+  },
+  {
+    "name": "라프로익 로어",
+    "style": "single_malt_whisky",
+    "producer": "laphroaig",
+    "producer_name": "라프로익",
+    "processes": [
+      "ex_bourbon_cask",
+      "ex_sherry_cask",
+      "multi_cask_blend",
+      "peated_malt"
+    ],
+    "ingredients": [],
+    "abv": 48.0,
+    "age": null,
+    "aromas": [
+      "peat",
+      "chocolate",
+      "smoke",
+      "saline",
+      "dark_chocolate"
+    ],
+    "palate": [
+      "dark_chocolate",
+      "smoke",
+      "chilli",
+      "spice",
+      "cinnamon"
+    ],
+    "finish": [
+      "sweet_aromatic"
+    ]
+  },
+  {
+    "name": "아드벡 10년",
+    "style": "single_malt_whisky",
+    "producer": "ardbeg",
+    "producer_name": "아드벡",
+    "processes": [
+      "ex_bourbon_cask",
+      "non_chill_filtered",
+      "peated_malt"
+    ],
+    "ingredients": [],
+    "abv": 46.0,
+    "age": 10,
+    "aromas": [
+      "dark_chocolate",
+      "lime",
+      "lemon"
+    ],
+    "palate": [
+      "raisin",
+      "dessert_aromatic",
+      "roasted",
+      "lime",
+      "lemon",
+      "banana",
+      "pepper",
+      "peat"
+    ],
+    "finish": [
+      "malt",
+      "pear",
+      "gentle_character",
+      "coffee",
+      "almond",
+      "smoke"
+    ]
+  },
+  {
+    "name": "라가불린 16년",
+    "style": "single_malt_whisky",
+    "producer": "lagavulin",
+    "producer_name": "라가불린",
+    "processes": [
+      "peated_malt",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "malted_barley"
+    ],
+    "abv": 43.0,
+    "age": 16,
+    "aromas": [
+      "smoke",
+      "saline",
+      "raisin",
+      "vanilla",
+      "peat"
+    ],
+    "palate": [
+      "almond",
+      "butter",
+      "dried_fruit",
+      "fruit",
+      "malt",
+      "oak",
+      "peat",
+      "smoke_peat",
+      "spice",
+      "raisin",
+      "pepper"
+    ],
+    "finish": [
+      "almond",
+      "apple",
+      "chocolate",
+      "fresh_fig",
+      "pear",
+      "vanilla",
+      "dark_chocolate"
+    ]
+  },
+  {
+    "name": "시그나토리 2016 부나하벤 8년 100 프루프",
+    "style": "single_malt_whisky",
+    "producer": "signatory_vintage",
+    "producer_name": "Signatory Vintage",
+    "processes": [],
+    "ingredients": [],
+    "abv": 57.1,
+    "age": 8,
+    "aromas": [],
+    "palate": [],
+    "finish": []
+  },
+  {
+    "name": "옥토모어 13.1",
+    "style": "single_malt_whisky",
+    "producer": "bruichladdich",
+    "producer_name": "브룩라디",
+    "processes": [
+      "ex_bourbon_cask",
+      "peated_malt",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "malted_barley"
+    ],
+    "abv": 59.2,
+    "age": 5,
+    "aromas": [
+      "peat",
+      "herbal",
+      "vanilla",
+      "malt"
+    ],
+    "palate": [
+      "honey",
+      "malt",
+      "plum",
+      "smoke_peat",
+      "apricot"
+    ],
+    "finish": [
+      "floral",
+      "mineral",
+      "peat",
+      "rose"
+    ]
+  },
+  {
+    "name": "브룩라디 더 클래식 라디",
+    "style": "single_malt_whisky",
+    "producer": "bruichladdich",
+    "producer_name": "브룩라디",
+    "processes": [
+      "ex_bourbon_cask",
+      "non_chill_filtered",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "malted_barley"
+    ],
+    "abv": 50.0,
+    "age": null,
+    "aromas": [
+      "green_apple",
+      "honey",
+      "pear",
+      "vanilla",
+      "malt",
+      "floral",
+      "rose"
+    ],
+    "palate": [
+      "cereal",
+      "fruit",
+      "honey",
+      "malt",
+      "oak"
+    ],
+    "finish": [
+      "malt",
+      "mineral",
+      "spice",
+      "pepper"
+    ]
+  },
+  {
+    "name": "메이커스 마크",
+    "style": "bourbon",
+    "producer": "makers_mark",
+    "producer_name": "메이커스 마크",
+    "processes": [
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn",
+      "wheat"
+    ],
+    "abv": 45.0,
+    "age": null,
+    "aromas": [
+      "vanilla",
+      "caramel",
+      "honey",
+      "corn",
+      "cinnamon",
+      "toast"
+    ],
+    "palate": [
+      "fruit"
+    ],
+    "finish": [
+      "spice",
+      "cinnamon"
+    ]
+  },
+  {
+    "name": "메이커스 마크 46",
+    "style": "bourbon",
+    "producer": "makers_mark",
+    "producer_name": "메이커스 마크",
+    "processes": [
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn",
+      "wheat"
+    ],
+    "abv": 47.0,
+    "age": null,
+    "aromas": [
+      "caramel",
+      "vanilla",
+      "cinnamon",
+      "clove",
+      "oak"
+    ],
+    "palate": [
+      "caramel",
+      "spice",
+      "vanilla",
+      "cinnamon"
+    ],
+    "finish": []
+  },
+  {
+    "name": "와일드 터키 101",
+    "style": "bourbon",
+    "producer": "wild_turkey",
+    "producer_name": "와일드 터키",
+    "processes": [
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn"
+    ],
+    "abv": 50.5,
+    "age": null,
+    "aromas": [
+      "vanilla",
+      "caramel",
+      "maple_syrup",
+      "clove",
+      "cinnamon",
+      "oak"
+    ],
+    "palate": [
+      "spice",
+      "cinnamon"
+    ],
+    "finish": [
+      "fruit"
+    ]
+  },
+  {
+    "name": "버팔로 트레이스",
+    "style": "bourbon",
+    "producer": "buffalo_trace",
+    "producer_name": "버팔로 트레이스",
+    "processes": [
+      "single_cask_maturation",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn"
+    ],
+    "abv": 45.0,
+    "age": null,
+    "aromas": [
+      "vanilla",
+      "brown_sugar",
+      "mint",
+      "pear",
+      "oak",
+      "cinnamon",
+      "caramel"
+    ],
+    "palate": [
+      "caramel",
+      "oak",
+      "spice",
+      "cinnamon"
+    ],
+    "finish": [
+      "caramel",
+      "fruit",
+      "nutty",
+      "oak",
+      "pepper",
+      "vanilla",
+      "walnut"
+    ]
+  },
+  {
+    "name": "웰러 스페셜 리저브",
+    "style": "bourbon",
+    "producer": "buffalo_trace",
+    "producer_name": "버팔로 트레이스",
+    "processes": [
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn"
+    ],
+    "abv": 45.0,
+    "age": null,
+    "aromas": [
+      "vanilla",
+      "caramel",
+      "honey",
+      "corn",
+      "floral",
+      "rose"
+    ],
+    "palate": [
+      "honey"
+    ],
+    "finish": [
+      "vanilla"
+    ]
+  },
+  {
+    "name": "불렛 라이",
+    "style": "rye_whisky",
+    "producer": "bulleit",
+    "producer_name": "불렛",
+    "processes": [
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "rye"
+    ],
+    "abv": 45.0,
+    "age": null,
+    "aromas": [
+      "mint",
+      "grass",
+      "vanilla",
+      "cinnamon",
+      "clove"
+    ],
+    "palate": [
+      "honey",
+      "oak",
+      "spice",
+      "vanilla",
+      "pepper"
+    ],
+    "finish": [
+      "spice",
+      "soft_texture",
+      "pepper"
+    ]
+  },
+  {
+    "name": "잭 다니엘스 싱글배럴 배럴 스트렝스",
+    "style": "tennessee_whisky",
+    "producer": "jack_daniels",
+    "producer_name": "잭 다니엘스",
+    "processes": [
+      "cask_strength",
+      "charcoal_filtration",
+      "charred_cask",
+      "new_oak_cask",
+      "single_cask_maturation",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn",
+      "malted_barley",
+      "rye"
+    ],
+    "abv": 62.5,
+    "age": null,
+    "aromas": [
+      "brown_sugar",
+      "vanilla",
+      "toffee",
+      "pepper",
+      "clove",
+      "leather"
+    ],
+    "palate": [
+      "banana",
+      "butter",
+      "cinnamon",
+      "dried_fruit",
+      "malt",
+      "oak",
+      "vanilla",
+      "raisin"
+    ],
+    "finish": [
+      "banana",
+      "oak",
+      "pepper",
+      "spice",
+      "vanilla"
+    ]
+  },
+  {
+    "name": "조니워커 15년 그린",
+    "style": "blended_malt_whisky",
+    "producer": "johnnie_walker",
+    "producer_name": "조니워커",
+    "processes": [
+      "peated_malt",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "malted_barley"
+    ],
+    "abv": 43.0,
+    "age": 15,
+    "aromas": [
+      "cedar",
+      "green_apple",
+      "saline",
+      "vanilla",
+      "smoke"
+    ],
+    "palate": [
+      "fruit",
+      "vanilla"
+    ],
+    "finish": [
+      "smoke_peat",
+      "wood",
+      "oak"
+    ]
+  },
+  {
+    "name": "벤로막 12년 캐스크 스트렝스",
+    "style": "single_malt_whisky",
+    "producer": "benromach",
+    "producer_name": "벤로막",
+    "processes": [
+      "cask_strength",
+      "peated_malt",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "malted_barley"
+    ],
+    "abv": 58.9,
+    "age": 12,
+    "aromas": [
+      "raisin",
+      "smoke",
+      "dark_chocolate",
+      "pepper"
+    ],
+    "palate": [
+      "apple",
+      "berry",
+      "caramel",
+      "chocolate",
+      "fruit",
+      "oak",
+      "orange_tangerine",
+      "smoke_peat",
+      "blackberry",
+      "dark_chocolate",
+      "orange"
+    ],
+    "finish": [
+      "fruit",
+      "malt",
+      "oak",
+      "peat",
+      "smoke_peat"
+    ]
+  },
+  {
+    "name": "카이요 재패니즈 미즈나라 캐스크 스트렝스",
+    "style": "blended_malt_whisky",
+    "producer": "kaiyo",
+    "producer_name": "카이요",
+    "processes": [
+      "cask_strength",
+      "mizunara_oak",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "malted_barley"
+    ],
+    "abv": 53.0,
+    "age": null,
+    "aromas": [
+      "sandalwood",
+      "coconut",
+      "vanilla",
+      "honey",
+      "rice",
+      "clove",
+      "oak"
+    ],
+    "palate": [
+      "butter",
+      "clove",
+      "coffee",
+      "fermentation",
+      "honey",
+      "tropical_fruit",
+      "coconut"
+    ],
+    "finish": [
+      "caramel",
+      "cinnamon",
+      "spice"
+    ]
+  },
+  {
+    "name": "벤로막 언피티드 12년",
+    "style": "single_malt_whisky",
+    "producer": "benromach",
+    "producer_name": "벤로막",
+    "processes": [],
+    "ingredients": [],
+    "abv": 46.0,
+    "age": 12,
+    "aromas": [
+      "hazelnut",
+      "roasted",
+      "almond",
+      "dessert_aromatic",
+      "biscuit"
+    ],
+    "palate": [
+      "cooked_preserved_fruit",
+      "toffee",
+      "grapefruit"
+    ],
+    "finish": [
+      "oak",
+      "raisin",
+      "soft_texture"
+    ]
+  },
+  {
+    "name": "라세니 스몰 배치",
+    "style": "bourbon",
+    "producer": "larceny",
+    "producer_name": "라세니",
+    "processes": [
+      "small_batch",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn"
+    ],
+    "abv": 46.0,
+    "age": null,
+    "aromas": [
+      "caramel",
+      "custard",
+      "honey",
+      "corn",
+      "biscuit"
+    ],
+    "palate": [
+      "caramel",
+      "honey"
+    ],
+    "finish": []
+  },
+  {
+    "name": "일라이저 크레이그 스몰 배치",
+    "style": "bourbon",
+    "producer": "heaven_hill",
+    "producer_name": "헤븐힐",
+    "processes": [
+      "small_batch",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn"
+    ],
+    "abv": 47.0,
+    "age": null,
+    "aromas": [
+      "vanilla",
+      "caramel",
+      "apple",
+      "clove",
+      "wood",
+      "honey",
+      "oak"
+    ],
+    "palate": [
+      "smoke_peat",
+      "vanilla"
+    ],
+    "finish": [
+      "fruit",
+      "mint",
+      "spice",
+      "cinnamon"
+    ]
+  },
+  {
+    "name": "포 로지스 스몰 배치",
+    "style": "bourbon",
+    "producer": "four_roses",
+    "producer_name": "포 로지스",
+    "processes": [
+      "small_batch",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn"
+    ],
+    "abv": 45.0,
+    "age": null,
+    "aromas": [
+      "cherry",
+      "raspberry",
+      "vanilla",
+      "clove",
+      "oak"
+    ],
+    "palate": [
+      "berry",
+      "blackberry"
+    ],
+    "finish": []
+  },
+  {
+    "name": "납 크릭 9년",
+    "style": "bourbon",
+    "producer": "knob_creek",
+    "producer_name": "납 크릭",
+    "processes": [
+      "american_oak",
+      "charred_cask",
+      "new_oak_cask"
+    ],
+    "ingredients": [],
+    "abv": 50.0,
+    "age": "9",
+    "aromas": [
+      "nutty",
+      "malt",
+      "fresh_fruit",
+      "walnut"
+    ],
+    "palate": [
+      "oak",
+      "sweet_aromatic",
+      "spice",
+      "cinnamon"
+    ],
+    "finish": [
+      "rich_character",
+      "gentle_character"
+    ]
+  },
+  {
+    "name": "엔젤스 엔비 포트 캐스크 피니시",
+    "style": "bourbon",
+    "producer": "angels_envy",
+    "producer_name": "엔젤스 엔비",
+    "processes": [
+      "cask_finishing",
+      "ex_port_cask",
+      "small_batch",
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn"
+    ],
+    "abv": 43.3,
+    "age": null,
+    "aromas": [
+      "raisin",
+      "plum",
+      "vanilla",
+      "maple_syrup",
+      "chocolate",
+      "dark_chocolate"
+    ],
+    "palate": [
+      "caramel",
+      "chocolate",
+      "fruit",
+      "malt",
+      "oak",
+      "vanilla",
+      "dark_chocolate"
+    ],
+    "finish": []
+  }
+]

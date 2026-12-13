@@ -4,6 +4,10 @@
  * puts it and whether it shows it.
  */
 import { composeCopy } from "./copy.ts";
+import { composeLikenessCopy } from "./likeness/copy.ts";
+import { memberTastes } from "./likeness/member_taste.ts";
+import { likenessVerdict } from "./likeness/verdict.ts";
+import { kindGroup } from "../record_reading/facts/kind_place.ts";
 import { productFacts } from "./facts.ts";
 import { badgeForBottle, type Verdict } from "./badge_for_bottle.ts";
 import { preferencesFromRecords } from "./preferences_from_records.ts";
@@ -110,7 +114,9 @@ export function shownGauges(product: TasteFitProductRow): TasteFitGauge[] {
 
 /** What a verdict says, as the contract carries it. */
 function copyOf(verdict: Verdict, readerName: string | null) {
-  const { headline, tags, sentence } = composeCopy(verdict, readerName);
+  const { headline, tags, sentence } = verdict.likeness
+    ? composeLikenessCopy(verdict, readerName)
+    : composeCopy(verdict, readerName);
   return { headline, tags: [...tags], sentence };
 }
 
@@ -165,6 +171,16 @@ function judged(
 ): TasteFitAnswer {
   const readerName = reader.display_name;
   const preferences = preferencesFromRecords(records);
+  // The groups judged by likeness (likeness/groups.ts), where the member has
+  // a record of the group; every other bottle is judged the older way.
+  const tastes = memberTastes(records);
+  const tasteOf = (row: TasteFitProductRow) => {
+    const group = kindGroup(
+      row.bottle.style_key ?? row.bottle.region_entry,
+      row.bottle.category,
+    );
+    return group ? tastes.get(group.key) : undefined;
+  };
   const byId = new Map(rows.map((row) => [row.id, row]));
   const hasCards = records.length > 0;
   const verdicts = productIds.map((id): TasteFitVerdict => {
@@ -189,7 +205,10 @@ function judged(
         facts: [],
       };
     }
-    const verdict = badgeForBottle(row.bottle, preferences);
+    const taste = tasteOf(row);
+    const verdict = taste
+      ? likenessVerdict(row.bottle, taste)
+      : badgeForBottle(row.bottle, preferences);
     return {
       drink_id: id,
       badge: verdict.badge,
