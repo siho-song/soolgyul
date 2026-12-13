@@ -47,6 +47,7 @@ export type FitBottle = Pick<
   | "processes"
   | "producer"
   | "producer_key"
+  | "age_years"
   | "abv"
   | "levels"
   | "tags"

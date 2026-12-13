@@ -333,6 +333,27 @@ def test_a_relation_is_of_rows_of_its_drink_and_speaks_of_its_axes(tree, sheet):
             assert relation["line"].endswith("요."), (drink, relation["line"])
 
 
+def test_a_grain_recipe_row_names_kinds_of_its_drink_and_one_of_three_recipes(tree):
+    """A row says what stands beside the corn in a maker's bottles. Its words are
+    looked for in a lowered bottle name, and one number of rye says which recipe it is:
+    a fifth or more is 호밀이 많은, and a 밀 버번 has none."""
+    for drink in project.DRINKS:
+        file = tree["drinks"][drink]
+        kinds = set(keys(file["kinds"]))
+        for row in file.get("grain_recipes", []):
+            assert row["makers"] and row["kinds"] and set(row["kinds"]) <= kinds, row
+            assert row["recipe"] in {"wheated", "traditional", "high_rye"}, row
+            for word in row.get("find", []) + row.get("not", []):
+                assert word and word == word.lower().strip(), row
+            rye = row.get("rye")
+            if row["recipe"] == "wheated":
+                assert rye is None, row
+            if isinstance(rye, list):
+                assert len(rye) == 2 and 0 <= rye[0] < rye[1] <= 100, row
+            elif rye is not None:
+                assert (rye >= 20) == (row["recipe"] == "high_rye"), row
+
+
 def test_a_grape_says_what_it_is_like_from_a_cooler_and_a_warmer_place(tree):
     said = [g for g in tree["drinks"]["wine"]["grapes"] if "by_climate" in g]
     assert said

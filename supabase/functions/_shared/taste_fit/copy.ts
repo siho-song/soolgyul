@@ -166,6 +166,11 @@ function unjudged(verdict: Verdict): TasteFitCopy {
   }
 }
 
+/** The likeness verdict compared the bottle with one the reader liked, or it is their own. */
+const heldAgainstLiked = (verdict: Verdict) =>
+  verdict.likeness?.basis.is === "like" ||
+  verdict.likeness?.basis.is === "same";
+
 function sentence(verdict: Verdict, name: string | null): string {
   const kind = verdict.group ?? "술";
   switch (verdict.badge) {
@@ -184,7 +189,10 @@ function sentence(verdict: Verdict, name: string | null): string {
         }좋아하신 ${kind}{과}는 꽤 다른 특징이 있어요. 부담이라고 하신 적은 없는, 아직 기록에 없는 쪽이에요.`,
       );
     default:
-      return verdict.reasons.length > 0
+      // A bottle held against one the reader liked (likeness/verdict.ts)
+      // says the usual line, whether or not a hashtag can name what the two
+      // share; the other line is for a bottle nothing could be read of.
+      return verdict.reasons.length > 0 || heldAgainstLiked(verdict)
         ? josa(
           `평소 ${
             reader(name, "께서 ")
