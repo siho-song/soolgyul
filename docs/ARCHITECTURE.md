@@ -101,6 +101,7 @@ catalog/dictionary/{wine,whisky,sake,korean_traditional}.json (사전의 주종 
 catalog/dictionary/senses.json (맛 축의 이름과 뜻, 향·질감·여운 표현의 트리, 앱이 고르게 하는 대표 표현)
 catalog/dictionary/evidence.json (사전 값의 출처: 참고 문헌, 인용문, 주소, 수집일. 도구만 읽는다)
 catalog/dictionary/kind_spreads.json (주종별 분포: 수치마다 몇 병인지, 도수 분포, 향 계열 비율, 캐스크·제법·원료·품종·산지 스타일마다 몇 병인지와 그 병들이 수치마다 몇 병이고 어떤 향을 가졌는지. 카드가 어떤 이름이 어떤 맛을 가졌다고 말하거나 권해도 되는지는 `facts/name_counts.ts` 한 곳이 이 값으로 답하고, 그 판단에 쓰는 기준 숫자도 거기에 있다. 한 칸에 이유를 몇 개, 태그를 몇 개까지 쓰는지는 `limits.ts`에 있다. 함수가 시작할 때 쓰는 사본이고, 함수는 밤마다 다시 센 값을 `catalog_kind_spreads`에서 읽어 바꿔 쓴다. 세는 일은 .github/workflows/kind-spreads.yml이 tools/catalog/refresh_kind_spreads.ts로 한다)
+catalog/fit/whisky_reference.json (위스키 맞는 술 판정이 견주는 기준 병: 공개된 위스키마다 판정이 읽는 사실만 담은 목록. 좋아한 술 하나와 가까운 병이 위스키 중에 얼마나 많은지를 여기서 세어 그 술의 딱 맞음 선을 긋는다. 카탈로그가 많이 바뀌면 tools/catalog/build_fit_reference.ts로 다시 만든다)
 catalog/sensory/ (답 선지 정의, 향 빈도, 수집 도구가 세부 향을 사전의 향으로 바꾸는 변환표)
 config/catalog/enrichment_taxonomy_v2.json (DB 용어표 계약: 상품에 배정할 수 있는 키와 이름, 정의, 순서)
 manual-import/fill-work/rows.sqlite3 (수집·정규화 작업 DB)
@@ -140,7 +141,7 @@ drink_records -> drink_record_answers (질문 key, 고른 선지 key, 원문)
 
 ### 기록 읽기와 그 위의 세 기능 (`supabase/functions/_shared`)
 
-기록 하나를 읽는 일(`record_reading/`)과 그것을 쓰는 두 기능(카드 글 `taste_card/`, 맞는 술 찾기 `taste_fit/`)은 폴더가 나뉘어 있다. 기록 읽기는 둘을 모르고, 카드와 맞는 술 찾기는 서로 가져다 쓰지 않는다(`_tests/folder_boundaries_test.ts`가 막는다). 맞는 술 찾기는 저장된 카드를 읽지 않고 답과 지금의 카탈로그에서 매번 다시 읽는다.
+기록 하나를 읽는 일(`record_reading/`)과 그것을 쓰는 두 기능(카드 글 `taste_card/`, 맞는 술 찾기 `taste_fit/`)은 폴더가 나뉘어 있다. 기록 읽기는 둘을 모르고, 카드와 맞는 술 찾기는 서로 가져다 쓰지 않는다(`_tests/folder_boundaries_test.ts`가 막는다). 맞는 술 찾기는 저장된 카드를 읽지 않고 답과 지금의 카탈로그에서 매번 다시 읽는다. 위스키 기록이 있는 회원의 위스키는 맛 수치가 아니라 병의 사실(종류, 연기 향, 숙성한 통, 도수, 숙성 연수, 증류소, 버번의 곡물 배합)이 그 회원이 기록한 병들과 얼마나 닮았는지로 판정한다(`taste_fit/likeness/`, 조정하는 숫자는 `numbers.ts` 한 곳). 다른 주종과 위스키 기록이 없는 회원의 위스키는 맛 수치와 향으로 판정한다(`badge_for_bottle.ts`).
 
 카드는 기록 하나를 받아 술결카드 한 장을 내놓는다. 단계는 기록 읽기, 근거 찾기, 결과 선정, 글쓰기 넷이다. 기록 읽기(`record_reading/read_record.ts`)는 답을 읽어 해석 결과를 만들고(`record_reading/answers.ts`) 술을 조회해 술의 사실을 만들며(`record_reading/bottle.ts`), 판단은 하지 않는다. 해석은 술을 보지 않고 조회는 답을 보지 않는다. 근거 찾기(`evidence/`)는 술의 정체를 주종 사전의 원인 요인(품종, 산지 스타일, 라벨 단어, 제법·캐스크, 생산자, 세부 주종)과 도수로 세우되 그 주종의 병이 다 가진 제법은 원인으로 치지 않고(`identity.ts`), 답마다 그렇게 느낀 이유가 될 근거를 내놓으며 원인끼리 엇갈리면 양쪽을 함께 남기고, 사전의 관계(캐스크 조합, 블렌드 품종 등) 가운데 이 병이 해당하는 것을 근거에 붙인다(`evidence.ts`). 감각끼리 표(`perception.ts`)는 다르게 느낀 이유를 찾고, 본인의 다른 답이나 도수가 받쳐 줄 때는 설명에도 붙는다. 고르지도 쓰지도 않는다. 결과 선정과 글쓰기는 아직 예전 낱말(반응, 상품 사실 목록)로 쓰여 있어 `facts/old_vocabulary.ts`가 준비 결과를 그 낱말로 건네고, 카드는 아직 근거 찾기의 결과를 읽지 않는다.
 
