@@ -1107,5 +1107,121 @@
       "dark_chocolate"
     ],
     "finish": []
+  },
+  {
+    "name": "탐두 12년",
+    "style": "single_malt_whisky",
+    "producer": "tamdhu",
+    "producer_name": "탐두",
+    "processes": [
+      "ex_sherry_cask",
+      "non_chill_filtered"
+    ],
+    "ingredients": [],
+    "abv": 43.0,
+    "age": 12,
+    "aromas": [
+      "orange",
+      "cinnamon",
+      "raisin",
+      "oak",
+      "mint"
+    ],
+    "palate": [
+      "banana",
+      "raspberry",
+      "jammy",
+      "biscuit",
+      "sherry"
+    ],
+    "finish": [
+      "dried_fruit",
+      "spice",
+      "peat",
+      "raisin",
+      "cinnamon"
+    ]
+  },
+  {
+    "name": "글렌스코샤 9년 캠벨타운 몰트 페스티벌 2025 헤빌리 피티드",
+    "style": "single_malt_whisky",
+    "producer": "glen_scotia",
+    "producer_name": "글렌 스코샤",
+    "processes": [],
+    "ingredients": [],
+    "abv": 54.3,
+    "age": 9,
+    "aromas": [
+      "peat",
+      "vanilla"
+    ],
+    "palate": [
+      "tropical_fruit",
+      "red_fruit",
+      "liquorice"
+    ],
+    "finish": [
+      "blackberry",
+      "fresh_fruit",
+      "smoke"
+    ]
+  },
+  {
+    "name": "윌더니스 트레일 하이 라이 버번",
+    "style": "bourbon",
+    "producer": "wilderness_trail",
+    "producer_name": "윌더니스 트레일",
+    "processes": [
+      "wooden_cask"
+    ],
+    "ingredients": [
+      "corn",
+      "rye"
+    ],
+    "abv": 50.0,
+    "age": null,
+    "aromas": [
+      "vanilla",
+      "pepper",
+      "corn",
+      "cinnamon",
+      "mint"
+    ],
+    "palate": [
+      "caramel",
+      "oak"
+    ],
+    "finish": []
+  },
+  {
+    "name": "스태그 배치 24C",
+    "style": "bourbon",
+    "producer": "buffalo_trace",
+    "producer_name": "버팔로 트레이스",
+    "processes": [
+      "american_oak",
+      "cask_strength",
+      "charred_cask",
+      "new_oak_cask"
+    ],
+    "ingredients": [],
+    "abv": 64.45,
+    "age": null,
+    "aromas": [
+      "chocolate",
+      "sweet_aromatic",
+      "brown_sugar",
+      "dark_chocolate"
+    ],
+    "palate": [
+      "gentle_character",
+      "ripe_fresh_fruit",
+      "spice",
+      "cinnamon"
+    ],
+    "finish": [
+      "rich_character",
+      "smoke"
+    ]
   }
 ]

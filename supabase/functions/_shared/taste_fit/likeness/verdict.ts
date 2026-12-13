@@ -3,10 +3,12 @@
  * (member_taste.ts). The questions are asked in this order, and the first
  * that answers gives the face:
  *
- *   0. the very bottle the member wants again                  → 딱 맞음
- *   1. something the member marked is in this bottle: it is (or is very
- *      like) a bottle they would not have again, or it carries what they
- *      called 아쉬웠어요 on a bottle                              → 아쉬운
+ *   0. the very bottle the member recorded: what they said of it stands.
+ *      꼭 다시 마시고 싶어요 → 딱 맞음, 다시 마시지 않겠다 → 아쉬운,
+ *      무난하게 괜찮았어요 → 무난, however like another bottle it is
+ *   1. something the member marked is in this bottle: it is very like a
+ *      bottle they would not have again, or it carries what they called
+ *      아쉬웠어요 on a bottle                                    → 아쉬운
  *   2. it lies outside what the member has tried on a dividing item: a
  *      frame they never drank, a place on a dividing scale far beyond
  *      their range                                             → 낯선
@@ -33,6 +35,7 @@ import {
   producerByKey,
 } from "../../record_reading/dictionary/dictionary.ts";
 import type { TasteFitBadge } from "../../contract/api.g.ts";
+import type { Revisit } from "../../record_reading/answers.ts";
 import type { Verdict } from "../badge_for_bottle.ts";
 import type { FitBottle } from "../fit_bottle.ts";
 import {
@@ -59,8 +62,8 @@ export type Compared = {
 };
 
 export type Basis =
-  /** The very bottle the member recorded; `again` when they want it again. */
-  | { is: "same"; again: boolean }
+  /** The very bottle the member recorded and took well, with what they answered of having it again. */
+  | { is: "same"; revisit: Revisit }
   | ({ is: "like" } & Compared)
   | { is: "thin" }
   /** The member recorded bottles of the group and took none of them well. */
@@ -168,23 +171,37 @@ export function likenessVerdict(
       tried,
     },
   });
-  // 0. The very bottle the member wants again.
+  // 0. The very bottle the member recorded: what they said of it stands,
+  // however like or unlike another bottle of theirs it is. Recorded more
+  // than once, wanting it again speaks first, then not wanting it.
+  const own = taste.liked.filter((liked) => liked.name === bottle.name);
+  if (own.some((liked) => liked.revisit === "want_again")) {
+    return verdict("star", { is: "same", revisit: "want_again" });
+  }
   if (
-    taste.liked.some((liked) => liked.name === bottle.name && liked.again)
+    taste.minded.some((minded) =>
+      "bottle" in minded && minded.bottle === bottle.name
+    )
   ) {
-    return verdict("star", { is: "same", again: true });
+    return verdict("caution", {
+      is: "minded_bottle",
+      name: bottle.name,
+      very: true,
+    });
+  }
+  if (own.length > 0) {
+    return verdict("neutral", {
+      is: "same",
+      revisit: own.find((liked) =>
+        liked.revisit === "would_accept_again"
+      )?.revisit ??
+        own[0].revisit,
+    });
   }
 
   // 1. What the member marked.
   for (const minded of taste.minded) {
     if ("bottle" in minded) {
-      if (minded.bottle === bottle.name) {
-        return verdict("caution", {
-          is: "minded_bottle",
-          name: minded.bottle,
-          very: true,
-        });
-      }
       const like = likeness(minded.sheet, sheet, numbers);
       if (
         like.score >= numbers.lines.minded && like.known >= numbers.minKnown &&
@@ -232,18 +249,8 @@ export function likenessVerdict(
     return verdict("neutral", { is: "thin" });
   }
 
-  // The very bottle, recorded without wanting it again: it is said as theirs,
-  // and takes the face its record gives it.
-  const theirs = taste.liked.some((liked) => liked.name === bottle.name);
-  const basisBy = (found: Best): Basis =>
-    theirs ? { is: "same", again: false } : {
-      is: "like",
-      ...comparedBest(found),
-    };
-
   // 4. Very like a liked bottle: over that bottle's own line.
-  if (match) return verdict("star", basisBy(match));
-  const basis = basisBy(best);
+  if (match) return verdict("star", { is: "like", ...comparedBest(match) });
 
   // 5. Far from every recorded bottle on what the dividing items leave,
   // where enough of both bottles is known to say so.
@@ -255,7 +262,7 @@ export function likenessVerdict(
     return verdict("unfamiliar", { is: "far", ...compared(apart) });
   }
 
-  return verdict("neutral", basis);
+  return verdict("neutral", { is: "like", ...comparedBest(best) });
 }
 
 /**

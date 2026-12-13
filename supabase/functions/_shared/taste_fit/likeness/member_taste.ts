@@ -22,6 +22,7 @@ import {
   type KindGroup,
   kindGroup,
 } from "../../record_reading/facts/kind_place.ts";
+import type { Revisit } from "../../record_reading/answers.ts";
 import type { RecordForFit } from "../preferences_from_records.ts";
 import { GROUP_READERS, type GroupReader } from "./groups.ts";
 import { likeness, type Sheet } from "./sheet.ts";
@@ -31,8 +32,8 @@ export type LikedBottle = {
   sheet: Sheet;
   /** How much the bottle speaks as liked, 0 to 1. */
   wanted: number;
-  /** The member said they want this very bottle again. */
-  again: boolean;
+  /** What the member answered when asked whether they would have it again. */
+  revisit: Revisit;
 };
 
 export type Strand = {
@@ -219,7 +220,7 @@ function takeRecord(taste: Collected, { answers, bottle }: RecordForFit) {
   taste.liked.push({
     name: bottle.name,
     sheet,
-    again: answers.revisit === "want_again",
+    revisit: answers.revisit,
     wanted: Math.max(
       numbers.mindedMark.least,
       wanted - numbers.mindedMark.off * unanswered,

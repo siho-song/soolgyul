@@ -138,6 +138,21 @@ Deno.test("a whisky's smoke is read from its maker and its own marks", () => {
   assertEquals(smoke("시그나토리 2016 부나하벤 8년 100 프루프"), null);
   // The label says 언피티드: the word 피티드 inside it does not make it a peated malt.
   assertEquals(smoke("벤로막 언피티드 12년"), 0);
+  // The label says 헤빌리 피티드: plainly smoky, though its house peats lightly.
+  assertEquals(
+    smoke("글렌스코샤 9년 캠벨타운 몰트 페스티벌 2025 헤빌리 피티드"),
+    3,
+  );
+});
+
+Deno.test("a taster naming peat once, at a house that does not peat, names a touch of smoke", () => {
+  // 탐두 does not peat its malt, and one of the bottle's fifteen notes says peat.
+  const tamdhu = sheet("탐두 12년").items.smoke;
+  assertEquals(tamdhu, { scale: 0.7, sure: 0.8 });
+  // So it is no unmet taste to a member whose bottles had no smoke.
+  assertEquals(face(GLENFIDDICH, "탐두 12년"), "neutral");
+  // A smoke note on a bourbon is its charred oak, not peat.
+  assertEquals(sheet("스태그 배치 24C").items.smoke, { scale: 0.7, sure: 0.8 });
 });
 
 Deno.test("an American whiskey is written by its grain, a 스카치식 one by its kind", () => {
@@ -171,6 +186,11 @@ Deno.test("a bourbon's grain recipe is read from its own ingredients, or from it
   assertEquals(recipe("잭 다니엘스 싱글배럴 배럴 스트렝스"), {
     name: "traditional",
     sure: 0.8,
+  });
+  // The label names its recipe, of a maker the dictionary has no line for.
+  assertEquals(recipe("윌더니스 트레일 하이 라이 버번"), {
+    name: "high_rye",
+    sure: 1,
   });
   // A rye is told by its kind: no recipe is written of it, and none is asked.
   assertEquals(recipe("불렛 라이"), undefined);
@@ -670,38 +690,20 @@ Deno.test("the sentence names the recorded bottle and says only facts", () => {
   assertEquals(sister.headline, "딱 맞는 PICK");
   assertEquals(
     sister.sentence,
-    "민지님께서 기록하신 글렌피딕 15년과 같은 증류소의 술이에요. 둘 다 스모키하지 않고 숙성한 통도 비슷해요.",
+    "민지님께서 기록하신 글렌피딕 15년과 같은 증류소의 술로, 마찬가지로 스모키하지 않고 버번 통과 셰리 통에서 숙성했어요.",
   );
   assertEquals(
     said(BLUE_AND_GLENFIDDICH, "라프로익 로어").sentence,
-    "연기 향이 강한 술이에요. 민지님께서 기록하신 위스키는 스모키하지 않거나 연기 향이 약한 술이었어요.",
+    "민지님께서 기록하신 위스키는 스모키하지 않거나 연기 향이 약한 술이었는데, 이 술은 연기 향이 강해요.",
   );
   assertEquals(
     said(GLENFIDDICH, "메이커스 마크").sentence,
-    "버번 위스키예요. 민지님께서 기록하신 위스키 중에 미국 위스키는 아직 없어요.",
-  );
-  assertEquals(
-    said(GLENFIDDICH, "더 글렌드로낙 12년").sentence,
-    "민지님께서 기록하신 글렌피딕 15년처럼 스모키하지 않은 술이에요.",
-  );
-  // A bottle recorded as only acceptable again is said as theirs, whichever
-  // other bottle it comes closest to, and is not a match by itself.
-  const accepted = [
-    record("글렌피딕 12년", ["revisit:wouldAcceptAgain", "level:body:3:liked"]),
-    record("글렌피딕 18년"),
-  ];
-  assertEquals(
-    said(accepted, "글렌피딕 12년").sentence,
-    "민지님께서 기록하신 바로 그 술이에요.",
-  );
-  assertEquals(
-    face([accepted[0]], "글렌피딕 12년"),
-    "neutral",
+    "민지님께서 기록하신 위스키 중에 미국 위스키는 아직 없는데, 이 술은 버번 위스키예요.",
   );
   // A blend is a brand's, not a distillery's.
-  assert(
-    said([record("조니워커 블루 라벨")], "조니워커 블루 라벨").sentence
-      .includes("바로 그 술"),
+  assertEquals(
+    said(BLUE_AND_GLENFIDDICH, "조니워커 15년 그린").sentence,
+    "민지님께서 기록하신 조니워커 블루 라벨과 같은 브랜드의 술로, 마찬가지로 연기 향이 살짝 있어요.",
   );
   assertEquals(
     said(GLENFIDDICH, "글렌피딕 15년").sentence,
@@ -712,6 +714,122 @@ Deno.test("the sentence names the recorded bottle and says only facts", () => {
     const { sentence } = said(BLUE_AND_GLENFIDDICH, name);
     assert(!/\d+점|단맛|바디|산미/.test(sentence), sentence);
   }
+});
+
+Deno.test("딱 맞음 says what the two bottles share, 무난 what is shared and then what is not, with its direction", () => {
+  const sentence = (records: Rec[], name: string) =>
+    composeLikenessCopy(judge(records, name), "민지").sentence;
+  // 딱 맞음: what both are, and what they are close on.
+  assertEquals(face(GLENFIDDICH, "발베니 12년 더블우드"), "star");
+  assertEquals(
+    sentence(GLENFIDDICH, "발베니 12년 더블우드"),
+    "민지님께서 기록하신 글렌피딕 15년처럼 스모키하지 않은 술이고, 도수도 비슷해서 많이 닮았어요.",
+  );
+  // 무난: the same lead, then what this bottle is that the liked one is not.
+  assertEquals(face(GLENFIDDICH, "더 글렌드로낙 12년"), "neutral");
+  assertEquals(
+    sentence(GLENFIDDICH, "더 글렌드로낙 12년"),
+    "민지님께서 기록하신 글렌피딕 15년처럼 스모키하지 않은 술이지만, 숙성한 통이 조금 다르고 도수가 조금 더 높아요.",
+  );
+  // A bottle of another kind is never called so after 처럼, which would call
+  // the liked bottle that kind too: the kind is said as what differs.
+  assertEquals(
+    sentence(GLENFIDDICH, "발렌타인 파이니스트"),
+    "민지님께서 기록하신 글렌피딕 15년처럼 스모키하지 않고 버번 통과 셰리 통에서 숙성한 술이지만, 블렌디드 위스키예요.",
+  );
+  // Both smoky, one plainly more so: which one is said where both places
+  // were read for the bottle, and only that they differ where one was not.
+  const laphroaig = [record("라프로익 10년")];
+  assertEquals(
+    sentence(laphroaig, "탈리스커 10년"),
+    "민지님께서 기록하신 라프로익 10년처럼 스모키한 술이지만, 연기 향이 더 약하고 도수가 더 높아요.",
+  );
+  assertEquals(
+    sentence(laphroaig, "옥토모어 13.1"),
+    "민지님께서 기록하신 라프로익 10년처럼 스모키한 술이지만, 연기 향의 세기가 다르고 도수가 훨씬 높아요.",
+  );
+  // No sentence leaves a difference as a bare 달라요 of an item with a direction.
+  for (const name of SCOTCH) {
+    const said = sentence(BLUE_AND_GLENFIDDICH, name);
+    assert(!/(도수|숙성 연수)[은는이가] 달라요/.test(said), said);
+  }
+});
+
+Deno.test("a bourbon's sentence names its grain recipe", () => {
+  const sentence = (records: Rec[], name: string) =>
+    composeLikenessCopy(judge(records, name), "민지").sentence;
+  const makers = [record("메이커스 마크")];
+  assertEquals(
+    sentence(makers, "웰러 스페셜 리저브"),
+    "민지님께서 기록하신 메이커스 마크처럼 호밀 대신 밀을 넣은 버번 위스키고, 도수도 비슷해서 많이 닮았어요.",
+  );
+  assertEquals(
+    sentence(makers, "버팔로 트레이스"),
+    "민지님께서 기록하신 메이커스 마크와 견주면 밀 대신 호밀을 넣은 버번 위스키예요.",
+  );
+  // A rye beside a bourbon is another kind, whatever else is alike.
+  assertEquals(
+    sentence(makers, "불렛 라이"),
+    "민지님께서 기록하신 메이커스 마크와는 종류가 다른 라이 위스키예요.",
+  );
+  // A finishing cask is always on an American whiskey's label, so it is named.
+  assertEquals(
+    sentence([record("버팔로 트레이스")], "엔젤스 엔비 포트 캐스크 피니시"),
+    "민지님께서 기록하신 버팔로 트레이스처럼 호밀을 조금 넣은 버번 위스키지만, 와인 통에서도 숙성했어요.",
+  );
+});
+
+Deno.test("the very bottle a member recorded takes the face of their own answer", () => {
+  const said = (records: Rec[], name: string) =>
+    composeLikenessCopy(judge(records, name), "민지");
+  // 무난하게 괜찮았어요 of the 12, 꼭 다시 of its sister. Beside the sister
+  // alone the 12 would be 딱 맞음; recorded, it is what the member said of it.
+  const accepted = [
+    record("글렌피딕 12년", ["revisit:wouldAcceptAgain", "level:body:3:liked"]),
+    record("글렌피딕 18년"),
+  ];
+  assertEquals(face([accepted[1]], "글렌피딕 12년"), "star");
+  assertEquals(face(accepted, "글렌피딕 12년"), "neutral");
+  assertEquals(
+    said(accepted, "글렌피딕 12년").sentence,
+    "민지님께서 무난하게 괜찮았다고 기록하신 바로 그 술이에요.",
+  );
+  assertEquals(face(accepted, "글렌피딕 18년"), "star");
+  // Not wanted again: 아쉬운 as that very bottle, whatever else was marked.
+  const refused = [
+    record("탈리스커 10년", [
+      "revisit:wouldAcceptAgain",
+      "level:peat:4:disliked",
+    ]),
+    record("라프로익 10년", [NOT_AGAIN, "level:body:3:liked"]),
+  ];
+  assertEquals(face(refused, "라프로익 10년"), "caution");
+  assertEquals(
+    said(refused, "라프로익 10년").sentence,
+    "민지님께서 다시 마시고 싶지 않다고 기록하신 바로 그 술이에요.",
+  );
+  // And the bottle whose peat they minded, taken as 무난하게 괜찮았어요, is
+  // said as theirs, not as a bottle that carries their own mark.
+  assertEquals(face(refused, "탈리스커 10년"), "neutral");
+});
+
+Deno.test("a hashtag never says no smoke beside a taster's smoke note", () => {
+  const tags = (records: Rec[], name: string) =>
+    composeLikenessCopy(judge(records, name), "민지").tags;
+  assert(tags(GLENFIDDICH, "글렌피딕 18년").includes("#연기향_없는_깔끔함"));
+  // One of its notes names peat: neither clean of smoke nor smoky.
+  const tamdhu = tags(GLENFIDDICH, "탐두 12년");
+  assert(
+    !tamdhu.includes("#연기향_없는_깔끔함") && !tamdhu.includes("#스모키향"),
+  );
+  // Of a bourbon the grain recipe is the telling fact, not that it has no smoke.
+  const stagg = tags([record("버팔로 트레이스")], "스태그 배치 24C");
+  assert(!stagg.includes("#연기향_없는_깔끔함"));
+  assert(
+    tags([record("버팔로 트레이스")], "메이커스 마크").includes(
+      "#밀을_넣은_버번",
+    ),
+  );
 });
 
 /* ----------------------------------------------------------- the service */

@@ -118,6 +118,9 @@ const SMOKE_NOTE = "smoke";
 const PEAT_ON_LABEL = /피티드|스모키|스모크|peated|\bpeat\b|smok(e|y)/i;
 /** The label saying there is none, which the words above are part of: 언피티드, 논 피티드, Unpeated. */
 const NO_PEAT_ON_LABEL = /언피티드|논[ -]?피티드|unpeated|non[- ]?peated/i;
+/** The label saying there is much: 헤빌리 피티드, Heavily Peated. Plainly smoky, whatever the house usually makes. */
+const HEAVY_PEAT_ON_LABEL = /헤빌리 ?피티드|heavily[- ]peated/i;
+const PLAINLY_SMOKY = 3;
 
 function smokeOf(
   bottle: SheetBottle,
@@ -131,17 +134,25 @@ function smokeOf(
   const written = maker && !maker.bottler && typeof maker.peat === "string"
     ? HOUSE_SMOKE[maker.peat]
     : undefined;
+  if (HEAVY_PEAT_ON_LABEL.test(bottle.name)) {
+    return { scale: Math.max(PLAINLY_SMOKY, written ?? 0), sure: SURE.bottle };
+  }
   // An American whiskey is not peated unless the bottle says so: a maker
   // whose level nobody wrote is read as a house without peat.
   const house = written ?? (american ? 0 : undefined);
   const tags = bottle.tags.map((tag) => tag.key);
-  const peated = bottle.processes.includes("peated_malt") ||
-    tags.some((tag) => PEAT_TAGS.has(tag)) || PEAT_ON_LABEL.test(bottle.name);
+  // Its making or its label says it is peated, or a taster named peat. At
+  // a house that does not peat, a taster's word alone names a touch of
+  // smoke (탐두 12년, 글렌피딕 40년 carry it once among a dozen notes).
+  const stated = bottle.processes.includes("peated_malt") ||
+    PEAT_ON_LABEL.test(bottle.name);
+  const named = tags.some((tag) => PEAT_TAGS.has(tag));
+  const peated = stated || (named && house !== 0);
   const marks: Marks | null = peated
     ? "peated"
     : tags.length === 0
     ? null
-    : tags.includes(SMOKE_NOTE)
+    : named || tags.includes(SMOKE_NOTE)
     ? "note"
     : "without";
   if (house !== undefined) {
@@ -237,14 +248,25 @@ function familiesOf(bottle: SheetBottle): Item | null {
   return { set: families, sure: SURE.maker };
 }
 
+/** The label naming its recipe: 하이 라이, High Rye; 위티드, Wheated. */
+const HIGH_RYE_ON_LABEL = /하이 ?라이|high[- ]rye/i;
+const WHEATED_ON_LABEL = /위티드|wheated/i;
+
 /**
- * What stands beside the corn: the bottle's own ingredients say a 밀 버번
- * (wheat and no rye); otherwise its brand line in the dictionary does.
+ * What stands beside the corn: the bottle's own label or ingredients say it
+ * (하이 라이; wheat and no rye); otherwise its brand line in the dictionary
+ * does.
  */
 function recipeOf(bottle: SheetBottle): Item | null {
   if (!CORN_KINDS.has(bottle.style_key ?? "")) return null;
+  if (HIGH_RYE_ON_LABEL.test(bottle.name)) {
+    return { name: "high_rye", sure: SURE.bottle };
+  }
   const made = bottle.ingredients;
-  if (made.includes("wheat") && !made.includes("rye")) {
+  if (
+    WHEATED_ON_LABEL.test(bottle.name) ||
+    (made.includes("wheat") && !made.includes("rye"))
+  ) {
     return { name: "wheated", sure: SURE.bottle };
   }
   const line = grainRecipeRow("whisky", {
