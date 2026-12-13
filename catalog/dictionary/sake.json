@@ -224,6 +224,11 @@
    "aromas": {"unsaid": ["ginjo_aroma", "fresh_fruit", "cereal"]}
   },
   {
+   "key": "tokubetsu", "ko": "토쿠베츠", "label": "特別",
+   "find": ["특별 준마이", "특별준마이", "특별 혼조조", "특별혼조조", "도쿠베쓰", "Tokubetsu"],
+   "taste": {}, "aromas": {}
+  },
+  {
    "key": "jozo_alcohol", "ko": "양조 알코올", "label": "醸造アルコール", "find": ["Jozo Alcohol"], "taste": {"finish_length": 2, "finish_character": 1},
    "aromas": {"unsaid": ["floral", "fresh_fruit"]}
   },

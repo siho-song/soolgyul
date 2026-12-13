@@ -7442,7 +7442,7 @@
    ]
   },
   {
-   "key": "port_wine", "ko": "포트 와인", "en": "Port wine", "label": "Port", "find": ["포르투 와인", "Porto wine"],
+   "key": "port_wine", "ko": "포트 와인", "en": "Port wine", "parent": "fortified_wine", "label": "Port", "find": ["포르투 와인", "Porto wine"],
    "on_labels": ["Port", "Porto", "Vinho do Porto", "Ruby", "Ruby Port", "Reserve Ruby", "Tawny", "Tawny Port", "10 Year Old Tawny", "20 Year Old Tawny", "LBV", "Late Bottled Vintage", "Vintage Port", "Colheita", "Crusted", "White Port", "Rosé Port", "포트 와인", "포트와인", "포트", "루비 포트", "토니 포트", "빈티지 포트", "화이트 포트", "콜헤이타"],
    "abv": {"range": [19.0, 20.0]},
    "taste": {"sweetness": "high", "acidity": "mid", "body": "high", "astringency": "mid", "finish_length": "high", "finish_character": "high"},
@@ -7485,7 +7485,7 @@
    ]
   },
   {
-   "key": "sherry_wine", "ko": "셰리 와인", "en": "Sherry wine", "find": ["쉐리 와인", "Jerez wine"],
+   "key": "sherry_wine", "ko": "셰리 와인", "en": "Sherry wine", "parent": "fortified_wine", "find": ["쉐리 와인", "Jerez wine"],
    "on_labels": ["Sherry", "Jerez", "Xérès", "Jerez-Xérès-Sherry", "Fino", "Manzanilla", "Amontillado", "Oloroso", "Palo Cortado", "Pale Cream", "Medium", "Cream", "Pedro Ximénez", "PX", "Moscatel", "VOS", "VORS", "En Rama", "셰리 와인", "쉐리 와인", "셰리", "헤레스", "피노", "만자니야", "아몬티야도", "올로로소", "팔로 코르타도", "페드로 히메네즈", "크림 셰리"],
    "abv": {"range": [15.0, 20.0]},
    "taste": {"sweetness": "varies", "acidity": "mid", "body": "low", "finish_length": "high", "finish_character": "mid"},
@@ -7544,7 +7544,7 @@
    ]
   },
   {
-   "key": "madeira_wine", "ko": "마데이라 와인", "en": "Madeira wine", "find": ["마데라 와인"],
+   "key": "madeira_wine", "ko": "마데이라 와인", "en": "Madeira wine", "parent": "fortified_wine", "find": ["마데라 와인"],
    "on_labels": ["Madeira", "Vinho da Madeira", "Sercial", "Verdelho", "Bual", "Boal", "Malvasia", "Malmsey", "Tinta Negra", "Fine", "Finest", "Special Reserve", "Extra Reserve", "Colheita", "Frasqueira", "Medium Dry", "Medium Rich", "마데이라 와인", "마데이라", "세르시알", "베르델료", "부알", "보알", "말바지아", "맘지", "미디엄 드라이", "미디엄 리치"],
    "abv": {"range": [19.0, 20.0]},
    "taste": {"sweetness": "mid", "acidity": "high", "body": "mid", "finish_length": "high", "finish_character": "mid"},
@@ -7597,7 +7597,7 @@
    ]
   },
   {
-   "key": "vermouth", "ko": "베르무트", "en": "Vermouth",
+   "key": "vermouth", "ko": "베르무트", "en": "Vermouth", "parent": "flavored_wine",
    "on_labels": ["Vermouth", "Vermut", "Wermut", "Vermouth di Torino", "Vermouth de Chambéry", "Vermouth Rosso", "Sweet Vermouth", "Vermouth Bianco", "Dry Vermouth", "Extra Dry Vermouth", "베르무트", "베르무트 로쏘", "스위트 베르무트", "드라이 베르무트"],
    "abv": {"range": [15.0, 18.0]},
    "taste": {"sweetness": "mid", "acidity": "low", "body": "mid", "finish_length": "mid", "finish_character": "mid"},

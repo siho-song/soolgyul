@@ -67,7 +67,11 @@ export type Term = {
    * aroma, texture, finish_character, trait.
    */
   type: string;
-  /** The row above it: a place's wider place (null for a country), a word's wider word, a making row's group. */
+  /**
+   * The row above it: a place's wider place (null for a country), a word's
+   * wider word, a making row's group, a kind's drink or the kind the rules
+   * place it inside (port in fortified wine).
+   */
   parent?: string | null;
   /** The drinks it belongs to (wine, whisky, sake, korean_traditional). */
   categories?: string[];
@@ -232,7 +236,7 @@ function drinkTerms(drink: DrinkFile): Term[] {
     out.push(stated({
       key: kind.key,
       type: "kind",
-      parent: drink.key,
+      parent: kind.parent ?? drink.key,
       categories: of,
       names: stated({
         ko: kind.ko,

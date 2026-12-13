@@ -151,6 +151,15 @@ def test_the_db_term_contract_calls_each_row_by_the_dictionarys_korean_name(tree
     assert [(key, name, names[key]) for key, name, names in rows if names[key] != name] == []
 
 
+def test_a_kind_sits_inside_the_kind_the_db_term_contract_names(tree):
+    """Port is inside fortified wine in both: the dictionary the server reads and the contract the DB holds."""
+    tax = project.taxonomy()
+    contract = {s["style_key"]: s.get("parent_style_key") for s in tax["primary_styles"]}
+    dictionary = {k["key"]: k.get("parent") for d in tree["drinks"].values() for k in d["kinds"]}
+    assert {k: p for k, p in dictionary.items() if p} == {k: p for k, p in contract.items() if p}
+    assert dictionary["port_wine"] == "fortified_wine"
+
+
 def test_a_label_spelling_is_what_a_label_prints(tree):
     """`label` is the spelling printed on a label, shown before the Korean name:
     every grape, sparkling style and sake grade has one, and it is never Korean."""

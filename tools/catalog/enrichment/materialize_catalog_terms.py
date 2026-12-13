@@ -227,7 +227,9 @@ def materialize_catalog_terms(
     for term_type, collection, key_field in collection_specs:
         for position, source in enumerate(collection, start=1):
             key = str(source[key_field])
-            if term_type == "ingredient":
+            if term_type == "style":
+                parent_key = source.get("parent_style_key")
+            elif term_type == "ingredient":
                 parent_key = source.get("parent_ingredient_key")
             elif term_type == "sensory_descriptor":
                 parent_key = source.get("parent_descriptor_key")
@@ -246,6 +248,7 @@ def materialize_catalog_terms(
                 "name_ko",
                 "name_en",
                 "aliases",
+                "parent_style_key",
                 "parent_ingredient_key",
                 "parent_descriptor_key",
                 "parent_term_key",

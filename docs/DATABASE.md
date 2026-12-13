@@ -110,7 +110,7 @@
 - trigger가 key 변경을 거부한다. rename은 새 key를 추가하고 기존 key를 지운다. 사전에서 빠진 term은 seed가 지운다. 상품이나 감각 프로필이 아직 쓰는 term은 지울 수 없다(transaction 끝에 확인).
 - 감각 태그 배열은 구간별 최대 64개이고 활성 `sensory_descriptor`이면서 해당 `applicable_sections`에 허용된 값만 받는다. 검색용 태그는 이 배열들을 합쳐 조회하며 `flavor_tags`는 없다.
 - `ingredient_keys`는 `ingredient`, `production_process_keys`는 `process|maturation`, style key는 `style`, `region_key`는 `region` term을 검증한다.
-- `region`은 산지 표다. 나라 행(ISO 두 글자 소문자 key)이 뿌리이고 `parent_term_key`로 위 산지를 잇는다. 단계 수는 주종마다 다르다(와인 나라>광역>세부, 위스키 나라>스코틀랜드>지역, 사케 일본>도도부현, 전통주 한국>시도>시군구). 상품은 가장 세부 행 하나를 가리키고, 카드 서버는 사전에서 같은 트리를 읽어 산지 줄을 만든다. 배열은 최대 원소 수와 중복 금지를 DB constraint로 강제한다.
+- `region`은 산지 표다. 나라 행(ISO 두 글자 소문자 key)이 뿌리이고 `parent_term_key`로 위 산지를 잇는다. 단계 수는 주종마다 다르다(와인 나라>광역>세부, 위스키 나라>스코틀랜드>지역, 사케 일본>도도부현, 전통주 한국>시도>시군구). 상품은 가장 세부 행 하나를 가리키고, 카드 서버는 사전에서 같은 트리를 읽어 산지 줄을 만든다. `style` 행은 규정이 다른 종류 안에 두는 종류만 그 종류를 잇는다(포트·셰리·마데이라 → 주정강화 와인, 테네시 위스키 → 버번). 배열은 최대 원소 수와 중복 금지를 DB constraint로 강제한다.
 - term 검증 trigger는 신규 row나 해당 배열이 바뀌는 update만 활성 term에 대조한다.
 - seed 전체를 운영 DB에 재실행하지 않는다. 최신 상태를 대조한 변경분만 반영한다.
 - 상품 이야기 table·view·함수와 `story_topic`은 없다.
