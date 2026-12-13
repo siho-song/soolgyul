@@ -4,7 +4,6 @@
  * puts it and whether it shows it.
  */
 import { composeCopy } from "./copy.ts";
-import { composeLikenessCopy } from "./likeness/copy.ts";
 import { memberTastes } from "./likeness/member_taste.ts";
 import { likenessVerdict } from "./likeness/verdict.ts";
 import { kindGroup } from "../record_reading/facts/kind_place.ts";
@@ -114,9 +113,7 @@ export function shownGauges(product: TasteFitProductRow): TasteFitGauge[] {
 
 /** What a verdict says, as the contract carries it. */
 function copyOf(verdict: Verdict, readerName: string | null) {
-  const { headline, tags, sentence } = verdict.likeness
-    ? composeLikenessCopy(verdict, readerName)
-    : composeCopy(verdict, readerName);
+  const { headline, tags, sentence } = composeCopy(verdict, readerName);
   return { headline, tags: [...tags], sentence };
 }
 

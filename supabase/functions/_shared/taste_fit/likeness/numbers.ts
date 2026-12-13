@@ -77,7 +77,7 @@ export type GroupNumbers = {
    * stays off until it has been tried on made-up members.
    */
   own: { from: number; strength: number };
-  /** An item counts as alike from this closeness, and as different up to that one, when a sentence names it. */
+  /** An item counts as alike from this closeness, and as different up to that one, in what a verdict keeps of a comparison. */
   said: { alike: number; unlike: number };
 };
 

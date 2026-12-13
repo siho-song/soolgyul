@@ -9,7 +9,7 @@ import type { AromaFamily } from "../../record_reading/facts/kind_place.ts";
 import { type GroupNumbers, WHISKY } from "./numbers.ts";
 import { referenceSheets, WHISKY_REFERENCE } from "./reference.ts";
 import type { MakerFacts, Sheet, SheetBottle } from "./sheet.ts";
-import { whiskySheet } from "./whisky_sheet.ts";
+import { SCOTCH_TYPE, whiskySheet } from "./whisky_sheet.ts";
 
 export type GroupReader = {
   numbers: GroupNumbers;
@@ -36,6 +36,19 @@ export type GroupReader = {
   families: Readonly<
     Partial<Record<AromaFamily, { item: string; from: number }>>
   >;
+  /**
+   * A sheet scale a verdict's reasons can name as an aroma family (피트 is
+   * 스모키 향): the bottle carries it from `carried`, and plainly lacks it
+   * up to `absent`. Lacking it is a reason only in the frames of
+   * `absentIn`, where it tells one bottle from another.
+   */
+  named: readonly {
+    item: string;
+    family: AromaFamily;
+    carried: number;
+    absent: number;
+    absentIn: readonly string[];
+  }[];
 };
 
 export const GROUP_READERS: Readonly<Record<string, GroupReader>> = {
@@ -48,5 +61,15 @@ export const GROUP_READERS: Readonly<Record<string, GroupReader>> = {
     // 피트 1 (없음) to 5 on the smoke scale of 0 to 4.
     gauges: { peat: { item: "smoke", atStep: [0, 1, 2, 3, 4] } },
     families: { effect_smoke: { item: "smoke", from: 1.5 } },
+    // Plainly smoky from a peated house's malt on; clean of smoke where the
+    // house does not peat and no taster named any. No bourbon is peated, so
+    // that is no reason there.
+    named: [{
+      item: "smoke",
+      family: "effect_smoke",
+      carried: 2.5,
+      absent: 0.3,
+      absentIn: [SCOTCH_TYPE],
+    }],
   },
 };

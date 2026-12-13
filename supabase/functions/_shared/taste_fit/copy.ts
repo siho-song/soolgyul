@@ -93,7 +93,7 @@ const MAKER_OF_GROUP: Readonly<Record<string, string>> = {
 const LEVEL_INDEX = { low: 0, mid: 1, high: 2 } as const;
 
 /** "네비올로(바롤로·바르바레스코)" and "피노 그리지오·피노 그리" are tagged by their first name. */
-export const hashtagWord = (name: string) =>
+const hashtagWord = (name: string) =>
   name.split(/[(·]/)[0].trim().replace(/\s+/g, "_");
 
 function reasonTag(
@@ -120,14 +120,14 @@ function reasonTag(
 }
 
 /** "#체리향", "#레몬_라임향"; an aroma the dictionary cannot name is left out. */
-export function aromaTag(key: string): string | null {
+function aromaTag(key: string): string | null {
   const name = aromaName(key);
   if (!name) return null;
   const tag = name.replace(/[·\s]+/g, "_");
   return /(냄새|내)$/.test(name) ? `#${tag}` : `#${tag}향`;
 }
 
-export const HEADLINES: Record<TasteFitBadge, string> = {
+const HEADLINES: Record<TasteFitBadge, string> = {
   star: "딱 맞는 PICK",
   neutral: "무난한 PICK",
   unfamiliar: "낯선 PICK",
@@ -136,7 +136,7 @@ export const HEADLINES: Record<TasteFitBadge, string> = {
 };
 
 /** "민지님께서 " or, for a reader without a display name, nothing. */
-export const reader = (name: string | null, suffix: string) =>
+const reader = (name: string | null, suffix: string) =>
   name ? `${name}님${suffix}` : "";
 
 function unjudged(verdict: Verdict): TasteFitCopy {
@@ -166,6 +166,11 @@ function unjudged(verdict: Verdict): TasteFitCopy {
   }
 }
 
+/** The likeness verdict compared the bottle with one the reader liked, or it is their own. */
+const heldAgainstLiked = (verdict: Verdict) =>
+  verdict.likeness?.basis.is === "like" ||
+  verdict.likeness?.basis.is === "same";
+
 function sentence(verdict: Verdict, name: string | null): string {
   const kind = verdict.group ?? "술";
   switch (verdict.badge) {
@@ -184,7 +189,10 @@ function sentence(verdict: Verdict, name: string | null): string {
         }좋아하신 ${kind}{과}는 꽤 다른 특징이 있어요. 부담이라고 하신 적은 없는, 아직 기록에 없는 쪽이에요.`,
       );
     default:
-      return verdict.reasons.length > 0
+      // A bottle held against one the reader liked (likeness/verdict.ts)
+      // says the usual line, whether or not a hashtag can name what the two
+      // share; the other line is for a bottle nothing could be read of.
+      return verdict.reasons.length > 0 || heldAgainstLiked(verdict)
         ? josa(
           `평소 ${
             reader(name, "께서 ")

@@ -23,6 +23,7 @@ import {
   kindGroup,
 } from "../../record_reading/facts/kind_place.ts";
 import type { Revisit } from "../../record_reading/answers.ts";
+import { type Fact, factsOf } from "../fit_bottle.ts";
 import type { RecordForFit } from "../preferences_from_records.ts";
 import { GROUP_READERS, type GroupReader } from "./groups.ts";
 import { likeness, type Sheet } from "./sheet.ts";
@@ -30,6 +31,8 @@ import { likeness, type Sheet } from "./sheet.ts";
 export type LikedBottle = {
   name: string;
   sheet: Sheet;
+  /** The facts a drinker recognises it by (its maker, its casks), which a verdict's reasons name. */
+  facts: readonly Fact[];
   /** How much the bottle speaks as liked, 0 to 1. */
   wanted: number;
   /** What the member answered when asked whether they would have it again. */
@@ -46,7 +49,7 @@ export type Strand = {
 export type MindedSide = "high" | "low" | "at";
 
 export type Minded =
-  | { bottle: string; sheet: Sheet }
+  | { bottle: string; sheet: Sheet; facts: readonly Fact[] }
   | {
     item: string;
     side: MindedSide;
@@ -220,13 +223,15 @@ function takeRecord(taste: Collected, { answers, bottle }: RecordForFit) {
     });
   }
   const wanted = numbers.wanted[answers.revisit] ?? numbers.wanted.unknown;
+  const facts = factsOf(bottle);
   if (wanted <= 0) {
-    taste.minded.push({ bottle: bottle.name, sheet });
+    taste.minded.push({ bottle: bottle.name, sheet, facts });
     return;
   }
   taste.liked.push({
     name: bottle.name,
     sheet,
+    facts,
     revisit: answers.revisit,
     wanted: Math.max(
       numbers.mindedMark.least,

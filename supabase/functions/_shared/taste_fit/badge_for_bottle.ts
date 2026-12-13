@@ -125,9 +125,9 @@ export type Verdict = {
     other?: readonly Reason[];
   };
   /**
-   * The verdict was read by likeness (likeness/verdict.ts): which liked
-   * bottle it comes closest to and on what, or what puts it outside the
-   * member's records. Its copy is written from this, not from the reasons.
+   * The verdict was read by likeness (likeness/verdict.ts): which rule gave
+   * the face, and the recorded bottle it names. Its copy is written from
+   * the reasons, like every verdict's.
    */
   likeness?: LikenessGround;
 };

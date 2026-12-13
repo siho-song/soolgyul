@@ -25,6 +25,13 @@
  * it states, and must neither hide a match with another record nor be named
  * as the nearest.
  *
+ * The verdict gives its face and, as every verdict does, what it rests on
+ * (`reasons`): the facts the bottle shares with the recorded bottle it was
+ * held against (its maker, its casks) and a named scale (피트) that both
+ * carry, or that puts the bottle outside what the member has drunk. The
+ * copy is written from those by copy.ts, in the same words as every other
+ * drink's.
+ *
  * 아쉬운 comes only from what the member marked, never from a taste they
  * have not drunk; 낯선 says "not met yet", never "disliked". A bottle whose
  * dividing item is unknown is never 딱 맞음: a malt whose smoke nobody
@@ -35,21 +42,16 @@
  * bottle whether or not it was liked: how much a bottle was wanted again
  * decides 딱 맞음, not whether its like has been met.
  */
-import {
-  kindByKey,
-  producerByKey,
-} from "../../record_reading/dictionary/dictionary.ts";
 import type { TasteFitBadge } from "../../contract/api.g.ts";
 import type { Revisit } from "../../record_reading/answers.ts";
-import type { Verdict } from "../badge_for_bottle.ts";
-import type { FitBottle } from "../fit_bottle.ts";
+import type { Reason, Verdict } from "../badge_for_bottle.ts";
+import { type Fact, factsOf, type FitBottle } from "../fit_bottle.ts";
 import {
   type LikedBottle,
   type MemberTaste,
   mindedCovers,
   type MindedSide,
   type Strand,
-  type Tried,
 } from "./member_taste.ts";
 import { starLine } from "./line.ts";
 import { type Likeness, likeness, type Sheet } from "./sheet.ts";
@@ -57,8 +59,6 @@ import { type Likeness, likeness, type Sheet } from "./sheet.ts";
 /** The liked bottle the asked one comes closest to, and what the two share. */
 export type Compared = {
   nearest: string;
-  /** The nearest bottle's sheet, so a sentence can say what both are like. */
-  nearestSheet: Sheet;
   /** How many liked bottles its strand holds. */
   strand: number;
   /** The items the two are alike on, and those they differ on, heaviest first. */
@@ -70,8 +70,8 @@ export type Basis =
   /** The very bottle the member recorded and took well, with what they answered of having it again. */
   | { is: "same"; revisit: Revisit }
   | ({ is: "like" } & Compared)
-  /** Too little is known to compare: of the asked bottle, or of the bottles the member recorded. */
-  | { is: "thin"; of: "asked" | "recorded" }
+  /** Too little is known, of the asked bottle or of the member's, to compare the two. */
+  | { is: "thin" }
   /** The member recorded bottles of the group and took none of them well. */
   | { is: "none_liked" }
   | { is: "frame" }
@@ -80,17 +80,11 @@ export type Basis =
   | { is: "minded_bottle"; name: string; very: boolean }
   | { is: "minded"; item: string; side: MindedSide; from: string };
 
-/** What the likeness verdict rests on, as its copy reads it. */
-export type LikenessGround = {
-  /** The group's key (whisky), which the words are chosen by. */
-  groupKey: string;
-  basis: Basis;
-  /** The asked bottle's sheet, its maker's name and its kind's name. */
-  sheet: Sheet;
-  producer: string | null;
-  kind: string | null;
-  tried: Tried;
-};
+/** How the likeness verdict reached its face: the rule that gave it, and the recorded bottle it names. */
+export type LikenessGround = { basis: Basis };
+
+/** A verdict names at most this many reasons (badge_for_bottle.ts). */
+const MOST_REASONS = 3;
 
 /** A list's order reads closeness in hundredths over a few units (service.ts). */
 const CLOSENESS_SPAN = 4;
@@ -147,7 +141,6 @@ export function likenessVerdict(
     const weighed = found.like.parts.filter((p) => p.weight > 0);
     return {
       nearest: found.name,
-      nearestSheet: found.sheet,
       strand: found.strand,
       alike: weighed.filter((p) => p.closeness >= numbers.said.alike)
         .map((p) => p.item),
@@ -163,48 +156,91 @@ export function likenessVerdict(
       like: found.like,
     });
   const tags = [...new Set(bottle.tags.map((tag) => tag.key))];
-  const verdict = (badge: TasteFitBadge, basis: Basis): Verdict => ({
+  const verdict = (
+    badge: TasteFitBadge,
+    basis: Basis,
+    reasons: readonly Reason[] = [],
+  ): Verdict => ({
     badge,
     group: group.name,
-    reasons: [],
+    reasons: reasons.slice(0, MOST_REASONS),
     aromas: tags.slice(0, 3),
     closeness: (best?.effective ?? 0) * CLOSENESS_SPAN,
-    likeness: {
-      groupKey: group.key,
-      basis,
-      sheet,
-      producer: producerByKey(bottle.producer_key)?.names.ko ??
-        bottle.producer,
-      kind: kindByKey(bottle.style_key)?.names.ko ?? null,
-      tried,
-    },
+    likeness: { basis },
   });
+
+  // What a verdict rests on, in the reasons every verdict's copy is written
+  // from: a fact the bottle shares with one of the member's bottles, and a
+  // named scale (피트) it carries or plainly lacks.
+  const facts = factsOf(bottle);
+  /**
+   * A named scale the bottle carries, or plainly lacks. Held against
+   * another bottle it is a reason only where both carry it (two peated
+   * malts): that neither does is true of most pairs, and names nothing.
+   */
+  const scales = (other?: Sheet, only?: string): Reason[] =>
+    reader.named.flatMap(
+      ({ item, family, carried, absent, absentIn }): Reason[] => {
+        const place = scaleOf(sheet, item);
+        if (place === null || (only !== undefined && item !== only)) return [];
+        const theirs = other ? scaleOf(other, item) : undefined;
+        if (theirs === null) return [];
+        if (place >= carried && (theirs === undefined || theirs >= carried)) {
+          return [{ family }];
+        }
+        return place <= absent && absentIn.includes(sheet.frame) &&
+            theirs === undefined
+          ? [{ family, absent: true }]
+          : [];
+      },
+    );
+  /** What the bottle shares with one of the member's bottles: the facts it is recognised by, the heaviest first, then the scales. */
+  const sharedWith = (
+    theirs: { facts: readonly Fact[]; sheet: Sheet },
+  ): Reason[] => [
+    ...facts.filter((fact) =>
+      theirs.facts.some((other) =>
+        other.kind === fact.kind && other.key === fact.key
+      )
+    ).sort((a, b) => b.weight - a.weight).map((fact): Reason => ({
+      fact: fact.kind,
+      name: fact.name,
+    })),
+    ...scales(theirs.sheet),
+  ];
+  const itself = { facts, sheet };
+
   // 0. The very bottle the member recorded: what they said of it stands,
   // however like or unlike another bottle of theirs it is. Recorded more
   // than once, wanting it again speaks first, then not wanting it.
   const own = taste.liked.filter((liked) => liked.name === bottle.name);
   if (own.some((liked) => liked.revisit === "want_again")) {
-    return verdict("star", { is: "same", revisit: "want_again" });
+    return verdict(
+      "star",
+      { is: "same", revisit: "want_again" },
+      sharedWith(itself),
+    );
   }
   if (
     taste.minded.some((minded) =>
       "bottle" in minded && minded.bottle === bottle.name
     )
   ) {
-    return verdict("caution", {
-      is: "minded_bottle",
-      name: bottle.name,
-      very: true,
-    });
+    return verdict(
+      "caution",
+      { is: "minded_bottle", name: bottle.name, very: true },
+      sharedWith(itself),
+    );
   }
   if (own.length > 0) {
-    return verdict("neutral", {
-      is: "same",
-      revisit: own.find((liked) =>
-        liked.revisit === "would_accept_again"
-      )?.revisit ??
-        own[0].revisit,
-    });
+    const accepted = own.find((liked) =>
+      liked.revisit === "would_accept_again"
+    );
+    return verdict(
+      "neutral",
+      { is: "same", revisit: (accepted ?? own[0]).revisit },
+      sharedWith(itself),
+    );
   }
 
   // 1. What the member marked.
@@ -215,11 +251,11 @@ export function likenessVerdict(
         like.score >= numbers.lines.minded && like.known >= numbers.minKnown &&
         dividingKnown(minded.sheet)
       ) {
-        return verdict("caution", {
-          is: "minded_bottle",
-          name: minded.bottle,
-          very: false,
-        });
+        return verdict(
+          "caution",
+          { is: "minded_bottle", name: minded.bottle, very: false },
+          sharedWith(minded),
+        );
       }
       continue;
     }
@@ -230,7 +266,7 @@ export function likenessVerdict(
         item: minded.item,
         side: minded.side,
         from: minded.from,
-      });
+      }, scales(undefined, minded.item));
     }
   }
 
@@ -244,10 +280,18 @@ export function likenessVerdict(
     const beyond = numbers.beyond[item];
     if (place === null || !range || beyond === undefined) continue;
     if (place - range.high >= beyond.above) {
-      return verdict("unfamiliar", { is: "beyond", item, side: "above" });
+      return verdict(
+        "unfamiliar",
+        { is: "beyond", item, side: "above" },
+        scales(undefined, item),
+      );
     }
     if (range.low - place >= beyond.below) {
-      return verdict("unfamiliar", { is: "beyond", item, side: "below" });
+      return verdict(
+        "unfamiliar",
+        { is: "beyond", item, side: "below" },
+        scales(undefined, item),
+      );
     }
   }
 
@@ -257,28 +301,16 @@ export function likenessVerdict(
   }
 
   // 4. Very like a liked bottle: over that bottle's own line.
-  if (match) return verdict("star", { is: "like", ...comparedBest(match) });
-
-  // 5. Too little is known to compare it with any liked bottle. It is said
-  // of the asked bottle unless more is written of it than of every bottle
-  // the member recorded.
-  if (!best) {
-    const stated = (of: Sheet) => {
-      const weight = (items: readonly string[]) =>
-        items.reduce((sum, item) => sum + numbers.items[item].weight, 0);
-      const all = weight(of.asked);
-      return all > 0
-        ? weight(of.asked.filter((item) => of.items[item])) / all
-        : 0;
-    };
-    const fullest = Math.max(
-      ...taste.liked.map((liked) => stated(liked.sheet)),
+  if (match) {
+    return verdict(
+      "star",
+      { is: "like", ...comparedBest(match) },
+      sharedWith(match.bottle),
     );
-    return verdict("neutral", {
-      is: "thin",
-      of: stated(sheet) > fullest ? "recorded" : "asked",
-    });
   }
+
+  // 5. Too little is known to compare it with any liked bottle.
+  if (!best) return verdict("neutral", { is: "thin" });
 
   // 6. Far from every recorded bottle on what the dividing items leave,
   // where enough of both bottles is known to say so.
@@ -290,7 +322,11 @@ export function likenessVerdict(
     return verdict("unfamiliar", { is: "far", ...compared(apart) });
   }
 
-  return verdict("neutral", { is: "like", ...comparedBest(best) });
+  return verdict(
+    "neutral",
+    { is: "like", ...comparedBest(best) },
+    sharedWith(best.bottle),
+  );
 }
 
 /**
