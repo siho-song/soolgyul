@@ -163,6 +163,20 @@ async function loadMember(repository: TasteFitRepository, userId: string) {
   return { reader, records };
 }
 
+/**
+ * A member's tastes are read once from their records, however many lists a
+ * request judges: a liked bottle's 딱 맞음 line is kept with its sheet.
+ */
+const TASTES = new WeakMap<
+  readonly RecordForFit[],
+  ReturnType<typeof memberTastes>
+>();
+function tastesOf(records: readonly RecordForFit[]) {
+  let tastes = TASTES.get(records);
+  if (!tastes) TASTES.set(records, tastes = memberTastes(records));
+  return tastes;
+}
+
 function judged(
   reader: TasteFitReader,
   records: RecordForFit[],
@@ -173,7 +187,7 @@ function judged(
   const preferences = preferencesFromRecords(records);
   // The groups judged by likeness (likeness/groups.ts), where the member has
   // a record of the group; every other bottle is judged the older way.
-  const tastes = memberTastes(records);
+  const tastes = tastesOf(records);
   const tasteOf = (row: TasteFitProductRow) => {
     const group = kindGroup(
       row.bottle.style_key ?? row.bottle.region_entry,
