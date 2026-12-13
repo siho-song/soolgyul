@@ -49189,7 +49189,7 @@
     "label_ko": "과하주",
     "label_en": "Gwahaju",
     "synonyms": [],
-    "parent_term_key": null,
+    "parent_term_key": "yakju",
     "applicable_sections": [
       "style"
     ],
@@ -49356,7 +49356,7 @@
     "synonyms": [
       "마데라 와인"
     ],
-    "parent_term_key": null,
+    "parent_term_key": "fortified_wine",
     "applicable_sections": [
       "style"
     ],
@@ -49404,7 +49404,7 @@
       "Porto wine",
       "포르투 와인"
     ],
-    "parent_term_key": null,
+    "parent_term_key": "fortified_wine",
     "applicable_sections": [
       "style"
     ],
@@ -49495,7 +49495,7 @@
       "Jerez wine",
       "쉐리 와인"
     ],
-    "parent_term_key": null,
+    "parent_term_key": "fortified_wine",
     "applicable_sections": [
       "style"
     ],
@@ -49646,7 +49646,7 @@
     "synonyms": [
       "테네시 위스키 계열"
     ],
-    "parent_term_key": null,
+    "parent_term_key": "bourbon",
     "applicable_sections": [
       "style"
     ],
@@ -49667,7 +49667,7 @@
     "label_ko": "베르무트",
     "label_en": "Vermouth",
     "synonyms": [],
-    "parent_term_key": null,
+    "parent_term_key": "flavored_wine",
     "applicable_sections": [
       "style"
     ],

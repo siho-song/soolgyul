@@ -72,11 +72,20 @@ export function styleKindLabel(style: Term): string | null {
   return kindByKey(style.kind_key)?.names.ko.replace(/ 와인$/, "") ?? null;
 }
 
-/** What a term is, as a balloon says it beside the name: 품종, 산지 스타일 · 레드. Null for a term that opens no help. */
+/** The kind a kind sits inside, in few words (포트 와인 → 주정강화), or null for a kind directly under its drink. */
+function kindAboveLabel(kind: Term): string | null {
+  return kindByKey(kind.parent)?.names.ko.replace(/ 와인$/, "") ?? null;
+}
+
+/** What a term is, as a balloon says it beside the name: 품종, 산지 스타일 · 레드, 종류 · 주정강화. Null for a term that opens no help. */
 export function kindWordOf(term: Term): string | null {
   if (term.type === "axis") return KIND_OF_AXIS[term.key] ?? null;
   const word = KIND_OF_TYPE[term.type] ?? null;
-  const of = term.type === "regional_style" ? styleKindLabel(term) : null;
+  const of = term.type === "regional_style"
+    ? styleKindLabel(term)
+    : term.type === "kind"
+    ? kindAboveLabel(term)
+    : null;
   return word && of ? `${word} · ${of}` : word;
 }
 

@@ -119,7 +119,7 @@
    "aroma_strength": "low", "aromas": {"material": ["cereal"]}, "styles": []
   },
   {
-   "key": "gwahaju", "ko": "과하주", "en": "Gwahaju",
+   "key": "gwahaju", "ko": "과하주", "en": "Gwahaju", "parent": "yakju",
    "on_labels": ["과하주", "過夏酒", "Gwaha-ju", "Gwahaju", "강하주", "신선주", "약소주"],
    "taste": {"sweetness": "high", "acidity": "mid", "body": "high", "finish_length": "high", "finish_character": "high"},
    "aroma_strength": "mid",
