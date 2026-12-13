@@ -19,6 +19,7 @@ import {
   CAUSES,
   type DrinkFile,
   DRINKS,
+  type GrainRecipeNode,
   type GrapeNode,
   type KindNode,
   type LabelWordNode,
@@ -780,6 +781,7 @@ export type {
   Aromas,
   AromasHow,
   CardMaySay,
+  GrainRecipeNode,
   GrapeNode,
   KindNode,
   LabelWordNode,
@@ -886,6 +888,27 @@ export function ageRow(
     a.kinds.includes(kind) &&
     (a.years[0] === null || years >= a.years[0]) &&
     (a.years[1] === null || years <= a.years[1])
+  ) ?? null;
+}
+
+/** A name as a row's words are looked for in it: in lower case, without spaces. */
+const folded = (text: string) => text.toLowerCase().replace(/\s+/g, "");
+
+/**
+ * The grain recipe of a bottle's brand line: the first row of the drink's
+ * file that names the bottle's maker and kind and fits its name.
+ */
+export function grainRecipeRow(
+  drink: string,
+  bottle: { name: string; kind: string | null; maker: string | null },
+): GrainRecipeNode | null {
+  const { kind, maker } = bottle;
+  if (!kind || !maker) return null;
+  const name = folded(bottle.name);
+  const named = (word: string) => name.includes(folded(word));
+  return (fileOf(drink)?.grain_recipes ?? []).find((row) =>
+    row.makers.includes(maker) && row.kinds.includes(kind) &&
+    (!row.find || row.find.some(named)) && !(row.not ?? []).some(named)
   ) ?? null;
 }
 

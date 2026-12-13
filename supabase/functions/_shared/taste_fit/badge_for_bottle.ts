@@ -77,6 +77,7 @@ import { familiesOfBottle } from "../record_reading/facts/kind_place.ts";
 
 export type { TasteFitBadge } from "../contract/api.g.ts";
 import type { TasteFitBadge } from "../contract/api.g.ts";
+import type { LikenessGround } from "./likeness/verdict.ts";
 
 /**
  * One thing the verdict rests on: a dimension at the bottle's third of its
@@ -123,6 +124,12 @@ export type Verdict = {
      */
     other?: readonly Reason[];
   };
+  /**
+   * The verdict was read by likeness (likeness/verdict.ts): which rule gave
+   * the face, and the recorded bottle it names. Its copy is written from
+   * the reasons, like every verdict's.
+   */
+  likeness?: LikenessGround;
 };
 
 export type GuessSide = "near" | "plain" | "different" | "burden";

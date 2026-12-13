@@ -4,6 +4,9 @@
  * puts it and whether it shows it.
  */
 import { composeCopy } from "./copy.ts";
+import { memberTastes } from "./likeness/member_taste.ts";
+import { likenessVerdict } from "./likeness/verdict.ts";
+import { kindGroup } from "../record_reading/facts/kind_place.ts";
 import { productFacts } from "./facts.ts";
 import { badgeForBottle, type Verdict } from "./badge_for_bottle.ts";
 import { preferencesFromRecords } from "./preferences_from_records.ts";
@@ -157,6 +160,20 @@ async function loadMember(repository: TasteFitRepository, userId: string) {
   return { reader, records };
 }
 
+/**
+ * A member's tastes are read once from their records, however many lists a
+ * request judges: a liked bottle's 딱 맞음 line is kept with its sheet.
+ */
+const TASTES = new WeakMap<
+  readonly RecordForFit[],
+  ReturnType<typeof memberTastes>
+>();
+function tastesOf(records: readonly RecordForFit[]) {
+  let tastes = TASTES.get(records);
+  if (!tastes) TASTES.set(records, tastes = memberTastes(records));
+  return tastes;
+}
+
 function judged(
   reader: TasteFitReader,
   records: RecordForFit[],
@@ -165,6 +182,16 @@ function judged(
 ): TasteFitAnswer {
   const readerName = reader.display_name;
   const preferences = preferencesFromRecords(records);
+  // The groups judged by likeness (likeness/groups.ts), where the member has
+  // a record of the group; every other bottle is judged the older way.
+  const tastes = tastesOf(records);
+  const tasteOf = (row: TasteFitProductRow) => {
+    const group = kindGroup(
+      row.bottle.style_key ?? row.bottle.region_entry,
+      row.bottle.category,
+    );
+    return group ? tastes.get(group.key) : undefined;
+  };
   const byId = new Map(rows.map((row) => [row.id, row]));
   const hasCards = records.length > 0;
   const verdicts = productIds.map((id): TasteFitVerdict => {
@@ -189,7 +216,10 @@ function judged(
         facts: [],
       };
     }
-    const verdict = badgeForBottle(row.bottle, preferences);
+    const taste = tasteOf(row);
+    const verdict = taste
+      ? likenessVerdict(row.bottle, taste)
+      : badgeForBottle(row.bottle, preferences);
     return {
       drink_id: id,
       badge: verdict.badge,
