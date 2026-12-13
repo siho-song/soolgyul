@@ -110,6 +110,33 @@ def test_duplicate_style_key_is_rejected(
         _validate(mutated, base_taxonomy, schema)
 
 
+@pytest.mark.parametrize(
+    ("kind", "parent", "message"),
+    [
+        ("port_wine", "no_such_kind", "unknown parent_style_key"),
+        ("port_wine", "bourbon", "another drink's kind"),
+        ("fortified_wine", "port_wine", "itself under another kind"),
+    ],
+)
+def test_a_kind_sits_inside_one_known_kind_of_its_own_drink(
+    registry: dict[str, object],
+    base_taxonomy: dict[str, object],
+    schema: dict[str, object],
+    kind: str,
+    parent: str,
+    message: str,
+) -> None:
+    mutated = copy.deepcopy(registry)
+    next(
+        style
+        for style in mutated["primary_styles"]  # type: ignore[index]
+        if style["style_key"] == kind
+    )["parent_style_key"] = parent
+
+    with pytest.raises(TaxonomyValidationError, match=message):
+        _validate(mutated, base_taxonomy, schema)
+
+
 def test_v1_style_drift_is_rejected(
     registry: dict[str, object],
     base_taxonomy: dict[str, object],

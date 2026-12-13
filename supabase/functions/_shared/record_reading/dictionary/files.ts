@@ -103,6 +103,8 @@ export type KindNode = {
   key: string;
   ko: string;
   en?: string;
+  /** The kind of the same drink the rules place it inside: port in fortified wine, Tennessee whiskey in bourbon. */
+  parent?: string;
   label?: string;
   /** Other names it goes by. */
   find?: string[];
