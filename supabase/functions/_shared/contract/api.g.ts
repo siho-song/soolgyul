@@ -710,6 +710,7 @@ export type GatheringResult = {
   chemistry: GatheringChemistry | null;
   culprit: GatheringCulprit | null;
   crown: string | null;
+  locked_ranks?: number;
 };
 
 export type GatheringView = {

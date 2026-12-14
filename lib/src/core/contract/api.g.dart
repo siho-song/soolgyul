@@ -3400,6 +3400,7 @@ class GatheringResult {
     required this.chemistry,
     required this.culprit,
     required this.crown,
+    this.lockedRanks,
   });
 
   factory GatheringResult.fromJson(
@@ -3428,6 +3429,7 @@ class GatheringResult {
         ? null
         : GatheringCulprit.fromJson(json['culprit'] as Map<String, Object?>)),
     crown: json['crown'] as String?,
+    lockedRanks: json['locked_ranks'] as int?,
   );
 
   final List<GatheringRank> ranks;
@@ -3445,6 +3447,9 @@ class GatheringResult {
   /// The person who counted more in this answer.
   final String? crown;
 
+  /// How many more ranks the app shows; a web guest sees the first ones only.
+  final int? lockedRanks;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'ranks': ranks.map((item) => item.toJson()).toList(),
     'ours': ours.map((item) => item.toJson()).toList(),
@@ -3453,6 +3458,7 @@ class GatheringResult {
     'chemistry': chemistry?.toJson(),
     'culprit': culprit?.toJson(),
     'crown': crown,
+    if (lockedRanks != null) 'locked_ranks': lockedRanks,
   };
 }
 

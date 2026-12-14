@@ -2732,6 +2732,7 @@ components:
         chemistry: { anyOf: [{ $ref: '#/components/schemas/GatheringChemistry' }, { type: 'null' }] }
         culprit: { anyOf: [{ $ref: '#/components/schemas/GatheringCulprit' }, { type: 'null' }] }
         crown: { type: [string, 'null'], format: uuid, description: The person who counted more in this answer. }
+        locked_ranks: { type: integer, description: How many more ranks the app shows; a web guest sees the first ones only. }
     GatheringView:
       type: object
       description: A gathering as its screen shows it to the caller.

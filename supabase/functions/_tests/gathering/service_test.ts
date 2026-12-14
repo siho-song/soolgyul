@@ -302,6 +302,40 @@ Deno.test("gathering: a guest is known by their seat's key, and by nothing else"
   equal(block.status, 401);
 });
 
+Deno.test("gathering: a web guest sees the first ranks and no crown; the rest are counted for the app", async () => {
+  const key = "k".repeat(64);
+  const hash = [
+    ...new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+    ),
+  ].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const guest = seat(2, { name: "지수", keyHash: hash, liked: [id(4)] });
+  const { store } = storeOf([
+    seat(1, { userId: HOST, name: "시호", liked: [id(1)] }),
+    guest,
+  ]);
+  const asked = { id: GATHERING, crown: guest.id };
+  const member = await call(store, HOST, "/view", asked);
+  const web = await call(store, null, "/view", {
+    ...asked,
+    seat: `${guest.id}.${key}`,
+  });
+  const all = member.body.result.ranks.length;
+  assert(all > 2, "the member sees every rank");
+  equal([member.body.result.locked_ranks, member.body.result.crown], [
+    0,
+    guest.id,
+  ]);
+  equal(
+    [
+      web.body.result.ranks.length,
+      web.body.result.locked_ranks,
+      web.body.result.crown,
+    ],
+    [2, all - 2, null],
+  );
+});
+
 Deno.test("gathering: after its guests' seats are deleted a closed gathering still opens, and a guest's old key finds nothing", async () => {
   // A week after closing the nightly job deleted the two guests' seats.
   const { store } = storeOf(

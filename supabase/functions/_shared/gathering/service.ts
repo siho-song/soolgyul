@@ -26,6 +26,7 @@ import {
   MAX_LIKED,
   MAX_MINDED,
   MAX_PEOPLE,
+  RANKS_FOR_GUESTS,
   STYLE_CHIPS,
 } from "./numbers.ts";
 import { facesOf, seatTastes } from "./people.ts";
@@ -384,7 +385,9 @@ export async function gatheringView(
       }]
       : [];
   });
-  const crown = people.some((person) => person.id === body.crown)
+  // The crown and the later ranks are the app's: a web guest gets neither.
+  const guest = !("userId" in caller);
+  const crown = !guest && people.some((person) => person.id === body.crown)
     ? body.crown as string
     : null;
   const picked = new Set(gathering.seats.flatMap((seat) => seat.liked));
@@ -405,11 +408,14 @@ export async function gatheringView(
     );
     const priceOf = new Map(judged.map((c) => [c.id, c.price_won]));
     const shown = (id: string) => drinkOf.get(id) as Drink;
+    const ranks = worked.ranks.flatMap((id) => {
+      const drink = ranked.get(id);
+      return drink ? [{ drink, price_won: priceOf.get(id) ?? null }] : [];
+    });
+    const shownRanks = guest ? ranks.slice(0, RANKS_FOR_GUESTS) : ranks;
     result = {
-      ranks: worked.ranks.flatMap((id) => {
-        const drink = ranked.get(id);
-        return drink ? [{ drink, price_won: priceOf.get(id) ?? null }] : [];
-      }),
+      ranks: shownRanks,
+      locked_ranks: ranks.length - shownRanks.length,
       ours: lineupShown.filter((drink) => picked.has(drink.id)),
       mine: worked.mine && {
         drink: shown(worked.mine.id),
