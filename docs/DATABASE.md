@@ -26,6 +26,12 @@
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
 | `home_lineups` | 홈의 인기 라인업 카드(주종별로 사람들이 자주 사고 주문하는 술 목록 하나) | `lineup_key` PK, 주종, 카드에 쓰는 한 줄 `note`, 순서, 노출 여부 `is_shown`. service-only이고 카드는 로그인한 회원이 `soolgyul_get_home_lineups`로 받는다(공개 상품이 있는 노출 목록만, 병 수와 앞쪽 사진 세 장) |
 | `home_lineup_drinks` | 라인업에 든 상품과 그 순서 | `(lineup_key, alcohol_item_id)` PK, 목록·상품 삭제 cascade. service-only이고 `taste-fit` 함수가 `soolgyul_get_home_lineup_for`로 읽어 회원별 판정을 붙인다 |
+| `drink_gatherings` | 같이 마실 술 모임: 만든 회원, 이름, 날짜, 주종, 순위를 거르는 예산대와 종류, 초대 코드(여섯 자리, 마감 뒤 비움)와 링크에 싣는 긴 값, 합류 마감 시각 | service-only. 만들기와 합류는 `gathering` 함수가 `soolgyul_create_gathering_for`·`soolgyul_join_gathering`으로 한다. 결과는 저장하지 않는다. 만든 회원 삭제 cascade |
+| `drink_gathering_members` | 모임의 자리: 회원(`user_id`) 또는 웹 손님(닉네임과 자리 열쇠의 해시), 이 모임을 위해 고른 술(맛있게 마신 술, 별로였던 술)과 입맛 방향 | 모임당 여섯 자리까지(합류 함수가 센다), 회원은 모임당 한 자리. 손님 자리는 마감 일주일 뒤 밤 작업이 지운다. service-only |
+| `drink_gathering_stand_ins` | 인기 라인업에 아는 술이 없는 사람이 고르는 입맛 방향과 그 방향을 대신하는 술(주종별, 손으로 채운다) | `(category_key, direction_key)` PK, service-only |
+| `drink_gathering_code_tries` | 회원이 틀리게 넣은 초대 코드의 시각 | 합류 함수가 최근 횟수를 세어 더 받지 않는다. 하루 뒤 삭제, service-only |
+| `user_blocks` | 회원이 이름을 보지 않기로 한 상대: 다른 회원(어느 모임에서나) 또는 한 모임의 손님 자리 | 둘 중 하나만 채운다. service-only, 계정·자리 삭제 cascade |
+| `drink_gathering_reports` | 모임 참여자 신고: 어느 모임에서 누가 누구를, 그때 보인 이름 | 운영자가 읽는 기록. client 읽기 없음 |
 | `catalog_unlisted_terms` | 카탈로그가 다루지 않는 술을 가리키는 낱말과 그 종류 | 공백·부호 없는 소문자 낱말 PK. 종류 `mass_market`은 일부러 다루지 않는 대중 막걸리·청주·매실주, `not_listed`는 다루는 주종인데 아직 카탈로그에 없는 알려진 술이다. service-only |
 | `catalog_search_other_names` | 카탈로그 이름에 없는, 사람들이 부르는 이름과 그 뜻 | 별명("와턱"), 달리 읽은 이름("겟케이칸"), 시장 표기("빌라엠"). 검색은 질의 전체나 낱말이 이 이름이면 뜻으로 바꿔 찾는다. service-only |
 | `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다(`label-find` 함수가 service role로 `soolgyul_find_label_word_drinks`를 부른다) |

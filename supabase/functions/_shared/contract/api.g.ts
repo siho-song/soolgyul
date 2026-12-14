@@ -604,6 +604,134 @@ export type LineupFitList = {
   guess_rows: FitListRow[];
 };
 
+export type GatheringKind = "whisky" | "wine" | "sake";
+
+export type GatheringMade = {
+  id: string;
+};
+
+export type GatheringDone = {
+  ok: boolean;
+};
+
+export type GatheringGuest = {
+  name: string;
+  adult: boolean;
+};
+
+export type GatheringGuestSeat = {
+  id: string;
+  name: string;
+};
+
+export type GatheringRank = {
+  drink: Drink;
+  price_won: number | null;
+};
+
+export type GatheringChemistry = {
+  percent: number;
+  step: string;
+};
+
+export type GatheringCulprit = {
+  person: string;
+  bottles: number;
+};
+
+export type GatheringInviteKeys = {
+  code: string | null;
+  token: string;
+};
+
+export type GatheringDirection = {
+  key: string;
+  label: string;
+  hint?: string;
+};
+
+export type GatheringPicks = {
+  liked: string[];
+  minded: string[];
+  direction: string | null;
+};
+
+export type GatheringInvite = {
+  name: string;
+  host_name: string | null;
+  meet_on: string | null;
+  kind: GatheringKind;
+  open: boolean;
+  full: boolean;
+};
+
+export type JoinGatheringAnswer = {
+  status: string;
+  gathering_id?: string;
+  seat?: string;
+  seats?: GatheringGuestSeat[];
+};
+
+export type GatheringSummary = {
+  id: string;
+  name: string;
+  meet_on: string | null;
+  kind: GatheringKind;
+  people: number;
+  open: boolean;
+  is_host: boolean;
+};
+
+export type GatheringPerson = {
+  id: string;
+  name: string | null;
+  is_me: boolean;
+  is_host: boolean;
+  is_guest: boolean;
+  has_taste: boolean;
+  hidden: boolean;
+};
+
+export type GatheringChips = {
+  chosen: string | null;
+  chips: string[];
+};
+
+export type GatheringBottle = {
+  drink: Drink;
+  more: number;
+  others?: Drink[];
+  by?: string[];
+};
+
+export type GatheringResult = {
+  ranks: GatheringRank[];
+  ours: Drink[];
+  mine: GatheringBottle | null;
+  adventure: GatheringBottle | null;
+  chemistry: GatheringChemistry | null;
+  culprit: GatheringCulprit | null;
+  crown: string | null;
+};
+
+export type GatheringView = {
+  id: string;
+  name: string;
+  meet_on: string | null;
+  kind: GatheringKind;
+  open: boolean;
+  is_host: boolean;
+  my_seat_id: string;
+  invite: GatheringInviteKeys;
+  budget: GatheringChips;
+  style: GatheringChips;
+  people: GatheringPerson[];
+  lineup: Drink[];
+  directions: GatheringDirection[];
+  my_picks: GatheringPicks;
+  result: GatheringResult | null;
+};
+
 export type DiscoveryEvent =
   | "search_pick"
   | "search_empty"
@@ -1040,6 +1168,76 @@ export type AddDrinkToFitListRequest = {
   name?: string;
 };
 export type AddDrinkToFitListResponse = FitList;
+
+export type CreateGatheringRequest = {
+  name: string;
+  meet_on?: string | null;
+  kind: GatheringKind;
+  budget?: string | null;
+  style?: string | null;
+};
+export type CreateGatheringResponse = GatheringMade;
+
+export type GetGatheringInviteRequest = Record<string, never>;
+export type GetGatheringInviteQuery = {
+  token: string;
+};
+export type GetGatheringInviteResponse = GatheringInvite;
+
+export type JoinGatheringRequest = {
+  token?: string;
+  code?: string;
+  guest?: GatheringGuest;
+  take_seat?: string;
+  as_new?: boolean;
+};
+export type JoinGatheringResponse = JoinGatheringAnswer;
+
+export type GetGatheringRequest = {
+  id: string;
+  seat?: string;
+  budget?: string | null;
+  style?: string | null;
+  crown?: string;
+};
+export type GetGatheringResponse = GatheringView;
+
+export type SetGatheringPicksRequest = {
+  id: string;
+  seat?: string;
+  liked?: string[];
+  minded?: string[];
+  direction?: string | null;
+};
+export type SetGatheringPicksResponse = GatheringDone;
+
+export type GetMyGatheringsRequest = Record<string, never>;
+export type GetMyGatheringsResponse = GatheringSummary[];
+
+export type RemoveFromGatheringRequest = {
+  id: string;
+  member_id: string;
+};
+export type RemoveFromGatheringResponse = GatheringDone;
+
+export type LeaveGatheringRequest = {
+  id: string;
+  seat?: string;
+};
+export type LeaveGatheringResponse = GatheringDone;
+
+export type ReportInGatheringRequest = {
+  id: string;
+  seat?: string;
+  member_id: string;
+};
+export type ReportInGatheringResponse = GatheringDone;
+
+export type BlockInGatheringRequest = {
+  id: string;
+  member_id: string;
+};
+export type BlockInGatheringResponse = GatheringDone;
 
 export type GetAppGateRequest = {
   p_platform: AppPlatform;
