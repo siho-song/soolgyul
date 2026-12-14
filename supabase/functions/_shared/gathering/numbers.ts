@@ -38,6 +38,8 @@ export const CROWN_WEIGHT = 3;
 /** How many bottles alike (a wine's grapes, a whisky's distillery, a sake's brewery) the ranks hold. */
 export const ALIKE_IN_RANKS = 2;
 export const RANKS = 5;
+/** How many of the ranks a web guest sees; the rest are the app's to show. */
+export const RANKS_FOR_GUESTS = 2;
 
 /** How many candidates one answer judges: what the lists judge at once today. */
 export const CANDIDATES_JUDGED = 400;

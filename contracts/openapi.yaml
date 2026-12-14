@@ -2657,6 +2657,7 @@ components:
         kind: { $ref: '#/components/schemas/GatheringKind' }
         open: { type: boolean, description: Whether it still takes people. }
         full: { type: boolean, description: Whether every seat is taken. }
+        people: { type: array, items: { type: string }, description: The names of the people whose taste is already in, in the order they joined. }
     JoinGatheringAnswer:
       type: object
       description: >
@@ -2717,6 +2718,17 @@ components:
         more: { type: integer }
         others: { type: array, items: { $ref: '#/components/schemas/Drink' }, description: The more bottles, in the card's order. }
         by: { type: array, items: { type: string, format: uuid }, description: 'For 지뢰: the people (GatheringPerson.id) who minded it.' }
+    GatheringPeek:
+      type: object
+      description: >
+        A glimpse of the first rank kept back from a web guest: its photo, its
+        kind and its price rounded down, never its name.
+      required: [photo_url, style_label, price_floor_won]
+      additionalProperties: false
+      properties:
+        photo_url: { type: [string, 'null'] }
+        style_label: { type: [string, 'null'] }
+        price_floor_won: { type: [integer, 'null'], description: The price rounded down to ten thousand won. }
     GatheringResult:
       type: object
       description: >
@@ -2734,6 +2746,8 @@ components:
         chemistry: { anyOf: [{ $ref: '#/components/schemas/GatheringChemistry' }, { type: 'null' }] }
         culprit: { anyOf: [{ $ref: '#/components/schemas/GatheringCulprit' }, { type: 'null' }] }
         crown: { type: [string, 'null'], format: uuid, description: The person who counted more in this answer. }
+        locked_ranks: { type: integer, description: How many more ranks the app shows; a web guest sees the first ones only. }
+        locked_peek: { $ref: '#/components/schemas/GatheringPeek' }
     GatheringView:
       type: object
       description: A gathering as its screen shows it to the caller.

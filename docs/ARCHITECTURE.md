@@ -33,6 +33,8 @@ admin.soolgyul.com  -> lib/admin_main.dart  별도 관리자 Flutter Web
 
 `tools/deploy_web.sh site|app|admin`이 세 표면을 Vercel에 배포한다. 관리자 웹 주소를 아는 것만으로 권한을 얻을 수 없다. backend가 소유한 role과 그 role을 검사하는 RPC가 정보글 작성·수정·media 업로드·발행·철회를 허용한다. 관리자 웹은 테이블과 Storage에 직접 닿지 않고 계약의 관리자 operation만 부른다.
 
+소개 사이트의 `site/invite/`는 같이 마실 술의 웹 참여 페이지다. 초대 링크(`soolgyul.com/invite/#g=표`, 웹 카드 가져오기 링크와 같은 꼴)로 열리고, 계정 없이 닉네임과 만 19세 확인으로 들어와 술을 고르고 결과를 본다. 정적 페이지 하나와 스크립트 하나이며 `gathering` 함수만 부른다. 손님 자리의 열쇠는 그 브라우저에만 두고, 무엇을 보여 줄지(손님에게 보이는 순위 수 포함)는 함수가 정한다. 결과 그림은 브라우저가 그린다.
+
 ### Flutter (`lib/`)
 
 - `main.dart`, `admin_main.dart`: 실행 진입점만 소유한다.
