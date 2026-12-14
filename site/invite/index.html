@@ -53,7 +53,21 @@
     .bottle[data-state=minded] { border-color: #6b6460; background: #ece8e4; }
     .bottle .mark { position: absolute; top: 6px; left: 6px; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 999px; color: #fff; background: var(--accent); }
     .bottle[data-state=minded] .mark { background: #6b6460; }
-    .directions button { background: var(--card); color: var(--ink); border: 1.5px solid var(--line); font-weight: 600; }
+    .directions button { background: var(--card); color: var(--ink); border: 1.5px solid var(--line); font-weight: 600; text-align: left; }
+    .directions button b { display: block; font-size: 16px; }
+    .directions button span { display: block; font-size: 13px; font-weight: 500; color: var(--sub); margin-top: 4px; }
+    button.unsure { margin: 4px 0 0; padding: 12px 16px; font-size: 14px; }
+    button.small { width: auto; margin: -8px 0 6px; padding: 6px 0; font-size: 13px; }
+    button.crown { margin: 0 0 4px; padding: 13px 16px; font-size: 15px; }
+    p.already { font-size: 14px; color: var(--accent); margin: 10px 0 0; font-weight: 600; }
+    .rank.peek img, .rank.peek .nophoto { filter: blur(7px); opacity: .8; }
+    .rank.peek { text-align: left; }
+    .hidden-name { color: var(--line) !important; letter-spacing: 2px; }
+    details { margin-top: 12px; }
+    summary { font-size: 14px; color: var(--accent); font-weight: 600; cursor: pointer; }
+    details .small-list { margin-top: 6px; }
+    .stick.bar { display: flex; gap: 8px; margin-top: 16px; }
+    .stick.bar button { margin: 0; padding: 14px 10px; font-size: 15px; }
     .directions button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
     .stick { position: sticky; bottom: 0; padding: 10px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(251, 248, 244, 0), #fbf8f4 28%); margin-top: 8px; }
 
@@ -71,7 +85,7 @@
     .rank .place { font-size: 13px; font-weight: 700; color: var(--accent); margin: 0 0 4px; }
     .rank .name { font-size: 17px; font-weight: 700; line-height: 1.35; margin: 0 0 4px; word-break: keep-all; color: var(--ink); }
     .rank .meta { font-size: 13px; color: var(--faint); margin: 0; }
-    .card.locked { text-align: center; border-style: dashed; }
+    .card.locked { text-align: center; border-style: dashed; overflow: hidden; }
     .card button { margin-top: 12px; }
     .percent { font-size: 34px; font-weight: 800; color: var(--accent); margin: 0; }
     .small-list { margin: 0; padding: 0; list-style: none; }
