@@ -1,6 +1,7 @@
 // 같이 마실 술의 웹 참여 페이지: 초대장 → 닉네임과 성인 확인 → 술 고르기 →
 // 결과. 무엇을 보여 줄지는 gathering 함수가 정하고 여기서는 그리기만 한다.
-// 초대의 표는 주소의 # 뒤에 있어 서버 기록에 남지 않는다. 손님의 자리 열쇠는
+// 초대의 표는 /claim처럼 주소의 # 뒤에 질의 문자열로 있어(#g=표) 서버 기록에 남지
+// 않고, 안드로이드에서는 그 문자열이 그대로 Play 설치 리퍼러로 넘어간다. 손님의 자리 열쇠는
 // 이 브라우저에만 둔다. Supabase 주소와 공개 키는 /site-config.js에서 온다.
 (function () {
   'use strict';
@@ -8,11 +9,16 @@
   // 화면에 보이는 문장은 모두 여기에 있다.
   var TEXT = {
     invitedBy: function (host) { return host ? host + '님이 초대했어요' : '초대장이 왔어요'; },
-    inviteLead: '입맛을 합쳐서 같이 마실 술을 정해요.',
-    alreadyIn: function (names) { return names.join(' · ') + '님이 이미 들어와 있어요'; },
-    when: '언제', what: '무엇을', noDate: '날짜 미정',
+    inviteLead: '취향만 고르면 우리 술궁합이랑 딱 맞는 술을 찾아드려요.',
+    alreadyIn: function (names) { return names.join(' · ') + '님이 먼저 입맛을 넣었어요'; },
+    // 링크를 복사하거나 공유할 때 링크 앞에 붙는 글.
+    shareText: function (host, date) {
+      return date ? date + '에 뭐 마실지 입맛 맞춰봐요. 15초면 우리 1등 술이 나와요.'
+        : (host ? host + '님이 ' : '') + '술궁합을 맞춰보자고 했어요. 15초면 같이 마실 1등 술이 나와요.';
+    },
+    when: '언제', what: '무엇을',
     kinds: { whisky: '위스키', wine: '와인', sake: '사케' },
-    joinWeb: '앱 없이 바로 참여', openApp: '앱에서 열기', getApp: '술결 앱 받기',
+    joinWeb: '앱 없이 15초 만에 참여', openApp: '앱에서 열기', getApp: '술결 앱 받기',
     closedTitle: '마감된 모임이에요', closedBody: '이 초대로는 더 들어올 수 없어요.',
     fullTitle: '자리가 다 찼어요', fullBody: '이 모임은 6명까지 함께할 수 있어요.',
     goneTitle: '초대를 찾지 못했어요', goneBody: '링크가 잘렸거나 없어진 모임이에요. 초대한 분께 링크를 다시 받아 주세요.',
@@ -35,40 +41,50 @@
       over_50k: '5만 원 이상', '100k_200k': '10~20만 원', over_100k: '10만 원 이상', over_200k: '20만 원 이상'
     },
     styles: { red_wine: '레드', white_wine: '화이트', sparkling_wine: '스파클링' },
-    ranksTitle: '입맛을 합쳐 새로 찾은 술', place: function (n) { return n + '등'; },
+    ranksTitle: '입맛을 합쳐 새로 찾은 술', ranksSub: '방금 고른 술 빼고, 모두가 만족할 후보예요', place: function (n) { return n + '등'; },
     noRanks: '이 조건에 맞는 술을 찾지 못했어요. 다른 칩을 눌러 보세요.',
     won: function (n) { return n.toLocaleString('ko-KR') + '원'; },
-    locked: function (n) { return '나머지 ' + n + '병은 앱에서 볼 수 있어요'; },
-    peek: function (place, band, style) { return [place + '등', [band, style].filter(Boolean).join(' ')].filter(Boolean).join(' · '); },
+    locked: function (from, to) { return (from === to ? from + '등' : from + '~' + to + '등') + ' 후보가 더 있어요'; },
+    lockedCta: function (n) { return '앱에서 나머지 ' + n + '병 보기'; },
+    peek: function (place, band, style) { return '힌트: ' + [place + '등', [band, style].filter(Boolean).join(' ')].filter(Boolean).join(' · '); },
     band: function (won) { return Math.floor(won / 10000) + '만 원대'; },
-    crown: '내가 사면 1등이 바뀔까?', crownBody: '술 사는 사람의 입맛을 세 배로 쳐서 순위를 다시 뽑아요. 앱에서 해 볼 수 있어요.',
-    chemistry: '우리의 술궁합', oursTitle: '우리가 고른 술',
+    crown: '내가 사면 1등이 바뀔까?', crownTitle: '오늘은 내가 산다면?',
+    crownBody: '술 사는 사람 취향을 3배로 쳐서 1등을 다시 뽑을 수 있어요.', crownCta: '앱에서 내 입맛 1등 만들기',
+    chemistry: '우리의 술궁합', oursTitle: '우리가 고른 술', oursSub: '이 취향을 바탕으로 위 순위를 찾았어요',
+    // 구간 문장. 경계(80%, 50%)는 주종 공통이고, 사케의 맨 아래 구간은 드물게만 나온다.
     chemistrySteps: {
-      close: '누가 골라도 다들 잘 마실 사이예요.',
-      middling: '겹치는 술도 있고 갈리는 술도 있어요.',
-      apart: '입맛이 꽤 달라요. 고르기 어려운 조합이에요.'
+      whisky: { close: '뭘 골라도 다 같이 맛있게 마실 사이예요', middling: '조금씩 다르지만 딱 맞는 접점이 있어요', apart: '취향이 꽤 갈려요. 아무거나 사면 실패할 확률이 높아요' },
+      wine: { close: '뭘 골라도 다 같이 맛있게 마실 사이예요', middling: '조금씩 다르지만 딱 맞는 접점이 있어요', apart: '취향이 꽤 갈려요. 아무거나 사면 실패할 확률이 높아요' },
+      sake: { close: '입맛이 잘 맞아요. 웬만한 사케는 다 무난해요', middling: '취향이 살짝 달라요. 아래 추천 술로 고르면 안전해요', apart: '취향이 꽤 갈려요. 피할 술부터 꼭 확인하세요' }
     },
-    culprit: function (name, n) { return '입맛이 가장 까다로운 사람은 ' + name + '님이에요. 인기 술 ' + n + '병이 별로래요.'; },
+    culprit: function (name, n) { return name + '님 취향까지 맞추려니 후보 ' + n + '병이 빠졌어요'; },
     mineTitle: '오늘은 피할 술', mineBy: function (names) { return names + '님이 별로였대요'; },
-    adventureTitle: '오늘의 모험', adventureBody: '모두에게 낯선 술이에요.',
-    more: function (n) { return '외 ' + n + '병'; }, showMore: function (n) { return '나머지 ' + n + '병 보기'; },
+    adventureTitle: '오늘은 모험', adventureBody: '아직 아무도 안 마셔본 결이에요. 새로 도전할 때만 골라보세요.',
+    more: function (n) { return '외 ' + n + '병'; }, showMore: function (n) { return '외 ' + n + '병 더 보기 ▾'; }, showLess: '접기 ▴',
     picture: '결과 그림 저장·공유', pictureHint: '그림을 길게 눌러 저장할 수 있어요.', share: '공유하기', close: '닫기',
     copyLink: '초대 링크 복사', copied: '복사했어요',
     repick: '내 술 다시 고르기', newGathering: '다른 친구와 새 모임 만들기',
     newGatheringBody: '새 모임은 술결 앱에서 만들 수 있어요.',
-    pictureTop: '우리의 1등', pictureFoot: '술결 · 같이 마실 술 정하기',
-    pictureMine: function (name, by) { return '피할 술: ' + name + (by ? ' (' + by + ')' : ''); },
-    pictureAdventure: function (name) { return '오늘의 모험: ' + name; }
+    pictureTop: '입맛 합쳐 찾은 1등', pictureFoot: '우리 술궁합 맞추기',
+    pictureMine: function (name, by, more) {
+      var note = [by ? by + '님 제외' : '', more ? '외 ' + more + '병' : ''].filter(Boolean).join(' · ');
+      return '피할 술 · ' + name + (note ? ' (' + note + ')' : '');
+    },
+    pictureAdventure: function (name, more) { return '오늘의 모험 · ' + name + (more ? ' (외 ' + more + '병)' : ''); }
   };
 
   var APP_STORE_URL = 'https://apps.apple.com/kr/app/id6834264062';
   var PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.fitkle.soolgyul';
   var MAX_LIKED = 3, MAX_MINDED = 2;
+  function chemistryLine(kind, step) {
+    var lines = TEXT.chemistrySteps[kind] || {};
+    return lines[step] || lines.middling || '';
+  }
 
   var app = document.getElementById('app');
   var config = window.SOOLGYUL_SUPABASE;
-  var token = decodeURIComponent(location.hash.replace(/^#/, '')) ||
-    new URLSearchParams(location.search).get('t') || '';
+  var fragment = location.hash.replace(/^#/, '');
+  var token = new URLSearchParams(fragment).get('g') || '';
   var kept = 'soolgyul.gathering.' + token;
   var state = { invite: null, seat: null, view: null, budget: undefined, style: undefined };
 
@@ -108,12 +124,12 @@
     var ua = navigator.userAgent;
     if (/Android/i.test(ua)) {
       // The invitation rides into a fresh install as the Play install referrer.
-      return PLAY_STORE_URL + '&referrer=' + encodeURIComponent('invite-' + token);
+      return PLAY_STORE_URL + '&referrer=' + encodeURIComponent(fragment);
     }
     return /iPhone|iPad|iPod/i.test(ua) ? APP_STORE_URL : 'https://soolgyul.com/';
   }
   function day(text) {
-    if (!text) return TEXT.noDate;
+    if (!text) return '';
     return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short' })
       .format(new Date(text + 'T12:00:00+09:00'));
   }
@@ -182,13 +198,12 @@
   function showInvite() {
     var invite = state.invite;
     var facts = h('ul', { class: 'invite-facts' }, [
-      h('li', {}, [h('b', { text: TEXT.when }), document.createTextNode(day(invite.meet_on))]),
+      invite.meet_on ? h('li', {}, [h('b', { text: TEXT.when }), document.createTextNode(day(invite.meet_on))]) : null,
       h('li', {}, [h('b', { text: TEXT.what }), document.createTextNode(TEXT.kinds[invite.kind] || '')])
     ]);
-    var others = (invite.people || []).filter(function (name) { return name !== invite.host_name; });
     var card = h('div', { class: 'card' }, [
       h('h1', { text: invite.name }), facts,
-      others.length ? h('p', { class: 'already', text: TEXT.alreadyIn(invite.people) }) : null
+      (invite.people || []).length ? h('p', { class: 'already', text: TEXT.alreadyIn(invite.people) }) : null
     ]);
     var head = [wordmark(), h('p', { text: TEXT.invitedBy(invite.host_name) }), card];
     if (!invite.open) {
@@ -334,12 +349,17 @@
     draw();
   }
 
-  function installSheet(title, body) {
+  function shareLine(view) {
+    var host = view.people.filter(function (person) { return person.is_host; })[0];
+    return TEXT.shareText(host && host.name, day(view.meet_on));
+  }
+
+  function installSheet(title, body, cta) {
     var sheet = h('div', { class: 'sheet' });
     var close = function () { sheet.remove(); };
     sheet.appendChild(h('div', {}, [
       h('h1', { text: title }), h('p', { text: body }),
-      appButton(TEXT.getApp), h('button', { class: 'text', text: TEXT.close, onclick: close })
+      appButton(cta || TEXT.getApp), h('button', { class: 'text', text: TEXT.close, onclick: close })
     ]));
     sheet.addEventListener('click', function (event) { if (event.target === sheet) close(); });
     document.body.appendChild(sheet);
@@ -356,7 +376,7 @@
     var again = function () { loadView(showResult); };
     var nodes = [
       wordmark(), h('h1', { text: view.name }),
-      h('p', { class: 'faint', text: day(view.meet_on) + ' · ' + (TEXT.kinds[view.kind] || '') }), people,
+      h('p', { class: 'faint', text: [day(view.meet_on), TEXT.kinds[view.kind]].filter(Boolean).join(' · ') }), people,
       view.open ? h('button', { class: 'text small', text: TEXT.repick, onclick: showPicks }) : null
     ];
 
@@ -372,18 +392,32 @@
     function others(bottle) {
       if (!bottle.more) return null;
       if (!bottle.others || !bottle.others.length) return h('p', { class: 'meta', text: TEXT.more(bottle.more) });
-      return h('details', {}, [
-        h('summary', { text: TEXT.showMore(bottle.more) }),
+      var summary = h('summary', { text: TEXT.showMore(bottle.more) });
+      var details = h('details', {}, [
+        summary,
         h('ul', { class: 'small-list' }, bottle.others.map(function (drink) { return h('li', { text: drink.name }); }))
       ]);
+      details.addEventListener('toggle', function () {
+        summary.textContent = details.open ? TEXT.showLess : TEXT.showMore(bottle.more);
+      });
+      return details;
     }
 
     if (!result) {
       nodes.push(h('div', { class: 'card' }, [h('h2', { text: TEXT.waitingTitle, style: 'margin-top:0' }), h('p', { text: TEXT.waitingBody })]));
     } else {
+      if (result.chemistry) {
+        var culprit = result.culprit && nameOf[result.culprit.person];
+        nodes.push(h('div', { class: 'card' }, [
+          h('h2', { text: TEXT.chemistry, style: 'margin-top:0' }),
+          h('p', { class: 'percent', text: result.chemistry.percent + '%' }),
+          h('p', { text: chemistryLine(view.kind, result.chemistry.step), style: 'margin:6px 0 0' }),
+          culprit ? h('p', { class: 'faint', text: TEXT.culprit(culprit, result.culprit.bottles), style: 'margin:8px 0 0' }) : null
+        ]));
+      }
       nodes.push(
-        h('button', { class: 'second crown', text: '👑 ' + TEXT.crown, onclick: function () { installSheet(TEXT.crown, TEXT.crownBody); } }),
-        h('h2', { text: TEXT.ranksTitle }),
+        h('button', { class: 'second crown', text: '👑 ' + TEXT.crown, onclick: function () { installSheet(TEXT.crownTitle, TEXT.crownBody, TEXT.crownCta); } }),
+        h('h2', { text: TEXT.ranksTitle }), h('p', { class: 'faint sub', text: TEXT.ranksSub }),
         chipRow(view.style, TEXT.styles, state.style, function (key) { state.style = key; again(); }),
         chipRow(view.budget, TEXT.budgets, state.budget, function (key) { state.budget = key; again(); })
       );
@@ -408,16 +442,8 @@
               h('p', { class: 'name hidden-name', text: '●●●●● ●●●' })
             ])
           ]) : null,
-          h('p', { text: TEXT.locked(result.locked_ranks), style: 'margin:12px 0 0' }), appButton(TEXT.getApp, true)
-        ]));
-      }
-      if (result.chemistry) {
-        var culprit = result.culprit && nameOf[result.culprit.person];
-        nodes.push(h('div', { class: 'card' }, [
-          h('h2', { text: TEXT.chemistry, style: 'margin-top:0' }),
-          h('p', { class: 'percent', text: result.chemistry.percent + '%' }),
-          h('p', { text: TEXT.chemistrySteps[result.chemistry.step] || '', style: 'margin:6px 0 0' }),
-          culprit ? h('p', { class: 'faint', text: TEXT.culprit(culprit, result.culprit.bottles), style: 'margin:8px 0 0' }) : null
+          h('p', { text: TEXT.locked(place, place + result.locked_ranks - 1), style: 'margin:12px 0 0' }),
+          appButton(TEXT.lockedCta(result.locked_ranks), true)
         ]));
       }
       var apart = result.mine || result.adventure;
@@ -433,7 +459,7 @@
         ]));
       }
       if (result.ours.length) {
-        nodes.push(h('h2', { text: TEXT.oursTitle }), h('ul', { class: 'small-list' }, result.ours.map(function (drink) {
+        nodes.push(h('h2', { text: TEXT.oursTitle }), h('p', { class: 'faint sub', text: TEXT.oursSub }), h('ul', { class: 'small-list' }, result.ours.map(function (drink) {
           return h('li', { text: drink.name });
         })));
       }
@@ -441,7 +467,7 @@
     var copy = h('button', { class: 'second', text: TEXT.copyLink });
     copy.addEventListener('click', function () {
       var done = function () { copy.textContent = TEXT.copied; setTimeout(function () { copy.textContent = TEXT.copyLink; }, 1800); };
-      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, function () {});
+      if (navigator.clipboard) navigator.clipboard.writeText(shareLine(view) + '\n' + location.href).then(done, function () {});
     });
     var canDraw = result && result.ranks.length;
     nodes.push(
@@ -486,13 +512,23 @@
       };
       c.fillStyle = '#fbf8f4'; c.fillRect(0, 0, W, H);
       c.textAlign = 'center';
-      c.fillStyle = '#5c514c'; font(38, 500);
-      c.fillText(fitText(c, view.name, W - 160), W / 2, 110);
-      c.fillStyle = '#66161d'; font(52, 800);
-      c.fillText(TEXT.pictureTop, W / 2, 190);
+      c.fillStyle = '#5c514c'; font(36, 500);
+      c.fillText(fitText(c, view.name, W - 160), W / 2, 96);
+      var line = 130;
+      if (result.chemistry) {
+        round(90, line, W - 180, 200, 36);
+        c.fillStyle = '#f4e6e3'; c.fill();
+        c.fillStyle = '#66161d'; font(68, 800);
+        c.fillText(TEXT.chemistry + ' ' + result.chemistry.percent + '%', W / 2, line + 92);
+        c.fillStyle = '#5c514c'; font(34, 500);
+        c.fillText(fitText(c, chemistryLine(view.kind, result.chemistry.step), W - 240), W / 2, line + 152);
+        line += 200;
+      }
+      c.fillStyle = '#66161d'; font(40, 800);
+      c.fillText(TEXT.pictureTop, W / 2, line + 78);
       // The bottle on a white card with a soft edge, so the photo's own
       // background does not show as a box.
-      var top = 235, box = 470, side = 430;
+      var top = line + 100, box = 400, side = 380;
       round((W - side) / 2, top, side, box, 40);
       c.fillStyle = '#ffffff'; c.fill();
       c.strokeStyle = '#e6ded6'; c.lineWidth = 2; c.stroke();
@@ -501,37 +537,34 @@
         var w = images[0].width * scale, hh = images[0].height * scale;
         c.drawImage(images[0], (W - w) / 2, top + (box - hh) / 2, w, hh);
       }
-      c.fillStyle = '#2b2320'; font(56, 800);
-      c.fillText(fitText(c, first.drink.name, W - 140), W / 2, top + box + 90);
-
-      var line = top + box + 130;
-      if (result.chemistry) {
-        round(90, line, W - 180, 190, 32);
-        c.fillStyle = '#f4e6e3'; c.fill();
-        c.fillStyle = '#66161d'; font(60, 800);
-        c.fillText(TEXT.chemistry + ' ' + result.chemistry.percent + '%', W / 2, line + 82);
-        c.fillStyle = '#5c514c'; font(34, 500);
-        c.fillText(fitText(c, TEXT.chemistrySteps[result.chemistry.step] || '', W - 240), W / 2, line + 142);
-        line += 190;
-      }
+      c.fillStyle = '#2b2320'; font(50, 800);
+      c.fillText(fitText(c, first.drink.name, W - 140), W / 2, top + box + 72);
+      var meta = [first.drink.style_label || '', first.price_won ? TEXT.won(first.price_won) : ''].filter(Boolean).join(' · ');
+      c.fillStyle = '#8d827c'; font(30, 500);
+      c.fillText(meta, W / 2, top + box + 118);
+      line = top + box + 126;
       var apart = result.mine || result.adventure;
       if (apart) {
         var by = result.mine && (result.mine.by || []).map(function (id) { return nameOf[id]; }).filter(Boolean).join(', ');
-        var label = (result.mine ? TEXT.pictureMine(apart.drink.name, by) : TEXT.pictureAdventure(apart.drink.name)) +
-          (apart.more ? ' ' + TEXT.more(apart.more) : '');
-        c.fillStyle = '#2b2320'; font(38, 700);
-        c.fillText(fitText(c, label, W - 160), W / 2, line + 70);
-        line += 70;
+        var label = result.mine ? TEXT.pictureMine(apart.drink.name, by, apart.more) : TEXT.pictureAdventure(apart.drink.name, apart.more);
+        round(90, line + 22, W - 180, 76, 38);
+        c.fillStyle = '#efe9e2'; c.fill();
+        c.fillStyle = '#2b2320'; font(32, 700);
+        c.fillText(fitText(c, label, W - 240), W / 2, line + 72);
+        line += 100;
       }
       var names = view.people.filter(function (p) { return p.has_taste && p.name; }).map(function (p) { return p.name; }).join(' · ');
-      c.fillStyle = '#8d827c'; font(34, 500);
-      c.fillText(fitText(c, names, W - 160), W / 2, line + 62);
-      if (images[1]) {
-        var mw = 170, mh = mw * images[1].height / images[1].width;
-        c.drawImage(images[1], (W - mw) / 2, H - 132, mw, mh);
-      }
-      c.fillStyle = '#8d827c'; font(26, 500);
-      c.fillText(TEXT.pictureFoot, W / 2, H - 46);
+      c.fillStyle = '#8d827c'; font(32, 500);
+      c.fillText(fitText(c, names, W - 160), W / 2, line + 56);
+      // The foot: the wordmark and the line beside it, centred together.
+      c.fillStyle = '#8d827c'; font(28, 500);
+      var foot = ' · ' + TEXT.pictureFoot, footWidth = c.measureText(foot).width;
+      var mw = images[1] ? 150 : 0, mh = images[1] ? mw * images[1].height / images[1].width : 0;
+      var left = (W - mw - footWidth) / 2;
+      if (images[1]) c.drawImage(images[1], left, H - 70 - mh * 0.72, mw, mh);
+      c.textAlign = 'left';
+      c.fillText(foot, left + mw, H - 62);
+      c.textAlign = 'center';
       return new Promise(function (resolve, reject) {
         // A photo served without cross-origin leave taints the canvas.
         try { canvas.toBlob(function (blob) { blob ? resolve(blob) : reject(new Error('blob')); }, 'image/png'); }
@@ -551,7 +584,7 @@
         h('p', { class: 'faint', text: TEXT.pictureHint }),
         canShare ? h('button', {
           text: TEXT.share,
-          onclick: function () { navigator.share({ files: [file], url: location.href }).catch(function () {}); }
+          onclick: function () { navigator.share({ files: [file], text: shareLine(view), url: location.href }).catch(function () {}); }
         }) : null,
         h('button', { class: 'text', text: TEXT.close, onclick: close })
       ]));

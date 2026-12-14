@@ -64,7 +64,9 @@
     .rank.peek { text-align: left; }
     .hidden-name { color: var(--line) !important; letter-spacing: 2px; }
     details { margin-top: 12px; }
-    summary { font-size: 14px; color: var(--accent); font-weight: 600; cursor: pointer; }
+    summary { font-size: 14px; color: var(--accent); font-weight: 600; cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    p.sub { margin: -4px 0 10px; }
     details .small-list { margin-top: 6px; }
     .stick.bar { display: flex; gap: 8px; margin-top: 16px; }
     .stick.bar button { margin: 0; padding: 14px 10px; font-size: 15px; }
