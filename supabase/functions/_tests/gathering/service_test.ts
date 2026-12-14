@@ -145,7 +145,12 @@ function storeOf(seats: Seat[], closesAt = "2999-01-01T00:00:00Z") {
     report: (...args) => (note("report", ...args), Promise.resolve()),
     lineup: () => Promise.resolve(LINEUP),
     standIns: () =>
-      Promise.resolve([{ key: "sweet", label: "달달", drinkIds: [id(2)] }]),
+      Promise.resolve([{
+        key: "sweet",
+        label: "달달",
+        hint: "달콤한 맛",
+        drinkIds: [id(2)],
+      }]),
     candidates: (
       ...args
     ) => (note("candidates", ...args), Promise.resolve(CANDIDATES)),
@@ -225,7 +230,7 @@ Deno.test("gathering: no result until two people have a taste", async () => {
   const { body } = await call(store, HOST, "/view", { id: GATHERING });
   equal(body.result, null);
   equal(body.lineup.length, 4);
-  equal(body.directions, [{ key: "sweet", label: "달달" }]);
+  equal(body.directions, [{ key: "sweet", label: "달달", hint: "달콤한 맛" }]);
 });
 
 Deno.test("gathering: a taste direction counts in the ranks and is no ground for 지뢰 or 모험", async () => {

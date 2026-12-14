@@ -3109,21 +3109,26 @@ class GatheringInviteKeys {
 }
 
 class GatheringDirection {
-  const GatheringDirection({required this.key, required this.label});
+  const GatheringDirection({required this.key, required this.label, this.hint});
 
   factory GatheringDirection.fromJson(Map<String, Object?> json) =>
       GatheringDirection(
         key: json['key'] as String,
         label: json['label'] as String,
+        hint: json['hint'] as String?,
       );
 
   final String key;
 
   final String label;
 
+  /// One line saying what the direction tastes like.
+  final String? hint;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'key': key,
     'label': label,
+    if (hint != null) 'hint': hint,
   };
 }
 
@@ -3365,12 +3370,23 @@ class GatheringChips {
 
 /// A lineup bottle a card points at, and how many more bottles the card stands for.
 class GatheringBottle {
-  const GatheringBottle({required this.drink, required this.more, this.by});
+  const GatheringBottle({
+    required this.drink,
+    required this.more,
+    this.others,
+    this.by,
+  });
 
   factory GatheringBottle.fromJson(Map<String, Object?> json) =>
       GatheringBottle(
         drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
         more: json['more'] as int,
+        others: (json['others'] == null
+            ? null
+            : [
+                for (final item in json['others'] as List<Object?>)
+                  Drink.fromJson(item as Map<String, Object?>),
+              ]),
         by: (json['by'] == null
             ? null
             : [for (final item in json['by'] as List<Object?>) item as String]),
@@ -3380,12 +3396,16 @@ class GatheringBottle {
 
   final int more;
 
+  /// The more bottles
+  final List<Drink>? others;
+
   /// For 지뢰: the people (GatheringPerson.id) who minded it.
   final List<String>? by;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'drink': drink.toJson(),
     'more': more,
+    if (others != null) 'others': others?.map((item) => item.toJson()).toList(),
     if (by != null) 'by': by,
   };
 }

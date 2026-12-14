@@ -77,7 +77,13 @@ export type CandidateRow = {
 };
 
 /** A taste direction and the bottles standing in for it. */
-export type StandIn = { key: string; label: string; drinkIds: string[] };
+export type StandIn = {
+  key: string;
+  label: string;
+  /** One line saying what the direction tastes like. */
+  hint: string;
+  drinkIds: string[];
+};
 
 export interface GatheringStore {
   create(gathering: NewGathering): Promise<string>;
@@ -325,11 +331,12 @@ export class SupabaseGatheringStore implements GatheringStore {
   async standIns(kind: GatheringKind): Promise<StandIn[]> {
     const rows = await this.rest<Row[]>(
       `drink_gathering_stand_ins?category_key=eq.${kind}` +
-        "&select=direction_key,label,alcohol_item_ids&order=sort_order",
+        "&select=direction_key,label,hint,alcohol_item_ids&order=sort_order",
     );
     return rows.map((row) => ({
       key: String(row.direction_key),
       label: String(row.label),
+      hint: String(row.hint),
       drinkIds: ids(row.alcohol_item_ids),
     }));
   }

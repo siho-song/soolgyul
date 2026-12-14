@@ -2636,6 +2636,7 @@ components:
       properties:
         key: { type: string }
         label: { type: string }
+        hint: { type: string, description: One line saying what the direction tastes like. }
     GatheringPicks:
       type: object
       required: [liked, minded, direction]
@@ -2714,6 +2715,7 @@ components:
       properties:
         drink: { $ref: '#/components/schemas/Drink' }
         more: { type: integer }
+        others: { type: array, items: { $ref: '#/components/schemas/Drink' }, description: The more bottles, in the card's order. }
         by: { type: array, items: { type: string, format: uuid }, description: 'For 지뢰: the people (GatheringPerson.id) who minded it.' }
     GatheringResult:
       type: object
