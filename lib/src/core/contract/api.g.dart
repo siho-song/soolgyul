@@ -2949,6 +2949,619 @@ class LineupFitList {
   };
 }
 
+/// The drink a gathering is made for.
+enum GatheringKind {
+  whisky('whisky'),
+  wine('wine'),
+  sake('sake'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
+
+  const GatheringKind(this.wire);
+  final String wire;
+
+  /// The values the contract names, without [unknown].
+  static List<GatheringKind> get known =>
+      values.where((value) => value != unknown).toList();
+
+  static GatheringKind fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
+}
+
+class GatheringMade {
+  const GatheringMade({required this.id});
+
+  factory GatheringMade.fromJson(Map<String, Object?> json) =>
+      GatheringMade(id: json['id'] as String);
+
+  final String id;
+
+  Map<String, Object?> toJson() => <String, Object?>{'id': id};
+}
+
+class GatheringDone {
+  const GatheringDone({required this.ok});
+
+  factory GatheringDone.fromJson(Map<String, Object?> json) =>
+      GatheringDone(ok: json['ok'] as bool);
+
+  final bool ok;
+
+  Map<String, Object?> toJson() => <String, Object?>{'ok': ok};
+}
+
+/// A web guest's name and their word that they are of age.
+class GatheringGuest {
+  const GatheringGuest({required this.name, required this.adult});
+
+  factory GatheringGuest.fromJson(Map<String, Object?> json) => GatheringGuest(
+    name: json['name'] as String,
+    adult: json['adult'] as bool,
+  );
+
+  static const nameMaxLength = 12;
+
+  final String name;
+
+  final bool adult;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': name,
+    'adult': adult,
+  };
+}
+
+/// A guest's seat tied to no account, as a member picks theirs from.
+class GatheringGuestSeat {
+  const GatheringGuestSeat({required this.id, required this.name});
+
+  factory GatheringGuestSeat.fromJson(Map<String, Object?> json) =>
+      GatheringGuestSeat(
+        id: json['id'] as String,
+        name: json['name'] as String,
+      );
+
+  final String id;
+
+  final String name;
+
+  Map<String, Object?> toJson() => <String, Object?>{'id': id, 'name': name};
+}
+
+class GatheringRank {
+  const GatheringRank({required this.drink, required this.priceWon});
+
+  factory GatheringRank.fromJson(Map<String, Object?> json) => GatheringRank(
+    drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
+    priceWon: json['price_won'] as int?,
+  );
+
+  final Drink drink;
+
+  /// A posted price
+  final int? priceWon;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drink': drink.toJson(),
+    'price_won': priceWon,
+  };
+}
+
+/// How alike the people's tastes are; the step says which sentence fits the percent.
+class GatheringChemistry {
+  const GatheringChemistry({required this.percent, required this.step});
+
+  factory GatheringChemistry.fromJson(Map<String, Object?> json) =>
+      GatheringChemistry(
+        percent: json['percent'] as int,
+        step: json['step'] as String,
+      );
+
+  final int percent;
+
+  final String step;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'percent': percent,
+    'step': step,
+  };
+}
+
+/// Of three or more, the one person who minded the most lineup bottles.
+class GatheringCulprit {
+  const GatheringCulprit({required this.person, required this.bottles});
+
+  factory GatheringCulprit.fromJson(Map<String, Object?> json) =>
+      GatheringCulprit(
+        person: json['person'] as String,
+        bottles: json['bottles'] as int,
+      );
+
+  final String person;
+
+  final int bottles;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'person': person,
+    'bottles': bottles,
+  };
+}
+
+class GatheringInviteKeys {
+  const GatheringInviteKeys({required this.code, required this.token});
+
+  factory GatheringInviteKeys.fromJson(Map<String, Object?> json) =>
+      GatheringInviteKeys(
+        code: json['code'] as String?,
+        token: json['token'] as String,
+      );
+
+  /// Null once the invitation closed.
+  final String? code;
+
+  final String token;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'code': code,
+    'token': token,
+  };
+}
+
+class GatheringDirection {
+  const GatheringDirection({required this.key, required this.label});
+
+  factory GatheringDirection.fromJson(Map<String, Object?> json) =>
+      GatheringDirection(
+        key: json['key'] as String,
+        label: json['label'] as String,
+      );
+
+  final String key;
+
+  final String label;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+  };
+}
+
+class GatheringPicks {
+  const GatheringPicks({
+    required this.liked,
+    required this.minded,
+    required this.direction,
+  });
+
+  factory GatheringPicks.fromJson(Map<String, Object?> json) => GatheringPicks(
+    liked: [for (final item in json['liked'] as List<Object?>) item as String],
+    minded: [
+      for (final item in json['minded'] as List<Object?>) item as String,
+    ],
+    direction: json['direction'] as String?,
+  );
+
+  final List<String> liked;
+
+  final List<String> minded;
+
+  final String? direction;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'liked': liked,
+    'minded': minded,
+    'direction': direction,
+  };
+}
+
+/// What an invitation link shows before joining.
+class GatheringInvite {
+  const GatheringInvite({
+    required this.name,
+    required this.hostName,
+    required this.meetOn,
+    required this.kind,
+    required this.open,
+    required this.full,
+  });
+
+  factory GatheringInvite.fromJson(Map<String, Object?> json) =>
+      GatheringInvite(
+        name: json['name'] as String,
+        hostName: json['host_name'] as String?,
+        meetOn: (json['meet_on'] == null
+            ? null
+            : DateTime.parse(json['meet_on'] as String)),
+        kind: GatheringKind.fromWire(json['kind'] as String),
+        open: json['open'] as bool,
+        full: json['full'] as bool,
+      );
+
+  final String name;
+
+  /// The host's display name.
+  final String? hostName;
+
+  final DateTime? meetOn;
+
+  final GatheringKind kind;
+
+  /// Whether it still takes people.
+  final bool open;
+
+  /// Whether every seat is taken.
+  final bool full;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': name,
+    'host_name': hostName,
+    'meet_on': meetOn?.toIso8601String().substring(0, 10),
+    'kind': kind.wire,
+    'open': open,
+    'full': full,
+  };
+}
+
+/// How a join ended. joined and already carry the gathering; a guest who joined is handed their seat's key once (seat), to send with every later call. choose_seat lists the guests tied to no account, so a member who joined on the web before can take their seat (take_seat) or join anew (as_new).
+class JoinGatheringAnswer {
+  const JoinGatheringAnswer({
+    required this.status,
+    this.gatheringId,
+    this.seat,
+    this.seats,
+  });
+
+  factory JoinGatheringAnswer.fromJson(Map<String, Object?> json) =>
+      JoinGatheringAnswer(
+        status: json['status'] as String,
+        gatheringId: json['gathering_id'] as String?,
+        seat: json['seat'] as String?,
+        seats: (json['seats'] == null
+            ? null
+            : [
+                for (final item in json['seats'] as List<Object?>)
+                  GatheringGuestSeat.fromJson(item as Map<String, Object?>),
+              ]),
+      );
+
+  final String status;
+
+  final String? gatheringId;
+
+  final String? seat;
+
+  final List<GatheringGuestSeat>? seats;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'status': status,
+    if (gatheringId != null) 'gathering_id': gatheringId,
+    if (seat != null) 'seat': seat,
+    if (seats != null) 'seats': seats?.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// A gathering as a list shows it.
+class GatheringSummary {
+  const GatheringSummary({
+    required this.id,
+    required this.name,
+    required this.meetOn,
+    required this.kind,
+    required this.people,
+    required this.open,
+    required this.isHost,
+  });
+
+  factory GatheringSummary.fromJson(Map<String, Object?> json) =>
+      GatheringSummary(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        meetOn: (json['meet_on'] == null
+            ? null
+            : DateTime.parse(json['meet_on'] as String)),
+        kind: GatheringKind.fromWire(json['kind'] as String),
+        people: json['people'] as int,
+        open: json['open'] as bool,
+        isHost: json['is_host'] as bool,
+      );
+
+  final String id;
+
+  final String name;
+
+  final DateTime? meetOn;
+
+  final GatheringKind kind;
+
+  /// How many are in it.
+  final int people;
+
+  final bool open;
+
+  final bool isHost;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'name': name,
+    'meet_on': meetOn?.toIso8601String().substring(0, 10),
+    'kind': kind.wire,
+    'people': people,
+    'open': open,
+    'is_host': isHost,
+  };
+}
+
+class GatheringPerson {
+  const GatheringPerson({
+    required this.id,
+    required this.name,
+    required this.isMe,
+    required this.isHost,
+    required this.isGuest,
+    required this.hasTaste,
+    required this.hidden,
+  });
+
+  factory GatheringPerson.fromJson(Map<String, Object?> json) =>
+      GatheringPerson(
+        id: json['id'] as String,
+        name: json['name'] as String?,
+        isMe: json['is_me'] as bool,
+        isHost: json['is_host'] as bool,
+        isGuest: json['is_guest'] as bool,
+        hasTaste: json['has_taste'] as bool,
+        hidden: json['hidden'] as bool,
+      );
+
+  final String id;
+
+  /// Null for a member without a name yet
+  final String? name;
+
+  final bool isMe;
+
+  final bool isHost;
+
+  /// Joined on the web without an account.
+  final bool isGuest;
+
+  /// Whether their taste is known (a record, picked bottles or a taste direction); without one they are not counted.
+  final bool hasTaste;
+
+  /// The caller blocked them.
+  final bool hidden;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'name': name,
+    'is_me': isMe,
+    'is_host': isHost,
+    'is_guest': isGuest,
+    'has_taste': hasTaste,
+    'hidden': hidden,
+  };
+}
+
+/// The chips of one filter and the one chosen.
+class GatheringChips {
+  const GatheringChips({required this.chosen, required this.chips});
+
+  factory GatheringChips.fromJson(Map<String, Object?> json) => GatheringChips(
+    chosen: json['chosen'] as String?,
+    chips: [for (final item in json['chips'] as List<Object?>) item as String],
+  );
+
+  /// Null for none chosen (everything).
+  final String? chosen;
+
+  final List<String> chips;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'chosen': chosen,
+    'chips': chips,
+  };
+}
+
+/// A lineup bottle a card points at, and how many more bottles the card stands for.
+class GatheringBottle {
+  const GatheringBottle({required this.drink, required this.more, this.by});
+
+  factory GatheringBottle.fromJson(Map<String, Object?> json) =>
+      GatheringBottle(
+        drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
+        more: json['more'] as int,
+        by: (json['by'] == null
+            ? null
+            : [for (final item in json['by'] as List<Object?>) item as String]),
+      );
+
+  final Drink drink;
+
+  final int more;
+
+  /// For 지뢰: the people (GatheringPerson.id) who minded it.
+  final List<String>? by;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drink': drink.toJson(),
+    'more': more,
+    if (by != null) 'by': by,
+  };
+}
+
+/// What the people's tastes pick together. ranks are new bottles found for them; the bottles they picked themselves are ours. mine is the lineup bottle to leave out; with none, adventure is one unfamiliar to all of them.
+class GatheringResult {
+  const GatheringResult({
+    required this.ranks,
+    required this.ours,
+    required this.mine,
+    required this.adventure,
+    required this.chemistry,
+    required this.culprit,
+    required this.crown,
+  });
+
+  factory GatheringResult.fromJson(
+    Map<String, Object?> json,
+  ) => GatheringResult(
+    ranks: [
+      for (final item in json['ranks'] as List<Object?>)
+        GatheringRank.fromJson(item as Map<String, Object?>),
+    ],
+    ours: [
+      for (final item in json['ours'] as List<Object?>)
+        Drink.fromJson(item as Map<String, Object?>),
+    ],
+    mine: (json['mine'] == null
+        ? null
+        : GatheringBottle.fromJson(json['mine'] as Map<String, Object?>)),
+    adventure: (json['adventure'] == null
+        ? null
+        : GatheringBottle.fromJson(json['adventure'] as Map<String, Object?>)),
+    chemistry: (json['chemistry'] == null
+        ? null
+        : GatheringChemistry.fromJson(
+            json['chemistry'] as Map<String, Object?>,
+          )),
+    culprit: (json['culprit'] == null
+        ? null
+        : GatheringCulprit.fromJson(json['culprit'] as Map<String, Object?>)),
+    crown: json['crown'] as String?,
+  );
+
+  final List<GatheringRank> ranks;
+
+  final List<Drink> ours;
+
+  final GatheringBottle? mine;
+
+  final GatheringBottle? adventure;
+
+  final GatheringChemistry? chemistry;
+
+  final GatheringCulprit? culprit;
+
+  /// The person who counted more in this answer.
+  final String? crown;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'ranks': ranks.map((item) => item.toJson()).toList(),
+    'ours': ours.map((item) => item.toJson()).toList(),
+    'mine': mine?.toJson(),
+    'adventure': adventure?.toJson(),
+    'chemistry': chemistry?.toJson(),
+    'culprit': culprit?.toJson(),
+    'crown': crown,
+  };
+}
+
+/// A gathering as its screen shows it to the caller.
+class GatheringView {
+  const GatheringView({
+    required this.id,
+    required this.name,
+    required this.meetOn,
+    required this.kind,
+    required this.open,
+    required this.isHost,
+    required this.mySeatId,
+    required this.invite,
+    required this.budget,
+    required this.style,
+    required this.people,
+    required this.lineup,
+    required this.directions,
+    required this.myPicks,
+    required this.result,
+  });
+
+  factory GatheringView.fromJson(Map<String, Object?> json) => GatheringView(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    meetOn: (json['meet_on'] == null
+        ? null
+        : DateTime.parse(json['meet_on'] as String)),
+    kind: GatheringKind.fromWire(json['kind'] as String),
+    open: json['open'] as bool,
+    isHost: json['is_host'] as bool,
+    mySeatId: json['my_seat_id'] as String,
+    invite: GatheringInviteKeys.fromJson(
+      json['invite'] as Map<String, Object?>,
+    ),
+    budget: GatheringChips.fromJson(json['budget'] as Map<String, Object?>),
+    style: GatheringChips.fromJson(json['style'] as Map<String, Object?>),
+    people: [
+      for (final item in json['people'] as List<Object?>)
+        GatheringPerson.fromJson(item as Map<String, Object?>),
+    ],
+    lineup: [
+      for (final item in json['lineup'] as List<Object?>)
+        Drink.fromJson(item as Map<String, Object?>),
+    ],
+    directions: [
+      for (final item in json['directions'] as List<Object?>)
+        GatheringDirection.fromJson(item as Map<String, Object?>),
+    ],
+    myPicks: GatheringPicks.fromJson(json['my_picks'] as Map<String, Object?>),
+    result: (json['result'] == null
+        ? null
+        : GatheringResult.fromJson(json['result'] as Map<String, Object?>)),
+  );
+
+  final String id;
+
+  final String name;
+
+  final DateTime? meetOn;
+
+  final GatheringKind kind;
+
+  /// Whether it still takes people.
+  final bool open;
+
+  final bool isHost;
+
+  final String mySeatId;
+
+  final GatheringInviteKeys invite;
+
+  final GatheringChips budget;
+
+  final GatheringChips style;
+
+  final List<GatheringPerson> people;
+
+  /// The bottles a person picks from.
+  final List<Drink> lineup;
+
+  /// The taste directions one who knows none of the bottles picks from.
+  final List<GatheringDirection> directions;
+
+  final GatheringPicks myPicks;
+
+  /// Null until two of the people have a taste.
+  final GatheringResult? result;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'name': name,
+    'meet_on': meetOn?.toIso8601String().substring(0, 10),
+    'kind': kind.wire,
+    'open': open,
+    'is_host': isHost,
+    'my_seat_id': mySeatId,
+    'invite': invite.toJson(),
+    'budget': budget.toJson(),
+    'style': style.toJson(),
+    'people': people.map((item) => item.toJson()).toList(),
+    'lineup': lineup.map((item) => item.toJson()).toList(),
+    'directions': directions.map((item) => item.toJson()).toList(),
+    'my_picks': myPicks.toJson(),
+    'result': result?.toJson(),
+  };
+}
+
 /// What a reader did while looking for a drink.
 enum DiscoveryEvent {
   searchPick('search_pick'),
@@ -4265,6 +4878,19 @@ class SoolgyulApi {
   static const addLabelToFitListLinesMaxItems = 400;
   static const addLabelToFitListPhotoMaxLength = 286720;
   static const addDrinkToFitListNameMaxLength = 200;
+  static const createGatheringNameMaxLength = 40;
+  static const createGatheringBudgetMaxLength = 20;
+  static const createGatheringStyleMaxLength = 40;
+  static const joinGatheringTokenMaxLength = 100;
+  static const getGatheringSeatMaxLength = 200;
+  static const getGatheringBudgetMaxLength = 20;
+  static const getGatheringStyleMaxLength = 40;
+  static const setGatheringPicksSeatMaxLength = 200;
+  static const setGatheringPicksLikedMaxItems = 3;
+  static const setGatheringPicksMindedMaxItems = 2;
+  static const setGatheringPicksDirectionMaxLength = 30;
+  static const leaveGatheringSeatMaxLength = 200;
+  static const reportInGatheringSeatMaxLength = 200;
   static const getAppGateInstalledVersionMaxLength = 64;
   static const setMySavedTermKeyMaxLength = 120;
   static const completeMyProfileDisplayNameMaxLength = 12;
@@ -4710,6 +5336,161 @@ class SoolgyulApi {
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Makes a 같이 마실 술 gathering with the member as its host.
+  Future<GatheringMade> createGathering({
+    required String name,
+    DateTime? meetOn,
+    required GatheringKind kind,
+    String? budget,
+    String? style,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('gathering', 'POST'),
+      <String, Object?>{
+        'name': name,
+        'meet_on': meetOn?.toIso8601String().substring(0, 10),
+        'kind': kind.wire,
+        'budget': budget,
+        'style': style,
+      },
+    );
+    return GatheringMade.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// What an invitation link shows, to anyone who holds it.
+  Future<GatheringInvite> getGatheringInvite({required String token}) async {
+    final answer = await _call(
+      const ApiRoute.function('gathering/invite', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{'token': token},
+    );
+    return GatheringInvite.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Joins a gathering by its link's token or its typed code: a member as themselves, a web guest (no session) with a name.
+  Future<JoinGatheringAnswer> joinGathering({
+    String? token,
+    String? code,
+    GatheringGuest? guest,
+    String? takeSeat,
+    bool? asNew,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('gathering/join', 'POST'),
+      <String, Object?>{
+        'token': token,
+        'code': code,
+        'guest': guest?.toJson(),
+        'take_seat': takeSeat,
+        'as_new': asNew,
+      },
+    );
+    return JoinGatheringAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The gathering as its screen shows it to the caller, worked out from everyone's records and picks as they are now.
+  Future<GatheringView> getGathering({
+    required String id,
+    String? seat,
+    String? budget,
+    String? style,
+    String? crown,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('gathering/view', 'POST'),
+      <String, Object?>{
+        'id': id,
+        'seat': seat,
+        'budget': budget,
+        'style': style,
+        'crown': crown,
+      },
+    );
+    return GatheringView.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// What the caller liked and minded among the gathering's lineup, or the taste direction of one who knows none of its bottles.
+  Future<GatheringDone> setGatheringPicks({
+    required String id,
+    String? seat,
+    List<String>? liked,
+    List<String>? minded,
+    String? direction,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('gathering/picks', 'POST'),
+      <String, Object?>{
+        'id': id,
+        'seat': seat,
+        'liked': ?liked,
+        'minded': ?minded,
+        'direction': direction,
+      },
+    );
+    return GatheringDone.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The member's gatherings, newest first.
+  Future<List<GatheringSummary>> getMyGatherings() async {
+    final answer = await _call(
+      const ApiRoute.function('gathering/mine', 'POST'),
+      <String, Object?>{},
+    );
+    return [
+      for (final item in answer as List<Object?>)
+        GatheringSummary.fromJson(item as Map<String, Object?>),
+    ];
+  }
+
+  /// The host takes someone out of the gathering.
+  Future<GatheringDone> removeFromGathering({
+    required String id,
+    required String memberId,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('gathering/remove', 'POST'),
+      <String, Object?>{'id': id, 'member_id': memberId},
+    );
+    return GatheringDone.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The caller leaves the gathering; its host stays.
+  Future<GatheringDone> leaveGathering({
+    required String id,
+    String? seat,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('gathering/leave', 'POST'),
+      <String, Object?>{'id': id, 'seat': seat},
+    );
+    return GatheringDone.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Reports someone in the gathering to the operator.
+  Future<GatheringDone> reportInGathering({
+    required String id,
+    String? seat,
+    required String memberId,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('gathering/report', 'POST'),
+      <String, Object?>{'id': id, 'seat': seat, 'member_id': memberId},
+    );
+    return GatheringDone.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The member stops seeing someone's name: another member's in every gathering, a guest's in this one.
+  Future<GatheringDone> blockInGathering({
+    required String id,
+    required String memberId,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('gathering/block', 'POST'),
+      <String, Object?>{'id': id, 'member_id': memberId},
+    );
+    return GatheringDone.fromJson(answer as Map<String, Object?>);
   }
 
   /// Whether an app of the platform, at the version installed, may go on; for a visitor or a member.

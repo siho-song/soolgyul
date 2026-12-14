@@ -682,6 +682,228 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FitList' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering:
+    post:
+      operationId: createGathering
+      summary: >
+        Makes a 같이 마실 술 gathering with the member as its host.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, kind]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 40 }
+                meet_on: { type: [string, 'null'], format: date, description: The day they meet; null when not set. }
+                kind: { $ref: '#/components/schemas/GatheringKind' }
+                budget: { type: [string, 'null'], maxLength: 20, description: 'The price band the ranks start from (a chip''s key of the kind); null for every price.' }
+                style: { type: [string, 'null'], maxLength: 40, description: 'The kind within the drink the ranks start from (red_wine); null for all.' }
+      responses:
+        '200':
+          description: The gathering made.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatheringMade' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering/invite:
+    get:
+      operationId: getGatheringInvite
+      summary: What an invitation link shows, to anyone who holds it.
+      security: []
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: The invitation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatheringInvite' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering/join:
+    post:
+      operationId: joinGathering
+      summary: >
+        Joins a gathering by its link's token or its typed code: a member as themselves, a web guest (no session) with a name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              additionalProperties: false
+              properties:
+                token: { type: string, maxLength: 100, description: The value the invitation link carries. }
+                code: { type: string, pattern: '^[0-9]{6}$', description: The six digits typed by hand; a member only. }
+                guest: { $ref: '#/components/schemas/GatheringGuest' }
+                take_seat: { type: string, format: uuid, description: 'The guest seat the member says was theirs on the web (one of choose_seat''s).' }
+                as_new: { type: boolean, description: The member joins anew although guests sit there. }
+      responses:
+        '200':
+          description: How the join ended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JoinGatheringAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering/view:
+    post:
+      operationId: getGathering
+      summary: >
+        The gathering as its screen shows it to the caller, worked out from everyone's records and picks as they are now.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              additionalProperties: false
+              properties:
+                id: { type: string, format: uuid, description: The gathering. }
+                seat: { type: string, maxLength: 200, description: 'A web guest''s seat and its key, as joining gave it; a member leaves it out.' }
+                budget: { type: [string, 'null'], maxLength: 20, description: 'The price chip chosen on the screen; null for every price, left out for the gathering''s own.' }
+                style: { type: [string, 'null'], maxLength: 40, description: 'The kind chip chosen on the screen; null for all, left out for the gathering''s own.' }
+                crown: { type: string, format: uuid, description: The person (GatheringPerson.id) who counts more this time. }
+      responses:
+        '200':
+          description: The gathering.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatheringView' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering/picks:
+    post:
+      operationId: setGatheringPicks
+      summary: >
+        What the caller liked and minded among the gathering's lineup, or the taste direction of one who knows none of its bottles.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              additionalProperties: false
+              properties:
+                id: { type: string, format: uuid, description: The gathering. }
+                seat: { type: string, maxLength: 200, description: 'A web guest''s seat and its key, as joining gave it; a member leaves it out.' }
+                liked: { type: array, maxItems: 3, items: { type: string, format: uuid } }
+                minded: { type: array, maxItems: 2, items: { type: string, format: uuid } }
+                direction: { type: [string, 'null'], maxLength: 30, description: One of GatheringView.directions. }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatheringDone' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering/mine:
+    post:
+      operationId: getMyGatherings
+      summary: The member's gatherings, newest first.
+      responses:
+        '200':
+          description: The gatherings.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/GatheringSummary' } }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering/remove:
+    post:
+      operationId: removeFromGathering
+      summary: >
+        The host takes someone out of the gathering.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, member_id]
+              additionalProperties: false
+              properties:
+                id: { type: string, format: uuid, description: The gathering. }
+                member_id: { type: string, format: uuid, description: The person (GatheringPerson.id). }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatheringDone' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering/leave:
+    post:
+      operationId: leaveGathering
+      summary: >
+        The caller leaves the gathering; its host stays.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              additionalProperties: false
+              properties:
+                id: { type: string, format: uuid, description: The gathering. }
+                seat: { type: string, maxLength: 200, description: 'A web guest''s seat and its key, as joining gave it; a member leaves it out.' }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatheringDone' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering/report:
+    post:
+      operationId: reportInGathering
+      summary: >
+        Reports someone in the gathering to the operator.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, member_id]
+              additionalProperties: false
+              properties:
+                id: { type: string, format: uuid, description: The gathering. }
+                seat: { type: string, maxLength: 200, description: 'A web guest''s seat and its key, as joining gave it; a member leaves it out.' }
+                member_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatheringDone' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/gathering/block:
+    post:
+      operationId: blockInGathering
+      summary: >
+        The member stops seeing someone's name: another member's in every gathering, a guest's in this one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, member_id]
+              additionalProperties: false
+              properties:
+                id: { type: string, format: uuid, description: The gathering. }
+                member_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GatheringDone' }
+        default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_get_app_gate:
     post:
       operationId: getAppGate
@@ -2345,6 +2567,197 @@ components:
         no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
         rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
         guess_rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+    GatheringKind:
+      description: The drink a gathering is made for.
+      type: string
+      enum: [whisky, wine, sake]
+    GatheringMade:
+      type: object
+      required: [id]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+    GatheringDone:
+      type: object
+      required: [ok]
+      additionalProperties: false
+      properties:
+        ok: { type: boolean }
+    GatheringGuest:
+      type: object
+      description: A web guest's name and their word that they are of age.
+      required: [name, adult]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 12 }
+        adult: { type: boolean }
+    GatheringGuestSeat:
+      type: object
+      description: A guest's seat tied to no account, as a member picks theirs from.
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    GatheringRank:
+      type: object
+      required: [drink, price_won]
+      additionalProperties: false
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+        price_won: { type: [integer, 'null'], description: A posted price, good for a price band only. }
+    GatheringChemistry:
+      type: object
+      description: How alike the people's tastes are; the step says which sentence fits the percent.
+      required: [percent, step]
+      additionalProperties: false
+      properties:
+        percent: { type: integer }
+        step: { type: string, enum: [close, middling, apart] }
+    GatheringCulprit:
+      type: object
+      description: Of three or more, the one person who minded the most lineup bottles.
+      required: [person, bottles]
+      additionalProperties: false
+      properties:
+        person: { type: string, format: uuid }
+        bottles: { type: integer }
+    GatheringInviteKeys:
+      type: object
+      required: [code, token]
+      additionalProperties: false
+      properties:
+        code: { type: [string, 'null'], description: Null once the invitation closed. }
+        token: { type: string }
+    GatheringDirection:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        label: { type: string }
+    GatheringPicks:
+      type: object
+      required: [liked, minded, direction]
+      additionalProperties: false
+      properties:
+        liked: { type: array, items: { type: string, format: uuid } }
+        minded: { type: array, items: { type: string, format: uuid } }
+        direction: { type: [string, 'null'] }
+    GatheringInvite:
+      type: object
+      description: What an invitation link shows before joining.
+      required: [name, host_name, meet_on, kind, open, full]
+      additionalProperties: false
+      properties:
+        name: { type: string }
+        host_name: { type: [string, 'null'], description: The host's display name. }
+        meet_on: { type: [string, 'null'], format: date }
+        kind: { $ref: '#/components/schemas/GatheringKind' }
+        open: { type: boolean, description: Whether it still takes people. }
+        full: { type: boolean, description: Whether every seat is taken. }
+    JoinGatheringAnswer:
+      type: object
+      description: >
+        How a join ended. joined and already carry the gathering; a guest who
+        joined is handed their seat's key once (seat), to send with every
+        later call. choose_seat lists the guests tied to no account, so a
+        member who joined on the web before can take their seat (take_seat)
+        or join anew (as_new).
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [joined, already, choose_seat, not_found, closed, full, tries_exceeded, seat_taken]
+        gathering_id: { type: string, format: uuid }
+        seat: { type: string }
+        seats: { type: array, items: { $ref: '#/components/schemas/GatheringGuestSeat' } }
+    GatheringSummary:
+      type: object
+      description: A gathering as a list shows it.
+      required: [id, name, meet_on, kind, people, open, is_host]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        meet_on: { type: [string, 'null'], format: date }
+        kind: { $ref: '#/components/schemas/GatheringKind' }
+        people: { type: integer, description: How many are in it. }
+        open: { type: boolean }
+        is_host: { type: boolean }
+    GatheringPerson:
+      type: object
+      required: [id, name, is_me, is_host, is_guest, has_taste, hidden]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'], description: Null for a member without a name yet, and for someone the caller blocked. }
+        is_me: { type: boolean }
+        is_host: { type: boolean }
+        is_guest: { type: boolean, description: Joined on the web without an account. }
+        has_taste: { type: boolean, description: 'Whether their taste is known (a record, picked bottles or a taste direction); without one they are not counted.' }
+        hidden: { type: boolean, description: The caller blocked them. }
+    GatheringChips:
+      type: object
+      description: The chips of one filter and the one chosen.
+      required: [chosen, chips]
+      additionalProperties: false
+      properties:
+        chosen: { type: [string, 'null'], description: Null for none chosen (everything). }
+        chips: { type: array, items: { type: string } }
+    GatheringBottle:
+      type: object
+      description: A lineup bottle a card points at, and how many more bottles the card stands for.
+      required: [drink, more]
+      additionalProperties: false
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+        more: { type: integer }
+        by: { type: array, items: { type: string, format: uuid }, description: 'For 지뢰: the people (GatheringPerson.id) who minded it.' }
+    GatheringResult:
+      type: object
+      description: >
+        What the people's tastes pick together. ranks are new bottles found
+        for them; the bottles they picked themselves are ours. mine is the
+        lineup bottle to leave out; with none, adventure is one unfamiliar to
+        all of them.
+      required: [ranks, ours, mine, adventure, chemistry, culprit, crown]
+      additionalProperties: false
+      properties:
+        ranks: { type: array, items: { $ref: '#/components/schemas/GatheringRank' } }
+        ours: { type: array, items: { $ref: '#/components/schemas/Drink' } }
+        mine: { anyOf: [{ $ref: '#/components/schemas/GatheringBottle' }, { type: 'null' }] }
+        adventure: { anyOf: [{ $ref: '#/components/schemas/GatheringBottle' }, { type: 'null' }] }
+        chemistry: { anyOf: [{ $ref: '#/components/schemas/GatheringChemistry' }, { type: 'null' }] }
+        culprit: { anyOf: [{ $ref: '#/components/schemas/GatheringCulprit' }, { type: 'null' }] }
+        crown: { type: [string, 'null'], format: uuid, description: The person who counted more in this answer. }
+    GatheringView:
+      type: object
+      description: A gathering as its screen shows it to the caller.
+      required: [id, name, meet_on, kind, open, is_host, my_seat_id, invite, budget, style, people, lineup, directions, my_picks, result]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        meet_on: { type: [string, 'null'], format: date }
+        kind: { $ref: '#/components/schemas/GatheringKind' }
+        open: { type: boolean, description: Whether it still takes people. }
+        is_host: { type: boolean }
+        my_seat_id: { type: string, format: uuid }
+        invite: { $ref: '#/components/schemas/GatheringInviteKeys' }
+        budget: { $ref: '#/components/schemas/GatheringChips' }
+        style: { $ref: '#/components/schemas/GatheringChips' }
+        people: { type: array, items: { $ref: '#/components/schemas/GatheringPerson' } }
+        lineup: { type: array, description: The bottles a person picks from., items: { $ref: '#/components/schemas/Drink' } }
+        directions:
+          type: array
+          description: The taste directions one who knows none of the bottles picks from.
+          items: { $ref: '#/components/schemas/GatheringDirection' }
+        my_picks: { $ref: '#/components/schemas/GatheringPicks' }
+        result:
+          anyOf: [{ $ref: '#/components/schemas/GatheringResult' }, { type: 'null' }]
+          description: Null until two of the people have a taste.
     DiscoveryEvent:
       description: What a reader did while looking for a drink.
       type: string
