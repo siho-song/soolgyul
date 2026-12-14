@@ -127,7 +127,7 @@ Deno.test("gathering: 지뢰 is the lineup bottle most people minded", () => {
     [],
     none,
   );
-  equal(result.mine, { id: "l3", by: ["a", "b"], more: 1 });
+  equal(result.mine, { id: "l3", by: ["a", "b"], others: ["l2"] });
   equal(result.adventure, null);
 });
 
@@ -148,7 +148,7 @@ Deno.test("gathering: with no 지뢰, 모험 is the bottle farthest from everyon
     none,
   );
   equal(result.mine, null);
-  equal(result.adventure, { id: "l2", more: 1 });
+  equal(result.adventure, { id: "l2", others: ["l1"] });
 });
 
 Deno.test("gathering: a guess is no ground for 지뢰 or 모험", () => {
@@ -167,7 +167,7 @@ Deno.test("gathering: a guess is no ground for 지뢰 or 모험", () => {
     [],
     none,
   );
-  equal(alone.adventure, { id: "l2", more: 0 });
+  equal(alone.adventure, { id: "l2", others: [] });
 });
 
 Deno.test("gathering: 술궁합 is the mean over pairs, an unfamiliar bottle counting half", () => {

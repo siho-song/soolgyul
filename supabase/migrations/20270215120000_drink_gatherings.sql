@@ -56,6 +56,7 @@ create table public.drink_gathering_stand_ins (
   category_key text not null check (category_key in ('whisky', 'wine', 'sake')),
   direction_key text not null check (direction_key ~ '^[a-z0-9_]{1,30}$'),
   label text not null check (label = btrim(label) and char_length(label) between 1 and 20),
+  hint text not null check (hint = btrim(hint) and char_length(hint) between 1 and 40),
   sort_order integer not null,
   alcohol_item_ids uuid[] not null check (cardinality(alcohol_item_ids) between 1 and 2),
   primary key (category_key, direction_key)
@@ -64,35 +65,35 @@ create table public.drink_gathering_stand_ins (
 -- The directions someone who knows no bottle picks from, each with the
 -- bottles read as their taste. Chosen by hand: bottles picked by their stored
 -- levels sent different directions to the same bottle.
-insert into public.drink_gathering_stand_ins (category_key, direction_key, label, sort_order, alcohol_item_ids)
-select picked.category_key, picked.direction_key, picked.label, picked.sort_order,
+insert into public.drink_gathering_stand_ins (category_key, direction_key, label, hint, sort_order, alcohol_item_ids)
+select picked.category_key, picked.direction_key, picked.label, picked.hint, picked.sort_order,
   array_agg(item.id order by picked.place)
 from (values
-  ('whisky', 'sweet', '달콤한', 1, 1, '메이커스 마크'),
-  ('whisky', 'sweet', '달콤한', 1, 2, '우드포드 리저브 디스틸러 셀렉트'),
-  ('whisky', 'light_fresh', '가볍고 산뜻한', 2, 1, '더 글렌그란트 12년'),
-  ('whisky', 'light_fresh', '가볍고 산뜻한', 2, 2, '아란 10년'),
-  ('whisky', 'rich_deep', '진하고 묵직한', 3, 1, '더 글렌드로낙 12년'),
-  ('whisky', 'rich_deep', '진하고 묵직한', 3, 2, '탐두 12년'),
-  ('whisky', 'smoky', '스모키한', 4, 1, '탈리스커 10년'),
-  ('whisky', 'smoky', '스모키한', 4, 2, '라프로익 쿼터 캐스크'),
-  ('wine', 'sweet', '달달한', 1, 1, '칸티 모스카토 다스티 DOCG'),
-  ('wine', 'sweet', '달달한', 1, 2, '빌라 M 모스카토'),
-  ('wine', 'fresh_white', '산뜻한 화이트', 2, 1, '러시안 잭 소비뇽 블랑'),
-  ('wine', 'fresh_white', '산뜻한 화이트', 2, 2, '꼬모 말보로 소비뇽 블랑'),
-  ('wine', 'light_red', '가벼운 레드', 3, 1, '코노 수르 비씨클레타 피노 누아'),
-  ('wine', 'light_red', '가벼운 레드', 3, 2, '루이 자도 부르고뉴 피노 누아'),
-  ('wine', 'bold_red', '묵직한 레드', 4, 1, '콘차이 토로 까시예로 델 디아블로 까베르네 소비뇽'),
-  ('wine', 'bold_red', '묵직한 레드', 4, 2, '몬테스 클래식 까베르네 소비뇽'),
-  ('sake', 'sweet', '달달한', 1, 1, '하나 기자쿠라 준마이 긴죠'),
-  ('sake', 'sweet', '달달한', 1, 2, '미오 스파클링'),
-  ('sake', 'clean_light', '깔끔한', 2, 1, '쿠보타 센쥬 긴죠'),
-  ('sake', 'clean_light', '깔끔한', 2, 2, '핫카이산 토쿠베츠 혼죠조'),
-  ('sake', 'fruity', '과일 향이 화사한', 3, 1, '닷사이 45 준마이 다이긴죠'),
-  ('sake', 'fruity', '과일 향이 화사한', 3, 2, '카모시비토 쿠헤이지 휴먼 준마이 다이긴죠'),
-  ('sake', 'rich_rice', '쌀맛이 진한', 4, 1, '월계관 준마이'),
-  ('sake', 'rich_rice', '쌀맛이 진한', 4, 2, '핫카이산 토쿠베츠 준마이')
-) as picked (category_key, direction_key, label, sort_order, place, name)
+  ('whisky', 'sweet', '달콤한', '바닐라와 캐러멜처럼 달달한 맛', 1, 1, '메이커스 마크'),
+  ('whisky', 'sweet', '달콤한', '바닐라와 캐러멜처럼 달달한 맛', 1, 2, '우드포드 리저브 디스틸러 셀렉트'),
+  ('whisky', 'light_fresh', '가볍고 산뜻한', '과일 향이 나고 가볍게 넘어가는 맛', 2, 1, '더 글렌그란트 12년'),
+  ('whisky', 'light_fresh', '가볍고 산뜻한', '과일 향이 나고 가볍게 넘어가는 맛', 2, 2, '아란 10년'),
+  ('whisky', 'rich_deep', '진하고 묵직한', '말린 과일처럼 진하고 묵직한 맛', 3, 1, '더 글렌드로낙 12년'),
+  ('whisky', 'rich_deep', '진하고 묵직한', '말린 과일처럼 진하고 묵직한 맛', 3, 2, '탐두 12년'),
+  ('whisky', 'smoky', '스모키한', '모닥불 연기 같은 향이 나는 맛', 4, 1, '탈리스커 10년'),
+  ('whisky', 'smoky', '스모키한', '모닥불 연기 같은 향이 나는 맛', 4, 2, '라프로익 쿼터 캐스크'),
+  ('wine', 'sweet', '달달한', '주스처럼 달콤한 맛', 1, 1, '칸티 모스카토 다스티 DOCG'),
+  ('wine', 'sweet', '달달한', '주스처럼 달콤한 맛', 1, 2, '빌라 M 모스카토'),
+  ('wine', 'fresh_white', '산뜻한 화이트', '상큼하고 깔끔하게 넘기는 맛', 2, 1, '러시안 잭 소비뇽 블랑'),
+  ('wine', 'fresh_white', '산뜻한 화이트', '상큼하고 깔끔하게 넘기는 맛', 2, 2, '꼬모 말보로 소비뇽 블랑'),
+  ('wine', 'light_red', '가벼운 레드', '떫지 않고 부드러운 레드', 3, 1, '코노 수르 비씨클레타 피노 누아'),
+  ('wine', 'light_red', '가벼운 레드', '떫지 않고 부드러운 레드', 3, 2, '루이 자도 부르고뉴 피노 누아'),
+  ('wine', 'bold_red', '묵직한 레드', '진하고 떫은맛이 있는 레드', 4, 1, '콘차이 토로 까시예로 델 디아블로 까베르네 소비뇽'),
+  ('wine', 'bold_red', '묵직한 레드', '진하고 떫은맛이 있는 레드', 4, 2, '몬테스 클래식 까베르네 소비뇽'),
+  ('sake', 'sweet', '달달한', '달콤하고 부드럽게 넘어가는 맛', 1, 1, '하나 기자쿠라 준마이 긴죠'),
+  ('sake', 'sweet', '달달한', '달콤하고 부드럽게 넘어가는 맛', 1, 2, '미오 스파클링'),
+  ('sake', 'clean_light', '깔끔한', '달지 않고 깔끔하게 떨어지는 맛', 2, 1, '쿠보타 센쥬 긴죠'),
+  ('sake', 'clean_light', '깔끔한', '달지 않고 깔끔하게 떨어지는 맛', 2, 2, '핫카이산 토쿠베츠 혼죠조'),
+  ('sake', 'fruity', '과일 향이 화사한', '멜론이나 배 같은 과일 향이 나는 맛', 3, 1, '닷사이 45 준마이 다이긴죠'),
+  ('sake', 'fruity', '과일 향이 화사한', '멜론이나 배 같은 과일 향이 나는 맛', 3, 2, '카모시비토 쿠헤이지 휴먼 준마이 다이긴죠'),
+  ('sake', 'rich_rice', '쌀맛이 진한', '쌀의 고소함이 진하게 남는 맛', 4, 1, '월계관 준마이'),
+  ('sake', 'rich_rice', '쌀맛이 진한', '쌀의 고소함이 진하게 남는 맛', 4, 2, '핫카이산 토쿠베츠 준마이')
+) as picked (category_key, direction_key, label, hint, sort_order, place, name)
 join public.alcohol_categories category on category.category_key = picked.category_key
 cross join lateral (
   select item.id
@@ -103,7 +104,7 @@ cross join lateral (
   order by item.id
   limit 1
 ) item
-group by picked.category_key, picked.direction_key, picked.label, picked.sort_order;
+group by picked.category_key, picked.direction_key, picked.label, picked.hint, picked.sort_order;
 
 -- Wrong invitation codes a member typed, so guessing is cut short.
 create table public.drink_gathering_code_tries (

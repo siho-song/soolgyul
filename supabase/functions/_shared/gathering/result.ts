@@ -54,10 +54,10 @@ export type ChemistryStep = "close" | "middling" | "apart";
 export type GatheringResult = {
   /** The candidates' ids in rank order, at most RANKS. */
   ranks: string[];
-  /** The lineup bottle to leave out: who minded it, and how many more there are. */
-  mine: { id: string; by: string[]; more: number } | null;
-  /** With no 지뢰: the lineup bottle farthest from everyone, and how many more are unfamiliar to all. */
-  adventure: { id: string; more: number } | null;
+  /** The lineup bottle to leave out: who minded it, and the other minded bottles after it. */
+  mine: { id: string; by: string[]; others: string[] } | null;
+  /** With no 지뢰: the lineup bottle farthest from everyone, and the others unfamiliar to all after it. */
+  adventure: { id: string; others: string[] } | null;
   /** How alike the people's tastes are, in percent; null for fewer than two. */
   chemistry: { percent: number; step: ChemistryStep } | null;
   /** Of three or more: the one person who minded the most lineup bottles. */
@@ -113,10 +113,10 @@ function mineOf(people: readonly Person[], lineup: readonly string[]) {
     return by.length ? [{ id, by, place: i }] : [];
   });
   if (!minded.length) return null;
-  const [first] = [...minded].sort((a, b) =>
+  const [first, ...others] = [...minded].sort((a, b) =>
     b.by.length - a.by.length || a.place - b.place
   );
-  return { id: first.id, by: first.by, more: minded.length - 1 };
+  return { id: first.id, by: first.by, others: others.map((b) => b.id) };
 }
 
 function adventureOf(people: readonly Person[], lineup: readonly string[]) {
@@ -133,10 +133,10 @@ function adventureOf(people: readonly Person[], lineup: readonly string[]) {
     return [{ id, closeness, place: i }];
   });
   if (!far.length) return null;
-  const [first] = [...far].sort((a, b) =>
+  const [first, ...others] = [...far].sort((a, b) =>
     a.closeness - b.closeness || a.place - b.place
   );
-  return { id: first.id, more: far.length - 1 };
+  return { id: first.id, others: others.map((b) => b.id) };
 }
 
 const between = (face: Face) =>

@@ -414,11 +414,13 @@ export async function gatheringView(
       mine: worked.mine && {
         drink: shown(worked.mine.id),
         by: worked.mine.by,
-        more: worked.mine.more,
+        more: worked.mine.others.length,
+        others: worked.mine.others.map(shown),
       },
       adventure: worked.adventure && {
         drink: shown(worked.adventure.id),
-        more: worked.adventure.more,
+        more: worked.adventure.others.length,
+        others: worked.adventure.others.map(shown),
       },
       chemistry: worked.chemistry,
       culprit: worked.culprit,
@@ -451,7 +453,7 @@ export async function gatheringView(
       hidden: hidden(seat),
     })),
     lineup: lineupShown,
-    directions: standIns.map(({ key, label }) => ({ key, label })),
+    directions: standIns.map(({ key, label, hint }) => ({ key, label, hint })),
     my_picks: {
       liked: mySeat.liked,
       minded: mySeat.minded,

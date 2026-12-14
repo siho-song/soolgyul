@@ -647,6 +647,7 @@ export type GatheringInviteKeys = {
 export type GatheringDirection = {
   key: string;
   label: string;
+  hint?: string;
 };
 
 export type GatheringPicks = {
@@ -699,6 +700,7 @@ export type GatheringChips = {
 export type GatheringBottle = {
   drink: Drink;
   more: number;
+  others?: Drink[];
   by?: string[];
 };
 
