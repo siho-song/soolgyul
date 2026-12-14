@@ -2657,7 +2657,7 @@ components:
         kind: { $ref: '#/components/schemas/GatheringKind' }
         open: { type: boolean, description: Whether it still takes people. }
         full: { type: boolean, description: Whether every seat is taken. }
-        people: { type: array, items: { type: string }, description: The names of the people already in, in the order they joined. }
+        people: { type: array, items: { type: string }, description: The names of the people whose taste is already in, in the order they joined. }
     JoinGatheringAnswer:
       type: object
       description: >

@@ -548,7 +548,11 @@ Deno.test("gathering: making one takes a name, a date, a drink and its chips", a
 });
 
 Deno.test("gathering: the invitation shows who invites, when and for what, to anyone with the link", async () => {
-  const { store } = storeOf([seat(1, { userId: HOST, name: "시호" })]);
+  // The friend joined and has not picked yet: their taste is not in.
+  const { store } = storeOf([
+    seat(1, { userId: HOST, name: "시호", liked: [id(1)] }),
+    seat(2, { name: "지수", keyHash: "x" }),
+  ]);
   const shown = await call(store, null, `/invite?token=${"t".repeat(64)}`);
   equal(shown.body, {
     name: "연말 모임",

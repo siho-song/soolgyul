@@ -155,11 +155,21 @@ export async function createGathering(
 
 /** What the invitation page shows of a link, to anyone who holds it. */
 export async function gatheringInvite(
-  { store, now = () => new Date() }: GatheringParts,
+  { store, fit, now = () => new Date() }: GatheringParts,
   token: string | null,
 ): Promise<GatheringInvite> {
   const gathering = token ? await store.byToken(token) : null;
   if (!gathering) throw refuse(404, "gathering_not_found");
+  // Whose taste is in: a member's records, or what a person picked here.
+  const records = await Promise.all(
+    gathering.seats.map((seat) =>
+      seat.userId ? fit.loadRecords(seat.userId) : Promise.resolve([])
+    ),
+  );
+  const tasted = gathering.seats.filter((seat, i) =>
+    records[i].length > 0 || seat.liked.length > 0 || seat.minded.length > 0 ||
+    seat.direction !== null
+  );
   return {
     name: gathering.name,
     host_name:
@@ -169,7 +179,7 @@ export async function gatheringInvite(
     kind: gathering.kind,
     open: isOpen(gathering, now()),
     full: gathering.seats.length >= MAX_PEOPLE,
-    people: gathering.seats.flatMap((seat) => seat.name ? [seat.name] : []),
+    people: tasted.flatMap((seat) => seat.name ? [seat.name] : []),
   };
 }
 

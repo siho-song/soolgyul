@@ -3203,7 +3203,7 @@ class GatheringInvite {
   /// Whether every seat is taken.
   final bool full;
 
-  /// The names of the people already in
+  /// The names of the people whose taste is already in
   final List<String>? people;
 
   Map<String, Object?> toJson() => <String, Object?>{
