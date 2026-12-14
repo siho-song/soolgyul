@@ -339,6 +339,14 @@ Deno.test("gathering: a web guest sees the first ranks and no crown; the rest ar
     ],
     [2, all - 2, null],
   );
+  // Of the first rank kept back: its kind and a rounded price, not its name.
+  const third = member.body.result.ranks[2];
+  equal(web.body.result.locked_peek, {
+    photo_url: null,
+    style_label: "위스키",
+    price_floor_won: Math.floor(third.price_won / 10_000) * 10_000,
+  });
+  equal(member.body.result.locked_peek, undefined);
 });
 
 Deno.test("gathering: after its guests' seats are deleted a closed gathering still opens, and a guest's old key finds nothing", async () => {
@@ -549,6 +557,7 @@ Deno.test("gathering: the invitation shows who invites, when and for what, to an
     kind: "whisky",
     open: true,
     full: false,
+    people: ["시호"],
   });
   equal((await call(store, null, "/invite?token=nope")).status, 404);
 });

@@ -3169,19 +3169,24 @@ class GatheringInvite {
     required this.kind,
     required this.open,
     required this.full,
+    this.people,
   });
 
-  factory GatheringInvite.fromJson(Map<String, Object?> json) =>
-      GatheringInvite(
-        name: json['name'] as String,
-        hostName: json['host_name'] as String?,
-        meetOn: (json['meet_on'] == null
-            ? null
-            : DateTime.parse(json['meet_on'] as String)),
-        kind: GatheringKind.fromWire(json['kind'] as String),
-        open: json['open'] as bool,
-        full: json['full'] as bool,
-      );
+  factory GatheringInvite.fromJson(
+    Map<String, Object?> json,
+  ) => GatheringInvite(
+    name: json['name'] as String,
+    hostName: json['host_name'] as String?,
+    meetOn: (json['meet_on'] == null
+        ? null
+        : DateTime.parse(json['meet_on'] as String)),
+    kind: GatheringKind.fromWire(json['kind'] as String),
+    open: json['open'] as bool,
+    full: json['full'] as bool,
+    people: (json['people'] == null
+        ? null
+        : [for (final item in json['people'] as List<Object?>) item as String]),
+  );
 
   final String name;
 
@@ -3198,6 +3203,9 @@ class GatheringInvite {
   /// Whether every seat is taken.
   final bool full;
 
+  /// The names of the people already in
+  final List<String>? people;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'name': name,
     'host_name': hostName,
@@ -3205,6 +3213,7 @@ class GatheringInvite {
     'kind': kind.wire,
     'open': open,
     'full': full,
+    if (people != null) 'people': people,
   };
 }
 
@@ -3410,6 +3419,34 @@ class GatheringBottle {
   };
 }
 
+/// A glimpse of the first rank kept back from a web guest: its photo, its kind and its price rounded down, never its name.
+class GatheringPeek {
+  const GatheringPeek({
+    required this.photoUrl,
+    required this.styleLabel,
+    required this.priceFloorWon,
+  });
+
+  factory GatheringPeek.fromJson(Map<String, Object?> json) => GatheringPeek(
+    photoUrl: json['photo_url'] as String?,
+    styleLabel: json['style_label'] as String?,
+    priceFloorWon: json['price_floor_won'] as int?,
+  );
+
+  final String? photoUrl;
+
+  final String? styleLabel;
+
+  /// The price rounded down to ten thousand won.
+  final int? priceFloorWon;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'photo_url': photoUrl,
+    'style_label': styleLabel,
+    'price_floor_won': priceFloorWon,
+  };
+}
+
 /// What the people's tastes pick together. ranks are new bottles found for them; the bottles they picked themselves are ours. mine is the lineup bottle to leave out; with none, adventure is one unfamiliar to all of them.
 class GatheringResult {
   const GatheringResult({
@@ -3421,6 +3458,7 @@ class GatheringResult {
     required this.culprit,
     required this.crown,
     this.lockedRanks,
+    this.lockedPeek,
   });
 
   factory GatheringResult.fromJson(
@@ -3450,6 +3488,9 @@ class GatheringResult {
         : GatheringCulprit.fromJson(json['culprit'] as Map<String, Object?>)),
     crown: json['crown'] as String?,
     lockedRanks: json['locked_ranks'] as int?,
+    lockedPeek: (json['locked_peek'] == null
+        ? null
+        : GatheringPeek.fromJson(json['locked_peek'] as Map<String, Object?>)),
   );
 
   final List<GatheringRank> ranks;
@@ -3470,6 +3511,8 @@ class GatheringResult {
   /// How many more ranks the app shows; a web guest sees the first ones only.
   final int? lockedRanks;
 
+  final GatheringPeek? lockedPeek;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'ranks': ranks.map((item) => item.toJson()).toList(),
     'ours': ours.map((item) => item.toJson()).toList(),
@@ -3479,6 +3522,7 @@ class GatheringResult {
     'culprit': culprit?.toJson(),
     'crown': crown,
     if (lockedRanks != null) 'locked_ranks': lockedRanks,
+    if (lockedPeek != null) 'locked_peek': lockedPeek?.toJson(),
   };
 }
 

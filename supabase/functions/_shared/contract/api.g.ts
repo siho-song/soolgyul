@@ -663,6 +663,7 @@ export type GatheringInvite = {
   kind: GatheringKind;
   open: boolean;
   full: boolean;
+  people?: string[];
 };
 
 export type JoinGatheringAnswer = {
@@ -704,6 +705,12 @@ export type GatheringBottle = {
   by?: string[];
 };
 
+export type GatheringPeek = {
+  photo_url: string | null;
+  style_label: string | null;
+  price_floor_won: number | null;
+};
+
 export type GatheringResult = {
   ranks: GatheringRank[];
   ours: Drink[];
@@ -713,6 +720,7 @@ export type GatheringResult = {
   culprit: GatheringCulprit | null;
   crown: string | null;
   locked_ranks?: number;
+  locked_peek?: GatheringPeek;
 };
 
 export type GatheringView = {

@@ -87,6 +87,15 @@ async function seated(
   return { gathering, seat };
 }
 
+/** What a web guest is shown of a rank kept back: enough to be curious, not its name. */
+const peekOf = (rank: { drink: Drink; price_won: number | null }) => ({
+  photo_url: rank.drink.photo_url,
+  style_label: rank.drink.style_label,
+  price_floor_won: rank.price_won === null
+    ? null
+    : Math.floor(rank.price_won / 10_000) * 10_000,
+});
+
 const isOpen = (gathering: Gathering, now: Date) =>
   new Date(gathering.closesAt).getTime() > now.getTime();
 
@@ -160,6 +169,7 @@ export async function gatheringInvite(
     kind: gathering.kind,
     open: isOpen(gathering, now()),
     full: gathering.seats.length >= MAX_PEOPLE,
+    people: gathering.seats.flatMap((seat) => seat.name ? [seat.name] : []),
   };
 }
 
@@ -416,6 +426,9 @@ export async function gatheringView(
     result = {
       ranks: shownRanks,
       locked_ranks: ranks.length - shownRanks.length,
+      ...(ranks.length > shownRanks.length
+        ? { locked_peek: peekOf(ranks[shownRanks.length]) }
+        : {}),
       ours: lineupShown.filter((drink) => picked.has(drink.id)),
       mine: worked.mine && {
         drink: shown(worked.mine.id),
