@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>술결 | 같이 마실 술 정하기</title>
+  <meta property="og:title" content="같이 마실 술, 입맛을 합쳐서 정해요">
+  <meta property="og:description" content="앱 없이 바로 참여할 수 있어요.">
+  <meta property="og:image" content="https://soolgyul.com/assets/preview_card.webp">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <style>
+    :root { --ink: #2b2320; --sub: #5c514c; --faint: #8d827c; --line: #e6ded6; --card: #fffdfa; --accent: #66161d; --accent-soft: #f4e6e3; }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: #fbf8f4 url(/assets/paper.webp) 0 0 / 346px auto repeat; color: var(--ink); font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+    main { max-width: 480px; min-height: 100vh; margin: 0 auto; padding: 28px 20px calc(36px + env(safe-area-inset-bottom)); }
+    [hidden] { display: none !important; }
+    h1 { font-size: 22px; line-height: 1.35; margin: 0 0 8px; }
+    h2 { font-size: 16px; margin: 28px 0 10px; }
+    p { font-size: 15px; line-height: 1.6; margin: 0 0 12px; color: var(--sub); }
+    .wordmark { display: block; width: 96px; height: auto; margin: 0 0 28px; }
+    .center { text-align: center; padding-top: 18vh; }
+    .center .wordmark { margin: 0 auto 28px; }
+    .faint { color: var(--faint); font-size: 13px; }
+
+    button, .button { font: inherit; display: block; width: 100%; border: 0; border-radius: 16px; padding: 16px 20px; font-weight: 700; font-size: 16px; text-align: center; text-decoration: none; cursor: pointer; background: var(--accent); color: #fff; margin: 10px 0 0; }
+    button.second, .button.second { background: var(--card); color: var(--accent); border: 1px solid var(--line); }
+    button.text { background: none; color: var(--sub); font-weight: 500; font-size: 14px; text-decoration: underline; padding: 12px; }
+    button:disabled { opacity: .4; cursor: default; }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin: 0 0 14px; }
+    .invite-facts { margin: 18px 0 6px; padding: 0; list-style: none; }
+    .invite-facts li { font-size: 15px; padding: 6px 0; color: var(--sub); }
+    .invite-facts b { color: var(--ink); font-weight: 600; margin-right: 8px; }
+
+    label.field { display: block; font-size: 14px; color: var(--sub); margin: 18px 0 6px; }
+    input[type=text] { font: inherit; font-size: 17px; width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
+    label.check { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 0; font-size: 15px; line-height: 1.5; }
+    label.check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
+    .notice { font-size: 13px; color: var(--faint); margin: 14px 0 6px; }
+    .problem { color: var(--accent); font-size: 14px; margin: 12px 0 0; min-height: 20px; }
+
+    .tabs { display: flex; gap: 8px; margin: 16px 0 12px; }
+    .tabs button { margin: 0; padding: 10px 8px; font-size: 14px; border-radius: 12px; background: var(--card); color: var(--sub); border: 1px solid var(--line); font-weight: 600; }
+    .tabs button[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .bottles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .bottle { position: relative; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 6px 10px; margin: 0; color: var(--ink); font-weight: 500; }
+    .bottle img, .bottle .nophoto { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: contain; border-radius: 8px; background: #f5efe8; }
+    .bottle span.name { display: block; font-size: 12px; line-height: 1.35; margin-top: 6px; word-break: keep-all; }
+    .bottle[data-state=liked] { border-color: var(--accent); background: var(--accent-soft); }
+    .bottle[data-state=minded] { border-color: #6b6460; background: #ece8e4; }
+    .bottle .mark { position: absolute; top: 6px; left: 6px; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 999px; color: #fff; background: var(--accent); }
+    .bottle[data-state=minded] .mark { background: #6b6460; }
+    .directions button { background: var(--card); color: var(--ink); border: 1.5px solid var(--line); font-weight: 600; }
+    .directions button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .stick { position: sticky; bottom: 0; padding: 10px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(251, 248, 244, 0), #fbf8f4 28%); margin-top: 8px; }
+
+    .people { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 18px; }
+    .people span { font-size: 13px; padding: 5px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+    .people span.me { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .people span.waiting { color: var(--faint); }
+    .chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -20px 8px; padding: 0 20px 4px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chips button { width: auto; flex: none; margin: 0; padding: 8px 14px; font-size: 13px; border-radius: 999px; background: var(--card); color: var(--sub); border: 1px solid var(--line); font-weight: 600; }
+    .chips button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .rank { display: flex; gap: 14px; align-items: center; }
+    .rank img, .rank .nophoto { width: 84px; aspect-ratio: 3 / 4; object-fit: contain; border-radius: 10px; background: #f5efe8; flex: none; }
+    .rank.first img, .rank.first .nophoto { width: 120px; }
+    .rank .place { font-size: 13px; font-weight: 700; color: var(--accent); margin: 0 0 4px; }
+    .rank .name { font-size: 17px; font-weight: 700; line-height: 1.35; margin: 0 0 4px; word-break: keep-all; color: var(--ink); }
+    .rank .meta { font-size: 13px; color: var(--faint); margin: 0; }
+    .card.locked { text-align: center; border-style: dashed; }
+    .card button { margin-top: 12px; }
+    .percent { font-size: 34px; font-weight: 800; color: var(--accent); margin: 0; }
+    .small-list { margin: 0; padding: 0; list-style: none; }
+    .small-list li { font-size: 14px; padding: 4px 0; color: var(--sub); }
+
+    .sheet { position: fixed; inset: 0; background: rgba(43, 35, 32, .5); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+    .sheet > div { background: #fbf8f4; width: 100%; max-width: 480px; border-radius: 22px 22px 0 0; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); max-height: 92vh; overflow-y: auto; }
+    .sheet img.picture { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); margin: 0 0 12px; }
+  </style>
+</head>
+<body>
+<main id="app"><div class="center"><img class="wordmark" src="/assets/wordmark.webp" alt="술결" width="623" height="160"></div></main>
+<script src="/site-config.js"></script>
+<script src="/invite/invite.js"></script>
+</body>
+</html>
