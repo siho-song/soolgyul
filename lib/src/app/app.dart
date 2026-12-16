@@ -11,6 +11,7 @@ import '../design/app_theme.dart';
 import '../features/auth/data/social_auth_service.dart';
 import '../features/catalog/data/catalog_search_gateway.dart';
 import '../features/catalog/data/discovery_events.dart';
+import '../features/friends/data/friends_gateway.dart';
 import '../features/editorial/data/editorial_article_gateway.dart';
 import '../features/glossary/data/saved_terms.dart';
 import '../features/glossary/data/saved_terms_provider.dart';
@@ -62,6 +63,7 @@ class App extends StatefulWidget {
     this.tasteCardGateway,
     this.tasteCardAnswersGateway,
     this.tasteFitGateway,
+    this.friendsGateway,
     this.labelPhotoPicker,
     this.savedViews,
     this.analytics = const NoAnalytics(),
@@ -109,6 +111,7 @@ class App extends StatefulWidget {
   final TasteCardGateway? tasteCardGateway;
   final TasteCardAnswersGateway? tasteCardAnswersGateway;
   final TasteFitGateway? tasteFitGateway;
+  final FriendsGateway? friendsGateway;
   final LabelPhotoPicker? labelPhotoPicker;
   final SavedViews? savedViews;
 
@@ -173,6 +176,7 @@ class _AppState extends State<App> {
         tasteCardGateway: widget.tasteCardGateway,
         tasteCardAnswersGateway: widget.tasteCardAnswersGateway,
         tasteFitGateway: widget.tasteFitGateway,
+        friendsGateway: widget.friendsGateway,
         labelPhotoPicker: widget.labelPhotoPicker,
         savedViews: widget.savedViews,
         analytics: widget.analytics,

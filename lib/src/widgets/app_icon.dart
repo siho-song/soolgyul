@@ -22,11 +22,13 @@ enum AppIconAsset {
 
   /// A chevron pointing down.
   expand('expand'),
+  friends('friends'),
   heart('heart'),
   heartFill('heart_fill'),
   info('info'),
   instagram('instagram'),
   memo('memo'),
+  noteFit('note_fit'),
   photoUpload('photo_upload'),
   moreVert('more_vert'),
   next('next'),

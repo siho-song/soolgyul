@@ -272,6 +272,43 @@ class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
+  // 친구.
+
+  /// An invitation's name, as a ticket shows it.
+  static const socialTitle = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    height: 1.35,
+    color: AppColors.textPrimary,
+  );
+
+  /// A person's name in a list.
+  static const socialName = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    height: 1.4,
+    color: AppColors.textPrimary,
+  );
+
+  /// A small chip's word, a badge's word.
+  static const socialChip = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 1.3,
+    color: AppColors.actionPrimary,
+  );
+
+  /// A button's word.
+  static const socialButton = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    height: 1.3,
+  );
+
   /// 기본 크기 버튼의 텍스트에 사용합니다.
   static const buttonLabel = TextStyle(
     fontFamily: AppFonts.body,
@@ -286,6 +323,15 @@ class AppTextStyles {
   static const profileName = TextStyle(
     fontFamily: AppFonts.display,
     fontSize: 18,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+  );
+
+  /// 내 정보 탭의 프로필 줄에서 닉네임에 사용합니다.
+  static const profileRowName = TextStyle(
+    fontFamily: AppFonts.display,
+    fontSize: 20,
     height: 1.2,
     fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,

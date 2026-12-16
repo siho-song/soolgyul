@@ -17,9 +17,9 @@ import 'package:soolgyul/src/features/recording/presentation/drink_search_screen
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_screen.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
-import 'package:soolgyul/src/widgets/app_bottom_nav.dart';
 
 import '../support/app_test_harness.dart';
+import '../support/fake_social.dart';
 
 /// Opens My Page with a signed-in session whose profile comes from [gateway].
 Future<void> pumpSignedInProfile(
@@ -34,8 +34,24 @@ Future<void> pumpSignedInProfile(
     defaultAppTestViewport,
     authGateway,
     gateway,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    FakeFriends(),
   );
   authGateway.emit(SocialAuthSessionEvent.initialSession);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the nickname popup the way a member does: the profile row, then the
+/// nickname row of the profile page.
+Future<void> openNicknamePopup(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey<String>('profile-row')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey<String>('profile-nickname-edit')));
   await tester.pumpAndSettle();
 }
 
@@ -313,10 +329,7 @@ void main() {
     ).removeCurrentSnackBar();
     await tester.pumpAndSettle();
 
-    for (final row in <String>[
-      'profile-nickname-edit',
-      'profile-interest-settings',
-    ]) {
+    for (final row in <String>['profile-row', 'profile-interest-settings']) {
       final asked = profileGateway.fetchCount;
       await tester.tap(find.byKey(ValueKey<String>(row)));
       await tester.pumpAndSettle();
@@ -345,10 +358,7 @@ void main() {
         storedDisplayName: '정규화닉네임',
       );
       await pumpSignedInProfile(tester, profileGateway);
-      await tester.tap(
-        find.byKey(const ValueKey<String>('profile-nickname-edit')),
-      );
-      await tester.pumpAndSettle();
+      await openNicknamePopup(tester);
       await tester.enterText(
         find.byKey(const ValueKey<String>('profile-nickname-field')),
         '새닉네임',
@@ -362,7 +372,7 @@ void main() {
         tester.element(find.byType(AppFlow)),
       );
       expect(profileGateway.updatedDisplayNames, <String>['새닉네임']);
-      expect(navigation.currentRoute, AppRoute.profile);
+      expect(navigation.currentRoute, AppRoute.profileEdit);
       expect(find.text('정규화닉네임'), findsOneWidget);
     },
   );
@@ -378,10 +388,7 @@ void main() {
       failDisplayNameUpdate: true,
     );
     await pumpSignedInProfile(tester, profileGateway);
-    await tester.tap(
-      find.byKey(const ValueKey<String>('profile-nickname-edit')),
-    );
-    await tester.pumpAndSettle();
+    await openNicknamePopup(tester);
     await tester.enterText(
       find.byKey(const ValueKey<String>('profile-nickname-field')),
       '실패닉네임',
@@ -406,10 +413,7 @@ void main() {
       pendingDisplayNameUpdate: pendingUpdate,
     );
     await pumpSignedInProfile(tester, profileGateway);
-    await tester.tap(
-      find.byKey(const ValueKey<String>('profile-nickname-edit')),
-    );
-    await tester.pumpAndSettle();
+    await openNicknamePopup(tester);
     await tester.enterText(
       find.byKey(const ValueKey<String>('profile-nickname-field')),
       '중복방지',
@@ -431,8 +435,8 @@ void main() {
     expect(find.text('중복방지'), findsOneWidget);
   });
 
-  testWidgets('the keyboard of the nickname popup leaves 내 정보 and its '
-      'bottom menu where they were', (tester) async {
+  testWidgets('the keyboard of the nickname popup leaves the profile page '
+      'where it was', (tester) async {
     final profileGateway = _FakeProfilePreferencesGateway(
       preferences: ProfilePreferences(
         displayName: '서버민지',
@@ -440,14 +444,10 @@ void main() {
       ),
     );
     await pumpSignedInProfile(tester, profileGateway);
-    final menu = find.byType(AppBottomNav);
-    final name = find.byKey(const ValueKey<String>('profile-nickname'));
-    final before = (tester.getRect(menu), tester.getRect(name));
+    await openNicknamePopup(tester);
+    final row = find.byKey(const ValueKey<String>('profile-nickname-edit'));
+    final before = tester.getRect(row);
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('profile-nickname-edit')),
-    );
-    await tester.pumpAndSettle();
     tester.view.viewInsets = FakeViewPadding(
       bottom: 300 * tester.view.devicePixelRatio,
     );
@@ -455,7 +455,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NicknameEditPopup), findsOneWidget);
-    expect((tester.getRect(menu), tester.getRect(name)), before);
+    expect(tester.getRect(row), before);
   });
 
   testWidgets('interest replacement updates My Page only after success', (

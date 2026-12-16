@@ -71,6 +71,22 @@
                     android:host="soolgyul.com"
                     android:pathPrefix="/claim"/>
             </intent-filter>
+            <!-- An invitation to be a friend opens in the app, the same way. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="soolgyul.com"/>
+                <data android:pathPrefix="/friend"/>
+            </intent-filter>
+            <!-- The invitation page opens the app by its own scheme where the
+                 phone gave the link to the browser. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="soolgyul" android:host="friend"/>
+            </intent-filter>
         </activity>
         <activity
             android:name="com.kakao.sdk.flutter.auth.AuthCodeHandlerActivity"

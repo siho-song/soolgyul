@@ -65,6 +65,8 @@ dependencies:
   firebase_messaging: ^16.7.1
   app_settings: ^9.0.1
   in_app_review: ^2.0.12
+  share_plus: ^13.3.1
+  cupertino_native_better: ^2.24.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

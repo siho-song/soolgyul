@@ -4,6 +4,7 @@ import '../../features/auth/data/social_auth_service.dart';
 import '../../features/catalog/data/catalog_search_gateway.dart';
 import '../../features/catalog/data/discovery_events.dart';
 import '../../features/editorial/data/editorial_article_gateway.dart';
+import '../../features/friends/data/friends_gateway.dart';
 import '../../features/onboarding/data/sensory_questionnaire_data.dart';
 import '../../features/profile/data/account_completion_gateway.dart';
 import '../../features/profile/data/account_deletion_gateway.dart';
@@ -49,6 +50,7 @@ class AppGateways {
     this.tasteCard,
     this.tasteCardAnswers,
     this.tasteFit,
+    this.friends,
     this.labelPhotoPicker,
     this.savedViews,
     this.analytics = const NoAnalytics(),
@@ -88,6 +90,9 @@ class AppGateways {
   /// `null` leaves a saved record's answers as they were given.
   final TasteCardAnswersGateway? tasteCardAnswers;
   final TasteFitGateway? tasteFit;
+
+  /// 친구; `null` leaves the feed tab its articles only.
+  final FriendsGateway? friends;
 
   /// `null` uses the device camera and gallery.
   final LabelPhotoPicker? labelPhotoPicker;

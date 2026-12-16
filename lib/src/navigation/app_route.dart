@@ -31,7 +31,8 @@ enum AppRoute {
   savedDrinks('/profile/saved-drinks', 78),
   savedTerms('/profile/saved-terms', 79),
   historySearch('/preference/search', 80),
-  fitJudgments('/home/judgments', 81);
+  fitJudgments('/home/judgments', 81),
+  profileEdit('/profile/edit', 82);
 
   const AppRoute(this.path, this.debugScreen);
 
@@ -55,6 +56,7 @@ enum AppRoute {
     savedDrinks ||
     savedTerms ||
     supportInquiry ||
+    profileEdit ||
     policy => AppRouteSection.profile,
     recordSearch || recordQuestions => AppRouteSection.recording,
   };
@@ -119,7 +121,11 @@ enum AppRoute {
     // A record is started from home's 기록하기.
     tasteFitSearch || fitJudgments || recordSearch => home,
     tasteFitDetail => tasteFitSearch,
-    savedDrinks || savedTerms || supportInquiry || policy => profile,
+    savedDrinks ||
+    savedTerms ||
+    supportInquiry ||
+    profileEdit ||
+    policy => profile,
     historySearch => preference,
     editorialArticle => explore,
     recordQuestions => recordSearch,

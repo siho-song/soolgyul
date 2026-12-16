@@ -14,15 +14,21 @@ import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../core/kept_first.dart';
 
-/// The explore tab: a row of drink hashtags, then every post (or the posts
-/// of the chosen tag) as their covers in two columns, newest first.
+/// The feed tab's 매거진: a row of drink hashtags, then every post (or the
+/// posts of the chosen tag) as their covers in two columns, newest first.
+/// Without the feed's parts it is the whole tab.
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({
     required this.onOpenArticle,
     this.gateway,
     this.firstTag,
+    this.header,
     super.key,
   });
+
+  /// Stands where the tab's title '피드' would: the feed's two parts (친구,
+  /// 매거진) where the tab has them.
+  final Widget? header;
 
   final ValueChanged<EditorialArticle> onOpenArticle;
 
@@ -184,7 +190,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const AppContentPadding(child: MainTabTitle('피드')),
+          AppContentPadding(child: widget.header ?? const MainTabTitle('피드')),
           ExploreTagRow(selected: _tag, onSelected: _selectTag),
           const SizedBox(height: AppSpacing.xl),
           AppContentPadding(child: _feed(visible)),
