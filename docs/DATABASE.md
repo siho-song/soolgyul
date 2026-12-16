@@ -16,7 +16,7 @@
 
 | Table | 책임 | 보존·접근 핵심 |
 |---|---|---|
-| `users` | `auth.users`와 1:1인 제품 계정·프로필 | 닉네임·성인 확인·생년월일·계정 상태. 활성 owner 조회와 RPC-only 수정 |
+| `users` | `auth.users`와 1:1인 제품 계정·프로필 | 닉네임·성인 확인·생년월일·계정 상태·새 기록을 친구에게 보일지(묻기 전엔 비어 있다)·프로필 사진의 자리(`photo_path`, 없으면 비어 있다). 활성 owner 조회와 RPC-only 수정 |
 | `user_consents` | 약관·개인정보·마케팅 정책 version별 동의/철회 이력 | 기존 동의를 덮어쓰지 않는 append-only 이력 |
 | `user_drink_interests` | 사용자와 관심 주종(`alcohol_categories.interest_key`)의 다대다 관계 | FK, 사용자당 1~5개, owner read와 RPC-only mutation |
 | `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 앱은 테이블을 읽지 않고 저장 여부는 `soolgyul_is_my_drink_saved`, 저장은 `save-drink` 함수가 그때의 판정을 붙여 `soolgyul_save_drink_for`(service-only)로, 해제는 `soolgyul_unsave_my_drink`, 목록은 `taste-fit` 함수가 service role로 부르는 `soolgyul_get_saved_drinks_for`(주종 하나 또는 전부), 계정·상품 삭제 cascade |
@@ -26,12 +26,9 @@
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
 | `home_lineups` | 홈의 인기 라인업 카드(주종별로 사람들이 자주 사고 주문하는 술 목록 하나) | `lineup_key` PK, 주종, 카드에 쓰는 한 줄 `note`, 순서, 노출 여부 `is_shown`. service-only이고 카드는 로그인한 회원이 `soolgyul_get_home_lineups`로 받는다(공개 상품이 있는 노출 목록만, 병 수와 앞쪽 사진 세 장) |
 | `home_lineup_drinks` | 라인업에 든 상품과 그 순서 | `(lineup_key, alcohol_item_id)` PK, 목록·상품 삭제 cascade. service-only이고 `taste-fit` 함수가 `soolgyul_get_home_lineup_for`로 읽어 회원별 판정을 붙인다 |
-| `drink_gatherings` | 같이 마실 술 모임: 만든 회원, 이름, 날짜, 주종, 순위를 거르는 예산대와 종류, 초대 코드(여섯 자리, 마감 뒤 비움)와 링크에 싣는 긴 값, 합류 마감 시각 | service-only. 만들기와 합류는 `gathering` 함수가 `soolgyul_create_gathering_for`·`soolgyul_join_gathering`으로 한다. 결과는 저장하지 않는다. 만든 회원 삭제 cascade |
-| `drink_gathering_members` | 모임의 자리: 회원(`user_id`) 또는 웹 손님(닉네임과 자리 열쇠의 해시), 이 모임을 위해 고른 술(맛있게 마신 술, 별로였던 술)과 입맛 방향 | 모임당 여섯 자리까지(합류 함수가 센다), 회원은 모임당 한 자리. 손님 자리는 마감 일주일 뒤 밤 작업이 지운다. service-only |
-| `drink_gathering_stand_ins` | 인기 라인업에 아는 술이 없는 사람이 고르는 입맛 방향과 그 방향을 대신하는 술(주종별, 손으로 채운다) | `(category_key, direction_key)` PK, service-only |
-| `drink_gathering_code_tries` | 회원이 틀리게 넣은 초대 코드의 시각 | 합류 함수가 최근 횟수를 세어 더 받지 않는다. 하루 뒤 삭제, service-only |
-| `user_blocks` | 회원이 이름을 보지 않기로 한 상대: 다른 회원(어느 모임에서나) 또는 한 모임의 손님 자리 | 둘 중 하나만 채운다. service-only, 계정·자리 삭제 cascade |
-| `drink_gathering_reports` | 모임 참여자 신고: 어느 모임에서 누가 누구를, 그때 보인 이름 | 운영자가 읽는 기록. client 읽기 없음 |
+| `user_friends` | 친구인 두 회원 | 한 쌍에 한 줄(작은 id가 앞). 초대를 받으면 `soolgyul_accept_friend_invite`가 만든다. 목록은 `friends` 함수가 `soolgyul_friends_of`로 읽는다(활성 계정만). service-only, 계정 삭제 cascade |
+| `user_friend_invites` | 회원의 친구 초대: 링크에 싣는 긴 값, 끝나는 시각 | 회원당 한 줄. `soolgyul_friend_invite_for`가 만들고 만든 때부터 하루 간다. 끝난 초대는 다음 초대를 만들 때 지운다. service-only, 계정 삭제 cascade |
+| `drink_record_reactions` | 회원이 친구 노트에 누른 "나도 궁금해요" | `(기록, 회원)` PK, 다시 누르면 지운다. 기록·계정 삭제 cascade, service-only |
 | `catalog_unlisted_terms` | 카탈로그가 다루지 않는 술을 가리키는 낱말과 그 종류 | 공백·부호 없는 소문자 낱말 PK. 종류 `mass_market`은 일부러 다루지 않는 대중 막걸리·청주·매실주, `not_listed`는 다루는 주종인데 아직 카탈로그에 없는 알려진 술이다. service-only |
 | `catalog_search_other_names` | 카탈로그 이름에 없는, 사람들이 부르는 이름과 그 뜻 | 별명("와턱"), 달리 읽은 이름("겟케이칸"), 시장 표기("빌라엠"). 검색은 질의 전체나 낱말이 이 이름이면 뜻으로 바꿔 찾는다. service-only |
 | `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다(`label-find` 함수가 service role로 `soolgyul_find_label_word_drinks`를 부른다) |
@@ -53,7 +50,7 @@
 | `catalog_photo_vectors` | 상품 사진을 사진 모델이 읽은 값(상품당 한 줄) | `alcohol_item_id` PK, 값을 만든 사진의 `media_path`, 읽은 모델 `model_key`, 숫자 768개 `photo_vector`(색인 없이 전부 비교). 라벨 카메라가 보낸 병 사진의 값과 가장 가까운 공개 상품을 `soolgyul_find_alike_photo_drinks`가 `Drink`로 준다(`label-find`가 service role로 부른다). client 읽기·쓰기 없음 |
 | `label_reads` | 라벨 검색이 찾지 못한 병을 모델이 읽은 것: 읽은 답, 폰이 읽은 글자, 비공개 버킷 `label-reads/`의 사진 경로, 상태(`temporary`·`matched`·`preparing`·`done`·`dismissed`), 임시 상품이면 그 `alcohol_item_id` | 계정 연결 없음. 쓰기는 `label-find`가 service role로 부르는 `soolgyul_keep_label_read`만: 모델이 확실하게 읽은 네 주종의 술은 같은 이름의 공개 상품이 없으면 공개 상품으로 바로 만들고(임시 상품 = `temporary` 행이 가리키는 상품), 아니면 `preparing`으로 둔다. 사진은 정리(`done`·`dismissed`)되거나 90일이 지나면 `account-retention-purge`가 지운다. client 읽기·쓰기 없음 |
 | `alcohol_tasting_profiles` | 상품별 하나의 선택적 운영 감각 프로필 | 아래 "감각 프로필" 절 참조 |
-| `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상 |
+| `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID, 친구에게 보이는지(`is_public`, 기본은 안 보임) | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상. 회원의 새 기록은 `users.share_records_with_friends`를 따라 보이거나 안 보이게 시작한다(insert trigger) |
 | `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 와인의 빈티지(없으면 NV), 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 향·맛과 질감·마무리 메모, 맛과 여운에서 느낀 향(질문지의 향 키, 고른 순서). 맛·여운의 향은 카드 생성 요청과 함께 와서 첫 노트에 들어가고 카드·맞는 술 판정은 읽지 않는다 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
 | `drink_record_answers` | 질문(`sensory_<구간>`)별로 고른 선지 key | client 읽기 없음, 주인에게는 service 함수가 돌려준다. 회원이 답을 고치면 통째로 바뀌고 카드도 같은 자리에서 다시 쓰인다. parent 삭제 시 cascade |
 | `taste_cards` | 술결카드 결과와 내부 해석 근거 | 기록당 하나. 공개 rendered snapshot과 private semantic snapshot을 한 행에 둔다 |
@@ -190,6 +187,7 @@
 - 검색 RPC `soolgyul_search_catalog`와 `soolgyul_search_alcohol_catalog`는 `search_path`를 고정한 `SECURITY DEFINER` 함수다. active·published 상품만 고정 SQL로 골라 공개 값(ID, 이름, 주종, style과 그 한글 이름, ABV, 사진, 국가, 산지 한글 이름)만 반환한다. 앱이 받는 상품은 모두 `soolgyul_drink_json`이 만든 계약의 `Drink`이고, 기록 질문이 쓰는 분류(`category`)와 서버 주소 기준 사진 URL을 서버가 정한다. `PUBLIC` execute는 회수한다.
 - 서비스 이미지는 공개 버킷 `alcohol-product-images`의 `{category_key}/{상품ID}.webp`에 둔다. 버킷은 서버 코드(`soolgyul_catalog_photo_url`)에 고정하고 `catalog_media_assets.media_path`가 파일 경로를 연결한다. 상품당 하나이며 원본·썸네일을 따로 만들지 않는다. 전용 이미지가 없는 상품은 앱의 주종 기본 이미지를 쓴다.
 - `soolgyul-private` Storage bucket은 비공개이며 문의 첨부 사진을 둔다. object path 첫 segment가 owner UUID이며 활성 owner의 read/insert/update/delete만 허용한다.
+- `soolgyul-profile` Storage bucket은 공개이며 프로필 사진을 둔다. path는 `<owner UUID>/<내용 SHA-256>.<형식>`이고, 가입을 마친 owner가 자기 폴더에만 하루 20장까지 올린다. 프로필이 가리키는 사진은 `friends` 함수만 바꾸며, 바꿀 때 전 사진을 지운다. 탈퇴 정리 때 폴더째 지운다.
 - 게시글 사진은 공개 버킷 `soolgyul-editorial`에 두고, client policy 없이 `admin-article-photos`가 관리자 role(admin·editor)이 고칠 수 있는 글에만 서명된 업로드를 준다.
 - 카탈로그 수집 원문, 출처, 추정 여부와 DB에서 걷어낸 행·컬럼은 serving DB가 아니라 비공개 버킷 `soolgyul-catalog-snapshots`의 `catalog-archive/latest/`에만 보관한다. 다시 수집할 수 없는 자료이므로 지우지 않고, client policy 없이 service role로만 읽는다.
 - service-role 작업은 client policy와 분리하며 service key를 앱이나 evidence에 넣지 않는다.

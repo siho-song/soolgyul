@@ -150,14 +150,20 @@ extension _AppFlowPages on _AppFlowState {
       },
     ),
     // Explore
-    AppRoute.explore => ExploreScreen(
-      gateway: _gateways.editorialArticle,
-      // A member who chose one 관심 주종 starts on its chip.
-      firstTag: _account.interests.length == 1
-          ? _account.interests.single
-          : null,
-      onOpenArticle: _openEditorialArticle,
-    ),
+    AppRoute.explore => switch (_gateways.friends) {
+      final friends? => FeedScreen(
+        magazine: _magazine,
+        friends: FriendsTab(
+          gateway: friends,
+          revision: _social.revision,
+          onInvite: () => unawaited(_social.addFriend()),
+        ),
+        onAddFriend: () => unawaited(_social.addFriend()),
+        onRefresh: _social.reread,
+      ),
+      // Without friends the tab is its articles alone.
+      null => _magazine(null),
+    },
     AppRoute.editorialArticle => switch (_selectedEditorialArticle) {
       final article? => EditorialArticleDetailScreen(article: article),
       null => const Center(
@@ -167,10 +173,10 @@ extension _AppFlowPages on _AppFlowState {
     // Profile
     AppRoute.profile => ProfileScreen(
       nickname: _account.nickname,
-      email: _gateways.socialAuth?.signedInEmail,
+      photoUrl: _myPhotoUrl,
+      onLoadPhoto: () => unawaited(_loadMyPhoto()),
       interests: _account.interests,
       onNavigate: _openProfileDestination,
-      onSaveNickname: _account.saveNickname,
       onSaveInterests: _account.saveProfileInterests,
       onLoadProfile: _account.hydrateProfilePreferences,
     ),
@@ -189,6 +195,16 @@ extension _AppFlowPages on _AppFlowState {
       )),
     ),
     AppRoute.savedTerms => const SavedTermsScreen(),
+    AppRoute.profileEdit => switch (_gateways.friends) {
+      final friends? => ProfileEditScreen(
+        gateway: friends,
+        nickname: _account.nickname,
+        onSaveNickname: _account.saveNickname,
+        photoUrl: _myPhotoUrl,
+        onPhotoChanged: (url) => refresh(() => _myPhotoUrl = url),
+      ),
+      null => const SizedBox.shrink(),
+    },
     AppRoute.supportInquiry => SupportInquiryScreen(
       gateway: _gateways.supportInquiry,
       kept: _keptInquiry,
@@ -387,10 +403,16 @@ extension _AppFlowPages on _AppFlowState {
         ? null
         : () => unawaited(_confirmRecordDelete());
     if (opener == null && onDelete == null) return const <Widget>[];
+    final friends = widget.isWeb ? null : _gateways.friends;
     final actions = TasteCardHeaderActions(
       key: ValueKey<String>('record-actions:$recordId'),
       onEdit: opener == null ? null : () => opener.open(TasteCardNoteSlot.edit),
       onDelete: onDelete,
+      onSharing: friends == null
+          ? null
+          : () => unawaited(
+              showNoteSharingSheet(_overPages, friends, recordId: recordId),
+            ),
     );
     if (opener == null) return <Widget>[actions];
     // While the note is written the icons give way to 완료.
@@ -642,8 +664,6 @@ extension _AppFlowPages on _AppFlowState {
         // on the web it is where the visit starts.
         welcomeCanGoBack: route == AppRoute.onboardingWelcome && router.canPop,
       ),
-      // The picture at the top of 내 정보 reaches under the status bar.
-      extendBodyIntoTopSafeArea: route == AppRoute.profile,
       bottomNavigationBar: bottomNavigationBar,
       child: child,
     );
@@ -739,9 +759,29 @@ extension _AppFlowPages on _AppFlowState {
     ),
   );
 
+  /// The feed's articles, under the feed's header where the tab has one.
+  Widget _magazine(Widget? header) => ExploreScreen(
+    gateway: _gateways.editorialArticle,
+    // A member who chose one 관심 주종 starts on its chip.
+    firstTag: _account.interests.length == 1 ? _account.interests.single : null,
+    header: header,
+    onOpenArticle: _openEditorialArticle,
+  );
+
   void _openEditorialArticle(EditorialArticle article) {
     refresh(() => _selectedEditorialArticle = article);
     router.push(AppRoute.editorialArticle);
+  }
+
+  /// Reads the member's own photo for 내 정보; a failed read keeps what was
+  /// shown.
+  Future<void> _loadMyPhoto() async {
+    final friends = _gateways.friends;
+    if (friends == null) return;
+    try {
+      final url = await friends.myPhoto();
+      if (mounted && url != _myPhotoUrl) refresh(() => _myPhotoUrl = url);
+    } catch (_) {}
   }
 
   void _openProfileDestination(ProfileDestination destination) {
@@ -749,12 +789,18 @@ extension _AppFlowPages on _AppFlowState {
       unawaited(openLegalDocument(context, LegalDocument.notice));
       return;
     }
+    if (destination == ProfileDestination.friends) {
+      unawaited(_social.openFriendsManage());
+      return;
+    }
     router.push(switch (destination) {
       ProfileDestination.savedDrinks => AppRoute.savedDrinks,
       ProfileDestination.savedTerms => AppRoute.savedTerms,
       ProfileDestination.inquiry => AppRoute.supportInquiry,
       ProfileDestination.policy => AppRoute.policy,
+      ProfileDestination.edit => AppRoute.profileEdit,
       ProfileDestination.notice => throw StateError('opened in the browser'),
+      ProfileDestination.friends => throw StateError('opened over the pages'),
     });
   }
 }

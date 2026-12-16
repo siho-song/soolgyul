@@ -42,6 +42,8 @@ export const RECORD_BUILDERS: Readonly<
 
 export type LoadedRecord = {
   record_id: string;
+  /** The catalog drink the record is of. */
+  drink_id: string;
   /** ISO timestamp of the record. */
   recorded_at: string;
   /**
@@ -58,20 +60,47 @@ type Row = Record<string, unknown>;
 export const RECORD_ANSWERS_COLUMN =
   "answers:drink_record_answers(question_key,selected_option_keys)";
 
-/** Every record of the account that has a card, oldest first. */
+const RECORD_COLUMNS = "id,created_at,questionnaire_version,alcohol_item_id," +
+  `${RECORD_ANSWERS_COLUMN},taste_cards!inner(lifecycle)`;
+
+/**
+ * Every record of the account that has a card, oldest first; with
+ * [shownOnly] only those the member shows to friends.
+ */
 export async function loadRecordReadings(
   rest: ServiceRest,
   userId: string,
+  { shownOnly = false }: { shownOnly?: boolean } = {},
 ): Promise<LoadedRecord[]> {
   const rows = await readAllPages((page) =>
     rest<Row[]>(
       `drink_records?user_id=eq.${encodeURIComponent(userId)}` +
-        "&select=id,created_at,questionnaire_version,alcohol_item_id," +
-        `${RECORD_ANSWERS_COLUMN},taste_cards!inner(lifecycle)` +
+        (shownOnly ? "&is_public=eq.true" : "") +
+        `&select=${RECORD_COLUMNS}` +
         "&taste_cards.lifecycle=eq.final" +
         "&order=created_at.asc,id.asc" + page,
     )
   );
+  return await readingsOf(rest, rows);
+}
+
+/** The records of [recordIds] that have a card, in no set order. */
+export async function loadRecordReadingsById(
+  rest: ServiceRest,
+  recordIds: readonly string[],
+): Promise<LoadedRecord[]> {
+  if (!recordIds.length) return [];
+  const rows = await rest<Row[]>(
+    `drink_records?id=in.(${recordIds.map(encodeURIComponent).join(",")})` +
+      `&select=${RECORD_COLUMNS}&taste_cards.lifecycle=eq.final`,
+  );
+  return await readingsOf(rest, rows);
+}
+
+async function readingsOf(
+  rest: ServiceRest,
+  rows: readonly Row[],
+): Promise<LoadedRecord[]> {
   const bottles = await readPublishedBottles(
     rest,
     rows.flatMap((row) =>
@@ -83,12 +112,15 @@ export async function loadRecordReadings(
   const records: LoadedRecord[] = [];
   const unread = new Set<string>();
   for (const row of rows) {
-    if (typeof row.id !== "string" || typeof row.created_at !== "string") {
+    if (
+      typeof row.id !== "string" || typeof row.created_at !== "string" ||
+      typeof row.alcohol_item_id !== "string"
+    ) {
       continue;
     }
     const build = builderOf(row);
     if (!build) unread.add(String(row.questionnaire_version));
-    const bottle = bottles.get(row.alcohol_item_id as string);
+    const bottle = bottles.get(row.alcohol_item_id);
     const reading = build && bottle
       ? readRecord(
         build(
@@ -100,6 +132,7 @@ export async function loadRecordReadings(
       : null;
     records.push({
       record_id: row.id,
+      drink_id: row.alcohol_item_id,
       recorded_at: row.created_at,
       reading,
     });

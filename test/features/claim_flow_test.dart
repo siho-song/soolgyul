@@ -14,7 +14,12 @@ import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
 
+import 'package:soolgyul/src/features/friends/data/friend_link.dart';
+import 'package:soolgyul/src/features/friends/data/friends_gateway.dart';
+import 'package:soolgyul/src/features/friends/data/friends_words.dart';
+
 import '../support/app_test_harness.dart';
+import '../support/fake_social.dart';
 import '../support/design_taste_card.dart';
 
 // A card made on the web follows the visitor into the app: its ticket
@@ -45,6 +50,7 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
   WidgetTester tester, {
   Stream<Uri>? links,
   String? installReferrer,
+  FriendsGateway? friends,
 }) async {
   tester.view.physicalSize = defaultAppTestViewport;
   tester.view.devicePixelRatio = 1;
@@ -60,6 +66,7 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
         status: _readyAccount,
       ),
       tasteCardGateway: tasteCard,
+      friendsGateway: friends,
       incomingLinks: links,
       installReferrer: installReferrer == null
           ? null
@@ -225,6 +232,35 @@ void main() {
       expect(_currentRoute(tester), AppRoute.home, reason: '$link');
       expect(tasteCard.conversionRequests, isEmpty, reason: '$link');
     }
+  });
+
+  testWidgets('a fresh install with a friend invitation in the Play '
+      'referrer shows it right after the sign-in', (tester) async {
+    final friends = FakeFriends();
+    final (social, tasteCard) = await _pumpApp(
+      tester,
+      installReferrer: FriendLink.build(
+        'https://soolgyul.com',
+        'friendtoken',
+      ).fragment,
+      friends: friends,
+    );
+    social.emit(SocialAuthSessionEvent.noSession);
+    await tester.pumpAndSettle();
+    expect(_currentRoute(tester), AppRoute.appLogin);
+    expect(find.text(FriendsWords.linkTitle('하린')), findsNothing);
+
+    tasteCard.authenticated = true;
+    await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
+    await tester.pumpAndSettle();
+    expect(_currentRoute(tester), AppRoute.home);
+    expect(find.text(FriendsWords.linkTitle('하린')), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('friend-invitation-take')),
+    );
+    await tester.pumpAndSettle();
+    expect(friends.done, <String>['accept:friendtoken']);
+    expect(find.text(FriendsWords.made('하린')), findsOneWidget);
   });
 
   group('claim link', () {

@@ -79,6 +79,7 @@ enum ProfileMenuIcon {
   interests,
   savedDrinks('saved_drinks'),
   glossary,
+  friends('nickname'),
   policy,
   notice,
   inquiry;

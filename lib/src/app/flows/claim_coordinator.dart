@@ -14,7 +14,14 @@ import '../../core/errors/error_report.dart';
 /// install referrer. A signed-in account claims it at once; otherwise the
 /// ticket waits for the sign-in and is claimed on the way to home.
 class ClaimCoordinator {
-  ClaimCoordinator(this._host, this._gateways, this._tasteCard, {this.mayOpen});
+  ClaimCoordinator(
+    this._host,
+    this._gateways,
+    this._tasteCard, {
+    this.mayOpen,
+    this.onOtherLink,
+    this.onOtherReferrer,
+  });
 
   final FlowHost _host;
   final AppGateways _gateways;
@@ -23,6 +30,11 @@ class ClaimCoordinator {
   /// Asked before the card opens over the app: false leaves the link, which
   /// can be opened again while its ticket lasts.
   final Future<bool> Function()? mayOpen;
+
+  /// A link opened in the app, and the Play install referrer, that carry no
+  /// card: another kind of invitation may ride in them.
+  final void Function(Uri link)? onOtherLink;
+  final void Function(String referrer)? onOtherReferrer;
 
   TasteCardPendingConversion? _pending;
   StreamSubscription<Uri>? _links;
@@ -49,8 +61,13 @@ class ClaimCoordinator {
     final read = _gateways.installReferrer;
     if (read == null) return;
     try {
-      final ticket = TasteCardClaimLink.parseInstallReferrer(await read());
-      if (ticket != null) unawaited(receive(ticket));
+      final referrer = await read();
+      final ticket = TasteCardClaimLink.parseInstallReferrer(referrer);
+      if (ticket != null) {
+        unawaited(receive(ticket));
+      } else if (referrer != null && referrer.isNotEmpty) {
+        onOtherReferrer?.call(referrer);
+      }
     } catch (_) {
       // Without the referrer the card simply stays on the web.
     }
@@ -61,7 +78,11 @@ class ClaimCoordinator {
       uri,
       baseUrl: AppConfig.claimLinkBaseUrl,
     );
-    if (ticket != null) unawaited(receive(ticket));
+    if (ticket != null) {
+      unawaited(receive(ticket));
+    } else {
+      onOtherLink?.call(uri);
+    }
   }
 
   /// A ticket while the app is open and signed in is claimed at once;

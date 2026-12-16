@@ -2,6 +2,7 @@ import { RETENTION_DAYS, type WithdrawalPurgeStore } from "./finalize.ts";
 import type { InquiryRetentionStore } from "./inquiries.ts";
 import type { LabelReadRetentionStore } from "./label_reads.ts";
 import { serviceRoleHeaders } from "../_shared/supabase.ts";
+import { PROFILE_BUCKET } from "../_shared/profile_photo.ts";
 
 // A member's inquiry photo: <user id>/inquiries/<inquiry id>/<file>.
 const INQUIRY_UPLOAD = /^[0-9a-f-]{36}\/inquiries\/[0-9a-f-]{36}\/[^/]+$/;
@@ -35,9 +36,16 @@ export class SupabaseWithdrawalPurgeStore
     );
     return rows[0] ?? null;
   }
+  // The member's folder in each bucket: the private pictures and the
+  // profile photo.
+  async deletePrivateStorage(userId: string) {
+    for (const bucket of ["soolgyul-private", PROFILE_BUCKET]) {
+      await this.deleteFolder(bucket, userId);
+    }
+  }
   // Pictures are removed a thousand at a time, so a folder of any size gets
   // smaller on every run instead of being refused whole.
-  async deletePrivateStorage(userId: string) {
+  private async deleteFolder(bucket: string, userId: string) {
     const root = userId + "/";
     for (let round = 0; round < 10; round++) {
       const paths: string[] = [];
@@ -45,7 +53,7 @@ export class SupabaseWithdrawalPurgeStore
         if (depth > 12) throw new Error("storage_depth_exceeded");
         for (let offset = 0; paths.length < 1000; offset += 100) {
           const entries = await this.call(
-            "/storage/v1/object/list/soolgyul-private",
+            "/storage/v1/object/list/" + bucket,
             "POST",
             {
               prefix,
@@ -74,7 +82,7 @@ export class SupabaseWithdrawalPurgeStore
       await visit(userId, 0);
       if (paths.length === 0) return;
       for (let i = 0; i < paths.length; i += 100) {
-        await this.call("/storage/v1/object/soolgyul-private", "DELETE", {
+        await this.call("/storage/v1/object/" + bucket, "DELETE", {
           prefixes: paths.slice(i, i + 100),
         });
       }

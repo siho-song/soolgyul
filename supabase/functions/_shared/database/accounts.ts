@@ -22,3 +22,33 @@ export async function readAccount(
     display_name: typeof name === "string" && name.trim() ? name.trim() : null,
   };
 }
+
+/** Where those of [userIds] who set a profile photo keep it. */
+export async function readPhotoPaths(
+  rest: ServiceRest,
+  userIds: readonly string[],
+): Promise<Map<string, string>> {
+  const found = new Map<string, string>();
+  if (userIds.length === 0) return found;
+  const rows = await rest<{ id: string; photo_path: string | null }[]>(
+    `users?id=in.(${[...new Set(userIds)].join(",")})` +
+      "&photo_path=not.is.null&select=id,photo_path",
+  );
+  for (const row of rows) {
+    if (row.photo_path) found.set(row.id, row.photo_path);
+  }
+  return found;
+}
+
+/** Points the member's profile photo at [path], or at none. */
+export async function writePhotoPath(
+  rest: ServiceRest,
+  userId: string,
+  path: string | null,
+): Promise<void> {
+  await rest(`users?id=eq.${encodeURIComponent(userId)}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ photo_path: path }),
+  });
+}

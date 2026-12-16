@@ -176,8 +176,7 @@ function tastesOf(records: readonly RecordForFit[]) {
 
 /**
  * The verdict of a bottle for the reader of [records]: what every list and
- * page says of it, before it is put into words. A gathering reads it for
- * each of its people.
+ * page says of it, before it is put into words.
  */
 export function verdictReader(
   records: RecordForFit[],
