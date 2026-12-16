@@ -604,141 +604,73 @@ export type LineupFitList = {
   guess_rows: FitListRow[];
 };
 
-export type GatheringKind = "whisky" | "wine" | "sake";
-
-export type GatheringMade = {
-  id: string;
-};
-
-export type GatheringDone = {
+export type Done = {
   ok: boolean;
 };
 
-export type GatheringGuest = {
-  name: string;
-  adult: boolean;
-};
-
-export type GatheringGuestSeat = {
-  id: string;
-  name: string;
-};
-
-export type GatheringRank = {
-  drink: Drink;
-  price_won: number | null;
-};
-
-export type GatheringChemistry = {
-  percent: number;
-  step: string;
-};
-
-export type GatheringCulprit = {
-  person: string;
-  bottles: number;
-};
-
-export type GatheringInviteKeys = {
-  code: string | null;
-  token: string;
-};
-
-export type GatheringDirection = {
-  key: string;
-  label: string;
-  hint?: string;
-};
-
-export type GatheringPicks = {
-  liked: string[];
-  minded: string[];
-  direction: string | null;
-};
-
-export type GatheringInvite = {
-  name: string;
-  host_name: string | null;
-  meet_on: string | null;
-  kind: GatheringKind;
-  open: boolean;
-  full: boolean;
-  people?: string[];
-};
-
-export type JoinGatheringAnswer = {
-  status: string;
-  gathering_id?: string;
-  seat?: string;
-  seats?: GatheringGuestSeat[];
-};
-
-export type GatheringSummary = {
-  id: string;
-  name: string;
-  meet_on: string | null;
-  kind: GatheringKind;
-  people: number;
-  open: boolean;
-  is_host: boolean;
-};
-
-export type GatheringPerson = {
+export type Friend = {
   id: string;
   name: string | null;
-  is_me: boolean;
-  is_host: boolean;
-  is_guest: boolean;
-  has_taste: boolean;
-  hidden: boolean;
+  photo_url?: string;
 };
 
-export type GatheringChips = {
-  chosen: string | null;
-  chips: string[];
+export type FriendList = {
+  friends: Friend[];
 };
 
-export type GatheringBottle = {
-  drink: Drink;
-  more: number;
-  others?: Drink[];
-  by?: string[];
+export type FriendInvite = {
+  token: string;
+  expires_at: string;
 };
 
-export type GatheringPeek = {
-  photo_url: string | null;
-  style_label: string | null;
-  price_floor_won: number | null;
-};
-
-export type GatheringResult = {
-  ranks: GatheringRank[];
-  ours: Drink[];
-  mine: GatheringBottle | null;
-  adventure: GatheringBottle | null;
-  chemistry: GatheringChemistry | null;
-  culprit: GatheringCulprit | null;
-  crown: string | null;
-  locked_ranks?: number;
-  locked_peek?: GatheringPeek;
-};
-
-export type GatheringView = {
-  id: string;
-  name: string;
-  meet_on: string | null;
-  kind: GatheringKind;
+export type FriendInvitation = {
   open: boolean;
-  is_host: boolean;
-  my_seat_id: string;
-  invite: GatheringInviteKeys;
-  budget: GatheringChips;
-  style: GatheringChips;
-  people: GatheringPerson[];
-  lineup: Drink[];
-  directions: GatheringDirection[];
-  my_picks: GatheringPicks;
-  result: GatheringResult | null;
+  name: string | null;
+};
+
+export type FriendAccepted = {
+  status: string;
+  friend?: Friend;
+};
+
+export type FriendNoteCurious = {
+  count: number;
+  mine: boolean;
+};
+
+export type FriendNote = {
+  id: string;
+  friend: Friend;
+  recorded_at: string;
+  drink: Drink;
+  note: string | null;
+  revisit: string | null;
+  badge: TasteFitBadge;
+  curious: FriendNoteCurious;
+};
+
+export type FriendFeed = {
+  notes: FriendNote[];
+  has_more: boolean;
+};
+
+export type NoteSharingRecord = {
+  id: string;
+  public: boolean;
+};
+
+export type ProfilePhoto = {
+  photo_url: string | null;
+};
+
+export type ProfilePhotoUpload = {
+  photo: string;
+  upload_url: string;
+};
+
+export type NoteSharing = {
+  share_new: boolean | null;
+  record?: NoteSharingRecord;
 };
 
 export type DiscoveryEvent =
@@ -1178,75 +1110,63 @@ export type AddDrinkToFitListRequest = {
 };
 export type AddDrinkToFitListResponse = FitList;
 
-export type CreateGatheringRequest = {
-  name: string;
-  meet_on?: string | null;
-  kind: GatheringKind;
-  budget?: string | null;
-  style?: string | null;
-};
-export type CreateGatheringResponse = GatheringMade;
+export type GetMyFriendsRequest = Record<string, never>;
+export type GetMyFriendsResponse = FriendList;
 
-export type GetGatheringInviteRequest = Record<string, never>;
-export type GetGatheringInviteQuery = {
+export type GetFriendInvitationRequest = Record<string, never>;
+export type GetFriendInvitationQuery = {
   token: string;
 };
-export type GetGatheringInviteResponse = GatheringInvite;
+export type GetFriendInvitationResponse = FriendInvitation;
 
-export type JoinGatheringRequest = {
-  token?: string;
-  code?: string;
-  guest?: GatheringGuest;
-  take_seat?: string;
-  as_new?: boolean;
+export type GetMyFriendInviteRequest = Record<string, never>;
+export type GetMyFriendInviteResponse = FriendInvite;
+
+export type AcceptFriendInviteRequest = {
+  token: string;
 };
-export type JoinGatheringResponse = JoinGatheringAnswer;
+export type AcceptFriendInviteResponse = FriendAccepted;
 
-export type GetGatheringRequest = {
-  id: string;
-  seat?: string;
-  budget?: string | null;
-  style?: string | null;
-  crown?: string;
+export type RemoveFriendRequest = {
+  user_id: string;
 };
-export type GetGatheringResponse = GatheringView;
+export type RemoveFriendResponse = Done;
 
-export type SetGatheringPicksRequest = {
-  id: string;
-  seat?: string;
-  liked?: string[];
-  minded?: string[];
-  direction?: string | null;
+export type GetFriendFeedRequest = {
+  before?: string;
 };
-export type SetGatheringPicksResponse = GatheringDone;
+export type GetFriendFeedResponse = FriendFeed;
 
-export type GetMyGatheringsRequest = Record<string, never>;
-export type GetMyGatheringsResponse = GatheringSummary[];
-
-export type RemoveFromGatheringRequest = {
-  id: string;
-  member_id: string;
+export type ToggleFriendNoteCuriousRequest = {
+  record_id: string;
 };
-export type RemoveFromGatheringResponse = GatheringDone;
+export type ToggleFriendNoteCuriousResponse = FriendNoteCurious;
 
-export type LeaveGatheringRequest = {
-  id: string;
-  seat?: string;
+export type GetNoteSharingRequest = {
+  record_id?: string;
 };
-export type LeaveGatheringResponse = GatheringDone;
+export type GetNoteSharingResponse = NoteSharing;
 
-export type ReportInGatheringRequest = {
-  id: string;
-  seat?: string;
-  member_id: string;
+export type SetNoteSharingRequest = {
+  share_new?: boolean;
+  record_id?: string;
+  public?: boolean;
 };
-export type ReportInGatheringResponse = GatheringDone;
+export type SetNoteSharingResponse = NoteSharing;
 
-export type BlockInGatheringRequest = {
-  id: string;
-  member_id: string;
+export type GetMyProfilePhotoRequest = Record<string, never>;
+export type GetMyProfilePhotoResponse = ProfilePhoto;
+
+export type GetProfilePhotoUploadRequest = {
+  sha256: string;
+  format: SupportPhotoFormat;
 };
-export type BlockInGatheringResponse = GatheringDone;
+export type GetProfilePhotoUploadResponse = ProfilePhotoUpload;
+
+export type SetMyProfilePhotoRequest = {
+  photo: string | null;
+};
+export type SetMyProfilePhotoResponse = ProfilePhoto;
 
 export type GetAppGateRequest = {
   p_platform: AppPlatform;

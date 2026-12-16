@@ -397,10 +397,12 @@ def dart_operation(model: Model, op: dict, method: str, route: tuple, body: dict
     ]
     for k, p in props.items():
         t = dart_type(model, p)
-        optional = t if t.endswith("?") else f"{t}?"
-        params.append(f"required {t} {param_name(k)}" if k in required else f"{optional} {param_name(k)}")
+        left_out = t if t.endswith("?") else f"{t}?"
+        params.append(f"required {t} {param_name(k)}" if k in required else f"{left_out} {param_name(k)}")
     def sent(k: str, p: dict) -> str:
-        value = dart_to_json(model, p, param_name(k))
+        # A date left out is null and is not formatted.
+        dated = k not in required and model.resolve(p).get("format") in ("date", "date-time")
+        value = dart_to_json(model, optional(p) if dated else p, param_name(k))
         if k not in required and ref_name(p) and model.is_named(ref_name(p)):
             value = value.replace(f"{param_name(k)}.", f"{param_name(k)}?.", 1)
         # An optional list the contract never lets be null is left out when

@@ -68,6 +68,7 @@ const CLIENT_FUNCTIONS = {
     "soolgyul_is_my_drink_saved",
     "soolgyul_my_account_ready",
     "soolgyul_private_upload_allowed",
+    "soolgyul_profile_upload_allowed",
     "soolgyul_record_discovery_event",
     "soolgyul_refuse_sessions_before_deletion",
     "soolgyul_register_push_device",
