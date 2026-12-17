@@ -9011,7 +9011,7 @@
       "key": "bottle_secondary_fermentation", "ko": "병내 2차 발효", "en": "Bottle secondary fermentation", "find": ["전통 방식", "병 발효"],
       "on_labels": ["Méthode Traditionnelle", "Traditional Method", "Méthode Champenoise", "Metodo Classico", "Classical Method", "Bottle Fermented", "Bottle-fermented", "Bottle Conditioned", "Fermented in this bottle", "메토도 클라시코", "보틀 컨디션드"],
       "stage": "carbonation", "same_lines_under": ["sake"],
-      "taste": {"carbonation": "high", "body": "high", "sweetness": "low", "acidity": "high", "finish_character": "low"},
+      "taste": {"carbonation": "high", "body": "high", "sweetness": "low", "acidity": "high"},
       "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]},
       "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"},
       "card_may_say": {"tastes": ["body", "sparkling"], "aromas": ["fermentation", "yeast"]}
@@ -9044,9 +9044,8 @@
       "key": "spirit_fortification", "ko": "증류주 첨가 강화", "en": "Spirit fortification", "find": ["주정 첨가"],
       "on_labels": ["Fortified", "Fortified Wine", "Liqueur Wine", "Port", "Sherry", "Madeira", "Marsala", "주정 강화", "포트", "셰리"],
       "stage": "other", "same_lines_under": ["korean_traditional"],
-      "taste": {"body": "high", "sweetness": "high", "acidity": "mid", "astringency": "low", "finish_length": "high"},
+      "taste": {"body": "high", "sweetness": "high", "acidity": "mid", "finish_length": "high"},
       "aroma_strength": "high", "aromas": {"unsaid": ["dried_fruit", "alcohol_aroma"]},
-      "why": "높은 잔당과 글리세롤의 진득한 질감이 타닌의 단백질 응고 작용을 감싸주어 떫은맛이 덜 느껴져요.",
       "card_may_say": {"tastes": ["sweetness", "spice"], "aromas": ["fermentation", "yeast"]}
      }
     ]
