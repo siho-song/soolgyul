@@ -12,8 +12,7 @@
  * ./kind_spreads_build.ts counts the bottles each night; ./kind_place.ts
  * holds the count. What is counted at all is the count's own business and is
  * said there: a kind from 100 bottles, a name from MIN_NAMED_BOTTLES, a
- * grape on a shelf from MIN_GRAPE_BOTTLES (more than a name's thirty: to be
- * made one number when the shipped count is next rebuilt).
+ * grape on a shelf from MIN_GRAPE_BOTTLES (thirty, as a name).
  */
 import {
   aromasOfKind,

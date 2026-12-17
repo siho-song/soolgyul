@@ -188,7 +188,8 @@ Deno.test("kind spreads: the count is of the bottles as the engine reads them, a
   assertEquals(red.levels.body, [0, 0, 150, 0, 0]);
   // Nothing was read for bitterness, so the dimension is not written.
   assertEquals("bitterness" in red.levels, false);
-  assertEquals(red.carried.grapes, { pinot_noir: 120 });
+  // A grape is counted from thirty bottles, as a name is.
+  assertEquals(red.carried.grapes, { pinot_noir: 120, sangiovese: 30 });
   assertEquals(red.carried.styles, { burgundy_red: 120, chianti_red: 30 });
   assertEquals(count.kinds.wine.carried.kinds, { red_wine: 150, rose_wine: 5 });
   // A whole count the engine takes; this small one is under half the shipped bottles.
