@@ -711,6 +711,386 @@
   },
   {
     "term_type": "ingredient",
+    "term_key": "rice_aiyama",
+    "label_ko": "아이야마 쌀",
+    "label_en": "Aiyama rice",
+    "synonyms": [
+      "Aiyama",
+      "愛山",
+      "아이야마"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Aiyama variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_dewa_no_sato",
+    "label_ko": "데와노사토 쌀",
+    "label_en": "Dewa no Sato rice",
+    "synonyms": [
+      "Dewa no Sato",
+      "出羽の里",
+      "데와노사토"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Dewa no Sato variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_dewa_sansan",
+    "label_ko": "데와산산 쌀",
+    "label_en": "Dewa Sansan rice",
+    "synonyms": [
+      "Dewa Sansan",
+      "Dewasansan",
+      "出羽燦々",
+      "데와산산"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Dewa Sansan variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_fusanomai",
+    "label_ko": "후사노마이 쌀",
+    "label_en": "Fusanomai rice",
+    "synonyms": [
+      "Fusanomai",
+      "ふさの舞",
+      "후사노마이"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Fusanomai variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_gin_ginga",
+    "label_ko": "긴긴가 쌀",
+    "label_en": "Gin Ginga rice",
+    "synonyms": [
+      "Gin Ginga",
+      "Gin-ginga",
+      "吟ぎんが",
+      "긴긴가"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Gin Ginga variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_gin_no_yume",
+    "label_ko": "긴노유메 쌀",
+    "label_en": "Gin no Yume rice",
+    "synonyms": [
+      "Gin no Yume",
+      "Ginnoyume",
+      "吟の夢",
+      "긴노유메"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Gin no Yume variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_ginpu",
+    "label_ko": "긴푸 쌀",
+    "label_en": "Ginpu rice",
+    "synonyms": [
+      "Ginpu",
+      "吟風",
+      "긴푸"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Ginpu variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_gohyakumangoku",
+    "label_ko": "고햐쿠만고쿠 쌀",
+    "label_en": "Gohyakumangoku rice",
+    "synonyms": [
+      "Gohyakumangoku",
+      "五百万石",
+      "고하쿠만고쿠",
+      "고햐쿠만고쿠",
+      "고햐쿠망고쿠"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Gohyakumangoku variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_hattan_nishiki",
+    "label_ko": "핫탄니시키 쌀",
+    "label_en": "Hattan Nishiki rice",
+    "synonyms": [
+      "Hattan Nishiki",
+      "Hattannishiki",
+      "八反錦",
+      "핫탄니시키"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Hattan Nishiki variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_hida_homare",
+    "label_ko": "히다호마레 쌀",
+    "label_en": "Hida Homare rice",
+    "synonyms": [
+      "Hida Homare",
+      "Hidahomare",
+      "ひだほまれ",
+      "히다호마레"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Hida Homare variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_hitogokochi",
+    "label_ko": "히토고코치 쌀",
+    "label_en": "Hitogokochi rice",
+    "synonyms": [
+      "Hitogokochi",
+      "ひとごこち",
+      "히토고코치"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Hitogokochi variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_hyakumangoku_no_shiro",
+    "label_ko": "햐쿠만고쿠노시로 쌀",
+    "label_en": "Hyakumangoku no Shiro rice",
+    "synonyms": [
+      "Hyakumangoku no Shiro",
+      "Hyakumangokunoshiro",
+      "百万石乃白",
+      "햐쿠만고쿠노시로"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Hyakumangoku no Shiro variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_kame_no_o",
+    "label_ko": "카메노오 쌀",
+    "label_en": "Kame no O rice",
+    "synonyms": [
+      "Kame no O",
+      "Kamenoo",
+      "亀の尾",
+      "카메노오"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Kame no O variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_kinmon_nishiki",
+    "label_ko": "킨몬니시키 쌀",
+    "label_en": "Kinmon Nishiki rice",
+    "synonyms": [
+      "Kinmon Nishiki",
+      "Kinmonnishiki",
+      "金紋錦",
+      "킨몬니시키"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Kinmon Nishiki variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_koshihikari",
+    "label_ko": "고시히카리 쌀",
+    "label_en": "Koshihikari rice",
+    "synonyms": [
+      "Koshihikari",
+      "コシヒカリ",
+      "고시히카리",
+      "코시히카리"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Koshihikari variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_miyama_nishiki",
+    "label_ko": "미야마니시키 쌀",
+    "label_en": "Miyama Nishiki rice",
+    "synonyms": [
+      "Miyama Nishiki",
+      "Miyamanishiki",
+      "美山錦",
+      "미야마니시키"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Miyama Nishiki variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
     "term_key": "rice_omachi",
     "label_ko": "오마치 쌀",
     "label_en": "Omachi rice",
@@ -728,6 +1108,270 @@
         "sake"
       ],
       "definition": "Rice explicitly identified as the Omachi variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_saito_no_shizuku",
+    "label_ko": "사이토노시즈쿠 쌀",
+    "label_en": "Saito no Shizuku rice",
+    "synonyms": [
+      "Saito no Shizuku",
+      "西都の雫",
+      "사이토노시즈쿠"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Saito no Shizuku variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_sake_komachi",
+    "label_ko": "사케코마치 쌀",
+    "label_en": "Sake Komachi rice",
+    "synonyms": [
+      "Sake Komachi",
+      "Sakekomachi",
+      "秋田酒こまち",
+      "사케코마치"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Sake Komachi variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_sake_mirai",
+    "label_ko": "사케미라이 쌀",
+    "label_en": "Sake Mirai rice",
+    "synonyms": [
+      "Sake Mirai",
+      "Sakemirai",
+      "酒未来",
+      "사케미라이"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Sake Mirai variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_sankei_nishiki",
+    "label_ko": "산케이니시키 쌀",
+    "label_en": "Sankei Nishiki rice",
+    "synonyms": [
+      "Sankei Nishiki",
+      "Sankeinishiki",
+      "山恵錦",
+      "산케이니시키"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Sankei Nishiki variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_suisei",
+    "label_ko": "스이세이 쌀",
+    "label_en": "Suisei rice",
+    "synonyms": [
+      "Suisei",
+      "彗星",
+      "스이세이"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Suisei variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_takane_nishiki",
+    "label_ko": "타카네니시키 쌀",
+    "label_en": "Takane Nishiki rice",
+    "synonyms": [
+      "Takane Nishiki",
+      "Takanenishiki",
+      "Takanenisiki",
+      "たかね錦",
+      "타카네니시키"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Takane Nishiki variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_watarifune",
+    "label_ko": "와타리부네 쌀",
+    "label_en": "Watarifune rice",
+    "synonyms": [
+      "Watarifune",
+      "渡船",
+      "와타리부네",
+      "와타리부네 2호"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Watarifune variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_yamada_nishiki",
+    "label_ko": "야마다니시키 쌀",
+    "label_en": "Yamada Nishiki rice",
+    "synonyms": [
+      "Yamada Nishiki",
+      "Yamadanishiki",
+      "Yamadanisiki",
+      "山田錦",
+      "야마다니시키",
+      "요카와야마다니시키"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Yamada Nishiki variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_yamadabo",
+    "label_ko": "야마다보 쌀",
+    "label_en": "Yamadabo rice",
+    "synonyms": [
+      "Yamadabo",
+      "Yamadaho",
+      "山田穂",
+      "야마다보",
+      "야마다호"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Yamadabo variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_yuki_megami",
+    "label_ko": "유키메가미 쌀",
+    "label_en": "Yuki Megami rice",
+    "synonyms": [
+      "Yuki Megami",
+      "雪女神",
+      "유키메가미"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Yuki Megami variety.",
+      "ingredient_type_key": "grain"
+    }
+  },
+  {
+    "term_type": "ingredient",
+    "term_key": "rice_yume_no_kaori",
+    "label_ko": "유메노카오리 쌀",
+    "label_en": "Yume no Kaori rice",
+    "synonyms": [
+      "Yume no Kaori",
+      "夢の香",
+      "유메노카오리"
+    ],
+    "parent_term_key": "rice",
+    "applicable_sections": [
+      "ingredient"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "sake"
+      ],
+      "definition": "Rice explicitly identified as the Yume no Kaori variety.",
       "ingredient_type_key": "grain"
     }
   },

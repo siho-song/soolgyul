@@ -362,7 +362,277 @@
     },
     {
       "kind": "ingredient",
+      "key": "rice_aiyama",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_dewa_no_sato",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_dewa_sansan",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_fusanomai",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_gin_ginga",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_gin_no_yume",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_ginpu",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_gohyakumangoku",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_hattan_nishiki",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_hida_homare",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_hitogokochi",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_hyakumangoku_no_shiro",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_kame_no_o",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_kinmon_nishiki",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_koshihikari",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_miyama_nishiki",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
       "key": "rice_omachi",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_saito_no_shizuku",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_sake_komachi",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_sake_mirai",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_sankei_nishiki",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_suisei",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_takane_nishiki",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_watarifune",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_yamada_nishiki",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_yamadabo",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_yuki_megami",
+      "categories": [
+        "sake"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "ingredient",
+      "key": "rice_yume_no_kaori",
       "categories": [
         "sake"
       ],
@@ -1551,5 +1821,5 @@
       "excludes": []
     }
   ],
-  "contract_sha256": "09b5e644a7da9a93627f97aa7d8eb7b2cc67b6cf52ef30f6d322966cdb7e54d1"
+  "contract_sha256": "805a0b458eee81ebbee870027c8290a8f0c3830759849763226483f7725ccd57"
 }
