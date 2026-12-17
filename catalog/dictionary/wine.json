@@ -806,7 +806,7 @@
      "key": "northern_rhone_red", "ko": "북부 론", "place": "fr_rhone_septentrional", "find": ["rhône septentrional", "북부 론", "northern rhône"],
      "grapes": ["syrah"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "black_pepper", "smoke", "violet"], "soil": ["mineral"]},
+     "aromas": {"material": ["blackberry", "black_pepper", "violet"], "soil": ["mineral"], "unsaid": ["smoke"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화강암·편암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -2118,7 +2118,7 @@
      "grapes": ["syrah", "petite_sirah", "tinto_cao", "tempranillo"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["plum", "dark_chocolate", "liquorice"]}
+     "aromas": {"material": ["plum", "liquorice"], "unsaid": ["dark_chocolate"]}
     },
     {
      "key": "au_king_valley_red", "ko": "킹 밸리", "place": "au_king_valley", "grapes": ["sangiovese", "pinot_noir", "cabernet_sauvignon"], "making": [],
@@ -2290,7 +2290,7 @@
     {
      "key": "it_nizza_red", "ko": "니차", "place": "it_nizza", "grapes": ["barbera"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["black_cherry", "plum", "dark_chocolate"]}
+     "aromas": {"material": ["black_cherry", "plum"], "ageing": ["cocoa"]}
     },
     {
      "key": "es_mallorca_red", "ko": "마요르카", "place": "es_mallorca", "grapes": [], "making": [],
@@ -7256,7 +7256,7 @@
    "find": ["palomino", "팔로미노", "listan blanco", "리스탄 블랑코", "perrum", "페룸", "palomino fino (listan)"],
    "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 2, "body": 2, "finish_length": 3, "finish_character": 1},
-   "aromas": {"material": ["green_apple", "yeast"], "soil": ["saline"], "ageing": ["almond"]},
+   "aromas": {"material": ["green_apple"], "soil": ["saline"], "ageing": ["almond"], "yeast": ["yeast"]},
    "also_keys": ["perrum"], "aroma_strength": 2,
    "aromas_how": {"ageing": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}{이} 고소하게 익어가며 생긴"}
   },
@@ -8569,6 +8569,81 @@
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3},
    "aromas": {"material": ["cherry", "raspberry", "pepper", "spice"]},
    "aroma_strength": 3
+  },
+  {
+   "key": "frontenac", "ko": "프롱트나크", "label": "Frontenac", "find": ["frontenac", "프롱트나크"], "colors": ["red"], "taste": {"acidity": 5},
+   "aromas": {"material": ["cherry", "red_fruit"]}
+  },
+  {
+   "key": "marquette", "ko": "마르케트", "label": "Marquette", "find": ["marquette", "마르케트"], "colors": ["red"], "taste": {"acidity": 3, "astringency": 4},
+   "aromas": {"material": ["cherry", "berry", "black_pepper", "spice"]}
+  },
+  {
+   "key": "frontenac_gris", "ko": "프롱트나크 그리", "label": "Frontenac Gris", "find": ["frontenac gris", "프롱트나크 그리"], "colors": ["white"],
+   "aromas": {"material": ["peach", "apricot", "citrus", "tropical_fruit"]}
+  },
+  {"key": "frontenac_blanc", "ko": "프롱트나크 블랑", "label": "Frontenac Blanc", "find": ["frontenac blanc", "프롱트나크 블랑"], "colors": ["white"]},
+  {
+   "key": "petite_pearl", "ko": "쁘티 펄", "label": "Petite Pearl", "find": ["petite pearl", "쁘티 펄"], "colors": ["red"],
+   "taste": {"body": 4, "astringency": 2, "finish_length": 5},
+   "aromas": {"material": ["black_cherry", "plum", "herbal", "spice"]}
+  },
+  {
+   "key": "sabrevois", "ko": "사브르부아", "label": "Sabrevois", "find": ["sabrevois", "사브르부아"], "colors": ["red"],
+   "aromas": {"material": ["sour_cherry", "violet"]}
+  },
+  {
+   "key": "seyval_blanc", "ko": "세이발 블랑", "label": "Seyval Blanc", "find": ["seyval blanc", "세이발 블랑"], "colors": ["white"],
+   "aromas": {"material": ["citrus", "mineral"]}
+  },
+  {
+   "key": "posip", "ko": "포십", "label": "Pošip", "find": ["pošip", "포십"], "colors": ["white"], "taste": {"body": 1}
+  },
+  {
+   "key": "blauer_wildbacher", "ko": "블라우어 빌트바허", "label": "Blauer Wildbacher", "find": ["blauer wildbacher", "블라우어 빌트바허"], "colors": ["red"],
+   "taste": {"sweetness": 1, "acidity": 4, "body": 1}, "aromas": {"material": ["red_fruit", "herbal"]}
+  },
+  {"key": "st_pepin", "ko": "생 페팽", "label": "St. Pepin", "find": ["st. pepin", "생 페팽"], "colors": ["white"]},
+  {
+   "key": "tintilia", "ko": "틴틸리아", "label": "Tintilia", "find": ["tintilia", "틴틸리아"], "colors": ["red"], "taste": {"sweetness": 1},
+   "aromas": {"material": ["spice"]}
+  },
+  {
+   "key": "fumin", "ko": "푸민", "label": "Fumin", "find": ["fumin", "푸민"], "colors": ["red"],
+   "taste": {"acidity": 4, "astringency": 4, "finish_length": 5},
+   "aromas": {"material": ["black_cherry", "violet", "spice"]}
+  },
+  {
+   "key": "mavrotragano", "ko": "마브로트라가노", "label": "Mavrotragano", "find": ["mavrotragano", "마브로트라가노"], "colors": ["red"],
+   "taste": {"sweetness": "varies", "acidity": 3, "astringency": 4},
+   "aromas": {"material": ["wild_fruit", "spice", "mineral"], "unsaid": ["coffee"]}
+  },
+  {"key": "magliocco_canino", "ko": "마글리오코 카니노", "label": "Magliocco Canino", "find": ["magliocco canino", "마글리오코 카니노"], "colors": ["red"]},
+  {
+   "key": "manto_negro", "ko": "만토 네그로", "label": "Manto Negro", "find": ["manto negro", "만토 네그로"], "colors": ["red"], "taste": {"body": 1},
+   "aromas": {"material": ["red_fruit", "black_fruit"]}
+  },
+  {
+   "key": "petit_rouge", "ko": "쁘띠 루주", "label": "Petit Rouge", "find": ["petit rouge", "쁘띠 루주"], "colors": ["red"], "taste": {"astringency": 2},
+   "aromas": {"material": ["floral"]}
+  },
+  {"key": "radisson", "ko": "라디송", "label": "Radisson", "find": ["radisson", "라디송"]},
+  {
+   "key": "marechal_foch", "ko": "마레샬 푸슈", "label": "Maréchal Foch", "find": ["maréchal foch", "마레샬 푸슈"], "colors": ["red"],
+   "taste": {"sweetness": "varies", "acidity": 5, "body": "varies"},
+   "aromas": {"material": ["black_fruit"], "unsaid": ["toast", "mocha", "coffee", "dark_chocolate", "vanilla", "musk"]}
+  },
+  {"key": "hondarrabi_beltza", "ko": "온다라비 벨차", "label": "Hondarrabi Beltza", "find": ["hondarrabi beltza", "온다라비 벨차"], "colors": ["red"]},
+  {"key": "trebbiano_spoletino", "ko": "트레비아노 스폴레티노", "label": "Trebbiano Spoletino", "find": ["trebbiano spoletino", "트레비아노 스폴레티노"], "colors": ["white"]},
+  {
+   "key": "fruhburgunder", "ko": "프뤼부르군더", "label": "Frühburgunder", "find": ["frühburgunder", "프뤼부르군더"], "colors": ["red"], "taste": {"body": 5},
+   "aromas": {"material": ["cherry", "blackberry", "blackcurrant", "raspberry"], "unsaid": ["mocha", "smoke"]}
+  },
+  {
+   "key": "rotgipfler", "ko": "로트기플러", "label": "Rotgipfler", "find": ["rotgipfler", "로트기플러"], "colors": ["white"], "taste": {"body": 5}
+  },
+  {
+   "key": "aidani", "ko": "아이다니", "label": "Aidani", "find": ["aidani", "아이다니"], "colors": ["white"], "aromas": {"material": ["floral"]}
   }
  ],
  "label_words": [
@@ -9523,7 +9598,7 @@
        "key": "au_southern_new_south_wales", "ko": "서던 뉴사우스웨일스", "en": "Southern New South Wales", "climate": null,
        "places": [
         {"key": "au_gundagai", "ko": "건다가이", "en": "Gundagai", "climate": null},
-        {"key": "au_tumbarumba", "ko": "툼바룸바", "en": "Tumbarumba", "climate": "warm"},
+        {"key": "au_tumbarumba", "ko": "툼바룸바", "en": "Tumbarumba", "climate": "cool"},
         {"key": "au_hilltops", "ko": "힐탑스", "en": "Hilltops", "climate": "warm"}
        ]
       },
@@ -10258,7 +10333,7 @@
      ]
     },
     {
-     "key": "de_pfalz", "ko": "팔츠", "en": "Pfalz", "aliases": ["Palatinate", "Rheinpfalz"], "climate": "cool",
+     "key": "de_pfalz", "ko": "팔츠", "en": "Pfalz", "aliases": ["Palatinate", "Rheinpfalz"], "climate": "moderate",
      "places": [
       {
        "key": "de_mittelhaardt_deutsche_weinstra_e", "ko": "미텔하르트 도이체 바인슈트라세", "en": "Mittelhaardt-Deutsche Weinstraße", "climate": null,
