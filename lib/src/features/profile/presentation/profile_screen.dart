@@ -6,35 +6,38 @@ import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import 'drink_interest_sheet.dart';
-import 'nickname_edit_popup.dart';
 import 'profile_destination.dart';
-import 'widgets/profile_hero.dart';
+import '../../../widgets/main_tab_title.dart';
+import '../data/profile_edit_words.dart';
 import 'widgets/profile_menu_list.dart';
+import 'widgets/profile_row.dart';
 
-/// The 내 정보 tab: its picture and whose page it is, the account's rows
-/// (the nickname and the drinks of interest, each changed in its popup or
-/// sheet), the drawer of what was saved, and the settings. Everything it shows
-/// is already held by the app, so the tab reads nothing when it opens.
+/// The 내 정보 tab: its title and the profile row (the face and nickname,
+/// which open the profile page), the account's row for the drinks of
+/// interest, the drawer of what was saved, and the settings. Only the photo
+/// is read when the tab opens; the rest is already held by the app.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     required this.onNavigate,
-    required this.onSaveNickname,
     required this.onSaveInterests,
     required this.nickname,
     required this.interests,
-    this.email,
+    this.photoUrl,
+    this.onLoadPhoto,
     this.onLoadProfile,
     super.key,
   });
 
   final ValueChanged<ProfileDestination> onNavigate;
-  final NicknameSaver onSaveNickname;
   final DrinkInterestSaver onSaveInterests;
   final String nickname;
   final Set<DrinkType> interests;
 
-  /// The signed-in account's email; null for an account without one.
-  final String? email;
+  /// The member's own photo; null shows the initial face.
+  final String? photoUrl;
+
+  /// Reads the member's photo again; asked each time the tab opens.
+  final VoidCallback? onLoadPhoto;
 
   /// Reads the nickname and drinks of interest again, and says so itself
   /// when it cannot; true once they are read. The nickname and 관심 주종
@@ -47,18 +50,13 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  /// How far the page has scrolled. The picture at its top reaches under
-  /// the status bar; once the page moves, a strip in the page's colour
-  /// comes over that bar so the clock is not read through the content.
-  final ValueNotifier<double> _scrolled = ValueNotifier<double>(0);
-
   /// The unread profile is being read for a row that was tapped.
   bool _loadingProfile = false;
 
   @override
-  void dispose() {
-    _scrolled.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    widget.onLoadPhoto?.call();
   }
 
   /// Runs [open] with the profile at hand: read first when it is not yet,
@@ -84,25 +82,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ProfileScreen(
-      :nickname,
-      :email,
-      :onNavigate,
-      :onSaveNickname,
-      :onSaveInterests,
-    ) = widget;
+    final ProfileScreen(:nickname, :photoUrl, :onNavigate, :onSaveInterests) =
+        widget;
     return LayoutBuilder(
       builder: (context, constraints) {
         if (!AppLayout.isViewportReady(constraints)) {
           return const SizedBox.shrink();
         }
         final layout = AppScreenLayout.fromConstraints(constraints);
-        final statusBar = MediaQuery.viewPaddingOf(context).top;
         final page = AppPageScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              ProfileHero(nickname: nickname, email: email),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  layout.horizontalPadding,
+                  AppSpacing.lg,
+                  layout.horizontalPadding,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    const MainTabTitle(ProfileEditWords.tabTitle),
+                    ProfileRow(
+                      nickname: nickname,
+                      photoUrl: photoUrl,
+                      onPressed: () => _openWithProfile(
+                        () => onNavigate(ProfileDestination.edit),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   layout.horizontalPadding,
@@ -119,18 +131,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     ProfileMenuList(
                       items: <ProfileMenuItem>[
-                        ProfileMenuItem(
-                          key: const ValueKey<String>('profile-nickname-edit'),
-                          icon: ProfileMenuIcon.nickname,
-                          title: '닉네임 변경',
-                          onPressed: () => _openWithProfile(
-                            () => showNicknameEditPopup(
-                              context,
-                              initialNickname: widget.nickname,
-                              onSave: onSaveNickname,
-                            ),
-                          ),
-                        ),
                         ProfileMenuItem(
                           key: const ValueKey<String>(
                             'profile-interest-settings',
@@ -168,6 +168,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onPressed: () =>
                               onNavigate(ProfileDestination.savedTerms),
                         ),
+                        ProfileMenuItem(
+                          key: const ValueKey<String>('profile-friends'),
+                          icon: ProfileMenuIcon.friends,
+                          title: '내 친구 관리',
+                          onPressed: () =>
+                              onNavigate(ProfileDestination.friends),
+                        ),
                       ],
                     ),
                     const SizedBox(height: ProfileLayoutSpacing.sectionGap),
@@ -203,39 +210,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         );
-        return Stack(
-          children: <Widget>[
-            NotificationListener<ScrollNotification>(
-              onNotification: (notification) {
-                if (notification.metrics.axis == Axis.vertical &&
-                    notification.depth == 0) {
-                  _scrolled.value = notification.metrics.pixels;
-                }
-                return false;
-              },
-              child: page,
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: statusBar,
-              child: IgnorePointer(
-                child: ValueListenableBuilder<double>(
-                  valueListenable: _scrolled,
-                  builder: (context, scrolled, strip) => Opacity(
-                    opacity: (scrolled / AppSpacing.xl).clamp(0, 1).toDouble(),
-                    child: strip,
-                  ),
-                  child: const ColoredBox(
-                    key: ValueKey<String>('profile-status-bar-cover'),
-                    color: AppColors.surfaceCanvas,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
+        return page;
       },
     );
   }

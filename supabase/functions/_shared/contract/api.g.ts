@@ -604,6 +604,75 @@ export type LineupFitList = {
   guess_rows: FitListRow[];
 };
 
+export type Done = {
+  ok: boolean;
+};
+
+export type Friend = {
+  id: string;
+  name: string | null;
+  photo_url?: string;
+};
+
+export type FriendList = {
+  friends: Friend[];
+};
+
+export type FriendInvite = {
+  token: string;
+  expires_at: string;
+};
+
+export type FriendInvitation = {
+  open: boolean;
+  name: string | null;
+};
+
+export type FriendAccepted = {
+  status: string;
+  friend?: Friend;
+};
+
+export type FriendNoteCurious = {
+  count: number;
+  mine: boolean;
+};
+
+export type FriendNote = {
+  id: string;
+  friend: Friend;
+  recorded_at: string;
+  drink: Drink;
+  note: string | null;
+  revisit: string | null;
+  badge: TasteFitBadge;
+  curious: FriendNoteCurious;
+};
+
+export type FriendFeed = {
+  notes: FriendNote[];
+  has_more: boolean;
+};
+
+export type NoteSharingRecord = {
+  id: string;
+  public: boolean;
+};
+
+export type ProfilePhoto = {
+  photo_url: string | null;
+};
+
+export type ProfilePhotoUpload = {
+  photo: string;
+  upload_url: string;
+};
+
+export type NoteSharing = {
+  share_new: boolean | null;
+  record?: NoteSharingRecord;
+};
+
 export type DiscoveryEvent =
   | "search_pick"
   | "search_empty"
@@ -1040,6 +1109,64 @@ export type AddDrinkToFitListRequest = {
   name?: string;
 };
 export type AddDrinkToFitListResponse = FitList;
+
+export type GetMyFriendsRequest = Record<string, never>;
+export type GetMyFriendsResponse = FriendList;
+
+export type GetFriendInvitationRequest = Record<string, never>;
+export type GetFriendInvitationQuery = {
+  token: string;
+};
+export type GetFriendInvitationResponse = FriendInvitation;
+
+export type GetMyFriendInviteRequest = Record<string, never>;
+export type GetMyFriendInviteResponse = FriendInvite;
+
+export type AcceptFriendInviteRequest = {
+  token: string;
+};
+export type AcceptFriendInviteResponse = FriendAccepted;
+
+export type RemoveFriendRequest = {
+  user_id: string;
+};
+export type RemoveFriendResponse = Done;
+
+export type GetFriendFeedRequest = {
+  before?: string;
+};
+export type GetFriendFeedResponse = FriendFeed;
+
+export type ToggleFriendNoteCuriousRequest = {
+  record_id: string;
+};
+export type ToggleFriendNoteCuriousResponse = FriendNoteCurious;
+
+export type GetNoteSharingRequest = {
+  record_id?: string;
+};
+export type GetNoteSharingResponse = NoteSharing;
+
+export type SetNoteSharingRequest = {
+  share_new?: boolean;
+  record_id?: string;
+  public?: boolean;
+};
+export type SetNoteSharingResponse = NoteSharing;
+
+export type GetMyProfilePhotoRequest = Record<string, never>;
+export type GetMyProfilePhotoResponse = ProfilePhoto;
+
+export type GetProfilePhotoUploadRequest = {
+  sha256: string;
+  format: SupportPhotoFormat;
+};
+export type GetProfilePhotoUploadResponse = ProfilePhotoUpload;
+
+export type SetMyProfilePhotoRequest = {
+  photo: string | null;
+};
+export type SetMyProfilePhotoResponse = ProfilePhoto;
 
 export type GetAppGateRequest = {
   p_platform: AppPlatform;

@@ -15,8 +15,11 @@ import '../features/catalog/data/catalog_search_gateway.dart';
 import '../features/catalog/data/discovery_events.dart';
 import '../features/catalog/data/catalog_drink.dart';
 import '../features/editorial/data/editorial_article_gateway.dart';
+import '../features/friends/data/friends_gateway.dart';
 import '../features/editorial/data/editorial_article.dart';
 import '../features/explore/presentation/explore_screens.dart';
+import '../features/friends/presentation/friends_tab.dart';
+import '../features/friends/presentation/widgets/note_sharing.dart';
 import '../features/home/presentation/home_screens.dart';
 import '../core/sensory/sensory_question_flow.dart';
 import '../core/catalog/drink_type.dart';
@@ -83,6 +86,7 @@ import '../widgets/app_top_bar.dart';
 import 'app_header_policy.dart';
 import 'flows/account_coordinator.dart';
 import 'flows/claim_coordinator.dart';
+import 'flows/social_coordinator.dart';
 import 'flows/app_gateways.dart';
 import 'flows/flow_host.dart';
 import 'flows/notification_prompt_coordinator.dart';
@@ -131,6 +135,7 @@ class AppFlow extends ConsumerStatefulWidget {
     this.tasteCardGateway,
     this.tasteCardAnswersGateway,
     this.tasteFitGateway,
+    this.friendsGateway,
     this.labelPhotoPicker,
     this.savedViews,
     this.analytics = const NoAnalytics(),
@@ -167,6 +172,7 @@ class AppFlow extends ConsumerStatefulWidget {
   final TasteCardGateway? tasteCardGateway;
   final TasteCardAnswersGateway? tasteCardAnswersGateway;
   final TasteFitGateway? tasteFitGateway;
+  final FriendsGateway? friendsGateway;
   final LabelPhotoPicker? labelPhotoPicker;
   final SavedViews? savedViews;
   final Analytics analytics;
@@ -194,6 +200,7 @@ class AppFlow extends ConsumerStatefulWidget {
     tasteCard: tasteCardGateway,
     tasteCardAnswers: tasteCardAnswersGateway,
     tasteFit: tasteFitGateway,
+    friends: friendsGateway,
     labelPhotoPicker: labelPhotoPicker,
     savedViews: savedViews,
     analytics: analytics,
@@ -249,6 +256,14 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _gateways,
     _tasteCard,
     mayOpen: _mayOpenClaimedCard,
+    onOtherLink: (link) => _social.receiveLink(link),
+    onOtherReferrer: (referrer) => _social.receiveReferrer(referrer),
+  );
+  late final SocialCoordinator _social = SocialCoordinator(
+    this,
+    _gateways,
+    overPages: () => _overPages,
+    myName: () => _account.nickname,
   );
   late final AccountCoordinator _account = AccountCoordinator(
     this,
@@ -289,6 +304,10 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _recordsChanged();
     if (_tasteCard.viewContext == TasteCardViewContext.repeatRecord) {
       _newRepeatCard = true;
+      // A record in the app asks once whether records are shown to friends.
+      if (_tasteCard.state.result?.recordId case final recordId?) {
+        unawaited(_social.askSharingAfterRecord(recordId));
+      }
     }
   }
 
@@ -386,6 +405,8 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// published posts. A failure here is left for the tab to show and retry.
   void _warmOtherTabs() {
     _accountLanded = true;
+    // An invitation that came before the account was in opens now.
+    unawaited(_social.openWaiting());
     _keptRecordOffered = false;
     unawaited(_offerKeptRecord());
     if (!_gateways.isWeb) unawaited(_gateways.notifications?.resume());
@@ -465,6 +486,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// The account signed out: nothing of it may show to the next one.
   void _forgetAccount() {
     _accountLanded = false;
+    _social.resetAfterSignOut();
     unawaited(_gateways.savedViews?.clear());
     _cardCounter.clear();
     ref.invalidate(historyLatestProvider, asReload: true);
@@ -518,6 +540,9 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// Bumped when a bottle is saved or taken out on its fit page, so 저장한
   /// 술, which stays mounted under it, reloads.
   int _savedDrinksRevision = 0;
+
+  /// The member's own photo as 내 정보 and the profile page show it.
+  String? _myPhotoUrl;
 
   /// 최근 스캔한 술, kept on the account through the saved drinks gateway;
   /// `null` when it keeps none (previews and tests without one).

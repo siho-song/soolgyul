@@ -33,6 +33,8 @@ admin.soolgyul.com  -> lib/admin_main.dart  별도 관리자 Flutter Web
 
 `tools/deploy_web.sh site|app|admin`이 세 표면을 Vercel에 배포한다. 관리자 웹 주소를 아는 것만으로 권한을 얻을 수 없다. backend가 소유한 role과 그 role을 검사하는 RPC가 정보글 작성·수정·media 업로드·발행·철회를 허용한다. 관리자 웹은 테이블과 Storage에 직접 닿지 않고 계약의 관리자 operation만 부른다.
 
+소개 사이트의 `site/friend/`는 친구 초대 링크(`soolgyul.com/friend/#f=표`)가 여는 페이지로, 누가 초대했는지를 보여 주고 앱으로 보낸다(`friends` 함수의 초대 읽기만 부른다). 이 페이지의 앱 버튼은 앱이 깔려 있으면 그 초대로 앱을 열고(안드로이드는 intent 주소, 아이폰은 앱의 주소 `soolgyul://`), 없으면 스토어로 간다. 앱에서는 `SocialCoordinator`가 이 링크와 Play 설치 리퍼러를 받아 로그인해 들어온 뒤에 초대장을 연다.
+
 ### Flutter (`lib/`)
 
 - `main.dart`, `admin_main.dart`: 실행 진입점만 소유한다.
@@ -87,6 +89,7 @@ Flutter는 repository 원천 자료나 Supabase table을 임의로 읽지 않고
   - `complete-profile`: 가입 확인(만 19세, 약관·개인정보·마케팅 동의)과 profile 상태 조회.
   - `account-deletion`, `account-retention-purge`: 탈퇴 요청과 만료 후 영구 삭제.
   - `admin-article-photos`, `admin-inquiry-photos`: 관리자 웹의 사진. 게시글 사진은 DB가 준 key로 서명된 업로드 주소를 주고, 삭제는 행을 지운 뒤 파일을 지운다. 문의 사진은 admin에게만 10분짜리 서명 링크를 준다. 권한은 호출자 세션으로 부른 RPC가 판단한다.
+  - `friends`: 친구. 회원의 친구 목록, 내 초대(링크에 싣는 값, 만든 때부터 하루 간다), 초대 링크가 보여 줄 것(누가 초대했는지), 초대 받기(받는 순간 친구가 된다), 끊기. 친구 노트: 친구가 보여 주기로 한 기록을 새것부터(병, 한 줄 메모, 다시 마실 마음만; 누구와·어디서·가격·산 곳은 보내지 않는다), 각 술이 보는 회원에게 맞는 정도와 함께. 나도 궁금해요. 새 기록을 보여 줄지와 기록 하나를 보여 줄지 정하기. 프로필 사진: 올릴 자리를 알려 주고(앱이 회원으로 직접 올린다), 올린 사진을 프로필에 걸거나 내리고, 친구 목록과 노트에 친구의 사진을 싣는다.
   - `marketing-push`: 관리자 웹의 마케팅 알림 발송. 마케팅 수신에 동의하고 알림을 켠 활성 회원의 기기에만 보내며, "(광고)" 표시와 수신거부 안내를 붙이고 21시~8시(한국 시각)에는 거절한다.
   - `_shared/`: 공통 HTTP·인증·오류·계약(`http.ts`, `auth.ts`, `errors.ts`, `supabase.ts`, `contract.ts`), `database/`(service role로 DB를 부르는 한 가지 방법 `service_rest.ts`와, 여러 기능이 함께 읽는 표의 읽기: 계정 `accounts.ts`, 공개된 병과 그 감각 프로필 `bottles.ts`. 이 표들은 여기서만 읽는다), `profile/`(프로필 완성과 저장소), `catalog/`(분류 키 계약과 `assignment.ts`), `record_reading/`(기록 읽기와 사전), `taste_card/`(카드 엔진), `glossary/`(나의 용어 사전: 저장한 용어의 목록과 그 주종), `taste_fit/`(맞는 술 찾기: 기록에서 읽은 취향과 병마다의 판정).
 - Postgres RPC: 마이페이지 표시 이름·관심 주종은 active owner 검증, 사용자별 lock, 1~5개 제한을 가진 `soolgyul_*_my_*` 함수가 유일한 변경 경로다. 로그인 직후 profile setup도 같은 RPC를 쓴다. 카탈로그 검색은 `soolgyul_search_catalog`가 맡고, 정보글 저장은 admin 전용 RPC가 본문과 관련 주종을 한 transaction으로 처리한다.
@@ -128,7 +131,7 @@ drink_records -> drink_record_answers (질문 key, 고른 선지 key, 원문)
 - 분류·원료·공정 키는 상품의 배열 column에 저장하고 `catalog_taxonomy`로 검증한다. 공통 계약(`supabase/functions/_shared/catalog/assignment_contract.json`)에서 Python(`tools/catalog/enrichment/`), Dart(`lib/src/core/catalog/`), 서버(`_shared/catalog/`)의 키와 규칙을 생성하고, DB migration의 trigger가 같은 규칙으로 검증한다.
 - `alcohol_tasting_profiles`는 상품당 하나이며 구간별 태그, 1~5 수치와 수치마다 병에서 읽었는지 종류에서 가져왔는지(`level_sources`, 1 또는 4)를 가진다. 병에서 읽은 값만 저장하고, 비어 있는 수치는 카드가 사전 주종 파일의 종류 값을 읽어 말한다. 도수는 같은 파일의 주종·종류에 적힌 구간으로 읽는다. 병끼리 견줄 때(궁합 판정) 수치는 `kind_place.ts`가 `catalog/dictionary/kind_spreads.json`의 주종별 분포에 놓아 그 주종 안의 자리로 읽고, 스틸 와인의 단맛은 저장된 값에 향·떫은맛·산미를 더한 체감 단맛(`felt_sweetness.ts`)으로 읽는다. 저장된 값은 바꾸지 않는다.
 - 사전 트리(`catalog/dictionary`)가 독자가 만나는 모든 용어의 단일 정의다. 주종 파일은 그 주종의 종류·스타일·품종·라벨 용어·산지·원료·제법·숙성을, 공용 파일은 감각 표현을 갖는다. 화면에 보이는 도움말 글은 파일이 아니라 DB `dictionary_help`에 (주종, 종류, 키)마다 있다. 항목은 값과 다른 항목의 키만 가지며, 비어 있는 칸은 `null`, `[]`, `{}`로 적는다. 서버 함수는 `_shared/record_reading/dictionary/` 폴더의 함수로만 읽는다: 품종·산지·생산자·제법 같은 항목과 그에 대한 물음은 `dictionary.ts`, 향·질감 낱말과 앱이 고르게 하는 낱말은 `aromas.ts`, 용어 도움말(풍선에 보이는 이름·종류·설명과 저장할 수 있는지)은 `term_help.ts`(설명 글은 `help_live.ts`가 DB에서 읽어 두고 `help_texts.ts`가 주종과 키로 답한다), 와인의 이름과 산지에서 산지 스타일과 품종을 읽는 규칙은 `wine_label.ts`가 답하고, 파일 자체는 `files.ts`만 연다. 앱은 `dictionary_views.dart`(감각 표현만), 도구는 `tools/catalog/dictionary/project.py`로 읽는다. `catalog_taxonomy`의 감각어와 산지 행은 이 트리에서, 나머지 행은 DB 용어표 계약(`config/catalog/enrichment_taxonomy_v2.json`)에서 만든다.
-- 가격, 판매처, 재고, 구매 링크는 저장하지 않는다. 모든 기록은 catalog 상품 하나를 가리킨다. Flutter는 published projection과 RPC만 사용한다.
+- 판매처, 재고, 구매 링크는 저장하지 않는다. 술의 가격은 가격대를 가르는 참고 값만 둔다. 모든 기록은 catalog 상품 하나를 가리킨다. Flutter는 published projection과 RPC만 사용한다.
 
 ### 수집·정규화 파이프라인 (`tools/catalog`, `manual-import/fill-work`)
 

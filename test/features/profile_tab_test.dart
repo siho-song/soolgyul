@@ -4,26 +4,26 @@ import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart';
-import 'package:soolgyul/src/navigation/app_route.dart';
-import 'package:soolgyul/src/widgets/app_icon_button.dart';
+import 'package:soolgyul/src/features/friends/presentation/widgets/social_ui.dart';
 import 'package:soolgyul/src/widgets/app_list_row.dart';
 import 'package:soolgyul/src/widgets/main_tab_title.dart';
 
-import '../support/app_test_harness.dart';
+// The 내 정보 tab: its top (the tab's name and the profile row), and the
+// rows of its three sections.
 
-// The 내 정보 tab: its top (the tab's name, the nickname, the account's
-// email), and the rows of its three sections.
-
-Widget _page({String? email}) => MaterialApp(
+Widget _page({
+  List<ProfileDestination>? went,
+  String? photoUrl,
+  String nickname = '민지',
+}) => MaterialApp(
   theme: AppTheme.light,
   home: Scaffold(
     body: SafeArea(
       child: ProfileScreen(
-        nickname: '민지',
-        email: email,
+        nickname: nickname,
+        photoUrl: photoUrl,
         interests: const <DrinkType>{},
-        onNavigate: (_) {},
-        onSaveNickname: (_) async => true,
+        onNavigate: (destination) => went?.add(destination),
         onSaveInterests: (_) async => true,
       ),
     ),
@@ -33,128 +33,69 @@ Widget _page({String? email}) => MaterialApp(
 void main() {
   setUp(() {});
 
-  Future<void> pump(WidgetTester tester, {String? email}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    List<ProfileDestination>? went,
+    String? photoUrl,
+  }) async {
     tester.view.physicalSize = const Size(402, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(_page(email: email));
+    await tester.pumpWidget(_page(went: went, photoUrl: photoUrl));
     await tester.pumpAndSettle();
   }
 
-  final picture = find.byKey(const ValueKey<String>('profile-hero-background'));
   final nickname = find.byKey(const ValueKey<String>('profile-nickname'));
-  final email = find.byKey(const ValueKey<String>('profile-email'));
 
-  testWidgets('the top is the picture across the page, then the nickname '
-      'and the email at the left, with no title and no slogan', (tester) async {
-    await pump(tester, email: 'minji@example.com');
-    expect(find.text('내 정보'), findsNothing);
-    expect(find.byType(MainTabTitle), findsNothing);
-    expect(tester.getTopLeft(picture), Offset.zero);
-    expect(tester.getSize(picture).width, 402);
+  testWidgets('the top is the title 내 정보 and the profile row: a 64 face, '
+      'the nickname, 프로필 편집 and an arrow; the row opens the profile '
+      'page', (tester) async {
+    final went = <ProfileDestination>[];
+    await pump(tester, went: went);
+    expect(find.byType(MainTabTitle), findsOneWidget);
+    expect(find.text('내 정보'), findsOneWidget);
     expect(tester.widget<Text>(nickname).data, '민지');
-    expect(tester.widget<Text>(email).data, 'minji@example.com');
-    expect(tester.widget<Text>(email).maxLines, 1);
-    expect(tester.widget<Text>(email).overflow, TextOverflow.ellipsis);
-
-    // The picture, then the name, then the email, each under the last.
+    expect(find.text('프로필 편집'), findsOneWidget);
+    expect(tester.getSize(find.byType(SocialAvatar)), const Size(64, 64));
+    expect(
+      tester.getTopLeft(find.text('내 정보')).dy,
+      lessThan(tester.getTopLeft(nickname).dy),
+    );
     expect(
       tester.getTopLeft(nickname).dy,
-      greaterThanOrEqualTo(tester.getBottomLeft(picture).dy),
+      lessThan(tester.getTopLeft(find.text('계정')).dy),
     );
-    expect(
-      tester.getTopLeft(email).dy,
-      greaterThanOrEqualTo(tester.getBottomLeft(nickname).dy),
-    );
-    // One left edge, the page's own: the first part starts there too.
-    final lefts = {
-      for (final line in [nickname, email]) tester.getTopLeft(line).dx,
-      tester.getTopLeft(find.text('계정')).dx,
-    };
-    expect(lefts, hasLength(1));
-    expect(find.textContaining('한 잔씩'), findsNothing);
-    // No pencil by the name: it is changed from the 계정 rows.
-    expect(
-      find.descendant(
-        of: find.byType(ProfileHero),
-        matching: find.byType(AppIconButton),
-      ),
-      findsNothing,
-    );
+    expect(find.text('닉네임 변경'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('profile-row')));
+    await tester.pumpAndSettle();
+    expect(went, [ProfileDestination.edit]);
   });
 
-  testWidgets('계정 holds 닉네임 변경 and 관심 주종, each a row that opens its '
-      'sheet; the drinks of interest are not drawn on the tab', (tester) async {
+  testWidgets('a member with a photo has it in the row', (tester) async {
+    await pump(tester, photoUrl: 'https://photos.test/me.jpg');
+    final avatar = tester.widget<SocialAvatar>(find.byType(SocialAvatar));
+    expect(avatar.photoUrl, 'https://photos.test/me.jpg');
+  });
+
+  testWidgets('계정 holds 관심 주종 alone, a row that opens its sheet; the '
+      'drinks of interest are not drawn on the tab', (tester) async {
     await pump(tester);
     final account = find.byType(ProfileMenuList).first;
-    expect(
-      tester.getTopLeft(account).dy,
-      greaterThan(tester.getTopLeft(find.text('계정')).dy),
-    );
-    expect(
-      tester.getTopLeft(account).dy,
-      lessThan(tester.getTopLeft(find.text('내 서랍')).dy),
-    );
     expect(
       tester
           .widgetList<AppListRow>(
             find.descendant(of: account, matching: find.byType(AppListRow)),
           )
           .map((row) => row.title),
-      ['닉네임 변경', '관심 주종'],
+      ['관심 주종'],
     );
     expect(find.textContaining('관심 주종이 없어요'), findsNothing);
     expect(find.byType(Wrap), findsNothing);
 
-    await tester.tap(find.text('닉네임 변경'));
-    await tester.pumpAndSettle();
-    expect(find.byType(NicknameEditPopup), findsOneWidget);
-    Navigator.of(tester.element(find.byType(NicknameEditPopup))).pop();
-    await tester.pumpAndSettle();
-
     await tester.tap(find.text('관심 주종'));
     await tester.pumpAndSettle();
     expect(find.text('관심 주종 설정'), findsOneWidget);
-  });
-
-  testWidgets('an account without an email has no email line, and no '
-      'placeholder in its place', (tester) async {
-    await pump(tester);
-    expect(email, findsNothing);
-    expect(nickname, findsOneWidget);
-    // The first part follows the nickname.
-    final card = find.text('계정');
-    expect(
-      tester.getTopLeft(card).dy,
-      greaterThan(tester.getBottomLeft(nickname).dy),
-    );
-    expect(
-      find.descendant(
-        of: find.byType(ProfileHero),
-        matching: find.byType(Text),
-      ),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('an Apple account that hid its email shows no email line; '
-      'one that shared its address still shows it', (tester) async {
-    await pump(tester, email: 'abcd1234@privaterelay.appleid.com');
-    expect(email, findsNothing);
-    expect(
-      find.descendant(
-        of: find.byType(ProfileHero),
-        matching: find.byType(Text),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      tester.getTopLeft(find.text('계정')).dy,
-      greaterThan(tester.getBottomLeft(nickname).dy),
-    );
-
-    await pump(tester, email: 'minji@icloud.com');
-    expect(tester.widget<Text>(email).data, 'minji@icloud.com');
   });
 
   testWidgets('the names of the three parts are small, and a line parts the '
@@ -173,7 +114,7 @@ void main() {
             widget is ColoredBox && widget.color == AppColors.borderStrong,
       ),
     );
-    // One fewer than the rows of each part: 1, 1 and 2.
+    // One fewer than the rows of each part: 0, 2 and 2.
     expect(lines, findsNWidgets(4));
     final icon = find.descendant(of: lists, matching: find.byType(Image)).first;
     for (final line in lines.evaluate()) {
@@ -197,8 +138,8 @@ void main() {
       findsNothing,
     );
     final icons = find.descendant(of: panels, matching: find.byType(Image));
-    // Two rows of 계정, two of 내 서랍 and three of 설정 및 지원, each with
-    // a picture of its own.
+    // One row of 계정, three of 내 서랍 and three of 설정 및 지원. 내 친구
+    // 관리 has the picture the nickname row had.
     expect(icons, findsNWidgets(7));
     expect(
       tester
@@ -248,33 +189,13 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('in the app the picture reaches under the status bar and the '
-      'lines stay below it, with the signed-in account\'s email', (
-    tester,
-  ) async {
-    final auth = FakeSocialAuthGateway(signedInEmail: 'member@example.com');
-    addTearDown(auth.close);
-    await pumpAppAtRoute(
-      tester,
-      AppRoute.profile,
-      defaultAppTestViewport,
-      auth,
-    );
-    tester.view.padding = const FakeViewPadding(top: 47);
-    tester.view.viewPadding = const FakeViewPadding(top: 47);
-    addTearDown(tester.view.resetPadding);
-    addTearDown(tester.view.resetViewPadding);
-    await tester.pumpAndSettle();
-
-    expect(tester.getTopLeft(picture).dy, 0);
-    // No profile was read here, so there is no name and no line kept for
-    // one: the email is the first line under the picture.
-    expect(nickname, findsNothing);
-    expect(tester.getTopLeft(email).dy, greaterThanOrEqualTo(47));
-    expect(
-      tester.getTopLeft(email).dy - tester.getBottomLeft(picture).dy,
-      lessThan(AppSpacing.md),
-    );
-    expect(tester.widget<Text>(email).data, 'member@example.com');
+  testWidgets('내 서랍 has the friends row', (tester) async {
+    final went = <ProfileDestination>[];
+    await pump(tester, went: went);
+    final row = find.byKey(const ValueKey<String>('profile-friends'));
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    expect(went, <ProfileDestination>[ProfileDestination.friends]);
+    expect(find.text('내 친구 관리'), findsOneWidget);
   });
 }

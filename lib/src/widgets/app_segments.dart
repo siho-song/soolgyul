@@ -12,8 +12,12 @@ class AppSegments<T> extends StatelessWidget {
     required this.label,
     required this.onChanged,
     this.segmentKey,
+    this.compact = false,
     super.key,
   });
+
+  /// A slimmer control, 40 tall in all: the feed's parts.
+  final bool compact;
 
   final List<T> options;
   final T selected;
@@ -25,7 +29,7 @@ class AppSegments<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.xs),
+    padding: EdgeInsets.all(compact ? AppSpacing.xxs : AppSpacing.xs),
     decoration: BoxDecoration(
       color: AppColors.segmentTrack,
       borderRadius: BorderRadius.circular(AppRadii.chip),
@@ -43,7 +47,7 @@ class AppSegments<T> extends StatelessWidget {
                 onTap: () => onChanged(option),
                 child: AnimatedContainer(
                   duration: AppDurations.fast,
-                  height: 40,
+                  height: compact ? 36 : 40,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: option == selected

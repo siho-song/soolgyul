@@ -9,6 +9,7 @@ import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
+import 'package:soolgyul/src/features/friends/data/friends_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/profile_preferences_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/account_deletion_gateway.dart';
@@ -231,6 +232,7 @@ Future<void> pumpAppAtDebugScreen(
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
   TasteFitGateway? tasteFitGateway,
+  FriendsGateway? friendsGateway,
 ]) async {
   _configureViewport(tester, viewport);
 
@@ -256,6 +258,7 @@ Future<void> pumpAppAtDebugScreen(
       accountDeletionGateway: accountDeletionGateway,
       preferenceHistoryGateway: preferenceHistoryGateway,
       tasteFitGateway: tasteFitGateway,
+      friendsGateway: friendsGateway,
       sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
     ),
   );
@@ -274,6 +277,7 @@ Future<void> pumpAppAtRoute(
   AccountDeletionGateway? accountDeletionGateway,
   PreferenceHistoryGateway? preferenceHistoryGateway,
   TasteFitGateway? tasteFitGateway,
+  FriendsGateway? friendsGateway,
 ]) {
   return pumpAppAtDebugScreen(
     tester,
@@ -287,6 +291,7 @@ Future<void> pumpAppAtRoute(
     accountDeletionGateway,
     preferenceHistoryGateway,
     tasteFitGateway,
+    friendsGateway,
   );
 }
 

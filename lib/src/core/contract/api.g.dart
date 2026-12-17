@@ -2949,6 +2949,292 @@ class LineupFitList {
   };
 }
 
+class Done {
+  const Done({required this.ok});
+
+  factory Done.fromJson(Map<String, Object?> json) =>
+      Done(ok: json['ok'] as bool);
+
+  final bool ok;
+
+  Map<String, Object?> toJson() => <String, Object?>{'ok': ok};
+}
+
+class Friend {
+  const Friend({required this.id, required this.name, this.photoUrl});
+
+  factory Friend.fromJson(Map<String, Object?> json) => Friend(
+    id: json['id'] as String,
+    name: json['name'] as String?,
+    photoUrl: json['photo_url'] as String?,
+  );
+
+  final String id;
+
+  /// The friend's display name; null without one yet.
+  final String? name;
+
+  /// The friend's profile photo; left out without one.
+  final String? photoUrl;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'name': name,
+    if (photoUrl != null) 'photo_url': photoUrl,
+  };
+}
+
+class FriendList {
+  const FriendList({required this.friends});
+
+  factory FriendList.fromJson(Map<String, Object?> json) => FriendList(
+    friends: [
+      for (final item in json['friends'] as List<Object?>)
+        Friend.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  final List<Friend> friends;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'friends': friends.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// A member's own invitation to be their friend.
+class FriendInvite {
+  const FriendInvite({required this.token, required this.expiresAt});
+
+  factory FriendInvite.fromJson(Map<String, Object?> json) => FriendInvite(
+    token: json['token'] as String,
+    expiresAt: DateTime.parse(json['expires_at'] as String),
+  );
+
+  /// The value the invitation link carries.
+  final String token;
+
+  final DateTime expiresAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'token': token,
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+  };
+}
+
+/// What a friend invitation link shows before the app is opened.
+class FriendInvitation {
+  const FriendInvitation({required this.open, required this.name});
+
+  factory FriendInvitation.fromJson(Map<String, Object?> json) =>
+      FriendInvitation(
+        open: json['open'] as bool,
+        name: json['name'] as String?,
+      );
+
+  /// Whether the invitation still lasts.
+  final bool open;
+
+  /// The inviting member's display name.
+  final String? name;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'open': open,
+    'name': name,
+  };
+}
+
+/// How taking an invitation ended. friends (made now) and already carry the friend; self is the member's own invitation; not_found is none that lasts.
+class FriendAccepted {
+  const FriendAccepted({required this.status, this.friend});
+
+  factory FriendAccepted.fromJson(Map<String, Object?> json) => FriendAccepted(
+    status: json['status'] as String,
+    friend: (json['friend'] == null
+        ? null
+        : Friend.fromJson(json['friend'] as Map<String, Object?>)),
+  );
+
+  final String status;
+
+  final Friend? friend;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'status': status,
+    if (friend != null) 'friend': friend?.toJson(),
+  };
+}
+
+/// How many said 나도 궁금해요 to a note, and whether the member did.
+class FriendNoteCurious {
+  const FriendNoteCurious({required this.count, required this.mine});
+
+  factory FriendNoteCurious.fromJson(Map<String, Object?> json) =>
+      FriendNoteCurious(
+        count: json['count'] as int,
+        mine: json['mine'] as bool,
+      );
+
+  final int count;
+
+  final bool mine;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'count': count,
+    'mine': mine,
+  };
+}
+
+/// A friend's record as friends see it: the bottle, the one-line note and whether they would drink it again. Who they drank with, where, the price and the shop are never shown.
+class FriendNote {
+  const FriendNote({
+    required this.id,
+    required this.friend,
+    required this.recordedAt,
+    required this.drink,
+    required this.note,
+    required this.revisit,
+    required this.badge,
+    required this.curious,
+  });
+
+  factory FriendNote.fromJson(Map<String, Object?> json) => FriendNote(
+    id: json['id'] as String,
+    friend: Friend.fromJson(json['friend'] as Map<String, Object?>),
+    recordedAt: DateTime.parse(json['recorded_at'] as String),
+    drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
+    note: json['note'] as String?,
+    revisit: json['revisit'] as String?,
+    badge: TasteFitBadge.fromWire(json['badge'] as String),
+    curious: FriendNoteCurious.fromJson(
+      json['curious'] as Map<String, Object?>,
+    ),
+  );
+
+  /// The record.
+  final String id;
+
+  final Friend friend;
+
+  final DateTime recordedAt;
+
+  final Drink drink;
+
+  /// The friend's one-line note; null for none.
+  final String? note;
+
+  /// Whether the friend would drink it again; null when not answered.
+  final String? revisit;
+
+  final TasteFitBadge badge;
+
+  final FriendNoteCurious curious;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'friend': friend.toJson(),
+    'recorded_at': recordedAt.toUtc().toIso8601String(),
+    'drink': drink.toJson(),
+    'note': note,
+    'revisit': revisit,
+    'badge': badge.wire,
+    'curious': curious.toJson(),
+  };
+}
+
+class FriendFeed {
+  const FriendFeed({required this.notes, required this.hasMore});
+
+  factory FriendFeed.fromJson(Map<String, Object?> json) => FriendFeed(
+    notes: [
+      for (final item in json['notes'] as List<Object?>)
+        FriendNote.fromJson(item as Map<String, Object?>),
+    ],
+    hasMore: json['has_more'] as bool,
+  );
+
+  final List<FriendNote> notes;
+
+  /// Whether older notes are left for the next page.
+  final bool hasMore;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'notes': notes.map((item) => item.toJson()).toList(),
+    'has_more': hasMore,
+  };
+}
+
+class NoteSharingRecord {
+  const NoteSharingRecord({required this.id, required this.public});
+
+  factory NoteSharingRecord.fromJson(Map<String, Object?> json) =>
+      NoteSharingRecord(
+        id: json['id'] as String,
+        public: json['public'] as bool,
+      );
+
+  final String id;
+
+  final bool public;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'public': public,
+  };
+}
+
+class ProfilePhoto {
+  const ProfilePhoto({required this.photoUrl});
+
+  factory ProfilePhoto.fromJson(Map<String, Object?> json) =>
+      ProfilePhoto(photoUrl: json['photo_url'] as String?);
+
+  /// The photo's address; null without one.
+  final String? photoUrl;
+
+  Map<String, Object?> toJson() => <String, Object?>{'photo_url': photoUrl};
+}
+
+class ProfilePhotoUpload {
+  const ProfilePhotoUpload({required this.photo, required this.uploadUrl});
+
+  factory ProfilePhotoUpload.fromJson(Map<String, Object?> json) =>
+      ProfilePhotoUpload(
+        photo: json['photo'] as String,
+        uploadUrl: json['upload_url'] as String,
+      );
+
+  /// The photo to send to setMyProfilePhoto once uploaded.
+  final String photo;
+
+  final String uploadUrl;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'photo': photo,
+    'upload_url': uploadUrl,
+  };
+}
+
+class NoteSharing {
+  const NoteSharing({required this.shareNew, this.record});
+
+  factory NoteSharing.fromJson(Map<String, Object?> json) => NoteSharing(
+    shareNew: json['share_new'] as bool?,
+    record: (json['record'] == null
+        ? null
+        : NoteSharingRecord.fromJson(json['record'] as Map<String, Object?>)),
+  );
+
+  /// Whether new records are shown to friends; null until the member has been asked.
+  final bool? shareNew;
+
+  final NoteSharingRecord? record;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'share_new': shareNew,
+    if (record != null) 'record': record?.toJson(),
+  };
+}
+
 /// What a reader did while looking for a drink.
 enum DiscoveryEvent {
   searchPick('search_pick'),
@@ -4265,6 +4551,8 @@ class SoolgyulApi {
   static const addLabelToFitListLinesMaxItems = 400;
   static const addLabelToFitListPhotoMaxLength = 286720;
   static const addDrinkToFitListNameMaxLength = 200;
+  static const acceptFriendInviteTokenMaxLength = 100;
+  static const getProfilePhotoUploadSha256MaxLength = 64;
   static const getAppGateInstalledVersionMaxLength = 64;
   static const setMySavedTermKeyMaxLength = 120;
   static const completeMyProfileDisplayNameMaxLength = 12;
@@ -4710,6 +4998,128 @@ class SoolgyulApi {
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The member's friends, the newest first.
+  Future<FriendList> getMyFriends() async {
+    final answer = await _call(
+      const ApiRoute.function('friends', 'POST'),
+      <String, Object?>{},
+    );
+    return FriendList.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// What a friend invitation link shows, to anyone who holds it.
+  Future<FriendInvitation> getFriendInvitation({required String token}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/invite', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{'token': token},
+    );
+    return FriendInvitation.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The member's own invitation to be their friend: the value a link carries. It lasts a day from when it was made; asking after that makes a new one.
+  Future<FriendInvite> getMyFriendInvite() async {
+    final answer = await _call(
+      const ApiRoute.function('friends/invite', 'POST'),
+      <String, Object?>{},
+    );
+    return FriendInvite.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Takes someone's invitation by its link's token: the two are friends at once.
+  Future<FriendAccepted> acceptFriendInvite({required String token}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/accept', 'POST'),
+      <String, Object?>{'token': token},
+    );
+    return FriendAccepted.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Ends the friendship with a member.
+  Future<Done> removeFriend({required String userId}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/remove', 'POST'),
+      <String, Object?>{'user_id': userId},
+    );
+    return Done.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The notes the member's friends show to friends, the newest first, each with how the drink fits the member.
+  Future<FriendFeed> getFriendFeed({DateTime? before}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/feed', 'POST'),
+      <String, Object?>{'before': before?.toUtc().toIso8601String()},
+    );
+    return FriendFeed.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Says 나도 궁금해요 to a friend's note, or takes it back when said.
+  Future<FriendNoteCurious> toggleFriendNoteCurious({
+    required String recordId,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/feed/curious', 'POST'),
+      <String, Object?>{'record_id': recordId},
+    );
+    return FriendNoteCurious.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Whether the member's new records are shown to friends, and whether one record is.
+  Future<NoteSharing> getNoteSharing({String? recordId}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/sharing', 'POST'),
+      <String, Object?>{'record_id': recordId},
+    );
+    return NoteSharing.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Sets whether new records are shown to friends, whether one of the member's records is, or both.
+  Future<NoteSharing> setNoteSharing({
+    bool? shareNew,
+    String? recordId,
+    bool? public,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/sharing/set', 'POST'),
+      <String, Object?>{
+        'share_new': shareNew,
+        'record_id': recordId,
+        'public': public,
+      },
+    );
+    return NoteSharing.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The member's profile photo, the one friends see.
+  Future<ProfilePhoto> getMyProfilePhoto() async {
+    final answer = await _call(
+      const ApiRoute.function('friends/photo', 'POST'),
+      <String, Object?>{},
+    );
+    return ProfilePhoto.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Where a new profile photo is uploaded, as the member, before the profile is pointed at it.
+  Future<ProfilePhotoUpload> getProfilePhotoUpload({
+    required String sha256,
+    required SupportPhotoFormat format,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/photo/upload', 'POST'),
+      <String, Object?>{'sha256': sha256, 'format': format.wire},
+    );
+    return ProfilePhotoUpload.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Shows the uploaded photo on the member's profile, or none; the photo it replaces is removed.
+  Future<ProfilePhoto> setMyProfilePhoto({required String? photo}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/photo/set', 'POST'),
+      <String, Object?>{'photo': photo},
+    );
+    return ProfilePhoto.fromJson(answer as Map<String, Object?>);
   }
 
   /// Whether an app of the platform, at the version installed, may go on; for a visitor or a member.

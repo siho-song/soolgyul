@@ -174,6 +174,29 @@ function tastesOf(records: readonly RecordForFit[]) {
   return tastes;
 }
 
+/**
+ * The verdict of a bottle for the reader of [records]: what every list and
+ * page says of it, before it is put into words.
+ */
+export function verdictReader(
+  records: RecordForFit[],
+): (row: TasteFitProductRow) => Verdict {
+  const preferences = preferencesFromRecords(records);
+  // The groups judged by likeness (likeness/groups.ts), where the member has
+  // a record of the group; every other bottle is judged the older way.
+  const tastes = tastesOf(records);
+  return (row) => {
+    const group = kindGroup(
+      row.bottle.style_key ?? row.bottle.region_entry,
+      row.bottle.category,
+    );
+    const taste = group ? tastes.get(group.key) : undefined;
+    return taste
+      ? likenessVerdict(row.bottle, taste)
+      : badgeForBottle(row.bottle, preferences);
+  };
+}
+
 function judged(
   reader: TasteFitReader,
   records: RecordForFit[],
@@ -181,17 +204,7 @@ function judged(
   productIds: readonly string[],
 ): TasteFitAnswer {
   const readerName = reader.display_name;
-  const preferences = preferencesFromRecords(records);
-  // The groups judged by likeness (likeness/groups.ts), where the member has
-  // a record of the group; every other bottle is judged the older way.
-  const tastes = tastesOf(records);
-  const tasteOf = (row: TasteFitProductRow) => {
-    const group = kindGroup(
-      row.bottle.style_key ?? row.bottle.region_entry,
-      row.bottle.category,
-    );
-    return group ? tastes.get(group.key) : undefined;
-  };
+  const verdictOf = verdictReader(records);
   const byId = new Map(rows.map((row) => [row.id, row]));
   const hasCards = records.length > 0;
   const verdicts = productIds.map((id): TasteFitVerdict => {
@@ -216,10 +229,7 @@ function judged(
         facts: [],
       };
     }
-    const taste = tasteOf(row);
-    const verdict = taste
-      ? likenessVerdict(row.bottle, taste)
-      : badgeForBottle(row.bottle, preferences);
+    const verdict = verdictOf(row);
     return {
       drink_id: id,
       badge: verdict.badge,

@@ -682,6 +682,228 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FitList' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends:
+    post:
+      operationId: getMyFriends
+      summary: The member's friends, the newest first.
+      responses:
+        '200':
+          description: The friends.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendList' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/invite:
+    get:
+      operationId: getFriendInvitation
+      summary: What a friend invitation link shows, to anyone who holds it.
+      security: []
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: The invitation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendInvitation' }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: getMyFriendInvite
+      summary: >
+        The member's own invitation to be their friend: the value a link carries. It lasts a day from when it was made; asking after that makes a new one.
+      responses:
+        '200':
+          description: The invitation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendInvite' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/accept:
+    post:
+      operationId: acceptFriendInvite
+      summary: >
+        Takes someone's invitation by its link's token: the two are friends at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token: { type: string, maxLength: 100, description: The value the invitation link carries. }
+      responses:
+        '200':
+          description: How it ended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendAccepted' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/remove:
+    post:
+      operationId: removeFriend
+      summary: Ends the friendship with a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              additionalProperties: false
+              properties:
+                user_id: { type: string, format: uuid, description: The friend (Friend.id). }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Done' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/feed:
+    post:
+      operationId: getFriendFeed
+      summary: >
+        The notes the member's friends show to friends, the newest first, each with how the drink fits the member.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              additionalProperties: false
+              properties:
+                before: { type: string, format: date-time, description: 'The next page: notes recorded before this (the last note''s recorded_at).' }
+      responses:
+        '200':
+          description: The notes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendFeed' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/feed/curious:
+    post:
+      operationId: toggleFriendNoteCurious
+      summary: >
+        Says 나도 궁금해요 to a friend's note, or takes it back when said.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [record_id]
+              additionalProperties: false
+              properties:
+                record_id: { type: string, format: uuid, description: The record a friend's note is of (FriendNote.id). }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendNoteCurious' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/sharing:
+    post:
+      operationId: getNoteSharing
+      summary: Whether the member's new records are shown to friends, and whether one record is.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              additionalProperties: false
+              properties:
+                record_id: { type: string, format: uuid, description: One of the member's own records. }
+      responses:
+        '200':
+          description: The sharing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoteSharing' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/sharing/set:
+    post:
+      operationId: setNoteSharing
+      summary: >
+        Sets whether new records are shown to friends, whether one of the member's records is, or both.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: []
+              additionalProperties: false
+              properties:
+                share_new: { type: boolean, description: Whether records made from now on are shown to friends. }
+                record_id: { type: string, format: uuid, description: One of the member's own records. }
+                public: { type: boolean, description: 'Whether that record is shown to friends; goes with record_id.' }
+      responses:
+        '200':
+          description: The sharing as it is now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoteSharing' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/photo:
+    post:
+      operationId: getMyProfilePhoto
+      summary: The member's profile photo, the one friends see.
+      responses:
+        '200':
+          description: The photo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfilePhoto' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/photo/upload:
+    post:
+      operationId: getProfilePhotoUpload
+      summary: Where a new profile photo is uploaded, as the member, before the profile is pointed at it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sha256, format]
+              additionalProperties: false
+              properties:
+                sha256: { type: string, maxLength: 64, description: "The photo's SHA-256, in lowercase hex." }
+                format: { $ref: '#/components/schemas/SupportPhotoFormat' }
+      responses:
+        '200':
+          description: The upload's address and the photo it names.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfilePhotoUpload' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/photo/set:
+    post:
+      operationId: setMyProfilePhoto
+      summary: Shows the uploaded photo on the member's profile, or none; the photo it replaces is removed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [photo]
+              additionalProperties: false
+              properties:
+                photo: { type: [string, 'null'], description: The photo getProfilePhotoUpload named, once uploaded; null removes the photo. }
+      responses:
+        '200':
+          description: The photo as it is now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfilePhoto' }
+        default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_get_app_gate:
     post:
       operationId: getAppGate
@@ -2345,6 +2567,114 @@ components:
         no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
         rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
         guess_rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+    Done:
+      type: object
+      required: [ok]
+      additionalProperties: false
+      properties:
+        ok: { type: boolean }
+    Friend:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'], description: The friend's display name; null without one yet. }
+        photo_url: { type: string, description: The friend's profile photo; left out without one. }
+    FriendList:
+      type: object
+      required: [friends]
+      additionalProperties: false
+      properties:
+        friends: { type: array, items: { $ref: '#/components/schemas/Friend' } }
+    FriendInvite:
+      type: object
+      description: A member's own invitation to be their friend.
+      required: [token, expires_at]
+      additionalProperties: false
+      properties:
+        token: { type: string, description: The value the invitation link carries. }
+        expires_at: { type: string, format: date-time }
+    FriendInvitation:
+      type: object
+      description: What a friend invitation link shows before the app is opened.
+      required: [open, name]
+      additionalProperties: false
+      properties:
+        open: { type: boolean, description: Whether the invitation still lasts. }
+        name: { type: [string, 'null'], description: The inviting member's display name. }
+    FriendAccepted:
+      type: object
+      description: >
+        How taking an invitation ended. friends (made now) and already carry
+        the friend; self is the member's own invitation; not_found is none
+        that lasts.
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [friends, already, self, not_found]
+        friend: { $ref: '#/components/schemas/Friend' }
+    FriendNoteCurious:
+      type: object
+      description: How many said 나도 궁금해요 to a note, and whether the member did.
+      required: [count, mine]
+      additionalProperties: false
+      properties:
+        count: { type: integer }
+        mine: { type: boolean }
+    FriendNote:
+      type: object
+      description: >
+        A friend's record as friends see it: the bottle, the one-line note and whether they would drink it again. Who they drank with, where, the price and the shop are never shown.
+      required: [id, friend, recorded_at, drink, note, revisit, badge, curious]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid, description: The record. }
+        friend: { $ref: '#/components/schemas/Friend' }
+        recorded_at: { type: string, format: date-time }
+        drink: { $ref: '#/components/schemas/Drink' }
+        note: { type: [string, 'null'], description: The friend's one-line note; null for none. }
+        revisit:
+          description: Whether the friend would drink it again; null when not answered.
+          anyOf: [{ type: string, enum: [want_again, would_accept_again, do_not_want_again] }, { type: 'null' }]
+        badge: { $ref: '#/components/schemas/TasteFitBadge' }
+        curious: { $ref: '#/components/schemas/FriendNoteCurious' }
+    FriendFeed:
+      type: object
+      required: [notes, has_more]
+      additionalProperties: false
+      properties:
+        notes: { type: array, items: { $ref: '#/components/schemas/FriendNote' } }
+        has_more: { type: boolean, description: Whether older notes are left for the next page. }
+    NoteSharingRecord:
+      type: object
+      required: [id, public]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        public: { type: boolean }
+    ProfilePhoto:
+      type: object
+      required: [photo_url]
+      additionalProperties: false
+      properties:
+        photo_url: { type: [string, 'null'], description: The photo's address; null without one. }
+    ProfilePhotoUpload:
+      type: object
+      required: [photo, upload_url]
+      additionalProperties: false
+      properties:
+        photo: { type: string, description: The photo to send to setMyProfilePhoto once uploaded. }
+        upload_url: { type: string }
+    NoteSharing:
+      type: object
+      required: [share_new]
+      additionalProperties: false
+      properties:
+        share_new: { type: [boolean, 'null'], description: 'Whether new records are shown to friends; null until the member has been asked.' }
+        record: { $ref: '#/components/schemas/NoteSharingRecord' }
     DiscoveryEvent:
       description: What a reader did while looking for a drink.
       type: string

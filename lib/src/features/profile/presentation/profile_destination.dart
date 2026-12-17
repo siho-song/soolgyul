@@ -1,1 +1,9 @@
-enum ProfileDestination { savedDrinks, savedTerms, inquiry, policy, notice }
+enum ProfileDestination {
+  savedDrinks,
+  savedTerms,
+  friends,
+  inquiry,
+  policy,
+  notice,
+  edit,
+}

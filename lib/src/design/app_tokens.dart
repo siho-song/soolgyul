@@ -69,6 +69,35 @@ class AppColors {
   // A two-way segmented control: its track, and the chosen side's shadow.
   static const segmentTrack = Color(0xFFF3EFEA);
   static const segmentSelectedShadow = Color(0x14000000);
+
+  // 친구: parts told apart by the tone of their faces, not
+  // by lines.
+
+  /// A warm sand face: quieter buttons, a code's box, people's badges.
+  static const socialSand = Color(0xFFEFEAE2);
+
+  /// The box a six-digit code sits in.
+  static const socialFace = Color(0xFFF3EFE8);
+
+  /// The faintest brown edge a white card may have.
+  static const socialCardEdge = Color(0x145A3E31);
+
+  /// A sheet's handle.
+  static const socialHandle = Color(0xFFD8D1C7);
+
+  /// What dims the page under every sheet.
+  static const socialScrim = Color(0x731C1612);
+
+  /// Blocking and errors: a brick red with the colour taken down.
+  static const socialDanger = Color(0xFFB84A39);
+
+  /// The faces of people's initials, in calm earth tones.
+  static const socialAvatars = <Color>[
+    Color(0xFFC4CDB8),
+    Color(0xFFE2D3BC),
+    Color(0xFFDDB6A3),
+    Color(0xFFCDB8AC),
+  ];
 }
 
 class AppDataColors {
@@ -110,6 +139,11 @@ class AppRadii {
   static const largeCard = 26.0;
   static const chip = 999.0;
   static const sheet = 26.0;
+
+  /// 친구: a card, a button, a sheet's top corners.
+  static const socialCard = 16.0;
+  static const socialButton = 14.0;
+  static const socialSheet = 24.0;
 }
 
 class AppSpacing {
@@ -129,6 +163,10 @@ class AppSpacing {
   static const massive = 48.0;
   static const screenX = 22.0;
   static const sheetX = 24.0;
+
+  /// 친구: the page's sides, and the room between sections.
+  static const socialX = 20.0;
+  static const socialSection = 28.0;
   static const navHeight = 58.0;
 }
 
@@ -140,6 +178,23 @@ class AppSizes {
   static const headerButton = 48.0;
   static const headerIcon = 24.0;
   static const menuRowHeight = 52.0;
+
+  /// 친구: a button's height, a person's initial, a code's slot.
+  static const socialButton = 52.0;
+
+  static const socialButtonSlim = 48.0;
+  static const socialAvatar = 38.0;
+
+  /// 내 정보's profile row, the profile page's photo and its camera badge.
+  static const profileRowAvatar = 64.0;
+  static const profileEditAvatar = 112.0;
+  static const profileCameraBadge = 32.0;
+
+  /// A large avatar's initial, as a share of the avatar.
+  static const avatarInitialRatio = .4;
+  static const socialAvatarSm = 24.0;
+
+  static const socialSlot = 48.0;
   static const iconXs = 14.0;
   static const iconSm = 16.0;
   static const iconMd = 20.0;
@@ -157,6 +212,11 @@ class AppDurations {
 
 class AppShadows {
   const AppShadows._();
+
+  /// 친구: a white card's faint, warm lift.
+  static const socialCard = <BoxShadow>[
+    BoxShadow(color: Color(0x0A2D1E14), blurRadius: 10, offset: Offset(0, 2)),
+  ];
 
   static const card = <BoxShadow>[
     BoxShadow(color: Color(0x0D6F4A35), blurRadius: 10, spreadRadius: .1),
@@ -181,4 +241,39 @@ class AppShadows {
       offset: Offset(0, 3),
     ),
   ];
+}
+
+/// 친구: a friend's note page and the feed's first-run list.
+class AppFriendsLayout {
+  const AppFriendsLayout._();
+
+  /// A friend's note page: the bottle's face and the width kept for text.
+  static const notePhoto = 240.0;
+  static const noteReadable = 520.0;
+
+  /// The room between the first-run list's items.
+  static const onboardingGap = 28.0;
+}
+
+/// The centred glass popup that asks for one pick or one yes/no
+/// (`showAppChoices`, `showAppConfirm`).
+class AppChoicePopup {
+  const AppChoicePopup._();
+
+  static const maxWidth = 340.0;
+  static const margin = 24.0;
+  static const radius = 28.0;
+  static const pillHeight = 52.0;
+  static const panelBlur = 28.0;
+  static const scaleFrom = .94;
+  static const checkSize = 20.0;
+
+  /// Warm ivory, see-through, over the blurred page.
+  static const panelFill = Color(0xB8FAF5EC);
+  static const panelEdge = Color(0x80FFFFFF);
+  static const pillFill = Color(0x1F5A3E31);
+  static const pillPressed = Color(0x335A3E31);
+  static const scrim = Color(0x33100B08);
+  static const shadow = Color(0x26000000);
+  static const shadowBlur = 32.0;
 }
