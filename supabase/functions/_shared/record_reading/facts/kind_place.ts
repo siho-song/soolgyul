@@ -518,7 +518,7 @@ export function levelsOfKind(
 /* ----------------------------------------------------------------- grapes */
 
 /** A grape is listed for a wine kind from this many bottles: fewer say nothing countable. */
-export const MIN_GRAPE_BOTTLES = 50;
+export const MIN_GRAPE_BOTTLES = 30;
 
 export type GrapeLean = {
   grape: string;

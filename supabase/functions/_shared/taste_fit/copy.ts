@@ -120,11 +120,12 @@ function reasonTag(
 }
 
 /** "#체리향", "#레몬_라임향"; an aroma the dictionary cannot name is left out. */
-function aromaTag(key: string): string | null {
+/** An aroma's hashtag: 향 is added unless the name already ends in a word for a smell. */
+export function aromaTag(key: string): string | null {
   const name = aromaName(key);
   if (!name) return null;
   const tag = name.replace(/[·\s]+/g, "_");
-  return /(냄새|내)$/.test(name) ? `#${tag}` : `#${tag}향`;
+  return /(냄새|내|향)$/.test(name) ? `#${tag}` : `#${tag}향`;
 }
 
 const HEADLINES: Record<TasteFitBadge, string> = {
