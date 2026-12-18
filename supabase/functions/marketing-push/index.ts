@@ -23,7 +23,7 @@ import {
   fcmAccountFrom,
   type FcmNotice,
   sendFcm,
-} from "./fcm.ts";
+} from "../_shared/push/fcm.ts";
 
 type Environment = (name: string) => string | undefined;
 

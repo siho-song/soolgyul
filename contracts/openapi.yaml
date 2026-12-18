@@ -693,36 +693,269 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FriendList' }
         default: { $ref: '#/components/responses/Failure' }
-  /functions/v1/friends/invite:
+  /functions/v1/friends/search:
     get:
-      operationId: getFriendInvitation
-      summary: What a friend invitation link shows, to anyone who holds it.
+      operationId: searchFriend
+      summary: >
+        Finds the member whose nickname is exactly the one given, ignoring case and outer spaces (no partial match). Without a match no person is given. Members who left or are being deleted are never found.
+      parameters:
+        - { name: nickname, in: query, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: The match, if any.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendSearch' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/request:
+    post:
+      operationId: requestFriend
+      summary: >
+        Asks a member to be friends. When they had asked the member first, the two are friends at once. The one asked gets a notice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              additionalProperties: false
+              properties:
+                user_id: { type: string, format: uuid, description: The member found (FriendSearchPerson.id). }
+      responses:
+        '200':
+          description: How it ended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendRequestResult' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/requests:
+    get:
+      operationId: getFriendRequests
+      summary: The requests other members made to the member, the newest first.
+      responses:
+        '200':
+          description: The requests.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendRequestList' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/request/accept:
+    post:
+      operationId: acceptFriendRequest
+      summary: Accepts a member's request, so the two are friends, and the one who asked gets a notice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              additionalProperties: false
+              properties:
+                user_id: { type: string, format: uuid, description: The member who asked (FriendRequest.id). }
+      responses:
+        '200':
+          description: How it ended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendAccepted' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/request/decline:
+    post:
+      operationId: declineFriendRequest
+      summary: Declines a member's request. The one who asked is not told.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              additionalProperties: false
+              properties:
+                user_id: { type: string, format: uuid, description: The member who asked (FriendRequest.id). }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Done' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/request/cancel:
+    post:
+      operationId: cancelFriendRequest
+      summary: Takes back the request the member made. Nothing there is no error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              additionalProperties: false
+              properties:
+                user_id: { type: string, format: uuid, description: The member the request was made to. }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Done' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/notices:
+    get:
+      operationId: getFriendNotices
+      summary: >
+        The member's inbox (친구 요청, 새 친구, 내 기록 찜), the newest first, 30 a page, with how many are unread. A request notice says whether the request is still pending or they are friends now; a declined or taken-back request leaves the inbox.
+      parameters:
+        - { name: before, in: query, required: false, schema: { type: string, format: date-time }, description: The created_at of the last notice of the page before; omitted for the first page. }
+      responses:
+        '200':
+          description: A page of the inbox.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendNoticeList' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/notices/unread:
+    get:
+      operationId: getFriendNoticesUnread
+      summary: How many notices of the inbox are unread, for the bell.
+      responses:
+        '200':
+          description: The count.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendNoticeUnread' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/notices/read:
+    post:
+      operationId: readFriendNotices
+      summary: Marks one notice of the inbox read (with id), or every notice (without).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                id: { type: string, format: uuid, description: The notice (FriendNotice.id, or the notice_id a push carries). }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Done' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/share:
+    get:
+      operationId: getBottleShare
+      summary: What a bottle share link shows, to anyone who holds it.
       security: []
       parameters:
         - { name: token, in: query, required: true, schema: { type: string, maxLength: 100 } }
       responses:
         '200':
-          description: The invitation.
+          description: The share.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/FriendInvitation' }
+              schema: { $ref: '#/components/schemas/BottleShare' }
         default: { $ref: '#/components/responses/Failure' }
     post:
-      operationId: getMyFriendInvite
+      operationId: createBottleShare
       summary: >
-        The member's own invitation to be their friend: the value a link carries. It lasts a day from when it was made; asking after that makes a new one.
+        A link recommending one drink to a friend: a drink the member recorded (record_id) or one they think suits the friend (drink_id), with the words they wrote on the card and the colour they picked. The friend sees the same card. The link never ends.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              description: At least one of drink_id and record_id.
+              properties:
+                drink_id: { type: string, format: uuid, description: The bottle. }
+                record_id: { type: string, format: uuid, description: The member's own record of the bottle; its one-line note and whether they would drink it again are shown. }
+                message: { type: string, maxLength: 300, description: "The words the member wrote on the card; left out or blank, the card shows the drink's own taste words." }
+                tone: { type: string, pattern: '^#[0-9a-fA-F]{6}$', description: "The card colour the member picked, one of the card's tones; left out, the card's default tone." }
       responses:
         '200':
-          description: The invitation.
+          description: The link.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/FriendInvite' }
+              schema: { $ref: '#/components/schemas/BottleShareLink' }
         default: { $ref: '#/components/responses/Failure' }
-  /functions/v1/friends/accept:
-    post:
-      operationId: acceptFriendInvite
+  /functions/v1/friends/share/card:
+    get:
+      operationId: getShareCard
       summary: >
-        Takes someone's invitation by its link's token: the two are friends at once.
+        The card a member recommends a drink to a friend with, drawn as a
+        lyric card. With record_id (one of the member's own records): the
+        bottle, its line, their words in the middle, the pairing and the way
+        it was drunk, on the colour of the look they chose. With drink_id
+        alone (a drink they have not recorded): the bottle, its line and the
+        drink's own taste words, on its kind's colour. One of the two is given.
+      parameters:
+        - { name: record_id, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: drink_id, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The card.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShareCard' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/favorites:
+    get:
+      operationId: getMyFavoriteDrinks
+      summary: The member's 아끼는 술, newest first; each is one of the member's own records.
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FavoriteDrinks' }
+        default: { $ref: '#/components/responses/Failure' }
+    post:
+      operationId: setFavoriteRecord
+      summary: >
+        Puts one of the member's own records among their 아끼는 술 or takes it
+        out. Someone else's or an unknown record answers 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [record_id, favorite]
+              additionalProperties: false
+              properties:
+                record_id: { type: string, format: uuid }
+                favorite: { type: boolean, description: True puts it in, false takes it out. }
+      responses:
+        '200':
+          description: Where the record stands now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FavoriteState' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/favorites/records:
+    get:
+      operationId: getFavoriteRecordChoices
+      summary: The member's own records to pick 아끼는 술 from, highest stars first (records without stars last), newest first among equals.
+      responses:
+        '200':
+          description: The records.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FavoriteRecordChoices' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/share/accept:
+    post:
+      operationId: acceptBottleShare
+      summary: >
+        Takes a bottle share link by its token: the two are friends at once, and the bottle comes with the answer.
       requestBody:
         required: true
         content:
@@ -732,13 +965,13 @@ paths:
               required: [token]
               additionalProperties: false
               properties:
-                token: { type: string, maxLength: 100, description: The value the invitation link carries. }
+                token: { type: string, maxLength: 100, description: The value the share link carries. }
       responses:
         '200':
           description: How it ended.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/FriendAccepted' }
+              schema: { $ref: '#/components/schemas/BottleShareAccepted' }
         default: { $ref: '#/components/responses/Failure' }
   /functions/v1/friends/remove:
     post:
@@ -776,6 +1009,8 @@ paths:
               additionalProperties: false
               properties:
                 before: { type: string, format: date-time, description: 'The next page: notes recorded before this (the last note''s recorded_at).' }
+                friend_id: { type: string, format: uuid, description: 'Only this friend''s notes (the same paging); a member who is no friend of the member is 404.' }
+                mine: { type: boolean, description: "The member's own notes that their friends can see, as friends see them (내 피드), the same paging; friend_id is then ignored. Each note's author is the member, and its reactions are what friends left." }
       responses:
         '200':
           description: The notes.
@@ -783,11 +1018,33 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FriendFeed' }
         default: { $ref: '#/components/responses/Failure' }
-  /functions/v1/friends/feed/curious:
+  /functions/v1/friends/feed/react:
     post:
-      operationId: toggleFriendNoteCurious
+      operationId: reactToFriendNote
       summary: >
-        Says 나도 궁금해요 to a friend's note, or takes it back when said.
+        Sets one light reaction on a friend's note, or clears it when already set. A member may set several kinds on a note, each once. Only a friend who can see the note may react (not its writer); reactions send no notice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [record_id, kind]
+              additionalProperties: false
+              properties:
+                record_id: { type: string, format: uuid, description: The record a friend's note is of (FriendNote.id). }
+                kind: { $ref: '#/components/schemas/NoteReactionKind' }
+      responses:
+        '200':
+          description: The note's reactions now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FriendNoteReacted' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/sharing:
+    post:
+      operationId: getNoteSharing
+      summary: Whether one of the member's records is shown to friends.
       requestBody:
         required: true
         content:
@@ -795,27 +1052,6 @@ paths:
             schema:
               type: object
               required: [record_id]
-              additionalProperties: false
-              properties:
-                record_id: { type: string, format: uuid, description: The record a friend's note is of (FriendNote.id). }
-      responses:
-        '200':
-          description: Done.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/FriendNoteCurious' }
-        default: { $ref: '#/components/responses/Failure' }
-  /functions/v1/friends/sharing:
-    post:
-      operationId: getNoteSharing
-      summary: Whether the member's new records are shown to friends, and whether one record is.
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              required: []
               additionalProperties: false
               properties:
                 record_id: { type: string, format: uuid, description: One of the member's own records. }
@@ -830,19 +1066,18 @@ paths:
     post:
       operationId: setNoteSharing
       summary: >
-        Sets whether new records are shown to friends, whether one of the member's records is, or both.
+        Sets whether one of the member's records is shown to friends.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: []
+              required: [record_id, public]
               additionalProperties: false
               properties:
-                share_new: { type: boolean, description: Whether records made from now on are shown to friends. }
                 record_id: { type: string, format: uuid, description: One of the member's own records. }
-                public: { type: boolean, description: 'Whether that record is shown to friends; goes with record_id.' }
+                public: { type: boolean, description: Whether that record is shown to friends. }
       responses:
         '200':
           description: The sharing as it is now.
@@ -1081,6 +1316,20 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ProfileStatus' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/complete-profile/nickname:
+    get:
+      operationId: checkNickname
+      summary: >
+        Whether a nickname is free (nobody else has it, ignoring case and outer spaces). Taking it is still refused with display_name_taken if someone gets it first. The member's own current name counts as free.
+      parameters:
+        - { name: nickname, in: query, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200':
+          description: Whether it is free.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NicknameAvailability' }
+        default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_accept_policy_update:
     post:
       operationId: acceptMyPolicyUpdate
@@ -1149,7 +1398,10 @@ paths:
   /rest/v1/rpc/soolgyul_update_my_display_name:
     post:
       operationId: updateMyDisplayName
-      summary: Changes the member's nickname.
+      summary: >
+        Changes the member's nickname, at most once in 30 days (the name set at
+        sign-up does not count). Too soon is refused with display_name_change_too_soon
+        (409); a name someone has is refused with display_name_taken.
       requestBody:
         required: true
         content:
@@ -1634,7 +1886,7 @@ components:
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
-      required: [appearance, appearance_texture, serving, aroma_memo, palate_memo, finish_memo, pairing, companion_place, rating, purchased_on, price_won, purchase_place, memo]
+      required: [appearance, appearance_texture, serving, pairing, companion_place, rating, purchased_on, price_won, purchase_place, memo]
       additionalProperties: false
       properties:
         appearance: { type: [string, 'null'], description: Colour option key. }
@@ -1643,9 +1895,6 @@ components:
           type: array
           description: The ways it was drunk, in the order chosen; empty for none.
           items: { type: string }
-        aroma_memo: { $ref: '#/components/schemas/SectionMemo' }
-        palate_memo: { $ref: '#/components/schemas/SectionMemo' }
-        finish_memo: { $ref: '#/components/schemas/SectionMemo' }
         pairing: { $ref: '#/components/schemas/OccasionWords' }
         companion_place: { $ref: '#/components/schemas/OccasionWords' }
         rating:
@@ -1679,9 +1928,6 @@ components:
         appearance: { type: [string, 'null'] }
         appearance_texture: { type: [string, 'null'] }
         serving: { type: [array, 'null'], items: { type: string } }
-        aroma_memo: { $ref: '#/components/schemas/SectionMemo' }
-        palate_memo: { $ref: '#/components/schemas/SectionMemo' }
-        finish_memo: { $ref: '#/components/schemas/SectionMemo' }
         pairing: { $ref: '#/components/schemas/OccasionWords' }
         companion_place: { $ref: '#/components/schemas/OccasionWords' }
         rating: { type: [number, 'null'], minimum: 0.5, maximum: 5, multipleOf: 0.5 }
@@ -1701,7 +1947,6 @@ components:
         Left out for none.
       maxItems: 40
       items: { type: string }
-    SectionMemo: { type: [string, 'null'], maxLength: 200 }
     OccasionWords: { type: [string, 'null'], maxLength: 100 }
     RecordSummary:
       type: object
@@ -2587,28 +2832,62 @@ components:
       additionalProperties: false
       properties:
         friends: { type: array, items: { $ref: '#/components/schemas/Friend' } }
-    FriendInvite:
+    NicknameAvailability:
       type: object
-      description: A member's own invitation to be their friend.
-      required: [token, expires_at]
+      required: [available]
       additionalProperties: false
       properties:
-        token: { type: string, description: The value the invitation link carries. }
-        expires_at: { type: string, format: date-time }
-    FriendInvitation:
+        available: { type: boolean, description: Whether nobody else has the nickname. }
+    FriendSearchPerson:
       type: object
-      description: What a friend invitation link shows before the app is opened.
-      required: [open, name]
+      description: The member found by nickname, and how they stand to the member who searched.
+      required: [id, name, status]
       additionalProperties: false
       properties:
-        open: { type: boolean, description: Whether the invitation still lasts. }
-        name: { type: [string, 'null'], description: The inviting member's display name. }
+        id: { type: string, format: uuid }
+        name: { type: [string, 'null'] }
+        photo_url: { type: string, description: The profile photo; left out without one. }
+        status:
+          type: string
+          enum: [self, friends, requested, incoming, none]
+          description: self (the searcher), friends, requested (the searcher asked them), incoming (they asked the searcher) or none.
+    FriendSearch:
+      type: object
+      description: The result of a nickname search; person is left out when nobody has that nickname.
+      required: []
+      additionalProperties: false
+      properties:
+        person: { $ref: '#/components/schemas/FriendSearchPerson' }
+    FriendRequestResult:
+      type: object
+      description: >
+        How asking ended: requested (asked now or before), friends (they had asked too, so friends now), already (friends already), self, not_found (no such active member).
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [requested, friends, already, self, not_found]
+    FriendRequest:
+      type: object
+      required: [id, name, requested_at]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid, description: The member who asked. }
+        name: { type: [string, 'null'] }
+        photo_url: { type: string, description: The profile photo; left out without one. }
+        requested_at: { type: string, format: date-time }
+    FriendRequestList:
+      type: object
+      required: [incoming]
+      additionalProperties: false
+      properties:
+        incoming: { type: array, items: { $ref: '#/components/schemas/FriendRequest' } }
     FriendAccepted:
       type: object
       description: >
-        How taking an invitation ended. friends (made now) and already carry
-        the friend; self is the member's own invitation; not_found is none
-        that lasts.
+        How taking a share link or accepting a request ended. friends (made now) and already carry
+        the friend; self is the member's own link; not_found is no such link or request.
       required: [status]
       additionalProperties: false
       properties:
@@ -2616,19 +2895,285 @@ components:
           type: string
           enum: [friends, already, self, not_found]
         friend: { $ref: '#/components/schemas/Friend' }
-    FriendNoteCurious:
+    BottleShareLink:
       type: object
-      description: How many said 나도 궁금해요 to a note, and whether the member did.
-      required: [count, mine]
+      description: A member's link to one bottle.
+      required: [token]
       additionalProperties: false
       properties:
-        count: { type: integer }
-        mine: { type: boolean }
+        token: { type: string, description: The value the share link carries; it never ends. }
+    ShareCard:
+      type: object
+      description: >
+        A drink recommended to a friend, drawn as a lyric card. The app draws
+        only what is here: photo and name with the kind line and the place
+        under it at the top, the words the sender wrote in the middle, the
+        detail lines and the small soolgyul at the bottom.
+      required: [drink_id, name, line, details, tone, tones]
+      additionalProperties: false
+      properties:
+        record_id: { type: string, format: uuid, description: "The sender's record drawn; left out for a drink they have not recorded." }
+        drink_id: { type: string, format: uuid }
+        name: { type: string, description: "The drink's Korean name." }
+        photo_url: { type: string, description: "The bottle's photo; left out without one." }
+        line: { type: string, description: '주종 · 도수, either left out when unknown (싱글 몰트 위스키 · 45.8%).' }
+        place: { type: string, description: 'The country and the region one step under it (영국 스카이섬); left out when neither is known.' }
+        draft: { type: string, description: "A first draft of the sender's words: an homage line chosen at random, with the drink's own kind word in it. Never stored on a share." }
+        quote: { type: string, description: "The words the sender wrote on the card; left out on a preview and on a share sent without words." }
+        details:
+          type: array
+          items: { $ref: '#/components/schemas/ShareCardRow' }
+          description: "The labelled rows over the soolgyul mark, in this order, each left out when unknown: 향 (the aromas), 맛 (three taste levels of the drink's kind), 가격대 (the price band), then by kind from the catalog alone: 품종 (a wine's grapes, three at most, none when it has more), 숙성 (a whisky's named casks, two at most) or 원료 (a 전통주's ingredients, three at most); sake and other kinds have none."
+        tone: { type: string, pattern: '^#[0-9a-fA-F]{6}$', description: "The card's colour: on a share, the one the sender picked; otherwise the look the member chose deepened so white words read on it, or the drink kind's own colour." }
+        tones:
+          type: array
+          minItems: 1
+          items: { type: string, pattern: '^#[0-9a-fA-F]{6}$' }
+          description: "The colours the sender can switch the card through by touching it, the default first; each reads white words."
+        rating: { type: number, description: "The member's stars (0.5 steps); left out without." }
+        revisit: { type: string, description: "The member's answer to drinking it again (want_again, would_accept_again, do_not_want_again); left out without." }
+    ShareCardRow:
+      type: object
+      description: One labelled row of a share card, written like the tasting note (향 | 바닷바람 · 후추 · 스모키). It has text or levels.
+      required: [label]
+      additionalProperties: false
+      properties:
+        label: { type: string, description: '향, 맛, 가격대, then 품종 (wine), 숙성 (whisky) or 원료 (전통주).' }
+        text: { type: string, description: 'The row in words (바닷바람 · 후추 · 스모키, 5~10만원, 피노 누아 · 샤르도네).' }
+        levels:
+          type: array
+          items: { $ref: '#/components/schemas/ShareCardLevel' }
+          description: "For 맛: the drink kind's three key taste levels (whisky 단맛 · 바디 · 피트; red wine 바디 · 산미 · 타닌; others 단맛 · 산미 · 바디), from the sender's own record when they recorded it, else the catalog."
+    ShareCardLevel:
+      type: object
+      required: [label, level]
+      additionalProperties: false
+      properties:
+        label: { type: string, description: '단맛, 바디, 피트 …' }
+        level: { type: integer, minimum: 1, maximum: 5 }
+    FavoriteDrinks:
+      type: object
+      required: [drinks]
+      additionalProperties: false
+      properties:
+        drinks: { type: array, items: { $ref: '#/components/schemas/FavoriteDrink' } }
+    FavoriteDrink:
+      type: object
+      description: One record in the member's 내 노트함.
+      required: [drink, record_id, recorded_at, added_at]
+      additionalProperties: false
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+        record_id: { type: string, format: uuid, description: "The record picked: its share card is this record's." }
+        card_id: { type: string, format: uuid, description: "That record's taste card, which opens the record; left out while it has none." }
+        rating: { type: number, description: "That record's stars; left out without." }
+        memo: { type: string, description: "That record's 한 줄 평; left out without." }
+        recorded_at: { type: string, format: date-time }
+        added_at: { type: string, format: date-time }
+    FavoriteRecordChoices:
+      type: object
+      required: [records]
+      additionalProperties: false
+      properties:
+        records: { type: array, items: { $ref: '#/components/schemas/FavoriteRecordChoice' } }
+    FavoriteRecordChoice:
+      type: object
+      description: One of the member's own records, as the 아끼는 술 picker lists it.
+      required: [record_id, drink, recorded_at, favorite]
+      additionalProperties: false
+      properties:
+        record_id: { type: string, format: uuid }
+        drink: { $ref: '#/components/schemas/Drink' }
+        rating: { type: number, description: "The record's stars; left out without." }
+        memo: { type: string, description: "The record's 한 줄 평; left out without." }
+        recorded_at: { type: string, format: date-time }
+        favorite: { type: boolean, description: Whether it is among 아끼는 술 already. }
+    FavoriteState:
+      type: object
+      required: [favorite]
+      additionalProperties: false
+      properties:
+        favorite: { type: boolean }
+    BottleShareSender:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid, description: "The sender's member id, the same as their Friend id; given only to a signed-in viewer already friends with them." }
+        name: { type: [string, 'null'], description: The sender's display name. }
+        photo_url: { type: string, description: The sender's profile photo; left out without one. }
+    BottleShare:
+      type: object
+      description: >
+        What a bottle share link shows. When it is not open (unknown link, or a bottle no longer in the catalog) nothing else is given.
+      required: [open]
+      additionalProperties: false
+      properties:
+        open: { type: boolean }
+        sender: { $ref: '#/components/schemas/BottleShareSender' }
+        drink: { $ref: '#/components/schemas/Drink' }
+        badge: { $ref: '#/components/schemas/TasteFitBadge', description: "How the bottle fits the signed-in viewer; left out on the public read." }
+        fit_line: { type: [string, 'null'], description: "The viewer's fit as one sentence that starts with their name (as in FriendNote); left out on the public read, null when nothing is known of the bottle." }
+        friend_status: { type: string, enum: [friends, not_friends, self], description: "Whether the signed-in viewer is already friends with the sender, or is the sender; left out on the public read. Reading a share never makes friends." }
+        message: { type: [string, 'null'], description: The sender's short line; null for none. }
+        note: { type: [string, 'null'], description: The one-line note of the sender's own record of the bottle; null for none. }
+        revisit:
+          description: Whether the sender would drink it again, from their own record; null for none.
+          anyOf: [{ type: string, enum: [want_again, would_accept_again, do_not_want_again] }, { type: 'null' }]
+        revisit_label: { type: [string, 'null'], description: "The sender's own answer to the questionnaire's revisit question, in the option's exact words; null for none." }
+        reactions: { $ref: '#/components/schemas/NoteReactions' }
+        rating: { type: [number, 'null'], minimum: 0.5, maximum: 5, multipleOf: 0.5, description: "The friend's own stars of the bottle; null for none." }
+        pairing: { type: [string, 'null'], description: "What the friend drank it with (the note's pairing); null for none." }
+        levels: { type: array, items: { $ref: '#/components/schemas/NoteLevel' }, description: What the friend answered of the senses, in the questionnaire's order (단맛 적당한 단맛). }
+        aromas: { type: array, items: { $ref: '#/components/schemas/NoteAroma' }, description: The aromas the friend felt on the palate and in the finish, in words, each with its dictionary key. }
+        appearance: { $ref: '#/components/schemas/NoteAppearance' }
+        serving: { type: array, items: { $ref: '#/components/schemas/NoteServing' }, description: How the friend drank it, in words. }
+        vintage: { type: [string, 'null'], description: "A wine's year as the friend entered it, NV without one; null for a drink that is no wine." }
+        facts: { type: array, items: { $ref: '#/components/schemas/NoteFact' }, description: 'The bottle''s facts besides the one origin shows, named as the 맞는 술 detail screen names them (생산자, 품종, 산지, 제조·숙성) and, for a whisky, 숙성 연수; left empty rather than guessed.' }
+        origin: { $ref: '#/components/schemas/NoteOrigin' }
+        place: { type: string, description: "Where the drink comes from, the country and the most specific region known (영국 스카이섬), whichever of the two is known; left out when neither is." }
+        place_short: { type: string, description: "The place for a feed card: the country and the region one step under it (프랑스 부르고뉴), whichever of the two is known; left out when neither is." }
+        card: { $ref: '#/components/schemas/ShareCard', description: "The share drawn as a lyric card, as the sender saw it when sending: the sender's record of it, or the bottle alone when they shared no record. The share screen draws this card." }
+        sheet: { $ref: '#/components/schemas/NoteSheet' }
+    BottleShareAccepted:
+      type: object
+      description: >
+        How taking a share link ended. friends (made now) and already carry the friend and the share; self is the member's own link; not_found is none.
+      required: [status]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [friends, already, self, not_found]
+        friend: { $ref: '#/components/schemas/Friend' }
+        share: { $ref: '#/components/schemas/BottleShare' }
+    NoteLevel:
+      type: object
+      required: [key, label, value]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: 'The dictionary key of the sense (axis:sweetness). A sense carries no help text.' }
+        label: { type: string, description: The sense (단맛, 산미, 바디). }
+        value: { type: string, description: The option the friend chose, in words. }
+        level: { type: integer, minimum: 1, maximum: 5, description: 'The step the friend set on the sense''s five-step bar (the app draws the bar from it); left out when the step is not known.' }
+        ends:
+          type: array
+          minItems: 2
+          maxItems: 2
+          description: The words under the bar''s two ends, low then high; left out where the gauge has none.
+          items: { type: string }
+        value_key: { type: string, description: 'The dictionary key of the chosen option when it is a term of its own; left out otherwise.' }
+    NoteSheet:
+      type: object
+      description: >
+        What the 테이스팅 노트 sheet draws of a friend's note, made the way the sender's own sheet is made: the card's own note (as the card serves it, the look the friend chose marked on its groups) and what the friend wrote on the note. The price, where it was bought, when and who they drank with and where are never sent: those entries are always null. Left out when the record has no card.
+      required: [note, entries]
+      additionalProperties: false
+      properties:
+        note: { $ref: '#/components/schemas/TasteCardNote' }
+        entries:
+          $ref: '#/components/schemas/TastingNote'
+          description: "The friend's written entries: the look, the way it was drunk, the pairing, the stars, the year, the aromas felt and 총평 (memo). purchased_on, price_won, purchase_place and companion_place are null."
+        palate_aromas: { type: array, items: { $ref: '#/components/schemas/NoteAroma' }, description: The aromas felt on the palate, in words with their dictionary help, in the order picked. }
+        finish_aromas: { type: array, items: { $ref: '#/components/schemas/NoteAroma' }, description: The aromas felt in the finish, likewise. }
+    NoteAroma:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: 'The dictionary key whose help the aroma opens (aroma:cherry).' }
+        label: { type: string }
+        help: { $ref: '#/components/schemas/TasteCardTerm', description: 'What the dictionary says of the term, as the card carries it (word is the label); left out when the dictionary holds no help for it.' }
+    NoteFact:
+      type: object
+      required: [label, value]
+      additionalProperties: false
+      properties:
+        label: { type: string, description: 'The kind of fact as the tasting note names it (생산자, 품종, 산지, 숙성).' }
+        value: { type: string, description: The dictionary's name of the producer, grape, place or method, or a plain fact such as a whisky's age. }
+        help: { $ref: '#/components/schemas/TasteCardTerm', description: 'The dictionary''s help for a hard term, as the 맞는 술 detail screen''s chips open it (word is the value); left out for a plain fact or when the dictionary holds none.' }
+    NoteOrigin:
+      type: object
+      description: >
+        Where the bottle comes from, as the one head row of the note: the maker for a whisky (증류소), a sake or a traditional drink (양조장; 증류소 for a distilled soju), the place for a wine (산지). The other is the fallback when the chosen one is not known. What it shows is left out of facts.
+      required: [label, value]
+      additionalProperties: false
+      properties:
+        label: { type: string, description: 'The row''s name (증류소, 양조장, 산지, 생산자).' }
+        value: { type: string, description: The maker's or the place's name. }
+        help: { $ref: '#/components/schemas/TasteCardTerm', description: 'The dictionary''s help for the term (word is the value); left out when the dictionary holds none.' }
+    NoteServing:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string, description: 'The way''s key in the note''s questionnaire (decanting).' }
+        label: { type: string }
+    NoteAppearance:
+      type: object
+      description: How the drink looked to the friend, in words; only what was chosen, with the option's key in the note's questionnaire.
+      additionalProperties: false
+      properties:
+        color: { type: string }
+        color_key: { type: string }
+        color_swatch: { type: string, pattern: '^#[0-9a-fA-F]{6}$', description: The colour of the chosen option, as the tasting note draws it. }
+        texture: { type: string }
+        texture_key: { type: string }
+        texture_icon: { type: string, description: 'The name of the small drawing of the chosen texture (legs_heavy, sediment_low), as the tasting note draws it.' }
+    FriendNotice:
+      type: object
+      description: >
+        One notice of the inbox. A tap opens by kind: friend_request shows accept and decline while request_state is pending; friend_made opens that friend's notes (actor.id).
+      required: [id, kind, created_at, read, actor]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [friend_request, friend_made] }
+        created_at: { type: string, format: date-time }
+        read: { type: boolean }
+        actor: { $ref: '#/components/schemas/Friend' }
+        request_state: { type: string, enum: [pending, friends], description: Only for friend_request. pending until it is answered; friends once accepted. }
+    FriendNoticeList:
+      type: object
+      required: [notices, has_more, unread]
+      additionalProperties: false
+      properties:
+        notices: { type: array, items: { $ref: '#/components/schemas/FriendNotice' } }
+        has_more: { type: boolean }
+        unread: { type: integer, description: How many notices of the whole inbox are unread. }
+    FriendNoticeUnread:
+      type: object
+      required: [unread]
+      additionalProperties: false
+      properties:
+        unread: { type: integer }
+    NoteReactionKind:
+      type: string
+      enum: [cheers, yummy, tried, drink_together]
+      description: "The light reactions, in this order: 건배, 맛있겠다, 나도 마셔봤어, 같이 마시자."
+    NoteReaction:
+      type: object
+      required: [kind, count, mine]
+      additionalProperties: false
+      properties:
+        kind: { $ref: '#/components/schemas/NoteReactionKind' }
+        count: { type: integer, description: How many members set it; 0 when nobody did. }
+        mine: { type: boolean, description: Whether the member set it. }
+    NoteReactions:
+      type: array
+      description: "All four kinds in a fixed order (cheers, yummy, tried, drink_together), each with its count. Left out where the viewer cannot react (the public share read)."
+      items: { $ref: '#/components/schemas/NoteReaction' }
+    FriendNoteReacted:
+      type: object
+      required: [reactions]
+      additionalProperties: false
+      properties:
+        reactions: { $ref: '#/components/schemas/NoteReactions' }
     FriendNote:
       type: object
       description: >
-        A friend's record as friends see it: the bottle, the one-line note and whether they would drink it again. Who they drank with, where, the price and the shop are never shown.
-      required: [id, friend, recorded_at, drink, note, revisit, badge, curious]
+        A friend's record as friends see it: the bottle, what the friend felt of it (the senses, aromas, look and serving, the stars and the pairing), the one-line note and whether they would drink it again. The optional detail fields come in words made by the server. Who they drank with, where, the price and the shop are never shown.
+      required: [id, friend, recorded_at, drink, note, revisit, badge]
       additionalProperties: false
       properties:
         id: { type: string, format: uuid, description: The record. }
@@ -2639,8 +3184,22 @@ components:
         revisit:
           description: Whether the friend would drink it again; null when not answered.
           anyOf: [{ type: string, enum: [want_again, would_accept_again, do_not_want_again] }, { type: 'null' }]
+        revisit_label: { type: [string, 'null'], description: "The friend's own answer to the questionnaire's revisit question, in the option's exact words; null when not answered." }
+        reactions: { $ref: '#/components/schemas/NoteReactions' }
         badge: { $ref: '#/components/schemas/TasteFitBadge' }
-        curious: { $ref: '#/components/schemas/FriendNoteCurious' }
+        fit_line: { type: [string, 'null'], description: "How the bottle may fit the member, one sentence that starts with their name (시호님 입맛에는 잘 맞을 수 있어요), or 내 입맛에는 without a name; null when nothing is known of the bottle." }
+        rating: { type: [number, 'null'], minimum: 0.5, maximum: 5, multipleOf: 0.5, description: "The friend's own stars of the bottle; null for none." }
+        pairing: { type: [string, 'null'], description: "What the friend drank it with (the note's pairing); null for none." }
+        levels: { type: array, items: { $ref: '#/components/schemas/NoteLevel' }, description: What the friend answered of the senses, in the questionnaire's order (단맛 적당한 단맛). }
+        aromas: { type: array, items: { $ref: '#/components/schemas/NoteAroma' }, description: The aromas the friend felt on the palate and in the finish, in words, each with its dictionary key. }
+        appearance: { $ref: '#/components/schemas/NoteAppearance' }
+        serving: { type: array, items: { $ref: '#/components/schemas/NoteServing' }, description: How the friend drank it, in words. }
+        vintage: { type: [string, 'null'], description: "A wine's year as the friend entered it, NV without one; null for a drink that is no wine." }
+        facts: { type: array, items: { $ref: '#/components/schemas/NoteFact' }, description: 'The bottle''s facts besides the one origin shows, named as the 맞는 술 detail screen names them (생산자, 품종, 산지, 제조·숙성) and, for a whisky, 숙성 연수; left empty rather than guessed.' }
+        origin: { $ref: '#/components/schemas/NoteOrigin' }
+        place: { type: string, description: "Where the drink comes from, the country and the most specific region known (영국 스카이섬), whichever of the two is known; left out when neither is." }
+        place_short: { type: string, description: "The place for a feed card: the country and the region one step under it (프랑스 부르고뉴), whichever of the two is known; left out when neither is." }
+        sheet: { $ref: '#/components/schemas/NoteSheet' }
     FriendFeed:
       type: object
       required: [notes, has_more]
@@ -2648,13 +3207,6 @@ components:
       properties:
         notes: { type: array, items: { $ref: '#/components/schemas/FriendNote' } }
         has_more: { type: boolean, description: Whether older notes are left for the next page. }
-    NoteSharingRecord:
-      type: object
-      required: [id, public]
-      additionalProperties: false
-      properties:
-        id: { type: string, format: uuid }
-        public: { type: boolean }
     ProfilePhoto:
       type: object
       required: [photo_url]
@@ -2670,11 +3222,10 @@ components:
         upload_url: { type: string }
     NoteSharing:
       type: object
-      required: [share_new]
+      required: [record_public]
       additionalProperties: false
       properties:
-        share_new: { type: [boolean, 'null'], description: 'Whether new records are shown to friends; null until the member has been asked.' }
-        record: { $ref: '#/components/schemas/NoteSharingRecord' }
+        record_public: { type: boolean, description: Whether the asked record is shown to friends. }
     DiscoveryEvent:
       description: What a reader did while looking for a drink.
       type: string
@@ -2897,6 +3448,7 @@ components:
       additionalProperties: false
       properties:
         display_name: { type: [string, 'null'] }
+        display_name_changeable_at: { type: string, format: date-time, description: "When the nickname can next be changed (30 days after the last change); left out when it can be changed now." }
         gender:
           anyOf: [{ $ref: '#/components/schemas/Gender' }, { type: 'null' }]
           description: The gender given at sign-up; null when none is kept.
@@ -2910,6 +3462,7 @@ components:
       additionalProperties: false
       properties:
         display_name: { type: string }
+        display_name_changeable_at: { type: string, format: date-time, description: When the nickname can next be changed, 30 days from this change. }
     DrinkInterestsAnswer:
       type: object
       required: [interest_group_keys]

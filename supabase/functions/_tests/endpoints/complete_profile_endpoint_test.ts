@@ -42,6 +42,7 @@ const validBody = {
 
 Deno.test("complete-profile rejects invalid, missing, future and inconsistent birth dates", async () => {
   const repository: ProfileRepository = {
+    nicknameAvailable: () => Promise.resolve(true),
     getStatus() {
       throw new Error("must not read");
     },
@@ -152,6 +153,7 @@ Deno.test("complete-profile gender requires explicit consent and passes through 
 Deno.test("complete-profile saves the approved account-completion contract", async () => {
   let storedInput: unknown;
   const repository: ProfileRepository = {
+    nicknameAvailable: () => Promise.resolve(true),
     getStatus() {
       throw new Error("must not read");
     },
@@ -195,6 +197,7 @@ Deno.test("complete-profile saves the approved account-completion contract", asy
 
 Deno.test("complete-profile rejects unauthenticated and malformed requests", async () => {
   const repository: ProfileRepository = {
+    nicknameAvailable: () => Promise.resolve(true),
     getStatus() {
       throw new Error("must not read");
     },
@@ -232,6 +235,7 @@ Deno.test("complete-profile exposes safe authorization and retry conflicts", asy
     ] as const
   ) {
     const repository: ProfileRepository = {
+      nicknameAvailable: () => Promise.resolve(true),
       getStatus() {
         throw new Error("must not read");
       },
@@ -251,6 +255,7 @@ Deno.test("complete-profile exposes safe authorization and retry conflicts", asy
 
 Deno.test("complete-profile GET returns the current server profile state", async () => {
   const repository: ProfileRepository = {
+    nicknameAvailable: () => Promise.resolve(true),
     getStatus() {
       return Promise.resolve({
         profile_complete: false,
@@ -394,4 +399,52 @@ Deno.test("complete-profile counts the age and today's date in Korean time", asy
   );
   await completeProfile(repository, auth, born2008, newYear);
   assertEquals(stored.length, 1);
+});
+
+Deno.test("complete-profile: a taken nickname is display_name_taken (409), and the nickname check says whether one is free", async () => {
+  const taken = new SupabaseProfileRepository(
+    "https://example.test",
+    "anon",
+    "Bearer test",
+    () =>
+      Promise.resolve(
+        Response.json({ message: "display_name_taken" }, { status: 400 }),
+      ),
+  );
+  const refused = await handleCompleteProfileRequest(
+    request(validBody),
+    taken,
+    () => Promise.resolve(auth),
+  );
+  assertEquals(refused.status, 409);
+  assertEquals(await refused.json(), { error_code: "display_name_taken" });
+
+  const asked: unknown[] = [];
+  const repository = {
+    getStatus: () => Promise.reject(new Error("unused")),
+    upsertProfile: () => Promise.reject(new Error("unused")),
+    nicknameAvailable: (nickname: string) => {
+      asked.push(nickname);
+      return Promise.resolve(nickname === "새이름");
+    },
+  };
+  const check = (nickname: string) =>
+    handleCompleteProfileRequest(
+      new Request(
+        `https://x.test/functions/v1/complete-profile/nickname?nickname=${
+          encodeURIComponent(nickname)
+        }`,
+        { headers: { Authorization: "Bearer user-token" } },
+      ),
+      repository,
+      () => Promise.resolve(auth),
+    );
+  assertEquals(await (await check(" 새이름 ")).json(), { available: true });
+  assertEquals(await (await check("이미있음")).json(), { available: false });
+  assertEquals(asked, ["새이름", "이미있음"]);
+  // A nickname the rules refuse is not asked about.
+  const bad = await check("a b");
+  assertEquals(bad.status, 400);
+  assertEquals(await bad.json(), { error_code: "display_name_invalid" });
+  assertEquals(asked.length, 2);
 });

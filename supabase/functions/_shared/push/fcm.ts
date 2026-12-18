@@ -7,7 +7,12 @@ export type FcmAccount = {
   private_key: string;
 };
 
-export type FcmNotice = { title: string; body: string };
+/** What the phone shows; [data] is what the app reads when the member taps it. */
+export type FcmNotice = {
+  title: string;
+  body: string;
+  data?: Record<string, string>;
+};
 
 /** What became of one notification: taken, the phone is gone, or not taken. */
 export type FcmOutcome = "sent" | "gone" | "failed";
@@ -115,7 +120,8 @@ export async function sendFcm(
         body: JSON.stringify({
           message: {
             token,
-            notification: notice,
+            notification: { title: notice.title, body: notice.body },
+            ...(notice.data ? { data: notice.data } : {}),
             apns: { payload: { aps: { sound: "default" } } },
           },
         }),

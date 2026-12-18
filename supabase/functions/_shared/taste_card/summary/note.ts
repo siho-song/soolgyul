@@ -72,7 +72,13 @@ export type NoteBottle = {
 };
 
 /** The kind of sheet the head rows and the serving slot are laid out by. */
-type Sheet = "wine" | "sparkling" | "whisky" | "sake" | "brewed" | "distilled";
+export type Sheet =
+  | "wine"
+  | "sparkling"
+  | "whisky"
+  | "sake"
+  | "brewed"
+  | "distilled";
 
 /** A cask every whisky has says nothing on a sheet. */
 const PLAIN_VESSELS = new Set(["wooden_cask"]);
@@ -109,7 +115,14 @@ function originalName(
 }
 
 function sheetOf(record: SensoryRecord): Sheet {
-  const { category, styleKey } = record.product;
+  return sheetOfKind(record.product.category, record.product.styleKey);
+}
+
+/** The kind of sheet a drink of [category] and [styleKey] is noted on. */
+export function sheetOfKind(
+  category: string | null,
+  styleKey: string | null,
+): Sheet {
   if (category === "wine") {
     return styleKey?.includes("sparkling") ? "sparkling" : "wine";
   }

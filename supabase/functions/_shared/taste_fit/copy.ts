@@ -73,7 +73,7 @@ const ABSENT_TAGS: Partial<Record<AromaFamily, string>> = {
 };
 
 /** What a shared fact is called after its name: #바롤로_산지, #라프로익_증류소. */
-const FACT_WORDS: Readonly<Record<FactKind, string>> = {
+export const FACT_WORDS: Readonly<Record<FactKind, string>> = {
   style: "산지",
   grape: "품종",
   producer: "양조장",
@@ -134,6 +134,36 @@ const HEADLINES: Record<TasteFitBadge, string> = {
   caution: "아쉬운 PICK",
   no_info: "아직 이 술의 정보가 없어요",
 };
+
+/**
+ * How the bottle may suit the reader, in the headline's own words, for a
+ * page that has no room for the whole verdict (a friend's note). A guess
+ * says it as its headline does.
+ */
+const FIT_WORDS: Record<TasteFitBadge, string | null> = {
+  star: "딱 맞을 수 있어요",
+  neutral: "무난할 수 있어요",
+  unfamiliar: "낯설 수 있어요",
+  caution: "아쉬울 수 있어요",
+  no_info: null,
+};
+const GUESS_FIT_WORDS: Record<
+  NonNullable<Verdict["guess"]>["side"],
+  string
+> = {
+  near: "잘 맞을 수 있어요",
+  plain: "무난할 수 있어요",
+  different: "낯설 수 있어요",
+  burden: "아쉬울 수 있어요",
+};
+
+/** "시호님 입맛에는 잘 맞을 수 있어요"; "내 입맛에는 …" for a reader without a name; null when nothing is known. */
+export function fitLine(verdict: Verdict, name: string | null): string | null {
+  const words = verdict.guess
+    ? GUESS_FIT_WORDS[verdict.guess.side]
+    : FIT_WORDS[verdict.badge];
+  return words ? `${name ? `${name}님` : "내"} 입맛에는 ${words}` : null;
+}
 
 /** "민지님께서 " or, for a reader without a display name, nothing. */
 const reader = (name: string | null, suffix: string) =>
