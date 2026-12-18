@@ -417,7 +417,7 @@ void main() {
     ]);
     await pumpTestScreen(
       tester,
-      // As 저장한 술 opens it: nothing is known of the reader's cards yet.
+      // As 내 술 저장고 opens it: nothing is known of the reader's cards yet.
       TasteFitDetailScreen(
         selection: (
           drink: _drink,

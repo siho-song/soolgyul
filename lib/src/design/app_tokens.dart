@@ -82,12 +82,6 @@ class AppColors {
   /// The faintest brown edge a white card may have.
   static const socialCardEdge = Color(0x145A3E31);
 
-  /// A sheet's handle.
-  static const socialHandle = Color(0xFFD8D1C7);
-
-  /// What dims the page under every sheet.
-  static const socialScrim = Color(0x731C1612);
-
   /// Blocking and errors: a brick red with the colour taken down.
   static const socialDanger = Color(0xFFB84A39);
 
@@ -143,7 +137,9 @@ class AppRadii {
   /// 친구: a card, a button, a sheet's top corners.
   static const socialCard = 16.0;
   static const socialButton = 14.0;
-  static const socialSheet = 24.0;
+
+  /// The square behind an option's icon in a choice sheet.
+  static const optionIcon = 12.0;
 }
 
 class AppSpacing {
@@ -183,6 +179,9 @@ class AppSizes {
   static const socialButton = 52.0;
 
   static const socialButtonSlim = 48.0;
+
+  /// The square behind an option's icon in a choice sheet.
+  static const optionIconBox = 44.0;
   static const socialAvatar = 38.0;
 
   /// 내 정보's profile row, the profile page's photo and its camera badge.
@@ -193,6 +192,12 @@ class AppSizes {
   /// A large avatar's initial, as a share of the avatar.
   static const avatarInitialRatio = .4;
   static const socialAvatarSm = 24.0;
+
+  /// The friend's photo at the head of a note on the feed.
+  static const socialAvatarNote = 38.0;
+
+  /// The faces in 내 친구 관리's lists.
+  static const socialAvatarList = 30.0;
 
   static const socialSlot = 48.0;
   static const iconXs = 14.0;
@@ -247,12 +252,23 @@ class AppShadows {
 class AppFriendsLayout {
   const AppFriendsLayout._();
 
-  /// A friend's note page: the bottle's face and the width kept for text.
-  static const notePhoto = 240.0;
+  /// A friend's note page: the width kept for text.
   static const noteReadable = 520.0;
+}
 
-  /// The room between the first-run list's items.
-  static const onboardingGap = 28.0;
+/// The pull-down menu under a button (`showAppMenu`).
+class AppMenu {
+  const AppMenu._();
+
+  static const radius = 20.0;
+  static const duration = Duration(milliseconds: 180);
+  static const scaleFrom = .8;
+
+  /// Clear light glass: the blur behind shows through it.
+  static const fill = Color(0x8CFFFFFF);
+
+  /// The thin line between two rows, light on the glass.
+  static const divider = Color(0x33503C28);
 }
 
 /// The centred glass popup that asks for one pick or one yes/no

@@ -98,9 +98,6 @@ class TastingNote {
     required this.appearance,
     required this.appearanceTexture,
     required this.serving,
-    required this.aromaMemo,
-    required this.palateMemo,
-    required this.finishMemo,
     required this.pairing,
     required this.companionPlace,
     required this.rating,
@@ -119,9 +116,6 @@ class TastingNote {
     serving: [
       for (final item in json['serving'] as List<Object?>) item as String,
     ],
-    aromaMemo: json['aroma_memo'] as String?,
-    palateMemo: json['palate_memo'] as String?,
-    finishMemo: json['finish_memo'] as String?,
     pairing: json['pairing'] as String?,
     companionPlace: json['companion_place'] as String?,
     rating: json['rating'] as num?,
@@ -146,9 +140,6 @@ class TastingNote {
           ]),
   );
 
-  static const aromaMemoMaxLength = 200;
-  static const palateMemoMaxLength = 200;
-  static const finishMemoMaxLength = 200;
   static const pairingMaxLength = 100;
   static const companionPlaceMaxLength = 100;
   static const ratingMin = 0.5;
@@ -168,12 +159,6 @@ class TastingNote {
 
   /// The ways it was drunk, in the order chosen; empty for none.
   final List<String> serving;
-
-  final String? aromaMemo;
-
-  final String? palateMemo;
-
-  final String? finishMemo;
 
   final String? pairing;
 
@@ -205,9 +190,6 @@ class TastingNote {
     'appearance': appearance,
     'appearance_texture': appearanceTexture,
     'serving': serving,
-    'aroma_memo': aromaMemo,
-    'palate_memo': palateMemo,
-    'finish_memo': finishMemo,
     'pairing': pairing,
     'companion_place': companionPlace,
     'rating': rating,
@@ -227,9 +209,6 @@ class TastingNotePatch {
     ToSet<String?>? appearance,
     ToSet<String?>? appearanceTexture,
     ToSet<List<String>?>? serving,
-    ToSet<String?>? aromaMemo,
-    ToSet<String?>? palateMemo,
-    ToSet<String?>? finishMemo,
     ToSet<String?>? pairing,
     ToSet<String?>? companionPlace,
     ToSet<num?>? rating,
@@ -245,9 +224,6 @@ class TastingNotePatch {
          if (appearanceTexture != null)
            'appearance_texture': appearanceTexture.value,
          if (serving != null) 'serving': serving.value,
-         if (aromaMemo != null) 'aroma_memo': aromaMemo.value,
-         if (palateMemo != null) 'palate_memo': palateMemo.value,
-         if (finishMemo != null) 'finish_memo': finishMemo.value,
          if (pairing != null) 'pairing': pairing.value,
          if (companionPlace != null) 'companion_place': companionPlace.value,
          if (rating != null) 'rating': rating.value,
@@ -3001,49 +2977,134 @@ class FriendList {
   };
 }
 
-/// A member's own invitation to be their friend.
-class FriendInvite {
-  const FriendInvite({required this.token, required this.expiresAt});
+class NicknameAvailability {
+  const NicknameAvailability({required this.available});
 
-  factory FriendInvite.fromJson(Map<String, Object?> json) => FriendInvite(
-    token: json['token'] as String,
-    expiresAt: DateTime.parse(json['expires_at'] as String),
-  );
+  factory NicknameAvailability.fromJson(Map<String, Object?> json) =>
+      NicknameAvailability(available: json['available'] as bool);
 
-  /// The value the invitation link carries.
-  final String token;
+  /// Whether nobody else has the nickname.
+  final bool available;
 
-  final DateTime expiresAt;
-
-  Map<String, Object?> toJson() => <String, Object?>{
-    'token': token,
-    'expires_at': expiresAt.toUtc().toIso8601String(),
-  };
+  Map<String, Object?> toJson() => <String, Object?>{'available': available};
 }
 
-/// What a friend invitation link shows before the app is opened.
-class FriendInvitation {
-  const FriendInvitation({required this.open, required this.name});
+/// The member found by nickname, and how they stand to the member who searched.
+class FriendSearchPerson {
+  const FriendSearchPerson({
+    required this.id,
+    required this.name,
+    this.photoUrl,
+    required this.status,
+  });
 
-  factory FriendInvitation.fromJson(Map<String, Object?> json) =>
-      FriendInvitation(
-        open: json['open'] as bool,
+  factory FriendSearchPerson.fromJson(Map<String, Object?> json) =>
+      FriendSearchPerson(
+        id: json['id'] as String,
         name: json['name'] as String?,
+        photoUrl: json['photo_url'] as String?,
+        status: json['status'] as String,
       );
 
-  /// Whether the invitation still lasts.
-  final bool open;
+  final String id;
 
-  /// The inviting member's display name.
   final String? name;
 
+  /// The profile photo; left out without one.
+  final String? photoUrl;
+
+  /// self (the searcher), friends, requested (the searcher asked them), incoming (they asked the searcher) or none.
+  final String status;
+
   Map<String, Object?> toJson() => <String, Object?>{
-    'open': open,
+    'id': id,
     'name': name,
+    if (photoUrl != null) 'photo_url': photoUrl,
+    'status': status,
   };
 }
 
-/// How taking an invitation ended. friends (made now) and already carry the friend; self is the member's own invitation; not_found is none that lasts.
+/// The result of a nickname search; person is left out when nobody has that nickname.
+class FriendSearch {
+  const FriendSearch({this.person});
+
+  factory FriendSearch.fromJson(Map<String, Object?> json) => FriendSearch(
+    person: (json['person'] == null
+        ? null
+        : FriendSearchPerson.fromJson(json['person'] as Map<String, Object?>)),
+  );
+
+  final FriendSearchPerson? person;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    if (person != null) 'person': person?.toJson(),
+  };
+}
+
+/// How asking ended: requested (asked now or before), friends (they had asked too, so friends now), already (friends already), self, not_found (no such active member).
+class FriendRequestResult {
+  const FriendRequestResult({required this.status});
+
+  factory FriendRequestResult.fromJson(Map<String, Object?> json) =>
+      FriendRequestResult(status: json['status'] as String);
+
+  final String status;
+
+  Map<String, Object?> toJson() => <String, Object?>{'status': status};
+}
+
+class FriendRequest {
+  const FriendRequest({
+    required this.id,
+    required this.name,
+    this.photoUrl,
+    required this.requestedAt,
+  });
+
+  factory FriendRequest.fromJson(Map<String, Object?> json) => FriendRequest(
+    id: json['id'] as String,
+    name: json['name'] as String?,
+    photoUrl: json['photo_url'] as String?,
+    requestedAt: DateTime.parse(json['requested_at'] as String),
+  );
+
+  /// The member who asked.
+  final String id;
+
+  final String? name;
+
+  /// The profile photo; left out without one.
+  final String? photoUrl;
+
+  final DateTime requestedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'name': name,
+    if (photoUrl != null) 'photo_url': photoUrl,
+    'requested_at': requestedAt.toUtc().toIso8601String(),
+  };
+}
+
+class FriendRequestList {
+  const FriendRequestList({required this.incoming});
+
+  factory FriendRequestList.fromJson(Map<String, Object?> json) =>
+      FriendRequestList(
+        incoming: [
+          for (final item in json['incoming'] as List<Object?>)
+            FriendRequest.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  final List<FriendRequest> incoming;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'incoming': incoming.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// How taking a share link or accepting a request ended. friends (made now) and already carry the friend; self is the member's own link; not_found is no such link or request.
 class FriendAccepted {
   const FriendAccepted({required this.status, this.friend});
 
@@ -3064,27 +3125,951 @@ class FriendAccepted {
   };
 }
 
-/// How many said 나도 궁금해요 to a note, and whether the member did.
-class FriendNoteCurious {
-  const FriendNoteCurious({required this.count, required this.mine});
+/// A member's link to one bottle.
+class BottleShareLink {
+  const BottleShareLink({required this.token});
 
-  factory FriendNoteCurious.fromJson(Map<String, Object?> json) =>
-      FriendNoteCurious(
-        count: json['count'] as int,
-        mine: json['mine'] as bool,
+  factory BottleShareLink.fromJson(Map<String, Object?> json) =>
+      BottleShareLink(token: json['token'] as String);
+
+  /// The value the share link carries; it never ends.
+  final String token;
+
+  Map<String, Object?> toJson() => <String, Object?>{'token': token};
+}
+
+/// A drink recommended to a friend, drawn as a lyric card. The app draws only what is here: photo and name with the kind line and the place under it at the top, the words the sender wrote in the middle, the detail lines and the small soolgyul at the bottom.
+class ShareCard {
+  const ShareCard({
+    this.recordId,
+    required this.drinkId,
+    required this.name,
+    this.photoUrl,
+    required this.line,
+    this.place,
+    this.draft,
+    this.quote,
+    required this.details,
+    required this.tone,
+    required this.tones,
+    this.rating,
+    this.revisit,
+  });
+
+  factory ShareCard.fromJson(Map<String, Object?> json) => ShareCard(
+    recordId: json['record_id'] as String?,
+    drinkId: json['drink_id'] as String,
+    name: json['name'] as String,
+    photoUrl: json['photo_url'] as String?,
+    line: json['line'] as String,
+    place: json['place'] as String?,
+    draft: json['draft'] as String?,
+    quote: json['quote'] as String?,
+    details: [
+      for (final item in json['details'] as List<Object?>)
+        ShareCardRow.fromJson(item as Map<String, Object?>),
+    ],
+    tone: json['tone'] as String,
+    tones: [for (final item in json['tones'] as List<Object?>) item as String],
+    rating: json['rating'] as num?,
+    revisit: json['revisit'] as String?,
+  );
+
+  /// The sender's record drawn; left out for a drink they have not recorded.
+  final String? recordId;
+
+  final String drinkId;
+
+  /// The drink's Korean name.
+  final String name;
+
+  /// The bottle's photo; left out without one.
+  final String? photoUrl;
+
+  /// 주종 · 도수, either left out when unknown (싱글 몰트 위스키 · 45.8%).
+  final String line;
+
+  /// The country and the region one step under it (영국 스카이섬); left out when neither is known.
+  final String? place;
+
+  /// A first draft of the sender's words: an homage line chosen at random, with the drink's own kind word in it. Never stored on a share.
+  final String? draft;
+
+  /// The words the sender wrote on the card; left out on a preview and on a share sent without words.
+  final String? quote;
+
+  /// The labelled rows over the soolgyul mark, in this order, each left out when unknown: 향 (the aromas), 맛 (three taste levels of the drink's kind), 가격대 (the price band), then by kind from the catalog alone: 품종 (a wine's grapes, three at most, none when it has more), 숙성 (a whisky's named casks, two at most) or 원료 (a 전통주's ingredients, three at most); sake and other kinds have none.
+  final List<ShareCardRow> details;
+
+  /// The card's colour: on a share, the one the sender picked; otherwise the look the member chose deepened so white words read on it, or the drink kind's own colour.
+  final String tone;
+
+  /// The colours the sender can switch the card through by touching it, the default first; each reads white words.
+  final List<String> tones;
+
+  /// The member's stars (0.5 steps); left out without.
+  final num? rating;
+
+  /// The member's answer to drinking it again (want_again, would_accept_again, do_not_want_again); left out without.
+  final String? revisit;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    if (recordId != null) 'record_id': recordId,
+    'drink_id': drinkId,
+    'name': name,
+    if (photoUrl != null) 'photo_url': photoUrl,
+    'line': line,
+    if (place != null) 'place': place,
+    if (draft != null) 'draft': draft,
+    if (quote != null) 'quote': quote,
+    'details': details.map((item) => item.toJson()).toList(),
+    'tone': tone,
+    'tones': tones,
+    if (rating != null) 'rating': rating,
+    if (revisit != null) 'revisit': revisit,
+  };
+}
+
+/// One labelled row of a share card, written like the tasting note (향 | 바닷바람 · 후추 · 스모키). It has text or levels.
+class ShareCardRow {
+  const ShareCardRow({required this.label, this.text, this.levels});
+
+  factory ShareCardRow.fromJson(Map<String, Object?> json) => ShareCardRow(
+    label: json['label'] as String,
+    text: json['text'] as String?,
+    levels: (json['levels'] == null
+        ? null
+        : [
+            for (final item in json['levels'] as List<Object?>)
+              ShareCardLevel.fromJson(item as Map<String, Object?>),
+          ]),
+  );
+
+  /// 향, 맛, 가격대, then 품종 (wine), 숙성 (whisky) or 원료 (전통주).
+  final String label;
+
+  /// The row in words (바닷바람 · 후추 · 스모키, 5~10만원, 피노 누아 · 샤르도네).
+  final String? text;
+
+  /// For 맛: the drink kind's three key taste levels (whisky 단맛 · 바디 · 피트; red wine 바디 · 산미 · 타닌; others 단맛 · 산미 · 바디), from the sender's own record when they recorded it, else the catalog.
+  final List<ShareCardLevel>? levels;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    if (text != null) 'text': text,
+    if (levels != null) 'levels': levels?.map((item) => item.toJson()).toList(),
+  };
+}
+
+class ShareCardLevel {
+  const ShareCardLevel({required this.label, required this.level});
+
+  factory ShareCardLevel.fromJson(Map<String, Object?> json) => ShareCardLevel(
+    label: json['label'] as String,
+    level: json['level'] as int,
+  );
+
+  static const levelMin = 1;
+  static const levelMax = 5;
+
+  /// 단맛, 바디, 피트 …
+  final String label;
+
+  final int level;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'level': level,
+  };
+}
+
+class FavoriteDrinks {
+  const FavoriteDrinks({required this.drinks});
+
+  factory FavoriteDrinks.fromJson(Map<String, Object?> json) => FavoriteDrinks(
+    drinks: [
+      for (final item in json['drinks'] as List<Object?>)
+        FavoriteDrink.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  final List<FavoriteDrink> drinks;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drinks': drinks.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// One record in the member's 내 노트함.
+class FavoriteDrink {
+  const FavoriteDrink({
+    required this.drink,
+    required this.recordId,
+    this.cardId,
+    this.rating,
+    this.memo,
+    required this.recordedAt,
+    required this.addedAt,
+  });
+
+  factory FavoriteDrink.fromJson(Map<String, Object?> json) => FavoriteDrink(
+    drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
+    recordId: json['record_id'] as String,
+    cardId: json['card_id'] as String?,
+    rating: json['rating'] as num?,
+    memo: json['memo'] as String?,
+    recordedAt: DateTime.parse(json['recorded_at'] as String),
+    addedAt: DateTime.parse(json['added_at'] as String),
+  );
+
+  final Drink drink;
+
+  /// The record picked: its share card is this record's.
+  final String recordId;
+
+  /// That record's taste card, which opens the record; left out while it has none.
+  final String? cardId;
+
+  /// That record's stars; left out without.
+  final num? rating;
+
+  /// That record's 한 줄 평; left out without.
+  final String? memo;
+
+  final DateTime recordedAt;
+
+  final DateTime addedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'drink': drink.toJson(),
+    'record_id': recordId,
+    if (cardId != null) 'card_id': cardId,
+    if (rating != null) 'rating': rating,
+    if (memo != null) 'memo': memo,
+    'recorded_at': recordedAt.toUtc().toIso8601String(),
+    'added_at': addedAt.toUtc().toIso8601String(),
+  };
+}
+
+class FavoriteRecordChoices {
+  const FavoriteRecordChoices({required this.records});
+
+  factory FavoriteRecordChoices.fromJson(Map<String, Object?> json) =>
+      FavoriteRecordChoices(
+        records: [
+          for (final item in json['records'] as List<Object?>)
+            FavoriteRecordChoice.fromJson(item as Map<String, Object?>),
+        ],
       );
 
+  final List<FavoriteRecordChoice> records;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'records': records.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// One of the member's own records, as the 아끼는 술 picker lists it.
+class FavoriteRecordChoice {
+  const FavoriteRecordChoice({
+    required this.recordId,
+    required this.drink,
+    this.rating,
+    this.memo,
+    required this.recordedAt,
+    required this.favorite,
+  });
+
+  factory FavoriteRecordChoice.fromJson(Map<String, Object?> json) =>
+      FavoriteRecordChoice(
+        recordId: json['record_id'] as String,
+        drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
+        rating: json['rating'] as num?,
+        memo: json['memo'] as String?,
+        recordedAt: DateTime.parse(json['recorded_at'] as String),
+        favorite: json['favorite'] as bool,
+      );
+
+  final String recordId;
+
+  final Drink drink;
+
+  /// The record's stars; left out without.
+  final num? rating;
+
+  /// The record's 한 줄 평; left out without.
+  final String? memo;
+
+  final DateTime recordedAt;
+
+  /// Whether it is among 아끼는 술 already.
+  final bool favorite;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'record_id': recordId,
+    'drink': drink.toJson(),
+    if (rating != null) 'rating': rating,
+    if (memo != null) 'memo': memo,
+    'recorded_at': recordedAt.toUtc().toIso8601String(),
+    'favorite': favorite,
+  };
+}
+
+class FavoriteState {
+  const FavoriteState({required this.favorite});
+
+  factory FavoriteState.fromJson(Map<String, Object?> json) =>
+      FavoriteState(favorite: json['favorite'] as bool);
+
+  final bool favorite;
+
+  Map<String, Object?> toJson() => <String, Object?>{'favorite': favorite};
+}
+
+class BottleShareSender {
+  const BottleShareSender({this.id, required this.name, this.photoUrl});
+
+  factory BottleShareSender.fromJson(Map<String, Object?> json) =>
+      BottleShareSender(
+        id: json['id'] as String?,
+        name: json['name'] as String?,
+        photoUrl: json['photo_url'] as String?,
+      );
+
+  /// The sender's member id, the same as their Friend id; given only to a signed-in viewer already friends with them.
+  final String? id;
+
+  /// The sender's display name.
+  final String? name;
+
+  /// The sender's profile photo; left out without one.
+  final String? photoUrl;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    if (id != null) 'id': id,
+    'name': name,
+    if (photoUrl != null) 'photo_url': photoUrl,
+  };
+}
+
+/// What a bottle share link shows. When it is not open (unknown link, or a bottle no longer in the catalog) nothing else is given.
+class BottleShare {
+  const BottleShare({
+    required this.open,
+    this.sender,
+    this.drink,
+    this.badge,
+    this.fitLine,
+    this.friendStatus,
+    this.message,
+    this.note,
+    this.revisit,
+    this.revisitLabel,
+    this.reactions,
+    this.rating,
+    this.pairing,
+    this.levels,
+    this.aromas,
+    this.appearance,
+    this.serving,
+    this.vintage,
+    this.facts,
+    this.origin,
+    this.place,
+    this.placeShort,
+    this.card,
+    this.sheet,
+  });
+
+  factory BottleShare.fromJson(Map<String, Object?> json) => BottleShare(
+    open: json['open'] as bool,
+    sender: (json['sender'] == null
+        ? null
+        : BottleShareSender.fromJson(json['sender'] as Map<String, Object?>)),
+    drink: (json['drink'] == null
+        ? null
+        : Drink.fromJson(json['drink'] as Map<String, Object?>)),
+    badge: (json['badge'] == null
+        ? null
+        : TasteFitBadge.fromWire(json['badge'] as String)),
+    fitLine: json['fit_line'] as String?,
+    friendStatus: json['friend_status'] as String?,
+    message: json['message'] as String?,
+    note: json['note'] as String?,
+    revisit: json['revisit'] as String?,
+    revisitLabel: json['revisit_label'] as String?,
+    reactions: (json['reactions'] == null
+        ? null
+        : [
+            for (final item in json['reactions'] as List<Object?>)
+              NoteReaction.fromJson(item as Map<String, Object?>),
+          ]),
+    rating: json['rating'] as num?,
+    pairing: json['pairing'] as String?,
+    levels: (json['levels'] == null
+        ? null
+        : [
+            for (final item in json['levels'] as List<Object?>)
+              NoteLevel.fromJson(item as Map<String, Object?>),
+          ]),
+    aromas: (json['aromas'] == null
+        ? null
+        : [
+            for (final item in json['aromas'] as List<Object?>)
+              NoteAroma.fromJson(item as Map<String, Object?>),
+          ]),
+    appearance: (json['appearance'] == null
+        ? null
+        : NoteAppearance.fromJson(json['appearance'] as Map<String, Object?>)),
+    serving: (json['serving'] == null
+        ? null
+        : [
+            for (final item in json['serving'] as List<Object?>)
+              NoteServing.fromJson(item as Map<String, Object?>),
+          ]),
+    vintage: json['vintage'] as String?,
+    facts: (json['facts'] == null
+        ? null
+        : [
+            for (final item in json['facts'] as List<Object?>)
+              NoteFact.fromJson(item as Map<String, Object?>),
+          ]),
+    origin: (json['origin'] == null
+        ? null
+        : NoteOrigin.fromJson(json['origin'] as Map<String, Object?>)),
+    place: json['place'] as String?,
+    placeShort: json['place_short'] as String?,
+    card: (json['card'] == null
+        ? null
+        : ShareCard.fromJson(json['card'] as Map<String, Object?>)),
+    sheet: (json['sheet'] == null
+        ? null
+        : NoteSheet.fromJson(json['sheet'] as Map<String, Object?>)),
+  );
+
+  static const ratingMin = 0.5;
+  static const ratingMax = 5;
+
+  final bool open;
+
+  final BottleShareSender? sender;
+
+  final Drink? drink;
+
+  /// How the bottle fits the signed-in viewer; left out on the public read.
+  final TasteFitBadge? badge;
+
+  /// The viewer's fit as one sentence that starts with their name (as in FriendNote); left out on the public read, null when nothing is known of the bottle.
+  final String? fitLine;
+
+  /// Whether the signed-in viewer is already friends with the sender, or is the sender; left out on the public read. Reading a share never makes friends.
+  final String? friendStatus;
+
+  /// The sender's short line; null for none.
+  final String? message;
+
+  /// The one-line note of the sender's own record of the bottle; null for none.
+  final String? note;
+
+  /// Whether the sender would drink it again, from their own record; null for none.
+  final String? revisit;
+
+  /// The sender's own answer to the questionnaire's revisit question, in the option's exact words; null for none.
+  final String? revisitLabel;
+
+  /// All four kinds in a fixed order (cheers, yummy, tried, drink_together), each with its count. Left out where the viewer cannot react (the public share read).
+  final List<NoteReaction>? reactions;
+
+  /// The friend's own stars of the bottle; null for none.
+  final num? rating;
+
+  /// What the friend drank it with (the note's pairing); null for none.
+  final String? pairing;
+
+  /// What the friend answered of the senses
+  final List<NoteLevel>? levels;
+
+  /// The aromas the friend felt on the palate and in the finish
+  final List<NoteAroma>? aromas;
+
+  final NoteAppearance? appearance;
+
+  /// How the friend drank it
+  final List<NoteServing>? serving;
+
+  /// A wine's year as the friend entered it, NV without one; null for a drink that is no wine.
+  final String? vintage;
+
+  /// The bottle's facts besides the one origin shows, named as the 맞는 술 detail screen names them (생산자, 품종, 산지, 제조·숙성) and, for a whisky, 숙성 연수; left empty rather than guessed.
+  final List<NoteFact>? facts;
+
+  final NoteOrigin? origin;
+
+  /// Where the drink comes from, the country and the most specific region known (영국 스카이섬), whichever of the two is known; left out when neither is.
+  final String? place;
+
+  /// The place for a feed card: the country and the region one step under it (프랑스 부르고뉴), whichever of the two is known; left out when neither is.
+  final String? placeShort;
+
+  /// The share drawn as a lyric card, as the sender saw it when sending: the sender's record of it, or the bottle alone when they shared no record. The share screen draws this card.
+  final ShareCard? card;
+
+  final NoteSheet? sheet;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'open': open,
+    if (sender != null) 'sender': sender?.toJson(),
+    if (drink != null) 'drink': drink?.toJson(),
+    if (badge != null) 'badge': badge?.wire,
+    if (fitLine != null) 'fit_line': fitLine,
+    if (friendStatus != null) 'friend_status': friendStatus,
+    if (message != null) 'message': message,
+    if (note != null) 'note': note,
+    if (revisit != null) 'revisit': revisit,
+    if (revisitLabel != null) 'revisit_label': revisitLabel,
+    if (reactions != null)
+      'reactions': reactions?.map((item) => item.toJson()).toList(),
+    if (rating != null) 'rating': rating,
+    if (pairing != null) 'pairing': pairing,
+    if (levels != null) 'levels': levels?.map((item) => item.toJson()).toList(),
+    if (aromas != null) 'aromas': aromas?.map((item) => item.toJson()).toList(),
+    if (appearance != null) 'appearance': appearance?.toJson(),
+    if (serving != null)
+      'serving': serving?.map((item) => item.toJson()).toList(),
+    if (vintage != null) 'vintage': vintage,
+    if (facts != null) 'facts': facts?.map((item) => item.toJson()).toList(),
+    if (origin != null) 'origin': origin?.toJson(),
+    if (place != null) 'place': place,
+    if (placeShort != null) 'place_short': placeShort,
+    if (card != null) 'card': card?.toJson(),
+    if (sheet != null) 'sheet': sheet?.toJson(),
+  };
+}
+
+/// How taking a share link ended. friends (made now) and already carry the friend and the share; self is the member's own link; not_found is none.
+class BottleShareAccepted {
+  const BottleShareAccepted({required this.status, this.friend, this.share});
+
+  factory BottleShareAccepted.fromJson(Map<String, Object?> json) =>
+      BottleShareAccepted(
+        status: json['status'] as String,
+        friend: (json['friend'] == null
+            ? null
+            : Friend.fromJson(json['friend'] as Map<String, Object?>)),
+        share: (json['share'] == null
+            ? null
+            : BottleShare.fromJson(json['share'] as Map<String, Object?>)),
+      );
+
+  final String status;
+
+  final Friend? friend;
+
+  final BottleShare? share;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'status': status,
+    if (friend != null) 'friend': friend?.toJson(),
+    if (share != null) 'share': share?.toJson(),
+  };
+}
+
+class NoteLevel {
+  const NoteLevel({
+    required this.key,
+    required this.label,
+    required this.value,
+    this.level,
+    this.ends,
+    this.valueKey,
+  });
+
+  factory NoteLevel.fromJson(Map<String, Object?> json) => NoteLevel(
+    key: json['key'] as String,
+    label: json['label'] as String,
+    value: json['value'] as String,
+    level: json['level'] as int?,
+    ends: (json['ends'] == null
+        ? null
+        : [for (final item in json['ends'] as List<Object?>) item as String]),
+    valueKey: json['value_key'] as String?,
+  );
+
+  static const levelMin = 1;
+  static const levelMax = 5;
+  static const endsMaxItems = 2;
+
+  /// The dictionary key of the sense (axis:sweetness). A sense carries no help text.
+  final String key;
+
+  /// The sense (단맛
+  final String label;
+
+  /// The option the friend chose
+  final String value;
+
+  /// The step the friend set on the sense's five-step bar (the app draws the bar from it); left out when the step is not known.
+  final int? level;
+
+  /// The words under the bar''s two ends, low then high; left out where the gauge has none.
+  final List<String>? ends;
+
+  /// The dictionary key of the chosen option when it is a term of its own; left out otherwise.
+  final String? valueKey;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+    'value': value,
+    if (level != null) 'level': level,
+    if (ends != null) 'ends': ends,
+    if (valueKey != null) 'value_key': valueKey,
+  };
+}
+
+/// What the 테이스팅 노트 sheet draws of a friend's note, made the way the sender's own sheet is made: the card's own note (as the card serves it, the look the friend chose marked on its groups) and what the friend wrote on the note. The price, where it was bought, when and who they drank with and where are never sent: those entries are always null. Left out when the record has no card.
+class NoteSheet {
+  const NoteSheet({
+    required this.note,
+    required this.entries,
+    this.palateAromas,
+    this.finishAromas,
+  });
+
+  factory NoteSheet.fromJson(Map<String, Object?> json) => NoteSheet(
+    note: TasteCardNote.fromJson(json['note'] as Map<String, Object?>),
+    entries: TastingNote.fromJson(json['entries'] as Map<String, Object?>),
+    palateAromas: (json['palate_aromas'] == null
+        ? null
+        : [
+            for (final item in json['palate_aromas'] as List<Object?>)
+              NoteAroma.fromJson(item as Map<String, Object?>),
+          ]),
+    finishAromas: (json['finish_aromas'] == null
+        ? null
+        : [
+            for (final item in json['finish_aromas'] as List<Object?>)
+              NoteAroma.fromJson(item as Map<String, Object?>),
+          ]),
+  );
+
+  final TasteCardNote note;
+
+  /// The friend's written entries: the look, the way it was drunk, the pairing, the stars, the year, the aromas felt and 총평 (memo). purchased_on, price_won, purchase_place and companion_place are null.
+  final TastingNote entries;
+
+  /// The aromas felt on the palate
+  final List<NoteAroma>? palateAromas;
+
+  /// The aromas felt in the finish
+  final List<NoteAroma>? finishAromas;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'note': note.toJson(),
+    'entries': entries.toJson(),
+    if (palateAromas != null)
+      'palate_aromas': palateAromas?.map((item) => item.toJson()).toList(),
+    if (finishAromas != null)
+      'finish_aromas': finishAromas?.map((item) => item.toJson()).toList(),
+  };
+}
+
+class NoteAroma {
+  const NoteAroma({required this.key, required this.label, this.help});
+
+  factory NoteAroma.fromJson(Map<String, Object?> json) => NoteAroma(
+    key: json['key'] as String,
+    label: json['label'] as String,
+    help: (json['help'] == null
+        ? null
+        : TasteCardTerm.fromJson(json['help'] as Map<String, Object?>)),
+  );
+
+  /// The dictionary key whose help the aroma opens (aroma:cherry).
+  final String key;
+
+  final String label;
+
+  /// What the dictionary says of the term, as the card carries it (word is the label); left out when the dictionary holds no help for it.
+  final TasteCardTerm? help;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+    if (help != null) 'help': help?.toJson(),
+  };
+}
+
+class NoteFact {
+  const NoteFact({required this.label, required this.value, this.help});
+
+  factory NoteFact.fromJson(Map<String, Object?> json) => NoteFact(
+    label: json['label'] as String,
+    value: json['value'] as String,
+    help: (json['help'] == null
+        ? null
+        : TasteCardTerm.fromJson(json['help'] as Map<String, Object?>)),
+  );
+
+  /// The kind of fact as the tasting note names it (생산자, 품종, 산지, 숙성).
+  final String label;
+
+  /// The dictionary's name of the producer
+  final String value;
+
+  /// The dictionary's help for a hard term, as the 맞는 술 detail screen's chips open it (word is the value); left out for a plain fact or when the dictionary holds none.
+  final TasteCardTerm? help;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'value': value,
+    if (help != null) 'help': help?.toJson(),
+  };
+}
+
+/// Where the bottle comes from, as the one head row of the note: the maker for a whisky (증류소), a sake or a traditional drink (양조장; 증류소 for a distilled soju), the place for a wine (산지). The other is the fallback when the chosen one is not known. What it shows is left out of facts.
+class NoteOrigin {
+  const NoteOrigin({required this.label, required this.value, this.help});
+
+  factory NoteOrigin.fromJson(Map<String, Object?> json) => NoteOrigin(
+    label: json['label'] as String,
+    value: json['value'] as String,
+    help: (json['help'] == null
+        ? null
+        : TasteCardTerm.fromJson(json['help'] as Map<String, Object?>)),
+  );
+
+  /// The row's name (증류소, 양조장, 산지, 생산자).
+  final String label;
+
+  /// The maker's or the place's name.
+  final String value;
+
+  /// The dictionary's help for the term (word is the value); left out when the dictionary holds none.
+  final TasteCardTerm? help;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'value': value,
+    if (help != null) 'help': help?.toJson(),
+  };
+}
+
+class NoteServing {
+  const NoteServing({required this.key, required this.label});
+
+  factory NoteServing.fromJson(Map<String, Object?> json) =>
+      NoteServing(key: json['key'] as String, label: json['label'] as String);
+
+  /// The way's key in the note's questionnaire (decanting).
+  final String key;
+
+  final String label;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+  };
+}
+
+/// How the drink looked to the friend, in words; only what was chosen, with the option's key in the note's questionnaire.
+class NoteAppearance {
+  const NoteAppearance({
+    this.color,
+    this.colorKey,
+    this.colorSwatch,
+    this.texture,
+    this.textureKey,
+    this.textureIcon,
+  });
+
+  factory NoteAppearance.fromJson(Map<String, Object?> json) => NoteAppearance(
+    color: json['color'] as String?,
+    colorKey: json['color_key'] as String?,
+    colorSwatch: json['color_swatch'] as String?,
+    texture: json['texture'] as String?,
+    textureKey: json['texture_key'] as String?,
+    textureIcon: json['texture_icon'] as String?,
+  );
+
+  final String? color;
+
+  final String? colorKey;
+
+  /// The colour of the chosen option
+  final String? colorSwatch;
+
+  final String? texture;
+
+  final String? textureKey;
+
+  /// The name of the small drawing of the chosen texture (legs_heavy, sediment_low), as the tasting note draws it.
+  final String? textureIcon;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    if (color != null) 'color': color,
+    if (colorKey != null) 'color_key': colorKey,
+    if (colorSwatch != null) 'color_swatch': colorSwatch,
+    if (texture != null) 'texture': texture,
+    if (textureKey != null) 'texture_key': textureKey,
+    if (textureIcon != null) 'texture_icon': textureIcon,
+  };
+}
+
+/// One notice of the inbox. A tap opens by kind: friend_request shows accept and decline while request_state is pending; friend_made opens that friend's notes (actor.id).
+class FriendNotice {
+  const FriendNotice({
+    required this.id,
+    required this.kind,
+    required this.createdAt,
+    required this.read,
+    required this.actor,
+    this.requestState,
+  });
+
+  factory FriendNotice.fromJson(Map<String, Object?> json) => FriendNotice(
+    id: json['id'] as String,
+    kind: json['kind'] as String,
+    createdAt: DateTime.parse(json['created_at'] as String),
+    read: json['read'] as bool,
+    actor: Friend.fromJson(json['actor'] as Map<String, Object?>),
+    requestState: json['request_state'] as String?,
+  );
+
+  final String id;
+
+  final String kind;
+
+  final DateTime createdAt;
+
+  final bool read;
+
+  final Friend actor;
+
+  /// Only for friend_request. pending until it is answered; friends once accepted.
+  final String? requestState;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'kind': kind,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'read': read,
+    'actor': actor.toJson(),
+    if (requestState != null) 'request_state': requestState,
+  };
+}
+
+class FriendNoticeList {
+  const FriendNoticeList({
+    required this.notices,
+    required this.hasMore,
+    required this.unread,
+  });
+
+  factory FriendNoticeList.fromJson(Map<String, Object?> json) =>
+      FriendNoticeList(
+        notices: [
+          for (final item in json['notices'] as List<Object?>)
+            FriendNotice.fromJson(item as Map<String, Object?>),
+        ],
+        hasMore: json['has_more'] as bool,
+        unread: json['unread'] as int,
+      );
+
+  final List<FriendNotice> notices;
+
+  final bool hasMore;
+
+  /// How many notices of the whole inbox are unread.
+  final int unread;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'notices': notices.map((item) => item.toJson()).toList(),
+    'has_more': hasMore,
+    'unread': unread,
+  };
+}
+
+class FriendNoticeUnread {
+  const FriendNoticeUnread({required this.unread});
+
+  factory FriendNoticeUnread.fromJson(Map<String, Object?> json) =>
+      FriendNoticeUnread(unread: json['unread'] as int);
+
+  final int unread;
+
+  Map<String, Object?> toJson() => <String, Object?>{'unread': unread};
+}
+
+/// The light reactions, in this order: 건배, 맛있겠다, 나도 마셔봤어, 같이 마시자.
+enum NoteReactionKind {
+  cheers('cheers'),
+  yummy('yummy'),
+  tried('tried'),
+  drinkTogether('drink_together'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
+
+  const NoteReactionKind(this.wire);
+  final String wire;
+
+  /// The values the contract names, without [unknown].
+  static List<NoteReactionKind> get known =>
+      values.where((value) => value != unknown).toList();
+
+  static NoteReactionKind fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
+}
+
+class NoteReaction {
+  const NoteReaction({
+    required this.kind,
+    required this.count,
+    required this.mine,
+  });
+
+  factory NoteReaction.fromJson(Map<String, Object?> json) => NoteReaction(
+    kind: NoteReactionKind.fromWire(json['kind'] as String),
+    count: json['count'] as int,
+    mine: json['mine'] as bool,
+  );
+
+  final NoteReactionKind kind;
+
+  /// How many members set it; 0 when nobody did.
   final int count;
 
+  /// Whether the member set it.
   final bool mine;
 
   Map<String, Object?> toJson() => <String, Object?>{
+    'kind': kind.wire,
     'count': count,
     'mine': mine,
   };
 }
 
-/// A friend's record as friends see it: the bottle, the one-line note and whether they would drink it again. Who they drank with, where, the price and the shop are never shown.
+class FriendNoteReacted {
+  const FriendNoteReacted({required this.reactions});
+
+  factory FriendNoteReacted.fromJson(Map<String, Object?> json) =>
+      FriendNoteReacted(
+        reactions: [
+          for (final item in json['reactions'] as List<Object?>)
+            NoteReaction.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  /// All four kinds in a fixed order (cheers, yummy, tried, drink_together), each with its count. Left out where the viewer cannot react (the public share read).
+  final List<NoteReaction> reactions;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'reactions': reactions.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// A friend's record as friends see it: the bottle, what the friend felt of it (the senses, aromas, look and serving, the stars and the pairing), the one-line note and whether they would drink it again. The optional detail fields come in words made by the server. Who they drank with, where, the price and the shop are never shown.
 class FriendNote {
   const FriendNote({
     required this.id,
@@ -3093,8 +4078,22 @@ class FriendNote {
     required this.drink,
     required this.note,
     required this.revisit,
+    this.revisitLabel,
+    this.reactions,
     required this.badge,
-    required this.curious,
+    this.fitLine,
+    this.rating,
+    this.pairing,
+    this.levels,
+    this.aromas,
+    this.appearance,
+    this.serving,
+    this.vintage,
+    this.facts,
+    this.origin,
+    this.place,
+    this.placeShort,
+    this.sheet,
   });
 
   factory FriendNote.fromJson(Map<String, Object?> json) => FriendNote(
@@ -3104,11 +4103,57 @@ class FriendNote {
     drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
     note: json['note'] as String?,
     revisit: json['revisit'] as String?,
+    revisitLabel: json['revisit_label'] as String?,
+    reactions: (json['reactions'] == null
+        ? null
+        : [
+            for (final item in json['reactions'] as List<Object?>)
+              NoteReaction.fromJson(item as Map<String, Object?>),
+          ]),
     badge: TasteFitBadge.fromWire(json['badge'] as String),
-    curious: FriendNoteCurious.fromJson(
-      json['curious'] as Map<String, Object?>,
-    ),
+    fitLine: json['fit_line'] as String?,
+    rating: json['rating'] as num?,
+    pairing: json['pairing'] as String?,
+    levels: (json['levels'] == null
+        ? null
+        : [
+            for (final item in json['levels'] as List<Object?>)
+              NoteLevel.fromJson(item as Map<String, Object?>),
+          ]),
+    aromas: (json['aromas'] == null
+        ? null
+        : [
+            for (final item in json['aromas'] as List<Object?>)
+              NoteAroma.fromJson(item as Map<String, Object?>),
+          ]),
+    appearance: (json['appearance'] == null
+        ? null
+        : NoteAppearance.fromJson(json['appearance'] as Map<String, Object?>)),
+    serving: (json['serving'] == null
+        ? null
+        : [
+            for (final item in json['serving'] as List<Object?>)
+              NoteServing.fromJson(item as Map<String, Object?>),
+          ]),
+    vintage: json['vintage'] as String?,
+    facts: (json['facts'] == null
+        ? null
+        : [
+            for (final item in json['facts'] as List<Object?>)
+              NoteFact.fromJson(item as Map<String, Object?>),
+          ]),
+    origin: (json['origin'] == null
+        ? null
+        : NoteOrigin.fromJson(json['origin'] as Map<String, Object?>)),
+    place: json['place'] as String?,
+    placeShort: json['place_short'] as String?,
+    sheet: (json['sheet'] == null
+        ? null
+        : NoteSheet.fromJson(json['sheet'] as Map<String, Object?>)),
   );
+
+  static const ratingMin = 0.5;
+  static const ratingMax = 5;
 
   /// The record.
   final String id;
@@ -3125,9 +4170,49 @@ class FriendNote {
   /// Whether the friend would drink it again; null when not answered.
   final String? revisit;
 
+  /// The friend's own answer to the questionnaire's revisit question, in the option's exact words; null when not answered.
+  final String? revisitLabel;
+
+  /// All four kinds in a fixed order (cheers, yummy, tried, drink_together), each with its count. Left out where the viewer cannot react (the public share read).
+  final List<NoteReaction>? reactions;
+
   final TasteFitBadge badge;
 
-  final FriendNoteCurious curious;
+  /// How the bottle may fit the member, one sentence that starts with their name (시호님 입맛에는 잘 맞을 수 있어요), or 내 입맛에는 without a name; null when nothing is known of the bottle.
+  final String? fitLine;
+
+  /// The friend's own stars of the bottle; null for none.
+  final num? rating;
+
+  /// What the friend drank it with (the note's pairing); null for none.
+  final String? pairing;
+
+  /// What the friend answered of the senses
+  final List<NoteLevel>? levels;
+
+  /// The aromas the friend felt on the palate and in the finish
+  final List<NoteAroma>? aromas;
+
+  final NoteAppearance? appearance;
+
+  /// How the friend drank it
+  final List<NoteServing>? serving;
+
+  /// A wine's year as the friend entered it, NV without one; null for a drink that is no wine.
+  final String? vintage;
+
+  /// The bottle's facts besides the one origin shows, named as the 맞는 술 detail screen names them (생산자, 품종, 산지, 제조·숙성) and, for a whisky, 숙성 연수; left empty rather than guessed.
+  final List<NoteFact>? facts;
+
+  final NoteOrigin? origin;
+
+  /// Where the drink comes from, the country and the most specific region known (영국 스카이섬), whichever of the two is known; left out when neither is.
+  final String? place;
+
+  /// The place for a feed card: the country and the region one step under it (프랑스 부르고뉴), whichever of the two is known; left out when neither is.
+  final String? placeShort;
+
+  final NoteSheet? sheet;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
@@ -3136,8 +4221,24 @@ class FriendNote {
     'drink': drink.toJson(),
     'note': note,
     'revisit': revisit,
+    if (revisitLabel != null) 'revisit_label': revisitLabel,
+    if (reactions != null)
+      'reactions': reactions?.map((item) => item.toJson()).toList(),
     'badge': badge.wire,
-    'curious': curious.toJson(),
+    if (fitLine != null) 'fit_line': fitLine,
+    if (rating != null) 'rating': rating,
+    if (pairing != null) 'pairing': pairing,
+    if (levels != null) 'levels': levels?.map((item) => item.toJson()).toList(),
+    if (aromas != null) 'aromas': aromas?.map((item) => item.toJson()).toList(),
+    if (appearance != null) 'appearance': appearance?.toJson(),
+    if (serving != null)
+      'serving': serving?.map((item) => item.toJson()).toList(),
+    if (vintage != null) 'vintage': vintage,
+    if (facts != null) 'facts': facts?.map((item) => item.toJson()).toList(),
+    if (origin != null) 'origin': origin?.toJson(),
+    if (place != null) 'place': place,
+    if (placeShort != null) 'place_short': placeShort,
+    if (sheet != null) 'sheet': sheet?.toJson(),
   };
 }
 
@@ -3160,25 +4261,6 @@ class FriendFeed {
   Map<String, Object?> toJson() => <String, Object?>{
     'notes': notes.map((item) => item.toJson()).toList(),
     'has_more': hasMore,
-  };
-}
-
-class NoteSharingRecord {
-  const NoteSharingRecord({required this.id, required this.public});
-
-  factory NoteSharingRecord.fromJson(Map<String, Object?> json) =>
-      NoteSharingRecord(
-        id: json['id'] as String,
-        public: json['public'] as bool,
-      );
-
-  final String id;
-
-  final bool public;
-
-  Map<String, Object?> toJson() => <String, Object?>{
-    'id': id,
-    'public': public,
   };
 }
 
@@ -3215,23 +4297,16 @@ class ProfilePhotoUpload {
 }
 
 class NoteSharing {
-  const NoteSharing({required this.shareNew, this.record});
+  const NoteSharing({required this.recordPublic});
 
-  factory NoteSharing.fromJson(Map<String, Object?> json) => NoteSharing(
-    shareNew: json['share_new'] as bool?,
-    record: (json['record'] == null
-        ? null
-        : NoteSharingRecord.fromJson(json['record'] as Map<String, Object?>)),
-  );
+  factory NoteSharing.fromJson(Map<String, Object?> json) =>
+      NoteSharing(recordPublic: json['record_public'] as bool);
 
-  /// Whether new records are shown to friends; null until the member has been asked.
-  final bool? shareNew;
-
-  final NoteSharingRecord? record;
+  /// Whether the asked record is shown to friends.
+  final bool recordPublic;
 
   Map<String, Object?> toJson() => <String, Object?>{
-    'share_new': shareNew,
-    if (record != null) 'record': record?.toJson(),
+    'record_public': recordPublic,
   };
 }
 
@@ -3924,6 +4999,7 @@ class PolicyVersions {
 class ProfilePreferences {
   const ProfilePreferences({
     required this.displayName,
+    this.displayNameChangeableAt,
     required this.gender,
     required this.interestGroupKeys,
   });
@@ -3931,6 +5007,9 @@ class ProfilePreferences {
   factory ProfilePreferences.fromJson(Map<String, Object?> json) =>
       ProfilePreferences(
         displayName: json['display_name'] as String?,
+        displayNameChangeableAt: (json['display_name_changeable_at'] == null
+            ? null
+            : DateTime.parse(json['display_name_changeable_at'] as String)),
         gender: (json['gender'] == null
             ? null
             : Gender.fromWire(json['gender'] as String)),
@@ -3942,6 +5021,9 @@ class ProfilePreferences {
 
   final String? displayName;
 
+  /// When the nickname can next be changed (30 days after the last change); left out when it can be changed now.
+  final DateTime? displayNameChangeableAt;
+
   /// The gender given at sign-up; null when none is kept.
   final Gender? gender;
 
@@ -3950,21 +5032,40 @@ class ProfilePreferences {
 
   Map<String, Object?> toJson() => <String, Object?>{
     'display_name': displayName,
+    if (displayNameChangeableAt != null)
+      'display_name_changeable_at': displayNameChangeableAt
+          ?.toUtc()
+          .toIso8601String(),
     'gender': gender?.wire,
     'interest_group_keys': interestGroupKeys,
   };
 }
 
 class DisplayNameAnswer {
-  const DisplayNameAnswer({required this.displayName});
+  const DisplayNameAnswer({
+    required this.displayName,
+    this.displayNameChangeableAt,
+  });
 
   factory DisplayNameAnswer.fromJson(Map<String, Object?> json) =>
-      DisplayNameAnswer(displayName: json['display_name'] as String);
+      DisplayNameAnswer(
+        displayName: json['display_name'] as String,
+        displayNameChangeableAt: (json['display_name_changeable_at'] == null
+            ? null
+            : DateTime.parse(json['display_name_changeable_at'] as String)),
+      );
 
   final String displayName;
 
+  /// When the nickname can next be changed
+  final DateTime? displayNameChangeableAt;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'display_name': displayName,
+    if (displayNameChangeableAt != null)
+      'display_name_changeable_at': displayNameChangeableAt
+          ?.toUtc()
+          .toIso8601String(),
   };
 }
 
@@ -4551,7 +5652,8 @@ class SoolgyulApi {
   static const addLabelToFitListLinesMaxItems = 400;
   static const addLabelToFitListPhotoMaxLength = 286720;
   static const addDrinkToFitListNameMaxLength = 200;
-  static const acceptFriendInviteTokenMaxLength = 100;
+  static const createBottleShareMessageMaxLength = 300;
+  static const acceptBottleShareTokenMaxLength = 100;
   static const getProfilePhotoUploadSha256MaxLength = 64;
   static const getAppGateInstalledVersionMaxLength = 64;
   static const setMySavedTermKeyMaxLength = 120;
@@ -5009,32 +6111,165 @@ class SoolgyulApi {
     return FriendList.fromJson(answer as Map<String, Object?>);
   }
 
-  /// What a friend invitation link shows, to anyone who holds it.
-  Future<FriendInvitation> getFriendInvitation({required String token}) async {
+  /// Finds the member whose nickname is exactly the one given, ignoring case and outer spaces (no partial match). Without a match no person is given. Members who left or are being deleted are never found.
+  Future<FriendSearch> searchFriend({required String nickname}) async {
     final answer = await _call(
-      const ApiRoute.function('friends/invite', 'GET'),
+      const ApiRoute.function('friends/search', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{'nickname': nickname},
+    );
+    return FriendSearch.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Asks a member to be friends. When they had asked the member first, the two are friends at once. The one asked gets a notice.
+  Future<FriendRequestResult> requestFriend({required String userId}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/request', 'POST'),
+      <String, Object?>{'user_id': userId},
+    );
+    return FriendRequestResult.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The requests other members made to the member, the newest first.
+  Future<FriendRequestList> getFriendRequests() async {
+    final answer = await _call(
+      const ApiRoute.function('friends/requests', 'GET'),
+      <String, Object?>{},
+    );
+    return FriendRequestList.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Accepts a member's request, so the two are friends, and the one who asked gets a notice.
+  Future<FriendAccepted> acceptFriendRequest({required String userId}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/request/accept', 'POST'),
+      <String, Object?>{'user_id': userId},
+    );
+    return FriendAccepted.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Declines a member's request. The one who asked is not told.
+  Future<Done> declineFriendRequest({required String userId}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/request/decline', 'POST'),
+      <String, Object?>{'user_id': userId},
+    );
+    return Done.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Takes back the request the member made. Nothing there is no error.
+  Future<Done> cancelFriendRequest({required String userId}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/request/cancel', 'POST'),
+      <String, Object?>{'user_id': userId},
+    );
+    return Done.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The member's inbox (친구 요청, 새 친구, 내 기록 찜), the newest first, 30 a page, with how many are unread. A request notice says whether the request is still pending or they are friends now; a declined or taken-back request leaves the inbox.
+  Future<FriendNoticeList> getFriendNotices({String? before}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/notices', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{'before': ?before},
+    );
+    return FriendNoticeList.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// How many notices of the inbox are unread, for the bell.
+  Future<FriendNoticeUnread> getFriendNoticesUnread() async {
+    final answer = await _call(
+      const ApiRoute.function('friends/notices/unread', 'GET'),
+      <String, Object?>{},
+    );
+    return FriendNoticeUnread.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Marks one notice of the inbox read (with id), or every notice (without).
+  Future<Done> readFriendNotices({String? id}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/notices/read', 'POST'),
+      <String, Object?>{'id': id},
+    );
+    return Done.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// What a bottle share link shows, to anyone who holds it.
+  Future<BottleShare> getBottleShare({required String token}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/share', 'GET'),
       <String, Object?>{},
       query: <String, String>{'token': token},
     );
-    return FriendInvitation.fromJson(answer as Map<String, Object?>);
+    return BottleShare.fromJson(answer as Map<String, Object?>);
   }
 
-  /// The member's own invitation to be their friend: the value a link carries. It lasts a day from when it was made; asking after that makes a new one.
-  Future<FriendInvite> getMyFriendInvite() async {
+  /// A link recommending one drink to a friend: a drink the member recorded (record_id) or one they think suits the friend (drink_id), with the words they wrote on the card and the colour they picked. The friend sees the same card. The link never ends.
+  Future<BottleShareLink> createBottleShare({
+    String? drinkId,
+    String? recordId,
+    String? message,
+    String? tone,
+  }) async {
     final answer = await _call(
-      const ApiRoute.function('friends/invite', 'POST'),
+      const ApiRoute.function('friends/share', 'POST'),
+      <String, Object?>{
+        'drink_id': drinkId,
+        'record_id': recordId,
+        'message': message,
+        'tone': tone,
+      },
+    );
+    return BottleShareLink.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The card a member recommends a drink to a friend with, drawn as a lyric card. With record_id (one of the member's own records): the bottle, its line, their words in the middle, the pairing and the way it was drunk, on the colour of the look they chose. With drink_id alone (a drink they have not recorded): the bottle, its line and the drink's own taste words, on its kind's colour. One of the two is given.
+  Future<ShareCard> getShareCard({String? recordId, String? drinkId}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/share/card', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{'record_id': ?recordId, 'drink_id': ?drinkId},
+    );
+    return ShareCard.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The member's 아끼는 술, newest first; each is one of the member's own records.
+  Future<FavoriteDrinks> getMyFavoriteDrinks() async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit/favorites', 'GET'),
       <String, Object?>{},
     );
-    return FriendInvite.fromJson(answer as Map<String, Object?>);
+    return FavoriteDrinks.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Takes someone's invitation by its link's token: the two are friends at once.
-  Future<FriendAccepted> acceptFriendInvite({required String token}) async {
+  /// Puts one of the member's own records among their 아끼는 술 or takes it out. Someone else's or an unknown record answers 404.
+  Future<FavoriteState> setFavoriteRecord({
+    required String recordId,
+    required bool favorite,
+  }) async {
     final answer = await _call(
-      const ApiRoute.function('friends/accept', 'POST'),
+      const ApiRoute.function('taste-fit/favorites', 'POST'),
+      <String, Object?>{'record_id': recordId, 'favorite': favorite},
+    );
+    return FavoriteState.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// The member's own records to pick 아끼는 술 from, highest stars first (records without stars last), newest first among equals.
+  Future<FavoriteRecordChoices> getFavoriteRecordChoices() async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit/favorites/records', 'GET'),
+      <String, Object?>{},
+    );
+    return FavoriteRecordChoices.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Takes a bottle share link by its token: the two are friends at once, and the bottle comes with the answer.
+  Future<BottleShareAccepted> acceptBottleShare({required String token}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/share/accept', 'POST'),
       <String, Object?>{'token': token},
     );
-    return FriendAccepted.fromJson(answer as Map<String, Object?>);
+    return BottleShareAccepted.fromJson(answer as Map<String, Object?>);
   }
 
   /// Ends the friendship with a member.
@@ -5047,27 +6282,36 @@ class SoolgyulApi {
   }
 
   /// The notes the member's friends show to friends, the newest first, each with how the drink fits the member.
-  Future<FriendFeed> getFriendFeed({DateTime? before}) async {
+  Future<FriendFeed> getFriendFeed({
+    DateTime? before,
+    String? friendId,
+    bool? mine,
+  }) async {
     final answer = await _call(
       const ApiRoute.function('friends/feed', 'POST'),
-      <String, Object?>{'before': before?.toUtc().toIso8601String()},
+      <String, Object?>{
+        'before': before?.toUtc().toIso8601String(),
+        'friend_id': friendId,
+        'mine': mine,
+      },
     );
     return FriendFeed.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Says 나도 궁금해요 to a friend's note, or takes it back when said.
-  Future<FriendNoteCurious> toggleFriendNoteCurious({
+  /// Sets one light reaction on a friend's note, or clears it when already set. A member may set several kinds on a note, each once. Only a friend who can see the note may react (not its writer); reactions send no notice.
+  Future<FriendNoteReacted> reactToFriendNote({
     required String recordId,
+    required NoteReactionKind kind,
   }) async {
     final answer = await _call(
-      const ApiRoute.function('friends/feed/curious', 'POST'),
-      <String, Object?>{'record_id': recordId},
+      const ApiRoute.function('friends/feed/react', 'POST'),
+      <String, Object?>{'record_id': recordId, 'kind': kind.wire},
     );
-    return FriendNoteCurious.fromJson(answer as Map<String, Object?>);
+    return FriendNoteReacted.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Whether the member's new records are shown to friends, and whether one record is.
-  Future<NoteSharing> getNoteSharing({String? recordId}) async {
+  /// Whether one of the member's records is shown to friends.
+  Future<NoteSharing> getNoteSharing({required String recordId}) async {
     final answer = await _call(
       const ApiRoute.function('friends/sharing', 'POST'),
       <String, Object?>{'record_id': recordId},
@@ -5075,19 +6319,14 @@ class SoolgyulApi {
     return NoteSharing.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Sets whether new records are shown to friends, whether one of the member's records is, or both.
+  /// Sets whether one of the member's records is shown to friends.
   Future<NoteSharing> setNoteSharing({
-    bool? shareNew,
-    String? recordId,
-    bool? public,
+    required String recordId,
+    required bool public,
   }) async {
     final answer = await _call(
       const ApiRoute.function('friends/sharing/set', 'POST'),
-      <String, Object?>{
-        'share_new': shareNew,
-        'record_id': recordId,
-        'public': public,
-      },
+      <String, Object?>{'record_id': recordId, 'public': public},
     );
     return NoteSharing.fromJson(answer as Map<String, Object?>);
   }
@@ -5256,6 +6495,16 @@ class SoolgyulApi {
     return ProfileStatus.fromJson(answer as Map<String, Object?>);
   }
 
+  /// Whether a nickname is free (nobody else has it, ignoring case and outer spaces). Taking it is still refused with display_name_taken if someone gets it first. The member's own current name counts as free.
+  Future<NicknameAvailability> checkNickname({required String nickname}) async {
+    final answer = await _call(
+      const ApiRoute.function('complete-profile/nickname', 'GET'),
+      <String, Object?>{},
+      query: <String, String>{'nickname': nickname},
+    );
+    return NicknameAvailability.fromJson(answer as Map<String, Object?>);
+  }
+
   /// Records a signed-up member's agreement to the versions of the terms and the privacy policy in force, the ones the app showed; a version raised meanwhile is refused.
   Future<ProfileStatus> acceptMyPolicyUpdate({
     required String termsVersion,
@@ -5298,7 +6547,7 @@ class SoolgyulApi {
     return ProfilePreferences.fromJson(answer as Map<String, Object?>);
   }
 
-  /// Changes the member's nickname.
+  /// Changes the member's nickname, at most once in 30 days (the name set at sign-up does not count). Too soon is refused with display_name_change_too_soon (409); a name someone has is refused with display_name_taken.
   Future<DisplayNameAnswer> updateMyDisplayName({
     required String displayName,
   }) async {

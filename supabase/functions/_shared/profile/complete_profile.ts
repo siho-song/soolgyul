@@ -88,3 +88,18 @@ function assertTermsPrivacyAgeGate(
     throw new SoolgyulEdgeError("age_gate_required");
   }
 }
+
+/**
+ * Whether [nickname] is free to take: a nickname the rules refuse is an error
+ * (display_name_invalid), one someone else has is not available.
+ */
+export async function checkNickname(
+  repository: Pick<ProfileRepository, "nicknameAvailable">,
+  nickname: string | null,
+): Promise<{ available: boolean }> {
+  const wanted = nickname?.trim() ?? "";
+  if (!/^[0-9A-Za-z가-힣]{2,12}$/.test(wanted)) {
+    throw new SoolgyulEdgeError("display_name_invalid");
+  }
+  return { available: await repository.nicknameAvailable(wanted) };
+}

@@ -10,16 +10,19 @@ import '../config/app_config.dart';
 import '../core/errors/error_report.dart';
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
+import '../features/friends/data/notice_tap.dart';
 import '../features/auth/data/social_auth_service.dart';
 import '../features/catalog/data/catalog_search_gateway.dart';
 import '../features/catalog/data/discovery_events.dart';
 import '../features/catalog/data/catalog_drink.dart';
 import '../features/editorial/data/editorial_article_gateway.dart';
 import '../features/friends/data/friends_gateway.dart';
+import '../features/friends/data/friends_words.dart' show ShareWords;
+import '../features/friends/data/share_gateway.dart';
+import '../features/friends/presentation/share_card/share_card_sender.dart';
 import '../features/editorial/data/editorial_article.dart';
 import '../features/explore/presentation/explore_screens.dart';
 import '../features/friends/presentation/friends_tab.dart';
-import '../features/friends/presentation/widgets/note_sharing.dart';
 import '../features/home/presentation/home_screens.dart';
 import '../core/sensory/sensory_question_flow.dart';
 import '../core/catalog/drink_type.dart';
@@ -82,10 +85,12 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/edge_swipe_back.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/app_top_bar.dart';
 import 'app_header_policy.dart';
 import 'flows/account_coordinator.dart';
 import 'flows/claim_coordinator.dart';
+import 'flows/share_coordinator.dart';
 import 'flows/social_coordinator.dart';
 import 'flows/app_gateways.dart';
 import 'flows/flow_host.dart';
@@ -118,6 +123,8 @@ class AppFlow extends ConsumerStatefulWidget {
     this.visitorResume,
     this.incomingLinks,
     this.installReferrer,
+    this.installClipboard,
+    this.noticeTaps,
     this.socialAuthGateway,
     this.profilePreferencesGateway,
     this.savedDrinksGateway,
@@ -136,6 +143,8 @@ class AppFlow extends ConsumerStatefulWidget {
     this.tasteCardAnswersGateway,
     this.tasteFitGateway,
     this.friendsGateway,
+    this.shareGateway,
+    this.shareCardSender,
     this.labelPhotoPicker,
     this.savedViews,
     this.analytics = const NoAnalytics(),
@@ -155,6 +164,8 @@ class AppFlow extends ConsumerStatefulWidget {
   final VisitorResume? visitorResume;
   final Stream<Uri>? incomingLinks;
   final Future<String?> Function()? installReferrer;
+  final Future<String?> Function()? installClipboard;
+  final Stream<NoticeTap>? noticeTaps;
   final SocialAuthGateway? socialAuthGateway;
   final ProfilePreferencesGateway? profilePreferencesGateway;
   final SavedDrinksGateway? savedDrinksGateway;
@@ -173,6 +184,8 @@ class AppFlow extends ConsumerStatefulWidget {
   final TasteCardAnswersGateway? tasteCardAnswersGateway;
   final TasteFitGateway? tasteFitGateway;
   final FriendsGateway? friendsGateway;
+  final ShareGateway? shareGateway;
+  final ShareCardSender? shareCardSender;
   final LabelPhotoPicker? labelPhotoPicker;
   final SavedViews? savedViews;
   final Analytics analytics;
@@ -183,6 +196,8 @@ class AppFlow extends ConsumerStatefulWidget {
     isWeb: isWeb,
     incomingLinks: incomingLinks,
     installReferrer: installReferrer,
+    installClipboard: installClipboard,
+    noticeTaps: noticeTaps,
     socialAuth: socialAuthGateway,
     profilePreferences: profilePreferencesGateway,
     savedDrinks: savedDrinksGateway,
@@ -201,6 +216,8 @@ class AppFlow extends ConsumerStatefulWidget {
     tasteCardAnswers: tasteCardAnswersGateway,
     tasteFit: tasteFitGateway,
     friends: friendsGateway,
+    share: shareGateway,
+    shareCardSender: shareCardSender,
     labelPhotoPicker: labelPhotoPicker,
     savedViews: savedViews,
     analytics: analytics,
@@ -263,7 +280,21 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     this,
     _gateways,
     overPages: () => _overPages,
-    myName: () => _account.nickname,
+    openShare: (recordId) => _share.openShare(recordId),
+    openDrink: (drink) => _openTasteFitDetail((
+      drink: drink,
+      verdict: null,
+      noCardsNote: null,
+      judged: false,
+    )),
+    openHome: () => _handleBottomTab(AppTab.home),
+  );
+  late final ShareCoordinator _share = ShareCoordinator(
+    this,
+    _gateways,
+    overPages: () => _overPages,
+    openRecord: _openFavoriteRecord,
+    openRecords: () => _handleBottomTab(AppTab.preference),
   );
   late final AccountCoordinator _account = AccountCoordinator(
     this,
@@ -300,15 +331,40 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// A card that is not the member's first was just saved and is on screen.
   bool _newRepeatCard = false;
 
+  /// A record just saved whose 공개 범위 waits for its card to be on screen.
+  String? _visibilityPending;
+
   void _cardSaved() {
     _recordsChanged();
     if (_tasteCard.viewContext == TasteCardViewContext.repeatRecord) {
       _newRepeatCard = true;
-      // A record in the app asks once whether records are shown to friends.
-      if (_tasteCard.state.result?.recordId case final recordId?) {
-        unawaited(_social.askSharingAfterRecord(recordId));
-      }
     }
+    // A record kept in the app asks who may see it, once its card shows.
+    final recordId = _tasteCard.state.result?.recordId;
+    if (!widget.isWeb && recordId != null) {
+      _visibilityPending = recordId;
+      _askPendingVisibility();
+    }
+  }
+
+  /// Opens the pending 공개 범위 over the saved card: a sheet opened before
+  /// the card's page arrives would be covered by it.
+  void _askPendingVisibility() {
+    final recordId = _visibilityPending;
+    if (recordId == null || router.currentRoute != AppRoute.onboardingResult) {
+      return;
+    }
+    _visibilityPending = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_askAfterSave(recordId));
+    });
+  }
+
+  /// A record just saved: who may see it, then, when it was rated well or
+  /// the member wants it again, the sheet to share its card.
+  Future<void> _askAfterSave(String recordId) async {
+    await _social.askVisibility(recordId);
+    if (mounted) await _share.offerAfterSave(recordId);
   }
 
   /// Asks about notifications when the member has just left a bottle's fit
@@ -317,6 +373,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     final previous = _lastRoute;
     final current = router.currentRoute;
     _lastRoute = current;
+    _askPendingVisibility();
     final ask = isNotificationPromptMoment(
       previous: previous,
       current: current,
@@ -378,6 +435,23 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
       await ref.read(historyLatestProvider.future);
     } catch (_) {
       // Home stays as it is.
+    }
+  }
+
+  /// A 내 노트함 row was tapped: the 기록 tab's own card of that record. The
+  /// 기록 tab lists cards, a 내 노트함 row names a record; the one drink made at
+  /// that very moment is the same.
+  /// A 내 노트함 row opens its record through the card the server names.
+  Future<void> _openFavoriteRecord(FavoriteDrink favorite) async {
+    final cardId = favorite.cardId;
+    if (cardId == null) {
+      showFeedback(ShareWords.favoriteFailed);
+      return;
+    }
+    try {
+      await _tasteCard.open(cardId);
+    } catch (_) {
+      if (mounted) showFeedback(ShareWords.favoriteFailed);
     }
   }
 
@@ -766,6 +840,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _lifecycle = AppLifecycleListener(onResume: _rereadAccount);
     if (widget.initialRoute == AppRoute.appLoading) _account.startAppEntry();
     _claim.start();
+    _social.start();
   }
 
   @override
@@ -782,6 +857,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _noteOpener?.dispose();
     _account.dispose();
     _claim.dispose();
+    _social.dispose();
     super.dispose();
   }
 

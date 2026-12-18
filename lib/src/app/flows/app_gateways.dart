@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import '../../features/friends/data/notice_tap.dart';
 import '../../features/auth/data/social_auth_service.dart';
 import '../../features/catalog/data/catalog_search_gateway.dart';
 import '../../features/catalog/data/discovery_events.dart';
 import '../../features/editorial/data/editorial_article_gateway.dart';
 import '../../features/friends/data/friends_gateway.dart';
+import '../../features/friends/data/share_gateway.dart';
+import '../../features/friends/presentation/share_card/share_card_sender.dart';
 import '../../features/onboarding/data/sensory_questionnaire_data.dart';
 import '../../features/profile/data/account_completion_gateway.dart';
 import '../../features/profile/data/account_deletion_gateway.dart';
@@ -33,6 +36,8 @@ class AppGateways {
     this.isWeb = false,
     this.incomingLinks,
     this.installReferrer,
+    this.installClipboard,
+    this.noticeTaps,
     this.socialAuth,
     this.profilePreferences,
     this.savedDrinks,
@@ -51,6 +56,8 @@ class AppGateways {
     this.tasteCardAnswers,
     this.tasteFit,
     this.friends,
+    this.share,
+    this.shareCardSender,
     this.labelPhotoPicker,
     this.savedViews,
     this.analytics = const NoAnalytics(),
@@ -66,6 +73,13 @@ class AppGateways {
 
   /// The Play install referrer of a fresh Android install, read once.
   final Future<String?> Function()? installReferrer;
+
+  /// The clipboard's text on the first run of a fresh iPhone install, read
+  /// once; it may hold the link the member came from.
+  final Future<String?> Function()? installClipboard;
+
+  /// What the notifications the member taps carry to open (their `open`).
+  final Stream<NoticeTap>? noticeTaps;
   final SocialAuthGateway? socialAuth;
   final ProfilePreferencesGateway? profilePreferences;
   final SavedDrinksGateway? savedDrinks;
@@ -93,6 +107,12 @@ class AppGateways {
 
   /// 친구; `null` leaves the feed tab its articles only.
   final FriendsGateway? friends;
+
+  /// The share card and 내 노트함; `null` leaves them out.
+  final ShareGateway? share;
+
+  /// Sends a share card out of the app; `null` leaves sharing out.
+  final ShareCardSender? shareCardSender;
 
   /// `null` uses the device camera and gallery.
   final LabelPhotoPicker? labelPhotoPicker;

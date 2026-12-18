@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../design/app_layout.dart';
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
+import 'app_glass.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 
@@ -181,15 +182,18 @@ class AppTopBarIconAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: AppSizes.headerButton,
-    child: IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      padding: EdgeInsets.zero,
-      style: IconButton.styleFrom(
-        fixedSize: const Size.square(AppSizes.headerButton),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    child: AppGlass(
+      circle: true,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        padding: EdgeInsets.zero,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(AppSizes.headerButton),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: AppIcon(icon, size: AppSizes.headerIcon, color: color),
       ),
-      icon: AppIcon(icon, size: AppSizes.headerIcon, color: color),
     ),
   );
 }
@@ -213,13 +217,26 @@ class AppTopBarTextAction extends StatelessWidget {
     child: InkResponse(
       onTap: onPressed,
       radius: AppSizes.headerButton / 2,
-      child: SizedBox.square(
-        dimension: AppSizes.headerButton,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: AppSizes.headerButton,
+          minHeight: AppSizes.headerButton,
+        ),
         child: Center(
-          child: Text(
-            label,
-            maxLines: 1,
-            style: AppTextStyles.sectionAction.copyWith(fontSize: 14),
+          widthFactor: 1,
+          child: AppGlass(
+            radius: AppRadii.chip,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                style: AppTextStyles.sectionAction.copyWith(fontSize: 14),
+              ),
+            ),
           ),
         ),
       ),

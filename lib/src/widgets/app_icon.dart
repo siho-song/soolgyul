@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 /// The line icons of the app. Each value is one file in
 /// `assets/icons/line/`, drawn in ink and coloured where it is used.
 enum AppIconAsset {
+  bell('bell'),
   bookmark('bookmark'),
   bookmarkFill('bookmark_fill'),
   calendar('calendar'),
@@ -22,18 +23,23 @@ enum AppIconAsset {
 
   /// A chevron pointing down.
   expand('expand'),
+  eye('eye'),
   friends('friends'),
   heart('heart'),
   heartFill('heart_fill'),
   info('info'),
   instagram('instagram'),
+  lock('lock'),
   memo('memo'),
   noteFit('note_fit'),
+  person('person'),
   photoUpload('photo_upload'),
-  moreVert('more_vert'),
+  plus('plus'),
+  more('more'),
   next('next'),
   previous('back'),
   search('search'),
+  share('share'),
   smooth('smooth'),
   stack('stack'),
   star('star'),

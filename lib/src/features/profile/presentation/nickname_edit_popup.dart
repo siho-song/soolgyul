@@ -6,7 +6,9 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/app_input_popup.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_text_field.dart';
+import '../data/nickname_check.dart';
 import '../data/nickname_rule.dart';
+import '../data/profile_edit_words.dart';
 
 /// Saves the nickname: true once saved. A save that failed gives false, or
 /// throws what it failed with so the popup can say why.
@@ -15,27 +17,43 @@ typedef NicknameSaver = Future<bool> Function(String nickname);
 /// Opens the nickname popup over 내 정보, just over the keyboard. 저장
 /// closes it only after the save went through; a failed save keeps it open
 /// with the message under the field. A name with a Hangul consonant or
-/// vowel standing alone is not saved: a notice over the popup says so.
-/// 취소 closes it as it is.
+/// vowel standing alone is not saved: a notice over the popup says so. A
+/// name someone else has is told under the field, as it is typed ([onCheck])
+/// or when the save is refused. 취소 closes it as it is.
 Future<void> showNicknameEditPopup(
   BuildContext context, {
   required String initialNickname,
   required NicknameSaver onSave,
+  NicknameChecker? onCheck,
+  DateTime? Function()? changeableAt,
 }) => showAppInputPopup<void>(
   context: context,
-  builder: (context) =>
-      NicknameEditPopup(initialNickname: initialNickname, onSave: onSave),
+  builder: (context) => NicknameEditPopup(
+    initialNickname: initialNickname,
+    onSave: onSave,
+    onCheck: onCheck,
+    changeableAt: changeableAt,
+  ),
 );
 
 class NicknameEditPopup extends StatefulWidget {
   const NicknameEditPopup({
     required this.initialNickname,
     required this.onSave,
+    this.onCheck,
+    this.changeableAt,
     super.key,
   });
 
   final String initialNickname;
   final NicknameSaver onSave;
+
+  /// Asks whether a typed name is free; null asks nothing.
+  final NicknameChecker? onCheck;
+
+  /// When the nickname can next be changed, asked when the server says it
+  /// is too soon; null when not known.
+  final DateTime? Function()? changeableAt;
 
   @override
   State<NicknameEditPopup> createState() => _NicknameEditPopupState();
@@ -46,6 +64,12 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
   static const _nicknameMaxLength = 12;
 
   late final _controller = TextEditingController(text: widget.initialNickname);
+  late final _taken = NicknameTakenCheck(
+    check: widget.onCheck,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
   bool _saving = false;
   static const _saveFailure = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
@@ -59,6 +83,7 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
 
   @override
   void dispose() {
+    _taken.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -70,13 +95,16 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
   bool get _usable {
     final nickname = _controller.text;
     return nickname.runes.length >= _nicknameMinLength &&
-        nicknamePattern.hasMatch(nickname);
+        nicknamePattern.hasMatch(nickname) &&
+        !_taken.isTaken(nickname);
   }
 
   /// The line under the field, shown only for what the field cannot keep
   /// from happening: a save that did not go through, or 완료 pressed on the
   /// keyboard over a name a vowel's dot was left in.
-  String? get _feedback => _saveFailed
+  String? get _feedback => _taken.isTaken(_controller.text)
+      ? nicknameTakenNotice
+      : _saveFailed
       ? failureLine(_saveError, _saveFailure)
       : _dotRefused
       ? '한글, 영문, 숫자만 사용할 수 있어요.'
@@ -84,10 +112,13 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
 
   bool get _canSave => _usable && !_saving;
 
-  void _handleChanged(String value) => setState(() {
-    _saveFailed = false;
-    _dotRefused = false;
-  });
+  void _handleChanged(String value) {
+    setState(() {
+      _saveFailed = false;
+      _dotRefused = false;
+    });
+    _taken.typed(value);
+  }
 
   /// 완료 on the keyboard: saves a usable name. One left with a dot is told
   /// why it is not taken; one too short is left as it is.
@@ -147,6 +178,18 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
       Navigator.of(context).pop();
       return;
     }
+    if (isNicknameChangeTooSoon(failure)) {
+      final at = widget.changeableAt?.call();
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      Navigator.of(context).pop();
+      messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          appSnackBar(ProfileEditWords.nicknameBlocked(at?.toLocal())),
+        );
+      return;
+    }
+    if (isNicknameTaken(failure)) _taken.markTaken(_controller.text);
     setState(() {
       _saving = false;
       _saveFailed = true;
@@ -170,7 +213,11 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
         children: <Widget>[
           const Text('닉네임 변경', style: AppTextStyles.popupTitle),
           const SizedBox(height: AppSpacing.xs),
-          const Text('술결에서 사용할 닉네임을 입력해 주세요.', style: AppTextStyles.sheetBody),
+          const Text(
+            ProfileEditWords.nicknameOncePerMonth,
+            key: ValueKey<String>('profile-nickname-limit'),
+            style: AppTextStyles.bodyMuted,
+          ),
           const SizedBox(height: AppSpacing.lg),
           // More than twelve letters are not taken, so no count is shown.
           AppTextField(
@@ -180,7 +227,7 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
             hintText: '닉네임을 입력해 주세요',
             maxLength: _nicknameMaxLength,
             size: AppTextFieldSize.small,
-            hasError: _saveFailed,
+            hasError: _saveFailed || _taken.isTaken(_controller.text),
             textInputAction: TextInputAction.done,
             inputFormatters: <TextInputFormatter>[
               nicknameInput,

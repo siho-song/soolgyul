@@ -798,8 +798,12 @@ class _WonFormatter extends TextInputFormatter {
 
 /// The member's stars, only read: [rating] of five filled in the card's
 /// wine, a half star for a half, the rest as light grey outlines.
-class _NoteStars extends StatelessWidget {
-  const _NoteStars({required this.rating, required this.size});
+class TasteCardNoteStars extends StatelessWidget {
+  const TasteCardNoteStars({
+    required this.rating,
+    required this.size,
+    super.key,
+  });
 
   final double rating;
   final double size;

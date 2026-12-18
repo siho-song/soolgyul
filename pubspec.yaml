@@ -67,6 +67,7 @@ dependencies:
   in_app_review: ^2.0.12
   share_plus: ^13.3.1
   cupertino_native_better: ^2.24.0
+  kakao_flutter_sdk_share: ^2.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -100,7 +101,9 @@ flutter:
     - assets/icons/guide_tags/
     - assets/icons/aromas/
     - assets/icons/profile/
+    - assets/icons/reactions/
     - assets/icons/drinks/
+    - assets/images/friends/
     - assets/images/login/
     - assets/images/onboarding/
     - assets/images/home/

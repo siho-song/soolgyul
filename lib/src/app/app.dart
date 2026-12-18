@@ -8,10 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/analytics.dart';
 import '../core/errors/error_report.dart';
 import '../design/app_theme.dart';
+import '../features/friends/data/notice_tap.dart';
 import '../features/auth/data/social_auth_service.dart';
 import '../features/catalog/data/catalog_search_gateway.dart';
 import '../features/catalog/data/discovery_events.dart';
 import '../features/friends/data/friends_gateway.dart';
+import '../features/friends/data/share_gateway.dart';
+import '../features/friends/presentation/share_card/share_card_sender.dart';
 import '../features/editorial/data/editorial_article_gateway.dart';
 import '../features/glossary/data/saved_terms.dart';
 import '../features/glossary/data/saved_terms_provider.dart';
@@ -64,6 +67,8 @@ class App extends StatefulWidget {
     this.tasteCardAnswersGateway,
     this.tasteFitGateway,
     this.friendsGateway,
+    this.shareGateway,
+    this.shareCardSender,
     this.labelPhotoPicker,
     this.savedViews,
     this.analytics = const NoAnalytics(),
@@ -72,6 +77,8 @@ class App extends StatefulWidget {
     this.isWeb = kIsWeb && !_designQa,
     this.incomingLinks,
     this.installReferrer,
+    this.installClipboard,
+    this.noticeTaps,
     this.browserKeep,
     super.key,
   });
@@ -85,6 +92,8 @@ class App extends StatefulWidget {
   /// web card's claim ticket. The web has neither.
   final Stream<Uri>? incomingLinks;
   final Future<String?> Function()? installReferrer;
+  final Future<String?> Function()? installClipboard;
+  final Stream<NoticeTap>? noticeTaps;
 
   /// The web visitor's own browser, which keeps their answers and card so
   /// a page loaded anew goes on from where they were. The app has none.
@@ -112,6 +121,8 @@ class App extends StatefulWidget {
   final TasteCardAnswersGateway? tasteCardAnswersGateway;
   final TasteFitGateway? tasteFitGateway;
   final FriendsGateway? friendsGateway;
+  final ShareGateway? shareGateway;
+  final ShareCardSender? shareCardSender;
   final LabelPhotoPicker? labelPhotoPicker;
   final SavedViews? savedViews;
 
@@ -159,6 +170,8 @@ class _AppState extends State<App> {
         visitorResume: resume,
         incomingLinks: widget.incomingLinks,
         installReferrer: widget.installReferrer,
+        installClipboard: widget.installClipboard,
+        noticeTaps: widget.noticeTaps,
         socialAuthGateway: widget.socialAuthGateway,
         profilePreferencesGateway: widget.profilePreferencesGateway,
         savedDrinksGateway: widget.savedDrinksGateway,
@@ -177,6 +190,8 @@ class _AppState extends State<App> {
         tasteCardAnswersGateway: widget.tasteCardAnswersGateway,
         tasteFitGateway: widget.tasteFitGateway,
         friendsGateway: widget.friendsGateway,
+        shareGateway: widget.shareGateway,
+        shareCardSender: widget.shareCardSender,
         labelPhotoPicker: widget.labelPhotoPicker,
         savedViews: widget.savedViews,
         analytics: widget.analytics,

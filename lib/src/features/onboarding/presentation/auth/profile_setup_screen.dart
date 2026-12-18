@@ -13,6 +13,7 @@ import '../../../../widgets/app_sheet.dart';
 import '../../../../widgets/app_text_field.dart';
 import '../../../profile/data/account_completion_draft.dart';
 import '../../../profile/data/drink_interest_catalog.dart';
+import '../../../profile/data/nickname_check.dart';
 import '../../../profile/data/nickname_rule.dart';
 import '../../../profile/data/profile_setup_draft.dart';
 import '../widgets/onboarding_actions.dart';
@@ -51,6 +52,7 @@ class ProfileSetupScreen extends StatefulWidget {
     required this.onOpenPrivacy,
     this.submitting = false,
     this.saveError,
+    this.onCheckNickname,
     super.key,
   });
 
@@ -66,6 +68,9 @@ class ProfileSetupScreen extends StatefulWidget {
   /// What the last save failed with, when the flow knows: a connection
   /// failure is then told as one.
   final Object? saveError;
+
+  /// Asks whether a typed nickname is free; null asks nothing.
+  final NicknameChecker? onCheckNickname;
 
   @override
   State<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
@@ -86,6 +91,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   /// 완료 was pressed over a name a vowel's dot was left in.
   bool _nameRefused = false;
+
+  /// The names someone else has, from the check as the name is typed and
+  /// from a save that was refused.
+  late final _taken = NicknameTakenCheck(
+    check: widget.onCheckNickname,
+    onChanged: () {
+      if (mounted) setState(() {});
+    },
+  );
+  final _nicknameKey = GlobalKey();
   final ScrollController _answers = ScrollController();
 
   /// The step being asked, at the top of the page; the ones before it are
@@ -150,7 +165,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       account.hasGender;
 
   bool _answered(_SetupStep step) => switch (step) {
-    _SetupStep.nickname => profileDraft.hasValidDisplayName,
+    _SetupStep.nickname =>
+      profileDraft.hasValidDisplayName &&
+          !_taken.isTaken(profileDraft.displayName),
     _SetupStep.basicInfo => _basicInfoAnswered(accountDraft),
     _SetupStep.interests => profileDraft.hasValidDrinkInterests,
   };
@@ -172,7 +189,23 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     // A save that was asked for and is over with this page still here did
     // not go through; the notice goes over the sheet, which covers where
     // the page's would rest.
-    if (_saveAsked && !submitting) {
+    if (_saveAsked && !submitting && isNicknameTaken(widget.saveError)) {
+      // The name was taken meanwhile: told under the name's field, which
+      // the sheet over it must give way to.
+      _saveAsked = false;
+      _taken.markTaken(profileDraft.displayName);
+      if (_agreementsOpen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _agreementsOpen) Navigator.of(context).pop();
+        });
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final field = _nicknameKey.currentContext;
+        if (mounted && field != null) {
+          unawaited(Scrollable.ensureVisible(field));
+        }
+      });
+    } else if (_saveAsked && !submitting) {
       _saveAsked = false;
       final failure = failureLine(
         widget.saveError,
@@ -217,6 +250,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _agreementsShown.dispose();
     _answers.dispose();
     _shortNameWait?.cancel();
+    _taken.dispose();
     _nicknameFocus.dispose();
     _birthFocus.dispose();
     super.dispose();
@@ -465,11 +499,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   /// name is typed (다음 is off until it can be used), and only for a name a
   /// vowel's dot of the 천지인 keyboard was left in, once 완료 is pressed
   /// over it.
-  String? get _nicknameError => _nameRefused ? '한글, 영문, 숫자만 사용할 수 있어요.' : null;
+  String? get _nicknameError => _nameRefused
+      ? '한글, 영문, 숫자만 사용할 수 있어요.'
+      : _taken.isTaken(profileDraft.displayName)
+      ? nicknameTakenNotice
+      : null;
 
   Widget _nicknameField() {
     final error = _nicknameError;
     return Column(
+      key: _nicknameKey,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         // As My Page's nickname popup: more than twelve letters are not
@@ -501,10 +540,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             hintText: '닉네임을 입력해 주세요',
             size: AppTextFieldSize.compact,
             enabled: !submitting,
+            hasError: error != null,
             onChanged: (displayName) {
               if (_nameRefused) setState(() => _nameRefused = false);
               onProfileChanged(profileDraft.copyWith(displayName: displayName));
               _waitOnShortName(displayName);
+              _taken.typed(displayName);
             },
           ),
         ),

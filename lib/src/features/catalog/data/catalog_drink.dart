@@ -47,19 +47,24 @@ enum DrinkTraitEvidence { verifiedPresent, verifiedAbsent, unknown }
 
 class CatalogDrink {
   /// The contract's [drink], its photo read against the server's address.
-  factory CatalogDrink.of(Drink drink, SoolgyulApi api) => CatalogDrink(
-    id: drink.id,
-    displayName: drink.name,
-    nameEn: drink.nameEn,
-    category: drink.category,
-    categoryKey: drink.categoryKey,
-    styleKey: drink.styleKey,
-    styleLabel: drink.styleLabel,
-    abvPercent: drink.abv?.toDouble(),
-    photoUrl: api.url(drink.photoUrl),
-    countryCode: drink.countryCode,
-    region: drink.region,
-  );
+  factory CatalogDrink.of(Drink drink, SoolgyulApi api) =>
+      CatalogDrink.fromDrink(drink, photoUrl: api.url(drink.photoUrl));
+
+  /// The contract's [drink] with its photo address as given, or [photoUrl].
+  factory CatalogDrink.fromDrink(Drink drink, {String? photoUrl}) =>
+      CatalogDrink(
+        id: drink.id,
+        displayName: drink.name,
+        nameEn: drink.nameEn,
+        category: drink.category,
+        categoryKey: drink.categoryKey,
+        styleKey: drink.styleKey,
+        styleLabel: drink.styleLabel,
+        abvPercent: drink.abv?.toDouble(),
+        photoUrl: photoUrl ?? drink.photoUrl,
+        countryCode: drink.countryCode,
+        region: drink.region,
+      );
 
   const CatalogDrink({
     required this.id,

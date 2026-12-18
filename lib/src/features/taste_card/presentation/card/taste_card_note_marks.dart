@@ -198,17 +198,15 @@ class _NoteAromaGrid extends StatelessWidget {
       softWrap: false,
       overflow: TextOverflow.ellipsis,
     );
-    return (
-      picture == null
-          ? name
-          : Row(
-              children: <Widget>[
-                picture,
-                const SizedBox(width: _notePictureGap),
-                Expanded(child: name),
-              ],
-            ),
-      width,
-    );
+    final item = picture == null
+        ? name
+        : Row(
+            children: <Widget>[
+              picture,
+              const SizedBox(width: _notePictureGap),
+              Expanded(child: name),
+            ],
+          );
+    return (item, width);
   }
 }

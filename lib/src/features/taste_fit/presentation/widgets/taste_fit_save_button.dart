@@ -10,7 +10,7 @@ import '../../../../design/app_typography.dart';
 import '../../data/saved_drinks_gateway.dart';
 
 /// The wide save button under a bottle's verdict: a full heart and
-/// 저장했어요 while the bottle is among 저장한 술, pressed again to take it
+/// 저장했어요 while the bottle is among 내 술 저장고, pressed again to take it
 /// out.
 class TasteFitSaveButton extends StatefulWidget {
   const TasteFitSaveButton({
@@ -86,7 +86,7 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
     if (_saved == false) await _toggle();
   }
 
-  static const String _addFailedLine = '담지 못했어요. 다시 시도해 주세요.';
+  static const String _addFailedLine = '저장하지 못했어요. 다시 시도해 주세요.';
   static const String _removeFailedLine = '빼지 못했어요. 다시 시도해 주세요.';
 
   void _tell(
@@ -125,11 +125,7 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
       if (shown || !mounted) {
         _tell(
           messenger,
-          next
-              ? (open == null
-                    ? '저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.'
-                    : '저장한 술에 담았어요. 바로 확인해 볼까요?')
-              : '저장한 술에서 뺐어요.',
+          next ? '내 술 저장고에 저장했어요' : '내 술 저장고에서 뺐어요.',
           success: true,
           onOpen: next ? open : null,
         );
@@ -159,8 +155,8 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
         : _saved == null
         ? '저장 여부 확인 중'
         : saved
-        ? '저장한 술에서 빼기'
-        : '저장한 술에 담기';
+        ? '내 술 저장고에서 빼기'
+        : '내 술 저장고에 저장';
     return Semantics(
       key: const ValueKey<String>('taste-fit-save-button'),
       button: true,
@@ -169,7 +165,7 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
       onTap: onPressed,
       excludeSemantics: true,
       child: _SaveFace(
-        label: saved ? '저장했어요' : '저장한 술에 담기',
+        label: saved ? '저장했어요' : '내 술 저장고에 저장',
         saved: saved,
         onPressed: onPressed,
       ),

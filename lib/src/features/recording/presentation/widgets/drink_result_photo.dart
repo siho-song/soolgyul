@@ -27,8 +27,14 @@ class DrinkResultPhoto extends StatelessWidget {
   }) => ResizeImage.resizeIfNeeded(
     null,
     (size * pixelRatio).ceil(),
-    networkImageProvider(url),
+    url.startsWith(assetPrefix)
+        ? AssetImage(url.substring(assetPrefix.length))
+        : networkImageProvider(url),
   );
+
+  /// An address starting with this names a picture bundled in the app (the
+  /// friends' example note's bottle) instead of one to download.
+  static const assetPrefix = 'asset:';
 
   final String? url;
   final bool selected;

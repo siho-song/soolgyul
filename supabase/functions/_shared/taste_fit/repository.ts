@@ -26,6 +26,8 @@ export type TasteFitProductRow = {
   levels: Record<string, number>;
   /** The bottle as every feature reads a catalog row: its maker, grapes, place and making, for the detail screen's facts. */
   product: SensoryProduct;
+  /** Each grape's share of the blend, by key (the card orders grapes by it). */
+  grape_shares?: Record<string, number>;
 };
 
 /** Whether the reader's account is active, and their display name (null before the profile is complete). */
@@ -69,6 +71,14 @@ export class SupabaseTasteFitRepository implements TasteFitRepository {
   }
 }
 
+/** The grape shares stored on a bottle: numbers by grape key, nothing else. */
+function sharesOf(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(([, share]) => typeof share === "number"),
+  );
+}
+
 /** One published bottle's rows as the fit check reads them. */
 export function productRow(
   item: Record<string, unknown>,
@@ -89,5 +99,6 @@ export function productRow(
       : null,
     levels,
     product,
+    grape_shares: sharesOf(item.grape_shares),
   };
 }

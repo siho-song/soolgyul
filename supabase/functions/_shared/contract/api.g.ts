@@ -60,9 +60,6 @@ export type TastingNote = {
   appearance: string | null;
   appearance_texture: string | null;
   serving: string[];
-  aroma_memo: string | null;
-  palate_memo: string | null;
-  finish_memo: string | null;
   pairing: string | null;
   companion_place: string | null;
   rating: number | null;
@@ -79,9 +76,6 @@ export type TastingNotePatch = {
   appearance?: string | null;
   appearance_texture?: string | null;
   serving?: string[] | null;
-  aroma_memo?: string | null;
-  palate_memo?: string | null;
-  finish_memo?: string | null;
   pairing?: string | null;
   companion_place?: string | null;
   rating?: number | null;
@@ -618,14 +612,34 @@ export type FriendList = {
   friends: Friend[];
 };
 
-export type FriendInvite = {
-  token: string;
-  expires_at: string;
+export type NicknameAvailability = {
+  available: boolean;
 };
 
-export type FriendInvitation = {
-  open: boolean;
+export type FriendSearchPerson = {
+  id: string;
   name: string | null;
+  photo_url?: string;
+  status: string;
+};
+
+export type FriendSearch = {
+  person?: FriendSearchPerson;
+};
+
+export type FriendRequestResult = {
+  status: string;
+};
+
+export type FriendRequest = {
+  id: string;
+  name: string | null;
+  photo_url?: string;
+  requested_at: string;
+};
+
+export type FriendRequestList = {
+  incoming: FriendRequest[];
 };
 
 export type FriendAccepted = {
@@ -633,9 +647,184 @@ export type FriendAccepted = {
   friend?: Friend;
 };
 
-export type FriendNoteCurious = {
+export type BottleShareLink = {
+  token: string;
+};
+
+export type ShareCard = {
+  record_id?: string;
+  drink_id: string;
+  name: string;
+  photo_url?: string;
+  line: string;
+  place?: string;
+  draft?: string;
+  quote?: string;
+  details: ShareCardRow[];
+  tone: string;
+  tones: string[];
+  rating?: number;
+  revisit?: string;
+};
+
+export type ShareCardRow = {
+  label: string;
+  text?: string;
+  levels?: ShareCardLevel[];
+};
+
+export type ShareCardLevel = {
+  label: string;
+  level: number;
+};
+
+export type FavoriteDrinks = {
+  drinks: FavoriteDrink[];
+};
+
+export type FavoriteDrink = {
+  drink: Drink;
+  record_id: string;
+  card_id?: string;
+  rating?: number;
+  memo?: string;
+  recorded_at: string;
+  added_at: string;
+};
+
+export type FavoriteRecordChoices = {
+  records: FavoriteRecordChoice[];
+};
+
+export type FavoriteRecordChoice = {
+  record_id: string;
+  drink: Drink;
+  rating?: number;
+  memo?: string;
+  recorded_at: string;
+  favorite: boolean;
+};
+
+export type FavoriteState = {
+  favorite: boolean;
+};
+
+export type BottleShareSender = {
+  id?: string;
+  name: string | null;
+  photo_url?: string;
+};
+
+export type BottleShare = {
+  open: boolean;
+  sender?: BottleShareSender;
+  drink?: Drink;
+  badge?: TasteFitBadge;
+  fit_line?: string | null;
+  friend_status?: string;
+  message?: string | null;
+  note?: string | null;
+  revisit?: string | null;
+  revisit_label?: string | null;
+  reactions?: NoteReaction[];
+  rating?: number | null;
+  pairing?: string | null;
+  levels?: NoteLevel[];
+  aromas?: NoteAroma[];
+  appearance?: NoteAppearance;
+  serving?: NoteServing[];
+  vintage?: string | null;
+  facts?: NoteFact[];
+  origin?: NoteOrigin;
+  place?: string;
+  place_short?: string;
+  card?: ShareCard;
+  sheet?: NoteSheet;
+};
+
+export type BottleShareAccepted = {
+  status: string;
+  friend?: Friend;
+  share?: BottleShare;
+};
+
+export type NoteLevel = {
+  key: string;
+  label: string;
+  value: string;
+  level?: number;
+  ends?: string[];
+  value_key?: string;
+};
+
+export type NoteSheet = {
+  note: TasteCardNote;
+  entries: TastingNote;
+  palate_aromas?: NoteAroma[];
+  finish_aromas?: NoteAroma[];
+};
+
+export type NoteAroma = {
+  key: string;
+  label: string;
+  help?: TasteCardTerm;
+};
+
+export type NoteFact = {
+  label: string;
+  value: string;
+  help?: TasteCardTerm;
+};
+
+export type NoteOrigin = {
+  label: string;
+  value: string;
+  help?: TasteCardTerm;
+};
+
+export type NoteServing = {
+  key: string;
+  label: string;
+};
+
+export type NoteAppearance = {
+  color?: string;
+  color_key?: string;
+  color_swatch?: string;
+  texture?: string;
+  texture_key?: string;
+  texture_icon?: string;
+};
+
+export type FriendNotice = {
+  id: string;
+  kind: string;
+  created_at: string;
+  read: boolean;
+  actor: Friend;
+  request_state?: string;
+};
+
+export type FriendNoticeList = {
+  notices: FriendNotice[];
+  has_more: boolean;
+  unread: number;
+};
+
+export type FriendNoticeUnread = {
+  unread: number;
+};
+
+export type NoteReactionKind = "cheers" | "yummy" | "tried" | "drink_together";
+
+export type NoteReaction = {
+  kind: NoteReactionKind;
   count: number;
   mine: boolean;
+};
+
+export type FriendNoteReacted = {
+  reactions: NoteReaction[];
 };
 
 export type FriendNote = {
@@ -645,18 +834,27 @@ export type FriendNote = {
   drink: Drink;
   note: string | null;
   revisit: string | null;
+  revisit_label?: string | null;
+  reactions?: NoteReaction[];
   badge: TasteFitBadge;
-  curious: FriendNoteCurious;
+  fit_line?: string | null;
+  rating?: number | null;
+  pairing?: string | null;
+  levels?: NoteLevel[];
+  aromas?: NoteAroma[];
+  appearance?: NoteAppearance;
+  serving?: NoteServing[];
+  vintage?: string | null;
+  facts?: NoteFact[];
+  origin?: NoteOrigin;
+  place?: string;
+  place_short?: string;
+  sheet?: NoteSheet;
 };
 
 export type FriendFeed = {
   notes: FriendNote[];
   has_more: boolean;
-};
-
-export type NoteSharingRecord = {
-  id: string;
-  public: boolean;
 };
 
 export type ProfilePhoto = {
@@ -669,8 +867,7 @@ export type ProfilePhotoUpload = {
 };
 
 export type NoteSharing = {
-  share_new: boolean | null;
-  record?: NoteSharingRecord;
+  record_public: boolean;
 };
 
 export type DiscoveryEvent =
@@ -804,12 +1001,14 @@ export type PolicyVersions = {
 
 export type ProfilePreferences = {
   display_name: string | null;
+  display_name_changeable_at?: string;
   gender: Gender | null;
   interest_group_keys: string[];
 };
 
 export type DisplayNameAnswer = {
   display_name: string;
+  display_name_changeable_at?: string;
 };
 
 export type DrinkInterestsAnswer = {
@@ -1113,19 +1312,86 @@ export type AddDrinkToFitListResponse = FitList;
 export type GetMyFriendsRequest = Record<string, never>;
 export type GetMyFriendsResponse = FriendList;
 
-export type GetFriendInvitationRequest = Record<string, never>;
-export type GetFriendInvitationQuery = {
+export type SearchFriendRequest = Record<string, never>;
+export type SearchFriendQuery = {
+  nickname: string;
+};
+export type SearchFriendResponse = FriendSearch;
+
+export type RequestFriendRequest = {
+  user_id: string;
+};
+export type RequestFriendResponse = FriendRequestResult;
+
+export type GetFriendRequestsRequest = Record<string, never>;
+export type GetFriendRequestsResponse = FriendRequestList;
+
+export type AcceptFriendRequestRequest = {
+  user_id: string;
+};
+export type AcceptFriendRequestResponse = FriendAccepted;
+
+export type DeclineFriendRequestRequest = {
+  user_id: string;
+};
+export type DeclineFriendRequestResponse = Done;
+
+export type CancelFriendRequestRequest = {
+  user_id: string;
+};
+export type CancelFriendRequestResponse = Done;
+
+export type GetFriendNoticesRequest = Record<string, never>;
+export type GetFriendNoticesQuery = {
+  before?: string;
+};
+export type GetFriendNoticesResponse = FriendNoticeList;
+
+export type GetFriendNoticesUnreadRequest = Record<string, never>;
+export type GetFriendNoticesUnreadResponse = FriendNoticeUnread;
+
+export type ReadFriendNoticesRequest = {
+  id?: string;
+};
+export type ReadFriendNoticesResponse = Done;
+
+export type GetBottleShareRequest = Record<string, never>;
+export type GetBottleShareQuery = {
   token: string;
 };
-export type GetFriendInvitationResponse = FriendInvitation;
+export type GetBottleShareResponse = BottleShare;
 
-export type GetMyFriendInviteRequest = Record<string, never>;
-export type GetMyFriendInviteResponse = FriendInvite;
+export type CreateBottleShareRequest = {
+  drink_id?: string;
+  record_id?: string;
+  message?: string;
+  tone?: string;
+};
+export type CreateBottleShareResponse = BottleShareLink;
 
-export type AcceptFriendInviteRequest = {
+export type GetShareCardRequest = Record<string, never>;
+export type GetShareCardQuery = {
+  record_id?: string;
+  drink_id?: string;
+};
+export type GetShareCardResponse = ShareCard;
+
+export type GetMyFavoriteDrinksRequest = Record<string, never>;
+export type GetMyFavoriteDrinksResponse = FavoriteDrinks;
+
+export type SetFavoriteRecordRequest = {
+  record_id: string;
+  favorite: boolean;
+};
+export type SetFavoriteRecordResponse = FavoriteState;
+
+export type GetFavoriteRecordChoicesRequest = Record<string, never>;
+export type GetFavoriteRecordChoicesResponse = FavoriteRecordChoices;
+
+export type AcceptBottleShareRequest = {
   token: string;
 };
-export type AcceptFriendInviteResponse = FriendAccepted;
+export type AcceptBottleShareResponse = BottleShareAccepted;
 
 export type RemoveFriendRequest = {
   user_id: string;
@@ -1134,23 +1400,25 @@ export type RemoveFriendResponse = Done;
 
 export type GetFriendFeedRequest = {
   before?: string;
+  friend_id?: string;
+  mine?: boolean;
 };
 export type GetFriendFeedResponse = FriendFeed;
 
-export type ToggleFriendNoteCuriousRequest = {
+export type ReactToFriendNoteRequest = {
   record_id: string;
+  kind: NoteReactionKind;
 };
-export type ToggleFriendNoteCuriousResponse = FriendNoteCurious;
+export type ReactToFriendNoteResponse = FriendNoteReacted;
 
 export type GetNoteSharingRequest = {
-  record_id?: string;
+  record_id: string;
 };
 export type GetNoteSharingResponse = NoteSharing;
 
 export type SetNoteSharingRequest = {
-  share_new?: boolean;
-  record_id?: string;
-  public?: boolean;
+  record_id: string;
+  public: boolean;
 };
 export type SetNoteSharingResponse = NoteSharing;
 
@@ -1221,6 +1489,12 @@ export type CompleteMyProfileRequest = {
   marketing_opt_in: boolean;
 };
 export type CompleteMyProfileResponse = ProfileStatus;
+
+export type CheckNicknameRequest = Record<string, never>;
+export type CheckNicknameQuery = {
+  nickname: string;
+};
+export type CheckNicknameResponse = NicknameAvailability;
 
 export type AcceptMyPolicyUpdateRequest = {
   p_terms_version: string;

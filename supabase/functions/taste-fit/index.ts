@@ -29,6 +29,13 @@ import {
   suggestedWithFit,
   SupabaseFitRowsCatalog,
 } from "../_shared/taste_fit/rows.ts";
+import {
+  favoriteRecordChoices,
+  type FavoritesStore,
+  myFavoriteDrinks,
+  setFavoriteRecord,
+  SupabaseFavoritesStore,
+} from "../_shared/taste_fit/favorites.ts";
 import { serveWithLiveDictionary } from "../_shared/record_reading/dictionary/help_live.ts";
 import type {
   GetHomeLineupWithFitRequest,
@@ -61,6 +68,11 @@ function repositoryFromEnv(): TasteFitRepository {
 function catalogFromEnv(): FitRowsCatalog {
   const { url, key } = serviceRoleEnv();
   return new SupabaseFitRowsCatalog(url, key);
+}
+
+function favoritesFromEnv(): FavoritesStore {
+  const { url, key } = serviceRoleEnv();
+  return new SupabaseFavoritesStore(url, key);
 }
 
 function offsetOf(value: unknown): number {
@@ -130,7 +142,7 @@ function lineupKeyFrom(body: unknown): string {
   return key;
 }
 
-/** The route after the function's name: "", "/search", "/suggested", "/lineup" or "/saved". */
+/** The route after the function's name: "", "/search", "/suggested", "/lineup", "/saved", "/favorites" or "/favorites/records". */
 function routeOf(request: Request): string {
   const path = new URL(request.url).pathname;
   const at = path.indexOf("/taste-fit");
@@ -143,14 +155,36 @@ export async function handleTasteFitRequest(
   resolveAuth: (request: Request) => Promise<TasteCardAuthContext | null> =
     resolveCaller,
   catalog?: FitRowsCatalog,
+  favorites?: FavoritesStore,
 ): Promise<Response> {
   const route = routeOf(request);
-  const early = answerBeforeWork(request, [
-    route === "/saved" ? "GET" : "POST",
-  ]);
+  const early = answerBeforeWork(
+    request,
+    route === "/favorites"
+      ? ["GET", "POST"]
+      : route === "/favorites/records"
+      ? ["GET"]
+      : [route === "/saved" ? "GET" : "POST"],
+  );
   if (early !== null) return early;
   try {
     const auth = requireSignedIn(await resolveAuth(request));
+    if (route === "/favorites" || route === "/favorites/records") {
+      const store = favorites ?? favoritesFromEnv();
+      return jsonResponse(
+        request,
+        200,
+        route === "/favorites/records"
+          ? await favoriteRecordChoices(store, auth.user_id)
+          : request.method === "GET"
+          ? await myFavoriteDrinks(store, auth.user_id)
+          : await setFavoriteRecord(
+            store,
+            auth.user_id,
+            await readJsonBody(request),
+          ),
+      );
+    }
     const judge = fitJudgeForUser(
       repository ?? repositoryFromEnv(),
       auth.user_id,

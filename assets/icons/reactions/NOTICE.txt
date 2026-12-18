@@ -1,0 +1,2 @@
+Reaction pictures drawn from Noto Color Emoji (Google), rendered to PNG.
+Noto Color Emoji is licensed under the SIL Open Font License 1.1 (see assets/fonts/noto_color_emoji/OFL.txt).

@@ -27,7 +27,7 @@ export const TASTING_LEVEL_COLUMNS = [
 ] as const;
 
 const ITEM_COLUMNS = "id,name_ko,name_en,abv_percent,region_key,style_key," +
-  "ingredient_keys,production_process_keys,grape_variety_keys," +
+  "ingredient_keys,production_process_keys,grape_variety_keys,grape_shares," +
   "vintage_year,age_statement_years," +
   "category:alcohol_categories(category_key)," +
   "producer:producers(producer_key,name_ko,name_en," +

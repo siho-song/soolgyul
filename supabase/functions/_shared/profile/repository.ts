@@ -22,6 +22,9 @@ type CompleteProfileStoreInput = {
 export interface ProfileRepository {
   getStatus(): Promise<ProfileStatusResponse>;
 
+  /** Whether nobody else has [nickname] (the member's own current one counts as free). */
+  nicknameAvailable(nickname: string): Promise<boolean>;
+
   upsertProfile(
     input: CompleteProfileStoreInput,
   ): Promise<ProfileStatusResponse>;
@@ -79,6 +82,25 @@ export class SupabaseProfileRepository implements ProfileRepository {
     return parseProfileStatus(body);
   }
 
+  async nicknameAvailable(nickname: string): Promise<boolean> {
+    const response = await this.fetch_impl(
+      `${this.supabase_url}/rest/v1/rpc/soolgyul_display_name_available`,
+      {
+        method: "POST",
+        headers: callerHeaders(this.anon_key, this.authorization),
+        body: JSON.stringify({ p_display_name: nickname }),
+      },
+    );
+    const body = await parseJson(response);
+    if (!response.ok) {
+      throw new ProfileRepositoryError(publicDatabaseCode(body));
+    }
+    if (typeof body !== "boolean") {
+      throw new ProfileRepositoryError("profile_service_invalid_response");
+    }
+    return body;
+  }
+
   async getStatus(): Promise<ProfileStatusResponse> {
     const response = await this.fetch_impl(
       `${this.supabase_url}/rest/v1/rpc/soolgyul_get_my_profile_status`,
@@ -116,6 +138,7 @@ function publicDatabaseCode(value: unknown): string {
         "idempotency_key_required",
         "idempotency_key_reused",
         "display_name_invalid",
+        "display_name_taken",
         "birth_year_invalid",
         "birth_date_invalid",
         "age_gate_required",

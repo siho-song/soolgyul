@@ -51,6 +51,8 @@ const errorStatuses: Readonly<Record<string, number>> = {
   profile_not_found: 404,
   result_not_found: 404,
   anonymous_result_claimed: 409,
+  display_name_taken: 409,
+  display_name_change_too_soon: 409,
   idempotency_conflict: 409,
   idempotency_key_reused: 409,
   revision_conflict: 409,
