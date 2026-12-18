@@ -6,7 +6,11 @@
  *             maker's house style says how strong, and the bottle's own
  *             marks (a peated malt, a taster naming peat or smoke, the word
  *             on the label) say whether it is there.
- *   cask      what it aged in: 셰리 쪽, 와인 쪽, 버번 쪽, 새 오크, 그 밖
+ *   cask      what it aged in: 셰리 쪽, 와인 쪽, 버번 쪽, 새 오크, 그 밖. The
+ *             bottle's own marks say it, else its maker's house casks. A
+ *             스카치식 bottle neither speaks of is lent the casks most of
+ *             its maker's other bottles state, else those of its kind and
+ *             region, and is believed less for it.
  *   abv, age  as the catalog states them
  *   producer  스카치식: the distillery; an independent bottler is not a cause
  *             of taste
@@ -35,6 +39,7 @@ import {
   familiesOfBottle,
 } from "../../record_reading/facts/kind_place.ts";
 import { SURE } from "./numbers.ts";
+import { WHISKY_REFERENCE } from "./reference.ts";
 import type { Item, MakerFacts, Sheet, SheetBottle } from "./sheet.ts";
 
 export const SCOTCH_TYPE = "scotch_type";
@@ -196,6 +201,82 @@ const CASK_GROUP: Readonly<Record<string, string>> = {
 const groupsOf = (keys: readonly string[]) =>
   [...new Set(keys.flatMap((key) => CASK_GROUP[key] ?? []))].sort();
 
+/** A cask is lent only where at least this many bottles state theirs. */
+const LENDERS_AT_LEAST = 3;
+
+/** The casks at least half of the bottles carry; where none is, the one most of them carry. */
+function mostCarried(stated: readonly (readonly string[])[]): string[] {
+  const counts = new Map<string, number>();
+  for (const casks of stated) {
+    for (const cask of casks) counts.set(cask, (counts.get(cask) ?? 0) + 1);
+  }
+  const half = [...counts].filter(([, n]) => n * 2 >= stated.length)
+    .map(([cask]) => cask);
+  if (half.length > 0) return half.sort();
+  return [
+    [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+  ];
+}
+
+const kindAndRegion = (
+  bottle: { style_key?: string | null; region_key?: string | null },
+) =>
+  bottle.style_key && bottle.region_key
+    ? `${bottle.style_key}|${bottle.region_key}`
+    : null;
+
+type CaskLenders = {
+  byMaker: ReadonlyMap<string, readonly string[]>;
+  byKindAndRegion: ReadonlyMap<string, readonly string[]>;
+};
+let caskLenders: CaskLenders | null = null;
+
+/**
+ * What the 스카치식 bottles that state their casks lend one that states
+ * none: by maker, and by kind and region. Read once from the group's
+ * reference bottles (reference.ts). An independent bottler lends its own
+ * bottles too: a bottler is no cause of taste, yet the casks it picks
+ * repeat.
+ */
+function lendersOfCasks(): CaskLenders {
+  if (caskLenders) return caskLenders;
+  const byMaker = new Map<string, string[][]>();
+  const byKindAndRegion = new Map<string, string[][]>();
+  const add = (
+    to: Map<string, string[][]>,
+    key: string | null | undefined,
+    casks: string[],
+  ) => {
+    if (!key) return;
+    const stated = to.get(key);
+    if (stated) stated.push(casks);
+    else to.set(key, [casks]);
+  };
+  for (const row of WHISKY_REFERENCE.bottles) {
+    if (AMERICAN_KINDS.has(row.style_key ?? "")) continue;
+    const casks = groupsOf(row.processes ?? []);
+    if (casks.length === 0) continue;
+    add(byMaker, row.producer_key, casks);
+    add(byKindAndRegion, kindAndRegion(row), casks);
+  }
+  const lent = (stated: Map<string, string[][]>) =>
+    new Map(
+      [...stated].filter(([, all]) => all.length >= LENDERS_AT_LEAST)
+        .map(([key, all]) => [key, mostCarried(all)]),
+    );
+  return caskLenders = {
+    byMaker: lent(byMaker),
+    byKindAndRegion: lent(byKindAndRegion),
+  };
+}
+
+/** The casks lent to a bottle that states none: its maker's other bottles speak first, then its kind and region. */
+function lentCask(bottle: SheetBottle): readonly string[] | null {
+  const { byMaker, byKindAndRegion } = lendersOfCasks();
+  return (bottle.producer_key && byMaker.get(bottle.producer_key)) ||
+    byKindAndRegion.get(kindAndRegion(bottle) ?? "") || null;
+}
+
 function caskOf(
   bottle: SheetBottle,
   maker: MakerFacts | null,
@@ -224,7 +305,11 @@ function caskOf(
   const house = maker && !maker.bottler
     ? groupsOf(maker.house_casks ?? [])
     : [];
-  return house.length > 0 ? { set: house, sure: SURE.maker } : null;
+  if (house.length > 0) return { set: house, sure: SURE.maker };
+  // Nothing says it. A guess is good enough to weigh, at the least trust:
+  // the catalog stays blank and no reason is spoken from it.
+  const lent = lentCask(bottle);
+  return lent ? { set: lent, sure: SURE.lent } : null;
 }
 
 /** The families that told one whisky from another when the same whisky was written twice. */

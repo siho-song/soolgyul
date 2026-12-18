@@ -4,7 +4,9 @@
  * A sheet says what kind of bottle this is in a few coarse items, each
  * written from facts (how it was made, what from, how strong, by whom) and
  * each with how sure it is. A value nothing states is left out: a cask
- * nobody wrote down is unknown, not absent.
+ * nobody wrote down is unknown, not absent. A group's reader may lend such
+ * an item the value of the bottles most like it, at the least trust
+ * (whisky_sheet.ts, the cask).
  *
  * Two sheets of one group are held against each other item by item. Each
  * item both bottles state gives a closeness from 0 to 1; the score is their
@@ -26,6 +28,7 @@ export type SheetBottle =
     FitBottle,
     | "name"
     | "style_key"
+    | "region_key"
     | "ingredients"
     | "processes"
     | "producer"
