@@ -15,6 +15,7 @@ export const QUIET_STORE: Omit<FriendStore, "of" | "end"> = {
   notices: () => Promise.resolve({ items: [], unread: 0 }),
   unreadNotices: () => Promise.resolve(0),
   readNotices: () => Promise.resolve(),
+  deleteNotice: () => Promise.resolve(),
   drinks: () => Promise.resolve([]),
   notes: () => Promise.resolve([]),
   ownNotes: () => Promise.resolve([]),

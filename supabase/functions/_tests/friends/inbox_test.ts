@@ -46,12 +46,17 @@ function setup(rows: NoticeRow[], unread = rows.length) {
   return { store, log, asked };
 }
 
-async function call(store: FriendStore, route: string, post = false) {
+async function call(
+  store: FriendStore,
+  route: string,
+  post = false,
+  body = "{}",
+) {
   const response = await handleFriendsRequest(
     new Request(`https://x.test/functions/v1/friends${route}`, {
       method: post ? "POST" : "GET",
       headers: { "Content-Type": "application/json" },
-      body: post ? "{}" : undefined,
+      body: post ? body : undefined,
     }),
     {
       ...NO_CATALOG,
@@ -145,4 +150,25 @@ Deno.test("inbox: the unread count alone, and marking everything read", async ()
   // Reads are GET, the mark is POST.
   equal((await call(store, "/notices/read")).status, 405);
   equal((await call(store, "/notices/unread", true)).status, 405);
+});
+
+Deno.test("inbox: deletes one notice of the member, and needs which", async () => {
+  const deleted: unknown[][] = [];
+  const store: FriendStore = {
+    ...setup([]).store,
+    deleteNotice: (...args) => (deleted.push(args), Promise.resolve()),
+  };
+  const id = row(1).id;
+  const done = await call(
+    store,
+    "/notices/delete",
+    true,
+    JSON.stringify({ id }),
+  );
+  equal(done.status, 200);
+  equal(deleted, [[ME, id]]);
+  const bad = await call(store, "/notices/delete", true);
+  equal(bad.status, 400);
+  equal(bad.body.error_code, "notice_invalid");
+  equal(deleted.length, 1);
 });
