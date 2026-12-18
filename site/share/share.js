@@ -9,7 +9,7 @@
 
   // 화면에 보이는 문장은 모두 여기에 있다.
   var TEXT = {
-    desktop: '휴대폰에서 열어 주세요',
+    desktop: '모바일에서만 지원되는 화면입니다',
     line: '술 한 병이 도착했어요',
     example: '이 판정은 예시예요. 실제로 내 입맛에 맞는지는 앱에서 확인할 수 있어요',
     open: '앱에서 내 취향 확인하기',
@@ -40,7 +40,8 @@
   var fragment = 's=' + token;
   var ua = navigator.userAgent;
   var isAndroid = /Android/i.test(ua);
-  var isIOS = /iPhone|iPad|iPod/i.test(ua);
+  // 아이패드 Safari는 맥이라고 알려서(Macintosh), 터치가 되는 맥은 아이패드로 본다.
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var pageUrl = location.origin + location.pathname + '#' + fragment;
 
   function byId(id) { return document.getElementById(id); }

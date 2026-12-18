@@ -49,12 +49,15 @@ void main() {
   });
   tearDown(() => client.dispose());
 
-  test('the card keeps the server draft and gives the photo its address', () async {
-    final card = await gateway.card(recordId: _record);
-    expect(card.draft, '묻고 싱글몰트로 가.');
-    expect(
-      card.photoUrl,
-      'https://example.supabase.co/storage/v1/object/public/p/x.webp',
-    );
-  });
+  test(
+    'the card keeps the server draft and gives the photo its address',
+    () async {
+      final card = await gateway.card(recordId: _record);
+      expect(card.draft, '묻고 싱글몰트로 가.');
+      expect(
+        card.photoUrl,
+        'https://example.supabase.co/storage/v1/object/public/p/x.webp',
+      );
+    },
+  );
 }

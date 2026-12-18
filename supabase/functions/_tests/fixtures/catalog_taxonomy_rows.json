@@ -4496,6 +4496,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "at_ruster_ausbruch",
+    "label_ko": "루스터 아우스브루흐",
+    "label_en": "Ruster Ausbruch",
+    "synonyms": [],
+    "parent_term_key": "at_rust",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "at_senftenberg",
     "label_ko": "젠프텐베르크",
     "label_en": "Senftenberg",
@@ -9475,6 +9488,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "de_burgstadter_berg",
+    "label_ko": "뷔르크슈타터 베르크",
+    "label_en": "Bürgstadter Berg",
+    "synonyms": [],
+    "parent_term_key": "de_franken",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "de_deidesheim",
     "label_ko": "다이데스하임",
     "label_en": "Deidesheim",
@@ -9980,6 +10006,19 @@
     "label_en": "Mölsheim",
     "synonyms": [],
     "parent_term_key": "de_rheinhessen",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "de_monzinger_niederberg",
+    "label_ko": "몬칭거 니더베르크",
+    "label_en": "Monzinger Niederberg",
+    "synonyms": [],
+    "parent_term_key": "de_nahe",
     "applicable_sections": [
       "region"
     ],
@@ -10731,6 +10770,19 @@
     "label_en": "Würzburg",
     "synonyms": [],
     "parent_term_key": "de_maindreieck",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "de_wurzburger_stein_berg",
+    "label_ko": "뷔르츠부르거 슈타인베르크",
+    "label_en": "Würzburger Stein-Berg",
+    "synonyms": [],
+    "parent_term_key": "de_wurzburg",
     "applicable_sections": [
       "region"
     ],
@@ -11783,6 +11835,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "es_la_jaraba",
+    "label_ko": "라 하라바",
+    "label_en": "La Jaraba",
+    "synonyms": [],
+    "parent_term_key": "es_castilla_la_mancha",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "es_la_mancha",
     "label_ko": "라 만차",
     "label_en": "La Mancha",
@@ -12074,7 +12139,10 @@
     "term_key": "es_pago_ayles",
     "label_ko": "파고 아일레스",
     "label_en": "Pago Aylés",
-    "synonyms": [],
+    "synonyms": [
+      "Aylés",
+      "아일레스"
+    ],
     "parent_term_key": "es_aragon",
     "applicable_sections": [
       "region"
@@ -12087,7 +12155,10 @@
     "term_key": "es_pago_calzadilla",
     "label_ko": "파고 칼사디야",
     "label_en": "Pago Calzadilla",
-    "synonyms": [],
+    "synonyms": [
+      "Calzadilla",
+      "칼사디야"
+    ],
     "parent_term_key": "es_castilla_la_mancha",
     "applicable_sections": [
       "region"
@@ -12128,7 +12199,10 @@
     "term_key": "es_pago_de_tharsys",
     "label_ko": "파고 데 타르시스",
     "label_en": "Pago de Tharsys",
-    "synonyms": [],
+    "synonyms": [
+      "Tharsys",
+      "타르시스"
+    ],
     "parent_term_key": "es_valencia",
     "applicable_sections": [
       "region"
@@ -12624,6 +12698,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "es_urbezo",
+    "label_ko": "우르베소",
+    "label_en": "Urbezo",
+    "synonyms": [],
+    "parent_term_key": "es_carinena",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "es_uruena",
     "label_ko": "우루에냐",
     "label_en": "Urueña",
@@ -13014,6 +13101,266 @@
   },
   {
     "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_altenberg_de_bergheim",
+    "label_ko": "알자스 그랑 크뤼 알텐베르그 드 베르그하임",
+    "label_en": "Alsace grand cru Altenberg de Bergheim",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_altenberg_de_wolxheim",
+    "label_ko": "알자스 그랑 크뤼 알텐베르크 드 볼샤임",
+    "label_en": "Alsace grand cru Altenberg de Wolxheim",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_brand",
+    "label_ko": "알자스 그랑 크뤼 브랑",
+    "label_en": "Alsace grand cru Brand",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_frankstein",
+    "label_ko": "알자스 그랑 크뤼 프랑크슈타인",
+    "label_en": "Alsace grand cru Frankstein",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_goldert",
+    "label_ko": "알자스 그랑 크뤼 골데르",
+    "label_en": "Alsace grand cru Goldert",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_kaefferkopf",
+    "label_ko": "알자스 그랑 크뤼 케페르코프",
+    "label_en": "Alsace grand cru Kaefferkopf",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_kessler",
+    "label_ko": "알자스 그랑 크뤼 케슬러",
+    "label_en": "Alsace grand cru Kessler",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_kirchberg_de_barr",
+    "label_ko": "알자스 그랑 크뤼 키르쉬베르그 드 바르",
+    "label_en": "Alsace grand cru Kirchberg de Barr",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_kirchberg_de_ribeauville",
+    "label_ko": "알자스 그랑 크뤼 키르쉬베르그 드 리보빌레",
+    "label_en": "Alsace grand cru Kirchberg de Ribeauvillé",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_kitterle",
+    "label_ko": "알자스 그랑 크뤼 키틀레",
+    "label_en": "Alsace grand cru Kitterlé",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_mandelberg",
+    "label_ko": "알자스 그랑 크뤼 만델베르크",
+    "label_en": "Alsace grand cru Mandelberg",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_ollwiller",
+    "label_ko": "알자스 그랑 크뤼 올빌러",
+    "label_en": "Alsace grand cru Ollwiller",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_osterberg",
+    "label_ko": "알자스 그랑 크뤼 오스터베르그",
+    "label_en": "Alsace grand cru Osterberg",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_pfingstberg",
+    "label_ko": "알자스 그랑 크뤼 핑스트베르크",
+    "label_en": "Alsace grand cru Pfingstberg",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_rangen",
+    "label_ko": "알자스 그랑 크뤼 랑겐",
+    "label_en": "Alsace grand cru Rangen",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_rosacker",
+    "label_ko": "알자스 그랑 크뤼 로자커",
+    "label_en": "Alsace grand cru Rosacker",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_schlossberg",
+    "label_ko": "알자스 그랑 크뤼 슐로스베르그",
+    "label_en": "Alsace grand cru Schlossberg",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_schoenenbourg",
+    "label_ko": "알자스 그랑 크뤼 쇼넨버그",
+    "label_en": "Alsace grand cru Schoenenbourg",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_sonnenglanz",
+    "label_ko": "알자스 그랑 크뤼 존넨글란츠",
+    "label_en": "Alsace grand cru Sonnenglanz",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_alsace_grand_cru_vorbourg",
+    "label_ko": "알자스 그랑 크뤼 포르부르",
+    "label_en": "Alsace grand cru Vorbourg",
+    "synonyms": [],
+    "parent_term_key": "fr_alsace",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "fr_ambonnay",
     "label_ko": "암보네",
     "label_en": "Ambonnay",
@@ -13045,6 +13392,19 @@
     "term_key": "fr_anjou",
     "label_ko": "앙주",
     "label_en": "Anjou",
+    "synonyms": [],
+    "parent_term_key": "fr_anjou_saumur",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_anjou_coteaux_de_la_loire",
+    "label_ko": "앙주 꼬또 드 라 르와르",
+    "label_en": "Anjou-Coteaux de la Loire",
     "synonyms": [],
     "parent_term_key": "fr_anjou_saumur",
     "applicable_sections": [
@@ -14259,6 +14619,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "fr_chateaumeillant",
+    "label_ko": "샤토메이앙",
+    "label_en": "Châteaumeillant",
+    "synonyms": [],
+    "parent_term_key": "fr_central_loire",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "fr_chateauneuf_du_pape",
     "label_ko": "샤또네프 뒤 빠쁘",
     "label_en": "Chateauneuf du Pape",
@@ -14601,7 +14974,10 @@
     "term_key": "fr_corbieres_boutenac",
     "label_ko": "꼬르비에르 부트낙",
     "label_en": "Corbières-Boutenac",
-    "synonyms": [],
+    "synonyms": [
+      "Boutenac",
+      "부트낙"
+    ],
     "parent_term_key": "fr_corbieres",
     "applicable_sections": [
       "region"
@@ -14918,6 +15294,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "fr_coteaux_d_ancenis",
+    "label_ko": "꼬토 당스니",
+    "label_en": "Coteaux d'Ancenis",
+    "synonyms": [],
+    "parent_term_key": "fr_pays_nantais",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "fr_coteaux_de_beziers",
     "label_ko": "꼬또 드 베지에",
     "label_en": "Coteaux de Béziers",
@@ -15089,6 +15478,19 @@
     "label_en": "Côtes Catalanes",
     "synonyms": [],
     "parent_term_key": "fr_roussillon",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_cotes_d_auvergne",
+    "label_ko": "코트 도베르뉴",
+    "label_en": "Côtes d'Auvergne",
+    "synonyms": [],
+    "parent_term_key": "fr_auvergne",
     "applicable_sections": [
       "region"
     ],
@@ -15362,6 +15764,19 @@
       "꼬뜨 뒤 루시옹 빌라주"
     ],
     "parent_term_key": "fr_roussillon",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_cotes_du_tarn",
+    "label_ko": "코트 뒤 타른",
+    "label_en": "Côtes du Tarn",
+    "synonyms": [],
+    "parent_term_key": "fr_southwest_france",
     "applicable_sections": [
       "region"
     ],
@@ -17188,7 +17603,9 @@
     "label_ko": "미네르부아 라 리비니에르",
     "label_en": "Minervois-La Livinière",
     "synonyms": [
-      "Minervois La Livinière"
+      "La Livinière",
+      "Minervois La Livinière",
+      "라 리비니에르"
     ],
     "parent_term_key": "fr_minervois",
     "applicable_sections": [
@@ -17480,6 +17897,19 @@
     "label_en": "Muscat de Beaumes-de-Venise",
     "synonyms": [],
     "parent_term_key": "fr_rhone_meridional",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_muscat_de_lunel",
+    "label_ko": "뮈스카 드 뤼넬",
+    "label_en": "Muscat de Lunel",
+    "synonyms": [],
+    "parent_term_key": "fr_languedoc",
     "applicable_sections": [
       "region"
     ],
@@ -18075,6 +18505,21 @@
   },
   {
     "term_type": "region",
+    "term_key": "fr_puy_de_dome",
+    "label_ko": "퓌 드 돔",
+    "label_en": "Puy-de-Dôme",
+    "synonyms": [
+      "Puy de Dôme"
+    ],
+    "parent_term_key": "fr_auvergne",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "fr_quarts_de_chaume",
     "label_ko": "꺄르 드 숌",
     "label_en": "Quarts de Chaume",
@@ -18270,6 +18715,19 @@
     "label_en": "Rosé d'Anjou",
     "synonyms": [],
     "parent_term_key": "fr_anjou",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_rose_de_loire",
+    "label_ko": "로제 드 루아르",
+    "label_en": "Rosé de Loire",
+    "synonyms": [],
+    "parent_term_key": "fr_loire",
     "applicable_sections": [
       "region"
     ],
@@ -18788,7 +19246,12 @@
     "label_ko": "사브니에르",
     "label_en": "Savennieres",
     "synonyms": [
-      "Savennières"
+      "Clos de la Coulée de Serrant",
+      "Coulée de Serrant",
+      "Savennières",
+      "Savennières Roche aux Moines",
+      "꿀레 드 세랑",
+      "사브니에르 로슈 오 무안"
     ],
     "parent_term_key": "fr_anjou_saumur",
     "applicable_sections": [
@@ -18965,6 +19428,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "fr_terres_du_midi",
+    "label_ko": "테르 뒤 미디",
+    "label_en": "Terres du Midi",
+    "synonyms": [],
+    "parent_term_key": "fr_languedoc_roussillon",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "fr_touraine",
     "label_ko": "뚜렌느",
     "label_en": "Touraine",
@@ -19068,6 +19544,19 @@
       "Vallée de la Marne"
     ],
     "parent_term_key": "fr_champagne",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "fr_vallee_du_paradis",
+    "label_ko": "발레 뒤 파라디",
+    "label_en": "Vallée du Paradis",
+    "synonyms": [],
+    "parent_term_key": "fr_aude",
     "applicable_sections": [
       "region"
     ],
@@ -22761,6 +23250,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_alcamo",
+    "label_ko": "알카모",
+    "label_en": "Alcamo",
+    "synonyms": [],
+    "parent_term_key": "it_sicilia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_alghero",
     "label_ko": "알게로",
     "label_en": "Alghero",
@@ -22831,11 +23333,37 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_ansonica_costa_dell_argentario",
+    "label_ko": "안소니카 코스타 델라르젠타리오",
+    "label_en": "Ansonica Costa dell'Argentario",
+    "synonyms": [],
+    "parent_term_key": "it_toscana",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_arco",
     "label_ko": "아르코",
     "label_en": "Arco",
     "synonyms": [],
     "parent_term_key": "it_trentino_alto_adige",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_arcole",
+    "label_ko": "아르콜레",
+    "label_en": "Arcole",
+    "synonyms": [],
+    "parent_term_key": "it_veneto",
     "applicable_sections": [
       "region"
     ],
@@ -22872,6 +23400,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_assisi",
+    "label_ko": "아씨시",
+    "label_en": "Assisi",
+    "synonyms": [],
+    "parent_term_key": "it_umbria",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_asti",
     "label_ko": "아스티",
     "label_en": "Asti",
@@ -22894,6 +23435,34 @@
     "label_en": "Avellino",
     "synonyms": [],
     "parent_term_key": "it_campania",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_bagnoli_di_sopra",
+    "label_ko": "바뇰리 디 소프라",
+    "label_en": "Bagnoli di Sopra",
+    "synonyms": [
+      "Bagnoli"
+    ],
+    "parent_term_key": "it_veneto",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_barbagia",
+    "label_ko": "바르바자",
+    "label_en": "Barbagia",
+    "synonyms": [],
+    "parent_term_key": "it_sardegna",
     "applicable_sections": [
       "region"
     ],
@@ -23052,6 +23621,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_bianchello_del_metauro",
+    "label_ko": "비앙켈로 델 메타우로",
+    "label_en": "Bianchello del Metauro",
+    "synonyms": [],
+    "parent_term_key": "it_marche",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_bibbona",
     "label_ko": "비보나",
     "label_en": "Bibbona",
@@ -23098,6 +23680,19 @@
       "Bolgheri Sassicaia"
     ],
     "parent_term_key": "it_toscana",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_bonarda_dell_oltrepo_pavese",
+    "label_ko": "보나르다 델 올트레포 파베제",
+    "label_en": "Bonarda dell'Oltrepò Pavese",
+    "synonyms": [],
+    "parent_term_key": "it_oltrepo_pavese",
     "applicable_sections": [
       "region"
     ],
@@ -23171,6 +23766,21 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_buttafuoco_dell_oltrepo_pavese",
+    "label_ko": "부타푸오코 델 올트레포 파베제",
+    "label_en": "Buttafuoco dell'Oltrepò Pavese",
+    "synonyms": [
+      "Buttafuoco"
+    ],
+    "parent_term_key": "it_oltrepo_pavese",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_calabria",
     "label_ko": "칼라브리아",
     "label_en": "Calabria",
@@ -23207,6 +23817,19 @@
     "label_en": "Campi Flegrei",
     "synonyms": [],
     "parent_term_key": "it_campania",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_canelli",
+    "label_ko": "카넬리",
+    "label_en": "Canelli",
+    "synonyms": [],
+    "parent_term_key": "it_asti",
     "applicable_sections": [
       "region"
     ],
@@ -23286,7 +23909,11 @@
     "label_ko": "카르미냐노",
     "label_en": "Carmignano",
     "synonyms": [
-      "까르미냐노"
+      "Barco Reale di Carmignano",
+      "Vin Santo di Carmignano",
+      "까르미냐노",
+      "바르코 레알레 디 카르미냐노",
+      "빈 산토 디 카르미냐노"
     ],
     "parent_term_key": "it_toscana",
     "applicable_sections": [
@@ -23302,6 +23929,34 @@
     "label_en": "Carso",
     "synonyms": [],
     "parent_term_key": "it_friuli_venezia_giulia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_casauria",
+    "label_ko": "카사우리아",
+    "label_en": "Casauria",
+    "synonyms": [
+      "Terre di Casauria"
+    ],
+    "parent_term_key": "it_abruzzo",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_casteggio",
+    "label_ko": "카스테조",
+    "label_en": "Casteggio",
+    "synonyms": [],
+    "parent_term_key": "it_oltrepo_pavese",
     "applicable_sections": [
       "region"
     ],
@@ -23548,6 +24203,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_cilento",
+    "label_ko": "칠렌토",
+    "label_en": "Cilento",
+    "synonyms": [],
+    "parent_term_key": "it_campania",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_cinque_terre",
     "label_ko": "친퀘 테레",
     "label_en": "Cinque Terre",
@@ -23568,8 +24236,24 @@
     "term_key": "it_ciro",
     "label_ko": "치로",
     "label_en": "Cirò",
-    "synonyms": [],
+    "synonyms": [
+      "Cirò Classico",
+      "치로 클라시코"
+    ],
     "parent_term_key": "it_calabria",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_cisterna_d_asti",
+    "label_ko": "치스테르나 다스티",
+    "label_en": "Cisterna d'Asti",
+    "synonyms": [],
+    "parent_term_key": "it_piemonte",
     "applicable_sections": [
       "region"
     ],
@@ -23596,6 +24280,19 @@
     "label_en": "Colli Berici",
     "synonyms": [],
     "parent_term_key": "it_vicenza",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_colli_bolognesi",
+    "label_ko": "콜리 볼로녜시",
+    "label_en": "Colli Bolognesi",
+    "synonyms": [],
+    "parent_term_key": "it_emilia_romagna",
     "applicable_sections": [
       "region"
     ],
@@ -23632,6 +24329,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_colli_di_conegliano",
+    "label_ko": "콜리 디 코넬리아노",
+    "label_en": "Colli di Conegliano",
+    "synonyms": [],
+    "parent_term_key": "it_veneto",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_colli_di_luni",
     "label_ko": "콜리 디 루니",
     "label_en": "Colli di Luni",
@@ -23645,9 +24355,51 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_colli_di_parma",
+    "label_ko": "콜리 디 파르마",
+    "label_en": "Colli di Parma",
+    "synonyms": [],
+    "parent_term_key": "it_emilia_romagna",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_colli_di_rimini",
     "label_ko": "콜리 디 리미니",
     "label_en": "Colli di Rimini",
+    "synonyms": [
+      "Rimini",
+      "리미니"
+    ],
+    "parent_term_key": "it_emilia_romagna",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_colli_di_salerno",
+    "label_ko": "콜리 디 살레르노",
+    "label_en": "Colli di Salerno",
+    "synonyms": [],
+    "parent_term_key": "it_campania",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_colli_di_scandiano_e_di_canossa",
+    "label_ko": "콜리 디 스칸디아노 에 디 카노싸",
+    "label_en": "Colli di Scandiano e di Canossa",
     "synonyms": [],
     "parent_term_key": "it_emilia_romagna",
     "applicable_sections": [
@@ -23741,6 +24493,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_colli_pesaresi",
+    "label_ko": "콜리 페사레시",
+    "label_en": "Colli Pesaresi",
+    "synonyms": [],
+    "parent_term_key": "it_marche",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_colli_piacentini",
     "label_ko": "콜리 피아첸티니",
     "label_en": "Colli Piacentini",
@@ -23783,11 +24548,37 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_colline_di_levanto",
+    "label_ko": "콜리네 디 레반토",
+    "label_en": "Colline di Levanto",
+    "synonyms": [],
+    "parent_term_key": "it_liguria",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_colline_lucchesi",
     "label_ko": "콜리네 루케시",
     "label_en": "Colline Lucchesi",
     "synonyms": [],
     "parent_term_key": "it_toscana",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_colline_novaresi",
+    "label_ko": "콜리네 노바레시",
+    "label_en": "Colline Novaresi",
+    "synonyms": [],
+    "parent_term_key": "it_piemonte",
     "applicable_sections": [
       "region"
     ],
@@ -23921,6 +24712,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_copertino",
+    "label_ko": "코페르티노",
+    "label_en": "Copertino",
+    "synonyms": [],
+    "parent_term_key": "it_puglia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_cori",
     "label_ko": "코리",
     "label_en": "Cori",
@@ -23939,6 +24743,19 @@
     "label_en": "Coriano",
     "synonyms": [],
     "parent_term_key": "it_emilia_romagna",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_cortese_dell_alto_monferrato",
+    "label_ko": "코르테제 델 알토 몬페라토",
+    "label_en": "Cortese dell'Alto Monferrato",
+    "synonyms": [],
+    "parent_term_key": "it_piemonte",
     "applicable_sections": [
       "region"
     ],
@@ -24015,8 +24832,25 @@
     "term_key": "it_custoza",
     "label_ko": "비앙코 디 쿠스토차",
     "label_en": "Bianco di Custoza",
-    "synonyms": [],
+    "synonyms": [
+      "Custoza",
+      "Custoza Superiore",
+      "쿠스토차"
+    ],
     "parent_term_key": "it_verona",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_delia_nivolelli",
+    "label_ko": "델리아 니보렐리",
+    "label_en": "Delia Nivolelli",
+    "synonyms": [],
+    "parent_term_key": "it_sicilia",
     "applicable_sections": [
       "region"
     ],
@@ -24064,6 +24898,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_dolcetto_d_asti",
+    "label_ko": "돌체토 다스티",
+    "label_en": "Dolcetto d'Asti",
+    "synonyms": [],
+    "parent_term_key": "it_asti",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_dolcetto_di_diano_d_alba",
     "label_ko": "돌체토 디 디아노 달바",
     "label_en": "Dolcetto di Diano d'Alba",
@@ -24102,6 +24949,19 @@
       "Elba Aleatico Passito"
     ],
     "parent_term_key": "it_toscana",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_eloro",
+    "label_ko": "엘로로",
+    "label_en": "Eloro",
+    "synonyms": [],
+    "parent_term_key": "it_sicilia",
     "applicable_sections": [
       "region"
     ],
@@ -24324,6 +25184,32 @@
       "프라스카티"
     ],
     "parent_term_key": "it_lazio",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_freisa_d_asti",
+    "label_ko": "프레이자 다스티",
+    "label_en": "Freisa d'Asti",
+    "synonyms": [],
+    "parent_term_key": "it_asti",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_freisa_di_chieri",
+    "label_ko": "프레이사 디 키에리",
+    "label_en": "Freisa di Chieri",
+    "synonyms": [],
+    "parent_term_key": "it_piemonte",
     "applicable_sections": [
       "region"
     ],
@@ -24740,6 +25626,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_ischia",
+    "label_ko": "이스키아",
+    "label_en": "Ischia",
+    "synonyms": [],
+    "parent_term_key": "it_campania",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_isola_dei_nuraghi",
     "label_ko": "이솔라 데이 누라기",
     "label_en": "Isola dei Nuraghi",
@@ -24916,6 +25815,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_lessona",
+    "label_ko": "레소나",
+    "label_en": "Lessona",
+    "synonyms": [],
+    "parent_term_key": "it_piemonte",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_leverano",
     "label_ko": "레베라노",
     "label_en": "Leverano",
@@ -24934,6 +25846,19 @@
     "label_en": "Liguria",
     "synonyms": [],
     "parent_term_key": "it",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_liguria_di_levante",
+    "label_ko": "리구리아 디 레반테",
+    "label_en": "Liguria di Levante",
+    "synonyms": [],
+    "parent_term_key": "it_liguria",
     "applicable_sections": [
       "region"
     ],
@@ -25001,6 +25926,35 @@
     "label_en": "Malvasia delle Lipari",
     "synonyms": [],
     "parent_term_key": "it_sicilia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_malvasia_di_casorzo_d_asti",
+    "label_ko": "말바시아 디 카소르조",
+    "label_en": "Malvasia di Casorzo d'Asti",
+    "synonyms": [
+      "Casorzo",
+      "Malvasia di Casorzo"
+    ],
+    "parent_term_key": "it_piemonte",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_malvasia_di_castelnuovo_don_bosco",
+    "label_ko": "말바시아 디 카스텔누오보 돈 보스코",
+    "label_en": "Malvasia di Castelnuovo Don Bosco",
+    "synonyms": [],
+    "parent_term_key": "it_piemonte",
     "applicable_sections": [
       "region"
     ],
@@ -25093,6 +26047,21 @@
     "label_en": "Marsala",
     "synonyms": [],
     "parent_term_key": "it_sicilia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_martina",
+    "label_ko": "마르티나 프랑카",
+    "label_en": "Martina",
+    "synonyms": [
+      "Martina Franca"
+    ],
+    "parent_term_key": "it_puglia",
     "applicable_sections": [
       "region"
     ],
@@ -25196,6 +26165,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_monreale",
+    "label_ko": "몬레알레",
+    "label_en": "Monreale",
+    "synonyms": [],
+    "parent_term_key": "it_sicilia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_montalcino",
     "label_ko": "몬탈치노",
     "label_en": "Montalcino",
@@ -25280,8 +26262,25 @@
     "term_key": "it_montello_e_colli_asolani",
     "label_ko": "몬텔로 에 콜리 아졸라니",
     "label_en": "Montello e Colli Asolani",
-    "synonyms": [],
+    "synonyms": [
+      "Montello",
+      "Montello Rosso",
+      "몬텔로 로쏘"
+    ],
     "parent_term_key": "it_veneto",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_montenetto_di_brescia",
+    "label_ko": "몬테네토 디 브레시아",
+    "label_en": "Montenetto di Brescia",
+    "synonyms": [],
+    "parent_term_key": "it_lombardia",
     "applicable_sections": [
       "region"
     ],
@@ -25372,6 +26371,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_moscadello_di_montalcino",
+    "label_ko": "모스카델로 디 몬탈치노",
+    "label_en": "Moscadello di Montalcino",
+    "synonyms": [],
+    "parent_term_key": "it_montalcino",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_moscato_di_scanzo",
     "label_ko": "모스카토 디 스칸초",
     "label_en": "Moscato di Scanzo",
@@ -25444,6 +26456,19 @@
     "label_en": "Nebbiolo d'Alba",
     "synonyms": [],
     "parent_term_key": "it_langhe",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_negroamaro_di_terra_d_otranto",
+    "label_ko": "네그로아마로 디 테라 도트란토",
+    "label_en": "Negroamaro di Terra d'Otranto",
+    "synonyms": [],
+    "parent_term_key": "it_puglia",
     "applicable_sections": [
       "region"
     ],
@@ -25834,6 +26859,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_ravenna",
+    "label_ko": "라벤나",
+    "label_en": "Ravenna",
+    "synonyms": [],
+    "parent_term_key": "it_emilia_romagna",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_recioto_della_valpolicella",
     "label_ko": "레초토 델라 발폴리첼라",
     "label_en": "Recioto della Valpolicella",
@@ -25865,6 +26903,19 @@
     "label_en": "Reggiano",
     "synonyms": [],
     "parent_term_key": "it_emilia_romagna",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_riviera_del_garda_classico",
+    "label_ko": "리비에라 델 가르다 클라시코",
+    "label_en": "Riviera del Garda Classico",
+    "synonyms": [],
+    "parent_term_key": "it_lombardia",
     "applicable_sections": [
       "region"
     ],
@@ -26210,6 +27261,21 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_sangue_di_giuda",
+    "label_ko": "산궤 디 주다",
+    "label_en": "Sangue di Giuda",
+    "synonyms": [
+      "Sangue di Giuda dell'Oltrepò Pavese"
+    ],
+    "parent_term_key": "it_oltrepo_pavese",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_sannio",
     "label_ko": "산니오",
     "label_en": "Sannio",
@@ -26282,6 +27348,45 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_savuto",
+    "label_ko": "사부토",
+    "label_en": "Savuto",
+    "synonyms": [],
+    "parent_term_key": "it_calabria",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_scavigna",
+    "label_ko": "스카비냐",
+    "label_en": "Scavigna",
+    "synonyms": [],
+    "parent_term_key": "it_calabria",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_sebino",
+    "label_ko": "세비노",
+    "label_en": "Sebino",
+    "synonyms": [],
+    "parent_term_key": "it_lombardia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_serrapetrona",
     "label_ko": "세라페트로나",
     "label_en": "Serrapetrona",
@@ -26332,6 +27437,19 @@
     "label_en": "Siena",
     "synonyms": [],
     "parent_term_key": "it_toscana",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_sizzano",
+    "label_ko": "시짜노",
+    "label_en": "Sizzano",
+    "synonyms": [],
+    "parent_term_key": "it_piemonte",
     "applicable_sections": [
       "region"
     ],
@@ -26473,11 +27591,54 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_terracina",
+    "label_ko": "테라시나",
+    "label_en": "Terracina",
+    "synonyms": [
+      "Moscato di Terracina"
+    ],
+    "parent_term_key": "it_lazio",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_terrazze_retiche_di_sondrio",
     "label_ko": "테라체 레티케 디 손드리오",
     "label_en": "Terrazze Retiche di Sondrio",
     "synonyms": [],
     "parent_term_key": "it_lombardia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_terre_abruzzesi",
+    "label_ko": "테레 다브루초",
+    "label_en": "Terre Abruzzesi",
+    "synonyms": [
+      "Terre d'Abruzzo"
+    ],
+    "parent_term_key": "it_abruzzo",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_terre_alfieri",
+    "label_ko": "테레 알피에리",
+    "label_en": "Terre Alfieri",
+    "synonyms": [],
+    "parent_term_key": "it_piemonte",
     "applicable_sections": [
       "region"
     ],
@@ -26499,6 +27660,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_terre_di_casole",
+    "label_ko": "테레 디 카솔레",
+    "label_en": "Terre di Casole",
+    "synonyms": [],
+    "parent_term_key": "it_toscana",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_terre_di_chieti",
     "label_ko": "떼레 디 키에티",
     "label_en": "Terre di Chieti",
@@ -26512,11 +27686,37 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_terre_di_pisa",
+    "label_ko": "테레 디 피사",
+    "label_en": "Terre di Pisa",
+    "synonyms": [],
+    "parent_term_key": "it_toscana",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_terre_siciliane",
     "label_ko": "테레 시칠리아네",
     "label_en": "Terre Siciliane",
     "synonyms": [],
     "parent_term_key": "it_sicilia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_tharros",
+    "label_ko": "타로스",
+    "label_en": "Tharros",
+    "synonyms": [],
+    "parent_term_key": "it_sardegna",
     "applicable_sections": [
       "region"
     ],
@@ -26756,6 +27956,21 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_valdadige",
+    "label_ko": "발다디제",
+    "label_en": "Valdadige",
+    "synonyms": [
+      "Etschtaler"
+    ],
+    "parent_term_key": "it_trentino_alto_adige",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_valdadige_terradeiforti",
     "label_ko": "발다디제 테라데이포르티",
     "label_en": "Valdadige Terradeiforti",
@@ -26867,6 +28082,19 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_valli_ossolane",
+    "label_ko": "발리 오솔라네",
+    "label_en": "Valli Ossolane",
+    "synonyms": [],
+    "parent_term_key": "it_piemonte",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_valpantena",
     "label_ko": "발판테나",
     "label_en": "Valpantena",
@@ -26940,7 +28168,10 @@
     "label_ko": "발텔리나 수페리오레",
     "label_en": "Valtellina",
     "synonyms": [
-      "Valtellina Superiore"
+      "Rosso di Valtellina",
+      "Valtellina Rosso",
+      "Valtellina Superiore",
+      "로쏘 디 발텔리나"
     ],
     "parent_term_key": "it_lombardia",
     "applicable_sections": [
@@ -27093,6 +28324,19 @@
     "term_key": "it_vermentino_di_sardegna",
     "label_ko": "베르멘티노 디 사르데냐",
     "label_en": "Vermentino di Sardegna",
+    "synonyms": [],
+    "parent_term_key": "it_sardegna",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "it_vernaccia_di_oristano",
+    "label_ko": "베르나차 디 오리스타노",
+    "label_en": "Vernaccia di Oristano",
     "synonyms": [],
     "parent_term_key": "it_sardegna",
     "applicable_sections": [
@@ -35587,6 +36831,19 @@
       "슈타예르스카 슬로베니야"
     ],
     "parent_term_key": "si_podravje",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
+    "term_key": "si_teran",
+    "label_ko": "테란",
+    "label_en": "Teran",
+    "synonyms": [],
+    "parent_term_key": "si_kras",
     "applicable_sections": [
       "region"
     ],
