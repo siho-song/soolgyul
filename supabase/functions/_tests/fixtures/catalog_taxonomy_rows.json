@@ -13102,9 +13102,11 @@
   {
     "term_type": "region",
     "term_key": "fr_alsace_grand_cru_altenberg_de_bergheim",
-    "label_ko": "알자스 그랑 크뤼 알텐베르그 드 베르그하임",
+    "label_ko": "알자스 그랑 크뤼 알텐베르크 드 베르크하임",
     "label_en": "Alsace grand cru Altenberg de Bergheim",
-    "synonyms": [],
+    "synonyms": [
+      "알자스 그랑 크뤼 알텐베르그 드 베르그하임"
+    ],
     "parent_term_key": "fr_alsace",
     "applicable_sections": [
       "region"
@@ -13154,9 +13156,11 @@
   {
     "term_type": "region",
     "term_key": "fr_alsace_grand_cru_goldert",
-    "label_ko": "알자스 그랑 크뤼 골데르",
+    "label_ko": "알자스 그랑 크뤼 골데르트",
     "label_en": "Alsace grand cru Goldert",
-    "synonyms": [],
+    "synonyms": [
+      "알자스 그랑 크뤼 골데르"
+    ],
     "parent_term_key": "fr_alsace",
     "applicable_sections": [
       "region"
@@ -13193,9 +13197,11 @@
   {
     "term_type": "region",
     "term_key": "fr_alsace_grand_cru_kirchberg_de_barr",
-    "label_ko": "알자스 그랑 크뤼 키르쉬베르그 드 바르",
+    "label_ko": "알자스 그랑 크뤼 키르슈베르크 드 바르",
     "label_en": "Alsace grand cru Kirchberg de Barr",
-    "synonyms": [],
+    "synonyms": [
+      "알자스 그랑 크뤼 키르쉬베르그 드 바르"
+    ],
     "parent_term_key": "fr_alsace",
     "applicable_sections": [
       "region"
@@ -13206,9 +13212,11 @@
   {
     "term_type": "region",
     "term_key": "fr_alsace_grand_cru_kirchberg_de_ribeauville",
-    "label_ko": "알자스 그랑 크뤼 키르쉬베르그 드 리보빌레",
+    "label_ko": "알자스 그랑 크뤼 키르슈베르크 드 리보빌레",
     "label_en": "Alsace grand cru Kirchberg de Ribeauvillé",
-    "synonyms": [],
+    "synonyms": [
+      "알자스 그랑 크뤼 키르쉬베르그 드 리보빌레"
+    ],
     "parent_term_key": "fr_alsace",
     "applicable_sections": [
       "region"
@@ -13219,9 +13227,11 @@
   {
     "term_type": "region",
     "term_key": "fr_alsace_grand_cru_kitterle",
-    "label_ko": "알자스 그랑 크뤼 키틀레",
+    "label_ko": "알자스 그랑 크뤼 키테를레",
     "label_en": "Alsace grand cru Kitterlé",
-    "synonyms": [],
+    "synonyms": [
+      "알자스 그랑 크뤼 키틀레"
+    ],
     "parent_term_key": "fr_alsace",
     "applicable_sections": [
       "region"
@@ -13258,9 +13268,11 @@
   {
     "term_type": "region",
     "term_key": "fr_alsace_grand_cru_osterberg",
-    "label_ko": "알자스 그랑 크뤼 오스터베르그",
+    "label_ko": "알자스 그랑 크뤼 오스터베르크",
     "label_en": "Alsace grand cru Osterberg",
-    "synonyms": [],
+    "synonyms": [
+      "알자스 그랑 크뤼 오스터베르그"
+    ],
     "parent_term_key": "fr_alsace",
     "applicable_sections": [
       "region"
@@ -13310,9 +13322,11 @@
   {
     "term_type": "region",
     "term_key": "fr_alsace_grand_cru_schlossberg",
-    "label_ko": "알자스 그랑 크뤼 슐로스베르그",
+    "label_ko": "알자스 그랑 크뤼 슐로스베르크",
     "label_en": "Alsace grand cru Schlossberg",
-    "synonyms": [],
+    "synonyms": [
+      "알자스 그랑 크뤼 슐로스베르그"
+    ],
     "parent_term_key": "fr_alsace",
     "applicable_sections": [
       "region"
@@ -13323,9 +13337,11 @@
   {
     "term_type": "region",
     "term_key": "fr_alsace_grand_cru_schoenenbourg",
-    "label_ko": "알자스 그랑 크뤼 쇼넨버그",
+    "label_ko": "알자스 그랑 크뤼 쇼넨부르",
     "label_en": "Alsace grand cru Schoenenbourg",
-    "synonyms": [],
+    "synonyms": [
+      "알자스 그랑 크뤼 쇼넨버그"
+    ],
     "parent_term_key": "fr_alsace",
     "applicable_sections": [
       "region"
@@ -13403,9 +13419,11 @@
   {
     "term_type": "region",
     "term_key": "fr_anjou_coteaux_de_la_loire",
-    "label_ko": "앙주 꼬또 드 라 르와르",
+    "label_ko": "앙주 코토 드 라 루아르",
     "label_en": "Anjou-Coteaux de la Loire",
-    "synonyms": [],
+    "synonyms": [
+      "앙주 꼬또 드 라 르와르"
+    ],
     "parent_term_key": "fr_anjou_saumur",
     "applicable_sections": [
       "region"
@@ -15295,9 +15313,11 @@
   {
     "term_type": "region",
     "term_key": "fr_coteaux_d_ancenis",
-    "label_ko": "꼬토 당스니",
+    "label_ko": "코토 당스니",
     "label_en": "Coteaux d'Ancenis",
-    "synonyms": [],
+    "synonyms": [
+      "꼬토 당스니"
+    ],
     "parent_term_key": "fr_pays_nantais",
     "applicable_sections": [
       "region"
@@ -23401,9 +23421,11 @@
   {
     "term_type": "region",
     "term_key": "it_assisi",
-    "label_ko": "아씨시",
+    "label_ko": "아시시",
     "label_en": "Assisi",
-    "synonyms": [],
+    "synonyms": [
+      "아씨시"
+    ],
     "parent_term_key": "it_umbria",
     "applicable_sections": [
       "region"
@@ -24398,9 +24420,11 @@
   {
     "term_type": "region",
     "term_key": "it_colli_di_scandiano_e_di_canossa",
-    "label_ko": "콜리 디 스칸디아노 에 디 카노싸",
+    "label_ko": "콜리 디 스칸디아노 에 디 카노사",
     "label_en": "Colli di Scandiano e di Canossa",
-    "synonyms": [],
+    "synonyms": [
+      "콜리 디 스칸디아노 에 디 카노싸"
+    ],
     "parent_term_key": "it_emilia_romagna",
     "applicable_sections": [
       "region"
@@ -24847,9 +24871,11 @@
   {
     "term_type": "region",
     "term_key": "it_delia_nivolelli",
-    "label_ko": "델리아 니보렐리",
+    "label_ko": "델리아 니볼렐리",
     "label_en": "Delia Nivolelli",
-    "synonyms": [],
+    "synonyms": [
+      "델리아 니보렐리"
+    ],
     "parent_term_key": "it_sicilia",
     "applicable_sections": [
       "region"
@@ -25206,9 +25232,11 @@
   {
     "term_type": "region",
     "term_key": "it_freisa_di_chieri",
-    "label_ko": "프레이사 디 키에리",
+    "label_ko": "프레이자 디 키에리",
     "label_en": "Freisa di Chieri",
-    "synonyms": [],
+    "synonyms": [
+      "프레이사 디 키에리"
+    ],
     "parent_term_key": "it_piemonte",
     "applicable_sections": [
       "region"
@@ -27262,10 +27290,11 @@
   {
     "term_type": "region",
     "term_key": "it_sangue_di_giuda",
-    "label_ko": "산궤 디 주다",
+    "label_ko": "상구에 디 주다",
     "label_en": "Sangue di Giuda",
     "synonyms": [
-      "Sangue di Giuda dell'Oltrepò Pavese"
+      "Sangue di Giuda dell'Oltrepò Pavese",
+      "산궤 디 주다"
     ],
     "parent_term_key": "it_oltrepo_pavese",
     "applicable_sections": [
@@ -27446,9 +27475,11 @@
   {
     "term_type": "region",
     "term_key": "it_sizzano",
-    "label_ko": "시짜노",
+    "label_ko": "시차노",
     "label_en": "Sizzano",
-    "synonyms": [],
+    "synonyms": [
+      "시짜노"
+    ],
     "parent_term_key": "it_piemonte",
     "applicable_sections": [
       "region"
@@ -27592,10 +27623,11 @@
   {
     "term_type": "region",
     "term_key": "it_terracina",
-    "label_ko": "테라시나",
+    "label_ko": "테라치나",
     "label_en": "Terracina",
     "synonyms": [
-      "Moscato di Terracina"
+      "Moscato di Terracina",
+      "테라시나"
     ],
     "parent_term_key": "it_lazio",
     "applicable_sections": [

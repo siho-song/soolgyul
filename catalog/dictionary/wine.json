@@ -10773,26 +10773,35 @@
        ]
       },
       {"key": "fr_cremant_d_alsace", "ko": "크레망 달자스", "en": "Crémant d'Alsace", "climate": null},
-      {"key": "fr_alsace_grand_cru_altenberg_de_bergheim", "ko": "알자스 그랑 크뤼 알텐베르그 드 베르그하임", "en": "Alsace grand cru Altenberg de Bergheim", "climate": null},
+      {
+       "key": "fr_alsace_grand_cru_altenberg_de_bergheim", "ko": "알자스 그랑 크뤼 알텐베르크 드 베르크하임", "en": "Alsace grand cru Altenberg de Bergheim",
+       "aliases": ["알자스 그랑 크뤼 알텐베르그 드 베르그하임"], "climate": null
+      },
       {"key": "fr_alsace_grand_cru_brand", "ko": "알자스 그랑 크뤼 브랑", "en": "Alsace grand cru Brand", "climate": null},
-      {"key": "fr_alsace_grand_cru_goldert", "ko": "알자스 그랑 크뤼 골데르", "en": "Alsace grand cru Goldert", "climate": null},
+      {"key": "fr_alsace_grand_cru_goldert", "ko": "알자스 그랑 크뤼 골데르트", "en": "Alsace grand cru Goldert", "aliases": ["알자스 그랑 크뤼 골데르"], "climate": null},
       {"key": "fr_alsace_grand_cru_kaefferkopf", "ko": "알자스 그랑 크뤼 케페르코프", "en": "Alsace grand cru Kaefferkopf", "climate": null},
       {"key": "fr_alsace_grand_cru_kessler", "ko": "알자스 그랑 크뤼 케슬러", "en": "Alsace grand cru Kessler", "climate": null},
-      {"key": "fr_alsace_grand_cru_kirchberg_de_ribeauville", "ko": "알자스 그랑 크뤼 키르쉬베르그 드 리보빌레", "en": "Alsace grand cru Kirchberg de Ribeauvillé", "climate": null},
-      {"key": "fr_alsace_grand_cru_kitterle", "ko": "알자스 그랑 크뤼 키틀레", "en": "Alsace grand cru Kitterlé", "climate": null},
+      {
+       "key": "fr_alsace_grand_cru_kirchberg_de_ribeauville", "ko": "알자스 그랑 크뤼 키르슈베르크 드 리보빌레", "en": "Alsace grand cru Kirchberg de Ribeauvillé",
+       "aliases": ["알자스 그랑 크뤼 키르쉬베르그 드 리보빌레"], "climate": null
+      },
+      {"key": "fr_alsace_grand_cru_kitterle", "ko": "알자스 그랑 크뤼 키테를레", "en": "Alsace grand cru Kitterlé", "aliases": ["알자스 그랑 크뤼 키틀레"], "climate": null},
       {"key": "fr_alsace_grand_cru_mandelberg", "ko": "알자스 그랑 크뤼 만델베르크", "en": "Alsace grand cru Mandelberg", "climate": null},
       {"key": "fr_alsace_grand_cru_ollwiller", "ko": "알자스 그랑 크뤼 올빌러", "en": "Alsace grand cru Ollwiller", "climate": null},
-      {"key": "fr_alsace_grand_cru_osterberg", "ko": "알자스 그랑 크뤼 오스터베르그", "en": "Alsace grand cru Osterberg", "climate": null},
+      {"key": "fr_alsace_grand_cru_osterberg", "ko": "알자스 그랑 크뤼 오스터베르크", "en": "Alsace grand cru Osterberg", "aliases": ["알자스 그랑 크뤼 오스터베르그"], "climate": null},
       {"key": "fr_alsace_grand_cru_pfingstberg", "ko": "알자스 그랑 크뤼 핑스트베르크", "en": "Alsace grand cru Pfingstberg", "climate": null},
       {"key": "fr_alsace_grand_cru_rangen", "ko": "알자스 그랑 크뤼 랑겐", "en": "Alsace grand cru Rangen", "climate": null},
       {"key": "fr_alsace_grand_cru_rosacker", "ko": "알자스 그랑 크뤼 로자커", "en": "Alsace grand cru Rosacker", "climate": null},
-      {"key": "fr_alsace_grand_cru_schlossberg", "ko": "알자스 그랑 크뤼 슐로스베르그", "en": "Alsace grand cru Schlossberg", "climate": null},
-      {"key": "fr_alsace_grand_cru_schoenenbourg", "ko": "알자스 그랑 크뤼 쇼넨버그", "en": "Alsace grand cru Schoenenbourg", "climate": null},
+      {"key": "fr_alsace_grand_cru_schlossberg", "ko": "알자스 그랑 크뤼 슐로스베르크", "en": "Alsace grand cru Schlossberg", "aliases": ["알자스 그랑 크뤼 슐로스베르그"], "climate": null},
+      {"key": "fr_alsace_grand_cru_schoenenbourg", "ko": "알자스 그랑 크뤼 쇼넨부르", "en": "Alsace grand cru Schoenenbourg", "aliases": ["알자스 그랑 크뤼 쇼넨버그"], "climate": null},
       {"key": "fr_alsace_grand_cru_sonnenglanz", "ko": "알자스 그랑 크뤼 존넨글란츠", "en": "Alsace grand cru Sonnenglanz", "climate": null},
       {"key": "fr_alsace_grand_cru_vorbourg", "ko": "알자스 그랑 크뤼 포르부르", "en": "Alsace grand cru Vorbourg", "climate": null},
       {"key": "fr_alsace_grand_cru_altenberg_de_wolxheim", "ko": "알자스 그랑 크뤼 알텐베르크 드 볼샤임", "en": "Alsace grand cru Altenberg de Wolxheim", "climate": null},
       {"key": "fr_alsace_grand_cru_frankstein", "ko": "알자스 그랑 크뤼 프랑크슈타인", "en": "Alsace grand cru Frankstein", "climate": null},
-      {"key": "fr_alsace_grand_cru_kirchberg_de_barr", "ko": "알자스 그랑 크뤼 키르쉬베르그 드 바르", "en": "Alsace grand cru Kirchberg de Barr", "climate": null}
+      {
+       "key": "fr_alsace_grand_cru_kirchberg_de_barr", "ko": "알자스 그랑 크뤼 키르슈베르크 드 바르", "en": "Alsace grand cru Kirchberg de Barr",
+       "aliases": ["알자스 그랑 크뤼 키르쉬베르그 드 바르"], "climate": null
+      }
      ]
     },
     {
@@ -11240,7 +11249,7 @@
          "aliases": ["Savennières", "Savennières Roche aux Moines", "사브니에르 로슈 오 무안", "Coulée de Serrant", "꿀레 드 세랑", "Clos de la Coulée de Serrant"],
          "climate": "cool"
         },
-        {"key": "fr_anjou_coteaux_de_la_loire", "ko": "앙주 꼬또 드 라 르와르", "en": "Anjou-Coteaux de la Loire", "climate": null}
+        {"key": "fr_anjou_coteaux_de_la_loire", "ko": "앙주 코토 드 라 루아르", "en": "Anjou-Coteaux de la Loire", "aliases": ["앙주 꼬또 드 라 르와르"], "climate": null}
        ]
       },
       {
@@ -11269,7 +11278,7 @@
         {"key": "fr_muscadet_coteaux_de_la_loire", "ko": "뮈스카데 꼬또 드 라 루아르", "en": "Muscadet Coteaux de la Loire", "climate": null},
         {"key": "fr_muscadet_cotes_de_grandlieu", "ko": "뮈스카데 꼬뜨 드 그랑리외", "en": "Muscadet Côtes de Grandlieu", "climate": null},
         {"key": "fr_gros_plant_du_pays_nantais", "ko": "그로 플랑 뒤 페이 낭떼", "en": "Gros Plant du Pays Nantais", "climate": null},
-        {"key": "fr_coteaux_d_ancenis", "ko": "꼬토 당스니", "en": "Coteaux d'Ancenis", "climate": null}
+        {"key": "fr_coteaux_d_ancenis", "ko": "코토 당스니", "en": "Coteaux d'Ancenis", "aliases": ["꼬토 당스니"], "climate": null}
        ]
       },
       {
@@ -11991,7 +12000,7 @@
       {"key": "it_gutturnio", "ko": "구투르니오", "en": "Gutturnio", "climate": null},
       {"key": "it_colli_bolognesi", "ko": "콜리 볼로녜시", "en": "Colli Bolognesi", "climate": null},
       {"key": "it_colli_di_parma", "ko": "콜리 디 파르마", "en": "Colli di Parma", "climate": null},
-      {"key": "it_colli_di_scandiano_e_di_canossa", "ko": "콜리 디 스칸디아노 에 디 카노싸", "en": "Colli di Scandiano e di Canossa", "climate": null},
+      {"key": "it_colli_di_scandiano_e_di_canossa", "ko": "콜리 디 스칸디아노 에 디 카노사", "en": "Colli di Scandiano e di Canossa", "aliases": ["콜리 디 스칸디아노 에 디 카노싸"], "climate": null},
       {"key": "it_ravenna", "ko": "라벤나", "en": "Ravenna", "climate": null}
      ]
     },
@@ -12030,7 +12039,7 @@
       {"key": "it_cesanese_di_olevano_romano", "ko": "체사네세 디 올레바노 로마노", "en": "Cesanese di Olevano Romano", "climate": null},
       {"key": "it_cori", "ko": "코리", "en": "Cori", "climate": null},
       {"key": "it_velletri", "ko": "벨레트리", "en": "Velletri", "climate": null},
-      {"key": "it_terracina", "ko": "테라시나", "en": "Terracina", "aliases": ["Moscato di Terracina"], "climate": null}
+      {"key": "it_terracina", "ko": "테라치나", "en": "Terracina", "aliases": ["Moscato di Terracina", "테라시나"], "climate": null}
      ]
     },
     {
@@ -12057,7 +12066,7 @@
         {"key": "it_casteggio", "ko": "카스테조", "en": "Casteggio", "climate": null},
         {"key": "it_bonarda_dell_oltrepo_pavese", "ko": "보나르다 델 올트레포 파베제", "en": "Bonarda dell'Oltrepò Pavese", "climate": null},
         {"key": "it_buttafuoco_dell_oltrepo_pavese", "ko": "부타푸오코 델 올트레포 파베제", "en": "Buttafuoco dell'Oltrepò Pavese", "aliases": ["Buttafuoco"], "climate": null},
-        {"key": "it_sangue_di_giuda", "ko": "산궤 디 주다", "en": "Sangue di Giuda", "aliases": ["Sangue di Giuda dell'Oltrepò Pavese"], "climate": null}
+        {"key": "it_sangue_di_giuda", "ko": "상구에 디 주다", "en": "Sangue di Giuda", "aliases": ["Sangue di Giuda dell'Oltrepò Pavese", "산궤 디 주다"], "climate": null}
        ]
       },
       {
@@ -12208,11 +12217,11 @@
       {"key": "it_cisterna_d_asti", "ko": "치스테르나 다스티", "en": "Cisterna d'Asti", "climate": null},
       {"key": "it_colline_novaresi", "ko": "콜리네 노바레시", "en": "Colline Novaresi", "climate": null},
       {"key": "it_cortese_dell_alto_monferrato", "ko": "코르테제 델 알토 몬페라토", "en": "Cortese dell'Alto Monferrato", "climate": null},
-      {"key": "it_freisa_di_chieri", "ko": "프레이사 디 키에리", "en": "Freisa di Chieri", "climate": null},
+      {"key": "it_freisa_di_chieri", "ko": "프레이자 디 키에리", "en": "Freisa di Chieri", "aliases": ["프레이사 디 키에리"], "climate": null},
       {"key": "it_lessona", "ko": "레소나", "en": "Lessona", "climate": null},
       {"key": "it_malvasia_di_casorzo_d_asti", "ko": "말바시아 디 카소르조", "en": "Malvasia di Casorzo d'Asti", "aliases": ["Malvasia di Casorzo", "Casorzo"], "climate": null},
       {"key": "it_malvasia_di_castelnuovo_don_bosco", "ko": "말바시아 디 카스텔누오보 돈 보스코", "en": "Malvasia di Castelnuovo Don Bosco", "climate": null},
-      {"key": "it_sizzano", "ko": "시짜노", "en": "Sizzano", "climate": null},
+      {"key": "it_sizzano", "ko": "시차노", "en": "Sizzano", "aliases": ["시짜노"], "climate": null},
       {"key": "it_terre_alfieri", "ko": "테레 알피에리", "en": "Terre Alfieri", "climate": null},
       {"key": "it_valli_ossolane", "ko": "발리 오솔라네", "en": "Valli Ossolane", "climate": null}
      ]
@@ -12291,7 +12300,7 @@
       {"key": "it_faro", "ko": "파로", "en": "Faro", "climate": null},
       {"key": "it_mamertino_di_milazzo", "ko": "마메르티노 디 밀라초", "en": "Mamertino di Milazzo", "climate": null},
       {"key": "it_alcamo", "ko": "알카모", "en": "Alcamo", "climate": null},
-      {"key": "it_delia_nivolelli", "ko": "델리아 니보렐리", "en": "Delia Nivolelli", "climate": null},
+      {"key": "it_delia_nivolelli", "ko": "델리아 니볼렐리", "en": "Delia Nivolelli", "aliases": ["델리아 니보렐리"], "climate": null},
       {"key": "it_eloro", "ko": "엘로로", "en": "Eloro", "climate": null},
       {"key": "it_monreale", "ko": "몬레알레", "en": "Monreale", "climate": null}
      ]
@@ -12410,7 +12419,7 @@
       {"key": "it_colli_perugini", "ko": "콜리 페루지니", "en": "Colli Perugini", "climate": null},
       {"key": "it_lago_di_corbara", "ko": "라고 디 코르바라", "en": "Lago di Corbara", "climate": null},
       {"key": "it_spoleto", "ko": "스폴레토", "en": "Spoleto", "climate": null},
-      {"key": "it_assisi", "ko": "아씨시", "en": "Assisi", "climate": null}
+      {"key": "it_assisi", "ko": "아시시", "en": "Assisi", "aliases": ["아씨시"], "climate": null}
      ]
     },
     {"key": "it_valle_d_aosta", "ko": "발레 다오스타", "en": "Valle d'Aosta", "aliases": ["Aosta Valley", "Vallée d'Aoste"], "climate": "moderate"},
