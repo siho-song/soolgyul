@@ -393,7 +393,7 @@
      "making": ["stainless_steel_vessel"],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aroma_strength": 3,
-     "aromas": {"material": ["almond", "cherry"], "process": ["raisin"]},
+     "aromas": {"material": ["cherry"], "process": ["raisin"], "unsaid": ["almond"]},
      "aromas_how": {"process": "수확한 포도를 그늘에서 말려 수분을 날린 뒤 {술}{을} 발효할 때 피어나는"}
     },
     {
@@ -3273,7 +3273,7 @@
      "key": "es_jerez_xeres_sherry_white", "ko": "헤레즈-헤레스-셰리", "place": "es_jerez_xeres_sherry", "grapes": ["palomino", "moscato", "pedro_ximenez"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 2, "finish_length": 3, "finish_character": 1},
-     "aromas": {"material": ["apple", "almond"], "surroundings": ["saline"]},
+     "aromas": {"material": ["apple"], "surroundings": ["saline"], "yeast": ["almond"]},
      "aromas_how": {"surroundings": "{곳}의 포도밭에 불어오는 바닷바람의 기운을 머금은 포도에서 오는"}
     },
     {
@@ -3837,7 +3837,7 @@
     {
      "key": "fr_hermitage_white", "ko": "에르미타주", "place": "fr_hermitage", "grapes": ["marsanne", "roussanne"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["apricot", "acacia", "almond"], "unsaid": ["white_flower", "spice", "honey"]}
+     "aromas": {"material": ["apricot", "acacia"], "unsaid": ["white_flower", "spice", "honey"], "ageing": ["almond"]}
     },
     {
      "key": "fr_bourgogne_hautes_cotes_de_beaune_white", "ko": "부르고뉴 오뜨 꼬뜨 드 본", "place": "fr_bourgogne_hautes_cotes_de_beaune", "grapes": ["chardonnay"],
@@ -3865,7 +3865,7 @@
     {
      "key": "fr_savigny_les_beaune_white", "ko": "사비니-레-본", "place": "fr_savigny_les_beaune", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 4, "finish_character": 2},
-     "aromas": {"material": ["lemon", "peach", "apricot", "almond"], "unsaid": ["fresh_fruit", "floral"]}
+     "aromas": {"material": ["lemon", "peach", "apricot"], "unsaid": ["fresh_fruit", "floral", "almond"]}
     },
     {
      "key": "fr_beaujolais_white", "ko": "보졸레", "place": "fr_beaujolais", "grapes": ["chardonnay", "viognier"], "making": [],
@@ -3971,7 +3971,7 @@
     {
      "key": "au_goulburn_valley_white", "ko": "골번 밸리", "place": "au_goulburn_valley", "grapes": ["marsanne"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["honeysuckle", "peach", "almond"]}
+     "aromas": {"material": ["honeysuckle", "peach"], "ageing": ["almond"]}
     },
     {
      "key": "nz_gisborne_white", "ko": "기스본", "place": "nz_gisborne", "grapes": ["chardonnay"], "making": [],
@@ -5211,7 +5211,7 @@
      "key": "si_goriska_brda_sparkling", "ko": "고리스카 브르다", "label": "Goriska Brda", "place": "si_goriska_brda",
      "grapes": ["ribolla_gialla", "pinot_noir", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["lemon", "green_apple", "almond"]}
+     "aromas": {"material": ["lemon", "green_apple"]}
     },
     {
      "key": "au_new_south_wales_sparkling", "ko": "뉴 사우스 웨일즈", "label": "New South Wales", "place": "au_new_south_wales",
@@ -5346,7 +5346,7 @@
     {
      "key": "es_rioja_sparkling", "ko": "리오하", "label": "Rioja", "place": "es_rioja", "grapes": ["macabeo", "grenache", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["green_apple", "lemon", "almond"]}
+     "aromas": {"material": ["green_apple", "lemon"]}
     },
     {
      "key": "es_murcia_sparkling", "ko": "무르시아", "label": "Murcia", "place": "es_murcia", "grapes": ["moscato"], "making": [],
@@ -5357,7 +5357,7 @@
      "key": "es_carinena_sparkling", "ko": "까리네냐", "label": "Carinena", "place": "es_carinena", "grapes": ["macabeo", "xarel_lo", "parellada", "moscato"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["green_apple", "lemon", "almond"]}
+     "aromas": {"material": ["green_apple", "lemon"]}
     },
     {
      "key": "si_dolenjska_sparkling", "ko": "돌렌스카", "label": "Dolenjska", "place": "si_dolenjska", "grapes": ["chardonnay", "pinot_noir", "pinot_blanc"],
@@ -5828,7 +5828,7 @@
     {
      "key": "it_sicilia_fortified", "ko": "시칠리아", "place": "it_sicilia", "grapes": ["catarratto", "grillo", "inzolia"], "making": [],
      "taste": {"sweetness": 3, "acidity": 3, "body": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["dried_apricot", "almond"], "ageing": ["caramel"]},
+     "aromas": {"material": ["dried_apricot"], "ageing": ["caramel"], "unsaid": ["almond"]},
      "aromas_how": {"ageing": "{술}{을} 오크통에서 공기와 조금씩 닿게 하며 오래 숙성하는 동안 농축되어 생기는"}
     },
     {
@@ -6812,7 +6812,7 @@
   {
    "key": "marsanne", "ko": "마르산", "label": "Marsanne", "find": ["marsanne", "마르산", "마르산느"], "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 2, "body": 4, "finish_length": 4, "finish_character": 4},
-   "aromas": {"material": ["pear", "quince", "apricot", "almond", "honeysuckle"], "ageing": ["honey"]},
+   "aromas": {"material": ["pear", "quince", "apricot", "honeysuckle"], "ageing": ["honey", "almond"]},
    "by_climate": {"cooler": "산미가 비교적 유지되고 구조감이 단단하며, 배·모과·흰 꽃 향이 맑게 남", "warmer": "산미가 낮고 바디가 무거워지며, 밀랍·구운 아몬드·잘 익은 살구 향이 진해짐", "strength": "mid", "line": "서늘한 곳의 마르산은 단단한 구조감과 맑은 배·모과 향이 살아나고, 따뜻한 곳에서는 무거운 바디와 고소한 밀랍·아몬드 풍미가 돋보여요.", "unverified": true},
    "aromas_how": {"ageing": "{술}{이} 병 속에서 오랜 시간 공기와 차단된 채 천천히 익으며 차분하게 변한"},
    "aroma_strength": 3
@@ -6828,7 +6828,7 @@
    "key": "trebbiano_dabruzzo", "ko": "트레비아노 다브루쪼", "label": "Trebbiano d'Abruzzo", "find": ["trebbiano d'abruzzo", "트레비아노 다브루쪼", "트레비아노다브루쪼"],
    "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
-   "aromas": {"material": ["green_apple", "pear", "almond"], "soil": ["mineral"]},
+   "aromas": {"material": ["green_apple", "pear"], "soil": ["mineral"], "unsaid": ["almond"]},
    "aroma_strength": 2
   },
   {
@@ -7334,7 +7334,7 @@
   {
    "key": "ortrugo", "ko": "오르트루고", "label": "Ortrugo", "find": ["ortrugo", "오르트루고"], "colors": ["white", "sparkling"], "abv": {"range": [11.0, 12.5]},
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3},
-   "aromas": {"material": ["green_apple", "pear", "white_peach", "white_flower", "almond", "herbal"]},
+   "aromas": {"material": ["green_apple", "pear", "white_peach", "white_flower", "herbal"]},
    "aroma_strength": 2
   },
   {
@@ -7353,8 +7353,7 @@
   {
    "key": "croatina", "ko": "크로아티나", "label": "Croatina", "find": ["croatina", "크로아티나"], "colors": ["red"],
    "taste": {"sweetness": 2, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 4},
-   "aromas": {"material": ["black_cherry", "plum", "almond", "violet"]},
-   "aroma_strength": 3
+   "aromas": {"material": ["black_cherry", "plum", "violet"]}, "aroma_strength": 3
   },
   {
    "key": "verdelho", "ko": "베르델류", "label": "Verdelho", "find": ["verdelho", "베르델류"], "colors": ["white"],
@@ -7626,7 +7625,7 @@
   {
    "key": "timorasso", "ko": "티모라쏘", "label": "Timorasso", "find": ["timorasso", "티모라쏘"], "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 3},
-   "aromas": {"material": ["honey", "peach", "apricot", "almond"], "soil": ["flint"]},
+   "aromas": {"material": ["honey", "peach", "apricot"], "soil": ["flint"], "ageing": ["almond"]},
    "aroma_strength": 3
   },
   {
@@ -7847,7 +7846,7 @@
   {
    "key": "bical", "ko": "비칼", "label": "Bical", "find": ["bical", "비칼"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
-   "aromas": {"material": ["peach", "lemon", "almond"]}, "why": "복숭아와 시트러스의 상큼한 산미, 은은한 아몬드 여운이 단정하게 마무리돼요.", "aroma_strength": 3
+   "aromas": {"material": ["peach", "lemon"]}, "why": "복숭아와 시트러스의 상큼한 산미, 은은한 아몬드 여운이 단정하게 마무리돼요.", "aroma_strength": 3
   },
   {
    "key": "aladasturi", "ko": "알라다스투리", "label": "Aladasturi", "find": ["aladasturi", "알라다스투리"], "colors": ["red"],
@@ -7942,7 +7941,8 @@
   {
    "key": "sercial", "ko": "세르시알", "label": "Sercial", "find": ["sercial", "세르시알"], "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 5, "body": 3, "finish_length": 5, "finish_character": 3},
-   "aromas": {"material": ["lemon_peel", "almond", "saline"]}, "why": "마데이라 특유의 강렬한 산미와 레몬 껍질, 구운 아몬드, 소금기 여운이 극도로 길게 남아요.", "aroma_strength": 2
+   "aromas": {"material": ["lemon_peel", "saline"], "ageing": ["almond"]},
+   "why": "마데이라 특유의 강렬한 산미와 레몬 껍질, 구운 아몬드, 소금기 여운이 극도로 길게 남아요.", "aroma_strength": 2
   },
   {
    "key": "moschofilero", "ko": "모스코필레로", "label": "Moschofilero", "find": ["moschofilero", "모스코필레로", "moschophilero"], "colors": ["white"],
@@ -8228,7 +8228,7 @@
   {
    "key": "humagne_blanche", "ko": "위마뉴 블랑슈", "label": "Humagne Blanche", "find": ["humagne blanche", "위마뉴 블랑슈"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
-   "aromas": {"material": ["white_flower", "pear", "almond"]}, "aroma_strength": 2
+   "aromas": {"material": ["white_flower", "pear"]}, "aroma_strength": 2
   },
   {
    "key": "carcajolu", "ko": "카르카졸로", "label": "Carcajolu Noir",
@@ -8387,13 +8387,13 @@
   {
    "key": "vespaiolo", "ko": "베스파이올로", "label": "Vespaiolo", "find": ["vespaiolo", "vespaiola", "베스파이올로"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3},
-   "aromas": {"material": ["apple", "pear", "lemon", "almond"]}, "aroma_strength": 3
+   "aromas": {"material": ["apple", "pear", "lemon"], "ageing": ["almond"]},
+   "aroma_strength": 3
   },
   {
    "key": "klarnica", "ko": "클라르니차", "label": "Klarnica", "find": ["klarnica", "클라르니차", "클라르니카"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3},
-   "aromas": {"material": ["peach", "apricot", "acacia", "almond"]},
-   "aroma_strength": 3
+   "aromas": {"material": ["peach", "apricot", "acacia"]}, "aroma_strength": 3
   },
   {
    "key": "aramon", "ko": "아라몽", "label": "Aramon", "find": ["aramon", "아라몽", "아라몬"], "colors": ["red"],
@@ -8452,8 +8452,7 @@
   {
    "key": "neuburger", "ko": "노이부르거", "label": "Neuburger", "find": ["neuburger", "노이부르거"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3},
-   "aromas": {"material": ["pear", "almond", "white_flower", "herbal"]},
-   "aroma_strength": 2
+   "aromas": {"material": ["pear", "white_flower", "herbal"]}, "aroma_strength": 2
   },
   {
    "key": "mondeuse_blanche", "ko": "몽뒤즈 블랑슈", "label": "Mondeuse Blanche", "find": ["mondeuse blanche", "몽뒤즈 블랑슈", "몽되즈 블랑슈"], "colors": ["white"],
@@ -8470,8 +8469,7 @@
   {
    "key": "courbu", "ko": "쿠르뷔", "label": "Courbu", "find": ["courbu blanc", "쿠르뷔 블랑"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3},
-   "aromas": {"material": ["lemon", "pear", "quince", "honey", "almond"]},
-   "aroma_strength": 3
+   "aromas": {"material": ["lemon", "pear", "quince", "honey"]}, "aroma_strength": 3
   },
   {
    "key": "viorica", "ko": "비오리카", "label": "Viorica", "find": ["viorica", "비오리카"], "colors": ["white"],
@@ -8492,8 +8490,7 @@
    "find": ["canaiolo bianco", "drupeggio", "카나이올로 비앙코", "드루페지오"],
    "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 2},
-   "aromas": {"material": ["pear", "apricot", "white_flower", "almond"]},
-   "aroma_strength": 2
+   "aromas": {"material": ["pear", "apricot", "white_flower"]}, "aroma_strength": 2
   },
   {
    "key": "koverszolo", "ko": "쾨베르쇨뢰", "label": "Kövérszőlő",
@@ -8555,8 +8552,7 @@
   {
    "key": "uva_rara", "ko": "우바 라라", "label": "Uva Rara", "find": ["uva rara", "우바 라라"], "colors": ["red"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "astringency": 2, "finish_length": 2},
-   "aromas": {"material": ["cherry", "raspberry", "violet", "almond"]},
-   "aroma_strength": 2
+   "aromas": {"material": ["cherry", "raspberry", "violet"]}, "aroma_strength": 2
   },
   {
    "key": "blauburger", "ko": "블라우부르거", "label": "Blauburger", "find": ["blauburger", "블라우부르거"], "colors": ["red"],
