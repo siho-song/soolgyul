@@ -1858,6 +1858,31 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AdminMarketingPushOverview' }
         default: { $ref: '#/components/responses/Failure' }
+  /rest/v1/rpc/soolgyul_admin_insights:
+    post:
+      operationId: getAdminInsights
+      summary: >
+        What members do, counted by the server for the 데이터 page; admins
+        only. Numbers only: no member's name, address or own rows.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [p_days]
+              additionalProperties: false
+              properties:
+                p_days:
+                  type: [integer, 'null']
+                  description: The last 7 or 30 days; null for all time.
+      responses:
+        '200':
+          description: Every screen of the page, in order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminInsights' }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/marketing-push:
     post:
       operationId: sendAdminMarketingPush
@@ -1884,6 +1909,32 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AdminMarketingPushResult' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/admin-ga-insights:
+    post:
+      operationId: getAdminGaInsights
+      summary: >
+        What Google Analytics counted for the app and the web, as one screen
+        of the 데이터 page; admins only. Read with a service account that can
+        only view the property.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [days]
+              additionalProperties: false
+              properties:
+                days:
+                  type: [integer, 'null']
+                  description: The last 7 or 30 days; null for all time.
+      responses:
+        '200':
+          description: The GA screen.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminInsightSection' }
+        default: { $ref: '#/components/responses/Failure' }
 components:
   securitySchemes:
     memberToken: { type: http, scheme: bearer }
@@ -1903,7 +1954,7 @@ components:
     FailureCode:
       description: Why the server refused; the app words each code.
       type: string
-      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, query_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, photo_vector_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable, photo_description_invalid, account_deletion_requested, policy_version_invalid, signup_required]
+      enum: [authentication_required, record_id_required, active_account_required, note_invalid, record_not_found, catalog_item_not_found, result_not_found, revision_conflict, anonymous_generation_limit_reached, authorization_required, drink_not_found, drink_ids_invalid, query_invalid, lines_invalid, kind_invalid, photo_drinks_unavailable, judgment_source_invalid, judgment_not_found, discovery_event_invalid, photo_invalid, photo_vector_invalid, label_search_unavailable, restore_window_closed, account_restore_unavailable, provider_configuration_missing, provider_identity_mismatch, linked_provider_review_required, provider_reauthentication_required, provider_verification_failed, inquiry_rate_limited, admin_role_required, article_not_found, article_not_editable, article_photo_required, photo_format_invalid, photo_upload_not_found, photo_not_found, editors_save_drafts_only, site_post_not_editable, site_post_not_found, support_inquiry_not_found, marketing_push_invalid, marketing_push_night_hours, marketing_push_already_sent, marketing_push_unavailable, insights_days_invalid, ga_insights_unavailable, photo_description_invalid, account_deletion_requested, policy_version_invalid, signup_required]
     TastingNote:
       type: object
       description: What the member wrote on a record's 테이스팅 노트, beyond the questions.
@@ -3626,3 +3677,48 @@ components:
       properties:
         device_count: { type: integer, minimum: 0 }
         sent_count: { type: integer, minimum: 0 }
+    AdminInsights:
+      type: object
+      description: The 데이터 page as the server counted it. The server writes every title, label and note; the page draws them as given.
+      required: [days, generated_at, sections]
+      additionalProperties: false
+      properties:
+        days: { type: [integer, 'null'], description: The period asked for; null for all time. }
+        generated_at: { type: string, format: date-time }
+        sections: { type: array, items: { $ref: '#/components/schemas/AdminInsightSection' } }
+    AdminInsightSection:
+      type: object
+      description: One screen of the page, such as 단계별 전환.
+      required: [key, title, note, tables]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        title: { type: string }
+        note: { type: [string, 'null'] }
+        tables: { type: array, items: { $ref: '#/components/schemas/AdminInsightTable' } }
+    AdminInsightTable:
+      type: object
+      description: One table of a screen. Every row has one cell per column.
+      required: [key, title, note, columns, rows]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        title: { type: string }
+        note: { type: [string, 'null'], description: How the numbers were counted and what they leave out. }
+        columns: { type: array, items: { type: string } }
+        rows: { type: array, items: { $ref: '#/components/schemas/AdminInsightRow' } }
+    AdminInsightRow:
+      type: object
+      required: [label, cells]
+      additionalProperties: false
+      properties:
+        label: { type: string }
+        cells: { type: array, items: { $ref: '#/components/schemas/AdminInsightCell' } }
+    AdminInsightCell:
+      type: object
+      description: A count or an average, and the count it is a part of when it is one.
+      required: [value, of]
+      additionalProperties: false
+      properties:
+        value: { type: [number, 'null'], description: 'Null when it cannot be counted yet, such as a week not over.' }
+        of: { type: [integer, 'null'], description: 'The whole this value is part of: 5 of 12 members.' }

@@ -51,6 +51,8 @@ export type FailureCode =
   | "marketing_push_night_hours"
   | "marketing_push_already_sent"
   | "marketing_push_unavailable"
+  | "insights_days_invalid"
+  | "ga_insights_unavailable"
   | "photo_description_invalid"
   | "account_deletion_requested"
   | "policy_version_invalid"
@@ -1105,6 +1107,37 @@ export type AdminMarketingPushResult = {
   sent_count: number;
 };
 
+export type AdminInsights = {
+  days: number | null;
+  generated_at: string;
+  sections: AdminInsightSection[];
+};
+
+export type AdminInsightSection = {
+  key: string;
+  title: string;
+  note: string | null;
+  tables: AdminInsightTable[];
+};
+
+export type AdminInsightTable = {
+  key: string;
+  title: string;
+  note: string | null;
+  columns: string[];
+  rows: AdminInsightRow[];
+};
+
+export type AdminInsightRow = {
+  label: string;
+  cells: AdminInsightCell[];
+};
+
+export type AdminInsightCell = {
+  value: number | null;
+  of: number | null;
+};
+
 export type GetMyTastingNoteRequest = {
   p_record_id: string;
 };
@@ -1653,9 +1686,19 @@ export type GetAdminInquiryPhotosResponse = AdminInquiryPhotos;
 export type GetAdminMarketingPushOverviewRequest = Record<string, never>;
 export type GetAdminMarketingPushOverviewResponse = AdminMarketingPushOverview;
 
+export type GetAdminInsightsRequest = {
+  p_days: number | null;
+};
+export type GetAdminInsightsResponse = AdminInsights;
+
 export type SendAdminMarketingPushRequest = {
   id: string;
   title: string;
   body: string;
 };
 export type SendAdminMarketingPushResponse = AdminMarketingPushResult;
+
+export type GetAdminGaInsightsRequest = {
+  days: number | null;
+};
+export type GetAdminGaInsightsResponse = AdminInsightSection;
