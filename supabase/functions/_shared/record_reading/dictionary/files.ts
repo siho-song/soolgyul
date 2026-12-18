@@ -204,6 +204,8 @@ export type LabelWordNode = {
   kinds?: string[];
   /** A grade of the grapes' ripeness at harvest (Kabinett), not of the wine's sugar. */
   ripeness_grade?: boolean;
+  /** Names the word stands inside without meaning it: a place, a winery or a brand (드라이 크릭, 돌체 & 가바나). */
+  not_in?: string[];
   /**
    * Where the sweetness a wine's word tells of comes from: the grapes' sugar
    * was concentrated (late harvest, noble rot, frozen or dried grapes), the

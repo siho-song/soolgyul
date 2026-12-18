@@ -278,6 +278,19 @@ Deno.test("근거 찾기: label words are read word by word, the longer of two o
   same(keys("브뤼", "white_wine"), []);
 });
 
+Deno.test("근거 찾기: a sweetness word inside a place, winery or brand name is not read", () => {
+  const keys = (name: string, kind: string) =>
+    labelWordsOf("wine", name, kind).map((w) => w.key);
+  same(keys("대셰 드라이 크릭 밸리 진판델", "red_wine"), []);
+  same(keys("돈나푸가타 돌체 & 가바나 로사", "rose_wine"), []);
+  same(keys("제이 로어 샤르도네 아로요 세코 몬터레이", "white_wine"), []);
+  same(keys("샤또 몽티포 비외 피노 데 샤랑트 블랑", "fortified_wine"), []);
+  same(keys("필드 레코딩스 드라이 홉 펫낫", "sparkling_wine"), []);
+  // The same word standing on its own in the name is still read.
+  same(keys("드라이 크릭 드라이 슈냉 블랑", "white_wine"), ["wine_dry"]);
+  same(keys("Dry Creek Dry Chenin Blanc", "white_wine"), ["wine_dry"]);
+});
+
 Deno.test("조회: an appellation is read in a name unless it stands inside a grape's name", () => {
   const red = (name: string) =>
     wineRegionKey({ ...bottle("wine", "red_wine"), name });
