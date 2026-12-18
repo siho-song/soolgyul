@@ -439,6 +439,33 @@ void main() {
     expect(find.textContaining('초대'), findsNothing);
   });
 
+  testWidgets('with friends who show nothing yet, the feed shows the same '
+      'as with no friend', (tester) async {
+    await _pumpTab(
+      tester,
+      FakeFriends(<Friend>[const Friend(id: 'f1', name: '도윤')]),
+    );
+    expect(_key('friends-onboarding'), findsOneWidget);
+    expect(find.text('친구가 기록을 보여 주면 여기에 떠요'), findsNothing);
+  });
+
+  testWidgets('one friend\'s page with nothing says their records come here', (
+    tester,
+  ) async {
+    await pumpTestScreen(
+      tester,
+      SingleChildScrollView(
+        child: FriendsTab(
+          gateway: FakeFriends(<Friend>[const Friend(id: 'f1', name: '도윤')]),
+          friendId: 'f1',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_key('friend-notes-empty'), findsOneWidget);
+    expect(_key('friends-onboarding'), findsNothing);
+  });
+
   testWidgets('the empty feed shows one example note: the real '
       'card, with nothing to touch', (tester) async {
     await _pumpTab(tester, FakeFriends(<Friend>[]));

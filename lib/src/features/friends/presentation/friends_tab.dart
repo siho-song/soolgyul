@@ -15,7 +15,8 @@ import 'friend_notes_screen.dart';
 import 'friends_onboarding.dart';
 
 /// The 친구 part of the feed tab: the friends' notes, the newest first. With
-/// no friend, what friends give and the way in: add a friend.
+/// nothing to read, with friends or without, what friends give and the way
+/// in: add a friend.
 class FriendsTab extends StatefulWidget {
   const FriendsTab({
     required this.gateway,
@@ -188,23 +189,18 @@ class _FriendsTabState extends State<FriendsTab> with LoadMoreOnScroll {
     ),
   );
 
-  Widget _empty() => _friends.isEmpty
+  /// Nothing to read: the feed shows what friends give, with friends or
+  /// without; one friend's page says their records come here.
+  Widget _empty() => widget.friendId == null
       ? const FriendsOnboarding()
-      : const Column(
-          children: <Widget>[
-            SizedBox(height: AppSpacing.lg),
-            Text(
-              FriendsWords.emptyTitle,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.cardTitle,
-            ),
-            SizedBox(height: AppSpacing.xs),
-            Text(
-              FriendsWords.emptyBody,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMuted,
-            ),
-          ],
+      : const Padding(
+          padding: EdgeInsets.only(top: AppSpacing.lg),
+          child: Text(
+            FriendsWords.emptyTitle,
+            key: ValueKey<String>('friend-notes-empty'),
+            textAlign: TextAlign.center,
+            style: AppTextStyles.cardTitle,
+          ),
         );
 
   Widget _timeline(List<FriendNote> notes) => Column(
