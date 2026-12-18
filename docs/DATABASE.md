@@ -16,7 +16,7 @@
 
 | Table | 책임 | 보존·접근 핵심 |
 |---|---|---|
-| `users` | `auth.users`와 1:1인 제품 계정·프로필 | 닉네임·성인 확인·생년월일·계정 상태·새 기록을 친구에게 보일지(묻기 전엔 비어 있다)·프로필 사진의 자리(`photo_path`, 없으면 비어 있다). 활성 owner 조회와 RPC-only 수정 |
+| `users` | `auth.users`와 1:1인 제품 계정·프로필 | 닉네임(마지막으로 바꾼 때 포함, 가입 때 이름은 바꾼 것으로 치지 않는다)·성인 확인·생년월일·계정 상태·프로필 사진의 자리(`photo_path`, 없으면 비어 있다). 활성 owner 조회와 RPC-only 수정 |
 | `user_consents` | 약관·개인정보·마케팅 정책 version별 동의/철회 이력 | 기존 동의를 덮어쓰지 않는 append-only 이력 |
 | `user_drink_interests` | 사용자와 관심 주종(`alcohol_categories.interest_key`)의 다대다 관계 | FK, 사용자당 1~5개, owner read와 RPC-only mutation |
 | `user_saved_drinks` | 회원이 궁합 화면에서 저장한 상품과 그때 보인 판정 뱃지 | `(user_id, alcohol_item_id)` PK, 앱은 테이블을 읽지 않고 저장 여부는 `soolgyul_is_my_drink_saved`, 저장은 `save-drink` 함수가 그때의 판정을 붙여 `soolgyul_save_drink_for`(service-only)로, 해제는 `soolgyul_unsave_my_drink`, 목록은 `taste-fit` 함수가 service role로 부르는 `soolgyul_get_saved_drinks_for`(주종 하나 또는 전부), 계정·상품 삭제 cascade |
@@ -26,9 +26,13 @@
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
 | `home_lineups` | 홈의 인기 라인업 카드(주종별로 사람들이 자주 사고 주문하는 술 목록 하나) | `lineup_key` PK, 주종, 카드에 쓰는 한 줄 `note`, 순서, 노출 여부 `is_shown`. service-only이고 카드는 로그인한 회원이 `soolgyul_get_home_lineups`로 받는다(공개 상품이 있는 노출 목록만, 병 수와 앞쪽 사진 세 장) |
 | `home_lineup_drinks` | 라인업에 든 상품과 그 순서 | `(lineup_key, alcohol_item_id)` PK, 목록·상품 삭제 cascade. service-only이고 `taste-fit` 함수가 `soolgyul_get_home_lineup_for`로 읽어 회원별 판정을 붙인다 |
-| `user_friends` | 친구인 두 회원 | 한 쌍에 한 줄(작은 id가 앞). 초대를 받으면 `soolgyul_accept_friend_invite`가 만든다. 목록은 `friends` 함수가 `soolgyul_friends_of`로 읽는다(활성 계정만). service-only, 계정 삭제 cascade |
-| `user_friend_invites` | 회원의 친구 초대: 링크에 싣는 긴 값, 끝나는 시각 | 회원당 한 줄. `soolgyul_friend_invite_for`가 만들고 만든 때부터 하루 간다. 끝난 초대는 다음 초대를 만들 때 지운다. service-only, 계정 삭제 cascade |
-| `drink_record_reactions` | 회원이 친구 노트에 누른 "나도 궁금해요" | `(기록, 회원)` PK, 다시 누르면 지운다. 기록·계정 삭제 cascade, service-only |
+| `user_friends` | 친구인 두 회원 | 한 쌍에 한 줄(작은 id가 앞). 친구 요청을 받아들이거나 한 병 공유 링크를 열면 `soolgyul_befriend`가 만든다(둘 사이의 요청은 함께 지운다). 목록은 `friends` 함수가 `soolgyul_friends_of`로 읽는다(활성 계정만). service-only, 계정 삭제 cascade |
+| `user_friend_requests` | 친구 요청: 보낸 이가 받는 이에게 | 방향마다 한 줄. 받는 쪽이 받으면 친구가 되고 줄이 지워진다. 거절·취소·친구 끊기도 줄을 지운다. 서로 먼저 요청했으면 두 번째 요청이 곧바로 친구를 만든다. service-only, 계정 삭제 cascade |
+| `user_notices` | 회원의 알림함: 친구 요청·새 친구 알림 한 건이 한 줄 | 받는 회원, 종류(`friend_request`·`friend_made`), 상대 회원, 읽은 때. 요청은 보낸 이마다 한 줄. 요청을 거절·취소하면 줄이 지워지고 받으면 남아 "친구"로 보이며, 친구 끊기는 아무것도 지우지 않는다(요청도 친구도 아니게 된 요청 줄은 목록에서 빠진다). 상대나 받는 회원이 지워지면 cascade. service-only |
+| `bottle_shares` | 회원이 링크로 보낸 술 한 병: 짧은 표, 병, (있으면) 보낸 이의 기록, 한 줄 | 표는 끝나지 않고 보낸 이에게 매인다. 같은 병·기록·한 줄은 같은 링크다. `soolgyul_create_bottle_share`가 만들고 `soolgyul_bottle_share_of`가 읽으며 `soolgyul_accept_bottle_share`가 받는 순간 친구를 맺는다. service-only, 계정 삭제 cascade |
+| `drink_record_reactions` | 쓰지 않는다(찜을 없앴다). 나중에 지울 수 있다 | `(기록, 회원)` PK. 기록·계정 삭제 cascade, service-only |
+| `note_reactions` | 회원이 친구 노트에 누른 가벼운 반응(건배·맛있겠다·나도 마셔봤어·같이 마시자) | `(기록, 회원, 종류)` PK, 같은 종류를 다시 누르면 지운다. 한 회원이 여러 종류를 누를 수 있다. 기록·계정 삭제 cascade, service-only |
+| `user_favorite_records` | 회원의 아끼는 술: 본인 기록 가운데 골라 올린 목록 | `(회원, 기록)` PK, 한 기록에 한 줄. 본인 기록이 아니면 함수가 거절한다. 기록·회원 삭제 cascade, service-only |
 | `catalog_unlisted_terms` | 카탈로그가 다루지 않는 술을 가리키는 낱말과 그 종류 | 공백·부호 없는 소문자 낱말 PK. 종류 `mass_market`은 일부러 다루지 않는 대중 막걸리·청주·매실주, `not_listed`는 다루는 주종인데 아직 카탈로그에 없는 알려진 술이다. service-only |
 | `catalog_search_other_names` | 카탈로그 이름에 없는, 사람들이 부르는 이름과 그 뜻 | 별명("와턱"), 달리 읽은 이름("겟케이칸"), 시장 표기("빌라엠"). 검색은 질의 전체나 낱말이 이 이름이면 뜻으로 바꿔 찾는다. service-only |
 | `catalog_label_words` | 라벨 사진이 읽은 낱말로 상품을 찾는 이름 낱말 색인(materialized view) | 공개 상품의 한글·영문 이름 낱말과 붙여 쓴 두 낱말마다 그 낱말을 가진 상품 id와 드문 정도. 밤마다 `soolgyul_refresh_label_words`가 다시 만든다. client 읽기 없음, `soolgyul_search_alcohol_catalog_by_label_words`만 읽는다(`label-find` 함수가 service role로 `soolgyul_find_label_word_drinks`를 부른다) |
@@ -50,8 +54,8 @@
 | `catalog_photo_vectors` | 상품 사진을 사진 모델이 읽은 값(상품당 한 줄) | `alcohol_item_id` PK, 값을 만든 사진의 `media_path`, 읽은 모델 `model_key`, 숫자 768개 `photo_vector`(색인 없이 전부 비교). 라벨 카메라가 보낸 병 사진의 값과 가장 가까운 공개 상품을 `soolgyul_find_alike_photo_drinks`가 `Drink`로 준다(`label-find`가 service role로 부른다). client 읽기·쓰기 없음 |
 | `label_reads` | 라벨 검색이 찾지 못한 병을 모델이 읽은 것: 읽은 답, 폰이 읽은 글자, 비공개 버킷 `label-reads/`의 사진 경로, 상태(`temporary`·`matched`·`preparing`·`done`·`dismissed`), 임시 상품이면 그 `alcohol_item_id` | 계정 연결 없음. 쓰기는 `label-find`가 service role로 부르는 `soolgyul_keep_label_read`만: 모델이 확실하게 읽은 네 주종의 술은 같은 이름의 공개 상품이 없으면 공개 상품으로 바로 만들고(임시 상품 = `temporary` 행이 가리키는 상품), 아니면 `preparing`으로 둔다. 사진은 정리(`done`·`dismissed`)되거나 90일이 지나면 `account-retention-purge`가 지운다. client 읽기·쓰기 없음 |
 | `alcohol_tasting_profiles` | 상품별 하나의 선택적 운영 감각 프로필 | 아래 "감각 프로필" 절 참조 |
-| `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID, 친구에게 보이는지(`is_public`, 기본은 안 보임) | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상. 회원의 새 기록은 `users.share_records_with_friends`를 따라 보이거나 안 보이게 시작한다(insert trigger) |
-| `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 와인의 빈티지(없으면 NV), 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 향·맛과 질감·마무리 메모, 맛과 여운에서 느낀 향(질문지의 향 키, 고른 순서). 맛·여운의 향은 카드 생성 요청과 함께 와서 첫 노트에 들어가고 카드·맞는 술 판정은 읽지 않는다 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
+| `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID, 친구에게 보이는지(`is_public`, 기본은 안 보임) | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상. 새 기록은 안 보이게 시작하고, 앱이 저장 뒤 기록마다 정한다. |
+| `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 와인의 빈티지(없으면 NV), 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 별점, 함께 마신 음식, 맛과 여운에서 느낀 향(질문지의 향 키, 고른 순서). 맛·여운의 향은 카드 생성 요청과 함께 와서 첫 노트에 들어가고 카드·맞는 술 판정은 읽지 않는다 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
 | `drink_record_answers` | 질문(`sensory_<구간>`)별로 고른 선지 key | client 읽기 없음, 주인에게는 service 함수가 돌려준다. 회원이 답을 고치면 통째로 바뀌고 카드도 같은 자리에서 다시 쓰인다. parent 삭제 시 cascade |
 | `taste_cards` | 술결카드 결과와 내부 해석 근거 | 기록당 하나. 공개 rendered snapshot과 private semantic snapshot을 한 행에 둔다 |
 | `taste_card_generation_attempts` | 카드 생성 시도와 재시도 | principal별 idempotency key. 비회원 시도는 trigger가 세션당 24시간 10회, 주소당 24시간 5회, 전체 시간당 1000회로 막는다. 30일 뒤 삭제 |
@@ -129,7 +133,7 @@
 - "어떻게 만들었나"는 `production_process_keys` 한 칸이다. 정규화한 style/ingredient/process table이나 generic link table은 만들지 않고 생산자만 `producers` table로 둔다. 산지는 `catalog_taxonomy`의 `region` 행이 부모 연결로 맡는다.
 - 사용자 관심 주종은 `alcohol_categories.interest_key`를 참조하고 선택은 최대 5개다.
 - Kakao·Apple·Google `auth.users` insert는 security-definer trigger가 같은 UUID의 `users` row 하나를 provision한다. `display_name`과 `age_confirmed_at`은 완료 전 null이며 확인·동의 시각을 꾸며 넣지 않는다. client는 계정·프로필 row를 직접 insert/update할 수 없다.
-- 마이페이지는 `soolgyul_get_my_profile_preferences`, `soolgyul_update_my_display_name`, `soolgyul_replace_my_drink_interests` RPC만 쓴다. mutation RPC는 UUID idempotency key, 활성 계정, owner lock, 입력 검증을 강제한다. 표시 이름은 2~12자, 관심 주종은 활성 key 1~5개다.
+- 마이페이지는 `soolgyul_get_my_profile_preferences`, `soolgyul_update_my_display_name`, `soolgyul_replace_my_drink_interests` RPC만 쓴다. mutation RPC는 UUID idempotency key, 활성 계정, owner lock, 입력 검증을 강제한다. 표시 이름은 2~12자이고 대소문자·바깥 공백을 무시하고 회원마다 하나뿐이다(탈퇴 정리된 계정 제외, `users_display_name_unique_idx`). 가입·이름 바꾸기가 쓰인 이름을 `display_name_taken`으로 거절하고, 이름 바꾸기는 30일에 한 번이라 그 안에는 `display_name_change_too_soon`으로 거절하며(같은 이름은 그대로 통과), 입력 중 확인은 `soolgyul_display_name_available`이 한다. 관심 주종은 활성 key 1~5개다.
 - 가입은 `soolgyul_complete_my_profile` 하나다. 표시 이름, 연령 확인, 생년월일, 성별, 문서 버전별 필수 동의와 선택 마케팅 동의를 한 transaction에 저장하고, 수락 이력은 `user_consents`에 남긴다. 생년월일은 공개 응답에 넣지 않는다. RPC는 `users.auth_provider`가 Kakao·Apple·Google인지 확인한다.
 - 완료 상태는 `soolgyul_get_my_profile_status`이 현재 문서 버전 기준으로 조회한다. 현재 약관·개인정보 버전과 바뀐 내용 문구는 `soolgyul_policy_versions` 한 곳에 있다. 예전 버전으로 가입을 마친 회원은 상태에 `policy_update_required`로 표시되고, `soolgyul_accept_policy_update`가 새 버전 동의만 `user_consents`에 더한다.
 - 성인 프로필 완료 판정은 `soolgyul_adult_profile_complete` 하나가 정의한다. 연령 확인 시각과 현재 버전의 성인·약관·개인정보 동의가 모두 유효해야 하며 상태 RPC, 비회원 카드 귀속, 카드 생성 확정, Edge 프로필 게이트가 이 함수를 쓴다.
