@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>술결 | 술 한 병 공유</title>
+  <meta property="og:title" content="술결에서 술 한 병이 도착했어요">
+  <meta property="og:description" content="앱에서 확인해 보세요.">
+  <meta property="og:image" content="https://soolgyul.com/assets/preview_card.webp">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <style>
+    body { margin: 0; background: #fbf8f4 url(/assets/paper.webp) 0 0 / 346px auto repeat; color: #2b2320; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; }
+    main { max-width: 480px; margin: 0 auto; padding: 22px 20px calc(120px + env(safe-area-inset-bottom)); box-sizing: border-box; text-align: center; }
+    [hidden] { display: none !important; }
+    .brand { width: 84px; height: auto; display: block; margin: 0 auto 16px; }
+    .lone { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; }
+    #line { font-size: 17px; line-height: 1.6; margin: 0 0 20px; }
+    .slides { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .slides::-webkit-scrollbar { display: none; }
+    .slides > li { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding: 0 2px; }
+    .slides .cap { margin: 0 0 14px; font-size: 18px; line-height: 1.4; font-weight: 800; }
+    .slides .lead { margin: 0; color: #6f625b; font-size: 14px; }
+    .slides .title { margin: 4px 0 16px; font-size: 17px; line-height: 1.4; font-weight: 800; }
+    .slides img.shot { display: block; width: min(250px, 66vw); height: auto; user-select: none; -webkit-user-drag: none; }
+    .detail { width: 100%; box-sizing: border-box; text-align: left; background: rgba(255, 255, 255, .82); border: 1px solid #e7e1dc; border-radius: 18px; padding: 18px 16px 14px; }
+    .bottle { width: 104px; height: 128px; margin: 0 auto 12px; border-radius: 12px; background: #fff center / contain no-repeat; border: 1px solid #eee7e1; }
+    .detail h1 { font-size: 19px; line-height: 1.35; margin: 0; font-weight: 800; text-align: center; }
+    .detail .en { font-size: 12px; color: #8a7e78; margin: 2px 0 0; text-align: center; }
+    .verdict { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid #eee7e1; text-align: center; }
+    .pick { margin: 0; font-size: 15px; font-weight: 800; color: #9a3b1f; }
+    .reason { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: #5b4f49; }
+    .tip { position: relative; margin: 12px auto 0; max-width: 300px; padding: 9px 12px; border-radius: 12px; background: #2b2320; color: #fff; font-size: 13px; line-height: 1.5; font-weight: 600; }
+    .tip::before { content: ""; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; background: #2b2320; transform: rotate(45deg); border-radius: 2px; }
+    .detail .spec { font-size: 13px; color: #5b4f49; margin: 6px 0 0; text-align: center; }
+    .rows { margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid #eee7e1; }
+    .rows .r { display: flex; gap: 12px; padding: 3px 0; font-size: 13px; line-height: 1.5; }
+    .rows .r > span { flex: none; width: 44px; color: #8a7e78; }
+    .rows .r > div { flex: 1; min-width: 0; }
+    .level { display: inline-flex; align-items: center; gap: 1px; margin-right: 10px; white-space: nowrap; }
+    .level b { font-weight: 400; margin-right: 4px; }
+    .level i { display: inline-block; width: 5px; height: 5px; border-radius: 3px; background: #ddd3cc; margin-left: 2px; }
+    .level i.on { background: #66161d; }
+    .dots { display: flex; justify-content: center; gap: 6px; margin: 16px 0 0; }
+    .dots i { width: 6px; height: 6px; border-radius: 3px; background: #d8cfc8; transition: width .2s; }
+    .dots i.on { width: 18px; background: #66161d; }
+    .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(251, 248, 244, 0), #fbf8f4 26%); }
+    .bar > div { max-width: 440px; margin: 0 auto; text-align: center; }
+    a.button { display: block; width: 100%; box-sizing: border-box; background: #66161d; color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; padding: 16px 20px; border-radius: 16px; margin: 0; }
+    .small { font-size: 13px; line-height: 1.5; font-weight: 600; color: #5b4f49; margin: 8px 0 0; }
+    .small::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #c2410c; margin-right: 7px; vertical-align: 1px; }
+    @media (prefers-reduced-motion: reduce) { .slides { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+<main>
+  <img class="brand" src="/assets/wordmark.webp" alt="술결" width="623" height="160">
+  <div id="lone" class="lone" hidden><p id="line"></p></div>
+  <section id="found" hidden>
+    <ol class="slides" id="slides" aria-roledescription="carousel">
+      <li aria-roledescription="slide" id="detailSlide">
+        <div class="detail" id="drink">
+          <div class="bottle" id="bottle" hidden></div>
+          <h1 id="name"></h1>
+          <p class="en" id="nameEn" hidden></p>
+          <p class="spec" id="spec"></p>
+          <div class="verdict">
+            <p class="pick">딱 맞는 PICK</p>
+            <p class="reason">평소 좋아하신 특징들을 갖고 있어서 시도해 보셔도 괜찮아요.</p>
+            <p class="tip" id="example"></p>
+          </div>
+          <div class="rows" id="rows" hidden></div>
+        </div>
+      </li>
+    </ol>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </section>
+</main>
+<div class="bar" id="bar" hidden>
+  <div>
+    <a class="button" id="open" href="#"></a>
+    <p class="small" id="paste" hidden></p>
+  </div>
+</div>
+<script src="/site-config.js"></script>
+<script src="/share/share.js"></script>
+</body>
+</html>
