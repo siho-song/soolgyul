@@ -22,9 +22,12 @@
       ['어려운 술 용어, 검색할 필요 없이', '모르는 단어만 톡 눌러서 확인', '/assets/preview_term.webp'],
       ['결과 카드와 함께 완성되는 테이스팅 노트', '그날의 디테일만 더해 한 잔의 기억으로', '/assets/preview_note.webp']
     ],
-    pasteHint: '앱을 처음 열 때 \'붙여넣기 허용\'을 눌러야 바로 열려요',
     gone: '공유를 찾지 못했어요'
   };
+
+  // 장면 하나가 머무는 시간과, 판정 예시 말풍선이 떠 있는 시간.
+  var SLIDE_MS = 5000;
+  var TIP_MS = 3000;
 
   var APP_STORE_URL = 'https://apps.apple.com/kr/app/id6834264062';
   var PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.fitkle.soolgyul';
@@ -87,9 +90,6 @@
         if (!left && !document.hidden) location.href = storeUrl();
       }, 1500);
     });
-    var paste = byId('paste');
-    paste.textContent = TEXT.pasteHint;
-    paste.hidden = false;
   }
 
   // 서버가 준 것만 그린다: drink.name_en, card(name, photo_url, line, place, details).
@@ -104,8 +104,10 @@
     }
     byId('spec').textContent = [card.line, card.place].filter(Boolean).join(' · ');
     if (card.photo_url) {
+      // 서버는 사진을 Storage 안의 경로(/storage/...)로 준다. 그 경로는 Supabase 주소에 붙인다.
+      var photo = card.photo_url.charAt(0) === '/' ? config.url + card.photo_url : card.photo_url;
       var bottle = byId('bottle');
-      bottle.style.backgroundImage = 'url("' + encodeURI(card.photo_url).replace(/"/g, '%22') + '")';
+      bottle.style.backgroundImage = 'url("' + encodeURI(photo).replace(/"/g, '%22') + '")';
       bottle.hidden = false;
     }
     var rows = byId('rows');
@@ -139,7 +141,7 @@
     rows.hidden = !rows.children.length;
   }
 
-  // 장면이 앱 첫 화면처럼 4초마다 저절로 넘어간다. 밀거나 누르면 기다림을 다시 시작한다.
+  // 장면이 5초마다 저절로 넘어간다. 밀거나 누르면 기다림을 다시 시작한다.
   function showSlides() {
     var track = byId('slides');
     var dots = byId('dots');
@@ -188,7 +190,7 @@
     }
     function wait() {
       clearInterval(timer);
-      timer = setInterval(next, 4000);
+      timer = setInterval(next, SLIDE_MS);
     }
     track.addEventListener('scroll', mark, { passive: true });
     ['touchstart', 'wheel'].forEach(function (type) { track.addEventListener(type, wait, { passive: true }); });
@@ -197,10 +199,17 @@
     wait();
   }
 
+  // 판정 자리가 예시라는 말풍선은 잠깐 보였다가 접힌다.
+  function showTip() {
+    var tip = byId('example');
+    tip.textContent = TEXT.example;
+    setTimeout(function () { tip.classList.add('gone'); }, TIP_MS);
+  }
+
   function opened(found) {
     if (found && found.card || found && found.drink) showShare(found);
     else byId('detailSlide').remove();
-    byId('example').textContent = TEXT.example;
+    showTip();
     showSlides();
     byId('found').hidden = false;
     wireOpen();

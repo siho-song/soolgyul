@@ -31,8 +31,9 @@
     .verdict { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid #eee7e1; text-align: center; }
     .pick { margin: 0; font-size: 15px; font-weight: 800; color: #9a3b1f; }
     .reason { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: #5b4f49; }
-    .tip { position: relative; margin: 12px auto 0; max-width: 300px; padding: 9px 12px; border-radius: 12px; background: #2b2320; color: #fff; font-size: 13px; line-height: 1.5; font-weight: 600; }
+    .tip { position: relative; margin: 12px auto 0; max-width: 300px; max-height: 120px; overflow: visible; transition: opacity .4s, max-height .4s .2s, margin .4s .2s, padding .4s .2s; padding: 9px 12px; border-radius: 12px; background: #2b2320; color: #fff; font-size: 13px; line-height: 1.5; font-weight: 600; }
     .tip::before { content: ""; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; background: #2b2320; transform: rotate(45deg); border-radius: 2px; }
+    .tip.gone { opacity: 0; max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
     .detail .spec { font-size: 13px; color: #5b4f49; margin: 6px 0 0; text-align: center; }
     .rows { margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid #eee7e1; }
     .rows .r { display: flex; gap: 12px; padding: 3px 0; font-size: 13px; line-height: 1.5; }
@@ -42,14 +43,12 @@
     .level b { font-weight: 400; margin-right: 4px; }
     .level i { display: inline-block; width: 5px; height: 5px; border-radius: 3px; background: #ddd3cc; margin-left: 2px; }
     .level i.on { background: #66161d; }
-    .dots { display: flex; justify-content: center; gap: 6px; margin: 16px 0 0; }
+    .dots { display: flex; justify-content: center; gap: 6px; margin: 0 0 12px; }
     .dots i { width: 6px; height: 6px; border-radius: 3px; background: #d8cfc8; transition: width .2s; }
     .dots i.on { width: 18px; background: #66161d; }
-    .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(251, 248, 244, 0), #fbf8f4 26%); }
+    .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(251, 248, 244, 0), #fbf8f4 30%); }
     .bar > div { max-width: 440px; margin: 0 auto; text-align: center; }
     a.button { display: block; width: 100%; box-sizing: border-box; background: #66161d; color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; padding: 16px 20px; border-radius: 16px; margin: 0; }
-    .small { font-size: 13px; line-height: 1.5; font-weight: 600; color: #5b4f49; margin: 8px 0 0; }
-    .small::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #c2410c; margin-right: 7px; vertical-align: 1px; }
     @media (prefers-reduced-motion: reduce) { .slides { scroll-behavior: auto; } }
   </style>
 </head>
@@ -74,13 +73,12 @@
         </div>
       </li>
     </ol>
-    <div class="dots" id="dots" aria-hidden="true"></div>
   </section>
 </main>
 <div class="bar" id="bar" hidden>
   <div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
     <a class="button" id="open" href="#"></a>
-    <p class="small" id="paste" hidden></p>
   </div>
 </div>
 <script src="/site-config.js"></script>
