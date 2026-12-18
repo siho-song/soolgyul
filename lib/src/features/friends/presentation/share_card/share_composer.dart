@@ -6,6 +6,7 @@ import '../../../../design/app_tokens.dart';
 import '../../../../design/app_layout.dart';
 import '../../../../widgets/app_button.dart';
 import '../../../../widgets/app_dialog.dart';
+import '../../../../widgets/app_network_image.dart';
 import '../../../../widgets/app_paper.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../widgets/app_top_bar.dart';
@@ -126,9 +127,27 @@ class _ShareComposerState extends State<_ShareComposer> {
     unawaited(_read());
   }
 
+  /// The longest the card waits for its photo before it shows without it.
+  static const _photoWait = Duration(seconds: 2);
+
+  /// Fetches the bottle's photo first, so the card shows with it rather than
+  /// the photo coming in after; a slow or failing photo does not hold the
+  /// card past [_photoWait].
+  Future<void> _fetchPhoto(ShareCard card) async {
+    final url = card.photoUrl;
+    if (url == null || url.isEmpty) return;
+    await precacheImage(
+      networkImageProvider(url),
+      context,
+      onError: (_, _) {},
+    ).timeout(_photoWait, onTimeout: () {});
+  }
+
   Future<void> _read() async {
     try {
       final card = await widget.card;
+      if (!mounted) return;
+      await _fetchPhoto(card);
       if (!mounted) return;
       setState(() {
         _card = card;

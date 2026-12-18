@@ -26,6 +26,7 @@ class ContractShareGateway implements ShareGateway {
           photoUrl: _api.url(card.photoUrl),
           line: card.line,
           place: card.place,
+          draft: card.draft,
           quote: card.quote,
           details: card.details,
           tone: card.tone,
