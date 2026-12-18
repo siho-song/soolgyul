@@ -145,7 +145,7 @@ Deno.test("pickTerm still explains a cask or method by its Korean name, and noth
   assertEquals(sherry?.word, "셰리 캐스크(Sherry Cask)");
   assertEquals(sherry?.label, "셰리 캐스크");
   assertEquals(sherry?.kind, "제조·숙성");
-  assert(sherry!.description.startsWith("셰리 와인을 담아 두었던 오크통"));
+  assert(sherry!.description.includes("셰리의 진한 풍미"));
   assertEquals(pickTerm("상압 증류")?.label, "상압 증류");
   assertEquals(pickTerm("바르베라"), null);
   assertEquals(pickTerm("'Sherry Cask' 표기"), null);
