@@ -49,7 +49,7 @@
     },
     {
      "key": "campbeltown_single_malt", "ko": "캠벨타운 싱글 몰트", "place": "gb_campbeltown", "find": ["campbeltown", "캠벨타운"], "grapes": [], "making": [],
-     "taste": {"sweetness": 2, "body": 5, "spice": null, "peat": 4, "finish_length": null, "finish_character": null},
+     "taste": {"sweetness": 3, "body": 5, "spice": null, "peat": 4, "finish_length": null, "finish_character": null},
      "aromas": {}
     },
     {
