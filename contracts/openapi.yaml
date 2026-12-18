@@ -807,7 +807,7 @@ paths:
     get:
       operationId: getFriendNotices
       summary: >
-        The member's inbox (친구 요청, 새 친구, 내 기록 찜), the newest first, 30 a page, with how many are unread. A request notice says whether the request is still pending or they are friends now; a declined or taken-back request leaves the inbox.
+        The member's inbox (친구 요청, 새 친구, 내 기록 찜), the newest first, 30 a page, with how many are unread. A request notice leaves the inbox once it is answered: accepted, declined, taken back, or the two became friends otherwise.
       parameters:
         - { name: before, in: query, required: false, schema: { type: string, format: date-time }, description: The created_at of the last notice of the page before; omitted for the first page. }
       responses:
@@ -827,6 +827,27 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/FriendNoticeUnread' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/friends/notices/delete:
+    post:
+      operationId: deleteFriendNotice
+      summary: Deletes one notice of the member's inbox (swiped away). Another member's notice or one already gone is no error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id]
+              properties:
+                id: { type: string, format: uuid, description: The notice (FriendNotice.id). }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Done' }
         default: { $ref: '#/components/responses/Failure' }
   /functions/v1/friends/notices/read:
     post:

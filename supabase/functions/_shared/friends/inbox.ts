@@ -105,3 +105,16 @@ export async function readNotices(
   }
   await store.readNotices(userId, id);
 }
+
+/** Deletes the member's notice [body.id]. */
+export async function deleteNotice(
+  store: FriendStore,
+  userId: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  const id = body.id;
+  if (typeof id !== "string" || !UUID_PATTERN.test(id)) {
+    throw new SoolgyulHttpError(400, "notice_invalid");
+  }
+  await store.deleteNotice(userId, id);
+}

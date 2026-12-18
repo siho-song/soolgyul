@@ -139,6 +139,10 @@ class ContractFriendsGateway implements FriendsGateway {
       _asked(() => _api.readFriendNotices(id: id));
 
   @override
+  Future<void> deleteNotice(String id) =>
+      _asked(() => _api.deleteFriendNotice(id: id));
+
+  @override
   Future<bool> recordPublic(String recordId) => _asked(
     () async => (await _api.getNoteSharing(recordId: recordId)).recordPublic,
   );

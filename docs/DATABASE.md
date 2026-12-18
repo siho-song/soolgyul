@@ -28,7 +28,7 @@
 | `home_lineup_drinks` | 라인업에 든 상품과 그 순서 | `(lineup_key, alcohol_item_id)` PK, 목록·상품 삭제 cascade. service-only이고 `taste-fit` 함수가 `soolgyul_get_home_lineup_for`로 읽어 회원별 판정을 붙인다 |
 | `user_friends` | 친구인 두 회원 | 한 쌍에 한 줄(작은 id가 앞). 친구 요청을 받아들이거나 한 병 공유 링크를 열면 `soolgyul_befriend`가 만든다(둘 사이의 요청은 함께 지운다). 목록은 `friends` 함수가 `soolgyul_friends_of`로 읽는다(활성 계정만). service-only, 계정 삭제 cascade |
 | `user_friend_requests` | 친구 요청: 보낸 이가 받는 이에게 | 방향마다 한 줄. 받는 쪽이 받으면 친구가 되고 줄이 지워진다. 거절·취소·친구 끊기도 줄을 지운다. 서로 먼저 요청했으면 두 번째 요청이 곧바로 친구를 만든다. service-only, 계정 삭제 cascade |
-| `user_notices` | 회원의 알림함: 친구 요청·새 친구 알림 한 건이 한 줄 | 받는 회원, 종류(`friend_request`·`friend_made`), 상대 회원, 읽은 때. 요청은 보낸 이마다 한 줄. 요청을 거절·취소하면 줄이 지워지고 받으면 남아 "친구"로 보이며, 친구 끊기는 아무것도 지우지 않는다(요청도 친구도 아니게 된 요청 줄은 목록에서 빠진다). 상대나 받는 회원이 지워지면 cascade. service-only |
+| `user_notices` | 회원의 알림함: 친구 요청·새 친구 알림 한 건이 한 줄 | 받는 회원, 종류(`friend_request`·`friend_made`), 상대 회원, 읽은 때. 요청은 보낸 이마다 한 줄. 요청 줄은 거절·취소하거나 둘이 친구가 되면(받기, 맞요청, 공유 링크) 지워진다. 회원은 알림 한 줄을 직접 지울 수 있다. 친구 끊기는 아무것도 지우지 않는다. 상대나 받는 회원이 지워지면 cascade. service-only |
 | `bottle_shares` | 회원이 링크로 보낸 술 한 병: 짧은 표, 병, (있으면) 보낸 이의 기록, 한 줄 | 표는 끝나지 않고 보낸 이에게 매인다. 같은 병·기록·한 줄은 같은 링크다. `soolgyul_create_bottle_share`가 만들고 `soolgyul_bottle_share_of`가 읽으며 `soolgyul_accept_bottle_share`가 받는 순간 친구를 맺는다. service-only, 계정 삭제 cascade |
 | `drink_record_reactions` | 쓰지 않는다(찜을 없앴다). 나중에 지울 수 있다 | `(기록, 회원)` PK. 기록·계정 삭제 cascade, service-only |
 | `note_reactions` | 회원이 친구 노트에 누른 가벼운 반응(건배·맛있겠다·나도 마셔봤어·같이 마시자) | `(기록, 회원, 종류)` PK, 같은 종류를 다시 누르면 지운다. 한 회원이 여러 종류를 누를 수 있다. 기록·계정 삭제 cascade, service-only |

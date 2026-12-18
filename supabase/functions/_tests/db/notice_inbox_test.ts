@@ -33,7 +33,7 @@ async function inbox(
   return rows[0].page;
 }
 
-Deno.test("inbox db: a request notice shows pending, then friends once accepted, and goes when declined", async () => {
+Deno.test("inbox db: a request notice shows pending, and goes once accepted or declined", async () => {
   const db = await world();
   await db.query("select public.soolgyul_request_friend($1, $2)", [A, B]);
   await db.query(
@@ -55,13 +55,10 @@ Deno.test("inbox db: a request notice shows pending, then friends once accepted,
     B,
     A,
   ]);
-  page = await inbox(db, B);
-  same(page.items[0].request_state, "friends");
-  // Ending the friendship removes nothing of the notice row, but a request
-  // that is neither pending nor friends is not shown.
-  await db.query("select public.soolgyul_end_friendship($1, $2)", [B, A]);
-  same((await db.query("select 1 from public.user_notices")).rows.length, 1);
+  // Accepted, the request is answered: its notice goes.
   same((await inbox(db, B)).items.length, 0);
+  same((await db.query("select 1 from public.user_notices")).rows.length, 0);
+  await db.query("select public.soolgyul_end_friendship($1, $2)", [B, A]);
   // Asking again replaces the old row with one pending notice.
   await db.query("select public.soolgyul_request_friend($1, $2)", [A, B]);
   await db.query(
@@ -80,7 +77,7 @@ Deno.test("inbox db: a request notice shows pending, then friends once accepted,
   same((await inbox(db, B)).unread, 0);
 });
 
-Deno.test("inbox db: taking a request back removes the notice, an accepted one's stays", async () => {
+Deno.test("inbox db: taking a request back removes the notice", async () => {
   const db = await world();
   await db.query("select public.soolgyul_request_friend($1, $2)", [A, B]);
   await db.query(
@@ -92,22 +89,6 @@ Deno.test("inbox db: taking a request back removes the notice, an accepted one's
     B,
   ]);
   same((await inbox(db, B)).items.length, 0);
-
-  await db.query("select public.soolgyul_request_friend($1, $2)", [A, C]);
-  await db.query(
-    "select public.soolgyul_add_notice($1, 'friend_request', $2)",
-    [C, A],
-  );
-  await db.query("select public.soolgyul_accept_friend_request($1, $2)", [
-    C,
-    A,
-  ]);
-  // Nothing is left to take back or decline: the accepted notice stays.
-  await db.query("select public.soolgyul_drop_friend_request($1, $2, false)", [
-    C,
-    A,
-  ]);
-  same((await inbox(db, C)).items.length, 1);
 });
 
 Deno.test("inbox db: reading marks all read, the unread count follows, and paging is newest first", async () => {
@@ -172,4 +153,41 @@ Deno.test("inbox db: only a request or a new friend is a notice", async () => {
     refused = true;
   }
   same(refused, true);
+});
+
+Deno.test("inbox db: asking back or a share link also takes the request notice away", async () => {
+  const db = await world();
+  await db.query("select public.soolgyul_request_friend($1, $2)", [A, B]);
+  await db.query(
+    "select public.soolgyul_add_notice($1, 'friend_request', $2)",
+    [B, A],
+  );
+  // B asks A back: they are friends at once.
+  await db.query("select public.soolgyul_request_friend($1, $2)", [B, A]);
+  same((await db.query("select 1 from public.user_notices")).rows.length, 0);
+
+  await db.query("select public.soolgyul_request_friend($1, $2)", [C, A]);
+  await db.query(
+    "select public.soolgyul_add_notice($1, 'friend_request', $2)",
+    [A, C],
+  );
+  await db.query("select public.soolgyul_befriend($1, $2)", [A, C]);
+  same((await db.query("select 1 from public.user_notices")).rows.length, 0);
+});
+
+Deno.test("inbox db: a member deletes only their own notice", async () => {
+  const db = await world();
+  await db.query(
+    "select public.soolgyul_add_notice($1, 'friend_made', $2)",
+    [B, A],
+  );
+  const { rows } = await db.query<{ id: string }>(
+    "select id from public.user_notices",
+  );
+  const id = rows[0].id;
+  // Not A's notice: nothing goes.
+  await db.query("select public.soolgyul_delete_notice($1, $2)", [A, id]);
+  same((await inbox(db, B)).items.length, 1);
+  await db.query("select public.soolgyul_delete_notice($1, $2)", [B, id]);
+  same((await inbox(db, B)).items.length, 0);
 });

@@ -1383,6 +1383,11 @@ export type GetFriendNoticesResponse = FriendNoticeList;
 export type GetFriendNoticesUnreadRequest = Record<string, never>;
 export type GetFriendNoticesUnreadResponse = FriendNoticeUnread;
 
+export type DeleteFriendNoticeRequest = {
+  id: string;
+};
+export type DeleteFriendNoticeResponse = Done;
+
 export type ReadFriendNoticesRequest = {
   id?: string;
 };
