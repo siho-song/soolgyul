@@ -942,6 +942,58 @@ void main() {
     expect(find.byKey(const ValueKey<String>('admin-nav-push')), findsNothing);
   });
 
+  testWidgets('an admin reads the data the server counted, for a period', (
+    tester,
+  ) async {
+    final gateway = await _pumpDashboard(tester, AdminRole.admin);
+    await tester.tap(find.byKey(const ValueKey<String>('admin-nav-insights')));
+    await tester.pumpAndSettle();
+
+    expect(gateway.insightDays, <int?>[30]);
+    expect(find.text('단계별 전환'), findsOneWidget);
+    expect(find.text('가입한 회원의 단계'), findsOneWidget);
+    expect(find.text('첫 판정'), findsOneWidget);
+    expect(find.text('5/12 (42%)'), findsOneWidget);
+    expect(find.text('4.5'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('아직 없어요.'), findsOneWidget);
+
+    // GA's screen comes under the server's, for the same period.
+    expect(find.text('GA 기준'), findsOneWidget);
+    expect(find.text('183/245 (75%)'), findsOneWidget);
+
+    await tester.tap(find.text('전체'));
+    await tester.pumpAndSettle();
+    expect(gateway.insightDays, <int?>[30, null]);
+    expect(gateway.gaDays, <int?>[30, null]);
+  });
+
+  testWidgets('when GA cannot be read, the rest of the data still shows', (
+    tester,
+  ) async {
+    final gateway = await _pumpDashboard(tester, AdminRole.admin);
+    gateway.gaFails = true;
+    await tester.tap(find.byKey(const ValueKey<String>('admin-nav-insights')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('단계별 전환'), findsOneWidget);
+    expect(find.text('GA 숫자를 불러오지 못했습니다.'), findsOneWidget);
+
+    gateway.gaFails = false;
+    await tester.tap(find.text('다시 시도'));
+    await tester.pumpAndSettle();
+    expect(find.text('GA 기준'), findsOneWidget);
+    expect(gateway.gaDays, <int?>[30, 30]);
+  });
+
+  testWidgets('an editor reads no data', (tester) async {
+    await _pumpDashboard(tester, AdminRole.editor);
+    expect(
+      find.byKey(const ValueKey<String>('admin-nav-insights')),
+      findsNothing,
+    );
+  });
+
   testWidgets('an editor only reads a post once it was published', (
     tester,
   ) async {
@@ -1242,6 +1294,81 @@ class _FakeAdminGateway implements AdminEditorialGateway {
   Future<List<String>> inquiryPhotoUrls(String inquiryId) async {
     signedPhotos.add(inquiryId);
     return const <String>[];
+  }
+
+  final List<int?> insightDays = <int?>[];
+
+  @override
+  Future<AdminInsights> loadInsights({required int? days}) async {
+    insightDays.add(days);
+    AdminInsightCell cell(num? value, [int? of]) =>
+        AdminInsightCell(value: value, of: of);
+    return AdminInsights(
+      days: days,
+      generatedAt: DateTime(2026, 12, 18, 9, 30),
+      sections: <AdminInsightSection>[
+        AdminInsightSection(
+          key: 'funnel',
+          title: '단계별 전환',
+          note: null,
+          tables: <AdminInsightTable>[
+            AdminInsightTable(
+              key: 'steps',
+              title: '가입한 회원의 단계',
+              note: '가입한 회원이 어디까지 갔는지예요.',
+              columns: const <String>['회원', '평균 별점', '4주 뒤'],
+              rows: <AdminInsightRow>[
+                AdminInsightRow(
+                  label: '첫 판정',
+                  cells: <AdminInsightCell>[
+                    cell(5, 12),
+                    cell(4.5),
+                    cell(null, 12),
+                  ],
+                ),
+              ],
+            ),
+            const AdminInsightTable(
+              key: 'empty',
+              title: '결과가 없던 검색어',
+              note: null,
+              columns: <String>['사람'],
+              rows: <AdminInsightRow>[],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  final List<int?> gaDays = <int?>[];
+  bool gaFails = false;
+
+  @override
+  Future<AdminInsightSection> loadGaInsights({required int? days}) async {
+    gaDays.add(days);
+    if (gaFails) {
+      throw const AdminEditorialException(AdminEditorialOperation.load);
+    }
+    return const AdminInsightSection(
+      key: 'ga',
+      title: 'GA 기준',
+      note: null,
+      tables: <AdminInsightTable>[
+        AdminInsightTable(
+          key: 'platforms',
+          title: '플랫폼별 사용자',
+          note: null,
+          columns: <String>['사용자'],
+          rows: <AdminInsightRow>[
+            AdminInsightRow(
+              label: '웹',
+              cells: <AdminInsightCell>[AdminInsightCell(value: 183, of: 245)],
+            ),
+          ],
+        ),
+      ],
+    );
   }
 
   final List<({String id, String title, String body})> sentPushes =

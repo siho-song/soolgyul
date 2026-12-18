@@ -327,6 +327,57 @@ void main() {
       });
     });
 
+    test('the data asks for its period, all time as null', () async {
+      answer = (request) => <String, Object?>{
+        'answer': <String, Object?>{
+          'days': null,
+          'generated_at': '2026-12-18T00:30:00Z',
+          'sections': <Object?>[
+            <String, Object?>{
+              'key': 'overview',
+              'title': '한눈에',
+              'note': null,
+              'tables': <Object?>[
+                <String, Object?>{
+                  'key': 'totals',
+                  'title': '고른 기간의 숫자',
+                  'note': null,
+                  'columns': <Object?>['수'],
+                  'rows': <Object?>[
+                    <String, Object?>{
+                      'label': '새 회원',
+                      'cells': <Object?>[
+                        <String, Object?>{'value': 3, 'of': null},
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      };
+      final insights = await gateway.loadInsights(days: null);
+      expect(requests.single.url.path, '/rest/v1/rpc/soolgyul_admin_insights');
+      expect(sent(requests.single), <String, Object?>{'p_days': null});
+      expect(insights.sections.single.tables.single.rows.single.label, '새 회원');
+    });
+
+    test('the GA screen asks the function for the same period', () async {
+      answer = (request) => <String, Object?>{
+        'answer': <String, Object?>{
+          'key': 'ga',
+          'title': 'GA 기준',
+          'note': null,
+          'tables': <Object?>[],
+        },
+      };
+      final ga = await gateway.loadGaInsights(days: 7);
+      expect(requests.single.url.path, '/functions/v1/admin-ga-insights');
+      expect(sent(requests.single), <String, Object?>{'days': 7});
+      expect(ga.title, 'GA 기준');
+    });
+
     test('a refused post save is reported as the console\'s failure', () async {
       answer = (request) => <String, Object?>{'error_code': 'x'};
       await expectLater(

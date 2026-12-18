@@ -31,6 +31,7 @@ endpoint, field, enum을 바꾸면 TypeScript, Dart, fixture를 한 변경으로
 | `admin-article-photos` | 관리자 웹 전용. 게시글 사진의 서명된 업로드 주소 발급과 사진 삭제 |
 | `admin-inquiry-photos` | 관리자 웹 admin 전용. 문의 사진의 짧은 서명 링크 |
 | `marketing-push` | 관리자 전용. 마케팅 알림 한 건을 대상 기기에 발송하고 결과를 기록 |
+| `admin-ga-insights` | 관리자 웹 admin 전용. 데이터 화면의 GA 숫자 |
 
 ## 공통 원칙
 

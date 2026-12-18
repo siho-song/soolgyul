@@ -5,6 +5,11 @@ import '../features/editorial/data/editorial_article.dart';
 export '../core/contract/api.g.dart'
     show
         AdminArticleStatus,
+        AdminInsightCell,
+        AdminInsightRow,
+        AdminInsightSection,
+        AdminInsightTable,
+        AdminInsights,
         AdminMarketingPush,
         AdminMarketingPushOverview,
         AdminMarketingPushResult,
