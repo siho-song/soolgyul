@@ -9,6 +9,7 @@ import '../admin_editorial_models.dart';
 import 'admin_article_editor.dart';
 import 'admin_article_list.dart';
 import 'admin_article_preview.dart';
+import 'admin_insights_page.dart';
 import 'admin_marketing_push_page.dart';
 import 'admin_site_posts_page.dart';
 import 'admin_support_inbox_page.dart';
@@ -16,7 +17,7 @@ import 'admin_widgets.dart';
 
 /// The admin shell: a sidebar with the account on wide screens, and the
 /// post list, the editor, the notices and FAQ or (for an admin) the support
-/// inbox and the marketing notifications as the page.
+/// inbox, the marketing notifications and the data as the page.
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({
     required this.gateway,
@@ -37,7 +38,7 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-enum _Page { list, editor, sitePosts, inbox, push }
+enum _Page { list, editor, sitePosts, inbox, push, insights }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   late AdminEditorialBootstrap _bootstrap;
@@ -94,6 +95,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   void _openInbox() => _show(_Page.inbox);
 
   void _openPush() => _show(_Page.push);
+
+  void _openInsights() => _show(_Page.insights);
 
   void _openArticle(AdminEditorialArticle article) {
     _selectedArticleId = article.id;
@@ -266,6 +269,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       _Page.inbox => AdminSupportInboxPage(gateway: widget.gateway),
       _Page.push => AdminMarketingPushPage(gateway: widget.gateway),
+      _Page.insights => AdminInsightsPage(gateway: widget.gateway),
     };
     final readsInbox = _bootstrap.role == AdminRole.admin;
 
@@ -283,6 +287,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               onSitePosts: () => _leaveEditorFor(_openSitePosts),
               onInbox: readsInbox ? () => _leaveEditorFor(_openInbox) : null,
               onPush: readsInbox ? () => _leaveEditorFor(_openPush) : null,
+              onInsights: readsInbox
+                  ? () => _leaveEditorFor(_openInsights)
+                  : null,
               onSignOut: _signOut,
             ),
             const VerticalDivider(width: 1),
@@ -336,6 +343,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     onPressed: _openPush,
                     icon: const Icon(Icons.notifications_outlined),
                   ),
+                if (readsInbox && _page != _Page.insights)
+                  IconButton(
+                    key: const ValueKey<String>('admin-nav-insights-compact'),
+                    tooltip: '데이터',
+                    onPressed: _openInsights,
+                    icon: const Icon(Icons.insights_outlined),
+                  ),
                 _RoleBadge(role: _bootstrap.role),
                 IconButton(
                   tooltip: '로그아웃',
@@ -360,6 +374,7 @@ class _SideBar extends StatelessWidget {
     required this.onSitePosts,
     required this.onInbox,
     required this.onPush,
+    required this.onInsights,
     required this.onSignOut,
   });
 
@@ -375,6 +390,9 @@ class _SideBar extends StatelessWidget {
 
   /// Null for an editor, who does not send notifications.
   final VoidCallback? onPush;
+
+  /// Null for an editor, who does not read the members' numbers.
+  final VoidCallback? onInsights;
   final Future<void> Function() onSignOut;
 
   @override
@@ -446,6 +464,16 @@ class _SideBar extends StatelessWidget {
                 label: '알림 보내기',
                 selected: page == _Page.push,
                 onTap: onPush,
+              ),
+            ],
+            if (onInsights case final onInsights?) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              _NavItem(
+                key: const ValueKey<String>('admin-nav-insights'),
+                icon: Icons.insights_outlined,
+                label: '데이터',
+                selected: page == _Page.insights,
+                onTap: onInsights,
               ),
             ],
             const Spacer(),

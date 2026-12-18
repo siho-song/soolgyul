@@ -54,6 +54,14 @@ abstract interface class AdminEditorialGateway {
   /// Short-lived links to an inquiry's photos, in the order sent.
   Future<List<String>> inquiryPhotoUrls(String inquiryId);
 
+  /// What members did in the last [days] days, or all time when null, as
+  /// the server counted it. Admins only.
+  Future<AdminInsights> loadInsights({required int? days});
+
+  /// What Google Analytics counted for the app and the web in the same
+  /// period, as one more screen. Admins only.
+  Future<AdminInsightSection> loadGaInsights({required int? days});
+
   /// Whom a marketing notification reaches now, and the sends so far.
   /// Admins only.
   Future<AdminMarketingPushOverview> loadMarketingPushOverview();
