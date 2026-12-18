@@ -429,7 +429,7 @@
       "key": "peated_malt", "ko": "피트 처리 맥아", "en": "Peated malt", "find": ["피티드", "peated"],
       "on_labels": ["Peated", "Heavily Peated", "Lightly Peated", "ppm", "피티드", "헤빌리 피티드", "피트"],
       "stage": "preparation",
-      "taste": {"body": "high", "sweetness": "mid", "finish_length": "high", "peat": "high", "finish_character": "high", "spice": "high"},
+      "taste": {"body": "high", "sweetness": "mid", "finish_length": "high", "peat": "high", "finish_character": "high"},
       "aroma_strength": "high", "aromas": {"process": ["peat", "smoke"]}, "always": ["peat", "smoke"],
       "aromas_how": {"process": "싹 틔운 보리를 말릴 때 피트를 태운 연기를 쐬어서 생기는"},
       "why": "보리를 건조할 때 토탄(피트)을 태운 연기를 쐬어 페놀 성분이 배어들기 때문에, 강렬한 훈연·스모키 향과 묵직한 여운이 남아요.",
@@ -552,7 +552,7 @@
       "key": "cask_strength", "ko": "캐스크 스트렝스", "en": "Cask strength", "find": ["배럴 프루프", "캐스크 스트렝쓰"],
       "on_labels": ["Cask Strength", "Barrel Proof", "Barrel Strength", "Original Cask Strength", "Original Barrel Proof", "CS", "캐스크 스트렝스", "배럴 프루프"],
       "stage": "bottling", "same_lines_under": ["korean_traditional"],
-      "taste": {"sweetness": "high", "body": "high", "finish_length": "high", "finish_character": "high", "spice": "high"},
+      "taste": {"body": "high", "finish_length": "high", "finish_character": "high", "spice": "high"},
       "aroma_strength": "high", "aromas": {"unsaid": ["alcohol_aroma", "vanilla"]},
       "why": "숙성 후 물을 타지 않고 오크통 도수 그대로 병입해, 원액 본연의 진득한 질감과 농축된 풍미, 강렬한 열감이 고스란히 전해져요.",
       "card_may_say": {"tastes": ["spice"]}

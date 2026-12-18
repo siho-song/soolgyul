@@ -393,7 +393,7 @@
      "making": ["stainless_steel_vessel"],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aroma_strength": 3,
-     "aromas": {"material": ["almond", "cherry"], "process": ["raisin"]},
+     "aromas": {"material": ["cherry"], "process": ["raisin"], "unsaid": ["almond"]},
      "aromas_how": {"process": "수확한 포도를 그늘에서 말려 수분을 날린 뒤 {술}{을} 발효할 때 피어나는"}
     },
     {
@@ -561,18 +561,18 @@
     {
      "key": "jura_red", "ko": "아흐보아·꼬뜨 뒤 쥐라", "place": "fr_jura", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 2, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "strawberry", "mushroom", "earth", "rose", "violet"]}
+     "aromas": {"material": ["raspberry", "strawberry", "mushroom", "earth", "rose", "violet"], "unsaid": ["red_fruit", "animalic", "forest_floor"]}
     },
     {
      "key": "madiran_red", "ko": "마디랑", "place": "fr_southwest_france", "find": ["madiran"], "grapes": ["tannat"], "making": [],
      "taste": {"sweetness": 2, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["blackberry", "blackcurrant"], "cask": ["dark_chocolate", "smoke"]}
+     "aromas": {"material": ["blackberry", "blackcurrant"], "cask": ["dark_chocolate", "smoke"], "unsaid": ["red_fruit", "cooked_preserved_fruit", "spice"]}
     },
     {
      "key": "bergerac_red", "ko": "베르쥬악", "place": "fr_southwest_france", "find": ["bergerac", "pécharmant"],
      "grapes": ["merlot", "cabernet_sauvignon", "malbec"], "making": [],
-     "taste": {"sweetness": 2, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["plum", "blackcurrant"], "cask": ["cedar"], "ageing": ["earth"]},
+     "taste": {"sweetness": 2, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 3, "finish_character": 3},
+     "aromas": {"material": ["plum", "blackcurrant"], "cask": ["cedar"], "ageing": ["earth"], "unsaid": ["fresh_fruit"]},
      "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
@@ -670,7 +670,7 @@
      "key": "alsace_red", "ko": "알자스", "place": "fr_alsace",
      "find": ["alsace", "알자스", "elsass", "alsace grand cru", "알자스 그랑 크뤼"],
      "grapes": ["pinot_noir"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 4, "finish_character": 2},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["cherry", "raspberry", "rose"], "soil": ["mineral"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "물 빠짐이 좋은 {곳}의 석회암·화강암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
@@ -732,7 +732,7 @@
     {
      "key": "cote_de_nuits_red", "ko": "꼬뜨 드 뉘", "place": "fr_cote_de_nuits", "find": ["côte de nuits", "꼬뜨 드 뉘"], "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["black_cherry", "earth", "pepper"], "soil": ["wet_stone"]},
+     "aromas": {"material": ["black_cherry", "earth", "pepper"], "soil": ["wet_stone"], "unsaid": ["fresh_fruit", "liquorice", "forest_floor"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -786,7 +786,7 @@
      "find": ["graves", "그라브", "pessac-leognan", "pessac-léognan", "뻬삭 레오냥", "뻬싹 레오냥", "페삭 레오냥"],
      "grapes": ["merlot", "cabernet_sauvignon"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 3, "finish_length": 5, "finish_character": 4},
-     "aromas": {"cask": ["smoke", "cedar"], "soil": ["wet_stone"]},
+     "aromas": {"cask": ["smoke", "cedar"], "soil": ["wet_stone"], "unsaid": ["red_fruit", "spice"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 자갈 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -806,7 +806,7 @@
      "key": "northern_rhone_red", "ko": "북부 론", "place": "fr_rhone_septentrional", "find": ["rhône septentrional", "북부 론", "northern rhône"],
      "grapes": ["syrah"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "black_pepper", "smoke", "violet"], "soil": ["mineral"]},
+     "aromas": {"material": ["blackberry", "black_pepper", "violet"], "soil": ["mineral"], "unsaid": ["smoke"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화강암·편암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -854,7 +854,7 @@
     {
      "key": "fr_savoie_bugey_red", "ko": "사부아 뷔게이", "place": "fr_savoie_bugey", "grapes": ["mondeuse_noire", "gamay", "pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "black_pepper", "violet"]}
+     "aromas": {"material": ["raspberry", "black_pepper", "violet"], "unsaid": ["red_fruit", "black_fruit", "spice", "pepper"]}
     },
     {
      "key": "kr_yeongcheon_red", "ko": "영천시", "place": "kr_yeongcheon", "grapes": ["muscat_bailey_a"], "making": [],
@@ -984,13 +984,13 @@
     {
      "key": "fr_auvergne_red", "ko": "오베르뉴", "place": "fr_auvergne", "grapes": ["pinot_noir", "gamay", "syrah", "carignan"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "cherry", "black_pepper"]},
+     "aromas": {"material": ["raspberry", "cherry", "black_pepper"], "unsaid": ["blackcurrant", "redcurrant", "jammy", "sour_cherry", "spice", "pepper"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
      "key": "fr_corsica_red", "ko": "코르시카", "place": "fr_corsica", "grapes": ["sangiovese", "syrah", "gamay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["strawberry", "cherry", "mediterranean_herb"]}
+     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 4, "finish_character": 2},
+     "aromas": {"material": ["strawberry", "cherry", "mediterranean_herb"], "unsaid": ["liquorice", "leather"]}
     },
     {
      "key": "hu_eger_red", "ko": "에게르", "place": "hu_eger",
@@ -1017,7 +1017,7 @@
      "grapes": ["merlot", "cabernet_sauvignon", "petit_verdot", "syrah"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "plum", "chocolate"]}
+     "aromas": {"material": ["blackberry", "plum"]}
     },
     {
      "key": "uy_juanico_red", "ko": "후아니코", "place": "uy_juanico",
@@ -1122,7 +1122,7 @@
     {
      "key": "za_lutzville_valley_red", "ko": "루츠빌 밸리", "place": "za_lutzville_valley", "grapes": ["cabernet_sauvignon", "pinotage"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["blackcurrant", "plum", "chocolate"]}
+     "aromas": {"material": ["blackcurrant", "plum"]}
     },
     {
      "key": "de_rheingau_red", "ko": "라인가우", "place": "de_rheingau", "grapes": ["pinot_noir"], "making": [],
@@ -1139,7 +1139,7 @@
     {
      "key": "md_stefan_voda_red", "ko": "슈테판 보더", "place": "md_stefan_voda", "grapes": ["cabernet_sauvignon", "pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["blackcurrant", "plum", "chocolate"]}
+     "aromas": {"material": ["blackcurrant", "plum"]}
     },
     {
      "key": "bg_thracian_valley_red", "ko": "트라키안 밸리", "place": "bg_thracian_valley", "grapes": ["merlot", "cabernet_sauvignon"], "making": [],
@@ -1323,7 +1323,7 @@
     {
      "key": "gr_peloponnese_red", "ko": "펠로폰네소스", "place": "gr_peloponnese", "grapes": [], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "prune", "dark_chocolate"]}
+     "aromas": {"material": ["blackberry", "prune"]}
     },
     {
      "key": "za_cederberg_red", "ko": "세더버그", "place": "za_cederberg", "grapes": ["cabernet_sauvignon", "syrah"], "making": [],
@@ -1353,7 +1353,7 @@
      "grapes": ["feteasca_neagra", "cabernet_sauvignon", "merlot"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "plum", "chocolate"]}
+     "aromas": {"material": ["blackberry", "plum"]}
     },
     {
      "key": "ro_dobrogea_red", "ko": "도브루자", "place": "ro_dobrogea", "grapes": ["cabernet_sauvignon", "merlot"], "making": [],
@@ -1399,7 +1399,7 @@
     {
      "key": "fr_savoie_red", "ko": "사부아", "place": "fr_savoie", "grapes": ["pinot_noir", "gamay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["blackberry", "cherry", "black_pepper"]},
+     "aromas": {"material": ["blackberry", "cherry", "black_pepper"], "unsaid": ["red_fruit", "black_fruit", "spice", "pepper"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
@@ -1420,8 +1420,8 @@
     },
     {
      "key": "fr_chambolle_musigny_red", "ko": "샹볼 뮈지니", "place": "fr_chambolle_musigny", "grapes": ["pinot_noir"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 5, "finish_character": 3},
-     "aromas": {"material": ["raspberry", "rose", "forest_floor", "strawberry"], "soil": ["wet_stone"]},
+     "taste": {"sweetness": 1, "acidity": 3, "body": 2, "astringency": 2, "finish_length": 5, "finish_character": 3},
+     "aromas": {"material": ["raspberry", "rose", "forest_floor", "strawberry"], "soil": ["wet_stone"], "unsaid": ["red_fruit", "violet"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -1429,7 +1429,7 @@
      "grapes": ["cabernet_sauvignon", "merlot", "cabernet_franc", "petit_verdot"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 5, "finish_character": 3},
-     "aromas": {"material": ["violet", "blackcurrant"], "cask": ["cedar"]}
+     "aromas": {"material": ["violet", "blackcurrant"], "cask": ["cedar"], "unsaid": ["fresh_fruit", "spice"]}
     },
     {
      "key": "fr_pauillac_red", "ko": "뽀이약", "place": "fr_pauillac",
@@ -1442,13 +1442,13 @@
     {
      "key": "fr_pommard_red", "ko": "뽀마르", "place": "fr_pommard", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["black_cherry", "plum", "earth"], "ageing": ["leather"]},
+     "aromas": {"material": ["black_cherry", "plum", "earth"], "ageing": ["leather"], "unsaid": ["fresh_fruit"]},
      "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
      "key": "fr_aloxe_corton_red", "ko": "알록스-꼬르통", "place": "fr_aloxe_corton", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["cherry", "blackberry"], "cask": ["cedar"]}
+     "aromas": {"material": ["cherry", "blackberry"], "cask": ["cedar"], "unsaid": ["red_fruit"]}
     },
     {
      "key": "us_russian_river_valley_red", "ko": "러시안 리버 밸리", "place": "us_russian_river_valley", "grapes": ["pinot_noir"], "making": [],
@@ -1461,7 +1461,7 @@
      "grapes": ["cabernet_sauvignon", "merlot", "cabernet_franc", "petit_verdot"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "graphite"], "cask": ["wood"], "ageing": ["leather"]},
+     "aromas": {"material": ["blackberry", "graphite"], "cask": ["wood"], "ageing": ["leather"], "unsaid": ["spice", "red_fruit"]},
      "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
@@ -1486,12 +1486,12 @@
     {
      "key": "fr_marsannay_red", "ko": "막사네", "place": "fr_marsannay", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["cherry", "raspberry", "white_pepper", "earth", "strawberry"]}
+     "aromas": {"material": ["cherry", "raspberry", "white_pepper", "earth", "strawberry"], "unsaid": ["black_fruit", "prune", "musk"]}
     },
     {
      "key": "fr_pays_d_oc_red", "ko": "페이 독", "place": "fr_pays_d_oc", "grapes": ["cabernet_sauvignon", "merlot", "pinot_noir"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 3, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["plum", "blackberry", "herbal"]}
+     "taste": {"sweetness": 1, "acidity": 3, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": 3},
+     "aromas": {"material": ["plum", "blackberry", "herbal"], "unsaid": ["red_fruit", "fresh_fruit"]}
     },
     {
      "key": "cl_casablanca_valley_red", "ko": "카사블랑카 밸리", "place": "cl_casablanca_valley", "grapes": ["pinot_noir"], "making": [],
@@ -1509,7 +1509,7 @@
      "key": "fr_bourgogne_hautes_cotes_de_nuits_red", "ko": "부르고뉴 오뜨 꼬뜨 드 뉘", "place": "fr_bourgogne_hautes_cotes_de_nuits", "grapes": ["pinot_noir"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["cherry", "raspberry", "herbal", "earth"]}
+     "aromas": {"material": ["cherry", "raspberry", "herbal", "earth"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "nz_hawke_s_bay_red", "ko": "혹스 베이", "place": "nz_hawke_s_bay",
@@ -1528,7 +1528,7 @@
     {
      "key": "fr_hermitage_red", "ko": "에르미타주", "place": "fr_hermitage", "grapes": ["syrah"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "pepper"], "ageing": ["leather"]},
+     "aromas": {"material": ["blackberry", "pepper"], "ageing": ["leather"], "unsaid": ["ripe_fresh_fruit", "spice", "forest_floor"]},
      "aromas_how": {"ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
@@ -1550,7 +1550,7 @@
     {
      "key": "fr_cote_de_nuits_villages_red", "ko": "꼬뜨 드 뉘-빌라쥬", "place": "fr_cote_de_nuits_villages", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["cherry", "raspberry", "earth", "rose", "violet"]}
+     "aromas": {"material": ["cherry", "raspberry", "earth", "rose", "violet"], "unsaid": ["fresh_fruit", "liquorice", "forest_floor"]}
     },
     {
      "key": "au_heathcote_red", "ko": "히스코트", "place": "au_heathcote", "grapes": ["syrah"], "making": [],
@@ -1568,7 +1568,7 @@
     {
      "key": "fr_morgon_red", "ko": "모르공", "place": "fr_morgon", "grapes": ["gamay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["cherry", "plum"], "soil": ["wet_stone"]},
+     "aromas": {"material": ["cherry", "plum"], "soil": ["wet_stone"], "unsaid": ["fresh_fruit", "mineral", "raspberry"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화강암·편암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -1632,13 +1632,13 @@
     {
      "key": "fr_lirac_red", "ko": "리락", "place": "fr_lirac", "grapes": ["grenache", "syrah", "mourvedre"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "plum", "liquorice"]}
+     "aromas": {"material": ["blackberry", "plum", "liquorice"], "unsaid": ["red_fruit", "black_fruit", "cooked_preserved_fruit", "spice", "herbal", "leather"]}
     },
     {
      "key": "fr_cotes_de_gascogne_red", "ko": "꼬뜨 드 가스꼬뉴", "place": "fr_cotes_de_gascogne", "grapes": ["merlot", "tannat", "cabernet_sauvignon"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "plum", "black_pepper"]}
+     "aromas": {"material": ["blackberry", "plum", "black_pepper"], "unsaid": ["fresh_fruit", "floral"]}
     },
     {
      "key": "it_bardolino_red", "ko": "바르돌리노", "place": "it_bardolino", "grapes": ["corvina", "rondinella", "molinara"], "making": [],
@@ -1648,7 +1648,7 @@
     {
      "key": "fr_luberon_red", "ko": "뤼베롱", "place": "fr_luberon", "grapes": ["grenache", "syrah", "carignan"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["raspberry", "cherry", "herbal"]}
+     "aromas": {"material": ["raspberry", "cherry", "herbal"], "unsaid": ["red_fruit", "blackcurrant"]}
     },
     {
      "key": "fr_pic_saint_loup_red", "ko": "픽 생 루", "place": "fr_pic_saint_loup", "grapes": ["syrah", "grenache", "mourvedre"], "making": [],
@@ -1659,7 +1659,7 @@
     {
      "key": "fr_banyuls_red", "ko": "바뉠스", "place": "fr_banyuls", "grapes": ["grenache", "carignan", "syrah"], "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 5, "astringency": 3, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["fresh_fig", "prune"], "ageing": ["dark_chocolate"]},
+     "aromas": {"material": ["fresh_fig", "prune"], "ageing": ["dark_chocolate"], "unsaid": ["red_fruit", "grape", "cherry"]},
      "aromas_how": {"ageing": "{술}{을} 오크통에서 공기와 조금씩 닿게 하며 오래 숙성하는 동안 농축되어 생기는"}
     },
     {
@@ -1671,7 +1671,7 @@
      "key": "es_dominio_de_valdepusa_red", "ko": "도미니오 데 발데푸사", "place": "es_dominio_de_valdepusa",
      "grapes": ["cabernet_sauvignon", "syrah", "petit_verdot"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["blackcurrant", "plum", "chocolate"]}
+     "aromas": {"material": ["blackcurrant", "plum"]}
     },
     {
      "key": "au_orange_red", "ko": "오렌지", "place": "au_orange",
@@ -1714,8 +1714,8 @@
     },
     {
      "key": "fr_macon_red", "ko": "마꽁", "place": "fr_macon", "grapes": ["pinot_noir", "gamay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "cherry", "plum"]}
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 2, "finish_length": 3, "finish_character": 2},
+     "aromas": {"material": ["raspberry", "cherry", "plum"], "unsaid": ["berry", "blackcurrant", "spice", "mineral"]}
     },
     {
      "key": "es_rioja_alavesa_red", "ko": "리오하 알라베사", "place": "es_rioja_alavesa", "grapes": ["tempranillo", "grenache", "graciano"], "making": [],
@@ -1753,8 +1753,8 @@
     },
     {
      "key": "fr_maranges_red", "ko": "마랑쥬", "place": "fr_maranges", "grapes": ["pinot_noir"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["black_cherry", "plum", "mediterranean_herb"]}
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 4, "finish_character": 3},
+     "aromas": {"material": ["black_cherry", "plum", "mediterranean_herb"], "unsaid": ["red_fruit", "forest_floor"]}
     },
     {
      "key": "us_howell_mountain_ava_red", "ko": "하월 마운틴", "place": "us_howell_mountain_ava", "grapes": ["cabernet_sauvignon", "merlot"], "making": [],
@@ -1789,7 +1789,7 @@
      "key": "fr_bourgogne_hautes_cotes_de_beaune_red", "ko": "부르고뉴 오뜨 꼬뜨 드 본", "place": "fr_bourgogne_hautes_cotes_de_beaune", "grapes": ["pinot_noir"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "redcurrant", "rose", "violet"]}
+     "aromas": {"material": ["raspberry", "redcurrant", "rose", "violet"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "us_mendocino_county_red", "ko": "멘도치노 카운티", "place": "us_mendocino_county",
@@ -1806,18 +1806,18 @@
     {
      "key": "fr_vacqueyras_red", "ko": "바께이라", "place": "fr_vacqueyras", "grapes": ["grenache", "syrah", "mourvedre"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "liquorice", "medicinal_herb"]}
+     "aromas": {"material": ["blackberry", "liquorice", "medicinal_herb"], "unsaid": ["red_fruit", "black_fruit", "cooked_preserved_fruit", "jammy", "spice", "leather"]}
     },
     {
      "key": "fr_moulin_a_vent_red", "ko": "물랭-아-방", "place": "fr_moulin_a_vent", "grapes": ["gamay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["black_cherry", "violet", "black_pepper"]}
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 4, "finish_character": 3},
+     "aromas": {"material": ["black_cherry", "violet", "black_pepper"], "unsaid": ["floral", "red_fruit", "spice", "mushroom"]}
     },
     {
      "key": "fr_cotes_du_roussillon_villages_red", "ko": "꼬뜨 드 루씨용 빌라쥬", "place": "fr_cotes_du_roussillon_villages",
      "grapes": ["grenache", "syrah", "carignan", "mourvedre"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["plum", "thyme"], "cask": ["dark_chocolate"]}
+     "aromas": {"material": ["plum", "thyme"], "cask": ["dark_chocolate"], "unsaid": ["red_fruit", "spice"]}
     },
     {
      "key": "fr_listrac_medoc_red", "ko": "리스트락-메독", "place": "fr_listrac_medoc",
@@ -1838,7 +1838,7 @@
      "grapes": ["zweigelt", "blaufrankisch", "st_laurent", "merlot"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["black_cherry", "blackberry", "chocolate"]}
+     "aromas": {"material": ["black_cherry", "blackberry"]}
     },
     {
      "key": "cl_puente_alto_red", "ko": "푸엔테 알토", "place": "cl_puente_alto",
@@ -1850,7 +1850,7 @@
     {
      "key": "fr_fronsac_red", "ko": "프롱삭", "place": "fr_fronsac", "grapes": ["merlot", "cabernet_franc", "cabernet_sauvignon"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "plum", "liquorice"]}
+     "aromas": {"material": ["blackberry", "plum", "liquorice"], "unsaid": ["red_fruit", "mineral"]}
     },
     {
      "key": "us_wahluke_slope_red", "ko": "왈루크 슬로프", "place": "us_wahluke_slope", "grapes": ["cabernet_sauvignon", "merlot", "syrah"], "making": [],
@@ -1927,7 +1927,7 @@
     {
      "key": "fr_sancerre_red", "ko": "상세르", "place": "fr_sancerre", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "sour_cherry", "wet_stone"]},
+     "aromas": {"material": ["raspberry", "sour_cherry", "wet_stone"], "unsaid": ["red_fruit"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
@@ -1935,12 +1935,12 @@
      "grapes": ["merlot", "syrah", "cabernet_sauvignon", "malbec"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "cherry"], "cask": ["cedar"]}
+     "aromas": {"material": ["blackberry", "cherry"], "cask": ["cedar"], "unsaid": ["prune", "liquorice", "ripe_fresh_fruit", "garrigue", "spice"]}
     },
     {
      "key": "fr_arbois_red", "ko": "아흐보아", "place": "fr_arbois", "grapes": ["poulsard", "trousseau", "pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "pomegranate", "white_pepper"]},
+     "aromas": {"material": ["raspberry", "pomegranate", "white_pepper"], "unsaid": ["red_fruit", "animalic", "forest_floor", "earth", "mushroom"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
@@ -1986,7 +1986,7 @@
     {
      "key": "fr_madiran_red", "ko": "마디랑", "place": "fr_madiran", "grapes": ["tannat", "cabernet_sauvignon"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["blackberry", "plum", "dark_chocolate"]}
+     "aromas": {"material": ["blackberry", "plum"], "unsaid": ["red_fruit", "cooked_preserved_fruit", "spice"]}
     },
     {
      "key": "us_knights_valley_red", "ko": "나이츠 밸리", "place": "us_knights_valley",
@@ -2002,18 +2002,18 @@
     },
     {
      "key": "fr_ardeche_red", "ko": "아르데슈", "place": "fr_ardeche", "grapes": ["grenache", "syrah", "carignan", "merlot"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["raspberry", "cherry", "black_pepper"]}
+     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 3, "finish_character": 3},
+     "aromas": {"material": ["raspberry", "cherry", "black_pepper"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "fr_saumur_champigny_red", "ko": "소뮈르-샹삐니", "place": "fr_saumur_champigny", "grapes": ["cabernet_franc"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 2, "finish_length": 4, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "violet", "graphite"]}
+     "aromas": {"material": ["raspberry", "violet", "graphite"], "unsaid": ["red_fruit"]}
     },
     {
      "key": "fr_gaillac_red", "ko": "가이약", "place": "fr_gaillac", "grapes": ["syrah", "cabernet_sauvignon"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["blackcurrant", "plum", "black_pepper"]}
+     "aromas": {"material": ["blackcurrant", "plum", "black_pepper"], "unsaid": ["red_fruit", "spice"]}
     },
     {
      "key": "au_hilltops_red", "ko": "힐탑스", "place": "au_hilltops", "grapes": ["syrah", "tempranillo"], "making": [],
@@ -2090,35 +2090,35 @@
     {
      "key": "fr_anjou_saumur_red", "ko": "앙쥬-소뮈르", "place": "fr_anjou_saumur", "grapes": ["cabernet_franc", "grolleau", "grolleau_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "redcurrant", "herbal"]},
+     "aromas": {"material": ["raspberry", "redcurrant", "herbal"], "unsaid": ["red_fruit"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
      "key": "fr_bourgogne_cote_chalonnaise_red", "ko": "부르고뉴 꼬뜨 샬로네즈", "place": "fr_bourgogne_cote_chalonnaise", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["cherry", "raspberry", "white_pepper"]}
+     "aromas": {"material": ["cherry", "raspberry", "white_pepper"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "fr_cote_de_brouilly_red", "ko": "꼬뜨 드 브루이", "place": "fr_cote_de_brouilly", "grapes": ["gamay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["black_cherry", "plum", "violet"]}
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 4, "finish_character": 3},
+     "aromas": {"material": ["black_cherry", "plum", "violet"], "unsaid": ["floral", "fresh_fruit", "spice", "mineral"]}
     },
     {
      "key": "fr_irancy_red", "ko": "이랑시", "place": "fr_irancy", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["sour_cherry", "cranberry", "white_pepper"]}
+     "aromas": {"material": ["sour_cherry", "cranberry", "white_pepper"], "unsaid": ["fresh_fruit", "violet"]}
     },
     {
      "key": "fr_collioure_red", "ko": "콜리우르", "place": "fr_collioure", "grapes": ["grenache", "mourvedre", "carignan", "counoise"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "fresh_fig", "mineral"]}
+     "aromas": {"material": ["blackberry", "fresh_fig", "mineral"], "unsaid": ["ripe_fresh_fruit", "spice"]}
     },
     {
      "key": "au_rutherglen_red", "ko": "루더글렌", "place": "au_rutherglen",
      "grapes": ["syrah", "petite_sirah", "tinto_cao", "tempranillo"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["plum", "dark_chocolate", "liquorice"]}
+     "aromas": {"material": ["plum", "liquorice"], "unsaid": ["dark_chocolate"]}
     },
     {
      "key": "au_king_valley_red", "ko": "킹 밸리", "place": "au_king_valley", "grapes": ["sangiovese", "pinot_noir", "cabernet_sauvignon"], "making": [],
@@ -2153,7 +2153,7 @@
      "grapes": ["cabernet_sauvignon", "cabernet_franc", "malbec", "petit_verdot"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["blackcurrant", "plum", "cocoa"]}
+     "aromas": {"material": ["blackcurrant", "plum"]}
     },
     {
      "key": "us_edna_valley_red", "ko": "에드나 밸리", "place": "us_edna_valley", "grapes": ["pinot_noir", "syrah"], "making": [],
@@ -2201,24 +2201,24 @@
     },
     {
      "key": "fr_vinsobres_red", "ko": "뱅소브르", "place": "fr_vinsobres", "grapes": ["grenache", "syrah"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "olive", "black_pepper"]}
+     "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 2, "finish_length": 4, "finish_character": 4},
+     "aromas": {"material": ["blackberry", "olive", "black_pepper"], "unsaid": ["fresh_fruit", "jammy", "pepper", "herbal", "vanilla", "toast", "smoke"]}
     },
     {
      "key": "fr_coteaux_bourguignons_red", "ko": "꼬또 부르기뇽", "place": "fr_coteaux_bourguignons", "grapes": ["pinot_noir", "gamay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "cherry", "red_flower"]},
+     "aromas": {"material": ["raspberry", "cherry", "red_flower"], "unsaid": ["fresh_fruit"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
      "key": "fr_chenas_red", "ko": "쉐나", "place": "fr_chenas", "grapes": ["gamay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["black_cherry", "spice"]}
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 3, "finish_length": 4, "finish_character": 3},
+     "aromas": {"material": ["black_cherry", "spice"], "unsaid": ["floral", "fresh_fruit"]}
     },
     {
      "key": "fr_fitou_red", "ko": "피투", "place": "fr_fitou", "grapes": ["carignan", "grenache", "syrah"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["blackberry", "fresh_fig", "thyme"]}
+     "aromas": {"material": ["blackberry", "fresh_fig", "thyme"], "unsaid": ["red_fruit", "spice", "pepper", "black_fruit", "toast", "leather"]}
     },
     {
      "key": "za_constantia_red", "ko": "콘스탄시아", "place": "za_constantia", "grapes": ["merlot"], "making": [],
@@ -2290,7 +2290,7 @@
     {
      "key": "it_nizza_red", "ko": "니차", "place": "it_nizza", "grapes": ["barbera"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["black_cherry", "plum", "dark_chocolate"]}
+     "aromas": {"material": ["black_cherry", "plum"], "ageing": ["cocoa"]}
     },
     {
      "key": "es_mallorca_red", "ko": "마요르카", "place": "es_mallorca", "grapes": [], "making": [],
@@ -2339,7 +2339,7 @@
     {
      "key": "uy_maldonado_red", "ko": "말도나도", "place": "uy_maldonado", "grapes": ["tannat"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "plum", "dark_chocolate"]}
+     "aromas": {"material": ["blackberry", "plum"]}
     },
     {
      "key": "ua_odesa_red", "ko": "오데사", "place": "ua_odesa", "grapes": ["cabernet_sauvignon"], "making": [],
@@ -2495,7 +2495,7 @@
      "key": "jura_white", "ko": "쥐라", "place": "fr_jura", "grapes": ["chardonnay", "savagnin"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 4, "finish_length": 5, "finish_character": 4},
      "aroma_strength": 5,
-     "aromas": {"ageing": ["walnut", "almond", "spice"], "material": ["green_apple"], "yeast": ["cheese"], "soil": ["wet_stone"], "cask": ["oak"]},
+     "aromas": {"ageing": ["walnut", "almond", "spice"], "material": ["green_apple"], "yeast": ["cheese"], "soil": ["wet_stone"], "cask": ["oak"], "unsaid": ["mineral", "flint"]},
      "aromas_how": {
       "ageing": {"walnut": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}{이} 고소하게 익어가며 생긴", "almond": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}{이} 고소하게 익어가며 생긴", "spice": "술 위에 뜬 하얀 효모 막 아래에서 수년간 숙성된 {술}의 풍미가 진하게 농축되며 알싸하게 깊어진"},
       "yeast": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}에 구수하고 짭짤한 발효 내음이 배어 나온",
@@ -2524,7 +2524,7 @@
      "key": "rhone_white", "ko": "론", "place": "fr_rhone", "grapes": ["viognier"], "making": [],
      "taste": {"sweetness": 1, "acidity": 2, "body": 4, "finish_length": 4, "finish_character": 4},
      "aroma_strength": 4,
-     "aromas": {"material": ["peach", "apricot", "acacia"], "ageing": ["honey"], "soil": ["flint"]},
+     "aromas": {"material": ["peach", "apricot", "acacia"], "ageing": ["honey"], "soil": ["flint"], "unsaid": ["floral", "exotic_character"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 화강암·석회암 밭에서 뿌리를 깊이 내린 포도가 머금은", "ageing": "오크통과 병에서 오래 숙성된 {술}의 과일 풍미가 익어 생긴"}
     },
     {
@@ -2669,13 +2669,13 @@
      "find": ["côtes de gascogne", "cotes de gascogne", "tariquet"],
      "grapes": ["colombard", "sauvignon_blanc", "gros_manseng"], "making": [],
      "taste": {"sweetness": 2, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 1},
-     "aromas": {"material": ["grapefruit", "lime", "passion_fruit", "green_apple"]}
+     "aromas": {"material": ["grapefruit", "lime", "passion_fruit", "green_apple"], "unsaid": ["fresh_fruit", "floral"]}
     },
     {
      "key": "jurancon_white", "ko": "쥐랑송", "place": "fr_southwest_france", "find": ["jurançon", "jurancon"], "grapes": ["petit_manseng", "gros_manseng"],
      "making": [],
      "taste": {"sweetness": "varies", "acidity": 5, "body": 4, "finish_length": 5, "finish_character": "varies"},
-     "aromas": {"material": ["pineapple", "mango", "apricot", "honey"]}
+     "aromas": {"material": ["pineapple", "mango", "apricot", "honey"], "unsaid": ["fresh_fruit", "floral", "dried_fruit", "spice"]}
     },
     {
      "key": "north_island_white", "ko": "혹스 베이·와이라라파", "place": "nz_north_island", "grapes": ["chardonnay", "sauvignon_blanc"], "making": [],
@@ -2781,7 +2781,7 @@
     {
      "key": "vouvray_white", "ko": "부브레", "place": "fr_vouvray", "find": ["부브레", "vouvray"], "grapes": ["chenin_blanc"], "making": [],
      "taste": {"sweetness": "varies", "acidity": 5, "body": 3, "finish_length": 4, "finish_character": "varies"},
-     "aromas": {"material": ["green_apple", "quince", "honey"], "soil": ["wet_stone", "flint", "chalk"]},
+     "aromas": {"material": ["green_apple", "quince", "honey"], "soil": ["wet_stone", "flint", "chalk"], "unsaid": ["fresh_fruit", "floral", "tropical_fruit", "dried_fruit", "almond"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "물 빠짐이 좋은 {곳}의 석회암·부싯돌 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -2837,7 +2837,7 @@
     {
      "key": "savoie_white", "ko": "사부아", "place": "fr_savoie_bugey", "find": ["savoie-bugey", "사부아 뷔게이"], "grapes": ["jacquere", "altesse"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 1},
-     "aromas": {"material": ["herbal"], "soil": ["wet_stone"]},
+     "aromas": {"material": ["herbal"], "soil": ["wet_stone"], "unsaid": ["floral", "fresh_fruit"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·자갈 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -2878,7 +2878,7 @@
      "key": "cote_de_beaune_white", "ko": "꼬뜨 드 본", "place": "fr_cote_de_beaune", "find": ["côte de beaune", "꼬뜨 드 본"], "grapes": ["chardonnay"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["mineral"], "cask": ["vanilla", "hazelnut"], "soil": ["flint"]},
+     "aromas": {"material": ["mineral"], "cask": ["vanilla", "hazelnut"], "soil": ["flint"], "unsaid": ["floral"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -2957,7 +2957,7 @@
     {
      "key": "de_baden_white", "ko": "바덴", "place": "de_baden", "grapes": ["pinot_blanc", "riesling", "muller_thurgau"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["pear", "peach", "nutty"]}
+     "aromas": {"material": ["pear", "peach"]}
     },
     {
      "key": "kr_yeongcheon_white", "ko": "영천시", "place": "kr_yeongcheon", "grapes": ["chardonnay", "moscato"], "making": [],
@@ -3057,15 +3057,15 @@
     {
      "key": "fr_savoie_white", "ko": "사부아", "place": "fr_savoie", "grapes": ["jacquere", "chardonnay", "gringet"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 1, "finish_length": 2, "finish_character": 1},
-     "aromas": {"material": ["lemon", "green_apple", "white_flower"]},
+     "aromas": {"material": ["lemon", "green_apple", "white_flower"], "unsaid": ["floral", "fresh_fruit"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
      "key": "fr_auvergne_white", "ko": "오베르뉴", "place": "fr_auvergne",
      "grapes": ["riesling", "moscato", "grenache_gris", "auxerrois"],
      "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["lemon", "green_apple", "flint"]},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "finish_length": 3, "finish_character": 2},
+     "aromas": {"material": ["lemon", "green_apple", "flint"], "unsaid": ["citrus", "tropical_fruit", "pear", "toast"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
@@ -3273,7 +3273,7 @@
      "key": "es_jerez_xeres_sherry_white", "ko": "헤레즈-헤레스-셰리", "place": "es_jerez_xeres_sherry", "grapes": ["palomino", "moscato", "pedro_ximenez"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 2, "finish_length": 3, "finish_character": 1},
-     "aromas": {"material": ["apple", "almond"], "surroundings": ["saline"]},
+     "aromas": {"material": ["apple"], "surroundings": ["saline"], "yeast": ["almond"]},
      "aromas_how": {"surroundings": "{곳}의 포도밭에 불어오는 바닷바람의 기운을 머금은 포도에서 오는"}
     },
     {
@@ -3325,13 +3325,13 @@
     {
      "key": "fr_vin_de_savoie_white", "ko": "뱅 드 사부아", "place": "fr_vin_de_savoie", "grapes": ["jacquere", "altesse"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 1},
-     "aromas": {"material": ["lemon", "green_apple", "white_flower"]},
+     "aromas": {"material": ["lemon", "green_apple", "white_flower"], "unsaid": ["floral", "fresh_fruit"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
      "key": "fr_corsica_white", "ko": "코르시카", "place": "fr_corsica", "grapes": ["vermentino"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["lemon", "pear", "mediterranean_herb"]}
+     "aromas": {"material": ["lemon", "pear", "mediterranean_herb"], "unsaid": ["floral"]}
     },
     {
      "key": "hu_tolna_white", "ko": "톨나", "place": "hu_tolna", "grapes": ["chardonnay", "riesling", "gruner_veltliner"], "making": [],
@@ -3454,14 +3454,14 @@
     },
     {
      "key": "fr_puligny_montrachet_white", "ko": "쀨리니-몽라셰", "place": "fr_puligny_montrachet", "grapes": ["chardonnay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 5, "body": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["lemon", "pear"], "cask": ["oak", "almond"], "soil": ["flint"]},
+     "taste": {"sweetness": 1, "acidity": 2, "body": 4, "finish_length": 5, "finish_character": 2},
+     "aromas": {"material": ["lemon", "pear"], "cask": ["oak", "almond"], "soil": ["flint"], "unsaid": ["spice", "honey", "toast", "cooked_preserved_fruit"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "fr_pouilly_fuisse_white", "ko": "뿌이-퓌세", "place": "fr_pouilly_fuisse", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["peach", "apricot", "pear"], "soil": ["wet_stone"], "cask": ["oak", "hazelnut"], "process": ["butter"]},
+     "aromas": {"material": ["peach", "apricot", "pear"], "soil": ["wet_stone"], "cask": ["oak", "hazelnut"], "process": ["butter"], "unsaid": ["white_flower", "citrus", "almond", "vanilla", "flint"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·점토 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -3485,30 +3485,30 @@
     {
      "key": "fr_chablis_premier_cru_white", "ko": "샤블리 프리미에 크뤼", "place": "fr_chablis_premier_cru", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "finish_length": 5, "finish_character": 1},
-     "aromas": {"material": ["lemon", "flint", "green_apple"]},
+     "aromas": {"material": ["lemon", "flint", "green_apple"], "unsaid": ["fresh_fruit", "mineral"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
      "key": "fr_saint_aubin_white", "ko": "생-오방", "place": "fr_saint_aubin", "grapes": ["chardonnay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 4, "finish_character": 2},
-     "aromas": {"material": ["lemon", "green_apple", "flint"], "cask": ["oak"]}
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "finish_length": 4, "finish_character": 2},
+     "aromas": {"material": ["lemon", "green_apple", "flint"], "cask": ["oak"], "unsaid": ["honey", "almond", "spice"]}
     },
     {
      "key": "fr_aloxe_corton_white", "ko": "알록스-꼬르통", "place": "fr_aloxe_corton", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 4, "finish_length": 5, "finish_character": 2},
-     "aromas": {"material": ["lemon", "green_apple", "flint"], "cask": ["oak"]}
+     "aromas": {"material": ["lemon", "green_apple", "flint"], "cask": ["oak"], "unsaid": ["mineral", "fresh_fruit"]}
     },
     {
      "key": "fr_pessac_leognan_white", "ko": "뻬싹-레오냥", "place": "fr_pessac_leognan", "grapes": ["sauvignon_blanc", "semillon"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 3},
-     "aromas": {"material": ["grapefruit", "peach", "apricot", "green_apple"], "cask": ["vanilla"]}
+     "aromas": {"material": ["grapefruit", "peach", "apricot", "green_apple"], "cask": ["vanilla"], "unsaid": ["fresh_fruit", "floral"]}
     },
     {
      "key": "fr_cotes_de_gascogne_white", "ko": "꼬뜨 드 가스꼬뉴", "place": "fr_cotes_de_gascogne",
      "grapes": ["colombard", "gros_manseng", "sauvignon_blanc", "chardonnay"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
-     "aromas": {"material": ["grapefruit", "lime", "green_apple"]}
+     "aromas": {"material": ["grapefruit", "lime", "green_apple"], "unsaid": ["fresh_fruit", "floral"]}
     },
     {
      "key": "au_eden_valley_white", "ko": "에덴 밸리", "place": "au_eden_valley", "grapes": ["riesling", "chardonnay"], "making": [],
@@ -3524,8 +3524,8 @@
     },
     {
      "key": "fr_pays_d_oc_white", "ko": "페이 독", "place": "fr_pays_d_oc", "grapes": ["chardonnay", "sauvignon_blanc", "viognier"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["peach", "lemon", "white_flower"]}
+     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
+     "aromas": {"material": ["peach", "lemon", "white_flower"], "unsaid": ["floral"]}
     },
     {
      "key": "us_central_coast_white", "ko": "센트럴 코스트", "place": "us_central_coast", "grapes": ["chardonnay", "sauvignon_blanc"], "making": [],
@@ -3556,7 +3556,7 @@
     {
      "key": "fr_bergerac_white", "ko": "베르쥬악", "place": "fr_bergerac", "grapes": ["sauvignon_blanc", "semillon", "muscadelle"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["grapefruit", "green_apple", "acacia"]}
+     "aromas": {"material": ["grapefruit", "green_apple", "acacia"], "unsaid": ["floral", "fresh_fruit"]}
     },
     {
      "key": "us_santa_cruz_mountains_white", "ko": "산타 크루즈 마운틴스", "place": "us_santa_cruz_mountains", "grapes": ["chardonnay"], "making": [],
@@ -3573,7 +3573,7 @@
     {
      "key": "fr_saint_romain_white", "ko": "생-로망", "place": "fr_saint_romain", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 4, "finish_character": 2},
-     "aromas": {"material": ["green_apple", "lemon", "flint"]}
+     "aromas": {"material": ["green_apple", "lemon", "flint"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "au_limestone_coast_white", "ko": "라임스톤 코스트", "place": "au_limestone_coast",
@@ -3606,28 +3606,28 @@
     {
      "key": "fr_saint_peray_white", "ko": "생-페레", "place": "fr_saint_peray", "grapes": ["marsanne", "roussanne"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["pear", "peach", "acacia"]}
+     "aromas": {"material": ["pear", "peach", "acacia"], "unsaid": ["floral", "violet", "hawthorn", "mineral", "honey"]}
     },
     {
      "key": "fr_provence_white", "ko": "프로방스", "place": "fr_provence",
      "grapes": ["vermentino", "clairette", "chardonnay", "viognier"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["lemon", "peach", "apricot", "mediterranean_herb"]}
+     "aromas": {"material": ["lemon", "peach", "apricot", "mediterranean_herb"], "unsaid": ["citrus", "white_flower", "balsamic", "honey"]}
     },
     {
      "key": "fr_ardeche_white", "ko": "아르데슈", "place": "fr_ardeche",
      "grapes": ["chardonnay", "viognier", "grenache_blanc", "pinot_grigio"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["green_apple", "peach", "white_flower"]}
+     "aromas": {"material": ["green_apple", "peach", "white_flower"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "fr_gaillac_white", "ko": "가이약", "place": "fr_gaillac",
      "grapes": ["len_de_l_el", "mauzac", "sauvignon_blanc", "muscadelle"],
      "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["green_apple", "pear", "white_flower"]}
+     "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
+     "aromas": {"material": ["green_apple", "pear", "white_flower"], "unsaid": ["fresh_fruit", "floral", "apple", "tropical_fruit"]}
     },
     {
      "key": "au_orange_white", "ko": "오렌지", "place": "au_orange",
@@ -3679,13 +3679,13 @@
     {
      "key": "fr_muscadet_white", "ko": "뮈스까데", "place": "fr_muscadet", "grapes": ["melon_de_bourgogne"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
-     "aromas": {"material": ["lemon", "green_apple"], "soil": ["mineral"]},
+     "aromas": {"material": ["lemon", "green_apple"], "soil": ["mineral"], "unsaid": ["fresh_fruit", "floral"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "물 빠짐이 좋은 {곳}의 화강암·편마암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "fr_savennieres_white", "ko": "사브니에르", "place": "fr_savennieres", "grapes": ["chenin_blanc"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 4, "finish_length": 5, "finish_character": 2},
-     "aromas": {"material": ["quince", "honey"], "soil": ["mineral"]},
+     "aromas": {"material": ["quince", "honey"], "soil": ["mineral"], "unsaid": ["floral", "acacia", "pear", "peach", "almond", "raisin"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "물 빠짐이 좋은 {곳}의 편암·화산암 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -3714,12 +3714,12 @@
     {
      "key": "fr_graves_white", "ko": "그라브", "place": "fr_graves", "grapes": ["sauvignon_blanc", "semillon"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["grapefruit", "peach"], "cask": ["almond", "hazelnut"]}
+     "aromas": {"material": ["grapefruit", "peach"], "cask": ["almond", "hazelnut"], "unsaid": ["floral", "citrus", "tropical_fruit", "mint"]}
     },
     {
      "key": "fr_chablis_grand_cru_white", "ko": "샤블리 그랑 크뤼", "place": "fr_chablis_grand_cru", "grapes": ["chardonnay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 5, "body": 3, "finish_length": 5, "finish_character": 2},
-     "aromas": {"material": ["lemon", "flint"], "ageing": ["honey"]},
+     "taste": {"sweetness": 1, "acidity": 5, "body": 4, "finish_length": 5, "finish_character": 2},
+     "aromas": {"material": ["lemon", "flint"], "ageing": ["honey"], "unsaid": ["fresh_fruit", "mineral"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "ageing": "{술}{이} 효모 앙금과 함께 오래 숙성되며 고소하고 그윽하게 익어 생긴"}
     },
     {
@@ -3731,13 +3731,13 @@
     {
      "key": "fr_pernand_vergelesses_white", "ko": "뻬르낭-베르즐레스", "place": "fr_pernand_vergelesses", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "finish_length": 4, "finish_character": 2},
-     "aromas": {"material": ["green_apple", "lemon"], "soil": ["wet_stone"]},
+     "aromas": {"material": ["green_apple", "lemon"], "soil": ["wet_stone"], "unsaid": ["citrus", "almond", "hazelnut"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "fr_macon_villages_white", "ko": "마꽁-빌라쥬", "place": "fr_macon_villages", "grapes": ["chardonnay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["yellow_apple", "peach", "apricot", "acacia"]}
+     "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 3, "finish_character": 2},
+     "aromas": {"material": ["yellow_apple", "peach", "apricot", "acacia"], "unsaid": ["white_flower", "fresh_fruit", "lemon", "forest_floor", "hazelnut", "honey", "toast"]}
     },
     {
      "key": "nz_nelson_white", "ko": "넬슨", "place": "nz_nelson", "grapes": ["sauvignon_blanc", "chardonnay"], "making": [],
@@ -3787,7 +3787,7 @@
     {
      "key": "fr_limoux_white", "ko": "리무", "place": "fr_limoux", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["lemon", "hazelnut", "peach"]}
+     "aromas": {"material": ["lemon", "hazelnut", "peach"], "unsaid": ["pineapple", "almond", "vanilla", "liquorice"]}
     },
     {
      "key": "fr_crozes_hermitage_white", "ko": "크로즈-에르미타주", "place": "fr_crozes_hermitage", "grapes": ["marsanne", "roussanne"], "making": [],
@@ -3837,7 +3837,7 @@
     {
      "key": "fr_hermitage_white", "ko": "에르미타주", "place": "fr_hermitage", "grapes": ["marsanne", "roussanne"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["apricot", "acacia", "almond"]}
+     "aromas": {"material": ["apricot", "acacia"], "unsaid": ["white_flower", "spice", "honey"], "ageing": ["almond"]}
     },
     {
      "key": "fr_bourgogne_hautes_cotes_de_beaune_white", "ko": "부르고뉴 오뜨 꼬뜨 드 본", "place": "fr_bourgogne_hautes_cotes_de_beaune", "grapes": ["chardonnay"],
@@ -3859,33 +3859,33 @@
     {
      "key": "fr_entre_deux_mers_white", "ko": "엉트르-두-메르", "place": "fr_entre_deux_mers", "grapes": ["sauvignon_blanc", "semillon", "muscadelle"],
      "making": [],
-     "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
-     "aromas": {"material": ["lime", "grapefruit", "green_apple"]}
+     "taste": {"sweetness": 1, "acidity": 5, "body": 4, "finish_length": 3, "finish_character": 1},
+     "aromas": {"material": ["lime", "grapefruit", "green_apple"], "unsaid": ["white_flower", "acacia", "citrus", "tropical_fruit"]}
     },
     {
      "key": "fr_savigny_les_beaune_white", "ko": "사비니-레-본", "place": "fr_savigny_les_beaune", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 4, "finish_character": 2},
-     "aromas": {"material": ["lemon", "peach", "apricot", "almond"]}
+     "aromas": {"material": ["lemon", "peach", "apricot"], "unsaid": ["fresh_fruit", "floral", "almond"]}
     },
     {
      "key": "fr_beaujolais_white", "ko": "보졸레", "place": "fr_beaujolais", "grapes": ["chardonnay", "viognier"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["peach", "pear", "acacia"]}
+     "aromas": {"material": ["peach", "pear", "acacia"], "unsaid": ["fresh_fruit", "citrus", "white_flower", "vanilla"]}
     },
     {
      "key": "fr_luberon_white", "ko": "뤼베롱", "place": "fr_luberon", "grapes": ["grenache_blanc", "vermentino", "bourboulenc"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["lemon", "pear", "white_flower"]}
+     "aromas": {"material": ["lemon", "pear", "white_flower"], "unsaid": ["citrus"]}
     },
     {
      "key": "fr_vire_clesse_white", "ko": "비레-클레쎄", "place": "fr_vire_clesse", "grapes": ["chardonnay"], "making": [],
      "taste": {"sweetness": 2, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["peach", "apricot", "acacia", "lemon"]}
+     "aromas": {"material": ["peach", "apricot", "acacia", "lemon"], "unsaid": ["white_flower", "mineral", "dried_fruit"]}
     },
     {
      "key": "fr_saint_bris_white", "ko": "생-브리", "place": "fr_saint_bris", "grapes": ["sauvignon_blanc"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
-     "aromas": {"material": ["grapefruit", "gooseberry", "flint"]}
+     "aromas": {"material": ["grapefruit", "gooseberry", "flint"], "unsaid": ["citrus", "blackcurrant", "asparagus", "elderflower"]}
     },
     {
      "key": "au_king_valley_white", "ko": "킹 밸리", "place": "au_king_valley", "grapes": ["pinot_grigio", "riesling", "chardonnay"], "making": [],
@@ -3971,7 +3971,7 @@
     {
      "key": "au_goulburn_valley_white", "ko": "골번 밸리", "place": "au_goulburn_valley", "grapes": ["marsanne"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["honeysuckle", "peach", "almond"]}
+     "aromas": {"material": ["honeysuckle", "peach"], "ageing": ["almond"]}
     },
     {
      "key": "nz_gisborne_white", "ko": "기스본", "place": "nz_gisborne", "grapes": ["chardonnay"], "making": [],
@@ -3996,7 +3996,7 @@
     {
      "key": "fr_bouzeron_white", "ko": "부즈롱", "place": "fr_bouzeron", "grapes": ["aligote"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 2, "finish_length": 3, "finish_character": 1},
-     "aromas": {"material": ["lemon", "green_apple", "white_flower"]}
+     "aromas": {"material": ["lemon", "green_apple", "white_flower"], "unsaid": ["acacia", "hazelnut", "flint", "honey", "freshly_baked_character"]}
     },
     {
      "key": "us_santa_lucia_highlands_white", "ko": "산타 루치아 하이랜즈", "place": "us_santa_lucia_highlands", "grapes": ["chardonnay"], "making": [],
@@ -4241,14 +4241,14 @@
      "find": ["rhone", "rhône", "vallée du rhône", "rhône valley", "rhone valley", "론 밸리", "발레 뒤 론"],
      "grapes": ["grenache", "cinsault", "syrah"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["peach", "apricot", "red_fruit"]}
+     "aromas": {"material": ["peach", "apricot", "red_fruit"], "unsaid": ["fresh_fruit", "floral"]}
     },
     {
      "key": "loire_rose", "ko": "루아르", "place": "fr_loire",
      "find": ["loire", "루아르", "val de loire", "vallée de la loire", "loire valley", "루아르 밸리", "centre-val de loire", "발레 드 라 루아르", "발 드 루아르"],
      "grapes": ["cabernet_franc", "grolleau"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 4, "finish_character": 2},
-     "aromas": {"material": ["red_fruit"]},
+     "aromas": {"material": ["red_fruit"], "unsaid": ["fresh_fruit"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
@@ -4362,14 +4362,14 @@
     {
      "key": "fr_bourgogne_rose", "ko": "부르고뉴", "place": "fr_bourgogne", "grapes": ["pinot_noir", "gamay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "cherry", "grapefruit"]}
+     "aromas": {"material": ["raspberry", "cherry", "grapefruit"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "fr_cotes_de_gascogne_rose", "ko": "꼬뜨 드 가스꼬뉴", "place": "fr_cotes_de_gascogne",
      "grapes": ["merlot", "cabernet_sauvignon", "syrah", "tannat"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 2},
-     "aromas": {"material": ["strawberry", "raspberry", "grapefruit"]}
+     "aromas": {"material": ["strawberry", "raspberry", "grapefruit"], "unsaid": ["fresh_fruit", "floral"]}
     },
     {
      "key": "za_western_cape_rose", "ko": "웨스턴 케이프", "place": "za_western_cape",
@@ -4417,13 +4417,13 @@
     {
      "key": "fr_marsannay_rose", "ko": "막사네", "place": "fr_marsannay", "grapes": ["pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "cherry"], "soil": ["wet_stone"]},
+     "aromas": {"material": ["raspberry", "cherry"], "soil": ["wet_stone"], "unsaid": ["fresh_fruit", "peach", "red_fruit"]},
      "aromas_how": {"soil": "물 빠짐이 좋은 {곳}의 석회암·자갈 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
      "key": "fr_champagne_rose", "ko": "샹빠뉴", "place": "fr_champagne", "grapes": ["pinot_noir", "chardonnay", "pinot_meunier"], "making": [],
      "taste": {"sweetness": 1, "acidity": 5, "body": 3, "finish_length": 4, "finish_character": 1},
-     "aromas": {"material": ["strawberry", "raspberry"], "process": ["brioche"]},
+     "aromas": {"material": ["strawberry", "raspberry"], "process": ["brioche"], "unsaid": ["floral", "white_fruit", "citrus", "mineral", "yellow_fruit", "cooked_preserved_fruit", "spice", "forest_floor", "roasted"]},
      "aromas_how": {"process": "병 속에서 빵 발효에 쓰는 효모와 함께 오래 숙성된 {술}에서 구수하게 피어난", "material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
@@ -4452,12 +4452,12 @@
     {
      "key": "fr_beaujolais_rose", "ko": "보졸레", "place": "fr_beaujolais", "grapes": ["gamay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 2, "finish_character": 2},
-     "aromas": {"material": ["strawberry", "raspberry", "candy"]}
+     "aromas": {"material": ["strawberry", "raspberry", "candy"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "fr_jura_rose", "ko": "쥐라", "place": "fr_jura", "grapes": ["pinot_noir", "poulsard", "gamay", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "cranberry"], "soil": ["wet_stone"]},
+     "aromas": {"material": ["raspberry", "cranberry"], "soil": ["wet_stone"], "unsaid": ["red_fruit", "forest_floor", "mushroom"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는", "soil": "{곳}의 석회암·진흙 밭에서 뿌리를 깊이 내린 포도가 머금은"}
     },
     {
@@ -4685,30 +4685,30 @@
     {
      "key": "fr_gaillac_rose", "ko": "가이약", "place": "fr_gaillac", "grapes": ["syrah", "mauzac"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "cherry", "grapefruit"]}
+     "aromas": {"material": ["raspberry", "cherry", "grapefruit"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "fr_cotes_de_frontonnais_rose", "ko": "꼬뜨 드 프롱또네", "place": "fr_cotes_de_frontonnais", "grapes": [], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["raspberry", "violet", "redcurrant"]}
+     "taste": {"sweetness": 1, "acidity": 2, "body": 2, "finish_length": 3, "finish_character": 2},
+     "aromas": {"material": ["raspberry", "violet", "redcurrant"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "fr_buzet_rose", "ko": "뷔제", "place": "fr_buzet",
      "grapes": ["merlot", "cabernet_franc", "malbec", "cabernet_sauvignon"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["strawberry", "raspberry", "grapefruit"]}
+     "aromas": {"material": ["strawberry", "raspberry", "grapefruit"], "unsaid": ["fresh_fruit", "floral"]}
     },
     {
      "key": "fr_auvergne_rose", "ko": "오베르뉴", "place": "fr_auvergne", "grapes": ["pinot_noir", "gamay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["strawberry", "redcurrant", "flint"]},
+     "aromas": {"material": ["strawberry", "redcurrant", "flint"], "unsaid": ["citrus", "tropical_fruit", "red_fruit"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
      "key": "fr_corsica_rose", "ko": "코르시카", "place": "fr_corsica", "grapes": [], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["strawberry", "grapefruit", "mediterranean_herb"]}
+     "aromas": {"material": ["strawberry", "grapefruit", "mediterranean_herb"], "unsaid": ["floral"]}
     },
     {
      "key": "kr_mungyeong_rose", "ko": "문경시", "place": "kr_mungyeong", "grapes": [], "making": [],
@@ -4743,7 +4743,7 @@
      "grapes": ["grolleau", "cabernet_franc", "grolleau_gris", "gamay"],
      "making": [],
      "taste": {"sweetness": 2, "acidity": 4, "body": 2, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["strawberry", "raspberry", "peach"]},
+     "aromas": {"material": ["strawberry", "raspberry", "peach"], "unsaid": ["citrus"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
@@ -4761,7 +4761,7 @@
     {
      "key": "fr_tavel_rose", "ko": "따벨", "place": "fr_tavel", "grapes": ["grenache", "cinsault", "syrah", "clairette"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["ripe_strawberry", "pomegranate", "liquorice"]}
+     "aromas": {"material": ["ripe_strawberry", "pomegranate", "liquorice"], "unsaid": ["red_fruit", "mineral", "herbal", "flint", "spice"]}
     },
     {
      "key": "it_bardolino_rose", "ko": "바르돌리노", "place": "it_bardolino", "grapes": ["corvina", "rondinella"], "making": [],
@@ -5211,7 +5211,7 @@
      "key": "si_goriska_brda_sparkling", "ko": "고리스카 브르다", "label": "Goriska Brda", "place": "si_goriska_brda",
      "grapes": ["ribolla_gialla", "pinot_noir", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["lemon", "green_apple", "almond"]}
+     "aromas": {"material": ["lemon", "green_apple"]}
     },
     {
      "key": "au_new_south_wales_sparkling", "ko": "뉴 사우스 웨일즈", "label": "New South Wales", "place": "au_new_south_wales",
@@ -5316,7 +5316,7 @@
      "key": "fr_savoie_bugey_sparkling", "ko": "사부아 뷔게이", "label": "Savoie-Bugey", "place": "fr_savoie_bugey",
      "grapes": ["poulsard", "gringet", "jacquere", "gamay"], "making": [],
      "taste": {"sweetness": 3, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 2, "finish_character": 2},
-     "aromas": {"material": ["green_apple", "strawberry", "floral"]}
+     "aromas": {"material": ["green_apple", "strawberry", "floral"], "unsaid": ["fresh_fruit"]}
     },
     {
      "key": "hu_tokaji_sparkling", "ko": "토카이", "label": "Tokaji", "place": "hu_tokaji", "grapes": ["furmint"], "making": [],
@@ -5346,7 +5346,7 @@
     {
      "key": "es_rioja_sparkling", "ko": "리오하", "label": "Rioja", "place": "es_rioja", "grapes": ["macabeo", "grenache", "chardonnay"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["green_apple", "lemon", "almond"]}
+     "aromas": {"material": ["green_apple", "lemon"]}
     },
     {
      "key": "es_murcia_sparkling", "ko": "무르시아", "label": "Murcia", "place": "es_murcia", "grapes": ["moscato"], "making": [],
@@ -5357,7 +5357,7 @@
      "key": "es_carinena_sparkling", "ko": "까리네냐", "label": "Carinena", "place": "es_carinena", "grapes": ["macabeo", "xarel_lo", "parellada", "moscato"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["green_apple", "lemon", "almond"]}
+     "aromas": {"material": ["green_apple", "lemon"]}
     },
     {
      "key": "si_dolenjska_sparkling", "ko": "돌렌스카", "label": "Dolenjska", "place": "si_dolenjska", "grapes": ["chardonnay", "pinot_noir", "pinot_blanc"],
@@ -5551,8 +5551,8 @@
     {
      "key": "fr_clairette_de_die_sparkling", "ko": "클레레뜨 드 디", "label": "Clairette de Die", "place": "fr_clairette_de_die", "grapes": ["moscato"],
      "making": [],
-     "taste": {"sweetness": 3, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["muscat", "peach", "rose"]},
+     "taste": {"sweetness": 4, "acidity": 4, "body": 2, "carbonation": 4, "finish_length": 3, "finish_character": 2},
+     "aromas": {"material": ["muscat", "peach", "rose"], "unsaid": ["citrus", "honey", "floral", "lychee"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
@@ -5642,7 +5642,7 @@
     {
      "key": "fr_vouvray_sparkling", "ko": "부브레", "label": "Vouvray", "place": "fr_vouvray", "grapes": ["chenin_blanc"], "making": [],
      "taste": {"sweetness": 2, "acidity": 5, "body": 2, "carbonation": 4, "finish_length": 4, "finish_character": 2},
-     "aromas": {"material": ["quince", "green_apple", "acacia"]},
+     "aromas": {"material": ["quince", "green_apple", "acacia"], "unsaid": ["fresh_fruit", "citrus", "brioche"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
@@ -5828,7 +5828,7 @@
     {
      "key": "it_sicilia_fortified", "ko": "시칠리아", "place": "it_sicilia", "grapes": ["catarratto", "grillo", "inzolia"], "making": [],
      "taste": {"sweetness": 3, "acidity": 3, "body": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["dried_apricot", "almond"], "ageing": ["caramel"]},
+     "aromas": {"material": ["dried_apricot"], "ageing": ["caramel"], "unsaid": ["almond"]},
      "aromas_how": {"ageing": "{술}{을} 오크통에서 공기와 조금씩 닿게 하며 오래 숙성하는 동안 농축되어 생기는"}
     },
     {
@@ -5853,7 +5853,7 @@
      "grapes": ["syrah", "grenache", "mourvedre", "cabernet_sauvignon"],
      "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 5, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["prune", "chocolate"], "cask": ["caramel"]}
+     "aromas": {"material": ["prune"], "cask": ["caramel"]}
     },
     {
      "key": "ge_kakheti_fortified", "ko": "카헤티", "place": "ge_kakheti", "grapes": ["rkatsiteli"], "making": [],
@@ -5869,18 +5869,18 @@
     {
      "key": "fr_pineau_des_charentes_fortified", "ko": "피노 데 샤랑트", "place": "fr_pineau_des_charentes", "grapes": ["trebbiano", "colombard"], "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["dried_apricot", "walnut", "honey"]}
+     "aromas": {"material": ["dried_apricot", "walnut", "honey"], "unsaid": ["fresh_fruit", "cooked_preserved_fruit", "white_flower", "black_fruit", "spice", "berry", "stone_fruit"]}
     },
     {
      "key": "fr_jura_fortified", "ko": "쥐라", "place": "fr_jura", "grapes": ["chardonnay", "pinot_noir"], "making": [],
      "taste": {"sweetness": 4, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["apple", "walnut"], "ageing": ["caramel"]},
+     "aromas": {"material": ["apple", "walnut"], "ageing": ["caramel"], "unsaid": ["orange_peel", "quince", "cooked_preserved_fruit", "prune", "raisin"]},
      "aromas_how": {"material": "서늘한 바람과 햇볕 아래 천천히 익은 {곳}의 포도로 빚을 때 살아나는"}
     },
     {
      "key": "us_california_fortified", "ko": "캘리포니아", "place": "us_california", "grapes": ["zinfandel", "cabernet_sauvignon"], "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 5, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["blackberry", "dark_chocolate", "raisin"]}
+     "aromas": {"material": ["blackberry", "raisin"]}
     },
     {
      "key": "fr_bourgogne_fortified", "ko": "부르고뉴", "place": "fr_bourgogne", "grapes": ["chardonnay"], "making": [],
@@ -5890,7 +5890,7 @@
     {
      "key": "fr_banyuls_fortified", "ko": "바뉠스", "place": "fr_banyuls", "grapes": ["grenache"], "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 5, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["fresh_fig", "walnut"], "ageing": ["dark_chocolate"]},
+     "aromas": {"material": ["fresh_fig", "walnut"], "ageing": ["dark_chocolate"], "unsaid": ["white_flower", "citrus", "cooked_preserved_fruit", "wax", "spice", "honey", "coffee", "cocoa", "roasted", "dried_fruit"]},
      "aromas_how": {"ageing": "{술}{을} 오크통에서 공기와 조금씩 닿게 하며 오래 숙성하는 동안 농축되어 생기는"}
     },
     {
@@ -5917,7 +5917,7 @@
     {
      "key": "jp_yamanashi_fortified", "ko": "야마나시현", "place": "jp_yamanashi", "grapes": ["koshu", "moscato", "muscat_bailey_a"], "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["nutty", "honey"]}
+     "aromas": {"material": ["honey"]}
     },
     {
      "key": "rutherglen_fortified", "ko": "루더글렌", "place": "au_rutherglen", "grapes": ["moscato", "muscadelle"], "making": [],
@@ -6200,13 +6200,13 @@
     {
      "key": "bonnezeaux", "ko": "본조", "place": "fr_bonnezeaux", "find": ["본조", "bonnezeaux"], "grapes": ["chenin_blanc"], "making": [],
      "taste": {"sweetness": 5, "acidity": 5, "body": 5, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["honey", "dried_apricot", "orange_peel"]}
+     "aromas": {"material": ["honey", "dried_apricot", "orange_peel"], "unsaid": ["dried_fruit", "white_flower"]}
     },
     {
      "key": "monbazillac", "ko": "몽바지악", "place": "fr_monbazillac", "find": ["몽바지악", "monbazillac"],
      "grapes": ["semillon", "sauvignon_blanc", "muscadelle"], "making": [],
      "taste": {"sweetness": 5, "acidity": 4, "body": 5, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["honey", "marmalade", "spice"]}
+     "aromas": {"material": ["honey", "marmalade", "spice"], "unsaid": ["acacia", "peach", "citrus", "cooked_preserved_fruit"]}
     },
     {
      "key": "loupiac", "ko": "루피악", "place": "fr_loupiac", "find": ["루피악", "loupiac"], "grapes": ["semillon", "sauvignon_blanc", "muscadelle"],
@@ -6812,7 +6812,7 @@
   {
    "key": "marsanne", "ko": "마르산", "label": "Marsanne", "find": ["marsanne", "마르산", "마르산느"], "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 2, "body": 4, "finish_length": 4, "finish_character": 4},
-   "aromas": {"material": ["pear", "quince", "apricot", "almond", "honeysuckle"], "ageing": ["honey"]},
+   "aromas": {"material": ["pear", "quince", "apricot", "honeysuckle"], "ageing": ["honey", "almond"]},
    "by_climate": {"cooler": "산미가 비교적 유지되고 구조감이 단단하며, 배·모과·흰 꽃 향이 맑게 남", "warmer": "산미가 낮고 바디가 무거워지며, 밀랍·구운 아몬드·잘 익은 살구 향이 진해짐", "strength": "mid", "line": "서늘한 곳의 마르산은 단단한 구조감과 맑은 배·모과 향이 살아나고, 따뜻한 곳에서는 무거운 바디와 고소한 밀랍·아몬드 풍미가 돋보여요.", "unverified": true},
    "aromas_how": {"ageing": "{술}{이} 병 속에서 오랜 시간 공기와 차단된 채 천천히 익으며 차분하게 변한"},
    "aroma_strength": 3
@@ -6828,7 +6828,7 @@
    "key": "trebbiano_dabruzzo", "ko": "트레비아노 다브루쪼", "label": "Trebbiano d'Abruzzo", "find": ["trebbiano d'abruzzo", "트레비아노 다브루쪼", "트레비아노다브루쪼"],
    "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
-   "aromas": {"material": ["green_apple", "pear", "almond"], "soil": ["mineral"]},
+   "aromas": {"material": ["green_apple", "pear"], "soil": ["mineral"], "unsaid": ["almond"]},
    "aroma_strength": 2
   },
   {
@@ -7256,7 +7256,7 @@
    "find": ["palomino", "팔로미노", "listan blanco", "리스탄 블랑코", "perrum", "페룸", "palomino fino (listan)"],
    "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 2, "body": 2, "finish_length": 3, "finish_character": 1},
-   "aromas": {"material": ["green_apple", "yeast"], "soil": ["saline"], "ageing": ["almond"]},
+   "aromas": {"material": ["green_apple"], "soil": ["saline"], "ageing": ["almond"], "yeast": ["yeast"]},
    "also_keys": ["perrum"], "aroma_strength": 2,
    "aromas_how": {"ageing": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}{이} 고소하게 익어가며 생긴"}
   },
@@ -7334,7 +7334,7 @@
   {
    "key": "ortrugo", "ko": "오르트루고", "label": "Ortrugo", "find": ["ortrugo", "오르트루고"], "colors": ["white", "sparkling"], "abv": {"range": [11.0, 12.5]},
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3},
-   "aromas": {"material": ["green_apple", "pear", "white_peach", "white_flower", "almond", "herbal"]},
+   "aromas": {"material": ["green_apple", "pear", "white_peach", "white_flower", "herbal"]},
    "aroma_strength": 2
   },
   {
@@ -7353,8 +7353,7 @@
   {
    "key": "croatina", "ko": "크로아티나", "label": "Croatina", "find": ["croatina", "크로아티나"], "colors": ["red"],
    "taste": {"sweetness": 2, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 4},
-   "aromas": {"material": ["black_cherry", "plum", "almond", "violet"]},
-   "aroma_strength": 3
+   "aromas": {"material": ["black_cherry", "plum", "violet"]}, "aroma_strength": 3
   },
   {
    "key": "verdelho", "ko": "베르델류", "label": "Verdelho", "find": ["verdelho", "베르델류"], "colors": ["white"],
@@ -7404,7 +7403,7 @@
   {
    "key": "grenache_gris", "ko": "그르나슈 그리", "label": "Grenache Gris", "find": ["grenache gris", "그르나슈 그리", "그르나슈그리"], "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
-   "aromas": {"material": ["pear", "quince", "nutty", "peach", "apricot"], "soil": ["wet_stone"]},
+   "aromas": {"material": ["pear", "quince", "peach", "apricot"], "soil": ["wet_stone"]},
    "aroma_strength": 2
   },
   {
@@ -7594,7 +7593,7 @@
    "find": ["tinta negra", "틴타 네그라", "틴타네그라", "틴타 네그라 몰레", "negramoll", "네그라몰"],
    "colors": ["red"],
    "taste": {"sweetness": "varies", "acidity": 4, "body": 4, "astringency": 3, "finish_length": 5, "finish_character": 4},
-   "aromas": {"cask": ["caramel"], "material": ["nutty", "dried_fruit", "orange_peel"]},
+   "aromas": {"cask": ["caramel"], "material": ["dried_fruit", "orange_peel"]},
    "also_keys": ["tinta_negra"], "aroma_strength": 2
   },
   {
@@ -7626,7 +7625,7 @@
   {
    "key": "timorasso", "ko": "티모라쏘", "label": "Timorasso", "find": ["timorasso", "티모라쏘"], "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 3},
-   "aromas": {"material": ["honey", "peach", "apricot", "almond"], "soil": ["flint"]},
+   "aromas": {"material": ["honey", "peach", "apricot"], "soil": ["flint"], "ageing": ["almond"]},
    "aroma_strength": 3
   },
   {
@@ -7847,7 +7846,7 @@
   {
    "key": "bical", "ko": "비칼", "label": "Bical", "find": ["bical", "비칼"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 2},
-   "aromas": {"material": ["peach", "lemon", "almond"]}, "why": "복숭아와 시트러스의 상큼한 산미, 은은한 아몬드 여운이 단정하게 마무리돼요.", "aroma_strength": 3
+   "aromas": {"material": ["peach", "lemon"]}, "why": "복숭아와 시트러스의 상큼한 산미, 은은한 아몬드 여운이 단정하게 마무리돼요.", "aroma_strength": 3
   },
   {
    "key": "aladasturi", "ko": "알라다스투리", "label": "Aladasturi", "find": ["aladasturi", "알라다스투리"], "colors": ["red"],
@@ -7942,7 +7941,8 @@
   {
    "key": "sercial", "ko": "세르시알", "label": "Sercial", "find": ["sercial", "세르시알"], "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 5, "body": 3, "finish_length": 5, "finish_character": 3},
-   "aromas": {"material": ["lemon_peel", "almond", "saline"]}, "why": "마데이라 특유의 강렬한 산미와 레몬 껍질, 구운 아몬드, 소금기 여운이 극도로 길게 남아요.", "aroma_strength": 2
+   "aromas": {"material": ["lemon_peel", "saline"], "ageing": ["almond"]},
+   "why": "마데이라 특유의 강렬한 산미와 레몬 껍질, 구운 아몬드, 소금기 여운이 극도로 길게 남아요.", "aroma_strength": 2
   },
   {
    "key": "moschofilero", "ko": "모스코필레로", "label": "Moschofilero", "find": ["moschofilero", "모스코필레로", "moschophilero"], "colors": ["white"],
@@ -8020,7 +8020,7 @@
    "find": ["boal", "보알", "malvasia fina", "bual", "boal branco"],
    "colors": ["white"],
    "taste": {"sweetness": 3, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 5},
-   "aromas": {"material": ["dried_fig", "caramel", "walnut"]}, "why": "카라멜, 말린 무화과, 구운 호두의 농밀한 단맛과 높은 산미가 매우 길고 진하게 남아요.", "aroma_strength": 3
+   "aromas": {"material": ["dried_fig", "walnut"]}, "why": "카라멜, 말린 무화과, 구운 호두의 농밀한 단맛과 높은 산미가 매우 길고 진하게 남아요.", "aroma_strength": 3
   },
   {
    "key": "foglia_tonda", "ko": "폴리아 톤다", "label": "Foglia Tonda", "find": ["foglia tonda", "폴리아 톤다", "폴리아톤다"], "colors": ["red"],
@@ -8228,7 +8228,7 @@
   {
    "key": "humagne_blanche", "ko": "위마뉴 블랑슈", "label": "Humagne Blanche", "find": ["humagne blanche", "위마뉴 블랑슈"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
-   "aromas": {"material": ["white_flower", "pear", "almond"]}, "aroma_strength": 2
+   "aromas": {"material": ["white_flower", "pear"]}, "aroma_strength": 2
   },
   {
    "key": "carcajolu", "ko": "카르카졸로", "label": "Carcajolu Noir",
@@ -8387,13 +8387,13 @@
   {
    "key": "vespaiolo", "ko": "베스파이올로", "label": "Vespaiolo", "find": ["vespaiolo", "vespaiola", "베스파이올로"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 3},
-   "aromas": {"material": ["apple", "pear", "lemon", "almond"]}, "aroma_strength": 3
+   "aromas": {"material": ["apple", "pear", "lemon"], "ageing": ["almond"]},
+   "aroma_strength": 3
   },
   {
    "key": "klarnica", "ko": "클라르니차", "label": "Klarnica", "find": ["klarnica", "클라르니차", "클라르니카"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3},
-   "aromas": {"material": ["peach", "apricot", "acacia", "almond"]},
-   "aroma_strength": 3
+   "aromas": {"material": ["peach", "apricot", "acacia"]}, "aroma_strength": 3
   },
   {
    "key": "aramon", "ko": "아라몽", "label": "Aramon", "find": ["aramon", "아라몽", "아라몬"], "colors": ["red"],
@@ -8452,8 +8452,7 @@
   {
    "key": "neuburger", "ko": "노이부르거", "label": "Neuburger", "find": ["neuburger", "노이부르거"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3},
-   "aromas": {"material": ["pear", "almond", "white_flower", "herbal"]},
-   "aroma_strength": 2
+   "aromas": {"material": ["pear", "white_flower", "herbal"]}, "aroma_strength": 2
   },
   {
    "key": "mondeuse_blanche", "ko": "몽뒤즈 블랑슈", "label": "Mondeuse Blanche", "find": ["mondeuse blanche", "몽뒤즈 블랑슈", "몽되즈 블랑슈"], "colors": ["white"],
@@ -8470,8 +8469,7 @@
   {
    "key": "courbu", "ko": "쿠르뷔", "label": "Courbu", "find": ["courbu blanc", "쿠르뷔 블랑"], "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 4, "body": 3, "finish_length": 3},
-   "aromas": {"material": ["lemon", "pear", "quince", "honey", "almond"]},
-   "aroma_strength": 3
+   "aromas": {"material": ["lemon", "pear", "quince", "honey"]}, "aroma_strength": 3
   },
   {
    "key": "viorica", "ko": "비오리카", "label": "Viorica", "find": ["viorica", "비오리카"], "colors": ["white"],
@@ -8492,8 +8490,7 @@
    "find": ["canaiolo bianco", "drupeggio", "카나이올로 비앙코", "드루페지오"],
    "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 2},
-   "aromas": {"material": ["pear", "apricot", "white_flower", "almond"]},
-   "aroma_strength": 2
+   "aromas": {"material": ["pear", "apricot", "white_flower"]}, "aroma_strength": 2
   },
   {
    "key": "koverszolo", "ko": "쾨베르쇨뢰", "label": "Kövérszőlő",
@@ -8555,8 +8552,7 @@
   {
    "key": "uva_rara", "ko": "우바 라라", "label": "Uva Rara", "find": ["uva rara", "우바 라라"], "colors": ["red"],
    "taste": {"sweetness": 1, "acidity": 3, "body": 3, "astringency": 2, "finish_length": 2},
-   "aromas": {"material": ["cherry", "raspberry", "violet", "almond"]},
-   "aroma_strength": 2
+   "aromas": {"material": ["cherry", "raspberry", "violet"]}, "aroma_strength": 2
   },
   {
    "key": "blauburger", "ko": "블라우부르거", "label": "Blauburger", "find": ["blauburger", "블라우부르거"], "colors": ["red"],
@@ -8569,6 +8565,81 @@
    "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3},
    "aromas": {"material": ["cherry", "raspberry", "pepper", "spice"]},
    "aroma_strength": 3
+  },
+  {
+   "key": "frontenac", "ko": "프롱트나크", "label": "Frontenac", "find": ["frontenac", "프롱트나크"], "colors": ["red"], "taste": {"acidity": 5},
+   "aromas": {"material": ["cherry", "red_fruit"]}
+  },
+  {
+   "key": "marquette", "ko": "마르케트", "label": "Marquette", "find": ["marquette", "마르케트"], "colors": ["red"], "taste": {"acidity": 3, "astringency": 4},
+   "aromas": {"material": ["cherry", "berry", "black_pepper", "spice"]}
+  },
+  {
+   "key": "frontenac_gris", "ko": "프롱트나크 그리", "label": "Frontenac Gris", "find": ["frontenac gris", "프롱트나크 그리"], "colors": ["white"],
+   "aromas": {"material": ["peach", "apricot", "citrus", "tropical_fruit"]}
+  },
+  {"key": "frontenac_blanc", "ko": "프롱트나크 블랑", "label": "Frontenac Blanc", "find": ["frontenac blanc", "프롱트나크 블랑"], "colors": ["white"]},
+  {
+   "key": "petite_pearl", "ko": "쁘티 펄", "label": "Petite Pearl", "find": ["petite pearl", "쁘티 펄"], "colors": ["red"],
+   "taste": {"body": 4, "astringency": 2, "finish_length": 5},
+   "aromas": {"material": ["black_cherry", "plum", "herbal", "spice"]}
+  },
+  {
+   "key": "sabrevois", "ko": "사브르부아", "label": "Sabrevois", "find": ["sabrevois", "사브르부아"], "colors": ["red"],
+   "aromas": {"material": ["sour_cherry", "violet"]}
+  },
+  {
+   "key": "seyval_blanc", "ko": "세이발 블랑", "label": "Seyval Blanc", "find": ["seyval blanc", "세이발 블랑"], "colors": ["white"],
+   "aromas": {"material": ["citrus", "mineral"]}
+  },
+  {
+   "key": "posip", "ko": "포십", "label": "Pošip", "find": ["pošip", "포십"], "colors": ["white"], "taste": {"body": 1}
+  },
+  {
+   "key": "blauer_wildbacher", "ko": "블라우어 빌트바허", "label": "Blauer Wildbacher", "find": ["blauer wildbacher", "블라우어 빌트바허"], "colors": ["red"],
+   "taste": {"sweetness": 1, "acidity": 4, "body": 1}, "aromas": {"material": ["red_fruit", "herbal"]}
+  },
+  {"key": "st_pepin", "ko": "생 페팽", "label": "St. Pepin", "find": ["st. pepin", "생 페팽"], "colors": ["white"]},
+  {
+   "key": "tintilia", "ko": "틴틸리아", "label": "Tintilia", "find": ["tintilia", "틴틸리아"], "colors": ["red"], "taste": {"sweetness": 1},
+   "aromas": {"material": ["spice"]}
+  },
+  {
+   "key": "fumin", "ko": "푸민", "label": "Fumin", "find": ["fumin", "푸민"], "colors": ["red"],
+   "taste": {"acidity": 4, "astringency": 4, "finish_length": 5},
+   "aromas": {"material": ["black_cherry", "violet", "spice"]}
+  },
+  {
+   "key": "mavrotragano", "ko": "마브로트라가노", "label": "Mavrotragano", "find": ["mavrotragano", "마브로트라가노"], "colors": ["red"],
+   "taste": {"sweetness": "varies", "acidity": 3, "astringency": 4},
+   "aromas": {"material": ["wild_fruit", "spice", "mineral"], "unsaid": ["coffee"]}
+  },
+  {"key": "magliocco_canino", "ko": "마글리오코 카니노", "label": "Magliocco Canino", "find": ["magliocco canino", "마글리오코 카니노"], "colors": ["red"]},
+  {
+   "key": "manto_negro", "ko": "만토 네그로", "label": "Manto Negro", "find": ["manto negro", "만토 네그로"], "colors": ["red"], "taste": {"body": 1},
+   "aromas": {"material": ["red_fruit", "black_fruit"]}
+  },
+  {
+   "key": "petit_rouge", "ko": "쁘띠 루주", "label": "Petit Rouge", "find": ["petit rouge", "쁘띠 루주"], "colors": ["red"], "taste": {"astringency": 2},
+   "aromas": {"material": ["floral"]}
+  },
+  {"key": "radisson", "ko": "라디송", "label": "Radisson", "find": ["radisson", "라디송"]},
+  {
+   "key": "marechal_foch", "ko": "마레샬 푸슈", "label": "Maréchal Foch", "find": ["maréchal foch", "마레샬 푸슈"], "colors": ["red"],
+   "taste": {"sweetness": "varies", "acidity": 5, "body": "varies"},
+   "aromas": {"material": ["black_fruit"], "unsaid": ["toast", "mocha", "coffee", "dark_chocolate", "vanilla", "musk"]}
+  },
+  {"key": "hondarrabi_beltza", "ko": "온다라비 벨차", "label": "Hondarrabi Beltza", "find": ["hondarrabi beltza", "온다라비 벨차"], "colors": ["red"]},
+  {"key": "trebbiano_spoletino", "ko": "트레비아노 스폴레티노", "label": "Trebbiano Spoletino", "find": ["trebbiano spoletino", "트레비아노 스폴레티노"], "colors": ["white"]},
+  {
+   "key": "fruhburgunder", "ko": "프뤼부르군더", "label": "Frühburgunder", "find": ["frühburgunder", "프뤼부르군더"], "colors": ["red"], "taste": {"body": 5},
+   "aromas": {"material": ["cherry", "blackberry", "blackcurrant", "raspberry"], "unsaid": ["mocha", "smoke"]}
+  },
+  {
+   "key": "rotgipfler", "ko": "로트기플러", "label": "Rotgipfler", "find": ["rotgipfler", "로트기플러"], "colors": ["white"], "taste": {"body": 5}
+  },
+  {
+   "key": "aidani", "ko": "아이다니", "label": "Aidani", "find": ["aidani", "아이다니"], "colors": ["white"], "aromas": {"material": ["floral"]}
   }
  ],
  "label_words": [
@@ -9011,7 +9082,7 @@
       "key": "bottle_secondary_fermentation", "ko": "병내 2차 발효", "en": "Bottle secondary fermentation", "find": ["전통 방식", "병 발효"],
       "on_labels": ["Méthode Traditionnelle", "Traditional Method", "Méthode Champenoise", "Metodo Classico", "Classical Method", "Bottle Fermented", "Bottle-fermented", "Bottle Conditioned", "Fermented in this bottle", "메토도 클라시코", "보틀 컨디션드"],
       "stage": "carbonation", "same_lines_under": ["sake"],
-      "taste": {"carbonation": "high", "body": "high", "sweetness": "low", "acidity": "high", "finish_character": "low"},
+      "taste": {"carbonation": "high", "body": "high", "sweetness": "low", "acidity": "high"},
       "aroma_strength": "high", "aromas": {"unsaid": ["bread", "yeast"]},
       "aromas_how": {"unsaid": "병 속에서 빵 발효에 쓰는 효모의 앙금과 함께 오래 숙성돼 구수해진"},
       "card_may_say": {"tastes": ["body", "sparkling"], "aromas": ["fermentation", "yeast"]}
@@ -9044,9 +9115,8 @@
       "key": "spirit_fortification", "ko": "증류주 첨가 강화", "en": "Spirit fortification", "find": ["주정 첨가"],
       "on_labels": ["Fortified", "Fortified Wine", "Liqueur Wine", "Port", "Sherry", "Madeira", "Marsala", "주정 강화", "포트", "셰리"],
       "stage": "other", "same_lines_under": ["korean_traditional"],
-      "taste": {"body": "high", "sweetness": "high", "acidity": "mid", "astringency": "low", "finish_length": "high"},
+      "taste": {"body": "high", "sweetness": "high", "acidity": "mid", "finish_length": "high"},
       "aroma_strength": "high", "aromas": {"unsaid": ["dried_fruit", "alcohol_aroma"]},
-      "why": "높은 잔당과 글리세롤의 진득한 질감이 타닌의 단백질 응고 작용을 감싸주어 떫은맛이 덜 느껴져요.",
       "card_may_say": {"tastes": ["sweetness", "spice"], "aromas": ["fermentation", "yeast"]}
      }
     ]
@@ -9524,7 +9594,7 @@
        "key": "au_southern_new_south_wales", "ko": "서던 뉴사우스웨일스", "en": "Southern New South Wales", "climate": null,
        "places": [
         {"key": "au_gundagai", "ko": "건다가이", "en": "Gundagai", "climate": null},
-        {"key": "au_tumbarumba", "ko": "툼바룸바", "en": "Tumbarumba", "climate": "warm"},
+        {"key": "au_tumbarumba", "ko": "툼바룸바", "en": "Tumbarumba", "climate": "cool"},
         {"key": "au_hilltops", "ko": "힐탑스", "en": "Hilltops", "climate": "warm"}
        ]
       },
@@ -10259,7 +10329,7 @@
      ]
     },
     {
-     "key": "de_pfalz", "ko": "팔츠", "en": "Pfalz", "aliases": ["Palatinate", "Rheinpfalz"], "climate": "cool",
+     "key": "de_pfalz", "ko": "팔츠", "en": "Pfalz", "aliases": ["Palatinate", "Rheinpfalz"], "climate": "moderate",
      "places": [
       {
        "key": "de_mittelhaardt_deutsche_weinstra_e", "ko": "미텔하르트 도이체 바인슈트라세", "en": "Mittelhaardt-Deutsche Weinstraße", "climate": null,
