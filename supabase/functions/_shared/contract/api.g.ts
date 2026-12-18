@@ -941,6 +941,10 @@ export type SavedTermsAnswer = {
   terms: SavedTermEntry[];
 };
 
+export type AppleAdsAttributionAnswer = {
+  kept: boolean;
+};
+
 export type TermCategory =
   | "common"
   | "wine"
@@ -1497,6 +1501,11 @@ export type SetMySavedTermRequest = {
   saved: boolean;
 };
 export type SetMySavedTermResponse = SavedTermsAnswer;
+
+export type KeepMyAppleAdsAttributionRequest = {
+  token: string;
+};
+export type KeepMyAppleAdsAttributionResponse = AppleAdsAttributionAnswer;
 
 export type GetMyDeletionStateRequest = Record<string, never>;
 export type GetMyDeletionStateResponse = AccountDeletionState;

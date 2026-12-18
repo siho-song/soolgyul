@@ -60,6 +60,7 @@ class App extends StatefulWidget {
     this.notificationPromptMemory,
     this.storeReview,
     this.adMeasurement,
+    this.keepAppleAdsAttribution,
     this.accountCompletionGateway,
     this.accountDeletionGateway,
     this.editorialArticleGateway,
@@ -115,6 +116,10 @@ class App extends StatefulWidget {
   final NotificationPromptMemory? notificationPromptMemory;
   final StoreReview? storeReview;
   final AdMeasurement? adMeasurement;
+
+  /// Apple Ads: hands this iPhone install's token to the server for the
+  /// signed-in account; `null` off a counted iPhone build.
+  final Future<void> Function()? keepAppleAdsAttribution;
   final AccountCompletionGateway? accountCompletionGateway;
   final AccountDeletionGateway? accountDeletionGateway;
   final EditorialArticleGateway? editorialArticleGateway;
@@ -185,6 +190,7 @@ class _AppState extends State<App> {
         notificationPromptMemory: widget.notificationPromptMemory,
         storeReview: widget.storeReview,
         adMeasurement: widget.adMeasurement,
+        keepAppleAdsAttribution: widget.keepAppleAdsAttribution,
         accountCompletionGateway: widget.accountCompletionGateway,
         accountDeletionGateway: widget.accountDeletionGateway,
         editorialArticleGateway: widget.editorialArticleGateway,

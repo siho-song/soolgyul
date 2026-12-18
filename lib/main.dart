@@ -19,6 +19,7 @@ import 'src/core/contract/supabase_api_call.dart';
 import 'src/core/errors/error_report.dart';
 import 'src/core/google_analytics.dart';
 import 'src/features/ad_measurement/data/ad_measurement.dart';
+import 'src/features/ad_measurement/data/apple_ads_attribution.dart';
 import 'src/core/saved_views.dart';
 import 'src/core/browser_keep.dart';
 import 'src/core/secure_session_storage.dart';
@@ -249,6 +250,11 @@ Widget _app(
       counted: AppConfig.countsUsage,
       appId: AppConfig.metaAppId,
     ),
+    keepAppleAdsAttribution: AppleAdsAttribution.start(
+      api,
+      counted: AppConfig.countsUsage,
+      account: () => supabaseClient.auth.currentUser?.id,
+    )?.keepOnce,
     profilePreferencesGateway: ContractProfilePreferencesGateway(
       api,
       saved: savedViews,

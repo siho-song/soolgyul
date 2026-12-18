@@ -4689,6 +4689,18 @@ class SavedTermsAnswer {
   };
 }
 
+class AppleAdsAttributionAnswer {
+  const AppleAdsAttributionAnswer({required this.kept});
+
+  factory AppleAdsAttributionAnswer.fromJson(Map<String, Object?> json) =>
+      AppleAdsAttributionAnswer(kept: json['kept'] as bool);
+
+  /// True once Apple's answer is kept for the member, now or before; false leaves the phone to send a new token at its next launch.
+  final bool kept;
+
+  Map<String, Object?> toJson() => <String, Object?>{'kept': kept};
+}
+
 /// A drink a term belongs to; common for a term of every drink.
 enum TermCategory {
   common('common'),
@@ -5853,6 +5865,7 @@ class SoolgyulApi {
   static const getProfilePhotoUploadSha256MaxLength = 64;
   static const getAppGateInstalledVersionMaxLength = 64;
   static const setMySavedTermKeyMaxLength = 120;
+  static const keepMyAppleAdsAttributionTokenMaxLength = 4096;
   static const completeMyProfileDisplayNameMaxLength = 12;
   static const updateMyDisplayNameDisplayNameMaxLength = 12;
   static const replaceMyDrinkInterestsInterestGroupKeysMaxItems = 5;
@@ -6612,6 +6625,17 @@ class SoolgyulApi {
       <String, Object?>{'key': key, 'saved': saved},
     );
     return SavedTermsAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Hands over the Apple Ads attribution token the member's iPhone made. The server asks Apple which ad, if any, brought the install and keeps the answer once per member; while the server has it turned off it keeps nothing and asks nothing.
+  Future<AppleAdsAttributionAnswer> keepMyAppleAdsAttribution({
+    required String token,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('apple-ads-attribution', 'POST'),
+      <String, Object?>{'token': token},
+    );
+    return AppleAdsAttributionAnswer.fromJson(answer as Map<String, Object?>);
   }
 
   /// Whether the member's account is active or scheduled for deletion.

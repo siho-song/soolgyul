@@ -1227,6 +1227,28 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SavedTermsAnswer' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/apple-ads-attribution:
+    post:
+      operationId: keepMyAppleAdsAttribution
+      summary: >
+        Hands over the Apple Ads attribution token the member's iPhone made. The server asks Apple which ad, if any, brought the install and keeps the answer once per member; while the server has it turned off it keeps nothing and asks nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token: { type: string, maxLength: 4096, description: The token AdServices made on the phone (AAAttribution.attributionToken). }
+      responses:
+        '200':
+          description: Whether Apple's answer is kept for the member.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppleAdsAttributionAnswer' }
+        default: { $ref: '#/components/responses/Failure' }
   /rest/v1/rpc/soolgyul_get_my_deletion_state:
     post:
       operationId: getMyDeletionState
@@ -3425,6 +3447,12 @@ components:
       additionalProperties: false
       properties:
         terms: { type: array, items: { $ref: '#/components/schemas/SavedTermEntry' } }
+    AppleAdsAttributionAnswer:
+      type: object
+      required: [kept]
+      additionalProperties: false
+      properties:
+        kept: { type: boolean, description: 'True once Apple''s answer is kept for the member, now or before; false leaves the phone to send a new token at its next launch.' }
     TermCategory:
       description: A drink a term belongs to; common for a term of every drink.
       type: string

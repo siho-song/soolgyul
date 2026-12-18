@@ -137,6 +137,7 @@ class AppFlow extends ConsumerStatefulWidget {
     this.notificationPromptMemory,
     this.storeReview,
     this.adMeasurement,
+    this.keepAppleAdsAttribution,
     this.accountCompletionGateway,
     this.accountDeletionGateway,
     this.editorialArticleGateway,
@@ -179,6 +180,7 @@ class AppFlow extends ConsumerStatefulWidget {
   final NotificationPromptMemory? notificationPromptMemory;
   final StoreReview? storeReview;
   final AdMeasurement? adMeasurement;
+  final Future<void> Function()? keepAppleAdsAttribution;
   final AccountCompletionGateway? accountCompletionGateway;
   final AccountDeletionGateway? accountDeletionGateway;
   final EditorialArticleGateway? editorialArticleGateway;
@@ -212,6 +214,7 @@ class AppFlow extends ConsumerStatefulWidget {
     notificationPromptMemory: notificationPromptMemory,
     storeReview: storeReview,
     adMeasurement: adMeasurement,
+    keepAppleAdsAttribution: keepAppleAdsAttribution,
     accountCompletion: accountCompletionGateway,
     accountDeletion: accountDeletionGateway,
     editorialArticle: editorialArticleGateway,
@@ -493,6 +496,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     if (!_gateways.isWeb) {
       unawaited(_gateways.notifications?.resume());
       unawaited(_gateways.adMeasurement?.resume());
+      unawaited(_gateways.keepAppleAdsAttribution?.call());
     }
     // Whatever was read of 나의 용어 사전 before this account landed (as a
     // visitor, or while the last one signed out) is not this account's.
