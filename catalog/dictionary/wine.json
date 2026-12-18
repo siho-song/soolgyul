@@ -9490,7 +9490,12 @@
        "aliases": ["Neusiedlersee-Hügelland", "Leithaberg", "라이타베르크"],
        "climate": "moderate",
        "places": [
-        {"key": "at_rust", "ko": "루스트", "en": "Rust", "aliases": ["Ruster Ausbruch DAC"], "climate": null}
+        {
+         "key": "at_rust", "ko": "루스트", "en": "Rust", "aliases": ["Ruster Ausbruch DAC"], "climate": null,
+         "places": [
+          {"key": "at_ruster_ausbruch", "ko": "루스터 아우스브루흐", "en": "Ruster Ausbruch", "climate": null}
+         ]
+        }
        ]
       },
       {"key": "at_sudburgenland", "ko": "쥐드부르겐란트", "en": "Sudburgenland", "aliases": ["Südburgenland", "Eisenberg", "아이젠베르크"], "climate": "moderate"},
@@ -10258,13 +10263,19 @@
       {
        "key": "de_maindreieck", "ko": "마인드라이에크", "en": "Maindreieck", "climate": null,
        "places": [
-        {"key": "de_wurzburg", "ko": "뷔르츠부르크", "en": "Würzburg", "climate": null},
+        {
+         "key": "de_wurzburg", "ko": "뷔르츠부르크", "en": "Würzburg", "climate": null,
+         "places": [
+          {"key": "de_wurzburger_stein_berg", "ko": "뷔르츠부르거 슈타인베르크", "en": "Würzburger Stein-Berg", "climate": null}
+         ]
+        },
         {"key": "de_escherndorf", "ko": "에셔른도르프", "en": "Escherndorf", "climate": null},
         {"key": "de_randersacker", "ko": "란더스아커", "en": "Randersacker", "climate": null}
        ]
       },
       {"key": "de_mainviereck", "ko": "마인피어에크", "en": "Mainviereck", "climate": null},
-      {"key": "de_steigerwald", "ko": "슈타이거발트", "en": "Steigerwald", "climate": null}
+      {"key": "de_steigerwald", "ko": "슈타이거발트", "en": "Steigerwald", "climate": null},
+      {"key": "de_burgstadter_berg", "ko": "뷔르크슈타터 베르크", "en": "Bürgstadter Berg", "climate": null}
      ]
     },
     {
@@ -10329,7 +10340,8 @@
         {"key": "de_oberhausen", "ko": "오버하우젠", "en": "Oberhausen", "climate": null},
         {"key": "de_bad_kreuznach", "ko": "바트 크로이츠나흐", "en": "Bad Kreuznach", "climate": null}
        ]
-      }
+      },
+      {"key": "de_monzinger_niederberg", "ko": "몬칭거 니더베르크", "en": "Monzinger Niederberg", "climate": null}
      ]
     },
     {
@@ -10504,11 +10516,16 @@
      "places": [
       {"key": "es_calatayud", "ko": "칼라타유드", "en": "Calatayud", "aliases": ["깔라따유드"], "climate": "warm"},
       {"key": "es_campo_de_borja", "ko": "캄포 데 보르하", "en": "Campo de Borja", "climate": "hot"},
-      {"key": "es_carinena", "ko": "까리네냐", "en": "Carinena", "aliases": ["Cariñena", "카리녜나"], "climate": "warm"},
+      {
+       "key": "es_carinena", "ko": "까리네냐", "en": "Carinena", "aliases": ["Cariñena", "카리녜나"], "climate": "warm",
+       "places": [
+        {"key": "es_urbezo", "ko": "우르베소", "en": "Urbezo", "climate": null}
+       ]
+      },
       {"key": "es_somontano", "ko": "소몬타노", "en": "Somontano", "climate": "moderate"},
       {"key": "es_bajo_aragon", "ko": "바호 아라곤", "en": "Bajo Aragón", "climate": "hot"},
       {"key": "es_ribera_del_jiloca", "ko": "리베라 델 힐로카", "en": "Ribera del Jiloca", "climate": null},
-      {"key": "es_pago_ayles", "ko": "파고 아일레스", "en": "Pago Aylés", "climate": null},
+      {"key": "es_pago_ayles", "ko": "파고 아일레스", "en": "Pago Aylés", "climate": null, "aliases": ["Aylés", "아일레스"]},
       {"key": "es_valdejalon", "ko": "발데할론", "en": "Valdejalón", "climate": null},
       {"key": "es_valle_del_cinca", "ko": "바예 델 신카", "en": "Valle del Cinca", "climate": null}
      ]
@@ -10533,11 +10550,12 @@
       {"key": "es_pago_florentino", "ko": "파고 플로렌티노", "en": "Pago Florentino", "climate": null},
       {"key": "es_campo_de_la_guardia", "ko": "캄포 데 라 과르디아", "en": "Campo de la Guardia", "climate": null},
       {"key": "es_casa_del_blanco", "ko": "카사 델 블랑코", "en": "Casa del Blanco", "climate": null},
-      {"key": "es_pago_calzadilla", "ko": "파고 칼사디야", "en": "Pago Calzadilla", "climate": null},
+      {"key": "es_pago_calzadilla", "ko": "파고 칼사디야", "en": "Pago Calzadilla", "climate": null, "aliases": ["Calzadilla", "칼사디야"]},
       {"key": "es_los_cerrillos", "ko": "로스 세리요스", "en": "Los Cerrillos", "climate": null},
       {"key": "es_vallegarcia", "ko": "바예가르시아", "en": "Vallegarcía", "climate": null},
       {"key": "es_pago_del_vicario", "ko": "파고 델 비카리오", "en": "Pago del Vicario", "climate": null},
-      {"key": "es_castilla", "ko": "카스티야", "en": "Castilla", "aliases": ["까스티야", "Vino de la Tierra de Castilla", "Tierra de Castilla"], "climate": "warm"}
+      {"key": "es_castilla", "ko": "카스티야", "en": "Castilla", "aliases": ["까스티야", "Vino de la Tierra de Castilla", "Tierra de Castilla"], "climate": "warm"},
+      {"key": "es_la_jaraba", "ko": "라 하라바", "en": "La Jaraba", "climate": null}
      ]
     },
     {
@@ -10664,7 +10682,7 @@
       {"key": "es_chozas_carrascal", "ko": "초사스 카라스칼", "en": "Chozas Carrascal", "climate": null},
       {"key": "es_vera_de_estenas", "ko": "베라 데 에스테나스", "en": "Vera de Estenas", "climate": null},
       {"key": "es_castello", "ko": "카스테요", "en": "Castelló", "climate": null},
-      {"key": "es_pago_de_tharsys", "ko": "파고 데 타르시스", "en": "Pago de Tharsys", "climate": null}
+      {"key": "es_pago_de_tharsys", "ko": "파고 데 타르시스", "en": "Pago de Tharsys", "climate": null, "aliases": ["Tharsys", "타르시스"]}
      ]
     },
     {
@@ -10746,7 +10764,27 @@
         {"key": "fr_eguisheim", "ko": "에귀스하임", "en": "Eguisheim", "climate": "cool"}
        ]
       },
-      {"key": "fr_cremant_d_alsace", "ko": "크레망 달자스", "en": "Crémant d'Alsace", "climate": null}
+      {"key": "fr_cremant_d_alsace", "ko": "크레망 달자스", "en": "Crémant d'Alsace", "climate": null},
+      {"key": "fr_alsace_grand_cru_altenberg_de_bergheim", "ko": "알자스 그랑 크뤼 알텐베르그 드 베르그하임", "en": "Alsace grand cru Altenberg de Bergheim", "climate": null},
+      {"key": "fr_alsace_grand_cru_brand", "ko": "알자스 그랑 크뤼 브랑", "en": "Alsace grand cru Brand", "climate": null},
+      {"key": "fr_alsace_grand_cru_goldert", "ko": "알자스 그랑 크뤼 골데르", "en": "Alsace grand cru Goldert", "climate": null},
+      {"key": "fr_alsace_grand_cru_kaefferkopf", "ko": "알자스 그랑 크뤼 케페르코프", "en": "Alsace grand cru Kaefferkopf", "climate": null},
+      {"key": "fr_alsace_grand_cru_kessler", "ko": "알자스 그랑 크뤼 케슬러", "en": "Alsace grand cru Kessler", "climate": null},
+      {"key": "fr_alsace_grand_cru_kirchberg_de_ribeauville", "ko": "알자스 그랑 크뤼 키르쉬베르그 드 리보빌레", "en": "Alsace grand cru Kirchberg de Ribeauvillé", "climate": null},
+      {"key": "fr_alsace_grand_cru_kitterle", "ko": "알자스 그랑 크뤼 키틀레", "en": "Alsace grand cru Kitterlé", "climate": null},
+      {"key": "fr_alsace_grand_cru_mandelberg", "ko": "알자스 그랑 크뤼 만델베르크", "en": "Alsace grand cru Mandelberg", "climate": null},
+      {"key": "fr_alsace_grand_cru_ollwiller", "ko": "알자스 그랑 크뤼 올빌러", "en": "Alsace grand cru Ollwiller", "climate": null},
+      {"key": "fr_alsace_grand_cru_osterberg", "ko": "알자스 그랑 크뤼 오스터베르그", "en": "Alsace grand cru Osterberg", "climate": null},
+      {"key": "fr_alsace_grand_cru_pfingstberg", "ko": "알자스 그랑 크뤼 핑스트베르크", "en": "Alsace grand cru Pfingstberg", "climate": null},
+      {"key": "fr_alsace_grand_cru_rangen", "ko": "알자스 그랑 크뤼 랑겐", "en": "Alsace grand cru Rangen", "climate": null},
+      {"key": "fr_alsace_grand_cru_rosacker", "ko": "알자스 그랑 크뤼 로자커", "en": "Alsace grand cru Rosacker", "climate": null},
+      {"key": "fr_alsace_grand_cru_schlossberg", "ko": "알자스 그랑 크뤼 슐로스베르그", "en": "Alsace grand cru Schlossberg", "climate": null},
+      {"key": "fr_alsace_grand_cru_schoenenbourg", "ko": "알자스 그랑 크뤼 쇼넨버그", "en": "Alsace grand cru Schoenenbourg", "climate": null},
+      {"key": "fr_alsace_grand_cru_sonnenglanz", "ko": "알자스 그랑 크뤼 존넨글란츠", "en": "Alsace grand cru Sonnenglanz", "climate": null},
+      {"key": "fr_alsace_grand_cru_vorbourg", "ko": "알자스 그랑 크뤼 포르부르", "en": "Alsace grand cru Vorbourg", "climate": null},
+      {"key": "fr_alsace_grand_cru_altenberg_de_wolxheim", "ko": "알자스 그랑 크뤼 알텐베르크 드 볼샤임", "en": "Alsace grand cru Altenberg de Wolxheim", "climate": null},
+      {"key": "fr_alsace_grand_cru_frankstein", "ko": "알자스 그랑 크뤼 프랑크슈타인", "en": "Alsace grand cru Frankstein", "climate": null},
+      {"key": "fr_alsace_grand_cru_kirchberg_de_barr", "ko": "알자스 그랑 크뤼 키르쉬베르그 드 바르", "en": "Alsace grand cru Kirchberg de Barr", "climate": null}
      ]
     },
     {
@@ -11189,7 +11227,12 @@
           {"key": "fr_saumur_champigny", "ko": "소뮈르-샹삐니", "en": "Saumur-Champigny", "aliases": ["소뮈르 샹피니"], "climate": "cool"}
          ]
         },
-        {"key": "fr_savennieres", "ko": "사브니에르", "en": "Savennieres", "aliases": ["Savennières"], "climate": "cool"}
+        {
+         "key": "fr_savennieres", "ko": "사브니에르", "en": "Savennieres",
+         "aliases": ["Savennières", "Savennières Roche aux Moines", "사브니에르 로슈 오 무안", "Coulée de Serrant", "꿀레 드 세랑", "Clos de la Coulée de Serrant"],
+         "climate": "cool"
+        },
+        {"key": "fr_anjou_coteaux_de_la_loire", "ko": "앙주 꼬또 드 라 르와르", "en": "Anjou-Coteaux de la Loire", "climate": null}
        ]
       },
       {
@@ -11202,7 +11245,8 @@
         {"key": "fr_pouilly_sur_loire", "ko": "푸이 쉬르 루아르", "en": "Pouilly-sur-Loire", "climate": null},
         {"key": "fr_quincy", "ko": "깽시", "en": "Quincy", "climate": null},
         {"key": "fr_coteaux_du_giennois", "ko": "꼬또 뒤 지에누아", "en": "Coteaux du Giennois", "climate": null},
-        {"key": "fr_coteaux_de_la_charite", "ko": "꼬또 드 라 샤리떼", "en": "Côtes de la Charité", "climate": null}
+        {"key": "fr_coteaux_de_la_charite", "ko": "꼬또 드 라 샤리떼", "en": "Côtes de la Charité", "climate": null},
+        {"key": "fr_chateaumeillant", "ko": "샤토메이앙", "en": "Châteaumeillant", "climate": null}
        ]
       },
       {
@@ -11216,7 +11260,8 @@
         },
         {"key": "fr_muscadet_coteaux_de_la_loire", "ko": "뮈스카데 꼬또 드 라 루아르", "en": "Muscadet Coteaux de la Loire", "climate": null},
         {"key": "fr_muscadet_cotes_de_grandlieu", "ko": "뮈스카데 꼬뜨 드 그랑리외", "en": "Muscadet Côtes de Grandlieu", "climate": null},
-        {"key": "fr_gros_plant_du_pays_nantais", "ko": "그로 플랑 뒤 페이 낭떼", "en": "Gros Plant du Pays Nantais", "climate": null}
+        {"key": "fr_gros_plant_du_pays_nantais", "ko": "그로 플랑 뒤 페이 낭떼", "en": "Gros Plant du Pays Nantais", "climate": null},
+        {"key": "fr_coteaux_d_ancenis", "ko": "꼬토 당스니", "en": "Coteaux d'Ancenis", "climate": null}
        ]
       },
       {
@@ -11244,7 +11289,8 @@
       {"key": "fr_cote_roannaise", "ko": "꼬뜨 로아네즈", "en": "Côte Roannaise", "climate": null},
       {"key": "fr_cotes_du_forez", "ko": "꼬뜨 뒤 포레", "en": "Côtes-du-forez", "climate": null},
       {"key": "fr_fiefs_vendeens", "ko": "피에프 방데앙", "en": "Fiefs-vendéens", "climate": null},
-      {"key": "fr_haut_poitou", "ko": "오 푸아투", "en": "Haut-Poitou", "climate": null}
+      {"key": "fr_haut_poitou", "ko": "오 푸아투", "en": "Haut-Poitou", "climate": null},
+      {"key": "fr_rose_de_loire", "ko": "로제 드 루아르", "en": "Rosé de Loire", "climate": null}
      ]
     },
     {
@@ -11380,18 +11426,27 @@
             {"key": "fr_saint_christol", "ko": "생 크리스톨", "en": "Saint-Christol", "climate": null}
            ]
           },
-          {"key": "fr_aude", "ko": "오드", "en": "Aude", "climate": "warm"},
+          {
+           "key": "fr_aude", "ko": "오드", "en": "Aude", "climate": "warm",
+           "places": [
+            {"key": "fr_vallee_du_paradis", "ko": "발레 뒤 파라디", "en": "Vallée du Paradis", "climate": null}
+           ]
+          },
           {"key": "fr_limoux", "ko": "리무", "en": "Limoux", "climate": "moderate"},
           {
            "key": "fr_corbieres", "ko": "꼬르비에르", "en": "Corbieres", "aliases": ["Corbières"], "climate": "hot",
            "places": [
-            {"key": "fr_corbieres_boutenac", "ko": "꼬르비에르 부트낙", "en": "Corbières-Boutenac", "climate": null}
+            {"key": "fr_corbieres_boutenac", "ko": "꼬르비에르 부트낙", "en": "Corbières-Boutenac", "climate": null, "aliases": ["Boutenac", "부트낙"]}
            ]
           },
           {
            "key": "fr_minervois", "ko": "미네르브와", "en": "Minervois", "aliases": ["미네르부아"], "climate": "hot",
            "places": [
-            {"key": "fr_minervois_la_liviniere", "ko": "미네르부아 라 리비니에르", "en": "Minervois-La Livinière", "aliases": ["Minervois La Livinière"], "climate": "hot"}
+            {
+             "key": "fr_minervois_la_liviniere", "ko": "미네르부아 라 리비니에르", "en": "Minervois-La Livinière",
+             "aliases": ["Minervois La Livinière", "La Livinière", "라 리비니에르"],
+             "climate": "hot"
+            }
            ]
           },
           {"key": "fr_faugeres", "ko": "포줴흐", "en": "Faugeres", "aliases": ["Faugères", "포제르"], "climate": "warm"},
@@ -11406,7 +11461,8 @@
            ]
           },
           {"key": "fr_sable_de_camargue", "ko": "사블 드 카마르그", "en": "Sable de Camargue", "climate": null},
-          {"key": "fr_val_de_montferrand", "ko": "발 드 몽페랑", "en": "Val de Montferrand", "climate": null}
+          {"key": "fr_val_de_montferrand", "ko": "발 드 몽페랑", "en": "Val de Montferrand", "climate": null},
+          {"key": "fr_muscat_de_lunel", "ko": "뮈스카 드 뤼넬", "en": "Muscat de Lunel", "climate": null}
          ]
         },
         {
@@ -11425,7 +11481,8 @@
          ]
         },
         {"key": "fr_coteaux_du_languedoc", "ko": "꼬또 뒤 랑그독", "en": "Côteaux du Languedoc", "aliases": ["Coteaux du Languedoc"], "climate": "hot"},
-        {"key": "fr_pezenas", "ko": "페즈나스", "en": "Pezenas", "aliases": ["Pézenas"], "climate": "hot"}
+        {"key": "fr_pezenas", "ko": "페즈나스", "en": "Pezenas", "aliases": ["Pézenas"], "climate": "hot"},
+        {"key": "fr_terres_du_midi", "ko": "테르 뒤 미디", "en": "Terres du Midi", "climate": null}
        ]
       },
       {
@@ -11495,13 +11552,16 @@
        ]
       },
       {"key": "fr_saint_mont", "ko": "생몽", "en": "Saint-Mont", "climate": null},
-      {"key": "fr_agenais", "ko": "아즈네", "en": "Agenais", "climate": null}
+      {"key": "fr_agenais", "ko": "아즈네", "en": "Agenais", "climate": null},
+      {"key": "fr_cotes_du_tarn", "ko": "코트 뒤 타른", "en": "Côtes du Tarn", "climate": null}
      ]
     },
     {
      "key": "fr_auvergne", "ko": "오베르뉴", "en": "Auvergne", "climate": "cool",
      "places": [
-      {"key": "fr_saint_pourcain", "ko": "생 푸르생", "en": "Saint-Pourçain", "climate": null}
+      {"key": "fr_saint_pourcain", "ko": "생 푸르생", "en": "Saint-Pourçain", "climate": null},
+      {"key": "fr_puy_de_dome", "ko": "퓌 드 돔", "en": "Puy-de-Dôme", "aliases": ["Puy de Dôme"], "climate": null},
+      {"key": "fr_cotes_d_auvergne", "ko": "코트 도베르뉴", "en": "Côtes d'Auvergne", "climate": null}
      ]
     },
     {"key": "fr_charentais", "ko": "샤랑떼", "en": "Charentais", "climate": "moderate"},
@@ -11844,7 +11904,9 @@
       {"key": "it_villamagna", "ko": "빌라마냐", "en": "Villamagna", "climate": null},
       {"key": "it_colli_aprutini", "ko": "콜리 아프루티니", "en": "Colli Aprutini", "climate": null},
       {"key": "it_controguerra", "ko": "콘트로궤라", "en": "Controguerra", "climate": null},
-      {"key": "it_ortona", "ko": "오르토나", "en": "Ortona", "climate": null}
+      {"key": "it_ortona", "ko": "오르토나", "en": "Ortona", "climate": null},
+      {"key": "it_terre_abruzzesi", "ko": "테레 다브루초", "en": "Terre Abruzzesi", "aliases": ["Terre d'Abruzzo"], "climate": null},
+      {"key": "it_casauria", "ko": "카사우리아", "en": "Casauria", "aliases": ["Terre di Casauria"], "climate": null}
      ]
     },
     {
@@ -11860,8 +11922,10 @@
     {
      "key": "it_calabria", "ko": "칼라브리아", "en": "Calabria", "aliases": ["Calabria IGT"], "climate": "moderate",
      "places": [
-      {"key": "it_ciro", "ko": "치로", "en": "Cirò", "climate": null},
-      {"key": "it_val_di_neto", "ko": "발 디 네토", "en": "Val di Neto", "climate": null}
+      {"key": "it_ciro", "ko": "치로", "en": "Cirò", "climate": null, "aliases": ["Cirò Classico", "치로 클라시코"]},
+      {"key": "it_val_di_neto", "ko": "발 디 네토", "en": "Val di Neto", "climate": null},
+      {"key": "it_savuto", "ko": "사부토", "en": "Savuto", "climate": null},
+      {"key": "it_scavigna", "ko": "스카비냐", "en": "Scavigna", "climate": null}
      ]
     },
     {
@@ -11888,7 +11952,10 @@
       {"key": "it_campi_flegrei", "ko": "캄피 플레그레이", "en": "Campi Flegrei", "climate": null},
       {"key": "it_penisola_sorrentina", "ko": "페니솔라 소렌티나", "en": "Penisola Sorrentina", "climate": null},
       {"key": "it_roccamonfina", "ko": "로카몬피나", "en": "Roccamonfina", "climate": null},
-      {"key": "it_terre_del_volturno", "ko": "테레 델 볼투르노", "en": "Terre del Volturno", "climate": null}
+      {"key": "it_terre_del_volturno", "ko": "테레 델 볼투르노", "en": "Terre del Volturno", "climate": null},
+      {"key": "it_cilento", "ko": "칠렌토", "en": "Cilento", "climate": null},
+      {"key": "it_ischia", "ko": "이스키아", "en": "Ischia", "climate": null},
+      {"key": "it_colli_di_salerno", "ko": "콜리 디 살레르노", "en": "Colli di Salerno", "climate": null}
      ]
     },
     {
@@ -11911,9 +11978,13 @@
       {"key": "it_rubicone", "ko": "루비코네", "en": "Rubicone", "climate": "warm"},
       {"key": "it_colli_piacentini", "ko": "콜리 피아첸티니", "en": "Colli Piacentini", "climate": null},
       {"key": "it_modena", "ko": "모데나", "en": "Modena", "climate": null},
-      {"key": "it_colli_di_rimini", "ko": "콜리 디 리미니", "en": "Colli di Rimini", "climate": null},
+      {"key": "it_colli_di_rimini", "ko": "콜리 디 리미니", "en": "Colli di Rimini", "climate": null, "aliases": ["Rimini", "리미니"]},
       {"key": "it_forli", "ko": "포를리", "en": "Forlì", "climate": null},
-      {"key": "it_gutturnio", "ko": "구투르니오", "en": "Gutturnio", "climate": null}
+      {"key": "it_gutturnio", "ko": "구투르니오", "en": "Gutturnio", "climate": null},
+      {"key": "it_colli_bolognesi", "ko": "콜리 볼로녜시", "en": "Colli Bolognesi", "climate": null},
+      {"key": "it_colli_di_parma", "ko": "콜리 디 파르마", "en": "Colli di Parma", "climate": null},
+      {"key": "it_colli_di_scandiano_e_di_canossa", "ko": "콜리 디 스칸디아노 에 디 카노싸", "en": "Colli di Scandiano e di Canossa", "climate": null},
+      {"key": "it_ravenna", "ko": "라벤나", "en": "Ravenna", "climate": null}
      ]
     },
     {
@@ -11950,7 +12021,8 @@
       {"key": "it_est_est_est_di_montefiascone", "ko": "에스트 에스트 에스트 디 몬테피아스코네", "en": "Est! Est!! Est!!! di Montefiascone", "climate": null},
       {"key": "it_cesanese_di_olevano_romano", "ko": "체사네세 디 올레바노 로마노", "en": "Cesanese di Olevano Romano", "climate": null},
       {"key": "it_cori", "ko": "코리", "en": "Cori", "climate": null},
-      {"key": "it_velletri", "ko": "벨레트리", "en": "Velletri", "climate": null}
+      {"key": "it_velletri", "ko": "벨레트리", "en": "Velletri", "climate": null},
+      {"key": "it_terracina", "ko": "테라시나", "en": "Terracina", "aliases": ["Moscato di Terracina"], "climate": null}
      ]
     },
     {
@@ -11959,7 +12031,9 @@
       {"key": "it_cinque_terre", "ko": "친퀘 테레", "en": "Cinque Terre", "aliases": ["5 Terre", "친퀘테레", "Cinque Terre Sciacchetrà"], "climate": "moderate"},
       {"key": "it_colli_di_luni", "ko": "콜리 디 루니", "en": "Colli di Luni", "climate": "warm"},
       {"key": "it_rossese_di_dolceacqua", "ko": "로세세 디 돌체아콰", "en": "Rossese di Dolceacqua", "aliases": ["Dolceacqua"], "climate": null},
-      {"key": "it_riviera_ligure_di_ponente", "ko": "리비에라 리구레 디 포넨테", "en": "Riviera Ligure di Ponente", "climate": null}
+      {"key": "it_riviera_ligure_di_ponente", "ko": "리비에라 리구레 디 포넨테", "en": "Riviera Ligure di Ponente", "climate": null},
+      {"key": "it_colline_di_levanto", "ko": "콜리네 디 레반토", "en": "Colline di Levanto", "climate": null},
+      {"key": "it_liguria_di_levante", "ko": "리구리아 디 레반테", "en": "Liguria di Levante", "climate": null}
      ]
     },
     {
@@ -11971,10 +12045,18 @@
        "aliases": ["Oltrepo Pavese", "Oltrepò Pavese Metodo Classico", "올트레포 파베세 메토도 클라시코", "올트레포 파베세"],
        "climate": "moderate",
        "places": [
-        {"key": "it_pinot_nero_dell_oltrepo_pavese", "ko": "피노 네로 델 올트레포 파베제", "en": "Pinot Nero dell’Oltrepò Pavese", "climate": null}
+        {"key": "it_pinot_nero_dell_oltrepo_pavese", "ko": "피노 네로 델 올트레포 파베제", "en": "Pinot Nero dell’Oltrepò Pavese", "climate": null},
+        {"key": "it_casteggio", "ko": "카스테조", "en": "Casteggio", "climate": null},
+        {"key": "it_bonarda_dell_oltrepo_pavese", "ko": "보나르다 델 올트레포 파베제", "en": "Bonarda dell'Oltrepò Pavese", "climate": null},
+        {"key": "it_buttafuoco_dell_oltrepo_pavese", "ko": "부타푸오코 델 올트레포 파베제", "en": "Buttafuoco dell'Oltrepò Pavese", "aliases": ["Buttafuoco"], "climate": null},
+        {"key": "it_sangue_di_giuda", "ko": "산궤 디 주다", "en": "Sangue di Giuda", "aliases": ["Sangue di Giuda dell'Oltrepò Pavese"], "climate": null}
        ]
       },
-      {"key": "it_valtellina", "ko": "발텔리나 수페리오레", "en": "Valtellina", "aliases": ["Valtellina Superiore"], "climate": null},
+      {
+       "key": "it_valtellina", "ko": "발텔리나 수페리오레", "en": "Valtellina",
+       "aliases": ["Valtellina Superiore", "Valtellina Rosso", "로쏘 디 발텔리나", "Rosso di Valtellina"],
+       "climate": null
+      },
       {
        "key": "it_sforzato_di_valtellina", "ko": "스포르차토 디 발텔리나", "en": "Sforzato di Valtellina",
        "aliases": ["Sfursat di Valtellina", "Sforzato della Valtellina"],
@@ -11988,7 +12070,10 @@
       {"key": "it_curtefranca", "ko": "쿠르테프랑카", "en": "Curtefranca", "climate": null},
       {"key": "it_alpi_retiche", "ko": "알피 레티케", "en": "Alpi Retiche", "climate": null},
       {"key": "it_bergamasca", "ko": "베르가마스카", "en": "Bergamasca", "climate": null},
-      {"key": "it_valtenesi", "ko": "발테네시", "en": "Valtenesi", "climate": null}
+      {"key": "it_valtenesi", "ko": "발테네시", "en": "Valtenesi", "climate": null},
+      {"key": "it_riviera_del_garda_classico", "ko": "리비에라 델 가르다 클라시코", "en": "Riviera del Garda Classico", "climate": null},
+      {"key": "it_montenetto_di_brescia", "ko": "몬테네토 디 브레시아", "en": "Montenetto di Brescia", "climate": null},
+      {"key": "it_sebino", "ko": "세비노", "en": "Sebino", "climate": null}
      ]
     },
     {
@@ -12013,7 +12098,9 @@
       {"key": "it_vernaccia_di_serrapetrona", "ko": "베르나차 디 세라페트로나", "en": "Vernaccia di Serrapetrona", "climate": null},
       {"key": "it_lacrima_di_morro_d_alba", "ko": "라크리마 디 모로 달바", "en": "Lacrima di Morro d'Alba", "climate": "warm"},
       {"key": "it_falerio", "ko": "팔레리오", "en": "Falerio", "climate": null},
-      {"key": "it_serrapetrona", "ko": "세라페트로나", "en": "Serrapetrona", "climate": null}
+      {"key": "it_serrapetrona", "ko": "세라페트로나", "en": "Serrapetrona", "climate": null},
+      {"key": "it_bianchello_del_metauro", "ko": "비앙켈로 델 메타우로", "en": "Bianchello del Metauro", "climate": null},
+      {"key": "it_colli_pesaresi", "ko": "콜리 페사레시", "en": "Colli Pesaresi", "climate": null}
      ]
     },
     {
@@ -12031,7 +12118,10 @@
       {
        "key": "it_asti", "ko": "아스티", "en": "Asti", "aliases": ["아스띠", "Moscato d'Asti", "Asti Spumante"], "climate": "moderate",
        "places": [
-        {"key": "it_grignolino_d_asti", "ko": "그리뇰리노 다스티", "en": "Grignolino d'Asti", "climate": null}
+        {"key": "it_grignolino_d_asti", "ko": "그리뇰리노 다스티", "en": "Grignolino d'Asti", "climate": null},
+        {"key": "it_dolcetto_d_asti", "ko": "돌체토 다스티", "en": "Dolcetto d'Asti", "climate": null},
+        {"key": "it_freisa_d_asti", "ko": "프레이자 다스티", "en": "Freisa d'Asti", "climate": null},
+        {"key": "it_canelli", "ko": "카넬리", "en": "Canelli", "climate": null}
        ]
       },
       {
@@ -12106,7 +12196,17 @@
       {"key": "it_boca", "ko": "보카", "en": "Boca", "climate": null},
       {"key": "it_bramaterra", "ko": "브라마테라", "en": "Bramaterra", "climate": null},
       {"key": "it_rubino_di_cantavenna", "ko": "루비노 디 칸타벤나", "en": "Rubino di Cantavenna", "climate": null},
-      {"key": "it_verduno_pelaverga", "ko": "베르두노 펠라베르가", "en": "Verduno Pelaverga", "climate": null}
+      {"key": "it_verduno_pelaverga", "ko": "베르두노 펠라베르가", "en": "Verduno Pelaverga", "climate": null},
+      {"key": "it_cisterna_d_asti", "ko": "치스테르나 다스티", "en": "Cisterna d'Asti", "climate": null},
+      {"key": "it_colline_novaresi", "ko": "콜리네 노바레시", "en": "Colline Novaresi", "climate": null},
+      {"key": "it_cortese_dell_alto_monferrato", "ko": "코르테제 델 알토 몬페라토", "en": "Cortese dell'Alto Monferrato", "climate": null},
+      {"key": "it_freisa_di_chieri", "ko": "프레이사 디 키에리", "en": "Freisa di Chieri", "climate": null},
+      {"key": "it_lessona", "ko": "레소나", "en": "Lessona", "climate": null},
+      {"key": "it_malvasia_di_casorzo_d_asti", "ko": "말바시아 디 카소르조", "en": "Malvasia di Casorzo d'Asti", "aliases": ["Malvasia di Casorzo", "Casorzo"], "climate": null},
+      {"key": "it_malvasia_di_castelnuovo_don_bosco", "ko": "말바시아 디 카스텔누오보 돈 보스코", "en": "Malvasia di Castelnuovo Don Bosco", "climate": null},
+      {"key": "it_sizzano", "ko": "시짜노", "en": "Sizzano", "climate": null},
+      {"key": "it_terre_alfieri", "ko": "테레 알피에리", "en": "Terre Alfieri", "climate": null},
+      {"key": "it_valli_ossolane", "ko": "발리 오솔라네", "en": "Valli Ossolane", "climate": null}
      ]
     },
     {
@@ -12137,7 +12237,10 @@
       {"key": "it_nardo", "ko": "나르도", "en": "Nardò", "climate": null},
       {"key": "it_leverano", "ko": "레베라노", "en": "Leverano", "climate": null},
       {"key": "it_locorotondo", "ko": "로코로톤도", "en": "Locorotondo", "climate": null},
-      {"key": "it_murgia", "ko": "무르자", "en": "Murgia", "climate": null}
+      {"key": "it_murgia", "ko": "무르자", "en": "Murgia", "climate": null},
+      {"key": "it_copertino", "ko": "코페르티노", "en": "Copertino", "climate": null},
+      {"key": "it_negroamaro_di_terra_d_otranto", "ko": "네그로아마로 디 테라 도트란토", "en": "Negroamaro di Terra d'Otranto", "climate": null},
+      {"key": "it_martina", "ko": "마르티나 프랑카", "en": "Martina", "aliases": ["Martina Franca"], "climate": null}
      ]
     },
     {
@@ -12155,7 +12258,10 @@
       {"key": "it_romangia", "ko": "로만지아", "en": "Romangia", "climate": null},
       {"key": "it_valle_del_tirso", "ko": "발레 델 티르소", "en": "Valle del Tirso", "climate": null},
       {"key": "it_nasco_di_cagliari", "ko": "나스코 디 칼리아리", "en": "Nasco di Cagliari", "climate": null},
-      {"key": "it_nuragus_di_cagliari", "ko": "누라구스 디 칼리아리", "en": "Nuragus di Cagliari", "climate": null}
+      {"key": "it_nuragus_di_cagliari", "ko": "누라구스 디 칼리아리", "en": "Nuragus di Cagliari", "climate": null},
+      {"key": "it_vernaccia_di_oristano", "ko": "베르나차 디 오리스타노", "en": "Vernaccia di Oristano", "climate": null},
+      {"key": "it_barbagia", "ko": "바르바자", "en": "Barbagia", "climate": null},
+      {"key": "it_tharros", "ko": "타로스", "en": "Tharros", "climate": null}
      ]
     },
     {
@@ -12175,14 +12281,22 @@
       {"key": "it_salina", "ko": "살리나", "en": "Salina", "climate": null},
       {"key": "it_contessa_entellina", "ko": "콘테사 엔텔리나", "en": "Contessa Entellina", "climate": null},
       {"key": "it_faro", "ko": "파로", "en": "Faro", "climate": null},
-      {"key": "it_mamertino_di_milazzo", "ko": "마메르티노 디 밀라초", "en": "Mamertino di Milazzo", "climate": null}
+      {"key": "it_mamertino_di_milazzo", "ko": "마메르티노 디 밀라초", "en": "Mamertino di Milazzo", "climate": null},
+      {"key": "it_alcamo", "ko": "알카모", "en": "Alcamo", "climate": null},
+      {"key": "it_delia_nivolelli", "ko": "델리아 니보렐리", "en": "Delia Nivolelli", "climate": null},
+      {"key": "it_eloro", "ko": "엘로로", "en": "Eloro", "climate": null},
+      {"key": "it_monreale", "ko": "몬레알레", "en": "Monreale", "climate": null}
      ]
     },
     {
      "key": "it_toscana", "ko": "토스카나", "en": "Toscana", "aliases": ["Tuscany", "Toscana IGT", "Toscano"], "climate": "warm",
      "places": [
       {"key": "it_bolgheri", "ko": "볼게리", "en": "Bolgheri", "aliases": ["Bolgheri Sassicaia"], "climate": "warm"},
-      {"key": "it_carmignano", "ko": "카르미냐노", "en": "Carmignano", "aliases": ["까르미냐노"], "climate": "warm"},
+      {
+       "key": "it_carmignano", "ko": "카르미냐노", "en": "Carmignano",
+       "aliases": ["까르미냐노", "Barco Reale di Carmignano", "바르코 레알레 디 카르미냐노", "Vin Santo di Carmignano", "빈 산토 디 카르미냐노"],
+       "climate": "warm"
+      },
       {
        "key": "it_chianti", "ko": "키안티", "en": "Chianti", "aliases": ["끼안티", "끼안띠"], "climate": "warm",
        "places": [
@@ -12214,7 +12328,12 @@
        ]
       },
       {"key": "it_maremma", "ko": "마렘마", "en": "Maremma", "aliases": ["마레마", "Maremma Toscana", "마렘마 토스카나"], "climate": "warm"},
-      {"key": "it_montalcino", "ko": "몬탈치노", "en": "Montalcino", "aliases": ["브루넬로 디 몬탈치노", "Brunello di Montalcino"], "climate": "warm"},
+      {
+       "key": "it_montalcino", "ko": "몬탈치노", "en": "Montalcino", "aliases": ["브루넬로 디 몬탈치노", "Brunello di Montalcino"], "climate": "warm",
+       "places": [
+        {"key": "it_moscadello_di_montalcino", "ko": "모스카델로 디 몬탈치노", "en": "Moscadello di Montalcino", "climate": null}
+       ]
+      },
       {
        "key": "it_montepulciano", "ko": "몬테풀치아노", "en": "Montepulciano", "aliases": ["몬떼풀치아노"], "climate": "warm",
        "places": [
@@ -12244,7 +12363,10 @@
       {"key": "it_montecarlo", "ko": "몬테카를로", "en": "Montecarlo", "climate": null},
       {"key": "it_monteregio_di_massa_marittima", "ko": "몬테레조 디 마사 마리티마", "en": "Monteregio di Massa Marittima", "climate": null},
       {"key": "it_sovana", "ko": "소바나", "en": "Sovana", "climate": null},
-      {"key": "it_valdichiana", "ko": "발디키아나", "en": "Valdichiana Toscana", "climate": null}
+      {"key": "it_valdichiana", "ko": "발디키아나", "en": "Valdichiana Toscana", "climate": null},
+      {"key": "it_terre_di_casole", "ko": "테레 디 카솔레", "en": "Terre di Casole", "climate": null},
+      {"key": "it_ansonica_costa_dell_argentario", "ko": "안소니카 코스타 델라르젠타리오", "en": "Ansonica Costa dell'Argentario", "climate": null},
+      {"key": "it_terre_di_pisa", "ko": "테레 디 피사", "en": "Terre di Pisa", "climate": null}
      ]
     },
     {
@@ -12264,7 +12386,8 @@
       {"key": "it_grappa_trentina", "ko": "그라파 트렌티나", "en": "Grappa Trentina", "aliases": ["Grappa del Trentino"], "climate": null},
       {"key": "it_grappa_dell_alto_adige", "ko": "그라파 델 알토 아디제", "en": "Grappa dell'Alto Adige", "aliases": ["Südtiroler Grappa"], "climate": null},
       {"key": "it_vallagarina", "ko": "발라가리나", "en": "Vallagarina", "climate": null},
-      {"key": "it_valdadige_terradeiforti", "ko": "발다디제 테라데이포르티", "en": "Valdadige Terradeiforti", "climate": null}
+      {"key": "it_valdadige_terradeiforti", "ko": "발다디제 테라데이포르티", "en": "Valdadige Terradeiforti", "climate": null},
+      {"key": "it_valdadige", "ko": "발다디제", "en": "Valdadige", "aliases": ["Etschtaler"], "climate": null}
      ]
     },
     {
@@ -12278,7 +12401,8 @@
       {"key": "it_colli_martani", "ko": "콜리 마르타니", "en": "Colli Martani", "climate": null},
       {"key": "it_colli_perugini", "ko": "콜리 페루지니", "en": "Colli Perugini", "climate": null},
       {"key": "it_lago_di_corbara", "ko": "라고 디 코르바라", "en": "Lago di Corbara", "climate": null},
-      {"key": "it_spoleto", "ko": "스폴레토", "en": "Spoleto", "climate": null}
+      {"key": "it_spoleto", "ko": "스폴레토", "en": "Spoleto", "climate": null},
+      {"key": "it_assisi", "ko": "아씨시", "en": "Assisi", "climate": null}
      ]
     },
     {"key": "it_valle_d_aosta", "ko": "발레 다오스타", "en": "Valle d'Aosta", "aliases": ["Aosta Valley", "Vallée d'Aoste"], "climate": "moderate"},
@@ -12322,7 +12446,7 @@
        "places": [
         {"key": "it_lugana", "ko": "루가나", "en": "Lugana", "climate": "moderate"},
         {"key": "it_rosso_veronese", "ko": "로쏘 베로네제", "en": "Rosso Veronese", "climate": null},
-        {"key": "it_custoza", "ko": "비앙코 디 쿠스토차", "en": "Bianco di Custoza", "climate": null}
+        {"key": "it_custoza", "ko": "비앙코 디 쿠스토차", "en": "Bianco di Custoza", "climate": null, "aliases": ["Custoza", "쿠스토차", "Custoza Superiore"]}
        ]
       },
       {
@@ -12346,10 +12470,13 @@
       {"key": "it_garda", "ko": "가르다", "en": "Garda", "climate": null},
       {"key": "it_venezia", "ko": "베네치아", "en": "Venezia", "climate": null},
       {"key": "it_breganze", "ko": "브레간체", "en": "Breganze", "climate": null},
-      {"key": "it_montello_e_colli_asolani", "ko": "몬텔로 에 콜리 아졸라니", "en": "Montello e Colli Asolani", "climate": null},
+      {"key": "it_montello_e_colli_asolani", "ko": "몬텔로 에 콜리 아졸라니", "en": "Montello e Colli Asolani", "climate": null, "aliases": ["Montello Rosso", "몬텔로 로쏘", "Montello"]},
       {"key": "it_marca_trevigiana", "ko": "마르카 트레비자나", "en": "Marca Trevigiana", "climate": null},
       {"key": "it_piave", "ko": "피아베", "en": "Piave", "climate": null},
-      {"key": "it_gambellara", "ko": "감벨라라", "en": "Gambellara", "climate": null}
+      {"key": "it_gambellara", "ko": "감벨라라", "en": "Gambellara", "climate": null},
+      {"key": "it_arcole", "ko": "아르콜레", "en": "Arcole", "climate": null},
+      {"key": "it_bagnoli_di_sopra", "ko": "바뇰리 디 소프라", "en": "Bagnoli di Sopra", "aliases": ["Bagnoli"], "climate": null},
+      {"key": "it_colli_di_conegliano", "ko": "콜리 디 코넬리아노", "en": "Colli di Conegliano", "climate": null}
      ]
     },
     {"key": "it_grappa", "ko": "그라파", "en": "Grappa", "climate": null},
@@ -12796,7 +12923,12 @@
      "places": [
       {"key": "si_goriska_brda", "ko": "고리스카 브르다", "en": "Goriska Brda", "aliases": ["Goriška Brda", "Brda", "고리슈카 브르다"], "climate": "moderate"},
       {"key": "si_vipava", "ko": "비파바", "en": "Vipava", "aliases": ["Vipavska dolina", "Vipava Valley", "비파바 밸리"], "climate": "moderate"},
-      {"key": "si_kras", "ko": "크라스", "en": "Kras", "aliases": ["Karst"], "climate": "moderate"},
+      {
+       "key": "si_kras", "ko": "크라스", "en": "Kras", "aliases": ["Karst"], "climate": "moderate",
+       "places": [
+        {"key": "si_teran", "ko": "테란", "en": "Teran", "climate": null}
+       ]
+      },
       {"key": "si_slovenska_istra", "ko": "슬로벤스카 이스트라", "en": "Slovenska Istra", "aliases": ["Slovenian Istria"], "climate": "moderate"}
      ]
     },
