@@ -244,6 +244,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(_key('notice-n1'), findsOneWidget);
       expect(_key('notices-empty'), findsNothing);
+      // The older page is read from the deleted row's time.
+      expect(gateway.done, contains('notices:2026-12-01T02:00:00.000Z'));
     });
 
     testWidgets('a new friend\'s row opens that friend\'s notes', (
