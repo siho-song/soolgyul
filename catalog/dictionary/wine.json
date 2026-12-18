@@ -7253,11 +7253,11 @@
   },
   {
    "key": "palomino", "ko": "팔로미노", "label": "Palomino",
-   "find": ["palomino", "팔로미노", "listan blanco", "리스탄 블랑코", "perrum", "페룸", "palomino fino (listan)"],
+   "find": ["palomino", "팔로미노", "listan blanco", "리스탄 블랑코", "perrum", "페룸", "palomino fino (listan)", "malvasia rei", "말바지아 레이"],
    "colors": ["white"],
    "taste": {"sweetness": 1, "acidity": 2, "body": 2, "finish_length": 3, "finish_character": 1},
    "aromas": {"material": ["green_apple"], "soil": ["saline"], "ageing": ["almond"], "yeast": ["yeast"]},
-   "also_keys": ["perrum"], "aroma_strength": 2,
+   "also_keys": ["perrum", "listan_blanco", "malvasia_rei"], "aroma_strength": 2,
    "aromas_how": {"ageing": "술 위에 뜬 하얀 효모 막 아래에서 오래 숙성된 {술}{이} 고소하게 익어가며 생긴"}
   },
   {
@@ -7360,6 +7360,10 @@
    "taste": {"sweetness": 2, "acidity": 4, "body": 3, "finish_length": 3, "finish_character": 3},
    "aromas": {"material": ["lime", "pineapple", "passion_fruit", "herbal"], "soil": ["mineral"]},
    "aroma_strength": 3
+  },
+  {
+   "key": "verdello", "ko": "베르델로", "label": "Verdello", "find": ["verdello", "베르델로"], "colors": ["white"], "taste": {"acidity": 4, "body": 2},
+   "aromas": {"material": ["white_flower", "herbal", "citrus", "apple"], "soil": ["mineral"]}
   },
   {
    "key": "pedro_ximenez", "ko": "페드로 히메네즈", "label": "Pedro Ximénez", "find": ["pedro ximénez", "페드로 히메네즈", "페드로히메네즈"], "colors": ["white"],
