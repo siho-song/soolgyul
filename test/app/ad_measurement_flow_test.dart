@@ -93,7 +93,11 @@ class _SavingCards implements TasteCardGateway {
 }
 
 /// Signs in with Kakao, which lands the account on home.
-Future<void> _signIn(WidgetTester tester, AdMeasurement measurement) async {
+Future<void> _signIn(
+  WidgetTester tester,
+  AdMeasurement? measurement, {
+  Future<void> Function()? keepAppleAdsAttribution,
+}) async {
   useTestViewport(tester);
   final social = newAuthGateway();
   await tester.pumpWidget(
@@ -104,6 +108,7 @@ Future<void> _signIn(WidgetTester tester, AdMeasurement measurement) async {
       ),
       sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
       adMeasurement: measurement,
+      keepAppleAdsAttribution: keepAppleAdsAttribution,
     ),
   );
   await tester.pump();
@@ -149,6 +154,21 @@ void main() {
     expect(find.text(adConsentTitle), findsNothing);
     expect(measurement.systemAsks, 1);
     expect(measurement.answered, AdConsent.agreed);
+  });
+
+  testWidgets('Apple Ads gets the install\'s token once the account lands, '
+      'whatever the Meta answer', (tester) async {
+    var handed = 0;
+    await _signIn(
+      tester,
+      null,
+      keepAppleAdsAttribution: () async {
+        handed++;
+      },
+    );
+
+    expect(handed, 1);
+    expect(find.text(adConsentTitle), findsNothing);
   });
 
   testWidgets('a phone that has answered is not asked again', (tester) async {

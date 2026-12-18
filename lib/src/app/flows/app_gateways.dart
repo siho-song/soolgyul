@@ -49,6 +49,7 @@ class AppGateways {
     this.notificationPromptMemory,
     this.storeReview,
     this.adMeasurement,
+    this.keepAppleAdsAttribution,
     this.accountCompletion,
     this.accountDeletion,
     this.editorialArticle,
@@ -100,6 +101,11 @@ class AppGateways {
   /// Meta's ad measurement; `null` (the web, or a build without a Meta app
   /// id) measures nothing and asks nothing.
   final AdMeasurement? adMeasurement;
+
+  /// Apple Ads: hands this iPhone install's token to the server once the
+  /// account is in, until the server keeps Apple's answer; `null` (the web,
+  /// Android, an uncounted build) sends nothing.
+  final Future<void> Function()? keepAppleAdsAttribution;
   final AccountCompletionGateway? accountCompletion;
   final AccountDeletionGateway? accountDeletion;
   final EditorialArticleGateway? editorialArticle;
