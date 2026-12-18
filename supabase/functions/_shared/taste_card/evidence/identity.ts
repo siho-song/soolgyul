@@ -387,7 +387,8 @@ function spansOf(text: string, word: string): [number, number][] {
  * (extra dry is not dry); a word meant for other kinds is not read; of the
  * words that say sweetness, a grade of ripeness gives way to one of the
  * wine's sugar (Kabinett trocken is dry). 두 is never read: it is a word of
- * Portuguese names (Quinta do) as often as doux.
+ * Portuguese names (Quinta do) as often as doux. Nor is a word inside a name
+ * its row says it stands in without meaning it (드라이 크릭 is a valley).
  */
 export function labelWordsOf(
   drink: string,
@@ -411,13 +412,16 @@ export function labelWordsOf(
       [g.ko, g.label, ...(g.find ?? [])].filter((s): s is string => !!s)
         .flatMap((spelling) => spansOf(text, spelling))
     );
-  const inGrape = (span: [number, number]) =>
-    grapes.some((g) =>
+  const inside = (names: [number, number][], span: [number, number]) =>
+    names.some((g) =>
       g[0] <= span[0] && span[1] <= g[1] &&
       g[1] - g[0] > span[1] - span[0]
     );
+  const inName = ({ word, span }: (typeof found)[number]) =>
+    inside(grapes, span) ||
+    inside((word.not_in ?? []).flatMap((name) => spansOf(text, name)), span);
   for (let i = found.length - 1; i >= 0; i--) {
-    if (inGrape(found[i].span)) found.splice(i, 1);
+    if (inName(found[i])) found.splice(i, 1);
   }
   found.sort((a, b) => (b.span[1] - b.span[0]) - (a.span[1] - a.span[0]));
   const kept: typeof found = [];
