@@ -7,11 +7,16 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
-    <!-- The analytics library asks for the advertising ID and for ad
-         attribution. Usage is counted without either. -->
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <!-- Meta's library asks for the advertising ID (AD_ID) and the ad
+         services APIs. Only Meta's ad measurement reads the ID, on a phone
+         whose member agreed in the app (AdMeasurement); a release build
+         without Meta's app id drops it (src/withoutMeta). Usage counting
+         never reads it (google_analytics_adid_collection_enabled below), and
+         neither uses the ad services APIs. -->
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_CUSTOM_AUDIENCE" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_TOPICS" tools:node="remove" />
 
     <!-- No backup: the signed-in session must not reach cloud backup or a
          device transfer. -->
@@ -115,6 +120,24 @@
             android:value="false" />
         <meta-data
             android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false" />
+        <!-- Meta's ad measurement stays asleep until the app starts it on a
+             phone whose member agreed, sends only what the app logs, and
+             never the screen titles or the links the app was opened by. -->
+        <meta-data
+            android:name="com.facebook.sdk.ApplicationId"
+            android:value="@string/facebook_app_id" />
+        <meta-data
+            android:name="com.facebook.sdk.ClientToken"
+            android:value="@string/facebook_client_token" />
+        <meta-data
+            android:name="com.facebook.sdk.AutoInitEnabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.facebook.sdk.AutoLogAppEventsEnabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.facebook.sdk.AutoLogMetaDataEnabled"
             android:value="false" />
         <!-- A notification that names no icon of its own shows the 술결
              lettering on black, as the app icon does: Android draws the

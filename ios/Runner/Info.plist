@@ -57,6 +57,18 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>FBSDKAutoLogMetaDataEnabled</key>
+	<false/>
+	<key>FacebookAppID</key>
+	<string>$(META_APP_ID)</string>
+	<key>FacebookAutoInitEnabled</key>
+	<false/>
+	<key>FacebookAutoLogAppEventsEnabled</key>
+	<false/>
+	<key>FacebookClientToken</key>
+	<string>$(META_CLIENT_TOKEN)</string>
+	<key>FacebookDisplayName</key>
+	<string>술결</string>
 	<key>GIDClientID</key>
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
 	<key>GIDServerClientID</key>
@@ -74,6 +86,19 @@
 	<string>매대에서 본 술의 라벨을 찍어 그 술을 찾기 위해 카메라를 사용합니다.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>라벨이나 장바구니 사진으로 술을 찾거나 문의에 사진을 첨부하기 위해 선택한 사진에 접근합니다.</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>허용하면 앱을 연 것과 술 기록을 저장한 것을 이 기기의 광고 식별자와 함께 Meta에 보내, 어떤 광고를 보고 술결을 설치했는지 셉니다. 기록 내용은 보내지 않으며, 허용하지 않아도 모든 기능을 똑같이 쓸 수 있습니다.</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>v9wttpbfk9.skadnetwork</string>
+		</dict>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>n38lu8286q.skadnetwork</string>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

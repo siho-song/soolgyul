@@ -66,6 +66,8 @@ import '../features/records/presentation/widgets/record_price_editor.dart';
 import '../features/records/presentation/widgets/tasting_note_editor.dart';
 import '../features/recording/presentation/drink_search_screen.dart';
 import '../features/recording/presentation/widgets/record_in_progress_dialogs.dart';
+import '../features/ad_measurement/data/ad_measurement.dart';
+import '../features/ad_measurement/presentation/widgets/ad_consent_dialog.dart';
 import '../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../features/taste_card/data/taste_card_gateway.dart';
 import '../features/taste_card/data/taste_card_result.dart';
@@ -134,6 +136,7 @@ class AppFlow extends ConsumerStatefulWidget {
     this.notificationAccess,
     this.notificationPromptMemory,
     this.storeReview,
+    this.adMeasurement,
     this.accountCompletionGateway,
     this.accountDeletionGateway,
     this.editorialArticleGateway,
@@ -175,6 +178,7 @@ class AppFlow extends ConsumerStatefulWidget {
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
   final StoreReview? storeReview;
+  final AdMeasurement? adMeasurement;
   final AccountCompletionGateway? accountCompletionGateway;
   final AccountDeletionGateway? accountDeletionGateway;
   final EditorialArticleGateway? editorialArticleGateway;
@@ -207,6 +211,7 @@ class AppFlow extends ConsumerStatefulWidget {
     notifications: notificationAccess,
     notificationPromptMemory: notificationPromptMemory,
     storeReview: storeReview,
+    adMeasurement: adMeasurement,
     accountCompletion: accountCompletionGateway,
     accountDeletion: accountDeletionGateway,
     editorialArticle: editorialArticleGateway,
@@ -336,6 +341,8 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
 
   void _cardSaved() {
     _recordsChanged();
+    _gateways.analytics.event(recordSavedEvent);
+    _gateways.adMeasurement?.recordSaved();
     if (_tasteCard.viewContext == TasteCardViewContext.repeatRecord) {
       _newRepeatCard = true;
     }
@@ -482,8 +489,11 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     // An invitation that came before the account was in opens now.
     unawaited(_social.openWaiting());
     _keptRecordOffered = false;
-    unawaited(_offerKeptRecord());
-    if (!_gateways.isWeb) unawaited(_gateways.notifications?.resume());
+    unawaited(_homeQuestions());
+    if (!_gateways.isWeb) {
+      unawaited(_gateways.notifications?.resume());
+      unawaited(_gateways.adMeasurement?.resume());
+    }
     // Whatever was read of 나의 용어 사전 before this account landed (as a
     // visitor, or while the last one signed out) is not this account's.
     ref.invalidate(savedTermsProvider, asReload: true);
@@ -503,12 +513,52 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// over a record being answered.
   bool _keptRecordOffered = true;
 
+  /// Home's questions once the account has landed, one at most: the record
+  /// kept on the phone, else whether ads may be measured with this phone.
+  /// Both wait for the account's own questions.
+  Future<void> _homeQuestions() async {
+    if (await _offerKeptRecord()) return;
+    try {
+      await _account.landingQuestions;
+    } catch (_) {
+      // Told where it happened; home's question still waits its turn.
+    }
+    await _askAdMeasurement();
+  }
+
+  /// Once a phone, on home: whether ads may be measured with it. An iPhone
+  /// puts the system's tracking question, Android the app's own sheet; a
+  /// sheet closed with neither answer asks again at the next launch.
+  Future<void> _askAdMeasurement() async {
+    final measurement = _gateways.adMeasurement;
+    if (measurement == null || _gateways.isWeb) return;
+    try {
+      if (await measurement.consent() != AdConsent.unasked) return;
+      if (!mounted || _route != AppRoute.home || router.canPop) return;
+      if (!measurement.asksInApp) {
+        await measurement.askSystem();
+        return;
+      }
+      final over = _overPages;
+      if (!over.mounted) return;
+      final agreed = await askAdConsent(
+        over,
+        openPrivacy: () => openLegalDocument(over, LegalDocument.privacy),
+      );
+      if (agreed != null) await measurement.answer(agreed: agreed);
+    } catch (error, stack) {
+      reportError(error, stack, where: 'ad measurement');
+    }
+  }
+
   /// On home, a record the phone kept for the account (the app was closed
   /// while it was answered) is offered to go on with: 이어서 하기 opens it
   /// where it was left, 지우기 gives it up. Closed with neither, it waits
-  /// for the next launch.
-  Future<void> _offerKeptRecord() async {
-    if (_keptRecordOffered || !_accountLanded || _gateways.isWeb) return;
+  /// for the next launch. True when the question was put.
+  Future<bool> _offerKeptRecord() async {
+    if (_keptRecordOffered || !_accountLanded || _gateways.isWeb) {
+      return false;
+    }
     final kept = await _recordKeeper.read();
     // One frame for the navigator to take home in, then the wait for the
     // page left: a popup over a page on its way out would go with it.
@@ -521,18 +571,22 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
         _keptRecordOffered ||
         _route != AppRoute.home ||
         router.canPop) {
-      return;
+      return false;
     }
     _keptRecordOffered = true;
-    if (kept == null) return;
+    if (kept == null) return false;
     final over = _overPages;
-    if (!over.mounted) return;
+    if (!over.mounted) return false;
     final goOn = await askToContinueKeptRecord(over);
-    if (!mounted || goOn == null) return;
-    if (!goOn) return _recordKeeper.forget();
+    if (!mounted || goOn == null) return true;
+    if (!goOn) {
+      _recordKeeper.forget();
+      return true;
+    }
     // Home may have been left while the question was up.
-    if (_route != AppRoute.home || router.canPop) return;
+    if (_route != AppRoute.home || router.canPop) return true;
     unawaited(kept.first ? _onboarding.resume(kept) : _record.resume(kept));
+    return true;
   }
 
   /// A web card's link arrived. Over a record being answered, or a note
