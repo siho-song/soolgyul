@@ -1023,7 +1023,7 @@
      "key": "uy_juanico_red", "ko": "후아니코", "place": "uy_juanico",
      "grapes": ["tannat", "cabernet_sauvignon", "cabernet_franc", "merlot"],
      "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 5, "finish_length": 4, "finish_character": 3},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["blackberry", "plum"], "cask": ["dark_chocolate"]}
     },
     {
@@ -1714,7 +1714,7 @@
     },
     {
      "key": "fr_macon_red", "ko": "마꽁", "place": "fr_macon", "grapes": ["pinot_noir", "gamay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 2, "finish_length": 3, "finish_character": 2},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["raspberry", "cherry", "plum"], "unsaid": ["berry", "blackcurrant", "spice", "mineral"]}
     },
     {
@@ -2110,7 +2110,7 @@
     },
     {
      "key": "fr_collioure_red", "ko": "콜리우르", "place": "fr_collioure", "grapes": ["grenache", "mourvedre", "carignan", "counoise"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 5, "finish_character": 4},
+     "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 3, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["blackberry", "fresh_fig", "mineral"], "unsaid": ["ripe_fresh_fruit", "spice"]}
     },
     {
@@ -2189,7 +2189,7 @@
     },
     {
      "key": "it_etna_red", "ko": "에트나", "place": "it_etna", "grapes": ["nerello_mascalese", "pinot_noir"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 4, "finish_length": 4, "finish_character": 2},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["sour_cherry", "rose", "flint"]}
     },
     {
@@ -2278,7 +2278,7 @@
      "aromas": {"material": ["cherry", "plum", "herbal"]}
     },
     {
-     "key": "it_rosso_di_montepulciano_red", "ko": "로쏘 디 몬테풀치아노", "place": "it_rosso_di_montepulciano", "grapes": ["montepulciano"], "making": [],
+     "key": "it_rosso_di_montepulciano_red", "ko": "로쏘 디 몬테풀치아노", "place": "it_rosso_di_montepulciano", "grapes": ["sangiovese"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
      "aromas": {"material": ["red_cherry", "plum", "violet"]}
     },
@@ -8226,7 +8226,7 @@
   },
   {
    "key": "aubun", "ko": "오뷘", "label": "Aubun", "find": ["aubun", "오뷘"], "colors": ["red"],
-   "taste": {"sweetness": 1, "acidity": 3, "body": 2, "astringency": 2, "finish_length": 2, "finish_character": 3},
+   "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 2, "finish_length": 2, "finish_character": 3},
    "aromas": {"material": ["raspberry", "cherry", "herbal"]}, "aroma_strength": 2
   },
   {
@@ -8449,7 +8449,7 @@
   },
   {
    "key": "menu_pineau", "ko": "므뉘 피노", "label": "Menu Pineau", "find": ["menu pineau", "므뉘 피노"], "colors": ["white", "sparkling"],
-   "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 2},
+   "taste": {"sweetness": 1, "acidity": 3, "body": 2, "finish_length": 2},
    "aromas": {"material": ["green_apple", "lemon", "grass", "mineral"]},
    "aroma_strength": 2
   },
