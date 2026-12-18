@@ -6,16 +6,38 @@ import Vision
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let labelOcrChannelName = "soolgyul/label-ocr"
+  private let installLinkChannelName = "soolgyul/install-link"
+
+  /// Whether this run is the first one of a fresh install: the app has stored
+  /// nothing yet (Flutter's preferences are kept in the defaults under the
+  /// `flutter.` prefix). An update of an installed app is never fresh. Taken
+  /// before Flutter starts, which is when it begins to store things.
+  private var freshInstall = false
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    freshInstall = !UserDefaults.standard.dictionaryRepresentation().keys.contains {
+      $0.hasPrefix("flutter.")
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    let installLinkChannel = FlutterMethodChannel(
+      name: installLinkChannelName,
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    installLinkChannel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "clipboardText" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      self?.clipboardTextOfFreshInstall(result)
+    }
 
     let labelOcrChannel = FlutterMethodChannel(
       name: labelOcrChannelName,
@@ -124,6 +146,35 @@ import Vision
       default:
         result(FlutterMethodNotImplemented)
       }
+    }
+  }
+
+  /// The clipboard's text, only on the first run of a fresh install and only
+  /// when the clipboard holds a web address. Asking the clipboard what kind of
+  /// content it holds (`detectPatterns`, `hasURLs`) never shows the "paste
+  /// from another app" question; reading the text does, so it is read only
+  /// after that check said there is an address to read. Nil otherwise: an
+  /// install with nothing of ours on the clipboard is never asked.
+  private func clipboardTextOfFreshInstall(_ result: @escaping FlutterResult) {
+    guard freshInstall else {
+      result(nil)
+      return
+    }
+    // Asked once per run, whatever the answer.
+    freshInstall = false
+    let board = UIPasteboard.general
+    if #available(iOS 14.0, *) {
+      board.detectPatterns(for: [.probableWebURL]) { outcome in
+        DispatchQueue.main.async {
+          if case .success(let found) = outcome, found.contains(.probableWebURL) {
+            result(board.string)
+          } else {
+            result(nil)
+          }
+        }
+      }
+    } else {
+      result(board.hasURLs ? board.string : nil)
     }
   }
 }

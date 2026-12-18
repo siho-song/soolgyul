@@ -36,7 +36,7 @@ class FitSearchPage extends FitRowsView {
   final bool hasMore;
 }
 
-/// One page of 저장한 술, each drink with its verdict now.
+/// One page of 내 술 저장고, each drink with its verdict now.
 class SavedFitPage extends FitRowsView {
   const SavedFitPage({
     required super.rows,

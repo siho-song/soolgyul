@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_choice_popup.dart';
+import '../../../../widgets/app_menu.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_network_image.dart';
 import '../../../../widgets/app_state_view.dart';
@@ -268,113 +269,22 @@ class SocialAvatar extends StatelessWidget {
   }
 }
 
-/// Shows [builder]'s content as a sheet on the bottom edge: a handle, top
-/// corners rounded, the same dimming under every sheet. A [tall] sheet
-/// fills most of the screen.
-Future<T?> showSocialSheet<T>({
-  required BuildContext context,
-  required WidgetBuilder builder,
-  bool tall = false,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: AppColors.surfacePrimary,
-  barrierColor: AppColors.socialScrim,
-  elevation: 0,
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(
-      top: Radius.circular(AppRadii.socialSheet),
-    ),
-  ),
-  builder: (context) {
-    final frame = _SheetFrame(tall: tall, child: builder(context));
-    return tall ? FractionallySizedBox(heightFactor: .9, child: frame) : frame;
-  },
-);
-
-class _SheetFrame extends StatelessWidget {
-  const _SheetFrame({required this.child, required this.tall});
-
-  final Widget child;
-  final bool tall;
-
-  @override
-  Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final body = Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.sheetX,
-        0,
-        AppSpacing.sheetX,
-        bottom + AppSpacing.xl + keyboard,
-      ),
-      child: child,
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.only(
-            top: AppSpacing.s10,
-            bottom: AppSpacing.lg,
-          ),
-          child: Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.socialHandle,
-                borderRadius: BorderRadius.circular(AppRadii.chip),
-              ),
-            ),
-          ),
-        ),
-        if (tall) Expanded(child: body) else Flexible(child: body),
-      ],
-    );
-  }
-}
-
-/// A sheet's title and the line under it.
-class SocialSheetHeading extends StatelessWidget {
-  const SocialSheetHeading({required this.title, this.body, super.key});
-
-  final String title;
-  final String? body;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    mainAxisSize: MainAxisSize.min,
-    children: <Widget>[
-      Text(title, style: AppTextStyles.sheetTitle),
-      if (body case final body?) ...<Widget>[
-        const SizedBox(height: AppSpacing.s6),
-        Text(body, style: AppTextStyles.sheetBody),
-      ],
-    ],
-  );
-}
-
-/// A popup for one person, titled with their name, with a pill for each
-/// thing that can be done about them. Gives the value of the one chosen.
-Future<T?> showSocialPersonSheet<T>(
+/// A menu under the ⋯ of one person, with a row for each thing that can be
+/// done about them and no title. Gives the value of the one chosen.
+Future<T?> showSocialPersonMenu<T>(
   BuildContext context, {
-  required String name,
+  required Rect anchor,
   required List<({T value, String label, bool danger})> rows,
-}) => showAppChoices<T>(
+}) => showAppMenu<T>(
   context,
-  title: name,
-  choices: <AppChoice<T>>[
+  anchor: anchor,
+  items: <AppMenuItem<T>>[
     for (final row in rows)
-      AppChoice<T>(
+      AppMenuItem<T>(
         label: row.label,
         value: row.value,
         destructive: row.danger,
-        pillKey: ValueKey<String>('person-row-${row.label}'),
+        itemKey: ValueKey<String>('person-row-${row.label}'),
       ),
   ],
 );
@@ -394,7 +304,8 @@ Future<bool> askSocialConfirm(
   destructive: danger,
 );
 
-/// The ⋮ at a row's right end.
+/// The ⋯ at a row's right end. [onPressed] gets the button's own context, to
+/// anchor a menu under it.
 class SocialMoreButton extends StatelessWidget {
   const SocialMoreButton({
     required this.onPressed,
@@ -402,17 +313,58 @@ class SocialMoreButton extends StatelessWidget {
     super.key,
   });
 
-  final VoidCallback onPressed;
+  final ValueChanged<BuildContext> onPressed;
   final String tooltip;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    onPressed: onPressed,
-    icon: const AppIcon(
-      AppIconAsset.moreVert,
-      size: AppSizes.iconMd,
-      color: AppColors.textTertiary,
+  Widget build(BuildContext context) => Builder(
+    builder: (context) => IconButton(
+      tooltip: tooltip,
+      onPressed: () => onPressed(context),
+      icon: const AppIcon(
+        AppIconAsset.more,
+        size: AppSizes.iconMd,
+        color: AppColors.textTertiary,
+      ),
     ),
+  );
+}
+
+/// A person on one line: the face, the name, and what can be done about
+/// them at the end.
+class SocialPersonRow extends StatelessWidget {
+  const SocialPersonRow({
+    required this.name,
+    this.photoUrl,
+    this.tone,
+    this.trailing,
+    this.avatarSize = AppSizes.socialAvatar,
+    super.key,
+  });
+
+  final String name;
+  final double avatarSize;
+  final String? photoUrl;
+  final int? tone;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      SocialAvatar(name, size: avatarSize, tone: tone, photoUrl: photoUrl),
+      const SizedBox(width: AppSpacing.md),
+      Expanded(
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyles.socialName,
+        ),
+      ),
+      if (trailing case final trailing?) ...<Widget>[
+        const SizedBox(width: AppSpacing.sm),
+        trailing,
+      ],
+    ],
   );
 }

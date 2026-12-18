@@ -19,6 +19,7 @@ import '../support/fake_search.dart';
 import '../support/memory_saved_views.dart';
 import '../support/taste_card_envelopes.dart';
 import '../support/tasting_notes.dart';
+import '../support/card_menu.dart';
 
 // A record being answered is kept on the phone: the phone closing the app
 // meanwhile loses nothing, and home offers to go on with it.
@@ -395,7 +396,7 @@ void main() {
     await _answerTwoPages(tester);
     await _finish(tester);
     expect(_route(tester), AppRoute.onboardingResult);
-    await _tap(tester, find.byKey(const ValueKey('taste-card-edit')));
+    await chooseCardAction(tester, '수정');
     await tester.enterText(
       find.descendant(
         of: find.byKey(const ValueKey('taste-card-note-pairing')),

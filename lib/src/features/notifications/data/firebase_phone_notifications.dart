@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import '../../../core/contract/api.g.dart';
+import '../../friends/data/notice_tap.dart';
 
 import 'phone_notification_access.dart';
 
@@ -90,4 +91,22 @@ class ContractPushDeviceRegistry implements PushDeviceRegistry {
   @override
   Future<void> forget(String address) =>
       _api.forgetMyPushDevice(token: address);
+}
+
+/// What the notifications the member taps carry to open (their `open` data):
+/// the one that started the app and every one tapped while it runs. Ends
+/// without a word where Firebase is not there.
+Stream<NoticeTap> firebaseNoticeTaps() async* {
+  try {
+    await Firebase.initializeApp();
+    final messaging = FirebaseMessaging.instance;
+    final first = await messaging.getInitialMessage();
+    if (first != null) {
+      if (NoticeTap.fromData(first.data) case final tap?) yield tap;
+    }
+    yield* FirebaseMessaging.onMessageOpenedApp
+        .map((message) => NoticeTap.fromData(message.data))
+        .where((tap) => tap != null)
+        .cast<NoticeTap>();
+  } catch (_) {}
 }

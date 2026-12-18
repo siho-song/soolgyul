@@ -311,7 +311,7 @@ class _NoteSensesSection extends StatelessWidget {
 
   static const labelWidth = 72.0;
 
-  Widget _row(_NoteSenseRow row, {required bool first}) {
+  static Widget rowOf(_NoteSenseRow row, {required bool first}) {
     final label = Text(row.label, style: _NoteText.muted);
     Widget body = row.wide
         ? Column(
@@ -364,7 +364,7 @@ class _NoteSensesSection extends StatelessWidget {
     number: number,
     label: '상세 기록',
     children: <Widget>[
-      for (final (index, row) in rows.indexed) _row(row, first: index == 0),
+      for (final (index, row) in rows.indexed) rowOf(row, first: index == 0),
     ],
   );
 }

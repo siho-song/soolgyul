@@ -47,7 +47,8 @@ class _Profile
   }
 
   @override
-  Future<String> updateDisplayName(String displayName) async => displayName;
+  Future<DisplayNameChange> updateDisplayName(String displayName) async =>
+      (displayName: displayName, changeableAt: null);
 
   @override
   Future<Set<DrinkType>> replaceDrinkInterests(
@@ -70,6 +71,9 @@ class _Completion implements AccountCompletionGateway {
   @override
   Future<AccountCompletionStatus> complete(CompleteAccountRequest request) =>
       throw UnimplementedError();
+
+  @override
+  Future<bool> nicknameAvailable(String nickname) async => true;
 
   final List<AccountPolicies> accepted = <AccountPolicies>[];
 

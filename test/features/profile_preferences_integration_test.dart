@@ -645,7 +645,7 @@ class _FakeProfilePreferencesGateway implements ProfilePreferencesGateway {
   }
 
   @override
-  Future<String> updateDisplayName(String displayName) async {
+  Future<DisplayNameChange> updateDisplayName(String displayName) async {
     updatedDisplayNames.add(displayName);
     if (failDisplayNameUpdate) {
       throw const ProfilePreferencesException(
@@ -654,8 +654,8 @@ class _FakeProfilePreferencesGateway implements ProfilePreferencesGateway {
     }
     final pendingUpdate = pendingDisplayNameUpdate;
     if (pendingUpdate != null) {
-      return pendingUpdate.future;
+      return (displayName: await pendingUpdate.future, changeableAt: null);
     }
-    return storedDisplayName ?? displayName;
+    return (displayName: storedDisplayName ?? displayName, changeableAt: null);
   }
 }

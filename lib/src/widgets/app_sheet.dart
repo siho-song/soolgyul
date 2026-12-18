@@ -9,10 +9,9 @@ import 'kept_text.dart';
 /// alike. A question that only wants a yes or no opens as a popup instead
 /// (`showAppDialog`).
 ///
-/// A short sheet floats a little above the bottom of the screen with all
-/// its corners rounded, and has no drag handle. A sheet holding a search or
-/// a long list passes [tall]: it sits on the bottom edge, fills most of the
-/// screen and keeps its drag handle.
+/// A sheet sits on the bottom edge with its top corners rounded and a drag
+/// handle above its centred title. A sheet holding a search or a long list
+/// passes [tall]: it fills most of the screen on the canvas colour.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -21,53 +20,17 @@ Future<T?> showAppSheet<T>({
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: tall ? AppColors.surfaceCanvas : Colors.transparent,
-  elevation: tall ? null : 0,
-  showDragHandle: tall,
+  showDragHandle: true,
+  backgroundColor: tall ? AppColors.surfaceCanvas : AppColors.surfacePrimary,
+  elevation: 0,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.sheet)),
+  ),
   builder: tall
       ? (context) =>
             FractionallySizedBox(heightFactor: .9, child: builder(context))
-      : (context) => _FloatingSheet(child: builder(context)),
+      : builder,
 );
-
-/// The gap a short sheet keeps from the screen's sides and bottom.
-const _floatingGap = AppSpacing.sm;
-
-class _FloatingSheet extends StatelessWidget {
-  const _FloatingSheet({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    // The phone's home bar falls inside the sheet, so only the part of it
-    // below the gap is kept clear.
-    final bottom = (media.padding.bottom - _floatingGap * 2).clamp(
-      0.0,
-      double.infinity,
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        _floatingGap,
-        0,
-        _floatingGap,
-        _floatingGap,
-      ),
-      child: Material(
-        color: AppColors.surfacePrimary,
-        clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.sheet)),
-        ),
-        child: MediaQuery(
-          data: media.copyWith(padding: media.padding.copyWith(bottom: bottom)),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
 
 /// Opens a tall sheet holding one long list. The list scrolls inside the
 /// sheet; pulled down from its top, it takes the sheet down with it, and let
@@ -97,7 +60,7 @@ Future<T?> showAppScrollingSheet<T>({
 /// above the keyboard when one is open.
 EdgeInsets appSheetPadding(BuildContext context) => EdgeInsets.fromLTRB(
   AppSpacing.sheetX,
-  AppSpacing.xxxl,
+  AppSpacing.sm,
   AppSpacing.sheetX,
   AppSpacing.lg + MediaQuery.viewInsetsOf(context).bottom,
 );
@@ -139,7 +102,7 @@ mixin FocusWhenSheetOpens<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// A sheet's title and the sentence or two under it.
+/// A sheet's centred title and the sentence or two under it.
 class AppSheetHeading extends StatelessWidget {
   const AppSheetHeading({required this.title, this.description, super.key});
 
@@ -151,10 +114,18 @@ class AppSheetHeading extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
-      KeptText(title, style: AppTextStyles.sheetTitle),
+      KeptText(
+        title,
+        textAlign: TextAlign.center,
+        style: AppTextStyles.sheetTitle,
+      ),
       if (description case final description?) ...<Widget>[
         const SizedBox(height: AppSpacing.sm),
-        KeptText(description, style: AppTextStyles.sheetBody),
+        KeptText(
+          description,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.sheetBody,
+        ),
       ],
     ],
   );

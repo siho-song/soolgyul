@@ -19,7 +19,7 @@ import '../../taste_fit/data/saved_drinks_gateway.dart';
 import '../../taste_fit/data/taste_fit_gateway.dart';
 import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 
-/// 저장한 술: the bottles the reader saved from the fit page, newest first,
+/// 내 술 저장고: the bottles the reader saved from the fit page, newest first,
 /// listed like search results. The chips over the list ask the server for
 /// the bottles of one 주종. Each row carries the face the server gives the
 /// bottle from the reader's cards as they stand now, not the one it had
@@ -127,7 +127,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
       if (pulled && _rows != null) {
         showAppSnackBar(
           context,
-          failureLine(error, '저장한 술을 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+          failureLine(error, '내 술 저장고를 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
         );
         return;
       }
@@ -161,7 +161,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
         ?..hideCurrentSnackBar()
         ..showSnackBar(
           appSnackBar(
-            '저장한 술에서 뺐어요.',
+            '내 술 저장고에서 뺐어요.',
             actionLabel: '실행 취소',
             onAction: () => _restore(drink, gateway, messenger),
           ),
@@ -186,12 +186,14 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
       await gateway.save(drink.id);
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(appSnackBar('저장한 술에 다시 담았어요.', success: true));
+        ..showSnackBar(appSnackBar('내 술 저장고에 다시 저장했어요.', success: true));
       if (mounted) unawaited(_load());
     } catch (error) {
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(appSnackBar(failureLine(error, '담지 못했어요. 다시 시도해 주세요.')));
+        ..showSnackBar(
+          appSnackBar(failureLine(error, '저장하지 못했어요. 다시 시도해 주세요.')),
+        );
     }
   }
 
@@ -247,7 +249,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
             onPressed: _removing.contains(drink.id)
                 ? null
                 : () => _remove(drink),
-            tooltip: '저장한 술에서 빼기',
+            tooltip: '내 술 저장고에서 빼기',
             size: AppIconButtonSize.compact,
             child: const AppIcon(
               AppIconAsset.heartFill,
@@ -314,7 +316,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
     if (_loadError case final error?) {
       return Center(
         child: AppErrorView(
-          title: '저장한 술을 불러오지 못했어요',
+          title: '내 술 저장고를 불러오지 못했어요',
           error: error,
           onRetry: _load,
         ),
@@ -351,7 +353,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
       return <Widget>[
         switch (_moreError) {
           final error? when !_loadingMore => AppErrorView(
-            title: '저장한 술을 불러오지 못했어요',
+            title: '내 술 저장고를 불러오지 못했어요',
             error: error,
             onRetry: _loadMore,
           ),
@@ -364,7 +366,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
       return <Widget>[
         AppEmptyView(
           icon: AppIconAsset.search,
-          message: '저장한 술이 아직 없어요.\n마음에 드는 술을 찾아 하트를 눌러 담아 보세요.',
+          message: '내 술 저장고에 아직 술이 없어요.\n마음에 드는 술을 찾아 하트를 눌러 저장해 보세요.',
           action: switch (widget.onFindDrinks) {
             final onFindDrinks? => AppSectionAction(
               key: const ValueKey<String>('saved-drinks-find'),
@@ -395,7 +397,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
         const SizedBox(height: AppSpacing.lg),
         AppCardError(
           key: const ValueKey<String>('saved-drinks-more-error'),
-          message: '저장한 술을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+          message: '내 술 저장고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
           error: error,
           onRetry: _loadMore,
         ),

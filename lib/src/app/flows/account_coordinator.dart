@@ -17,6 +17,8 @@ import '../../features/records/data/card_count.dart';
 import '../../features/profile/presentation/account_deleting_dialog.dart';
 import '../../features/profile/presentation/legal_document_link.dart';
 import '../../features/profile/presentation/policy_update_dialog.dart';
+import '../../features/profile/data/nickname_check.dart'
+    show isNicknameChangeTooSoon;
 import '../../features/profile/data/profile_setup_draft.dart';
 import '../../navigation/app_route.dart';
 import 'app_gateways.dart';
@@ -61,6 +63,9 @@ class AccountCoordinator {
 
   /// Empty until the profile is read, as after a sign-out.
   String nickname = '';
+
+  /// When the nickname can next be changed; null when it can now.
+  DateTime? nicknameChangeableAt;
   Set<DrinkType> interests = <DrinkType>{};
 
   /// The member's gender, which picks the 자주 찾는 술 list; `null` for a
@@ -371,6 +376,7 @@ class AccountCoordinator {
     _hydrationRequest++;
     _mutationRevision++;
     nickname = '';
+    nicknameChangeableAt = null;
     interests = <DrinkType>{};
     gender = null;
     _completionIdempotencyKey = null;
@@ -751,6 +757,7 @@ class AccountCoordinator {
         if (displayName != null && displayName.isNotEmpty) {
           nickname = displayName;
         }
+        nicknameChangeableAt = preferences.displayNameChangeableAt;
         interests = Set<DrinkType>.of(preferences.interests);
         gender = preferences.gender;
         if (prefillProfileSetup) {
@@ -846,9 +853,9 @@ class AccountCoordinator {
         agreedToAds = status.marketingOptIn;
         _gateways.analytics.event('sign_up');
       } else if (profileGateway != null) {
-        savedDisplayName = await profileGateway.updateDisplayName(
+        savedDisplayName = (await profileGateway.updateDisplayName(
           profileDraft.displayName,
-        );
+        )).displayName;
       }
       if (!_host.mounted) return;
       _host.refresh(() {
@@ -917,14 +924,29 @@ class AccountCoordinator {
       });
       return true;
     }
-    final savedDisplayName = await profileGateway.updateDisplayName(updated);
+    final DisplayNameChange change;
+    try {
+      change = await profileGateway.updateDisplayName(updated);
+    } catch (error) {
+      // Too soon: the server knows the day this one did not, so read it.
+      if (isNicknameChangeTooSoon(error)) {
+        await hydrateProfilePreferences(tellFailure: false);
+      }
+      rethrow;
+    }
     if (!_host.mounted) return false;
     _host.refresh(() {
       _mutationRevision += 1;
-      nickname = savedDisplayName;
+      nickname = change.displayName;
+      nicknameChangeableAt = change.changeableAt;
     });
     return true;
   }
+
+  /// Whether a nickname is free, for the fields that ask while it is typed;
+  /// without the server's answer it is taken as free, and saving says.
+  Future<bool> nicknameAvailable(String nickname) async =>
+      await _gateways.accountCompletion?.nicknameAvailable(nickname) ?? true;
 
   /// Stores the drink interests from the My Page sheet; the sheet stays
   /// open and says so when this fails, with what it failed with.

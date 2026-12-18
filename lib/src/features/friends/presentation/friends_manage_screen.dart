@@ -4,27 +4,34 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
+import '../../../widgets/app_button.dart';
+import '../../../widgets/app_menu.dart';
 import '../../../widgets/app_paper.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
-import '../../../widgets/app_switch.dart';
 import '../../../widgets/app_top_bar.dart';
+import '../../catalog/data/catalog_drink.dart';
 import 'widgets/social_ui.dart';
 import '../data/friends_gateway.dart';
 import '../data/friends_words.dart';
+import 'friend_notes_screen.dart';
 
-/// 내 친구 관리: whether new records are shown to friends, and the friends
-/// with a way to let one go.
+/// 내 친구 관리: the requests others made, each to accept or decline, then the
+/// friends (the newest friendship first), with a way to let one go.
 class FriendsManageScreen extends StatefulWidget {
   const FriendsManageScreen({
     required this.gateway,
-    required this.onInvite,
+    required this.onAddFriend,
+    this.onOpenDrink,
     this.revision = 0,
     super.key,
   });
 
   final FriendsGateway gateway;
-  final VoidCallback onInvite;
+  final VoidCallback onAddFriend;
+
+  /// Opens the drink of a note on a friend's page.
+  final ValueChanged<CatalogDrink>? onOpenDrink;
 
   /// Goes up when the member's friends changed elsewhere: read again.
   final int revision;
@@ -36,8 +43,12 @@ class FriendsManageScreen extends StatefulWidget {
 class _FriendsManageScreenState extends State<FriendsManageScreen> {
   List<Friend>? _friends;
 
-  /// Null until the member was asked: shown as off.
-  bool? _shareNew;
+  /// The requests others made; none shown when they could not be read.
+  List<FriendRequest> _requests = const <FriendRequest>[];
+
+  /// The requests being answered, held so a press is not taken twice.
+  final _answering = <String>{};
+
   Object? _failure;
 
   @override
@@ -55,11 +66,11 @@ class _FriendsManageScreenState extends State<FriendsManageScreen> {
   Future<void> _load() async {
     try {
       final friends = await widget.gateway.friends();
-      final sharing = await widget.gateway.sharing();
+      final requests = await _readRequests();
       if (!mounted) return;
       setState(() {
         _friends = friends;
-        _shareNew = sharing.shareNew;
+        _requests = requests;
         _failure = null;
       });
     } catch (error) {
@@ -67,29 +78,112 @@ class _FriendsManageScreenState extends State<FriendsManageScreen> {
     }
   }
 
+  Future<List<FriendRequest>> _readRequests() async {
+    try {
+      return await widget.gateway.requests();
+    } on FriendsGatewayException {
+      return _requests;
+    }
+  }
+
+  /// Accepts or declines the request [request] made, then reads again.
+  Future<void> _answer(FriendRequest request, {required bool accept}) async {
+    if (!_answering.add(request.id)) return;
+    setState(() {});
+    try {
+      if (accept) {
+        final answer = await widget.gateway.acceptRequest(request.id);
+        if (mounted) {
+          showAppSnackBar(
+            context,
+            answer.status == FriendAcceptStatus.notFound
+                ? FriendsWords.requestGone
+                : FriendsWords.made(request.name),
+            success: answer.status != FriendAcceptStatus.notFound,
+          );
+        }
+      } else {
+        await widget.gateway.declineRequest(request.id);
+      }
+      await _load();
+    } on FriendsGatewayException catch (error) {
+      if (mounted) {
+        showAppSnackBar(context, failureLine(error, FriendsWords.actionFailed));
+      }
+    } finally {
+      _answering.remove(request.id);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Widget _requestsCard() => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+    child: Column(
+      key: const ValueKey<String>('friend-requests'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SocialSectionLabel(FriendsWords.requestsTitle(_requests.length)),
+        Column(
+          children: <Widget>[
+            for (final (index, request) in _requests.indexed) ...<Widget>[
+              if (index > 0) const _RowDivider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: KeyedSubtree(
+                  key: ValueKey<String>('request-${request.id}'),
+                  child: SocialPersonRow(
+                    name: request.name ?? FriendsWords.noName,
+                    photoUrl: request.photoUrl,
+                    avatarSize: AppSizes.socialAvatarList,
+                    tone: index,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        AppButton(
+                          key: ValueKey<String>('request-accept-${request.id}'),
+                          label: FriendsWords.accept,
+                          size: AppButtonSize.compact,
+                          widthMode: AppButtonWidthMode.intrinsic,
+                          isDisabled: _answering.contains(request.id),
+                          onPressed: () =>
+                              unawaited(_answer(request, accept: true)),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        AppButton(
+                          key: ValueKey<String>(
+                            'request-decline-${request.id}',
+                          ),
+                          label: FriendsWords.decline,
+                          variant: AppButtonVariant.neutral,
+                          size: AppButtonSize.compact,
+                          widthMode: AppButtonWidthMode.intrinsic,
+                          isDisabled: _answering.contains(request.id),
+                          onPressed: () =>
+                              unawaited(_answer(request, accept: false)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    ),
+  );
+
   void _retry() {
     setState(() => _failure = null);
     unawaited(_load());
   }
 
-  Future<void> _setShareNew(bool value) async {
-    final before = _shareNew;
-    setState(() => _shareNew = value);
-    try {
-      await widget.gateway.setSharing(shareNew: value);
-    } on FriendsGatewayException catch (error) {
-      if (!mounted) return;
-      setState(() => _shareNew = before);
-      showAppSnackBar(context, failureLine(error, FriendsWords.actionFailed));
-    }
-  }
-
-  /// What can be done about [friend]: let go.
-  Future<void> _openFriend(Friend friend) async {
+  /// What can be done about [friend], in a menu under [anchor]: let go.
+  Future<void> _openFriend(Friend friend, BuildContext anchor) async {
     final name = friend.name ?? FriendsWords.noName;
-    final remove = await showSocialPersonSheet<bool>(
-      context,
-      name: name,
+    final remove = await showSocialPersonMenu<bool>(
+      anchor,
+      anchor: anchorRectOf(anchor),
       rows: const <({bool value, String label, bool danger})>[
         (value: true, label: FriendsWords.remove, danger: false),
       ],
@@ -98,7 +192,6 @@ class _FriendsManageScreenState extends State<FriendsManageScreen> {
     final agreed = await askSocialConfirm(
       context,
       title: FriendsWords.removeAsk(name),
-      body: FriendsWords.removeBody,
       actionLabel: FriendsWords.remove,
       danger: true,
     );
@@ -127,9 +220,9 @@ class _FriendsManageScreenState extends State<FriendsManageScreen> {
             ),
             const SizedBox(height: AppSpacing.lg),
             SocialButton(
-              key: const ValueKey<String>('manage-invite'),
-              label: FriendsWords.manageInvite,
-              onPressed: widget.onInvite,
+              key: const ValueKey<String>('manage-add-friend'),
+              label: FriendsWords.addFriend,
+              onPressed: widget.onAddFriend,
             ),
           ],
         ),
@@ -139,26 +232,26 @@ class _FriendsManageScreenState extends State<FriendsManageScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SocialSectionLabel(FriendsWords.listTitle(friends.length)),
-        SocialCard(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-          child: Column(
-            children: <Widget>[
-              for (final (index, friend) in friends.indexed) ...<Widget>[
-                if (index > 0)
-                  const Divider(
-                    height: 1,
-                    indent: AppSpacing.lg,
-                    endIndent: AppSpacing.lg,
-                    color: AppColors.socialCardEdge,
+        Column(
+          children: <Widget>[
+            for (final (index, friend) in friends.indexed) ...<Widget>[
+              if (index > 0) const _RowDivider(),
+              _FriendRow(
+                friend: friend,
+                tone: index,
+                onOpen: () => unawaited(
+                  openFriendNotes(
+                    context,
+                    gateway: widget.gateway,
+                    onOpenDrink: widget.onOpenDrink,
+                    friend: friend,
+                    tone: index,
                   ),
-                _FriendRow(
-                  friend: friend,
-                  tone: index,
-                  onPressed: () => unawaited(_openFriend(friend)),
                 ),
-              ],
+                onMore: (anchor) => unawaited(_openFriend(friend, anchor)),
+              ),
             ],
-          ),
+          ],
         ),
       ],
     );
@@ -189,35 +282,7 @@ class _FriendsManageScreenState extends State<FriendsManageScreen> {
               AppSpacing.massive,
             ),
             children: <Widget>[
-              SocialCard(
-                child: Row(
-                  children: <Widget>[
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            FriendsWords.shareNew,
-                            style: AppTextStyles.socialName,
-                          ),
-                          SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            FriendsWords.shareNewHint,
-                            style: AppTextStyles.caption,
-                          ),
-                        ],
-                      ),
-                    ),
-                    AppSwitch(
-                      key: const ValueKey<String>('manage-share-new'),
-                      value: _shareNew ?? false,
-                      semanticLabel: FriendsWords.shareNew,
-                      onChanged: (value) => unawaited(_setShareNew(value)),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.socialSection),
+              if (_requests.isNotEmpty) _requestsCard(),
               _list(friends),
             ],
           ),
@@ -231,48 +296,59 @@ class _FriendRow extends StatelessWidget {
   const _FriendRow({
     required this.friend,
     required this.tone,
-    required this.onPressed,
+    required this.onOpen,
+    required this.onMore,
   });
 
   final Friend friend;
 
   /// The friend's place in the list, which picks their tone.
   final int tone;
-  final VoidCallback onPressed;
+  final VoidCallback onOpen;
+  final ValueChanged<BuildContext> onMore;
 
   @override
   Widget build(BuildContext context) {
     final name = friend.name ?? FriendsWords.noName;
     return InkWell(
       key: ValueKey<String>('friend-${friend.id}'),
-      onTap: onPressed,
+      onTap: onOpen,
       child: Padding(
         padding: const EdgeInsets.only(
-          left: AppSpacing.lg,
-          top: AppSpacing.md,
-          bottom: AppSpacing.md,
+          top: AppSpacing.xs,
+          bottom: AppSpacing.xs,
         ),
         child: Row(
           children: <Widget>[
-            SocialAvatar(name, tone: tone, photoUrl: friend.photoUrl),
+            SocialAvatar(
+              name,
+              size: AppSizes.socialAvatarList,
+              tone: tone,
+              photoUrl: friend.photoUrl,
+            ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(name, style: AppTextStyles.socialName),
-                  Text(FriendsWords.together, style: AppTextStyles.caption),
-                ],
+                children: <Widget>[Text(name, style: AppTextStyles.socialName)],
               ),
             ),
             SocialMoreButton(
               key: ValueKey<String>('friend-more-${friend.id}'),
               tooltip: FriendsWords.noteMenu,
-              onPressed: onPressed,
+              onPressed: onMore,
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _RowDivider extends StatelessWidget {
+  const _RowDivider();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Divider(height: 1, thickness: 1, color: AppColors.borderSubtle);
 }

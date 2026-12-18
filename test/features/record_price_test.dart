@@ -32,6 +32,7 @@ import '../support/taste_card_envelopes.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
 import '../support/app_icon_finder.dart';
 import '../support/tasting_notes.dart';
+import '../support/card_menu.dart';
 
 // The 테이스팅 노트 is read until the header's 수정 turns it into one form,
 // which the header's 완료 keeps at once; and the price as lists show it.
@@ -301,8 +302,7 @@ void main() {
     final opener = await _open(tester, notes: _Notes(_filled), header: true);
     await tester.tap(find.byKey(const ValueKey('taste-card-tab-card')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('taste-card-edit')));
-    await tester.pumpAndSettle();
+    await chooseCardAction(tester, '수정');
     expect(opener.editing, isTrue);
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsOneWidget);
   });

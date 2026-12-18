@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../features/onboarding/presentation/widgets/onboarding_buttons.dart';
+import '../features/profile/data/profile_edit_words.dart';
 import '../features/onboarding/presentation/sensory_questionnaire_screen.dart';
 import '../navigation/app_route.dart';
 import '../widgets/app_icon.dart';
@@ -60,6 +61,7 @@ abstract final class AppHeaderPolicy {
     ValueListenable<SensorySkip?>? sensorySkip,
     List<Widget> resultActions = const <Widget>[],
     List<Widget> fitJudgmentsActions = const <Widget>[],
+    List<Widget> tasteFitDetailActions = const <Widget>[],
     bool resultShowsSavedCard = false,
     VoidCallback? resultOnClose,
     VoidCallback? resultEditBack,
@@ -130,7 +132,10 @@ abstract final class AppHeaderPolicy {
         onPressed: onBack,
         title: '기록 검색',
       ),
-      AppRoute.savedDrinks => AppTopBar.back(onPressed: onBack, title: '저장한 술'),
+      AppRoute.savedDrinks => AppTopBar.back(
+        onPressed: onBack,
+        title: ProfileEditWords.savedDrinksRow,
+      ),
       AppRoute.fitJudgments => AppTopBar.back(
         onPressed: onBack,
         title: fitJudgmentsTitle,
@@ -140,7 +145,10 @@ abstract final class AppHeaderPolicy {
         onPressed: onBack,
         title: '나의 용어 사전',
       ),
-      AppRoute.tasteFitDetail => AppTopBar.back(onPressed: onBack),
+      AppRoute.tasteFitDetail => AppTopBar.back(
+        onPressed: onBack,
+        actions: tasteFitDetailActions,
+      ),
     };
   }
 }

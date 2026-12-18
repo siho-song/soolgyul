@@ -1,10 +1,11 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/friends/presentation/widgets/social_ui.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart' show ApiFailure;
+import 'package:soolgyul/src/features/profile/data/profile_preferences_gateway.dart';
 import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart';
 
 import '../support/fake_social.dart';
@@ -19,6 +20,8 @@ void main() {
     WidgetTester tester, {
     String? photoUrl,
     Future<Uint8List?> Function(ImageSource source)? pick,
+    DateTime? changeableAt,
+    NicknameSaver? onSave,
   }) async {
     final gateway = FakeFriends()..photo = photoUrl;
     final changed = <String?>[];
@@ -30,7 +33,9 @@ void main() {
             gateway: gateway,
             nickname: '민지',
             photoUrl: photoUrl,
-            onSaveNickname: (_) async => true,
+            onSaveNickname: onSave ?? (_) async => true,
+            nicknameChangeableAt: changeableAt,
+            now: () => DateTime(2026, 12, 17),
             onPhotoChanged: changed.add,
             pick: pick ?? (_) async => bytes,
           ),
@@ -117,6 +122,48 @@ void main() {
     expect(find.byType(NicknameEditPopup), findsOneWidget);
   });
 
+  testWidgets('the 변경 chip opens the nickname popup, and the nickname and '
+      'both chips share one centre line', (tester) async {
+    await pump(tester);
+    final line = tester.getCenter(find.text('민지')).dy;
+    expect(tester.getCenter(key('profile-nickname-copy')).dy, closeTo(line, 1));
+    expect(
+      tester.getCenter(key('profile-nickname-change')).dy,
+      closeTo(line, 1),
+    );
+    expect(find.text('변경'), findsOneWidget);
+    await tester.tap(key('profile-nickname-change'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NicknameEditPopup), findsOneWidget);
+  });
+
+  testWidgets('the nickname row copies the nickname and a toast says so, '
+      'without opening the popup', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pump(tester);
+    expect(key('profile-nickname-copy'), findsOneWidget);
+    await tester.tap(key('profile-nickname-copy'));
+    await tester.pumpAndSettle();
+    expect(copied, <String>['민지']);
+    expect(find.text('닉네임을 복사했어요'), findsOneWidget);
+    expect(find.byType(NicknameEditPopup), findsNothing);
+  });
+
   testWidgets('SocialAvatar shows a photo when given one, the initial '
       'otherwise', (tester) async {
     await tester.pumpWidget(
@@ -131,5 +178,61 @@ void main() {
     );
     expect(find.byType(Image), findsOneWidget);
     expect(find.text('하린'.substring(0, 1)), findsOneWidget);
+  });
+
+  testWidgets('the copy and change chips do not touch', (tester) async {
+    await pump(tester);
+    expect(key('profile-nickname-chip-gap'), findsOneWidget);
+    expect(
+      tester.getTopLeft(key('profile-nickname-change')).dx -
+          tester.getTopRight(key('profile-nickname-copy')).dx,
+      greaterThanOrEqualTo(8),
+    );
+  });
+
+  testWidgets('the popup says the nickname changes once a month', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(key('profile-nickname-change'));
+    await tester.pumpAndSettle();
+    expect(key('profile-nickname-field'), findsOneWidget);
+    expect(find.text('닉네임은 한 달에 한 번만 바꿀 수 있어요'), findsOneWidget);
+  });
+
+  testWidgets('before the day, 변경 tells the day and opens nothing', (
+    tester,
+  ) async {
+    await pump(tester, changeableAt: DateTime(2027, 1, 5));
+    await tester.tap(key('profile-nickname-change'));
+    await tester.pumpAndSettle();
+    expect(find.text('닉네임은 1월 5일부터 바꿀 수 있어요'), findsOneWidget);
+    expect(key('profile-nickname-field'), findsNothing);
+  });
+
+  testWidgets('after the day the popup opens', (tester) async {
+    await pump(tester, changeableAt: DateTime(2026, 12, 1));
+    await tester.tap(key('profile-nickname-change'));
+    await tester.pumpAndSettle();
+    expect(key('profile-nickname-field'), findsOneWidget);
+  });
+
+  testWidgets('a server answer of too soon closes the popup with the same '
+      'notice', (tester) async {
+    await pump(
+      tester,
+      onSave: (_) async => throw const ProfilePreferencesException(
+        ProfilePreferencesOperation.updateDisplayName,
+        cause: ApiFailure('display_name_change_too_soon'),
+      ),
+    );
+    await tester.tap(key('profile-nickname-change'));
+    await tester.pumpAndSettle();
+    await tester.enterText(key('profile-nickname-field'), '새이름');
+    await tester.pump();
+    await tester.tap(key('profile-save-button'));
+    await tester.pumpAndSettle();
+    expect(key('profile-nickname-field'), findsNothing);
+    expect(find.text('닉네임은 한 달에 한 번만 바꿀 수 있어요'), findsOneWidget);
   });
 }

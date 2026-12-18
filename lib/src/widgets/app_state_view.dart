@@ -82,12 +82,16 @@ class AppEmptyView extends StatelessWidget {
     required this.message,
     this.icon,
     this.action,
+    this.actionGap = AppSpacing.xs,
     super.key,
   });
 
   final String message;
   final AppIconAsset? icon;
   final Widget? action;
+
+  /// The space between the message and the [action].
+  final double actionGap;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -105,7 +109,7 @@ class AppEmptyView extends StatelessWidget {
           style: AppTextStyles.body.copyWith(color: AppColors.textTertiary),
         ),
         if (action case final action?) ...<Widget>[
-          const SizedBox(height: AppSpacing.xs),
+          SizedBox(height: actionGap),
           action,
         ],
       ],

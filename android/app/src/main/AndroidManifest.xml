@@ -71,21 +71,21 @@
                     android:host="soolgyul.com"
                     android:pathPrefix="/claim"/>
             </intent-filter>
-            <!-- An invitation to be a friend opens in the app, the same way. -->
+            <!-- A bottle sent as a link opens in the app the same way. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="soolgyul.com"/>
-                <data android:pathPrefix="/friend"/>
+                <data android:pathPrefix="/share"/>
             </intent-filter>
-            <!-- The invitation page opens the app by its own scheme where the
+            <!-- The share page opens the app by its own scheme where the
                  phone gave the link to the browser. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="soolgyul" android:host="friend"/>
+                <data android:scheme="soolgyul" android:host="share"/>
             </intent-filter>
         </activity>
         <activity
@@ -139,6 +139,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- KakaoTalk, for the card's 카카오톡으로 공유 -->
+        <package android:name="com.kakao.talk"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

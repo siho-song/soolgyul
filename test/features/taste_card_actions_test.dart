@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
@@ -52,13 +53,24 @@ Future<void> _pumpActions(
   WidgetTester tester, {
   VoidCallback? onEdit,
   VoidCallback? onDelete,
+  VoidCallback? onSharing,
+  VoidCallback? onShare,
+  FavoriteReader? readFavorite,
+  FavoriteSetter? onFavorite,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
         appBar: AppBar(
           actions: <Widget>[
-            TasteCardHeaderActions(onEdit: onEdit, onDelete: onDelete),
+            TasteCardHeaderActions(
+              onEdit: onEdit,
+              onDelete: onDelete,
+              onSharing: onSharing,
+              onShare: onShare,
+              readFavorite: readFavorite,
+              onFavorite: onFavorite,
+            ),
           ],
         ),
       ),
@@ -169,39 +181,174 @@ void main() {
   });
 
   group('TasteCardHeaderActions', () {
-    const edit = ValueKey<String>('taste-card-edit');
-    const delete = ValueKey<String>('taste-card-delete');
+    const more = ValueKey<String>('taste-card-more');
+    Finder choice(String label) =>
+        find.byKey(ValueKey<String>('choice-$label'));
 
-    testWidgets('수정 and 삭제 are an icon each, in that order', (tester) async {
+    testWidgets('one ⋯ opens 공개 범위, 수정 and 삭제, in that order', (tester) async {
       var edits = 0;
       var deletes = 0;
+      var sharings = 0;
       await _pumpActions(
         tester,
         onEdit: () => edits++,
         onDelete: () => deletes++,
+        onSharing: () => sharings++,
       );
-      expect(
-        tester.getCenter(find.byKey(edit)).dx,
-        lessThan(tester.getCenter(find.byKey(delete)).dx),
-      );
-      expect(
-        find.byKey(const ValueKey<String>('taste-card-more')),
-        findsNothing,
-      );
-      await tester.tap(find.byKey(edit));
+      // The three icons are gone: the ⋯ is alone.
+      expect(find.byKey(const ValueKey('taste-card-edit')), findsNothing);
+      expect(find.byKey(const ValueKey('taste-card-delete')), findsNothing);
+      expect(find.byKey(const ValueKey('taste-card-sharing')), findsNothing);
+      await tester.tap(find.byKey(more));
       await tester.pumpAndSettle();
-      expect(edits, 1);
-      await tester.tap(find.byKey(delete));
+      final order = [
+        for (final label in ['공개 범위', '수정', '삭제'])
+          tester.getCenter(choice(label)).dy,
+      ];
+      expect(order, [...order]..sort());
+      await tester.tap(choice('공개 범위'));
       await tester.pumpAndSettle();
-      expect(deletes, 1);
+      expect((sharings, edits, deletes), (1, 0, 0));
+      await tester.tap(find.byKey(more));
+      await tester.pumpAndSettle();
+      await tester.tap(choice('수정'));
+      await tester.pumpAndSettle();
+      expect((sharings, edits, deletes), (1, 1, 0));
+      await tester.tap(find.byKey(more));
+      await tester.pumpAndSettle();
+      await tester.tap(choice('삭제'));
+      await tester.pumpAndSettle();
+      expect((sharings, edits, deletes), (1, 1, 1));
     });
 
-    testWidgets('a card that cannot be deleted here shows 수정 alone', (
+    testWidgets('a card that cannot be deleted or shown here offers 수정 alone', (
       tester,
     ) async {
       await _pumpActions(tester, onEdit: () {});
-      expect(find.byKey(edit), findsOneWidget);
-      expect(find.byKey(delete), findsNothing);
+      await tester.tap(find.byKey(more));
+      await tester.pumpAndSettle();
+      expect(choice('수정'), findsOneWidget);
+      expect(choice('삭제'), findsNothing);
+      expect(choice('공개 범위'), findsNothing);
+    });
+
+    testWidgets('the top bar holds share, a heart and the ⋯ in that order; '
+        'the menu keeps 공개 범위, 수정 and 삭제', (tester) async {
+      var shares = 0;
+      final favorited = <bool>[];
+      await _pumpActions(
+        tester,
+        onEdit: () {},
+        onDelete: () {},
+        onSharing: () {},
+        onShare: () => shares++,
+        readFavorite: () async => false,
+        onFavorite: (favorite) async {
+          favorited.add(favorite);
+          return true;
+        },
+      );
+      final share = find.byKey(const ValueKey('taste-card-share'));
+      final heart = find.byKey(const ValueKey('taste-card-favorite-off'));
+      expect(share, findsOneWidget);
+      expect(heart, findsOneWidget);
+      // The same round top-bar buttons as the ⋯, side by side.
+      expect(tester.getSize(share), tester.getSize(find.byKey(more)));
+      expect(tester.getSize(heart), tester.getSize(find.byKey(more)));
+      expect(tester.getRect(share).right, lessThan(tester.getRect(heart).left));
+      expect(
+        tester.getRect(heart).right,
+        lessThan(tester.getRect(find.byKey(more)).left),
+      );
+      await tester.tap(share);
+      expect(shares, 1);
+      await tester.tap(heart);
+      await tester.pumpAndSettle();
+      expect(favorited, <bool>[true]);
+      expect(find.byKey(const ValueKey('taste-card-favorite-on')), findsOne);
+      await tester.tap(find.byKey(const ValueKey('taste-card-favorite-on')));
+      await tester.pumpAndSettle();
+      expect(favorited, <bool>[true, false]);
+      expect(find.byKey(const ValueKey('taste-card-favorite-off')), findsOne);
+      await tester.tap(find.byKey(more));
+      await tester.pumpAndSettle();
+      final order = [
+        for (final label in ['공개 범위', '수정', '삭제'])
+          tester.getCenter(choice(label)).dy,
+      ];
+      expect(order, [...order]..sort());
+      expect(choice('공유'), findsNothing);
+      expect(choice('내 노트함에 저장'), findsNothing);
+      expect(choice('내 노트함에서 빼기'), findsNothing);
+    });
+
+    testWidgets('a kept record shows the filled heart from the start, and '
+        'a refused change leaves it as it was', (tester) async {
+      await _pumpActions(
+        tester,
+        onEdit: () {},
+        readFavorite: () async => true,
+        onFavorite: (favorite) async => false,
+      );
+      expect(find.byKey(const ValueKey('taste-card-favorite-on')), findsOne);
+      await tester.tap(find.byKey(const ValueKey('taste-card-favorite-on')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('taste-card-favorite-on')), findsOne);
+    });
+
+    testWidgets('a record whose state cannot be read has no heart', (
+      tester,
+    ) async {
+      await _pumpActions(
+        tester,
+        onEdit: () {},
+        readFavorite: () async => null,
+        onFavorite: (favorite) async => true,
+      );
+      expect(
+        find.byKey(const ValueKey('taste-card-favorite-on')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('taste-card-favorite-off')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('without sharing there is no share button, no 공유 and no '
+        '내 노트함 row', (tester) async {
+      await _pumpActions(tester, onEdit: () {});
+      expect(find.byKey(const ValueKey('taste-card-share')), findsNothing);
+      await tester.tap(find.byKey(more));
+      await tester.pumpAndSettle();
+      expect(choice('공유'), findsNothing);
+      expect(choice('내 노트함에 저장'), findsNothing);
+      expect(choice('내 노트함에서 빼기'), findsNothing);
+    });
+
+    testWidgets('a tap outside closes the menu, and nothing happens', (
+      tester,
+    ) async {
+      var edits = 0;
+      await _pumpActions(tester, onEdit: () => edits++);
+      await tester.tap(find.byKey(more));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 300));
+      await tester.pumpAndSettle();
+      expect(edits, 0);
+      expect(choice('수정'), findsNothing);
+    });
+
+    testWidgets('삭제 is red and the menu sits under the ⋯', (tester) async {
+      await _pumpActions(tester, onEdit: () {}, onDelete: () {});
+      final button = tester.getRect(find.byKey(more));
+      await tester.tap(find.byKey(more));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(choice('삭제')).top, greaterThan(button.bottom));
+      expect(
+        tester.widget<Text>(find.text('삭제')).style?.color,
+        AppColors.socialDanger,
+      );
     });
   });
 

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
+import '../../../../widgets/app_icon.dart';
+import '../../../friends/data/friends_words.dart';
 import '../../../../widgets/app_page_scroll_view.dart';
 
 /// The feed tab's parts.
@@ -26,6 +28,9 @@ class FeedScreen extends StatefulWidget {
     required this.friends,
     required this.onAddFriend,
     required this.onRefresh,
+    this.unread = 0,
+    this.onOpenNotices,
+    this.onShown,
     super.key,
   });
 
@@ -36,6 +41,15 @@ class FeedScreen extends StatefulWidget {
   /// 친구 was pulled down.
   final VoidCallback onRefresh;
 
+  /// How many notices are unread: the bell's dot shows for more than none.
+  final int unread;
+
+  /// Opens 알림; without it the header has no bell.
+  final VoidCallback? onOpenNotices;
+
+  /// Told when the tab shows, to read the unread count again.
+  final VoidCallback? onShown;
+
   @override
   State<FeedScreen> createState() => _FeedScreenState();
 }
@@ -43,10 +57,21 @@ class FeedScreen extends StatefulWidget {
 class _FeedScreenState extends State<FeedScreen> {
   FeedPart _part = FeedPart.friends;
 
+  @override
+  void initState() {
+    super.initState();
+    final shown = widget.onShown;
+    if (shown != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => shown());
+    }
+  }
+
   Widget get _header => FeedHeader(
     part: _part,
     onChanged: (part) => setState(() => _part = part),
     onAddFriend: widget.onAddFriend,
+    unread: widget.unread,
+    onOpenNotices: widget.onOpenNotices,
   );
 
   @override
@@ -81,12 +106,16 @@ class FeedHeader extends StatelessWidget {
     required this.part,
     required this.onChanged,
     required this.onAddFriend,
+    this.unread = 0,
+    this.onOpenNotices,
     super.key,
   });
 
   final FeedPart part;
   final ValueChanged<FeedPart> onChanged;
   final VoidCallback onAddFriend;
+  final int unread;
+  final VoidCallback? onOpenNotices;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -103,11 +132,21 @@ class FeedHeader extends StatelessWidget {
           const SizedBox(width: AppSpacing.lg),
         ],
         const Spacer(),
-        if (part == FeedPart.friends)
+        if (part == FeedPart.friends) ...<Widget>[
           _AddFriendButton(
             key: const ValueKey<String>('feed-add-friend'),
             onPressed: onAddFriend,
           ),
+          // The bell stands at the right of 친구 추가.
+          if (onOpenNotices case final open?) ...<Widget>[
+            const SizedBox(width: AppSpacing.sm),
+            _NoticeBell(
+              key: const ValueKey<String>('feed-notices'),
+              unread: unread,
+              onPressed: open,
+            ),
+          ],
+        ],
       ],
     ),
   );
@@ -139,7 +178,7 @@ class _FeedTab extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             label,
-            style: AppTextStyles.socialTitle.copyWith(
+            style: AppTextStyles.sectionTitle.copyWith(
               color: selected ? AppColors.textPrimary : AppColors.textHint,
             ),
           ),
@@ -167,6 +206,51 @@ class _AddFriendButton extends StatelessWidget {
           vertical: AppSpacing.s6,
         ),
         child: Text('+ 친구', style: AppTextStyles.socialChip),
+      ),
+    ),
+  );
+}
+
+/// The bell that opens 알림, with a small dot while something is unread.
+class _NoticeBell extends StatelessWidget {
+  const _NoticeBell({required this.unread, required this.onPressed, super.key});
+
+  final int unread;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: FriendsWords.noticesAction,
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onPressed,
+      child: SizedBox.square(
+        dimension: AppSizes.minimumTapTarget,
+        child: Stack(
+          alignment: Alignment.center,
+          children: <Widget>[
+            const AppIcon(
+              AppIconAsset.bell,
+              key: ValueKey<String>('feed-notices-bell'),
+              size: AppSizes.iconLg,
+              color: AppColors.textPrimary,
+            ),
+            if (unread > 0)
+              const Positioned(
+                top: 10,
+                right: 10,
+                child: DecoratedBox(
+                  key: ValueKey<String>('feed-notices-dot'),
+                  decoration: BoxDecoration(
+                    color: AppColors.actionSave,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(dimension: 8),
+                ),
+              ),
+          ],
+        ),
       ),
     ),
   );
