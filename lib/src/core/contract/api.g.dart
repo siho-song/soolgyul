@@ -6362,7 +6362,7 @@ class SoolgyulApi {
     return Done.fromJson(answer as Map<String, Object?>);
   }
 
-  /// The member's inbox (친구 요청, 새 친구, 내 기록 찜), the newest first, 30 a page, with how many are unread. A request notice says whether the request is still pending or they are friends now; a declined or taken-back request leaves the inbox.
+  /// The member's inbox (친구 요청, 새 친구, 내 기록 찜), the newest first, 30 a page, with how many are unread. A request notice leaves the inbox once it is answered: accepted, declined, taken back, or the two became friends otherwise.
   Future<FriendNoticeList> getFriendNotices({String? before}) async {
     final answer = await _call(
       const ApiRoute.function('friends/notices', 'GET'),
@@ -6379,6 +6379,15 @@ class SoolgyulApi {
       <String, Object?>{},
     );
     return FriendNoticeUnread.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Deletes one notice of the member's inbox (swiped away). Another member's notice or one already gone is no error.
+  Future<Done> deleteFriendNotice({required String id}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/notices/delete', 'POST'),
+      <String, Object?>{'id': id},
+    );
+    return Done.fromJson(answer as Map<String, Object?>);
   }
 
   /// Marks one notice of the inbox read (with id), or every notice (without).

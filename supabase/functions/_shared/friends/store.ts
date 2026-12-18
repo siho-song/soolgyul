@@ -155,6 +155,8 @@ export interface FriendStore {
   unreadNotices(userId: string): Promise<number>;
   /** Marks the member's notice [id] read, or every notice of theirs when none is given. */
   readNotices(userId: string, id?: string): Promise<void>;
+  /** Deletes the member's notice [id]; another's or none is no error. */
+  deleteNotice(userId: string, id: string): Promise<void>;
   /** The member's link to the bottle; null when the record is not theirs or the bottle is not published. */
   createShare(
     userId: string,
@@ -331,6 +333,13 @@ export class SupabaseFriendStore implements FriendStore {
     await callRpc(this.rest, "soolgyul_notices_read", {
       p_user_id: userId,
       p_id: id ?? null,
+    });
+  }
+
+  async deleteNotice(userId: string, id: string): Promise<void> {
+    await callRpc(this.rest, "soolgyul_delete_notice", {
+      p_user_id: userId,
+      p_id: id,
     });
   }
 

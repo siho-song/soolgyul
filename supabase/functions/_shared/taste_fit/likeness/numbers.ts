@@ -81,8 +81,17 @@ export type GroupNumbers = {
   said: { alike: number; unlike: number };
 };
 
-/** How sure an item's value is: read for the bottle, lent by its maker, or set by a rule of its kind. */
-export const SURE = { bottle: 1, rule: 0.8, maker: 0.6 } as const;
+/**
+ * How sure an item's value is: read for the bottle, set by a rule of its
+ * kind, taken from its maker's house style, or lent by the bottles most
+ * like it where nothing says it (whisky_sheet.ts, the cask).
+ *
+ * `lent` was set on bottles that state their cask (2026-12-18): with the
+ * cask hidden and lent back, their verdicts came nearer to the ones their
+ * real cask gives than with the cask left blank, at any value from 0.3 to
+ * 0.6; 0.4 gave the fewest wrong 딱 맞음.
+ */
+export const SURE = { bottle: 1, rule: 0.8, maker: 0.6, lent: 0.4 } as const;
 
 export const WHISKY: GroupNumbers = {
   items: {

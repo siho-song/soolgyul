@@ -1263,5 +1263,18 @@
     ],
     "palate": [],
     "finish": []
+  },
+  {
+    "name": "사부로마루 싱글몰트 6 연인",
+    "style": "single_malt_whisky",
+    "producer": "wakatsuru_shuzo",
+    "producer_name": "와카츠루 주조",
+    "processes": [],
+    "ingredients": [],
+    "abv": 48.0,
+    "age": null,
+    "aromas": [],
+    "palate": [],
+    "finish": []
   }
 ]

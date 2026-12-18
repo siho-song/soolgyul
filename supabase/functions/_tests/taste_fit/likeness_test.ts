@@ -1,6 +1,6 @@
 // The likeness verdict on whisky: what must hold whatever the numbers are
-// set to. The bottles are the catalog's own rows, read on 2026-12-13
-// (fixtures/whisky_bottles.json).
+// set to. The bottles are the catalog's own rows, read on 2026-12-13 and
+// 2026-12-18 (fixtures/whisky_bottles.json).
 import "../producer_styles_fixture.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { readRecord } from "../../_shared/record_reading/read_record.ts";
@@ -14,6 +14,7 @@ import { memberTastes } from "../../_shared/taste_fit/likeness/member_taste.ts";
 import { referenceSheets } from "../../_shared/taste_fit/likeness/reference.ts";
 import {
   type GroupNumbers,
+  SURE,
   WHISKY,
 } from "../../_shared/taste_fit/likeness/numbers.ts";
 import {
@@ -211,6 +212,53 @@ Deno.test("american oak written of a bourbon is its new charred oak, and a finis
     set: ["new_oak", "wine"],
     sure: 1,
   });
+});
+
+Deno.test("a 스카치식 bottle that states no cask is lent one, at the least trust", () => {
+  // 조니워커 15년 그린 states no cask, and nothing is written of its house's
+  // casks: most of the house's bottles that state theirs state 버번 and 셰리.
+  assertEquals(sheet("조니워커 15년 그린").items.cask, {
+    set: ["bourbon", "sherry"],
+    sure: SURE.lent,
+  });
+  // A bottler's bottles lend each other too.
+  assertEquals(
+    sheet("시그나토리 2016 부나하벤 8년 100 프루프").items.cask?.sure,
+    SURE.lent,
+  );
+  // What the bottle states, or its maker's house casks, comes first.
+  assertEquals(sheet("글렌피딕 15년").items.cask?.sure, SURE.bottle);
+  assertEquals(sheet("라가불린 16년").items.cask?.sure, SURE.maker);
+  // An American whiskey's cask is set by the rule of its kind, never lent.
+  assertEquals(sheet("메이커스 마크").items.cask, {
+    set: ["new_oak"],
+    sure: SURE.rule,
+  });
+});
+
+Deno.test("where its maker lends none, its kind and region do; where neither does, the cask stays unwritten", () => {
+  const cask = (facts: Partial<SheetBottle>) =>
+    whiskySheet({
+      name: "어느 싱글 몰트",
+      style_key: "single_malt_whisky",
+      region_key: null,
+      ingredients: [],
+      processes: [],
+      producer: null,
+      producer_key: "a_maker_nobody_wrote_of",
+      age_years: null,
+      abv: null,
+      tags: [],
+      ...facts,
+    }, null).items.cask;
+  assertEquals(cask({ region_key: "gb_islay" })?.sure, SURE.lent);
+  assertEquals(cask({ region_key: "a_place_nobody_wrote_of" }), undefined);
+  assertEquals(cask({}), undefined);
+  // Its own mark still speaks first.
+  assertEquals(
+    cask({ region_key: "gb_islay", processes: ["ex_sherry_cask"] }),
+    { set: ["sherry"], sure: SURE.bottle },
+  );
 });
 
 Deno.test("an American whiskey nothing marks as smoky has no smoke, whoever made it", () => {
@@ -610,10 +658,40 @@ Deno.test("adding a mark never makes a face better", () => {
 });
 
 Deno.test("a bottle nothing is written of is 무난", () => {
-  const unknown = "시그나토리 2016 부나하벤 8년 100 프루프";
+  // A kind and a strength, and no bottle to lend it a cask.
+  const unknown = "사부로마루 싱글몰트 6 연인";
   const verdict = judge(GLENFIDDICH, unknown);
   assertEquals(verdict.badge, "neutral");
   assertEquals(verdict.likeness!.basis.is, "thin");
+  // A bottle lent its cask is known enough to be held against the recorded one.
+  const lent = judge(GLENFIDDICH, "시그나토리 2016 부나하벤 8년 100 프루프");
+  assertEquals([lent.badge, lent.likeness!.basis.is], ["neutral", "like"]);
+});
+
+Deno.test("a lent cask weighs in the score and is never named", () => {
+  // 벤로막 12년 캐스크 스트렝스 states no cask and is lent 버번, the cask
+  // 탈리스커 10년 states.
+  const like = likeness(
+    sheet("탈리스커 10년"),
+    sheet("벤로막 12년 캐스크 스트렝스"),
+    WHISKY,
+  );
+  const cask = like.parts.find((part) => part.item === "cask");
+  assertEquals(cask?.closeness, 1);
+  assertEquals(cask?.sure, SURE.lent);
+  const verdict = judge(
+    [record("탈리스커 10년")],
+    "벤로막 12년 캐스크 스트렝스",
+  );
+  const basis = verdict.likeness!.basis;
+  assert(basis.is === "like");
+  assert(!basis.alike.includes("cask") && !basis.unlike.includes("cask"));
+  assertEquals(
+    verdict.reasons.filter((reason) =>
+      "fact" in reason && reason.fact === "cask"
+    ),
+    [],
+  );
 });
 
 Deno.test("a malt whose smoke is unknown is never 딱 맞음", () => {
@@ -695,7 +773,7 @@ Deno.test("a recorded bottle little is known of does not hide a match with anoth
   assertEquals(alone.badge, "neutral");
   assertEquals(alone.likeness!.basis, { is: "thin" });
   // And so where the bottle asked about is the one little is known of.
-  const asked = judge(GLENFIDDICH, "시그나토리 2016 부나하벤 8년 100 프루프");
+  const asked = judge(GLENFIDDICH, "사부로마루 싱글몰트 6 연인");
   assertEquals(asked.likeness!.basis, { is: "thin" });
 });
 
@@ -775,7 +853,7 @@ Deno.test("a likeness verdict is said in the lines every verdict is said in, one
   assertEquals(composeCopy(blend, "민지").sentence, PLAIN_LINE);
   // A bottle too little is known of to be held against any: the other line.
   assertEquals(
-    said(GLENFIDDICH, "시그나토리 2016 부나하벤 8년 100 프루프").sentence,
+    said(GLENFIDDICH, "사부로마루 싱글몰트 6 연인").sentence,
     NOTHING_READ_LINE,
   );
   // 낯선: a frame never drunk, and smoke beyond what was drunk.
