@@ -475,6 +475,19 @@ class FakeFriends implements FriendsGateway {
     unread = 0;
   }
 
+  /// Whether deleting a notice fails.
+  bool failDelete = false;
+
+  @override
+  Future<void> deleteNotice(String id) async {
+    done.add('deleteNotice:$id');
+    if (failDelete) throw const FriendsGatewayException();
+    noticeList = <FriendNotice>[
+      for (final each in noticeList)
+        if (each.id != id) each,
+    ];
+  }
+
   @override
   Future<bool> recordPublic(String recordId) async =>
       records[recordId] ?? false;

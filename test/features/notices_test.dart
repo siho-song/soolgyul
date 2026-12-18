@@ -149,10 +149,8 @@ void main() {
       await tester.tap(_key('notice-accept-n1'));
       await tester.pumpAndSettle();
       expect(gateway.done, contains('acceptRequest:f1'));
-      // The buttons just go; nothing is said in their place.
-      expect(_key('notice-accept-n1'), findsNothing);
-      expect(_key('notice-decline-n1'), findsNothing);
-      expect(_key('notice-result-n1'), findsNothing);
+      // Answered, the request's row goes.
+      expect(_key('notice-n1'), findsNothing);
       expect(changed, 1);
     });
 
@@ -163,9 +161,89 @@ void main() {
       await tester.tap(_key('notice-decline-n1'));
       await tester.pumpAndSettle();
       expect(gateway.done, contains('declineRequest:f1'));
-      expect(_key('notice-decline-n1'), findsNothing);
-      expect(_key('notice-accept-n1'), findsNothing);
-      expect(_key('notice-result-n1'), findsNothing);
+      expect(_key('notice-n1'), findsNothing);
+    });
+
+    testWidgets('a row slid left shows a trash button that deletes it', (
+      tester,
+    ) async {
+      final gateway = await pumpInbox(tester, <FriendNotice>[
+        testNotice(2, 'friend_made', actor: _haerin),
+        testNotice(1, 'friend_made', actor: _haerin),
+      ]);
+      expect(_key('notice-delete-n2'), findsNothing);
+      await tester.drag(_key('notice-n2'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<AppIcon>(
+              find.descendant(
+                of: _key('notice-delete-n2'),
+                matching: find.byType(AppIcon),
+              ),
+            )
+            .icon,
+        AppIconAsset.trash,
+      );
+      await tester.tap(_key('notice-delete-n2'));
+      await tester.pumpAndSettle();
+      expect(gateway.done, contains('deleteNotice:n2'));
+      expect(_key('notice-n2'), findsNothing);
+      expect(_key('notice-n1'), findsOneWidget);
+    });
+
+    testWidgets('a short slide springs back, and a tap closes an open row', (
+      tester,
+    ) async {
+      Friend? opened;
+      await pumpInbox(tester, <FriendNotice>[
+        testNotice(1, 'friend_made', actor: _haerin),
+      ], onOpenFriend: (friend) => opened = friend);
+      await tester.timedDrag(
+        _key('notice-n1'),
+        const Offset(-20, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(_key('notice-delete-n1'), findsNothing);
+      await tester.drag(_key('notice-n1'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      expect(_key('notice-delete-n1'), findsOneWidget);
+      // The tap closes the row; it does not open the friend.
+      await tester.tap(_key('notice-n1'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(_key('notice-delete-n1'), findsNothing);
+      expect(opened, isNull);
+    });
+
+    testWidgets('a notice the server would not delete comes back', (
+      tester,
+    ) async {
+      final gateway = await pumpInbox(tester, <FriendNotice>[
+        testNotice(1, 'friend_made', actor: _haerin),
+      ]);
+      gateway.failDelete = true;
+      await tester.drag(_key('notice-n1'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('notice-delete-n1'));
+      await tester.pumpAndSettle();
+      expect(_key('notice-n1'), findsOneWidget);
+      expect(find.text(FriendsWords.actionFailed), findsOneWidget);
+    });
+
+    testWidgets('deleting the last row of a page reads the older ones', (
+      tester,
+    ) async {
+      final gateway = await pumpInbox(tester, <FriendNotice>[
+        testNotice(2, 'friend_made', actor: _haerin),
+        testNotice(1, 'friend_made', actor: _haerin),
+      ], pageSize: 1);
+      await tester.drag(_key('notice-n2'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('notice-delete-n2'));
+      await tester.pumpAndSettle();
+      expect(_key('notice-n1'), findsOneWidget);
+      expect(_key('notices-empty'), findsNothing);
     });
 
     testWidgets('a new friend\'s row opens that friend\'s notes', (

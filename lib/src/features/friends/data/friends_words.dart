@@ -101,6 +101,7 @@ abstract final class FriendsWords {
   static const itsMe = '나';
   static String requestsTitle(int count) => '받은 친구 요청 $count';
   static const requestGone = '요청을 찾지 못했어요';
+  static const deleteNotice = '삭제';
   static String made(String? name) =>
       name == null ? '친구가 됐어요.' : '$name님과 친구가 됐어요.';
 
