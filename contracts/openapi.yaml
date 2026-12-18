@@ -3707,6 +3707,17 @@ components:
         note: { type: [string, 'null'], description: How the numbers were counted and what they leave out. }
         columns: { type: array, items: { type: string } }
         rows: { type: array, items: { $ref: '#/components/schemas/AdminInsightRow' } }
+        form: { $ref: '#/components/schemas/AdminInsightForm' }
+        period: { type: [string, 'null'], description: 'The time the numbers cover, such as 최근 30일 or 지금.' }
+        unit: { type: [string, 'null'], description: 'What one counts, such as 명 or 번; null when the rows count different things.' }
+    AdminInsightForm:
+      description: >
+        How the page draws a table: tiles, one big number a row; bars, a bar
+        a row for its first cell, as a share of its whole or of the largest;
+        chart, a weekly bar chart a column, the rows oldest first; table, a
+        table. A table without one is drawn as a table.
+      type: string
+      enum: [table, tiles, bars, chart]
     AdminInsightRow:
       type: object
       required: [label, cells]
@@ -3714,6 +3725,7 @@ components:
       properties:
         label: { type: string }
         cells: { type: array, items: { $ref: '#/components/schemas/AdminInsightCell' } }
+        note: { type: [string, 'null'], description: 'A line under a tile, such as how it compares with the time before.' }
     AdminInsightCell:
       type: object
       description: A count or an average, and the count it is a part of when it is one.

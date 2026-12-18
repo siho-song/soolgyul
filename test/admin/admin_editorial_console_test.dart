@@ -950,22 +950,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(gateway.insightDays, <int?>[30]);
-    expect(find.text('단계별 전환'), findsOneWidget);
-    expect(find.text('가입한 회원의 단계'), findsOneWidget);
+    // The first screen opens: a tile with how it compares, and the time
+    // its numbers cover.
+    expect(find.text('고른 기간에 일어난 일'), findsOneWidget);
+    expect(find.text('새 회원'), findsOneWidget);
+    expect(find.text('그 전 30일에는 2'), findsOneWidget);
+    expect(find.text('최근 30일'), findsWidgets);
+    expect(find.text('가입한 회원 중 해 본 사람'), findsNothing);
+
+    // Another screen: a share as a bar, a table's numbers, an empty table.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('admin-insights-tab-funnel')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('고른 기간에 일어난 일'), findsNothing);
     expect(find.text('첫 판정'), findsOneWidget);
-    expect(find.text('5/12 (42%)'), findsOneWidget);
+    expect(find.text('42%'), findsOneWidget);
+    expect(find.text('12명 중 5명'), findsOneWidget);
     expect(find.text('4.5'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
     expect(find.text('아직 없어요.'), findsOneWidget);
 
-    // GA's screen comes under the server's, for the same period.
+    // GA's screen is the last tab, for the same period.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('admin-insights-tab-ga')),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('GA 기준'), findsOneWidget);
-    expect(find.text('183/245 (75%)'), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('183/245'), findsOneWidget);
 
+    // A new period keeps the screen the admin is on.
     await tester.tap(find.text('전체'));
     await tester.pumpAndSettle();
     expect(gateway.insightDays, <int?>[30, null]);
     expect(gateway.gaDays, <int?>[30, null]);
+    expect(find.text('183/245'), findsOneWidget);
   });
 
   testWidgets('when GA cannot be read, the rest of the data still shows', (
@@ -976,7 +996,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('admin-nav-insights')));
     await tester.pumpAndSettle();
 
-    expect(find.text('단계별 전환'), findsOneWidget);
+    expect(find.text('고른 기간에 일어난 일'), findsOneWidget);
+    await tester.tap(find.text('앱·웹 방문 (GA)'));
+    await tester.pumpAndSettle();
     expect(find.text('GA 숫자를 불러오지 못했습니다.'), findsOneWidget);
 
     gateway.gaFails = false;
@@ -1308,23 +1330,56 @@ class _FakeAdminGateway implements AdminEditorialGateway {
       generatedAt: DateTime(2026, 12, 18, 9, 30),
       sections: <AdminInsightSection>[
         AdminInsightSection(
+          key: 'overview',
+          title: '요약',
+          note: '고른 기간에 회원이 얼마나 늘었고 무엇을 했는지예요.',
+          tables: <AdminInsightTable>[
+            AdminInsightTable(
+              key: 'totals',
+              title: '고른 기간에 일어난 일',
+              note: null,
+              columns: const <String>['수'],
+              rows: <AdminInsightRow>[
+                AdminInsightRow(
+                  label: '새 회원',
+                  cells: <AdminInsightCell>[cell(3)],
+                  note: '그 전 30일에는 2',
+                ),
+              ],
+              form: AdminInsightForm.tiles,
+              period: '최근 30일',
+            ),
+          ],
+        ),
+        AdminInsightSection(
           key: 'funnel',
-          title: '단계별 전환',
+          title: '가입과 재방문',
           note: null,
           tables: <AdminInsightTable>[
             AdminInsightTable(
               key: 'steps',
-              title: '가입한 회원의 단계',
+              title: '가입한 회원 중 해 본 사람',
               note: '가입한 회원이 어디까지 갔는지예요.',
-              columns: const <String>['회원', '평균 별점', '4주 뒤'],
+              columns: const <String>['회원'],
               rows: <AdminInsightRow>[
                 AdminInsightRow(
                   label: '첫 판정',
-                  cells: <AdminInsightCell>[
-                    cell(5, 12),
-                    cell(4.5),
-                    cell(null, 12),
-                  ],
+                  cells: <AdminInsightCell>[cell(5, 12)],
+                ),
+              ],
+              form: AdminInsightForm.bars,
+              period: '최근 30일',
+              unit: '명',
+            ),
+            AdminInsightTable(
+              key: 'badges',
+              title: '판정마다 나중에 준 별점',
+              note: null,
+              columns: const <String>['평균 별점', '4주 뒤'],
+              rows: <AdminInsightRow>[
+                AdminInsightRow(
+                  label: '딱 맞는 PICK',
+                  cells: <AdminInsightCell>[cell(4.5), cell(null, 12)],
                 ),
               ],
             ),

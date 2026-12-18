@@ -72,6 +72,8 @@ async function setUp() {
       ('search_empty', 'taste_fit', '샤또 마고', '${ADMIN}'),
       ('search_empty', 'taste_fit', '혼자 친 말', '${NEW}'),
       ('search_empty', 'taste_fit', '혼자 친 말', '${STAFF}'),
+      ('search_empty', 'taste_fit', 'ㅅ', '${OLD}'),
+      ('search_empty', 'taste_fit', 'ㅅ', '${NEW}'),
       ('label_match', 'taste_fit', null, '${NEW}'),
       ('label_miss', 'taste_fit', 'CHATEAU', '${OLD}');
   `);
@@ -79,8 +81,15 @@ async function setUp() {
 }
 
 type Cell = { value: number | null; of: number | null };
-type Row = { label: string; cells: Cell[] };
-type Table = { key: string; columns: string[]; rows: Row[] };
+type Row = { label: string; cells: Cell[]; note?: string | null };
+type Table = {
+  key: string;
+  columns: string[];
+  rows: Row[];
+  form?: string;
+  period?: string | null;
+  unit?: string | null;
+};
 type Section = { key: string; tables: Table[] };
 type Insights = { days: number | null; sections: Section[] };
 
@@ -90,13 +99,17 @@ const insights = async (db: PGlite, days: number | null = null) =>
     [days],
   )).rows[0].insights;
 
-/** One table as `label: value/of` lines, value alone when there is no total. */
-function table(seen: Insights, section: string, key: string): string[] {
-  const found = seen.sections.find((s) => s.key === section)?.tables.find((
+function found(seen: Insights, section: string, key: string): Table {
+  const table = seen.sections.find((s) => s.key === section)?.tables.find((
     t,
   ) => t.key === key);
-  if (!found) throw new Error(`no table ${section}/${key}`);
-  return found.rows.map((row) =>
+  if (!table) throw new Error(`no table ${section}/${key}`);
+  return table;
+}
+
+/** One table as `label: value/of` lines, value alone when there is no total. */
+function table(seen: Insights, section: string, key: string): string[] {
+  return found(seen, section, key).rows.map((row) =>
     `${row.label}: ${
       row.cells.map((cell) =>
         cell.of === null ? `${cell.value}` : `${cell.value}/${cell.of}`
@@ -123,40 +136,83 @@ Deno.test("only an admin reads the insights, for 7 or 30 days or all time", asyn
   same(seen.sections.map((s) => s.key), [
     "overview",
     "funnel",
-    "returns",
-    "missing",
     "choosing",
-    "members",
-    "friends",
     "fit_check",
+    "missing",
+    "friends",
+    "members",
   ]);
+  // Every table says how it is drawn and what time its numbers cover.
+  same(
+    seen.sections.flatMap((s) =>
+      s.tables.map((t) => `${t.key} ${t.form} ${t.period}`)
+    ),
+    [
+      "totals tiles 최근 7일",
+      "weekly chart 최근 12주",
+      "steps bars 최근 7일",
+      "cohorts table 최근 12주",
+      "first_week bars 가입 4주~3달",
+      "sources bars 최근 7일",
+      "kinds bars 최근 7일",
+      "top_saved bars 최근 7일",
+      "places bars 최근 7일",
+      "prices bars 최근 7일",
+      "badges table 지금까지",
+      "empty_searches bars 최근 7일",
+      "label_finds bars 최근 7일",
+      "label_reads bars 최근 7일",
+      "friends tiles 지금까지",
+      "ages bars 지금",
+      "genders bars 지금",
+      "interests bars 지금",
+      "devices bars 지금",
+      "marketing bars 지금",
+    ],
+  );
 });
 
 Deno.test("admin and staff accounts are not counted, and the period narrows the counts", async () => {
   const db = await setUp();
   const all = await asUser(db, ADMIN, () => insights(db));
   same(table(all, "overview", "totals"), [
-    "지금 회원 수: 2",
+    "가입해 있는 회원: 2",
     "새 회원: 2",
     "활동 회원: 2",
-    "카드: 3",
-    "판정: 1",
-    "저장: 1",
+    "입맛 카드: 3",
+    "사진 판정: 1",
+    "술 저장: 1",
   ]);
+  same(found(all, "overview", "totals").period, "전체 기간");
+  same(
+    found(all, "overview", "totals").rows.map((row) => row.note),
+    ["기간과 상관없이 지금", null, null, null, null, null],
+    "all time has nothing before it to compare with",
+  );
   const week = await asUser(db, ADMIN, () => insights(db, 7));
   same(table(week, "overview", "totals"), [
-    "지금 회원 수: 2",
+    "가입해 있는 회원: 2",
     "새 회원: 1",
     "활동 회원: 1",
-    "카드: 2",
-    "판정: 1",
-    "저장: 1",
+    "입맛 카드: 2",
+    "사진 판정: 1",
+    "술 저장: 1",
   ]);
-  same(
-    table(all, "overview", "weekly").length,
-    12,
-    "twelve weeks, the newest first",
-  );
+  // The week before: OLD came back on day 10; nobody joined, carded,
+  // judged or saved.
+  same(found(week, "overview", "totals").rows.slice(1).map((row) => row.note), [
+    "그 전 7일에는 0",
+    "그 전 7일에는 1",
+    "그 전 7일에는 0",
+    "그 전 7일에는 0",
+    "그 전 7일에는 0",
+  ]);
+  const weeks = found(all, "overview", "weekly").rows.map((row) => row.label);
+  same(weeks.length, 12, "twelve weeks");
+  const thisWeek = (await db.query<{ label: string }>(
+    "select to_char(date_trunc('week', now() at time zone 'Asia/Seoul'), 'MM/DD') as label",
+  )).rows[0].label;
+  same(weeks[11], thisWeek, "the newest week last, for the chart");
 });
 
 Deno.test("the steps count the members who joined, a return only once the second week passed", async () => {
@@ -164,21 +220,26 @@ Deno.test("the steps count the members who joined, a return only once the second
   const seen = await asUser(db, ADMIN, () => insights(db));
   same(table(seen, "funnel", "steps"), [
     "가입: 2/2",
-    "첫 카드: 2/2",
-    "첫 판정: 1/2",
-    "첫 저장: 1/2",
-    "가입 둘째 주에 다시 옴: 1/1",
+    "입맛 카드 만듦: 2/2",
+    "사진 판정 해 봄: 1/2",
+    "술 저장해 봄: 1/2",
+    "둘째 주에 다시 옴: 1/1",
+  ]);
+  // Nobody joined 28 to 90 days ago.
+  same(table(seen, "funnel", "first_week"), [
+    "첫 주에 판정해 봄: 0/0",
+    "첫 주에 판정 안 함: 0/0",
   ]);
 });
 
-Deno.test("free text shows only when two people wrote it", async () => {
+Deno.test("free text shows only when two people wrote it, a word half typed never", async () => {
   const db = await setUp();
   const seen = await asUser(db, ADMIN, () => insights(db));
   same(table(seen, "missing", "empty_searches"), ["샤또 마고: 2"]);
   same(table(seen, "missing", "label_finds"), [
-    "찾음: 1/2",
+    "바로 찾음: 1/2",
     "못 찾음: 1/2",
-    "후보에서 직접 고름: 0/2",
+    "후보 중에서 직접 고름: 0/2",
   ]);
   same(table(seen, "choosing", "places"), ["와인앤모어: 2"]);
   same(table(seen, "choosing", "prices"), [
@@ -206,7 +267,7 @@ Deno.test("members, friends and the verdicts that came true", async () => {
     "35~39세: 0/2",
     "40대: 0/2",
     "50세 이상: 0/2",
-    "모름: 1/2",
+    "생일 모름: 1/2",
   ]);
   same(
     table(seen, "friends", "friends").find((row) =>

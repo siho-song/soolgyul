@@ -1126,11 +1126,17 @@ export type AdminInsightTable = {
   note: string | null;
   columns: string[];
   rows: AdminInsightRow[];
+  form?: AdminInsightForm;
+  period?: string | null;
+  unit?: string | null;
 };
+
+export type AdminInsightForm = "table" | "tiles" | "bars" | "chart";
 
 export type AdminInsightRow = {
   label: string;
   cells: AdminInsightCell[];
+  note?: string | null;
 };
 
 export type AdminInsightCell = {
