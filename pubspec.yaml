@@ -68,6 +68,8 @@ dependencies:
   share_plus: ^13.3.1
   cupertino_native_better: ^2.24.0
   kakao_flutter_sdk_share: ^2.1.0
+  facebook_app_events: ^0.35.0
+  app_tracking_transparency: ^2.0.7
 dev_dependencies:
   flutter_test:
     sdk: flutter

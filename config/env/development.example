@@ -24,3 +24,8 @@ KAKAO_NATIVE_APP_SCHEME=
 SOOL_SCREEN=
 # Error collection (Sentry). Empty leaves it off.
 SENTRY_DSN=
+# Meta ad measurement: app id and client token of the Meta app (Settings >
+# Basic, Settings > Advanced). Empty leaves Meta off; only a released phone
+# build of a member who agreed ever starts it.
+META_APP_ID=
+META_CLIENT_TOKEN=

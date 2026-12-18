@@ -18,6 +18,7 @@ import 'src/core/contract/api.g.dart';
 import 'src/core/contract/supabase_api_call.dart';
 import 'src/core/errors/error_report.dart';
 import 'src/core/google_analytics.dart';
+import 'src/features/ad_measurement/data/ad_measurement.dart';
 import 'src/core/saved_views.dart';
 import 'src/core/browser_keep.dart';
 import 'src/core/secure_session_storage.dart';
@@ -244,6 +245,10 @@ Widget _app(
       accountId: () => supabaseClient.auth.currentUser?.id,
     ),
     storeReview: const DeviceStoreReview(),
+    adMeasurement: MetaAdMeasurement.start(
+      counted: AppConfig.countsUsage,
+      appId: AppConfig.metaAppId,
+    ),
     profilePreferencesGateway: ContractProfilePreferencesGateway(
       api,
       saved: savedViews,

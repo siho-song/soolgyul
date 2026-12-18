@@ -57,6 +57,11 @@ android {
         versionName = flutter.versionName
         manifestPlaceholders["kakaoNativeAppScheme"] =
             kakaoNativeAppScheme.ifEmpty { "kakao-scheme-not-configured" }
+        // Meta's ad measurement reads these as string resources (a bare
+        // number in the manifest would be read as an integer). Empty leaves
+        // Meta off: the app never starts it without an app id.
+        resValue("string", "facebook_app_id", dartDefines["META_APP_ID"] ?: "")
+        resValue("string", "facebook_client_token", dartDefines["META_CLIENT_TOKEN"] ?: "")
     }
 
     signingConfigs {
@@ -74,6 +79,12 @@ android {
     // file cannot be (MainActivity.pictureModel).
     androidResources {
         noCompress += "onnx"
+    }
+
+    // A store build without Meta's app id never starts Meta, so it leaves
+    // out the advertising ID that Meta's library asks for.
+    if (dartDefines["META_APP_ID"].isNullOrEmpty()) {
+        sourceSets.getByName("release").manifest.srcFile("src/withoutMeta/AndroidManifest.xml")
     }
 
     buildTypes {

@@ -42,6 +42,7 @@ import 'app_flow.dart';
 import 'state/visitor_keep.dart';
 import '../core/browser_keep.dart';
 import '../core/saved_views.dart';
+import '../features/ad_measurement/data/ad_measurement.dart';
 
 const _designQa = bool.fromEnvironment('SOOL_DESIGN_QA');
 
@@ -58,6 +59,7 @@ class App extends StatefulWidget {
     this.notificationAccess,
     this.notificationPromptMemory,
     this.storeReview,
+    this.adMeasurement,
     this.accountCompletionGateway,
     this.accountDeletionGateway,
     this.editorialArticleGateway,
@@ -112,6 +114,7 @@ class App extends StatefulWidget {
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
   final StoreReview? storeReview;
+  final AdMeasurement? adMeasurement;
   final AccountCompletionGateway? accountCompletionGateway;
   final AccountDeletionGateway? accountDeletionGateway;
   final EditorialArticleGateway? editorialArticleGateway;
@@ -181,6 +184,7 @@ class _AppState extends State<App> {
         notificationAccess: widget.notificationAccess,
         notificationPromptMemory: widget.notificationPromptMemory,
         storeReview: widget.storeReview,
+        adMeasurement: widget.adMeasurement,
         accountCompletionGateway: widget.accountCompletionGateway,
         accountDeletionGateway: widget.accountDeletionGateway,
         editorialArticleGateway: widget.editorialArticleGateway,
