@@ -1017,7 +1017,7 @@
      "grapes": ["merlot", "cabernet_sauvignon", "petit_verdot", "syrah"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "plum", "chocolate"]}
+     "aromas": {"material": ["blackberry", "plum"]}
     },
     {
      "key": "uy_juanico_red", "ko": "후아니코", "place": "uy_juanico",
@@ -1122,7 +1122,7 @@
     {
      "key": "za_lutzville_valley_red", "ko": "루츠빌 밸리", "place": "za_lutzville_valley", "grapes": ["cabernet_sauvignon", "pinotage"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["blackcurrant", "plum", "chocolate"]}
+     "aromas": {"material": ["blackcurrant", "plum"]}
     },
     {
      "key": "de_rheingau_red", "ko": "라인가우", "place": "de_rheingau", "grapes": ["pinot_noir"], "making": [],
@@ -1139,7 +1139,7 @@
     {
      "key": "md_stefan_voda_red", "ko": "슈테판 보더", "place": "md_stefan_voda", "grapes": ["cabernet_sauvignon", "pinot_noir"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["blackcurrant", "plum", "chocolate"]}
+     "aromas": {"material": ["blackcurrant", "plum"]}
     },
     {
      "key": "bg_thracian_valley_red", "ko": "트라키안 밸리", "place": "bg_thracian_valley", "grapes": ["merlot", "cabernet_sauvignon"], "making": [],
@@ -1323,7 +1323,7 @@
     {
      "key": "gr_peloponnese_red", "ko": "펠로폰네소스", "place": "gr_peloponnese", "grapes": [], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "prune", "dark_chocolate"]}
+     "aromas": {"material": ["blackberry", "prune"]}
     },
     {
      "key": "za_cederberg_red", "ko": "세더버그", "place": "za_cederberg", "grapes": ["cabernet_sauvignon", "syrah"], "making": [],
@@ -1353,7 +1353,7 @@
      "grapes": ["feteasca_neagra", "cabernet_sauvignon", "merlot"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "plum", "chocolate"]}
+     "aromas": {"material": ["blackberry", "plum"]}
     },
     {
      "key": "ro_dobrogea_red", "ko": "도브루자", "place": "ro_dobrogea", "grapes": ["cabernet_sauvignon", "merlot"], "making": [],
@@ -1671,7 +1671,7 @@
      "key": "es_dominio_de_valdepusa_red", "ko": "도미니오 데 발데푸사", "place": "es_dominio_de_valdepusa",
      "grapes": ["cabernet_sauvignon", "syrah", "petit_verdot"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 5, "finish_character": 4},
-     "aromas": {"material": ["blackcurrant", "plum", "chocolate"]}
+     "aromas": {"material": ["blackcurrant", "plum"]}
     },
     {
      "key": "au_orange_red", "ko": "오렌지", "place": "au_orange",
@@ -1838,7 +1838,7 @@
      "grapes": ["zweigelt", "blaufrankisch", "st_laurent", "merlot"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 3, "finish_length": 3, "finish_character": 3},
-     "aromas": {"material": ["black_cherry", "blackberry", "chocolate"]}
+     "aromas": {"material": ["black_cherry", "blackberry"]}
     },
     {
      "key": "cl_puente_alto_red", "ko": "푸엔테 알토", "place": "cl_puente_alto",
@@ -1986,7 +1986,7 @@
     {
      "key": "fr_madiran_red", "ko": "마디랑", "place": "fr_madiran", "grapes": ["tannat", "cabernet_sauvignon"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 5, "astringency": 5, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["blackberry", "plum", "dark_chocolate"], "unsaid": ["red_fruit", "cooked_preserved_fruit", "spice"]}
+     "aromas": {"material": ["blackberry", "plum"], "unsaid": ["red_fruit", "cooked_preserved_fruit", "spice"]}
     },
     {
      "key": "us_knights_valley_red", "ko": "나이츠 밸리", "place": "us_knights_valley",
@@ -2153,7 +2153,7 @@
      "grapes": ["cabernet_sauvignon", "cabernet_franc", "malbec", "petit_verdot"],
      "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["blackcurrant", "plum", "cocoa"]}
+     "aromas": {"material": ["blackcurrant", "plum"]}
     },
     {
      "key": "us_edna_valley_red", "ko": "에드나 밸리", "place": "us_edna_valley", "grapes": ["pinot_noir", "syrah"], "making": [],
@@ -2339,7 +2339,7 @@
     {
      "key": "uy_maldonado_red", "ko": "말도나도", "place": "uy_maldonado", "grapes": ["tannat"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
-     "aromas": {"material": ["blackberry", "plum", "dark_chocolate"]}
+     "aromas": {"material": ["blackberry", "plum"]}
     },
     {
      "key": "ua_odesa_red", "ko": "오데사", "place": "ua_odesa", "grapes": ["cabernet_sauvignon"], "making": [],
@@ -2957,7 +2957,7 @@
     {
      "key": "de_baden_white", "ko": "바덴", "place": "de_baden", "grapes": ["pinot_blanc", "riesling", "muller_thurgau"], "making": [],
      "taste": {"sweetness": 1, "acidity": 3, "body": 3, "finish_length": 3, "finish_character": 2},
-     "aromas": {"material": ["pear", "peach", "nutty"]}
+     "aromas": {"material": ["pear", "peach"]}
     },
     {
      "key": "kr_yeongcheon_white", "ko": "영천시", "place": "kr_yeongcheon", "grapes": ["chardonnay", "moscato"], "making": [],
@@ -5853,7 +5853,7 @@
      "grapes": ["syrah", "grenache", "mourvedre", "cabernet_sauvignon"],
      "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 5, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["prune", "chocolate"], "cask": ["caramel"]}
+     "aromas": {"material": ["prune"], "cask": ["caramel"]}
     },
     {
      "key": "ge_kakheti_fortified", "ko": "카헤티", "place": "ge_kakheti", "grapes": ["rkatsiteli"], "making": [],
@@ -5880,7 +5880,7 @@
     {
      "key": "us_california_fortified", "ko": "캘리포니아", "place": "us_california", "grapes": ["zinfandel", "cabernet_sauvignon"], "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 5, "finish_length": 5, "finish_character": 5},
-     "aromas": {"material": ["blackberry", "dark_chocolate", "raisin"]}
+     "aromas": {"material": ["blackberry", "raisin"]}
     },
     {
      "key": "fr_bourgogne_fortified", "ko": "부르고뉴", "place": "fr_bourgogne", "grapes": ["chardonnay"], "making": [],
@@ -5917,7 +5917,7 @@
     {
      "key": "jp_yamanashi_fortified", "ko": "야마나시현", "place": "jp_yamanashi", "grapes": ["koshu", "moscato", "muscat_bailey_a"], "making": [],
      "taste": {"sweetness": 4, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 4},
-     "aromas": {"material": ["nutty", "honey"]}
+     "aromas": {"material": ["honey"]}
     },
     {
      "key": "rutherglen_fortified", "ko": "루더글렌", "place": "au_rutherglen", "grapes": ["moscato", "muscadelle"], "making": [],
@@ -7404,7 +7404,7 @@
   {
    "key": "grenache_gris", "ko": "그르나슈 그리", "label": "Grenache Gris", "find": ["grenache gris", "그르나슈 그리", "그르나슈그리"], "colors": ["white"],
    "taste": {"sweetness": 2, "acidity": 3, "body": 4, "finish_length": 4, "finish_character": 3},
-   "aromas": {"material": ["pear", "quince", "nutty", "peach", "apricot"], "soil": ["wet_stone"]},
+   "aromas": {"material": ["pear", "quince", "peach", "apricot"], "soil": ["wet_stone"]},
    "aroma_strength": 2
   },
   {
@@ -7594,7 +7594,7 @@
    "find": ["tinta negra", "틴타 네그라", "틴타네그라", "틴타 네그라 몰레", "negramoll", "네그라몰"],
    "colors": ["red"],
    "taste": {"sweetness": "varies", "acidity": 4, "body": 4, "astringency": 3, "finish_length": 5, "finish_character": 4},
-   "aromas": {"cask": ["caramel"], "material": ["nutty", "dried_fruit", "orange_peel"]},
+   "aromas": {"cask": ["caramel"], "material": ["dried_fruit", "orange_peel"]},
    "also_keys": ["tinta_negra"], "aroma_strength": 2
   },
   {
@@ -8020,7 +8020,7 @@
    "find": ["boal", "보알", "malvasia fina", "bual", "boal branco"],
    "colors": ["white"],
    "taste": {"sweetness": 3, "acidity": 4, "body": 4, "finish_length": 5, "finish_character": 5},
-   "aromas": {"material": ["dried_fig", "caramel", "walnut"]}, "why": "카라멜, 말린 무화과, 구운 호두의 농밀한 단맛과 높은 산미가 매우 길고 진하게 남아요.", "aroma_strength": 3
+   "aromas": {"material": ["dried_fig", "walnut"]}, "why": "카라멜, 말린 무화과, 구운 호두의 농밀한 단맛과 높은 산미가 매우 길고 진하게 남아요.", "aroma_strength": 3
   },
   {
    "key": "foglia_tonda", "ko": "폴리아 톤다", "label": "Foglia Tonda", "find": ["foglia tonda", "폴리아 톤다", "폴리아톤다"], "colors": ["red"],
