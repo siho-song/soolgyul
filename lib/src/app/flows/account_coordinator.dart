@@ -860,6 +860,7 @@ class AccountCoordinator {
         savedDisplayName = status.displayName ?? profileDraft.displayName;
         agreedToAds = status.marketingOptIn;
         _gateways.analytics.event('sign_up');
+        await _markSignedUpForAdMeasurement();
       } else if (profileGateway != null) {
         savedDisplayName = (await profileGateway.updateDisplayName(
           profileDraft.displayName,
@@ -895,6 +896,16 @@ class AccountCoordinator {
       } else {
         profileSetupSaving = false;
       }
+    }
+  }
+
+  /// Home asks about ad measurement only on the phone a member signed up
+  /// on; before home opens, so the question finds the mark.
+  Future<void> _markSignedUpForAdMeasurement() async {
+    try {
+      await _gateways.adMeasurement?.signedUp();
+    } catch (error, stack) {
+      reportError(error, stack, where: 'ad measurement');
     }
   }
 

@@ -10,7 +10,9 @@ import 'ad_consent_dialog.dart';
 
 /// 「광고 성과 측정」 in 약관 및 정책: this phone's answer, and where to
 /// change it. Android asks the app's sheet again; an iPhone opens the
-/// phone's settings, where the system's answer lives.
+/// phone's settings, where the system's answer lives, or puts the system's
+/// question first on a phone never asked (a member who joined before ads
+/// were measured), whose settings have no such switch yet.
 class AdMeasurementRow extends StatefulWidget {
   const AdMeasurementRow({
     required this.measurement,
@@ -58,7 +60,12 @@ class _AdMeasurementRowState extends State<AdMeasurementRow>
   Future<void> _change() async {
     final measurement = widget.measurement;
     if (!measurement.asksInApp) {
-      await AppSettings.openAppSettings();
+      if (await measurement.consent() == AdConsent.unasked) {
+        await measurement.askSystem();
+        await _read();
+      } else {
+        await AppSettings.openAppSettings();
+      }
       return;
     }
     final agreed = await askAdConsent(context, openPrivacy: widget.openPrivacy);
