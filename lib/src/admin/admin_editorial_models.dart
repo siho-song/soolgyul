@@ -6,6 +6,7 @@ export '../core/contract/api.g.dart'
     show
         AdminArticleStatus,
         AdminInsightCell,
+        AdminInsightForm,
         AdminInsightRow,
         AdminInsightSection,
         AdminInsightTable,

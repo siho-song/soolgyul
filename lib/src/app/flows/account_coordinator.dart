@@ -73,6 +73,12 @@ class AccountCoordinator {
   ProfileGender? gender;
   bool profileSetupSaving = false;
 
+  /// Completes once the account's own questions at landing are answered: a
+  /// changed policy to agree to, the phone's notification question after
+  /// sign-up. Home puts its own questions only after them, so two never
+  /// open over each other.
+  Future<void> landingQuestions = Future<void>.value();
+
   /// What the last save of the profile setup failed with; null while none
   /// has. The setup page says it over its button.
   Object? profileSetupSaveError;
@@ -537,7 +543,9 @@ class AccountCoordinator {
     _cardCount.refresh();
     _openHome();
     onLanded();
-    unawaited(_confirmAccountBehindHome());
+    final confirming = _confirmAccountBehindHome();
+    landingQuestions = confirming;
+    unawaited(confirming);
     return true;
   }
 
@@ -852,6 +860,7 @@ class AccountCoordinator {
         savedDisplayName = status.displayName ?? profileDraft.displayName;
         agreedToAds = status.marketingOptIn;
         _gateways.analytics.event('sign_up');
+        await _markSignedUpForAdMeasurement();
       } else if (profileGateway != null) {
         savedDisplayName = (await profileGateway.updateDisplayName(
           profileDraft.displayName,
@@ -870,8 +879,14 @@ class AccountCoordinator {
       // the one it kept before setup had no name yet.
       _rememberEntered();
       unawaited(hydrateProfilePreferences(tellFailure: false));
-      await _finishSignedInEntry();
-      if (agreedToAds) await _startAgreedNotifications(on: DateTime.now());
+      final asked = Completer<void>();
+      landingQuestions = asked.future;
+      try {
+        await _finishSignedInEntry();
+        if (agreedToAds) await _startAgreedNotifications(on: DateTime.now());
+      } finally {
+        asked.complete();
+      }
     } catch (error) {
       // The setup page says it, over its agreements sheet.
       profileSetupSaveError = error;
@@ -881,6 +896,16 @@ class AccountCoordinator {
       } else {
         profileSetupSaving = false;
       }
+    }
+  }
+
+  /// Home asks about ad measurement only on the phone a member signed up
+  /// on; before home opens, so the question finds the mark.
+  Future<void> _markSignedUpForAdMeasurement() async {
+    try {
+      await _gateways.adMeasurement?.signedUp();
+    } catch (error, stack) {
+      reportError(error, stack, where: 'ad measurement');
     }
   }
 

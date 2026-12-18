@@ -1,3 +1,4 @@
+import AdServices
 import Flutter
 import OnnxRuntimeBindings
 import UIKit
@@ -7,6 +8,7 @@ import Vision
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let labelOcrChannelName = "soolgyul/label-ocr"
   private let installLinkChannelName = "soolgyul/install-link"
+  private let appleAdsChannelName = "soolgyul/apple-ads"
 
   /// Whether this run is the first one of a fresh install: the app has stored
   /// nothing yet (Flutter's preferences are kept in the defaults under the
@@ -37,6 +39,24 @@ import Vision
         return
       }
       self?.clipboardTextOfFreshInstall(result)
+    }
+
+    // The token Apple's AdServices makes for this install, which the server
+    // checks with Apple to learn whether an Apple Ads ad brought it. Made off
+    // the main thread: it may take a moment.
+    let appleAdsChannel = FlutterMethodChannel(
+      name: appleAdsChannelName,
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    appleAdsChannel.setMethodCallHandler { call, result in
+      guard call.method == "attributionToken" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      DispatchQueue.global(qos: .utility).async {
+        let token = try? AAAttribution.attributionToken()
+        DispatchQueue.main.async { result(token) }
+      }
     }
 
     let labelOcrChannel = FlutterMethodChannel(

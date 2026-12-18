@@ -23,6 +23,7 @@ import '../../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../../features/taste_card/data/taste_card_gateway.dart';
 import '../../features/taste_fit/data/label_photo_picker.dart';
 import '../../features/taste_fit/data/taste_fit_gateway.dart';
+import '../../features/ad_measurement/data/ad_measurement.dart';
 import '../../core/analytics.dart';
 import '../../core/saved_views.dart';
 
@@ -47,6 +48,8 @@ class AppGateways {
     this.notifications,
     this.notificationPromptMemory,
     this.storeReview,
+    this.adMeasurement,
+    this.keepAppleAdsAttribution,
     this.accountCompletion,
     this.accountDeletion,
     this.editorialArticle,
@@ -94,6 +97,15 @@ class AppGateways {
 
   /// `null` never asks for a store review.
   final StoreReview? storeReview;
+
+  /// Meta's ad measurement; `null` (the web, or a build without a Meta app
+  /// id) measures nothing and asks nothing.
+  final AdMeasurement? adMeasurement;
+
+  /// Apple Ads: hands this iPhone install's token to the server once the
+  /// account is in, until the server keeps Apple's answer; `null` (the web,
+  /// Android, an uncounted build) sends nothing.
+  final Future<void> Function()? keepAppleAdsAttribution;
   final AccountCompletionGateway? accountCompletion;
   final AccountDeletionGateway? accountDeletion;
   final EditorialArticleGateway? editorialArticle;

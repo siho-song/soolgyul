@@ -21,6 +21,9 @@ abstract final class AppConfig {
       (kDebugMode && String.fromEnvironment('SOOL_ANALYTICS') == 'on');
   static const authRedirectUrl = String.fromEnvironment('AUTH_REDIRECT_URL');
 
+  /// The Meta app ads are measured with. Empty leaves Meta off.
+  static const metaAppId = String.fromEnvironment('META_APP_ID');
+
   /// The app's App Store page.
   static const appStoreUrl = 'https://apps.apple.com/kr/app/id6834264062';
 

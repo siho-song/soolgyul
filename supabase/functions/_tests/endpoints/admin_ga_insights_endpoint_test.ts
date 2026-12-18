@@ -53,8 +53,17 @@ const REPORTS = [
     totals: [row([], [245, 242])],
   },
   { rows: [row(["first_open"], [93, 95]), row(["sign_up"], [52, 54])] },
-  { rows: [row(["web", "news.hada.io"], [76])] },
-  { rows: [row(["home"], [903, 59])] },
+  {
+    rows: [row(["web", "news.hada.io"], [76]), row(["iOS", "(direct)"], [50])],
+  },
+  {
+    rows: [
+      row(["home"], [903, 59]),
+      row(["recordQuestions_nose"], [40, 12]),
+      row(["술결"], [460, 160]),
+      row(["oldScreen"], [3, 1]),
+    ],
+  },
 ];
 
 type Call = { url: string; headers: Headers; body: string };
@@ -117,24 +126,44 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
   const response = await handleAdminGaInsights(ask(), env(), server.fetcher);
   same(response.status, 200);
   const section = await response.json();
-  same([section.key, section.title], ["ga", "GA 기준"]);
+  same([section.key, section.title], ["ga", "앱·웹 방문 (GA)"]);
   const tables = Object.fromEntries(
     section.tables.map((t: { key: string }) => [t.key, t]),
   );
-  same(lines(tables.platforms), [
-    "전체 245 242",
-    "웹 183/245 180",
-    "iOS 62/245 62",
-  ]);
+  same(
+    section.tables.map((t: { form: string; period: string }) =>
+      `${t.form} ${t.period}`
+    ),
+    [
+      "tiles 최근 30일",
+      "bars 최근 30일",
+      "table 최근 30일",
+      "bars 최근 30일",
+      "table 최근 30일",
+    ],
+  );
   // An event GA did not see is counted as none.
-  same(lines(tables.installs), [
-    "앱 처음 실행 93 95",
-    "웹 첫 방문 0 0",
-    "앱 삭제 (Android만) 0 0",
+  same(lines(tables.visitors), [
+    "방문자 245",
+    "처음 온 방문자 242",
+    "앱 처음 실행 93",
+    "웹 첫 방문 0",
+    "앱 삭제 (Android만) 0",
   ]);
+  same(lines(tables.platforms), ["웹 183/245", "iOS 62/245"]);
   same(lines(tables.actions)[0], "가입 52 54");
-  same(lines(tables.sources), ["웹 · news.hada.io 76"]);
-  same(lines(tables.screens), ["home 903 59"]);
+  same(lines(tables.sources), [
+    "웹 · news.hada.io 76",
+    "iOS · 직접 또는 알 수 없음 50",
+  ]);
+  // Screens read as the names members see; a name the app no longer logs
+  // stays as it came.
+  same(lines(tables.screens), [
+    "홈 탭 903 59",
+    "기록 · 향 질문 40 12",
+    "웹 페이지 (술결) 460 160",
+    "oldScreen 3 1",
+  ]);
 
   // The role is checked with the caller's own session.
   const [role] = server.named("soolgyul_admin_has_role");
@@ -154,7 +183,12 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
 
 Deno.test("all time is asked from GA's first day, and the claim asks only to read", async () => {
   const server = backend();
-  await handleAdminGaInsights(ask({ days: null }), env(), server.fetcher);
+  const response = await handleAdminGaInsights(
+    ask({ days: null }),
+    env(),
+    server.fetcher,
+  );
+  same((await response.json()).tables[0].period, "전체 기간");
   const [report] = server.named("analyticsdata.googleapis.com");
   same(JSON.parse(report.body).requests[1].dateRanges, [
     { startDate: "2015-08-14", endDate: "today" },

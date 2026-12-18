@@ -4689,6 +4689,18 @@ class SavedTermsAnswer {
   };
 }
 
+class AppleAdsAttributionAnswer {
+  const AppleAdsAttributionAnswer({required this.kept});
+
+  factory AppleAdsAttributionAnswer.fromJson(Map<String, Object?> json) =>
+      AppleAdsAttributionAnswer(kept: json['kept'] as bool);
+
+  /// True once Apple's answer is kept for the member, now or before; false leaves the phone to send a new token at its next launch.
+  final bool kept;
+
+  Map<String, Object?> toJson() => <String, Object?>{'kept': kept};
+}
+
 /// A drink a term belongs to; common for a term of every drink.
 enum TermCategory {
   common('common'),
@@ -5694,6 +5706,9 @@ class AdminInsightTable {
     required this.note,
     required this.columns,
     required this.rows,
+    this.form,
+    this.period,
+    this.unit,
   });
 
   factory AdminInsightTable.fromJson(Map<String, Object?> json) =>
@@ -5708,6 +5723,11 @@ class AdminInsightTable {
           for (final item in json['rows'] as List<Object?>)
             AdminInsightRow.fromJson(item as Map<String, Object?>),
         ],
+        form: (json['form'] == null
+            ? null
+            : AdminInsightForm.fromWire(json['form'] as String)),
+        period: json['period'] as String?,
+        unit: json['unit'] as String?,
       );
 
   final String key;
@@ -5721,17 +5741,49 @@ class AdminInsightTable {
 
   final List<AdminInsightRow> rows;
 
+  final AdminInsightForm? form;
+
+  /// The time the numbers cover, such as 최근 30일 or 지금.
+  final String? period;
+
+  /// What one counts, such as 명 or 번; null when the rows count different things.
+  final String? unit;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'key': key,
     'title': title,
     'note': note,
     'columns': columns,
     'rows': rows.map((item) => item.toJson()).toList(),
+    if (form != null) 'form': form?.wire,
+    if (period != null) 'period': period,
+    if (unit != null) 'unit': unit,
   };
 }
 
+/// How the page draws a table: tiles, one big number a row; bars, a bar a row for its first cell, as a share of its whole or of the largest; chart, a weekly bar chart a column, the rows oldest first; table, a table. A table without one is drawn as a table.
+enum AdminInsightForm {
+  table('table'),
+  tiles('tiles'),
+  bars('bars'),
+  chart('chart'),
+
+  /// A value this app was built without; never sent.
+  unknown('');
+
+  const AdminInsightForm(this.wire);
+  final String wire;
+
+  /// The values the contract names, without [unknown].
+  static List<AdminInsightForm> get known =>
+      values.where((value) => value != unknown).toList();
+
+  static AdminInsightForm fromWire(String wire) =>
+      values.firstWhere((value) => value.wire == wire, orElse: () => unknown);
+}
+
 class AdminInsightRow {
-  const AdminInsightRow({required this.label, required this.cells});
+  const AdminInsightRow({required this.label, required this.cells, this.note});
 
   factory AdminInsightRow.fromJson(Map<String, Object?> json) =>
       AdminInsightRow(
@@ -5740,15 +5792,20 @@ class AdminInsightRow {
           for (final item in json['cells'] as List<Object?>)
             AdminInsightCell.fromJson(item as Map<String, Object?>),
         ],
+        note: json['note'] as String?,
       );
 
   final String label;
 
   final List<AdminInsightCell> cells;
 
+  /// A line under a tile, such as how it compares with the time before.
+  final String? note;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'label': label,
     'cells': cells.map((item) => item.toJson()).toList(),
+    if (note != null) 'note': note,
   };
 }
 
@@ -5808,6 +5865,7 @@ class SoolgyulApi {
   static const getProfilePhotoUploadSha256MaxLength = 64;
   static const getAppGateInstalledVersionMaxLength = 64;
   static const setMySavedTermKeyMaxLength = 120;
+  static const keepMyAppleAdsAttributionTokenMaxLength = 4096;
   static const completeMyProfileDisplayNameMaxLength = 12;
   static const updateMyDisplayNameDisplayNameMaxLength = 12;
   static const replaceMyDrinkInterestsInterestGroupKeysMaxItems = 5;
@@ -6567,6 +6625,17 @@ class SoolgyulApi {
       <String, Object?>{'key': key, 'saved': saved},
     );
     return SavedTermsAnswer.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Hands over the Apple Ads attribution token the member's iPhone made. The server asks Apple which ad, if any, brought the install and keeps the answer once per member; while the server has it turned off it keeps nothing and asks nothing.
+  Future<AppleAdsAttributionAnswer> keepMyAppleAdsAttribution({
+    required String token,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('apple-ads-attribution', 'POST'),
+      <String, Object?>{'token': token},
+    );
+    return AppleAdsAttributionAnswer.fromJson(answer as Map<String, Object?>);
   }
 
   /// Whether the member's account is active or scheduled for deletion.

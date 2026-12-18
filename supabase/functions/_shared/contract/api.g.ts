@@ -941,6 +941,10 @@ export type SavedTermsAnswer = {
   terms: SavedTermEntry[];
 };
 
+export type AppleAdsAttributionAnswer = {
+  kept: boolean;
+};
+
 export type TermCategory =
   | "common"
   | "wine"
@@ -1126,11 +1130,17 @@ export type AdminInsightTable = {
   note: string | null;
   columns: string[];
   rows: AdminInsightRow[];
+  form?: AdminInsightForm;
+  period?: string | null;
+  unit?: string | null;
 };
+
+export type AdminInsightForm = "table" | "tiles" | "bars" | "chart";
 
 export type AdminInsightRow = {
   label: string;
   cells: AdminInsightCell[];
+  note?: string | null;
 };
 
 export type AdminInsightCell = {
@@ -1491,6 +1501,11 @@ export type SetMySavedTermRequest = {
   saved: boolean;
 };
 export type SetMySavedTermResponse = SavedTermsAnswer;
+
+export type KeepMyAppleAdsAttributionRequest = {
+  token: string;
+};
+export type KeepMyAppleAdsAttributionResponse = AppleAdsAttributionAnswer;
 
 export type GetMyDeletionStateRequest = Record<string, never>;
 export type GetMyDeletionStateResponse = AccountDeletionState;

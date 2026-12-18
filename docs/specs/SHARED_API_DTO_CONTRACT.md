@@ -32,6 +32,7 @@ endpoint, field, enum을 바꾸면 TypeScript, Dart, fixture를 한 변경으로
 | `admin-inquiry-photos` | 관리자 웹 admin 전용. 문의 사진의 짧은 서명 링크 |
 | `marketing-push` | 관리자 전용. 마케팅 알림 한 건을 대상 기기에 발송하고 결과를 기록 |
 | `admin-ga-insights` | 관리자 웹 admin 전용. 데이터 화면의 GA 숫자 |
+| `apple-ads-attribution` | 아이폰 설치의 Apple Ads 토큰을 Apple에 확인해 회원마다 한 번 남기기 |
 
 ## 공통 원칙
 

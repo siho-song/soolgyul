@@ -31,7 +31,7 @@
     },
     {
      "key": "fushimi_sake", "ko": "후시미 사케", "place": "jp_kyoto", "find": ["fushimi", "후시미", "伏見"], "grapes": [], "making": [],
-     "taste": {"sweetness": 4, "acidity": 2, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
+     "taste": {"sweetness": 3, "acidity": 2, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
      "aromas": {}
     },
     {
@@ -46,7 +46,7 @@
     },
     {
      "key": "miyagi_sake", "ko": "미야기 탄레이 카라구치", "place": "jp_miyagi", "grapes": [], "making": [],
-     "taste": {"sweetness": 2, "acidity": 2, "umami": 2, "body": null, "finish_length": null, "finish_character": null},
+     "taste": {"sweetness": 2, "acidity": 2, "umami": 3, "body": null, "finish_length": null, "finish_character": null},
      "aromas": {}
     },
     {

@@ -1023,7 +1023,7 @@
      "key": "uy_juanico_red", "ko": "후아니코", "place": "uy_juanico",
      "grapes": ["tannat", "cabernet_sauvignon", "cabernet_franc", "merlot"],
      "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 5, "finish_length": 4, "finish_character": 3},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 4, "finish_length": 4, "finish_character": 3},
      "aromas": {"material": ["blackberry", "plum"], "cask": ["dark_chocolate"]}
     },
     {
@@ -1714,7 +1714,7 @@
     },
     {
      "key": "fr_macon_red", "ko": "마꽁", "place": "fr_macon", "grapes": ["pinot_noir", "gamay"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 4, "astringency": 2, "finish_length": 3, "finish_character": 2},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 2, "astringency": 2, "finish_length": 3, "finish_character": 2},
      "aromas": {"material": ["raspberry", "cherry", "plum"], "unsaid": ["berry", "blackcurrant", "spice", "mineral"]}
     },
     {
@@ -2110,7 +2110,7 @@
     },
     {
      "key": "fr_collioure_red", "ko": "콜리우르", "place": "fr_collioure", "grapes": ["grenache", "mourvedre", "carignan", "counoise"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 4, "finish_length": 5, "finish_character": 4},
+     "taste": {"sweetness": 1, "acidity": 3, "body": 5, "astringency": 3, "finish_length": 5, "finish_character": 4},
      "aromas": {"material": ["blackberry", "fresh_fig", "mineral"], "unsaid": ["ripe_fresh_fruit", "spice"]}
     },
     {
@@ -2189,7 +2189,7 @@
     },
     {
      "key": "it_etna_red", "ko": "에트나", "place": "it_etna", "grapes": ["nerello_mascalese", "pinot_noir"], "making": [],
-     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 4, "finish_length": 4, "finish_character": 2},
+     "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 4, "finish_character": 2},
      "aromas": {"material": ["sour_cherry", "rose", "flint"]}
     },
     {
@@ -2278,7 +2278,7 @@
      "aromas": {"material": ["cherry", "plum", "herbal"]}
     },
     {
-     "key": "it_rosso_di_montepulciano_red", "ko": "로쏘 디 몬테풀치아노", "place": "it_rosso_di_montepulciano", "grapes": ["montepulciano"], "making": [],
+     "key": "it_rosso_di_montepulciano_red", "ko": "로쏘 디 몬테풀치아노", "place": "it_rosso_di_montepulciano", "grapes": ["sangiovese"], "making": [],
      "taste": {"sweetness": 1, "acidity": 4, "body": 3, "astringency": 3, "finish_length": 3, "finish_character": 3},
      "aromas": {"material": ["red_cherry", "plum", "violet"]}
     },
@@ -8226,7 +8226,7 @@
   },
   {
    "key": "aubun", "ko": "오뷘", "label": "Aubun", "find": ["aubun", "오뷘"], "colors": ["red"],
-   "taste": {"sweetness": 1, "acidity": 3, "body": 2, "astringency": 2, "finish_length": 2, "finish_character": 3},
+   "taste": {"sweetness": 1, "acidity": 3, "body": 4, "astringency": 2, "finish_length": 2, "finish_character": 3},
    "aromas": {"material": ["raspberry", "cherry", "herbal"]}, "aroma_strength": 2
   },
   {
@@ -8449,7 +8449,7 @@
   },
   {
    "key": "menu_pineau", "ko": "므뉘 피노", "label": "Menu Pineau", "find": ["menu pineau", "므뉘 피노"], "colors": ["white", "sparkling"],
-   "taste": {"sweetness": 1, "acidity": 4, "body": 2, "finish_length": 2},
+   "taste": {"sweetness": 1, "acidity": 3, "body": 2, "finish_length": 2},
    "aromas": {"material": ["green_apple", "lemon", "grass", "mineral"]},
    "aroma_strength": 2
   },
@@ -8647,7 +8647,10 @@
   }
  ],
  "label_words": [
-  {"key": "sherry_fino", "ko": "피노", "label": "Fino", "explained_by": "regional_style:fino_sherry", "kinds": ["sherry_wine", "fortified_wine"]},
+  {
+   "key": "sherry_fino", "ko": "피노", "label": "Fino", "explained_by": "regional_style:fino_sherry", "kinds": ["sherry_wine", "fortified_wine"],
+   "not_in": ["피노 데 샤랑트", "pineau des charentes"]
+  },
   {
    "key": "sherry_manzanilla", "ko": "만사니야", "label": "Manzanilla", "find": ["만자니야"], "explained_by": "regional_style:manzanilla_sherry",
    "kinds": ["sherry_wine", "fortified_wine"]
@@ -8675,7 +8678,8 @@
    "key": "rose_saignee", "ko": "세녜", "label": "Saignée", "taste": {"body": 3, "acidity": 3}, "aromas": {}
   },
   {
-   "key": "wine_dry", "ko": "드라이", "label": "dry", "sweetness_from": "term", "taste": {"sweetness": 2}, "aromas": {}
+   "key": "wine_dry", "ko": "드라이", "label": "dry", "sweetness_from": "term", "taste": {"sweetness": 2}, "aromas": {},
+   "not_in": ["드라이 크릭", "dry creek", "드라이 리버", "dry river", "드라이 힐", "드라이 힐스", "dry hills", "드라이 댐", "dry dam", "드라이 스택", "dry stack", "더 드라이 랜드", "the dry land", "드라이 그로운", "dry grown", "드라이 팜", "dry farm", "드라이 홉", "dry hop", "드라이 슈타이네", "드라이 로테"]
   },
   {
    "key": "wine_trocken", "ko": "트로켄", "label": "trocken", "sweetness_from": "term", "taste": {"sweetness": 2}, "aromas": {}
@@ -8793,13 +8797,15 @@
    "sweetness_from": "term", "taste": {"sweetness": 4, "astringency": 2}, "aromas": {}
   },
   {
-   "key": "wine_secco", "ko": "세코", "label": "secco", "sweetness_from": "term", "taste": {"sweetness": 2}, "aromas": {}
+   "key": "wine_secco", "ko": "세코", "label": "secco", "sweetness_from": "term", "taste": {"sweetness": 2}, "aromas": {},
+   "not_in": ["리오 세코", "rio seco", "아로요 세코", "arroyo seco"]
   },
   {
    "key": "wine_amabile", "ko": "아마빌레", "label": "amabile", "sweetness_from": "term", "taste": {"sweetness": 4}, "aromas": {}
   },
   {
-   "key": "wine_dolce", "ko": "돌체", "label": "dolce", "sweetness_from": "term", "taste": {"sweetness": 5}, "aromas": {}
+   "key": "wine_dolce", "ko": "돌체", "label": "dolce", "sweetness_from": "term", "taste": {"sweetness": 5}, "aromas": {},
+   "not_in": ["돌체 & 가바나", "돌체 앤 가바나", "dolce & gabbana", "dolce&gabbana", "돌체 비타", "dolce vita"]
   },
   {
    "key": "wine_semi_seco", "ko": "세미 세코", "label": "semi seco", "find": ["세미세코"], "sweetness_from": "term", "taste": {"sweetness": 3}, "aromas": {}
@@ -8826,7 +8832,8 @@
   },
   {
    "key": "sparkling_sec", "ko": "섹", "label": "Sec", "kinds": ["sparkling_wine"], "find": ["dry", "seco", "드라이", "세코"], "sweetness_from": "dosage",
-   "taste": {"sweetness": 3}, "aromas": {}
+   "taste": {"sweetness": 3}, "aromas": {},
+   "not_in": ["드라이 크릭", "dry creek", "드라이 리버", "dry river", "드라이 힐", "드라이 힐스", "dry hills", "드라이 댐", "dry dam", "드라이 스택", "dry stack", "더 드라이 랜드", "the dry land", "드라이 그로운", "dry grown", "드라이 팜", "dry farm", "드라이 홉", "dry hop", "드라이 슈타이네", "드라이 로테", "리오 세코", "rio seco", "아로요 세코", "arroyo seco"]
   },
   {
    "key": "sparkling_demi_sec", "ko": "드미 섹", "label": "Demi-Sec", "kinds": ["sparkling_wine"], "find": ["semi seco", "데미 섹", "세미 세코"],
@@ -8834,7 +8841,8 @@
   },
   {
    "key": "sparkling_doux", "ko": "두", "label": "Doux", "kinds": ["sparkling_wine"], "find": ["dulce", "dolce", "둘세", "돌체"], "sweetness_from": "dosage",
-   "taste": {"sweetness": 5}, "aromas": {}
+   "taste": {"sweetness": 5}, "aromas": {},
+   "not_in": ["돌체 & 가바나", "돌체 앤 가바나", "dolce & gabbana", "dolce&gabbana", "돌체 비타", "dolce vita"]
   },
   {
    "key": "wine_vendemmia_tardiva", "ko": "벤뎀미아 타르디바", "label": "Vendemmia Tardiva",

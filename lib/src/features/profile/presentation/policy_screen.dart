@@ -14,6 +14,8 @@ import 'legal_document_link.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../core/errors/error_report.dart';
+import '../../ad_measurement/data/ad_measurement.dart';
+import '../../ad_measurement/presentation/widgets/ad_measurement_row.dart';
 
 class PolicyScreen extends StatefulWidget {
   const PolicyScreen({
@@ -22,6 +24,7 @@ class PolicyScreen extends StatefulWidget {
     this.marketingConsentGateway,
     this.notificationAccess,
     this.notificationPromptMemory,
+    this.adMeasurement,
     this.isActive = true,
     super.key,
   });
@@ -33,6 +36,9 @@ class PolicyScreen extends StatefulWidget {
   /// `null` (the web) leaves 「알림 받기」 the advertising agreement alone.
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
+
+  /// `null` (the web, or a build that measures no ads) shows no row for it.
+  final AdMeasurement? adMeasurement;
   final bool isActive;
 
   @override
@@ -84,6 +90,17 @@ class _PolicyScreenState extends State<PolicyScreen> {
             isActive: widget.isActive,
           ),
         ),
+        if (widget.adMeasurement case final measurement?) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          AppSection(
+            key: const ValueKey<String>('policy-ad-measurement-section'),
+            child: AdMeasurementRow(
+              measurement: measurement,
+              openPrivacy: () =>
+                  openLegalDocument(context, LegalDocument.privacy),
+            ),
+          ),
+        ],
         const AppSectionRule(),
         const Text('계정 관리', style: AppTextStyles.cardTitle),
         const SizedBox(height: AppSpacing.md),
