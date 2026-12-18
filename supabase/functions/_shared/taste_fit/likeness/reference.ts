@@ -17,6 +17,7 @@ import type { MakerFacts, Sheet, SheetBottle } from "./sheet.ts";
 type ReferenceBottle = {
   name: string;
   style_key?: string;
+  region_key?: string;
   /** The maker's name, where the catalog links the bottle to no maker's key. */
   producer?: string;
   producer_key?: string;
@@ -49,6 +50,7 @@ export function referenceSheets(
         {
           name: row.name,
           style_key: row.style_key ?? null,
+          region_key: row.region_key ?? null,
           producer: row.producer ?? null,
           producer_key: row.producer_key ?? null,
           processes: row.processes ?? [],

@@ -8,6 +8,13 @@ import '../../core/format/dates.dart';
 /// `2026.08.18` in local time.
 String adminDateLabel(DateTime value) => formatDotDate(value.toLocal());
 
+/// A moment as the date and the local hour and minute.
+String adminTimeLabel(DateTime value) {
+  final local = value.toLocal();
+  String two(int number) => number.toString().padLeft(2, '0');
+  return '${adminDateLabel(value)} ${two(local.hour)}:${two(local.minute)}';
+}
+
 Color adminStatusColor(AdminArticleStatus status) => switch (status) {
   AdminArticleStatus.draft ||
   AdminArticleStatus.unknown => AppColors.textTertiary,

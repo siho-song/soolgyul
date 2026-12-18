@@ -244,6 +244,18 @@ class ContractAdminEditorialGateway implements AdminEditorialGateway {
   );
 
   @override
+  Future<AdminInsights> loadInsights({required int? days}) => _run(
+    AdminEditorialOperation.load,
+    () => _api.getAdminInsights(days: days),
+  );
+
+  @override
+  Future<AdminInsightSection> loadGaInsights({required int? days}) => _run(
+    AdminEditorialOperation.load,
+    () => _api.getAdminGaInsights(days: days),
+  );
+
+  @override
   Future<AdminMarketingPushOverview> loadMarketingPushOverview() =>
       _run(AdminEditorialOperation.load, _api.getAdminMarketingPushOverview);
 

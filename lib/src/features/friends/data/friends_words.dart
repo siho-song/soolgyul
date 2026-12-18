@@ -79,9 +79,8 @@ abstract final class FriendsWords {
         .replaceAll('{D}', '${day.day}');
   }
 
-  // Nothing to read yet, and no friend at all.
+  // One friend's page with nothing to read yet.
   static const emptyTitle = '친구가 기록을 보여 주면 여기에 떠요';
-  static const emptyBody = '친구의 기록에 찜을 눌러 보세요.';
 
   /// The slides of the 친구 part before any friend: [title, body] each.
   static const onboardSlides = <(String, String)>[
@@ -101,6 +100,7 @@ abstract final class FriendsWords {
   static const itsMe = '나';
   static String requestsTitle(int count) => '받은 친구 요청 $count';
   static const requestGone = '요청을 찾지 못했어요';
+  static const deleteNotice = '삭제';
   static String made(String? name) =>
       name == null ? '친구가 됐어요.' : '$name님과 친구가 됐어요.';
 

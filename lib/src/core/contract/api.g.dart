@@ -73,6 +73,8 @@ enum FailureCode {
   marketingPushNightHours('marketing_push_night_hours'),
   marketingPushAlreadySent('marketing_push_already_sent'),
   marketingPushUnavailable('marketing_push_unavailable'),
+  insightsDaysInvalid('insights_days_invalid'),
+  gaInsightsUnavailable('ga_insights_unavailable'),
   photoDescriptionInvalid('photo_description_invalid'),
   accountDeletionRequested('account_deletion_requested'),
   policyVersionInvalid('policy_version_invalid'),
@@ -5617,6 +5619,155 @@ class AdminMarketingPushResult {
   };
 }
 
+/// The 데이터 page as the server counted it. The server writes every title, label and note; the page draws them as given.
+class AdminInsights {
+  const AdminInsights({
+    required this.days,
+    required this.generatedAt,
+    required this.sections,
+  });
+
+  factory AdminInsights.fromJson(Map<String, Object?> json) => AdminInsights(
+    days: json['days'] as int?,
+    generatedAt: DateTime.parse(json['generated_at'] as String),
+    sections: [
+      for (final item in json['sections'] as List<Object?>)
+        AdminInsightSection.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  /// The period asked for; null for all time.
+  final int? days;
+
+  final DateTime generatedAt;
+
+  final List<AdminInsightSection> sections;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'days': days,
+    'generated_at': generatedAt.toUtc().toIso8601String(),
+    'sections': sections.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// One screen of the page, such as 단계별 전환.
+class AdminInsightSection {
+  const AdminInsightSection({
+    required this.key,
+    required this.title,
+    required this.note,
+    required this.tables,
+  });
+
+  factory AdminInsightSection.fromJson(Map<String, Object?> json) =>
+      AdminInsightSection(
+        key: json['key'] as String,
+        title: json['title'] as String,
+        note: json['note'] as String?,
+        tables: [
+          for (final item in json['tables'] as List<Object?>)
+            AdminInsightTable.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  final String key;
+
+  final String title;
+
+  final String? note;
+
+  final List<AdminInsightTable> tables;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'title': title,
+    'note': note,
+    'tables': tables.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// One table of a screen. Every row has one cell per column.
+class AdminInsightTable {
+  const AdminInsightTable({
+    required this.key,
+    required this.title,
+    required this.note,
+    required this.columns,
+    required this.rows,
+  });
+
+  factory AdminInsightTable.fromJson(Map<String, Object?> json) =>
+      AdminInsightTable(
+        key: json['key'] as String,
+        title: json['title'] as String,
+        note: json['note'] as String?,
+        columns: [
+          for (final item in json['columns'] as List<Object?>) item as String,
+        ],
+        rows: [
+          for (final item in json['rows'] as List<Object?>)
+            AdminInsightRow.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  final String key;
+
+  final String title;
+
+  /// How the numbers were counted and what they leave out.
+  final String? note;
+
+  final List<String> columns;
+
+  final List<AdminInsightRow> rows;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'title': title,
+    'note': note,
+    'columns': columns,
+    'rows': rows.map((item) => item.toJson()).toList(),
+  };
+}
+
+class AdminInsightRow {
+  const AdminInsightRow({required this.label, required this.cells});
+
+  factory AdminInsightRow.fromJson(Map<String, Object?> json) =>
+      AdminInsightRow(
+        label: json['label'] as String,
+        cells: [
+          for (final item in json['cells'] as List<Object?>)
+            AdminInsightCell.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  final String label;
+
+  final List<AdminInsightCell> cells;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'label': label,
+    'cells': cells.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// A count or an average, and the count it is a part of when it is one.
+class AdminInsightCell {
+  const AdminInsightCell({required this.value, required this.of});
+
+  factory AdminInsightCell.fromJson(Map<String, Object?> json) =>
+      AdminInsightCell(value: json['value'] as num?, of: json['of'] as int?);
+
+  /// Null when it cannot be counted yet, such as a week not over.
+  final num? value;
+
+  /// The whole this value is part of: 5 of 12 members.
+  final int? of;
+
+  Map<String, Object?> toJson() => <String, Object?>{'value': value, 'of': of};
+}
+
 /// The server's operations, as the contract names them.
 class SoolgyulApi {
   SoolgyulApi(this._call, {required this.server});
@@ -6166,7 +6317,7 @@ class SoolgyulApi {
     return Done.fromJson(answer as Map<String, Object?>);
   }
 
-  /// The member's inbox (친구 요청, 새 친구, 내 기록 찜), the newest first, 30 a page, with how many are unread. A request notice says whether the request is still pending or they are friends now; a declined or taken-back request leaves the inbox.
+  /// The member's inbox (친구 요청, 새 친구, 내 기록 찜), the newest first, 30 a page, with how many are unread. A request notice leaves the inbox once it is answered: accepted, declined, taken back, or the two became friends otherwise.
   Future<FriendNoticeList> getFriendNotices({String? before}) async {
     final answer = await _call(
       const ApiRoute.function('friends/notices', 'GET'),
@@ -6183,6 +6334,15 @@ class SoolgyulApi {
       <String, Object?>{},
     );
     return FriendNoticeUnread.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Deletes one notice of the member's inbox (swiped away). Another member's notice or one already gone is no error.
+  Future<Done> deleteFriendNotice({required String id}) async {
+    final answer = await _call(
+      const ApiRoute.function('friends/notices/delete', 'POST'),
+      <String, Object?>{'id': id},
+    );
+    return Done.fromJson(answer as Map<String, Object?>);
   }
 
   /// Marks one notice of the inbox read (with id), or every notice (without).
@@ -6842,6 +7002,15 @@ class SoolgyulApi {
     return AdminMarketingPushOverview.fromJson(answer as Map<String, Object?>);
   }
 
+  /// What members do, counted by the server for the 데이터 page; admins only. Numbers only: no member's name, address or own rows.
+  Future<AdminInsights> getAdminInsights({required int? days}) async {
+    final answer = await _call(
+      const ApiRoute.rpc('soolgyul_admin_insights', 'POST'),
+      <String, Object?>{'p_days': days},
+    );
+    return AdminInsights.fromJson(answer as Map<String, Object?>);
+  }
+
   /// Sends a marketing notification to the members who agreed to marketing and have notifications on; admins only. The same id is never sent twice, and nothing is sent from 9 at night to 8 in the morning.
   Future<AdminMarketingPushResult> sendAdminMarketingPush({
     required String id,
@@ -6853,5 +7022,14 @@ class SoolgyulApi {
       <String, Object?>{'id': id, 'title': title, 'body': body},
     );
     return AdminMarketingPushResult.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// What Google Analytics counted for the app and the web, as one screen of the 데이터 page; admins only. Read with a service account that can only view the property.
+  Future<AdminInsightSection> getAdminGaInsights({required int? days}) async {
+    final answer = await _call(
+      const ApiRoute.function('admin-ga-insights', 'POST'),
+      <String, Object?>{'days': days},
+    );
+    return AdminInsightSection.fromJson(answer as Map<String, Object?>);
   }
 }

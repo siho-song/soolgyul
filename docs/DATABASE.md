@@ -28,7 +28,7 @@
 | `home_lineup_drinks` | 라인업에 든 상품과 그 순서 | `(lineup_key, alcohol_item_id)` PK, 목록·상품 삭제 cascade. service-only이고 `taste-fit` 함수가 `soolgyul_get_home_lineup_for`로 읽어 회원별 판정을 붙인다 |
 | `user_friends` | 친구인 두 회원 | 한 쌍에 한 줄(작은 id가 앞). 친구 요청을 받아들이거나 한 병 공유 링크를 열면 `soolgyul_befriend`가 만든다(둘 사이의 요청은 함께 지운다). 목록은 `friends` 함수가 `soolgyul_friends_of`로 읽는다(활성 계정만). service-only, 계정 삭제 cascade |
 | `user_friend_requests` | 친구 요청: 보낸 이가 받는 이에게 | 방향마다 한 줄. 받는 쪽이 받으면 친구가 되고 줄이 지워진다. 거절·취소·친구 끊기도 줄을 지운다. 서로 먼저 요청했으면 두 번째 요청이 곧바로 친구를 만든다. service-only, 계정 삭제 cascade |
-| `user_notices` | 회원의 알림함: 친구 요청·새 친구 알림 한 건이 한 줄 | 받는 회원, 종류(`friend_request`·`friend_made`), 상대 회원, 읽은 때. 요청은 보낸 이마다 한 줄. 요청을 거절·취소하면 줄이 지워지고 받으면 남아 "친구"로 보이며, 친구 끊기는 아무것도 지우지 않는다(요청도 친구도 아니게 된 요청 줄은 목록에서 빠진다). 상대나 받는 회원이 지워지면 cascade. service-only |
+| `user_notices` | 회원의 알림함: 친구 요청·새 친구 알림 한 건이 한 줄 | 받는 회원, 종류(`friend_request`·`friend_made`), 상대 회원, 읽은 때. 요청은 보낸 이마다 한 줄. 요청 줄은 거절·취소하거나 둘이 친구가 되면(받기, 맞요청, 공유 링크) 지워진다. 회원은 알림 한 줄을 직접 지울 수 있다. 친구 끊기는 아무것도 지우지 않는다. 상대나 받는 회원이 지워지면 cascade. service-only |
 | `bottle_shares` | 회원이 링크로 보낸 술 한 병: 짧은 표, 병, (있으면) 보낸 이의 기록, 한 줄 | 표는 끝나지 않고 보낸 이에게 매인다. 같은 병·기록·한 줄은 같은 링크다. `soolgyul_create_bottle_share`가 만들고 `soolgyul_bottle_share_of`가 읽으며 `soolgyul_accept_bottle_share`가 받는 순간 친구를 맺는다. service-only, 계정 삭제 cascade |
 | `drink_record_reactions` | 쓰지 않는다(찜을 없앴다). 나중에 지울 수 있다 | `(기록, 회원)` PK. 기록·계정 삭제 cascade, service-only |
 | `note_reactions` | 회원이 친구 노트에 누른 가벼운 반응(건배·맛있겠다·나도 마셔봤어·같이 마시자) | `(기록, 회원, 종류)` PK, 같은 종류를 다시 누르면 지운다. 한 회원이 여러 종류를 누를 수 있다. 기록·계정 삭제 cascade, service-only |
@@ -54,7 +54,7 @@
 | `catalog_photo_vectors` | 상품 사진을 사진 모델이 읽은 값(상품당 한 줄) | `alcohol_item_id` PK, 값을 만든 사진의 `media_path`, 읽은 모델 `model_key`, 숫자 768개 `photo_vector`(색인 없이 전부 비교). 라벨 카메라가 보낸 병 사진의 값과 가장 가까운 공개 상품을 `soolgyul_find_alike_photo_drinks`가 `Drink`로 준다(`label-find`가 service role로 부른다). client 읽기·쓰기 없음 |
 | `label_reads` | 라벨 검색이 찾지 못한 병을 모델이 읽은 것: 읽은 답, 폰이 읽은 글자, 비공개 버킷 `label-reads/`의 사진 경로, 상태(`temporary`·`matched`·`preparing`·`done`·`dismissed`), 임시 상품이면 그 `alcohol_item_id` | 계정 연결 없음. 쓰기는 `label-find`가 service role로 부르는 `soolgyul_keep_label_read`만: 모델이 확실하게 읽은 네 주종의 술은 같은 이름의 공개 상품이 없으면 공개 상품으로 바로 만들고(임시 상품 = `temporary` 행이 가리키는 상품), 아니면 `preparing`으로 둔다. 사진은 정리(`done`·`dismissed`)되거나 90일이 지나면 `account-retention-purge`가 지운다. client 읽기·쓰기 없음 |
 | `alcohol_tasting_profiles` | 상품별 하나의 선택적 운영 감각 프로필 | 아래 "감각 프로필" 절 참조 |
-| `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID, 친구에게 보이는지(`is_public`, 기본은 안 보임) | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상. 새 기록은 안 보이게 시작하고, 앱이 저장 뒤 기록마다 정한다. |
+| `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID, 친구에게 보이는지(`is_public`, 기본은 보임) | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상. 새 기록은 친구에게 보이게 시작하고, 회원이 저장 뒤 기록마다 나만 보기로 바꿀 수 있다. |
 | `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 와인의 빈티지(없으면 NV), 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 별점, 함께 마신 음식, 맛과 여운에서 느낀 향(질문지의 향 키, 고른 순서). 맛·여운의 향은 카드 생성 요청과 함께 와서 첫 노트에 들어가고 카드·맞는 술 판정은 읽지 않는다 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
 | `drink_record_answers` | 질문(`sensory_<구간>`)별로 고른 선지 key | client 읽기 없음, 주인에게는 service 함수가 돌려준다. 회원이 답을 고치면 통째로 바뀌고 카드도 같은 자리에서 다시 쓰인다. parent 삭제 시 cascade |
 | `taste_cards` | 술결카드 결과와 내부 해석 근거 | 기록당 하나. 공개 rendered snapshot과 private semantic snapshot을 한 행에 둔다 |

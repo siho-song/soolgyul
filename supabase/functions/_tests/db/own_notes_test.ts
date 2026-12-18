@@ -55,3 +55,21 @@ Deno.test("own notes db: only my shown records with a final card, newest first, 
   same((await ask(null, 1)).map((n) => n.id), [rec(2)]);
   same((await ask("2026-12-02T00:00:00Z", 10)).map((n) => n.id), [rec(1)]);
 });
+
+Deno.test("own notes db: a new record starts shown to friends", async () => {
+  const db = await createSupabaseLikeDatabase();
+  await db.exec(`
+    insert into auth.users (id, email, raw_app_meta_data, last_sign_in_at) values
+      ('${A}', 'a@example.test', '{"provider":"kakao"}', now());
+    insert into public.alcohol_categories (id, category_key, name_ko, sort_order)
+      values ('c0000000-0000-4000-8000-000000000c01', 'wine', '와인', 1);
+    insert into public.alcohol_items (id, name_ko, alcohol_category_id, publish_status, published_at)
+      values ('${ITEM}', '테스트 술', 'c0000000-0000-4000-8000-000000000c01', 'published', now());
+    insert into public.drink_records (id, user_id, alcohol_item_id, questionnaire_version)
+      values ('d0000000-0000-4000-8000-000000000099', '${A}', '${ITEM}', 'sensory-questionnaire-v2');
+  `);
+  const { rows } = await db.query<{ is_public: boolean }>(
+    "select is_public from public.drink_records",
+  );
+  same(rows[0].is_public, true);
+});

@@ -19,6 +19,7 @@
 type Bottle = {
   name: string;
   style_key: string | null;
+  region_key?: string | null;
   producer: string | null;
   producer_key: string | null;
   processes: string[];
@@ -49,6 +50,7 @@ const styles = (read.producers ?? read) as Record<
 const bottles = rows.map(({ bottle }) => {
   const row: Record<string, unknown> = { name: bottle.name };
   if (bottle.style_key) row.style_key = bottle.style_key;
+  if (bottle.region_key) row.region_key = bottle.region_key;
   if (bottle.producer_key) row.producer_key = bottle.producer_key;
   else if (bottle.producer) row.producer = bottle.producer;
   if (bottle.processes.length > 0) row.processes = bottle.processes;

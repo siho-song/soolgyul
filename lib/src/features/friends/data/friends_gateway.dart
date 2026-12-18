@@ -122,6 +122,9 @@ abstract interface class FriendsGateway {
   /// Marks every notice read, or only the one [id].
   Future<void> readNotices({String? id});
 
+  /// Deletes the notice [id] from the inbox.
+  Future<void> deleteNotice(String id);
+
   /// Whether friends see the member's record [recordId].
   Future<bool> recordPublic(String recordId);
 

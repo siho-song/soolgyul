@@ -41,6 +41,7 @@ export type FitBottle = Pick<
   | "name"
   | "category"
   | "style_key"
+  | "region_key"
   | "region_entry"
   | "grapes"
   | "ingredients"

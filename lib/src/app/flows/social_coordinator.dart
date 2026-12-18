@@ -352,7 +352,7 @@ class SocialCoordinator {
   }
 
   /// After a tasting note is saved, new or edited: opens 공개 범위. Closed
-  /// without a choice, the record stays as it was (private when new).
+  /// without a choice, the record stays as it was (shown to friends when new).
   Future<void> askVisibility(String recordId) async {
     final gateway = _gateways.friends;
     if (gateway == null || !_host.mounted) return;

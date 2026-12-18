@@ -10,6 +10,7 @@
 //   GET  /notices?before=    the member's inbox, the newest first (30 a page), with the unread count
 //   GET  /notices/unread     how many notices are unread (the bell)
 //   POST /notices/read       mark one notice read (with id), or the whole inbox
+//   POST /notices/delete     delete one notice (with id)
 //   POST /share     a link to one bottle (a bottle or the member's own record, and a short line)
 //   GET  /share     what a share link shows (anyone with the link)
 //   GET  /share/card?record_id= | drink_id=   the share card of the member's own record, or of a drink they recommend
@@ -62,6 +63,7 @@ import {
 } from "../_shared/friends/shares.ts";
 import { shareCard } from "../_shared/friends/share_card.ts";
 import {
+  deleteNotice,
   myNotices,
   readNotices,
   unreadNotices,
@@ -117,6 +119,7 @@ const ROUTES = [
   "/notices",
   "/notices/unread",
   "/notices/read",
+  "/notices/delete",
   "/share",
   "/share/accept",
   "/share/card",
@@ -226,6 +229,9 @@ export async function handleFriendsRequest(
         return jsonResponse(request, 200, { ok: true });
       case "/notices/read":
         await readNotices(store, userId, body);
+        return jsonResponse(request, 200, { ok: true });
+      case "/notices/delete":
+        await deleteNotice(store, userId, body);
         return jsonResponse(request, 200, { ok: true });
       case "/share":
         return jsonResponse(

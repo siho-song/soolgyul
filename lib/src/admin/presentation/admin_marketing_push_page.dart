@@ -239,18 +239,12 @@ class _AdminMarketingPushPageState extends State<AdminMarketingPushPage> {
               child: _Notice(
                 title: push.title,
                 body: push.body,
-                footer: '${_timeLabel(push.startedAt)} · ${_outcome(push)}',
+                footer: '${adminTimeLabel(push.startedAt)} · ${_outcome(push)}',
               ),
             ),
       ],
     );
   }
-}
-
-String _timeLabel(DateTime value) {
-  final local = value.toLocal();
-  String two(int number) => number.toString().padLeft(2, '0');
-  return '${adminDateLabel(value)} ${two(local.hour)}:${two(local.minute)}';
 }
 
 String _outcome(AdminMarketingPush push) => push.finishedAt == null

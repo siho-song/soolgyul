@@ -54,6 +54,7 @@ import {
   type Strand,
 } from "./member_taste.ts";
 import { starLine } from "./line.ts";
+import { SURE } from "./numbers.ts";
 import { type Likeness, likeness, type Sheet } from "./sheet.ts";
 
 /** The liked bottle the asked one comes closest to, and what the two share. */
@@ -138,7 +139,10 @@ export function likenessVerdict(
   const compared = (
     found: { name: string; sheet: Sheet; strand: number; like: Likeness },
   ): Compared => {
-    const weighed = found.like.parts.filter((p) => p.weight > 0);
+    // A lent value weighs in the score and is never named.
+    const weighed = found.like.parts.filter((p) =>
+      p.weight > 0 && p.sure > SURE.lent
+    );
     return {
       nearest: found.name,
       strand: found.strand,
