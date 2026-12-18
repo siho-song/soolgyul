@@ -11,7 +11,7 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () => showAppSnackBar(
                 context,
-                '저장한 술에서 뺐어요.',
+                '내 술 저장고에서 뺐어요.',
                 actionLabel: '실행 취소',
                 onAction: () {},
               ),
@@ -27,6 +27,6 @@ void main() {
 
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.text('저장한 술에서 뺐어요.'), findsNothing);
+    expect(find.text('내 술 저장고에서 뺐어요.'), findsNothing);
   });
 }

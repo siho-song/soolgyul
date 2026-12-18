@@ -48,13 +48,21 @@ class ContractProfilePreferencesGateway
   }
 
   @override
-  Future<String> updateDisplayName(String displayName) async {
+  Future<DisplayNameChange> updateDisplayName(String displayName) async {
     try {
-      final stored = (await _api.updateMyDisplayName(
-        displayName: displayName,
-      )).displayName;
-      await _keepSaved('display_name', stored);
-      return stored;
+      final answer = await _api.updateMyDisplayName(displayName: displayName);
+      await _keepSaved('display_name', answer.displayName);
+      final at = answer.displayNameChangeableAt;
+      if (at != null) {
+        await _keepSaved(
+          'display_name_changeable_at',
+          at.toUtc().toIso8601String(),
+        );
+      }
+      return (
+        displayName: answer.displayName,
+        changeableAt: answer.displayNameChangeableAt,
+      );
     } catch (error) {
       throw ProfilePreferencesException(
         ProfilePreferencesOperation.updateDisplayName,
@@ -109,6 +117,7 @@ class ContractProfilePreferencesGateway
   static ProfilePreferences _preferences(wire.ProfilePreferences answer) =>
       ProfilePreferences(
         displayName: answer.displayName,
+        displayNameChangeableAt: answer.displayNameChangeableAt,
         interests: _interests(answer.interestGroupKeys),
         gender: switch (answer.gender) {
           null => null,

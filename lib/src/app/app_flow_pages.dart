@@ -56,6 +56,7 @@ extension _AppFlowPages on _AppFlowState {
       onOpenPrivacy: () => openLegalDocument(context, LegalDocument.privacy),
       submitting: _account.profileSetupSaving,
       saveError: _account.profileSetupSaveError,
+      onCheckNickname: _account.nicknameAvailable,
     ),
     // Home
     AppRoute.home => HomeScreen(
@@ -156,10 +157,13 @@ extension _AppFlowPages on _AppFlowState {
         friends: FriendsTab(
           gateway: friends,
           revision: _social.revision,
-          onInvite: () => unawaited(_social.addFriend()),
+          onOpenDrink: _social.openDrink,
         ),
         onAddFriend: () => unawaited(_social.addFriend()),
         onRefresh: _social.reread,
+        unread: _social.unread,
+        onOpenNotices: () => unawaited(_social.openNotices()),
+        onShown: () => unawaited(_social.refreshUnread()),
       ),
       // Without friends the tab is its articles alone.
       null => _magazine(null),
@@ -200,6 +204,8 @@ extension _AppFlowPages on _AppFlowState {
         gateway: friends,
         nickname: _account.nickname,
         onSaveNickname: _account.saveNickname,
+        onCheckNickname: _account.nicknameAvailable,
+        nicknameChangeableAt: _account.nicknameChangeableAt,
         photoUrl: _myPhotoUrl,
         onPhotoChanged: (url) => refresh(() => _myPhotoUrl = url),
       ),
@@ -384,8 +390,8 @@ extension _AppFlowPages on _AppFlowState {
         _ => null,
       };
 
-  /// 수정 and 삭제 at the right end of a saved card's header, an icon
-  /// each. 수정 turns the card to its 테이스팅 노트, written where
+  /// One ⋯ at the right end of a saved card's header, with 공개 범위, 수정
+  /// and 삭제. 수정 turns the card to its 테이스팅 노트, written where
   /// it stands; 삭제 asks first. A visitor's card, kept by no account, has
   /// neither.
   List<Widget> _resultHeaderActions() {
@@ -410,9 +416,17 @@ extension _AppFlowPages on _AppFlowState {
       onDelete: onDelete,
       onSharing: friends == null
           ? null
-          : () => unawaited(
-              showNoteSharingSheet(_overPages, friends, recordId: recordId),
-            ),
+          : () => unawaited(_social.askVisibility(recordId)),
+      onShare: widget.isWeb || !_share.available
+          ? null
+          : () => unawaited(_share.openShare(recordId)),
+      readFavorite: widget.isWeb || !_share.available
+          ? null
+          : () => _share.isFavorite(recordId),
+      onFavorite: widget.isWeb || !_share.available
+          ? null
+          : (favorite) =>
+                _share.setFavorite(context, recordId, favorite: favorite),
     );
     if (opener == null) return <Widget>[actions];
     // While the note is written the icons give way to 완료.
@@ -430,12 +444,19 @@ extension _AppFlowPages on _AppFlowState {
           TasteCardNoteOpener(editing: true) => AppTopBarTextAction(
             key: const ValueKey<String>('taste-card-note-done'),
             label: '완료',
-            onPressed: () => unawaited(opener.done()),
+            onPressed: () => unawaited(_noteDone(opener, recordId)),
           ),
           _ => actions,
         },
       ),
     ];
+  }
+
+  /// 완료 of the note: once it is kept, 공개 범위 opens.
+  Future<void> _noteDone(TasteCardNoteOpener opener, String recordId) async {
+    if (await opener.done() && mounted && !widget.isWeb) {
+      await _askAfterSave(recordId);
+    }
   }
 
   /// What the app's X does on a finished card: back where a card opened
@@ -463,6 +484,23 @@ extension _AppFlowPages on _AppFlowState {
   }
 
   /// The save button on a bottle's fit page, for a member.
+  /// The 맞는 술 page's share icon, recommending the drink to a friend; only
+  /// for a member in the app.
+  List<Widget> _tasteFitDetailActions() {
+    final selection = _tasteFit;
+    if (selection == null || widget.isWeb || !_share.available) {
+      return const <Widget>[];
+    }
+    return <Widget>[
+      AppTopBarIconAction(
+        key: const ValueKey<String>('fit-share'),
+        icon: AppIconAsset.share,
+        tooltip: ShareWords.shareTooltip,
+        onPressed: () => unawaited(_share.openDrinkShare(selection.drink.id)),
+      ),
+    ];
+  }
+
   Widget? _tasteFitSaveButton() {
     final savedDrinks = _gateways.savedDrinks;
     final selection = _tasteFit;
@@ -647,6 +685,9 @@ extension _AppFlowPages on _AppFlowState {
         fitJudgmentsActions: route == AppRoute.fitJudgments
             ? <Widget>[FitJudgmentsDeleteChip(editing: _judgmentsEditing)]
             : const <Widget>[],
+        tasteFitDetailActions: route == AppRoute.tasteFitDetail
+            ? _tasteFitDetailActions()
+            : const <Widget>[],
         resultShowsSavedCard: _tasteCard.showsSavedCard,
         resultOnClose: route == AppRoute.onboardingResult
             ? _resultClose(back)
@@ -793,6 +834,14 @@ extension _AppFlowPages on _AppFlowState {
       unawaited(_social.openFriendsManage());
       return;
     }
+    if (destination == ProfileDestination.myFeed) {
+      unawaited(_social.openMyFeed());
+      return;
+    }
+    if (destination == ProfileDestination.favoriteDrinks) {
+      unawaited(_share.openFavorites());
+      return;
+    }
     router.push(switch (destination) {
       ProfileDestination.savedDrinks => AppRoute.savedDrinks,
       ProfileDestination.savedTerms => AppRoute.savedTerms,
@@ -800,7 +849,11 @@ extension _AppFlowPages on _AppFlowState {
       ProfileDestination.policy => AppRoute.policy,
       ProfileDestination.edit => AppRoute.profileEdit,
       ProfileDestination.notice => throw StateError('opened in the browser'),
-      ProfileDestination.friends => throw StateError('opened over the pages'),
+      ProfileDestination.friends ||
+      ProfileDestination.myFeed ||
+      ProfileDestination.favoriteDrinks => throw StateError(
+        'opened over the pages',
+      ),
     });
   }
 }

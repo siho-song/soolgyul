@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../design/app_tokens.dart';
+import 'app_glass.dart';
 import 'app_icon.dart';
 
 /// How the button sits on what is behind it: `scrim` is a dark circle for
@@ -43,33 +44,30 @@ class AppIconButton extends StatelessWidget {
     final metrics = _IconButtonMetrics.fromSize(size);
     final colors = _IconButtonColors.resolve(variant: variant, tone: tone);
 
-    return Container(
-      width: metrics.buttonSize,
-      height: metrics.buttonSize,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: colors.border == null
-            ? null
-            : Border.all(color: colors.border!),
-        boxShadow: variant == AppIconButtonVariant.floating
+    return SizedBox.square(
+      dimension: metrics.buttonSize,
+      child: AppGlass(
+        circle: true,
+        tint: colors.glassTint,
+        border: colors.border,
+        shadow: variant == AppIconButtonVariant.floating
             ? AppShadows.floatingControl
             : null,
-      ),
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        padding: EdgeInsets.zero,
-        style: IconButton.styleFrom(
-          fixedSize: Size.square(metrics.buttonSize),
-          minimumSize: Size.square(metrics.buttonSize),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          foregroundColor: colors.foreground,
-          backgroundColor: colors.background,
-          shape: const CircleBorder(),
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          padding: EdgeInsets.zero,
+          style: IconButton.styleFrom(
+            fixedSize: Size.square(metrics.buttonSize),
+            minimumSize: Size.square(metrics.buttonSize),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            foregroundColor: colors.foreground,
+            shape: const CircleBorder(),
+          ),
+          icon:
+              child ??
+              AppIcon(icon!, size: metrics.iconSize, color: colors.foreground),
         ),
-        icon:
-            child ??
-            AppIcon(icon!, size: metrics.iconSize, color: colors.foreground),
       ),
     );
   }
@@ -146,4 +144,7 @@ class _IconButtonColors {
   final Color foreground;
   final Color background;
   final Color? border;
+
+  /// Clear glass unless the variant has a colour of its own.
+  Color? get glassTint => background == Colors.transparent ? null : background;
 }

@@ -155,6 +155,16 @@ class FakeAccountCompletionGateway implements AccountCompletionGateway {
   final List<AccountPolicies> acceptedPolicies = <AccountPolicies>[];
   int statusRequests = 0;
 
+  /// The nicknames the check was asked about, and the ones it says are taken.
+  final List<String> checked = <String>[];
+  final Set<String> takenNicknames = <String>{};
+
+  @override
+  Future<bool> nicknameAvailable(String nickname) async {
+    checked.add(nickname);
+    return !takenNicknames.contains(nickname);
+  }
+
   @override
   Future<AccountCompletionStatus> fetchStatus() async {
     statusRequests += 1;

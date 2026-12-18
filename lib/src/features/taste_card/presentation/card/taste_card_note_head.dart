@@ -43,8 +43,8 @@ class _NoteHead extends StatelessWidget {
   /// The form in edit mode; null while the note is only read.
   final _NoteDraft? draft;
 
-  /// Larger than on the card: the sheet's head is about the bottle.
-  static const _photoSize = 68.0;
+  /// What the owner wrote.
+  TastingNote? get _written => entries?.note;
 
   /// What an entry the owner left blank shows.
   static const blank = '-';
@@ -120,7 +120,7 @@ class _NoteHead extends StatelessWidget {
 
   /// The wine's 빈티지 the owner wrote, read beside the bottle's facts.
   _NoteFactCell? _vintageCell() {
-    final written = entries?.note;
+    final written = _written;
     if (!product.isWine || written == null) return null;
     return _NoteFactCell(
       key: const ValueKey<String>('taste-card-note-vintage'),
@@ -195,35 +195,16 @@ class _NoteHead extends StatelessWidget {
       ],
     ];
     return <Widget>[
-      Row(
-        children: <Widget>[
-          if (photoUrl != null) ...<Widget>[
-            DrinkResultPhoto(url: photoUrl, selected: false, size: _photoSize),
-            const SizedBox(width: AppSpacing.md),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(product.drinkNameSnapshot, style: _DrinkHeaderText.name),
-                if (note.originalName case final original?)
-                  Text(original, style: _NoteText.muted),
-                if (line.isNotEmpty)
-                  Text(line, style: _DrinkHeaderText.category),
-                // The member's stars when the note is read: unmarked on
-                // their own note when none were given.
-                if (draft == null)
-                  if (entries?.note?.rating?.toDouble() ??
-                          (_ownRead ? 0.0 : null)
-                      case final stars?)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                      child: _NoteStars(rating: stars, size: AppSizes.iconSm),
-                    ),
-              ],
-            ),
-          ),
-        ],
+      TasteCardNoteBottle(
+        photoUrl: photoUrl,
+        name: product.drinkNameSnapshot,
+        originalName: note.originalName,
+        line: line,
+        // The member's stars when the note is read: unmarked on their own
+        // note when none were given.
+        rating: draft == null
+            ? _written?.rating?.toDouble() ?? (_ownRead ? 0.0 : null)
+            : null,
       ),
       if (_ownRead) ...<Widget>[
         const SizedBox(height: AppSpacing.lg),

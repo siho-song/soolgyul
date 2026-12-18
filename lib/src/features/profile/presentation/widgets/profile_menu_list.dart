@@ -78,8 +78,14 @@ enum ProfileMenuIcon {
   nickname,
   interests,
   savedDrinks('saved_drinks'),
+
+  /// Its picture is a copy of the 내 술 저장고 tile until one is drawn for it.
+  favoriteDrinks('favorite_drinks'),
   glossary,
   friends('nickname'),
+
+  /// Its picture is a copy of the 내 술 저장고 tile until one is drawn for it.
+  myFeed('my_feed'),
   policy,
   notice,
   inquiry;

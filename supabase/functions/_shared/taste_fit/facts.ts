@@ -34,7 +34,18 @@ function factOf(
   };
 }
 
-export function productFacts(product: SensoryProduct): TasteFitFact[] {
+/** What the facts are read from: a catalog product or a bottle's facts reshaped. */
+export type FactsSource = Pick<
+  SensoryProduct,
+  | "producer"
+  | "producerKey"
+  | "grapeVarietyKeys"
+  | "styleKey"
+  | "regionKey"
+  | "processes"
+>;
+
+export function productFacts(product: FactsSource): TasteFitFact[] {
   const facts: TasteFitFact[] = [];
   const maker = producerByKey(product.producerKey);
   const makerName = maker?.names.ko ?? product.producer;

@@ -7,6 +7,7 @@ import 'package:soolgyul/src/features/onboarding/presentation/widgets/onboarding
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/onboarding_buttons.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
+import 'package:soolgyul/src/features/profile/data/nickname_check.dart';
 import 'package:soolgyul/src/features/profile/data/profile_setup_draft.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
 
@@ -368,6 +369,133 @@ void main() {
     await startFromSetupAgreements(tester);
     expect(completions, 2);
     expect(failure, findsNothing);
+  });
+
+  testWidgets('a name taken meanwhile: the sheet closes and the name field '
+      'says 사용중인 닉네임이에요, with 다음 off until the name changes', (tester) async {
+    var submitting = false;
+    Object? saveError;
+    late StateSetter setHost;
+    var profile = _validProfile;
+    var account = AccountCompletionDraft(
+      birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
+      birthMonth: 1,
+      birthDay: 1,
+      gender: ProfileGender.male,
+    );
+    await pumpTestScreen(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          setHost = setState;
+          return ProfileSetupScreen(
+            profileDraft: profile,
+            onProfileChanged: (updated) => setState(() => profile = updated),
+            accountDraft: account,
+            onAccountChanged: (updated) => setState(() => account = updated),
+            onComplete: () => setState(() => submitting = true),
+            onOpenTerms: () {},
+            onOpenPrivacy: () {},
+            submitting: submitting,
+            saveError: saveError,
+          );
+        },
+      ),
+    );
+    final feedback = find.byKey(
+      const ValueKey<String>('profile-setup-nickname-feedback'),
+    );
+    await showNextSetupStep(tester);
+    await checkSetupAgreements(tester);
+    await startFromSetupAgreements(tester);
+    expect(feedback, findsNothing);
+
+    setHost(() {
+      submitting = false;
+      saveError = const AccountCompletionException(
+        AccountCompletionOperation.complete,
+        code: 'display_name_taken',
+      );
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('술결 시작하기'), findsNothing);
+    expect(find.text(nicknameTakenNotice), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('app-notice-on-top')),
+      findsNothing,
+    );
+    expect(feedback, findsOneWidget);
+    expect(
+      tester
+          .widget<OnboardingPrimaryButton>(
+            find.byKey(const ValueKey<String>('profile-setup-next-button')),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    // Another name takes the message away and 다음 comes back.
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+      '새민지',
+    );
+    await tester.pumpAndSettle();
+    expect(feedback, findsNothing);
+    expect(
+      tester
+          .widget<OnboardingPrimaryButton>(
+            find.byKey(const ValueKey<String>('profile-setup-next-button')),
+          )
+          .onPressed,
+      isNotNull,
+    );
+  });
+
+  testWidgets('a name typed is checked once the typing stops, only when the '
+      'field\'s rules let it through; a taken one is told at once', (
+    tester,
+  ) async {
+    final asked = <String>[];
+    var profile = ProfileSetupDraft(displayName: '');
+    await pumpTestScreen(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => ProfileSetupScreen(
+          profileDraft: profile,
+          onProfileChanged: (updated) => setState(() => profile = updated),
+          accountDraft: const AccountCompletionDraft(),
+          onAccountChanged: (_) {},
+          onComplete: () {},
+          onOpenTerms: () {},
+          onOpenPrivacy: () {},
+          onCheckNickname: (name) async {
+            asked.add(name);
+            return name != '민지';
+          },
+        ),
+      ),
+    );
+    final field = find.byKey(
+      const ValueKey<String>('profile-setup-nickname-field'),
+    );
+    // One letter is not asked about; neither is a name still being typed.
+    await tester.enterText(field, '민');
+    await tester.pump(const Duration(seconds: 1));
+    expect(asked, isEmpty);
+    await tester.enterText(field, '민');
+    await tester.enterText(field, '민지');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(asked, isEmpty);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(asked, <String>['민지']);
+    expect(find.text(nicknameTakenNotice), findsOneWidget);
+
+    await tester.enterText(field, '하린');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(asked, <String>['민지', '하린']);
+    expect(find.text(nicknameTakenNotice), findsNothing);
   });
 
   group('one question at a time', () {

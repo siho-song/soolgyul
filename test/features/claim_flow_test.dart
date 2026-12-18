@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_detail_screen.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
@@ -14,9 +15,11 @@ import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
 
-import 'package:soolgyul/src/features/friends/data/friend_link.dart';
+import 'package:soolgyul/src/features/friends/data/invite_link.dart';
 import 'package:soolgyul/src/features/friends/data/friends_gateway.dart';
 import 'package:soolgyul/src/features/friends/data/friends_words.dart';
+import 'package:soolgyul/src/features/friends/data/notice_tap.dart';
+import 'package:soolgyul/src/widgets/app_bottom_nav.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_social.dart';
@@ -50,6 +53,8 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
   WidgetTester tester, {
   Stream<Uri>? links,
   String? installReferrer,
+  Future<String?> Function()? installClipboard,
+  Stream<NoticeTap>? noticeTaps,
   FriendsGateway? friends,
 }) async {
   tester.view.physicalSize = defaultAppTestViewport;
@@ -68,6 +73,8 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
       tasteCardGateway: tasteCard,
       friendsGateway: friends,
       incomingLinks: links,
+      installClipboard: installClipboard,
+      noticeTaps: noticeTaps,
       installReferrer: installReferrer == null
           ? null
           : () async => installReferrer,
@@ -234,33 +241,320 @@ void main() {
     }
   });
 
-  testWidgets('a fresh install with a friend invitation in the Play '
-      'referrer shows it right after the sign-in', (tester) async {
+  testWidgets('a Play referrer carrying an old friend invitation does '
+      'nothing after the sign-in', (tester) async {
     final friends = FakeFriends();
     final (social, tasteCard) = await _pumpApp(
       tester,
-      installReferrer: FriendLink.build(
-        'https://soolgyul.com',
-        'friendtoken',
-      ).fragment,
+      installReferrer: 'f=friendtoken',
       friends: friends,
     );
     social.emit(SocialAuthSessionEvent.noSession);
     await tester.pumpAndSettle();
-    expect(_currentRoute(tester), AppRoute.appLogin);
-    expect(find.text(FriendsWords.linkTitle('하린')), findsNothing);
-
     tasteCard.authenticated = true;
     await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
     await tester.pumpAndSettle();
     expect(_currentRoute(tester), AppRoute.home);
-    expect(find.text(FriendsWords.linkTitle('하린')), findsOneWidget);
-    await tester.tap(
-      find.byKey(const ValueKey<String>('friend-invitation-take')),
-    );
-    await tester.pumpAndSettle();
-    expect(friends.done, <String>['accept:friendtoken']);
-    expect(find.text(FriendsWords.made('하린')), findsOneWidget);
+    expect(friends.done, isEmpty);
+  });
+
+  group('links from friends', () {
+    const site = 'https://soolgyul.com';
+
+    Future<(FakeFriends, StreamController<Uri>)> signedIn(
+      WidgetTester tester, {
+      Future<String?> Function()? installClipboard,
+      Stream<NoticeTap>? noticeTaps,
+    }) async {
+      final friends = FakeFriends();
+      final links = StreamController<Uri>.broadcast();
+      addTearDown(links.close);
+      final (social, tasteCard) = await _pumpApp(
+        tester,
+        links: links.stream,
+        installClipboard: installClipboard,
+        noticeTaps: noticeTaps,
+        friends: friends,
+      );
+      tasteCard.authenticated = true;
+      social.emit(SocialAuthSessionEvent.initialSession);
+      await tester.pumpAndSettle();
+      // A link already waiting (the clipboard) has opened its drink's page.
+      expect(
+        _currentRoute(tester),
+        anyOf(AppRoute.home, AppRoute.tasteFitDetail),
+      );
+      return (friends, links);
+    }
+
+    BottleShare reading(FakeFriends friends, String? status) =>
+        BottleShare.fromJson(<String, Object?>{
+          ...friends.acceptingShare.share!.toJson(),
+          'friend_status': ?status,
+        });
+
+    final shareLink = InviteLinks.share.build(site, 'sharetoken0123456');
+
+    Future<void> back(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('이전 화면으로 이동').last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a bottle link opens the drink\'s own page over home, '
+        'befriends nobody, and offers the sender on home once it is '
+        'closed', (tester) async {
+      final (friends, links) = await signedIn(tester);
+      friends.reading = reading(friends, 'not_friends');
+      links.add(shareLink);
+      await tester.pumpAndSettle();
+      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(_currentRoute(tester), AppRoute.tasteFitDetail);
+      expect(find.text('라프로익 10년'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey<String>('befriend-sheet')),
+        findsNothing,
+      );
+      expect(find.text(FriendsWords.befriendTitle('하린')), findsNothing);
+
+      await back(tester);
+      expect(_currentRoute(tester), AppRoute.home);
+      expect(find.text('하린님을 친구로 추가할까요?'), findsOneWidget);
+      expect(find.text(FriendsWords.befriendBody), findsOneWidget);
+      expect(find.text('친구 맺기'), findsOneWidget);
+      expect(find.text('닫기'), findsOneWidget);
+      expect(friends.done, <String>['share:sharetoken0123456']);
+
+      await tester.tap(find.byKey(const ValueKey<String>('befriend-confirm')));
+      await tester.pumpAndSettle();
+      expect(friends.done, <String>[
+        'share:sharetoken0123456',
+        'acceptShare:sharetoken0123456',
+      ]);
+      expect(
+        find.byKey(const ValueKey<String>('befriend-sheet')),
+        findsNothing,
+      );
+      expect(find.text('하린님과 친구가 됐어요'), findsOneWidget);
+    });
+
+    testWidgets('the offer closed with 닫기 befriends nobody, and comes '
+        'once', (tester) async {
+      final (friends, links) = await signedIn(tester);
+      friends.reading = reading(friends, 'not_friends');
+      links.add(shareLink);
+      await tester.pumpAndSettle();
+      await back(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('befriend-close')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('befriend-sheet')),
+        findsNothing,
+      );
+      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(_currentRoute(tester), AppRoute.home);
+    });
+
+    for (final status in <String>['friends', 'self']) {
+      testWidgets('$status: the drink\'s page, and no offer', (tester) async {
+        final (friends, links) = await signedIn(tester);
+        friends.reading = reading(friends, status);
+        links.add(shareLink);
+        await tester.pumpAndSettle();
+        expect(_currentRoute(tester), AppRoute.tasteFitDetail);
+        await back(tester);
+        expect(_currentRoute(tester), AppRoute.home);
+        expect(
+          find.byKey(const ValueKey<String>('befriend-sheet')),
+          findsNothing,
+        );
+        expect(friends.done, <String>['share:sharetoken0123456']);
+      });
+    }
+
+    testWidgets('a link that is gone says so, with no drink page', (
+      tester,
+    ) async {
+      final (friends, links) = await signedIn(tester);
+      friends.reading = const BottleShare(open: false);
+      links.add(shareLink);
+      await tester.pumpAndSettle();
+      expect(find.text(FriendsWords.linkGone), findsOneWidget);
+      expect(_currentRoute(tester), AppRoute.home);
+      expect(
+        find.byKey(const ValueKey<String>('befriend-sheet')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a /friend/ link, on the site or in the app\'s own scheme, '
+        'does nothing', (tester) async {
+      final (friends, links) = await signedIn(tester);
+      for (final link in <Uri>[
+        Uri.parse('$site/friend/#f=friendtoken'),
+        Uri.parse('soolgyul://friend?f=friendtoken'),
+      ]) {
+        links.add(link);
+        await tester.pumpAndSettle();
+        expect(_currentRoute(tester), AppRoute.home, reason: '$link');
+      }
+      expect(friends.done, isEmpty);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('the link on the clipboard of a fresh iPhone install is '
+        'opened like a tapped one', (tester) async {
+      final (friends, _) = await signedIn(
+        tester,
+        installClipboard: () async =>
+            '이거 마셔 봐요\n${InviteLinks.share.build(site, 'sharetoken0123456')}',
+      );
+      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(_currentRoute(tester), AppRoute.tasteFitDetail);
+    });
+
+    testWidgets('other text on the clipboard opens nothing', (tester) async {
+      final (friends, _) = await signedIn(
+        tester,
+        installClipboard: () async => 'https://example.com/share/#s=abc',
+      );
+      expect(friends.done, isEmpty);
+    });
+
+    testWidgets('+ 친구 on the feed opens the nickname search, not a link '
+        'copy', (tester) async {
+      final (friends, _) = await signedIn(tester);
+      friends.people['하린'] = const FriendSearchPerson(
+        id: 'p1',
+        name: '하린',
+        status: 'none',
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppBottomNav),
+          matching: find.text('피드'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('feed-add-friend')));
+      await tester.pumpAndSettle();
+      expect(find.text(FriendsWords.searchTitle), findsWidgets);
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('friend-search-field')),
+        '하린',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('friend-search-add')),
+        findsOneWidget,
+      );
+      expect(friends.done, contains('search:하린'));
+    });
+
+    testWidgets('tapping the notice of a friend request opens 내 친구 관리', (
+      tester,
+    ) async {
+      final taps = StreamController<NoticeTap>.broadcast();
+      addTearDown(taps.close);
+      await signedIn(tester, noticeTaps: taps.stream);
+      taps.add(const NoticeTap('friends_manage'));
+      await tester.pumpAndSettle();
+      expect(find.text(FriendsWords.manageTitle), findsWidgets);
+      expect(find.text(FriendsWords.remove), findsNothing);
+    });
+  });
+
+  group('notices', () {
+    testWidgets('a tapped push with open notices opens 알림', (tester) async {
+      final taps = StreamController<NoticeTap>.broadcast();
+      addTearDown(taps.close);
+      final friends = FakeFriends();
+      final links = StreamController<Uri>.broadcast();
+      addTearDown(links.close);
+      final (social, tasteCard) = await _pumpApp(
+        tester,
+        links: links.stream,
+        noticeTaps: taps.stream,
+        friends: friends,
+      );
+      tasteCard.authenticated = true;
+      social.emit(SocialAuthSessionEvent.initialSession);
+      await tester.pumpAndSettle();
+      taps.add(const NoticeTap('notices'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('notices')), findsOneWidget);
+      expect(friends.done, contains('readNotices'));
+    });
+  });
+
+  group('a tapped push by its kind', () {
+    Future<
+      (FakeFriends, _ClaimingTasteCardGateway, StreamController<NoticeTap>)
+    >
+    pump(WidgetTester tester) async {
+      final taps = StreamController<NoticeTap>.broadcast();
+      addTearDown(taps.close);
+      final friends = FakeFriends()..unread = 3;
+      final links = StreamController<Uri>.broadcast();
+      addTearDown(links.close);
+      final (social, tasteCard) = await _pumpApp(
+        tester,
+        links: links.stream,
+        noticeTaps: taps.stream,
+        friends: friends,
+      );
+      tasteCard.authenticated = true;
+      social.emit(SocialAuthSessionEvent.initialSession);
+      await tester.pumpAndSettle();
+      return (friends, tasteCard, taps);
+    }
+
+    testWidgets('an old push of kind note_saved just opens the inbox', (
+      tester,
+    ) async {
+      final (friends, tasteCard, taps) = await pump(tester);
+      taps.add(const NoticeTap('notices', kind: 'note_saved', noticeId: 'n7'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey<String>('notices')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('my-feed')), findsNothing);
+      expect(friends.done, contains('unreadNotices'));
+      expect(tasteCard.opened, isEmpty);
+    });
+
+    testWidgets('a card on the feed tab opens that drink\'s fit page', (
+      tester,
+    ) async {
+      final (friends, _, _) = await pump(tester);
+      friends.notes = <FriendNote>[testFriendNote(1)];
+      await tester.tap(find.text('피드'));
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.explore);
+      await tester.tap(find.text('라프로익 1년'));
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.tasteFitDetail);
+      expect(
+        tester
+            .widget<TasteFitDetailScreen>(find.byType(TasteFitDetailScreen))
+            .selection
+            .drink
+            .id,
+        'drink-1',
+      );
+    });
+
+    for (final kind in <String>['friend_request', 'friend_made']) {
+      testWidgets('$kind opens the inbox and reads the count again', (
+        tester,
+      ) async {
+        final (friends, _, taps) = await pump(tester);
+        taps.add(
+          NoticeTap('notices', kind: kind, noticeId: 'n3', friendId: 'f1'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey<String>('notices')), findsOneWidget);
+        expect(friends.done, contains('unreadNotices'));
+      });
+    }
   });
 
   group('claim link', () {
@@ -357,9 +651,20 @@ final class _ClaimingTasteCardGateway implements TasteCardGateway {
     );
   }
 
+  /// The saved cards opened by id.
+  final List<String> opened = <String>[];
+
   @override
-  Future<TasteCardResult> fetchOwnedResult(String resultId) async =>
-      throw UnimplementedError('the claim flow opens no saved card');
+  Future<TasteCardResult> fetchOwnedResult(String resultId) async {
+    opened.add(resultId);
+    return TasteCardResult(
+      resultId: resultId,
+      recordId: '30000000-0000-4000-8000-000000000001',
+      snapshotRef: _ticket.snapshotRef,
+      ownership: TasteCardOwnership.saved,
+      viewData: designTasteCard,
+    );
+  }
 
   @override
   Future<void> deleteOwnedResult(String resultId) async =>

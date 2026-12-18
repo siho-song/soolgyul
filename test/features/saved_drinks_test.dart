@@ -23,6 +23,9 @@ import 'package:soolgyul/src/widgets/app_filter_chip.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
 
 import '../support/fake_search.dart';
+import '../support/fake_share.dart';
+import 'package:soolgyul/src/features/friends/data/friends_words.dart'
+    show ShareWords;
 import '../support/app_test_harness.dart';
 import '../support/app_icon_finder.dart';
 
@@ -193,11 +196,11 @@ Finder get _heart =>
 String? _saveMeaning(WidgetTester tester) =>
     tester.widget<Semantics>(_heart).properties.label;
 
-/// The filled heart on the row of [drink] in 저장한 술.
+/// The filled heart on the row of [drink] in 내 술 저장고.
 Finder _rowHeart(CatalogDrink drink) =>
     find.byKey(ValueKey<String>('saved-drinks-remove-${drink.id}'));
 
-const _emptyWords = '저장한 술이 아직 없어요.\n마음에 드는 술을 찾아 하트를 눌러 담아 보세요.';
+const _emptyWords = '내 술 저장고에 아직 술이 없어요.\n마음에 드는 술을 찾아 하트를 눌러 저장해 보세요.';
 
 void main() {
   group('ContractSavedDrinksGateway', () {
@@ -321,34 +324,34 @@ void main() {
       final gateway = _Saved();
       var changes = 0;
       await pumpButton(tester, gateway, onChanged: () => changes++);
-      expect(_saveMeaning(tester), '저장한 술에 담기');
-      expect(find.text('저장한 술에 담기'), findsOneWidget);
+      expect(_saveMeaning(tester), '내 술 저장고에 저장');
+      expect(find.text('내 술 저장고에 저장'), findsOneWidget);
       expect(findAppIcon(AppIconAsset.heart), findsOneWidget);
 
       await tester.tap(_heart);
       await tester.pumpAndSettle();
       expect(gateway.drinks.single.id, _balvenie.id);
-      expect(_saveMeaning(tester), '저장한 술에서 빼기');
+      expect(_saveMeaning(tester), '내 술 저장고에서 빼기');
       // Saved, the button says so with a full heart.
       expect(find.text('저장했어요'), findsOneWidget);
       expect(findAppIcon(AppIconAsset.heartFill), findsOneWidget);
       // The reader is told where the bottle went, and that it was taken
       // out again.
-      const kept = '저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.';
+      const kept = '내 술 저장고에 저장했어요';
       expect(find.text(kept), findsOneWidget);
 
       await tester.tap(_heart);
       await tester.pumpAndSettle();
       expect(find.text(kept), findsNothing);
-      expect(find.text('저장한 술에서 뺐어요.'), findsOneWidget);
+      expect(find.text('내 술 저장고에서 뺐어요.'), findsOneWidget);
       expect(gateway.drinks, isEmpty);
-      expect(_saveMeaning(tester), '저장한 술에 담기');
+      expect(_saveMeaning(tester), '내 술 저장고에 저장');
       expect(changes, 2);
     });
 
     testWidgets('a saved bottle opens with a filled heart', (tester) async {
       await pumpButton(tester, _Saved(const <CatalogDrink>[_balvenie]));
-      expect(_saveMeaning(tester), '저장한 술에서 빼기');
+      expect(_saveMeaning(tester), '내 술 저장고에서 빼기');
       expect(findAppIcon(AppIconAsset.heartFill), findsOneWidget);
     });
 
@@ -361,8 +364,8 @@ void main() {
 
         await tester.tap(_heart);
         await tester.pumpAndSettle();
-        expect(find.text('담지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
-        expect(_saveMeaning(tester), '저장한 술에 담기');
+        expect(find.text('저장하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+        expect(_saveMeaning(tester), '내 술 저장고에 저장');
         expect(changes, 0);
 
         // The same save over a dead connection says the connection.
@@ -387,7 +390,7 @@ void main() {
         await tester.tap(_heart);
         await tester.pumpAndSettle();
         expect(find.text('빼지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
-        expect(_saveMeaning(tester), '저장한 술에서 빼기');
+        expect(_saveMeaning(tester), '내 술 저장고에서 빼기');
         expect(gateway.drinks, hasLength(1));
       },
     );
@@ -400,7 +403,7 @@ void main() {
 
       await tester.tap(_heart);
       await tester.pumpAndSettle();
-      expect(find.text('담지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(find.text('저장하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
       expect(_saveMeaning(tester), '저장 상태 다시 확인');
       expect(gateway.drinks, isEmpty);
 
@@ -408,8 +411,8 @@ void main() {
       await tester.tap(_heart);
       await tester.pumpAndSettle();
       expect(gateway.drinks.single.id, _balvenie.id);
-      expect(_saveMeaning(tester), '저장한 술에서 빼기');
-      expect(find.text('저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.'), findsOneWidget);
+      expect(_saveMeaning(tester), '내 술 저장고에서 빼기');
+      expect(find.text('내 술 저장고에 저장했어요'), findsOneWidget);
     });
 
     testWidgets('a heart whose state could not be read, pressed on a saved '
@@ -420,7 +423,7 @@ void main() {
       await tester.tap(_heart);
       await tester.pumpAndSettle();
       expect(gateway.drinks, hasLength(1));
-      expect(_saveMeaning(tester), '저장한 술에서 빼기');
+      expect(_saveMeaning(tester), '내 술 저장고에서 빼기');
     });
 
     for (final fails in <bool>[false, true]) {
@@ -467,9 +470,7 @@ void main() {
         gateway.hold!.complete();
         await tester.pumpAndSettle();
         expect(
-          find.text(
-            fails ? '담지 못했어요. 다시 시도해 주세요.' : '저장한 술에 담았어요. 내 정보에서 다시 볼 수 있어요.',
-          ),
+          find.text(fails ? '저장하지 못했어요. 다시 시도해 주세요.' : '내 술 저장고에 저장했어요'),
           findsOneWidget,
         );
       });
@@ -660,7 +661,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('총 2개'), findsOneWidget);
-      expect(find.byTooltip('저장한 술에서 빼기'), findsNWidgets(2));
+      expect(find.byTooltip('내 술 저장고에서 빼기'), findsNWidgets(2));
 
       await tester.tap(_rowHeart(_balvenie));
       await tester.pumpAndSettle();
@@ -669,11 +670,11 @@ void main() {
       expect(gateway.drinks.map((drink) => drink.id), <String>[_dassai.id]);
       expect(_listed(tester), <String>[_dassai.displayName]);
       expect(find.text('총 1개'), findsOneWidget);
-      expect(find.text('저장한 술에서 뺐어요.'), findsOneWidget);
+      expect(find.text('내 술 저장고에서 뺐어요.'), findsOneWidget);
 
       await tester.tap(find.text('실행 취소'));
       await tester.pumpAndSettle();
-      expect(find.text('저장한 술에 다시 담았어요.'), findsOneWidget);
+      expect(find.text('내 술 저장고에 다시 저장했어요.'), findsOneWidget);
       // Saved again, it comes back as the newest, with its face.
       expect(_faceOf(tester, _balvenie.displayName), TasteFitBadge.caution);
       expect(_listed(tester), <String>[
@@ -710,7 +711,7 @@ void main() {
       gateway.failWrite = true;
       await tester.tap(find.text('실행 취소'));
       await tester.pumpAndSettle();
-      expect(find.text('담지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(find.text('저장하지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
       expect(_listed(tester), <String>[_dassai.displayName]);
     });
 
@@ -748,7 +749,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_rowHeart(_balvenie));
       await tester.pumpAndSettle();
-      expect(find.text('저장한 술에서 뺐어요.'), findsOneWidget);
+      expect(find.text('내 술 저장고에서 뺐어요.'), findsOneWidget);
 
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
       await tester.pumpAndSettle();
@@ -756,7 +757,7 @@ void main() {
       await tester.tap(find.text('실행 취소'));
       await tester.pumpAndSettle();
       expect(gateway.drinks.map((drink) => drink.id), contains(_balvenie.id));
-      expect(find.text('저장한 술에 다시 담았어요.'), findsOneWidget);
+      expect(find.text('내 술 저장고에 다시 저장했어요.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -794,7 +795,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_listed(tester), hasLength(2));
       expect(
-        find.text('저장한 술을 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
+        find.text('내 술 저장고를 새로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'),
         findsOneWidget,
       );
 
@@ -824,7 +825,7 @@ void main() {
         SavedDrinksScreen(gateway: gateway, onOpen: (_) {}),
       );
       await tester.pumpAndSettle();
-      expect(find.text('저장한 술을 불러오지 못했어요'), findsOneWidget);
+      expect(find.text('내 술 저장고를 불러오지 못했어요'), findsOneWidget);
 
       gateway.failFetch = false;
       await tester.tap(find.text('다시 시도'));
@@ -973,8 +974,8 @@ void main() {
 
       gateway.failFetch = true;
       await _chooseChip(tester, 'sake');
-      expect(find.textContaining('저장한 술이 아직 없어요.'), findsNothing);
-      expect(find.text('저장한 술을 불러오지 못했어요'), findsOneWidget);
+      expect(find.textContaining('내 술 저장고에 아직 술이 없어요.'), findsNothing);
+      expect(find.text('내 술 저장고를 불러오지 못했어요'), findsOneWidget);
 
       gateway.failFetch = false;
       await tester.tap(find.text('다시 시도'));
@@ -1021,7 +1022,7 @@ void main() {
         const ValueKey<String>('saved-drinks-more-error'),
       );
       await tester.ensureVisible(notice);
-      expect(find.text('저장한 술을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
+      expect(find.text('내 술 저장고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
 
       gateway.failFetch = false;
       await tester.tap(find.text('다시 시도'));
@@ -1050,7 +1051,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_chosenChips(tester), <String>['위스키']);
       expect(_listed(tester), isEmpty);
-      expect(find.textContaining('저장한 술이 아직 없어요.'), findsOneWidget);
+      expect(find.textContaining('내 술 저장고에 아직 술이 없어요.'), findsOneWidget);
     });
 
     testWidgets('the chips and rows fit a narrow phone and large letters', (
@@ -1087,9 +1088,11 @@ void main() {
     });
   });
 
-  testWidgets('a bottle saved on its fit page shows in 저장한 술, with its count', (
-    tester,
-  ) async {
+  Future<void> pumpFitPage(
+    WidgetTester tester, {
+    FakeShare? share,
+    FakeShareCardSender? sender,
+  }) async {
     final gateway = _Saved(const <CatalogDrink>[_balvenie])
       ..shown = _balvenie
       ..badges = <String, TasteFitBadge>{_balvenie.id: TasteFitBadge.star};
@@ -1099,6 +1102,8 @@ void main() {
         initialRoute: AppRoute.profile,
         savedDrinksGateway: gateway,
         tasteFitGateway: gateway,
+        shareGateway: share,
+        shareCardSender: sender,
       ),
     );
     addTearDown(router.dispose);
@@ -1115,42 +1120,114 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('저장한 술'));
+    await tester.tap(find.text('내 술 저장고'));
     await tester.pumpAndSettle();
-    expect(router.currentRoute, AppRoute.savedDrinks);
-
-    // A row opens the bottle's fit page, which asks for the verdict itself.
     await tester.tap(find.text('발베니 더블우드 12년'));
     await tester.pumpAndSettle();
     expect(router.currentRoute, AppRoute.tasteFitDetail);
-    expect(find.byType(TasteFitDetailScreen), findsOneWidget);
-    expect(_saveMeaning(tester), '저장한 술에서 빼기');
+  }
 
-    await tester.tap(_heart);
+  testWidgets('a member can recommend the bottle on its fit page', (
+    tester,
+  ) async {
+    final share = FakeShare()
+      ..cards['balvenie-12'] = testShareCard(
+        '1',
+        name: '발베니 더블우드 12년',
+        quote: null,
+        drinkOnly: true,
+      );
+    final sender = FakeShareCardSender();
+    await pumpFitPage(tester, share: share, sender: sender);
+    final icon = find.byKey(const ValueKey<String>('fit-share'));
+    expect(icon, findsOneWidget);
+    await tester.tap(icon);
     await tester.pumpAndSettle();
-    expect(gateway.drinks, isEmpty);
-    // Saved again; the server judges the verdict kept with it.
-    await tester.tap(_heart);
+    expect(share.done, contains('card:balvenie-12'));
+    expect(find.text(ShareWords.composerTitle), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('share-message')),
+      '너한테 맞을 듯',
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('share-send')));
     await tester.pumpAndSettle();
-    expect(gateway.drinks.single.id, _balvenie.id);
-    await tester.tap(_heart);
-    await tester.pumpAndSettle();
-
-    router.pop();
-    await tester.pumpAndSettle();
-    expect(router.currentRoute, AppRoute.savedDrinks);
-    expect(find.textContaining('저장한 술이 아직 없어요.'), findsOneWidget);
-
-    // The empty list's button opens the search the home's 술 검색 opens,
-    // and back comes here again.
-    await tester.tap(find.byKey(const ValueKey<String>('saved-drinks-find')));
-    await tester.pumpAndSettle();
-    expect(router.currentRoute, AppRoute.tasteFitSearch);
-    router.pop();
-    await tester.pumpAndSettle();
-    expect(router.currentRoute, AppRoute.savedDrinks);
+    expect(share.links.single.id, 'drink-1');
+    expect(share.links.single.message, '너한테 맞을 듯');
+    expect(sender.sent.single.card.recordId, isNull);
   });
+
+  testWidgets('without a share gateway the fit page has no share icon', (
+    tester,
+  ) async {
+    await pumpFitPage(tester);
+    expect(find.byKey(const ValueKey<String>('fit-share')), findsNothing);
+  });
+
+  testWidgets(
+    'a bottle saved on its fit page shows in 내 술 저장고, with its count',
+    (tester) async {
+      final gateway = _Saved(const <CatalogDrink>[_balvenie])
+        ..shown = _balvenie
+        ..badges = <String, TasteFitBadge>{_balvenie.id: TasteFitBadge.star};
+      final router = AppRouter(
+        initialRoute: AppRoute.profile,
+        child: AppFlow(
+          initialRoute: AppRoute.profile,
+          savedDrinksGateway: gateway,
+          tasteFitGateway: gateway,
+        ),
+      );
+      addTearDown(router.dispose);
+      useTestViewport(tester, const Size(411, 1100));
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerDelegate: router,
+            routeInformationParser: AppRouteInformationParser(
+              fallback: AppRoute.profile,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('내 술 저장고'));
+      await tester.pumpAndSettle();
+      expect(router.currentRoute, AppRoute.savedDrinks);
+
+      // A row opens the bottle's fit page, which asks for the verdict itself.
+      await tester.tap(find.text('발베니 더블우드 12년'));
+      await tester.pumpAndSettle();
+      expect(router.currentRoute, AppRoute.tasteFitDetail);
+      expect(find.byType(TasteFitDetailScreen), findsOneWidget);
+      expect(_saveMeaning(tester), '내 술 저장고에서 빼기');
+
+      await tester.tap(_heart);
+      await tester.pumpAndSettle();
+      expect(gateway.drinks, isEmpty);
+      // Saved again; the server judges the verdict kept with it.
+      await tester.tap(_heart);
+      await tester.pumpAndSettle();
+      expect(gateway.drinks.single.id, _balvenie.id);
+      await tester.tap(_heart);
+      await tester.pumpAndSettle();
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.currentRoute, AppRoute.savedDrinks);
+      expect(find.textContaining('내 술 저장고에 아직 술이 없어요.'), findsOneWidget);
+
+      // The empty list's button opens the search the home's 술 검색 opens,
+      // and back comes here again.
+      await tester.tap(find.byKey(const ValueKey<String>('saved-drinks-find')));
+      await tester.pumpAndSettle();
+      expect(router.currentRoute, AppRoute.tasteFitSearch);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.currentRoute, AppRoute.savedDrinks);
+    },
+  );
 }
 
 /// A call sent through the contract: the operation's route and its body.

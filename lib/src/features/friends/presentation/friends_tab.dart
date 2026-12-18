@@ -5,26 +5,33 @@ import 'package:flutter/material.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_snack_bar.dart';
+import '../../catalog/data/catalog_drink.dart';
 import '../../../widgets/app_state_view.dart';
-import 'widgets/social_ui.dart';
+import 'widgets/feed_more.dart';
 import '../data/friends_gateway.dart';
 import '../data/friends_words.dart';
 import 'friend_note_card.dart';
-import 'friend_note_detail_screen.dart';
+import 'friend_notes_screen.dart';
 import 'friends_onboarding.dart';
 
 /// The 친구 part of the feed tab: the friends' notes, the newest first. With
-/// no friend, what friends give and the way in: invite a friend.
+/// no friend, what friends give and the way in: add a friend.
 class FriendsTab extends StatefulWidget {
   const FriendsTab({
     required this.gateway,
-    required this.onInvite,
+    this.onOpenDrink,
+    this.friendId,
     this.revision = 0,
     super.key,
   });
 
   final FriendsGateway gateway;
-  final VoidCallback onInvite;
+
+  /// Opens the drink of a tapped note.
+  final ValueChanged<CatalogDrink>? onOpenDrink;
+
+  /// Only this friend's notes; null for every friend's.
+  final String? friendId;
 
   /// Goes up when the member's friends changed elsewhere (an invitation
   /// taken): the part is read again.
@@ -34,30 +41,22 @@ class FriendsTab extends StatefulWidget {
   State<FriendsTab> createState() => _FriendsTabState();
 }
 
-class _FriendsTabState extends State<FriendsTab> {
+class _FriendsTabState extends State<FriendsTab> with LoadMoreOnScroll {
   List<Friend> _friends = const <Friend>[];
 
-  /// The notes on screen; the page of one note reads them too.
-  final _shown = ValueNotifier<List<FriendNote>?>(null);
-  List<FriendNote>? get _notes => _shown.value;
-  set _notes(List<FriendNote>? notes) => _shown.value = notes;
+  List<FriendNote>? _notes;
   bool _hasMore = false;
   bool _loadingMore = false;
+  bool _moreFailed = false;
   Object? _failure;
 
-  /// The notes whose 나도 궁금해요 the server has not answered yet.
-  final _toggling = <String>{};
+  /// The notes whose reaction the server has not answered yet.
+  final _reacting = <String>{};
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
-  }
-
-  @override
-  void dispose() {
-    _shown.dispose();
-    super.dispose();
   }
 
   @override
@@ -70,7 +69,7 @@ class _FriendsTabState extends State<FriendsTab> {
     try {
       final read = await Future.wait<Object>(<Future<Object>>[
         widget.gateway.friends(),
-        widget.gateway.feed(),
+        widget.gateway.feed(friendId: widget.friendId),
       ]);
       if (!mounted) return;
       final feed = read[1] as FriendFeed;
@@ -80,6 +79,7 @@ class _FriendsTabState extends State<FriendsTab> {
         _hasMore = feed.hasMore;
         _failure = null;
       });
+      checkNearEnd();
     } catch (error) {
       // What is on screen stays readable when reading it again fails.
       if (mounted && _notes == null) setState(() => _failure = error);
@@ -91,12 +91,22 @@ class _FriendsTabState extends State<FriendsTab> {
     unawaited(_load());
   }
 
-  Future<void> _loadMore() async {
+  @override
+  bool get moreWanted => _hasMore && !_loadingMore && !_moreFailed;
+
+  @override
+  Future<void> loadMore() async {
     final notes = _notes;
     if (_loadingMore || notes == null || notes.isEmpty) return;
-    setState(() => _loadingMore = true);
+    setState(() {
+      _loadingMore = true;
+      _moreFailed = false;
+    });
     try {
-      final feed = await widget.gateway.feed(before: notes.last.recordedAt);
+      final feed = await widget.gateway.feed(
+        before: notes.last.recordedAt,
+        friendId: widget.friendId,
+      );
       if (!mounted) return;
       final known = <String>{for (final note in notes) note.id};
       setState(() {
@@ -107,80 +117,79 @@ class _FriendsTabState extends State<FriendsTab> {
         ];
         _hasMore = feed.hasMore;
       });
-    } on FriendsGatewayException catch (error) {
-      if (mounted) {
-        showAppSnackBar(context, failureLine(error, FriendsWords.feedFailed));
-      }
+    } on FriendsGatewayException {
+      if (mounted) setState(() => _moreFailed = true);
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted) {
+        setState(() => _loadingMore = false);
+        checkNearEnd();
+      }
     }
   }
 
-  void _put(String id, FriendNoteCurious curious) {
+  void _putReactions(String id, List<NoteReaction> reactions) {
     final notes = _notes;
-    if (notes == null) return;
+    if (notes == null || !mounted) return;
     setState(() {
       _notes = <FriendNote>[
         for (final note in notes)
           if (note.id == id)
-            FriendNote(
-              id: note.id,
-              friend: note.friend,
-              recordedAt: note.recordedAt,
-              drink: note.drink,
-              note: note.note,
-              revisit: note.revisit,
-              badge: note.badge,
-              curious: curious,
-            )
+            FriendNote.fromJson(<String, Object?>{
+              ...note.toJson(),
+              'reactions': <Object?>[for (final r in reactions) r.toJson()],
+            })
           else
             note,
       ];
     });
   }
 
-  /// Flips the member's 나도 궁금해요 at once and undoes it when the server
-  /// does not take it.
-  Future<void> _toggleCurious(FriendNote note) async {
-    if (!_toggling.add(note.id)) return;
-    final before = note.curious;
-    _put(
-      note.id,
-      FriendNoteCurious(
-        count: before.count + (before.mine ? -1 : 1),
-        mine: !before.mine,
-      ),
-    );
+  /// Sets or clears a reaction at once, then takes the server's state; a
+  /// refusal puts the reactions back.
+  Future<void> _react(FriendNote note, NoteReactionKind kind) async {
+    final before = note.reactions;
+    if (before == null || !_reacting.add(note.id)) return;
+    _putReactions(note.id, <NoteReaction>[
+      for (final each in before)
+        if (each.kind == kind)
+          NoteReaction(
+            kind: kind,
+            count: each.count + (each.mine ? -1 : 1),
+            mine: !each.mine,
+          )
+        else
+          each,
+    ]);
     try {
-      _put(note.id, await widget.gateway.toggleCurious(note.id));
+      _putReactions(note.id, await widget.gateway.react(note.id, kind));
     } on FriendsGatewayException catch (error) {
       if (!mounted) return;
-      _put(note.id, before);
+      _putReactions(note.id, before);
       showAppSnackBar(context, failureLine(error, FriendsWords.actionFailed));
     } finally {
-      _toggling.remove(note.id);
+      _reacting.remove(note.id);
     }
   }
 
-  /// The note's own page, over the feed.
-  void _openNote(FriendNote note) {
+  /// The friend's place in the row, the tone their avatar wears; null if gone.
+  int? _toneOf(FriendNote note) {
     final tone = _friends.indexWhere((friend) => friend.id == note.friend.id);
-    unawaited(
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => FriendNoteDetailScreen(
-            notes: _shown,
-            opened: note,
-            tone: tone < 0 ? null : tone,
-            onCurious: (each) => unawaited(_toggleCurious(each)),
-          ),
-        ),
-      ),
-    );
+    return tone < 0 ? null : tone;
   }
 
+  /// The notes of one friend, over the feed.
+  void _openFriend(FriendNote note) => unawaited(
+    openFriendNotes(
+      context,
+      gateway: widget.gateway,
+      onOpenDrink: widget.onOpenDrink,
+      friend: note.friend,
+      tone: _toneOf(note),
+    ),
+  );
+
   Widget _empty() => _friends.isEmpty
-      ? FriendsOnboarding(onInvite: widget.onInvite)
+      ? const FriendsOnboarding()
       : const Column(
           children: <Widget>[
             SizedBox(height: AppSpacing.lg),
@@ -205,20 +214,22 @@ class _FriendsTabState extends State<FriendsTab> {
         if (i > 0) const Divider(height: 1, color: AppColors.borderSubtle),
         FriendNoteCard(
           note: note,
-          onOpen: () => _openNote(note),
-          onCurious: () => unawaited(_toggleCurious(note)),
+          tone: _toneOf(note),
+          onOpen: switch (widget.onOpenDrink) {
+            final open? => () => open(CatalogDrink.fromDrink(note.drink)),
+            null => null,
+          },
+          onOpenFriend: widget.friendId == null
+              ? () => _openFriend(note)
+              : null,
+          onReact: (kind) => unawaited(_react(note, kind)),
         ),
       ],
-      if (_hasMore) ...<Widget>[
-        const SizedBox(height: AppSpacing.md),
-        SocialButton(
-          key: const ValueKey<String>('friends-notes-more'),
-          label: FriendsWords.more,
-          tone: SocialTone.sand,
-          loading: _loadingMore,
-          onPressed: () => unawaited(_loadMore()),
-        ),
-      ],
+      FeedMoreFooter(
+        loading: _loadingMore,
+        failed: _moreFailed,
+        onRetry: () => unawaited(loadMore()),
+      ),
     ],
   );
 

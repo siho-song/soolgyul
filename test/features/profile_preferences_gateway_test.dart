@@ -76,7 +76,7 @@ void main() {
       },
     );
 
-    expect(await gateway.updateDisplayName(' 새닉네임 '), '정규화닉네임');
+    expect((await gateway.updateDisplayName(' 새닉네임 ')).displayName, '정규화닉네임');
     expect(
       await gateway.replaceDrinkInterests(<DrinkType>{
         DrinkType.whisky,

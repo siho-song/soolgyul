@@ -13,6 +13,7 @@ import 'package:soolgyul/src/navigation/app_route.dart';
 import '../support/app_test_harness.dart';
 import '../support/tasting_notes.dart';
 import '../support/design_taste_card.dart';
+import '../support/card_menu.dart';
 
 /// Every read the tabs make, in order, so a change in when the app asks the
 /// server (on each visit, once per session, after a change) shows here.
@@ -297,8 +298,7 @@ void main() {
     await tester.tap(record);
     await tester.pumpAndSettle();
     _drain();
-    await tester.tap(find.byKey(const ValueKey<String>('taste-card-delete')));
-    await tester.pumpAndSettle();
+    await chooseCardAction(tester, '삭제');
     await tester.tap(
       find.byKey(const ValueKey<String>('record-delete-confirm')),
     );
@@ -325,8 +325,7 @@ void main() {
 /// 수정 turns the card to its 테이스팅 노트, where the 총평 line opens its
 /// sheet; a card with no note opens the sheet at once.
 Future<void> _openOverall(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey<String>('taste-card-edit')));
-  await tester.pumpAndSettle();
+  await chooseCardAction(tester, '수정');
   final overall = find.byKey(
     const ValueKey<String>('taste-card-note-memo-overall'),
   );

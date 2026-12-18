@@ -342,7 +342,7 @@ void main() {
         findsOneWidget,
       );
     }
-    // No heart on a row: a find among 저장한 술 looks like any other.
+    // No heart on a row: a find among 내 술 저장고 looks like any other.
     expect(
       find.byKey(const ValueKey<String>('label-find-saved')),
       findsNothing,

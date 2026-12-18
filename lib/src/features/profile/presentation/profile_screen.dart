@@ -8,6 +8,7 @@ import '../../../widgets/app_page_scroll_view.dart';
 import 'drink_interest_sheet.dart';
 import 'profile_destination.dart';
 import '../../../widgets/main_tab_title.dart';
+import '../../friends/data/friends_words.dart' show FriendsWords, ShareWords;
 import '../data/profile_edit_words.dart';
 import 'widgets/profile_menu_list.dart';
 import 'widgets/profile_row.dart';
@@ -132,6 +133,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ProfileMenuList(
                       items: <ProfileMenuItem>[
                         ProfileMenuItem(
+                          key: const ValueKey<String>('profile-my-feed'),
+                          icon: ProfileMenuIcon.myFeed,
+                          title: FriendsWords.myFeedRow,
+                          onPressed: () =>
+                              onNavigate(ProfileDestination.myFeed),
+                        ),
+                        ProfileMenuItem(
                           key: const ValueKey<String>(
                             'profile-interest-settings',
                           ),
@@ -145,10 +153,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                         ),
+                        ProfileMenuItem(
+                          key: const ValueKey<String>('profile-friends'),
+                          icon: ProfileMenuIcon.friends,
+                          title: '내 친구 관리',
+                          onPressed: () =>
+                              onNavigate(ProfileDestination.friends),
+                        ),
                       ],
                     ),
                     const SizedBox(height: ProfileLayoutSpacing.sectionGap),
-                    Text('내 서랍', style: AppTextStyles.sectionTitleSm),
+                    Text('서랍', style: AppTextStyles.sectionTitleSm),
                     const SizedBox(
                       height: ProfileLayoutSpacing.sectionToContent,
                     ),
@@ -158,22 +173,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       items: <ProfileMenuItem>[
                         ProfileMenuItem(
                           icon: ProfileMenuIcon.savedDrinks,
-                          title: '저장한 술',
+                          title: ProfileEditWords.savedDrinksRow,
                           onPressed: () =>
                               onNavigate(ProfileDestination.savedDrinks),
+                        ),
+                        ProfileMenuItem(
+                          key: const ValueKey<String>(
+                            'profile-favorite-drinks',
+                          ),
+                          icon: ProfileMenuIcon.favoriteDrinks,
+                          title: ShareWords.favoritesRow,
+                          onPressed: () =>
+                              onNavigate(ProfileDestination.favoriteDrinks),
                         ),
                         ProfileMenuItem(
                           icon: ProfileMenuIcon.glossary,
                           title: '나의 용어 사전',
                           onPressed: () =>
                               onNavigate(ProfileDestination.savedTerms),
-                        ),
-                        ProfileMenuItem(
-                          key: const ValueKey<String>('profile-friends'),
-                          icon: ProfileMenuIcon.friends,
-                          title: '내 친구 관리',
-                          onPressed: () =>
-                              onNavigate(ProfileDestination.friends),
                         ),
                       ],
                     ),

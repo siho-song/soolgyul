@@ -1,199 +1,164 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/contract/api.g.dart' show Drink;
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
-import 'widgets/social_ui.dart';
-import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 import '../data/friends_gateway.dart';
 import '../data/friends_words.dart';
-import 'friend_drink_photo.dart';
+import 'note_view.dart';
+import 'widgets/social_ui.dart';
 
-/// A friend's note on the paper itself, with no card around it: who and
-/// when, the bottle with the one line and whether they would drink it
-/// again, how it fits the member, and the one-tap 나도 궁금해요. A tap on
-/// the note opens its page.
-class FriendNoteCard extends StatelessWidget {
-  const FriendNoteCard({
+/// The head of a note, the way the feed and the page both draw it: the
+/// friend's photo and name (a touch opens their notes).
+class NoteFriendLine extends StatelessWidget {
+  const NoteFriendLine({
     required this.note,
-    required this.onCurious,
-    required this.onOpen,
+    required this.tone,
+    this.onOpenFriend,
     super.key,
   });
 
   final FriendNote note;
-  final VoidCallback onOpen;
-  final VoidCallback onCurious;
+  final int? tone;
+  final VoidCallback? onOpenFriend;
 
   @override
   Widget build(BuildContext context) {
     final name = note.friend.name ?? FriendsWords.noName;
-    return Semantics(
-      key: ValueKey<String>('note-${note.id}'),
-      button: true,
-      child: InkWell(
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Row(
-                  key: ValueKey<String>('note-friend-${note.id}'),
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.socialName,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.s6),
-                    Text(
-                      FriendsWords.noteDay(note.recordedAt.toLocal()),
-                      style: AppTextStyles.caption,
-                    ),
-                  ],
-                ),
-              ),
-              FriendNoteBody(
-                drink: note.drink,
-                line: note.note,
-                revisit: FriendsWords.revisit(note.revisit),
-                badge: note.badge,
-                reaction: _CuriousChip(
-                  key: ValueKey<String>('note-curious-${note.id}'),
-                  curious: note.curious,
-                  onPressed: onCurious,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// What a note says, without the card around it: the bottle, the line, the
-/// wish to drink it again, the fit and a [reaction] under them.
-class FriendNoteBody extends StatelessWidget {
-  const FriendNoteBody({
-    required this.drink,
-    required this.line,
-    required this.revisit,
-    required this.badge,
-    this.reaction,
-    super.key,
-  });
-
-  final Drink drink;
-  final String? line;
-  final String? revisit;
-  final TasteFitBadge badge;
-  final Widget? reaction;
-
-  static const _bottle = 72.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final fit = FriendsWords.badge(badge);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
       children: <Widget>[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            FriendDrinkPhoto(drink: drink, size: _bottle),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: InkWell(
+              key: ValueKey<String>('note-friend-open-${note.id}'),
+              onTap: onOpenFriend,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    drink.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.itemTitle,
+                  SocialAvatar(
+                    name,
+                    size: AppSizes.socialAvatarNote,
+                    tone: tone,
+                    photoUrl: note.friend.photoUrl,
                   ),
-                  if (line case final line? when line.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(line, style: AppTextStyles.body),
-                  ],
-                  if (revisit case final revisit?) ...<Widget>[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(revisit, style: AppTextStyles.caption),
-                  ],
+                  const SizedBox(width: AppSpacing.sm),
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.socialName,
+                    ),
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Row(
-          children: <Widget>[
-            if (fit != null) ...<Widget>[
-              FriendFitTag(badge: badge, label: fit),
-              const SizedBox(width: AppSpacing.sm),
-            ],
-            ?reaction,
-          ],
+          ),
         ),
       ],
     );
   }
 }
 
-/// How a bottle fits the member: the badge's face and its word on sand.
-class FriendFitTag extends StatelessWidget {
-  const FriendFitTag({required this.badge, required this.label, super.key});
+/// A friend's note on the paper itself, with no box around it: the friend,
+/// then the basic info as the tasting note's head draws it with 총평 in
+/// full, and under it the reactions with 찜 at their right end and the day.
+/// A tap on the note opens its drink, a tap on the friend their notes.
+class FriendNoteCard extends StatelessWidget {
+  const FriendNoteCard({
+    required this.note,
+    this.onOpen,
+    this.onReact,
+    this.onOpenFriend,
+    this.tone,
+    super.key,
+  }) : own = false,
+       dayLabel = null,
+       hint = null;
 
-  final TasteFitBadge badge;
-  final String label;
+  /// The member's own note in 내 피드: no friend line, the reactions only
+  /// counted and nothing in 찜's place.
+  const FriendNoteCard.own({required this.note, this.onOpen, super.key})
+    : own = true,
+      onReact = null,
+      onOpenFriend = null,
+      tone = null,
+      dayLabel = null,
+      hint = null;
+
+  /// A card to look at only: the same drawing, but no touch opens anything
+  /// and there is no 찜 and no reaction. [dayLabel] stands for the day and
+  /// [hint] is a bubble over one reaction.
+  const FriendNoteCard.example({
+    required this.note,
+    this.tone,
+    this.dayLabel,
+    this.hint,
+    super.key,
+  }) : onOpen = null,
+       own = false,
+       onReact = null,
+       onOpenFriend = null;
+
+  final FriendNote note;
+  final VoidCallback? onOpen;
+  final ValueChanged<NoteReactionKind>? onReact;
+
+  /// The member's own note: no friend line, no 찜.
+  final bool own;
+
+  /// Opens the friend's notes; null where they are the ones shown.
+  final VoidCallback? onOpenFriend;
+
+  /// The friend's place in the feed's row, the tone the avatar wears there.
+  final int? tone;
+
+  /// The example's words for the day; null shows the recorded day.
+  final String? dayLabel;
+
+  /// The example's bubble over one reaction.
+  final ({NoteReactionKind kind, String text})? hint;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '나에게 $label',
-    excludeSemantics: true,
-    child: Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.socialSand,
-        borderRadius: BorderRadius.circular(AppRadii.chip),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          TasteFitBadgeIcon(badge, size: AppSizes.iconSm),
-          const SizedBox(width: AppSpacing.xs),
-          Text(label, style: AppTextStyles.socialChip),
-        ],
+    key: ValueKey<String>('note-${note.id}'),
+    button: onOpen != null,
+    child: InkWell(
+      onTap: onOpen,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (!own) ...<Widget>[
+              KeyedSubtree(
+                key: ValueKey<String>('note-friend-${note.id}'),
+                child: NoteFriendLine(
+                  note: note,
+                  tone: tone,
+                  onOpenFriend: onOpenFriend,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+            ],
+            NoteHead(
+              view: NoteView.fromFriendNote(note),
+              keySuffix: '-${note.id}',
+            ),
+            NoteReactions(
+              reactions: note.reactions,
+              onReact: onReact,
+              keySuffix: '-${note.id}',
+              hint: hint,
+            ),
+            NoteRecordedDay(
+              recordedAt: note.recordedAt,
+              keySuffix: '-${note.id}',
+              label: dayLabel,
+            ),
+          ],
+        ),
       ),
     ),
-  );
-}
-
-class _CuriousChip extends StatelessWidget {
-  const _CuriousChip({
-    required this.curious,
-    required this.onPressed,
-    super.key,
-  });
-
-  final FriendNoteCurious curious;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => SocialChoiceChip(
-    label: FriendsWords.curious(curious.count),
-    selected: curious.mine,
-    dense: true,
-    onPressed: onPressed,
   );
 }

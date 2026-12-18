@@ -10,6 +10,7 @@ import {
   resolveProfileCaller,
 } from "../_shared/auth.ts";
 import {
+  checkNickname,
   completeProfile,
   profileRepositoryFromRequest,
 } from "../_shared/profile/complete_profile.ts";
@@ -18,7 +19,10 @@ import type { ProfileRepository } from "../_shared/profile/repository.ts";
 
 export async function handleCompleteProfileRequest(
   request: Request,
-  repository?: Pick<ProfileRepository, "getStatus" | "upsertProfile">,
+  repository?: Pick<
+    ProfileRepository,
+    "getStatus" | "upsertProfile" | "nicknameAvailable"
+  >,
   resolveAuth: (request: Request) => Promise<EdgeAuthContext | null> =
     resolveProfileCaller,
 ): Promise<Response> {
@@ -28,6 +32,21 @@ export async function handleCompleteProfileRequest(
     const auth = requireSignedIn(await resolveAuth(request));
     const activeRepository = repository ??
       profileRepositoryFromRequest(request);
+    const url = new URL(request.url);
+    // GET /nickname?nickname=: whether the nickname is free, for the screen that asks for one.
+    if (
+      request.method === "GET" &&
+      url.pathname.replace(/\/$/, "").endsWith("/nickname")
+    ) {
+      return jsonResponse(
+        request,
+        200,
+        await checkNickname(
+          activeRepository,
+          url.searchParams.get("nickname"),
+        ),
+      );
+    }
     if (request.method === "GET") {
       return jsonResponse(
         request,

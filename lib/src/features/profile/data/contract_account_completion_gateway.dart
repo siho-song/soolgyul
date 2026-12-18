@@ -102,6 +102,10 @@ class ContractAccountCompletionGateway implements AccountCompletionGateway {
     return status;
   }
 
+  @override
+  Future<bool> nicknameAvailable(String nickname) async =>
+      (await _api.checkNickname(nickname: nickname)).available;
+
   static AccountCompletionStatus _status(wire.ProfileStatus status) =>
       AccountCompletionStatus(
         profileComplete: status.profileComplete,

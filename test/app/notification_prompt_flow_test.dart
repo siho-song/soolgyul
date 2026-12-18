@@ -14,6 +14,7 @@ import 'package:soolgyul/src/navigation/app_router.dart';
 import '../support/app_test_harness.dart';
 import '../support/design_taste_card.dart';
 import '../support/test_catalog.dart';
+import '../support/card_menu.dart';
 
 class _Memory implements NotificationPromptMemory {
   NotificationPromptRecord record = const NotificationPromptRecord();
@@ -162,8 +163,7 @@ void main() {
     );
     await makeRepeatCard(tester);
 
-    await tester.tap(find.byKey(const ValueKey<String>('taste-card-delete')));
-    await tester.pumpAndSettle();
+    await chooseCardAction(tester, '삭제');
     await tester.tap(
       find.byKey(const ValueKey<String>('record-delete-confirm')),
     );

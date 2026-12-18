@@ -33,13 +33,13 @@ Deno.test("a raised terms version asks a signed-up member only to agree again", 
         ('${ids.unfinished}', 'b@example.test', '{"provider":"kakao"}'),
         ('${ids.newcomer}', 'c@example.test', '{"provider":"kakao"}');
     `);
-    const signUp = (terms: string, privacy: string) =>
+    const signUp = (terms: string, privacy: string, name = "술결") =>
       db.query<{ result: Status }>(
         `select public.soolgyul_complete_my_profile(
-           gen_random_uuid(), '술결', '1990-01-01'::date, true, $1, $2,
+           gen_random_uuid(), $3, '1990-01-01'::date, true, $1, $2,
            'soolgyul-marketing-v1', true, true, false
          ) as result`,
-        [terms, privacy],
+        [terms, privacy, name],
       );
     const status = async () =>
       (await db.query<{ result: Status }>(
@@ -140,7 +140,8 @@ Deno.test("a raised terms version asks a signed-up member only to agree again", 
         "sign-up under the old version",
       );
       same(
-        (await signUp("soolgyul-terms-v2", "soolgyul-privacy-v1")).rows[0]
+        (await signUp("soolgyul-terms-v2", "soolgyul-privacy-v1", "새내기"))
+          .rows[0]
           .result.profile_complete,
         true,
         "sign-up under the versions in force",

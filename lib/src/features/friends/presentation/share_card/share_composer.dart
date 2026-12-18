@@ -1,0 +1,264 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../../../design/app_tokens.dart';
+import '../../../../design/app_layout.dart';
+import '../../../../widgets/app_button.dart';
+import '../../../../widgets/app_dialog.dart';
+import '../../../../widgets/app_paper.dart';
+import '../../../../widgets/app_snack_bar.dart';
+import '../../../../widgets/app_top_bar.dart';
+import '../../data/friends_words.dart';
+import '../../data/share_gateway.dart';
+import 'share_card_view.dart';
+
+/// 지인에게 추천하기, a page pushed over the app: the card as it will be sent
+/// (touching it switches its colour through `card.tones`), the colour dots, a
+/// field for the sender's own words (shown live in the card's middle) and,
+/// below them, 카카오톡으로 공유, all on one scrolling page (nothing pinned).
+/// The back button closes it. [onSend] gets the
+/// card as composed: the words as its quote (null for none) and the picked
+/// tone.
+/// [card] is read for the preview, a quiet frame standing in meanwhile;
+/// when it cannot be read the page closes again and [onUnavailable] says
+/// so. [onSend] sends the card and tells whether it went; the page closes
+/// when it did and says so when not.
+Future<void> openShareComposer(
+  BuildContext context, {
+  required Future<ShareCard> card,
+  required Future<bool> Function(ShareCard card) onSend,
+  VoidCallback? onUnavailable,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute<void>(
+    builder: (_) => _ShareComposer(
+      card: card,
+      onSend: onSend,
+      onUnavailable: onUnavailable,
+    ),
+  ),
+);
+
+/// The small popup offered after a good record is saved: true for 공유, false
+/// or null for 취소.
+Future<bool?> askToShare(BuildContext context) => showAppDialog<bool>(
+  context: context,
+  builder: (dialogContext) => AppDialogBody(
+    title: ShareWords.offerQuestion,
+    actions: <Widget>[
+      AppButton(
+        key: const ValueKey<String>('share-offer-cancel'),
+        label: ShareWords.cancel,
+        variant: AppButtonVariant.neutral,
+        size: AppButtonSize.popup,
+        onPressed: () => Navigator.of(dialogContext).pop(false),
+      ),
+      AppButton(
+        key: const ValueKey<String>('share-offer-share'),
+        label: ShareWords.share,
+        size: AppButtonSize.popup,
+        onPressed: () => Navigator.of(dialogContext).pop(true),
+      ),
+    ],
+  ),
+);
+
+class _ShareComposer extends StatefulWidget {
+  const _ShareComposer({
+    required this.card,
+    required this.onSend,
+    required this.onUnavailable,
+  });
+
+  final Future<ShareCard> card;
+  final Future<bool> Function(ShareCard card) onSend;
+  final VoidCallback? onUnavailable;
+
+  @override
+  State<_ShareComposer> createState() => _ShareComposerState();
+}
+
+class _ShareComposerState extends State<_ShareComposer> {
+  final _words = TextEditingController();
+  ShareCard? _card;
+  String _tone = '';
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _words.dispose();
+    super.dispose();
+  }
+
+  List<String> get _tones {
+    final card = _card!;
+    return card.tones.isEmpty ? <String>[card.tone] : card.tones;
+  }
+
+  void _nextTone() {
+    final tones = _tones;
+    final next = (tones.indexOf(_tone) + 1) % tones.length;
+    setState(() => _tone = tones[next]);
+  }
+
+  /// [card] as the sender composed it, the picture of what is sent.
+  ShareCard _composed(ShareCard card) {
+    final words = _words.text.trim();
+    return ShareCard(
+      recordId: card.recordId,
+      drinkId: card.drinkId,
+      name: card.name,
+      photoUrl: card.photoUrl,
+      line: card.line,
+      place: card.place,
+      quote: words.isEmpty ? null : words,
+      details: card.details,
+      tone: _tone,
+      tones: card.tones,
+      rating: card.rating,
+      revisit: card.revisit,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    try {
+      final card = await widget.card;
+      if (!mounted) return;
+      setState(() {
+        _card = card;
+        _tone = card.tone;
+        // The server's first draft fills the words, the sender's to keep,
+        // change or clear; the hint shows only once they are cleared.
+        final draft = card.draft;
+        if (draft != null && _words.text.isEmpty) _words.text = draft;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      widget.onUnavailable?.call();
+    }
+  }
+
+  Future<void> _send() async {
+    final card = _card;
+    if (card == null || _sending) return;
+    setState(() => _sending = true);
+    final sent = await widget.onSend(_composed(card));
+    if (!mounted) return;
+    if (sent) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() => _sending = false);
+    showAppSnackBar(context, ShareWords.sendFailed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = _card;
+    return AppPaperScaffold(
+      appBar: AppTopBar.back(
+        title: ShareWords.composerTitle,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      body: SafeArea(
+        top: false,
+        // One scrolling page, the button last: nothing is pinned, so over the
+        // keyboard the member scrolls to the card or the button.
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppLayout.contentHorizontalPadding,
+            vertical: AppSpacing.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 300),
+                  child: card == null
+                      ? const _CardPlaceholder()
+                      : GestureDetector(
+                          key: const ValueKey<String>('share-card-tap'),
+                          onTap: _nextTone,
+                          child: ShareCardView(
+                            _composed(card),
+                            editor: _words,
+                            hint: ShareWords.messageHint,
+                          ),
+                        ),
+                ),
+              ),
+              if (card != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.md),
+                _ToneDots(tones: _tones, current: _tone),
+              ],
+              const SizedBox(height: AppSpacing.xl),
+              AppButton(
+                key: const ValueKey<String>('share-send'),
+                label: ShareWords.kakao,
+                isLoading: _sending,
+                isDisabled: card == null,
+                onPressed: _send,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small row of dots, the card's colours, the current one marked.
+class _ToneDots extends StatelessWidget {
+  const _ToneDots({required this.tones, required this.current});
+
+  final List<String> tones;
+  final String current;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    key: const ValueKey<String>('share-tone-dots'),
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: <Widget>[
+      for (final tone in tones)
+        Container(
+          key: ValueKey<String>('share-tone-dot-$tone'),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          width: tone == current ? AppSpacing.md : AppSpacing.s6,
+          height: tone == current ? AppSpacing.md : AppSpacing.s6,
+          decoration: BoxDecoration(
+            color: ShareCardView.toneOf(tone),
+            shape: BoxShape.circle,
+            border: tone == current
+                ? Border.all(color: AppColors.textPrimary)
+                : null,
+          ),
+        ),
+    ],
+  );
+}
+
+/// The card's place while it is read: its size, in the page's muted tone.
+class _CardPlaceholder extends StatelessWidget {
+  const _CardPlaceholder();
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: 1 / ShareCardView.heightRatio,
+    child: DecoratedBox(
+      key: const ValueKey<String>('share-card-loading'),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+    ),
+  );
+}

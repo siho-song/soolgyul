@@ -26,6 +26,7 @@ import '../support/design_taste_card.dart';
 import '../support/sensory_fixtures.dart';
 import '../support/taste_card_envelopes.dart';
 import '../support/tasting_notes.dart';
+import '../support/card_menu.dart';
 
 SensoryQuestionnaireData _data() {
   return questionnaireData('wine', 'red_wine');
@@ -437,7 +438,7 @@ void main() {
       expect(notes.saves, isEmpty, reason: '$first');
       // The header carries 수정.
       expect(
-        find.byKey(const ValueKey('taste-card-edit')),
+        find.byKey(const ValueKey('taste-card-more')),
         findsOneWidget,
         reason: '$first',
       );
@@ -735,9 +736,8 @@ void main() {
         // In the app the header closes the card and carries 수정 and 삭제;
         // 수정 turns to the 테이스팅 노트, where the 총평 is written.
         expect(find.byKey(const ValueKey('app-top-bar-close')), findsOneWidget);
-        expect(find.byKey(const ValueKey('taste-card-delete')), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('taste-card-edit')));
-        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('taste-card-more')), findsOneWidget);
+        await chooseCardAction(tester, '수정');
         // This card has no note, so 수정 opens its 총평 at once.
         await tester.enterText(
           find.byKey(const ValueKey('taste-card-note-field')),

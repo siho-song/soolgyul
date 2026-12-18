@@ -8,7 +8,7 @@ import '../../catalog/data/catalog_drink.dart';
 import 'fit_judgments.dart';
 import 'saved_drinks_gateway.dart';
 
-/// 저장한 술 and 최근 스캔한 술 through the contract: every drink comes as
+/// 내 술 저장고 and 최근 스캔한 술 through the contract: every drink comes as
 /// the contract's Drink, and what a judgment's list holds, in what order
 /// and with what verdicts, and the verdict kept with a saved drink are the
 /// server's.

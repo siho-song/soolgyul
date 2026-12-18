@@ -5,7 +5,10 @@ import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/core/contract/api.g.dart' show ApiFailure;
 import 'package:soolgyul/src/design/app_theme.dart';
+import 'package:soolgyul/src/features/profile/data/nickname_check.dart';
+import 'package:soolgyul/src/features/profile/data/profile_preferences_gateway.dart';
 import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
 import 'package:soolgyul/src/widgets/app_chip.dart';
@@ -176,7 +179,7 @@ void main() {
     testWidgets('a space or a mark does not go in, typed or pasted; the '
         'dots a vowel is typed through do', (tester) async {
       await openSheet(tester, (_) async => true);
-      expect(find.text('술결에서 사용할 닉네임을 입력해 주세요.'), findsOneWidget);
+      expect(find.text('술결에서 사용할 닉네임을 입력해 주세요.'), findsNothing);
       String text() => tester.widget<EditableText>(field).controller.text;
 
       await tester.enterText(field, '술 결!');
@@ -340,6 +343,70 @@ void main() {
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(feedbackText(tester), '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    });
+
+    testWidgets('a rename refused with display_name_taken says 사용중인 닉네임이에요 '
+        'and turns 저장 off until the name changes', (tester) async {
+      var calls = 0;
+      await openSheet(tester, (_) async {
+        calls += 1;
+        throw const ProfilePreferencesException(
+          ProfilePreferencesOperation.updateDisplayName,
+          cause: ApiFailure('display_name_taken'),
+        );
+      });
+      await tester.enterText(field, '새닉네임');
+      await tester.pump();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(calls, 1);
+      expect(find.byType(NicknameEditPopup), findsOneWidget);
+      expect(feedbackText(tester), nicknameTakenNotice);
+      expect(tester.widget<AppButton>(save).onPressed, isNull);
+      await tester.enterText(field, '다른닉네임');
+      await tester.pump();
+      expect(feedback, findsNothing);
+      expect(tester.widget<AppButton>(save).onPressed, isNotNull);
+    });
+
+    testWidgets('the name typed is checked once the typing stops; a taken '
+        'one is told and cannot be saved', (tester) async {
+      final asked = <String>[];
+      await pumpScreen(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showNicknameEditPopup(
+              context,
+              initialNickname: '술결',
+              onSave: (_) async => true,
+              onCheck: (name) async {
+                asked.add(name);
+                return name != '하린';
+              },
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field, '하');
+      await tester.pump(const Duration(seconds: 1));
+      expect(asked, isEmpty);
+      await tester.enterText(field, '하린');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(asked, isEmpty);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(asked, <String>['하린']);
+      expect(feedbackText(tester), nicknameTakenNotice);
+      expect(tester.widget<AppButton>(save).onPressed, isNull);
+      await tester.enterText(field, '다온');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(feedback, findsNothing);
+      expect(tester.widget<AppButton>(save).onPressed, isNotNull);
     });
 
     testWidgets('a sheet closed while its save runs leaves the failure to '

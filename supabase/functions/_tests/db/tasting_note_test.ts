@@ -60,8 +60,7 @@ async function note(db: PGlite, record = RECORD) {
   await db.exec("reset role;");
   const { rows } = await db.query<Record<string, unknown>>(
     `select purchase_price_won, purchase_price_unit, purchase_place, appearance,
-       appearance_texture, serving, aroma_memo, palate_memo, finish_memo,
-       one_line_note
+       appearance_texture, serving, one_line_note
      from public.tasting_notes where drink_record_id = $1`,
     [record],
   );
@@ -82,9 +81,6 @@ const EMPTY = {
   appearance: null,
   appearance_texture: null,
   serving: null,
-  aroma_memo: null,
-  palate_memo: null,
-  finish_memo: null,
   one_line_note: null,
 };
 
@@ -116,14 +112,11 @@ Deno.test("tasting note", async (t) => {
         await save(db, RECORD, {
           appearance: "ruby",
           appearance_texture: "heavy",
-          aroma_memo: "  잘 익은 자두  ",
         });
         await save(db, RECORD, {
           purchase_place: null,
           // One glass drunk two ways; a way named twice is kept once.
           serving: ["neat", "rocks", "neat"],
-          palate_memo: " 끝에 쌉쌀함 ",
-          finish_memo: "길게 남는다",
           memo: " 지울 메모 ",
         });
         expectNote(await note(db), {
@@ -133,9 +126,6 @@ Deno.test("tasting note", async (t) => {
           appearance: "ruby",
           appearance_texture: "heavy",
           serving: ["neat", "rocks"],
-          aroma_memo: "잘 익은 자두",
-          palate_memo: "끝에 쌉쌀함",
-          finish_memo: "길게 남는다",
           one_line_note: "지울 메모",
         }, "partial saves");
         await failsWith(
@@ -149,7 +139,7 @@ Deno.test("tasting note", async (t) => {
   await t.step("a note left with nothing is no row", async () => {
     await asUser(db, OWNER, async () => {
       await save(db, OTHER_RECORD, { serving: ["highball"] });
-      await save(db, OTHER_RECORD, { serving: null, aroma_memo: " " });
+      await save(db, OTHER_RECORD, { serving: null, memo: " " });
       expectNote(await note(db, OTHER_RECORD), null, "emptied note");
       // No way at all clears the field as a null does.
       await save(db, OTHER_RECORD, { serving: ["highball"] });
@@ -324,7 +314,10 @@ Deno.test("tasting note", async (t) => {
             { serving: ["Neat"] },
             { serving: [3] },
             { serving: Array.from({ length: 9 }, (_, i) => `way_${i}`) },
-            { aroma_memo: "가".repeat(201) },
+            // The memos on the aroma, palate and finish are gone.
+            { aroma_memo: "꽃향" },
+            { palate_memo: null },
+            { finish_memo: null },
             { colour: "ruby" },
             [],
           ]

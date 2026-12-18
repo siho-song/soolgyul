@@ -20,6 +20,7 @@ import 'package:soolgyul/src/navigation/app_route.dart';
 import '../support/app_test_harness.dart';
 import '../support/provider_harness.dart';
 import '../support/design_taste_card.dart';
+import '../support/card_menu.dart';
 
 Future<void> pumpPage(WidgetTester tester, Widget page) async {
   tester.view.physicalSize = const Size(411, 891);
@@ -205,8 +206,7 @@ void main() {
     }
 
     Future<void> answerDelete(WidgetTester tester, {required bool yes}) async {
-      await tester.tap(find.byKey(const ValueKey<String>('taste-card-delete')));
-      await tester.pumpAndSettle();
+      await chooseCardAction(tester, '삭제');
       expect(find.text('술결 기록을 삭제할까요?'), findsOneWidget);
       await tester.tap(
         find.byKey(
@@ -240,8 +240,7 @@ void main() {
     ) async {
       final cards = _Cards()..deleteGate = Completer<void>();
       await openHistoryRecord(tester, cards);
-      await tester.tap(find.byKey(const ValueKey<String>('taste-card-delete')));
-      await tester.pumpAndSettle();
+      await chooseCardAction(tester, '삭제');
       const confirm = ValueKey<String>('record-delete-confirm');
 
       await tester.tap(find.byKey(confirm));

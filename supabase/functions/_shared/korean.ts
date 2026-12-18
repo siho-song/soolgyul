@@ -23,14 +23,15 @@ const PARTICLES: Readonly<Record<string, [string, string]>> = {
   "으로": ["으로", "로"],
   "이고": ["이고", "고"],
   "이나": ["이나", "나"],
+  "이야": ["이야", "야"],
   "이다": ["이다", "다"],
   "이지만": ["이지만", "지만"],
 };
 
-/** Resolves {은} {이} {을} {과} {예요} {이라} {으로} {이고} {이나} {이다} by the syllable before them. */
+/** Resolves {은} {이} {을} {과} {예요} {이라} {으로} {이고} {이나} {이야} {이다} by the syllable before them. */
 export function josa(text: string): string {
   return text.replace(
-    /\{(은|이|을|과|예요|이라|으로|이고|이나|이다|이지만)\}/g,
+    /\{(은|이|을|과|예요|이라|으로|이고|이나|이야|이다|이지만)\}/g,
     (_match, key: string, offset: number) => {
       // Quotes, brackets and the ** of a marked word stand between the word
       // and its particle, and so does a label in brackets: 새 오크통(Virgin

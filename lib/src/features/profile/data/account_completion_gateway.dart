@@ -129,4 +129,7 @@ abstract interface class AccountCompletionGateway {
   /// Records a signed-up member's agreement to [policies], the versions the
   /// app showed, and answers the status that follows.
   Future<AccountCompletionStatus> acceptPolicyUpdate(AccountPolicies policies);
+
+  /// Whether nobody else has [nickname]; the member's own name is free.
+  Future<bool> nicknameAvailable(String nickname);
 }
