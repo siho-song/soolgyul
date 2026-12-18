@@ -1,9 +1,9 @@
 /**
  * The reference bottles of a group: the group's catalog as it stood on one
- * day, kept as the facts a sheet is read from (catalog/fit, rebuilt by
- * tools/catalog/build_fit_reference.ts). A liked bottle's 딱 맞음 line is
- * drawn against them (line.ts): how many bottles lie as near to it as the
- * one asked about.
+ * day, kept as the facts a sheet is read from (catalog/fit, rebuilt from
+ * production by tools/catalog/refresh_fit_reference.ts after the catalog
+ * changes there). A liked bottle's 딱 맞음 line is drawn against them
+ * (line.ts): how many bottles lie as near to it as the one asked about.
  *
  * The file holds facts, not sheets, so the sheets are always what today's
  * reader makes of them. They are made once, when a line is first asked for.
