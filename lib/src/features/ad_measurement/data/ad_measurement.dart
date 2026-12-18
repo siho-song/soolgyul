@@ -19,6 +19,14 @@ abstract interface class AdMeasurement {
 
   Future<AdConsent> consent();
 
+  /// A sign-up finished on this phone. Only such a phone is asked on home:
+  /// a member who joined before was not brought by an ad, and may still
+  /// answer in 약관 및 정책.
+  Future<void> signedUp();
+
+  /// Whether home asks this phone: a sign-up finished on it.
+  Future<bool> asksOnHome();
+
   /// iPhone: puts the system's question, once a phone.
   Future<AdConsent> askSystem();
 
@@ -50,6 +58,7 @@ class MetaAdMeasurement implements AdMeasurement {
   }
 
   static const _answerKey = 'ad-measurement.answer';
+  static const _signedUpKey = 'ad-measurement.signed-up';
   final _meta = FacebookAppEvents();
   Future<bool>? _started;
 
@@ -72,6 +81,18 @@ class MetaAdMeasurement implements AdMeasurement {
       false => AdConsent.refused,
       null => AdConsent.unasked,
     };
+  }
+
+  @override
+  Future<void> signedUp() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_signedUpKey, true);
+  }
+
+  @override
+  Future<bool> asksOnHome() async {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getBool(_signedUpKey) ?? false;
   }
 
   @override

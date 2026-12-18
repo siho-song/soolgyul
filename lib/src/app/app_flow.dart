@@ -530,14 +530,16 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     await _askAdMeasurement();
   }
 
-  /// Once a phone, on home: whether ads may be measured with it. An iPhone
-  /// puts the system's tracking question, Android the app's own sheet; a
-  /// sheet closed with neither answer asks again at the next launch.
+  /// Once a phone, on home: whether ads may be measured with it, asked only
+  /// on a phone a member signed up on. An iPhone puts the system's tracking
+  /// question, Android the app's own sheet; a sheet closed with neither
+  /// answer asks again at the next launch.
   Future<void> _askAdMeasurement() async {
     final measurement = _gateways.adMeasurement;
     if (measurement == null || _gateways.isWeb) return;
     try {
       if (await measurement.consent() != AdConsent.unasked) return;
+      if (!await measurement.asksOnHome()) return;
       if (!mounted || _route != AppRoute.home || router.canPop) return;
       if (!measurement.asksInApp) {
         await measurement.askSystem();

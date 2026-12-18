@@ -19,20 +19,31 @@ import '../support/test_catalog.dart';
 
 // Meta measures ads only from a phone whose member agreed: Android in the
 // app's own sheet, an iPhone in the system's question, asked once on home
-// after the account lands. A saved record is the conversion.
+// on the phone a member signed up on. A saved record is the conversion.
 
 class _Measurement implements AdMeasurement {
-  _Measurement({required this.asksInApp, this.answered = AdConsent.unasked});
+  _Measurement({
+    required this.asksInApp,
+    this.answered = AdConsent.unasked,
+    this.signedUpHere = false,
+  });
 
   @override
   final bool asksInApp;
   AdConsent answered;
+  bool signedUpHere;
   int systemAsks = 0;
   int resumes = 0;
   int saved = 0;
 
   @override
   Future<AdConsent> consent() async => answered;
+
+  @override
+  Future<void> signedUp() async => signedUpHere = true;
+
+  @override
+  Future<bool> asksOnHome() async => signedUpHere;
 
   @override
   Future<AdConsent> askSystem() async {
@@ -92,7 +103,32 @@ class _SavingCards implements TasteCardGateway {
   Future<void> deleteOwnedResult(String resultId) async {}
 }
 
-/// Signs in with Kakao, which lands the account on home.
+/// Signs up with Kakao: a new account, through profile setup, to home.
+Future<void> _signUp(WidgetTester tester, AdMeasurement measurement) async {
+  useTestViewport(tester);
+  final social = newAuthGateway();
+  await tester.pumpWidget(
+    App(
+      socialAuthGateway: social,
+      accountCompletionGateway: FakeAccountCompletionGateway(),
+      sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+      adMeasurement: measurement,
+    ),
+  );
+  await tester.pump();
+  social.emit(SocialAuthSessionEvent.noSession);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
+  await tester.pumpAndSettle();
+  await completeProfileSetup(tester, name: '테스터');
+  expect(
+    AppRouterScope.of(tester.element(find.byType(AppFlow))).currentRoute,
+    AppRoute.home,
+  );
+}
+
+/// Signs in with Kakao as a member who joined before, which lands the
+/// account on home.
 Future<void> _signIn(
   WidgetTester tester,
   AdMeasurement? measurement, {
@@ -123,12 +159,13 @@ Future<void> _signIn(
 }
 
 void main() {
-  testWidgets('Android asks in the app\'s sheet once, on home', (tester) async {
+  testWidgets('Android asks in the app\'s sheet once, on home, after a '
+      'sign-up', (tester) async {
     final measurement = _Measurement(asksInApp: true);
-    await _signIn(tester, measurement);
+    await _signUp(tester, measurement);
 
+    expect(measurement.signedUpHere, isTrue);
     expect(find.text(adConsentTitle), findsOneWidget);
-    expect(measurement.resumes, 1);
     await tester.tap(find.byKey(const ValueKey<String>('ad-consent-agree')));
     await tester.pumpAndSettle();
     expect(find.text(adConsentTitle), findsNothing);
@@ -138,7 +175,7 @@ void main() {
 
   testWidgets('동의 안 함 is kept as a no', (tester) async {
     final measurement = _Measurement(asksInApp: true);
-    await _signIn(tester, measurement);
+    await _signUp(tester, measurement);
 
     await tester.tap(find.byKey(const ValueKey<String>('ad-consent-refuse')));
     await tester.pumpAndSettle();
@@ -149,12 +186,25 @@ void main() {
     tester,
   ) async {
     final measurement = _Measurement(asksInApp: false);
-    await _signIn(tester, measurement);
+    await _signUp(tester, measurement);
 
     expect(find.text(adConsentTitle), findsNothing);
     expect(measurement.systemAsks, 1);
     expect(measurement.answered, AdConsent.agreed);
   });
+
+  for (final asksInApp in <bool>[true, false]) {
+    testWidgets('a member who joined before is not asked '
+        '(${asksInApp ? 'Android' : 'iPhone'})', (tester) async {
+      final measurement = _Measurement(asksInApp: asksInApp);
+      await _signIn(tester, measurement);
+
+      expect(find.text(adConsentTitle), findsNothing);
+      expect(measurement.systemAsks, 0);
+      expect(measurement.answered, AdConsent.unasked);
+      expect(measurement.resumes, 1);
+    });
+  }
 
   testWidgets('Apple Ads gets the install\'s token once the account lands, '
       'whatever the Meta answer', (tester) async {
@@ -175,6 +225,7 @@ void main() {
     final measurement = _Measurement(
       asksInApp: true,
       answered: AdConsent.refused,
+      signedUpHere: true,
     );
     await _signIn(tester, measurement);
 
@@ -251,6 +302,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(measurement.answered, AdConsent.refused);
     expect(find.text('동의 안 함'), findsOneWidget);
+  });
+
+  testWidgets('약관 및 정책 on an iPhone never asked puts the system\'s '
+      'question', (tester) async {
+    useTestViewport(tester);
+    final measurement = _Measurement(asksInApp: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PolicyScreen(
+            onSignOut: () async {},
+            adMeasurement: measurement,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('묻기 전'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('policy-ad-measurement')),
+    );
+    await tester.pumpAndSettle();
+    expect(measurement.systemAsks, 1);
+    expect(find.text('동의함'), findsOneWidget);
   });
 
   testWidgets('a build that measures no ads shows no row for it', (
