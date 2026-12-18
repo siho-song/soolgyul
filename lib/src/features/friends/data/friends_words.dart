@@ -79,9 +79,8 @@ abstract final class FriendsWords {
         .replaceAll('{D}', '${day.day}');
   }
 
-  // Nothing to read yet, and no friend at all.
+  // One friend's page with nothing to read yet.
   static const emptyTitle = '친구가 기록을 보여 주면 여기에 떠요';
-  static const emptyBody = '친구의 기록에 찜을 눌러 보세요.';
 
   /// The slides of the 친구 part before any friend: [title, body] each.
   static const onboardSlides = <(String, String)>[
