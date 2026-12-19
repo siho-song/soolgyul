@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../../core/contract/api.g.dart';
 import 'friends_gateway.dart';
+import 'profile_photo_bytes.dart';
 
 /// 친구 through the contract.
 class ContractFriendsGateway implements FriendsGateway {
@@ -84,14 +85,15 @@ class ContractFriendsGateway implements FriendsGateway {
   Future<String?> myPhoto() =>
       _asked(() async => (await _api.getMyProfilePhoto()).photoUrl);
 
+  /// Uploads the picture alone ([pictureOnly]), never the camera's notes beside it.
   @override
   Future<String?> setPhoto(Uint8List bytes) => _asked(() async {
-    final format = _photoFormat(bytes);
+    final png = await pictureOnly(bytes);
     final target = await _api.getProfilePhotoUpload(
-      sha256: sha256.convert(bytes).toString(),
-      format: format.wire,
+      sha256: sha256.convert(png).toString(),
+      format: SupportPhotoFormat.png,
     );
-    await _upload(target.uploadUrl, bytes, contentType: format.mime);
+    await _upload(target.uploadUrl, png, contentType: 'image/png');
     return (await _api.setMyProfilePhoto(photo: target.photo)).photoUrl;
   });
 
@@ -160,24 +162,4 @@ class ContractFriendsGateway implements FriendsGateway {
       throw FriendsGatewayException(cause: error);
     }
   }
-}
-
-({SupportPhotoFormat wire, String mime}) _photoFormat(Uint8List bytes) {
-  if (bytes.length >= 3 &&
-      bytes[0] == 0xff &&
-      bytes[1] == 0xd8 &&
-      bytes[2] == 0xff) {
-    return (wire: SupportPhotoFormat.jpg, mime: 'image/jpeg');
-  }
-  const png = [137, 80, 78, 71, 13, 10, 26, 10];
-  if (bytes.length >= 8 &&
-      List.generate(8, (i) => bytes[i] == png[i]).every((v) => v)) {
-    return (wire: SupportPhotoFormat.png, mime: 'image/png');
-  }
-  if (bytes.length >= 12 &&
-      String.fromCharCodes(bytes.take(4)) == 'RIFF' &&
-      String.fromCharCodes(bytes.skip(8).take(4)) == 'WEBP') {
-    return (wire: SupportPhotoFormat.webp, mime: 'image/webp');
-  }
-  throw const FormatException('JPG, PNG, WebP only');
 }

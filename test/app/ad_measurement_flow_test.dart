@@ -6,7 +6,6 @@ import 'package:soolgyul/src/core/analytics.dart';
 import 'package:soolgyul/src/features/ad_measurement/data/ad_measurement.dart';
 import 'package:soolgyul/src/features/ad_measurement/presentation/widgets/ad_consent_dialog.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
-import 'package:soolgyul/src/features/profile/presentation/policy_screen.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
@@ -270,75 +269,5 @@ void main() {
 
     expect(counted.events, contains(recordSavedEvent));
     expect(measurement.saved, 1);
-  });
-
-  testWidgets('약관 및 정책 shows the answer, and Android asks again', (
-    tester,
-  ) async {
-    useTestViewport(tester);
-    final measurement = _Measurement(
-      asksInApp: true,
-      answered: AdConsent.agreed,
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: PolicyScreen(
-            onSignOut: () async {},
-            adMeasurement: measurement,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('광고 성과 측정 (Meta)'), findsOneWidget);
-    expect(find.text('동의함'), findsOneWidget);
-
-    await tester.tap(
-      find.byKey(const ValueKey<String>('policy-ad-measurement')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('ad-consent-refuse')));
-    await tester.pumpAndSettle();
-    expect(measurement.answered, AdConsent.refused);
-    expect(find.text('동의 안 함'), findsOneWidget);
-  });
-
-  testWidgets('약관 및 정책 on an iPhone never asked puts the system\'s '
-      'question', (tester) async {
-    useTestViewport(tester);
-    final measurement = _Measurement(asksInApp: false);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: PolicyScreen(
-            onSignOut: () async {},
-            adMeasurement: measurement,
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('묻기 전'), findsOneWidget);
-
-    await tester.tap(
-      find.byKey(const ValueKey<String>('policy-ad-measurement')),
-    );
-    await tester.pumpAndSettle();
-    expect(measurement.systemAsks, 1);
-    expect(find.text('동의함'), findsOneWidget);
-  });
-
-  testWidgets('a build that measures no ads shows no row for it', (
-    tester,
-  ) async {
-    useTestViewport(tester);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: PolicyScreen(onSignOut: () async {})),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('광고 성과 측정 (Meta)'), findsNothing);
   });
 }

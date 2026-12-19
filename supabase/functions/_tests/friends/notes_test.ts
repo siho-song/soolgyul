@@ -18,6 +18,7 @@ import { QUIET_STORE } from "./fakes.ts";
 
 const ME = "a0000000-0000-4000-8000-000000000001";
 const FRIEND = "a0000000-0000-4000-8000-000000000002";
+const CARD = "c0000000-0000-4000-8000-000000000009";
 const id = (n: number) =>
   `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const recordId = (n: number) =>
@@ -510,6 +511,11 @@ Deno.test("own feed: mine answers the member's own notes with no fit, ignores fr
     seen.push(args);
     return Promise.resolve([own(5, 9), own(4, 8)]);
   };
+  // Record 9 has a card, record 8 none.
+  store.cardIds = (ids) =>
+    Promise.resolve(
+      new Map(ids.includes(recordId(9)) ? [[recordId(9), CARD]] : []),
+    );
   const feed = (await call(parts, "/feed", {
     mine: true,
     friend_id: FRIEND,
@@ -524,6 +530,9 @@ Deno.test("own feed: mine answers the member's own notes with no fit, ignores fr
   ]);
   const [first] = feed.notes;
   equal(first.friend, { id: ME, name: "시호" });
+  // An own note opens its record through the card; one without stays plain.
+  equal(first.card_id, CARD);
+  assert(!("card_id" in feed.notes[1]));
   equal(first.badge, "no_info");
   assert(first.fit_line === null || first.fit_line === undefined);
   equal(feed.has_more, false);

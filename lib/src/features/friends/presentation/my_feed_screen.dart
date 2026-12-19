@@ -18,13 +18,27 @@ import 'widgets/note_sharing.dart';
 
 /// 내 피드: the member's own notes that friends can see, the newest first, a
 /// page at a time, drawn as friends' notes are. A note's reactions are only
-/// counted. A note opens its drink's page through [onOpenDrink].
+/// counted. A note opens its record through [onOpenRecord], where the member
+/// can change it; one the server names no card for opens its drink's page.
+/// The notes are read again when [changes] fires, the old staying meanwhile.
 class MyFeedScreen extends StatefulWidget {
-  const MyFeedScreen({required this.gateway, this.onOpenDrink, super.key});
+  const MyFeedScreen({
+    required this.gateway,
+    this.onOpenRecord,
+    this.onOpenDrink,
+    this.changes,
+    super.key,
+  });
 
   final FriendsGateway gateway;
 
-  /// Opens the drink of a tapped note.
+  /// Fires when a record may have changed, such as one opened from here closing.
+  final Listenable? changes;
+
+  /// Opens a tapped note's record, given its card.
+  final ValueChanged<String>? onOpenRecord;
+
+  /// Opens the drink of a tapped note without a card.
   final ValueChanged<CatalogDrink>? onOpenDrink;
 
   @override
@@ -43,15 +57,19 @@ class _MyFeedScreenState extends State<MyFeedScreen> with LoadMoreOnScroll {
 
   @override
   void dispose() {
+    widget.changes?.removeListener(_reload);
     _scroll.dispose();
     super.dispose();
   }
+
+  void _reload() => unawaited(_load());
 
   Object? _failure;
 
   @override
   void initState() {
     super.initState();
+    widget.changes?.addListener(_reload);
     unawaited(_load());
   }
 
@@ -129,14 +147,17 @@ class _MyFeedScreenState extends State<MyFeedScreen> with LoadMoreOnScroll {
     showAppSnackBar(context, FriendsWords.myFeedMadePrivate);
   }
 
+  VoidCallback? _opener(FriendNote note) {
+    final (cardId, openRecord) = (note.cardId, widget.onOpenRecord);
+    if (cardId != null && openRecord != null) return () => openRecord(cardId);
+    final openDrink = widget.onOpenDrink;
+    if (openDrink == null) return null;
+    return () => openDrink(CatalogDrink.fromDrink(note.drink));
+  }
+
   Widget _card(FriendNote note) => Stack(
     children: <Widget>[
-      FriendNoteCard.own(
-        note: note,
-        onOpen: widget.onOpenDrink == null
-            ? null
-            : () => widget.onOpenDrink!(CatalogDrink.fromDrink(note.drink)),
-      ),
+      FriendNoteCard.own(note: note, onOpen: _opener(note)),
       Positioned(
         top: AppSpacing.md,
         right: 0,

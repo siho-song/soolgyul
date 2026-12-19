@@ -23,6 +23,7 @@ export const QUIET_STORE: Omit<FriendStore, "of" | "end"> = {
   reactions: () => Promise.resolve(new Map()),
   sharing: () => Promise.resolve({ record_public: false }),
   tastingNotes: () => Promise.resolve(new Map()),
+  cardIds: () => Promise.resolve(new Map()),
   cardNotes: () => Promise.resolve(new Map()),
   records: () => Promise.resolve([]),
   recordsById: () => Promise.resolve([]),

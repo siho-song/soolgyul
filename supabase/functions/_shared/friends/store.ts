@@ -206,6 +206,8 @@ export interface FriendStore {
   tastingNotes(
     recordIds: readonly string[],
   ): Promise<Map<string, SharedTastingNote>>;
+  /** The newest final card of each of [recordIds], which opens the record, by record. */
+  cardIds(recordIds: readonly string[]): Promise<Map<string, string>>;
   /** The tasting note of the newest final card of each of [recordIds], as it is stored, by record. */
   cardNotes(
     recordIds: readonly string[],
@@ -484,6 +486,22 @@ export class SupabaseFriendStore implements FriendStore {
       });
     }
     return notes;
+  }
+
+  async cardIds(recordIds: readonly string[]): Promise<Map<string, string>> {
+    const ids = new Map<string, string>();
+    if (!recordIds.length) return ids;
+    const rows = await this.rest<{ id: string; drink_record_id: string }[]>(
+      `taste_cards?drink_record_id=in.(${
+        recordIds.map(encodeURIComponent).join(",")
+      })&lifecycle=eq.final&order=snapshot_created_at.desc` +
+        `&select=id,drink_record_id`,
+    );
+    // The newest card of a record comes first.
+    for (const row of rows) {
+      if (!ids.has(row.drink_record_id)) ids.set(row.drink_record_id, row.id);
+    }
+    return ids;
   }
 
   async cardNotes(

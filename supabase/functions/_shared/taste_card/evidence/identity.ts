@@ -386,7 +386,8 @@ function spansOf(text: string, word: string): [number, number][] {
  * The label words a bottle's name prints. Where two overlap the longer wins
  * (extra dry is not dry); a word meant for other kinds is not read; of the
  * words that say sweetness, a grade of ripeness gives way to one of the
- * wine's sugar (Kabinett trocken is dry). 두 is never read: it is a word of
+ * wine's sugar (Kabinett trocken is dry); a word for the bottle's kind
+ * wins over the same word for all wines. 두 is never read: it is a word of
  * Portuguese names (Quinta do) as often as doux. Nor is a word inside a name
  * its row says it stands in without meaning it (드라이 크릭 is a valley).
  */
@@ -423,13 +424,23 @@ export function labelWordsOf(
   for (let i = found.length - 1; i >= 0; i--) {
     if (inName(found[i])) found.splice(i, 1);
   }
-  found.sort((a, b) => (b.span[1] - b.span[0]) - (a.span[1] - a.span[0]));
+  // Of two words on one span, the one meant for this kind wins: on a
+  // sparkling wine secco is its sec (17–32 g/L), not a still wine's dry.
+  found.sort((a, b) =>
+    (b.span[1] - b.span[0]) - (a.span[1] - a.span[0]) ||
+    Number(!!b.word.kinds) - Number(!!a.word.kinds)
+  );
+  // A word said twice keeps both its places (세코 트로켄 is sec twice, not
+  // sec and then a still wine's secco).
   const kept: typeof found = [];
+  const taken: typeof found = [];
   for (const f of found) {
-    const overlaps = kept.some((k) =>
+    const overlaps = taken.some((k) =>
       f.span[0] < k.span[1] && k.span[0] < f.span[1]
     );
-    if (!overlaps && !kept.some((k) => k.word.key === f.word.key)) kept.push(f);
+    if (overlaps) continue;
+    taken.push(f);
+    if (!kept.some((k) => k.word.key === f.word.key)) kept.push(f);
   }
   const words = kept.map((k) => k.word);
   const sugar = words.some((w) =>
