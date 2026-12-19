@@ -223,7 +223,6 @@ extension _AppFlowPages on _AppFlowState {
       marketingConsentGateway: _gateways.marketingConsent,
       notificationAccess: _gateways.isWeb ? null : _gateways.notifications,
       notificationPromptMemory: _gateways.notificationPromptMemory,
-      adMeasurement: _gateways.isWeb ? null : _gateways.adMeasurement,
       isActive: _route == AppRoute.policy,
     ),
     // Recording

@@ -20,8 +20,7 @@ abstract interface class AdMeasurement {
   Future<AdConsent> consent();
 
   /// A sign-up finished on this phone. Only such a phone is asked on home:
-  /// a member who joined before was not brought by an ad, and may still
-  /// answer in 약관 및 정책.
+  /// a member who joined before was not brought by an ad, and is not asked.
   Future<void> signedUp();
 
   /// Whether home asks this phone: a sign-up finished on it.
