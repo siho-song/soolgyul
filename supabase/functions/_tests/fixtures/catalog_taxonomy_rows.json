@@ -2719,6 +2719,9 @@
         "whisky"
       ],
       "definition": "Malt dried over peat smoke is explicitly documented for the product or its distillery.",
+      "excludes_term_keys": [
+        "unpeated_malt"
+      ],
       "kind_key": "preparation",
       "process_stage": "preparation"
     }
@@ -3001,6 +3004,32 @@
       ],
       "kind_key": "stabilization",
       "process_stage": "stabilization"
+    }
+  },
+  {
+    "term_type": "process",
+    "term_key": "unpeated_malt",
+    "label_ko": "비피트 맥아",
+    "label_en": "Unpeated malt",
+    "synonyms": [
+      "unpeated",
+      "언피티드"
+    ],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "production"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "whisky"
+      ],
+      "definition": "Malt dried without peat smoke is explicitly documented for the product, its line or its distillery.",
+      "excludes_term_keys": [
+        "peated_malt"
+      ],
+      "kind_key": "preparation",
+      "process_stage": "preparation"
     }
   },
   {

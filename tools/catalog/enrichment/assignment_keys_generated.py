@@ -189,6 +189,7 @@ class CatalogProcessKey(_CatalogKey):
     UNDILUTED = "undiluted"
     UNFILTERED_CLAIM = "unfiltered_claim"
     UNPASTEURISED = "unpasteurised"
+    UNPEATED_MALT = "unpeated_malt"
     VACUUM_DISTILLATION = "vacuum_distillation"
     WOODEN_CASK = "wooden_cask"
     YAMAHAI_STARTER = "yamahai_starter"

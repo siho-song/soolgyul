@@ -183,6 +183,7 @@ export enum CatalogProcessKey {
   Undiluted = "undiluted",
   UnfilteredClaim = "unfiltered_claim",
   Unpasteurised = "unpasteurised",
+  UnpeatedMalt = "unpeated_malt",
   VacuumDistillation = "vacuum_distillation",
   WoodenCask = "wooden_cask",
   YamahaiStarter = "yamahai_starter",

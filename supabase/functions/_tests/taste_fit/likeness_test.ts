@@ -137,6 +137,18 @@ Deno.test("a whisky's smoke is read from its maker and its own marks", () => {
   assertEquals(smoke("조니워커 블루 라벨"), 1.5);
   // Nothing is written of the bottle, and its bottler is not its distillery.
   assertEquals(smoke("시그나토리 2016 부나하벤 8년 100 프루프"), null);
+  // Found unpeated and marked so: no smoke, from the bottle.
+  const unpeated = bottle("시그나토리 2016 부나하벤 8년 100 프루프");
+  assertEquals(
+    whiskySheet({
+      ...unpeated,
+      processes: [...unpeated.processes, "unpeated_malt"],
+    }).items.smoke,
+    {
+      scale: 0,
+      sure: whiskySheet(bottle("벤로막 언피티드 12년")).items.smoke!.sure,
+    },
+  );
   // The label says 언피티드: the word 피티드 inside it does not make it a peated malt.
   assertEquals(smoke("벤로막 언피티드 12년"), 0);
   // The label says 헤빌리 피티드: plainly smoky, though its house peats lightly.

@@ -436,6 +436,10 @@
       "card_may_say": {"tastes": ["peat"], "aromas": ["malt", "smoke", "peat", "medicinal"]}
      },
      {
+      "key": "unpeated_malt", "ko": "비피트 맥아", "en": "Unpeated malt", "find": ["언피티드", "unpeated"], "on_labels": ["Unpeated", "Non-Peated", "언피티드", "논 피티드"],
+      "stage": "preparation"
+     },
+     {
       "key": "organic_certified", "ko": "유기 인증", "en": "Certified organic", "find": ["오가닉 인증", "유기농 인증"],
       "on_labels": ["Organic", "Certified Organic", "USDA Organic", "Organic Wine", "Made with Organic Grapes", "오가닉", "유기농"],
       "stage": "preparation", "same_lines_under": ["wine", "sake", "korean_traditional"], "aromas": {"unsaid": ["fruit", "earth"]},
