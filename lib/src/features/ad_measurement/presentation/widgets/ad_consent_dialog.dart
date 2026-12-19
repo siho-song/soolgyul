@@ -12,8 +12,7 @@ const adConsentBody =
     '· 받는 곳: Meta Platforms, Inc. (미국)\n'
     '· 보내는 것: 앱 실행과 기록 저장 여부, 광고 식별자, 기기 정보(기종·운영체제·언어)\n'
     '· 보내지 않는 것: 기록 내용, 고른 술, 메모, 계정 정보\n\n'
-    '동의하지 않아도 모든 기능을 똑같이 쓸 수 있고, '
-    '내 정보 → 약관 및 정책에서 언제든 바꿀 수 있어요.';
+    '동의하지 않아도 모든 기능을 똑같이 쓸 수 있어요.';
 
 /// Asks, on Android, whether ads may be measured with this phone: true for
 /// 동의, false for 동의 안 함, null when closed with neither (asked again
