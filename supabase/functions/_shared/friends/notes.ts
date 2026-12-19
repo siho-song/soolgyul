@@ -88,7 +88,8 @@ export async function viewerFit(
 
 /**
  * The friends' notes before [body.before], the newest first; with [body.friend_id], only that friend's.
- * With [body.mine] the member's own notes that friends can see (friend_id ignored), with no fit: they drank it.
+ * With [body.mine] the member's own notes that friends can see (friend_id ignored), with no fit (they drank it)
+ * and with each record's card, which opens it.
  */
 export async function friendFeed(
   parts: FriendParts,
@@ -111,8 +112,8 @@ export async function friendFeed(
   const page = rows.slice(0, FEED_PAGE);
   const drinkIds = [...new Set(page.map((row) => row.drink_id))];
   const recordIds = page.map((row) => row.id);
-  const [drinks, fitOf, theirs, photos, written, reacted, cards] = await Promise
-    .all([
+  const [drinks, fitOf, theirs, photos, written, reacted, cards, cardIds] =
+    await Promise.all([
       store.drinks(drinkIds),
       mine ? ownFit : viewerFit(parts, userId, drinkIds),
       store.recordsById(recordIds),
@@ -120,6 +121,7 @@ export async function friendFeed(
       store.tastingNotes(recordIds),
       store.reactions(userId, recordIds),
       store.cardNotes(recordIds),
+      mine ? store.cardIds(recordIds) : new Map<string, string>(),
     ]);
   const drinkOf = new Map(drinks.map((drink) => [drink.id, drink]));
   const readingOf = new Map(
@@ -130,8 +132,10 @@ export async function friendFeed(
     // A bottle taken out of the catalog since has no page to show.
     if (!drink) return [];
     const reading = readingOf.get(row.id) ?? null;
+    const cardId = cardIds.get(row.id);
     return [{
       id: row.id,
+      ...(cardId ? { card_id: cardId } : {}),
       friend: {
         id: row.friend_id,
         name: row.friend_name,

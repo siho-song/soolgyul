@@ -33,6 +33,7 @@ class SocialCoordinator {
     required this.overPages,
     required this.openShare,
     required this.openDrink,
+    required this.openRecord,
     required this.openHome,
   });
 
@@ -41,6 +42,9 @@ class SocialCoordinator {
 
   /// Opens a drink's fit page.
   final ValueChanged<CatalogDrink> openDrink;
+
+  /// Opens one of the member's own records, as the 기록 tab does, through its card.
+  final ValueChanged<String> openRecord;
 
   /// Goes to the home tab.
   final VoidCallback openHome;
@@ -340,15 +344,36 @@ class SocialCoordinator {
     unawaited(refreshUnread());
   }
 
-  /// 내 피드: the member's own notes friends can see; a note opens its drink.
+  /// 내 피드: the member's own notes friends can see; a note opens the record, where it can be changed.
   Future<void> openMyFeed() async {
     final gateway = _gateways.friends;
     if (gateway == null || !_host.mounted) return;
     await Navigator.of(overPages()).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => MyFeedScreen(gateway: gateway, onOpenDrink: openDrink),
+        builder: (_) => MyFeedScreen(
+          gateway: gateway,
+          onOpenRecord: _openFromMyFeed,
+          onOpenDrink: openDrink,
+          changes: _myFeedBack,
+        ),
       ),
     );
+  }
+
+  /// Fires when a record opened from 내 피드 closes: it may have been changed,
+  /// hidden from friends or deleted there.
+  final ValueNotifier<int> _myFeedBack = ValueNotifier<int>(0);
+
+  void _openFromMyFeed(String cardId) {
+    openRecord(cardId);
+    final router = _host.router;
+    void closed() {
+      if (router.stack.contains(AppRoute.onboardingResult)) return;
+      router.removeListener(closed);
+      _myFeedBack.value++;
+    }
+
+    router.addListener(closed);
   }
 
   /// After a tasting note is saved, new or edited: opens 공개 범위. Closed

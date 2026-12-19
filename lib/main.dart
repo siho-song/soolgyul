@@ -97,10 +97,12 @@ Future<Widget> _startApp() async {
   // only needed by the phone SDKs.
   if (!kIsWeb) AppConfig.validateSocialAuth();
 
-  // A phone keeps downloaded photos on the device; a browser does already.
-  if (!kIsWeb) {
-    networkImageProvider = (url) => CachedNetworkImageProvider(url);
-  }
+  // Photos load from the server's address; a phone keeps them on the device,
+  // a browser does already.
+  networkImageProvider = fromServer(
+    Uri.parse(AppConfig.supabaseUrl),
+    kIsWeb ? NetworkImage.new : (url) => CachedNetworkImageProvider(url),
+  );
 
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,

@@ -831,6 +831,7 @@ export type FriendNoteReacted = {
 
 export type FriendNote = {
   id: string;
+  card_id?: string;
   friend: Friend;
   recorded_at: string;
   drink: Drink;
