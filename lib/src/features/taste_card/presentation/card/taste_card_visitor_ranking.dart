@@ -74,7 +74,7 @@ class _VisitorRanking extends ChangeNotifier {
 
 /// Under the card on the web: before a band is picked it says the record
 /// just made will pick the drinks, over the blurred stand-ins; with a band
-/// picked, that band's three best fits and a way to change the band.
+/// picked, that band's three best fits.
 class _VisitorRankingSection extends StatelessWidget {
   const _VisitorRankingSection({
     required this.ranking,
@@ -148,23 +148,9 @@ class _VisitorRankingSection extends StatelessWidget {
           ),
           if (shown != null) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: <Widget>[
-                const Expanded(
-                  child: KeptText(
-                    '기록이 쌓일수록 순위가 더 정확해져요',
-                    style: _TasteCardText.cardBody,
-                  ),
-                ),
-                AppButton(
-                  key: const ValueKey<String>('visitor-ranking-change'),
-                  label: '가격대 바꾸기',
-                  onPressed: ranking.asking == null ? onPick : null,
-                  variant: AppButtonVariant.tertiary,
-                  size: AppButtonSize.compact,
-                  widthMode: AppButtonWidthMode.intrinsic,
-                ),
-              ],
+            const KeptText(
+              '기록이 쌓일수록 순위가 더 정확해져요',
+              style: _TasteCardText.cardBody,
             ),
           ],
         ],
