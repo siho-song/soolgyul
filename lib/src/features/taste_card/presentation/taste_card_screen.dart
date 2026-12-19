@@ -728,12 +728,6 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
                             recordMemo: widget.recordMemo,
                             answers: widget.answers,
                             draft: _draft,
-                            trailing: switch (widget.onOpenApp) {
-                              final onOpenApp? => _TopDrinkTeaser(
-                                onPressed: onOpenApp,
-                              ),
-                              null => null,
-                            },
                           ),
                         ),
                       ],

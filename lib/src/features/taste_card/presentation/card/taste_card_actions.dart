@@ -50,7 +50,7 @@ class _OpenAppBar extends StatelessWidget {
   );
 }
 
-/// On the web, under the card and under the tasting note: a peek at the
+/// On the web, under the card (not under the tasting note): a peek at the
 /// 내게 맞는 술 찾기 list the app keeps for this taste, ranks 1 to 3 with
 /// the drinks blurred, so the visitor sees there is a 1등 before opening
 /// the app. Touching it opens the app like the bar below.
