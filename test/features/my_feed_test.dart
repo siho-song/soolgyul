@@ -19,17 +19,27 @@ const _reactions = <NoteReaction>[
   NoteReaction(kind: NoteReactionKind.drinkTogether, count: 1, mine: false),
 ];
 
-FriendNote _own(int n) =>
-    testFriendNote(n, friend: _me, reactions: _reactions, rating: 4);
+FriendNote _own(int n, {String? cardId}) => testFriendNote(
+  n,
+  friend: _me,
+  reactions: _reactions,
+  rating: 4,
+  cardId: cardId,
+);
 
 Future<void> _pump(
   WidgetTester tester,
   FakeFriends gateway, {
+  ValueChanged<String>? onOpenRecord,
   ValueChanged<CatalogDrink>? onOpenDrink,
 }) async {
   await pumpTestScreen(
     tester,
-    MyFeedScreen(gateway: gateway, onOpenDrink: onOpenDrink),
+    MyFeedScreen(
+      gateway: gateway,
+      onOpenRecord: onOpenRecord,
+      onOpenDrink: onOpenDrink,
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -68,17 +78,45 @@ void main() {
     expect(_key('note-share-note-1'), findsNothing);
   });
 
-  testWidgets('a tap on a card opens that drink, with no page of its own', (
+  testWidgets('a tap on a card opens its record through the card, not the '
+      'drink', (tester) async {
+    final gateway = FakeFriends()
+      ..myNotes = <FriendNote>[
+        _own(2, cardId: 'card-2'),
+        _own(1, cardId: 'card-1'),
+      ];
+    final records = <String>[];
+    final drinks = <CatalogDrink>[];
+    await _pump(
+      tester,
+      gateway,
+      onOpenRecord: records.add,
+      onOpenDrink: drinks.add,
+    );
+    await tester.tap(find.text('라프로익 1년'));
+    await tester.pumpAndSettle();
+    expect(records, <String>['card-1']);
+    expect(drinks, isEmpty);
+    expect(_key('note-detail-note-1'), findsNothing);
+  });
+
+  testWidgets('a note the server names no card for opens its drink', (
     tester,
   ) async {
     final gateway = FakeFriends()..myNotes = <FriendNote>[_own(2), _own(1)];
+    final records = <String>[];
     final opened = <CatalogDrink>[];
-    await _pump(tester, gateway, onOpenDrink: opened.add);
+    await _pump(
+      tester,
+      gateway,
+      onOpenRecord: records.add,
+      onOpenDrink: opened.add,
+    );
     await tester.tap(find.text('라프로익 1년'));
     await tester.pumpAndSettle();
+    expect(records, isEmpty);
     expect(opened.map((drink) => drink.id), <String>['drink-1']);
     expect(opened.single.displayName, '라프로익 1년');
-    expect(_key('note-detail-note-1'), findsNothing);
     expect(_key('my-feed'), findsOneWidget);
   });
 

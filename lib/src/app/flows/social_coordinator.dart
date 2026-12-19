@@ -33,6 +33,7 @@ class SocialCoordinator {
     required this.overPages,
     required this.openShare,
     required this.openDrink,
+    required this.openRecord,
     required this.openHome,
   });
 
@@ -41,6 +42,9 @@ class SocialCoordinator {
 
   /// Opens a drink's fit page.
   final ValueChanged<CatalogDrink> openDrink;
+
+  /// Opens one of the member's own records, as the 기록 tab does, through its card.
+  final ValueChanged<String> openRecord;
 
   /// Goes to the home tab.
   final VoidCallback openHome;
@@ -340,13 +344,17 @@ class SocialCoordinator {
     unawaited(refreshUnread());
   }
 
-  /// 내 피드: the member's own notes friends can see; a note opens its drink.
+  /// 내 피드: the member's own notes friends can see; a note opens the record, where it can be changed.
   Future<void> openMyFeed() async {
     final gateway = _gateways.friends;
     if (gateway == null || !_host.mounted) return;
     await Navigator.of(overPages()).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => MyFeedScreen(gateway: gateway, onOpenDrink: openDrink),
+        builder: (_) => MyFeedScreen(
+          gateway: gateway,
+          onOpenRecord: openRecord,
+          onOpenDrink: openDrink,
+        ),
       ),
     );
   }

@@ -57,8 +57,10 @@ FriendNote testFriendNote(
   Drink? drink,
   String? revisitLabel,
   List<NoteReaction>? reactions,
+  String? cardId,
 }) => FriendNote(
   id: 'note-$n',
+  cardId: cardId,
   friend: friend,
   recordedAt: recordedAt ?? DateTime.utc(2026, 12, 1).add(Duration(days: n)),
   drink: drink ?? testContractDrink('drink-$n', '라프로익 $n년'),

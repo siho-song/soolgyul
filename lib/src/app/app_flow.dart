@@ -295,6 +295,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
       noCardsNote: null,
       judged: false,
     )),
+    openRecord: (cardId) => unawaited(_tasteCard.open(cardId)),
     openHome: () => _handleBottomTab(AppTab.home),
   );
   late final ShareCoordinator _share = ShareCoordinator(
