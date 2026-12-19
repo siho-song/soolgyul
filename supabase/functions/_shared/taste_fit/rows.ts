@@ -1,7 +1,7 @@
 /**
  * The lists the fit screens show, each drink with its verdict for the
  * member: a page of a name search, the 자주 찾는 술, a page of 저장한 술
- * and one of the home's 인기 라인업. The drinks are read here, judged
+ * and one of the home's 인기 술 lists. The drinks are read here, judged
  * here, and answered in the order the list gives them.
  */
 import {
@@ -19,6 +19,7 @@ import type {
   SavedFitDrinks,
 } from "../contract/api.g.ts";
 import type { FitJudge } from "./service.ts";
+import { ANY_BAND, PRICE_BANDS } from "./visitor_ranking.ts";
 
 /**
  * The 주종 a list may be kept to: catalog category keys, the keys a
@@ -32,12 +33,17 @@ export type SearchPage = {
   has_more: boolean;
 };
 
-/** One of the home's 인기 라인업: its bottles in the list's order. */
+/**
+ * One of the home's 인기 술 lists: its 주종's popular bottles, each band's
+ * first before any band's second, and the band of each (bands[i] is
+ * drinks[i]'s).
+ */
 export type Lineup = {
   key: string;
   kind: string;
   note: string;
   drinks: Drink[];
+  bands: string[];
 };
 
 export interface FitRowsCatalog {
@@ -170,25 +176,36 @@ export async function savedWithFit(
 }
 
 /**
- * The lineup [key] as its page shows it. Every bottle is given a face where
- * the member's records can say anything of it: the bottles judged from
- * records of their own kind best fit first, then those guessed from other
- * kinds in the order of their faces. Bottles of one rank keep the list's
- * order. What is left (a member with no card, a bottle with no data) stays
- * in the list's order.
+ * The lineup [key] as its page shows it, of the price band [band] (null or
+ * any: every band). Every bottle is given a face where the member's records
+ * can say anything of it: the bottles judged from records of their own kind
+ * best fit first, then those guessed from other kinds in the order of their
+ * faces. Bottles of one rank keep the list's order. What is left (a member
+ * with no card, a bottle with no data) stays in the list's order. The bands the list may be
+ * narrowed to come with it, cheapest first and 상관없어요 last; a band the
+ * list does not have is answered as every band.
  */
 export async function lineupWithFit(
   catalog: FitRowsCatalog,
   judge: FitJudge,
   key: string,
+  band: string | null = null,
 ): Promise<LineupFitList> {
   const lineup = await catalog.lineup(key);
   if (!lineup) throw new SoolgyulHttpError(404, "lineup_not_found");
-  const answer = await judge(lineup.drinks.map((drink) => drink.id));
+  const listed = new Set(lineup.bands ?? []);
+  const kindBands = (PRICE_BANDS[lineup.kind]?.bands ?? []).filter((each) =>
+    listed.has(each.key)
+  );
+  const chosen = kindBands.some((each) => each.key === band) ? band : null;
+  const drinks = lineup.drinks.filter((_, at) =>
+    chosen === null || lineup.bands[at] === chosen
+  );
+  const answer = await judge(drinks.map((drink) => drink.id));
   const verdicts = new Map(
     answer.verdicts.map((verdict) => [verdict.drink_id, verdict]),
   );
-  const found = lineup.drinks.flatMap((drink, place) => {
+  const found = drinks.flatMap((drink, place) => {
     const verdict = verdicts.get(drink.id);
     return verdict ? [{ drink, verdict, place }] : [];
   });
@@ -205,5 +222,7 @@ export async function lineupWithFit(
     guess_rows: ranked(
       found.filter((row) => !row.verdict.shown && row.verdict.guessed),
     ),
+    bands: kindBands.length ? [...kindBands, ANY_BAND] : [],
+    band: chosen ?? ANY_BAND.key,
   };
 }

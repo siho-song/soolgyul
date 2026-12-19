@@ -319,7 +319,7 @@ mixin FitRowsByJudging implements TasteFitGateway {
   Future<List<LineupCard>> lineups() async => lineupCards;
 
   @override
-  Future<LineupFitView> lineup(String key) async {
+  Future<LineupFitView> lineup(String key, {String? band}) async {
     final card = lineupCards.firstWhere((card) => card.key == key);
     final rows = await _rows(lineupRows);
     return LineupFitView(
