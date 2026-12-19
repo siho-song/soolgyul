@@ -116,7 +116,6 @@ class ContractTasteFitGateway implements TasteFitGateway {
       kind: answer.kind,
       openingBand: answer.openingBand,
       band: answer.band,
-      heading: answer.heading,
       rows: _rows(answer.rows),
     );
   });

@@ -220,7 +220,7 @@ void main() {
   });
 
   test('a web visitor\'s ranking is asked with the card\'s ticket and maps '
-      'its bands, opening band, heading and rows', () async {
+      'its bands, opening band and rows', () async {
     final calls = <(String, Map<String, Object?>)>[];
     final gateway = _gateway((route, body) async {
       calls.add((route.name, body));
@@ -232,7 +232,6 @@ void main() {
         ],
         'opening_band': 'lt3',
         'band': 'lt3',
-        'heading': '3만원 미만 인기 와인 중 내 입맛 순위예요',
         'rows': <Object?>[
           _row('w1', 'star', shown: true, photo: '/photos/w1.webp'),
         ],
@@ -257,7 +256,7 @@ void main() {
     expect(view.bands.map((band) => band.label), <String>['3만원 미만', '상관없어요']);
     expect(view.kind, 'wine');
     expect(view.openingBand, 'lt3');
-    expect((view.band, view.heading), ('lt3', '3만원 미만 인기 와인 중 내 입맛 순위예요'));
+    expect(view.band, 'lt3');
     expect(
       view.rows.single.drink.photoUrl,
       'https://example.supabase.co/photos/w1.webp',

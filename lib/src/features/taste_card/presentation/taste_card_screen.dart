@@ -796,7 +796,7 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
             if (widget.onOpenApp case final onOpenApp?)
               switch (_visitor) {
                 final visitor? when !visitor.unavailable => _OpenAppBar(
-                  label: '내 입맛에 맞는 술 순위 보기',
+                  label: '내 취향 술 순위대로 보기',
                   opensApp: false,
                   onPressed: () => unawaited(_openRanking(onOpenApp)),
                 ),

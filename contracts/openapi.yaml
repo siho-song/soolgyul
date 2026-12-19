@@ -2952,14 +2952,13 @@ components:
         The price bands a web visitor may pick for the 주종 of the card just
         made, cheapest first and 상관없어요 last, and with a band asked the
         bottles of its list that fit. A 주종 without lists has no bands.
-      required: [kind, bands, band, heading, rows]
+      required: [kind, bands, band, rows]
       additionalProperties: false
       properties:
         kind: { type: string, description: 'The card''s 주종 key (wine, whisky, sake, korean_traditional).' }
         bands: { type: array, items: { $ref: '#/components/schemas/PriceBand' } }
         opening_band: { type: [string, 'null'], description: The band the ranking opens on, one of bands; null without bands. }
         band: { type: [string, 'null'], description: The band the rows are of; null when none was asked. }
-        heading: { type: [string, 'null'], description: What the ranking is of, in words; null when no band was asked. }
         rows:
           type: array
           maxItems: 5

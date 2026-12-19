@@ -612,7 +612,6 @@ export type VisitorBandRanking = {
   bands: PriceBand[];
   opening_band?: string | null;
   band: string | null;
-  heading: string | null;
   rows: FitListRow[];
 };
 

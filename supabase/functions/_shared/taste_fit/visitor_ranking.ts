@@ -33,16 +33,15 @@ type Band = { key: string; label: string };
 export const ANY_BAND: Band = { key: "any", label: "상관없어요" };
 
 /**
- * The bands each 주종's lists are kept in, cheapest first, the 주종's name
- * in the heading, and the band the visitor's ranking opens on. The
+ * The bands each 주종's lists are kept in, cheapest first, and the band
+ * the visitor's ranking opens on. The
  * catalog's posted price puts a bottle in a band: the lower end is in it,
  * the upper end is in the next.
  */
 export const PRICE_BANDS: Readonly<
-  Record<string, { name: string; opening: string; bands: readonly Band[] }>
+  Record<string, { opening: string; bands: readonly Band[] }>
 > = {
   wine: {
-    name: "와인",
     opening: "5to10",
     bands: [
       { key: "lt3", label: "3만원 미만" },
@@ -54,7 +53,6 @@ export const PRICE_BANDS: Readonly<
     ],
   },
   whisky: {
-    name: "위스키",
     opening: "5to10",
     bands: [
       { key: "lt5", label: "5만원 미만" },
@@ -65,7 +63,6 @@ export const PRICE_BANDS: Readonly<
     ],
   },
   sake: {
-    name: "사케",
     opening: "5to10",
     bands: [
       { key: "lt3", label: "3만원 미만" },
@@ -75,7 +72,6 @@ export const PRICE_BANDS: Readonly<
     ],
   },
   korean_traditional: {
-    name: "전통주",
     opening: "1to3",
     bands: [
       { key: "lt1", label: "1만원 미만" },
@@ -191,7 +187,6 @@ export async function visitorBandRanking(
       ? (bands.find((band) => band.key === kind?.opening) ?? bands[0]).key
       : null,
     band: null,
-    heading: null,
     rows: [],
   };
   if (request.band === null || !kind) return answer;
@@ -205,9 +200,6 @@ export async function visitorBandRanking(
   return {
     ...answer,
     band: band.key,
-    heading: band === ANY_BAND
-      ? `인기 ${kind.name} 중 내 입맛 순위예요`
-      : `${band.label} 인기 ${kind.name} 중 내 입맛 순위예요`,
     rows: await topRows(
       fitJudgeForVisitor(dependencies.fit, [card.record]),
       drinks,

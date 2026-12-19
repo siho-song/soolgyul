@@ -115,7 +115,6 @@ class VisitorRankingView {
     this.kind,
     this.openingBand,
     this.band,
-    this.heading,
     this.rows = const <FitListRowView>[],
   });
 
@@ -130,9 +129,6 @@ class VisitorRankingView {
 
   /// The band [rows] are of; null when none was asked.
   final String? band;
-
-  /// What [rows] are, in words; null when no band was asked.
-  final String? heading;
 
   /// The best fitting bottles, best first.
   final List<FitListRowView> rows;
