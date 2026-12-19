@@ -412,6 +412,35 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/LineupFitList' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/visitor:
+    post:
+      operationId: getVisitorBandRanking
+      summary: >
+        For a web visitor under the card just made: the price bands of its
+        주종, and with a band the three bottles of that band's popular list
+        that fit the card's one record best. The card's conversion ticket
+        stands in for a sign-in.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result_id, anonymous_session_id, conversion_token]
+              additionalProperties: false
+              properties:
+                result_id: { type: string, format: uuid, description: The card's result id. }
+                anonymous_session_id: { type: string, maxLength: 512 }
+                conversion_token: { type: string, maxLength: 4096, description: The card's conversion ticket. }
+                band: { type: [string, 'null'], maxLength: 20, description: 'A band key from the answer''s bands; null or left out to ask only for the bands.' }
+      responses:
+        '200':
+          description: The bands, and the ranking of the band asked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitorBandRanking' }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/taste-fit/saved:
     get:
       operationId: getMySavedDrinksWithFit
@@ -2906,6 +2935,31 @@ components:
         no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
         rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
         guess_rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+    PriceBand:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        label: { type: string, description: 'What its chip says (3~5만원, 상관없어요).' }
+    VisitorBandRanking:
+      type: object
+      description: >
+        The price bands a web visitor may pick for the 주종 of the card just
+        made, cheapest first and 상관없어요 last, and with a band asked the
+        best fitting bottles of its list. A 주종 without lists has no bands.
+      required: [kind, bands, band, heading, rows]
+      additionalProperties: false
+      properties:
+        kind: { type: string, description: 'The card''s 주종 key (wine, whisky, sake, korean_traditional).' }
+        bands: { type: array, items: { $ref: '#/components/schemas/PriceBand' } }
+        band: { type: [string, 'null'], description: The band the rows are of; null when none was asked. }
+        heading: { type: [string, 'null'], description: What the ranking is of, in words; null when no band was asked. }
+        rows:
+          type: array
+          maxItems: 3
+          description: The best fitting bottles first; empty when no band was asked.
+          items: { $ref: '#/components/schemas/FitListRow' }
     Done:
       type: object
       required: [ok]
