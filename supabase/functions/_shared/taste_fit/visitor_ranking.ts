@@ -1,8 +1,8 @@
 /**
  * The web visitor's first look at 내게 맞는 술 찾기: under the card just
- * made, the visitor picks a price band and is shown the three bottles that
- * fit that one record best, among the popular bottles of the record's 주종
- * in that band. The lists are an editorial pick kept in the database
+ * made, the visitor picks a price band and is shown up to three bottles
+ * that one record fits (딱 맞음), among the popular bottles of the record's
+ * 주종 in that band. The lists are an editorial pick kept in the database
  * (price_band_drinks); the bands and their words are here.
  *
  * A visitor has no account: the function checks the card's conversion
@@ -163,11 +163,11 @@ export function visitorRequestFrom(
 }
 
 /**
- * The bands the visitor may pick for the card's 주종, and with [band] the
- * three bottles of its list (of every list for 상관없어요) that fit the
- * card's record best: those judged from it first, then those it can only
- * guess at, each by how close it comes, then by the list's order. A bottle
- * nothing can be said of is left out. A 주종 without lists has no bands.
+ * The bands the visitor may pick for the card's 주종, and with [band] up to
+ * three bottles of its list (of every list for 상관없어요) that the card's
+ * record fits (딱 맞음; a 무난함 or anything below is left out): those
+ * judged from it first, then those it can only guess at, each by how close
+ * it comes, then by the list's order. A 주종 without lists has no bands.
  */
 export async function visitorBandRanking(
   dependencies: VisitorRankingDependencies,
@@ -241,7 +241,8 @@ async function topRows(
   );
   const found = drinks.flatMap((drink, place) => {
     const verdict = verdicts.get(drink.id);
-    return verdict && (verdict.shown || verdict.guessed)
+    return verdict && (verdict.shown || verdict.guessed) &&
+        verdict.badge === "star"
       ? [{ drink, verdict, place, judged: verdict.shown ? 0 : 1 }]
       : [];
   });

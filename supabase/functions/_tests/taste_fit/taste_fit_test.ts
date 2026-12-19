@@ -1798,7 +1798,7 @@ function visitorCall(
   );
 }
 
-Deno.test("a web visitor is offered the bands their drink's lists have, and picks one to see its three best fits", async () => {
+Deno.test("a web visitor is offered the bands their drink's lists have, and picks one to see the bottles that fit it", async () => {
   const ticket = await visitorTicket();
   const asked = (band?: string | null) =>
     visitorCall({
@@ -1826,20 +1826,20 @@ Deno.test("a web visitor is offered the bands their drink's lists have, and pick
   const cheap = await (await asked("lt5")).json();
   assertEquals(cheap.band, "lt5");
   assertEquals(cheap.heading, "5만원 미만 인기 위스키 중 내 입맛 순위예요");
-  // The sweet, unpeated malt like the liked 발베니 before the peated one,
-  // though the list names the peated one first.
-  assertEquals(cheap.rows.map((row: FitListRow) => row.drink.id), [
-    ID_C,
-    ID_D,
-  ]);
+  // Only the sweet, unpeated malt like the liked 발베니: the peated one the
+  // list names first is not a 딱 맞음, so it is left out.
+  assertEquals(cheap.rows.map((row: FitListRow) => row.drink.id), [ID_C]);
   assertEquals(cheap.rows[0].verdict.badge, "star");
   assertEquals(cheap.rows[0].verdict.sentence.includes("민지"), false);
 
-  // 상관없어요 takes both lists: the three best of the four, best first.
+  // 상관없어요 takes both lists: their 딱 맞음 bottles, best first.
   const any = await (await asked("any")).json();
   assertEquals(any.heading, "인기 위스키 중 내 입맛 순위예요");
+  assertEquals(
+    any.rows.map((row: FitListRow) => row.verdict.badge),
+    ["star", "star"],
+  );
   const ranks = any.rows.map((row: FitListRow) => row.verdict.rank);
-  assertEquals(ranks.length, 3);
   assertEquals(ranks, [...ranks].sort((a: number, b: number) => a - b));
 
   const noList = await asked("10to30");

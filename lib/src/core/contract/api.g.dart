@@ -2944,7 +2944,7 @@ class PriceBand {
   };
 }
 
-/// The price bands a web visitor may pick for the 주종 of the card just made, cheapest first and 상관없어요 last, and with a band asked the best fitting bottles of its list. A 주종 without lists has no bands.
+/// The price bands a web visitor may pick for the 주종 of the card just made, cheapest first and 상관없어요 last, and with a band asked the bottles of its list that fit. A 주종 without lists has no bands.
 class VisitorBandRanking {
   const VisitorBandRanking({
     required this.kind,
@@ -2982,7 +2982,7 @@ class VisitorBandRanking {
   /// What the ranking is of
   final String? heading;
 
-  /// The best fitting bottles first; empty when no band was asked.
+  /// The bottles the card's record fits (badge star), the best first; empty when no band was asked or none fits.
   final List<FitListRow> rows;
 
   Map<String, Object?> toJson() => <String, Object?>{
