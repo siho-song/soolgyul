@@ -417,8 +417,8 @@ paths:
       operationId: getVisitorBandRanking
       summary: >
         For a web visitor under the card just made: the price bands of its
-        주종, and with a band the three bottles of that band's popular list
-        that fit the card's one record best. The card's conversion ticket
+        주종, and with a band up to five bottles of that band's popular list
+        that the card's one record fits, the best first. The card's conversion ticket
         stands in for a sign-in.
       security: []
       requestBody:
@@ -2957,7 +2957,7 @@ components:
         heading: { type: [string, 'null'], description: What the ranking is of, in words; null when no band was asked. }
         rows:
           type: array
-          maxItems: 3
+          maxItems: 5
           description: The bottles the card's record fits (badge star), the best first; empty when no band was asked or none fits.
           items: { $ref: '#/components/schemas/FitListRow' }
     Done:

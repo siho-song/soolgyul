@@ -2969,7 +2969,7 @@ class VisitorBandRanking {
         ],
       );
 
-  static const rowsMaxItems = 3;
+  static const rowsMaxItems = 5;
 
   /// The card's 주종 key (wine, whisky, sake, korean_traditional).
   final String kind;
@@ -6214,7 +6214,7 @@ class SoolgyulApi {
     return LineupFitList.fromJson(answer as Map<String, Object?>);
   }
 
-  /// For a web visitor under the card just made: the price bands of its 주종, and with a band the three bottles of that band's popular list that fit the card's one record best. The card's conversion ticket stands in for a sign-in.
+  /// For a web visitor under the card just made: the price bands of its 주종, and with a band up to five bottles of that band's popular list that the card's one record fits, the best first. The card's conversion ticket stands in for a sign-in.
   Future<VisitorBandRanking> getVisitorBandRanking({
     required String resultId,
     required String anonymousSessionId,
