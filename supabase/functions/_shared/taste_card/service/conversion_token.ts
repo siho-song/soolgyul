@@ -1,6 +1,7 @@
 import { isJsonObject } from "../../json.ts";
 import { sha256Hex } from "../../canonical.ts";
 import { ConversionTokenError } from "./errors.ts";
+import { SoolgyulHttpError } from "../../http.ts";
 
 type ConversionTokenClaims = {
   version: 1;
@@ -152,6 +153,55 @@ export class HmacConversionTokenSigner implements ConversionTokenSigner {
       false,
       ["sign", "verify"],
     );
+  }
+}
+
+/** The signer of a visitor's conversion ticket, from the function's secrets. */
+export function conversionTokenSignerFromEnv(): HmacConversionTokenSigner {
+  const conversionSecret = Deno.env.get("TASTE_CARD_CONVERSION_SECRET") ?? "";
+  const conversionKeyVersion = Deno.env.get(
+    "TASTE_CARD_CONVERSION_KEY_VERSION",
+  ) ?? "";
+  if (conversionSecret.length < 32 || !conversionKeyVersion.trim()) {
+    throw new SoolgyulHttpError(503, "service_configuration_missing");
+  }
+  // The ticket travels in the store link and is claimed after the app's
+  // sign-in, which may be days later. A week covers an install; the link
+  // is the whole credential, so it does not live as long as the card.
+  return new HmacConversionTokenSigner(
+    conversionSecret,
+    conversionKeyVersion,
+    7 * 24 * 60 * 60,
+  );
+}
+
+/**
+ * Whether [ticket] was signed for the card [resultId] and the visitor's
+ * session: a visitor has no account, and the ticket is what proves the card
+ * theirs. Past its week it proves nothing.
+ */
+export async function assertVisitorTicket(
+  signer: Pick<ConversionTokenSigner, "verify">,
+  { resultId, sessionId, ticket }: {
+    resultId: string;
+    sessionId: string;
+    ticket: string;
+  },
+): Promise<void> {
+  const claims = await signer.verify(ticket).catch((error) => {
+    if (
+      error instanceof ConversionTokenError &&
+      error.code === "conversion_token_expired"
+    ) {
+      throw new SoolgyulHttpError(410, "anonymous_result_expired");
+    }
+    throw error;
+  });
+  if (
+    claims.result_id !== resultId ||
+    claims.anonymous_session_digest !== await anonymousSessionDigest(sessionId)
+  ) {
+    throw new SoolgyulHttpError(403, "conversion_token_claim_mismatch");
   }
 }
 

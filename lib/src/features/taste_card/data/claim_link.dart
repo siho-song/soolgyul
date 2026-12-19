@@ -1,5 +1,17 @@
 import 'taste_card_result.dart';
 
+/// Where the app opens once a web card is in: the 인기 술 of the 주종
+/// [kind] (its key) at the price band [band], as the visitor's ranking
+/// showed them on the web.
+typedef TasteCardClaimRanking = ({String kind, String band});
+
+/// A web card's ticket, with the ranking the visitor left for the app from;
+/// null when they left from elsewhere.
+typedef TasteCardClaim = ({
+  TasteCardPendingConversion ticket,
+  TasteCardClaimRanking? ranking,
+});
+
 /// The ticket a card made on the web travels with into the app: the
 /// result's pending conversion written into a link on the intro site.
 ///
@@ -14,16 +26,27 @@ import 'taste_card_result.dart';
 abstract final class TasteCardClaimLink {
   static const path = '/claim';
 
-  static Uri build(String baseUrl, TasteCardPendingConversion ticket) =>
-      Uri.parse(baseUrl).replace(
-        path: path,
-        fragment: Uri(queryParameters: _query(ticket)).query,
-      );
+  static Uri build(
+    String baseUrl,
+    TasteCardPendingConversion ticket, {
+    TasteCardClaimRanking? ranking,
+  }) => Uri.parse(baseUrl).replace(
+    path: path,
+    fragment: Uri(
+      queryParameters: <String, String>{
+        ..._query(ticket),
+        if (ranking != null) ...<String, String>{
+          'k': ranking.kind,
+          'b': ranking.band,
+        },
+      },
+    ).query,
+  );
 
-  /// The ticket in a link to the intro site at [baseUrl], or `null` for
-  /// any other link. A link with the app's own scheme or to another host
-  /// is not a claim, whatever it carries: any page could write one.
-  static TasteCardPendingConversion? parse(Uri uri, {required String baseUrl}) {
+  /// The claim in a link to the intro site at [baseUrl], or `null` for any
+  /// other link. A link with the app's own scheme or to another host is not
+  /// a claim, whatever it carries: any page could write one.
+  static TasteCardClaim? parse(Uri uri, {required String baseUrl}) {
     final site = Uri.parse(baseUrl);
     final host = uri.host.toLowerCase();
     if (uri.scheme != site.scheme ||
@@ -34,12 +57,22 @@ abstract final class TasteCardClaimLink {
     return parseInstallReferrer(uri.fragment);
   }
 
-  /// The ticket the Play store handed a fresh install (the link's part
+  /// The claim the Play store handed a fresh install (the link's part
   /// after the `#`), or `null`.
-  static TasteCardPendingConversion? parseInstallReferrer(String? referrer) {
+  static TasteCardClaim? parseInstallReferrer(String? referrer) {
     if (referrer == null || referrer.isEmpty) return null;
     try {
-      return _fromQuery(Uri.splitQueryString(referrer));
+      final query = Uri.splitQueryString(referrer);
+      final ticket = _fromQuery(query);
+      if (ticket == null) return null;
+      final kind = query['k'];
+      final band = query['b'];
+      return (
+        ticket: ticket,
+        ranking: kind == null || kind.isEmpty || band == null || band.isEmpty
+            ? null
+            : (kind: kind, band: band),
+      );
     } on ArgumentError {
       return null;
     } on FormatException {

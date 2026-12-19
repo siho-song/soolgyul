@@ -43,10 +43,13 @@ import '../../records/data/tasting_note_gateway.dart';
 import '../../records/presentation/widgets/record_memo_editor.dart';
 import '../../records/presentation/widgets/record_price_editor.dart';
 import '../../records/presentation/widgets/tasting_note_editor.dart';
+import '../../taste_fit/data/taste_fit_gateway.dart';
+import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 import 'widgets/taste_card_answers_editor.dart';
 import 'widgets/taste_card_guide_parts.dart';
 import 'widgets/taste_card_note_dialogs.dart';
 import 'widgets/taste_card_note_opener.dart';
+import '../data/claim_link.dart';
 import '../data/taste_card_snapshot_view_data.dart';
 
 part 'card/taste_card_actions.dart';
@@ -65,6 +68,7 @@ part 'card/taste_card_note_parts.dart';
 part 'card/taste_card_note_sheet.dart';
 part 'card/taste_card_reason_section.dart';
 part 'card/taste_card_tabs.dart';
+part 'card/taste_card_visitor_ranking.dart';
 
 enum TasteCardLoadState {
   loading,
@@ -245,8 +249,19 @@ class TasteCardScreen extends StatefulWidget {
     this.noteOpener,
     this.keptNote,
     this.offerNoteForm = false,
+    this.visitorRanking,
+    this.onRankingOpened,
     super.key,
   });
+
+  /// On the web, with [onOpenApp]: the bar opens a sheet where the visitor
+  /// picks price bands and sees the bottles that fit, the first two hidden,
+  /// over the button that opens the app. Null, or bands that cannot be had,
+  /// leave the blurred peek and the bar that opens the app.
+  final VisitorRankingAsk? visitorRanking;
+
+  /// Told each time the ranking's sheet opens, to count it.
+  final VoidCallback? onRankingOpened;
 
   /// Where the note's changes not yet kept by 완료 wait on the phone, so
   /// that the note's form opens on them again; null keeps none.
@@ -260,8 +275,10 @@ class TasteCardScreen extends StatefulWidget {
   final TasteCardSnapshotViewData viewData;
 
   /// On the web the card ends the onboarding: a bar fixed at the bottom
-  /// sends the visitor to the app. In the app the header closes the card.
-  final VoidCallback? onOpenApp;
+  /// sends the visitor to the app, from the ranking's sheet with the
+  /// [ranking] it shows for the app to open on. In the app the header
+  /// closes the card.
+  final void Function({TasteCardClaimRanking? ranking})? onOpenApp;
 
   /// The app record's 구매 정보 under the drink; null shows none.
   final RecordPriceEditor? recordPrice;
@@ -311,6 +328,9 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
   AppRouter? _router;
   late final AppLifecycleListener _lifecycle;
 
+  /// The web visitor's price bands and ranking; null in the app.
+  _VisitorRanking? _visitor;
+
   TasteCardSnapshotViewData get _viewData => _rewritten ?? widget.viewData;
 
   bool get _hasCorrections => widget.answers?.hasPending ?? false;
@@ -320,6 +340,7 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     super.initState();
     widget.answers?.addListener(_correctionsChanged);
     widget.noteOpener?.addListener(_noteAsked);
+    _askVisitor();
     // The app may not come back: the corrections are sent as it goes.
     _lifecycle = AppLifecycleListener(
       onPause: () => unawaited(_rewriteInBackground()),
@@ -347,6 +368,8 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     }
     final snapshotRef = widget.viewData.snapshotRef;
     if (oldWidget.viewData.snapshotRef == snapshotRef) return;
+    // Another card has bands and a ranking of its own.
+    if (_rewritten?.snapshotRef != snapshotRef) _askVisitor();
     // The parent's card is the one to show; the card this screen had
     // written again keeps the screen as it stands.
     final sameCard = _rewritten?.snapshotRef == snapshotRef;
@@ -357,6 +380,7 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _visitor?.dispose();
     widget.answers?.removeListener(_correctionsChanged);
     widget.noteOpener?.removeListener(_noteAsked);
     widget.noteOpener?.endEditing();
@@ -365,6 +389,37 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     // Left some other way than back: the corrections are sent all the same.
     unawaited(widget.answers?.flush());
     super.dispose();
+  }
+
+  /// On the web, starts asking for the card's price bands.
+  void _askVisitor() {
+    _visitor?.dispose();
+    _visitor = switch ((widget.onOpenApp, widget.visitorRanking)) {
+      (_?, final ask?) => _VisitorRanking(ask)..addListener(_visitorChanged),
+      _ => null,
+    };
+  }
+
+  void _visitorChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The bar's step on the web: the ranking's sheet opens, from either tab,
+  /// and asks for its first band.
+  Future<void> _openRanking(
+    void Function({TasteCardClaimRanking? ranking}) onOpenApp,
+  ) async {
+    final visitor = _visitor;
+    if (visitor == null) return;
+    widget.onRankingOpened?.call();
+    visitor.open();
+    await showAppSheet<void>(
+      context: context,
+      builder: (_) => _RankingSheet(
+        ranking: visitor,
+        onOpenApp: () => onOpenApp(ranking: visitor.shown),
+      ),
+    );
   }
 
   void _correctionsChanged() {
@@ -665,6 +720,9 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
       if (viewData.balanced.isNotEmpty)
         (key: 'balanced', label: '편안하게 다가왔던 이유', paragraphs: viewData.balanced),
     ];
+    // On the web with price bands the card ends with its reasons: the
+    // ranking is the bar's sheet.
+    final ranked = _visitor?.unavailable == false;
     return <Widget>[
       const SliverToBoxAdapter(child: SizedBox(height: 22)),
       SliverToBoxAdapter(
@@ -677,8 +735,10 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
         ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 28)),
-      if (widget.onOpenApp case final onOpenApp?)
-        SliverToBoxAdapter(child: _TopDrinkTeaser(onPressed: onOpenApp)),
+      if (widget.onOpenApp case final onOpenApp? when !ranked)
+        SliverToBoxAdapter(
+          child: _TopDrinkTeaser(onPressed: () => onOpenApp()),
+        ),
       const SliverToBoxAdapter(child: SizedBox(height: 34)),
     ];
   }
@@ -728,19 +788,20 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
                             recordMemo: widget.recordMemo,
                             answers: widget.answers,
                             draft: _draft,
-                            trailing: switch (widget.onOpenApp) {
-                              final onOpenApp? => _TopDrinkTeaser(
-                                onPressed: onOpenApp,
-                              ),
-                              null => null,
-                            },
                           ),
                         ),
                       ],
                     ),
             ),
             if (widget.onOpenApp case final onOpenApp?)
-              _OpenAppBar(onPressed: onOpenApp),
+              switch (_visitor) {
+                final visitor? when !visitor.unavailable => _OpenAppBar(
+                  label: '내 취향 술 순위대로 보기',
+                  opensApp: false,
+                  onPressed: () => unawaited(_openRanking(onOpenApp)),
+                ),
+                _ => _OpenAppBar(onPressed: () => onOpenApp()),
+              },
           ],
         ),
       ),

@@ -36,6 +36,17 @@ import {
   setFavoriteRecord,
   SupabaseFavoritesStore,
 } from "../_shared/taste_fit/favorites.ts";
+import {
+  SupabaseVisitorRankingStore,
+  visitorBandRanking,
+  type VisitorRankingStore,
+  visitorRequestFrom,
+} from "../_shared/taste_fit/visitor_ranking.ts";
+import {
+  assertVisitorTicket,
+  type ConversionTokenSigner,
+  conversionTokenSignerFromEnv,
+} from "../_shared/taste_card/service/conversion_token.ts";
 import { serveWithLiveDictionary } from "../_shared/record_reading/dictionary/help_live.ts";
 import type {
   GetHomeLineupWithFitRequest,
@@ -130,23 +141,75 @@ async function suggestedKindFrom(request: Request): Promise<string | null> {
 /** The contract's limit on a lineup's key. */
 const MAX_LINEUP_KEY_LENGTH = 40;
 
-function lineupKeyFrom(body: unknown): string {
-  const key = body && typeof body === "object"
-    ? (body as Partial<Record<keyof GetHomeLineupWithFitRequest, unknown>>).key
-    : undefined;
+/** The contract's limit on a price band's key. */
+const MAX_BAND_LENGTH = 20;
+
+function lineupRequestFrom(
+  body: unknown,
+): { key: string; band: string | null } {
+  const fields = (body && typeof body === "object" ? body : {}) as Partial<
+    Record<keyof GetHomeLineupWithFitRequest, unknown>
+  >;
+  const { key, band } = fields;
   if (
     typeof key !== "string" || key === "" || key.length > MAX_LINEUP_KEY_LENGTH
   ) {
     throw new SoolgyulHttpError(400, "lineup_key_invalid");
   }
-  return key;
+  if (
+    !(band == null ||
+      (typeof band === "string" && band.length <= MAX_BAND_LENGTH))
+  ) {
+    throw new SoolgyulHttpError(400, "lineup_band_invalid");
+  }
+  return { key, band: (band as string | null | undefined) ?? null };
 }
 
-/** The route after the function's name: "", "/search", "/suggested", "/lineup", "/saved", "/favorites" or "/favorites/records". */
+/** The route after the function's name: "", "/search", "/suggested", "/lineup", "/saved", "/favorites", "/favorites/records" or "/visitor". */
 function routeOf(request: Request): string {
   const path = new URL(request.url).pathname;
   const at = path.indexOf("/taste-fit");
   return at < 0 ? "" : path.slice(at + "/taste-fit".length).replace(/\/$/, "");
+}
+
+/** What the visitor's ranking reads besides the fit: the card's record and the band lists, and the ticket's signer. */
+export type VisitorRankingParts = {
+  store: VisitorRankingStore;
+  signer: Pick<ConversionTokenSigner, "verify">;
+};
+
+function visitorPartsFromEnv(): VisitorRankingParts {
+  const { url, key } = serviceRoleEnv();
+  return {
+    store: new SupabaseVisitorRankingStore(url, key),
+    signer: conversionTokenSignerFromEnv(),
+  };
+}
+
+/**
+ * A web visitor's ranking under their card (contract getVisitorBandRanking):
+ * no sign-in, the card's conversion ticket instead.
+ */
+async function visitorRanking(
+  request: Request,
+  repository: TasteFitRepository | undefined,
+  visitor: VisitorRankingParts | undefined,
+): Promise<Response> {
+  const asked = visitorRequestFrom(await readJsonBody(request));
+  const parts = visitor ?? visitorPartsFromEnv();
+  await assertVisitorTicket(parts.signer, {
+    resultId: asked.result_id,
+    sessionId: asked.anonymous_session_id,
+    ticket: asked.conversion_token,
+  });
+  return jsonResponse(
+    request,
+    200,
+    await visitorBandRanking(
+      { store: parts.store, fit: repository ?? repositoryFromEnv() },
+      asked,
+    ),
+  );
 }
 
 export async function handleTasteFitRequest(
@@ -156,6 +219,7 @@ export async function handleTasteFitRequest(
     resolveCaller,
   catalog?: FitRowsCatalog,
   favorites?: FavoritesStore,
+  visitor?: VisitorRankingParts,
 ): Promise<Response> {
   const route = routeOf(request);
   const early = answerBeforeWork(
@@ -168,6 +232,9 @@ export async function handleTasteFitRequest(
   );
   if (early !== null) return early;
   try {
+    if (route === "/visitor") {
+      return await visitorRanking(request, repository, visitor);
+    }
     const auth = requireSignedIn(await resolveAuth(request));
     if (route === "/favorites" || route === "/favorites/records") {
       const store = favorites ?? favoritesFromEnv();
@@ -224,11 +291,11 @@ export async function handleTasteFitRequest(
         );
       }
       case "/lineup": {
-        const key = lineupKeyFrom(await readJsonBody(request));
+        const { key, band } = lineupRequestFrom(await readJsonBody(request));
         return jsonResponse(
           request,
           200,
-          await lineupWithFit(catalog ?? catalogFromEnv(), judge, key),
+          await lineupWithFit(catalog ?? catalogFromEnv(), judge, key, band),
         );
       }
       case "/saved": {

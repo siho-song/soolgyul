@@ -32,7 +32,7 @@ Project rules for the coding agent (Claude Code). Rules tagged `CRITICAL` outran
 ## Data Work
 
 - The local catalog DB `manual-import/fill-work/rows.sqlite3` is the working copy and wins over live. Read catalog data there first.
-- Never estimate a fact that can be collected (ABV, grapes, region, process, prices). A product whose fact or photo cannot be found stays empty. Sensory levels (1–5) are the one exception: an empty level may be filled with the middle value of bottles of the same sub-kind, grape and region, marked as a kind estimate (source grade 4).
+- Never estimate a fact that can be collected (ABV, grapes, region, process). A product whose fact or photo cannot be found stays empty. Two exceptions: an empty sensory level (1–5) may be filled with the middle value of bottles of the same sub-kind, grape and region, marked as a kind estimate (source grade 4); and a bottle without a collected price takes the middle price of similar bottles, marked `suggested_price_estimated`, until a shop price or members' purchase prices replace it (only the band is shown).
 - LLM batch work over many rows (classification, text generation, review) runs in subagents, never through an API script.
 
 ## Subagents

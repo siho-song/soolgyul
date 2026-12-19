@@ -84,8 +84,8 @@ class ContractTasteFitGateway implements TasteFitGateway {
   );
 
   @override
-  Future<LineupFitView> lineup(String key) => _asked(() async {
-    final list = await _api.getHomeLineupWithFit(key: key);
+  Future<LineupFitView> lineup(String key, {String? band}) => _asked(() async {
+    final list = await _api.getHomeLineupWithFit(key: key, band: band);
     return LineupFitView(
       kind: DrinkType.fromKey(list.kind),
       note: list.note,
@@ -93,6 +93,30 @@ class ContractTasteFitGateway implements TasteFitGateway {
       guessRows: _rows(list.guessRows),
       hasCards: list.hasCards,
       noCardsNote: list.noCardsNote,
+      bands: list.bands ?? const <PriceBand>[],
+      band: list.band,
+    );
+  });
+
+  @override
+  Future<VisitorRankingView> visitorRanking({
+    required String resultId,
+    required String sessionId,
+    required String ticket,
+    String? band,
+  }) => _asked(() async {
+    final answer = await _api.getVisitorBandRanking(
+      resultId: resultId,
+      anonymousSessionId: sessionId,
+      conversionToken: ticket,
+      band: band,
+    );
+    return VisitorRankingView(
+      bands: List<PriceBand>.unmodifiable(answer.bands),
+      kind: answer.kind,
+      openingBand: answer.openingBand,
+      band: answer.band,
+      rows: _rows(answer.rows),
     );
   });
 

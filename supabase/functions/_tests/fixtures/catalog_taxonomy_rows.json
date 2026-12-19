@@ -2162,6 +2162,29 @@
   },
   {
     "term_type": "process",
+    "term_key": "ancestral_method",
+    "label_ko": "앙세스트랄 방식",
+    "label_en": "Méthode ancestrale",
+    "synonyms": [
+      "메토드 앙세스트랄",
+      "펫낫"
+    ],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "production"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "wine"
+      ],
+      "definition": "A single fermentation finished in the bottle (pét-nat, méthode ancestrale) is explicitly documented, by the label or by its name.",
+      "kind_key": "carbonation",
+      "process_stage": "carbonation"
+    }
+  },
+  {
+    "term_type": "process",
     "term_key": "atmospheric_distillation",
     "label_ko": "상압 증류",
     "label_en": "Atmospheric distillation",
@@ -2601,6 +2624,31 @@
   },
   {
     "term_type": "process",
+    "term_key": "no_sweetener_added",
+    "label_ko": "무감미료",
+    "label_en": "No sweetener added",
+    "synonyms": [
+      "감미료 무첨가"
+    ],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "production"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "korean_traditional"
+      ],
+      "definition": "The label or maker states that no sweetener is added, or the full ingredient line lists none.",
+      "excludes_term_keys": [
+        "sweetener_added"
+      ],
+      "kind_key": "other",
+      "process_stage": "other"
+    }
+  },
+  {
+    "term_type": "process",
     "term_key": "non_chill_filtered",
     "label_ko": "비냉각여과",
     "label_en": "Non-chill filtered",
@@ -2719,6 +2767,9 @@
         "whisky"
       ],
       "definition": "Malt dried over peat smoke is explicitly documented for the product or its distillery.",
+      "excludes_term_keys": [
+        "unpeated_malt"
+      ],
       "kind_key": "preparation",
       "process_stage": "preparation"
     }
@@ -2884,6 +2935,31 @@
   },
   {
     "term_type": "process",
+    "term_key": "sweetener_added",
+    "label_ko": "감미료 첨가",
+    "label_en": "Sweetener added",
+    "synonyms": [
+      "감미료"
+    ],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "production"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "korean_traditional"
+      ],
+      "definition": "A sweetener (aspartame, sucralose, acesulfame potassium, stevia and the like) is listed among the product's ingredients.",
+      "excludes_term_keys": [
+        "no_sweetener_added"
+      ],
+      "kind_key": "other",
+      "process_stage": "other"
+    }
+  },
+  {
+    "term_type": "process",
     "term_key": "tank_secondary_fermentation",
     "label_ko": "탱크 2차 발효",
     "label_en": "Tank secondary fermentation",
@@ -3001,6 +3077,32 @@
       ],
       "kind_key": "stabilization",
       "process_stage": "stabilization"
+    }
+  },
+  {
+    "term_type": "process",
+    "term_key": "unpeated_malt",
+    "label_ko": "비피트 맥아",
+    "label_en": "Unpeated malt",
+    "synonyms": [
+      "unpeated",
+      "언피티드"
+    ],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "production"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "whisky"
+      ],
+      "definition": "Malt dried without peat smoke is explicitly documented for the product, its line or its distillery.",
+      "excludes_term_keys": [
+        "peated_malt"
+      ],
+      "kind_key": "preparation",
+      "process_stage": "preparation"
     }
   },
   {

@@ -392,9 +392,10 @@ paths:
     post:
       operationId: getHomeLineupWithFit
       summary: >
-        One of the home's 인기 라인업 with how each bottle fits the member's
-        cards. Every bottle the member's records can say anything of is
-        judged or guessed.
+        One of the home's 인기 술 lists (a 주종's popular bottles by price
+        band) with how each bottle fits the member's cards, of one band or
+        of every band. Every bottle the member's records can say anything of
+        is judged or guessed.
       requestBody:
         required: true
         content:
@@ -405,12 +406,42 @@ paths:
               additionalProperties: false
               properties:
                 key: { type: string, maxLength: 40, description: The lineup's key, as its card gave it. }
+                band: { type: [string, 'null'], maxLength: 20, description: 'The price band whose bottles are asked for (one of the bands the list gave); absent, null or any for every band.' }
       responses:
         '200':
           description: The lineup's bottles.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LineupFitList' }
+        default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/visitor:
+    post:
+      operationId: getVisitorBandRanking
+      summary: >
+        For a web visitor under the card just made: the price bands of its
+        주종, and with a band up to five bottles of that band's popular list
+        that the card's one record fits, the best first. The card's conversion ticket
+        stands in for a sign-in.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result_id, anonymous_session_id, conversion_token]
+              additionalProperties: false
+              properties:
+                result_id: { type: string, format: uuid, description: The card's result id. }
+                anonymous_session_id: { type: string, maxLength: 512 }
+                conversion_token: { type: string, maxLength: 4096, description: The card's conversion ticket. }
+                band: { type: [string, 'null'], maxLength: 20, description: 'A band key from the answer''s bands; null or left out to ask only for the bands.' }
+      responses:
+        '200':
+          description: The bands, and the ranking of the band asked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitorBandRanking' }
         default: { $ref: '#/components/responses/Failure' }
   /functions/v1/taste-fit/saved:
     get:
@@ -2901,11 +2932,38 @@ components:
       properties:
         key: { type: string }
         kind: { type: string, description: 'Its 주종''s key (wine, whisky, sake, korean_traditional).' }
-        note: { type: string, description: 'What the bottles are (마트 5~10만 원대).' }
+        note: { type: string, description: 'What the bottles are (가격대별 인기 술).' }
         has_cards: { type: boolean, description: Whether the member has a card to judge by. }
         no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
         rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
         guess_rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+        bands: { type: array, items: { $ref: '#/components/schemas/PriceBand' }, description: 'The bands the list may be narrowed to, cheapest first and 상관없어요 (any) last; empty for a list without bands.' }
+        band: { type: string, description: 'The band the rows are of; any for every band.' }
+    PriceBand:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        label: { type: string, description: 'What its chip says (3~5만원, 상관없어요).' }
+    VisitorBandRanking:
+      type: object
+      description: >
+        The price bands a web visitor may pick for the 주종 of the card just
+        made, cheapest first and 상관없어요 last, and with a band asked the
+        bottles of its list that fit. A 주종 without lists has no bands.
+      required: [kind, bands, band, rows]
+      additionalProperties: false
+      properties:
+        kind: { type: string, description: 'The card''s 주종 key (wine, whisky, sake, korean_traditional).' }
+        bands: { type: array, items: { $ref: '#/components/schemas/PriceBand' } }
+        opening_band: { type: [string, 'null'], description: The band the ranking opens on, one of bands; null without bands. }
+        band: { type: [string, 'null'], description: The band the rows are of; null when none was asked. }
+        rows:
+          type: array
+          maxItems: 5
+          description: The bottles the card's record fits (badge star), the best first; empty when no band was asked or none fits.
+          items: { $ref: '#/components/schemas/FitListRow' }
     Done:
       type: object
       required: [ok]

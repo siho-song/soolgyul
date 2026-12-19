@@ -319,7 +319,7 @@ mixin FitRowsByJudging implements TasteFitGateway {
   Future<List<LineupCard>> lineups() async => lineupCards;
 
   @override
-  Future<LineupFitView> lineup(String key) async {
+  Future<LineupFitView> lineup(String key, {String? band}) async {
     final card = lineupCards.firstWhere((card) => card.key == key);
     final rows = await _rows(lineupRows);
     return LineupFitView(
@@ -337,6 +337,15 @@ mixin FitRowsByJudging implements TasteFitGateway {
       noCardsNote: rows.noCardsNote,
     );
   }
+
+  /// A web visitor's bands and rankings; none unless a fake says otherwise.
+  @override
+  Future<VisitorRankingView> visitorRanking({
+    required String resultId,
+    required String sessionId,
+    required String ticket,
+    String? band,
+  }) async => const VisitorRankingView(bands: <PriceBand>[]);
 
   /// The 주종 of each 자주 찾는 술 list asked for, in order.
   final List<DrinkType?> suggestedKinds = <DrinkType?>[];

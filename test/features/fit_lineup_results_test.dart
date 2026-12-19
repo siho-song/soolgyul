@@ -11,14 +11,15 @@ import 'package:soolgyul/src/features/taste_fit/presentation/label_results_scree
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_screen.dart';
 
 import 'package:soolgyul/src/design/app_theme.dart';
+import 'package:soolgyul/src/widgets/app_chip.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
 
 const _card = LineupCard(
-  key: 'mart-whisky',
+  key: 'whisky',
   kind: DrinkType.whisky,
-  note: '마트 5~10만 원대',
+  note: '가격대별 인기 술',
   count: 3,
   photos: <String>[],
 );
@@ -45,11 +46,30 @@ class _Lineup extends FakeTasteFit {
   bool failing = false;
   int reads = 0;
 
+  /// The bands the list gives; none unless a test sets them.
+  List<PriceBand> bands = const <PriceBand>[];
+
+  /// The band of each read, in order.
+  final List<String?> askedBands = <String?>[];
+
   @override
-  Future<LineupFitView> lineup(String key) {
+  Future<LineupFitView> lineup(String key, {String? band}) async {
     reads++;
+    askedBands.add(band);
     if (failing) throw const TasteFitGatewayException(code: 'lineup_failed');
-    return super.lineup(key);
+    final list = await super.lineup(key, band: band);
+    // A band narrows the list to the Macallan alone.
+    final narrowed = band != null && band != 'any';
+    return LineupFitView(
+      kind: list.kind,
+      note: list.note,
+      rows: list.rows,
+      guessRows: narrowed ? const <FitListRowView>[] : list.guessRows,
+      hasCards: list.hasCards,
+      noCardsNote: list.noCardsNote,
+      bands: bands,
+      band: bands.isEmpty ? null : (band ?? 'any'),
+    );
   }
 }
 
@@ -62,12 +82,18 @@ _Lineup _gateway() => _Lineup(
 
 Future<List<TasteFitSelection>> _pump(
   WidgetTester tester,
-  TasteFitGateway gateway,
-) async {
+  TasteFitGateway gateway, {
+  String? band,
+}) async {
   final selected = <TasteFitSelection>[];
   await pumpTestScreen(
     tester,
-    FitLineupResults(lineup: _card, gateway: gateway, onSelect: selected.add),
+    FitLineupResults(
+      lineup: _card,
+      band: band,
+      gateway: gateway,
+      onSelect: selected.add,
+    ),
   );
   await tester.pumpAndSettle();
   return selected;
@@ -89,7 +115,7 @@ void main() {
           .data,
       fitLineupTitle(_card),
     );
-    expect(fitLineupTitle(_card), '위스키 · 마트 5~10만 원대');
+    expect(fitLineupTitle(_card), '위스키 · 가격대별 인기 술');
     expect(find.text('확인 1'), findsOneWidget);
     expect(find.text('추측 1'), findsOneWidget);
     expect(find.textContaining(LabelResultsGroup.unjudged.tab), findsNothing);
@@ -101,6 +127,68 @@ void main() {
     expect(find.text(labelResultsGuessNote), findsOneWidget);
     expect(_row(_laphroaig), findsOneWidget);
     expect(_row(_macallan), findsNothing);
+  });
+
+  testWidgets('its price bands sit under the title, 상관없어요 picked; '
+      'another chip asks that band alone', (tester) async {
+    final gateway = _gateway()
+      ..bands = const <PriceBand>[
+        PriceBand(key: '5to10', label: '5~10만원'),
+        PriceBand(key: '10to30', label: '10~30만원'),
+        PriceBand(key: 'any', label: '상관없어요'),
+      ];
+    await _pump(tester, gateway);
+
+    AppChip chip(String band) => tester.widget<AppChip>(
+      find.byKey(ValueKey<String>('fit-lineup-band:$band')),
+    );
+    expect(chip('any').selected, isTrue);
+    expect(chip('5to10').selected, isFalse);
+    // 상관없어요 comes first, in sight; the bands follow cheapest first.
+    expect(
+      tester.widgetList<AppChip>(find.byType(AppChip)).map((c) => c.label),
+      <String>['상관없어요', '5~10만원', '10~30만원'],
+    );
+    expect(find.text('추측 1'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('fit-lineup-band:5to10')),
+    );
+    await tester.pumpAndSettle();
+    expect(gateway.askedBands, <String?>[null, '5to10']);
+    expect(chip('5to10').selected, isTrue);
+    expect(chip('any').selected, isFalse);
+    expect(_row(_macallan), findsOneWidget);
+    expect(find.text('추측 1'), findsNothing);
+  });
+
+  testWidgets('opened at a band, asks that band first and picks its chip', (
+    tester,
+  ) async {
+    final gateway = _gateway()
+      ..bands = const <PriceBand>[
+        PriceBand(key: '5to10', label: '5~10만원'),
+        PriceBand(key: 'any', label: '상관없어요'),
+      ];
+    await _pump(tester, gateway, band: '5to10');
+
+    expect(gateway.askedBands, <String?>['5to10']);
+    expect(
+      tester
+          .widget<AppChip>(
+            find.byKey(const ValueKey<String>('fit-lineup-band:5to10')),
+          )
+          .selected,
+      isTrue,
+    );
+  });
+
+  testWidgets('a list without bands has no chips', (tester) async {
+    await _pump(tester, _gateway());
+    expect(
+      find.byKey(const ValueKey<String>('fit-lineup-bands')),
+      findsNothing,
+    );
   });
 
   testWidgets('with no guess, is one ranked list under its line and no tabs', (
@@ -119,7 +207,6 @@ void main() {
     for (final group in LabelResultsGroup.values) {
       expect(find.textContaining('${group.tab} '), findsNothing);
     }
-    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
     expect(_row(_macallan), findsOneWidget);
     expect(_row(_laphroaig), findsOneWidget);
   });

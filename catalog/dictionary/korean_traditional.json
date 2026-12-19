@@ -565,7 +565,9 @@
       "taste": {"body": "high", "sweetness": "high", "acidity": "mid"},
       "aroma_strength": "high", "aromas": {"unsaid": ["dried_fruit", "alcohol_aroma"]},
       "card_may_say": {"tastes": ["sweetness", "spice"], "aromas": ["fermentation", "yeast"]}
-     }
+     },
+     {"key": "sweetener_added", "ko": "감미료 첨가", "en": "Sweetener added", "find": ["감미료"], "on_labels": ["아스파탐", "수크랄로스", "아세설팜칼륨", "스테비올배당체", "효소처리스테비아"], "stage": "other"},
+     {"key": "no_sweetener_added", "ko": "무감미료", "en": "No sweetener added", "find": ["감미료 무첨가"], "on_labels": ["무감미료", "감미료 무첨가"], "stage": "other"}
     ]
    }
   ],

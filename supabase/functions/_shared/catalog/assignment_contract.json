@@ -1024,6 +1024,16 @@
     },
     {
       "kind": "process",
+      "key": "ancestral_method",
+      "categories": [
+        "wine"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "process",
       "key": "atmospheric_distillation",
       "categories": [
         "korean_traditional"
@@ -1229,6 +1239,18 @@
     },
     {
       "kind": "process",
+      "key": "no_sweetener_added",
+      "categories": [
+        "korean_traditional"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": [
+        "sweetener_added"
+      ]
+    },
+    {
+      "kind": "process",
       "key": "non_chill_filtered",
       "categories": [
         "whisky"
@@ -1285,7 +1307,9 @@
       ],
       "styles": [],
       "target": "both",
-      "excludes": []
+      "excludes": [
+        "unpeated_malt"
+      ]
     },
     {
       "kind": "process",
@@ -1363,6 +1387,18 @@
     },
     {
       "kind": "process",
+      "key": "sweetener_added",
+      "categories": [
+        "korean_traditional"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": [
+        "no_sweetener_added"
+      ]
+    },
+    {
+      "kind": "process",
       "key": "tank_secondary_fermentation",
       "categories": [
         "sake",
@@ -1417,6 +1453,18 @@
       "target": "both",
       "excludes": [
         "pasteurised"
+      ]
+    },
+    {
+      "kind": "process",
+      "key": "unpeated_malt",
+      "categories": [
+        "whisky"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": [
+        "peated_malt"
       ]
     },
     {
@@ -1821,5 +1869,5 @@
       "excludes": []
     }
   ],
-  "contract_sha256": "805a0b458eee81ebbee870027c8290a8f0c3830759849763226483f7725ccd57"
+  "contract_sha256": "cd0d6607cf2f4da0cf03d827c39ae0e8947babaf8f3a813e4078b3da55391f1c"
 }

@@ -31,8 +31,8 @@ const String labelResultsUnjudgedTitle = '판정할 수 있는 술이 없어요'
 const String labelResultsUnjudgedNote = '기록한 적 있는 주종의 술만 판정할 수 있어요.';
 
 /// The finds under three tabs ([LabelResultsScreen.tabbed]). A tab has no
-/// title: one line under the tabs says what it holds.
-const String labelResultsRankNoteGrouped = '취향에 맞는 순으로 모았어요.';
+/// title: under 추측 and 미확인 one line says what it holds; 확인 goes
+/// straight to its rows.
 // One line does not hold the next two on a phone: broken after 주종이라,
 // with no comma there since the line ends.
 const String labelResultsGuessNote = '아직 기록이 없는 주종이라\n다른 술 취향을 바탕으로 뽑아봤어요.';
@@ -114,6 +114,7 @@ class LabelResultsScreen extends StatelessWidget {
     this.guessRows = const <FitListRowView>[],
     this.unjudgedRows,
     this.tabbed = false,
+    this.header,
     this.tabs = true,
     this.firstTab,
     this.title,
@@ -152,6 +153,9 @@ class LabelResultsScreen extends StatelessWidget {
   /// under 미확인, a tab that stands only while it holds something.
   /// Without it the page lists [rows] alone.
   final bool tabbed;
+
+  /// What sits under the top bar, above the list (a lineup's price bands).
+  final Widget? header;
 
   /// A [tabbed] page without its tabs: the groups that have a drink one
   /// after another in one list, each under its line.
@@ -299,6 +303,7 @@ class LabelResultsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            ?header,
             // With no drink at all there is nothing to put under tabs: the
             // page says what happened, as it does today.
             if (tabbed &&
@@ -843,8 +848,8 @@ class _TabsState extends State<_Tabs> {
       ? labelResultsNoGuessedNote
       : labelResultsNoJudgedNote;
 
-  static String _noteOf(LabelResultsGroup group) => switch (group) {
-    LabelResultsGroup.judged => labelResultsRankNoteGrouped,
+  static String? _noteOf(LabelResultsGroup group) => switch (group) {
+    LabelResultsGroup.judged => null,
     LabelResultsGroup.guessed => labelResultsGuessNote,
     LabelResultsGroup.unjudged => labelResultsNoGroundNote,
   };
@@ -948,8 +953,10 @@ class _TabsState extends State<_Tabs> {
         ..._toChoose(names),
         const SizedBox(height: AppSpacing.xxl),
       ],
-      Text(_noteOf(group), style: AppTextStyles.sheetBody),
-      const SizedBox(height: AppSpacing.lg),
+      if (_noteOf(group) case final note?) ...<Widget>[
+        Text(note, style: AppTextStyles.sheetBody),
+        const SizedBox(height: AppSpacing.lg),
+      ],
       _Rows(
         rows: <Widget>[
           for (final (index, entry) in entries.indexed)

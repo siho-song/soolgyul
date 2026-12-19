@@ -134,8 +134,12 @@ function smokeOf(
   maker: MakerFacts | null,
   american: boolean,
 ): Item | null {
-  // A house that peats its malt names the bottle it did not.
-  if (NO_PEAT_ON_LABEL.test(bottle.name)) {
+  // A house that peats its malt names the bottle it did not; a bottle found
+  // unpeated (its line or distillery uses no peat) is marked so.
+  if (
+    NO_PEAT_ON_LABEL.test(bottle.name) ||
+    bottle.processes.includes("unpeated_malt")
+  ) {
     return { scale: 0, sure: SURE.bottle };
   }
   const written = maker && !maker.bottler && typeof maker.peat === "string"

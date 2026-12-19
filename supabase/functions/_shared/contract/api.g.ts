@@ -598,6 +598,21 @@ export type LineupFitList = {
   no_cards_note: string | null;
   rows: FitListRow[];
   guess_rows: FitListRow[];
+  bands?: PriceBand[];
+  band?: string;
+};
+
+export type PriceBand = {
+  key: string;
+  label: string;
+};
+
+export type VisitorBandRanking = {
+  kind: string;
+  bands: PriceBand[];
+  opening_band?: string | null;
+  band: string | null;
+  rows: FitListRow[];
 };
 
 export type Done = {
@@ -1270,8 +1285,17 @@ export type GetSuggestedDrinksWithFitResponse = FitRows;
 
 export type GetHomeLineupWithFitRequest = {
   key: string;
+  band?: string | null;
 };
 export type GetHomeLineupWithFitResponse = LineupFitList;
+
+export type GetVisitorBandRankingRequest = {
+  result_id: string;
+  anonymous_session_id: string;
+  conversion_token: string;
+  band?: string | null;
+};
+export type GetVisitorBandRankingResponse = VisitorBandRanking;
 
 export type GetMySavedDrinksWithFitRequest = Record<string, never>;
 export type GetMySavedDrinksWithFitQuery = {
