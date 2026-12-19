@@ -10,6 +10,7 @@ import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/core/analytics.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
+import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/fit_judgments.dart';
@@ -314,7 +315,6 @@ void main() {
     await _tap(tester, 'label-camera-results');
 
     expect(find.byType(LabelResultsScreen), findsOneWidget);
-    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
     // Smile, plain, frown under 확인; the wine nobody has a record to judge
     // by waits under 미확인.
     expect(find.text('확인 3'), findsOneWidget);
@@ -324,10 +324,10 @@ void main() {
     expect(_top(tester, _jameson), lessThan(_top(tester, _ardbeg)));
     expect(_row(_montes), findsNothing);
     expect(find.text(_montes.displayName), findsNothing);
-    // The rows run to the page's sides, in line with the title above them.
+    // The rows run to the page's sides.
     expect(
       tester.getTopLeft(_key('label-find:${_glenfiddich.id}')).dx,
-      tester.getTopLeft(find.text(labelResultsRankNoteGrouped)).dx,
+      AppSpacing.sheetX,
     );
     for (final (place, drink) in <(String, CatalogDrink)>[
       ('1', _glenfiddich),

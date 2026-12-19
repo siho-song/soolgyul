@@ -180,7 +180,6 @@ void main() {
     for (final group in LabelResultsGroup.values) {
       expect(find.textContaining('${group.tab} '), findsNothing);
     }
-    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
     expect(_row(_macallan), findsOneWidget);
     expect(_row(_laphroaig), findsOneWidget);
   });
