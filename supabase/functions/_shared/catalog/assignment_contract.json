@@ -1024,6 +1024,16 @@
     },
     {
       "kind": "process",
+      "key": "ancestral_method",
+      "categories": [
+        "wine"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": []
+    },
+    {
+      "kind": "process",
       "key": "atmospheric_distillation",
       "categories": [
         "korean_traditional"
@@ -1229,6 +1239,18 @@
     },
     {
       "kind": "process",
+      "key": "no_sweetener_added",
+      "categories": [
+        "korean_traditional"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": [
+        "sweetener_added"
+      ]
+    },
+    {
+      "kind": "process",
       "key": "non_chill_filtered",
       "categories": [
         "whisky"
@@ -1362,6 +1384,18 @@
       "styles": [],
       "target": "both",
       "excludes": []
+    },
+    {
+      "kind": "process",
+      "key": "sweetener_added",
+      "categories": [
+        "korean_traditional"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": [
+        "no_sweetener_added"
+      ]
     },
     {
       "kind": "process",
@@ -1835,5 +1869,5 @@
       "excludes": []
     }
   ],
-  "contract_sha256": "ecb80bb9c74e6bbaa349dd8a2d9abdd0454729f5e1f6cab833a40a76ddd51a43"
+  "contract_sha256": "cd0d6607cf2f4da0cf03d827c39ae0e8947babaf8f3a813e4078b3da55391f1c"
 }

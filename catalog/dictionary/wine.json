@@ -9118,7 +9118,10 @@
      },
      {
       "key": "ancestral_method", "ko": "앙세스트랄 방식", "en": "Méthode ancestrale",
-      "card_may_say": {"tastes": ["sweetness", "sparkling"], "aromas": ["fermentation"]}
+      "card_may_say": {"tastes": ["sweetness", "sparkling"], "aromas": ["fermentation"]},
+      "find": ["펫낫", "메토드 앙세스트랄"],
+      "on_labels": ["Pét-Nat", "Pet Nat", "PetNat", "Pétillant Naturel", "Méthode Ancestrale", "펫낫", "페티앙 나튀렐", "메토드 앙세스트랄"],
+      "stage": "carbonation"
      }
     ]
    },

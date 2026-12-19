@@ -222,7 +222,17 @@ function sentence(verdict: Verdict, name: string | null): string {
     default:
       // A bottle held against one the reader liked (likeness/verdict.ts)
       // says the usual line, whether or not a hashtag can name what the two
-      // share; the other line is for a bottle nothing could be read of.
+      // share; the other line is for a bottle held against none of them
+      // that has no reason to give.
+      if (verdict.likeness?.basis.is === "thin") {
+        // Too little is known of it to hold it against any recorded bottle:
+        // said as not compared, never as compared and found alike.
+        return josa(
+          `아직 자료가 적은 술이라 ${
+            reader(name, "께서 ")
+          }기록하신 ${kind}{과} 비교하기 어려워요.`,
+        );
+      }
       return verdict.reasons.length > 0 || heldAgainstLiked(verdict)
         ? josa(
           `평소 ${

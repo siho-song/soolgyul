@@ -126,6 +126,7 @@ export enum CatalogIngredientKey {
 export enum CatalogProcessKey {
   AmericanOak = "american_oak",
   AmphoraVessel = "amphora_vessel",
+  AncestralMethod = "ancestral_method",
   AtmosphericDistillation = "atmospheric_distillation",
   BiodynamicCertified = "biodynamic_certified",
   BottleAgeing = "bottle_ageing",
@@ -162,6 +163,7 @@ export enum CatalogProcessKey {
   MultiVintageBlend = "multi_vintage_blend",
   NaturalWineClaim = "natural_wine_claim",
   NewOakCask = "new_oak_cask",
+  NoSweetenerAdded = "no_sweetener_added",
   NonChillFiltered = "non_chill_filtered",
   OakWood = "oak_wood",
   OrganicCertified = "organic_certified",
@@ -177,6 +179,7 @@ export enum CatalogProcessKey {
   SpiritFortification = "spirit_fortification",
   SpontaneousFermentation = "spontaneous_fermentation",
   StainlessSteelVessel = "stainless_steel_vessel",
+  SweetenerAdded = "sweetener_added",
   TankSecondaryFermentation = "tank_secondary_fermentation",
   ToastedCask = "toasted_cask",
   TripleDistillation = "triple_distillation",
