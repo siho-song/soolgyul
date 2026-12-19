@@ -50,7 +50,7 @@ admin.soolgyul.com  -> lib/admin_main.dart  별도 관리자 Flutter Web
 - `src/core/` 나머지: 여러 기능이 쓰는 작은 공용 코드. `ids.dart`(UUID), `format/dates.dart`(`2026.06.18` 날짜 표기), `supabase/signed_in.dart`(로그인한 계정 확인)다. 상품 대표 사진은 `features/catalog/data/catalog_photos.dart`가 한곳에서 읽는다.
 - `src/design/`, `src/widgets/`, `src/config/`: 디자인 토큰, 공통 위젯, 앱 환경 설정이다.
 - `src/features/`: 기능 단위 화면과 gateway다. 기능마다 `data/`(gateway, 응답 해석, 모델)와 `presentation/`(화면과 `widgets/`)로 나눈다. 다른 기능은 그 기능의 `data/`와 `presentation/widgets/`만 쓰고 화면이나 내부 파일은 쓰지 않는다. `core/`, `design/`, `widgets/`는 기능을 가져다 쓰지 않는다. `test/architecture/import_rules_test.dart`가 이 규칙을 검사한다.
-  - `ad_measurement/`: 광고 성과 측정. Meta는 동의한 폰에서만 켜진다(아이폰은 시스템의 추적 허용 창, Android는 앱의 동의 창. 가입을 마친 폰에서만 홈에서 한 번 묻고, 그 전에 가입한 회원은 묻지 않는다). 켜지면 앱 실행과 기록 저장(`record_saved`)을 Meta에 보내고, 빌드에 Meta 앱 id가 없으면 아무것도 하지 않는다. 아이폰은 계정이 들어올 때마다 Apple Ads 토큰을 `apple-ads-attribution`에 보내며, 서버가 답을 남겼다고 하면 그 계정으로는 더 보내지 않는다.
+  - `ad_measurement/`: 광고 성과 측정. Meta는 동의한 폰에서만 켜진다(아이폰은 시스템의 추적 허용 창, Android는 앱의 동의 창. 가입을 마친 폰에서만 홈에서 한 번 묻고, 그 전에 가입한 회원은 묻지 않는다). 켜지면 앱 실행과 기록 저장(`record_saved`)을 Meta에 보내고, 빌드에 Meta 앱 id가 없으면 아무것도 하지 않는다. 운영 웹 앱은 동의 없이 Meta 픽셀을 켜서(`core/meta_web_pixel.dart`) 페이지 열기, 카드 완성(`CompleteRegistration`), 앱으로 가는 버튼(`Lead`)을 보낸다. 아이폰은 계정이 들어올 때마다 Apple Ads 토큰을 `apple-ads-attribution`에 보내며, 서버가 답을 남겼다고 하면 그 계정으로는 더 보내지 않는다.
   - `app_gate/`: 서버가 정한 최소 버전과 점검 안내를 앱 시작과 복귀 때 읽어, 해당하면 업데이트·점검 화면으로 앱을 가린다. 읽지 못하면 막지 않는다.
   - `auth/`: Kakao, Apple, Google 소셜 로그인 서비스와 플랫폼 adapter.
   - `catalog/`: 술 검색 gateway와 검색 결과 모델.
