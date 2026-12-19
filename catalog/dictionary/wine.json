@@ -12071,11 +12071,8 @@
         {"key": "it_sangue_di_giuda", "ko": "상구에 디 주다", "en": "Sangue di Giuda", "aliases": ["Sangue di Giuda dell'Oltrepò Pavese", "산궤 디 주다"], "climate": null}
        ]
       },
-      {
-       "key": "it_valtellina", "ko": "발텔리나 수페리오레", "en": "Valtellina",
-       "aliases": ["Valtellina Superiore", "Valtellina Rosso", "로쏘 디 발텔리나", "Rosso di Valtellina"],
-       "climate": null
-      },
+      {"key": "it_valtellina", "ko": "발텔리나 수페리오레", "en": "Valtellina", "aliases": ["Valtellina Superiore"], "climate": null},
+      {"key": "it_rosso_di_valtellina", "ko": "로쏘 디 발텔리나", "en": "Rosso di Valtellina", "aliases": ["Valtellina Rosso", "로소 디 발텔리나", "발텔리나 로쏘"], "climate": null},
       {
        "key": "it_sforzato_di_valtellina", "ko": "스포르차토 디 발텔리나", "en": "Sforzato di Valtellina",
        "aliases": ["Sfursat di Valtellina", "Sforzato della Valtellina"],
