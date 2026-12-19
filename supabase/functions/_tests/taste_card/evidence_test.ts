@@ -276,6 +276,12 @@ Deno.test("근거 찾기: label words are read word by word, the longer of two o
   same(keys("리슬링 카비넷", "white_wine"), ["wine_kabinett"]);
   // A word meant for sparkling wine is not read on a still one.
   same(keys("브뤼", "white_wine"), []);
+  // On a sparkling wine secco, seco, dry and trocken are its sec (17–32 g/L).
+  same(keys("막스 이반 세코", "sparkling_wine"), ["sparkling_sec"]);
+  same(keys("Prosecco Secco", "sparkling_wine"), ["sparkling_sec"]);
+  same(keys("폰 빈닝 로제 세코 트로켄", "sparkling_wine"), ["sparkling_sec"]);
+  same(keys("젝트 할프트로켄", "sparkling_wine"), ["sparkling_demi_sec"]);
+  same(keys("모노폴 블랑코 세코", "white_wine"), ["wine_secco"]);
 });
 
 Deno.test("근거 찾기: a sweetness word inside a place, winery or brand name is not read", () => {

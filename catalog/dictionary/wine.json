@@ -8827,16 +8827,18 @@
    "taste": {"sweetness": 2}, "aromas": {}
   },
   {
-   "key": "sparkling_extra_dry", "ko": "엑스트라 드라이", "label": "Extra Dry", "kinds": ["sparkling_wine"], "find": ["extra sec", "엑스트라 섹"],
-   "sweetness_from": "dosage", "taste": {"sweetness": 3}, "aromas": {}
+   "key": "sparkling_extra_dry", "ko": "엑스트라 드라이", "label": "Extra Dry", "kinds": ["sparkling_wine"],
+   "find": ["extra sec", "엑스트라 섹", "extra trocken", "엑스트라 트로켄"], "sweetness_from": "dosage", "taste": {"sweetness": 3}, "aromas": {}
   },
   {
-   "key": "sparkling_sec", "ko": "섹", "label": "Sec", "kinds": ["sparkling_wine"], "find": ["dry", "seco", "드라이", "세코"], "sweetness_from": "dosage",
-   "taste": {"sweetness": 3}, "aromas": {},
+   "key": "sparkling_sec", "ko": "섹", "label": "Sec", "kinds": ["sparkling_wine"],
+   "find": ["dry", "seco", "드라이", "세코", "secco", "trocken", "트로켄"],
+   "sweetness_from": "dosage", "taste": {"sweetness": 3}, "aromas": {},
    "not_in": ["드라이 크릭", "dry creek", "드라이 리버", "dry river", "드라이 힐", "드라이 힐스", "dry hills", "드라이 댐", "dry dam", "드라이 스택", "dry stack", "더 드라이 랜드", "the dry land", "드라이 그로운", "dry grown", "드라이 팜", "dry farm", "드라이 홉", "dry hop", "드라이 슈타이네", "드라이 로테", "리오 세코", "rio seco", "아로요 세코", "arroyo seco"]
   },
   {
-   "key": "sparkling_demi_sec", "ko": "드미 섹", "label": "Demi-Sec", "kinds": ["sparkling_wine"], "find": ["semi seco", "데미 섹", "세미 세코"],
+   "key": "sparkling_demi_sec", "ko": "드미 섹", "label": "Demi-Sec", "kinds": ["sparkling_wine"],
+   "find": ["semi seco", "데미 섹", "세미 세코", "semi secco", "halbtrocken", "할프트로켄", "할브트로켄"],
    "sweetness_from": "dosage", "taste": {"sweetness": 4}, "aromas": {}
   },
   {
