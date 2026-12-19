@@ -11,6 +11,7 @@ import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_d
 import 'package:soolgyul/src/widgets/app_term_tooltip.dart';
 import 'package:soolgyul/src/widgets/text_underline.dart';
 import '../support/design_taste_card.dart';
+import '../support/taste_card_envelopes.dart';
 
 void main() {
   testWidgets('opening a saved card does not read as making one', (
@@ -509,6 +510,31 @@ void main() {
       expect(find.byType(ImageFiltered), findsNWidgets(3));
       await tester.tap(teaser);
       expect(opened, 1);
+    },
+  );
+
+  testWidgets(
+    'on the web the tasting note has no peek at the top three; the bar that opens the app stays',
+    (tester) async {
+      final envelope = validEnvelope();
+      viewOf(envelope)['note'] = gaugeNoteJson();
+      await _pumpTasteCard(
+        tester,
+        viewData: readCard(envelope).viewData,
+        onOpenApp: () {},
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('taste-card-tab-note')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('taste-card-note-scroll')),
+          matching: find.byKey(const ValueKey<String>('top-drink-teaser')),
+        ),
+        findsNothing,
+      );
+      expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
     },
   );
 
