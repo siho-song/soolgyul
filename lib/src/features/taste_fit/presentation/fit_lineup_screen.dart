@@ -14,6 +14,9 @@ import 'taste_fit_search_screen.dart'
 String fitLineupTitle(LineupCard lineup) =>
     '${lineup.kind.label} · ${lineup.note}';
 
+/// The band that takes every band of the list (상관없어요).
+const String fitLineupAnyBand = 'any';
+
 /// A lineup with no bottle to show, which the home lists no card for.
 const String fitLineupNoneTitle = '아직 준비 중인 리스트예요';
 const String fitLineupNoneNote = '금방 채워 넣을게요.';
@@ -118,7 +121,7 @@ class _FitLineupResultsState extends State<FitLineupResults> {
         ? null
         : _BandChips(
             bands: _bands,
-            picked: _list?.band ?? _band ?? _bands.last.key,
+            picked: _list?.band ?? _band ?? fitLineupAnyBand,
             onPick: _pick,
           ),
     tabs: _list?.guessRows.isNotEmpty ?? false,
@@ -145,6 +148,8 @@ class _FitLineupResultsState extends State<FitLineupResults> {
 }
 
 /// The lineup's price bands in one scrolling row, the shown one picked.
+/// 상관없어요, which the page opens on, comes first so it is in sight; the
+/// bands follow cheapest first.
 class _BandChips extends StatelessWidget {
   const _BandChips({
     required this.bands,
@@ -168,7 +173,10 @@ class _BandChips extends StatelessWidget {
     ),
     child: Row(
       children: <Widget>[
-        for (final (index, band) in bands.indexed) ...<Widget>[
+        for (final (index, band) in <PriceBand>[
+          ...bands.where((band) => band.key == fitLineupAnyBand),
+          ...bands.where((band) => band.key != fitLineupAnyBand),
+        ].indexed) ...<Widget>[
           if (index > 0) const SizedBox(width: AppSpacing.sm),
           AppChip(
             key: ValueKey<String>('fit-lineup-band:${band.key}'),
