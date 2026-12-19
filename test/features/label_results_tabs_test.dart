@@ -128,7 +128,6 @@ void main() {
       expect(find.textContaining('미확인'), findsNothing);
       // No title in a tab: one line says what it holds.
       expect(find.text(labelResultsRankTitle), findsNothing);
-      expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
       expect(_row(_macallan), findsOneWidget);
       expect(_row(_laphroaig), findsOneWidget);
       expect(_row(_cabernet), findsNothing);

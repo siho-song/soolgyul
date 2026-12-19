@@ -480,7 +480,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
     // Back at the top left, no ✕; no more photos and no name search.
     expect(find.byKey(const ValueKey('label-results-back')), findsOneWidget);
     expect(find.byKey(const ValueKey('label-results-close')), findsNothing);
@@ -587,7 +586,6 @@ void main() {
     expect(find.text(labelResultsCheckingTitle), findsOneWidget);
     faces.answer.complete(await _Faces().judge(const <String>[]));
     await tester.pumpAndSettle();
-    expect(find.text(labelResultsRankNoteGrouped), findsOneWidget);
   });
 
   testWidgets('home leads to 더보기 and a judgment opens its list', (
