@@ -598,6 +598,8 @@ export type LineupFitList = {
   no_cards_note: string | null;
   rows: FitListRow[];
   guess_rows: FitListRow[];
+  bands?: PriceBand[];
+  band?: string;
 };
 
 export type PriceBand = {
@@ -1284,6 +1286,7 @@ export type GetSuggestedDrinksWithFitResponse = FitRows;
 
 export type GetHomeLineupWithFitRequest = {
   key: string;
+  band?: string | null;
 };
 export type GetHomeLineupWithFitResponse = LineupFitList;
 

@@ -392,9 +392,10 @@ paths:
     post:
       operationId: getHomeLineupWithFit
       summary: >
-        One of the home's 인기 라인업 with how each bottle fits the member's
-        cards. Every bottle the member's records can say anything of is
-        judged or guessed.
+        One of the home's 인기 술 lists (a 주종's popular bottles by price
+        band) with how each bottle fits the member's cards, of one band or
+        of every band. Every bottle the member's records can say anything of
+        is judged or guessed.
       requestBody:
         required: true
         content:
@@ -405,6 +406,7 @@ paths:
               additionalProperties: false
               properties:
                 key: { type: string, maxLength: 40, description: The lineup's key, as its card gave it. }
+                band: { type: [string, 'null'], maxLength: 20, description: 'The price band whose bottles are asked for (one of the bands the list gave); absent, null or any for every band.' }
       responses:
         '200':
           description: The lineup's bottles.
@@ -2930,11 +2932,13 @@ components:
       properties:
         key: { type: string }
         kind: { type: string, description: 'Its 주종''s key (wine, whisky, sake, korean_traditional).' }
-        note: { type: string, description: 'What the bottles are (마트 5~10만 원대).' }
+        note: { type: string, description: 'What the bottles are (가격대별 인기 술).' }
         has_cards: { type: boolean, description: Whether the member has a card to judge by. }
         no_cards_note: { type: [string, 'null'], description: What a page says in place of a verdict without a card; null with one. }
         rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
         guess_rows: { type: array, items: { $ref: '#/components/schemas/FitListRow' } }
+        bands: { type: array, items: { $ref: '#/components/schemas/PriceBand' }, description: 'The bands the list may be narrowed to, cheapest first and 상관없어요 (any) last; empty for a list without bands.' }
+        band: { type: string, description: 'The band the rows are of; any for every band.' }
     PriceBand:
       type: object
       required: [key, label]

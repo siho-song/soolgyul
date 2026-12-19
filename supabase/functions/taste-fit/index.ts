@@ -141,16 +141,28 @@ async function suggestedKindFrom(request: Request): Promise<string | null> {
 /** The contract's limit on a lineup's key. */
 const MAX_LINEUP_KEY_LENGTH = 40;
 
-function lineupKeyFrom(body: unknown): string {
-  const key = body && typeof body === "object"
-    ? (body as Partial<Record<keyof GetHomeLineupWithFitRequest, unknown>>).key
-    : undefined;
+/** The contract's limit on a price band's key. */
+const MAX_BAND_LENGTH = 20;
+
+function lineupRequestFrom(
+  body: unknown,
+): { key: string; band: string | null } {
+  const fields = (body && typeof body === "object" ? body : {}) as Partial<
+    Record<keyof GetHomeLineupWithFitRequest, unknown>
+  >;
+  const { key, band } = fields;
   if (
     typeof key !== "string" || key === "" || key.length > MAX_LINEUP_KEY_LENGTH
   ) {
     throw new SoolgyulHttpError(400, "lineup_key_invalid");
   }
-  return key;
+  if (
+    !(band == null ||
+      (typeof band === "string" && band.length <= MAX_BAND_LENGTH))
+  ) {
+    throw new SoolgyulHttpError(400, "lineup_band_invalid");
+  }
+  return { key, band: (band as string | null | undefined) ?? null };
 }
 
 /** The route after the function's name: "", "/search", "/suggested", "/lineup", "/saved", "/favorites", "/favorites/records" or "/visitor". */
@@ -279,11 +291,11 @@ export async function handleTasteFitRequest(
         );
       }
       case "/lineup": {
-        const key = lineupKeyFrom(await readJsonBody(request));
+        const { key, band } = lineupRequestFrom(await readJsonBody(request));
         return jsonResponse(
           request,
           200,
-          await lineupWithFit(catalog ?? catalogFromEnv(), judge, key),
+          await lineupWithFit(catalog ?? catalogFromEnv(), judge, key, band),
         );
       }
       case "/saved": {

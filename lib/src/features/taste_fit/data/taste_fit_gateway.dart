@@ -76,9 +76,10 @@ class LineupCard {
   final List<String> photos;
 }
 
-/// A 인기 라인업 as its page shows it: the bottles judged from the member's
-/// records of their own kind, best fit first, and those guessed from other
-/// kinds. Every bottle of the list is in one of the two.
+/// A 인기 술 list as its page shows it, of one price band or of every band:
+/// the bottles judged from the member's records of their own kind, best fit
+/// first, and those guessed from other kinds. Every bottle of the list is
+/// in one of the two.
 class LineupFitView extends FitRowsView {
   const LineupFitView({
     required this.kind,
@@ -87,12 +88,22 @@ class LineupFitView extends FitRowsView {
     required super.hasCards,
     super.noCardsNote,
     this.guessRows = const <FitListRowView>[],
+    this.bands = const <PriceBand>[],
+    this.band,
   });
 
   /// The 주종, or null for one this app does not know.
   final DrinkType? kind;
   final String note;
   final List<FitListRowView> guessRows;
+
+  /// The bands the list may be narrowed to, cheapest first and 상관없어요
+  /// last; empty for a list without bands.
+  final List<PriceBand> bands;
+
+  /// The band the rows are of (any for every band); null when the server
+  /// did not say.
+  final String? band;
 }
 
 /// What a web visitor is shown under the card just made: the price bands
@@ -144,8 +155,9 @@ abstract interface class TasteFitGateway {
   /// The 인기 라인업 the home shows as cards, in the order shown.
   Future<List<LineupCard>> lineups();
 
-  /// The lineup a card names by [key], every bottle with its verdict.
-  Future<LineupFitView> lineup(String key);
+  /// The lineup a card names by [key], every bottle of the price band
+  /// [band] (null: every band) with its verdict.
+  Future<LineupFitView> lineup(String key, {String? band});
 
   /// A web visitor's bands, and with [band] its ranking, for the card
   /// [resultId] that their session [sessionId] made, proved by the card's

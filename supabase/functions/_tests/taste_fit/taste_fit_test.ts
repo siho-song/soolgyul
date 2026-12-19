@@ -1420,12 +1420,13 @@ class FakeRowsCatalog implements FitRowsCatalog {
   lineup(key: string) {
     this.asked.push(["lineup", key]);
     return Promise.resolve(
-      key === "mart_whisky"
+      key === "whisky"
         ? {
           key,
           kind: "whisky",
-          note: "마트 5~10만 원대",
+          note: "가격대별 인기 술",
           drinks: this.ids.map(drinkNamed),
+          bands: this.ids.map((_, at) => at === 0 ? "10to30" : "5to10"),
         }
         : null,
     );
@@ -1453,20 +1454,44 @@ Deno.test("a lineup comes with every bottle judged or guessed: the judged best f
       catalog,
     );
 
-  const answered = await call({ key: "mart_whisky" });
+  const answered = await call({ key: "whisky" });
   assertEquals(answered.status, 200);
   const list = await answered.json();
   assertEquals([list.key, list.kind, list.note, list.has_cards], [
-    "mart_whisky",
     "whisky",
-    "마트 5~10만 원대",
+    "whisky",
+    "가격대별 인기 술",
     true,
   ]);
+  // The bands the list has, cheapest first, and 상관없어요 last, which is
+  // what is answered when none is asked.
+  assertEquals(list.bands, [
+    { key: "5to10", label: "5~10만원" },
+    { key: "10to30", label: "10~30만원" },
+    { key: "any", label: "상관없어요" },
+  ]);
+  assertEquals(list.band, "any");
   assertEquals(list.rows.map((row: FitListRow) => row.drink.id), [ID_A]);
   // A wine against a whisky record alone is a guess, never left unjudged.
   assertEquals(list.guess_rows.map((row: FitListRow) => row.drink.id), [ID_B]);
   assertEquals(list.guess_rows[0].verdict.guessed, true);
   assertEquals("unjudged_rows" in list, false);
+
+  // One band: only its bottles.
+  const banded = await (await call({ key: "whisky", band: "10to30" })).json();
+  assertEquals(banded.band, "10to30");
+  assertEquals(
+    [...banded.rows, ...banded.guess_rows].map((row: FitListRow) =>
+      row.drink.id
+    ),
+    [ID_B],
+  );
+  // A band the list does not have is every band.
+  const other = await (await call({ key: "whisky", band: "100plus" })).json();
+  assertEquals(
+    [other.band, other.rows.length + other.guess_rows.length],
+    ["any", 2],
+  );
 
   const unknown = await call({ key: "no_such_list" });
   assertEquals([unknown.status, (await unknown.json()).error_code], [
@@ -1480,6 +1505,11 @@ Deno.test("a lineup comes with every bottle judged or guessed: the judged best f
       "lineup_key_invalid",
     ]);
   }
+  const badBand = await call({ key: "whisky", band: 3 });
+  assertEquals([badBand.status, (await badBand.json()).error_code], [
+    400,
+    "lineup_band_invalid",
+  ]);
 });
 
 Deno.test("the search, the suggestions and the saved list come with each drink's verdict, in the list's own order", async () => {

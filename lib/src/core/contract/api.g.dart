@@ -2880,6 +2880,8 @@ class LineupFitList {
     required this.noCardsNote,
     required this.rows,
     required this.guessRows,
+    this.bands,
+    this.band,
   });
 
   factory LineupFitList.fromJson(Map<String, Object?> json) => LineupFitList(
@@ -2896,6 +2898,13 @@ class LineupFitList {
       for (final item in json['guess_rows'] as List<Object?>)
         FitListRow.fromJson(item as Map<String, Object?>),
     ],
+    bands: (json['bands'] == null
+        ? null
+        : [
+            for (final item in json['bands'] as List<Object?>)
+              PriceBand.fromJson(item as Map<String, Object?>),
+          ]),
+    band: json['band'] as String?,
   );
 
   final String key;
@@ -2903,7 +2912,7 @@ class LineupFitList {
   /// Its 주종's key (wine, whisky, sake, korean_traditional).
   final String kind;
 
-  /// What the bottles are (마트 5~10만 원대).
+  /// What the bottles are (가격대별 인기 술).
   final String note;
 
   /// Whether the member has a card to judge by.
@@ -2916,6 +2925,12 @@ class LineupFitList {
 
   final List<FitListRow> guessRows;
 
+  /// The bands the list may be narrowed to, cheapest first and 상관없어요 (any) last; empty for a list without bands.
+  final List<PriceBand>? bands;
+
+  /// The band the rows are of; any for every band.
+  final String? band;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'key': key,
     'kind': kind,
@@ -2924,6 +2939,8 @@ class LineupFitList {
     'no_cards_note': noCardsNote,
     'rows': rows.map((item) => item.toJson()).toList(),
     'guess_rows': guessRows.map((item) => item.toJson()).toList(),
+    if (bands != null) 'bands': bands?.map((item) => item.toJson()).toList(),
+    if (band != null) 'band': band,
   };
 }
 
@@ -5930,6 +5947,7 @@ class SoolgyulApi {
   static const searchDrinksWithFitQueryMaxLength = 200;
   static const searchDrinksWithFitOffsetMin = 0;
   static const getHomeLineupWithFitKeyMaxLength = 40;
+  static const getHomeLineupWithFitBandMaxLength = 20;
   static const getVisitorBandRankingAnonymousSessionIdMaxLength = 512;
   static const getVisitorBandRankingConversionTokenMaxLength = 4096;
   static const getVisitorBandRankingBandMaxLength = 20;
@@ -6211,11 +6229,14 @@ class SoolgyulApi {
     return FitRows.fromJson(answer as Map<String, Object?>);
   }
 
-  /// One of the home's 인기 라인업 with how each bottle fits the member's cards. Every bottle the member's records can say anything of is judged or guessed.
-  Future<LineupFitList> getHomeLineupWithFit({required String key}) async {
+  /// One of the home's 인기 술 lists (a 주종's popular bottles by price band) with how each bottle fits the member's cards, of one band or of every band. Every bottle the member's records can say anything of is judged or guessed.
+  Future<LineupFitList> getHomeLineupWithFit({
+    required String key,
+    String? band,
+  }) async {
     final answer = await _call(
       const ApiRoute.function('taste-fit/lineup', 'POST'),
-      <String, Object?>{'key': key},
+      <String, Object?>{'key': key, 'band': band},
     );
     return LineupFitList.fromJson(answer as Map<String, Object?>);
   }
