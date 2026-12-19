@@ -114,6 +114,7 @@ class LabelResultsScreen extends StatelessWidget {
     this.guessRows = const <FitListRowView>[],
     this.unjudgedRows,
     this.tabbed = false,
+    this.header,
     this.tabs = true,
     this.firstTab,
     this.title,
@@ -152,6 +153,9 @@ class LabelResultsScreen extends StatelessWidget {
   /// under 미확인, a tab that stands only while it holds something.
   /// Without it the page lists [rows] alone.
   final bool tabbed;
+
+  /// What sits under the top bar, above the list (a lineup's price bands).
+  final Widget? header;
 
   /// A [tabbed] page without its tabs: the groups that have a drink one
   /// after another in one list, each under its line.
@@ -299,6 +303,7 @@ class LabelResultsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            ?header,
             // With no drink at all there is nothing to put under tabs: the
             // page says what happened, as it does today.
             if (tabbed &&

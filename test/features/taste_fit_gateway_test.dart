@@ -170,15 +170,15 @@ void main() {
     expect(lineups.last.kind, DrinkType.koreanTraditional);
   });
 
-  test('a lineup asked by its key maps rows and guess_rows to the two lists, '
-      'in order', () async {
+  test('a lineup asked by its key and band maps rows and guess_rows to the '
+      'two lists, in order, with its bands', () async {
     final calls = <(String, Map<String, Object?>)>[];
     final gateway = _gateway((route, body) async {
       calls.add((route.name, body));
       return <String, Object?>{
-        'key': 'mart-whisky',
+        'key': 'whisky',
         'kind': 'whisky',
-        'note': '마트 5~10만 원대',
+        'note': '가격대별 인기 술',
         'has_cards': true,
         'no_cards_note': null,
         'rows': <Object?>[
@@ -186,18 +186,26 @@ void main() {
           _row('w2', 'neutral', shown: true),
         ],
         'guess_rows': <Object?>[_row('w3', 'neutral', guessed: true)],
+        'bands': <Object?>[
+          <String, Object?>{'key': '5to10', 'label': '5~10만원'},
+          <String, Object?>{'key': 'any', 'label': '상관없어요'},
+        ],
+        'band': '5to10',
       };
     });
 
-    final list = await gateway.lineup('mart-whisky');
+    final list = await gateway.lineup('whisky', band: '5to10');
 
     expect(calls, [
-      _call('taste-fit/lineup', <String, Object?>{'key': 'mart-whisky'}),
+      _call('taste-fit/lineup', <String, Object?>{
+        'key': 'whisky',
+        'band': '5to10',
+      }),
     ]);
     expect(list.kind, DrinkType.whisky);
     expect(
       (list.note, list.hasCards, list.noCardsNote),
-      ('마트 5~10만 원대', true, null),
+      ('가격대별 인기 술', true, null),
     );
     expect(list.rows.map((row) => row.drink.id), <String>['w1', 'w2']);
     expect(list.guessRows.map((row) => row.drink.id), <String>['w3']);
@@ -207,6 +215,8 @@ void main() {
       list.rows.first.drink.photoUrl,
       'https://example.supabase.co/photos/w1.webp',
     );
+    expect(list.bands.map((band) => band.key), <String>['5to10', 'any']);
+    expect(list.band, '5to10');
   });
 
   test('a web visitor\'s ranking is asked with the card\'s ticket and maps '
