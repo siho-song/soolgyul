@@ -316,6 +316,7 @@ extension _AppFlowPages on _AppFlowState {
         // written.
         offerNoteForm: !_tasteCard.showsSavedCard && _shownNoteOpener() != null,
         visitorRanking: widget.isWeb ? _visitorRankingFor(result) : null,
+        onRankingOpened: () => _gateways.analytics.event('ranking_sheet_open'),
       );
     }
     final loadState = switch (state.phase) {

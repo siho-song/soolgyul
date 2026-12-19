@@ -1,7 +1,7 @@
 part of '../taste_card_screen.dart';
 
-// 술결 한입 on one sheet: 기록한 술, 별명, 태그와 요약 한 줄, on the web the
-// visitor's ranking, then the numbered sections: 잘 맞았던 이유, 아쉬웠던 이유.
+// 술결 한입 on one sheet: 기록한 술, 별명, 태그와 요약 한 줄, then the numbered
+// sections: 잘 맞았던 이유, 아쉬웠던 이유.
 
 class _BiteSection extends StatelessWidget {
   const _BiteSection({
@@ -10,7 +10,6 @@ class _BiteSection extends StatelessWidget {
     required this.product,
     required this.recordedAt,
     this.recordPrice,
-    this.ranking,
   });
 
   final TasteCardBiteViewData bite;
@@ -18,9 +17,6 @@ class _BiteSection extends StatelessWidget {
   final TasteCardProductViewData product;
   final DateTime? recordedAt;
   final RecordPriceEditor? recordPrice;
-
-  /// The web visitor's ranking, under the summary; null in the app.
-  final Widget? ranking;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +30,6 @@ class _BiteSection extends StatelessWidget {
           product: product,
           recordedAt: recordedAt,
           recordPrice: recordPrice,
-          ranking: ranking,
         ),
       ],
     );
@@ -83,7 +78,6 @@ class _TasteSummaryCard extends StatelessWidget {
     required this.product,
     required this.recordedAt,
     this.recordPrice,
-    this.ranking,
   });
 
   final TasteCardBiteViewData bite;
@@ -91,9 +85,6 @@ class _TasteSummaryCard extends StatelessWidget {
   final TasteCardProductViewData product;
   final DateTime? recordedAt;
   final RecordPriceEditor? recordPrice;
-
-  /// The web visitor's ranking, under the summary; null in the app.
-  final Widget? ranking;
 
   @override
   Widget build(BuildContext context) {
@@ -131,10 +122,6 @@ class _TasteSummaryCard extends StatelessWidget {
           key: const ValueKey<String>('taste-card-summary'),
           style: _BiteText.body,
         ),
-        if (ranking case final ranking?) ...<Widget>[
-          const SizedBox(height: 28),
-          ranking,
-        ],
         for (final (index, section) in reasons.indexed)
           _ReasonSection(
             sectionKey: section.key,

@@ -3,16 +3,22 @@ part of '../taste_card_screen.dart';
 // 웹의 하단 고정 앱 안내 바입니다.
 
 /// The web's one action under the card, fixed at the bottom while the card
-/// scrolls: it opens the app, with the line under it saying the card just
-/// made carries on there.
+/// scrolls. With price bands it opens the ranking's sheet; without, it
+/// opens the app, with the line under it saying the card just made carries
+/// on there.
 class _OpenAppBar extends StatelessWidget {
   const _OpenAppBar({
     required this.onPressed,
     this.label = '이 입맛으로 1등 술 보러 가기',
+    this.opensApp = true,
   });
 
   final VoidCallback onPressed;
   final String label;
+
+  /// Whether it opens the app, which the line under it speaks of; false
+  /// for the ranking's sheet.
+  final bool opensApp;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -31,22 +37,26 @@ class _OpenAppBar extends StatelessWidget {
               height: 58,
               width: double.infinity,
               child: AppButton(
-                key: const ValueKey<String>('open-app-button'),
+                key: ValueKey<String>(
+                  opensApp ? 'open-app-button' : 'ranking-sheet-button',
+                ),
                 label: label,
                 onPressed: onPressed,
                 variant: AppButtonVariant.accent,
                 size: AppButtonSize.prominent,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              '방금 만든 카드는 앱에 자동으로 옮겨져요',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.labelSmall.copyWith(
-                fontWeight: FontWeight.w400,
-                color: _TasteCardColors.inkSoft,
+            if (opensApp) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '방금 만든 카드는 앱에 자동으로 옮겨져요',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.labelSmall.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: _TasteCardColors.inkSoft,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

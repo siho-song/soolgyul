@@ -543,38 +543,29 @@ void main() {
   );
 
   testWidgets(
-    'on the web the ranking sits under the summary, opens on 상관없어요 with the first two places hidden, and a band chip asks for its own',
+    'on the web the bar opens the ranking\'s sheet: the band the server opens on, the first two places hidden, chips for the others, and the button that opens the app',
     (tester) async {
       var opened = 0;
+      var sheets = 0;
       final ranking = _VisitorRankingScript();
       await _pumpTasteCard(
         tester,
         onOpenApp: () => opened++,
         visitorRanking: ranking.ask,
+        onRankingOpened: () => sheets++,
       );
-      expect(ranking.asked, <String?>[null, 'any']);
-      // Over the reasons, right under the summary.
-      expect(
-        tester
-            .getTopLeft(find.byKey(const ValueKey<String>('visitor-ranking')))
-            .dy,
-        lessThan(
-          tester
-              .getTopLeft(
-                find.byKey(
-                  const ValueKey<String>('taste-card-positive'),
-                  skipOffstage: false,
-                ),
-              )
-              .dy,
-        ),
+      // The card asks only for the bands, and its bar speaks of the ranking.
+      expect(ranking.asked, <String?>[null]);
+      expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsNothing);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('ranking-sheet-button')),
       );
-      await tester.scrollUntilVisible(
-        find.text('기록이 쌓일수록 순위가 더 정확해져요'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(find.text('인기 와인 중 내 입맛 순위예요'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(sheets, 1);
+      expect(ranking.asked, <String?>[null, '3to5']);
+      expect(find.text('내 입맛에 맞는 술 순위'), findsOneWidget);
+      expect(find.text('3~5만원 인기 와인 중 내 입맛 순위예요'), findsOneWidget);
       for (final place in <String>['1위', '2위', '3위', '4위', '5위']) {
         expect(find.text(place), findsOneWidget);
       }
@@ -589,30 +580,47 @@ void main() {
         );
         expect(find.text(name), findsOneWidget);
       }
-      expect(find.text('가려진 1·2위와 전체 순위 보기'), findsOneWidget);
+      expect(find.text('앱에서 가려진 1·2위 보기'), findsOneWidget);
       expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey<String>('price-band:3to5')));
+      await tester.tap(find.byKey(const ValueKey<String>('price-band:any')));
       await tester.pumpAndSettle();
-      expect(ranking.asked, <String?>[null, 'any', '3to5']);
-      expect(find.text('3~5만원 인기 와인 중 내 입맛 순위예요'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey<String>('open-app-button')));
+      expect(ranking.asked, <String?>[null, '3to5', 'any']);
+      expect(find.text('인기 와인 중 내 입맛 순위예요'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('ranking-open-app-button')),
+      );
       expect(opened, 1);
+
+      // Closed and opened again, the sheet keeps the band picked.
+      Navigator.of(tester.element(find.text('내 입맛에 맞는 술 순위'))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('ranking-sheet-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(sheets, 2);
+      expect(ranking.asked, <String?>[null, '3to5', 'any']);
+      expect(find.text('인기 와인 중 내 입맛 순위예요'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'on the web a band with one fitting bottle hides it and the bar says so',
+    'on the web a band with one fitting bottle hides it and the sheet\'s button says so',
     (tester) async {
       await _pumpTasteCard(
         tester,
         onOpenApp: () {},
         visitorRanking: _VisitorRankingScript(fits: 1).ask,
       );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('ranking-sheet-button')),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('1위'), findsOneWidget);
       expect(find.text('2위'), findsNothing);
-      expect(find.text('가려진 1위와 전체 순위 보기'), findsOneWidget);
+      expect(find.text('앱에서 가려진 1위 보기'), findsOneWidget);
     },
   );
 
@@ -638,7 +646,7 @@ void main() {
   );
 
   testWidgets(
-    'on the web a ranking that cannot be had says so, and a band chip asks again',
+    'on the web a ranking that cannot be had says so in the sheet, and a band chip asks again',
     (tester) async {
       final ranking = _VisitorRankingScript(failRanking: true);
       await _pumpTasteCard(
@@ -646,15 +654,18 @@ void main() {
         onOpenApp: () {},
         visitorRanking: ranking.ask,
       );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('ranking-sheet-button')),
+      );
+      await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey<String>('visitor-ranking-failed')),
         findsOneWidget,
       );
-      expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey<String>('price-band:3to5')));
+      expect(find.text('앱에서 전체 순위 보기'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('price-band:lt3')));
       await tester.pumpAndSettle();
-      expect(ranking.asked, <String?>[null, 'any', '3to5']);
-      expect(find.text('순위를 불러오지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
+      expect(ranking.asked, <String?>[null, '3to5', 'lt3']);
     },
   );
 
@@ -677,6 +688,7 @@ Future<void> _pumpTasteCard(
   TasteCardSnapshotViewData? viewData,
   VoidCallback? onOpenApp,
   VisitorRankingAsk? visitorRanking,
+  VoidCallback? onRankingOpened,
   Size viewportSize = const Size(402, 874),
 }) async {
   tester.view.physicalSize = viewportSize;
@@ -693,6 +705,7 @@ Future<void> _pumpTasteCard(
           viewData: viewData ?? designTasteCard,
           onOpenApp: onOpenApp,
           visitorRanking: visitorRanking,
+          onRankingOpened: onRankingOpened,
         ),
       ),
     ),
@@ -767,8 +780,9 @@ TasteCardSnapshotViewData _viewData({
   );
 }
 
-/// A server that offers the wine bands and ranks [fits] wines (five at
-/// most) for whichever band is asked, and keeps what it was asked.
+/// A server that offers the wine bands, opens on 3~5만원, and ranks [fits]
+/// wines (five at most) for whichever band is asked, and keeps what it was
+/// asked.
 class _VisitorRankingScript {
   _VisitorRankingScript({this.failRanking = false, this.fits = 5});
 
@@ -786,7 +800,9 @@ class _VisitorRankingScript {
 
   Future<VisitorRankingView> ask({String? band}) async {
     asked.add(band);
-    if (band == null) return const VisitorRankingView(bands: _bands);
+    if (band == null) {
+      return const VisitorRankingView(bands: _bands, openingBand: '3to5');
+    }
     if (failRanking) throw StateError('offline');
     final label = _bands.firstWhere((each) => each.key == band).label;
     return VisitorRankingView(

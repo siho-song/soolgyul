@@ -1,16 +1,16 @@
 part of '../taste_card_screen.dart';
 
-// 웹 방문자가 카드 요약 바로 아래에서 가격대를 눌러 입맛 순위 1~5위를 보는
-// 부분입니다. 1·2위는 가려 두고, 앱에서 보게 합니다.
+// 웹 방문자가 하단 버튼으로 여는 입맛 순위 시트입니다. 가격대 칩을 누르며
+// 1~5위를 보고, 1·2위는 가려 두어 앱에서 보게 합니다.
 
 /// Asks the server for the web visitor's price bands, and with [band] for
 /// the best fitting bottles of that band's list.
 typedef VisitorRankingAsk = Future<VisitorRankingView> Function({String? band});
 
-/// The web visitor's ranking on the card: the bands come as the card opens,
-/// and 상관없어요 is asked for on its own; a band touched brings its
-/// ranking. Bands that cannot be had leave the card as it was, with the
-/// app's peek ([unavailable]).
+/// The web visitor's ranking: the bands come as the card opens; the sheet,
+/// once opened, asks for the band the server opens on, and a chip for its
+/// own. Bands that cannot be had leave the card as it was, with the app's
+/// peek ([unavailable]).
 class _VisitorRanking extends ChangeNotifier {
   _VisitorRanking(this._ask) {
     unawaited(_offer());
@@ -22,52 +22,81 @@ class _VisitorRanking extends ChangeNotifier {
   /// Cheapest first, 상관없어요 last; empty until they come.
   List<PriceBand> bands = const <PriceBand>[];
 
+  /// The band the sheet opens on.
+  String? _openingBand;
+
   /// The bands could not be had, or the drink's 주종 has none.
   bool unavailable = false;
 
-  /// The ranking of the band asked for last.
+  /// The band asked for last.
+  String? selected;
+
+  /// The ranking of [selected]; null while it is asked for or when it
+  /// could not be had.
   VisitorRankingView? ranking;
 
-  /// The band being asked for, while its ranking is on its way.
-  String? asking;
+  /// [selected]'s ranking is on its way.
+  bool asking = false;
 
-  /// A band's bottles are on screen: the bar under the card speaks of the
-  /// hidden places.
-  bool get ranked => asking == null && (ranking?.rows.isNotEmpty ?? false);
+  /// [selected]'s ranking could not be had.
+  bool failed = false;
+
+  /// Whether the sheet was opened, so the bands' arrival asks for the first
+  /// ranking.
+  var _opened = false;
+
+  /// Counts the asks, so only the band asked for last is shown.
+  var _turn = 0;
+
+  /// Bottles are on screen: the sheet's button speaks of the hidden places.
+  bool get ranked => ranking?.rows.isNotEmpty ?? false;
 
   Future<void> _offer() async {
     try {
       final view = await _ask();
       if (_disposed) return;
       bands = view.bands;
+      _openingBand = view.openingBand ?? view.bands.firstOrNull?.key;
       unavailable = view.bands.isEmpty;
     } on Object {
       if (_disposed) return;
       unavailable = true;
     }
     notifyListeners();
-    // 상관없어요, last of the bands, takes every list: the card opens on it.
-    if (bands.isNotEmpty) await pick(bands.last.key);
+    if (_opened) _askFirst();
   }
 
-  /// Asks for [band]'s ranking; false when it could not be had, which
-  /// leaves the ranking shown before.
-  Future<bool> pick(String band) async {
-    asking = band;
+  /// The sheet opened: its first ranking is asked for, or asked again after
+  /// one that could not be had.
+  void open() {
+    _opened = true;
+    _askFirst();
+  }
+
+  void _askFirst() {
+    if (selected != null && !failed) return;
+    if (selected ?? _openingBand case final band?) unawaited(pick(band));
+  }
+
+  /// Asks for [band]'s ranking.
+  Future<void> pick(String band) async {
+    final turn = ++_turn;
+    selected = band;
+    ranking = null;
+    asking = true;
+    failed = false;
     notifyListeners();
+    VisitorRankingView? view;
     try {
-      final view = await _ask(band: band);
-      if (_disposed) return true;
-      ranking = view;
-      return true;
+      view = await _ask(band: band);
     } on Object {
-      return false;
-    } finally {
-      if (!_disposed) {
-        asking = null;
-        notifyListeners();
-      }
+      view = null;
     }
+    if (_disposed || turn != _turn) return;
+    ranking = view;
+    asking = false;
+    failed = view == null;
+    notifyListeners();
   }
 
   @override
@@ -80,96 +109,168 @@ class _VisitorRanking extends ChangeNotifier {
 /// How many of the first places are hidden, for the app to show.
 const _hiddenPlaces = 2;
 
-/// Under the card's summary on the web: the price bands as chips, and the
-/// bottles of the band touched that fit, the first two places blurred.
-class _VisitorRankingSection extends StatelessWidget {
-  const _VisitorRankingSection({required this.ranking, required this.onPick});
+/// The sheet the bar under the card opens on the web: the price bands as
+/// one scrolling row of chips, the bottles of the band picked that fit,
+/// the first two places blurred, and under them the button that opens the
+/// app.
+class _RankingSheet extends StatelessWidget {
+  const _RankingSheet({required this.ranking, required this.onOpenApp});
 
   final _VisitorRanking ranking;
-  final ValueChanged<String> onPick;
+  final VoidCallback onOpenApp;
 
   @override
-  Widget build(BuildContext context) {
-    final shown = ranking.ranking;
-    final picked = ranking.asking ?? shown?.band;
-    return Column(
-      key: const ValueKey<String>('visitor-ranking'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        const Text('내게 맞는 술 찾기', style: _TasteCardText.cardTitle),
-        const SizedBox(height: AppSpacing.xxs),
-        KeptText(
-          shown?.heading ??
-              '방금 남긴 기록으로 입맛에 맞는 술을 골라 드릴게요.\n'
-                  '기록이 쌓일수록 더 정확해져요.',
-          key: const ValueKey<String>('visitor-ranking-heading'),
-          style: _TasteCardText.cardBody,
-        ),
-        if (ranking.bands.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: <Widget>[
-              for (final band in ranking.bands)
-                AppChip(
-                  key: ValueKey<String>('price-band:${band.key}'),
-                  label: band.label,
-                  size: AppChipSize.filter,
-                  variant: AppChipVariant.outline,
-                  selected: band.key == picked,
-                  onPressed: () => onPick(band.key),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: ranking,
+    builder: (context, _) {
+      final shown = ranking.ranking;
+      return SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sheetX,
+                      ),
+                      child: AppSheetHeading(
+                        key: const ValueKey<String>('visitor-ranking-heading'),
+                        title: '내 입맛에 맞는 술 순위',
+                        description:
+                            shown?.heading ?? '방금 남긴 기록으로 입맛에 맞는 술을 골라 드릴게요.',
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    if (ranking.bands.isNotEmpty) _bandChips(),
+                    const SizedBox(height: AppSpacing.xs),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sheetX,
+                      ),
+                      child: ConstrainedBox(
+                        // About five rows tall, so the sheet keeps its
+                        // height while a band is asked for.
+                        constraints: const BoxConstraints(minHeight: 280),
+                        child: _rows(shown),
+                      ),
+                    ),
+                  ],
                 ),
-            ],
-          ),
-        ],
-        const SizedBox(height: AppSpacing.sm),
-        switch (shown) {
-          _ when ranking.asking != null || ranking.bands.isEmpty =>
-            const SizedBox(
-              height: 132,
-              child: Center(
-                child: CircularProgressIndicator(color: _TasteCardColors.wine),
               ),
             ),
-          final shown? when shown.rows.isEmpty => const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-            child: KeptText(
-              '이 가격대에서는 아직 골라 드릴 술이 없어요.\n'
-              '다른 가격대를 골라 보세요.',
-              key: ValueKey<String>('visitor-ranking-none'),
-              style: _TasteCardText.cardBody,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sheetX,
+                AppSpacing.md,
+                AppSpacing.sheetX,
+                AppSpacing.md,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  AppButton(
+                    key: const ValueKey<String>('ranking-open-app-button'),
+                    label: switch (shown?.rows.length) {
+                      1 => '앱에서 가려진 1위 보기',
+                      final count? when count > 1 => '앱에서 가려진 1·2위 보기',
+                      _ => '앱에서 전체 순위 보기',
+                    },
+                    onPressed: onOpenApp,
+                    variant: AppButtonVariant.accent,
+                    size: AppButtonSize.sheet,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    '방금 만든 카드는 앱에 자동으로 옮겨져요',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.labelSmall.copyWith(
+                      fontWeight: FontWeight.w400,
+                      color: _TasteCardColors.inkSoft,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          final shown? => Column(
-            children: <Widget>[
-              for (final (index, row) in shown.rows.indexed)
-                _RankedDrink(
-                  place: index + 1,
-                  row: row,
-                  hidden: index < _hiddenPlaces,
-                ),
-            ],
-          ),
-          null => const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-            child: KeptText(
-              '순위를 불러오지 못했어요.\n가격대를 눌러 다시 시도해 주세요.',
-              key: ValueKey<String>('visitor-ranking-failed'),
-              style: _TasteCardText.cardBody,
-            ),
-          ),
-        },
-        if (shown?.rows.isNotEmpty ?? false) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          const KeptText(
-            '기록이 쌓일수록 순위가 더 정확해져요',
-            style: _TasteCardText.cardBody,
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _bandChips() => SingleChildScrollView(
+    key: const ValueKey<String>('price-bands'),
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sheetX),
+    child: Row(
+      children: <Widget>[
+        for (final (index, band) in ranking.bands.indexed) ...<Widget>[
+          if (index > 0) const SizedBox(width: AppSpacing.sm),
+          AppChip(
+            key: ValueKey<String>('price-band:${band.key}'),
+            label: band.label,
+            size: AppChipSize.filter,
+            variant: AppChipVariant.outline,
+            selected: band.key == ranking.selected,
+            onPressed: () => unawaited(ranking.pick(band.key)),
           ),
         ],
       ],
-    );
-  }
+    ),
+  );
+
+  Widget _rows(VisitorRankingView? shown) => switch (shown) {
+    _ when ranking.failed || ranking.unavailable => const _SheetNotice(
+      '순위를 불러오지 못했어요.\n가격대를 다시 눌러 주세요.',
+      key: ValueKey<String>('visitor-ranking-failed'),
+    ),
+    final shown? when shown.rows.isEmpty => const _SheetNotice(
+      '이 가격대에서는 아직 골라 드릴 술이 없어요.\n다른 가격대를 골라 보세요.',
+      key: ValueKey<String>('visitor-ranking-none'),
+    ),
+    final shown? => Column(
+      children: <Widget>[
+        for (final (index, row) in shown.rows.indexed)
+          _RankedDrink(
+            place: index + 1,
+            row: row,
+            hidden: index < _hiddenPlaces,
+          ),
+        const SizedBox(height: AppSpacing.xs),
+        const KeptText('기록이 쌓일수록 순위가 더 정확해져요', style: AppTextStyles.caption),
+      ],
+    ),
+    null => const SizedBox(
+      height: 280,
+      child: Center(
+        child: CircularProgressIndicator(color: _TasteCardColors.wine),
+      ),
+    ),
+  };
+}
+
+/// A line in the sheet where the bottles would be.
+class _SheetNotice extends StatelessWidget {
+  const _SheetNotice(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+    child: KeptText(
+      text,
+      textAlign: TextAlign.center,
+      style: _TasteCardText.cardBody,
+    ),
+  );
 }
 
 /// One place of the ranking: its place, its photo, its name and kind, and
@@ -217,7 +318,7 @@ class _RankedDrink extends StatelessWidget {
     );
     return Padding(
       key: ValueKey<String>('visitor-ranked:${drink.id}'),
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
       child: Row(
         children: <Widget>[
           SizedBox(
