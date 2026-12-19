@@ -18,6 +18,7 @@ import 'src/core/contract/api.g.dart';
 import 'src/core/contract/supabase_api_call.dart';
 import 'src/core/errors/error_report.dart';
 import 'src/core/google_analytics.dart';
+import 'src/core/meta_web_pixel.dart';
 import 'src/features/ad_measurement/data/ad_measurement.dart';
 import 'src/features/ad_measurement/data/apple_ads_attribution.dart';
 import 'src/core/saved_views.dart';
@@ -270,7 +271,10 @@ Widget _app(
       ContractCatalogSearchGateway(api),
     ),
     discoveryEvents: ContractDiscoveryEventGateway(api),
-    analytics: GoogleAnalytics.start(counted: AppConfig.countsUsage),
+    analytics: MetaWebPixel.wrap(
+      GoogleAnalytics.start(counted: AppConfig.countsUsage),
+      counted: AppConfig.countsUsage,
+    ),
     tasteCardGateway: tasteCard,
     tasteCardAnswersGateway: tasteCard,
     tasteFitGateway: ContractTasteFitGateway(api),
