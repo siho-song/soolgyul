@@ -3271,6 +3271,7 @@ components:
       additionalProperties: false
       properties:
         id: { type: string, format: uuid, description: The record. }
+        card_id: { type: string, format: uuid, description: "On the member's own notes (내 피드) only: the record's taste card, which opens the record; left out without one." }
         friend: { $ref: '#/components/schemas/Friend' }
         recorded_at: { type: string, format: date-time }
         drink: { $ref: '#/components/schemas/Drink' }

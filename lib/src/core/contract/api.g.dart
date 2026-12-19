@@ -4075,6 +4075,7 @@ class FriendNoteReacted {
 class FriendNote {
   const FriendNote({
     required this.id,
+    this.cardId,
     required this.friend,
     required this.recordedAt,
     required this.drink,
@@ -4100,6 +4101,7 @@ class FriendNote {
 
   factory FriendNote.fromJson(Map<String, Object?> json) => FriendNote(
     id: json['id'] as String,
+    cardId: json['card_id'] as String?,
     friend: Friend.fromJson(json['friend'] as Map<String, Object?>),
     recordedAt: DateTime.parse(json['recorded_at'] as String),
     drink: Drink.fromJson(json['drink'] as Map<String, Object?>),
@@ -4160,6 +4162,9 @@ class FriendNote {
   /// The record.
   final String id;
 
+  /// On the member's own notes (내 피드) only: the record's taste card, which opens the record; left out without one.
+  final String? cardId;
+
   final Friend friend;
 
   final DateTime recordedAt;
@@ -4218,6 +4223,7 @@ class FriendNote {
 
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
+    if (cardId != null) 'card_id': cardId,
     'friend': friend.toJson(),
     'recorded_at': recordedAt.toUtc().toIso8601String(),
     'drink': drink.toJson(),
