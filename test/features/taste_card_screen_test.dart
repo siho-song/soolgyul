@@ -543,7 +543,7 @@ void main() {
   );
 
   testWidgets(
-    'on the web the visitor picks a price band, sees its top three, and only then the bar opens the app',
+    'on the web the ranking sits under the summary, opens on 상관없어요 with the first two places hidden, and a band chip asks for its own',
     (tester) async {
       var opened = 0;
       final ranking = _VisitorRankingScript();
@@ -552,55 +552,50 @@ void main() {
         onOpenApp: () => opened++,
         visitorRanking: ranking.ask,
       );
-      // Before a band: the bar opens the band's sheet, with no line about
-      // the app under it.
-      expect(find.text('가격대 고르고 내 술 보기'), findsOneWidget);
-      expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsNothing);
+      expect(ranking.asked, <String?>[null, 'any']);
+      // Over the reasons, right under the summary.
       expect(
-        find.byKey(const ValueKey<String>('open-app-button')),
-        findsNothing,
+        tester
+            .getTopLeft(find.byKey(const ValueKey<String>('visitor-ranking')))
+            .dy,
+        lessThan(
+          tester
+              .getTopLeft(
+                find.byKey(
+                  const ValueKey<String>('taste-card-positive'),
+                  skipOffstage: false,
+                ),
+              )
+              .dy,
+        ),
       );
       await tester.scrollUntilVisible(
-        find.byKey(const ValueKey<String>('visitor-ranking-heading')),
+        find.text('기록이 쌓일수록 순위가 더 정확해져요'),
         200,
         scrollable: find.byType(Scrollable).last,
       );
-      expect(
-        find.text('방금 남긴 기록으로 입맛에 맞는 술을 골라 드릴게요.\n기록이 쌓일수록 더 정확해져요.'),
-        findsOneWidget,
-      );
-
-      await tester.tap(find.byKey(const ValueKey<String>('pick-band-button')));
-      await tester.pumpAndSettle();
-      expect(find.text('어느 가격대에서 찾아 드릴까요?'), findsOneWidget);
-      expect(find.text('상관없어요'), findsOneWidget);
-      // Nothing is asked until a band is chosen.
-      await tester.tap(
-        find.byKey(const ValueKey<String>('price-band-confirm')),
-      );
-      await tester.pumpAndSettle();
-      expect(ranking.asked, <String?>[null]);
-      await tester.tap(find.byKey(const ValueKey<String>('price-band:3to5')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey<String>('price-band-confirm')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(ranking.asked, <String?>[null, '3to5']);
-      expect(find.text('3~5만원 인기 와인 중 내 입맛 순위예요'), findsOneWidget);
-      for (final name in <String>['첫째 와인', '둘째 와인']) {
+      expect(find.text('인기 와인 중 내 입맛 순위예요'), findsOneWidget);
+      for (final place in <String>['1위', '2위', '3위', '4위', '5위']) {
+        expect(find.text(place), findsOneWidget);
+      }
+      // The first two are named only under the blur.
+      for (final (index, name) in _VisitorRankingScript.names.indexed) {
+        expect(
+          find.descendant(
+            of: find.byType(ImageFiltered),
+            matching: find.text(name),
+          ),
+          index < 2 ? findsOneWidget : findsNothing,
+        );
         expect(find.text(name), findsOneWidget);
       }
-      // The two that fit, and the places under them down to the fifth
-      // hidden under the blur.
-      expect(find.text('1위'), findsOneWidget);
-      expect(find.text('5위'), findsOneWidget);
-      expect(find.byType(ImageFiltered), findsNWidgets(3));
-      expect(find.text('기록이 쌓일수록 순위가 더 정확해져요'), findsOneWidget);
-      // Now the bar opens the app.
-      expect(find.text('앱에서 전체 순위 보기'), findsOneWidget);
+      expect(find.text('가려진 1·2위와 전체 순위 보기'), findsOneWidget);
       expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey<String>('price-band:3to5')));
+      await tester.pumpAndSettle();
+      expect(ranking.asked, <String?>[null, 'any', '3to5']);
+      expect(find.text('3~5만원 인기 와인 중 내 입맛 순위예요'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('open-app-button')));
       expect(opened, 1);
       expect(tester.takeException(), isNull);
@@ -608,33 +603,16 @@ void main() {
   );
 
   testWidgets(
-    'on the web the tasting note\'s bar turns to the card and opens the band\'s sheet',
+    'on the web a band with one fitting bottle hides it and the bar says so',
     (tester) async {
-      final envelope = validEnvelope();
-      viewOf(envelope)['note'] = gaugeNoteJson();
       await _pumpTasteCard(
         tester,
-        viewData: readCard(envelope).viewData,
         onOpenApp: () {},
-        visitorRanking: _VisitorRankingScript().ask,
+        visitorRanking: _VisitorRankingScript(fits: 1).ask,
       );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('taste-card-tab-note')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('가격대 고르고 내 술 보기'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey<String>('pick-band-button')));
-      await tester.pumpAndSettle();
-      expect(find.text('어느 가격대에서 찾아 드릴까요?'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey<String>('price-band:lt3')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey<String>('price-band-confirm')),
-      );
-      await tester.pumpAndSettle();
-      // The ranking is on the card, which is shown.
-      expect(find.text('3만원 미만 인기 와인 중 내 입맛 순위예요'), findsOneWidget);
-      expect(find.text('앱에서 전체 순위 보기'), findsOneWidget);
+      expect(find.text('1위'), findsOneWidget);
+      expect(find.text('2위'), findsNothing);
+      expect(find.text('가려진 1위와 전체 순위 보기'), findsOneWidget);
     },
   );
 
@@ -648,7 +626,6 @@ void main() {
       ]) {
         await _pumpTasteCard(tester, onOpenApp: () {}, visitorRanking: ask);
         expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
-        expect(find.text('가격대 고르고 내 술 보기'), findsNothing);
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey<String>('top-drink-teaser')),
           200,
@@ -661,7 +638,7 @@ void main() {
   );
 
   testWidgets(
-    'on the web a ranking that cannot be had says so, and the bar still asks for a band',
+    'on the web a ranking that cannot be had says so, and a band chip asks again',
     (tester) async {
       final ranking = _VisitorRankingScript(failRanking: true);
       await _pumpTasteCard(
@@ -669,16 +646,15 @@ void main() {
         onOpenApp: () {},
         visitorRanking: ranking.ask,
       );
-      await tester.tap(find.byKey(const ValueKey<String>('pick-band-button')));
-      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('visitor-ranking-failed')),
+        findsOneWidget,
+      );
+      expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('price-band:3to5')));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey<String>('price-band-confirm')),
-      );
-      await tester.pumpAndSettle();
+      expect(ranking.asked, <String?>[null, 'any', '3to5']);
       expect(find.text('순위를 불러오지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
-      expect(find.text('가격대 고르고 내 술 보기'), findsOneWidget);
     },
   );
 
@@ -791,13 +767,16 @@ TasteCardSnapshotViewData _viewData({
   );
 }
 
-/// A server that offers the wine bands and ranks three wines for whichever
-/// band is asked, and keeps what it was asked.
+/// A server that offers the wine bands and ranks [fits] wines (five at
+/// most) for whichever band is asked, and keeps what it was asked.
 class _VisitorRankingScript {
-  _VisitorRankingScript({this.failRanking = false});
+  _VisitorRankingScript({this.failRanking = false, this.fits = 5});
 
   final bool failRanking;
+  final int fits;
   final List<String?> asked = <String?>[];
+
+  static const names = <String>['첫째 와인', '둘째 와인', '셋째 와인', '넷째 와인', '다섯째 와인'];
 
   static const _bands = <PriceBand>[
     PriceBand(key: 'lt3', label: '3만원 미만'),
@@ -815,7 +794,7 @@ class _VisitorRankingScript {
       band: band,
       heading: band == 'any' ? '인기 와인 중 내 입맛 순위예요' : '$label 인기 와인 중 내 입맛 순위예요',
       rows: <FitListRowView>[
-        for (final (index, name) in <String>['첫째 와인', '둘째 와인'].indexed)
+        for (final (index, name) in names.take(fits).indexed)
           FitListRowView(
             drink: CatalogDrink(
               id: 'wine-$index',

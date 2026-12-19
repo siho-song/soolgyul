@@ -3,22 +3,16 @@ part of '../taste_card_screen.dart';
 // 웹의 하단 고정 앱 안내 바입니다.
 
 /// The web's one action under the card, fixed at the bottom while the card
-/// scrolls. Before a price band is picked it opens the band's sheet; then,
-/// or without bands, it opens the app, with the line under it saying the
-/// card just made carries on there.
+/// scrolls: it opens the app, with the line under it saying the card just
+/// made carries on there.
 class _OpenAppBar extends StatelessWidget {
   const _OpenAppBar({
     required this.onPressed,
     this.label = '이 입맛으로 1등 술 보러 가기',
-    this.opensApp = true,
   });
 
   final VoidCallback onPressed;
   final String label;
-
-  /// Whether it opens the app, which the line under it speaks of; false
-  /// for the band's sheet.
-  final bool opensApp;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -37,26 +31,22 @@ class _OpenAppBar extends StatelessWidget {
               height: 58,
               width: double.infinity,
               child: AppButton(
-                key: ValueKey<String>(
-                  opensApp ? 'open-app-button' : 'pick-band-button',
-                ),
+                key: const ValueKey<String>('open-app-button'),
                 label: label,
                 onPressed: onPressed,
                 variant: AppButtonVariant.accent,
                 size: AppButtonSize.prominent,
               ),
             ),
-            if (opensApp) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                '방금 만든 카드는 앱에 자동으로 옮겨져요',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.labelSmall.copyWith(
-                  fontWeight: FontWeight.w400,
-                  color: _TasteCardColors.inkSoft,
-                ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              '방금 만든 카드는 앱에 자동으로 옮겨져요',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.labelSmall.copyWith(
+                fontWeight: FontWeight.w400,
+                color: _TasteCardColors.inkSoft,
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -100,10 +90,56 @@ class _TopDrinkTeaser extends StatelessWidget {
               style: _TasteCardText.cardBody,
             ),
             SizedBox(height: AppSpacing.md),
-            _RankingBox(child: _BlurredRows()),
+            _BlurredRows(),
           ],
         ),
       ),
+    ),
+  );
+}
+
+/// Stand-ins drawn only under the blur; no real drink is named.
+class _BlurredRows extends StatelessWidget {
+  const _BlurredRows();
+
+  static const _rows = <(String, String)>[
+    ('1위', '입맛에 꼭 맞는 술'),
+    ('2위', '그다음 잘 맞는 술'),
+    ('3위', '함께 보면 좋은 술'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: <Widget>[for (final (rank, name) in _rows) _row(rank, name)],
+  );
+
+  Widget _row(String rank, String name) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+    child: Row(
+      children: <Widget>[
+        SizedBox(
+          width: AppSizes.iconXxl,
+          child: Text(rank, style: _TasteCardText.cardTitle),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+            child: Row(
+              children: <Widget>[
+                const AppIcon(
+                  AppIconAsset.wine,
+                  size: AppSizes.iconMd,
+                  color: _TasteCardColors.wineDeep,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: Text(name, style: _TasteCardText.cardBody)),
+                const Text('98%', style: _TasteCardText.cardTitle),
+              ],
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }
