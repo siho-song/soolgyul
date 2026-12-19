@@ -27114,6 +27114,23 @@
   },
   {
     "term_type": "region",
+    "term_key": "it_rosso_di_valtellina",
+    "label_ko": "로쏘 디 발텔리나",
+    "label_en": "Rosso di Valtellina",
+    "synonyms": [
+      "Valtellina Rosso",
+      "로소 디 발텔리나",
+      "발텔리나 로쏘"
+    ],
+    "parent_term_key": "it_lombardia",
+    "applicable_sections": [
+      "region"
+    ],
+    "is_active": true,
+    "metadata": {}
+  },
+  {
+    "term_type": "region",
     "term_key": "it_rosso_piceno",
     "label_ko": "로쏘 피체노",
     "label_en": "Rosso Piceno",
@@ -28200,10 +28217,7 @@
     "label_ko": "발텔리나 수페리오레",
     "label_en": "Valtellina",
     "synonyms": [
-      "Rosso di Valtellina",
-      "Valtellina Rosso",
-      "Valtellina Superiore",
-      "로쏘 디 발텔리나"
+      "Valtellina Superiore"
     ],
     "parent_term_key": "it_lombardia",
     "applicable_sections": [
