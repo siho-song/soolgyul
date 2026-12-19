@@ -178,11 +178,7 @@ class _RankingSheet extends StatelessWidget {
                 children: <Widget>[
                   AppButton(
                     key: const ValueKey<String>('ranking-open-app-button'),
-                    label: switch (shown?.rows.length) {
-                      1 => '앱에서 가려진 1위 보기',
-                      final count? when count > 1 => '앱에서 가려진 1·2위 보기',
-                      _ => '앱에서 전체 순위 보기',
-                    },
+                    label: '앱에서 계속 보기',
                     onPressed: onOpenApp,
                     variant: AppButtonVariant.accent,
                     size: AppButtonSize.sheet,

@@ -580,7 +580,7 @@ void main() {
         );
         expect(find.text(name), findsOneWidget);
       }
-      expect(find.text('앱에서 가려진 1·2위 보기'), findsOneWidget);
+      expect(find.text('앱에서 계속 보기'), findsOneWidget);
       expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('price-band:any')));
@@ -606,23 +606,21 @@ void main() {
     },
   );
 
-  testWidgets(
-    'on the web a band with one fitting bottle hides it and the sheet\'s button says so',
-    (tester) async {
-      await _pumpTasteCard(
-        tester,
-        onOpenApp: () {},
-        visitorRanking: _VisitorRankingScript(fits: 1).ask,
-      );
-      await tester.tap(
-        find.byKey(const ValueKey<String>('ranking-sheet-button')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('1위'), findsOneWidget);
-      expect(find.text('2위'), findsNothing);
-      expect(find.text('앱에서 가려진 1위 보기'), findsOneWidget);
-    },
-  );
+  testWidgets('on the web a band with one fitting bottle hides it', (
+    tester,
+  ) async {
+    await _pumpTasteCard(
+      tester,
+      onOpenApp: () {},
+      visitorRanking: _VisitorRankingScript(fits: 1).ask,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('ranking-sheet-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1위'), findsOneWidget);
+    expect(find.text('2위'), findsNothing);
+  });
 
   testWidgets(
     'on the web a drink without bands, or bands that cannot be had, keep the blurred peek and the bar that opens the app',
@@ -662,7 +660,7 @@ void main() {
         find.byKey(const ValueKey<String>('visitor-ranking-failed')),
         findsOneWidget,
       );
-      expect(find.text('앱에서 전체 순위 보기'), findsOneWidget);
+      expect(find.text('앱에서 계속 보기'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('price-band:lt3')));
       await tester.pumpAndSettle();
       expect(ranking.asked, <String?>[null, '3to5', 'lt3']);
