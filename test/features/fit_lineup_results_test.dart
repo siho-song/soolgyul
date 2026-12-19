@@ -138,6 +138,11 @@ void main() {
     );
     expect(chip('any').selected, isTrue);
     expect(chip('5to10').selected, isFalse);
+    // 상관없어요 comes first, in sight; the bands follow cheapest first.
+    expect(
+      tester.widgetList<AppChip>(find.byType(AppChip)).map((c) => c.label),
+      <String>['상관없어요', '5~10만원', '10~30만원'],
+    );
     expect(find.text('추측 1'), findsOneWidget);
 
     await tester.tap(
