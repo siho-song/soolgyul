@@ -100,7 +100,7 @@ class _VisitorRankingSection extends StatelessWidget {
         children: <Widget>[
           const Text('내게 맞는 술 찾기', style: _TasteCardText.cardTitle),
           const SizedBox(height: AppSpacing.xxs),
-          Text(
+          KeptText(
             shown?.heading ??
                 '방금 남긴 기록으로 입맛에 맞는 술을 골라 드릴게요.\n'
                     '기록이 쌓일수록 더 정확해져요.',
@@ -120,7 +120,7 @@ class _VisitorRankingSection extends StatelessWidget {
               ),
               final shown? when shown.rows.isEmpty => const Padding(
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Text(
+                child: KeptText(
                   '이 가격대에서는 아직 골라 드릴 술이 없어요.\n'
                   '다른 가격대를 골라 보세요.',
                   key: ValueKey<String>('visitor-ranking-none'),
@@ -151,7 +151,7 @@ class _VisitorRankingSection extends StatelessWidget {
             Row(
               children: <Widget>[
                 const Expanded(
-                  child: Text(
+                  child: KeptText(
                     '기록이 쌓일수록 순위가 더 정확해져요',
                     style: _TasteCardText.cardBody,
                   ),
@@ -222,7 +222,7 @@ class _RankedDrink extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
+                KeptText(
                   drink.displayName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
