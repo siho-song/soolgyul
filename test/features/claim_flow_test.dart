@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_detail_screen.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
+import 'package:soolgyul/src/app/flows/claim_coordinator.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
+import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
+import 'package:soolgyul/src/features/taste_fit/presentation/fit_lineup_screen.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
@@ -24,6 +28,7 @@ import 'package:soolgyul/src/widgets/app_bottom_nav.dart';
 import '../support/app_test_harness.dart';
 import '../support/fake_social.dart';
 import '../support/design_taste_card.dart';
+import '../support/fake_search.dart';
 
 // A card made on the web follows the visitor into the app: its ticket
 // arrives as a link or as the Play install referrer and is claimed for the
@@ -56,6 +61,7 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
   Future<String?> Function()? installClipboard,
   Stream<NoticeTap>? noticeTaps,
   FriendsGateway? friends,
+  TasteFitGateway? tasteFit,
 }) async {
   tester.view.physicalSize = defaultAppTestViewport;
   tester.view.devicePixelRatio = 1;
@@ -71,6 +77,7 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
         status: _readyAccount,
       ),
       tasteCardGateway: tasteCard,
+      tasteFitGateway: tasteFit,
       friendsGateway: friends,
       incomingLinks: links,
       installClipboard: installClipboard,
@@ -83,6 +90,47 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
   );
   await tester.pump();
   return (social, tasteCard);
+}
+
+/// The 인기 술 of whisky and of wine, keeping the band each read asked for.
+class _Lineups extends FakeTasteFit {
+  _Lineups()
+    : super(
+        fitAnswer(const []),
+        lineupCardList: <LineupCard>[
+          for (final kind in <DrinkType>[DrinkType.whisky, DrinkType.wine])
+            LineupCard(
+              key: kind.key,
+              kind: kind,
+              note: '가격대별 인기 술',
+              count: 0,
+              photos: const <String>[],
+            ),
+        ],
+      );
+
+  final List<String?> askedBands = <String?>[];
+
+  @override
+  Future<LineupFitView> lineup(String key, {String? band}) {
+    askedBands.add('$key:$band');
+    return super.lineup(key, band: band);
+  }
+}
+
+/// The ranking left on the web is open over home at its band, the card in.
+void _expectClaimedRanking(
+  WidgetTester tester,
+  _ClaimingTasteCardGateway gateway,
+  _Lineups lineups,
+  String band,
+) {
+  expect(gateway.conversionRequests, hasLength(1));
+  expect(_currentRoute(tester), AppRoute.home);
+  expect(find.byType(FitLineupResults), findsOneWidget);
+  expect(find.text('와인 · 가격대별 인기 술'), findsOneWidget);
+  expect(lineups.askedBands, <String?>['wine:$band']);
+  expect(find.text(claimedRankingNotice), findsOneWidget);
 }
 
 void _expectSavedCard(WidgetTester tester, _ClaimingTasteCardGateway gateway) {
@@ -156,6 +204,97 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('app-top-bar-close')));
       await tester.pumpAndSettle();
       expect(_currentRoute(tester), AppRoute.home);
+    },
+  );
+
+  testWidgets('a claim link left from the web\'s ranking opens that 주종\'s 인기 술 '
+      'at its band over home once the card is in', (tester) async {
+    final links = StreamController<Uri>.broadcast();
+    addTearDown(links.close);
+    final lineups = _Lineups();
+    final (social, tasteCard) = await _pumpApp(
+      tester,
+      links: links.stream,
+      tasteFit: lineups,
+    );
+    tasteCard.authenticated = true;
+    social.emit(SocialAuthSessionEvent.initialSession);
+    await tester.pumpAndSettle();
+
+    links.add(
+      TasteCardClaimLink.build(
+        'https://soolgyul.com',
+        _ticket,
+        ranking: (kind: 'wine', band: '5to10'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    _expectClaimedRanking(tester, tasteCard, lineups, '5to10');
+    Navigator.of(tester.element(find.byType(FitLineupResults))).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(FitLineupResults), findsNothing);
+    expect(_currentRoute(tester), AppRoute.home);
+  });
+
+  testWidgets(
+    'a fresh install whose Play referrer came from the web\'s ranking opens '
+    'it right after the sign-in',
+    (tester) async {
+      final referrer = TasteCardClaimLink.build(
+        'https://soolgyul.com',
+        _ticket,
+        ranking: (kind: 'wine', band: 'any'),
+      ).fragment;
+      final lineups = _Lineups();
+      final (social, tasteCard) = await _pumpApp(
+        tester,
+        installReferrer: referrer,
+        tasteFit: lineups,
+      );
+      social.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+
+      tasteCard.authenticated = true;
+      await tester.tap(
+        find.byKey(const ValueKey<String>('kakao-login-button')),
+      );
+      await tester.pumpAndSettle();
+
+      _expectClaimedRanking(tester, tasteCard, lineups, 'any');
+    },
+  );
+
+  testWidgets(
+    'a claim from the web\'s ranking that the server refuses shows the '
+    'retry, not the ranking',
+    (tester) async {
+      final links = StreamController<Uri>.broadcast();
+      addTearDown(links.close);
+      final lineups = _Lineups();
+      final (social, tasteCard) = await _pumpApp(
+        tester,
+        links: links.stream,
+        tasteFit: lineups,
+      );
+      tasteCard
+        ..authenticated = true
+        ..refusal = 'conversion_token_rejected';
+      social.emit(SocialAuthSessionEvent.initialSession);
+      await tester.pumpAndSettle();
+
+      links.add(
+        TasteCardClaimLink.build(
+          'https://soolgyul.com',
+          _ticket,
+          ranking: (kind: 'wine', band: '5to10'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_currentRoute(tester), AppRoute.onboardingResult);
+      expect(find.byType(FitLineupResults), findsNothing);
+      expect(lineups.askedBands, isEmpty);
     },
   );
 
@@ -573,14 +712,32 @@ void main() {
       // Nothing of the ticket is in the part a server sees.
       expect(link.query, isEmpty);
       final parsed = TasteCardClaimLink.parse(link, baseUrl: site)!;
-      expect(parsed.anonymousSessionId, ticket.anonymousSessionId);
-      expect(parsed.resultId, ticket.resultId);
-      expect(parsed.snapshotRef, ticket.snapshotRef);
-      expect(parsed.conversionToken, ticket.conversionToken);
+      expect(parsed.ticket.anonymousSessionId, ticket.anonymousSessionId);
+      expect(parsed.ticket.resultId, ticket.resultId);
+      expect(parsed.ticket.snapshotRef, ticket.snapshotRef);
+      expect(parsed.ticket.conversionToken, ticket.conversionToken);
+      expect(parsed.ranking, isNull);
+    });
+
+    test('a link left from the ranking carries its 주종 and band', () {
+      final link = TasteCardClaimLink.build(
+        site,
+        ticket,
+        ranking: (kind: 'wine', band: '5to10'),
+      );
+      expect(link.query, isEmpty);
+      final parsed = TasteCardClaimLink.parse(link, baseUrl: site)!;
+      expect(parsed.ticket.resultId, ticket.resultId);
+      expect(parsed.ranking, (kind: 'wine', band: '5to10'));
+      // The Play install referrer brings it to a fresh install too.
+      expect(TasteCardClaimLink.parseInstallReferrer(link.fragment)!.ranking, (
+        kind: 'wine',
+        band: '5to10',
+      ));
     });
 
     test('other links and incomplete tickets are not a claim', () {
-      TasteCardPendingConversion? parse(String link) =>
+      TasteCardClaim? parse(String link) =>
           TasteCardClaimLink.parse(Uri.parse(link), baseUrl: site);
       expect(parse('https://soolgyul.com/'), isNull);
       expect(parse('https://soolgyul.com/claim#s=x&r=y'), isNull);
@@ -593,7 +750,7 @@ void main() {
 
     test('a link is a claim only on the intro site', () {
       final ticketPart = TasteCardClaimLink.build(site, ticket).fragment;
-      TasteCardPendingConversion? parse(String link) =>
+      TasteCardClaim? parse(String link) =>
           TasteCardClaimLink.parse(Uri.parse(link), baseUrl: site);
       // The site answers on www and with a trailing slash.
       expect(parse('https://www.soolgyul.com/claim/#$ticketPart'), isNotNull);
@@ -608,9 +765,9 @@ void main() {
     test('the Play install referrer is the link\'s part after the #', () {
       final query = TasteCardClaimLink.build(site, ticket).fragment;
       final parsed = TasteCardClaimLink.parseInstallReferrer(query)!;
-      expect(parsed.resultId, ticket.resultId);
-      expect(parsed.snapshotRef, ticket.snapshotRef);
-      expect(parsed.conversionToken, ticket.conversionToken);
+      expect(parsed.ticket.resultId, ticket.resultId);
+      expect(parsed.ticket.snapshotRef, ticket.snapshotRef);
+      expect(parsed.ticket.conversionToken, ticket.conversionToken);
     });
   });
 }

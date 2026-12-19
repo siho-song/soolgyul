@@ -82,12 +82,18 @@ _Lineup _gateway() => _Lineup(
 
 Future<List<TasteFitSelection>> _pump(
   WidgetTester tester,
-  TasteFitGateway gateway,
-) async {
+  TasteFitGateway gateway, {
+  String? band,
+}) async {
   final selected = <TasteFitSelection>[];
   await pumpTestScreen(
     tester,
-    FitLineupResults(lineup: _card, gateway: gateway, onSelect: selected.add),
+    FitLineupResults(
+      lineup: _card,
+      band: band,
+      gateway: gateway,
+      onSelect: selected.add,
+    ),
   );
   await tester.pumpAndSettle();
   return selected;
@@ -154,6 +160,27 @@ void main() {
     expect(chip('any').selected, isFalse);
     expect(_row(_macallan), findsOneWidget);
     expect(find.text('추측 1'), findsNothing);
+  });
+
+  testWidgets('opened at a band, asks that band first and picks its chip', (
+    tester,
+  ) async {
+    final gateway = _gateway()
+      ..bands = const <PriceBand>[
+        PriceBand(key: '5to10', label: '5~10만원'),
+        PriceBand(key: 'any', label: '상관없어요'),
+      ];
+    await _pump(tester, gateway, band: '5to10');
+
+    expect(gateway.askedBands, <String?>['5to10']);
+    expect(
+      tester
+          .widget<AppChip>(
+            find.byKey(const ValueKey<String>('fit-lineup-band:5to10')),
+          )
+          .selected,
+      isTrue,
+    );
   });
 
   testWidgets('a list without bands has no chips', (tester) async {

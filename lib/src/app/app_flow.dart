@@ -283,6 +283,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     mayOpen: _mayOpenClaimedCard,
     onOtherLink: (link) => _social.receiveLink(link),
     onOtherReferrer: (referrer) => _social.receiveReferrer(referrer),
+    onClaimedRanking: (ranking) => unawaited(_openClaimedRanking(ranking)),
   );
   late final SocialCoordinator _social = SocialCoordinator(
     this,
