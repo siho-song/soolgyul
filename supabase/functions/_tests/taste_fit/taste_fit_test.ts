@@ -1810,7 +1810,8 @@ Deno.test("a web visitor is offered the bands their drink's lists have, and pick
 
   const offered = await asked();
   assertEquals(offered.status, 200);
-  // Only the bands with a list, cheapest first, and 상관없어요 last.
+  // Only the bands with a list, cheapest first, and 상관없어요 last; the
+  // ranking opens on the whisky's 5~10만원.
   assertEquals(await offered.json(), {
     kind: "whisky",
     bands: [
@@ -1818,6 +1819,7 @@ Deno.test("a web visitor is offered the bands their drink's lists have, and pick
       { key: "5to10", label: "5~10만원" },
       { key: "any", label: "상관없어요" },
     ],
+    opening_band: "5to10",
     band: null,
     heading: null,
     rows: [],
