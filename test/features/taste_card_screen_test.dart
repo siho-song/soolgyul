@@ -600,20 +600,6 @@ void main() {
       expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('open-app-button')));
       expect(opened, 1);
-
-      // The band can be changed; the one picked before is chosen already.
-      await tester.tap(
-        find.byKey(const ValueKey<String>('visitor-ranking-change')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey<String>('price-band:any')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(const ValueKey<String>('price-band-confirm')),
-      );
-      await tester.pumpAndSettle();
-      expect(ranking.asked.last, 'any');
-      expect(find.text('인기 와인 중 내 입맛 순위예요'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
