@@ -113,6 +113,7 @@ class ContractTasteFitGateway implements TasteFitGateway {
     );
     return VisitorRankingView(
       bands: List<PriceBand>.unmodifiable(answer.bands),
+      kind: answer.kind,
       openingBand: answer.openingBand,
       band: answer.band,
       heading: answer.heading,

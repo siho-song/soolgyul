@@ -112,6 +112,7 @@ class LineupFitView extends FitRowsView {
 class VisitorRankingView {
   const VisitorRankingView({
     required this.bands,
+    this.kind,
     this.openingBand,
     this.band,
     this.heading,
@@ -120,6 +121,9 @@ class VisitorRankingView {
 
   /// Cheapest first, 상관없어요 last; empty for a 주종 without lists.
   final List<PriceBand> bands;
+
+  /// The card's 주종 key.
+  final String? kind;
 
   /// The band the ranking opens on, one of [bands]; null without bands.
   final String? openingBand;

@@ -23,8 +23,8 @@ const String fitLineupNoneNote = '금방 채워 넣을게요.';
 
 /// Opens the 인기 술 list [lineup] over the page, its bottles as the server
 /// judged them for the member. Its price bands sit under the title as
-/// chips, 상관없어요 (every band) picked first; another chip asks that
-/// band's bottles alone. With a guess among them the page has the 확인 and
+/// chips, [band] picked first (상관없어요, every band, without one); another
+/// chip asks that band's bottles alone. With a guess among them the page has the 확인 and
 /// 추측 tabs of a scan's list; with none it is one ranked list and no tabs.
 /// There is no 미확인: every bottle is judged or guessed. A bottle opens its
 /// fit page through [onSelect].
@@ -33,11 +33,16 @@ Future<void> openFitLineup(
   required LineupCard lineup,
   required TasteFitGateway gateway,
   required ValueChanged<TasteFitSelection> onSelect,
+  String? band,
 }) => Navigator.of(context).push<void>(
   // From the side, as a page on the way: the iPhone's swipe goes back.
   MaterialPageRoute<void>(
-    builder: (_) =>
-        FitLineupResults(lineup: lineup, gateway: gateway, onSelect: onSelect),
+    builder: (_) => FitLineupResults(
+      lineup: lineup,
+      band: band,
+      gateway: gateway,
+      onSelect: onSelect,
+    ),
   ),
 );
 
@@ -46,10 +51,14 @@ class FitLineupResults extends StatefulWidget {
     required this.lineup,
     required this.gateway,
     required this.onSelect,
+    this.band,
     super.key,
   });
 
   final LineupCard lineup;
+
+  /// The band the page opens on; null for every band.
+  final String? band;
   final TasteFitGateway gateway;
   final ValueChanged<TasteFitSelection> onSelect;
 
@@ -63,8 +72,8 @@ class _FitLineupResultsState extends State<FitLineupResults> {
   /// The bands the list gave, kept while another band's bottles load.
   List<PriceBand> _bands = const <PriceBand>[];
 
-  /// The band asked for; null before the member picks one (every band).
-  String? _band;
+  /// The band asked for; null for every band.
+  late String? _band = widget.band;
 
   /// What reading the list failed with: the page says so with the retry.
   TasteFitGatewayException? _failure;

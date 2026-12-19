@@ -678,7 +678,7 @@ class AccountCoordinator {
   }
 
   /// A web card waiting to be claimed is claimed first and shown over
-  /// home; otherwise the account lands on home, with or without a card. The
+  /// home, or the web's ranking it came from is opened; otherwise the account lands on home, with or without a card. The
   /// landing page opens once [alongside] has finished too.
   Future<void> _landSignedIn({Future<void>? alongside}) async {
     if (await _claim.claimPending()) {
@@ -691,6 +691,7 @@ class AccountCoordinator {
         ..replaceRoot(AppRoute.home)
         ..push(AppRoute.onboardingResult);
       onLanded();
+      _claim.openClaimedRanking();
       return;
     }
     // The count tells 기록하기 whether this is the first record.

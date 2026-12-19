@@ -255,6 +255,7 @@ void main() {
       }),
     ]);
     expect(view.bands.map((band) => band.label), <String>['3만원 미만', '상관없어요']);
+    expect(view.kind, 'wine');
     expect(view.openingBand, 'lt3');
     expect((view.band, view.heading), ('lt3', '3만원 미만 인기 와인 중 내 입맛 순위예요'));
     expect(

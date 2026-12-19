@@ -392,10 +392,11 @@ class TasteCardCoordinator {
   }
 
   /// Claims a card made on the web for the signed-in account; the result
-  /// route shows it as saved, or the retry when the claim failed.
-  Future<void> claim(TasteCardPendingConversion ticket) async {
+  /// route shows it as saved, or the retry when the claim failed. True when
+  /// the card came in.
+  Future<bool> claim(TasteCardPendingConversion ticket) async {
     final gateway = _gateways.tasteCard;
-    if (gateway == null || !gateway.isAuthenticated) return;
+    if (gateway == null || !gateway.isAuthenticated) return false;
     _lastSubmission = () => claim(ticket);
     _host.refresh(() {
       startNew(TasteCardViewContext.firstOnboarding);
@@ -411,11 +412,12 @@ class TasteCardCoordinator {
           idempotencyKey: state.idempotencyKey!,
         ),
       );
-      if (!_host.mounted || revision != _inputRevision) return;
+      if (!_host.mounted || revision != _inputRevision) return false;
       // The server claims the ticket's own card or refuses.
       _host.refresh(() => state.markFinal(saved));
       _gateways.analytics.event('card_claimed');
       onRecordSaved?.call();
+      return true;
     } catch (error, stack) {
       // A card another account took, or one past its week, is no fault to
       // report, and no retry gets past it.
@@ -430,6 +432,7 @@ class TasteCardCoordinator {
       if (_host.mounted && revision == _inputRevision) {
         _host.refresh(refused ?? _markNotMade(error));
       }
+      return false;
     }
   }
 
