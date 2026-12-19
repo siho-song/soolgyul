@@ -1285,7 +1285,9 @@
       ],
       "styles": [],
       "target": "both",
-      "excludes": []
+      "excludes": [
+        "unpeated_malt"
+      ]
     },
     {
       "kind": "process",
@@ -1417,6 +1419,18 @@
       "target": "both",
       "excludes": [
         "pasteurised"
+      ]
+    },
+    {
+      "kind": "process",
+      "key": "unpeated_malt",
+      "categories": [
+        "whisky"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": [
+        "peated_malt"
       ]
     },
     {
@@ -1821,5 +1835,5 @@
       "excludes": []
     }
   ],
-  "contract_sha256": "805a0b458eee81ebbee870027c8290a8f0c3830759849763226483f7725ccd57"
+  "contract_sha256": "ecb80bb9c74e6bbaa349dd8a2d9abdd0454729f5e1f6cab833a40a76ddd51a43"
 }
