@@ -2947,7 +2947,7 @@ components:
       description: >
         The price bands a web visitor may pick for the 주종 of the card just
         made, cheapest first and 상관없어요 last, and with a band asked the
-        best fitting bottles of its list. A 주종 without lists has no bands.
+        bottles of its list that fit. A 주종 without lists has no bands.
       required: [kind, bands, band, heading, rows]
       additionalProperties: false
       properties:
@@ -2958,7 +2958,7 @@ components:
         rows:
           type: array
           maxItems: 3
-          description: The best fitting bottles first; empty when no band was asked.
+          description: The bottles the card's record fits (badge star), the best first; empty when no band was asked or none fits.
           items: { $ref: '#/components/schemas/FitListRow' }
     Done:
       type: object

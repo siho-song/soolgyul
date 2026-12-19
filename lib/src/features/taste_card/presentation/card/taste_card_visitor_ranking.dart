@@ -74,7 +74,8 @@ class _VisitorRanking extends ChangeNotifier {
 
 /// Under the card on the web: before a band is picked it says the record
 /// just made will pick the drinks, over the blurred stand-ins; with a band
-/// picked, that band's three best fits.
+/// picked, the bottles of that band that fit, and blurred places under them
+/// down to the fifth, for the rest of the ranking the app shows.
 class _VisitorRankingSection extends StatelessWidget {
   const _VisitorRankingSection({
     required this.ranking,
@@ -131,6 +132,12 @@ class _VisitorRankingSection extends StatelessWidget {
                 children: <Widget>[
                   for (final (index, row) in shown.rows.indexed)
                     _RankedDrink(place: index + 1, row: row),
+                  for (
+                    var place = shown.rows.length + 1;
+                    place <= _rankingPlaces;
+                    place++
+                  )
+                    _HiddenRankedDrink(place: place),
                 ],
               ),
               null => Semantics(
@@ -158,6 +165,9 @@ class _VisitorRankingSection extends StatelessWidget {
     );
   }
 }
+
+/// How many places the ranking box shows, the hidden ones included.
+const _rankingPlaces = 5;
 
 class _RankingBox extends StatelessWidget {
   const _RankingBox({required this.child});
@@ -230,6 +240,51 @@ class _RankedDrink extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A place of the ranking left for the app: shaped like a bottle's row,
+/// drawn under the blur, and silent to a screen reader; no real drink is
+/// named.
+class _HiddenRankedDrink extends StatelessWidget {
+  const _HiddenRankedDrink({required this.place});
+
+  final int place;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: AppSizes.iconXxl,
+            child: Text('$place위', style: _TasteCardText.cardTitle),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+              child: const Row(
+                children: <Widget>[
+                  DrinkResultPhoto(url: null, selected: false, size: 44),
+                  SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('입맛에 맞는 술', style: _TasteCardText.cardTitle),
+                        Text('앱에서 볼 수 있어요', style: AppTextStyles.caption),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Stand-ins drawn only under the blur, before a band is picked; no real

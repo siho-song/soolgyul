@@ -589,12 +589,15 @@ void main() {
 
       expect(ranking.asked, <String?>[null, '3to5']);
       expect(find.text('3~5만원 인기 와인 중 내 입맛 순위예요'), findsOneWidget);
-      for (final name in <String>['첫째 와인', '둘째 와인', '셋째 와인']) {
+      for (final name in <String>['첫째 와인', '둘째 와인']) {
         expect(find.text(name), findsOneWidget);
       }
+      // The two that fit, and the places under them down to the fifth
+      // hidden under the blur.
       expect(find.text('1위'), findsOneWidget);
+      expect(find.text('5위'), findsOneWidget);
+      expect(find.byType(ImageFiltered), findsNWidgets(3));
       expect(find.text('기록이 쌓일수록 순위가 더 정확해져요'), findsOneWidget);
-      expect(find.byType(ImageFiltered), findsNothing);
       // Now the bar opens the app.
       expect(find.text('앱에서 전체 순위 보기'), findsOneWidget);
       expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsOneWidget);
@@ -812,7 +815,7 @@ class _VisitorRankingScript {
       band: band,
       heading: band == 'any' ? '인기 와인 중 내 입맛 순위예요' : '$label 인기 와인 중 내 입맛 순위예요',
       rows: <FitListRowView>[
-        for (final (index, name) in <String>['첫째 와인', '둘째 와인', '셋째 와인'].indexed)
+        for (final (index, name) in <String>['첫째 와인', '둘째 와인'].indexed)
           FitListRowView(
             drink: CatalogDrink(
               id: 'wine-$index',
