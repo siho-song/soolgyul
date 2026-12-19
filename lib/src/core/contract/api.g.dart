@@ -2966,6 +2966,7 @@ class VisitorBandRanking {
   const VisitorBandRanking({
     required this.kind,
     required this.bands,
+    this.openingBand,
     required this.band,
     required this.heading,
     required this.rows,
@@ -2978,6 +2979,7 @@ class VisitorBandRanking {
           for (final item in json['bands'] as List<Object?>)
             PriceBand.fromJson(item as Map<String, Object?>),
         ],
+        openingBand: json['opening_band'] as String?,
         band: json['band'] as String?,
         heading: json['heading'] as String?,
         rows: [
@@ -2993,6 +2995,9 @@ class VisitorBandRanking {
 
   final List<PriceBand> bands;
 
+  /// The band the ranking opens on
+  final String? openingBand;
+
   /// The band the rows are of; null when none was asked.
   final String? band;
 
@@ -3005,6 +3010,7 @@ class VisitorBandRanking {
   Map<String, Object?> toJson() => <String, Object?>{
     'kind': kind,
     'bands': bands.map((item) => item.toJson()).toList(),
+    if (openingBand != null) 'opening_band': openingBand,
     'band': band,
     'heading': heading,
     'rows': rows.map((item) => item.toJson()).toList(),

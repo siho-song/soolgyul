@@ -249,13 +249,18 @@ class TasteCardScreen extends StatefulWidget {
     this.keptNote,
     this.offerNoteForm = false,
     this.visitorRanking,
+    this.onRankingOpened,
     super.key,
   });
 
-  /// On the web, with [onOpenApp]: the visitor picks a price band under the
-  /// card and sees its three best fits before the bar opens the app. Null,
-  /// or bands that cannot be had, leave the blurred peek and the bar alone.
+  /// On the web, with [onOpenApp]: the bar opens a sheet where the visitor
+  /// picks price bands and sees the bottles that fit, the first two hidden,
+  /// over the button that opens the app. Null, or bands that cannot be had,
+  /// leave the blurred peek and the bar that opens the app.
   final VisitorRankingAsk? visitorRanking;
+
+  /// Told each time the ranking's sheet opens, to count it.
+  final VoidCallback? onRankingOpened;
 
   /// Where the note's changes not yet kept by 완료 wait on the phone, so
   /// that the note's form opens on them again; null keeps none.
@@ -396,19 +401,16 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     if (mounted) setState(() {});
   }
 
-  /// A band touched brings its ranking; one that cannot be had says so,
-  /// offers to ask again, and leaves the ranking shown before.
-  Future<void> _rank(_VisitorRanking visitor, String band) async {
-    if (visitor.asking != null) return;
-    final ranked = await visitor.pick(band);
-    if (!mounted || ranked) return;
-    showAppSnackBar(
-      context,
-      '순위를 불러오지 못했어요. 다시 시도해 주세요.',
-      actionLabel: '다시 시도',
-      onAction: () {
-        if (mounted) unawaited(_rank(visitor, band));
-      },
+  /// The bar's step on the web: the ranking's sheet opens, from either tab,
+  /// and asks for its first band.
+  Future<void> _openRanking(VoidCallback onOpenApp) async {
+    final visitor = _visitor;
+    if (visitor == null) return;
+    widget.onRankingOpened?.call();
+    visitor.open();
+    await showAppSheet<void>(
+      context: context,
+      builder: (_) => _RankingSheet(ranking: visitor, onOpenApp: onOpenApp),
     );
   }
 
@@ -710,14 +712,9 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
       if (viewData.balanced.isNotEmpty)
         (key: 'balanced', label: '편안하게 다가왔던 이유', paragraphs: viewData.balanced),
     ];
-    // On the web the ranking sits right under the summary, over the reasons.
-    final ranking = switch ((widget.onOpenApp, _visitor)) {
-      (_?, final visitor?) when !visitor.unavailable => _VisitorRankingSection(
-        ranking: visitor,
-        onPick: (band) => unawaited(_rank(visitor, band)),
-      ),
-      _ => null,
-    };
+    // On the web with price bands the card ends with its reasons: the
+    // ranking is the bar's sheet.
+    final ranked = _visitor?.unavailable == false;
     return <Widget>[
       const SliverToBoxAdapter(child: SizedBox(height: 22)),
       SliverToBoxAdapter(
@@ -727,11 +724,10 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
           product: viewData.product,
           recordedAt: viewData.recordedAt,
           recordPrice: widget.recordPrice,
-          ranking: ranking,
         ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 28)),
-      if (widget.onOpenApp case final onOpenApp? when ranking == null)
+      if (widget.onOpenApp case final onOpenApp? when !ranked)
         SliverToBoxAdapter(child: _TopDrinkTeaser(onPressed: onOpenApp)),
       const SliverToBoxAdapter(child: SizedBox(height: 34)),
     ];
@@ -789,11 +785,10 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
             ),
             if (widget.onOpenApp case final onOpenApp?)
               switch (_visitor) {
-                final visitor? when visitor.ranked => _OpenAppBar(
-                  label: visitor.ranking!.rows.length == 1
-                      ? '가려진 1위와 전체 순위 보기'
-                      : '가려진 1·2위와 전체 순위 보기',
-                  onPressed: onOpenApp,
+                final visitor? when !visitor.unavailable => _OpenAppBar(
+                  label: '내 입맛에 맞는 술 순위 보기',
+                  opensApp: false,
+                  onPressed: () => unawaited(_openRanking(onOpenApp)),
                 ),
                 _ => _OpenAppBar(onPressed: onOpenApp),
               },

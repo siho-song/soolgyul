@@ -2957,6 +2957,7 @@ components:
       properties:
         kind: { type: string, description: 'The card''s 주종 key (wine, whisky, sake, korean_traditional).' }
         bands: { type: array, items: { $ref: '#/components/schemas/PriceBand' } }
+        opening_band: { type: [string, 'null'], description: The band the ranking opens on, one of bands; null without bands. }
         band: { type: [string, 'null'], description: The band the rows are of; null when none was asked. }
         heading: { type: [string, 'null'], description: What the ranking is of, in words; null when no band was asked. }
         rows:

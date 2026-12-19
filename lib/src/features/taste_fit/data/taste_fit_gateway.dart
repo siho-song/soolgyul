@@ -112,6 +112,7 @@ class LineupFitView extends FitRowsView {
 class VisitorRankingView {
   const VisitorRankingView({
     required this.bands,
+    this.openingBand,
     this.band,
     this.heading,
     this.rows = const <FitListRowView>[],
@@ -119,6 +120,9 @@ class VisitorRankingView {
 
   /// Cheapest first, 상관없어요 last; empty for a 주종 without lists.
   final List<PriceBand> bands;
+
+  /// The band the ranking opens on, one of [bands]; null without bands.
+  final String? openingBand;
 
   /// The band [rows] are of; null when none was asked.
   final String? band;
