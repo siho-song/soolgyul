@@ -600,6 +600,19 @@ export type LineupFitList = {
   guess_rows: FitListRow[];
 };
 
+export type PriceBand = {
+  key: string;
+  label: string;
+};
+
+export type VisitorBandRanking = {
+  kind: string;
+  bands: PriceBand[];
+  band: string | null;
+  heading: string | null;
+  rows: FitListRow[];
+};
+
 export type Done = {
   ok: boolean;
 };
@@ -1272,6 +1285,14 @@ export type GetHomeLineupWithFitRequest = {
   key: string;
 };
 export type GetHomeLineupWithFitResponse = LineupFitList;
+
+export type GetVisitorBandRankingRequest = {
+  result_id: string;
+  anonymous_session_id: string;
+  conversion_token: string;
+  band?: string | null;
+};
+export type GetVisitorBandRankingResponse = VisitorBandRanking;
 
 export type GetMySavedDrinksWithFitRequest = Record<string, never>;
 export type GetMySavedDrinksWithFitQuery = {

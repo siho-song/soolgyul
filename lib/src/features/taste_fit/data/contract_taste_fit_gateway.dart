@@ -96,6 +96,27 @@ class ContractTasteFitGateway implements TasteFitGateway {
     );
   });
 
+  @override
+  Future<VisitorRankingView> visitorRanking({
+    required String resultId,
+    required String sessionId,
+    required String ticket,
+    String? band,
+  }) => _asked(() async {
+    final answer = await _api.getVisitorBandRanking(
+      resultId: resultId,
+      anonymousSessionId: sessionId,
+      conversionToken: ticket,
+      band: band,
+    );
+    return VisitorRankingView(
+      bands: List<PriceBand>.unmodifiable(answer.bands),
+      band: answer.band,
+      heading: answer.heading,
+      rows: _rows(answer.rows),
+    );
+  });
+
   List<FitListRowView> _rows(List<FitListRow> rows) =>
       List<FitListRowView>.unmodifiable(<FitListRowView>[
         for (final row in rows)

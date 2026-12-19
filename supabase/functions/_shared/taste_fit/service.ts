@@ -148,6 +148,24 @@ export function fitJudgeForUser(
   };
 }
 
+/**
+ * Judges drinks for a web visitor by the [records] they just made, the way a
+ * member is judged by theirs. A visitor has no account and no name.
+ */
+export function fitJudgeForVisitor(
+  repository: TasteFitRepository,
+  records: RecordForFit[],
+): FitJudge {
+  const visitor: TasteFitReader = { active: true, display_name: null };
+  return async (productIds) =>
+    judged(
+      visitor,
+      records,
+      productIds.length === 0 ? [] : await repository.loadProducts(productIds),
+      productIds,
+    );
+}
+
 async function loadMember(repository: TasteFitRepository, userId: string) {
   const [reader, records] = await Promise.all([
     repository.loadReader(userId),

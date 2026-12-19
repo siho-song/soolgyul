@@ -33,6 +33,14 @@ import type {
   SearchPage,
 } from "../../_shared/taste_fit/rows.ts";
 import { handleSaveDrinkRequest } from "../../save-drink/index.ts";
+import {
+  anonymousSessionDigest,
+  HmacConversionTokenSigner,
+} from "../../_shared/taste_card/service/conversion_token.ts";
+import type {
+  BandDrink,
+  VisitorRankingStore,
+} from "../../_shared/taste_fit/visitor_ranking.ts";
 import { SupabaseSavedDrinksRepository } from "../../_shared/taste_fit/save_drink.ts";
 import type {
   Drink,
@@ -1705,4 +1713,202 @@ Deno.test("every questionnaire records were saved under keeps a reader", () => {
   for (const version of saved) {
     assert(Object.hasOwn(RECORD_BUILDERS, version), version);
   }
+});
+
+const VISITOR_RESULT = "33333333-3333-4333-8333-333333333333";
+const VISITOR_SESSION = "visitor-session-1";
+const TICKET_SECRET = "s".repeat(40);
+const [ID_C, ID_D, ID_E, ID_F] = [
+  "44444444-4444-4444-8444-444444444444",
+  "55555555-5555-4555-8555-555555555555",
+  "66666666-6666-4666-8666-666666666666",
+  "77777777-7777-4777-8777-777777777777",
+];
+
+/** The card's conversion ticket, signed [daysAgo] days back for a week. */
+async function visitorTicket(
+  resultId = VISITOR_RESULT,
+  daysAgo = 0,
+): Promise<string> {
+  const signedAt = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+  const signer = new HmacConversionTokenSigner(
+    TICKET_SECRET,
+    "k1",
+    7 * 24 * 60 * 60,
+    () => signedAt,
+  );
+  const issued = await signer.issue({
+    result_id: resultId,
+    snapshot_ref: "snapshot",
+    anonymous_session_digest: await anonymousSessionDigest(VISITOR_SESSION),
+  });
+  return issued.token;
+}
+
+/** A store with the visitor's one card and the whisky lists of two bands. */
+class FakeVisitorStore implements VisitorRankingStore {
+  constructor(
+    private readonly card: { kind: string; record: RecordForFit } | null,
+    private readonly listed: BandDrink[],
+  ) {}
+  cardRecord(resultId: string) {
+    return Promise.resolve(resultId === VISITOR_RESULT ? this.card : null);
+  }
+  bandDrinks(kind: string) {
+    return Promise.resolve(
+      this.listed.filter((row) => row.drink.category_key === kind),
+    );
+  }
+}
+
+const WHISKY_LISTS: BandDrink[] = [
+  { band: "lt5", drink: drinkNamed(ID_D) },
+  { band: "lt5", drink: drinkNamed(ID_C) },
+  { band: "5to10", drink: drinkNamed(ID_E) },
+  { band: "5to10", drink: drinkNamed(ID_F) },
+];
+
+function visitorCall(
+  body: unknown,
+  store = new FakeVisitorStore(
+    { kind: "whisky", record: BALVENIE_LIKED },
+    WHISKY_LISTS,
+  ),
+) {
+  return handleTasteFitRequest(
+    new Request("https://edge.test/functions/v1/taste-fit/visitor", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    new FakeRepository([], [
+      rowOf(ID_C, GLENFIDDICH),
+      rowOf(ID_D, LAPHROAIG),
+      rowOf(ID_E, MACALLAN),
+      rowOf(ID_F, ARDBEG),
+    ]),
+    // A visitor is never asked to sign in.
+    () => Promise.reject(new Error("no sign-in on the visitor's route")),
+    undefined,
+    undefined,
+    {
+      store,
+      signer: new HmacConversionTokenSigner(TICKET_SECRET, "k1", 60),
+    },
+  );
+}
+
+Deno.test("a web visitor is offered the bands their drink's lists have, and picks one to see its three best fits", async () => {
+  const ticket = await visitorTicket();
+  const asked = (band?: string | null) =>
+    visitorCall({
+      result_id: VISITOR_RESULT,
+      anonymous_session_id: VISITOR_SESSION,
+      conversion_token: ticket,
+      ...(band === undefined ? {} : { band }),
+    });
+
+  const offered = await asked();
+  assertEquals(offered.status, 200);
+  // Only the bands with a list, cheapest first, and 상관없어요 last.
+  assertEquals(await offered.json(), {
+    kind: "whisky",
+    bands: [
+      { key: "lt5", label: "5만원 미만" },
+      { key: "5to10", label: "5~10만원" },
+      { key: "any", label: "상관없어요" },
+    ],
+    band: null,
+    heading: null,
+    rows: [],
+  });
+
+  const cheap = await (await asked("lt5")).json();
+  assertEquals(cheap.band, "lt5");
+  assertEquals(cheap.heading, "5만원 미만 인기 위스키 중 내 입맛 순위예요");
+  // The sweet, unpeated malt like the liked 발베니 before the peated one,
+  // though the list names the peated one first.
+  assertEquals(cheap.rows.map((row: FitListRow) => row.drink.id), [
+    ID_C,
+    ID_D,
+  ]);
+  assertEquals(cheap.rows[0].verdict.badge, "star");
+  assertEquals(cheap.rows[0].verdict.sentence.includes("민지"), false);
+
+  // 상관없어요 takes both lists: the three best of the four, best first.
+  const any = await (await asked("any")).json();
+  assertEquals(any.heading, "인기 위스키 중 내 입맛 순위예요");
+  const ranks = any.rows.map((row: FitListRow) => row.verdict.rank);
+  assertEquals(ranks.length, 3);
+  assertEquals(ranks, [...ranks].sort((a: number, b: number) => a - b));
+
+  const noList = await asked("10to30");
+  assertEquals([noList.status, (await noList.json()).error_code], [
+    400,
+    "band_invalid",
+  ]);
+});
+
+Deno.test("the visitor's ranking needs the ticket of that card and session, within its week", async () => {
+  const body = async (overrides: Record<string, unknown>) => ({
+    result_id: VISITOR_RESULT,
+    anonymous_session_id: VISITOR_SESSION,
+    conversion_token: await visitorTicket(),
+    ...overrides,
+  });
+  const refused = async (overrides: Record<string, unknown>) => {
+    const answer = await visitorCall(await body(overrides));
+    return [answer.status, (await answer.json()).error_code];
+  };
+  assertEquals(await refused({ anonymous_session_id: "someone-else" }), [
+    403,
+    "conversion_token_claim_mismatch",
+  ]);
+  assertEquals(
+    await refused({ conversion_token: await visitorTicket(ID_A) }),
+    [403, "conversion_token_claim_mismatch"],
+  );
+  assertEquals(
+    await refused({ conversion_token: await visitorTicket(VISITOR_RESULT, 8) }),
+    [410, "anonymous_result_expired"],
+  );
+  assertEquals(await refused({ conversion_token: "a.b.c" }), [
+    400,
+    "conversion_token_malformed",
+  ]);
+  for (
+    const overrides of [
+      { result_id: "not-a-uuid" },
+      { anonymous_session_id: "" },
+      { conversion_token: undefined },
+      { band: 3 },
+    ]
+  ) {
+    assertEquals(await refused(overrides), [
+      400,
+      "visitor_ranking_request_invalid",
+    ]);
+  }
+});
+
+Deno.test("a visitor's card with no record that reads is not found, and a drink without lists has no bands", async () => {
+  const ticket = await visitorTicket();
+  const request = {
+    result_id: VISITOR_RESULT,
+    anonymous_session_id: VISITOR_SESSION,
+    conversion_token: ticket,
+  };
+  const gone = await visitorCall(request, new FakeVisitorStore(null, []));
+  assertEquals([gone.status, (await gone.json()).error_code], [
+    404,
+    "result_not_found",
+  ]);
+  const takju = await visitorCall(
+    request,
+    new FakeVisitorStore(
+      { kind: "korean_traditional", record: BALVENIE_LIKED },
+      WHISKY_LISTS,
+    ),
+  );
+  assertEquals((await takju.json()).bands, []);
 });

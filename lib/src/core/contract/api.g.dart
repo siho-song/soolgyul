@@ -2927,6 +2927,73 @@ class LineupFitList {
   };
 }
 
+class PriceBand {
+  const PriceBand({required this.key, required this.label});
+
+  factory PriceBand.fromJson(Map<String, Object?> json) =>
+      PriceBand(key: json['key'] as String, label: json['label'] as String);
+
+  final String key;
+
+  /// What its chip says (3~5만원, 상관없어요).
+  final String label;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+  };
+}
+
+/// The price bands a web visitor may pick for the 주종 of the card just made, cheapest first and 상관없어요 last, and with a band asked the best fitting bottles of its list. A 주종 without lists has no bands.
+class VisitorBandRanking {
+  const VisitorBandRanking({
+    required this.kind,
+    required this.bands,
+    required this.band,
+    required this.heading,
+    required this.rows,
+  });
+
+  factory VisitorBandRanking.fromJson(Map<String, Object?> json) =>
+      VisitorBandRanking(
+        kind: json['kind'] as String,
+        bands: [
+          for (final item in json['bands'] as List<Object?>)
+            PriceBand.fromJson(item as Map<String, Object?>),
+        ],
+        band: json['band'] as String?,
+        heading: json['heading'] as String?,
+        rows: [
+          for (final item in json['rows'] as List<Object?>)
+            FitListRow.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  static const rowsMaxItems = 3;
+
+  /// The card's 주종 key (wine, whisky, sake, korean_traditional).
+  final String kind;
+
+  final List<PriceBand> bands;
+
+  /// The band the rows are of; null when none was asked.
+  final String? band;
+
+  /// What the ranking is of
+  final String? heading;
+
+  /// The best fitting bottles first; empty when no band was asked.
+  final List<FitListRow> rows;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'kind': kind,
+    'bands': bands.map((item) => item.toJson()).toList(),
+    'band': band,
+    'heading': heading,
+    'rows': rows.map((item) => item.toJson()).toList(),
+  };
+}
+
 class Done {
   const Done({required this.ok});
 
@@ -5857,6 +5924,9 @@ class SoolgyulApi {
   static const searchDrinksWithFitQueryMaxLength = 200;
   static const searchDrinksWithFitOffsetMin = 0;
   static const getHomeLineupWithFitKeyMaxLength = 40;
+  static const getVisitorBandRankingAnonymousSessionIdMaxLength = 512;
+  static const getVisitorBandRankingConversionTokenMaxLength = 4096;
+  static const getVisitorBandRankingBandMaxLength = 20;
   static const addPhotoToFitListLinesMaxItems = 400;
   static const getMyFitJudgmentsOffsetMin = 0;
   static const getMyFitJudgmentsLimitMin = 1;
@@ -6142,6 +6212,25 @@ class SoolgyulApi {
       <String, Object?>{'key': key},
     );
     return LineupFitList.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// For a web visitor under the card just made: the price bands of its 주종, and with a band the three bottles of that band's popular list that fit the card's one record best. The card's conversion ticket stands in for a sign-in.
+  Future<VisitorBandRanking> getVisitorBandRanking({
+    required String resultId,
+    required String anonymousSessionId,
+    required String conversionToken,
+    String? band,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit/visitor', 'POST'),
+      <String, Object?>{
+        'result_id': resultId,
+        'anonymous_session_id': anonymousSessionId,
+        'conversion_token': conversionToken,
+        'band': band,
+      },
+    );
+    return VisitorBandRanking.fromJson(answer as Map<String, Object?>);
   }
 
   /// One page of the member's saved drinks, newest first, of one 주종 or all, each with how it fits their cards now.

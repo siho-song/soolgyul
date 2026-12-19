@@ -27,6 +27,7 @@
 | `catalog_search_signals` | 검색에서 같은 급의 결과 중 앞에 올 상품 | `known`은 손으로 고른 알려진 상품, `staple`은 그중 브랜드의 기본 병, `picks`는 최근 90일에 그 상품을 고르거나 궁합을 열거나 기록한 회원 수(밤마다 `soolgyul_refresh_catalog_search_picks`가 다시 센다). service-only, 상품 삭제 cascade |
 | `home_lineups` | 홈의 인기 라인업 카드(주종별로 사람들이 자주 사고 주문하는 술 목록 하나) | `lineup_key` PK, 주종, 카드에 쓰는 한 줄 `note`, 순서, 노출 여부 `is_shown`. service-only이고 카드는 로그인한 회원이 `soolgyul_get_home_lineups`로 받는다(공개 상품이 있는 노출 목록만, 병 수와 앞쪽 사진 세 장) |
 | `home_lineup_drinks` | 라인업에 든 상품과 그 순서 | `(lineup_key, alcohol_item_id)` PK, 목록·상품 삭제 cascade. service-only이고 `taste-fit` 함수가 `soolgyul_get_home_lineup_for`로 읽어 회원별 판정을 붙인다 |
+| `price_band_drinks` | 웹 방문자의 결과 화면에서 가격대를 고르면 판정하는 주종·가격대별 인기 술 목록 | `alcohol_item_id` PK(한 병은 한 가격대에만), 가격대 키 `band_key`, 목록 안 순서. 가격대 이름과 묶음은 `taste-fit` 함수가 정한다. service-only이고 `taste-fit` 함수가 `soolgyul_get_price_band_drinks`로 주종의 공개 상품만 읽어 방문자의 기록 하나로 판정한다. 상품 삭제 시 cascade |
 | `user_friends` | 친구인 두 회원 | 한 쌍에 한 줄(작은 id가 앞). 친구 요청을 받아들이거나 한 병 공유 링크를 열면 `soolgyul_befriend`가 만든다(둘 사이의 요청은 함께 지운다). 목록은 `friends` 함수가 `soolgyul_friends_of`로 읽는다(활성 계정만). service-only, 계정 삭제 cascade |
 | `user_friend_requests` | 친구 요청: 보낸 이가 받는 이에게 | 방향마다 한 줄. 받는 쪽이 받으면 친구가 되고 줄이 지워진다. 거절·취소·친구 끊기도 줄을 지운다. 서로 먼저 요청했으면 두 번째 요청이 곧바로 친구를 만든다. service-only, 계정 삭제 cascade |
 | `user_notices` | 회원의 알림함: 친구 요청·새 친구 알림 한 건이 한 줄 | 받는 회원, 종류(`friend_request`·`friend_made`), 상대 회원, 읽은 때. 요청은 보낸 이마다 한 줄. 요청 줄은 거절·취소하거나 둘이 친구가 되면(받기, 맞요청, 공유 링크) 지워진다. 회원은 알림 한 줄을 직접 지울 수 있다. 친구 끊기는 아무것도 지우지 않는다. 상대나 받는 회원이 지워지면 cascade. service-only |
