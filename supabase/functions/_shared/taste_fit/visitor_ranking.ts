@@ -1,6 +1,6 @@
 /**
  * The web visitor's first look at 내게 맞는 술 찾기: under the card just
- * made, the visitor picks a price band and is shown up to three bottles
+ * made, the visitor picks a price band and is ranked up to five bottles
  * that one record fits (딱 맞음), among the popular bottles of the record's
  * 주종 in that band. The lists are an editorial pick kept in the database
  * (price_band_drinks); the bands and their words are here.
@@ -81,8 +81,8 @@ export const PRICE_BANDS: Readonly<
   },
 };
 
-/** How many bottles the web shows; the rest of the ranking is the app's. */
-export const VISITOR_RANKING_SIZE = 3;
+/** How many places the web ranks; the web hides the first two, which the app shows. */
+export const VISITOR_RANKING_SIZE = 5;
 
 /** One bottle of a band's list, as the database gives it in the list's order. */
 export type BandDrink = { band: string; drink: Drink };
@@ -164,7 +164,7 @@ export function visitorRequestFrom(
 
 /**
  * The bands the visitor may pick for the card's 주종, and with [band] up to
- * three bottles of its list (of every list for 상관없어요) that the card's
+ * five bottles of its list (of every list for 상관없어요) that the card's
  * record fits (딱 맞음; a 무난함 or anything below is left out): those
  * judged from it first, then those it can only guess at, each by how close
  * it comes, then by the list's order. A 주종 without lists has no bands.

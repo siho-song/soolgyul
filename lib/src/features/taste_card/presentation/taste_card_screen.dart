@@ -323,9 +323,6 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
   /// The web visitor's price bands and ranking; null in the app.
   _VisitorRanking? _visitor;
 
-  /// Where the ranking sits in the card, to bring it into view once shown.
-  final _rankingKey = GlobalKey();
-
   TasteCardSnapshotViewData get _viewData => _rewritten ?? widget.viewData;
 
   bool get _hasCorrections => widget.answers?.hasPending ?? false;
@@ -399,47 +396,20 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     if (mounted) setState(() {});
   }
 
-  /// The bar's first step, from either tab: the card turns up, the band's
-  /// sheet opens, and the band picked brings its ranking into view. One
-  /// that cannot be had says so and offers to ask again.
-  Future<void> _pickBand() async {
-    final visitor = _visitor;
-    if (visitor == null || visitor.asking != null) return;
-    _selectTab(_CardTab.card);
-    final band = await showAppSheet<String>(
-      context: context,
-      builder: (_) => _BandSheet(ranking: visitor),
-    );
-    if (band == null || !mounted) return;
-    await _rank(visitor, band);
-  }
-
+  /// A band touched brings its ranking; one that cannot be had says so,
+  /// offers to ask again, and leaves the ranking shown before.
   Future<void> _rank(_VisitorRanking visitor, String band) async {
+    if (visitor.asking != null) return;
     final ranked = await visitor.pick(band);
-    if (!mounted) return;
-    if (!ranked) {
-      showAppSnackBar(
-        context,
-        '순위를 불러오지 못했어요. 다시 시도해 주세요.',
-        actionLabel: '다시 시도',
-        onAction: () {
-          if (mounted) unawaited(_rank(visitor, band));
-        },
-      );
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ranking = _rankingKey.currentContext;
-      if (ranking == null || !ranking.mounted) return;
-      unawaited(
-        Scrollable.ensureVisible(
-          ranking,
-          duration: AppDurations.standard,
-          curve: Curves.easeOut,
-          alignment: .5,
-        ),
-      );
-    });
+    if (!mounted || ranked) return;
+    showAppSnackBar(
+      context,
+      '순위를 불러오지 못했어요. 다시 시도해 주세요.',
+      actionLabel: '다시 시도',
+      onAction: () {
+        if (mounted) unawaited(_rank(visitor, band));
+      },
+    );
   }
 
   void _correctionsChanged() {
@@ -740,6 +710,14 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
       if (viewData.balanced.isNotEmpty)
         (key: 'balanced', label: '편안하게 다가왔던 이유', paragraphs: viewData.balanced),
     ];
+    // On the web the ranking sits right under the summary, over the reasons.
+    final ranking = switch ((widget.onOpenApp, _visitor)) {
+      (_?, final visitor?) when !visitor.unavailable => _VisitorRankingSection(
+        ranking: visitor,
+        onPick: (band) => unawaited(_rank(visitor, band)),
+      ),
+      _ => null,
+    };
     return <Widget>[
       const SliverToBoxAdapter(child: SizedBox(height: 22)),
       SliverToBoxAdapter(
@@ -749,20 +727,12 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
           product: viewData.product,
           recordedAt: viewData.recordedAt,
           recordPrice: widget.recordPrice,
+          ranking: ranking,
         ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 28)),
-      if (widget.onOpenApp case final onOpenApp?)
-        SliverToBoxAdapter(
-          child: switch (_visitor) {
-            final visitor? when !visitor.unavailable => _VisitorRankingSection(
-              key: _rankingKey,
-              ranking: visitor,
-              onPick: () => unawaited(_pickBand()),
-            ),
-            _ => _TopDrinkTeaser(onPressed: onOpenApp),
-          },
-        ),
+      if (widget.onOpenApp case final onOpenApp? when ranking == null)
+        SliverToBoxAdapter(child: _TopDrinkTeaser(onPressed: onOpenApp)),
       const SliverToBoxAdapter(child: SizedBox(height: 34)),
     ];
   }
@@ -819,14 +789,10 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
             ),
             if (widget.onOpenApp case final onOpenApp?)
               switch (_visitor) {
-                final visitor? when !visitor.unavailable && !visitor.ranked =>
-                  _OpenAppBar(
-                    label: '가격대 고르고 내 술 보기',
-                    opensApp: false,
-                    onPressed: () => unawaited(_pickBand()),
-                  ),
                 final visitor? when visitor.ranked => _OpenAppBar(
-                  label: '앱에서 전체 순위 보기',
+                  label: visitor.ranking!.rows.length == 1
+                      ? '가려진 1위와 전체 순위 보기'
+                      : '가려진 1·2위와 전체 순위 보기',
                   onPressed: onOpenApp,
                 ),
                 _ => _OpenAppBar(onPressed: onOpenApp),
