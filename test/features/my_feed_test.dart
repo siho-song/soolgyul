@@ -32,6 +32,7 @@ Future<void> _pump(
   FakeFriends gateway, {
   ValueChanged<String>? onOpenRecord,
   ValueChanged<CatalogDrink>? onOpenDrink,
+  Listenable? changes,
 }) async {
   await pumpTestScreen(
     tester,
@@ -39,6 +40,7 @@ Future<void> _pump(
       gateway: gateway,
       onOpenRecord: onOpenRecord,
       onOpenDrink: onOpenDrink,
+      changes: changes,
     ),
   );
   await tester.pumpAndSettle();
@@ -98,6 +100,25 @@ void main() {
     expect(records, <String>['card-1']);
     expect(drinks, isEmpty);
     expect(_key('note-detail-note-1'), findsNothing);
+  });
+
+  testWidgets('back from a record, the notes are read again: a note hidden '
+      'or deleted there is gone', (tester) async {
+    final gateway = FakeFriends()
+      ..myNotes = <FriendNote>[
+        _own(2, cardId: 'card-2'),
+        _own(1, cardId: 'card-1'),
+      ];
+    final back = ValueNotifier<int>(0);
+    addTearDown(back.dispose);
+    await _pump(tester, gateway, onOpenRecord: (_) {}, changes: back);
+    expect(_key('note-note-1'), findsOneWidget);
+    gateway.myNotes = <FriendNote>[_own(2, cardId: 'card-2')];
+    back.value++;
+    await tester.pumpAndSettle();
+    expect(gateway.done, <String>['feed:mine:null', 'feed:mine:null']);
+    expect(_key('note-note-2'), findsOneWidget);
+    expect(_key('note-note-1'), findsNothing);
   });
 
   testWidgets('a note the server names no card for opens its drink', (

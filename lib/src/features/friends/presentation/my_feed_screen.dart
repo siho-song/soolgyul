@@ -20,15 +20,20 @@ import 'widgets/note_sharing.dart';
 /// page at a time, drawn as friends' notes are. A note's reactions are only
 /// counted. A note opens its record through [onOpenRecord], where the member
 /// can change it; one the server names no card for opens its drink's page.
+/// The notes are read again when [changes] fires, the old staying meanwhile.
 class MyFeedScreen extends StatefulWidget {
   const MyFeedScreen({
     required this.gateway,
     this.onOpenRecord,
     this.onOpenDrink,
+    this.changes,
     super.key,
   });
 
   final FriendsGateway gateway;
+
+  /// Fires when a record may have changed, such as one opened from here closing.
+  final Listenable? changes;
 
   /// Opens a tapped note's record, given its card.
   final ValueChanged<String>? onOpenRecord;
@@ -52,15 +57,19 @@ class _MyFeedScreenState extends State<MyFeedScreen> with LoadMoreOnScroll {
 
   @override
   void dispose() {
+    widget.changes?.removeListener(_reload);
     _scroll.dispose();
     super.dispose();
   }
+
+  void _reload() => unawaited(_load());
 
   Object? _failure;
 
   @override
   void initState() {
     super.initState();
+    widget.changes?.addListener(_reload);
     unawaited(_load());
   }
 
