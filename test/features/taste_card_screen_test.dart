@@ -9,6 +9,7 @@ import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/taste_card/data/claim_link.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart';
+import 'package:soolgyul/src/widgets/app_chip.dart';
 import 'package:soolgyul/src/widgets/app_term_tooltip.dart';
 import 'package:soolgyul/src/widgets/text_underline.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
@@ -489,7 +490,6 @@ void main() {
     final openApp = find.byKey(const ValueKey<String>('open-app-button'));
     expect(openApp, findsOneWidget);
     expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
-    expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsOneWidget);
     // Visible at once, and still there once the card is scrolled.
     final before = tester.getTopLeft(openApp);
     expect(before.dy, lessThan(874));
@@ -511,6 +511,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.ensureVisible(teaser);
+      await tester.pumpAndSettle();
       expect(find.text('내게 맞는 술 찾기'), findsOneWidget);
       expect(find.byType(ImageFiltered), findsNWidgets(3));
       await tester.tap(teaser);
@@ -557,7 +559,7 @@ void main() {
       );
       // The card asks only for the bands, and its bar speaks of the ranking.
       expect(ranking.asked, <String?>[null]);
-      expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsNothing);
+      expect(find.text('내 취향 술 순위대로 보기'), findsOneWidget);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('ranking-sheet-button')),
@@ -566,7 +568,7 @@ void main() {
       expect(sheets, 1);
       expect(ranking.asked, <String?>[null, '3to5']);
       expect(find.text('내 입맛에 맞는 술 순위'), findsOneWidget);
-      expect(find.text('3~5만원 인기 와인 중 내 입맛 순위예요'), findsOneWidget);
+      expect(_chipSelected(tester, '3to5'), isTrue);
       for (final place in <String>['1위', '2위', '3위', '4위', '5위']) {
         expect(find.text(place), findsOneWidget);
       }
@@ -581,13 +583,12 @@ void main() {
         );
         expect(find.text(name), findsOneWidget);
       }
-      expect(find.text('앱에서 계속 보기'), findsOneWidget);
-      expect(find.text('방금 만든 카드는 앱에 자동으로 옮겨져요'), findsOneWidget);
+      expect(find.text('앱에서 확인하기'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('price-band:any')));
       await tester.pumpAndSettle();
       expect(ranking.asked, <String?>[null, '3to5', 'any']);
-      expect(find.text('인기 와인 중 내 입맛 순위예요'), findsOneWidget);
+      expect(_chipSelected(tester, 'any'), isTrue);
       await tester.tap(
         find.byKey(const ValueKey<String>('ranking-open-app-button')),
       );
@@ -603,7 +604,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(sheets, 2);
       expect(ranking.asked, <String?>[null, '3to5', 'any']);
-      expect(find.text('인기 와인 중 내 입맛 순위예요'), findsOneWidget);
+      expect(_chipSelected(tester, 'any'), isTrue);
       expect(tester.takeException(), isNull);
     },
   );
@@ -666,7 +667,7 @@ void main() {
         find.byKey(const ValueKey<String>('visitor-ranking-failed')),
         findsOneWidget,
       );
-      expect(find.text('앱에서 계속 보기'), findsOneWidget);
+      expect(find.text('앱에서 확인하기'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('price-band:lt3')));
       await tester.pumpAndSettle();
       expect(ranking.asked, <String?>[null, '3to5', 'lt3']);
@@ -686,6 +687,11 @@ void main() {
     );
   });
 }
+
+/// Whether the sheet's chip for [band] is the one picked.
+bool _chipSelected(WidgetTester tester, String band) => tester
+    .widget<AppChip>(find.byKey(ValueKey<String>('price-band:$band')))
+    .selected;
 
 Future<void> _pumpTasteCard(
   WidgetTester tester, {
@@ -812,11 +818,9 @@ class _VisitorRankingScript {
       );
     }
     if (failRanking) throw StateError('offline');
-    final label = _bands.firstWhere((each) => each.key == band).label;
     return VisitorRankingView(
       bands: _bands,
       band: band,
-      heading: band == 'any' ? '인기 와인 중 내 입맛 순위예요' : '$label 인기 와인 중 내 입맛 순위예요',
       rows: <FitListRowView>[
         for (final (index, name) in names.take(fits).indexed)
           FitListRowView(

@@ -2968,7 +2968,6 @@ class VisitorBandRanking {
     required this.bands,
     this.openingBand,
     required this.band,
-    required this.heading,
     required this.rows,
   });
 
@@ -2981,7 +2980,6 @@ class VisitorBandRanking {
         ],
         openingBand: json['opening_band'] as String?,
         band: json['band'] as String?,
-        heading: json['heading'] as String?,
         rows: [
           for (final item in json['rows'] as List<Object?>)
             FitListRow.fromJson(item as Map<String, Object?>),
@@ -3001,9 +2999,6 @@ class VisitorBandRanking {
   /// The band the rows are of; null when none was asked.
   final String? band;
 
-  /// What the ranking is of
-  final String? heading;
-
   /// The bottles the card's record fits (badge star), the best first; empty when no band was asked or none fits.
   final List<FitListRow> rows;
 
@@ -3012,7 +3007,6 @@ class VisitorBandRanking {
     'bands': bands.map((item) => item.toJson()).toList(),
     if (openingBand != null) 'opening_band': openingBand,
     'band': band,
-    'heading': heading,
     'rows': rows.map((item) => item.toJson()).toList(),
   };
 }

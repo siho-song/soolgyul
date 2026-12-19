@@ -151,13 +151,11 @@ class _RankingSheet extends StatelessWidget {
                       child: AppSheetHeading(
                         key: const ValueKey<String>('visitor-ranking-heading'),
                         title: '내 입맛에 맞는 술 순위',
-                        description:
-                            shown?.heading ?? '방금 남긴 기록으로 입맛에 맞는 술을 골라 드릴게요.',
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     if (ranking.bands.isNotEmpty) _bandChips(),
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: AppSpacing.md),
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpacing.sheetX,
@@ -180,27 +178,12 @@ class _RankingSheet extends StatelessWidget {
                 AppSpacing.sheetX,
                 AppSpacing.md,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  AppButton(
-                    key: const ValueKey<String>('ranking-open-app-button'),
-                    label: '앱에서 계속 보기',
-                    onPressed: onOpenApp,
-                    variant: AppButtonVariant.accent,
-                    size: AppButtonSize.sheet,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    '방금 만든 카드는 앱에 자동으로 옮겨져요',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      fontWeight: FontWeight.w400,
-                      color: _TasteCardColors.inkSoft,
-                    ),
-                  ),
-                ],
+              child: AppButton(
+                key: const ValueKey<String>('ranking-open-app-button'),
+                label: '앱에서 확인하기',
+                onPressed: onOpenApp,
+                variant: AppButtonVariant.accent,
+                size: AppButtonSize.sheet,
               ),
             ),
           ],

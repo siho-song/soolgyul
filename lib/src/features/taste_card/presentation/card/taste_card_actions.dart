@@ -4,8 +4,7 @@ part of '../taste_card_screen.dart';
 
 /// The web's one action under the card, fixed at the bottom while the card
 /// scrolls. With price bands it opens the ranking's sheet; without, it
-/// opens the app, with the line under it saying the card just made carries
-/// on there.
+/// opens the app.
 class _OpenAppBar extends StatelessWidget {
   const _OpenAppBar({
     required this.onPressed,
@@ -16,8 +15,7 @@ class _OpenAppBar extends StatelessWidget {
   final VoidCallback onPressed;
   final String label;
 
-  /// Whether it opens the app, which the line under it speaks of; false
-  /// for the ranking's sheet.
+  /// Whether it opens the app; false for the ranking's sheet.
   final bool opensApp;
 
   @override
@@ -30,34 +28,18 @@ class _OpenAppBar extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(28, 14, 28, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              height: 58,
-              width: double.infinity,
-              child: AppButton(
-                key: ValueKey<String>(
-                  opensApp ? 'open-app-button' : 'ranking-sheet-button',
-                ),
-                label: label,
-                onPressed: onPressed,
-                variant: AppButtonVariant.accent,
-                size: AppButtonSize.prominent,
-              ),
+        child: SizedBox(
+          height: 58,
+          width: double.infinity,
+          child: AppButton(
+            key: ValueKey<String>(
+              opensApp ? 'open-app-button' : 'ranking-sheet-button',
             ),
-            if (opensApp) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                '방금 만든 카드는 앱에 자동으로 옮겨져요',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.labelSmall.copyWith(
-                  fontWeight: FontWeight.w400,
-                  color: _TasteCardColors.inkSoft,
-                ),
-              ),
-            ],
-          ],
+            label: label,
+            onPressed: onPressed,
+            variant: AppButtonVariant.accent,
+            size: AppButtonSize.prominent,
+          ),
         ),
       ),
     ),
