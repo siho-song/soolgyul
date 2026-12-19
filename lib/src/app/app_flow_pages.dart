@@ -315,6 +315,7 @@ extension _AppFlowPages on _AppFlowState {
         // A card just made offers its note's form once, where it can be
         // written.
         offerNoteForm: !_tasteCard.showsSavedCard && _shownNoteOpener() != null,
+        visitorRanking: widget.isWeb ? _visitorRankingFor(result) : null,
       );
     }
     final loadState = switch (state.phase) {
@@ -344,6 +345,20 @@ extension _AppFlowPages on _AppFlowState {
         if (!router.pop()) router.replaceRoot(AppRoute.home);
       },
       savedCard: _tasteCard.showsSavedCard,
+    );
+  }
+
+  /// On the web, the price bands and ranking under the visitor's card,
+  /// asked with the card's conversion ticket; null for a card without one.
+  VisitorRankingAsk? _visitorRankingFor(TasteCardResult result) {
+    final ticket = result.pendingConversion;
+    final gateway = _gateways.tasteFit;
+    if (ticket == null || gateway == null) return null;
+    return ({String? band}) => gateway.visitorRanking(
+      resultId: ticket.resultId,
+      sessionId: ticket.anonymousSessionId,
+      ticket: ticket.conversionToken,
+      band: band,
     );
   }
 

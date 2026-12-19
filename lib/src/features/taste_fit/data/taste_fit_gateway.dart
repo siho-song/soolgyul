@@ -1,8 +1,10 @@
 import '../../../core/catalog/drink_type.dart';
+import '../../../core/contract/api.g.dart' show PriceBand;
 import '../../../core/errors/connection_failure.dart';
 import 'fit_judgments.dart';
 import 'taste_fit_verdict.dart';
 
+export '../../../core/contract/api.g.dart' show PriceBand;
 export 'fit_judgments.dart' show FitListRowView;
 
 /// Drinks each with its verdict, in the order the server gives them, and
@@ -93,6 +95,30 @@ class LineupFitView extends FitRowsView {
   final List<FitListRowView> guessRows;
 }
 
+/// What a web visitor is shown under the card just made: the price bands
+/// they may pick, and with one picked the bottles of its popular list that
+/// fit their one record best.
+class VisitorRankingView {
+  const VisitorRankingView({
+    required this.bands,
+    this.band,
+    this.heading,
+    this.rows = const <FitListRowView>[],
+  });
+
+  /// Cheapest first, 상관없어요 last; empty for a 주종 without lists.
+  final List<PriceBand> bands;
+
+  /// The band [rows] are of; null when none was asked.
+  final String? band;
+
+  /// What [rows] are, in words; null when no band was asked.
+  final String? heading;
+
+  /// The best fitting bottles, best first.
+  final List<FitListRowView> rows;
+}
+
 abstract interface class TasteFitGateway {
   /// Judges catalog drinks, a whole list in one call, against the
   /// signed-in reader's cards. Fails as a whole when any of them could not
@@ -116,6 +142,16 @@ abstract interface class TasteFitGateway {
 
   /// The lineup a card names by [key], every bottle with its verdict.
   Future<LineupFitView> lineup(String key);
+
+  /// A web visitor's bands, and with [band] its ranking, for the card
+  /// [resultId] that their session [sessionId] made, proved by the card's
+  /// conversion [ticket]. No sign-in.
+  Future<VisitorRankingView> visitorRanking({
+    required String resultId,
+    required String sessionId,
+    required String ticket,
+    String? band,
+  });
 }
 
 class TasteFitGatewayException implements Exception, RewordedFailure {

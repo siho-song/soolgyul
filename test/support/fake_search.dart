@@ -338,6 +338,15 @@ mixin FitRowsByJudging implements TasteFitGateway {
     );
   }
 
+  /// A web visitor's bands and rankings; none unless a fake says otherwise.
+  @override
+  Future<VisitorRankingView> visitorRanking({
+    required String resultId,
+    required String sessionId,
+    required String ticket,
+    String? band,
+  }) async => const VisitorRankingView(bands: <PriceBand>[]);
+
   /// The 주종 of each 자주 찾는 술 list asked for, in order.
   final List<DrinkType?> suggestedKinds = <DrinkType?>[];
 

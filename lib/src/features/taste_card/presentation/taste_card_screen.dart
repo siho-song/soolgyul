@@ -43,6 +43,8 @@ import '../../records/data/tasting_note_gateway.dart';
 import '../../records/presentation/widgets/record_memo_editor.dart';
 import '../../records/presentation/widgets/record_price_editor.dart';
 import '../../records/presentation/widgets/tasting_note_editor.dart';
+import '../../taste_fit/data/taste_fit_gateway.dart';
+import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 import 'widgets/taste_card_answers_editor.dart';
 import 'widgets/taste_card_guide_parts.dart';
 import 'widgets/taste_card_note_dialogs.dart';
@@ -65,6 +67,7 @@ part 'card/taste_card_note_parts.dart';
 part 'card/taste_card_note_sheet.dart';
 part 'card/taste_card_reason_section.dart';
 part 'card/taste_card_tabs.dart';
+part 'card/taste_card_visitor_ranking.dart';
 
 enum TasteCardLoadState {
   loading,
@@ -245,8 +248,14 @@ class TasteCardScreen extends StatefulWidget {
     this.noteOpener,
     this.keptNote,
     this.offerNoteForm = false,
+    this.visitorRanking,
     super.key,
   });
+
+  /// On the web, with [onOpenApp]: the visitor picks a price band under the
+  /// card and sees its three best fits before the bar opens the app. Null,
+  /// or bands that cannot be had, leave the blurred peek and the bar alone.
+  final VisitorRankingAsk? visitorRanking;
 
   /// Where the note's changes not yet kept by 완료 wait on the phone, so
   /// that the note's form opens on them again; null keeps none.
@@ -311,6 +320,12 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
   AppRouter? _router;
   late final AppLifecycleListener _lifecycle;
 
+  /// The web visitor's price bands and ranking; null in the app.
+  _VisitorRanking? _visitor;
+
+  /// Where the ranking sits in the card, to bring it into view once shown.
+  final _rankingKey = GlobalKey();
+
   TasteCardSnapshotViewData get _viewData => _rewritten ?? widget.viewData;
 
   bool get _hasCorrections => widget.answers?.hasPending ?? false;
@@ -320,6 +335,7 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     super.initState();
     widget.answers?.addListener(_correctionsChanged);
     widget.noteOpener?.addListener(_noteAsked);
+    _askVisitor();
     // The app may not come back: the corrections are sent as it goes.
     _lifecycle = AppLifecycleListener(
       onPause: () => unawaited(_rewriteInBackground()),
@@ -347,6 +363,8 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     }
     final snapshotRef = widget.viewData.snapshotRef;
     if (oldWidget.viewData.snapshotRef == snapshotRef) return;
+    // Another card has bands and a ranking of its own.
+    if (_rewritten?.snapshotRef != snapshotRef) _askVisitor();
     // The parent's card is the one to show; the card this screen had
     // written again keeps the screen as it stands.
     final sameCard = _rewritten?.snapshotRef == snapshotRef;
@@ -357,6 +375,7 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _visitor?.dispose();
     widget.answers?.removeListener(_correctionsChanged);
     widget.noteOpener?.removeListener(_noteAsked);
     widget.noteOpener?.endEditing();
@@ -365,6 +384,62 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     // Left some other way than back: the corrections are sent all the same.
     unawaited(widget.answers?.flush());
     super.dispose();
+  }
+
+  /// On the web, starts asking for the card's price bands.
+  void _askVisitor() {
+    _visitor?.dispose();
+    _visitor = switch ((widget.onOpenApp, widget.visitorRanking)) {
+      (_?, final ask?) => _VisitorRanking(ask)..addListener(_visitorChanged),
+      _ => null,
+    };
+  }
+
+  void _visitorChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// The bar's first step, from either tab: the card turns up, the band's
+  /// sheet opens, and the band picked brings its ranking into view. One
+  /// that cannot be had says so and offers to ask again.
+  Future<void> _pickBand() async {
+    final visitor = _visitor;
+    if (visitor == null || visitor.asking != null) return;
+    _selectTab(_CardTab.card);
+    final band = await showAppSheet<String>(
+      context: context,
+      builder: (_) => _BandSheet(ranking: visitor),
+    );
+    if (band == null || !mounted) return;
+    await _rank(visitor, band);
+  }
+
+  Future<void> _rank(_VisitorRanking visitor, String band) async {
+    final ranked = await visitor.pick(band);
+    if (!mounted) return;
+    if (!ranked) {
+      showAppSnackBar(
+        context,
+        '순위를 불러오지 못했어요. 다시 시도해 주세요.',
+        actionLabel: '다시 시도',
+        onAction: () {
+          if (mounted) unawaited(_rank(visitor, band));
+        },
+      );
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ranking = _rankingKey.currentContext;
+      if (ranking == null || !ranking.mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          ranking,
+          duration: AppDurations.standard,
+          curve: Curves.easeOut,
+          alignment: .5,
+        ),
+      );
+    });
   }
 
   void _correctionsChanged() {
@@ -678,7 +753,16 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 28)),
       if (widget.onOpenApp case final onOpenApp?)
-        SliverToBoxAdapter(child: _TopDrinkTeaser(onPressed: onOpenApp)),
+        SliverToBoxAdapter(
+          child: switch (_visitor) {
+            final visitor? when !visitor.unavailable => _VisitorRankingSection(
+              key: _rankingKey,
+              ranking: visitor,
+              onPick: () => unawaited(_pickBand()),
+            ),
+            _ => _TopDrinkTeaser(onPressed: onOpenApp),
+          },
+        ),
       const SliverToBoxAdapter(child: SizedBox(height: 34)),
     ];
   }
@@ -734,7 +818,19 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
                     ),
             ),
             if (widget.onOpenApp case final onOpenApp?)
-              _OpenAppBar(onPressed: onOpenApp),
+              switch (_visitor) {
+                final visitor? when !visitor.unavailable && !visitor.ranked =>
+                  _OpenAppBar(
+                    label: '가격대 고르고 내 술 보기',
+                    opensApp: false,
+                    onPressed: () => unawaited(_pickBand()),
+                  ),
+                final visitor? when visitor.ranked => _OpenAppBar(
+                  label: '앱에서 전체 순위 보기',
+                  onPressed: onOpenApp,
+                ),
+                _ => _OpenAppBar(onPressed: onOpenApp),
+              },
           ],
         ),
       ),

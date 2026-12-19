@@ -209,6 +209,48 @@ void main() {
     );
   });
 
+  test('a web visitor\'s ranking is asked with the card\'s ticket and maps '
+      'its bands, heading and rows', () async {
+    final calls = <(String, Map<String, Object?>)>[];
+    final gateway = _gateway((route, body) async {
+      calls.add((route.name, body));
+      return <String, Object?>{
+        'kind': 'wine',
+        'bands': <Object?>[
+          <String, Object?>{'key': 'lt3', 'label': '3만원 미만'},
+          <String, Object?>{'key': 'any', 'label': '상관없어요'},
+        ],
+        'band': 'lt3',
+        'heading': '3만원 미만 인기 와인 중 내 입맛 순위예요',
+        'rows': <Object?>[
+          _row('w1', 'star', shown: true, photo: '/photos/w1.webp'),
+        ],
+      };
+    });
+
+    final view = await gateway.visitorRanking(
+      resultId: 'result-1',
+      sessionId: 'session-1',
+      ticket: 'ticket-1',
+      band: 'lt3',
+    );
+
+    expect(calls, [
+      _call('taste-fit/visitor', <String, Object?>{
+        'result_id': 'result-1',
+        'anonymous_session_id': 'session-1',
+        'conversion_token': 'ticket-1',
+        'band': 'lt3',
+      }),
+    ]);
+    expect(view.bands.map((band) => band.label), <String>['3만원 미만', '상관없어요']);
+    expect((view.band, view.heading), ('lt3', '3만원 미만 인기 와인 중 내 입맛 순위예요'));
+    expect(
+      view.rows.single.drink.photoUrl,
+      'https://example.supabase.co/photos/w1.webp',
+    );
+  });
+
   test('a lineup of a 주종 the app does not know comes with no kind, and a '
       'refusal becomes a gateway exception', () async {
     final unknown = _gateway(
