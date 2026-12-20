@@ -43,10 +43,6 @@
       store += (store.indexOf("?") === -1 ? "?" : "&") + "referrer=" + encodeURIComponent(ticket);
     }
   }
-  if (isIOS) {
-    // The web copied this link before coming here; the app reads it once.
-    document.getElementById("body").textContent = "앱을 처음 열 때 '붙여넣기 허용'을 누르면 방금 만든 술결이 앱으로 들어와요.";
-  }
   var link = document.getElementById("store");
   if (store) {
     link.href = store;

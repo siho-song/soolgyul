@@ -546,37 +546,6 @@ void main() {
   );
 
   testWidgets(
-    'on an iPhone the ranking\'s sheet says under its button to allow the '
-    'paste, which no other phone is told',
-    (tester) async {
-      for (final platform in <TargetPlatform>[
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      ]) {
-        debugDefaultTargetPlatformOverride = platform;
-        final ranking = _VisitorRankingScript();
-        await _pumpTasteCard(
-          tester,
-          onOpenApp: ({ranking}) {},
-          visitorRanking: ranking.ask,
-        );
-        await tester.tap(
-          find.byKey(const ValueKey<String>('ranking-sheet-button')),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          find.text(pasteHint),
-          platform == TargetPlatform.iOS ? findsOneWidget : findsNothing,
-          reason: '$platform',
-        );
-        Navigator.of(tester.element(find.text('내 입맛에 맞는 술 순위'))).pop();
-        await tester.pumpAndSettle();
-      }
-      debugDefaultTargetPlatformOverride = null;
-    },
-  );
-
-  testWidgets(
     'on the web the bar opens the ranking\'s sheet: the band the server opens on, the first two places hidden, chips for the others, and the button that opens the app',
     (tester) async {
       final opened = <TasteCardClaimRanking?>[];

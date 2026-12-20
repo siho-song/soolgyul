@@ -117,10 +117,6 @@ class _VisitorRanking extends ChangeNotifier {
 /// How many of the first places are hidden, for the app to show.
 const _hiddenPlaces = 2;
 
-/// Under the sheet's button on an iPhone: the card reaches the app only if
-/// the paste the phone asks about on the app's first run is allowed.
-const pasteHint = '앱을 처음 열 때 \'붙여넣기 허용\'을 누르면 방금 만든 술결이 앱으로 들어와요';
-
 /// The sheet the bar under the card opens on the web: the price bands as
 /// one scrolling row of chips, the bottles of the band picked that fit,
 /// the first two places blurred, and under them the button that opens the
@@ -182,28 +178,12 @@ class _RankingSheet extends StatelessWidget {
                 AppSpacing.sheetX,
                 AppSpacing.md,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  AppButton(
-                    key: const ValueKey<String>('ranking-open-app-button'),
-                    label: '앱에서 확인하기',
-                    onPressed: onOpenApp,
-                    variant: AppButtonVariant.accent,
-                    size: AppButtonSize.sheet,
-                  ),
-                  // An iPhone hands the card over by the clipboard, which
-                  // the phone asks to allow on the app's first run.
-                  if (Theme.of(context).platform == TargetPlatform.iOS) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    const KeptText(
-                      pasteHint,
-                      key: ValueKey<String>('ranking-paste-hint'),
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.caption,
-                    ),
-                  ],
-                ],
+              child: AppButton(
+                key: const ValueKey<String>('ranking-open-app-button'),
+                label: '앱에서 확인하기',
+                onPressed: onOpenApp,
+                variant: AppButtonVariant.accent,
+                size: AppButtonSize.sheet,
               ),
             ),
           ],
