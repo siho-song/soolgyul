@@ -12,8 +12,8 @@ import '../../core/errors/error_report.dart';
 const String claimedRankingNotice = '웹에서 만든 술결이 내 기록에 들어왔어요.';
 
 /// Brings a card made on the web into the app. The ticket arrives as a
-/// link opened in the app or, on a fresh Android install, as the Play
-/// install referrer. A signed-in account claims it at once; otherwise the
+/// link opened in the app or, on a fresh install, as the Play install
+/// referrer (Android) or the link the web left on the clipboard (iPhone). A signed-in account claims it at once; otherwise the
 /// ticket waits for the sign-in and is claimed on the way to home. A card
 /// that came in from the web's ranking opens that ranking in the app
 /// ([onClaimedRanking]).
@@ -25,6 +25,7 @@ class ClaimCoordinator {
     this.mayOpen,
     this.onOtherLink,
     this.onOtherReferrer,
+    this.onOtherText,
     this.onClaimedRanking,
   });
 
@@ -40,6 +41,10 @@ class ClaimCoordinator {
   /// card: another kind of invitation may ride in them.
   final void Function(Uri link)? onOtherLink;
   final void Function(String referrer)? onOtherReferrer;
+
+  /// The clipboard of a fresh iPhone install, read once, when it holds no
+  /// card: a shared bottle's link may be there instead.
+  final void Function(String text)? onOtherText;
 
   /// Opens the ranking the visitor left the web from, once their card is in.
   final void Function(TasteCardClaimRanking ranking)? onClaimedRanking;
@@ -62,6 +67,7 @@ class ClaimCoordinator {
       );
     }
     unawaited(_receiveInstallReferrer());
+    unawaited(_receiveInstallClipboard());
   }
 
   void dispose() {
@@ -81,6 +87,25 @@ class ClaimCoordinator {
       }
     } catch (_) {
       // Without the referrer the card simply stays on the web.
+    }
+  }
+
+  Future<void> _receiveInstallClipboard() async {
+    final read = _gateways.installClipboard;
+    if (read == null) return;
+    try {
+      final text = await read();
+      final claim = TasteCardClaimLink.find(
+        text,
+        baseUrl: AppConfig.claimLinkBaseUrl,
+      );
+      if (claim != null) {
+        unawaited(receive(claim));
+      } else if (text != null && text.isNotEmpty) {
+        onOtherText?.call(text);
+      }
+    } catch (_) {
+      // Without the clipboard the card simply stays on the web.
     }
   }
 

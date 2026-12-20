@@ -16,9 +16,9 @@ typedef TasteCardClaim = ({
 /// result's pending conversion written into a link on the intro site.
 ///
 /// A phone with the app opens the link in the app. Without the app the
-/// link's page sends the visitor to the store, and on Android the ticket
-/// rides along as the Play install referrer so the fresh install still
-/// gets it. The app claims the ticket for the account once signed in.
+/// link's page sends the visitor to the store, and the fresh install still
+/// gets the ticket: on Android as the Play install referrer, on an iPhone
+/// from the clipboard, where the web copied the link. The app claims the ticket for the account once signed in.
 ///
 /// The ticket is the whole right to the card, so it rides after the `#`:
 /// that part of an address is never sent to the site's server, its logs or
@@ -55,6 +55,18 @@ abstract final class TasteCardClaimLink {
       return null;
     }
     return parseInstallReferrer(uri.fragment);
+  }
+
+  /// The first claim link in some [text] (the clipboard of a fresh iPhone
+  /// install, where the web left it), or `null`.
+  static TasteCardClaim? find(String? text, {required String baseUrl}) {
+    if (text == null) return null;
+    for (final match in RegExp(r'https?://\S+').allMatches(text)) {
+      final uri = Uri.tryParse(match.group(0)!);
+      final claim = uri == null ? null : parse(uri, baseUrl: baseUrl);
+      if (claim != null) return claim;
+    }
+    return null;
   }
 
   /// The claim the Play store handed a fresh install (the link's part
