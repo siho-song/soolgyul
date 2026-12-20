@@ -309,11 +309,15 @@ Widget _app(
     ),
     tasteCardGateway: tasteCard,
     tasteCardAnswersGateway: tasteCard,
-    tasteFitGateway: ContractTasteFitGateway(api),
+    tasteFitGateway: ContractTasteFitGateway(api, views: savedViews),
     // Friends are the phone app's; the web serves the first record only.
     friendsGateway: kIsWeb
         ? null
-        : ContractFriendsGateway(api, supabaseApiUpload(supabaseClient)),
+        : ContractFriendsGateway(
+            api,
+            supabaseApiUpload(supabaseClient),
+            saved: savedViews,
+          ),
     shareGateway: kIsWeb
         ? null
         : ContractShareGateway(api, linkBaseUrl: AppConfig.claimLinkBaseUrl),

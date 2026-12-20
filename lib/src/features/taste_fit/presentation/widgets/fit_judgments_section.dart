@@ -35,10 +35,13 @@ class FitJudgmentsSection extends StatefulWidget {
 }
 
 class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
-  List<FitJudgment> _judgments = const <FitJudgment>[];
+  /// What the home last read (warmed while the app loaded), shown at once
+  /// and read again under it.
+  late List<FitJudgment> _judgments =
+      widget.log.latest ?? const <FitJudgment>[];
 
   /// A list has been read once, so an empty [_judgments] means there is none.
-  bool _loaded = false;
+  late bool _loaded = widget.log.latest != null;
   Object? _loadError;
   int _request = 0;
 
@@ -71,12 +74,10 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
   Future<void> _load() async {
     final request = ++_request;
     try {
-      final page = await widget.log.gateway.judgments(
-        limit: FitJudgmentsSection.shown,
-      );
+      final judgments = await widget.log.readLatest(FitJudgmentsSection.shown);
       if (mounted && request == _request) {
         setState(() {
-          _judgments = page.judgments;
+          _judgments = judgments;
           _loaded = true;
           _loadError = null;
         });

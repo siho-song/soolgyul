@@ -78,6 +78,8 @@ import '../features/taste_card/presentation/widgets/visitor_qr_dialog.dart';
 import '../features/taste_fit/data/label_text_recognizer.dart';
 import '../features/taste_fit/data/label_photo_picker.dart';
 import '../features/taste_fit/data/taste_fit_gateway.dart';
+import '../features/recording/presentation/widgets/drink_result_photo.dart';
+import '../features/friends/presentation/widgets/social_ui.dart';
 import '../features/taste_fit/presentation/photo_drinks_flow.dart';
 import '../features/taste_fit/presentation/taste_fit_detail_screen.dart';
 import '../features/taste_fit/presentation/taste_fit_search_screen.dart';
@@ -316,6 +318,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _claim,
     _cardCounter,
     onSignedOut: _forgetAccount,
+    beforeHome: _warmFirstScreens,
     onLanded: _warmOtherTabs,
   );
   final _AppFlowDebugState _debug = _AppFlowDebugState();
@@ -514,6 +517,89 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _gateways.editorialArticle?.fetchPublishedArticles().ignore();
   }
 
+  /// How long home waits behind the loading screen for its own sections.
+  static const _homeWarmFor = Duration(milliseconds: 1500);
+
+  /// The account is in and the loading screen still shows: what the first
+  /// screens draw is asked for now, so nothing on them pops in a beat late.
+  /// Home waits for its own sections (인기 술, 내 입맛 1등은? and 최근 스캔한
+  /// 술) with their photos, at most [_homeWarmFor]; what the copy kept on
+  /// the phone already holds is drawn from it. The rest (내 정보's photo,
+  /// the 피드 tab, the bell's count, the fit search's 자주 찾는 술) goes on
+  /// behind home. A failure here is left for each screen to show and retry.
+  Future<void> _warmFirstScreens() async {
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    Future<void> photos(Iterable<ImageProvider> images) =>
+        Future.wait(<Future<void>>[
+          for (final image in images)
+            precacheImage(image, context, onError: (_, _) {}),
+        ]);
+
+    unawaited(_warmMyPhoto(pixelRatio, photos));
+    final friends = _gateways.friends;
+    if (friends != null) {
+      friends.friends().ignore();
+      friends.feed().ignore();
+    }
+    unawaited(_social.refreshUnread());
+
+    final home = <Future<void>>[];
+    final fit = _gateways.tasteFit;
+    if (fit != null) {
+      fit.suggested().ignore();
+      home.add(() async {
+        final kept = switch (fit) {
+          final RemembersLineups remembers => await remembers.keptLineups(),
+          _ => null,
+        };
+        final fresh = fit.lineups();
+        fresh.ignore();
+        await photos(<ImageProvider>[
+          for (final lineup in kept ?? await fresh)
+            for (final url in lineup.photos.take(HomeLineups.photosShown))
+              HomeLineups.photoFor(url, pixelRatio: pixelRatio),
+        ]);
+      }());
+    }
+    if (_fitJudgments case final log?) {
+      home.add(() async {
+        final latest = await log.readLatest(FitJudgmentsSection.shown);
+        await photos(<ImageProvider>[
+          for (final judgment in latest)
+            if (judgment.drinks.firstOrNull?.photoUrl case final url?)
+              DrinkResultPhoto.imageFor(url, pixelRatio: pixelRatio),
+        ]);
+      }());
+    }
+    await Future.wait(<Future<void>>[
+      for (final part in home) part.catchError((Object _) {}),
+    ]).timeout(_homeWarmFor, onTimeout: () => const <void>[]);
+  }
+
+  /// 내 정보's photo: as the phone kept it at once, then as the server says,
+  /// decoded at the size the row draws it.
+  Future<void> _warmMyPhoto(
+    double pixelRatio,
+    Future<void> Function(Iterable<ImageProvider>) photos,
+  ) async {
+    if (_gateways.friends case final RemembersFriends remembers) {
+      final kept = await remembers.keptMyPhoto();
+      if (mounted && kept != null && _myPhotoUrl == null) {
+        refresh(() => _myPhotoUrl = kept);
+      }
+    }
+    await _loadMyPhoto();
+    if (_myPhotoUrl case final url? when mounted) {
+      await photos(<ImageProvider>[
+        SocialAvatar.imageFor(
+          url,
+          size: AppSizes.profileRowAvatar,
+          pixelRatio: pixelRatio,
+        ),
+      ]);
+    }
+  }
+
   /// Whether home has asked about the record kept on the phone since the
   /// account landed: once a launch, and once more after a web card opened
   /// over a record being answered.
@@ -613,6 +699,14 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// The account signed out: nothing of it may show to the next one.
   void _forgetAccount() {
     _accountLanded = false;
+    _myPhotoUrl = null;
+    _fitJudgments?.latest = null;
+    if (_gateways.tasteFit case final RemembersLineups remembers) {
+      remembers.forget();
+    }
+    if (_gateways.friends case final RemembersFriends remembers) {
+      remembers.forget();
+    }
     _social.resetAfterSignOut();
     unawaited(_gateways.savedViews?.clear());
     _cardCounter.clear();

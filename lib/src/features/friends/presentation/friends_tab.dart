@@ -43,10 +43,18 @@ class FriendsTab extends StatefulWidget {
 }
 
 class _FriendsTabState extends State<FriendsTab> with LoadMoreOnScroll {
-  List<Friend> _friends = const <Friend>[];
+  /// What was last read of every friend's notes, shown at once (warmed while
+  /// the app loaded) and read again under it.
+  late final RemembersFriends? _remembered = switch (widget.gateway) {
+    final RemembersFriends remembers when widget.friendId == null => remembers,
+    _ => null,
+  };
 
-  List<FriendNote>? _notes;
-  bool _hasMore = false;
+  late List<Friend> _friends =
+      _remembered?.rememberedFriends ?? const <Friend>[];
+
+  late List<FriendNote>? _notes = _remembered?.rememberedFeed?.notes;
+  late bool _hasMore = _remembered?.rememberedFeed?.hasMore ?? false;
   bool _loadingMore = false;
   bool _moreFailed = false;
   Object? _failure;

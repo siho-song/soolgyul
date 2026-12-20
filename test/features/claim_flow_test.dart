@@ -158,6 +158,15 @@ Future<void> _expectCloseButton(WidgetTester tester) async {
   expect(find.text('홈으로'), findsNothing);
 }
 
+/// What the member did with friends; the reads the app warms while it
+/// loads (every friend's first notes, the bell's count) are not acts.
+extension on FakeFriends {
+  List<String> get acts => <String>[
+    for (final line in done)
+      if (line != 'feed:null' && line != 'unreadNotices') line,
+  ];
+}
+
 void main() {
   testWidgets(
     'a claim link opened while signed in is claimed at once and shows the card as saved',
@@ -432,7 +441,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
     await tester.pumpAndSettle();
     expect(_currentRoute(tester), AppRoute.home);
-    expect(friends.done, isEmpty);
+    expect(friends.acts, isEmpty);
   });
 
   group('links from friends', () {
@@ -484,7 +493,7 @@ void main() {
       friends.reading = reading(friends, 'not_friends');
       links.add(shareLink);
       await tester.pumpAndSettle();
-      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(friends.acts, <String>['share:sharetoken0123456']);
       expect(_currentRoute(tester), AppRoute.tasteFitDetail);
       expect(find.text('라프로익 10년'), findsWidgets);
       expect(
@@ -499,11 +508,11 @@ void main() {
       expect(find.text(FriendsWords.befriendBody), findsOneWidget);
       expect(find.text('친구 맺기'), findsOneWidget);
       expect(find.text('닫기'), findsOneWidget);
-      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(friends.acts, <String>['share:sharetoken0123456']);
 
       await tester.tap(find.byKey(const ValueKey<String>('befriend-confirm')));
       await tester.pumpAndSettle();
-      expect(friends.done, <String>[
+      expect(friends.acts, <String>[
         'share:sharetoken0123456',
         'acceptShare:sharetoken0123456',
       ]);
@@ -527,7 +536,7 @@ void main() {
         find.byKey(const ValueKey<String>('befriend-sheet')),
         findsNothing,
       );
-      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(friends.acts, <String>['share:sharetoken0123456']);
       expect(_currentRoute(tester), AppRoute.home);
     });
 
@@ -544,7 +553,7 @@ void main() {
           find.byKey(const ValueKey<String>('befriend-sheet')),
           findsNothing,
         );
-        expect(friends.done, <String>['share:sharetoken0123456']);
+        expect(friends.acts, <String>['share:sharetoken0123456']);
       });
     }
 
@@ -574,7 +583,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(_currentRoute(tester), AppRoute.home, reason: '$link');
       }
-      expect(friends.done, isEmpty);
+      expect(friends.acts, isEmpty);
       expect(find.byType(BottomSheet), findsNothing);
     });
 
@@ -585,7 +594,7 @@ void main() {
         installClipboard: () async =>
             '이거 마셔 봐요\n${InviteLinks.share.build(site, 'sharetoken0123456')}',
       );
-      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(friends.acts, <String>['share:sharetoken0123456']);
       expect(_currentRoute(tester), AppRoute.tasteFitDetail);
     });
 
@@ -594,7 +603,7 @@ void main() {
         tester,
         installClipboard: () async => 'https://example.com/share/#s=abc',
       );
-      expect(friends.done, isEmpty);
+      expect(friends.acts, isEmpty);
     });
 
     testWidgets('+ 친구 on the feed opens the nickname search, not a link '

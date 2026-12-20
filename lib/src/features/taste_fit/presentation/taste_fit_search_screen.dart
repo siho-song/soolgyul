@@ -125,6 +125,15 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
   @override
   void initState() {
     super.initState();
+    // The list across every 주종 the search opens on, as last read (warmed
+    // behind home), is shown at once and read again under it.
+    if (widget.tasteFitGateway case final RemembersLineups remembers
+        when widget.suggestions != null) {
+      if (remembers.rememberedSuggested case final list?) {
+        _suggestedLists[null] = list;
+        _showListState(list);
+      }
+    }
     unawaited(_loadSuggestions());
   }
 
