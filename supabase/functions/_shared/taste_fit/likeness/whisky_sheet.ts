@@ -339,6 +339,39 @@ function familiesOf(bottle: SheetBottle): Item | null {
   return { set: families, sure: SURE.maker };
 }
 
+/** From here on the smoke scale a whisky carries smoke as an aroma: a peated house's malt. */
+export const SMOKE_CARRIED = 2.5;
+
+/** The cask of the dictionary that says what each cask group always leaves. */
+const CASK_OF_GROUP: Readonly<Record<string, string>> = {
+  sherry: "ex_sherry_cask",
+  bourbon: "ex_bourbon_cask",
+  new_oak: "new_oak_cask",
+};
+
+/**
+ * The aroma families a whisky is surely of, for holding it against a bottle
+ * of another kind (untried_side.ts): the ones that repeat between two
+ * writings of the same whisky, the smoke of a peated malt, and what its
+ * casks always leave (new oak its oak and vanilla, a sherry cask its dried
+ * fruit; dictionary). A note of vanilla or spice one taster wrote is on any
+ * whisky or none, and a cask only lent to the bottle is not read.
+ */
+export function whiskyNose(sheet: Sheet): ReadonlySet<AromaFamily> {
+  const { families, smoke, cask } = sheet.items;
+  const nose = new Set<AromaFamily>(
+    families && "set" in families ? families.set as AromaFamily[] : [],
+  );
+  if (smoke && "scale" in smoke && smoke.scale >= SMOKE_CARRIED) {
+    nose.add("effect_smoke");
+  }
+  if (cask && "set" in cask && cask.sure > SURE.lent) {
+    const casks = cask.set.flatMap((group) => CASK_OF_GROUP[group] ?? []);
+    for (const family of familiesOfBottle([], casks)) nose.add(family);
+  }
+  return nose;
+}
+
 /** The label naming its recipe: 하이 라이, High Rye; 위티드, Wheated. */
 const HIGH_RYE_ON_LABEL = /하이 ?라이|high[- ]rye/i;
 const WHEATED_ON_LABEL = /위티드|wheated/i;
