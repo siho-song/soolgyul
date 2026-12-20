@@ -271,6 +271,7 @@ class LabelResultsScreen extends StatelessWidget {
                         if (closeAsBack) ...<Widget>[
                           const SizedBox(width: AppSpacing.sm),
                           AppIconButton(
+                            glass: true,
                             key: const ValueKey<String>('label-results-back'),
                             tooltip: '이전 화면으로 이동',
                             onPressed: onClose,
@@ -305,6 +306,7 @@ class LabelResultsScreen extends StatelessWidget {
                         const Spacer(),
                         if (!closeAsBack) ...<Widget>[
                           AppIconButton(
+                            glass: true,
                             key: const ValueKey<String>('label-results-close'),
                             tooltip: '닫기',
                             onPressed: onClose,

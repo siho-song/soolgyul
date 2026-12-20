@@ -98,6 +98,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                   left: 0,
                   top: 0,
                   child: AppIconButton(
+                    glass: true,
                     key: _leading == _AppTopBarLeading.close
                         ? const ValueKey<String>('app-top-bar-close')
                         : null,
