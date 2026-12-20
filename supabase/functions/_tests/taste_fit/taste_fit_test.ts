@@ -2203,13 +2203,11 @@ Deno.test("a web visitor is offered the bands their drink's lists have, and pick
     ],
     opening_band: "5to10",
     band: null,
-    heading: null,
     rows: [],
   });
 
   const cheap = await (await asked("lt5")).json();
   assertEquals(cheap.band, "lt5");
-  assertEquals(cheap.heading, "5만원 미만 인기 위스키 중 내 입맛 순위예요");
   // Only the sweet, unpeated malt like the liked 발베니: the peated one the
   // list names first is not a 딱 맞음, so it is left out.
   assertEquals(cheap.rows.map((row: FitListRow) => row.drink.id), [ID_C]);
@@ -2218,7 +2216,6 @@ Deno.test("a web visitor is offered the bands their drink's lists have, and pick
 
   // 상관없어요 takes both lists: their 딱 맞음 bottles, best first.
   const any = await (await asked("any")).json();
-  assertEquals(any.heading, "인기 위스키 중 내 입맛 순위예요");
   assertEquals(
     any.rows.map((row: FitListRow) => row.verdict.badge),
     ["star", "star"],
