@@ -11,31 +11,37 @@ import '../../../../widgets/app_dialog.dart';
 Future<void> showVisitorQrDialog(BuildContext context, Uri link) =>
     showAppDialog<void>(
       context: context,
-      builder: (context) => AppDialogBody(
-        key: const ValueKey<String>('visitor-qr-dialog'),
-        title: '휴대폰으로 이어 보기',
-        body: '휴대폰 카메라로 찍으면 이 결과가 휴대폰에서 열려요.',
-        centered: true,
-        below: Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.lg),
-          child: Center(
-            child: ColoredBox(
-              color: Colors.white,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: VisitorQrCode(link),
+      // A computer's screen is wide: the popup keeps a phone popup's width.
+      builder: (context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: AppDialogBody(
+            key: const ValueKey<String>('visitor-qr-dialog'),
+            title: '휴대폰으로 이어 보기',
+            body: '휴대폰 카메라로 찍으면 이 결과가 휴대폰에서 열려요.',
+            centered: true,
+            below: Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.lg),
+              child: Center(
+                child: ColoredBox(
+                  color: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: VisitorQrCode(link),
+                  ),
+                ),
               ),
             ),
+            actions: <Widget>[
+              AppButton(
+                key: const ValueKey<String>('visitor-qr-close'),
+                label: '닫기',
+                size: AppButtonSize.popup,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
           ),
         ),
-        actions: <Widget>[
-          AppButton(
-            key: const ValueKey<String>('visitor-qr-close'),
-            label: '닫기',
-            size: AppButtonSize.popup,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
       ),
     );
 
