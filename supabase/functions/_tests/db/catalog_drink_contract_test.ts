@@ -252,7 +252,9 @@ Deno.test("a typed name is looked for in every 주종 whatever the chip; the chi
       "and the same next page",
     );
     same(
-      names(await search(db, "발베니", 0, "wine")).includes("발베니 더블우드 12년"),
+      names(await search(db, "발베니", 0, "wine")).includes(
+        "발베니 더블우드 12년",
+      ),
       true,
       "a whisky is found with the wine chip on",
     );
