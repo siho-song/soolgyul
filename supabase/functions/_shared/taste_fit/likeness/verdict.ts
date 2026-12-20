@@ -9,9 +9,11 @@
  *   1. something the member marked is in this bottle: it is very like a
  *      bottle they would not have again, or it carries what they called
  *      아쉬웠어요 on a bottle                                    → 아쉬운
- *   2. it lies outside what the member has tried on a dividing item: a
- *      frame they never drank, a place on a dividing scale far beyond
- *      their range                                             → 낯선
+ *   2. it lies far beyond the member's range on a dividing scale → 낯선
+ *      A frame they never drank is only guessed at (the verdict carries a
+ *      `guess`, as a bottle of a kind without a record does): 낯설 것
+ *      같아요 where it lies far above their range on a dividing scale,
+ *      무난할 것 같아요 otherwise
  *   3. the member took no bottle of the group well             → 무난
  *   4. it is very like a bottle they liked: over that bottle's own line,
  *      which asks for more where many bottles are as near (line.ts)
@@ -37,6 +39,15 @@
  * dividing item is unknown is never 딱 맞음: a malt whose smoke nobody
  * wrote down may be a peated one.
  *
+ * A frame the member never drank is not 낯선 for that alone: a bourbon to a
+ * member of Scotch malts is guessed 무난할 것 같아요, and placed among the
+ * other guesses by how like their bottles it is (the score across frames is
+ * capped, sheet.ts). Only smoke far above what they have drunk makes it
+ * 낯설 것 같아요. Lying below their range is not asked across frames: to a
+ * member of peated malts alone every bourbon would be 낯선. No guess of
+ * another frame is 잘 맞을 것 같아요: how far a liking for one frame reaches
+ * into the other has not been measured.
+ *
  * A dividing item makes a bottle 낯선 in 2 alone. 6 reads what kind of
  * bottle the other items make it (its maker aside), against every recorded
  * bottle whether or not it was liked: how much a bottle was wanted again
@@ -44,7 +55,7 @@
  */
 import type { TasteFitBadge } from "../../contract/api.g.ts";
 import type { Revisit } from "../../record_reading/answers.ts";
-import type { Reason, Verdict } from "../badge_for_bottle.ts";
+import type { GuessSide, Reason, Verdict } from "../badge_for_bottle.ts";
 import { type Fact, factsOf, type FitBottle } from "../fit_bottle.ts";
 import {
   type LikedBottle,
@@ -164,6 +175,7 @@ export function likenessVerdict(
     badge: TasteFitBadge,
     basis: Basis,
     reasons: readonly Reason[] = [],
+    guess?: GuessSide,
   ): Verdict => ({
     badge,
     group: group.name,
@@ -171,6 +183,7 @@ export function likenessVerdict(
     aromas: tags.slice(0, 3),
     closeness: (best?.effective ?? 0) * CLOSENESS_SPAN,
     likeness: { basis },
+    ...(guess ? { guess: { from: [group.name], side: guess, liked: {} } } : {}),
   });
 
   // What a verdict rests on, in the reasons every verdict's copy is written
@@ -274,10 +287,9 @@ export function likenessVerdict(
     }
   }
 
-  // 2. Outside what the member has tried.
-  if (!tried.frames.has(sheet.frame)) {
-    return verdict("unfamiliar", { is: "frame" });
-  }
+  // 2. Outside what the member has tried on a dividing scale; a frame they
+  // never drank is guessed at.
+  const untried = !tried.frames.has(sheet.frame);
   for (const item of reader.dividing) {
     const place = scaleOf(sheet, item);
     const range = tried.scales[item];
@@ -288,9 +300,10 @@ export function likenessVerdict(
         "unfamiliar",
         { is: "beyond", item, side: "above" },
         scales(undefined, item),
+        untried ? "different" : undefined,
       );
     }
-    if (range.low - place >= beyond.below) {
+    if (!untried && range.low - place >= beyond.below) {
       return verdict(
         "unfamiliar",
         { is: "beyond", item, side: "below" },
@@ -298,6 +311,7 @@ export function likenessVerdict(
       );
     }
   }
+  if (untried) return verdict("neutral", { is: "frame" }, [], "plain");
 
   // 3. The member took no bottle of the group well.
   if (taste.liked.length === 0) {

@@ -84,14 +84,21 @@ const POOL_OF: ReadonlyMap<string, string> = new Map(
  * The kinds a drinker's records carry over between. A record of one says
  * nothing checkable about a bottle of another, so the fit check answers only
  * inside a group the drinker has recorded.
+ *
+ * Inside a group with `sides` that holds only for the kinds the drinker has
+ * recorded (a red wine for reds). A kind of the group they have no record of
+ * is guessed at, as a bottle of another group is: the same number says other
+ * things there (half the whites sit on acidity 4, half the reds on 3; 96 of
+ * 100 whites have no tannin to speak of).
  */
 const GROUPS: readonly {
   key: string;
   name: string;
   styles?: readonly string[];
   category?: string;
+  sides?: true;
 }[] = [
-  { key: "wine", name: "와인", styles: POOL_MEMBERS.wine_still },
+  { key: "wine", name: "와인", styles: POOL_MEMBERS.wine_still, sides: true },
   { key: "sweet_wine", name: "스위트 와인", styles: POOL_MEMBERS.wine_sweet },
   { key: "sparkling_wine", name: "스파클링 와인", styles: ["sparkling_wine"] },
   {
@@ -111,7 +118,12 @@ const GROUPS: readonly {
   { key: "sake", name: "사케", category: "sake" },
 ];
 
-export type KindGroup = { key: string; name: string };
+export type KindGroup = {
+  key: string;
+  name: string;
+  /** What a record of the bottle speaks for: its colour inside 와인, the whole group elsewhere. */
+  side: string;
+};
 
 export function kindGroup(
   styleKey: string | null | undefined,
@@ -122,7 +134,12 @@ export function kindGroup(
     (styleKey && group.styles?.includes(styleKey)) ||
     (category && group.category === category)
   );
-  return found ? { key: found.key, name: found.name } : null;
+  if (!found) return null;
+  return {
+    key: found.key,
+    name: found.name,
+    side: found.sides && styleKey ? styleKey : found.key,
+  };
 }
 
 type Spread = {

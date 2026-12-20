@@ -515,12 +515,6 @@ Deno.test("a taste never drunk is 낯선, never 아쉬운", () => {
     ) {
       assertEquals(face(records, peated), "unfamiliar", peated);
     }
-    // 미국식 was never drunk either.
-    assertEquals(face(records, "메이커스 마크"), "unfamiliar");
-    assertEquals(
-      face(records, "잭 다니엘스 싱글배럴 배럴 스트렝스"),
-      "unfamiliar",
-    );
   }
   // The other way round: only heavily peated malts, then an unpeated one.
   const peat = [record("라프로익 10년"), record("아드벡 10년")];
@@ -532,6 +526,45 @@ Deno.test("a taste never drunk is 낯선, never 아쉬운", () => {
   assert(
     face([record("조니워커 블루 라벨")], "글렌피딕 12년") !== "unfamiliar",
   );
+});
+
+Deno.test("a frame never drunk is guessed at: plain, and 낯설 것 같아요 only for smoke beyond what was drunk", () => {
+  const guessOf = (records: Rec[], name: string) => {
+    const verdict = judge(records, name);
+    return [verdict.badge, verdict.guess?.side];
+  };
+  // 미국식 was never drunk: a record of a Scotch says neither that it suits
+  // nor that it is strange.
+  for (const records of [GLENFIDDICH, BLUE_AND_GLENFIDDICH]) {
+    for (
+      const american of [
+        "메이커스 마크",
+        "잭 다니엘스 싱글배럴 배럴 스트렝스",
+      ]
+    ) {
+      assertEquals(guessOf(records, american), ["neutral", "plain"], american);
+    }
+  }
+  // The other way round: a bourbon drinker's first Scotch, and a peated one.
+  const bourbon = [record("메이커스 마크")];
+  assertEquals(guessOf(bourbon, "글렌피딕 12년"), ["neutral", "plain"]);
+  for (const peated of ["라프로익 10년", "탈리스커 10년"]) {
+    assertEquals(guessOf(bourbon, peated), ["unfamiliar", "different"], peated);
+  }
+  // Less smoke than was drunk is asked only inside a frame: a bourbon is
+  // not strange to a drinker of peated malts for having none.
+  const peat = [record("라프로익 10년"), record("아드벡 10년")];
+  assertEquals(guessOf(peat, "메이커스 마크"), ["neutral", "plain"]);
+  // A frame they have drunk is judged, and no guess across frames says
+  // 잘 맞을 것 같아요.
+  assertEquals(
+    judge(bourbon, "잭 다니엘스 싱글배럴 배럴 스트렝스").guess,
+    undefined,
+  );
+  for (const name of ROWS.keys()) {
+    const side = judge(GLENFIDDICH, name).guess?.side;
+    assert(side === undefined || side === "plain" || side === "different");
+  }
 });
 
 Deno.test("less smoke than was drunk, or less strength, is not a kind never met", () => {
@@ -868,11 +901,21 @@ Deno.test("a likeness verdict is said in the lines every verdict is said in, one
     said(GLENFIDDICH, "사부로마루 싱글몰트 6 연인").sentence,
     NOTHING_READ_LINE,
   );
-  // 낯선: a frame never drunk, and smoke beyond what was drunk.
-  assertEquals(said(GLENFIDDICH, "메이커스 마크").sentence, UNMET_LINE);
+  // 낯선: smoke beyond what was drunk.
   assertEquals(
     said(BLUE_AND_GLENFIDDICH, "라프로익 로어").sentence,
     UNMET_LINE,
+  );
+  // A frame never drunk is a guess, said in a guess's lines.
+  const american = said(GLENFIDDICH, "메이커스 마크");
+  assertEquals(
+    [american.headline, american.sentence],
+    ["무난할 것 같아요", "취향에서 크게 벗어나는 특징은 없어요."],
+  );
+  const peated = said([record("메이커스 마크")], "라프로익 10년");
+  assertEquals(
+    [peated.headline, peated.sentence],
+    ["낯설 것 같아요", "지금까지 드신 기록엔 없던 스모키한 향을 갖고 있어요."],
   );
   // 아쉬운: the bottle they would not have again.
   const refused = [
@@ -992,6 +1035,20 @@ Deno.test("the service judges a whisky by likeness for a member with a whisky re
   assertEquals(sister.sentence, STAR_LINE);
   assert(sister.tags.includes("#글렌피딕_증류소"));
   assert(lore.tags.includes("#스모키향"));
+});
+
+Deno.test("the service lists a whisky of a frame never drunk as a guess, outside the judged", async () => {
+  const asked = ["메이커스 마크", "글렌피딕 18년"];
+  const repository = new FakeRepository(GLENFIDDICH, asked.map(productOf));
+  const answer = await fitOfBottlesForUser(repository, "user", asked);
+  assertEquals(
+    answer.verdicts.map((v) => [v.drink_id, v.badge, v.shown, v.guessed]),
+    [
+      ["메이커스 마크", "neutral", false, true],
+      ["글렌피딕 18년", "star", true, false],
+    ],
+  );
+  assertEquals(answer.verdicts[0].headline, "무난할 것 같아요");
 });
 
 Deno.test("a member with no whisky record is still guessed at the older way", async () => {

@@ -93,9 +93,15 @@ const stepOf = (term: Term | null, dimension: string): number | null => {
  * (the regional style, else the main grape) is the standard, replaced by the
  * bottle's own number only where the two differ clearly; a maker, whose
  * bottles range widely, and the kind fill only what nothing else says.
+ *
+ * With `asRead` a number read for the bottle itself always stands. A guess
+ * for a side the reader has no record of reads a bottle so (untried_side.ts):
+ * what carries a taste between a red and a white was measured on the numbers
+ * read for each bottle, and a grape's usual number hides it.
  */
 export function expectedLevels(
   bottle: FitBottle,
+  { asRead = false } = {},
 ): Partial<Record<PlaceDimension, ExpectedLevel>> {
   const style = regionalStyleByKey(bottle.region_entry);
   const grape = grapeByKey(bottle.grapes[0]);
@@ -107,7 +113,10 @@ export function expectedLevels(
     const facts = stepOf(style, dimension) ?? stepOf(grape, dimension);
     const house = stepOf(maker, dimension);
     const gap = dimension === "sweetness" ? 1 : CLEAR_GAP;
-    if (read !== null && (facts === null || Math.abs(read - facts) >= gap)) {
+    if (
+      read !== null &&
+      (asRead || facts === null || Math.abs(read - facts) >= gap)
+    ) {
       levels[dimension] = { level: read, of: "bottle" };
     } else if (facts !== null) {
       levels[dimension] = { level: facts, of: "facts" };
@@ -286,8 +295,8 @@ export function factsOf(bottle: FitBottle): Fact[] {
 }
 
 /** The place counts read a bottle by its expected numbers. */
-export function placedBottle(bottle: FitBottle) {
-  const levels = expectedLevels(bottle);
+export function placedBottle(bottle: FitBottle, { asRead = false } = {}) {
+  const levels = expectedLevels(bottle, { asRead });
   return {
     style_key: bottle.style_key ?? bottle.region_entry,
     category_key: bottle.category,

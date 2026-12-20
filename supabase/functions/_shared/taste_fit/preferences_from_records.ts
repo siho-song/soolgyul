@@ -30,7 +30,9 @@
  *   one you wanted again" or "like the one you would not have again".
  *
  * Preferences carry the group of kinds they were drunk in (와인, 위스키, 탁주
- * …); a bottle is only held against the preferences of its own group.
+ * …) and the sides of it the reader has a record of (a wine's colour); a
+ * bottle is held against the preferences of its own group where its side is
+ * among them, and is otherwise guessed at (untried_side.ts).
  */
 import { GAUGE_LEVEL_DIMENSION } from "../record_reading/facts/facts.ts";
 import {
@@ -97,6 +99,12 @@ export type TastePreference = {
   implied?: true;
   /** The kind (its group's name) a line carried to another kind was recorded in. */
   from?: string;
+  /**
+   * The same answer at the number read for the drunk bottle itself, where
+   * that is another number than its style's: what a guess for another side
+   * carries (fit_bottle.ts, expectedLevels).
+   */
+  asRead?: TastePreference;
 };
 
 /** A like or a burden on one aroma family. */
@@ -104,6 +112,8 @@ export type AromaPreference = {
   family: AromaFamily;
   side: "like" | "burden";
   weight: number;
+  /** Not picked by the reader, only carried by a bottle they wanted again: it weighs and is never named. */
+  implied?: true;
 };
 
 /**
@@ -126,6 +136,8 @@ export type PeatSpicePreference = {
 export type BottlePreference = {
   /** The bottle's name, so the very bottle is known when it is asked about. */
   name: string;
+  /** The side of its group the bottle is of (kind_place.ts): a wine's colour. */
+  groupSide: string;
   facts: readonly Fact[];
   families: ReadonlySet<AromaFamily>;
   side: "like" | "burden";
@@ -144,6 +156,8 @@ export type KindPreferences = {
   recorded: string[];
   /** Every aroma family the reader's bottles of this group carried or the reader named. */
   met: Set<AromaFamily>;
+  /** The sides of the group the reader has a record of (kind_place.ts): a bottle of another is guessed at. */
+  sides: Set<string>;
 };
 
 /** The preferences of every group of kinds the reader has a record in, by the group's key. */
@@ -186,16 +200,17 @@ function burdenOn(
   };
 }
 
-/** The preference a gauge the catalog has a level for says. */
+/** The preference a gauge the catalog has a level for says; with `asRead`, at the number read for the bottle itself. */
 function tastePreference(
   gauge: GaugeLine,
   bottle: FitBottle,
   revisit: string,
+  asRead = false,
 ): TastePreference | null {
   const axis = GAUGE_LEVEL_DIMENSION[gauge.axis] as PlaceDimension | null;
   if (!axis) return null;
   // The bottle's expected number where its own or its style's is known, else the step felt.
-  const expected = expectedLevels(bottle)[axis];
+  const expected = expectedLevels(bottle, { asRead })[axis];
   const own = expected && isOwnLevel(expected.of) ? expected.level : null;
   // An answer without a step says something only where the bottle's own number is known.
   if (own === null && gauge.stepless) return null;
@@ -303,7 +318,7 @@ const BOTTLE_WEIGHT: Readonly<
  * What a bottle wanted again says of a dimension its gauges left unsaid: the
  * reader liked it as it was, less surely than an answer.
  */
-const IMPLIED = 0.4;
+export const IMPLIED = 0.4;
 
 /** A like at the bottle's expected number on every dimension its gauges left unsaid. */
 function impliedLikes(
@@ -341,8 +356,13 @@ function impliedLikes(
   }
 }
 
-function readRecord(mine: KindPreferences, record: RecordForFit) {
+function readRecord(
+  mine: KindPreferences,
+  record: RecordForFit,
+  groupSide: string,
+) {
   const { answers, bottle } = record;
+  mine.sides.add(groupSide);
   const families = familiesCarried(bottle);
   // A touch of smoke among a bottle's notes is not meeting a peated malt.
   for (const family of families) {
@@ -356,13 +376,19 @@ function readRecord(mine: KindPreferences, record: RecordForFit) {
     mine.bottles.push({
       ...whole,
       name: bottle.name,
+      groupSide,
       facts: factsOf(bottle),
       families,
     });
   }
   for (const gauge of answers.gauges) {
     const taste = tastePreference(gauge, bottle, answers.revisit);
-    if (taste) mine.tastes.push(taste);
+    if (taste) {
+      const read = tastePreference(gauge, bottle, answers.revisit, true);
+      mine.tastes.push(
+        read && read.level !== taste.level ? { ...taste, asRead: read } : taste,
+      );
+    }
     const peatSpice = peatSpicePreference(gauge, answers.revisit);
     if (peatSpice) mine.peat_spice.push(peatSpice);
   }
@@ -407,9 +433,10 @@ export function preferencesFromRecords(
         bottles: [],
         recorded: [],
         met: new Set(),
+        sides: new Set(),
       });
     }
-    readRecord(preferences.get(group.key)!, record);
+    readRecord(preferences.get(group.key)!, record, group.side);
   }
   return preferences;
 }
