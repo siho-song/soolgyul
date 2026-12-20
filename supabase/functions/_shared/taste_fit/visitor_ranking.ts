@@ -161,10 +161,11 @@ export function visitorRequestFrom(
 /**
  * The bands the visitor may pick for the card's 주종, and with [band] five
  * bottles of its list (of every list for 상관없어요), so the web always has
- * five places to show (user, 2026-12-20): the card's record's 딱 맞음
- * bottles first, those judged from it before those it can only guess at,
- * then the rest by how close they come; ties keep the list's order. A
- * 주종 without lists has no bands.
+ * five places to show (user, 2026-12-20). The card's record's 딱 맞음
+ * bottles come first, then the rest by their badge and how close they
+ * come; under each badge those judged from the record come before those it
+ * can only guess at, and ties keep the list's order. A 주종 without lists
+ * has no bands.
  */
 export async function visitorBandRanking(
   dependencies: VisitorRankingDependencies,
@@ -242,12 +243,15 @@ async function topRows(
       (verdict.shown || verdict.guessed);
     return [{ drink, verdict, place, star, judged: verdict.shown ? 0 : 1 }];
   });
-  // 딱 맞음 first, those judged from the record before those guessed; the
-  // rest fill the places by how close they come.
+  // 딱 맞음 first; the rest fill the places by their badge and how close
+  // they come. Under one badge those judged from the record come before
+  // those guessed: a guess is read from another side of the 주종 (a red for
+  // a visitor who recorded a white), and how close it comes is counted on
+  // less than a judged bottle's.
   return found
     .sort((a, b) =>
       Number(b.star) - Number(a.star) ||
-      (a.star ? a.judged - b.judged : 0) ||
+      (a.verdict.badge === b.verdict.badge ? a.judged - b.judged : 0) ||
       a.verdict.rank - b.verdict.rank || a.place - b.place
     )
     .slice(0, VISITOR_RANKING_SIZE)
