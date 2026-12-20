@@ -11,10 +11,10 @@
  * - A taste the reader liked crosses by where the bottle stands among its
  *   own kind, never by its number (a red soft for a red is like a white soft
  *   for a white), at the number read for each bottle itself, and only on a
- *   gauge the asked bottle's kind is recorded by. A bottle the reader took
- *   well speaks for every taste it has a number of, as it does at home, also
- *   one its own kind is never asked: a white has no tannin. Two places
- *   within CLOSE of each other are alike, FAR apart or more unlike.
+ *   gauge both kinds are recorded by. A white's tannin and a soju's
+ *   sourness are numbers no record is asked of, and where such a bottle
+ *   stands on them among its own kind says nothing of a red or a wine. Two
+ *   places within CLOSE of each other are alike, FAR apart or more unlike.
  *   · Sweetness does not cross to or from a distilled drink: no sugar is
  *     left after distilling, so its stored number is another thing.
  *   · Body does not cross between a wine made as a red and one made as a
@@ -53,9 +53,12 @@
  *
  * - 잘 맞을 것 같아요: alike one recorded bottle by NEAR or more, on more
  *   than one thing, and unlike it on none. Where a taste crosses, the aromas
- *   are one thing however many families the two share. Where none does (a
- *   whisky and a wine) the nose is all there is to ask and each family
- *   counts, so what a cask is sure to leave can make a wine near on its own.
+ *   are one thing however many families the two share, and a family the
+ *   reader never picked weighs no more than a second thing must: what they
+ *   did not say supports a likeness and does not make one. Where no taste
+ *   crosses (a whisky and a wine) the nose is all there is to ask and each
+ *   family counts, so what a cask is sure to leave can make a wine near on
+ *   its own.
  *   A bottle alike few of the reader's bottles of one group must be more
  *   alike, so many and varied records do not make most of a side near.
  * - 낯설 것 같아요: unlike every recorded bottle a taste crosses from, by
@@ -157,7 +160,7 @@ const SECOND = 1 / 3;
 const SUPPORTED = 0.5;
 /** What a place between alike and unlike takes off a bottle's closeness at most. */
 const BETWEEN = 0.25;
-/** Two edges of steps this near are one place. */
+/** Two edges of steps this near are one place, and two weights this near one weight. */
 const EDGE = 1e-9;
 
 /** The groups that are wines, by their keys (kind_place.ts). */
@@ -376,8 +379,19 @@ type Recorded = {
   /** The group it is of, and that group's name. */
   group: string;
   name: string;
+  side: Sided;
+  /** The catalog levels a record of its kind is asked a gauge of. */
+  gauges: ReadonlySet<string>;
   nose: ReadonlySet<AromaFamily>;
 };
+
+/**
+ * Whether a taste the reader liked of a recorded bottle is held against the
+ * asked one: a gauge both kinds are recorded by, that crosses between their
+ * sides.
+ */
+const heldOn = (axis: PlaceAxis, { side, gauges }: Recorded, asked: Asked) =>
+  gauges.has(axis) && crosses(axis, side, asked.side, asked.gauges);
 
 /**
  * How a taste the reader marked on another side speaks for the asked bottle:
@@ -418,10 +432,9 @@ function likedAt(
   const read = asked.read(axis);
   if (!read) return 0;
   let liked = 0;
-  for (const { one, group } of recorded) {
-    const from = { group, kind: kindOf(one.bottle) };
-    if (!crosses(axis, from, asked.side, asked.gauges)) continue;
-    for (const line of one.likes) {
+  for (const each of recorded) {
+    if (!heldOn(axis, each, asked)) continue;
+    for (const line of each.one.likes) {
       if (
         line.axis === axis && line.position !== undefined &&
         Math.abs(read.place.position - line.position) <= CLOSE
@@ -588,21 +601,20 @@ function partsAround(
 /** The tastes the reader liked of a recorded bottle, against where the asked bottle stands. */
 function tastesAgainst(
   asked: Asked,
-  { one, group }: Recorded,
+  recorded: Recorded,
   silent: ReadonlySet<PlaceAxis>,
 ) {
   const alike: Tie[] = [];
   const unlike: Tie[] = [];
   let closeness = 0;
   let tasted = false;
-  const from = { group, kind: kindOf(one.bottle) };
-  for (const line of one.likes) {
+  for (const line of recorded.one.likes) {
     const axis = line.axis as PlaceDimension;
     const stood = line.position;
     const read = asked.read(axis);
     if (
       stood === undefined || !read || silent.has(axis) ||
-      !crosses(axis, from, asked.side, asked.gauges)
+      !heldOn(axis, recorded, asked)
     ) continue;
     const gap = Math.abs(read.place.position - stood);
     const reason: Reason = { axis, level: read.third };
@@ -635,22 +647,22 @@ function tastesAgainst(
 /**
  * The aroma families the asked bottle carries that the recorded bottle
  * carries too or the reader picked, heaviest first. A family the reader
- * marked is no likeness.
+ * marked is no likeness, and one they never picked weighs [most] at most.
  */
 function aromasAgainst(
   asked: Asked,
-  { one, group, nose }: Recorded,
+  { one, side, nose }: Recorded,
   { picked, marked }: AromasSaid,
+  most: number,
 ): Tie[] {
-  const from = { group, kind: kindOf(one.bottle) };
   return [...asked.nose.families].flatMap((family): Tie[] => {
     if (marked.has(family)) return [];
     const said = picked.has(family);
-    const shared = nose.has(family) && carries(family, from, asked.side)
+    const shared = nose.has(family) && carries(family, side, asked.side)
       ? CARRIED * one.taken
       : 0;
-    const weight = telling(asked.nose.part(family)) *
-      Math.max(said ? 1 : 0, shared);
+    const rare = telling(asked.nose.part(family));
+    const weight = said ? rare : Math.min(rare * shared, most);
     return weight > 0
       ? [{
         reason: { family },
@@ -691,10 +703,16 @@ function against(
   silent: ReadonlySet<PlaceAxis>,
 ): Against {
   const tastes = tastesAgainst(asked, recorded, silent);
-  const aromas = aromasAgainst(asked, recorded, said);
-  const from = { group: recorded.group, kind: kindOf(recorded.one.bottle) };
   const tasteCrosses = [...asked.gauges].some((axis) =>
-    crosses(axis as PlaceAxis, from, asked.side, asked.gauges)
+    heldOn(axis as PlaceAxis, recorded, asked)
+  );
+  // Where a taste crosses, what the reader never said of the nose supports
+  // a likeness and does not make one: no more than a second thing must weigh.
+  const aromas = aromasAgainst(
+    asked,
+    recorded,
+    said,
+    tasteCrosses ? NEAR * SECOND : Infinity,
   );
   const alike = [
     ...tastes.alike,
@@ -720,7 +738,7 @@ function against(
 const isAlike = (one: Against) =>
   one.unlike.length === 0 && one.weight >= NEAR &&
   one.weight - Math.max(...one.alike.map((tie) => tie.weight)) >=
-    NEAR * SECOND;
+    NEAR * SECOND - EDGE;
 
 const isUnlike = (one: Against) =>
   one.apart >= STRANGE && one.apart > one.weight;
@@ -804,8 +822,14 @@ export function borrowed(
   for (const [key, other] of preferences) {
     if (!from.includes(other.name)) from.push(other.name);
     for (const one of other.drunk) {
-      const nose = noseOf(one.bottle, key).families;
-      recorded.push({ one, group: key, name: other.name, nose });
+      recorded.push({
+        one,
+        group: key,
+        name: other.name,
+        side: { group: key, kind: kindOf(one.bottle) },
+        gauges: levelsAsked(one.bottle),
+        nose: noseOf(one.bottle, key).families,
+      });
     }
     for (const family of other.met) met.add(family);
   }
