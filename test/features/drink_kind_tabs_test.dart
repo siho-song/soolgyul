@@ -142,9 +142,8 @@ void main() {
       expect(find.text('닷사이 준마이 다이긴죠 45'), findsOneWidget);
     });
 
-    testWidgets('a chip asks again with its 주종, before and after typing', (
-      tester,
-    ) async {
+    testWidgets('a chip picks the 자주 찾는 술; a typed name is looked for in '
+        'every 주종, and the chips step aside', (tester) async {
       final (catalog, fit) = await pumpSearch(
         tester,
         drinkKindsInterestsFirst(const <DrinkType>[]),
@@ -160,13 +159,15 @@ void main() {
       expect(find.text('발베니 더블우드 12년'), findsOneWidget);
 
       await typeSearch(tester, '닷사이');
-      expect(catalog.kinds, <DrinkType?>[DrinkType.whisky]);
-      expect(find.text('닷사이 준마이 다이긴죠 45'), findsNothing);
-
-      await _tapKind(tester, DrinkType.sake);
-      expect(catalog.queries, <String>['닷사이', '닷사이']);
-      expect(catalog.kinds, <DrinkType?>[DrinkType.whisky, DrinkType.sake]);
+      expect(catalog.kinds, <DrinkType?>[null]);
       expect(find.text('닷사이 준마이 다이긴죠 45'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('drink-kind-tabs')),
+        findsNothing,
+      );
+
+      await typeSearch(tester, '');
+      expect(_chosen(tester), '위스키');
     });
 
     testWidgets('without chips it searches every 주종', (tester) async {
@@ -231,9 +232,8 @@ void main() {
       expect(find.text('닷사이 준마이 다이긴죠 45'), findsNothing);
     });
 
-    testWidgets('a chip asks again with its 주종, before and after typing', (
-      tester,
-    ) async {
+    testWidgets('a chip picks the 자주 찾는 술; a typed name is looked for in '
+        'every 주종, and the chips step aside', (tester) async {
       final catalog = await pumpSearch(
         tester,
         drinkKindsInterestsFirst(const <DrinkType>{DrinkType.whisky}),
@@ -247,16 +247,16 @@ void main() {
       expect(find.text('닷사이 준마이 다이긴죠 45'), findsOneWidget);
 
       await typeSearch(tester, '발베니');
-      expect(catalog.kinds, <DrinkType?>[DrinkType.sake]);
-      expect(find.text('발베니 더블우드 12년'), findsNothing);
-
-      await _tapKind(tester, DrinkType.whisky);
-      expect(catalog.queries, <String>['발베니', '발베니']);
-      expect(catalog.kinds, <DrinkType?>[DrinkType.sake, DrinkType.whisky]);
+      expect(catalog.kinds, <DrinkType?>[null]);
       expect(find.text('발베니 더블우드 12년'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('drink-kind-tabs')),
+        findsNothing,
+      );
     });
 
-    testWidgets('coming back to a chosen drink starts on its 주종', (
+    testWidgets('coming back to a chosen drink searches its name in every '
+        '주종, and its own 주종 is the chip once the field is cleared', (
       tester,
     ) async {
       final catalog = await pumpSearch(
@@ -266,8 +266,9 @@ void main() {
         initialDrinkName: '닷사이',
       );
       await tester.pump(const Duration(milliseconds: 1));
+      expect(catalog.kinds.first, isNull);
+      await typeSearch(tester, '');
       expect(_chosen(tester), '사케');
-      expect(catalog.kinds.first, DrinkType.sake);
     });
   });
 }
