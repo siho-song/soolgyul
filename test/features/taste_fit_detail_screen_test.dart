@@ -123,8 +123,9 @@ void main() {
       ),
       findsNothing,
     );
+    // The page shows no hashtags.
     for (final tag in _star.tags) {
-      expect(find.text(tag), findsOneWidget);
+      expect(find.text(tag), findsNothing);
     }
     expect(find.text(_star.sentence), findsOneWidget);
     // The verdict and the levels lie on the page with no box, a line
