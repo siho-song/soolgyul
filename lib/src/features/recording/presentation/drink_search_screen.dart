@@ -103,7 +103,6 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   late final CatalogSearchSession _results = CatalogSearchSession(
     () => widget.catalogSearchGateway,
     events: () => widget.discoveryEvents,
-    kind: () => _kind,
   )..addListener(_rebuild);
 
   /// The chosen 주종 chip; null without chips.
@@ -178,14 +177,10 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     _showKind(kind);
   }
 
-  /// Lists [kind]'s 자주 찾는 술 and searches the name typed again in it.
+  /// Lists [kind]'s 자주 찾는 술; a name typed is looked for in every 주종.
   void _showKind(DrinkType? kind) {
     setState(() => _kind = kind);
     unawaited(_loadSuggestedDrinks());
-    if (_searchQuery.isNotEmpty && widget.catalogSearchGateway != null) {
-      // The rows of the other 주종 go at once; the spinner holds their place.
-      _results.search(_searchQuery, immediate: true);
-    }
   }
 
   Future<void> _loadSuggestedDrinks() async {
@@ -212,11 +207,13 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     setState(() => _suggestedLists[kind] = resolved);
   }
 
-  /// The chips stand while the field searches by name: not over a chosen
-  /// drink, nor over what a label photo found.
+  /// The chips stand over the 자주 찾는 술 only: a typed name is looked for
+  /// in every 주종, and they are not over a chosen drink, nor over what a
+  /// label photo found.
   bool get _showsKindTabs =>
       widget.drinkKinds != null &&
       _kind != null &&
+      _searchQuery.isEmpty &&
       _selectedDrink == null &&
       !_results.labelScanning &&
       _results.labelQueries.isEmpty;

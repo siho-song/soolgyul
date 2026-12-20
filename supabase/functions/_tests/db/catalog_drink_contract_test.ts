@@ -228,7 +228,7 @@ Deno.test("the 자주 찾는 술 follow who asks, and the label search answers D
   }
 });
 
-Deno.test("a search screen's chip keeps the search and the 자주 찾는 술 to one 주종", async () => {
+Deno.test("a typed name is looked for in every 주종 whatever the chip; the chip keeps the 자주 찾는 술 to one 주종", async () => {
   const db = await setUp();
   try {
     await db.exec(`
@@ -239,31 +239,22 @@ Deno.test("a search screen's chip keeps the search and the 자주 찾는 술 to 
     `);
     const names = (answer: Answer) => answer.drinks.map((drink) => drink.name);
 
-    const whisky = await search(db, "세라", 0, "whisky");
+    const everyKind = await search(db, "세라");
+    same(everyKind.drinks.length, 20, "no chip searches every 주종");
     same(
-      names(whisky),
-      ["세라 위스키 1", "세라 위스키 2", "세라 위스키 3"],
-      "a name of that 주종 alone",
-    );
-    same(whisky.has_more, false, "no page past them");
-    const wine = await search(db, "세라", 0, "wine");
-    same(wine.drinks.length, 20, "a page of the other 주종");
-    same(wine.has_more, true, "its next page follows");
-    same((await search(db, "세라", 20, "wine")).drinks.length, 5, "the rest");
-    same(
-      (await search(db, "세라")).drinks.length,
-      20,
-      "no chip searches every 주종",
+      names(await search(db, "세라", 0, "whisky")),
+      names(everyKind),
+      "the whisky chip answers the same page",
     );
     same(
-      names(await search(db, "발베니", 0, "wine")),
-      [],
-      "a bottle of another 주종 is not answered",
+      (await search(db, "세라", 20, "wine")).drinks.length,
+      (await search(db, "세라", 20)).drinks.length,
+      "and the same next page",
     );
     same(
-      names(await search(db, "", 0, "whisky")),
-      ["발베니 더블우드 12년", "조니워커 블랙 라벨"],
-      "nothing typed lists the 주종's known bottles",
+      names(await search(db, "발베니", 0, "wine")).includes("발베니 더블우드 12년"),
+      true,
+      "a whisky is found with the wine chip on",
     );
 
     // The chosen bottles: two whiskies out of order, a sake, a whisky of

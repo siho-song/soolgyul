@@ -92,7 +92,6 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     pageOf: _searchPage,
     events: () => widget.discoveryEvents,
     surface: DiscoverySurface.tasteFit,
-    kind: () => _kind,
   )..addListener(_rebuild);
 
   /// The chosen 주종 chip; null without chips.
@@ -160,18 +159,13 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     _showKind(kind);
   }
 
-  /// Lists [kind]'s 자주 찾는 술 and searches the name typed again in it.
+  /// Lists [kind]'s 자주 찾는 술; a name typed is looked for in every 주종.
   void _showKind(DrinkType? kind) {
     setState(() {
       _kind = kind;
       if (!_hasResultsContext) _showListState(_suggestedLists[kind]);
     });
     if (!_suggestedLists.containsKey(kind)) unawaited(_loadSuggestions());
-    if (_hasResultsContext) {
-      // The rows of the other 주종 go at once; the spinner holds their place.
-      _verdicts.clear();
-      _results.search(_query, immediate: true);
-    }
   }
 
   /// Whether the member has a card, as [list] said it.
@@ -193,7 +187,8 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     }
     final FitSearchPage page;
     try {
-      page = await gateway.search(query, offset: offset, kind: _kind);
+      // A typed name is looked for in every 주종, whatever the chip.
+      page = await gateway.search(query, offset: offset);
     } on TasteFitGatewayException catch (error) {
       throw CatalogSearchException(cause: error);
     }
@@ -256,7 +251,12 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
 
   /// Typing keeps the rows and their badges on screen until the new
   /// results come, as the record search does.
-  void _typed(String _) => _results.search(_query, keepShown: true);
+  /// The 주종 chips step aside while a name is typed: it is looked for in
+  /// every 주종.
+  void _typed(String _) {
+    setState(() {});
+    _results.search(_query, keepShown: true);
+  }
 
   void _loadMore() => unawaited(_results.loadMore(_query));
 
@@ -347,7 +347,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
               if ((widget.drinkKinds, _kind) case (
                 final kinds?,
                 final kind?,
-              )) ...<Widget>[
+              ) when _query.isEmpty) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
                 DrinkKindTabs(
                   kinds: kinds,
