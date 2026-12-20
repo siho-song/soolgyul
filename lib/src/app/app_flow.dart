@@ -67,7 +67,6 @@ import '../features/records/presentation/widgets/tasting_note_editor.dart';
 import '../features/recording/presentation/drink_search_screen.dart';
 import '../features/recording/presentation/widgets/record_in_progress_dialogs.dart';
 import '../features/ad_measurement/data/ad_measurement.dart';
-import '../features/ad_measurement/presentation/widgets/ad_consent_dialog.dart';
 import '../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../features/taste_card/data/taste_card_gateway.dart';
 import '../features/taste_card/data/taste_card_result.dart';
@@ -497,7 +496,6 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     unawaited(_homeQuestions());
     if (!_gateways.isWeb) {
       unawaited(_gateways.notifications?.resume());
-      unawaited(_gateways.adMeasurement?.resume());
       unawaited(_gateways.keepAppleAdsAttribution?.call());
     }
     // Whatever was read of 나의 용어 사전 before this account landed (as a
@@ -520,7 +518,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   bool _keptRecordOffered = true;
 
   /// Home's questions once the account has landed, one at most: the record
-  /// kept on the phone, else whether ads may be measured with this phone.
+  /// kept on the phone, else an iPhone's tracking question.
   /// Both wait for the account's own questions.
   Future<void> _homeQuestions() async {
     if (await _offerKeptRecord()) return;
@@ -532,28 +530,19 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     await _askAdMeasurement();
   }
 
-  /// Once a phone, on home: whether ads may be measured with it, asked only
-  /// on a phone a member signed up on. An iPhone puts the system's tracking
-  /// question, Android the app's own sheet; a sheet closed with neither
-  /// answer asks again at the next launch.
+  /// Once a phone, on an iPhone's home: the system's tracking question,
+  /// asked only on a phone a member signed up on. Meta runs either way;
+  /// the answer decides whether the phone's advertising ID goes with it.
   Future<void> _askAdMeasurement() async {
     final measurement = _gateways.adMeasurement;
-    if (measurement == null || _gateways.isWeb) return;
+    if (measurement == null || _gateways.isWeb || !measurement.asksSystem) {
+      return;
+    }
     try {
       if (await measurement.consent() != AdConsent.unasked) return;
       if (!await measurement.asksOnHome()) return;
       if (!mounted || _route != AppRoute.home || router.canPop) return;
-      if (!measurement.asksInApp) {
-        await measurement.askSystem();
-        return;
-      }
-      final over = _overPages;
-      if (!over.mounted) return;
-      final agreed = await askAdConsent(
-        over,
-        openPrivacy: () => openLegalDocument(over, LegalDocument.privacy),
-      );
-      if (agreed != null) await measurement.answer(agreed: agreed);
+      await measurement.askSystem();
     } catch (error, stack) {
       reportError(error, stack, where: 'ad measurement');
     }
@@ -903,6 +892,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     if (widget.initialRoute == AppRoute.appLoading) _account.startAppEntry();
     _claim.start();
     _social.start();
+    if (!_gateways.isWeb) unawaited(_gateways.adMeasurement?.launch());
   }
 
   @override
