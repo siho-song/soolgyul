@@ -443,11 +443,11 @@ Deno.test("a liked bottle with hundreds of bottles like it takes only its neares
   const crowded = starLine(sheet("글렌피딕 12년"), reader);
   assert(crowded > from + 0.02 && crowded <= sure, `${crowded}`);
   // 발렌타인 파이니스트 is nearer than the lowest line asks and still not
-  // among the nearest of 글렌피딕 12년; 더 글렌드로낙 12년 is.
+  // among the nearest of 글렌피딕 12년; 발베니 12년 더블우드 is.
   assert(score("글렌피딕 12년", "발렌타인 파이니스트") < crowded);
   const glenfiddich12 = [record("글렌피딕 12년")];
   assertEquals(face(glenfiddich12, "발렌타인 파이니스트"), "neutral");
-  assertEquals(face(glenfiddich12, "더 글렌드로낙 12년"), "star");
+  assertEquals(face(glenfiddich12, "발베니 12년 더블우드"), "star");
   // From the score that is always enough, however many bottles are as near.
   for (const name of SCOTCH) {
     if (score("글렌피딕 12년", name) >= sure) {
