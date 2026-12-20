@@ -1,6 +1,6 @@
 import "../dictionary_help_fixture.ts";
 import "../producer_styles_fixture.ts";
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 import { readRecord } from "../../_shared/record_reading/read_record.ts";
 import { bottleFacts } from "../../_shared/record_reading/bottle.ts";
 import type { FitBottle } from "../../_shared/taste_fit/fit_bottle.ts";
@@ -1426,7 +1426,7 @@ class FakeRowsCatalog implements FitRowsCatalog {
           kind: "whisky",
           note: "가격대별 인기 술",
           drinks: this.ids.map(drinkNamed),
-          bands: this.ids.map((_, at) => at === 0 ? "10to30" : "5to10"),
+          bands: this.ids.map((_, at) => at === 0 ? "10to30" : "lt10"),
         }
         : null,
     );
@@ -1466,7 +1466,7 @@ Deno.test("a lineup comes with every bottle judged or guessed: the judged best f
   // The bands the list has, cheapest first, and 상관없어요 last, which is
   // what is answered when none is asked.
   assertEquals(list.bands, [
-    { key: "5to10", label: "5~10만원" },
+    { key: "lt10", label: "1~10만원" },
     { key: "10to30", label: "10~30만원" },
     { key: "any", label: "상관없어요" },
   ]);
@@ -1792,10 +1792,10 @@ class FakeVisitorStore implements VisitorRankingStore {
 }
 
 const WHISKY_LISTS: BandDrink[] = [
-  { band: "lt5", drink: drinkNamed(ID_D) },
-  { band: "lt5", drink: drinkNamed(ID_C) },
-  { band: "5to10", drink: drinkNamed(ID_E) },
-  { band: "5to10", drink: drinkNamed(ID_F) },
+  { band: "lt10", drink: drinkNamed(ID_D) },
+  { band: "lt10", drink: drinkNamed(ID_C) },
+  { band: "10to30", drink: drinkNamed(ID_E) },
+  { band: "10to30", drink: drinkNamed(ID_F) },
 ];
 
 function visitorCall(
@@ -1828,7 +1828,7 @@ function visitorCall(
   );
 }
 
-Deno.test("a web visitor is offered the bands their drink's lists have, and picks one to see the bottles that fit it", async () => {
+Deno.test("a web visitor is offered the bands their drink's lists have, and picks one to see its bottles ranked by fit", async () => {
   const ticket = await visitorTicket();
   const asked = (band?: string | null) =>
     visitorCall({
@@ -1841,37 +1841,39 @@ Deno.test("a web visitor is offered the bands their drink's lists have, and pick
   const offered = await asked();
   assertEquals(offered.status, 200);
   // Only the bands with a list, cheapest first, and 상관없어요 last; the
-  // ranking opens on the whisky's 5~10만원.
+  // ranking opens on 1~10만원.
   assertEquals(await offered.json(), {
     kind: "whisky",
     bands: [
-      { key: "lt5", label: "5만원 미만" },
-      { key: "5to10", label: "5~10만원" },
+      { key: "lt10", label: "1~10만원" },
+      { key: "10to30", label: "10~30만원" },
       { key: "any", label: "상관없어요" },
     ],
-    opening_band: "5to10",
+    opening_band: "lt10",
     band: null,
     rows: [],
   });
 
-  const cheap = await (await asked("lt5")).json();
-  assertEquals(cheap.band, "lt5");
-  // Only the sweet, unpeated malt like the liked 발베니: the peated one the
-  // list names first is not a 딱 맞음, so it is left out.
-  assertEquals(cheap.rows.map((row: FitListRow) => row.drink.id), [ID_C]);
+  const cheap = await (await asked("lt10")).json();
+  assertEquals(cheap.band, "lt10");
+  // The sweet, unpeated malt like the liked 발베니 first, though the list
+  // names the peated one first; the peated one, no 딱 맞음, still takes a
+  // place, so the web has every place to show.
+  assertEquals(cheap.rows.map((row: FitListRow) => row.drink.id), [
+    ID_C,
+    ID_D,
+  ]);
   assertEquals(cheap.rows[0].verdict.badge, "star");
+  assertNotEquals(cheap.rows[1].verdict.badge, "star");
   assertEquals(cheap.rows[0].verdict.sentence.includes("민지"), false);
 
-  // 상관없어요 takes both lists: their 딱 맞음 bottles, best first.
+  // 상관없어요 takes both lists, best first.
   const any = await (await asked("any")).json();
-  assertEquals(
-    any.rows.map((row: FitListRow) => row.verdict.badge),
-    ["star", "star"],
-  );
+  assertEquals(any.rows.length, 4);
   const ranks = any.rows.map((row: FitListRow) => row.verdict.rank);
   assertEquals(ranks, [...ranks].sort((a: number, b: number) => a - b));
 
-  const noList = await asked("10to30");
+  const noList = await asked("30to100");
   assertEquals([noList.status, (await noList.json()).error_code], [
     400,
     "band_invalid",

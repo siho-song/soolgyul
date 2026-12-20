@@ -2952,7 +2952,7 @@ class PriceBand {
 
   final String key;
 
-  /// What its chip says (3~5만원, 상관없어요).
+  /// What its chip says (1~10만원, 상관없어요).
   final String label;
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -2961,7 +2961,7 @@ class PriceBand {
   };
 }
 
-/// The price bands a web visitor may pick for the 주종 of the card just made, cheapest first and 상관없어요 last, and with a band asked the bottles of its list that fit. A 주종 without lists has no bands.
+/// The price bands a web visitor may pick for the 주종 of the card just made, cheapest first and 상관없어요 last, and with a band asked the bottles of its list that fit best. A 주종 without lists has no bands.
 class VisitorBandRanking {
   const VisitorBandRanking({
     required this.kind,
@@ -2999,7 +2999,7 @@ class VisitorBandRanking {
   /// The band the rows are of; null when none was asked.
   final String? band;
 
-  /// The bottles the card's record fits (badge star), the best first; empty when no band was asked or none fits.
+  /// Five bottles of the band's list (fewer only when the list is shorter), the card's record's 딱 맞음 (badge star) first, then the closest; empty when no band was asked.
   final List<FitListRow> rows;
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -6235,7 +6235,7 @@ class SoolgyulApi {
     return LineupFitList.fromJson(answer as Map<String, Object?>);
   }
 
-  /// For a web visitor under the card just made: the price bands of its 주종, and with a band up to five bottles of that band's popular list that the card's one record fits, the best first. The card's conversion ticket stands in for a sign-in.
+  /// For a web visitor under the card just made: the price bands of its 주종, and with a band five bottles of that band's popular list ranked by how well the card's one record fits them, the best first. The card's conversion ticket stands in for a sign-in.
   Future<VisitorBandRanking> getVisitorBandRanking({
     required String resultId,
     required String anonymousSessionId,
