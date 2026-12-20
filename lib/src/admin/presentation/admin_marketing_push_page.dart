@@ -9,12 +9,6 @@ import '../admin_editorial_models.dart';
 import '../data/admin_editorial_gateway.dart';
 import 'admin_widgets.dart';
 
-/// What the server puts around the admin's words in every marketing
-/// notification (`supabase/functions/marketing-push/index.ts`), shown here
-/// so the admin sees the notification as a member will.
-const _advertisementMark = '(광고) ';
-const _refusalLine = '수신거부: 내 정보 > 설정';
-
 /// Sends a marketing notification to the members who agreed to marketing
 /// and have notifications on: its words, how it will look, whom it reaches
 /// now, and the sends so far.
@@ -187,19 +181,11 @@ class _AdminMarketingPushPageState extends State<AdminMarketingPushPage> {
                 const SizedBox(height: AppSpacing.xs),
                 _Notice(
                   key: const ValueKey<String>('admin-push-preview'),
-                  title:
-                      '$_advertisementMark'
-                      '${_titleText.isEmpty ? '제목' : _titleText}',
-                  body:
-                      '${_bodyText.isEmpty ? '내용' : _bodyText}\n'
-                      '$_refusalLine',
+                  title: _titleText.isEmpty ? '제목' : _titleText,
+                  body: _bodyText.isEmpty ? '내용' : _bodyText,
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  '밤 9시부터 아침 8시까지는 보낼 수 없어요. '
-                  '광고 표시와 수신거부 안내는 자동으로 붙어요.',
-                  style: AppTextStyles.caption,
-                ),
+                Text('밤 9시부터 아침 8시까지는 보낼 수 없어요.', style: AppTextStyles.caption),
                 const SizedBox(height: AppSpacing.md),
                 Align(
                   alignment: Alignment.centerLeft,
