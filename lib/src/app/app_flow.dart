@@ -74,6 +74,7 @@ import '../features/taste_card/data/claim_link.dart';
 import '../features/taste_card/presentation/widgets/taste_card_answers_editor.dart';
 import '../features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 import '../features/taste_card/presentation/widgets/taste_card_note_opener.dart';
+import '../features/taste_card/presentation/widgets/visitor_qr_dialog.dart';
 import '../features/taste_fit/data/label_text_recognizer.dart';
 import '../features/taste_fit/data/label_photo_picker.dart';
 import '../features/taste_fit/data/taste_fit_gateway.dart';

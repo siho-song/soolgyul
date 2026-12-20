@@ -123,3 +123,39 @@ abstract final class TasteCardClaimLink {
     );
   }
 }
+
+/// A web card's own page on the web app, for another screen: the computer
+/// shows it as a code, and the phone that scans it opens the same card
+/// with the same ticket, to take it into the app from there. The ticket
+/// rides after the `#`, never sent to a server; the result's snapshot is
+/// left out to keep the code small, the server answers it.
+abstract final class TasteCardVisitorLink {
+  static const path = '/card';
+
+  static Uri build(String webOrigin, TasteCardPendingConversion ticket) =>
+      Uri.parse(webOrigin).replace(
+        path: path,
+        fragment: Uri(
+          queryParameters: <String, String>{
+            's': ticket.anonymousSessionId,
+            'r': ticket.resultId,
+            't': ticket.conversionToken,
+          },
+        ).query,
+      );
+
+  /// The card's ticket in a web app address, or `null` for any other.
+  static ({String sessionId, String resultId, String token})? parse(Uri uri) {
+    if (uri.path != path && uri.path != '$path/') return null;
+    try {
+      final query = Uri.splitQueryString(uri.fragment);
+      final (session, result, token) = (query['s'], query['r'], query['t']);
+      if (session == null || session.isEmpty) return null;
+      if (result == null || result.isEmpty) return null;
+      if (token == null || token.isEmpty) return null;
+      return (sessionId: session, resultId: result, token: token);
+    } on FormatException {
+      return null;
+    }
+  }
+}

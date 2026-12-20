@@ -15,6 +15,7 @@ import {
   deleteOwnedTasteCardRecord,
   getOwnedTasteCardAnswers,
   getOwnedTasteCardResult,
+  openVisitorTasteCard,
   previewOwnedTasteCardNote,
   reviseOwnedTasteCard,
   type TasteCardOrchestratorDependencies,
@@ -27,11 +28,13 @@ import type {
   GetTasteCardAnswersResponse,
   GetTasteCardQuery,
   GetTasteCardResponse,
+  OpenVisitorTasteCardRequest,
+  OpenVisitorTasteCardResponse,
   PreviewTasteCardNoteResponse,
   ReviseTasteCardResponse,
 } from "../_shared/contract/api.g.ts";
 
-/** The part of a card a path after the function's name asks for: `/answers`, `/note`. */
+/** The part of a card a path after the function's name asks for: `/answers`, `/note`, `/visitor`. */
 function partOf(request: Request): string | null {
   const { pathname } = new URL(request.url);
   return pathname.match(/\/taste-card-results\/([^/]+)\/?$/)?.[1] ?? null;
@@ -43,7 +46,9 @@ function partOf(request: Request): string | null {
  * `?result_id=`: GET reads it, or at /answers what its record was answered
  * with; POST at /note gives the note it would have from the answers the
  * member corrected, storing nothing; PATCH writes it again from them;
- * DELETE removes the record behind it.
+ * DELETE removes the record behind it. POST at /visitor reads a visitor's
+ * card again by its ticket, which stands in for the sign-in
+ * (openVisitorTasteCard).
  */
 export async function handleTasteCardResultRequest(
   request: Request,
@@ -60,6 +65,15 @@ export async function handleTasteCardResultRequest(
   if (early !== null) return early;
   try {
     const resolved = dependencies ?? tasteCardDependenciesFromEnv();
+    if (request.method === "POST" && partOf(request) === "visitor") {
+      // A visitor presents the project's key, not a session.
+      await resolveAuth(request);
+      const opened: OpenVisitorTasteCardResponse = await openVisitorTasteCard(
+        resolved,
+        visitorTicketFrom(await readJsonBody(request)),
+      );
+      return jsonResponse(request, 200, opened);
+    }
     const auth = requireSignedIn(await resolveAuth(request));
     const query: GetTasteCardQuery = { result_id: resultIdOf(request) };
     const resultId = query.result_id;
@@ -105,6 +119,30 @@ export async function handleTasteCardResultRequest(
   } catch (error) {
     return errorResponse(request, error);
   }
+}
+
+function visitorTicketFrom(body: unknown): OpenVisitorTasteCardRequest {
+  const fields = (body && typeof body === "object" ? body : {}) as Partial<
+    Record<keyof OpenVisitorTasteCardRequest, unknown>
+  >;
+  const text = (value: unknown, max: number): value is string =>
+    typeof value === "string" && value.trim() !== "" && value.length <= max;
+  if (
+    typeof fields.result_id !== "string" ||
+    !UUID_PATTERN.test(fields.result_id) ||
+    !text(fields.anonymous_session_id, 512) ||
+    !text(fields.conversion_token, 4096) ||
+    Object.keys(fields).some((key) =>
+      !["result_id", "anonymous_session_id", "conversion_token"].includes(key)
+    )
+  ) {
+    throw new SoolgyulHttpError(400, "visitor_card_request_invalid");
+  }
+  return {
+    result_id: fields.result_id,
+    anonymous_session_id: fields.anonymous_session_id,
+    conversion_token: fields.conversion_token,
+  };
 }
 
 function resultIdOf(request: Request): string {

@@ -535,7 +535,8 @@ extension _AppFlowPages on _AppFlowState {
   /// visitor past the day's cards, who has no new card) the link has
   /// nothing to carry and the store page opens as it is. Left from the
   /// ranking's sheet, the link also carries the ranking shown, for the app
-  /// to open on.
+  /// to open on. On a computer the card's own page is shown as a code for a
+  /// phone's camera instead ([TasteCardVisitorLink]).
   void _openClaimLink({TasteCardClaimRanking? ranking}) {
     final ticket = _tasteCard.state.result?.pendingConversion;
     final link = ticket == null
@@ -548,6 +549,16 @@ extension _AppFlowPages on _AppFlowState {
             ranking: ranking,
           );
     _gateways.analytics.event('app_link_opened');
+    // A computer cannot take the app: the card goes on to a phone by a code.
+    if (ticket != null && !_onPhoneBrowser) {
+      unawaited(
+        showVisitorQrDialog(
+          _overPages,
+          TasteCardVisitorLink.build(_webOrigin, ticket),
+        ),
+      );
+      return;
+    }
     unawaited(
       openLink(
         link.toString(),
@@ -558,6 +569,19 @@ extension _AppFlowPages on _AppFlowState {
       }),
     );
   }
+
+  /// The web app's own address, the page's when it has one.
+  String get _webOrigin =>
+      Uri.base.isScheme('http') || Uri.base.isScheme('https')
+      ? Uri.base.origin
+      : AppConfig.webUrl;
+
+  /// Whether the web page is open on a phone (or a tablet) rather than a
+  /// computer.
+  bool get _onPhoneBrowser => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS || TargetPlatform.android => true,
+    _ => false,
+  };
 
   /// A web card came in from the ranking the visitor left the web from:
   /// home, with that 주종's 인기 술 over it at the band they were shown,
