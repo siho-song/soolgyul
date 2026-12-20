@@ -9,9 +9,10 @@ import '../../../widgets/app_surface.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../../taste_fit/data/taste_fit_gateway.dart';
 
-/// The home's 인기 라인업 as the server lists them: nothing until they
-/// are read, and nothing when they could not be, since the home stands
-/// without them. A card opens its list through [onOpen].
+/// The home's 인기 라인업 as the server lists them: what was last read at
+/// once (warmed while the app loaded, [RemembersLineups]), then what the
+/// server says now; nothing when they could not be read, since the home
+/// stands without them. A card opens its list through [onOpen].
 class HomeLineupsSection extends StatefulWidget {
   const HomeLineupsSection({
     required this.gateway,
@@ -27,7 +28,12 @@ class HomeLineupsSection extends StatefulWidget {
 }
 
 class _HomeLineupsSectionState extends State<HomeLineupsSection> {
-  List<LineupCard> _lineups = const <LineupCard>[];
+  late List<LineupCard> _lineups =
+      switch (widget.gateway) {
+        final RemembersLineups remembers => remembers.rememberedLineups,
+        _ => null,
+      } ??
+      const <LineupCard>[];
 
   @override
   void initState() {
@@ -71,6 +77,14 @@ class HomeLineups extends StatelessWidget {
 
   /// How many bottle photos a card shows.
   static const int photosShown = 3;
+
+  /// How tall a card draws its bottles.
+  static const double photoHeight = 84;
+
+  /// A card's bottle photo as the card decodes it, so one warmed ahead is
+  /// the one the card finds.
+  static ImageProvider photoFor(String url, {required double pixelRatio}) =>
+      DrinkResultPhoto.imageFor(url, pixelRatio: pixelRatio, size: photoHeight);
 
   @override
   Widget build(BuildContext context) {
@@ -193,7 +207,7 @@ class _LineupBottles extends StatelessWidget {
 
   final List<String> photos;
 
-  static const double _height = 84;
+  static const double _height = HomeLineups.photoHeight;
 
   /// The photo files are 512×640.
   static const double _width = _height * 512 / 640;
@@ -211,11 +225,7 @@ class _LineupBottles extends StatelessWidget {
                 minWidth: _width,
                 maxWidth: _width,
                 child: Image(
-                  image: DrinkResultPhoto.imageFor(
-                    url,
-                    pixelRatio: pixelRatio,
-                    size: _height,
-                  ),
+                  image: HomeLineups.photoFor(url, pixelRatio: pixelRatio),
                   fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),

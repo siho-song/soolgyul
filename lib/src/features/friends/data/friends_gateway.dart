@@ -50,6 +50,22 @@ typedef FriendAccept = ({
 });
 
 /// 친구 as the app asks the server for it.
+/// A friends source that remembers what the 피드 tab and 마이페이지 last read,
+/// so they draw at once instead of after asking again.
+abstract interface class RemembersFriends {
+  /// The friends and every friend's first notes the last reads answered in
+  /// this run; `null` before any.
+  List<Friend>? get rememberedFriends;
+  FriendFeed? get rememberedFeed;
+
+  /// The member's own photo as the phone kept it from the last read;
+  /// `null` when there is none.
+  Future<String?> keptMyPhoto();
+
+  /// Forgets what the signed-out account read.
+  void forget();
+}
+
 abstract interface class FriendsGateway {
   /// The member's friends, the newest first.
   Future<List<Friend>> friends();

@@ -252,6 +252,15 @@ class FitJudgmentLog {
   final FitJudgments gateway;
   final ValueNotifier<int> changes = ValueNotifier<int>(0);
 
+  /// The newest judgments the home last read ([readLatest]), so the home
+  /// draws them at once; `null` before any read.
+  List<FitJudgment>? latest;
+
+  /// Reads the newest [limit] judgments, as the home shows them, and
+  /// remembers them.
+  Future<List<FitJudgment>> readLatest(int limit) async =>
+      latest = (await gateway.judgments(limit: limit)).judgments;
+
   /// Adds what a bottle's label shows to [judgmentId]; see
   /// [FitJudgments.addLabel].
   Future<FitListView> addLabel(

@@ -231,6 +231,18 @@ class SocialAvatar extends StatelessWidget {
   /// (their place in it); by default one read from the name.
   final int? tone;
 
+  /// The photo at [url] as an avatar of [size] decodes it, so one warmed
+  /// ahead is the one the avatar finds.
+  static ImageProvider imageFor(
+    String url, {
+    required double size,
+    required double pixelRatio,
+  }) => ResizeImage.resizeIfNeeded(
+    (size * pixelRatio).ceil(),
+    null,
+    networkImageProvider(url),
+  );
+
   @override
   Widget build(BuildContext context) {
     final tones = AppColors.socialAvatars;
@@ -255,10 +267,10 @@ class SocialAvatar extends StatelessWidget {
     if (url == null || url.isEmpty) return face;
     return ClipOval(
       child: Image(
-        image: ResizeImage.resizeIfNeeded(
-          (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
-          null,
-          networkImageProvider(url),
+        image: imageFor(
+          url,
+          size: size,
+          pixelRatio: MediaQuery.devicePixelRatioOf(context),
         ),
         width: size,
         height: size,
