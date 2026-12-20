@@ -128,7 +128,13 @@ void _expectClaimedRanking(
   expect(gateway.conversionRequests, hasLength(1));
   expect(_currentRoute(tester), AppRoute.home);
   expect(find.byType(FitLineupResults), findsOneWidget);
-  expect(find.text('와인 · 가격대별 인기 술'), findsOneWidget);
+  expect(
+    find.descendant(
+      of: find.byType(FitLineupResults),
+      matching: find.text('가격대별 인기 술'),
+    ),
+    findsOneWidget,
+  );
   expect(lineups.askedBands, <String?>['wine:$band']);
   expect(find.text(claimedRankingNotice), findsOneWidget);
 }
