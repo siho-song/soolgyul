@@ -16,7 +16,13 @@ import type { SensoryProduct } from "../../_shared/record_reading/record/sensory
 import { recordFrom } from "../helpers/card_fixture_record.ts";
 import { badgeForBottle } from "../../_shared/taste_fit/badge_for_bottle.ts";
 import { borrowed } from "../../_shared/taste_fit/untried_side.ts";
-import { kindGroup } from "../../_shared/record_reading/facts/kind_place.ts";
+import {
+  kindGroup,
+  useKindSpreads,
+} from "../../_shared/record_reading/facts/kind_place.ts";
+import shippedSpreads from "../../../../catalog/dictionary/kind_spreads.json" with {
+  type: "json",
+};
 import {
   preferencesFromRecords,
   type RecordForFit,
@@ -2881,7 +2887,9 @@ Deno.test("a wine of a kind no group names is a side of 와인: guessed from the
       bottle.name,
     );
   }
-  // Held against the red on what crosses: sweet where the red was dry.
+  // Held against the red on what crosses. The shipped count names no
+  // flavoured wines, so here it is read among all wine: sweet where the red
+  // was dry (the next test reads it among its own kind).
   assertEquals(saidOf(verdictOf(GLUHWEIN, red)), [
     "무난할 것 같아요",
     "와인 중에서도 단맛이 또렷한 편이에요. " +
@@ -2894,6 +2902,57 @@ Deno.test("a wine of a kind no group names is a side of 와인: guessed from the
   assertEquals(verdictOf(DRY_RED, mulled).guess?.from, ["와인"]);
   // A reader with no record is still told so.
   assertEquals(verdictOf(GLUHWEIN, []).unjudged, "no_record");
+});
+
+Deno.test("a flavoured wine is held by where it stands among flavoured wines: the usual one is not strange for being sweet for a wine", () => {
+  // The night's count as it stood on 2026-12-21: two reds in three on the
+  // driest step, and the 49 flavoured wines named under the wine category,
+  // too few for a count of their own.
+  const count = structuredClone(shippedSpreads) as unknown as {
+    kinds: Record<string, {
+      levels: Record<string, number[]>;
+      named: { kinds: Record<string, unknown> };
+    }>;
+  };
+  count.kinds.red_wine.levels.sweetness = [16500, 7500, 1000, 50, 20];
+  const dryRed = [plainRecordOf(DRY_RED)];
+  const sangria = (sweetness: number) =>
+    wine(`상그리아 단맛 ${sweetness}`, "flavored_wine", {
+      sweetness,
+      acidity: 3,
+      astringency: 1,
+      body: 2,
+    }, ["lemon_lime"]);
+  const sideOf = (bottle: Bottle) => verdictOf(bottle, dryRed).guess?.side;
+  try {
+    // Read among all wine, the commonest flavoured wine stands where three
+    // wines in a hundred do, and is strange to a reader of a dry red for
+    // being of its kind.
+    assert(useKindSpreads(count));
+    assertEquals(sideOf(sangria(4)), "different");
+    // Read among flavoured wines it is the usual bottle, and only the
+    // sweetest of them stands far from where the red stood among reds.
+    count.kinds.wine.named.kinds.flavored_wine = {
+      bottles: 49,
+      levels: {
+        sweetness: [3, 3, 19, 22, 2],
+        acidity: [2, 15, 17, 15, 0],
+        body: [5, 29, 5, 9, 0],
+      },
+      aromas: {},
+    };
+    assert(useKindSpreads(count));
+    assertEquals(sideOf(sangria(4)), "plain");
+    assertEquals(sideOf(sangria(5)), "different");
+    assertEquals(saidOf(verdictOf(sangria(5), dryRed)), [
+      "낯설 것 같아요",
+      "와인 중에서도 단맛이 또렷한 편이에요. " +
+      "평소 좋아하시는 단맛이 적은 와인과는 다르지만, " +
+      "좋아하시는 적당한 산미는 갖추고 있어요.",
+    ]);
+  } finally {
+    useKindSpreads(null);
+  }
 });
 
 /** The strength a guess holds the bottle on, alike or unlike, and whether the reader said it. */
