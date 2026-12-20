@@ -4,6 +4,8 @@
       {
         "appIDs": ["D756V9W6G8.com.fitkle.soolgyul"],
         "components": [
+          { "/": "/claim" },
+          { "/": "/claim/*" },
           { "/": "/share/*" }
         ]
       }

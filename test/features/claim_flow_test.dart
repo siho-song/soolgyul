@@ -213,6 +213,38 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a fresh iPhone install with the claim link on the clipboard claims it '
+    'right after the sign-in, and the clipboard is asked only once',
+    (tester) async {
+      var asked = 0;
+      final (social, tasteCard) = await _pumpApp(
+        tester,
+        installClipboard: () async {
+          asked++;
+          return TasteCardClaimLink.build(
+            'https://soolgyul.com',
+            _ticket,
+          ).toString();
+        },
+        friends: FakeFriends(),
+      );
+      social.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.appLogin);
+      expect(tasteCard.conversionRequests, isEmpty);
+
+      tasteCard.authenticated = true;
+      await tester.tap(
+        find.byKey(const ValueKey<String>('kakao-login-button')),
+      );
+      await tester.pumpAndSettle();
+
+      _expectSavedCard(tester, tasteCard);
+      expect(asked, 1);
+    },
+  );
+
   testWidgets('a claim link left from the web\'s ranking opens that 주종\'s 인기 술 '
       'at its band over home once the card is in', (tester) async {
     final links = StreamController<Uri>.broadcast();
@@ -774,6 +806,20 @@ void main() {
       expect(parsed.ticket.resultId, ticket.resultId);
       expect(parsed.ticket.snapshotRef, ticket.snapshotRef);
       expect(parsed.ticket.conversionToken, ticket.conversionToken);
+    });
+
+    test('the clipboard\'s claim is the first claim link in its text', () {
+      final link = TasteCardClaimLink.build(site, ticket).toString();
+      final found = TasteCardClaimLink.find('술결 카드\n$link', baseUrl: site)!;
+      expect(found.ticket.conversionToken, ticket.conversionToken);
+      expect(
+        TasteCardClaimLink.find(
+          'https://soolgyul.com/share/#s=abc',
+          baseUrl: site,
+        ),
+        isNull,
+      );
+      expect(TasteCardClaimLink.find(null, baseUrl: site), isNull);
     });
   });
 }
