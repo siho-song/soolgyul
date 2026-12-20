@@ -419,8 +419,8 @@ paths:
       operationId: getVisitorBandRanking
       summary: >
         For a web visitor under the card just made: the price bands of its
-        주종, and with a band up to five bottles of that band's popular list
-        that the card's one record fits, the best first. The card's conversion ticket
+        주종, and with a band five bottles of that band's popular list ranked
+        by how well the card's one record fits them, the best first. The card's conversion ticket
         stands in for a sign-in.
       security: []
       requestBody:
@@ -2945,13 +2945,13 @@ components:
       additionalProperties: false
       properties:
         key: { type: string }
-        label: { type: string, description: 'What its chip says (3~5만원, 상관없어요).' }
+        label: { type: string, description: 'What its chip says (1~10만원, 상관없어요).' }
     VisitorBandRanking:
       type: object
       description: >
         The price bands a web visitor may pick for the 주종 of the card just
         made, cheapest first and 상관없어요 last, and with a band asked the
-        bottles of its list that fit. A 주종 without lists has no bands.
+        bottles of its list that fit best. A 주종 without lists has no bands.
       required: [kind, bands, band, rows]
       additionalProperties: false
       properties:
@@ -2962,7 +2962,7 @@ components:
         rows:
           type: array
           maxItems: 5
-          description: The bottles the card's record fits (badge star), the best first; empty when no band was asked or none fits.
+          description: Five bottles of the band's list (fewer only when the list is shorter), the card's record's 딱 맞음 (badge star) first, then the closest; empty when no band was asked.
           items: { $ref: '#/components/schemas/FitListRow' }
     Done:
       type: object
