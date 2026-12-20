@@ -121,9 +121,9 @@
         <meta-data
             android:name="google_analytics_automatic_screen_reporting_enabled"
             android:value="false" />
-        <!-- Meta's ad measurement stays asleep until the app starts it on a
-             phone whose member agreed, sends only what the app logs, and
-             never the screen titles or the links the app was opened by. -->
+        <!-- Meta's ad measurement waits for the app to start it at launch,
+             sends only what the app logs, and never the screen titles or
+             the links the app was opened by. -->
         <meta-data
             android:name="com.facebook.sdk.ApplicationId"
             android:value="@string/facebook_app_id" />
