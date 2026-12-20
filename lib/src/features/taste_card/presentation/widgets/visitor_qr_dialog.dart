@@ -18,7 +18,7 @@ Future<void> showVisitorQrDialog(BuildContext context, Uri link) =>
           child: AppDialogBody(
             key: const ValueKey<String>('visitor-qr-dialog'),
             title: '휴대폰으로 이어 보기',
-            body: '휴대폰 카메라로 찍으면 이 결과가 휴대폰에서 열려요.',
+            body: '휴대폰으로 QR코드를 인식하고 앱에서 결과를 이어볼 수 있어요.',
             centered: true,
             below: Padding(
               padding: const EdgeInsets.only(top: AppSpacing.lg),
