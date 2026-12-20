@@ -29,6 +29,7 @@ import '../features/profile/data/support_inquiry_gateway.dart';
 import '../features/notifications/data/notification_access.dart';
 import '../features/notifications/data/notification_prompt_memory.dart';
 import '../features/store_review/data/store_review.dart';
+import '../features/taste_fit/data/first_verdict_note_memory.dart';
 import '../features/profile/data/marketing_consent_gateway.dart';
 import '../features/profile/data/account_completion_gateway.dart';
 import '../features/profile/data/account_deletion_gateway.dart';
@@ -59,6 +60,7 @@ class App extends StatefulWidget {
     this.notificationAccess,
     this.notificationPromptMemory,
     this.storeReview,
+    this.firstVerdictNoteMemory,
     this.adMeasurement,
     this.keepAppleAdsAttribution,
     this.accountCompletionGateway,
@@ -115,6 +117,7 @@ class App extends StatefulWidget {
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
   final StoreReview? storeReview;
+  final FirstVerdictNoteMemory? firstVerdictNoteMemory;
   final AdMeasurement? adMeasurement;
 
   /// Apple Ads: hands this iPhone install's token to the server for the
@@ -189,6 +192,7 @@ class _AppState extends State<App> {
         notificationAccess: widget.notificationAccess,
         notificationPromptMemory: widget.notificationPromptMemory,
         storeReview: widget.storeReview,
+        firstVerdictNoteMemory: widget.firstVerdictNoteMemory,
         adMeasurement: widget.adMeasurement,
         keepAppleAdsAttribution: widget.keepAppleAdsAttribution,
         accountCompletionGateway: widget.accountCompletionGateway,

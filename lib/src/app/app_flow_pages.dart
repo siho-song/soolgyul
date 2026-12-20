@@ -605,6 +605,7 @@ extension _AppFlowPages on _AppFlowState {
     await WidgetsBinding.instance.endOfFrame;
     final pages = _overPages;
     if (!mounted || !pages.mounted) return;
+    _firstVerdictNote.noticeShown();
     showFeedback(claimedRankingNotice, success: true);
     await openFitLineup(
       pages,
