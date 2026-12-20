@@ -617,10 +617,19 @@ function guessFor(
     return guess("burden", burdens);
   }
   // A strong character the reader has not met: the smoke of a peated
-  // malt, a style that divides drinkers.
-  const unmet: Weighed[] = isUnmetSmoke(bottle, lent.met)
-    ? [{ reason: { family: "effect_smoke" }, weight: 1 }]
-    : [];
+  // malt, the strength of a spirit strong for its kind, a making that
+  // divides drinkers.
+  const unmet: Weighed[] = [
+    ...(isUnmetSmoke(bottle, lent.met)
+      ? [{ reason: { family: "effect_smoke" as const }, weight: 1 }]
+      : []),
+    ...(lent.unmetStrength
+      ? [{
+        reason: { axis: "alcohol" as const, level: "high" as const },
+        weight: 1,
+      }]
+      : []),
+  ];
   if (unmet.length > 0 || isDivisive(bottle)) {
     return guess("different", [...unmet, ...unlike], alike);
   }
