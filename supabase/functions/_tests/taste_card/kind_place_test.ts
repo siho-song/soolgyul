@@ -70,6 +70,20 @@ Deno.test("place: the groups a record carries over between", () => {
   assertEquals(kindGroup("takju", "korean_traditional")?.key, "takju");
   assertEquals(kindGroup("yakju", "korean_traditional")?.key, "yakju");
   assertEquals(kindGroup(null, null), null);
+  // A wine of a kind no group names is a side of 와인 of its own; a kind of
+  // another category that no group names is of none.
+  assertEquals(kindGroup("flavored_wine", "wine"), {
+    key: "wine",
+    name: "와인",
+    side: "flavored_wine",
+  });
+  assertEquals(kindGroup(null, "wine"), {
+    key: "wine",
+    name: "와인",
+    side: "wine",
+  });
+  assertEquals(kindGroup("red_wine", "wine")?.side, "red_wine");
+  assertEquals(kindGroup("liqueur", "korean_traditional"), null);
 });
 
 Deno.test("felt sweetness: orders wines that share a stored value and never passes the next step", () => {

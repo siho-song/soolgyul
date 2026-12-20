@@ -90,6 +90,10 @@ const POOL_OF: ReadonlyMap<string, string> = new Map(
  * is guessed at, as a bottle of another group is: the same number says other
  * things there (half the whites sit on acidity 4, half the reds on 3; 96 of
  * 100 whites have no tannin to speak of).
+ *
+ * A wine of a kind no group names (a flavoured wine, a bottle whose kind is
+ * blank) is a side of 와인 of its own: a bottle is of a group by its kind,
+ * else by its category.
  */
 const GROUPS: readonly {
   key: string;
@@ -98,7 +102,13 @@ const GROUPS: readonly {
   category?: string;
   sides?: true;
 }[] = [
-  { key: "wine", name: "와인", styles: POOL_MEMBERS.wine_still, sides: true },
+  {
+    key: "wine",
+    name: "와인",
+    styles: POOL_MEMBERS.wine_still,
+    category: "wine",
+    sides: true,
+  },
   { key: "sweet_wine", name: "스위트 와인", styles: POOL_MEMBERS.wine_sweet },
   { key: "sparkling_wine", name: "스파클링 와인", styles: ["sparkling_wine"] },
   {
@@ -130,10 +140,9 @@ export function kindGroup(
   category: string | null | undefined,
 ): KindGroup | null {
   styleKey = kindOfStyle(styleKey);
-  const found = GROUPS.find((group) =>
-    (styleKey && group.styles?.includes(styleKey)) ||
-    (category && group.category === category)
-  );
+  const found =
+    GROUPS.find((group) => styleKey && group.styles?.includes(styleKey)) ??
+      GROUPS.find((group) => category && group.category === category);
   if (!found) return null;
   return {
     key: found.key,
