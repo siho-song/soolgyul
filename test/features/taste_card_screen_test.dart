@@ -583,6 +583,8 @@ void main() {
         );
         expect(find.text(name), findsOneWidget);
       }
+      // Under the five, why a place may not fit perfectly yet.
+      expect(find.text('기록이 쌓이면 더 정확해지고 딱 맞는 술이 늘어날 수 있어요'), findsOneWidget);
       expect(find.text('앱에서 확인하기'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('price-band:any')));

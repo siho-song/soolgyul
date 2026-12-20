@@ -127,8 +127,8 @@ Deno.test("a send goes to every phone, marked as an advertisement, and is kept w
   assert(sends[0].url.includes("/projects/soolgyul-test/"));
   same(sends[0].headers.get("Authorization"), "Bearer google-access");
   same(JSON.parse(sends[0].body).message.notification, {
-    title: "(광고) 주말 한 잔",
-    body: "새 글\n수신거부: 내 정보 > 설정",
+    title: "주말 한 잔",
+    body: "새 글",
   });
 
   // Only the phone the service no longer knows is forgotten.

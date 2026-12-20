@@ -1,7 +1,7 @@
 /**
  * The web visitor's first look at 내게 맞는 술 찾기: under the card just
- * made, the visitor picks a price band and is ranked up to five bottles
- * that one record fits (딱 맞음), among the popular bottles of the record's
+ * made, the visitor picks a price band and is ranked five bottles by how
+ * well one record fits them, among the popular bottles of the record's
  * 주종 in that band. The lists are an editorial pick kept in the database
  * (price_band_drinks); the bands and their words are here.
  *
@@ -32,6 +32,9 @@ type Band = { key: string; label: string };
 /** The band that takes every list of the 주종. */
 export const ANY_BAND: Band = { key: "any", label: "상관없어요" };
 
+/** Every bottle under 10만원, one band (user, 2026-12-20); a few cost a little under 1만원. */
+const UNDER_TEN: Band = { key: "lt10", label: "1~10만원" };
+
 /**
  * The bands each 주종's lists are kept in, cheapest first, and the band
  * the visitor's ranking opens on. The
@@ -42,34 +45,26 @@ export const PRICE_BANDS: Readonly<
   Record<string, { opening: string; bands: readonly Band[] }>
 > = {
   wine: {
-    opening: "5to10",
+    opening: "lt10",
     bands: [
-      { key: "lt3", label: "3만원 미만" },
-      { key: "3to5", label: "3~5만원" },
-      { key: "5to10", label: "5~10만원" },
+      UNDER_TEN,
       { key: "10to30", label: "10~30만원" },
       { key: "30to100", label: "30~100만원" },
       { key: "100plus", label: "100만원 이상" },
     ],
   },
   whisky: {
-    opening: "5to10",
+    opening: "lt10",
     bands: [
-      { key: "lt5", label: "5만원 미만" },
-      { key: "5to10", label: "5~10만원" },
+      UNDER_TEN,
       { key: "10to30", label: "10~30만원" },
       { key: "30to100", label: "30~100만원" },
       { key: "100plus", label: "100만원 이상" },
     ],
   },
   sake: {
-    opening: "5to10",
-    bands: [
-      { key: "lt3", label: "3만원 미만" },
-      { key: "3to5", label: "3~5만원" },
-      { key: "5to10", label: "5~10만원" },
-      { key: "10plus", label: "10만원 이상" },
-    ],
+    opening: "lt10",
+    bands: [UNDER_TEN, { key: "10plus", label: "10만원 이상" }],
   },
   korean_traditional: {
     opening: "1to3",
@@ -164,11 +159,13 @@ export function visitorRequestFrom(
 }
 
 /**
- * The bands the visitor may pick for the card's 주종, and with [band] up to
- * five bottles of its list (of every list for 상관없어요) that the card's
- * record fits (딱 맞음; a 무난함 or anything below is left out): those
- * judged from it first, then those it can only guess at, each by how close
- * it comes, then by the list's order. A 주종 without lists has no bands.
+ * The bands the visitor may pick for the card's 주종, and with [band] five
+ * bottles of its list (of every list for 상관없어요), so the web always has
+ * five places to show (user, 2026-12-20). The card's record's 딱 맞음
+ * bottles come first, then the rest by their badge and how close they
+ * come; under each badge those judged from the record come before those it
+ * can only guess at, and ties keep the list's order. A 주종 without lists
+ * has no bands.
  */
 export async function visitorBandRanking(
   dependencies: VisitorRankingDependencies,
@@ -241,15 +238,21 @@ async function topRows(
   );
   const found = drinks.flatMap((drink, place) => {
     const verdict = verdicts.get(drink.id);
-    return verdict && (verdict.shown || verdict.guessed) &&
-        verdict.badge === "star"
-      ? [{ drink, verdict, place, judged: verdict.shown ? 0 : 1 }]
-      : [];
+    if (!verdict) return [];
+    const star = verdict.badge === "star" &&
+      (verdict.shown || verdict.guessed);
+    return [{ drink, verdict, place, star, judged: verdict.shown ? 0 : 1 }];
   });
+  // 딱 맞음 first; the rest fill the places by their badge and how close
+  // they come. Under one badge those judged from the record come before
+  // those guessed: a guess is read from another side of the 주종 (a red for
+  // a visitor who recorded a white), and how close it comes is counted on
+  // less than a judged bottle's.
   return found
     .sort((a, b) =>
-      a.judged - b.judged || a.verdict.rank - b.verdict.rank ||
-      a.place - b.place
+      Number(b.star) - Number(a.star) ||
+      (a.verdict.badge === b.verdict.badge ? a.judged - b.judged : 0) ||
+      a.verdict.rank - b.verdict.rank || a.place - b.place
     )
     .slice(0, VISITOR_RANKING_SIZE)
     .map(({ drink, verdict }) => ({ drink, verdict }));

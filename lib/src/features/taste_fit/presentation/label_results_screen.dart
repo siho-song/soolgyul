@@ -24,18 +24,19 @@ const String labelResultsSearchByNameLabel = '이름으로 검색';
 const String labelResultsRankTitle = '잘 맞는 술 순위';
 
 /// Under the title of the ranking: what it leaves out.
-const String labelResultsRankNote = '찾지 못했거나 기록한 적 없는 주종의 술은\n빼고 보여 드려요.';
+const String labelResultsRankNote = '찾지 못했거나 기록한 적 없는 종류의 술은\n빼고 보여 드려요.';
 
 /// When drinks were found but none of a kind the member has recorded.
 const String labelResultsUnjudgedTitle = '판정할 수 있는 술이 없어요';
-const String labelResultsUnjudgedNote = '기록한 적 있는 주종의 술만 판정할 수 있어요.';
+const String labelResultsUnjudgedNote = '기록한 적 있는 종류의 술만 판정할 수 있어요.';
 
 /// The finds under three tabs ([LabelResultsScreen.tabbed]). A tab has no
 /// title: under 추측 and 미확인 one line says what it holds; 확인 goes
 /// straight to its rows.
-// One line does not hold the next two on a phone: broken after 주종이라,
-// with no comma there since the line ends.
-const String labelResultsGuessNote = '아직 기록이 없는 주종이라\n다른 술 취향을 바탕으로 뽑아봤어요.';
+// One line does not hold the next two on a phone: broken after the first
+// clause, with no comma there since the line ends. 종류, not 주종: a white
+// is guessed for a member who has recorded only reds.
+const String labelResultsGuessNote = '아직 기록이 없는 종류라\n다른 술 취향을 바탕으로 뽑아봤어요.';
 const String labelResultsNoGroundNote = '아직 기록이 없는 주종이라\n지금 정보만으로는 확인할 수 없어요.';
 
 /// At the bottom of the list of a member without a card.
