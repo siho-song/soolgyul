@@ -67,6 +67,10 @@
  *   the smoke of a peated malt in badge_for_bottle.ts).
  * - 무난할 것 같아요 otherwise.
  *
+ * A recorded bottle a taste crosses from is heard before one held on the
+ * nose alone: a whisky beside a red takes nothing from what the red says of
+ * a white, and makes it near only where the red does not find it strange.
+ *
  * What the reader marked 아쉬웠어요 on another side is weighed as it is at
  * home (badge_for_bottle.ts), by places where home reads numbers, so a guess
  * is never harder on a bottle than a judgment of the same records would be:
@@ -768,9 +772,16 @@ function heldAgainst(
     return isAlike(one) &&
       one.weight >= NEAR + telling(Math.min(1, alike / all / SUPPORTED));
   };
+  const tasted = compared.filter((one) => one.tasted);
+  // Unlike every bottle a taste crosses from, the bottle is strange whatever
+  // a bottle held on the nose alone says of it.
+  const strange = tasted.length > 0 && tasted.every(isUnlike);
+  // The near one speaks, then one a taste crosses from, then the closest.
   const best =
-    [...compared].sort((a, b) =>
-      Number(isNear(b)) - Number(isNear(a)) || b.closeness - a.closeness
+    [...(strange ? tasted : compared)].sort((a, b) =>
+      Number(isNear(b)) - Number(isNear(a)) ||
+      Number(b.tasted) - Number(a.tasted) ||
+      b.closeness - a.closeness
     )[0];
   if (!best) {
     return {
@@ -782,13 +793,8 @@ function heldAgainst(
       closeness: 0,
     };
   }
-  const tasted = compared.filter((one) => one.tasted);
   return {
-    side: isNear(best)
-      ? "near"
-      : tasted.length > 0 && tasted.every(isUnlike)
-      ? "different"
-      : "plain",
+    side: strange ? "different" : isNear(best) ? "near" : "plain",
     alike: best.alike,
     unlike: best.unlike,
     from: best.from,

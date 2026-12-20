@@ -1219,6 +1219,66 @@ Deno.test("a whisky and a drink of another kind are held against each other by t
   assertEquals(whiskyAsked.side, "plain");
 });
 
+Deno.test("a recorded bottle a taste crosses from is heard before one held on the nose alone", () => {
+  // A red with the dried fruit and the aged notes a sherry cask leaves is
+  // near for the reader of a sherried whisky, wherever it stands on acidity.
+  const sherried = plainRecordOf(MACALLAN);
+  const red = (acidity: number) =>
+    wine("말린 과일 레드", "red_wine", {
+      sweetness: 1,
+      acidity,
+      astringency: 3,
+      body: 4,
+    }, ["dried_fruit", "tobacco"]);
+  assertEquals(verdictOf(red(1), [sherried]).guess?.side, "near");
+
+  // The reader also liked a white at the sharp end of whites, and this red
+  // stands at the soft end of reds: strange to them by the taste they
+  // answered. The whisky's nose, which they never said, does not make it
+  // near, and the guess says what the white says of it.
+  const sharp = plainRecordOf(SHARP_WHITE);
+  const alone = verdictOf(red(1), [sharp]);
+  const both = verdictOf(red(1), [sharp, sherried]);
+  assertEquals(
+    [alone.guess?.side, both.guess?.side],
+    ["different", "different"],
+  );
+  assertEquals(saidOf(both), saidOf(alone));
+  assertAlmostEquals(both.closeness, alone.closeness);
+
+  // A red the white does not find strange is near by the whisky, as it
+  // would be without the white.
+  assertEquals(
+    [red(3), red(4)].map((bottle) => [
+      verdictOf(bottle, [sharp]).guess?.side,
+      verdictOf(bottle, [sharp, sherried]).guess?.side,
+    ]),
+    [["plain", "near"], ["plain", "near"]],
+  );
+
+  // Where neither makes a bottle near, the one a taste crosses from speaks:
+  // a white with the same notes says what the red says of it, however much
+  // of the whisky's nose it shares.
+  const white = wine("말린 과일 화이트", "white_wine", {
+    sweetness: 1,
+    acidity: 3,
+    astringency: 1,
+    body: 2,
+  }, ["dried_fruit", "tobacco"]);
+  const soft = plainRecordOf(SOFT_RED);
+  const fromRed = verdictOf(white, [soft]);
+  const withWhisky = verdictOf(white, [soft, sherried]);
+  assertEquals(fromRed.reasons, [{ axis: "acidity", level: "mid" }]);
+  assertEquals(
+    [withWhisky.guess?.side, withWhisky.reasons],
+    ["plain", fromRed.reasons],
+  );
+  assertAlmostEquals(withWhisky.closeness, fromRed.closeness);
+  assert(
+    verdictOf(white, [sherried]).closeness > fromRed.closeness,
+  );
+});
+
 Deno.test("an aroma the reader minded is caught from the bottle's making too", () => {
   const preferences = preferencesFromRecords([
     recordOf(LAPHROAIG, [
