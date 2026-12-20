@@ -876,9 +876,13 @@ void main() {
       '새 글이 올라왔어요',
     );
     await tester.pump();
-    // The preview shows what the server adds around the words.
-    expect(find.text('(광고) 주말 한 잔'), findsOneWidget);
-    expect(find.text('새 글이 올라왔어요\n수신거부: 내 정보 > 설정'), findsOneWidget);
+    // The preview shows the words as the member will get them.
+    Finder inPreview(String text) => find.descendant(
+      of: find.byKey(const ValueKey<String>('admin-push-preview')),
+      matching: find.text(text),
+    );
+    expect(inPreview('주말 한 잔'), findsOneWidget);
+    expect(inPreview('새 글이 올라왔어요'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('admin-push-send')));
     await tester.pumpAndSettle();
@@ -890,7 +894,7 @@ void main() {
     expect(gateway.sentPushes.single.title, '주말 한 잔');
     expect(gateway.sentPushes.single.body, '새 글이 올라왔어요');
     expect(find.text('휴대폰 3대 중 2대에 보냈습니다.'), findsOneWidget);
-    expect(find.text('(광고) 제목'), findsOneWidget);
+    expect(inPreview('제목'), findsOneWidget);
     expect(sendButton().onPressed, isNull);
   });
 

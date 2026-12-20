@@ -1,7 +1,7 @@
 // An admin's marketing notification, from the administrator web to the
-// phones of the members who agreed to marketing. The rules a marketing
-// message must keep are kept here, whatever the page sends: it is marked as
-// an advertisement, says how to refuse, and is not sent at night.
+// phones of the members who agreed to marketing. It carries the admin's
+// title and words as typed, and is not sent at night, whatever the page
+// sends.
 import {
   allowedOrigin,
   answerBeforeWork,
@@ -29,14 +29,6 @@ type Environment = (name: string) => string | undefined;
 
 /** How many phones are sent to at once. */
 const SEND_BATCH = 50;
-
-/** The notification a member sees for what the admin typed. */
-export function marketingNotice(title: string, body: string): FcmNotice {
-  return {
-    title: `(광고) ${title}`,
-    body: `${body}\n수신거부: 내 정보 > 설정`,
-  };
-}
 
 /** Marketing messages go out from 8 in the morning to 9 at night, Korean time. */
 export function marketingHoursOpen(now: Date): boolean {
@@ -136,7 +128,7 @@ export async function handleMarketingPush(
       )
     );
     const tokens = [...new Set(devices.map((device) => device.token))];
-    const notice = marketingNotice(send.title, send.body);
+    const notice: FcmNotice = { title: send.title, body: send.body };
     let sent = 0;
     const gone: string[] = [];
     for (let start = 0; start < tokens.length; start += SEND_BATCH) {
