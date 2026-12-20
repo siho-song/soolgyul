@@ -76,8 +76,9 @@ class SocialCoordinator {
   /// Waits on the router for a shared drink's page to close; at most one.
   VoidCallback? _befriendWait;
 
-  /// Begins to listen for what opens friends: the notifications tapped and,
-  /// on a fresh iPhone install, the link left on the clipboard.
+  /// Begins to listen for the notifications tapped. The clipboard of a fresh
+  /// iPhone install is read by the claim, which hands on what is not a card
+  /// ([receiveText]).
   void start() {
     final taps = _gateways.noticeTaps;
     if (taps != null) {
@@ -87,7 +88,6 @@ class SocialCoordinator {
             reportError(error, stack, where: 'notification tap'),
       );
     }
-    unawaited(_receiveInstallClipboard());
   }
 
   void dispose() {
@@ -100,16 +100,6 @@ class SocialCoordinator {
     if (wait == null) return;
     _host.router.removeListener(wait);
     _befriendWait = null;
-  }
-
-  Future<void> _receiveInstallClipboard() async {
-    final read = _gateways.installClipboard;
-    if (read == null) return;
-    try {
-      receiveText(await read());
-    } catch (_) {
-      // Without the clipboard the link is simply opened again from the page.
-    }
   }
 
   /// A tap by what it carries: a friends notice (whatever its kind) opens the
