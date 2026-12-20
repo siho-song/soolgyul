@@ -178,6 +178,11 @@ export interface TasteCardRepository {
   finalizeGeneration(
     input: FinalizeTasteCardGenerationInput,
   ): Promise<TasteCardResultEnvelope>;
+  /** The visitor's finished attempt that made the card [resultId]; null for none. */
+  findVisitorAttempt(
+    anonymousSessionDigest: string,
+    resultId: string,
+  ): Promise<TasteCardAttempt | null>;
   /** The attempt's card; null when the card is gone (its record was deleted). */
   getResultForAttempt(
     attemptRef: string,
@@ -429,6 +434,21 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
     );
     const value = Array.isArray(rows) ? rows[0] : rows;
     return parseStoredEnvelope(value);
+  }
+
+  async findVisitorAttempt(
+    anonymousSessionDigest: string,
+    resultId: string,
+  ): Promise<TasteCardAttempt | null> {
+    const rows = await this.rest<Record<string, unknown>[]>(
+      "taste_card_generation_attempts?" +
+        `anonymous_session_digest=eq.${
+          encodeURIComponent(anonymousSessionDigest)
+        }` +
+        `&result_summary_id=eq.${encodeURIComponent(resultId)}` +
+        `&state=eq.final&select=${attemptColumns}&limit=1`,
+    );
+    return rows[0] ? parseAttempt(rows[0]) : null;
   }
 
   async getResultForAttempt(
