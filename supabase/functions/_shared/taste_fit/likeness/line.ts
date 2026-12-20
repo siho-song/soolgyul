@@ -13,41 +13,93 @@
  * takes a 딱 맞음 away. Real reviewers' records (2026-12-13): the bottles
  * this leaves out, between the two scores and beyond the nearest share, were
  * liked no more than any bottle; those it keeps were.
+ *
+ * For a bottle of a frame the member never drank the line is drawn the same
+ * way among the bottles of that frame, held across frames (sheet.ts): the
+ * score of the liked bottle's nearest-but-`room` bottle of that frame, with
+ * no score that is always enough, since what every bottle of the frame
+ * shares with the liked one lifts them all alike.
  */
 import type { GroupReader } from "./groups.ts";
-import { likeness, type Sheet } from "./sheet.ts";
+import { likeness, likenessAcross, type Sheet } from "./sheet.ts";
 
-const LINES = new WeakMap<GroupReader, WeakMap<Sheet, number>>();
+/** A liked bottle's line over the bottles of one frame, and the items most of that frame is alike it on. */
+type Drawn = { line: number; common: ReadonlySet<string> };
 
-export function starLine(liked: Sheet, reader: GroupReader): number {
+const LINES = new WeakMap<GroupReader, WeakMap<Sheet, Map<string, Drawn>>>();
+
+/** The line a bottle of [frame] must be over beside the liked bottle: its own frame, or one the member never drank. */
+export function starLine(
+  liked: Sheet,
+  reader: GroupReader,
+  frame = liked.frame,
+): number {
+  return drawn(liked, reader, frame).line;
+}
+
+/**
+ * The items more than half of [frame]'s bottles are alike the liked bottle
+ * on (no smoke, to a member of unpeated malts asking of a bourbon): being
+ * alike on them tells no bottle of that frame from another.
+ */
+export function commonAcross(
+  liked: Sheet,
+  reader: GroupReader,
+  frame: string,
+): ReadonlySet<string> {
+  return drawn(liked, reader, frame).common;
+}
+
+function drawn(liked: Sheet, reader: GroupReader, frame: string): Drawn {
   let lines = LINES.get(reader);
   if (!lines) LINES.set(reader, lines = new WeakMap());
-  const drawn = lines.get(liked);
-  if (drawn !== undefined) return drawn;
+  let ofLiked = lines.get(liked);
+  if (!ofLiked) lines.set(liked, ofLiked = new Map());
+  const kept = ofLiked.get(frame);
+  if (kept !== undefined) return kept;
+  const hold = frame === liked.frame ? likeness : likenessAcross;
+  const alikeOn = new Map<string, number>();
 
   const { numbers } = reader;
   const { from, sure, room } = numbers.lines.star;
   const reference = reader.reference();
-  const most = Math.ceil(room * reference.length);
+  const across = frame !== liked.frame;
+  let asked = 0;
   // The reference bottles that could be 딱 맞음 beside this one, by score.
   const near: number[] = [];
   for (const sheet of reference) {
-    if (sheet.frame !== liked.frame) continue;
+    if (sheet.frame !== frame) continue;
     if (
       !reader.dividing.every((item) => liked.items[item] && sheet.items[item])
     ) {
       continue;
     }
-    const like = likeness(liked, sheet, numbers);
+    asked++;
+    const like = hold(liked, sheet, numbers);
+    for (const part of like.parts) {
+      if (part.closeness >= numbers.said.alike) {
+        alikeOn.set(part.item, (alikeOn.get(part.item) ?? 0) + 1);
+      }
+    }
     if (like.score >= from && like.known >= numbers.minKnown) {
       near.push(like.score);
     }
   }
+  // Across frames the room is a share of the asked frame's bottles, and no
+  // score is sure: what every bottle of that frame shares with the liked one
+  // (no smoke, new oak) lifts them all alike.
+  const most = Math.ceil(room * (across ? asked : reference.length));
   let line = from;
   if (most > 0 && near.length >= most) {
     near.sort((a, b) => b - a);
-    line = Math.min(sure, near[most - 1]);
+    line = across ? near[most - 1] : Math.min(sure, near[most - 1]);
   }
-  lines.set(liked, line);
-  return line;
+  const made = {
+    line,
+    common: new Set(
+      [...alikeOn].flatMap(([item, count]) => count * 2 > asked ? [item] : []),
+    ),
+  };
+  ofLiked.set(frame, made);
+  return made;
 }

@@ -9,12 +9,26 @@ import type { AromaFamily } from "../../record_reading/facts/kind_place.ts";
 import { type GroupNumbers, WHISKY } from "./numbers.ts";
 import { referenceSheets, WHISKY_REFERENCE } from "./reference.ts";
 import type { MakerFacts, Sheet, SheetBottle } from "./sheet.ts";
-import { SCOTCH_TYPE, whiskySheet } from "./whisky_sheet.ts";
+import {
+  SCOTCH_TYPE,
+  SMOKE_CARRIED,
+  whiskyNose,
+  whiskySheet,
+} from "./whisky_sheet.ts";
 
 export type GroupReader = {
   numbers: GroupNumbers;
   /** The bottle's sheet; its maker's row is read from the dictionary unless handed in. */
   sheet: (bottle: SheetBottle, maker?: MakerFacts | null) => Sheet;
+  /** The aroma families a bottle is surely of, read off its sheet, for holding it against a bottle of another group (untried_side.ts). */
+  nose: (sheet: Sheet) => ReadonlySet<AromaFamily>;
+  /**
+   * The items that say what a bottle tastes of whatever its frame: a bottle
+   * of a frame the member never drank is 잘 맞을 것 같아요 only where it is
+   * alike a liked bottle on one of them. The same strength or age alone
+   * says too little, and the dividing scales are asked on their own.
+   */
+  character: readonly string[];
   /** The group's reference bottles as sheets, which a liked bottle's 딱 맞음 line is drawn against (line.ts). */
   reference: () => readonly Sheet[];
   /** The dividing scales: the range a member has tried on each is kept, and a bottle outside it is 낯선. */
@@ -55,8 +69,10 @@ export const GROUP_READERS: Readonly<Record<string, GroupReader>> = {
   whisky: {
     numbers: WHISKY,
     sheet: whiskySheet,
+    nose: whiskyNose,
     reference: referenceSheets(WHISKY_REFERENCE, whiskySheet),
     dividing: ["smoke"],
+    character: ["cask", "families"],
     makers: ["producer", "distillery"],
     // 피트 1 (없음) to 5 on the smoke scale of 0 to 4.
     gauges: { peat: { item: "smoke", atStep: [0, 1, 2, 3, 4] } },
@@ -67,7 +83,7 @@ export const GROUP_READERS: Readonly<Record<string, GroupReader>> = {
     named: [{
       item: "smoke",
       family: "effect_smoke",
-      carried: 2.5,
+      carried: SMOKE_CARRIED,
       absent: 0.3,
       absentIn: [SCOTCH_TYPE],
     }],

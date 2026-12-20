@@ -121,6 +121,29 @@ function closenessOf(
 }
 
 /**
+ * How like bottle [b] of another frame is to bottle [a], on what both frames
+ * are written by: the cap of another frame is lifted, and an item only one
+ * frame states is left out of what could be known. The guess of a frame the
+ * member never drank reads this (verdict.ts).
+ */
+export function likenessAcross(
+  a: Sheet,
+  b: Sheet,
+  numbers: GroupNumbers,
+  weights: Readonly<Record<string, number>> = {},
+): Likeness {
+  const like = likeness(a, b, { ...numbers, frameCap: 1 }, weights);
+  const weighed = like.parts.reduce((sum, p) => sum + p.weight * p.sure, 0);
+  const all = a.asked
+    .filter((item) => b.asked.includes(item))
+    .reduce(
+      (sum, item) => sum + (weights[item] ?? numbers.items[item].weight),
+      0,
+    );
+  return { ...like, known: all > 0 ? weighed / all : 0 };
+}
+
+/**
  * How like bottle [b] is to bottle [a]. [weights] replaces the shared
  * weights of some items (a member's own, member_taste.ts).
  */

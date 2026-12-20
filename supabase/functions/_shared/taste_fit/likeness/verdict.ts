@@ -12,8 +12,10 @@
  *   2. it lies far beyond the member's range on a dividing scale → 낯선
  *      A frame they never drank is only guessed at (the verdict carries a
  *      `guess`, as a bottle of a kind without a record does): 낯설 것
- *      같아요 where it lies far above their range on a dividing scale,
- *      무난할 것 같아요 otherwise
+ *      같아요 where it lies far above their range on a dividing scale, 잘
+ *      맞을 것 같아요 where it is over a liked bottle's line for that
+ *      frame and shares something of its character, 무난할 것 같아요
+ *      otherwise
  *   3. the member took no bottle of the group well             → 무난
  *   4. it is very like a bottle they liked: over that bottle's own line,
  *      which asks for more where many bottles are as near (line.ts)
@@ -40,13 +42,16 @@
  * wrote down may be a peated one.
  *
  * A frame the member never drank is not 낯선 for that alone: a bourbon to a
- * member of Scotch malts is guessed 무난할 것 같아요, and placed among the
- * other guesses by how like their bottles it is (the score across frames is
- * capped, sheet.ts). Only smoke far above what they have drunk makes it
- * 낯설 것 같아요. Lying below their range is not asked across frames: to a
- * member of peated malts alone every bourbon would be 낯선. No guess of
- * another frame is 잘 맞을 것 같아요: how far a liking for one frame reaches
- * into the other has not been measured.
+ * member of Scotch malts is held against their bottles on what both frames
+ * are written by (sheet.ts), and placed among the other guesses by how like
+ * them it is. Only smoke far above what they have drunk makes it 낯설 것
+ * 같아요. Lying below their range is not asked across frames: to a member
+ * of peated malts alone every bourbon would be 낯선. It is 잘 맞을 것
+ * 같아요 where it is over the line a liked bottle draws among the bottles
+ * of that frame (line.ts) and alike it on an item of its character (its
+ * cask, the notes that repeat) that most of that frame does not share with
+ * the liked bottle: a bourbon finished in sherry casks beside a sherried
+ * malt, and not every bourbon for lacking the smoke an unpeated malt lacks.
  *
  * A dividing item makes a bottle 낯선 in 2 alone. 6 reads what kind of
  * bottle the other items make it (its maker aside), against every recorded
@@ -64,9 +69,14 @@ import {
   type MindedSide,
   type Strand,
 } from "./member_taste.ts";
-import { starLine } from "./line.ts";
+import { commonAcross, starLine } from "./line.ts";
 import { SURE } from "./numbers.ts";
-import { type Likeness, likeness, type Sheet } from "./sheet.ts";
+import {
+  type Likeness,
+  likeness,
+  likenessAcross,
+  type Sheet,
+} from "./sheet.ts";
 
 /** The liked bottle the asked one comes closest to, and what the two share. */
 export type Compared = {
@@ -126,6 +136,24 @@ export function likenessVerdict(
   const dividingKnown = (other: Sheet) =>
     reader.dividing.every((item) => sheet.items[item] && other.items[item]);
   const { from, sure } = numbers.lines.star;
+  // A frame the member never drank is held against their bottles on what
+  // both frames are written by.
+  const untried = !tried.frames.has(sheet.frame);
+  const hold = untried ? likenessAcross : likeness;
+
+  /**
+   * Whether a bottle of a frame never drunk is alike a liked bottle on
+   * something of its character that tells one bottle of that frame from
+   * another: its cask, not the smoke nine bourbons in ten lack.
+   */
+  const tellsAcross = (liked: Sheet, like: Likeness) => {
+    const common = commonAcross(liked, reader, sheet.frame);
+    return like.parts.some((part) =>
+      reader.character.includes(part.item) &&
+      part.closeness >= numbers.said.alike && part.sure > SURE.lent &&
+      !common.has(part.item)
+    );
+  };
 
   // Among the liked bottles enough is known of to compare: the one it comes
   // closest to, and the closest whose own line it is over.
@@ -133,7 +161,7 @@ export function likenessVerdict(
   let match: Best | null = null;
   for (const strand of taste.strands) {
     for (const liked of strand.bottles) {
-      const like = likeness(liked.sheet, sheet, numbers, strand.weights);
+      const like = hold(liked.sheet, sheet, numbers, strand.weights);
       if (like.known < numbers.minKnown) continue;
       const effective = like.score * liked.wanted;
       const found = { bottle: liked, strand, like, effective };
@@ -141,7 +169,9 @@ export function likenessVerdict(
       if (
         effective >= from && (!match || effective > match.effective) &&
         dividingKnown(liked.sheet) &&
-        (effective >= sure || effective >= starLine(liked.sheet, reader))
+        ((!untried && effective >= sure) ||
+          effective >= starLine(liked.sheet, reader, sheet.frame)) &&
+        (!untried || tellsAcross(liked.sheet, like))
       ) {
         match = found;
       }
@@ -289,7 +319,6 @@ export function likenessVerdict(
 
   // 2. Outside what the member has tried on a dividing scale; a frame they
   // never drank is guessed at.
-  const untried = !tried.frames.has(sheet.frame);
   for (const item of reader.dividing) {
     const place = scaleOf(sheet, item);
     const range = tried.scales[item];
@@ -311,7 +340,11 @@ export function likenessVerdict(
       );
     }
   }
-  if (untried) return verdict("neutral", { is: "frame" }, [], "plain");
+  if (untried) {
+    return match
+      ? verdict("star", { is: "frame" }, sharedWith(match.bottle), "near")
+      : verdict("neutral", { is: "frame" }, [], "plain");
+  }
 
   // 3. The member took no bottle of the group well.
   if (taste.liked.length === 0) {
