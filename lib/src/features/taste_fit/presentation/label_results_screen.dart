@@ -240,67 +240,79 @@ class LabelResultsScreen extends StatelessWidget {
           children: <Widget>[
             SizedBox(
               height: 48,
-              child: Row(
+              child: Stack(
+                fit: StackFit.expand,
                 children: <Widget>[
-                  if (closeAsBack) ...<Widget>[
-                    const SizedBox(width: AppSpacing.sm),
-                    AppIconButton(
-                      key: const ValueKey<String>('label-results-back'),
-                      tooltip: '이전 화면으로 이동',
-                      onPressed: onClose,
-                      child: const AppIcon(
-                        AppIconAsset.previous,
-                        size: AppSizes.iconLg,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ] else
-                    const SizedBox(width: AppSpacing.sheetX),
-                  if (onMore case final more? when chips) ...<Widget>[
-                    AppChip(
-                      key: const ValueKey<String>('label-results-more'),
-                      label: moreLabel,
-                      leadingIcon: moreIcon,
-                      variant: AppChipVariant.outline,
-                      tone: AppChipTone.neutral,
-                      onPressed: more,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                  ],
-                  if (onSearch case final search? when chips)
-                    AppChip(
-                      key: const ValueKey<String>('label-results-search'),
-                      label: labelResultsSearchLabel,
-                      leadingIcon: AppIconAsset.search,
-                      variant: AppChipVariant.outline,
-                      tone: AppChipTone.neutral,
-                      onPressed: search,
-                    ),
+                  // The title in the middle of the bar, clear of the back
+                  // button on either side.
                   if (title case final title?)
-                    Expanded(
-                      child: Text(
-                        title,
-                        key: const ValueKey<String>('label-results-title'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.appHeaderTitle,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm + AppSizes.headerButton,
                       ),
-                    )
-                  else
-                    const Spacer(),
-                  if (!closeAsBack) ...<Widget>[
-                    AppIconButton(
-                      key: const ValueKey<String>('label-results-close'),
-                      tooltip: '닫기',
-                      onPressed: onClose,
-                      child: const AppIcon(
-                        AppIconAsset.close,
-                        size: AppSizes.iconLg,
-                        color: AppColors.textPrimary,
+                      child: Center(
+                        child: Text(
+                          title,
+                          key: const ValueKey<String>('label-results-title'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.appHeaderTitle,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                  ],
+                  Row(
+                    children: <Widget>[
+                      if (closeAsBack) ...<Widget>[
+                        const SizedBox(width: AppSpacing.sm),
+                        AppIconButton(
+                          key: const ValueKey<String>('label-results-back'),
+                          tooltip: '이전 화면으로 이동',
+                          onPressed: onClose,
+                          child: const AppIcon(
+                            AppIconAsset.previous,
+                            size: AppSizes.iconLg,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ] else
+                        const SizedBox(width: AppSpacing.sheetX),
+                      if (onMore case final more? when chips) ...<Widget>[
+                        AppChip(
+                          key: const ValueKey<String>('label-results-more'),
+                          label: moreLabel,
+                          leadingIcon: moreIcon,
+                          variant: AppChipVariant.outline,
+                          tone: AppChipTone.neutral,
+                          onPressed: more,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                      if (onSearch case final search? when chips)
+                        AppChip(
+                          key: const ValueKey<String>('label-results-search'),
+                          label: labelResultsSearchLabel,
+                          leadingIcon: AppIconAsset.search,
+                          variant: AppChipVariant.outline,
+                          tone: AppChipTone.neutral,
+                          onPressed: search,
+                        ),
+                      const Spacer(),
+                      if (!closeAsBack) ...<Widget>[
+                        AppIconButton(
+                          key: const ValueKey<String>('label-results-close'),
+                          tooltip: '닫기',
+                          onPressed: onClose,
+                          child: const AppIcon(
+                            AppIconAsset.close,
+                            size: AppSizes.iconLg,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                      ],
+                    ],
+                  ),
                 ],
               ),
             ),
