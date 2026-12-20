@@ -10,18 +10,21 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/app_page_indicator.dart';
 
 /// One slide of the first onboarding page: two lines over a phone showing
-/// the app's own screen.
+/// the app's own screen, and on a slide that has one a short note under the
+/// title.
 @immutable
 class OnboardingPreviewSlide {
   const OnboardingPreviewSlide({
     required this.lead,
     required this.title,
     required this.asset,
+    this.note,
   });
 
   final String lead;
   final String title;
   final String asset;
+  final String? note;
 }
 
 /// The first onboarding page: what the app gives, shown on its own screens
@@ -42,6 +45,12 @@ class OnboardingWelcomeScreen extends StatefulWidget {
   final VoidCallback? onReopenCard;
 
   static const slides = <OnboardingPreviewSlide>[
+    OnboardingPreviewSlide(
+      lead: '사기 전에 검색 한 번',
+      title: '이 술, 나한테 맞을까?',
+      note: '기준이 될 술 1병만 알려주면\n살 술이 맞을지 바로 확인해 드릴게요',
+      asset: 'assets/images/onboarding/onboarding_preview_search.webp',
+    ),
     OnboardingPreviewSlide(
       lead: '뭘 마실지 고민될 때',
       title: '앱 장바구니, 캡처 사진을 올리면\n내 입에 잘 맞는 순서대로',
@@ -204,9 +213,9 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
   }
 }
 
-/// The lead and the title (a long title breaks where its text says), each
-/// shrunk to fit the width, then the phone filling the room left,
-/// top-aligned so its faded foot sits on the button.
+/// The lead, the title (a long title breaks where its text says) and the
+/// note when there is one, each shrunk to fit the width, then the phone
+/// filling the room left, top-aligned so its faded foot sits on the button.
 class _PreviewSlide extends StatelessWidget {
   const _PreviewSlide({required this.slide, required this.padding});
 
@@ -235,6 +244,17 @@ class _PreviewSlide extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
+            if (slide.note case final note?) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  note,
+                  style: AppTextStyles.onboardingBody,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ],
         ),
       ),
