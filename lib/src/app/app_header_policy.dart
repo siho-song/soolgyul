@@ -120,6 +120,7 @@ abstract final class AppHeaderPolicy {
         actions: <Widget>[
           if (onEditorialInstagram != null)
             AppIconButton(
+              glass: true,
               key: const ValueKey<String>('editorial-article-instagram'),
               icon: AppIconAsset.instagram,
               onPressed: onEditorialInstagram,

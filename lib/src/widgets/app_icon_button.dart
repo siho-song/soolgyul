@@ -23,6 +23,7 @@ class AppIconButton extends StatelessWidget {
     this.tone = AppIconButtonTone.brand,
     this.icon,
     this.child,
+    this.glass = false,
   }) : assert(
          (icon == null) != (child == null),
          'give either an icon or a child',
@@ -39,35 +40,57 @@ class AppIconButton extends StatelessWidget {
   final AppIconButtonSize size;
   final AppIconButtonTone tone;
 
+  /// A glass circle: only the buttons at the top of a screen, in or right
+  /// under its header, are glass (user, 2026-12-21); every other button is
+  /// drawn plain.
+  final bool glass;
+
   @override
   Widget build(BuildContext context) {
     final metrics = _IconButtonMetrics.fromSize(size);
     final colors = _IconButtonColors.resolve(variant: variant, tone: tone);
+    final shadow = variant == AppIconButtonVariant.floating
+        ? AppShadows.floatingControl
+        : null;
+    final button = IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        fixedSize: Size.square(metrics.buttonSize),
+        minimumSize: Size.square(metrics.buttonSize),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        foregroundColor: colors.foreground,
+        backgroundColor: glass ? null : colors.background,
+        shape: const CircleBorder(),
+      ),
+      icon:
+          child ??
+          AppIcon(icon!, size: metrics.iconSize, color: colors.foreground),
+    );
 
+    if (!glass) {
+      return Container(
+        width: metrics.buttonSize,
+        height: metrics.buttonSize,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: colors.border == null
+              ? null
+              : Border.all(color: colors.border!),
+          boxShadow: shadow,
+        ),
+        child: button,
+      );
+    }
     return SizedBox.square(
       dimension: metrics.buttonSize,
       child: AppGlass(
         circle: true,
         tint: colors.glassTint,
         border: colors.border,
-        shadow: variant == AppIconButtonVariant.floating
-            ? AppShadows.floatingControl
-            : null,
-        child: IconButton(
-          tooltip: tooltip,
-          onPressed: onPressed,
-          padding: EdgeInsets.zero,
-          style: IconButton.styleFrom(
-            fixedSize: Size.square(metrics.buttonSize),
-            minimumSize: Size.square(metrics.buttonSize),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            foregroundColor: colors.foreground,
-            shape: const CircleBorder(),
-          ),
-          icon:
-              child ??
-              AppIcon(icon!, size: metrics.iconSize, color: colors.foreground),
-        ),
+        shadow: shadow,
+        child: button,
       ),
     );
   }
