@@ -2161,6 +2161,12 @@ function visitorCall(
     { kind: "whisky", record: BALVENIE_LIKED },
     WHISKY_LISTS,
   ),
+  products = [
+    rowOf(ID_C, GLENFIDDICH),
+    rowOf(ID_D, LAPHROAIG),
+    rowOf(ID_E, MACALLAN),
+    rowOf(ID_F, ARDBEG),
+  ],
 ) {
   return handleTasteFitRequest(
     new Request("https://edge.test/functions/v1/taste-fit/visitor", {
@@ -2168,12 +2174,7 @@ function visitorCall(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-    new FakeRepository([], [
-      rowOf(ID_C, GLENFIDDICH),
-      rowOf(ID_D, LAPHROAIG),
-      rowOf(ID_E, MACALLAN),
-      rowOf(ID_F, ARDBEG),
-    ]),
+    new FakeRepository([], products),
     // A visitor is never asked to sign in.
     () => Promise.reject(new Error("no sign-in on the visitor's route")),
     undefined,
@@ -2235,6 +2236,49 @@ Deno.test("a web visitor is offered the bands their drink's lists have, and pick
     400,
     "band_invalid",
   ]);
+});
+
+Deno.test("under one badge the visitor's ranking puts a bottle judged from the record before one it can only guess at", async () => {
+  const wineNamed = (id: string, red = false): Drink => ({
+    ...drinkNamed(id),
+    category: red ? "red_wine" : "white_wine",
+    category_key: "wine",
+  });
+  // A visitor who recorded a white: the list names a red first, and as a
+  // guess it comes closer by its count than the other white does as judged.
+  const answer = await visitorCall(
+    {
+      result_id: VISITOR_RESULT,
+      anonymous_session_id: VISITOR_SESSION,
+      conversion_token: await visitorTicket(),
+      band: "lt10",
+    },
+    new FakeVisitorStore(
+      { kind: "wine", record: plainRecordOf(DRY_WHITE) },
+      [ID_C, ID_D, ID_E, ID_F].map((id) => ({
+        band: "lt10",
+        drink: wineNamed(id, id === ID_C),
+      })),
+    ),
+    [
+      rowOf(ID_C, DRY_RED),
+      rowOf(ID_D, OAKED_WHITE),
+      rowOf(ID_E, SWEET_WHITE),
+      rowOf(ID_F, DRY_WHITE),
+    ],
+  );
+  const rows: FitListRow[] = (await answer.json()).rows;
+  // The white wanted again, the white judged 무난, the red guessed 무난, and
+  // last the white that lies far.
+  assertEquals(rows.map((row) => row.drink.id), [ID_F, ID_D, ID_C, ID_E]);
+  assertEquals(
+    rows.map((row) => [row.verdict.badge, row.verdict.guessed]),
+    [["star", false], ["neutral", false], ["neutral", true], [
+      "unfamiliar",
+      false,
+    ]],
+  );
+  assert(rows[2].verdict.rank < rows[1].verdict.rank);
 });
 
 Deno.test("the visitor's ranking needs the ticket of that card and session, within its week", async () => {
