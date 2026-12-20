@@ -196,6 +196,21 @@ export class MemoryTasteCardRepository extends SupabaseTasteCardRepository {
     this.snapshots.set(result.result_id, input);
     return Promise.resolve(structuredClone(result));
   }
+  override findVisitorAttempt(
+    anonymousSessionDigest: string,
+    resultId: string,
+  ) {
+    // An attempt here keeps the principal it was begun with.
+    const attempt = [...this.attempts.values()].find((item) => {
+      const { principal } = item as TasteCardAttempt & {
+        principal: Parameters<SupabaseTasteCardRepository["findAttempt"]>[0];
+      };
+      return principal.kind === "anonymous" &&
+        principal.anonymous_session_digest === anonymousSessionDigest &&
+        item.result_summary_id === resultId && item.state === "final";
+    });
+    return Promise.resolve(attempt ? structuredClone(attempt) : null);
+  }
   override getResultForAttempt(attemptRef: string) {
     const attempt = this.attemptByRef(attemptRef);
     const result = this.results.get(attempt.result_summary_id!);

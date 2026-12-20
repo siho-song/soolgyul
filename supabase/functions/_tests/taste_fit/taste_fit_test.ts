@@ -16,7 +16,13 @@ import type { SensoryProduct } from "../../_shared/record_reading/record/sensory
 import { recordFrom } from "../helpers/card_fixture_record.ts";
 import { badgeForBottle } from "../../_shared/taste_fit/badge_for_bottle.ts";
 import { borrowed } from "../../_shared/taste_fit/untried_side.ts";
-import { kindGroup } from "../../_shared/record_reading/facts/kind_place.ts";
+import {
+  kindGroup,
+  useKindSpreads,
+} from "../../_shared/record_reading/facts/kind_place.ts";
+import shippedSpreads from "../../../../catalog/dictionary/kind_spreads.json" with {
+  type: "json",
+};
 import {
   preferencesFromRecords,
   type RecordForFit,
@@ -258,6 +264,25 @@ const sake = (name: string, makings: string[] = []): Bottle => ({
   aroma_tags: ["rice"],
   production_process_keys: makings,
 });
+
+const soju = (
+  name: string,
+  abv: number,
+  levels: Record<string, number> = { sweetness: 2, body: 3 },
+): Bottle => ({
+  name,
+  style_key: "distilled_soju",
+  category_key: "korean_traditional",
+  abv_percent: abv,
+  levels,
+  aroma_tags: ["rice"],
+  production_process_keys: [],
+});
+/** A malt from a bourbon cask, at a strength. */
+const maltAt = (abv: number): Bottle =>
+  whisky(`몰트 ${abv}도`, abv, { sweetness: 3, body: 3 }, ["oak", "vanilla"], [
+    "ex_bourbon_cask",
+  ]);
 
 /** The bottle as the catalog serves it to the card engine, its levels read for it. */
 function productOf(bottle: Bottle): SensoryProduct {
@@ -587,7 +612,7 @@ Deno.test("a guess that can name no reason is still a guess, in its side's stand
   assertEquals(copy.sentence, noGuessOf("와인", "와인을"));
 });
 
-Deno.test("a taste crosses on a gauge both kinds are recorded by: sweetness not to or from a distilled drink, body not between a red and a white, nothing to or from a whisky, the finish never", () => {
+Deno.test("a taste crosses on a gauge both kinds are recorded by: body not between a red and a white, nothing to or from a whisky, the finish never", () => {
   // A bottle on one step of every taste: the top of its kind, or the bottom.
   const bottleOf = (
     [style, category]: readonly [string, string],
@@ -652,11 +677,11 @@ Deno.test("a taste crosses on a gauge both kinds are recorded by: sweetness not 
     crossing(TAKJU_KIND, ["yakju", "korean_traditional"]),
     ["acidity", "body", "sweetness"],
   );
-  // A soju is asked no acidity, and what is stored as its sweetness is not
-  // the sugar of a brewed drink.
-  assertEquals(crossing(RED, SOJU), ["body"]);
-  assertEquals(crossing(TAKJU_KIND, SOJU), ["body"]);
-  assertEquals(crossing(SOJU, TAKJU_KIND), ["body"]);
+  // A soju is asked no acidity. Its sweetness and body are how it tastes,
+  // though no sugar is left in it, and cross like any taste.
+  assertEquals(crossing(RED, SOJU), ["body", "sweetness"]);
+  assertEquals(crossing(TAKJU_KIND, SOJU), ["body", "sweetness"]);
+  assertEquals(crossing(SOJU, TAKJU_KIND), ["body", "sweetness"]);
   // Nothing of taste crosses to or from a whisky, though it is asked its
   // body and sweetness, and the finish crosses nowhere.
   assertEquals(crossing(RED, MALT), []);
@@ -779,22 +804,22 @@ Deno.test("a guess reads a bottle by the number read for it, where its own side 
   assertEquals(toWhite(cabernet).side, "different");
 });
 
-Deno.test("a style that divides drinkers, and smoke the reader has not met, are 낯설 것 같아요 whatever else the bottle is", () => {
+Deno.test("a making that divides drinkers, and smoke the reader has not met, are 낯설 것 같아요 whatever else the bottle is; a whole kind never is", () => {
   const red = [plainRecordOf(DRY_RED)];
-  // An orange wine and a sherry, whatever their numbers.
+  // An orange wine and a sherry are held against the red like any wine, and
+  // are no 낯선 for being of their kind.
   for (const bottle of [ORANGE, SHERRY]) {
     const verdict = verdictOf(bottle, red);
     assertEquals(
-      [verdict.badge, verdict.guess?.side],
-      ["unfamiliar", "different"],
-      bottle.name,
-    );
-    assertEquals(
-      saidOf(verdict),
-      ["낯설 것 같아요", "평소 좋아하시는 스타일과는 다른 특징을 갖고 있어요."],
+      [verdict.badge, verdict.guess?.side, verdict.guess?.from],
+      ["neutral", "plain", ["와인"]],
       bottle.name,
     );
   }
+  assertEquals(saidOf(verdictOf(ORANGE, red)), [
+    "무난할 것 같아요",
+    "와인 중에서도 평소 좋아하시는 산미가 적당한 특징을 갖고 있어요.",
+  ]);
   // A sake aged long or started the old way, not a plain junmai.
   const takju = [plainRecordOf(TAKJU)];
   for (
@@ -2839,4 +2864,174 @@ Deno.test("a visitor's card with no record that reads is not found, and a drink 
     ),
   );
   assertEquals((await takju.json()).bands, []);
+});
+
+Deno.test("a wine of a kind no group names is a side of 와인: guessed from the other wines, and judged once the reader records one", () => {
+  const GLUHWEIN = wine("글루바인", "flavored_wine", {
+    sweetness: 4,
+    acidity: 2,
+    astringency: 2,
+    body: 3,
+  }, ["spice", "berry"]);
+  const NO_KIND: Bottle = {
+    ...DRY_RED,
+    name: "종류가 비어 있는 와인",
+    style_key: null as unknown as string,
+  };
+  const red = [plainRecordOf(DRY_RED)];
+  for (const bottle of [GLUHWEIN, NO_KIND]) {
+    const verdict = verdictOf(bottle, red);
+    assertEquals(
+      [verdict.unjudged, verdict.guess?.side, verdict.guess?.from],
+      [undefined, "plain", ["와인"]],
+      bottle.name,
+    );
+  }
+  // Held against the red on what crosses. The shipped count names no
+  // flavoured wines, so here it is read among all wine: sweet where the red
+  // was dry (the next test reads it among its own kind).
+  assertEquals(saidOf(verdictOf(GLUHWEIN, red)), [
+    "무난할 것 같아요",
+    "와인 중에서도 단맛이 또렷한 편이에요. " +
+    "평소 좋아하시는 단맛이 적은 와인과는 조금 다른 특징을 갖고 있어요.",
+  ]);
+  // A record of one judges the next, and is a record of a wine for a red.
+  const mulled = [plainRecordOf(GLUHWEIN)];
+  const next = verdictOf({ ...GLUHWEIN, name: "다른 글루바인" }, mulled);
+  assertEquals([next.unjudged, next.guess], [undefined, undefined]);
+  assertEquals(verdictOf(DRY_RED, mulled).guess?.from, ["와인"]);
+  // A reader with no record is still told so.
+  assertEquals(verdictOf(GLUHWEIN, []).unjudged, "no_record");
+});
+
+Deno.test("a flavoured wine is held by where it stands among flavoured wines: the usual one is not strange for being sweet for a wine", () => {
+  // The night's count as it stood on 2026-12-21: two reds in three on the
+  // driest step, and the 49 flavoured wines named under the wine category,
+  // too few for a count of their own.
+  const count = structuredClone(shippedSpreads) as unknown as {
+    kinds: Record<string, {
+      levels: Record<string, number[]>;
+      named: { kinds: Record<string, unknown> };
+    }>;
+  };
+  count.kinds.red_wine.levels.sweetness = [16500, 7500, 1000, 50, 20];
+  const dryRed = [plainRecordOf(DRY_RED)];
+  const sangria = (sweetness: number) =>
+    wine(`상그리아 단맛 ${sweetness}`, "flavored_wine", {
+      sweetness,
+      acidity: 3,
+      astringency: 1,
+      body: 2,
+    }, ["lemon_lime"]);
+  const sideOf = (bottle: Bottle) => verdictOf(bottle, dryRed).guess?.side;
+  try {
+    // Read among all wine, the commonest flavoured wine stands where three
+    // wines in a hundred do, and is strange to a reader of a dry red for
+    // being of its kind.
+    assert(useKindSpreads(count));
+    assertEquals(sideOf(sangria(4)), "different");
+    // Read among flavoured wines it is the usual bottle, and only the
+    // sweetest of them stands far from where the red stood among reds.
+    count.kinds.wine.named.kinds.flavored_wine = {
+      bottles: 49,
+      levels: {
+        sweetness: [3, 3, 19, 22, 2],
+        acidity: [2, 15, 17, 15, 0],
+        body: [5, 29, 5, 9, 0],
+      },
+      aromas: {},
+    };
+    assert(useKindSpreads(count));
+    assertEquals(sideOf(sangria(4)), "plain");
+    assertEquals(sideOf(sangria(5)), "different");
+    assertEquals(saidOf(verdictOf(sangria(5), dryRed)), [
+      "낯설 것 같아요",
+      "와인 중에서도 단맛이 또렷한 편이에요. " +
+      "평소 좋아하시는 단맛이 적은 와인과는 다르지만, " +
+      "좋아하시는 적당한 산미는 갖추고 있어요.",
+    ]);
+  } finally {
+    useKindSpreads(null);
+  }
+});
+
+/** The strength a guess holds the bottle on, alike or unlike, and whether the reader said it. */
+const strengthHeld = (bottle: Bottle, records: RecordForFit[]) => {
+  const { held } = lentTo(bottle, records);
+  const of = (ties: typeof held.alike, side: string) =>
+    ties.flatMap((tie) =>
+      tie.reason && "axis" in tie.reason && tie.reason.axis === "alcohol"
+        ? [[side, tie.unsaid === true] as const]
+        : []
+    );
+  return [...of(held.alike, "alike"), ...of(held.unlike, "unlike")];
+};
+
+Deno.test("between two distilled drinks the strength crosses by its own number, as a thing the reader never said", () => {
+  const strong = [plainRecordOf(soju("화요 41", 41))];
+  // Within a few points of the soju the reader took well, a whisky is alike
+  // in strength; far above it, unlike; between the two, neither.
+  assertEquals(strengthHeld(maltAt(43), strong), [["alike", true]]);
+  assertEquals(strengthHeld(maltAt(46), strong), []);
+  assertEquals(strengthHeld(maltAt(53), strong), [["unlike", true]]);
+  // The other way round a soju is held against the whisky the same way.
+  const malt = [plainRecordOf(maltAt(43))];
+  assertEquals(strengthHeld(soju("소주 40도", 40), malt), [["alike", true]]);
+  assertEquals(strengthHeld(soju("소주 17도", 17), malt), [["unlike", true]]);
+  // What is unlike keeps a bottle from 잘 맞을 것 같아요 and does not make
+  // it 낯설 것 같아요: the reader never said the strength was what they
+  // liked.
+  assertEquals(verdictOf(maltAt(53), strong).guess?.side, "plain");
+  // Every whisky is far stronger than a 17% soju: the weakest whiskies are
+  // of their kind and no more, and a strong one still differs.
+  const mild = [plainRecordOf(soju("순한 소주", 17))];
+  assertEquals(strengthHeld(maltAt(40), mild), []);
+  assertEquals(strengthHeld(maltAt(60), mild), [["unlike", true]]);
+  // A reader who marked the soju's 바디 said how its strength sat with
+  // them, and the strength of that bottle says nothing more.
+  const heavy = [
+    recordOf(soju("화요 41", 41), [
+      "revisit:wantAgain",
+      "level:sweetness:3:liked",
+      "level:body:4:disliked",
+    ]),
+  ];
+  assertEquals(strengthHeld(maltAt(43), heavy), []);
+  // A brewed drink is held on no strength, from a spirit or to one.
+  assertEquals(strengthHeld(TAKJU, strong), []);
+  assertEquals(strengthHeld(maltAt(43), [plainRecordOf(DRY_RED)]), []);
+});
+
+Deno.test("a spirit far stronger than half its kind and than anything the reader recorded is 낯설 것 같아요", () => {
+  const red = [plainRecordOf(DRY_RED)];
+  // A cask-strength malt and a soju of over fifty, for a reader of a wine.
+  for (const bottle of [maltAt(57), soju("소주 53도", 53)]) {
+    const verdict = verdictOf(bottle, red);
+    assertEquals(
+      [verdict.badge, verdict.guess?.side],
+      ["unfamiliar", "different"],
+      bottle.name,
+    );
+    // No sentence names a strength yet: the side's stand-in line.
+    assertEquals(
+      saidOf(verdict),
+      ["낯설 것 같아요", "평소 좋아하시는 스타일과는 다른 특징을 갖고 있어요."],
+      bottle.name,
+    );
+  }
+  // A spirit of its kind's usual strength is not strange for being a spirit.
+  for (const bottle of [maltAt(43), maltAt(46), soju("소주 25도", 25)]) {
+    assertEquals(verdictOf(bottle, red).guess?.side, "plain", bottle.name);
+  }
+  // A reader of a soju at 41% has not met 57% either.
+  const strong = [plainRecordOf(soju("화요 41", 41))];
+  assertEquals(lentTo(maltAt(57), strong).unmetStrength, true);
+  assertEquals(verdictOf(maltAt(57), strong).guess?.side, "different");
+  // One who recorded a spirit nearly as strong has, whether or not they
+  // would have that bottle again.
+  for (const revisit of ["revisit:wantAgain", "revisit:doNotWantAgain"]) {
+    const bottle = soju("센 소주", 53);
+    const met = [recordOf(bottle, [revisit, ...gaugesLiked(bottle)])];
+    assertEquals(lentTo(maltAt(57), met).unmetStrength, false, revisit);
+  }
 });

@@ -22,7 +22,10 @@ import 'src/core/meta_web_pixel.dart';
 import 'src/features/ad_measurement/data/ad_measurement.dart';
 import 'src/features/ad_measurement/data/apple_ads_attribution.dart';
 import 'src/core/saved_views.dart';
+import 'src/core/address_bar.dart';
 import 'src/core/browser_keep.dart';
+import 'src/app/state/visitor_keep.dart';
+import 'src/features/taste_card/data/claim_link.dart';
 import 'src/core/secure_session_storage.dart';
 import 'src/core/supabase/refused_session_watch.dart';
 import 'src/core/supabase/time_limited_client.dart';
@@ -78,12 +81,20 @@ Future<void> main() => runWithErrorReporting(
   start: () {
     WidgetsFlutterBinding.ensureInitialized();
     enableBrowserSafeArea();
+    // A web card opened from the computer's code: its ticket is read here
+    // and taken out of the address before anything counts the page.
+    _visitorCardLink = kIsWeb ? TasteCardVisitorLink.parse(Uri.base) : null;
+    if (_visitorCardLink != null) clearAddress();
     if (kReleaseMode) ErrorWidget.builder = brokenView;
     runApp(const AppStart(start: _startApp, splash: true));
   },
 );
 
 const _keyboardHeightKey = 'keyboard_height';
+
+/// The web card's ticket the page was opened with ([TasteCardVisitorLink]);
+/// null for any other page.
+({String sessionId, String resultId, String token})? _visitorCardLink;
 
 /// The app's connection to its server, which also hears a session refused
 /// because the account's deletion was asked for on another phone. One for
@@ -162,6 +173,8 @@ Future<Widget> _startApp() async {
       ? AppPlatform.ios
       : AppPlatform.android;
   final installed = kIsWeb ? null : await _installedApp();
+  final browserKeep = kIsWeb ? LocalBrowserKeep(preferences) : null;
+  if (browserKeep != null) await _keepVisitorCard(api, browserKeep);
   return AppGateView(
     load: appGateFrom(
       api,
@@ -183,9 +196,28 @@ Future<Widget> _startApp() async {
       socialAuth,
       // A web visitor's answers and card stay in their browser for a page
       // loaded anew.
-      browserKeep: kIsWeb ? LocalBrowserKeep(preferences) : null,
+      browserKeep: browserKeep,
     ),
   );
+}
+
+/// Keeps the web card the page was opened for in this browser, so the page
+/// opens on it as on a card just made here. A card that cannot be had (taken
+/// by a member, past its week) leaves the page at its intro.
+Future<void> _keepVisitorCard(SoolgyulApi api, BrowserKeep keep) async {
+  final link = _visitorCardLink;
+  if (link == null) return;
+  _visitorCardLink = null;
+  try {
+    final card = await api.openVisitorTasteCard(
+      resultId: link.resultId,
+      anonymousSessionId: link.sessionId,
+      conversionToken: link.token,
+    );
+    VisitorKeep(keep).keepCard(card.toJson());
+  } catch (error) {
+    debugPrint('The web card could not be opened: $error');
+  }
 }
 
 /// The installed version; null when the phone will not say, which only

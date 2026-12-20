@@ -14,6 +14,7 @@ import {
   createTasteCardResult,
   getOwnedTasteCardAnswers,
   getOwnedTasteCardResult,
+  openVisitorTasteCard,
   previewOwnedTasteCardNote,
   reviseOwnedTasteCard,
 } from "../../_shared/taste_card/service/orchestrator.ts";
@@ -929,6 +930,54 @@ Deno.test("generation: conversion keeps the card, rejects tampering, and ends th
   await rejects(
     () => createTasteCardResult(deps, request(cherryAnswers), null),
     "anonymous_result_claimed",
+  );
+});
+
+Deno.test("generation: a visitor's card opens again by its ticket on another screen, until a member takes it", async () => {
+  const repository = new MemoryTasteCardRepository(margaux);
+  const deps = testDependencies(repository);
+  const created = await createTasteCardResult(
+    deps,
+    request(cherryAnswers),
+    null,
+  );
+  assert(created.state === "final" && created.result.conversion !== null);
+  const ticket = {
+    result_id: created.result.result_id,
+    anonymous_session_id: "anonymous-session-one",
+    conversion_token: created.result.conversion.conversion_token,
+  };
+
+  const opened = await openVisitorTasteCard(deps, ticket);
+  same(opened.result_id, created.result.result_id);
+  same(opened.snapshot_ref, created.result.snapshot_ref);
+  same(opened.view, created.result.view);
+  same(opened.ownership_state, "anonymous");
+  same(opened.conversion, created.result.conversion);
+
+  const refused = async (asked: typeof ticket) => {
+    try {
+      await openVisitorTasteCard(deps, asked);
+    } catch (error) {
+      return (error as { code?: string }).code;
+    }
+    return "opened";
+  };
+  same(
+    await refused({ ...ticket, anonymous_session_id: "someone-else" }),
+    "conversion_token_claim_mismatch",
+    "another session's ticket opens nothing",
+  );
+
+  await convertAnonymousTasteCard(
+    deps,
+    { ...ticket, idempotency_key: CONVERT },
+    { user_id: "user-one" },
+  );
+  same(
+    await refused(ticket),
+    "anonymous_result_claimed",
+    "a card a member took is not shown to the ticket",
   );
 });
 

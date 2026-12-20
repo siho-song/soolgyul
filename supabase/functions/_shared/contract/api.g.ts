@@ -1216,6 +1216,13 @@ export type ConvertTasteCardRequest = {
 };
 export type ConvertTasteCardResponse = TasteCard;
 
+export type OpenVisitorTasteCardRequest = {
+  result_id: string;
+  anonymous_session_id: string;
+  conversion_token: string;
+};
+export type OpenVisitorTasteCardResponse = TasteCard;
+
 export type GetTasteCardRequest = Record<string, never>;
 export type GetTasteCardQuery = {
   result_id: string;

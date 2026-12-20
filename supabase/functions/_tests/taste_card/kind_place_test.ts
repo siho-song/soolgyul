@@ -1,4 +1,7 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertAlmostEquals, assertEquals } from "jsr:@std/assert@1";
+import shipped from "../../../../catalog/dictionary/kind_spreads.json" with {
+  type: "json",
+};
 import {
   FELT_SWEETNESS_CEILING,
   feltSweetness,
@@ -10,6 +13,7 @@ import {
   placeOfAbv,
   placeOfLevel,
   placeOfSweetness,
+  useKindSpreads,
 } from "../../_shared/record_reading/facts/kind_place.ts";
 
 const red = (
@@ -60,6 +64,54 @@ Deno.test("place: a small kind borrows its pool, a regional style reads as its k
   );
 });
 
+Deno.test("place: a kind with no count and no pool stands among its own bottles before a category of drinks nothing alike", () => {
+  // The night's count names the catalog's flavoured wines under the wine
+  // category: too few for a count of their own, and in no pool.
+  const count = structuredClone(shipped) as unknown as {
+    kinds: Record<
+      string,
+      { named: { kinds: Record<string, unknown> } }
+    >;
+  };
+  count.kinds.wine.named.kinds.flavored_wine = {
+    bottles: 49,
+    levels: { sweetness: [3, 3, 19, 22, 2], acidity: [2, 15, 17, 15, 0] },
+    aromas: {},
+  };
+  const sweetness = (style: string | null, level: number) =>
+    placeOfLevel("sweetness", style, "wine", level)!;
+  // Without that count a flavoured wine is one more wine, and a sweet one.
+  assertEquals(sweetness("flavored_wine", 4).scope, "wine");
+  assert(sweetness("flavored_wine", 4).position > 0.95);
+  assert(useKindSpreads(count));
+  try {
+    // Among flavoured wines sweetness 4 is the commonest step, 3 the lower
+    // middle and 5 the far end.
+    const usual = sweetness("flavored_wine", 4);
+    assertEquals(usual.scope, "flavored_wine");
+    assertAlmostEquals(usual.position, (25 + 11) / 49);
+    assertAlmostEquals(usual.share, 22 / 49);
+    assert(sweetness("flavored_wine", 3).position < 1 / 3);
+    assert(sweetness("flavored_wine", 5).position > 0.95);
+    // A level its own bottles are not counted on is still read among wines,
+    // and so is a wine whose kind is blank.
+    assertEquals(
+      placeOfLevel("body", "flavored_wine", "wine", 2)!.scope,
+      "wine",
+    );
+    assertEquals(sweetness(null, 4).scope, "wine");
+    // A kind with a pool keeps it, though the category names its bottles too.
+    assertEquals(sweetness("madeira_wine", 4).scope, "wine_fortified_other");
+    // Sake is one family of drinks: a daiginjo stays among all sake.
+    assertEquals(
+      placeOfLevel("acidity", "daiginjo", "sake", 2)!.scope,
+      "sake",
+    );
+  } finally {
+    useKindSpreads(null);
+  }
+});
+
 Deno.test("place: the groups a record carries over between", () => {
   assertEquals(kindGroup("red_wine", "wine")?.key, "wine");
   assertEquals(kindGroup("rioja_red", "wine")?.key, "wine");
@@ -70,6 +122,20 @@ Deno.test("place: the groups a record carries over between", () => {
   assertEquals(kindGroup("takju", "korean_traditional")?.key, "takju");
   assertEquals(kindGroup("yakju", "korean_traditional")?.key, "yakju");
   assertEquals(kindGroup(null, null), null);
+  // A wine of a kind no group names is a side of 와인 of its own; a kind of
+  // another category that no group names is of none.
+  assertEquals(kindGroup("flavored_wine", "wine"), {
+    key: "wine",
+    name: "와인",
+    side: "flavored_wine",
+  });
+  assertEquals(kindGroup(null, "wine"), {
+    key: "wine",
+    name: "와인",
+    side: "wine",
+  });
+  assertEquals(kindGroup("red_wine", "wine")?.side, "red_wine");
+  assertEquals(kindGroup("liqueur", "korean_traditional"), null);
 });
 
 Deno.test("felt sweetness: orders wines that share a stored value and never passes the next step", () => {

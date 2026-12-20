@@ -174,6 +174,13 @@ export type DrunkBottle = {
   families: ReadonlySet<AromaFamily>;
   /** How the whole bottle was taken: 1 wanted again, 0.5 would accept again, 0 where that was not said. */
   taken: number;
+  /**
+   * The bottle's strength in ABV points, where the record leaves it standing:
+   * the reader marked neither its 바디 nor its 자극 아쉬웠어요, the gauges a
+   * record of a spirit speaks of its strength by. What another distilled
+   * drink is held against.
+   */
+  strength?: number;
 };
 
 /** The preferences in one group of kinds. */
@@ -190,6 +197,8 @@ export type KindPreferences = {
   met: Set<AromaFamily>;
   /** The sides of the group the reader has a record of (kind_place.ts): a bottle of another is guessed at. */
   sides: Set<string>;
+  /** The strongest bottle recorded in the group, liked or not, in ABV points; 0 where no record states one. */
+  strongest: number;
   /** The recorded bottles a bottle of another side is held against. */
   drunk: DrunkBottle[];
 };
@@ -416,6 +425,9 @@ function impliedLikes(
   return likes;
 }
 
+/** The gauges a record speaks of a bottle's strength by: how heavy it sits, and how hard it hits. */
+const STRENGTH_GAUGES: ReadonlySet<string> = new Set(["body", "spice"]);
+
 /** What the reader liked of a bottle, at the numbers read for the bottle itself. */
 function likesAsRead(record: RecordForFit, whole: number): TastePreference[] {
   const { answers, bottle } = record;
@@ -443,6 +455,8 @@ function readRecord(
     }
   }
   mine.recorded.push(bottle.name);
+  const strength = bottle.abv?.of === "bottle" ? bottle.abv.percent : null;
+  if (strength !== null) mine.strongest = Math.max(mine.strongest, strength);
   const whole = BOTTLE_WEIGHT[answers.revisit as Revisit];
   if (whole) {
     mine.bottles.push({
@@ -469,11 +483,15 @@ function readRecord(
   }
   if (whole?.side !== "burden") {
     const taken = whole?.weight ?? 0;
+    const strengthMinded = answers.gauges.some((gauge) =>
+      STRENGTH_GAUGES.has(gauge.axis) && gauge.reaction !== "liked"
+    );
     mine.drunk.push({
       bottle,
       likes: likesAsRead(record, taken),
       families,
       taken,
+      ...(strength !== null && !strengthMinded ? { strength } : {}),
     });
   }
   // One family taken one way is one preference of a record, however many
@@ -517,6 +535,7 @@ export function preferencesFromRecords(
         recorded: [],
         met: new Set(),
         sides: new Set(),
+        strongest: 0,
         drunk: [],
       });
     }

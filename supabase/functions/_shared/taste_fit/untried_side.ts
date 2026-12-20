@@ -15,16 +15,18 @@
  *   sourness are numbers no record is asked of, and where such a bottle
  *   stands on them among its own kind says nothing of a red or a wine. Two
  *   places within CLOSE of each other are alike, FAR apart or more unlike.
- *   · Sweetness does not cross to or from a distilled drink: no sugar is
- *     left after distilling, so its stored number is another thing.
+ *   · No taste crosses to or from a whisky: two sources of the same whisky
+ *     disagree on its taste numbers as much as two whiskies do
+ *     (likeness/whisky_sheet.ts).
+ *   · A soju's sweetness and body cross like any taste both kinds are
+ *     recorded by. No sugar is left after distilling and its body follows
+ *     its strength (2.0 on average under 20%, 4.8 from 46%), but both are
+ *     how the drink tastes, which is what a record asks and a number stores.
  *   · Body does not cross between a wine made as a red and one made as a
  *     white: drinkers of heavier reds drank no heavier whites once strength
  *     or price was held equal, and a rosé and a sparkling wine are made the
  *     white way. Between every other pair nothing was measured, and it
  *     crosses like any taste both kinds are read on.
- *   · No taste crosses to or from a whisky: two sources of the same whisky
- *     disagree on its taste numbers as much as two whiskies do
- *     (likeness/whisky_sheet.ts).
  *   · The length of the finish never crosses.
  *   · A taste liked on a step that ONE_STEP of the recorded bottle's kind
  *     shares weighs nothing either way: nearly every red is dry, so liking
@@ -43,6 +45,13 @@
  * - The same maker is alike, and for two wines the same region or country
  *   (they crossed between a red and a white about as surely as inside one
  *   colour). A grape stays on its own side.
+ * - Between two distilled drinks (a soju and a whisky) the strength crosses,
+ *   by its own number: 40% is the same 40% in both. A bottle within
+ *   STRENGTH_CLOSE points of one the reader took well is alike, one
+ *   STRENGTH_FAR or more away unlike, weighed as a taste is and at CARRIED:
+ *   the reader said nothing of it, unless they marked that bottle's 바디 or
+ *   자극, and then it says nothing. Nor does a distance most of the asked
+ *   kind stands at: every whisky is far stronger than a 17% soju.
  * - 피트 and 스파이시 gauges stay in their own kind.
  *
  * What is alike weighs by how few bottles of the asked side would be as
@@ -63,8 +72,9 @@
  *   alike, so many and varied records do not make most of a side near.
  * - 낯설 것 같아요: unlike every recorded bottle a taste crosses from, by
  *   STRANGE or more and by more than it is alike; or of a character strong
- *   enough to divide drinkers that the reader has not met ([isDivisive], and
- *   the smoke of a peated malt in badge_for_bottle.ts).
+ *   enough to divide drinkers that the reader has not met (the smoke of a
+ *   peated malt in badge_for_bottle.ts, a spirit strong for its own kind and
+ *   far stronger than anything they recorded, a making of [isDivisive]).
  * - 무난할 것 같아요 otherwise.
  *
  * A recorded bottle a taste crosses from is heard before one held on the
@@ -96,6 +106,7 @@ import {
   type KindGroup,
   type PlaceAxis,
   type PlaceDimension,
+  placeOfAbv,
   placeOfLevel,
   placesOf,
   shareOfFamily,
@@ -162,6 +173,13 @@ const SECOND = 1 / 3;
  * rarer a likeness.
  */
 const SUPPORTED = 0.5;
+/**
+ * Two spirits within this many points of ABV are alike in strength, and
+ * unlike from this many: where the likeness of two whiskies' strengths has
+ * faded to nothing (likeness/numbers.ts), and half of it.
+ */
+const STRENGTH_CLOSE = 4;
+const STRENGTH_FAR = 8;
 /** What a place between alike and unlike takes off a bottle's closeness at most. */
 const BETWEEN = 0.25;
 /** Two edges of steps this near are one place, and two weights this near one weight. */
@@ -217,9 +235,6 @@ function crosses(
 ): boolean {
   if (!gauges.has(axis) || axis === "finish_length") return false;
   if (from.group === "whisky" || to.group === "whisky") return false;
-  if (axis === "sweetness") {
-    return !DISTILLED.has(from.group) && !DISTILLED.has(to.group);
-  }
   if (axis === "body" && WINES.has(from.group) && WINES.has(to.group)) {
     return RED_MADE.has(from.kind ?? "") === RED_MADE.has(to.kind ?? "");
   }
@@ -342,7 +357,14 @@ type Asked = {
   read: (axis: PlaceDimension) => Read | null;
   /** The place a step of the bottle's kind holds on a taste. */
   step: (axis: PlaceDimension, level: number) => Place | null;
+  /** The bottle's own strength in ABV points, where the catalog states it. */
+  strength: number | null;
+  /** The parts of the bottle's kind weaker than a strength, and no stronger than it; null where the kind's strengths are not counted. */
+  strengths: (abv: number) => { below: number; upTo: number } | null;
 };
+
+const strengthOf = (bottle: FitBottle) =>
+  bottle.abv?.of === "bottle" ? bottle.abv.percent : null;
 
 function askedBottle(bottle: FitBottle, group: KindGroup): Asked {
   const placed = placedBottle(bottle, { asRead: true });
@@ -374,6 +396,14 @@ function askedBottle(bottle: FitBottle, group: KindGroup): Asked {
       return reads.get(axis)!;
     },
     step,
+    strength: strengthOf(bottle),
+    strengths: (abv) => {
+      const place = placeOfAbv(placed.style_key, placed.category_key, abv);
+      return place && {
+        below: place.position - place.share / 2,
+        upTo: place.position + place.share / 2,
+      };
+    },
   };
 }
 
@@ -649,6 +679,56 @@ function tastesAgainst(
 }
 
 /**
+ * The strength of a distilled drink the reader took well, against the
+ * strength of an asked one that is distilled too: a thing the reader never
+ * said, by how few bottles of the asked kind are as near it or as far.
+ */
+function strengthAgainst(asked: Asked, { one, side }: Recorded) {
+  const held = { alike: [] as Tie[], unlike: [] as Tie[], closeness: 0 };
+  const theirs = one.strength;
+  const mine = asked.strength;
+  if (
+    theirs === undefined || mine === null || one.taken <= 0 ||
+    !DISTILLED.has(side.group) || !DISTILLED.has(asked.side.group)
+  ) return null;
+  const gap = Math.abs(mine - theirs);
+  const here = asked.strengths(mine);
+  const stood = placeOfAbv(
+    one.bottle.style_key ?? one.bottle.region_entry,
+    one.bottle.category,
+    theirs,
+  )?.position;
+  if (!here) return null;
+  const tie = (part: number): Tie => ({
+    reason: { axis: "alcohol", level: third((here.below + here.upTo) / 2) },
+    weight: telling(part) * CARRIED * one.taken,
+    unsaid: true,
+    ...(stood === undefined ? {} : { stood }),
+  });
+  if (gap <= STRENGTH_CLOSE) {
+    const low = asked.strengths(theirs - STRENGTH_CLOSE)!;
+    const high = asked.strengths(theirs + STRENGTH_CLOSE)!;
+    const alike = tie(high.upTo - low.below);
+    held.alike.push(alike);
+    held.closeness += alike.weight * (1 - gap / STRENGTH_CLOSE / 2);
+  } else if (gap >= STRENGTH_FAR) {
+    const low = asked.strengths(theirs - gap)!;
+    const high = asked.strengths(theirs + gap)!;
+    const far = low.upTo + 1 - high.below;
+    // As far as most of the asked kind stands, the bottle is of its kind
+    // and no more.
+    if (far >= ONE_STEP) return null;
+    const unlike = tie(far);
+    held.unlike.push(unlike);
+    held.closeness -= unlike.weight;
+  } else {
+    held.closeness -= BETWEEN * (gap - STRENGTH_CLOSE) /
+      (STRENGTH_FAR - STRENGTH_CLOSE);
+  }
+  return held;
+}
+
+/**
  * The aroma families the asked bottle carries that the recorded bottle
  * carries too or the reader picked, heaviest first. A family the reader
  * marked is no likeness, and one they never picked weighs [most] at most.
@@ -707,6 +787,7 @@ function against(
   silent: ReadonlySet<PlaceAxis>,
 ): Against {
   const tastes = tastesAgainst(asked, recorded, silent);
+  const strength = strengthAgainst(asked, recorded);
   const tasteCrosses = [...asked.gauges].some((axis) =>
     heldOn(axis as PlaceAxis, recorded, asked)
   );
@@ -720,21 +801,23 @@ function against(
   );
   const alike = [
     ...tastes.alike,
+    ...(strength?.alike ?? []),
     // One thing where a taste crosses; each family where the nose is all
     // the two bottles can be held against on.
     ...aromas.slice(0, tasteCrosses ? 1 : aromas.length),
     ...originAgainst(asked, recorded),
   ].filter((tie) => tie.weight > 0).sort((a, b) => b.weight - a.weight);
+  const unlike = [...tastes.unlike, ...(strength?.unlike ?? [])];
   return {
     alike,
-    unlike: tastes.unlike,
+    unlike,
     weight: total(alike),
-    apart: total(tastes.unlike),
-    closeness: tastes.closeness +
+    apart: total(unlike),
+    closeness: tastes.closeness + (strength?.closeness ?? 0) +
       total(alike.filter((tie) => tie.stood === undefined)),
     from: recorded.name,
     group: recorded.group,
-    tasted: tastes.tasted,
+    tasted: tastes.tasted || strength !== null,
   };
 }
 
@@ -812,6 +895,8 @@ export type Borrowed = {
   minded: readonly Minded[];
   /** Every aroma family the reader has met: what says which strong one would be new. */
   met: ReadonlySet<AromaFamily>;
+  /** The bottle is a spirit of a strength the reader has not met ([isUnmetStrength]). */
+  unmetStrength: boolean;
   /** The groups the records are of, as the reader would say them. */
   from: readonly string[];
 };
@@ -825,7 +910,9 @@ export function borrowed(
   const from: string[] = [];
   const recorded: Recorded[] = [];
   const met = new Set<AromaFamily>();
+  let strongest = 0;
   for (const [key, other] of preferences) {
+    strongest = Math.max(strongest, other.strongest);
     if (!from.includes(other.name)) from.push(other.name);
     for (const one of other.drunk) {
       recorded.push({
@@ -851,17 +938,26 @@ export function borrowed(
       ...mindedMaker(asked, preferences),
     ],
     met,
+    unmetStrength: isUnmetStrength(asked, strongest),
     from,
   };
 }
 
-/** Kinds that divide drinkers as a whole: an orange wine's grip and funk, a sherry's flor and oxidative ageing. */
-const DIVISIVE_KINDS: ReadonlySet<string> = new Set([
-  "orange_wine",
-  "sherry_wine",
-]);
+/**
+ * Whether the bottle is a spirit stronger by STRENGTH_FAR points or more
+ * than half its own kind, and than anything the reader recorded: a strength
+ * they have not met, as a peated malt's smoke is an aroma they have not. A
+ * spirit of its kind's usual strength is never strange for being a spirit.
+ */
+function isUnmetStrength(asked: Asked, strongest: number): boolean {
+  const { strength } = asked;
+  if (strength === null || !DISTILLED.has(asked.side.group)) return false;
+  const weaker = asked.strengths(strength - STRENGTH_FAR);
+  return strength - strongest >= STRENGTH_FAR && weaker !== null &&
+    weaker.upTo >= 0.5;
+}
 
-/** Makings that do so in a sake: long ageing, and the wild, sharp kimoto and yamahai starters. */
+/** Makings that divide drinkers of a sake: long ageing, and the wild, sharp kimoto and yamahai starters. */
 const DIVISIVE_SAKE_MAKINGS: ReadonlySet<string> = new Set([
   "extended_maturation",
   "kimoto_starter",
@@ -869,15 +965,14 @@ const DIVISIVE_SAKE_MAKINGS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Whether the bottle is of a style the trade's own writing calls a divider
+ * Whether the bottle is of a making the trade's own writing calls a divider
  * of drinkers. Asked only of a bottle that is guessed at, whose side the
  * reader has by then no record of: once they record one, their record
- * speaks. A character no catalog field marks (how strongly a yakju smells
- * of nuruk) cannot be asked.
+ * speaks. A whole kind is never one (an orange wine and a sherry are held
+ * against what the reader drank like any wine), and a character no catalog
+ * field marks (how strongly a yakju smells of nuruk) cannot be asked.
  */
 export function isDivisive(bottle: FitBottle): boolean {
-  const kind = kindOf(bottle);
-  return (kind !== null && DIVISIVE_KINDS.has(kind)) ||
-    (bottle.category === "sake" &&
-      bottle.processes.some((key) => DIVISIVE_SAKE_MAKINGS.has(key)));
+  return bottle.category === "sake" &&
+    bottle.processes.some((key) => DIVISIVE_SAKE_MAKINGS.has(key));
 }

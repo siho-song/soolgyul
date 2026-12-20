@@ -16,9 +16,9 @@ typedef TasteCardClaim = ({
 /// result's pending conversion written into a link on the intro site.
 ///
 /// A phone with the app opens the link in the app. Without the app the
-/// link's page sends the visitor to the store, and on Android the ticket
-/// rides along as the Play install referrer so the fresh install still
-/// gets it. The app claims the ticket for the account once signed in.
+/// link's page sends the visitor to the store, and the fresh install still
+/// gets the ticket: on Android as the Play install referrer, on an iPhone
+/// from the clipboard, where the web copied the link. The app claims the ticket for the account once signed in.
 ///
 /// The ticket is the whole right to the card, so it rides after the `#`:
 /// that part of an address is never sent to the site's server, its logs or
@@ -55,6 +55,18 @@ abstract final class TasteCardClaimLink {
       return null;
     }
     return parseInstallReferrer(uri.fragment);
+  }
+
+  /// The first claim link in some [text] (the clipboard of a fresh iPhone
+  /// install, where the web left it), or `null`.
+  static TasteCardClaim? find(String? text, {required String baseUrl}) {
+    if (text == null) return null;
+    for (final match in RegExp(r'https?://\S+').allMatches(text)) {
+      final uri = Uri.tryParse(match.group(0)!);
+      final claim = uri == null ? null : parse(uri, baseUrl: baseUrl);
+      if (claim != null) return claim;
+    }
+    return null;
   }
 
   /// The claim the Play store handed a fresh install (the link's part
@@ -109,5 +121,41 @@ abstract final class TasteCardClaimLink {
       snapshotRef: snapshot,
       conversionToken: token,
     );
+  }
+}
+
+/// A web card's own page on the web app, for another screen: the computer
+/// shows it as a code, and the phone that scans it opens the same card
+/// with the same ticket, to take it into the app from there. The ticket
+/// rides after the `#`, never sent to a server; the result's snapshot is
+/// left out to keep the code small, the server answers it.
+abstract final class TasteCardVisitorLink {
+  static const path = '/card';
+
+  static Uri build(String webOrigin, TasteCardPendingConversion ticket) =>
+      Uri.parse(webOrigin).replace(
+        path: path,
+        fragment: Uri(
+          queryParameters: <String, String>{
+            's': ticket.anonymousSessionId,
+            'r': ticket.resultId,
+            't': ticket.conversionToken,
+          },
+        ).query,
+      );
+
+  /// The card's ticket in a web app address, or `null` for any other.
+  static ({String sessionId, String resultId, String token})? parse(Uri uri) {
+    if (uri.path != path && uri.path != '$path/') return null;
+    try {
+      final query = Uri.splitQueryString(uri.fragment);
+      final (session, result, token) = (query['s'], query['r'], query['t']);
+      if (session == null || session.isEmpty) return null;
+      if (result == null || result.isEmpty) return null;
+      if (token == null || token.isEmpty) return null;
+      return (sessionId: session, resultId: result, token: token);
+    } on FormatException {
+      return null;
+    }
   }
 }
