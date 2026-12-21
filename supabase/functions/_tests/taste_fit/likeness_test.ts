@@ -30,7 +30,10 @@ import {
   type TasteFitReader,
   type TasteFitRepository,
 } from "../../_shared/taste_fit/repository.ts";
-import { fitOfBottlesForUser } from "../../_shared/taste_fit/service.ts";
+import {
+  fitOfBottlesForUser,
+  shownGauges,
+} from "../../_shared/taste_fit/service.ts";
 import type { RecordForFit } from "../../_shared/taste_fit/preferences_from_records.ts";
 import bottles from "../fixtures/whisky_bottles.json" with { type: "json" };
 
@@ -1071,4 +1074,30 @@ Deno.test("a member with no whisky record is still guessed at the older way", as
   ]);
   assertEquals(answer.has_cards, false);
   assertEquals(answer.verdicts[0].shown, false);
+});
+
+Deno.test("a whisky's page draws 피트 from the smoke its verdict reads, on the steps a record's 피트 answer stands for", () => {
+  const peat = (name: string) =>
+    shownGauges(productOf(name)).find((gauge) => gauge.axis === "peat")
+      ?.level;
+  // A house that peats heavily, a medium one, a light one, none.
+  assertEquals(peat("라프로익 10년"), 5);
+  assertEquals(peat("탈리스커 10년"), 4);
+  assertEquals(peat("하이랜드 파크 12년"), 2);
+  assertEquals(peat("글렌피딕 12년"), 1);
+  // A label saying so, whatever the house: 헤빌리 피티드, 언피티드.
+  assertEquals(
+    peat("글렌스코샤 9년 캠벨타운 몰트 페스티벌 2025 헤빌리 피티드"),
+    4,
+  );
+  assertEquals(peat("벤로막 언피티드 12년"), 1);
+  // A bourbon is not peated unless it says so.
+  assertEquals(peat("메이커스 마크"), 1);
+  // A bottling whose distillery's smoke nobody wrote draws no 피트.
+  assertEquals(peat("시그나토리 2016 부나하벤 8년 100 프루프"), undefined);
+  // In the questionnaire's order and words, with its ends.
+  const gauge = shownGauges(productOf("라프로익 10년")).find((g) =>
+    g.axis === "peat"
+  )!;
+  assertEquals([gauge.label, gauge.ends], ["피트", ["논피트", "강한 피트"]]);
 });
