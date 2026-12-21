@@ -109,8 +109,10 @@ class AppDataColors {
 class AppFonts {
   const AppFonts._();
 
-  static const display = 'Pretendard';
-  static const body = 'Pretendard';
+  /// Pretendard cut to the 400–700 weights the app draws, renamed as the
+  /// font's licence asks of a changed copy. One file holds every weight.
+  static const display = 'SoolgyulSans';
+  static const body = 'SoolgyulSans';
 
   /// Only the emoji the app writes, cut from Noto Color Emoji. Phones draw
   /// emoji from their own font; a browser has none, and without this the
