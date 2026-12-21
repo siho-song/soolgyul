@@ -195,10 +195,15 @@ Deno.test("the 자주 찾는 술 follow who asks, and the label search answers D
       );
       return rows[0].drinks.map((drink) => drink.name);
     };
-    const mens = ["발베니 더블우드 12년", "조니워커 블랙 라벨"];
+    await db.exec(`
+      insert into public.alcohol_items (name_ko, alcohol_category_id, publish_status, published_at) values
+        ('발베니 12년 더블우드', '${WHISKY}', 'published', now()),
+        ('화요 25', '${WHISKY}', 'published', now());
+    `);
+    const mens = ["발베니 12년 더블우드", "화요 25"];
     same(
       await asUser(db, WOMAN, () => suggested(false)),
-      ["칸티 모스카토 다스티 DOCG", "조니워커 블랙 라벨"],
+      ["칸티 모스카토 다스티 DOCG", "화요 25", "발베니 12년 더블우드"],
       "a woman's list, a name the catalog lacks left out",
     );
     same(
@@ -307,13 +312,18 @@ Deno.test("a search screen's chip keeps the search and the 자주 찾는 술 to 
     );
     same(
       await asUser(db, MAN, () => suggested(null)),
-      ["발베니 더블우드 12년", "글렌피딕 15년", "조니워커 블랙 라벨"],
-      "no 주종 is the list as before, by name alone",
+      ["발베니 12년 더블우드", "글렌피딕 15년", "간바레 오또상"],
+      "no 주종 mixes the 주종s' known bottles, by name alone",
     );
     same(
       await asUser(db, WOMAN, () => suggested(null)),
-      ["칸티 모스카토 다스티 DOCG", "조니워커 블랙 라벨"],
-      "hers as before",
+      [
+        "칸티 모스카토 다스티 DOCG",
+        "간바레 오또상",
+        "발베니 12년 더블우드",
+        "글렌피딕 15년",
+      ],
+      "hers in her own order",
     );
   } finally {
     await db.close();
