@@ -161,6 +161,15 @@ paths:
                   description: The look chosen with the answers, kept on the record's note in the same write as the card; null or left out for none.
                 palate_aromas: { $ref: '#/components/schemas/StageAromas' }
                 finish_aromas: { $ref: '#/components/schemas/StageAromas' }
+                ad_campaign:
+                  type: string
+                  maxLength: 100
+                  x-left-out-when-none: true
+                  description: >
+                    A visitor's ad campaign (the utm_campaign their web visit came
+                    with), kept on the card's attempt to count cards and claims by
+                    ad. Left out for none and for a member; a value that is not a
+                    plain name is dropped, never refused.
       responses:
         '200':
           description: The card, or when to ask again.

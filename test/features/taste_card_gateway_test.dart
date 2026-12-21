@@ -937,6 +937,42 @@ void main() {
       expect((await refusal()).retryAt, isNull);
     });
 
+    test("a visitor's card names the visit's ad campaign; a member's "
+        'never does', () async {
+      final gateway = SupabaseTasteCardGateway(
+        client,
+        SoolgyulApi(
+          supabaseApiCall(client),
+          server: Uri.parse('https://example.supabase.co'),
+        ),
+        adCampaign: 'web_onboarding',
+      );
+      CreateTasteCardResultRequest request(String? session) =>
+          CreateTasteCardResultRequest(
+            idempotencyKey: '20000000-0000-4000-8000-000000000001',
+            anonymousSessionId: session,
+            questionnaireVersion: 'sensory-questionnaire-v2',
+            alcoholIdentification: const DrinkIdentification(
+              alcoholItemId: '30000000-0000-4000-8000-000000000001',
+              alcoholNameSnapshot: '테스트 술',
+              category: TasteCardCategory.sake,
+            ),
+            answers: const <QuestionAnswer>[],
+          );
+      Future<Map<String, Object?>> sent(String? session) async {
+        requests.clear();
+        try {
+          await gateway.create(request(session));
+        } on Object catch (_) {
+          // Only what was sent is looked at.
+        }
+        return jsonDecode(requests.single.body) as Map<String, Object?>;
+      }
+
+      expect((await sent('session-one'))['ad_campaign'], 'web_onboarding');
+      expect((await sent(null)).containsKey('ad_campaign'), isFalse);
+    });
+
     test('a saved card is deleted by result id', () async {
       final gateway = gatewayOver();
       reply = <String, Object?>{'deleted': true};

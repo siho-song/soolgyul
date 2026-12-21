@@ -15,7 +15,12 @@ import 'taste_card_wire.dart';
 /// reviseTasteCard and deleteTasteCard.
 class SupabaseTasteCardGateway
     implements TasteCardGateway, KeepsCards, TasteCardAnswersGateway {
-  const SupabaseTasteCardGateway(this._client, this._api, {this.saved});
+  const SupabaseTasteCardGateway(
+    this._client,
+    this._api, {
+    this.saved,
+    this.adCampaign,
+  });
 
   final SupabaseClient _client;
   final wire.SoolgyulApi _api;
@@ -23,6 +28,10 @@ class SupabaseTasteCardGateway
   /// Where opened cards are kept for the next time they are opened; `null`
   /// keeps none.
   final SavedViews? saved;
+
+  /// The ad campaign this web visit came with (its utm_campaign), sent
+  /// with a visitor's card only; `null` for none.
+  final String? adCampaign;
 
   /// The cards opened most recently stay on the phone.
   static const _cardsKept = 60;
@@ -78,7 +87,12 @@ class SupabaseTasteCardGateway
   Future<TasteCardCreateOutcome> create(CreateTasteCardResultRequest request) =>
       _ask(
         TasteCardGatewayOperation.create,
-        () async => TasteCardWire.outcome(await request.sendTo(_api)),
+        () async => TasteCardWire.outcome(
+          await request.sendTo(
+            _api,
+            adCampaign: request.anonymousSessionId == null ? null : adCampaign,
+          ),
+        ),
       );
 
   @override

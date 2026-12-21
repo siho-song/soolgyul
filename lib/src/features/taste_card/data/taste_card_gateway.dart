@@ -98,17 +98,20 @@ class CreateTasteCardResultRequest {
   final List<String> palateAromas;
   final List<String> finishAromas;
 
-  /// Asks [api] for the card (contract createTasteCard).
-  Future<TasteCardOutcome> sendTo(SoolgyulApi api) => api.createTasteCard(
-    idempotencyKey: idempotencyKey,
-    anonymousSessionId: anonymousSessionId,
-    questionnaireVersion: questionnaireVersion,
-    alcoholIdentification: alcoholIdentification,
-    answers: answers,
-    look: look,
-    palateAromas: palateAromas.isEmpty ? null : palateAromas,
-    finishAromas: finishAromas.isEmpty ? null : finishAromas,
-  );
+  /// Asks [api] for the card (contract createTasteCard), naming the
+  /// visitor's [adCampaign] when there is one.
+  Future<TasteCardOutcome> sendTo(SoolgyulApi api, {String? adCampaign}) =>
+      api.createTasteCard(
+        idempotencyKey: idempotencyKey,
+        anonymousSessionId: anonymousSessionId,
+        questionnaireVersion: questionnaireVersion,
+        alcoholIdentification: alcoholIdentification,
+        answers: answers,
+        look: look,
+        palateAromas: palateAromas.isEmpty ? null : palateAromas,
+        finishAromas: finishAromas.isEmpty ? null : finishAromas,
+        adCampaign: adCampaign,
+      );
 }
 
 /// What moves a visitor's card to the member who signed in.
