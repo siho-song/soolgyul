@@ -46,6 +46,8 @@ export type TasteCardPrincipal =
     anonymous_session_digest: string;
     /** Keyed digest of the address the request came from, when known. */
     client_address_digest?: string | null;
+    /** The ad campaign the visitor's web visit came with, when known. */
+    ad_campaign?: string | null;
   };
 
 type TasteCardProfileGate = {
@@ -277,6 +279,9 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
         : null,
       client_address_digest: input.principal.kind === "anonymous"
         ? input.principal.client_address_digest ?? null
+        : null,
+      ad_campaign: input.principal.kind === "anonymous"
+        ? input.principal.ad_campaign ?? null
         : null,
       request_digest: input.request_digest,
       reserved_record_id: input.reserved_record_id,

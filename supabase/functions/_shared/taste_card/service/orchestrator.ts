@@ -80,10 +80,16 @@ export async function createTasteCardResult(
   request: CreateTasteCardResultRequest,
   auth: TasteCardAuthContext | null,
   clientAddressDigest: string | null = null,
+  adCampaign: string | null = null,
 ): Promise<CreateTasteCardResultResponse> {
   const now = dependencies.now ?? (() => new Date());
   const randomUuid = dependencies.random_uuid ?? (() => crypto.randomUUID());
-  const principal = await principalFor(request, auth, clientAddressDigest);
+  const principal = await principalFor(
+    request,
+    auth,
+    clientAddressDigest,
+    adCampaign,
+  );
   const userName = await assertPrincipalReady(dependencies, principal);
   const requestDigest = await sha256Hex(canonicalJson(request));
   let attempt = await dependencies.repository.findAttempt(
@@ -764,6 +770,7 @@ async function principalFor(
   request: CreateTasteCardResultRequest,
   auth: TasteCardAuthContext | null,
   clientAddressDigest: string | null,
+  adCampaign: string | null,
 ): Promise<TasteCardPrincipal> {
   if (auth !== null) {
     if (request.anonymous_session_id !== null) {
@@ -782,6 +789,7 @@ async function principalFor(
       request.anonymous_session_id,
     ),
     client_address_digest: clientAddressDigest,
+    ad_campaign: adCampaign,
   };
 }
 
