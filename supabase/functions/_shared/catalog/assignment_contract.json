@@ -1167,6 +1167,20 @@
     },
     {
       "kind": "process",
+      "key": "heavily_peated_malt",
+      "categories": [
+        "whisky"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": [
+        "lightly_peated_malt",
+        "medium_peated_malt",
+        "unpeated_malt"
+      ]
+    },
+    {
+      "kind": "process",
       "key": "kimoto_starter",
       "categories": [
         "sake"
@@ -1174,6 +1188,20 @@
       "styles": [],
       "target": "both",
       "excludes": []
+    },
+    {
+      "kind": "process",
+      "key": "lightly_peated_malt",
+      "categories": [
+        "whisky"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": [
+        "heavily_peated_malt",
+        "medium_peated_malt",
+        "unpeated_malt"
+      ]
     },
     {
       "kind": "process",
@@ -1195,6 +1223,20 @@
       "styles": [],
       "target": "both",
       "excludes": []
+    },
+    {
+      "kind": "process",
+      "key": "medium_peated_malt",
+      "categories": [
+        "whisky"
+      ],
+      "styles": [],
+      "target": "both",
+      "excludes": [
+        "heavily_peated_malt",
+        "lightly_peated_malt",
+        "unpeated_malt"
+      ]
     },
     {
       "kind": "process",
@@ -1464,6 +1506,9 @@
       "styles": [],
       "target": "both",
       "excludes": [
+        "heavily_peated_malt",
+        "lightly_peated_malt",
+        "medium_peated_malt",
         "peated_malt"
       ]
     },
@@ -1869,5 +1914,5 @@
       "excludes": []
     }
   ],
-  "contract_sha256": "cd0d6607cf2f4da0cf03d827c39ae0e8947babaf8f3a813e4078b3da55391f1c"
+  "contract_sha256": "c9d24b497e3c065e060537fef86d1a344339436b53b049ebf58639ee61064504"
 }

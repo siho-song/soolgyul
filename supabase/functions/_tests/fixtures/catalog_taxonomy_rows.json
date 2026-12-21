@@ -2467,6 +2467,34 @@
   },
   {
     "term_type": "process",
+    "term_key": "heavily_peated_malt",
+    "label_ko": "강한 피트 맥아",
+    "label_en": "Heavily peated malt",
+    "synonyms": [
+      "heavily peated",
+      "헤빌리 피티드"
+    ],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "production"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "whisky"
+      ],
+      "definition": "Malt peated heavily (stated as heavily peated, or 35 ppm phenol and above) is documented for the product, its line or its distillery.",
+      "excludes_term_keys": [
+        "lightly_peated_malt",
+        "medium_peated_malt",
+        "unpeated_malt"
+      ],
+      "kind_key": "preparation",
+      "process_stage": "preparation"
+    }
+  },
+  {
+    "term_type": "process",
     "term_key": "kimoto_starter",
     "label_ko": "기모토",
     "label_en": "Kimoto starter",
@@ -2485,6 +2513,34 @@
       "definition": "Yeast starter made by the traditional kimoto method with natural lactic bacteria.",
       "kind_key": "fermentation",
       "process_stage": "fermentation"
+    }
+  },
+  {
+    "term_type": "process",
+    "term_key": "lightly_peated_malt",
+    "label_ko": "약한 피트 맥아",
+    "label_en": "Lightly peated malt",
+    "synonyms": [
+      "lightly peated",
+      "라이틀리 피티드"
+    ],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "production"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "whisky"
+      ],
+      "definition": "Malt peated lightly (stated as lightly peated, or under 15 ppm phenol) is documented for the product, its line or its distillery.",
+      "excludes_term_keys": [
+        "heavily_peated_malt",
+        "medium_peated_malt",
+        "unpeated_malt"
+      ],
+      "kind_key": "preparation",
+      "process_stage": "preparation"
     }
   },
   {
@@ -2531,6 +2587,34 @@
       "definition": "Malolactic conversion is explicitly documented.",
       "kind_key": "fermentation",
       "process_stage": "fermentation"
+    }
+  },
+  {
+    "term_type": "process",
+    "term_key": "medium_peated_malt",
+    "label_ko": "중간 피트 맥아",
+    "label_en": "Medium peated malt",
+    "synonyms": [
+      "medium peated",
+      "미디엄 피티드"
+    ],
+    "parent_term_key": null,
+    "applicable_sections": [
+      "production"
+    ],
+    "is_active": true,
+    "metadata": {
+      "applies_to_categories": [
+        "whisky"
+      ],
+      "definition": "Malt peated to a medium level (stated as medium or moderately peated, or 15 to 34 ppm phenol) is documented for the product, its line or its distillery.",
+      "excludes_term_keys": [
+        "heavily_peated_malt",
+        "lightly_peated_malt",
+        "unpeated_malt"
+      ],
+      "kind_key": "preparation",
+      "process_stage": "preparation"
     }
   },
   {
@@ -3099,6 +3183,9 @@
       ],
       "definition": "Malt dried without peat smoke is explicitly documented for the product, its line or its distillery.",
       "excludes_term_keys": [
+        "heavily_peated_malt",
+        "lightly_peated_malt",
+        "medium_peated_malt",
         "peated_malt"
       ],
       "kind_key": "preparation",
