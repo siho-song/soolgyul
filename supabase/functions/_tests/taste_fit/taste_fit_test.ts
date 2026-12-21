@@ -1439,7 +1439,7 @@ Deno.test("a place is told as the bottle's own drink tells it", async () => {
   assert(victoria("single_malt_whisky")?.includes("멜버른"));
 });
 
-Deno.test("the gauges are the stored levels, as a shelf tag gives them; a whisky shows no sweetness", () => {
+Deno.test("the gauges are the stored levels, as a shelf tag gives them; a whisky shows the sweetness felt", () => {
   const row = (bottle: Bottle): TasteFitProductRow => ({
     id: bottle.name,
     bottle: fit(bottle),
@@ -1465,7 +1465,8 @@ Deno.test("the gauges are the stored levels, as a shelf tag gives them; a whisky
   assertEquals(shownLevels(row(sweetRed)).sweetness, 4);
   assertEquals(shownLevels(row(DRY_RED)).astringency, 4);
   assertEquals(shownLevels(row(TAKJU)).sweetness, 4);
-  assertEquals("sweetness" in shownLevels(row(BALVENIE)), false);
+  // A whisky keeps no sugar; its 단맛 is the sweetness its tasting note reads.
+  assertEquals(shownLevels(row(BALVENIE)).sweetness, 4);
 });
 
 Deno.test("a bottle without levels or aroma tags cannot be judged", () => {
@@ -1887,10 +1888,10 @@ Deno.test("the service answers every requested id in order and says whether card
     ],
     [true, false, rank[response.verdicts[1].badge]],
   );
-  // A whisky's gauges leave sweetness out, and draw only what a record
-  // of a whisky is asked, in its words; 피트 is the smoke its verdict reads
-  // (발베니 peats none of its malt).
+  // A whisky's gauges draw only what a record of a whisky is asked, in its
+  // words; 피트 is the smoke its verdict reads (발베니 peats none of its malt).
   assertEquals(response.verdicts[1].gauges, [
+    { axis: "sweetness", label: "단맛", level: 4, ends: ["드라이", "스위트"] },
     { axis: "body", label: "바디", level: 3, ends: ["라이트", "헤비"] },
     { axis: "peat", label: "피트", level: 1, ends: ["논피트", "강한 피트"] },
     {

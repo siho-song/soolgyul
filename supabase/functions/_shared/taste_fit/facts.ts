@@ -14,6 +14,7 @@ import {
   type Term,
 } from "../record_reading/dictionary/dictionary.ts";
 import { termHelp } from "../record_reading/dictionary/term_help.ts";
+import { PEAT_STRENGTH_TERMS } from "./likeness/whisky_sheet.ts";
 import type { SensoryProduct } from "../record_reading/record/sensory_record.ts";
 
 import type { TasteFitFact } from "../contract/api.g.ts";
@@ -73,6 +74,8 @@ export function productFacts(product: FactsSource): TasteFitFact[] {
     });
   }
   for (const key of product.processes ?? []) {
+    // How strongly the malt is peated is the 피트 gauge's to tell.
+    if (PEAT_STRENGTH_TERMS.has(key)) continue;
     const term = caskOrMethodByKey(key);
     if (term) facts.push(factOf("process", term));
   }

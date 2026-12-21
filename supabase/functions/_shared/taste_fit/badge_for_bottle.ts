@@ -166,8 +166,7 @@ const COUNTED = 0.15;
  * Dimensions whose stored numbers a drink's sources read differently. A
  * whisky's sweetness is the cask's vanilla and dried fruit to one source and
  * left-over sugar to another (none is left after distilling), so it counts
- * half and never makes a difference stark; the detail screen does not draw it
- * either (service.ts).
+ * half and never makes a difference stark.
  */
 const AXIS_TRUST: Readonly<
   Record<string, Readonly<Partial<Record<PlaceAxis, number>>>>
