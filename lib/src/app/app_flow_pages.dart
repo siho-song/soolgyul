@@ -271,6 +271,8 @@ extension _AppFlowPages on _AppFlowState {
     initialKind: DrinkType.fromKey(
       _onboarding.state.entryDraft.drinkSelection?.catalogDrink.categoryKey,
     ),
+    // The visitor's one bottle is what the ranking is judged by.
+    title: '기준이 될 술 1병만 골라 주세요.',
   );
 
   /// The first record and every record after it open the same search page.
@@ -280,6 +282,7 @@ extension _AppFlowPages on _AppFlowState {
     required SuggestedDrinksFor suggestions,
     LabelTextRecognizer? labelTextRecognizer,
     DrinkType? initialKind,
+    String title = '기록하고자 하는 술을 골라 주세요.',
   }) => RecordDrinkSearchScreen(
     // The member's 관심 주종 lead the chips; a visitor's start on 와인.
     drinkKinds: drinkKindsInterestsFirst(_account.interests),
@@ -289,7 +292,7 @@ extension _AppFlowPages on _AppFlowState {
     pickLabelPhoto: _gateways.labelPhotoPicker,
     catalogSearchGateway: _gateways.catalogSearch,
     discoveryEvents: _gateways.discoveryEvents,
-    title: '기록하고자 하는 술을 골라 주세요.',
+    title: title,
     description: '정확한 이름이 떠오르지 않아도 괜찮아요.',
     searchHintText: '술 이름이나 브랜드 검색',
     onDrinkSelection: onDrinkSelection,
