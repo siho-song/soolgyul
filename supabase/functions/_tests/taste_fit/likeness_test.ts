@@ -723,6 +723,24 @@ Deno.test("아쉬운 comes only from what the member marked", () => {
   }
 });
 
+Deno.test("some peat called too much reaches the smokier bottles too", () => {
+  // The middle step of 피트 marked 아쉬웠어요 on a lightly peated malt: the
+  // peat was too much, so a smokier bottle is 아쉬운 and not a taste never
+  // met.
+  const someTooMuch = [
+    record("하이랜드 파크 12년", [
+      "revisit:wouldAcceptAgain",
+      "level:peat:3:disliked",
+    ]),
+    ...GLENFIDDICH,
+  ];
+  for (const name of ["탈리스커 10년", "라프로익 10년", "아드벡 10년"]) {
+    assertEquals(face(someTooMuch, name), "caution", name);
+  }
+  // Less smoke than the marked bottle is not what was minded.
+  assertEquals(face(someTooMuch, "글렌피딕 18년"), "star");
+});
+
 Deno.test("a mark is dropped where the member liked more bottles on its side", () => {
   const peatLover = [
     record("아드벡 10년", [

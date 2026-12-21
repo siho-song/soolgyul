@@ -193,13 +193,13 @@ function takeRecord(taste: Collected, { answers, bottle }: RecordForFit) {
     // every whisky.
     const felt = answer.atStep[line.level - 1];
     const place = scaleOf(sheet, answer.item);
+    // On a scale that starts at none (피트), some of it minded says there
+    // was too much of it: the mark reaches the stronger bottles too.
+    const tooMuch = line.side === "high" ||
+      (line.side === "middle" && line.scale === "from_none");
     taste.minded.push({
       item: answer.item,
-      side: line.side === "high"
-        ? "high"
-        : line.side === "middle"
-        ? "at"
-        : "low",
+      side: tooMuch ? "high" : line.side === "middle" ? "at" : "low",
       at: place !== null && Math.abs(place - felt) <= 1 ? place : felt,
       from: bottle.name,
       weight: line.weight,
