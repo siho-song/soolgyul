@@ -8,6 +8,7 @@ import { catalogProduct } from "../../_shared/record_reading/record/record_build
 import { recordFrom } from "../helpers/card_fixture_record.ts";
 import type { FitBottle } from "../../_shared/taste_fit/fit_bottle.ts";
 import { composeCopy } from "../../_shared/taste_fit/copy.ts";
+import { productFacts } from "../../_shared/taste_fit/facts.ts";
 import { GROUP_READERS } from "../../_shared/taste_fit/likeness/groups.ts";
 import { starLine } from "../../_shared/taste_fit/likeness/line.ts";
 import { memberTastes } from "../../_shared/taste_fit/likeness/member_taste.ts";
@@ -159,6 +160,35 @@ Deno.test("a whisky's smoke is read from its maker and its own marks", () => {
     smoke("글렌스코샤 9년 캠벨타운 몰트 페스티벌 2025 헤빌리 피티드"),
     3,
   );
+});
+
+Deno.test("a strength found for the bottle's malt says how smoky it is, over its bottler's or its house's", () => {
+  const marked = (name: string, strength: string) => {
+    const found = bottle(name);
+    return whiskySheet({ ...found, processes: [...found.processes, strength] })
+      .items.smoke;
+  };
+  const sure = whiskySheet(bottle("벤로막 언피티드 12년")).items.smoke!.sure;
+  // An independent bottling nothing else is known of: a peated bottle of a
+  // house that peats so.
+  const signatory = "시그나토리 2016 부나하벤 8년 100 프루프";
+  assertEquals(marked(signatory, "heavily_peated_malt"), { scale: 4, sure });
+  assertEquals(marked(signatory, "medium_peated_malt"), { scale: 3, sure });
+  assertEquals(marked(signatory, "lightly_peated_malt"), { scale: 1.5, sure });
+  // A heavily peated bottle of a house known for light peat is heavily
+  // peated, more than the word on a label alone gives.
+  assertEquals(
+    marked(
+      "글렌스코샤 9년 캠벨타운 몰트 페스티벌 2025 헤빌리 피티드",
+      "heavily_peated_malt",
+    ),
+    { scale: 4, sure },
+  );
+  // A lightly peated bottle of a heavily peating house is light.
+  assertEquals(marked("라프로익 10년", "lightly_peated_malt"), {
+    scale: 1.5,
+    sure,
+  });
 });
 
 Deno.test("a taster naming peat once, at a house that does not peat, names a touch of smoke", () => {
@@ -1095,6 +1125,36 @@ Deno.test("a whisky's page draws 피트 from the smoke its verdict reads, on the
   assertEquals(peat("메이커스 마크"), 1);
   // A bottling whose distillery's smoke nobody wrote draws no 피트.
   assertEquals(peat("시그나토리 2016 부나하벤 8년 100 프루프"), undefined);
+  // Found heavily peated, it draws the top step; the strength is the gauge's
+  // to tell, not a fact of its own beside 피트 처리 맥아.
+  const signatory = productOf("시그나토리 2016 부나하벤 8년 100 프루프");
+  const heavy: TasteFitProductRow = {
+    ...signatory,
+    bottle: {
+      ...signatory.bottle,
+      processes: [
+        ...signatory.bottle.processes,
+        "peated_malt",
+        "heavily_peated_malt",
+      ],
+    },
+    product: {
+      ...signatory.product,
+      processes: [
+        ...(signatory.product.processes ?? []),
+        "peated_malt",
+        "heavily_peated_malt",
+      ],
+    },
+  };
+  assertEquals(
+    shownGauges(heavy).find((gauge) => gauge.axis === "peat")?.level,
+    5,
+  );
+  const made = productFacts(heavy.product).filter((f) => f.kind === "process")
+    .map((f) => f.label);
+  assert(made.includes("피트 처리 맥아"), made.join());
+  assert(!made.includes("강한 피트 맥아"), made.join());
   // In the questionnaire's order and words, with its ends.
   const gauge = shownGauges(productOf("라프로익 10년")).find((g) =>
     g.axis === "peat"

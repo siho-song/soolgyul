@@ -408,7 +408,10 @@ def dart_operation(model: Model, op: dict, method: str, route: tuple, body: dict
         # An optional list the contract never lets be null is left out when
         # there is none: a server that does not know it then never sees it.
         t = dart_type(model, p)
-        if k not in required and t.startswith("List<") and not t.endswith("?"):
+        # A field marked x-left-out-when-none is left out the same way.
+        if k not in required and not t.endswith("?") and (
+            t.startswith("List<") or p.get("x-left-out-when-none")
+        ):
             return f"'{k}': ?{value}"
         return f"'{k}': {value}"
     sends = ", ".join(sent(k, p) for k, p in props.items())

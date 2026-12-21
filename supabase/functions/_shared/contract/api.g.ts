@@ -1205,6 +1205,7 @@ export type CreateTasteCardRequest = {
   look?: RecordLook | null;
   palate_aromas?: string[];
   finish_aromas?: string[];
+  ad_campaign?: string;
 };
 export type CreateTasteCardResponse = TasteCardOutcome;
 

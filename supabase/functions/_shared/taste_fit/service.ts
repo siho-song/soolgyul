@@ -69,11 +69,9 @@ const SHOWN_LEVELS: readonly string[] = Object.values(GAUGE_LEVEL_DIMENSION)
  * numbers a shop's shelf tag or a back label gives, so a reader can hold the
  * screen against the bottle in front of them. How sweet a wine feels among
  * its own kind is said by the verdict's hashtags and sentence, not here.
- *
- * A whisky shows no sweetness gauge. No sugar is left after distilling, and
- * what tastes sweet is the cask's vanilla and dried fruit; the stored
- * numbers come from sources that disagree on which of the two they mean, so
- * a gauge would state more than is known.
+ * A whisky's 단맛 is the sweetness felt on the palate (casks, vanilla,
+ * dried fruit): no sugar is left after distilling, so a source that read
+ * "no sugar" as 1 was read again from the bottle's tasting note.
  */
 export function shownLevels(
   product: TasteFitProductRow,
@@ -84,7 +82,6 @@ export function shownLevels(
       levels[dim] = product.levels[dim];
     }
   }
-  if (product.category_key === "whisky") delete levels.sweetness;
   return levels;
 }
 

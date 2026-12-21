@@ -2,10 +2,11 @@
  * A whisky's sheet.
  *
  *   frame     스카치식 (malt and blend) or 미국식 (bourbon, rye …)
- *   smoke     0 to 4: how smoky. The catalog has no number for it. The
- *             maker's house style says how strong, and the bottle's own
- *             marks (a peated malt, a taster naming peat or smoke, the word
- *             on the label) say whether it is there.
+ *   smoke     0 to 4: how smoky. The catalog has no number for it. A
+ *             strength found for the bottle (약한, 중간, 강한 피트 맥아)
+ *             says how strong; else the maker's house style does, and the
+ *             bottle's own marks (a peated malt, a taster naming peat or
+ *             smoke, the word on the label) say whether it is there.
  *   cask      what it aged in: 셰리 쪽, 와인 쪽, 버번 쪽, 새 오크, 그 밖. The
  *             bottle's own marks say it, else its maker's house casks. A
  *             스카치식 bottle neither speaks of is lent the casks most of
@@ -116,6 +117,20 @@ const SMOKE_BY_MARKS: Readonly<Record<Marks, number>> = {
   without: 0.3,
 };
 
+/**
+ * How strongly a bottle's malt was found peated, as the house level it
+ * stands for: the bottle is read as a peated bottle of such a house.
+ */
+const STATED_PEAT: Readonly<Record<string, number>> = {
+  lightly_peated_malt: HOUSE_SMOKE.light,
+  medium_peated_malt: HOUSE_SMOKE.medium,
+  heavily_peated_malt: HOUSE_SMOKE.heavy,
+};
+/** The making terms that say how strongly the malt is peated; the 피트 gauge tells it, not a fact of its own. */
+export const PEAT_STRENGTH_TERMS: ReadonlySet<string> = new Set(
+  Object.keys(STATED_PEAT),
+);
+
 /** Tags a taster uses for a peated malt, and the one a touch of smoke also gets. */
 const PEAT_TAGS: ReadonlySet<string> = new Set(["peat", "smoke_peat"]);
 const SMOKE_NOTE = "smoke";
@@ -141,6 +156,16 @@ function smokeOf(
     bottle.processes.includes("unpeated_malt")
   ) {
     return { scale: 0, sure: SURE.bottle };
+  }
+  // How strongly its malt is peated, found for the bottle, its line or its
+  // distillery: an independent bottling and a house making both styles are
+  // read by it, not by the bottler's or the house's level.
+  const strengths = bottle.processes.flatMap((key) => STATED_PEAT[key] ?? []);
+  if (strengths.length > 0) {
+    return {
+      scale: SMOKE_BY_HOUSE[Math.max(...strengths)].peated,
+      sure: SURE.bottle,
+    };
   }
   const written = maker && !maker.bottler && typeof maker.peat === "string"
     ? HOUSE_SMOKE[maker.peat]

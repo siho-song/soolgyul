@@ -15,7 +15,10 @@ import {
   clientAddressDigest,
   tasteCardDependenciesFromEnv,
 } from "../_shared/taste_card/service/dependencies.ts";
-import { parseCreateTasteCardResultRequest } from "../_shared/taste_card/service/serialization.ts";
+import {
+  adCampaignOf,
+  parseCreateTasteCardResultRequest,
+} from "../_shared/taste_card/service/serialization.ts";
 import { serveWithLiveDictionary } from "../_shared/record_reading/dictionary/help_live.ts";
 import type { CreateTasteCardResponse } from "../_shared/contract/api.g.ts";
 
@@ -39,6 +42,7 @@ export async function handleTasteCardGenerationRequest(
       parseCreateTasteCardResultRequest(body),
       auth,
       addressDigest,
+      adCampaignOf(body),
     );
     return jsonResponse(request, 200, result);
   } catch (error) {

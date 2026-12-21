@@ -52,6 +52,7 @@ export function parseCreateTasteCardResultRequest(
       "look",
       "palate_aromas",
       "finish_aromas",
+      "ad_campaign",
     ],
     "$request",
   );
@@ -150,6 +151,21 @@ const LOOK_FIELDS = ["appearance", "appearance_texture"] as const;
 const LOOK_OPTION_KEY = /^[a-z][a-z0-9_]{0,39}$/;
 
 /** The questions a member answered anew on a saved record. */
+/**
+ * The ad campaign a visitor's card request names: a plain name (letters,
+ * digits, spaces, `_` `-` `.`) of at most 100 characters, trimmed. Anything
+ * else is no campaign rather than a refused card. Kept apart from the
+ * request, so a card asked again under its key is the same request with or
+ * without one.
+ */
+export function adCampaignOf(body: unknown): string | null {
+  if (typeof body !== "object" || body === null) return null;
+  const value = (body as Record<string, unknown>).ad_campaign;
+  if (typeof value !== "string") return null;
+  const name = value.trim();
+  return /^[\p{L}\p{N} _.-]{1,100}$/u.test(name) ? name : null;
+}
+
 export function parseReviseTasteCardRequest(
   value: unknown,
 ): QuestionnaireAnswerInput[] {

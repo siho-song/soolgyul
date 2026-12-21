@@ -137,6 +137,34 @@ Deno.test("repository: a visitor at the limit is told when the next card may be 
   }
 });
 
+Deno.test("repository: a visitor's attempt keeps the ad campaign; a member's has none", async () => {
+  const rows: Record<string, unknown>[] = [];
+  const { repository } = storeAnswering((_url, init) => {
+    rows.push(JSON.parse(String(init?.body)));
+    return json([]);
+  });
+  const begin = (principal: unknown) =>
+    failureOf(() =>
+      repository.beginAttempt(
+        {
+          attempt_ref: "ref",
+          idempotency_key: "key",
+          principal,
+          request_digest: "c".repeat(64),
+          reserved_record_id: "record",
+          reserved_result_summary_id: "summary",
+        } as Parameters<SupabaseTasteCardRepository["beginAttempt"]>[0],
+      )
+    );
+  await begin({
+    kind: "anonymous",
+    anonymous_session_digest: "a".repeat(64),
+    ad_campaign: "web_onboarding",
+  });
+  await begin({ kind: "authenticated", user_id: "user" });
+  same(rows.map((row) => row.ad_campaign), ["web_onboarding", null]);
+});
+
 Deno.test("repository: a stored card that does not read is an internal error, not the caller's", async () => {
   const { repository } = storeAnswering(() =>
     json({

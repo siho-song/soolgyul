@@ -5934,6 +5934,7 @@ class SoolgyulApi {
   static const createTasteCardQ7FreeTextMaxLength = 2000;
   static const createTasteCardPalateAromasMaxItems = 40;
   static const createTasteCardFinishAromasMaxItems = 40;
+  static const createTasteCardAdCampaignMaxLength = 100;
   static const openVisitorTasteCardAnonymousSessionIdMaxLength = 512;
   static const openVisitorTasteCardConversionTokenMaxLength = 4096;
   static const reviseTasteCardAnswersMaxItems = 16;
@@ -6054,6 +6055,7 @@ class SoolgyulApi {
     RecordLook? look,
     List<String>? palateAromas,
     List<String>? finishAromas,
+    String? adCampaign,
   }) async {
     final answer = await _call(
       const ApiRoute.function('taste-card-generations', 'POST'),
@@ -6068,6 +6070,7 @@ class SoolgyulApi {
         'look': look?.toJson(),
         'palate_aromas': ?palateAromas,
         'finish_aromas': ?finishAromas,
+        'ad_campaign': ?adCampaign,
       },
     );
     return TasteCardOutcome.fromJson(answer as Map<String, Object?>);

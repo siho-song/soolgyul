@@ -14,6 +14,7 @@ import 'src/app/app.dart';
 import 'src/app/app_start.dart';
 import 'src/app/asset_warmup.dart';
 import 'src/config/app_config.dart';
+import 'src/core/ad_campaign.dart';
 import 'src/core/contract/api.g.dart';
 import 'src/core/contract/supabase_api_call.dart';
 import 'src/core/errors/error_report.dart';
@@ -198,6 +199,9 @@ Future<Widget> _startApp() async {
       // A web visitor's answers and card stay in their browser for a page
       // loaded anew.
       browserKeep: browserKeep,
+      adCampaign: browserKeep == null
+          ? null
+          : visitAdCampaign(Uri.base, browserKeep),
     ),
   );
 }
@@ -237,12 +241,14 @@ Widget _app(
   SavedViewFiles savedViews,
   SocialAuthService socialAuth, {
   BrowserKeep? browserKeep,
+  String? adCampaign,
 }) {
   // One gateway makes and opens the cards and corrects their answers.
   final tasteCard = SupabaseTasteCardGateway(
     supabaseClient,
     api,
     saved: savedViews,
+    adCampaign: adCampaign,
   );
   final app = App(
     incomingLinks: _incomingLinks(),

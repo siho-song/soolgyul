@@ -1,4 +1,7 @@
-import { parseCreateTasteCardResultRequest } from "../../_shared/taste_card/service/serialization.ts";
+import {
+  adCampaignOf,
+  parseCreateTasteCardResultRequest,
+} from "../../_shared/taste_card/service/serialization.ts";
 import flutterWire from "../fixtures/sensory_flutter_wire_v2.json" with {
   type: "json",
 };
@@ -165,5 +168,30 @@ Deno.test("a wine's year may come with the drink; none sent or null reads as bef
   }
   for (const bad of [18, 2018.5, "2018", 3000]) {
     expectCode(rejectionCode(withYear(bad)), "vintage_year_invalid");
+  }
+});
+
+Deno.test("an ad campaign rides beside the request: a plain name is kept, anything else is none, and the parsed request is the same", () => {
+  const plain = structuredClone(flutterWire) as Record<string, unknown>;
+  const named = { ...plain, ad_campaign: " web_onboarding " };
+  if (
+    JSON.stringify(parseCreateTasteCardResultRequest(named)) !==
+      JSON.stringify(parseCreateTasteCardResultRequest(plain))
+  ) {
+    throw new Error("the campaign changed the parsed request");
+  }
+  const seen = [
+    named,
+    { ad_campaign: "새 잠재 고객" },
+    { ad_campaign: "<script>" },
+    { ad_campaign: "x".repeat(101) },
+    { ad_campaign: 7 },
+    {},
+  ].map(adCampaignOf);
+  const expected = ["web_onboarding", "새 잠재 고객", null, null, null, null];
+  if (JSON.stringify(seen) !== JSON.stringify(expected)) {
+    throw new Error(
+      `expected ${JSON.stringify(expected)}, got ${JSON.stringify(seen)}`,
+    );
   }
 });

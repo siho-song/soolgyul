@@ -310,15 +310,18 @@ Deno.test("share card: 맛 is three gauges by kind, in the kind's sheet words; r
       { label: "질감", level: 4 },
     ],
   );
-  // Whisky: 단맛 · 바디 · 피트; the page draws no whisky sweetness and the
-  // catalog has no peat, so only 바디 is known without a record.
+  // Whisky: 단맛 · 바디 · 피트; this bottle says nothing of its peat, so 단맛
+  // and 바디 are known without a record.
   equal(
     await levelsOf({
       category: "whisky",
       category_key: "whisky",
       style_key: "single_malt",
     }),
-    [{ label: "바디", level: 4 }],
+    [
+      { label: "단맛", level: 2 },
+      { label: "바디", level: 4 },
+    ],
   );
 });
 
