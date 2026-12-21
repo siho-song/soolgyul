@@ -1888,9 +1888,11 @@ Deno.test("the service answers every requested id in order and says whether card
     [true, false, rank[response.verdicts[1].badge]],
   );
   // A whisky's gauges leave sweetness out, and draw only what a record
-  // of a whisky is asked, in its words.
+  // of a whisky is asked, in its words; 피트 is the smoke its verdict reads
+  // (발베니 peats none of its malt).
   assertEquals(response.verdicts[1].gauges, [
     { axis: "body", label: "바디", level: 3, ends: ["라이트", "헤비"] },
+    { axis: "peat", label: "피트", level: 1, ends: ["논피트", "강한 피트"] },
     {
       axis: "finish_length",
       label: "여운",

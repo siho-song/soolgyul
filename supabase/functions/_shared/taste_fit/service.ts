@@ -14,8 +14,11 @@ import { SoolgyulHttpError } from "../http.ts";
 import {
   catalogLevelOf,
   GAUGE_LEVEL_DIMENSION,
+  type GaugeAxis,
 } from "../record_reading/facts/facts.ts";
 import { gaugeSheet } from "../record_reading/record/questionnaire.ts";
+import { GROUP_READERS } from "./likeness/groups.ts";
+import type { Sheet } from "./likeness/sheet.ts";
 import type { RecordForFit } from "./preferences_from_records.ts";
 import type {
   TasteFitProductRow,
@@ -85,22 +88,61 @@ export function shownLevels(
   return levels;
 }
 
+/** The step (1 to 5) whose place on a sheet scale is nearest; of two as near, the lower. */
+function nearestStep(atStep: readonly number[], scale: number): number {
+  let best = 0;
+  atStep.forEach((place, index) => {
+    if (Math.abs(place - scale) < Math.abs(atStep[best] - scale)) best = index;
+  });
+  return best + 1;
+}
+
+/**
+ * The steps of the gauges the catalog keeps no level of, read off the
+ * bottle's sheet where its group answers the gauge with a scale: a whisky's
+ * 피트 is the smoke its verdict reads (its maker's peat, with the bottle's
+ * own marks), on the steps a record's 피트 answer stands for.
+ */
+function sheetSteps(
+  row: TasteFitProductRow,
+): (axis: GaugeAxis) => number | undefined {
+  const group = kindGroup(
+    row.bottle.style_key ?? row.bottle.region_entry,
+    row.bottle.category,
+  );
+  const reader = group ? GROUP_READERS[group.key] : undefined;
+  let sheet: Sheet | undefined;
+  return (axis) => {
+    const gauge = reader?.gauges[axis];
+    if (!reader || !gauge) return undefined;
+    sheet ??= reader.sheet(row.bottle);
+    const item = sheet.items[gauge.item];
+    return item && "scale" in item
+      ? nearestStep(gauge.atStep, item.scale)
+      : undefined;
+  };
+}
+
 /**
  * The gauges a drink's page draws: the bottle's levels ([shownLevels]) on
  * the gauges a record of its kind is asked, in the questionnaire's order and
- * words. A gauge the bottle has no level of is left out, as the note lists
- * no gauge left unanswered; a level on an axis its kind is not asked (a
- * white wine's 탄닌) is not drawn.
+ * words, and a gauge the catalog keeps no level of where the bottle's sheet
+ * places it ([sheetSteps]). A gauge the bottle has no level of is left out,
+ * as the note lists no gauge left unanswered; a level on an axis its kind is
+ * not asked (a white wine's 탄닌) is not drawn.
  */
 export function shownGauges(product: TasteFitProductRow): TasteFitGauge[] {
   const levels = shownLevels(product);
+  const stepOnSheet = sheetSteps(product);
   const sheet = gaugeSheet(
     product.product.category ?? product.category_key,
     product.product.styleKey ?? null,
   );
   return [...sheet.palate, ...sheet.finish].flatMap((gauge) => {
     const dimension = catalogLevelOf(gauge.axis);
-    const level = dimension === null ? undefined : levels[dimension];
+    const level = dimension === null
+      ? stepOnSheet(gauge.axis)
+      : levels[dimension];
     if (typeof level !== "number") return [];
     return [{
       axis: gauge.axis,
