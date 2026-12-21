@@ -42,9 +42,26 @@
   <style>
     /* The app's 한지, seen while the app starts and around it. */
     body { margin: 0; background: #fbf8f4 url("assets/assets/images/paper/hanji_page.webp") 0 0 / 346px auto repeat; }
+
+    /* The wordmark breathes on the 한지 until the app draws its first frame. */
+    #loading { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: inherit; transition: opacity .35s ease; }
+    #loading.done { opacity: 0; pointer-events: none; }
+    #loading img { height: 40px; animation: breathe 1.6s ease-in-out infinite; }
+    @keyframes breathe { 0%, 100% { opacity: .45; transform: scale(.98); } 50% { opacity: 1; transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { #loading img { animation: none; } }
   </style>
 </head>
 <body>
+  <div id="loading" role="progressbar" aria-label="술결을 여는 중">
+    <img src="assets/assets/brand/soolgyul_wordmark.webp" alt="술결" fetchpriority="high">
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('loading');
+      loading.classList.add('done');
+      setTimeout(function () { loading.remove(); }, 400);
+    }, { once: true });
+  </script>
   <script>
     // The service worker keeps the previous build's script in its cache and
     // only switches after another visit, which can pair old code with fresh
