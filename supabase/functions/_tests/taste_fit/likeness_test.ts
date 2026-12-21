@@ -30,7 +30,10 @@ import {
   type TasteFitReader,
   type TasteFitRepository,
 } from "../../_shared/taste_fit/repository.ts";
-import { fitOfBottlesForUser } from "../../_shared/taste_fit/service.ts";
+import {
+  fitOfBottlesForUser,
+  shownGauges,
+} from "../../_shared/taste_fit/service.ts";
 import type { RecordForFit } from "../../_shared/taste_fit/preferences_from_records.ts";
 import bottles from "../fixtures/whisky_bottles.json" with { type: "json" };
 
@@ -528,13 +531,14 @@ Deno.test("a taste never drunk is 낯선, never 아쉬운", () => {
   );
 });
 
-Deno.test("a frame never drunk is guessed at: plain, and 낯설 것 같아요 only for smoke beyond what was drunk", () => {
+Deno.test("a frame never drunk is guessed at: 잘 맞을 것 같아요 for a bottle that shares what marks the liked one out, 낯설 것 같아요 only for smoke beyond what was drunk", () => {
   const guessOf = (records: Rec[], name: string) => {
     const verdict = judge(records, name);
     return [verdict.badge, verdict.guess?.side];
   };
-  // 미국식 was never drunk: a record of a Scotch says neither that it suits
-  // nor that it is strange.
+  // 미국식 was never drunk, and what these Scotches share with a bourbon (no
+  // smoke) nine bourbons in ten share: a record of them says neither that it
+  // suits nor that it is strange.
   for (const records of [GLENFIDDICH, BLUE_AND_GLENFIDDICH]) {
     for (
       const american of [
@@ -545,8 +549,25 @@ Deno.test("a frame never drunk is guessed at: plain, and 낯설 것 같아요 on
       assertEquals(guessOf(records, american), ["neutral", "plain"], american);
     }
   }
+  // The roasted, nutty notes that repeat in this malt repeat in one bourbon
+  // and in few others: something of its character that tells one bourbon
+  // from another. That bourbon, as like the malt as few bourbons are, is
+  // 잘 맞을 것 같아요; one without the notes is plain.
+  const nutty = [record("벤로막 언피티드 12년")];
+  assertEquals(guessOf(nutty, "메이커스 마크"), ["star", "near"]);
+  assertEquals(guessOf(nutty, "버팔로 트레이스"), ["neutral", "plain"]);
+  // A guess across frames names nothing: it says its side's line.
+  const near = composeCopy(judge(nutty, "메이커스 마크"), null);
+  assertEquals(
+    [near.headline, near.sentence],
+    [
+      "잘 맞을 것 같아요",
+      "평소 좋아하시는 스타일과 비슷한 특징을 갖고 있어요.",
+    ],
+  );
   // The other way round: a bourbon drinker's first Scotch, and a peated one.
   const bourbon = [record("메이커스 마크")];
+  assertEquals(guessOf(bourbon, "벤로막 언피티드 12년"), ["star", "near"]);
   assertEquals(guessOf(bourbon, "글렌피딕 12년"), ["neutral", "plain"]);
   for (const peated of ["라프로익 10년", "탈리스커 10년"]) {
     assertEquals(guessOf(bourbon, peated), ["unfamiliar", "different"], peated);
@@ -555,16 +576,11 @@ Deno.test("a frame never drunk is guessed at: plain, and 낯설 것 같아요 on
   // not strange to a drinker of peated malts for having none.
   const peat = [record("라프로익 10년"), record("아드벡 10년")];
   assertEquals(guessOf(peat, "메이커스 마크"), ["neutral", "plain"]);
-  // A frame they have drunk is judged, and no guess across frames says
-  // 잘 맞을 것 같아요.
+  // A frame they have drunk is judged.
   assertEquals(
     judge(bourbon, "잭 다니엘스 싱글배럴 배럴 스트렝스").guess,
     undefined,
   );
-  for (const name of ROWS.keys()) {
-    const side = judge(GLENFIDDICH, name).guess?.side;
-    assert(side === undefined || side === "plain" || side === "different");
-  }
 });
 
 Deno.test("less smoke than was drunk, or less strength, is not a kind never met", () => {
@@ -1058,4 +1074,30 @@ Deno.test("a member with no whisky record is still guessed at the older way", as
   ]);
   assertEquals(answer.has_cards, false);
   assertEquals(answer.verdicts[0].shown, false);
+});
+
+Deno.test("a whisky's page draws 피트 from the smoke its verdict reads, on the steps a record's 피트 answer stands for", () => {
+  const peat = (name: string) =>
+    shownGauges(productOf(name)).find((gauge) => gauge.axis === "peat")
+      ?.level;
+  // A house that peats heavily, a medium one, a light one, none.
+  assertEquals(peat("라프로익 10년"), 5);
+  assertEquals(peat("탈리스커 10년"), 4);
+  assertEquals(peat("하이랜드 파크 12년"), 2);
+  assertEquals(peat("글렌피딕 12년"), 1);
+  // A label saying so, whatever the house: 헤빌리 피티드, 언피티드.
+  assertEquals(
+    peat("글렌스코샤 9년 캠벨타운 몰트 페스티벌 2025 헤빌리 피티드"),
+    4,
+  );
+  assertEquals(peat("벤로막 언피티드 12년"), 1);
+  // A bourbon is not peated unless it says so.
+  assertEquals(peat("메이커스 마크"), 1);
+  // A bottling whose distillery's smoke nobody wrote draws no 피트.
+  assertEquals(peat("시그나토리 2016 부나하벤 8년 100 프루프"), undefined);
+  // In the questionnaire's order and words, with its ends.
+  const gauge = shownGauges(productOf("라프로익 10년")).find((g) =>
+    g.axis === "peat"
+  )!;
+  assertEquals([gauge.label, gauge.ends], ["피트", ["논피트", "강한 피트"]]);
 });

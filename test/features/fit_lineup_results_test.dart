@@ -113,9 +113,8 @@ void main() {
             find.byKey(const ValueKey<String>('label-results-title')),
           )
           .data,
-      fitLineupTitle(_card),
+      '가격대별 인기 술',
     );
-    expect(fitLineupTitle(_card), '위스키 · 가격대별 인기 술');
     expect(find.text('확인 1'), findsOneWidget);
     expect(find.text('추측 1'), findsOneWidget);
     expect(find.textContaining(LabelResultsGroup.unjudged.tab), findsNothing);

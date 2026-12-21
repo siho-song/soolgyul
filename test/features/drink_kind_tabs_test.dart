@@ -113,22 +113,9 @@ void main() {
       return (catalog, fit);
     }
 
-    testWidgets('starts on the one 관심 주종 and has no 전체', (tester) async {
-      final (_, fit) = await pumpSearch(
-        tester,
-        drinkKindsInterestsFirst(const <DrinkType>{DrinkType.whisky}),
-      );
-
-      expect(_chipLabels(tester), <String>['위스키', '와인', '사케', '전통주']);
-      expect(find.text('전체'), findsNothing);
-      expect(_chosen(tester), '위스키');
-      expect(fit.suggestedKinds, <DrinkType?>[DrinkType.whisky]);
-      expect(find.text('발베니 더블우드 12년'), findsOneWidget);
-      expect(find.text('칸티 모스카토 다스티 DOCG'), findsNothing);
-    });
-
-    testWidgets('starts on the first of several 관심 주종', (tester) async {
-      final (_, fit) = await pumpSearch(
+    testWidgets('starts on 전체, the 관심 주종 first among the chips after it, '
+        'and a name typed there is looked for in every 주종', (tester) async {
+      final (catalog, fit) = await pumpSearch(
         tester,
         drinkKindsInterestsFirst(const <DrinkType>[
           DrinkType.sake,
@@ -136,10 +123,13 @@ void main() {
         ]),
       );
 
-      expect(_chipLabels(tester), <String>['사케', '와인', '위스키', '전통주']);
-      expect(_chosen(tester), '사케');
-      expect(fit.suggestedKinds, <DrinkType?>[DrinkType.sake]);
-      expect(find.text('닷사이 준마이 다이긴죠 45'), findsOneWidget);
+      expect(_chipLabels(tester), <String>['전체', '사케', '와인', '위스키', '전통주']);
+      expect(_chosen(tester), '전체');
+      expect(fit.suggestedKinds, <DrinkType?>[null]);
+
+      await typeSearch(tester, '발베니');
+      expect(catalog.kinds, <DrinkType?>[null]);
+      expect(find.text('발베니 더블우드 12년'), findsOneWidget);
     });
 
     testWidgets('a chip asks again with its 주종, before and after typing', (
@@ -149,14 +139,11 @@ void main() {
         tester,
         drinkKindsInterestsFirst(const <DrinkType>[]),
       );
-      expect(_chosen(tester), '와인');
+      expect(_chosen(tester), '전체');
 
       await _tapKind(tester, DrinkType.whisky);
       expect(_chosen(tester), '위스키');
-      expect(fit.suggestedKinds, <DrinkType?>[
-        DrinkType.wine,
-        DrinkType.whisky,
-      ]);
+      expect(fit.suggestedKinds, <DrinkType?>[null, DrinkType.whisky]);
       expect(find.text('발베니 더블우드 12년'), findsOneWidget);
 
       await typeSearch(tester, '닷사이');
@@ -212,9 +199,8 @@ void main() {
       return catalog;
     }
 
-    testWidgets('starts on the first 관심 주종 and lists its 자주 찾는 술', (
-      tester,
-    ) async {
+    testWidgets('starts on 전체 with the 관심 주종 first after it, and a name '
+        'typed there is looked for in every 주종', (tester) async {
       final catalog = await pumpSearch(
         tester,
         drinkKindsInterestsFirst(const <DrinkType>[
@@ -223,12 +209,13 @@ void main() {
         ]),
       );
 
-      expect(_chipLabels(tester), <String>['위스키', '사케', '와인', '전통주']);
-      expect(find.text('전체'), findsNothing);
-      expect(_chosen(tester), '위스키');
-      expect(catalog.suggestedKinds, <DrinkType?>[DrinkType.whisky]);
-      expect(find.text('발베니 더블우드 12년'), findsOneWidget);
-      expect(find.text('닷사이 준마이 다이긴죠 45'), findsNothing);
+      expect(_chipLabels(tester), <String>['전체', '위스키', '사케', '와인', '전통주']);
+      expect(_chosen(tester), '전체');
+      expect(catalog.suggestedKinds, <DrinkType?>[null]);
+
+      await typeSearch(tester, '닷사이');
+      expect(catalog.kinds, <DrinkType?>[null]);
+      expect(find.text('닷사이 준마이 다이긴죠 45'), findsOneWidget);
     });
 
     testWidgets('a chip asks again with its 주종, before and after typing', (
@@ -240,10 +227,7 @@ void main() {
       );
 
       await _tapKind(tester, DrinkType.sake);
-      expect(catalog.suggestedKinds, <DrinkType?>[
-        DrinkType.whisky,
-        DrinkType.sake,
-      ]);
+      expect(catalog.suggestedKinds, <DrinkType?>[null, DrinkType.sake]);
       expect(find.text('닷사이 준마이 다이긴죠 45'), findsOneWidget);
 
       await typeSearch(tester, '발베니');

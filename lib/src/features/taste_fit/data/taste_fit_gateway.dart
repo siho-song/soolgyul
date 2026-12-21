@@ -134,6 +134,24 @@ class VisitorRankingView {
   final List<FitListRowView> rows;
 }
 
+/// A fit source that remembers the lists it last read for the first
+/// screens (the home's 인기 라인업, the search's 자주 찾는 술 across every
+/// 주종), so they draw at once instead of after asking again.
+abstract interface class RemembersLineups {
+  /// What the last read answered in this run; `null` before any.
+  List<LineupCard>? get rememberedLineups;
+
+  /// What the phone kept of the last read for the signed-in account, which
+  /// is also remembered from then on; `null` when there is none.
+  Future<List<LineupCard>?> keptLineups();
+
+  /// The search's 자주 찾는 술 across every 주종 as last read; `null` before.
+  FitRowsView? get rememberedSuggested;
+
+  /// Forgets what the signed-out account read.
+  void forget();
+}
+
 abstract interface class TasteFitGateway {
   /// Judges catalog drinks, a whole list in one call, against the
   /// signed-in reader's cards. Fails as a whole when any of them could not

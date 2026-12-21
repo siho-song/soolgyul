@@ -53,6 +53,8 @@ import '../features/taste_fit/presentation/widgets/taste_fit_save_button.dart';
 import '../features/notifications/data/notification_access.dart';
 import '../features/notifications/data/notification_prompt_memory.dart';
 import '../features/store_review/data/store_review.dart';
+import '../features/taste_fit/data/first_verdict_note_memory.dart';
+import '../features/taste_fit/presentation/first_verdict_note.dart';
 import '../features/profile/data/marketing_consent_gateway.dart';
 import '../features/profile/data/profile_preferences_gateway.dart';
 import '../features/preferences/data/preference_history_providers.dart';
@@ -67,7 +69,6 @@ import '../features/records/presentation/widgets/tasting_note_editor.dart';
 import '../features/recording/presentation/drink_search_screen.dart';
 import '../features/recording/presentation/widgets/record_in_progress_dialogs.dart';
 import '../features/ad_measurement/data/ad_measurement.dart';
-import '../features/ad_measurement/presentation/widgets/ad_consent_dialog.dart';
 import '../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../features/taste_card/data/taste_card_gateway.dart';
 import '../features/taste_card/data/taste_card_result.dart';
@@ -75,9 +76,12 @@ import '../features/taste_card/data/claim_link.dart';
 import '../features/taste_card/presentation/widgets/taste_card_answers_editor.dart';
 import '../features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 import '../features/taste_card/presentation/widgets/taste_card_note_opener.dart';
+import '../features/taste_card/presentation/widgets/visitor_qr_dialog.dart';
 import '../features/taste_fit/data/label_text_recognizer.dart';
 import '../features/taste_fit/data/label_photo_picker.dart';
 import '../features/taste_fit/data/taste_fit_gateway.dart';
+import '../features/recording/presentation/widgets/drink_result_photo.dart';
+import '../features/friends/presentation/widgets/social_ui.dart';
 import '../features/taste_fit/presentation/photo_drinks_flow.dart';
 import '../features/taste_fit/presentation/taste_fit_detail_screen.dart';
 import '../features/taste_fit/presentation/taste_fit_search_screen.dart';
@@ -98,6 +102,7 @@ import 'flows/app_gateways.dart';
 import 'flows/flow_host.dart';
 import 'flows/notification_prompt_coordinator.dart';
 import 'flows/store_review_coordinator.dart';
+import 'flows/first_verdict_note_coordinator.dart';
 import 'flows/onboarding_coordinator.dart';
 import 'flows/record_coordinator.dart';
 import 'flows/record_keeper.dart';
@@ -136,6 +141,7 @@ class AppFlow extends ConsumerStatefulWidget {
     this.notificationAccess,
     this.notificationPromptMemory,
     this.storeReview,
+    this.firstVerdictNoteMemory,
     this.adMeasurement,
     this.keepAppleAdsAttribution,
     this.accountCompletionGateway,
@@ -179,6 +185,7 @@ class AppFlow extends ConsumerStatefulWidget {
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
   final StoreReview? storeReview;
+  final FirstVerdictNoteMemory? firstVerdictNoteMemory;
   final AdMeasurement? adMeasurement;
   final Future<void> Function()? keepAppleAdsAttribution;
   final AccountCompletionGateway? accountCompletionGateway;
@@ -213,6 +220,7 @@ class AppFlow extends ConsumerStatefulWidget {
     notifications: notificationAccess,
     notificationPromptMemory: notificationPromptMemory,
     storeReview: storeReview,
+    firstVerdictNote: firstVerdictNoteMemory,
     adMeasurement: adMeasurement,
     keepAppleAdsAttribution: keepAppleAdsAttribution,
     accountCompletion: accountCompletionGateway,
@@ -262,6 +270,12 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _gateways,
     pagesSettled: _leavingPages.settled,
   );
+  late final FirstVerdictNoteCoordinator _firstVerdictNote =
+      FirstVerdictNoteCoordinator(
+        this,
+        _gateways,
+        cardCount: _cardCounter.load,
+      );
 
   /// The record being answered, kept on the phone.
   late final RecordKeeper _recordKeeper = RecordKeeper(_gateways.savedViews);
@@ -283,6 +297,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     mayOpen: _mayOpenClaimedCard,
     onOtherLink: (link) => _social.receiveLink(link),
     onOtherReferrer: (referrer) => _social.receiveReferrer(referrer),
+    onOtherText: (text) => _social.receiveText(text),
     onClaimedRanking: (ranking) => unawaited(_openClaimedRanking(ranking)),
   );
   late final SocialCoordinator _social = SocialCoordinator(
@@ -315,6 +330,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _claim,
     _cardCounter,
     onSignedOut: _forgetAccount,
+    beforeHome: _warmFirstScreens,
     onLanded: _warmOtherTabs,
   );
   final _AppFlowDebugState _debug = _AppFlowDebugState();
@@ -418,8 +434,10 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   }
 
   /// Back from a fit that showed its verdict: one question at most, the
-  /// notifications first.
+  /// notifications first, and none when the fit showed the first verdict's
+  /// note.
   Future<void> _fitLeft({required bool askNotifications}) async {
+    if (_firstVerdictNote.takeJustShown()) return;
     final asked = askNotifications && await _notificationPrompt.offer();
     await _storeReview.fitLeft(mayAsk: !asked);
   }
@@ -497,7 +515,6 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     unawaited(_homeQuestions());
     if (!_gateways.isWeb) {
       unawaited(_gateways.notifications?.resume());
-      unawaited(_gateways.adMeasurement?.resume());
       unawaited(_gateways.keepAppleAdsAttribution?.call());
     }
     // Whatever was read of 나의 용어 사전 before this account landed (as a
@@ -514,13 +531,96 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _gateways.editorialArticle?.fetchPublishedArticles().ignore();
   }
 
+  /// How long home waits behind the loading screen for its own sections.
+  static const _homeWarmFor = Duration(milliseconds: 1500);
+
+  /// The account is in and the loading screen still shows: what the first
+  /// screens draw is asked for now, so nothing on them pops in a beat late.
+  /// Home waits for its own sections (인기 술, 내 입맛 1등은? and 최근 스캔한
+  /// 술) with their photos, at most [_homeWarmFor]; what the copy kept on
+  /// the phone already holds is drawn from it. The rest (내 정보's photo,
+  /// the 피드 tab, the bell's count, the fit search's 자주 찾는 술) goes on
+  /// behind home. A failure here is left for each screen to show and retry.
+  Future<void> _warmFirstScreens() async {
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    Future<void> photos(Iterable<ImageProvider> images) =>
+        Future.wait(<Future<void>>[
+          for (final image in images)
+            precacheImage(image, context, onError: (_, _) {}),
+        ]);
+
+    unawaited(_warmMyPhoto(pixelRatio, photos));
+    final friends = _gateways.friends;
+    if (friends != null) {
+      friends.friends().ignore();
+      friends.feed().ignore();
+    }
+    unawaited(_social.refreshUnread());
+
+    final home = <Future<void>>[];
+    final fit = _gateways.tasteFit;
+    if (fit != null) {
+      fit.suggested().ignore();
+      home.add(() async {
+        final kept = switch (fit) {
+          final RemembersLineups remembers => await remembers.keptLineups(),
+          _ => null,
+        };
+        final fresh = fit.lineups();
+        fresh.ignore();
+        await photos(<ImageProvider>[
+          for (final lineup in kept ?? await fresh)
+            for (final url in lineup.photos.take(HomeLineups.photosShown))
+              HomeLineups.photoFor(url, pixelRatio: pixelRatio),
+        ]);
+      }());
+    }
+    if (_fitJudgments case final log?) {
+      home.add(() async {
+        final latest = await log.readLatest(FitJudgmentsSection.shown);
+        await photos(<ImageProvider>[
+          for (final judgment in latest)
+            if (judgment.drinks.firstOrNull?.photoUrl case final url?)
+              DrinkResultPhoto.imageFor(url, pixelRatio: pixelRatio),
+        ]);
+      }());
+    }
+    await Future.wait(<Future<void>>[
+      for (final part in home) part.catchError((Object _) {}),
+    ]).timeout(_homeWarmFor, onTimeout: () => const <void>[]);
+  }
+
+  /// 내 정보's photo: as the phone kept it at once, then as the server says,
+  /// decoded at the size the row draws it.
+  Future<void> _warmMyPhoto(
+    double pixelRatio,
+    Future<void> Function(Iterable<ImageProvider>) photos,
+  ) async {
+    if (_gateways.friends case final RemembersFriends remembers) {
+      final kept = await remembers.keptMyPhoto();
+      if (mounted && kept != null && _myPhotoUrl == null) {
+        refresh(() => _myPhotoUrl = kept);
+      }
+    }
+    await _loadMyPhoto();
+    if (_myPhotoUrl case final url? when mounted) {
+      await photos(<ImageProvider>[
+        SocialAvatar.imageFor(
+          url,
+          size: AppSizes.profileRowAvatar,
+          pixelRatio: pixelRatio,
+        ),
+      ]);
+    }
+  }
+
   /// Whether home has asked about the record kept on the phone since the
   /// account landed: once a launch, and once more after a web card opened
   /// over a record being answered.
   bool _keptRecordOffered = true;
 
   /// Home's questions once the account has landed, one at most: the record
-  /// kept on the phone, else whether ads may be measured with this phone.
+  /// kept on the phone, else an iPhone's tracking question.
   /// Both wait for the account's own questions.
   Future<void> _homeQuestions() async {
     if (await _offerKeptRecord()) return;
@@ -532,28 +632,19 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     await _askAdMeasurement();
   }
 
-  /// Once a phone, on home: whether ads may be measured with it, asked only
-  /// on a phone a member signed up on. An iPhone puts the system's tracking
-  /// question, Android the app's own sheet; a sheet closed with neither
-  /// answer asks again at the next launch.
+  /// Once a phone, on an iPhone's home: the system's tracking question,
+  /// asked only on a phone a member signed up on. Meta runs either way;
+  /// the answer decides whether the phone's advertising ID goes with it.
   Future<void> _askAdMeasurement() async {
     final measurement = _gateways.adMeasurement;
-    if (measurement == null || _gateways.isWeb) return;
+    if (measurement == null || _gateways.isWeb || !measurement.asksSystem) {
+      return;
+    }
     try {
       if (await measurement.consent() != AdConsent.unasked) return;
       if (!await measurement.asksOnHome()) return;
       if (!mounted || _route != AppRoute.home || router.canPop) return;
-      if (!measurement.asksInApp) {
-        await measurement.askSystem();
-        return;
-      }
-      final over = _overPages;
-      if (!over.mounted) return;
-      final agreed = await askAdConsent(
-        over,
-        openPrivacy: () => openLegalDocument(over, LegalDocument.privacy),
-      );
-      if (agreed != null) await measurement.answer(agreed: agreed);
+      await measurement.askSystem();
     } catch (error, stack) {
       reportError(error, stack, where: 'ad measurement');
     }
@@ -622,6 +713,14 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// The account signed out: nothing of it may show to the next one.
   void _forgetAccount() {
     _accountLanded = false;
+    _myPhotoUrl = null;
+    _fitJudgments?.latest = null;
+    if (_gateways.tasteFit case final RemembersLineups remembers) {
+      remembers.forget();
+    }
+    if (_gateways.friends case final RemembersFriends remembers) {
+      remembers.forget();
+    }
     _social.resetAfterSignOut();
     unawaited(_gateways.savedViews?.clear());
     _cardCounter.clear();
@@ -903,6 +1002,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     if (widget.initialRoute == AppRoute.appLoading) _account.startAppEntry();
     _claim.start();
     _social.start();
+    if (!_gateways.isWeb) unawaited(_gateways.adMeasurement?.launch());
   }
 
   @override
@@ -993,6 +1093,13 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   }
 
   Widget _navigator(AppRouter navigation) {
+    return FirstVerdictNoteScope(
+      onVerdictShown: (page) => unawaited(_firstVerdictNote.verdictShown(page)),
+      child: _pages(navigation),
+    );
+  }
+
+  Widget _pages(AppRouter navigation) {
     return Navigator(
       key: navigation.navigatorKey,
       observers: <NavigatorObserver>[_leavingPages],

@@ -128,7 +128,13 @@ void _expectClaimedRanking(
   expect(gateway.conversionRequests, hasLength(1));
   expect(_currentRoute(tester), AppRoute.home);
   expect(find.byType(FitLineupResults), findsOneWidget);
-  expect(find.text('와인 · 가격대별 인기 술'), findsOneWidget);
+  expect(
+    find.descendant(
+      of: find.byType(FitLineupResults),
+      matching: find.text('가격대별 인기 술'),
+    ),
+    findsOneWidget,
+  );
   expect(lineups.askedBands, <String?>['wine:$band']);
   expect(find.text(claimedRankingNotice), findsOneWidget);
 }
@@ -150,6 +156,15 @@ Future<void> _expectCloseButton(WidgetTester tester) async {
     findsOneWidget,
   );
   expect(find.text('홈으로'), findsNothing);
+}
+
+/// What the member did with friends; the reads the app warms while it
+/// loads (every friend's first notes, the bell's count) are not acts.
+extension on FakeFriends {
+  List<String> get acts => <String>[
+    for (final line in done)
+      if (line != 'feed:null' && line != 'unreadNotices') line,
+  ];
 }
 
 void main() {
@@ -204,6 +219,38 @@ void main() {
       await tester.tap(find.byKey(const ValueKey<String>('app-top-bar-close')));
       await tester.pumpAndSettle();
       expect(_currentRoute(tester), AppRoute.home);
+    },
+  );
+
+  testWidgets(
+    'a fresh iPhone install with the claim link on the clipboard claims it '
+    'right after the sign-in, and the clipboard is asked only once',
+    (tester) async {
+      var asked = 0;
+      final (social, tasteCard) = await _pumpApp(
+        tester,
+        installClipboard: () async {
+          asked++;
+          return TasteCardClaimLink.build(
+            'https://soolgyul.com',
+            _ticket,
+          ).toString();
+        },
+        friends: FakeFriends(),
+      );
+      social.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.appLogin);
+      expect(tasteCard.conversionRequests, isEmpty);
+
+      tasteCard.authenticated = true;
+      await tester.tap(
+        find.byKey(const ValueKey<String>('kakao-login-button')),
+      );
+      await tester.pumpAndSettle();
+
+      _expectSavedCard(tester, tasteCard);
+      expect(asked, 1);
     },
   );
 
@@ -394,7 +441,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
     await tester.pumpAndSettle();
     expect(_currentRoute(tester), AppRoute.home);
-    expect(friends.done, isEmpty);
+    expect(friends.acts, isEmpty);
   });
 
   group('links from friends', () {
@@ -446,7 +493,7 @@ void main() {
       friends.reading = reading(friends, 'not_friends');
       links.add(shareLink);
       await tester.pumpAndSettle();
-      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(friends.acts, <String>['share:sharetoken0123456']);
       expect(_currentRoute(tester), AppRoute.tasteFitDetail);
       expect(find.text('라프로익 10년'), findsWidgets);
       expect(
@@ -461,11 +508,11 @@ void main() {
       expect(find.text(FriendsWords.befriendBody), findsOneWidget);
       expect(find.text('친구 맺기'), findsOneWidget);
       expect(find.text('닫기'), findsOneWidget);
-      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(friends.acts, <String>['share:sharetoken0123456']);
 
       await tester.tap(find.byKey(const ValueKey<String>('befriend-confirm')));
       await tester.pumpAndSettle();
-      expect(friends.done, <String>[
+      expect(friends.acts, <String>[
         'share:sharetoken0123456',
         'acceptShare:sharetoken0123456',
       ]);
@@ -489,7 +536,7 @@ void main() {
         find.byKey(const ValueKey<String>('befriend-sheet')),
         findsNothing,
       );
-      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(friends.acts, <String>['share:sharetoken0123456']);
       expect(_currentRoute(tester), AppRoute.home);
     });
 
@@ -506,7 +553,7 @@ void main() {
           find.byKey(const ValueKey<String>('befriend-sheet')),
           findsNothing,
         );
-        expect(friends.done, <String>['share:sharetoken0123456']);
+        expect(friends.acts, <String>['share:sharetoken0123456']);
       });
     }
 
@@ -536,7 +583,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(_currentRoute(tester), AppRoute.home, reason: '$link');
       }
-      expect(friends.done, isEmpty);
+      expect(friends.acts, isEmpty);
       expect(find.byType(BottomSheet), findsNothing);
     });
 
@@ -547,7 +594,7 @@ void main() {
         installClipboard: () async =>
             '이거 마셔 봐요\n${InviteLinks.share.build(site, 'sharetoken0123456')}',
       );
-      expect(friends.done, <String>['share:sharetoken0123456']);
+      expect(friends.acts, <String>['share:sharetoken0123456']);
       expect(_currentRoute(tester), AppRoute.tasteFitDetail);
     });
 
@@ -556,7 +603,7 @@ void main() {
         tester,
         installClipboard: () async => 'https://example.com/share/#s=abc',
       );
-      expect(friends.done, isEmpty);
+      expect(friends.acts, isEmpty);
     });
 
     testWidgets('+ 친구 on the feed opens the nickname search, not a link '
@@ -768,6 +815,20 @@ void main() {
       expect(parsed.ticket.resultId, ticket.resultId);
       expect(parsed.ticket.snapshotRef, ticket.snapshotRef);
       expect(parsed.ticket.conversionToken, ticket.conversionToken);
+    });
+
+    test('the clipboard\'s claim is the first claim link in its text', () {
+      final link = TasteCardClaimLink.build(site, ticket).toString();
+      final found = TasteCardClaimLink.find('술결 카드\n$link', baseUrl: site)!;
+      expect(found.ticket.conversionToken, ticket.conversionToken);
+      expect(
+        TasteCardClaimLink.find(
+          'https://soolgyul.com/share/#s=abc',
+          baseUrl: site,
+        ),
+        isNull,
+      );
+      expect(TasteCardClaimLink.find(null, baseUrl: site), isNull);
     });
   });
 }

@@ -106,15 +106,12 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     kind: () => _kind,
   )..addListener(_rebuild);
 
-  /// The chosen 주종 chip; null without chips.
+  /// The chosen 주종 chip; null for 전체, where the page opens unless it
+  /// comes back to a chosen drink of one of [drinkKinds], and without chips.
   late DrinkType? _kind = switch (widget.drinkKinds) {
     final kinds? when kinds.contains(widget.initialKind) => widget.initialKind,
-    final kinds => kinds?.firstOrNull,
+    _ => null,
   };
-
-  /// The reader tapped a chip, so a later list of chips (the member's 관심
-  /// 주종 arriving) does not move the choice.
-  bool _kindTapped = false;
 
   /// The words typed when [_selectedDrink] was chosen from the results;
   /// `null` for a suggestion or a label's candidate.
@@ -163,19 +160,6 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
       _suggestedLists.clear();
       unawaited(_loadSuggestedDrinks());
     }
-    // So can their 관심 주종: the first chip is chosen again until the
-    // reader has chosen one.
-    final kinds = widget.drinkKinds;
-    if (!listEquals(oldWidget.drinkKinds, kinds) &&
-        !_kindTapped &&
-        kinds?.firstOrNull != _kind) {
-      _showKind(kinds?.firstOrNull);
-    }
-  }
-
-  void _selectKind(DrinkType kind) {
-    _kindTapped = true;
-    _showKind(kind);
   }
 
   /// Lists [kind]'s 자주 찾는 술 and searches the name typed again in it.
@@ -216,7 +200,6 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
   /// drink, nor over what a label photo found.
   bool get _showsKindTabs =>
       widget.drinkKinds != null &&
-      _kind != null &&
       _selectedDrink == null &&
       !_results.labelScanning &&
       _results.labelQueries.isEmpty;
@@ -226,8 +209,8 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
       const SizedBox(height: AppSpacing.md),
       DrinkKindTabs(
         kinds: widget.drinkKinds!,
-        selected: _kind!,
-        onSelected: _selectKind,
+        selected: _kind,
+        onSelected: _showKind,
       ),
     ],
   ];

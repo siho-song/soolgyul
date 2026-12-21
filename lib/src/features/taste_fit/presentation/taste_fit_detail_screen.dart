@@ -2,6 +2,7 @@ import '../../../widgets/drink_photo_placeholder.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'first_verdict_note.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
@@ -155,67 +156,70 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
     ].join(' · ');
     final gauges = verdict?.gauges ?? const <TasteFitGauge>[];
     final saveButton = widget.saveButton;
-    return AppPageScrollView(
-      topPadding: AppSpacing.md,
-      bottomPadding: AppSpacing.xxxl,
-      child: AppContentPadding(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Center(child: _Photo(url: drink.photoUrl)),
-            const SizedBox(height: AppSpacing.s14),
-            Text(
-              drink.displayName,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.sectionTitle,
-            ),
-            // A drink that is not judged wears no label: its sentence
-            // says why.
-            if (noCardsNote == null &&
-                verdict != null &&
-                verdict.badge != TasteFitBadge.noInfo) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
-              TasteFitHeadline(verdict: verdict),
-            ],
-            if (drink.nameEn case final nameEn?) ...<Widget>[
-              const SizedBox(height: AppSpacing.s6),
+    return FirstVerdictWatch(
+      showing: noCardsNote == null && verdict != null && wearsFitFace(verdict),
+      child: AppPageScrollView(
+        topPadding: AppSpacing.md,
+        bottomPadding: AppSpacing.xxxl,
+        child: AppContentPadding(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(child: _Photo(url: drink.photoUrl)),
+              const SizedBox(height: AppSpacing.s14),
               Text(
-                nameEn,
+                drink.displayName,
                 textAlign: TextAlign.center,
-                style: AppTextStyles.body,
+                style: AppTextStyles.sectionTitle,
               ),
+              // A drink that is not judged wears no label: its sentence
+              // says why.
+              if (noCardsNote == null &&
+                  verdict != null &&
+                  verdict.badge != TasteFitBadge.noInfo) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                TasteFitHeadline(verdict: verdict),
+              ],
+              if (drink.nameEn case final nameEn?) ...<Widget>[
+                const SizedBox(height: AppSpacing.s6),
+                Text(
+                  nameEn,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body,
+                ),
+              ],
+              if (facts.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  facts,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body,
+                ),
+              ],
+              if (drink.abvLabel case final abv?) ...<Widget>[
+                const SizedBox(height: AppSpacing.s6),
+                _AbvStatement(abvLabel: abv),
+              ],
+              if (verdict != null && verdict.facts.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.sm),
+                TasteFitFactChips(facts: verdict.facts),
+              ],
+              // A verdict already shown stays while it is asked for again.
+              if (_verdictPart(verdict, noCardsNote)
+                  case final part?) ...<Widget>[const AppSectionRule(), part],
+              // Where the reader lands after the verdict's sentence.
+              if (saveButton != null) ...<Widget>[
+                const SizedBox(height: AppSpacing.xl),
+                saveButton,
+              ],
+              // The bottle's levels on its kind's gauges, as the server
+              // worded them.
+              if (gauges.isNotEmpty) ...<Widget>[
+                const AppSectionRule(),
+                TasteFitLevelCard(gauges: gauges),
+              ],
             ],
-            if (facts.isNotEmpty) ...<Widget>[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                facts,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.body,
-              ),
-            ],
-            if (drink.abvLabel case final abv?) ...<Widget>[
-              const SizedBox(height: AppSpacing.s6),
-              _AbvStatement(abvLabel: abv),
-            ],
-            if (verdict != null && verdict.facts.isNotEmpty) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
-              TasteFitFactChips(facts: verdict.facts),
-            ],
-            // A verdict already shown stays while it is asked for again.
-            if (_verdictPart(verdict, noCardsNote)
-                case final part?) ...<Widget>[const AppSectionRule(), part],
-            // Where the reader lands after the verdict's sentence.
-            if (saveButton != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.xl),
-              saveButton,
-            ],
-            // The bottle's levels on its kind's gauges, as the server
-            // worded them.
-            if (gauges.isNotEmpty) ...<Widget>[
-              const AppSectionRule(),
-              TasteFitLevelCard(gauges: gauges),
-            ],
-          ],
+          ),
         ),
       ),
     );

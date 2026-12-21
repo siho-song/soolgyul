@@ -11,6 +11,7 @@ import { lookOffered, withLookChosen, writeNote } from "../summary/note.ts";
 import type { SensoryRecord } from "../../record_reading/record/sensory_record.ts";
 import {
   anonymousSessionDigest,
+  assertVisitorTicket,
   type ConversionTokenSigner,
 } from "./conversion_token.ts";
 import {
@@ -582,6 +583,49 @@ export async function convertAnonymousTasteCard(
     throw new TasteCardOrchestrationError("converted_snapshot_mismatch");
   }
   return { ...explained(result), ownership_state: "saved", conversion: null };
+}
+
+/**
+ * A visitor's card read again by its ticket, on another screen than the one
+ * it was made on (the phone that scanned the computer's code): the same card
+ * and ticket the visitor had, so it goes on to the app from there. A card a
+ * member has taken is not shown to the ticket any more.
+ */
+export async function openVisitorTasteCard(
+  dependencies: Pick<
+    TasteCardOrchestratorDependencies,
+    "repository" | "token_signer"
+  >,
+  ticket: {
+    result_id: string;
+    anonymous_session_id: string;
+    conversion_token: string;
+  },
+): Promise<TasteCardResultEnvelope> {
+  await assertVisitorTicket(dependencies.token_signer, {
+    resultId: ticket.result_id,
+    sessionId: ticket.anonymous_session_id,
+    ticket: ticket.conversion_token,
+  });
+  const attempt = await dependencies.repository.findVisitorAttempt(
+    await anonymousSessionDigest(ticket.anonymous_session_id),
+    ticket.result_id,
+  );
+  const stored = attempt
+    ? await dependencies.repository.getResultForAttempt(attempt.attempt_ref)
+    : null;
+  if (!stored) throw new TasteCardOrchestrationError("result_not_found");
+  if (stored.ownership_state === "saved") {
+    throw new TasteCardOrchestrationError("anonymous_result_claimed");
+  }
+  return {
+    ...explained(stored),
+    ownership_state: "anonymous",
+    conversion: {
+      anonymous_session_id: ticket.anonymous_session_id,
+      conversion_token: ticket.conversion_token,
+    },
+  };
 }
 
 /** Deletes the record behind one of the account's saved cards. */

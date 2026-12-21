@@ -13,6 +13,7 @@ import '../../catalog/data/catalog_drink.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../data/fit_judgments.dart';
 import '../data/taste_fit_verdict.dart';
+import 'first_verdict_note.dart';
 import 'widgets/taste_fit_badge.dart';
 
 const String labelResultsMoreLabel = '더 찍기';
@@ -232,169 +233,193 @@ class LabelResultsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // A page that found nothing has the ways on under its line.
     final chips = !closeAsBack && !_foundNothing;
-    return AppPaperScaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            SizedBox(
-              height: 48,
-              child: Row(
-                children: <Widget>[
-                  if (closeAsBack) ...<Widget>[
-                    const SizedBox(width: AppSpacing.sm),
-                    AppIconButton(
-                      key: const ValueKey<String>('label-results-back'),
-                      tooltip: '이전 화면으로 이동',
-                      onPressed: onClose,
-                      child: const AppIcon(
-                        AppIconAsset.previous,
-                        size: AppSizes.iconLg,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ] else
-                    const SizedBox(width: AppSpacing.sheetX),
-                  if (onMore case final more? when chips) ...<Widget>[
-                    AppChip(
-                      key: const ValueKey<String>('label-results-more'),
-                      label: moreLabel,
-                      leadingIcon: moreIcon,
-                      variant: AppChipVariant.outline,
-                      tone: AppChipTone.neutral,
-                      onPressed: more,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                  ],
-                  if (onSearch case final search? when chips)
-                    AppChip(
-                      key: const ValueKey<String>('label-results-search'),
-                      label: labelResultsSearchLabel,
-                      leadingIcon: AppIconAsset.search,
-                      variant: AppChipVariant.outline,
-                      tone: AppChipTone.neutral,
-                      onPressed: search,
-                    ),
-                  if (title case final title?)
-                    Expanded(
-                      child: Text(
-                        title,
-                        key: const ValueKey<String>('label-results-title'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.appHeaderTitle,
-                      ),
-                    )
-                  else
-                    const Spacer(),
-                  if (!closeAsBack) ...<Widget>[
-                    AppIconButton(
-                      key: const ValueKey<String>('label-results-close'),
-                      tooltip: '닫기',
-                      onPressed: onClose,
-                      child: const AppIcon(
-                        AppIconAsset.close,
-                        size: AppSizes.iconLg,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                  ],
-                ],
-              ),
-            ),
-            ?header,
-            // With no drink at all there is nothing to put under tabs: the
-            // page says what happened, as it does today.
-            if (tabbed &&
-                (rows.isNotEmpty ||
-                    guessRows.isNotEmpty ||
-                    (unjudgedRows?.isNotEmpty ?? false) ||
-                    names.isNotEmpty))
-              Expanded(
-                child: _Tabs(
-                  tabs: tabs,
-                  checking: checking,
-                  firstTab: firstTab,
-                  names: names,
-                  onChoose: onChoose,
-                  noCardsNote: noCardsNote,
-                  onStartRecord: onStartRecord,
-                  groups: <LabelResultsGroup, List<FitListRowView>>{
-                    LabelResultsGroup.judged: rows,
-                    LabelResultsGroup.guessed: guessRows,
-                    LabelResultsGroup.unjudged: ?unjudgedRows,
-                  },
-                  onSelect: onSelect,
-                ),
-              )
-            else
-              Expanded(
-                child: rows.isEmpty && failure != null
-                    ? Center(child: failure)
-                    : rows.isEmpty
-                    ? _NothingFound(
-                        checking: checking > 0,
-                        title: leftOut ? labelResultsUnjudgedTitle : noneTitle,
-                        note: leftOut ? labelResultsUnjudgedNote : noneNote,
-                        retakeLabel: retakeLabel,
-                        retakeIcon: moreIcon,
-                        onRetake: onMore,
-                        onSearch: onSearch,
-                      )
-                    : ListView(
-                        padding: EdgeInsets.fromLTRB(
-                          AppSpacing.sheetX,
-                          AppSpacing.xxl,
-                          AppSpacing.sheetX,
-                          AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+    return FirstVerdictWatch(
+      showing:
+          rows.any((row) => wearsFitFace(row.verdict)) ||
+          guessRows.any((row) => wearsFitFace(row.verdict)),
+      child: AppPaperScaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SizedBox(
+                height: 48,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    // The title in the middle of the bar, clear of the back
+                    // button on either side.
+                    if (title case final title?)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm + AppSizes.headerButton,
                         ),
-                        children: <Widget>[
-                          const Text(
-                            labelResultsRankTitle,
-                            style: AppTextStyles.sheetTitle,
+                        child: Center(
+                          child: Text(
+                            title,
+                            key: const ValueKey<String>('label-results-title'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.appHeaderTitle,
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          const Text(
-                            labelResultsRankNote,
-                            key: ValueKey<String>('label-results-note'),
-                            style: AppTextStyles.sheetBody,
+                        ),
+                      ),
+                    Row(
+                      children: <Widget>[
+                        if (closeAsBack) ...<Widget>[
+                          const SizedBox(width: AppSpacing.sm),
+                          AppIconButton(
+                            glass: true,
+                            key: const ValueKey<String>('label-results-back'),
+                            tooltip: '이전 화면으로 이동',
+                            onPressed: onClose,
+                            child: const AppIcon(
+                              AppIconAsset.previous,
+                              size: AppSizes.iconLg,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
-                          if (checking > 0) ...<Widget>[
-                            const SizedBox(height: AppSpacing.xs),
-                            Row(
-                              key: const ValueKey<String>(
-                                'label-results-checking',
-                              ),
-                              children: <Widget>[
-                                const _Checking(),
-                                const SizedBox(width: AppSpacing.sm),
-                                Text(
-                                  labelResultsCheckingNote(checking),
-                                  style: AppTextStyles.sheetBody,
+                        ] else
+                          const SizedBox(width: AppSpacing.sheetX),
+                        if (onMore case final more? when chips) ...<Widget>[
+                          AppChip(
+                            key: const ValueKey<String>('label-results-more'),
+                            label: moreLabel,
+                            leadingIcon: moreIcon,
+                            variant: AppChipVariant.outline,
+                            tone: AppChipTone.neutral,
+                            onPressed: more,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
+                        if (onSearch case final search? when chips)
+                          AppChip(
+                            key: const ValueKey<String>('label-results-search'),
+                            label: labelResultsSearchLabel,
+                            leadingIcon: AppIconAsset.search,
+                            variant: AppChipVariant.outline,
+                            tone: AppChipTone.neutral,
+                            onPressed: search,
+                          ),
+                        const Spacer(),
+                        if (!closeAsBack) ...<Widget>[
+                          AppIconButton(
+                            glass: true,
+                            key: const ValueKey<String>('label-results-close'),
+                            tooltip: '닫기',
+                            onPressed: onClose,
+                            child: const AppIcon(
+                              AppIconAsset.close,
+                              size: AppSizes.iconLg,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              ?header,
+              // With no drink at all there is nothing to put under tabs: the
+              // page says what happened, as it does today.
+              if (tabbed &&
+                  (rows.isNotEmpty ||
+                      guessRows.isNotEmpty ||
+                      (unjudgedRows?.isNotEmpty ?? false) ||
+                      names.isNotEmpty))
+                Expanded(
+                  child: _Tabs(
+                    tabs: tabs,
+                    checking: checking,
+                    firstTab: firstTab,
+                    names: names,
+                    onChoose: onChoose,
+                    noCardsNote: noCardsNote,
+                    onStartRecord: onStartRecord,
+                    groups: <LabelResultsGroup, List<FitListRowView>>{
+                      LabelResultsGroup.judged: rows,
+                      LabelResultsGroup.guessed: guessRows,
+                      LabelResultsGroup.unjudged: ?unjudgedRows,
+                    },
+                    onSelect: onSelect,
+                  ),
+                )
+              else
+                Expanded(
+                  child: rows.isEmpty && failure != null
+                      ? Center(child: failure)
+                      : rows.isEmpty
+                      ? _NothingFound(
+                          checking: checking > 0,
+                          title: leftOut
+                              ? labelResultsUnjudgedTitle
+                              : noneTitle,
+                          note: leftOut ? labelResultsUnjudgedNote : noneNote,
+                          retakeLabel: retakeLabel,
+                          retakeIcon: moreIcon,
+                          onRetake: onMore,
+                          onSearch: onSearch,
+                        )
+                      : ListView(
+                          padding: EdgeInsets.fromLTRB(
+                            AppSpacing.sheetX,
+                            AppSpacing.xxl,
+                            AppSpacing.sheetX,
+                            AppSpacing.xl +
+                                MediaQuery.paddingOf(context).bottom,
+                          ),
+                          children: <Widget>[
+                            const Text(
+                              labelResultsRankTitle,
+                              style: AppTextStyles.sheetTitle,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            const Text(
+                              labelResultsRankNote,
+                              key: ValueKey<String>('label-results-note'),
+                              style: AppTextStyles.sheetBody,
+                            ),
+                            if (checking > 0) ...<Widget>[
+                              const SizedBox(height: AppSpacing.xs),
+                              Row(
+                                key: const ValueKey<String>(
+                                  'label-results-checking',
                                 ),
+                                children: <Widget>[
+                                  const _Checking(),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Text(
+                                    labelResultsCheckingNote(checking),
+                                    style: AppTextStyles.sheetBody,
+                                  ),
+                                ],
+                              ),
+                            ],
+                            const SizedBox(height: AppSpacing.lg),
+                            _Rows(
+                              key: const ValueKey<String>(
+                                'label-results-ranked',
+                              ),
+                              rows: <Widget>[
+                                for (final (index, row) in rows.indexed)
+                                  _FindRow(
+                                    drink: row.drink,
+                                    // One find has nothing to be placed among.
+                                    place: rows.length > 1 ? index + 1 : null,
+                                    badge: row.verdict.badge,
+                                    onTap: () => onSelect(row),
+                                  ),
                               ],
                             ),
                           ],
-                          const SizedBox(height: AppSpacing.lg),
-                          _Rows(
-                            key: const ValueKey<String>('label-results-ranked'),
-                            rows: <Widget>[
-                              for (final (index, row) in rows.indexed)
-                                _FindRow(
-                                  drink: row.drink,
-                                  // One find has nothing to be placed among.
-                                  place: rows.length > 1 ? index + 1 : null,
-                                  badge: row.verdict.badge,
-                                  onTap: () => onSelect(row),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-              ),
-          ],
+                        ),
+                ),
+            ],
+          ),
         ),
       ),
     );

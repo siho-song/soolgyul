@@ -230,12 +230,6 @@ class _RankingSheet extends StatelessWidget {
             row: row,
             hidden: index < _hiddenPlaces,
           ),
-        const SizedBox(height: AppSpacing.xs),
-        const KeptText(
-          '기록이 쌓이면 더 정확해지고 딱 맞는 술이 늘어날 수 있어요',
-          textAlign: TextAlign.center,
-          style: AppTextStyles.caption,
-        ),
       ],
     ),
     null => const SizedBox(

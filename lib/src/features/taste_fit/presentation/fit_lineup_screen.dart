@@ -10,10 +10,6 @@ import 'label_results_screen.dart';
 import 'taste_fit_search_screen.dart'
     show TasteFitSelection, tasteFitJudgeFailedMessage;
 
-/// 위스키 · 가격대별 인기 술: what a lineup's page is called.
-String fitLineupTitle(LineupCard lineup) =>
-    '${lineup.kind.label} · ${lineup.note}';
-
 /// The band that takes every band of the list (상관없어요).
 const String fitLineupAnyBand = 'any';
 
@@ -122,7 +118,8 @@ class _FitLineupResultsState extends State<FitLineupResults> {
 
   @override
   Widget build(BuildContext context) => LabelResultsScreen(
-    title: fitLineupTitle(widget.lineup),
+    // The list's name alone (가격대별 인기 술), centred over the page.
+    title: widget.lineup.note,
     rows: _list?.rows ?? const <FitListRowView>[],
     guessRows: _list?.guessRows ?? const <FitListRowView>[],
     tabbed: true,

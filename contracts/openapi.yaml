@@ -192,6 +192,34 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TasteCard' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-results/visitor:
+    post:
+      operationId: openVisitorTasteCard
+      summary: >
+        A visitor's card read again by its conversion ticket, on another
+        screen than the one it was made on (a phone that scanned the
+        computer's code), with the same ticket to take it into the app. The
+        ticket stands in for a sign-in; a card a member has taken is refused.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result_id, anonymous_session_id, conversion_token]
+              additionalProperties: false
+              properties:
+                result_id: { type: string, format: uuid, description: The card's result id. }
+                anonymous_session_id: { type: string, maxLength: 512 }
+                conversion_token: { type: string, maxLength: 4096, description: The card's conversion ticket. }
+      responses:
+        '200':
+          description: The visitor's card, as it was when made.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TasteCard' }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/taste-card-results:
     parameters:
       - { name: result_id, in: query, required: true, schema: { type: string, format: uuid } }

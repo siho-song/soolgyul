@@ -1,21 +1,49 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
 import '../../../core/contract/api.g.dart';
+import '../../../core/saved_views.dart';
 import 'friends_gateway.dart';
 import 'profile_photo_bytes.dart';
 
 /// 친구 through the contract.
-class ContractFriendsGateway implements FriendsGateway {
-  const ContractFriendsGateway(this._api, this._upload);
+class ContractFriendsGateway implements FriendsGateway, RemembersFriends {
+  ContractFriendsGateway(this._api, this._upload, {this.saved});
+
+  /// Where the member's own photo is kept for the next launch; `null` keeps
+  /// none.
+  final SavedViews? saved;
+  static const _savedMyPhoto = 'my_photo';
+
+  List<Friend>? _friends;
+  FriendFeed? _feed;
+
+  @override
+  List<Friend>? get rememberedFriends => _friends;
+
+  @override
+  FriendFeed? get rememberedFeed => _feed;
+
+  @override
+  void forget() {
+    _friends = null;
+    _feed = null;
+  }
+
+  @override
+  Future<String?> keptMyPhoto() async {
+    final copy = await saved?.read(_savedMyPhoto);
+    return copy is String && copy.isNotEmpty ? copy : null;
+  }
 
   final SoolgyulApi _api;
   final ApiUpload _upload;
 
   @override
   Future<List<Friend>> friends() =>
-      _asked(() async => (await _api.getMyFriends()).friends);
+      _asked(() async => _friends = (await _api.getMyFriends()).friends);
 
   @override
   Future<FriendSearchPerson?> search(String nickname) =>
@@ -82,8 +110,15 @@ class ContractFriendsGateway implements FriendsGateway {
   };
 
   @override
-  Future<String?> myPhoto() =>
-      _asked(() async => (await _api.getMyProfilePhoto()).photoUrl);
+  Future<String?> myPhoto() => _asked(() async {
+    final url = (await _api.getMyProfilePhoto()).photoUrl;
+    unawaited(
+      url == null || url.isEmpty
+          ? saved?.remove(_savedMyPhoto)
+          : saved?.write(_savedMyPhoto, url),
+    );
+    return url;
+  });
 
   /// Uploads the picture alone ([pictureOnly]), never the camera's notes beside it.
   @override
@@ -110,13 +145,16 @@ class ContractFriendsGateway implements FriendsGateway {
     DateTime? before,
     String? friendId,
     bool mine = false,
-  }) => _asked(
-    () => _api.getFriendFeed(
+  }) => _asked(() async {
+    final feed = await _api.getFriendFeed(
       before: before,
       friendId: friendId,
       mine: mine ? true : null,
-    ),
-  );
+    );
+    // Every friend's first notes are what the 피드 tab opens on.
+    if (before == null && friendId == null && !mine) _feed = feed;
+    return feed;
+  });
 
   @override
   Future<List<NoteReaction>> react(String recordId, NoteReactionKind kind) =>

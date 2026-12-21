@@ -44,6 +44,7 @@ class AccountCoordinator {
     this._claim,
     this._cardCount, {
     required this.onSignedOut,
+    required this.beforeHome,
     required this.onLanded,
   });
 
@@ -57,6 +58,10 @@ class AccountCoordinator {
 
   /// Forgets what the app holds of the account that signed out.
   final VoidCallback onSignedOut;
+
+  /// The account is in and home is about to open: what home draws is warmed
+  /// meanwhile, so home opens complete. It ends in a bounded time.
+  final Future<void> Function() beforeHome;
 
   /// The signed-in account has just landed on home.
   final VoidCallback onLanded;
@@ -541,6 +546,8 @@ class AccountCoordinator {
     });
     _continuationCompleted = true;
     _cardCount.refresh();
+    await beforeHome();
+    if (!_host.mounted) return true;
     _openHome();
     onLanded();
     final confirming = _confirmAccountBehindHome();
@@ -696,7 +703,7 @@ class AccountCoordinator {
     }
     // The count tells 기록하기 whether this is the first record.
     _cardCount.refresh();
-    await alongside;
+    await Future.wait(<Future<void>>[?alongside, beforeHome()]);
     if (!_host.mounted) return;
     _openHome();
     onLanded();

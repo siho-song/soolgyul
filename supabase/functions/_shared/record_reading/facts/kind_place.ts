@@ -13,7 +13,8 @@
  * function starts with the copy shipped with it,
  * catalog/dictionary/kind_spreads.json, and takes the night's count from the
  * database when it can (./kind_spreads_live.ts). A kind with too few bottles
- * on a dimension borrows the pool named below, then its category.
+ * on a dimension borrows the pool named below, then its category
+ * ([levelCounts] for the one case a category is not borrowed first).
  */
 import { isJsonObject } from "../../json.ts";
 import spreads from "../../../../../catalog/dictionary/kind_spreads.json" with {
@@ -90,6 +91,10 @@ const POOL_OF: ReadonlyMap<string, string> = new Map(
  * is guessed at, as a bottle of another group is: the same number says other
  * things there (half the whites sit on acidity 4, half the reds on 3; 96 of
  * 100 whites have no tannin to speak of).
+ *
+ * A wine of a kind no group names (a flavoured wine, a bottle whose kind is
+ * blank) is a side of 와인 of its own: a bottle is of a group by its kind,
+ * else by its category.
  */
 const GROUPS: readonly {
   key: string;
@@ -98,7 +103,13 @@ const GROUPS: readonly {
   category?: string;
   sides?: true;
 }[] = [
-  { key: "wine", name: "와인", styles: POOL_MEMBERS.wine_still, sides: true },
+  {
+    key: "wine",
+    name: "와인",
+    styles: POOL_MEMBERS.wine_still,
+    category: "wine",
+    sides: true,
+  },
   { key: "sweet_wine", name: "스위트 와인", styles: POOL_MEMBERS.wine_sweet },
   { key: "sparkling_wine", name: "스파클링 와인", styles: ["sparkling_wine"] },
   {
@@ -130,10 +141,9 @@ export function kindGroup(
   category: string | null | undefined,
 ): KindGroup | null {
   styleKey = kindOfStyle(styleKey);
-  const found = GROUPS.find((group) =>
-    (styleKey && group.styles?.includes(styleKey)) ||
-    (category && group.category === category)
-  );
+  const found =
+    GROUPS.find((group) => styleKey && group.styles?.includes(styleKey)) ??
+      GROUPS.find((group) => category && group.category === category);
   if (!found) return null;
   return {
     key: found.key,
@@ -282,6 +292,39 @@ function placeInQuantiles(sorted: readonly number[], value: number) {
   };
 }
 
+/**
+ * The counts a level of the kind is placed among, nearest first: the kind's
+ * own, its pool's, its category's.
+ *
+ * A category is the last thing a kind borrows, and where its kinds are
+ * nothing alike (wine holds a red, a port and a sangria) it is no reference:
+ * 43 of 49 flavoured wines sit on sweetness 3 or more, where 7 wines in 100
+ * do, so among wines each of them is a sweet wine and nothing more. A kind
+ * with neither a count of its own nor a pool is placed there among its own
+ * bottles first, as the category names them (from MIN_NAMED_BOTTLES). A
+ * category that is one family of drinks ([ABV_SCOPE_OF_CATEGORY]: a ginjo
+ * among sake) stays what its small kinds are placed among.
+ */
+function levelCounts(
+  dimension: PlaceDimension,
+  styleKey: string | null | undefined,
+  category: string | null | undefined,
+): { scope: string; counts: readonly number[] | undefined }[] {
+  const chain = scopes(styleKey, category).map((scope) => ({
+    scope,
+    counts: KINDS[scope].levels[dimension],
+  }));
+  const kind = kindOfStyle(styleKey);
+  if (
+    !kind || !category || chain[0]?.scope !== category ||
+    category in ABV_SCOPE_OF_CATEGORY
+  ) return chain;
+  const own = KINDS[category].named?.kinds?.[kind];
+  return own
+    ? [{ scope: kind, counts: own.levels[dimension] }, ...chain]
+    : chain;
+}
+
 /** The place of a 1 to 5 level, or null where the kind keeps no counts for the dimension. */
 export function placeOfLevel(
   dimension: PlaceDimension,
@@ -289,8 +332,7 @@ export function placeOfLevel(
   category: string | null | undefined,
   level: number,
 ): Place | null {
-  for (const scope of scopes(styleKey, category)) {
-    const counts = KINDS[scope].levels[dimension];
+  for (const { scope, counts } of levelCounts(dimension, styleKey, category)) {
     const found = counts && placeInCounts(counts, Math.round(level));
     if (found) {
       return {

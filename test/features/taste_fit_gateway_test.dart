@@ -5,6 +5,7 @@ import 'package:soolgyul/src/features/taste_fit/data/contract_taste_fit_gateway.
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 
 import '../support/fake_search.dart' show noCardsNote;
+import '../support/memory_saved_views.dart';
 
 // The fit check comes through the contract's judgeTasteFit: the whole list
 // in one call, each verdict with where a list puts it and whether it shows,
@@ -168,6 +169,41 @@ void main() {
       'https://cdn.example.com/b.webp',
     ]);
     expect(lineups.last.kind, DrinkType.koreanTraditional);
+  });
+
+  test('the home lineups read are remembered, and kept on the phone for the '
+      'next launch, which draws them before asking again', () async {
+    final views = MemorySavedViews();
+    final gateway = ContractTasteFitGateway(
+      SoolgyulApi(
+        (route, body, {query = const {}}) async => <Object?>[
+          _lineup('mart-whisky', 'whisky', '마트 5~10만 원대', 12, <String>[
+            '/storage/v1/object/public/drink-photos/a.webp',
+          ]),
+        ],
+        server: Uri.parse('https://example.supabase.co'),
+      ),
+      views: views,
+    );
+    expect(gateway.rememberedLineups, isNull);
+    final read = await gateway.lineups();
+    expect(gateway.rememberedLineups, read);
+
+    final nextLaunch = ContractTasteFitGateway(
+      SoolgyulApi(
+        (route, body, {query = const {}}) async =>
+            throw StateError('not asked'),
+        server: Uri.parse('https://example.supabase.co'),
+      ),
+      views: views,
+    );
+    final kept = await nextLaunch.keptLineups();
+    expect(kept!.single.key, 'mart-whisky');
+    expect(kept.single.photos, read.single.photos);
+    expect(nextLaunch.rememberedLineups, kept);
+
+    nextLaunch.forget();
+    expect(nextLaunch.rememberedLineups, isNull);
   });
 
   test('a lineup asked by its key and band maps rows and guess_rows to the '

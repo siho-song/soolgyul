@@ -16,9 +16,14 @@ import type { SensoryProduct } from "../../_shared/record_reading/record/sensory
 import { recordFrom } from "../helpers/card_fixture_record.ts";
 import { badgeForBottle } from "../../_shared/taste_fit/badge_for_bottle.ts";
 import { borrowed } from "../../_shared/taste_fit/untried_side.ts";
-import { kindGroup } from "../../_shared/record_reading/facts/kind_place.ts";
 import {
-  type Preferences,
+  kindGroup,
+  useKindSpreads,
+} from "../../_shared/record_reading/facts/kind_place.ts";
+import shippedSpreads from "../../../../catalog/dictionary/kind_spreads.json" with {
+  type: "json",
+};
+import {
   preferencesFromRecords,
   type RecordForFit,
 } from "../../_shared/taste_fit/preferences_from_records.ts";
@@ -260,6 +265,25 @@ const sake = (name: string, makings: string[] = []): Bottle => ({
   production_process_keys: makings,
 });
 
+const soju = (
+  name: string,
+  abv: number,
+  levels: Record<string, number> = { sweetness: 2, body: 3 },
+): Bottle => ({
+  name,
+  style_key: "distilled_soju",
+  category_key: "korean_traditional",
+  abv_percent: abv,
+  levels,
+  aroma_tags: ["rice"],
+  production_process_keys: [],
+});
+/** A malt from a bourbon cask, at a strength. */
+const maltAt = (abv: number): Bottle =>
+  whisky(`몰트 ${abv}도`, abv, { sweetness: 3, body: 3 }, ["oak", "vanilla"], [
+    "ex_bourbon_cask",
+  ]);
+
 /** The bottle as the catalog serves it to the card engine, its levels read for it. */
 function productOf(bottle: Bottle): SensoryProduct {
   return {
@@ -308,19 +332,27 @@ function recordOf(bottle: Bottle, keys: string[]): RecordForFit {
   return { answers, bottle: read };
 }
 
+/** Every gauge of the bottle's kind, liked on the middle step. */
+function gaugesLiked(bottle: Bottle): string[] {
+  const sheet = gaugeSheet(
+    bottle.category_key as SensoryProduct["category"],
+    bottle.style_key,
+  );
+  return [...sheet.palate, ...sheet.finish]
+    .filter((gauge) => gauge.axis !== "finish_character")
+    .map((gauge) => `level:${gauge.axis}:3:liked`);
+}
+
 /**
  * A record as the record screen leaves it: the bottle wanted again, every
  * gauge of its kind liked on the middle step.
  */
 function plainRecordOf(bottle: Bottle, extra: string[] = []): RecordForFit {
-  const sheet = gaugeSheet(
-    bottle.category_key as SensoryProduct["category"],
-    bottle.style_key,
-  );
-  const gauges = [...sheet.palate, ...sheet.finish]
-    .filter((gauge) => gauge.axis !== "finish_character")
-    .map((gauge) => `level:${gauge.axis}:3:liked`);
-  return recordOf(bottle, ["revisit:wantAgain", ...gauges, ...extra]);
+  return recordOf(bottle, [
+    "revisit:wantAgain",
+    ...gaugesLiked(bottle),
+    ...extra,
+  ]);
 }
 
 /** A whisky nobody tagged: levels alone. */
@@ -355,77 +387,185 @@ const noGuessOf = (kind: string, kindWithParticle: string) =>
   `아직 마셔본 ${kind} 기록이 없어 다른 술 기록만으로는 추측하기 어려웠어요. ` +
   `${kindWithParticle} 드신 날 가벼운 메모라도 남겨 주시면, 다음부턴 취향에 맞을지 콕 짚어 드릴게요!`;
 
-Deno.test("a bottle of a kind the reader has no record of is guessed from their records of other kinds, under the face the guess leans to", () => {
-  const sweetAndHeavy = ["level:sweetness:4:liked", "level:body:5:liked"];
-  const preferences = preferencesFromRecords([recordOf(TAKJU, sweetAndHeavy)]);
+/** A white at the sharp end of whites. */
+const SHARP_WHITE = wine("아주 산뜻한 화이트", "white_wine", {
+  sweetness: 1,
+  acidity: 5,
+  astringency: 1,
+  body: 2,
+}, ["lemon_lime", "mineral"]);
+/** A red and a white that stand sharper than most of their colour and carry oak. */
+const SHARP_OAKED_RED = wine("산뜻한 오크 레드", "red_wine", {
+  sweetness: 1,
+  acidity: 4,
+  astringency: 3,
+  body: 3,
+}, ["berry", "oak"]);
+const SHARP_OAKED_WHITE = wine("산뜻한 오크 화이트", "white_wine", {
+  sweetness: 1,
+  acidity: 4,
+  astringency: 1,
+  body: 3,
+}, ["oak", "lemon_lime"]);
 
-  // A taste is carried by where it stood in its own kind: sweet for a takju
-  // against dry for a wine is a difference, heavy against heavy is not. A
-  // difference does not make the bottle 낯선: it is said beside a plain guess.
-  const dry = badgeForBottle(fit(DRY_RED), preferences);
-  assertEquals(dry.badge, "neutral");
-  assertEquals(dry.unjudged, undefined);
-  assertEquals(dry.guess?.side, "plain");
-  assertEquals(dry.guess?.from, ["탁주"]);
-  assertEquals(dry.reasons, [{ axis: "body", level: "high" }]);
-  assertEquals(dry.guess?.other, [{ axis: "sweetness", level: "low" }]);
-  const dryCopy = composeCopy(dry, "민지");
+/** The verdict the records come to for a bottle. */
+const verdictOf = (bottle: Bottle, records: RecordForFit[]) =>
+  badgeForBottle(fit(bottle), preferencesFromRecords(records));
+
+/** What the records of the other sides say of a bottle, before a verdict is made of it. */
+const lentTo = (bottle: Bottle, records: RecordForFit[]) =>
+  borrowed(
+    fit(bottle),
+    kindGroup(bottle.style_key, bottle.category_key)!,
+    preferencesFromRecords(records),
+  )!;
+
+/** A verdict's headline and sentence, said to no one by name. */
+function saidOf(verdict: ReturnType<typeof badgeForBottle>) {
+  const copy = composeCopy(verdict, null);
+  return [copy.headline, copy.sentence];
+}
+
+Deno.test("a bottle of a kind the reader has no record of is held against what they recorded of other kinds, under the face the guess leans to", () => {
+  const sweetAndHeavy = [
+    recordOf(TAKJU, ["level:sweetness:4:liked", "level:body:5:liked"]),
+  ];
+
+  // A taste crosses by where the bottle stands among its own kind. A port is
+  // as sweet and as heavy among fortified wines as the takju was among takju,
+  // which few fortified wines are: a near guess, wearing the smile of a
+  // match.
+  const port = verdictOf(PORT, sweetAndHeavy);
+  assertEquals(port.unjudged, undefined);
+  assertEquals(
+    [port.badge, port.guess?.side, port.guess?.from],
+    ["star", "near", ["탁주"]],
+  );
+  assertEquals(port.reasons, [
+    { axis: "body", level: "high" },
+    { axis: "sweetness", level: "high" },
+  ]);
   // The headline alone says it is a guess; the sentence holds the bottle
-  // against the reader's taste, both sides of it, and names no one.
-  assertEquals(dryCopy.headline, "무난할 것 같아요");
+  // against the reader's taste and names no one.
+  const portCopy = composeCopy(port, "민지");
+  assertEquals(portCopy.headline, "잘 맞을 것 같아요");
   assertEquals(
-    dryCopy.sentence,
-    "와인 중에서도 단맛이 적은 편이에요. " +
-      "평소 좋아하시는 단맛이 또렷한 술과는 다르지만, 좋아하시는 묵직한 무게감은 갖추고 있어요.",
-  );
-  assertEquals(dryCopy.tags.slice(0, 2), ["#은은한_단맛", "#묵직한_무게감"]);
-
-  // Only a difference: what the bottle is like, then what the reader likes.
-  const whisky = badgeForBottle(fit(BALVENIE), preferences);
-  assertEquals(whisky.guess?.side, "plain");
-  assertEquals(
-    composeCopy(whisky, null).sentence,
-    "위스키 중에서도 무게감이 적당한 편이에요. " +
-      "평소 좋아하시는 묵직한 술과는 조금 다른 특징을 갖고 있어요.",
-  );
-
-  // On the reader's side on both tastes: a plain guess, and with a bottle
-  // they wanted again a near one, which wears the smile of a match.
-  const port = badgeForBottle(fit(PORT), preferences);
-  assertEquals([port.badge, port.guess?.side], ["neutral", "plain"]);
-  assertEquals(composeCopy(port, null).headline, "무난할 것 같아요");
-  const wanted = badgeForBottle(
-    fit(PORT),
-    preferencesFromRecords([
-      recordOf(TAKJU, ["revisit:wantAgain", ...sweetAndHeavy]),
-    ]),
-  );
-  assertEquals([wanted.badge, wanted.guess?.side], ["star", "near"]);
-  const wantedCopy = composeCopy(wanted, "민지");
-  assertEquals(wantedCopy.headline, "잘 맞을 것 같아요");
-  assertEquals(
-    wantedCopy.sentence,
+    portCopy.sentence,
     "주정강화 와인 중에서도 평소 좋아하시는 묵직하고 단맛이 또렷한 특징을 갖고 있어요.",
   );
-  assertEquals(wantedCopy.tags, ["#묵직한_무게감", "#또렷한_단맛"]);
+  assertEquals(portCopy.tags, ["#묵직한_무게감", "#또렷한_단맛"]);
+
+  // Alike on one taste and unlike on the other: a plain guess that says both
+  // sides of it.
+  const moscato = verdictOf(SWEET_WHITE, sweetAndHeavy);
+  assertEquals([moscato.badge, moscato.guess?.side], ["neutral", "plain"]);
+  assertEquals(moscato.reasons, [{ axis: "sweetness", level: "high" }]);
+  assertEquals(moscato.guess?.other, [{ axis: "body", level: "low" }]);
+  assertEquals(saidOf(moscato), [
+    "무난할 것 같아요",
+    "와인 중에서도 가벼운 편이에요. " +
+    "평소 좋아하시는 묵직한 술과는 다르지만, 좋아하시는 또렷한 단맛은 갖추고 있어요.",
+  ]);
+
+  // Only a difference, and one many whites share: what the bottle is like,
+  // then what the reader likes.
+  const white = verdictOf(DRY_WHITE, sweetAndHeavy);
+  assertEquals(
+    [white.guess?.side, white.reasons, white.guess?.other],
+    ["plain", [], [{ axis: "body", level: "low" }]],
+  );
+  assertEquals(
+    composeCopy(white, null).sentence,
+    "와인 중에서도 가벼운 편이에요. 평소 좋아하시는 묵직한 술과는 조금 다른 특징을 갖고 있어요.",
+  );
+
+  // A dry red stands where nearly every red stands, neither near where the
+  // takju stood nor far from it: nothing is said for it or against it.
+  const red = verdictOf(DRY_RED, sweetAndHeavy);
+  assertEquals(
+    [red.guess?.side, red.reasons, red.guess?.other],
+    ["plain", [], []],
+  );
+  assertEquals(saidOf(red), [
+    "무난할 것 같아요",
+    "취향에서 크게 벗어나는 특징은 없어요.",
+  ]);
 
   // The same reader's takju is judged, not guessed.
-  const own = badgeForBottle(fit(TAKJU), preferences);
+  const own = verdictOf(TAKJU, sweetAndHeavy);
   assertEquals([own.unjudged, own.guess], [undefined, undefined]);
 });
 
-Deno.test("a guess is carried by an aroma the reader liked and by a taste they minded", () => {
-  // A liked aroma is carried as it is.
-  const oak = badgeForBottle(
-    fit(SOFT_RED),
-    preferencesFromRecords([
-      recordOf(GLENFIDDICH, [
-        "aroma:nose:oak:liked",
-        "aroma:nose:vanilla:liked",
-        "level:body:3:liked",
-      ]),
-    ]),
+Deno.test("one record tells the bottles of a side it holds none of apart", () => {
+  // A red of middling acidity that sees oak, and the reader picked the oak.
+  const red = [plainRecordOf(SOFT_RED, ["aroma:nose:oak:liked"])];
+
+  // A white that stands where the red stood on acidity and carries oak, as
+  // one white in ten does: alike on two things the reader said, which few
+  // whites are.
+  const oaked = verdictOf(OAKED_WHITE, red);
+  assertEquals([oaked.badge, oaked.guess?.side], ["star", "near"]);
+  assertEquals(oaked.reasons, [
+    { family: "effect_wood" },
+    { axis: "acidity", level: "mid" },
+  ]);
+  assertEquals(saidOf(oaked), [
+    "잘 맞을 것 같아요",
+    "와인 중에서도 평소 좋아하시는 산미가 적당한 편이고, 좋아하시는 나무 향도 갖추고 있어요.",
+  ]);
+
+  // A sharper white without the oak lies neither near the red nor far.
+  const dry = verdictOf(DRY_WHITE, red);
+  assertEquals(
+    [dry.badge, dry.guess?.side, dry.reasons, dry.guess?.other],
+    ["neutral", "plain", [], []],
   );
+
+  // The sharpest whites lie as far from the red as one white in twenty.
+  const sharp = verdictOf(SHARP_WHITE, red);
+  assertEquals([sharp.badge, sharp.guess?.side], ["unfamiliar", "different"]);
+  assertEquals(sharp.reasons, [{ axis: "acidity", level: "high" }]);
+  assertEquals(saidOf(sharp), [
+    "낯설 것 같아요",
+    "와인 중에서도 산미가 산뜻한 편이에요. " +
+    "평소 좋아하시는 산미가 적당한 와인과는 조금 다른 특징을 갖고 있어요.",
+  ]);
+
+  // A list puts them in that order.
+  assert(oaked.closeness > dry.closeness && dry.closeness > sharp.closeness);
+});
+
+Deno.test("two reds of different styles are near different whites", () => {
+  // Both readers picked the oak of their red and both whites carry it: what
+  // tells the whites apart is where each stands on acidity among its own
+  // colour.
+  const soft = [plainRecordOf(SOFT_RED, ["aroma:nose:oak:liked"])];
+  const sharp = [plainRecordOf(SHARP_OAKED_RED, ["aroma:nose:oak:liked"])];
+  assertEquals(verdictOf(OAKED_WHITE, soft).guess?.side, "near");
+  assertEquals(verdictOf(SHARP_OAKED_WHITE, soft).guess?.side, "plain");
+  assertEquals(verdictOf(SHARP_OAKED_WHITE, sharp).guess?.side, "near");
+  // What sets the softer white apart is said beside the plain guess.
+  const softer = verdictOf(OAKED_WHITE, sharp);
+  assertEquals(
+    [softer.guess?.side, softer.guess?.other],
+    ["plain", [{ axis: "acidity", level: "mid" }]],
+  );
+  assertEquals(
+    composeCopy(softer, null).sentence,
+    "와인 중에서도 산미가 적당한 편이에요. " +
+      "평소 좋아하시는 산미가 산뜻한 와인과는 다른 결이지만, 좋아하시는 나무 향을 갖추고 있어요.",
+  );
+});
+
+Deno.test("an aroma the reader picked is named in a guess, and a taste they minded is a burden on another side", () => {
+  // A picked aroma speaks for any bottle that carries it.
+  const oak = verdictOf(SOFT_RED, [
+    recordOf(GLENFIDDICH, [
+      "aroma:nose:oak:liked",
+      "aroma:nose:vanilla:liked",
+      "level:body:3:liked",
+    ]),
+  ]);
   assertEquals([oak.badge, oak.guess?.side], ["neutral", "plain"]);
   assertEquals(oak.reasons, [{ family: "effect_wood" }]);
   const oakCopy = composeCopy(oak, null);
@@ -433,27 +573,26 @@ Deno.test("a guess is carried by an aroma the reader liked and by a taste they m
   assertEquals(oakCopy.tags, ["#오크향"]);
 
   // What they minded in one kind is a burden in another, under the frown.
-  const sweet = badgeForBottle(
-    fit(SWEET_WHITE),
-    preferencesFromRecords([
-      recordOf(TAKJU, ["level:sweetness:4:disliked", "revisit:doNotWantAgain"]),
-    ]),
-  );
+  const tooSweet = [
+    recordOf(TAKJU, ["level:sweetness:4:disliked", "revisit:doNotWantAgain"]),
+  ];
+  const sweet = verdictOf(SWEET_WHITE, tooSweet);
   assertEquals([sweet.badge, sweet.guess?.side], ["caution", "burden"]);
-  const sweetCopy = composeCopy(sweet, null);
-  assertEquals(sweetCopy.headline, "아쉬울 것 같아요");
-  assertEquals(
-    sweetCopy.sentence,
+  assertEquals(saidOf(sweet), [
+    "아쉬울 것 같아요",
     "와인 중에서도 단맛이 또렷한 편이에요. 평소 조금 부담스러워하신 특징을 갖고 있어요.",
-  );
+  ]);
+  // A dry white is not spoken for.
+  assertEquals(lentTo(DRY_WHITE, tooSweet).minded, []);
+  assertEquals(verdictOf(DRY_WHITE, tooSweet).guess?.side, "plain");
 });
 
 Deno.test("a guess that can name no reason is still a guess, in its side's stand-in line", () => {
-  // Nothing of the whisky record can be named of a wine: its sweetness is
-  // not carried, its body only lies near, its aromas are not the wine's.
-  const preferences = preferencesFromRecords([BALVENIE_LIKED]);
+  // No taste crosses from a whisky, and the wines carry nothing the reader
+  // picked of it.
+  const whisky = [BALVENIE_LIKED];
   for (const bottle of [DRY_RED, SOFT_RED, SWEET_WHITE]) {
-    const verdict = badgeForBottle(fit(bottle), preferences);
+    const verdict = verdictOf(bottle, whisky);
     assertEquals(verdict.unjudged, undefined, bottle.name);
     assertEquals(verdict.guess?.from, ["위스키"], bottle.name);
     assertEquals(verdict.reasons, [], bottle.name);
@@ -465,7 +604,7 @@ Deno.test("a guess that can name no reason is still a guess, in its side's stand
     );
   }
   // A reader with no record is not guessed at, and is told so.
-  const none = badgeForBottle(fit(DRY_RED), preferencesFromRecords([]));
+  const none = verdictOf(DRY_RED, []);
   assertEquals([none.badge, none.unjudged], ["no_info", "no_record"]);
   const copy = composeCopy(none, "민지");
   assertEquals(copy.headline, "아직 와인 기록이 없어요");
@@ -473,78 +612,118 @@ Deno.test("a guess that can name no reason is still a guess, in its side's stand
   assertEquals(copy.sentence, noGuessOf("와인", "와인을"));
 });
 
-Deno.test("only what the reader answered is carried to another kind, and sweetness never to or from a whisky", () => {
-  const guessOf = (record: RecordForFit, bottle: Bottle) =>
-    badgeForBottle(fit(bottle), preferencesFromRecords([record]));
+Deno.test("a taste crosses on a gauge both kinds are recorded by: body not between a red and a white, nothing to or from a whisky, the finish never", () => {
+  // A bottle on one step of every taste: the top of its kind, or the bottom.
+  const bottleOf = (
+    [style, category]: readonly [string, string],
+    level: number,
+  ): Bottle => ({
+    name: `${style} ${level}`,
+    style_key: style,
+    category_key: category,
+    abv_percent: 13,
+    levels: {
+      sweetness: level,
+      acidity: level,
+      astringency: level,
+      bitterness: level,
+      body: level,
+      finish_length: level,
+    },
+    aroma_tags: [],
+    production_process_keys: [],
+  });
+  // The tastes a bottle at the bottom of one kind is held on against a
+  // bottle at the top of another the reader wanted again, every gauge of it
+  // liked: every number stored for it could speak.
+  const crossing = (
+    from: readonly [string, string],
+    to: readonly [string, string],
+  ) => {
+    const { held } = lentTo(bottleOf(to, 1), [
+      plainRecordOf(bottleOf(from, 5)),
+    ]);
+    return [...held.alike, ...held.unlike].flatMap(({ reason }) =>
+      reason && "axis" in reason ? [reason.axis] : []
+    ).sort();
+  };
+  const RED = ["red_wine", "wine"] as const;
+  const WHITE = ["white_wine", "wine"] as const;
+  const TAKJU_KIND = ["takju", "korean_traditional"] as const;
+  const SOJU = ["distilled_soju", "korean_traditional"] as const;
+  const MALT = ["single_malt_whisky", "whisky"] as const;
 
-  // What a guess with nothing carried comes to: plain, and nothing named
-  // for it or beside it.
-  const nothingCarried = (verdict: ReturnType<typeof guessOf>) =>
-    assertEquals(
-      [verdict.guess?.side, verdict.reasons, verdict.guess?.other],
-      ["plain", [], []],
-    );
-  // A whisky's stored sweetness is another thing than a wine's.
-  nothingCarried(
-    guessOf(recordOf(BALVENIE, ["level:sweetness:4:liked"]), SWEET_WHITE),
+  // Neither a record of a white nor one that asks of a white speaks of
+  // tannin, and a heavy red says nothing of how heavy a white suits.
+  assertEquals(crossing(RED, WHITE), ["acidity", "sweetness"]);
+  assertEquals(crossing(WHITE, RED), ["acidity", "sweetness"]);
+  // An orange wine is asked its tannin, and a port is made as a red is.
+  assertEquals(
+    crossing(RED, ["orange_wine", "wine"]),
+    ["acidity", "astringency", "sweetness"],
   );
-  const dry = recordOf(DRY_RED, ["level:sweetness:1:liked"]);
-  nothingCarried(guessOf(dry, BALVENIE));
-  // Between two other kinds it is carried: the takju is the sweeter.
-  assertEquals(guessOf(dry, TAKJU).guess?.other, [
-    { axis: "sweetness", level: "high" },
+  assertEquals(
+    crossing(RED, ["port_wine", "wine"]),
+    ["acidity", "astringency", "body", "sweetness"],
+  );
+  // A rosé is made as a white is.
+  assertEquals(
+    crossing(WHITE, ["rose_wine", "wine"]),
+    ["acidity", "body", "sweetness"],
+  );
+  // Outside wine the body crosses.
+  assertEquals(crossing(RED, TAKJU_KIND), ["acidity", "body", "sweetness"]);
+  assertEquals(
+    crossing(TAKJU_KIND, ["yakju", "korean_traditional"]),
+    ["acidity", "body", "sweetness"],
+  );
+  // A soju is asked no acidity. Its sweetness and body are how it tastes,
+  // though no sugar is left in it, and cross like any taste.
+  assertEquals(crossing(RED, SOJU), ["body", "sweetness"]);
+  assertEquals(crossing(TAKJU_KIND, SOJU), ["body", "sweetness"]);
+  assertEquals(crossing(SOJU, TAKJU_KIND), ["body", "sweetness"]);
+  // Nothing of taste crosses to or from a whisky, though it is asked its
+  // body and sweetness, and the finish crosses nowhere.
+  assertEquals(crossing(RED, MALT), []);
+  assertEquals(crossing(MALT, TAKJU_KIND), []);
+
+  // A number is stored for a taste the bottle's own kind is never asked: a
+  // white's tannin, 1 for nearly every white. Where the white stands on it
+  // among whites says nothing of a red, and the most tannic red is neither
+  // nearer nor farther for it.
+  const tannic = {
+    ...DRY_RED,
+    name: "타닌 센 레드",
+    levels: { ...DRY_RED.levels, astringency: 5 },
+  };
+  const fromWhite = lentTo(tannic, [plainRecordOf(DRY_WHITE)]).held;
+  assertEquals([fromWhite.side, fromWhite.alike, fromWhite.unlike], [
+    "plain",
+    [],
+    [],
   ]);
-
-  // A taste only read off a bottle the reader wanted again was never
-  // answered: answered, a takju's sweetness sets a dry red apart.
-  const answered = guessOf(
-    recordOf(TAKJU, ["revisit:wantAgain", "level:sweetness:4:liked"]),
-    DRY_RED,
-  );
-  assertEquals(answered.guess?.other, [{ axis: "sweetness", level: "low" }]);
-  const implied = guessOf(
-    recordOf(TAKJU, ["revisit:wantAgain", "level:acidity:3:liked"]),
-    DRY_RED,
-  );
-  nothingCarried(implied);
 });
 
 Deno.test("inside 와인 a colour the reader has no record of is guessed, and the colours they have recorded are judged together", () => {
-  const red = preferencesFromRecords([plainRecordOf(DRY_RED)]);
+  const red = [plainRecordOf(DRY_RED)];
   // Their own colour is judged.
-  assertEquals(badgeForBottle(fit(SOFT_RED), red).guess, undefined);
+  assertEquals(verdictOf(SOFT_RED, red).guess, undefined);
   // A white and a rosé are guessed from the red, and are no 낯선 for being
   // of another colour.
   for (const bottle of [DRY_WHITE, OAKED_WHITE, ROSE]) {
-    const verdict = badgeForBottle(fit(bottle), red);
+    const verdict = verdictOf(bottle, red);
     assertEquals(
       [verdict.badge, verdict.guess?.side, verdict.guess?.from],
       ["neutral", "plain", ["와인"]],
       bottle.name,
     );
   }
-  // What sets a white apart is said beside the plain guess.
-  const sweet = badgeForBottle(fit(SWEET_WHITE), red);
-  assertEquals(
-    [sweet.guess?.side, sweet.reasons, sweet.guess?.other],
-    ["plain", [], [{ axis: "sweetness", level: "high" }]],
-  );
-  const copy = composeCopy(sweet, "민지");
-  assertEquals(copy.headline, "무난할 것 같아요");
-  assertEquals(
-    copy.sentence,
-    "와인 중에서도 단맛이 또렷한 편이에요. " +
-      "평소 좋아하시는 단맛이 적은 와인과는 조금 다른 특징을 갖고 있어요.",
-  );
 
   // With a record of each, both colours are judged, by the records of both:
   // the red's weight still speaks for a white.
-  const both = preferencesFromRecords([
-    plainRecordOf(DRY_RED),
-    plainRecordOf(DRY_WHITE),
-  ]);
-  assertEquals(badgeForBottle(fit(SOFT_RED), both).guess, undefined);
-  const heavyWhite = badgeForBottle(fit(OAKED_WHITE), both);
+  const both = [plainRecordOf(DRY_RED), plainRecordOf(DRY_WHITE)];
+  assertEquals(verdictOf(SOFT_RED, both).guess, undefined);
+  const heavyWhite = verdictOf(OAKED_WHITE, both);
   assertEquals([heavyWhite.badge, heavyWhite.guess], ["star", undefined]);
   assert(
     heavyWhite.reasons.some((reason) =>
@@ -552,30 +731,46 @@ Deno.test("inside 와인 a colour the reader has no record of is guessed, and th
     ),
   );
   // A rosé is still a colour they have not recorded.
-  assertEquals(badgeForBottle(fit(ROSE), both).guess?.side, "plain");
+  assertEquals(verdictOf(ROSE, both).guess?.side, "plain");
 });
 
-Deno.test("a taste is carried only on a gauge the bottle's kind is asked, body not between two wines, and the finish never", () => {
-  const carried = (record: RecordForFit, bottle: Bottle) =>
-    borrowed(
-      fit(bottle),
-      kindGroup(bottle.style_key, bottle.category_key)!,
-      preferencesFromRecords([record]),
-    )!.mine.tastes.map((line) => line.axis);
-  // A red is asked its sweetness, acidity, body, tannin and finish.
-  const red = plainRecordOf(DRY_RED);
-  // A white is not asked its tannin, and a heavy red says nothing of how
-  // heavy a white suits.
-  assertEquals(carried(red, DRY_WHITE), ["sweetness", "acidity"]);
-  // An orange wine is asked its tannin.
-  assertEquals(carried(red, ORANGE), ["sweetness", "acidity", "astringency"]);
-  // Outside wine the body is carried.
-  assertEquals(carried(red, TAKJU), ["sweetness", "acidity", "body"]);
-  // A whisky is asked neither acidity nor tannin, and its sweetness is
-  // another thing.
-  assertEquals(carried(red, BALVENIE), ["body"]);
-  // A whisky and a takju are both asked the length of the finish.
-  assertEquals(carried(plainRecordOf(BALVENIE), TAKJU), ["body"]);
+Deno.test("a taste liked where nearly every bottle of its kind stands weighs nothing, and a bottle at the far end of its own kind is still said to differ", () => {
+  // Nearly every red is dry: liking one says nothing of how sweet a wine
+  // suits the reader, and a dry white is no nearer for being dry.
+  const red = [plainRecordOf(SOFT_RED)];
+  const sweetness = (bottle: Bottle) =>
+    [...lentTo(bottle, red).held.alike, ...lentTo(bottle, red).held.unlike]
+      .filter(({ reason }) =>
+        reason && "axis" in reason && reason.axis === "sweetness"
+      );
+  assertEquals(sweetness(OAKED_WHITE), []);
+
+  // The sweetest whites are told apart all the same: the same white with a
+  // moscato's sweetness is said to differ, at no weight, and is not near.
+  const sweetOaked = {
+    ...OAKED_WHITE,
+    name: "달콤한 오크 화이트",
+    levels: { ...OAKED_WHITE.levels, sweetness: 5 },
+  };
+  assertEquals(sweetness(sweetOaked).map((tie) => tie.weight), [0]);
+  const oakPicked = [plainRecordOf(SOFT_RED, ["aroma:nose:oak:liked"])];
+  assertEquals(
+    [OAKED_WHITE, sweetOaked].map((bottle) =>
+      verdictOf(bottle, oakPicked).guess?.side
+    ),
+    ["near", "plain"],
+  );
+  const sweet = verdictOf(sweetOaked, red);
+  assertEquals(
+    [sweet.badge, sweet.guess?.side, sweet.guess?.other],
+    ["neutral", "plain", [{ axis: "sweetness", level: "high" }]],
+  );
+  assertEquals(
+    composeCopy(sweet, "민지").sentence,
+    "와인 중에서도 단맛이 또렷한 편이에요. " +
+      "평소 좋아하시는 단맛이 적은 와인과는 다르지만, 좋아하시는 적당한 산미는 갖추고 있어요.",
+  );
+  assert(sweet.closeness < verdictOf(OAKED_WHITE, red).closeness);
 });
 
 Deno.test("a guess reads a bottle by the number read for it, where its own side reads the grape's", () => {
@@ -600,36 +795,33 @@ Deno.test("a guess reads a bottle by the number read for it, where its own side 
     line.axis === "acidity"
   )!;
   assertEquals([acidity.level, acidity.asRead?.level], [4, 3]);
-  // and carried to a white as the bottle was read: as the same red is
-  // when no grape is named.
-  const toWhite = (preferences: Preferences) =>
-    borrowed(fit(DRY_WHITE), kindGroup("white_wine", "wine")!, preferences)!
-      .mine.tastes;
-  assertEquals(
-    toWhite(liked),
-    toWhite(preferencesFromRecords([plainRecordOf(DRY_RED)])),
-  );
+  // and held against a white as the bottle was read: as the same red is
+  // when no grape is named. The sharpest white lies far from a red read on
+  // 3, and would lie near one on 4.
+  const toWhite = (red: Bottle) =>
+    lentTo(SHARP_WHITE, [plainRecordOf(red)]).held;
+  assertEquals(toWhite(cabernet), toWhite(DRY_RED));
+  assertEquals(toWhite(cabernet).side, "different");
 });
 
-Deno.test("낯설 것 같아요 is kept for a style that divides drinkers and for smoke the reader has not met", () => {
-  const red = preferencesFromRecords([plainRecordOf(DRY_RED)]);
-  // An orange wine and a sherry, whatever their numbers.
+Deno.test("a making that divides drinkers, and smoke the reader has not met, are 낯설 것 같아요 whatever else the bottle is; a whole kind never is", () => {
+  const red = [plainRecordOf(DRY_RED)];
+  // An orange wine and a sherry are held against the red like any wine, and
+  // are no 낯선 for being of their kind.
   for (const bottle of [ORANGE, SHERRY]) {
-    const verdict = badgeForBottle(fit(bottle), red);
+    const verdict = verdictOf(bottle, red);
     assertEquals(
-      [verdict.badge, verdict.guess?.side],
-      ["unfamiliar", "different"],
-      bottle.name,
-    );
-    const copy = composeCopy(verdict, "민지");
-    assertEquals(
-      [copy.headline, copy.sentence],
-      ["낯설 것 같아요", "평소 좋아하시는 스타일과는 다른 특징을 갖고 있어요."],
+      [verdict.badge, verdict.guess?.side, verdict.guess?.from],
+      ["neutral", "plain", ["와인"]],
       bottle.name,
     );
   }
+  assertEquals(saidOf(verdictOf(ORANGE, red)), [
+    "무난할 것 같아요",
+    "와인 중에서도 평소 좋아하시는 산미가 적당한 특징을 갖고 있어요.",
+  ]);
   // A sake aged long or started the old way, not a plain junmai.
-  const takju = preferencesFromRecords([plainRecordOf(TAKJU)]);
+  const takju = [plainRecordOf(TAKJU)];
   for (
     const making of [
       "extended_maturation",
@@ -638,17 +830,14 @@ Deno.test("낯설 것 같아요 is kept for a style that divides drinkers and fo
     ]
   ) {
     assertEquals(
-      badgeForBottle(fit(sake("사케", [making])), takju).guess?.side,
+      verdictOf(sake("사케", [making]), takju).guess?.side,
       "different",
       making,
     );
   }
-  assertEquals(
-    badgeForBottle(fit(sake("준마이")), takju).guess?.side,
-    "plain",
-  );
+  assertEquals(verdictOf(sake("준마이"), takju).guess?.side, "plain");
   // The smoke of a peated malt, which the guess names.
-  const smoky = badgeForBottle(fit(LAPHROAIG), red);
+  const smoky = verdictOf(LAPHROAIG, red);
   assertEquals(
     [smoky.guess?.side, smoky.reasons],
     ["different", [{ family: "effect_smoke" }]],
@@ -657,27 +846,22 @@ Deno.test("낯설 것 같아요 is kept for a style that divides drinkers and fo
     composeCopy(smoky, null).sentence,
     "지금까지 드신 기록엔 없던 스모키한 향을 갖고 있어요.",
   );
-  assertEquals(badgeForBottle(fit(BALVENIE), red).guess?.side, "plain");
+  assertEquals(verdictOf(BALVENIE, red).guess?.side, "plain");
   // Once the reader has recorded the side, their record speaks.
   assertEquals(
-    badgeForBottle(
-      fit({ ...ORANGE, name: "다른 오렌지" }),
-      preferencesFromRecords([plainRecordOf(ORANGE)]),
-    ).guess,
+    verdictOf({ ...ORANGE, name: "다른 오렌지" }, [plainRecordOf(ORANGE)])
+      .guess,
     undefined,
   );
   assertEquals(
-    badgeForBottle(
-      fit(sake("기모토", ["kimoto_starter"])),
-      preferencesFromRecords([plainRecordOf(sake("준마이"))]),
-    ).guess,
+    verdictOf(sake("기모토", ["kimoto_starter"]), [
+      plainRecordOf(sake("준마이")),
+    ]).guess,
     undefined,
   );
 });
 
-Deno.test("the maker of a bottle wanted again and the oak of a red speak for a white, and neither is named", () => {
-  const guessOf = (bottle: Bottle, records: RecordForFit[]) =>
-    badgeForBottle(fit(bottle), preferencesFromRecords(records));
+Deno.test("the maker of a bottle wanted again and an aroma both bottles carry speak for a bottle of another side, and neither is named", () => {
   // The same house made a white.
   const houseRed = [
     plainRecordOf({
@@ -694,50 +878,60 @@ Deno.test("the maker of a bottle wanted again and the oak of a red speak for a w
     producer: "다른 집",
   };
   assert(
-    guessOf(houseWhite, houseRed).closeness >
-      guessOf(otherWhite, houseRed).closeness,
+    verdictOf(houseWhite, houseRed).closeness >
+      verdictOf(otherWhite, houseRed).closeness,
   );
-  assertEquals(guessOf(houseWhite, houseRed).reasons, []);
-  // Of the red only its maker crosses: its grape stays on its own side.
-  const lent = borrowed(
-    fit(houseWhite),
-    kindGroup("white_wine", "wine")!,
-    preferencesFromRecords(houseRed),
-  )!;
+  assertEquals(verdictOf(houseWhite, houseRed).reasons, []);
+  // Of where the red comes from only its maker crosses: its grape stays on
+  // its own side.
   assertEquals(
-    lent.mine.bottles.map((one) => one.facts.map((fact) => fact.kind)),
-    [["producer"]],
+    lentTo(houseWhite, houseRed).held.alike.map((tie) => tie.reason),
+    [{ fact: "producer", name: "한 집" }],
   );
 
-  // Two oaked reds wanted again: an oaked white comes closer than the same
-  // white without the oak. The reader never named it, so neither does the
-  // guess.
-  const oakedReds = ["가", "나"].map((name) =>
-    plainRecordOf({ ...SOFT_RED, name: `오크 레드 ${name}` })
-  );
+  // An oaked white comes closer to an oaked red than the same white without
+  // the oak. The reader never picked it: the guess does not name it, and it
+  // does not make the white near.
+  const oakedRed = [plainRecordOf(SOFT_RED)];
   const unoaked = {
     ...OAKED_WHITE,
     name: "오크 없는 화이트",
     aroma_tags: ["butter"],
   };
-  const oaked = guessOf(OAKED_WHITE, oakedReds);
-  assert(oaked.closeness > guessOf(unoaked, oakedReds).closeness);
-  assertEquals(oaked.reasons, []);
-  // A white's oak says nothing of a red.
-  const oakedWhite = [plainRecordOf(OAKED_WHITE)];
+  const oaked = verdictOf(OAKED_WHITE, oakedRed);
   assertEquals(
-    guessOf(SOFT_RED, oakedWhite).closeness,
-    guessOf(
-      { ...SOFT_RED, name: "오크 없는 레드", aroma_tags: ["berry"] },
-      oakedWhite,
-    ).closeness,
+    [oaked.guess?.side, verdictOf(unoaked, oakedRed).guess?.side],
+    ["plain", "plain"],
   );
-  // Oak the reader picked themselves is carried as it is, and named.
+  assert(oaked.closeness > verdictOf(unoaked, oakedRed).closeness);
+  assertEquals(oaked.reasons, [{ axis: "acidity", level: "mid" }]);
+  // A white's oak says nothing of a red: nearly every red sees oak.
+  const oakedWhite = [plainRecordOf(OAKED_WHITE)];
+  const unoakedRed = {
+    ...SOFT_RED,
+    name: "오크 없는 레드",
+    aroma_tags: ["berry"],
+  };
   assertEquals(
-    guessOf(OAKED_WHITE, [
-      plainRecordOf(SOFT_RED, ["aroma:nose:oak:liked"]),
-    ]).reasons,
-    [{ family: "effect_wood" }],
+    verdictOf(SOFT_RED, oakedWhite).closeness,
+    verdictOf(unoakedRed, oakedWhite).closeness,
+  );
+  // Oak the reader picked themselves is named, and speaks either way.
+  const picked = verdictOf(OAKED_WHITE, [
+    plainRecordOf(SOFT_RED, ["aroma:nose:oak:liked"]),
+  ]);
+  assertEquals(picked.reasons, [
+    { family: "effect_wood" },
+    { axis: "acidity", level: "mid" },
+  ]);
+  assertEquals(
+    composeCopy(picked, null).sentence,
+    "와인 중에서도 평소 좋아하시는 산미가 적당한 편이고, 좋아하시는 나무 향도 갖추고 있어요.",
+  );
+  const pickedOnWhite = [plainRecordOf(OAKED_WHITE, ["aroma:nose:oak:liked"])];
+  assert(
+    verdictOf(SOFT_RED, pickedOnWhite).closeness >
+      verdictOf(unoakedRed, pickedOnWhite).closeness,
   );
 });
 
@@ -748,44 +942,365 @@ Deno.test("records of another side that say the same thing weigh as one", () => 
       "level:sweetness:4:liked",
       "level:body:5:liked",
     ]);
-  const guessOf = (names: string[]) =>
-    badgeForBottle(fit(PORT), preferencesFromRecords(names.map(wanted)));
-  const one = guessOf(["해창 12도"]);
-  const three = guessOf(["가", "나", "다"]);
+  const one = verdictOf(PORT, [wanted("해창 12도")]);
+  const three = verdictOf(PORT, ["가", "나", "다"].map(wanted));
   assertEquals([one.guess?.side, three.guess?.side], ["near", "near"]);
   assertAlmostEquals(three.closeness, one.closeness);
 });
 
-Deno.test("only matches heavy enough to count make a guess 잘 맞을 것 같아요", () => {
-  const yakju = (levels: Record<string, number>): Bottle => ({
-    name: "약주",
-    style_key: "yakju",
-    category_key: "korean_traditional",
-    abv_percent: 13,
-    levels,
-    aroma_tags: ["rice"],
-    production_process_keys: [],
-  });
-  const guessOf = (takju: Bottle, levels: Record<string, number>) =>
-    badgeForBottle(
-      fit(yakju(levels)),
-      preferencesFromRecords([plainRecordOf(takju)]),
-    );
-  // A takju at steps many takju share says little of a yakju: nothing of
-  // this one lies far and its matches add up past what a match takes, yet
-  // those too light to count are left out and the rest fall short.
-  const usual = {
-    ...TAKJU,
-    name: "흔한 탁주",
-    levels: { sweetness: 3, acidity: 3, bitterness: 1, body: 4 },
-  };
-  const short = guessOf(usual, { sweetness: 3, acidity: 2, body: 5 });
-  assertEquals([short.guess?.side, short.guess?.other], ["plain", []]);
-  assert(short.closeness >= 0.5);
-  // A yakju that stands where a sweeter, heavier takju stood, taste by taste.
+Deno.test("잘 맞을 것 같아요 takes more than one likeness, and likenesses few bottles of the side share", () => {
+  // Oak the reader picked is as rare a likeness as a white has, and alone
+  // it is not enough: this white stands sharper than the red did.
+  const picked = [plainRecordOf(SOFT_RED, ["aroma:nose:oak:liked"])];
+  const oakAlone = verdictOf(SHARP_OAKED_WHITE, picked);
   assertEquals(
-    guessOf(TAKJU, { sweetness: 4, acidity: 3, body: 4 }).guess?.side,
+    [oakAlone.guess?.side, oakAlone.reasons],
+    ["plain", [{ family: "effect_wood" }]],
+  );
+  assertEquals(
+    composeCopy(oakAlone, null).sentence,
+    "평소 좋아하시는 나무 향을 갖추고 있어요.",
+  );
+  assertEquals(verdictOf(OAKED_WHITE, picked).guess?.side, "near");
+
+  // Two likenesses many bottles of the side share fall short together: a
+  // rosé where the red stood on acidity, carrying a fruit many rosés carry.
+  const rose = lentTo(ROSE, [plainRecordOf(SOFT_RED)]).held;
+  assertEquals([rose.side, rose.alike.length, rose.unlike], ["plain", 2, []]);
+  assert(rose.weight < 1);
+
+  // What a bottle wanted again leaves unsaid is alike less surely than an
+  // answer: the same port, the same takju, its sweetness and body unsaid.
+  const unsaid = verdictOf(PORT, [
+    recordOf(TAKJU, ["revisit:wantAgain", "level:acidity:3:liked"]),
+  ]);
+  assertEquals(
+    [unsaid.guess?.side, unsaid.reasons],
+    ["plain", [
+      { axis: "body", level: "high" },
+      { axis: "sweetness", level: "high" },
+    ]],
+  );
+});
+
+Deno.test("a record of another group takes nothing from a guess, and many varied records do not make a bottle near", () => {
+  const red = plainRecordOf(SOFT_RED, ["aroma:nose:oak:liked"]);
+  const alone = verdictOf(OAKED_WHITE, [red]);
+  assertEquals(alone.guess?.side, "near");
+  // A whisky beside the red: the red still speaks for the white as it did.
+  const withWhisky = verdictOf(OAKED_WHITE, [red, BALVENIE_LIKED]);
+  assertEquals(
+    [withWhisky.guess?.side, withWhisky.guess?.from],
+    ["near", ["와인", "위스키"]],
+  );
+  assertAlmostEquals(withWhisky.closeness, alone.closeness);
+
+  // A port as sweet and as heavy among fortified wines as a takju was among
+  // takju is near, and still is where it is alike one takju of two. Alike
+  // one of four takju of four styles it must be more alike than this: with
+  // enough varied records every port would be alike one of them.
+  const liked = (name: string, sweetness: number, body: number) =>
+    recordOf(
+      { ...TAKJU, name, levels: { ...TAKJU.levels, sweetness, body } },
+      [`level:sweetness:${sweetness}:liked`, `level:body:${body}:liked`],
+    );
+  const first = liked("해창 12도", 4, 5);
+  const others = [
+    liked("가벼운 탁주", 1, 1),
+    liked("드라이 탁주", 1, 3),
+    liked("달고 가벼운 탁주", 5, 1),
+  ];
+  const one = verdictOf(PORT, [first]);
+  assertEquals(one.guess?.side, "near");
+  assertEquals(verdictOf(PORT, [first, others[0]]).guess?.side, "near");
+  const varied = verdictOf(PORT, [first, ...others]);
+  assertEquals(varied.guess?.side, "plain");
+  // It comes as close in a list and says what it is alike all the same.
+  assertAlmostEquals(varied.closeness, one.closeness);
+  assertEquals(varied.reasons, one.reasons);
+});
+
+Deno.test("an aroma the reader never picked supports a likeness and does not make one", () => {
+  // A red left as the record screen leaves it, nothing picked. A white
+  // stands where it stood on acidity, as two whites in five do, and carries
+  // its oak, as one white in ten does. The oak was never said: however few
+  // whites carry it, it weighs no more than a second thing must, and the
+  // one taste the reader answered does not make the white near.
+  const red = [plainRecordOf(SOFT_RED)];
+  const oaked = lentTo(OAKED_WHITE, red).held;
+  assertEquals([oaked.side, oaked.alike.map((tie) => tie.reason)], [
+    "plain",
+    [{ axis: "acidity", level: "mid" }, { family: "effect_wood" }],
+  ]);
+  assert(
+    oaked.alike[1].unsaid && oaked.alike[1].weight < oaked.alike[0].weight,
+  );
+  // Picked, the same oak leads the guess.
+  const picked = lentTo(OAKED_WHITE, [
+    plainRecordOf(SOFT_RED, ["aroma:nose:oak:liked"]),
+  ]).held;
+  assertEquals([picked.side, picked.alike.map((tie) => tie.reason)], [
     "near",
+    [{ family: "effect_wood" }, { axis: "acidity", level: "mid" }],
+  ]);
+
+  // Beside something the reader said that few bottles share, it is the
+  // second thing: a port as heavy among fortified wines as the takju was
+  // among takju is near where both smell of flowers, and is not without.
+  // The guess names the weight alone.
+  const takju = [
+    plainRecordOf({ ...TAKJU, aroma_tags: ["rice", "floral"] }),
+  ];
+  const heavy = (aromas: string[]): Bottle => ({
+    ...PORT,
+    name: "묵직한 포트",
+    levels: { body: 5 },
+    aroma_tags: aromas,
+  });
+  const scented = verdictOf(heavy(["floral"]), takju);
+  assertEquals(
+    [scented.guess?.side, scented.reasons],
+    ["near", [{ axis: "body", level: "high" }]],
+  );
+  assertEquals(
+    composeCopy(scented, null).sentence,
+    "주정강화 와인 중에서도 평소 좋아하시는 묵직한 특징을 갖고 있어요.",
+  );
+  assertEquals(verdictOf(heavy([]), takju).guess?.side, "plain");
+});
+
+Deno.test("a taste the reader minded speaks for a bottle of another side that stands beyond where it was minded", () => {
+  // The acidity of a red felt at 4 was too much, of a bottle wanted again.
+  const minded = [
+    recordOf(SOFT_RED, [
+      "revisit:wantAgain",
+      "level:acidity:4:disliked",
+      "level:body:3:liked",
+    ]),
+  ];
+  // The sharpest whites stand wholly beyond that place among whites.
+  const sharp = verdictOf(SHARP_WHITE, minded);
+  assertEquals([sharp.badge, sharp.guess?.side], ["caution", "burden"]);
+  assertEquals(saidOf(sharp), [
+    "아쉬울 것 같아요",
+    "와인 중에서도 산미가 산뜻한 편이에요. 평소 조금 부담스러워하신 특징을 갖고 있어요.",
+  ]);
+  // A white on 4 is an ordinary white, yet as sharp by its number as the red
+  // was felt, and two wines are read on one scale: it is kept from 잘 맞을
+  // 것 같아요 and no more.
+  assertEquals(lentTo(DRY_WHITE, minded).minded, [
+    { reason: { axis: "acidity", level: "high" }, weight: 0.7, light: true },
+  ]);
+  assertEquals(verdictOf(DRY_WHITE, minded).guess?.side, "plain");
+  // A softer white is not spoken for.
+  assertEquals(lentTo(OAKED_WHITE, minded).minded, []);
+
+  // Liked on another red at the place the white stands, the taste says
+  // nothing either way, as a like and a burden on one place do at home.
+  const sharpestRed = wine("아주 산뜻한 레드", "red_wine", {
+    sweetness: 1,
+    acidity: 5,
+    astringency: 2,
+    body: 2,
+  }, ["berry"]);
+  const both = lentTo(SHARP_WHITE, [...minded, plainRecordOf(sharpestRed)]);
+  assertEquals([both.minded, both.held.alike, both.held.unlike], [[], [], []]);
+});
+
+Deno.test("an aroma the reader minded speaks for a bottle that carries it, as far as it would on the side they drank", () => {
+  const oakMinded = (revisit: string) => [
+    recordOf(SOFT_RED, [
+      revisit,
+      "aroma:nose:oak:disliked",
+      "level:acidity:3:liked",
+    ]),
+  ];
+  // Of a red they would not have again: an oaked white is 아쉬울 것 같아요,
+  // and a white without oak is not spoken for.
+  const notAgain = oakMinded("revisit:doNotWantAgain");
+  const oaked = verdictOf(OAKED_WHITE, notAgain);
+  assertEquals(
+    [oaked.badge, oaked.guess?.side, oaked.reasons],
+    ["caution", "burden", [{ family: "effect_wood" }]],
+  );
+  assertEquals(saidOf(oaked), [
+    "아쉬울 것 같아요",
+    "평소 조금 부담스러워하신 나무 향을 갖고 있어요.",
+  ]);
+  assertEquals(lentTo(DRY_WHITE, notAgain).minded, []);
+
+  // Of a red they wanted again all the same: the bottle spares the mark, as
+  // it does at home. The oak is no likeness, and the white, alike the red
+  // on acidity, is only kept from coming close.
+  const wanted = oakMinded("revisit:wantAgain");
+  const spared = lentTo(OAKED_WHITE, wanted);
+  assertEquals(spared.minded, [
+    { reason: { family: "effect_wood" }, weight: 0.7, light: true },
+  ]);
+  assertEquals(
+    spared.held.alike.map((tie) => tie.reason),
+    [{ axis: "acidity", level: "mid" }],
+  );
+  const kept = verdictOf(OAKED_WHITE, wanted);
+  assertEquals(kept.guess?.side, "plain");
+  assert(kept.closeness < verdictOf(DRY_WHITE, wanted).closeness);
+
+  // Nearly every bourbon carries oak: the mark tells no bourbon from
+  // another, and makes none of them 아쉬울 것 같아요.
+  const bourbon = whisky(
+    "버번",
+    45,
+    { sweetness: 3, body: 3, finish_length: 3 },
+    ["vanilla", "caramel"],
+    ["new_oak_cask"],
+    "bourbon",
+  );
+  assertEquals(lentTo(bourbon, notAgain).minded, [
+    { reason: { family: "effect_wood" }, weight: 1, light: true },
+  ]);
+  assertEquals(verdictOf(bourbon, notAgain).guess?.side, "plain");
+});
+
+Deno.test("the maker of a bottle the reader would not have again speaks for the maker's other bottles", () => {
+  const house = (name: string, base: Bottle) => ({
+    ...base,
+    name,
+    producer: "한 집",
+  });
+  const notAgain = (name: string, base: Bottle) =>
+    recordOf(house(name, base), [
+      "revisit:doNotWantAgain",
+      "level:body:3:liked",
+    ]);
+  const white = house("한 집 오크 화이트", OAKED_WHITE);
+  const red = plainRecordOf(SOFT_RED, ["aroma:nose:oak:liked"]);
+  assertEquals(verdictOf(white, [red]).guess?.side, "near");
+
+  // One bottle of the house turned down: its white is kept from 잘 맞을 것
+  // 같아요.
+  const once = verdictOf(white, [red, notAgain("한 집 레드", DRY_RED)]);
+  assertEquals(once.guess?.side, "plain");
+  assert(once.closeness < verdictOf(white, [red]).closeness);
+  // Two: 아쉬울 것 같아요. A guess does not name a maker.
+  const twice = verdictOf(white, [
+    notAgain("한 집 레드", DRY_RED),
+    notAgain("한 집 레드 둘", SOFT_RED),
+  ]);
+  assertEquals(
+    [twice.badge, twice.guess?.side, twice.reasons],
+    ["caution", "burden", []],
+  );
+  assertEquals(saidOf(twice), [
+    "아쉬울 것 같아요",
+    "평소 조금 부담스러워하신 특징과 비슷한 면이 있어요.",
+  ]);
+  // A bottle of the house they wanted again answers the one turned down.
+  assertEquals(
+    verdictOf(white, [
+      notAgain("한 집 레드", DRY_RED),
+      plainRecordOf(house("한 집 부드러운 레드", SOFT_RED)),
+    ]).guess?.side,
+    "near",
+  );
+});
+
+Deno.test("a whisky and a drink of another kind are held against each other by the nose alone, and a whisky's nose is what its sheet is sure of", () => {
+  const sherried = [plainRecordOf(MACALLAN)];
+  const driedFruitRed = wine("말린 과일 레드", "red_wine", {
+    sweetness: 1,
+    acidity: 3,
+    astringency: 3,
+    body: 4,
+  }, ["dried_fruit", "tobacco"]);
+  // No taste crosses, so every aroma family the two share counts: a red
+  // with the dried fruit and the aged notes a sherry cask leaves is near.
+  const near = verdictOf(driedFruitRed, sherried);
+  assertEquals(
+    [near.badge, near.guess?.side, near.guess?.from],
+    ["star", "near", ["위스키"]],
+  );
+  // The reader picked neither aroma, so the guess names nothing.
+  assertEquals(near.reasons, []);
+  assertEquals(saidOf(near), [
+    "잘 맞을 것 같아요",
+    "평소 좋아하시는 스타일과 비슷한 특징을 갖고 있어요.",
+  ]);
+  // One shared family is not enough.
+  const one = verdictOf(DRY_RED, sherried);
+  assertEquals(one.guess?.side, "plain");
+  assert(one.closeness > 0 && one.closeness < near.closeness);
+  // The oak a taster wrote of the whisky is not of its sheet: an oaked white
+  // shares nothing with it.
+  assert(MACALLAN.aroma_tags.includes("oak"));
+  assertEquals(lentTo(OAKED_WHITE, sherried).held.alike, []);
+
+  // The other way round the whisky is read the same way.
+  const red = [plainRecordOf(driedFruitRed)];
+  const whiskyAsked = lentTo(MACALLAN, red).held;
+  assertEquals(
+    whiskyAsked.alike.map((tie) => tie.reason),
+    [{ family: "effect_ripe_fruit" }, { family: "effect_aged" }],
+  );
+  assertEquals(whiskyAsked.side, "plain");
+});
+
+Deno.test("a recorded bottle a taste crosses from is heard before one held on the nose alone", () => {
+  // A red with the dried fruit and the aged notes a sherry cask leaves is
+  // near for the reader of a sherried whisky, wherever it stands on acidity.
+  const sherried = plainRecordOf(MACALLAN);
+  const red = (acidity: number) =>
+    wine("말린 과일 레드", "red_wine", {
+      sweetness: 1,
+      acidity,
+      astringency: 3,
+      body: 4,
+    }, ["dried_fruit", "tobacco"]);
+  assertEquals(verdictOf(red(1), [sherried]).guess?.side, "near");
+
+  // The reader also liked a white at the sharp end of whites, and this red
+  // stands at the soft end of reds: strange to them by the taste they
+  // answered. The whisky's nose, which they never said, does not make it
+  // near, and the guess says what the white says of it.
+  const sharp = plainRecordOf(SHARP_WHITE);
+  const alone = verdictOf(red(1), [sharp]);
+  const both = verdictOf(red(1), [sharp, sherried]);
+  assertEquals(
+    [alone.guess?.side, both.guess?.side],
+    ["different", "different"],
+  );
+  assertEquals(saidOf(both), saidOf(alone));
+  assertAlmostEquals(both.closeness, alone.closeness);
+
+  // A red the white does not find strange is near by the whisky, as it
+  // would be without the white.
+  assertEquals(
+    [red(3), red(4)].map((bottle) => [
+      verdictOf(bottle, [sharp]).guess?.side,
+      verdictOf(bottle, [sharp, sherried]).guess?.side,
+    ]),
+    [["plain", "near"], ["plain", "near"]],
+  );
+
+  // Where neither makes a bottle near, the one a taste crosses from speaks:
+  // a white with the same notes says what the red says of it, however much
+  // of the whisky's nose it shares.
+  const white = wine("말린 과일 화이트", "white_wine", {
+    sweetness: 1,
+    acidity: 3,
+    astringency: 1,
+    body: 2,
+  }, ["dried_fruit", "tobacco"]);
+  const soft = plainRecordOf(SOFT_RED);
+  const fromRed = verdictOf(white, [soft]);
+  const withWhisky = verdictOf(white, [soft, sherried]);
+  assertEquals(fromRed.reasons, [{ axis: "acidity", level: "mid" }]);
+  assertEquals(
+    [withWhisky.guess?.side, withWhisky.reasons],
+    ["plain", fromRed.reasons],
+  );
+  assertAlmostEquals(withWhisky.closeness, fromRed.closeness);
+  assert(
+    verdictOf(white, [sherried]).closeness > fromRed.closeness,
   );
 });
 
@@ -1373,9 +1888,11 @@ Deno.test("the service answers every requested id in order and says whether card
     [true, false, rank[response.verdicts[1].badge]],
   );
   // A whisky's gauges leave sweetness out, and draw only what a record
-  // of a whisky is asked, in its words.
+  // of a whisky is asked, in its words; 피트 is the smoke its verdict reads
+  // (발베니 peats none of its malt).
   assertEquals(response.verdicts[1].gauges, [
     { axis: "body", label: "바디", level: 3, ends: ["라이트", "헤비"] },
+    { axis: "peat", label: "피트", level: 1, ends: ["논피트", "강한 피트"] },
     {
       axis: "finish_length",
       label: "여운",
@@ -2244,8 +2761,14 @@ Deno.test("under one badge the visitor's ranking puts a bottle judged from the r
     category: red ? "red_wine" : "white_wine",
     category_key: "wine",
   });
-  // A visitor who recorded a white: the list names a red first, and as a
-  // guess it comes closer by its count than the other white does as judged.
+  // A visitor who recorded a white: the list names a red first, one as
+  // sharp among reds as the white was among whites, and as a guess it comes
+  // closer by its count than the other white does as judged.
+  const sharpRed = {
+    ...DRY_RED,
+    name: "산뜻한 레드",
+    levels: { ...DRY_RED.levels, acidity: 4 },
+  };
   const answer = await visitorCall(
     {
       result_id: VISITOR_RESULT,
@@ -2261,7 +2784,7 @@ Deno.test("under one badge the visitor's ranking puts a bottle judged from the r
       })),
     ),
     [
-      rowOf(ID_C, DRY_RED),
+      rowOf(ID_C, sharpRed),
       rowOf(ID_D, OAKED_WHITE),
       rowOf(ID_E, SWEET_WHITE),
       rowOf(ID_F, DRY_WHITE),
@@ -2343,4 +2866,174 @@ Deno.test("a visitor's card with no record that reads is not found, and a drink 
     ),
   );
   assertEquals((await takju.json()).bands, []);
+});
+
+Deno.test("a wine of a kind no group names is a side of 와인: guessed from the other wines, and judged once the reader records one", () => {
+  const GLUHWEIN = wine("글루바인", "flavored_wine", {
+    sweetness: 4,
+    acidity: 2,
+    astringency: 2,
+    body: 3,
+  }, ["spice", "berry"]);
+  const NO_KIND: Bottle = {
+    ...DRY_RED,
+    name: "종류가 비어 있는 와인",
+    style_key: null as unknown as string,
+  };
+  const red = [plainRecordOf(DRY_RED)];
+  for (const bottle of [GLUHWEIN, NO_KIND]) {
+    const verdict = verdictOf(bottle, red);
+    assertEquals(
+      [verdict.unjudged, verdict.guess?.side, verdict.guess?.from],
+      [undefined, "plain", ["와인"]],
+      bottle.name,
+    );
+  }
+  // Held against the red on what crosses. The shipped count names no
+  // flavoured wines, so here it is read among all wine: sweet where the red
+  // was dry (the next test reads it among its own kind).
+  assertEquals(saidOf(verdictOf(GLUHWEIN, red)), [
+    "무난할 것 같아요",
+    "와인 중에서도 단맛이 또렷한 편이에요. " +
+    "평소 좋아하시는 단맛이 적은 와인과는 조금 다른 특징을 갖고 있어요.",
+  ]);
+  // A record of one judges the next, and is a record of a wine for a red.
+  const mulled = [plainRecordOf(GLUHWEIN)];
+  const next = verdictOf({ ...GLUHWEIN, name: "다른 글루바인" }, mulled);
+  assertEquals([next.unjudged, next.guess], [undefined, undefined]);
+  assertEquals(verdictOf(DRY_RED, mulled).guess?.from, ["와인"]);
+  // A reader with no record is still told so.
+  assertEquals(verdictOf(GLUHWEIN, []).unjudged, "no_record");
+});
+
+Deno.test("a flavoured wine is held by where it stands among flavoured wines: the usual one is not strange for being sweet for a wine", () => {
+  // The night's count as it stood on 2026-12-21: two reds in three on the
+  // driest step, and the 49 flavoured wines named under the wine category,
+  // too few for a count of their own.
+  const count = structuredClone(shippedSpreads) as unknown as {
+    kinds: Record<string, {
+      levels: Record<string, number[]>;
+      named: { kinds: Record<string, unknown> };
+    }>;
+  };
+  count.kinds.red_wine.levels.sweetness = [16500, 7500, 1000, 50, 20];
+  const dryRed = [plainRecordOf(DRY_RED)];
+  const sangria = (sweetness: number) =>
+    wine(`상그리아 단맛 ${sweetness}`, "flavored_wine", {
+      sweetness,
+      acidity: 3,
+      astringency: 1,
+      body: 2,
+    }, ["lemon_lime"]);
+  const sideOf = (bottle: Bottle) => verdictOf(bottle, dryRed).guess?.side;
+  try {
+    // Read among all wine, the commonest flavoured wine stands where three
+    // wines in a hundred do, and is strange to a reader of a dry red for
+    // being of its kind.
+    assert(useKindSpreads(count));
+    assertEquals(sideOf(sangria(4)), "different");
+    // Read among flavoured wines it is the usual bottle, and only the
+    // sweetest of them stands far from where the red stood among reds.
+    count.kinds.wine.named.kinds.flavored_wine = {
+      bottles: 49,
+      levels: {
+        sweetness: [3, 3, 19, 22, 2],
+        acidity: [2, 15, 17, 15, 0],
+        body: [5, 29, 5, 9, 0],
+      },
+      aromas: {},
+    };
+    assert(useKindSpreads(count));
+    assertEquals(sideOf(sangria(4)), "plain");
+    assertEquals(sideOf(sangria(5)), "different");
+    assertEquals(saidOf(verdictOf(sangria(5), dryRed)), [
+      "낯설 것 같아요",
+      "와인 중에서도 단맛이 또렷한 편이에요. " +
+      "평소 좋아하시는 단맛이 적은 와인과는 다르지만, " +
+      "좋아하시는 적당한 산미는 갖추고 있어요.",
+    ]);
+  } finally {
+    useKindSpreads(null);
+  }
+});
+
+/** The strength a guess holds the bottle on, alike or unlike, and whether the reader said it. */
+const strengthHeld = (bottle: Bottle, records: RecordForFit[]) => {
+  const { held } = lentTo(bottle, records);
+  const of = (ties: typeof held.alike, side: string) =>
+    ties.flatMap((tie) =>
+      tie.reason && "axis" in tie.reason && tie.reason.axis === "alcohol"
+        ? [[side, tie.unsaid === true] as const]
+        : []
+    );
+  return [...of(held.alike, "alike"), ...of(held.unlike, "unlike")];
+};
+
+Deno.test("between two distilled drinks the strength crosses by its own number, as a thing the reader never said", () => {
+  const strong = [plainRecordOf(soju("화요 41", 41))];
+  // Within a few points of the soju the reader took well, a whisky is alike
+  // in strength; far above it, unlike; between the two, neither.
+  assertEquals(strengthHeld(maltAt(43), strong), [["alike", true]]);
+  assertEquals(strengthHeld(maltAt(46), strong), []);
+  assertEquals(strengthHeld(maltAt(53), strong), [["unlike", true]]);
+  // The other way round a soju is held against the whisky the same way.
+  const malt = [plainRecordOf(maltAt(43))];
+  assertEquals(strengthHeld(soju("소주 40도", 40), malt), [["alike", true]]);
+  assertEquals(strengthHeld(soju("소주 17도", 17), malt), [["unlike", true]]);
+  // What is unlike keeps a bottle from 잘 맞을 것 같아요 and does not make
+  // it 낯설 것 같아요: the reader never said the strength was what they
+  // liked.
+  assertEquals(verdictOf(maltAt(53), strong).guess?.side, "plain");
+  // Every whisky is far stronger than a 17% soju: the weakest whiskies are
+  // of their kind and no more, and a strong one still differs.
+  const mild = [plainRecordOf(soju("순한 소주", 17))];
+  assertEquals(strengthHeld(maltAt(40), mild), []);
+  assertEquals(strengthHeld(maltAt(60), mild), [["unlike", true]]);
+  // A reader who marked the soju's 바디 said how its strength sat with
+  // them, and the strength of that bottle says nothing more.
+  const heavy = [
+    recordOf(soju("화요 41", 41), [
+      "revisit:wantAgain",
+      "level:sweetness:3:liked",
+      "level:body:4:disliked",
+    ]),
+  ];
+  assertEquals(strengthHeld(maltAt(43), heavy), []);
+  // A brewed drink is held on no strength, from a spirit or to one.
+  assertEquals(strengthHeld(TAKJU, strong), []);
+  assertEquals(strengthHeld(maltAt(43), [plainRecordOf(DRY_RED)]), []);
+});
+
+Deno.test("a spirit far stronger than half its kind and than anything the reader recorded is 낯설 것 같아요", () => {
+  const red = [plainRecordOf(DRY_RED)];
+  // A cask-strength malt and a soju of over fifty, for a reader of a wine.
+  for (const bottle of [maltAt(57), soju("소주 53도", 53)]) {
+    const verdict = verdictOf(bottle, red);
+    assertEquals(
+      [verdict.badge, verdict.guess?.side],
+      ["unfamiliar", "different"],
+      bottle.name,
+    );
+    // No sentence names a strength yet: the side's stand-in line.
+    assertEquals(
+      saidOf(verdict),
+      ["낯설 것 같아요", "평소 좋아하시는 스타일과는 다른 특징을 갖고 있어요."],
+      bottle.name,
+    );
+  }
+  // A spirit of its kind's usual strength is not strange for being a spirit.
+  for (const bottle of [maltAt(43), maltAt(46), soju("소주 25도", 25)]) {
+    assertEquals(verdictOf(bottle, red).guess?.side, "plain", bottle.name);
+  }
+  // A reader of a soju at 41% has not met 57% either.
+  const strong = [plainRecordOf(soju("화요 41", 41))];
+  assertEquals(lentTo(maltAt(57), strong).unmetStrength, true);
+  assertEquals(verdictOf(maltAt(57), strong).guess?.side, "different");
+  // One who recorded a spirit nearly as strong has, whether or not they
+  // would have that bottle again.
+  for (const revisit of ["revisit:wantAgain", "revisit:doNotWantAgain"]) {
+    const bottle = soju("센 소주", 53);
+    const met = [recordOf(bottle, [revisit, ...gaugesLiked(bottle)])];
+    assertEquals(lentTo(maltAt(57), met).unmetStrength, false, revisit);
+  }
 });

@@ -19,9 +19,12 @@
  * - no record of the bottle's side (its group, or its colour inside 와인):
  *   guessed from the reader's records of the other sides (untried_side.ts),
  *   and unjudged only for a reader with no record at all or a bottle
- *   nothing is known of. A guess is weighed the same way on what is carried
- *   over, but answers 낯설 것 같아요 only for a strong character the reader
- *   has not met, never for a bottle that is merely unlike the recorded ones;
+ *   nothing is known of. A guess holds the bottle against each recorded
+ *   bottle on what crosses between the two sides and wears the face it
+ *   leans to: 잘 맞을 것 같아요 where it is alike one of them, 낯설 것
+ *   같아요 where it is unlike all of them or of a strong character the
+ *   reader has not met, 아쉬울 것 같아요 where it stands where they marked
+ *   a burden, 무난할 것 같아요 otherwise;
  * - a number the reader called a burden, not outweighed by a like on the same
  *   number, or the facts of a bottle they would not have again: 아쉬움;
  * - a strong character the reader has never met in this group (the smoke of
@@ -66,14 +69,22 @@ import {
   smokyByCharacter,
   tagsOf,
 } from "./fit_bottle.ts";
-import type {
-  KindPreferences,
-  PeatSpicePreference,
-  Preferences,
-  TastePreference,
+import {
+  BURDEN,
+  FACT_BURDEN,
+  type KindPreferences,
+  type PeatSpicePreference,
+  type Preferences,
+  type TastePreference,
 } from "./preferences_from_records.ts";
 import { familiesOfBottle } from "../record_reading/facts/kind_place.ts";
-import { BORROWED, borrowed, isDivisive } from "./untried_side.ts";
+import {
+  type Borrowed,
+  borrowed,
+  isDivisive,
+  third,
+  type Tie,
+} from "./untried_side.ts";
 
 export type { TasteFitBadge } from "../contract/api.g.ts";
 import type { TasteFitBadge } from "../contract/api.g.ts";
@@ -147,8 +158,6 @@ const STEP_RANGE = 1;
 const STARK_STEPS = 2.5;
 /** Likes on a dimension must weigh this much before a far place counts as different. */
 const SETTLED = 0.3;
-/** A burden left after the likes on the same place are taken off. */
-const BURDEN = 0.4;
 /** What the matching dimensions, families and facts must weigh together for 딱 맞음. */
 const MATCH = 1.0;
 /** A dimension or family counts as one of the "several" from this weight. */
@@ -167,12 +176,6 @@ const AXIS_TRUST: Readonly<
 };
 /** A family this common in the kind is no surprise to anyone who drinks it. */
 const COMMON_FAMILY = 0.5;
-/**
- * The facts of a bottle the reader would not have again weigh this part of
- * a burden: the reader minded that bottle, and perhaps not what this one
- * shares with it.
- */
-const FACT_BURDEN = 0.5;
 /** How many times what the reader minded counts against what they liked of a bottle. */
 const MINDED_COUNTS = 2;
 /** What the reader's one bottle wanted again adds to its closeness, so it leads its list. */
@@ -189,9 +192,6 @@ const TAG_FAMILY: Readonly<Record<PeatSpicePreference["tag"], AromaFamily>> = {
  * never how much.
  */
 const TAG_APART = 0.5;
-
-const third = (position: number): "low" | "mid" | "high" =>
-  position < 1 / 3 ? "low" : position > 2 / 3 ? "high" : "mid";
 
 /** How many steps of the 1 to 5 scale the number lies outside what the preference reaches, 0 inside it. */
 function stepsOutside(line: TastePreference, level: number): number {
@@ -243,8 +243,6 @@ type Ground = {
   compared: number;
   /** One difference large enough to speak whatever else matches. */
   stark: boolean;
-  /** A strong aroma of the bottle the reader has never met (the smoke of a peated malt). */
-  unmet: AromaFamily[];
   /** Dimensions met only a step beyond everything the reader liked, by the side they lie on. */
   beyond: { up: number; down: number };
 };
@@ -289,19 +287,14 @@ function sideBeyond(
  */
 const BEYOND_TOGETHER = 2;
 
-/**
- * The reader's taste lines against the bottle's expected numbers; for a
- * guess against the numbers read for the bottle itself, as the lines carried
- * to it were read (untried_side.ts).
- */
+/** The reader's taste lines against the bottle's expected numbers. */
 function weighTastes(
   bottle: FitBottle,
   mine: KindPreferences,
   ground: Ground,
-  guess: boolean,
 ) {
-  const expected = expectedLevels(bottle, { asRead: guess });
-  const places = placesOf(placedBottle(bottle, { asRead: guess }));
+  const expected = expectedLevels(bottle);
+  const places = placesOf(placedBottle(bottle));
   for (const [axis, place] of Object.entries(places)) {
     const lines = mine.tastes.filter((line) => line.axis === axis);
     const known = expected[axis as keyof typeof expected];
@@ -362,13 +355,7 @@ function weighTastes(
       // The part of the reader's likes on this dimension that reach the
       // place, so a long history weighs no more than a short one; and
       // meeting on a value most of the kind shares is weak evidence.
-      // Carried to a guess the likes weigh together what one record
-      // carries, by their number and not by how telling they are: two
-      // bottles at their kind's commonest step say no more of another kind
-      // than one, where at home they make a like whole.
-      const reached = guess
-        ? coveredTelling * Math.min(1, BORROWED / plain)
-        : (coveredTelling / liked) * Math.min(1, liked);
+      const reached = (coveredTelling / liked) * Math.min(1, liked);
       ground.matches.push({
         reason,
         weight: liked > 0 ? reached * (1 - place.share) * trust : 0,
@@ -392,15 +379,30 @@ function weighTastes(
   }
 }
 
+/**
+ * The smoke of a peated malt, for a reader who has met no smoke: it is
+ * noticed at trace amounts and divides drinkers. Not in a kind most of whose
+ * bottles carry it.
+ */
+function isUnmetSmoke(
+  bottle: FitBottle,
+  met: ReadonlySet<AromaFamily>,
+): boolean {
+  const smoke = "effect_smoke";
+  return smokyByCharacter(bottle) && !met.has(smoke) &&
+    familiesCarried(bottle).has(smoke) &&
+    familiesCarried(bottle, { byNose: true }).has(smoke) &&
+    (shareOfFamily(smoke, bottle.style_key, bottle.category) ?? 0) <
+      COMMON_FAMILY;
+}
+
 /** The reader's aroma lines against every family the bottle carries. */
 function weighAromas(
   bottle: FitBottle,
   mine: KindPreferences,
   ground: Ground,
-  guess: boolean,
 ) {
   const carried = familiesCarried(bottle);
-  const carriedByNose = familiesCarried(bottle, { byNose: true });
   const share = (family: AromaFamily) =>
     shareOfFamily(family, bottle.style_key, bottle.category) ?? 0;
   const familyWeight = (family: AromaFamily, side: "like" | "burden") =>
@@ -434,17 +436,11 @@ function weighAromas(
       put(
         ground.matches,
         reason,
-        // In a guess, never more than one record's carried like.
-        Math.min(guess ? BORROWED : 1, liked) * (1 - share(family)),
+        Math.min(1, liked) * (1 - share(family)),
         !named(family),
       );
-    } else if (
-      family === "effect_smoke" && smokyByCharacter(bottle) &&
-      carriedByNose.has(family) && !mine.met.has(family) &&
-      share(family) < COMMON_FAMILY
-    ) {
+    } else if (family === "effect_smoke" && isUnmetSmoke(bottle, mine.met)) {
       ground.stark = true;
-      ground.unmet.push(family);
       put(ground.different, reason, 1);
     }
   }
@@ -534,6 +530,119 @@ function aromasFor(tags: readonly string[], reasons: readonly Reason[]) {
   return [...own, ...tags.filter((tag) => !own.includes(tag))].slice(0, 3);
 }
 
+const total = (items: readonly Weighed[]) =>
+  items.reduce((sum, item) => sum + item.weight, 0);
+
+/**
+ * The reasons shown: the three heaviest, one fact of each kind (the cask the
+ * reader's bottles shared most, not every cask the bottle has).
+ */
+function heaviest(items: readonly Weighed[]): Reason[] {
+  const kinds = new Set<string>();
+  return items.filter((item) => !item.guessed && !item.unsaid)
+    .sort((a, b) => b.weight - a.weight)
+    .filter(({ reason }) => {
+      if (!("fact" in reason)) return true;
+      if (kinds.has(reason.fact)) return false;
+      kinds.add(reason.fact);
+      return true;
+    })
+    .slice(0, 3).map((item) => item.reason);
+}
+
+/**
+ * The verdict for a bottle of a side the reader has no record of, read from
+ * their records of the other sides: the bottle is only guessed at, held
+ * against the recorded bottle it comes closest to (untried_side.ts).
+ */
+function guessFor(
+  bottle: FitBottle,
+  group: string,
+  tags: readonly string[],
+  lent: Borrowed,
+): Verdict {
+  const { held } = lent;
+  const weighed = (ties: readonly Tie[]): Weighed[] =>
+    ties.flatMap(({ reason, weight, unsaid }) =>
+      reason ? [{ reason, weight, ...(unsaid ? { unsaid } : {}) }] : []
+    );
+  const alike = weighed(held.alike);
+  const unlike = weighed(held.unlike);
+  const burdens = lent.minded.filter((one) => !one.light);
+  const light = lent.minded.filter((one) => one.light);
+  // Where the recorded bottle stood on each taste the guess rests on.
+  const liked: Partial<Record<PlaceAxis, "low" | "mid" | "high">> = {};
+  const likedFrom: Partial<Record<PlaceAxis, string[]>> = {};
+  for (const { reason, stood } of [...held.alike, ...held.unlike]) {
+    if (!reason || !("axis" in reason) || stood === undefined) continue;
+    liked[reason.axis] = third(stood);
+    if (held.from) likedFrom[reason.axis] = [held.from];
+  }
+  const guess = (
+    side: GuessSide,
+    items: readonly Weighed[],
+    others: readonly Weighed[] = [],
+  ): Verdict => {
+    // A guess names what it rests on, the reader's side beside the
+    // bottle's. A taste that only lies near what the reader liked is not
+    // a reason to name ("가벼운 편이라 가까워요" and "묵직한 편이라
+    // 가까워요" would both be said to a reader who liked the middle); a
+    // guess with nothing to name says its side's stand-in line.
+    const nameable = (reason: Reason, as: GuessSide) =>
+      "family" in reason ? !reason.absent : "axis" in reason &&
+        (as === "burden" ||
+          (as === "different"
+            ? liked[reason.axis] !== undefined
+            : liked[reason.axis] === reason.level));
+    const reasons = heaviest(items).filter((reason) => nameable(reason, side));
+    // What the side the guess did not take can also name (a difference
+    // beside a plain guess, a likeness beside a different one).
+    const other = heaviest(others).filter((reason) =>
+      nameable(reason, side === "different" ? "plain" : "different")
+    );
+    return {
+      // A guess wears the face of the verdict it leans to.
+      badge: GUESS_BADGE[side],
+      group,
+      reasons,
+      aromas: aromasFor(tags, reasons),
+      guess: { from: lent.from, side, liked, likedFrom, other },
+      closeness: held.closeness - total(light) -
+        total(burdens) * MINDED_COUNTS,
+    };
+  };
+  // As in a judgment, what the reader minded speaks unless what is alike
+  // weighs more than twice as much.
+  if (burdens.length > 0 && total(burdens) * MINDED_COUNTS >= held.weight) {
+    return guess("burden", burdens);
+  }
+  // A strong character the reader has not met: the smoke of a peated
+  // malt, the strength of a spirit strong for its kind, a making that
+  // divides drinkers.
+  const unmet: Weighed[] = [
+    ...(isUnmetSmoke(bottle, lent.met)
+      ? [{ reason: { family: "effect_smoke" as const }, weight: 1 }]
+      : []),
+    ...(lent.unmetStrength
+      ? [{
+        reason: { axis: "alcohol" as const, level: "high" as const },
+        weight: 1,
+      }]
+      : []),
+  ];
+  if (unmet.length > 0 || isDivisive(bottle)) {
+    return guess("different", [...unmet, ...unlike], alike);
+  }
+  if (held.side === "different") return guess("different", unlike, alike);
+  // What the reader marked, even lightly, holds back 잘 맞을 것 같아요.
+  const marked = lent.minded.length > 0;
+  return guess(
+    held.side === "near" && marked ? "plain" : held.side,
+    alike,
+    unlike,
+  );
+}
+
 /**
  * Every bottle a reader with a record asks of is given a face: where the
  * records give no reason that can be worded, the bottle is still judged or
@@ -571,11 +680,14 @@ export function badgeForBottle(
   }
   if (!group) return unjudged("no_record");
   const recorded = preferences.get(group.key);
-  // A side of the group the reader has no record of is guessed at.
-  const own = recorded?.sides.has(group.side) ? recorded : undefined;
-  const lent = own ? null : borrowed(bottle, group, preferences);
-  const mine = own ?? lent?.mine;
-  if (!mine) return unjudged("no_record");
+  const mine = recorded?.sides.has(group.side) ? recorded : undefined;
+  if (!mine) {
+    // A side of the group the reader has no record of is guessed at.
+    const lent = borrowed(bottle, group, preferences);
+    return lent
+      ? guessFor(bottle, group.name, allTags, lent)
+      : unjudged("no_record");
+  }
 
   const ground: Ground = {
     burdens: [],
@@ -584,31 +696,14 @@ export function badgeForBottle(
     light: [],
     compared: 0,
     stark: false,
-    unmet: [],
     beyond: { up: 0, down: 0 },
   };
-  weighTastes(bottle, mine, ground, lent !== null);
-  weighAromas(bottle, mine, ground, lent !== null);
+  weighTastes(bottle, mine, ground);
+  weighAromas(bottle, mine, ground);
   weighPeatSpice(bottle, mine, ground);
   weighFacts(bottle, mine, ground);
   const { burdens, matches, different, light } = ground;
 
-  // Shown: the three heaviest, one fact of each kind (the cask the reader's
-  // bottles shared most, not every cask the bottle has).
-  const heaviest = (items: Weighed[]) => {
-    const kinds = new Set<string>();
-    return items.filter((item) => !item.guessed && !item.unsaid)
-      .sort((a, b) => b.weight - a.weight)
-      .filter(({ reason }) => {
-        if (!("fact" in reason)) return true;
-        if (kinds.has(reason.fact)) return false;
-        kinds.add(reason.fact);
-        return true;
-      })
-      .slice(0, 3).map((item) => item.reason);
-  };
-  const total = (items: Weighed[]) =>
-    items.reduce((sum, item) => sum + item.weight, 0);
   const counted = matches.filter((item) => item.weight >= COUNTED);
   // Aromas count once however many liked families the bottle carries, and
   // facts once however many it shares: a bottle is never a match on its
@@ -637,10 +732,8 @@ export function badgeForBottle(
   const onlyOneWantedAgain = verySide("like") &&
     mine.recorded.every((name) => name === bottle.name);
   // Taken before a burden that is outweighed joins the light minds.
-  const closeness = (matched: number, known: (items: Weighed[]) => Weighed[]) =>
-    matched - total(known(different)) - total(known(light)) -
-    total(known(burdens)) * MINDED_COUNTS;
-  const ownCloseness = closeness(weight, (items) => items) +
+  const closeness = weight - total(different) - total(light) -
+    total(burdens) * MINDED_COUNTS +
     (onlyOneWantedAgain ? WANTED_AGAIN_FIRST : 0);
   const verdict = (badge: TasteFitBadge, items: Weighed[]): Verdict => {
     const reasons = heaviest(items);
@@ -649,106 +742,9 @@ export function badgeForBottle(
       group: group.name,
       reasons,
       aromas: aromasFor(allTags, reasons),
-      closeness: ownCloseness,
+      closeness,
     };
   };
-
-  // Read from the reader's other sides, the bottle is only guessed at.
-  if (lent) {
-    const guess = (
-      side: GuessSide,
-      items: Weighed[],
-      others: Weighed[] = [],
-    ): Verdict => {
-      const liked: Partial<Record<PlaceAxis, "low" | "mid" | "high">> = {};
-      const likedFrom: Partial<Record<PlaceAxis, string[]>> = {};
-      for (const reason of [...heaviest(items), ...heaviest(others)]) {
-        if (!("axis" in reason)) continue;
-        const likes = mine.tastes.filter((line) =>
-          line.axis === reason.axis && line.side === "like" &&
-          line.standing !== undefined
-        );
-        const all = likes.reduce((sum, line) => sum + line.weight, 0);
-        if (all <= 0) continue;
-        likedFrom[reason.axis] = [
-          ...new Set(likes.flatMap((line) => line.from ? [line.from] : [])),
-        ];
-        liked[reason.axis] = third(
-          likes.reduce((sum, line) => sum + line.weight * line.standing!, 0) /
-            all,
-        );
-      }
-      // A guess names what it rests on, the reader's side beside the
-      // bottle's. A taste that only lies near what the reader liked is not
-      // a reason to name ("가벼운 편이라 가까워요" and "묵직한 편이라
-      // 가까워요" would both be said to a reader who liked the middle); a
-      // guess with nothing to name says its side's stand-in line.
-      const nameable = (reason: Reason, as: GuessSide) =>
-        "family" in reason ? !reason.absent : "axis" in reason &&
-          (as === "burden" ||
-            (as === "different"
-              ? liked[reason.axis] !== undefined
-              : liked[reason.axis] === reason.level));
-      const reasons = heaviest(items).filter((reason) =>
-        nameable(reason, side)
-      );
-      // What the side the guess did not take can also name (a difference
-      // beside a plain guess, a match beside a different one).
-      const other = heaviest(others).filter((reason) =>
-        nameable(reason, side === "different" ? "plain" : "different")
-      );
-      return {
-        // A guess wears the face of the verdict it leans to.
-        badge: GUESS_BADGE[side],
-        group: group.name,
-        reasons,
-        aromas: aromasFor(allTags, reasons),
-        guess: { from: lent.from, side, liked, likedFrom, other },
-        closeness: closeness(metWeight, known),
-      };
-    };
-    // A guess rests only on what is known of the bottle itself: a number
-    // its maker or its kind lends it is left out on this side too.
-    const known = (items: Weighed[]) => items.filter((item) => !item.guessed);
-    const far = known(different);
-    const met = known(matches);
-    const metCounted = met.filter((item) => item.weight >= COUNTED);
-    /** Every taste, and the heaviest aroma and the heaviest fact once. */
-    const weightOf = (items: Weighed[]) => {
-      const onceOf = (has: (reason: Reason) => boolean) =>
-        Math.max(0, ...items.flatMap((i) => has(i.reason) ? [i.weight] : []));
-      return total(items.filter((item) => "axis" in item.reason)) +
-        onceOf(isFamily) + onceOf(isFact);
-    };
-    const metWeight = weightOf(met);
-    const metFeatures = metCounted.filter((item) =>
-      "axis" in item.reason
-    ).length +
-      (metCounted.some((item) => isFamily(item.reason)) ? 1 : 0) +
-      (metCounted.some((item) => isFact(item.reason)) ? 1 : 0);
-    if (burdens.length > 0 && total(burdens) * MINDED_COUNTS >= metWeight) {
-      return guess("burden", burdens);
-    }
-    // 낯설 것 같아요 only for a strong character the reader has not met: the
-    // smoke of a peated malt, a style that divides drinkers. What merely
-    // lies far from the recorded bottles is said beside a plain guess.
-    if (ground.unmet.length > 0 || isDivisive(bottle)) {
-      return guess("different", far, metCounted);
-    }
-    if (met.length === 0 && far.length === 0 && burdens.length === 0) {
-      return guess("plain", []);
-    }
-    // The test of 딱 맞음 on the borrowed weights, said as near, never as a
-    // match; and only what counts adds up. At home a match too light to
-    // count still adds to what is known of the kind, but carried from another
-    // side it is a meeting on what most bottles share, and many of those
-    // must not tip a guess.
-    return weightOf(metCounted) >= MATCH * BORROWED && metFeatures >= 2 &&
-        Math.max(ground.beyond.up, ground.beyond.down) < BEYOND_TOGETHER &&
-        far.length === 0 && light.length === 0 && burdens.length === 0
-      ? guess("near", metCounted)
-      : guess("plain", metCounted, far);
-  }
 
   if (onlyOneWantedAgain) return verdict("star", counted);
   // What the reader minded speaks unless what they liked of the bottle
