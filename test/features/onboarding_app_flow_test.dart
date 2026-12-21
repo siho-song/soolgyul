@@ -59,7 +59,7 @@ void main() {
 
     await startOnboarding(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
+    expect(find.text('기준이 될 술 1병만 골라 주세요.'), findsOneWidget);
     expect(find.byType(TextFormField), findsOneWidget);
   });
 
@@ -217,7 +217,7 @@ void main() {
     expect(find.text(nextTitle), findsOneWidget);
     expect(find.text(heroTitle), findsNothing);
     expect(find.bySemanticsLabel('2 / 6'), findsOneWidget);
-    expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsNothing);
+    expect(find.text('기준이 될 술 1병만 골라 주세요.'), findsNothing);
     expect(find.byType(TextFormField), findsNothing);
     expect(
       find.byKey(const ValueKey<String>('onboarding-welcome-start')),
@@ -228,7 +228,7 @@ void main() {
 
     await startOnboarding(tester);
     expect(find.text(nextTitle), findsNothing);
-    expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
+    expect(find.text('기준이 될 술 1병만 골라 주세요.'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), '스모키');
     await pumpCatalogSearch(tester);
     expect(find.textContaining('19세 이상'), findsNothing);
@@ -268,7 +268,7 @@ void main() {
     );
 
     await startOnboarding(tester);
-    expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
+    expect(find.text('기준이 될 술 1병만 골라 주세요.'), findsOneWidget);
     expect(find.text('건너뛸게요'), findsNothing);
 
     await tester.enterText(find.byType(TextFormField), '스모키');
