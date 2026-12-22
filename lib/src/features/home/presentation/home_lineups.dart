@@ -164,14 +164,11 @@ class _LineupCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        lineup.kind.label,
-                        style: AppTextStyles.cardTitle,
-                      ),
+                      Text(lineup.kind.label, style: AppTextStyles.cardTitle),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
                         lineup.note,
-                        style: AppTextStyles.caption.copyWith(fontSize: 12),
+                        style: AppTextStyles.caption,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

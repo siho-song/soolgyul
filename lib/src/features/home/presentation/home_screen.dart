@@ -256,8 +256,7 @@ class _HomeSearchBar extends StatelessWidget {
                     key: const ValueKey<String>('home-find-copy'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.body.copyWith(
-                      fontSize: 15,
+                    style: AppTextStyles.itemTitle.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppColors.textTertiary,
                     ),
@@ -330,7 +329,7 @@ class _FindSheet extends StatelessWidget {
                   height: 4,
                   decoration: BoxDecoration(
                     color: AppColors.espresso.withValues(alpha: .18),
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(AppRadii.chip),
                   ),
                 ),
               ),
@@ -338,7 +337,7 @@ class _FindSheet extends StatelessWidget {
               Text(
                 HomeScreen.findSheetTitle,
                 textAlign: TextAlign.center,
-                style: AppTextStyles.sheetTitle.copyWith(fontSize: 18),
+                style: AppTextStyles.sectionTitle,
               ),
               const SizedBox(height: AppSpacing.lg),
               if (onScanCamera case final open?)
@@ -426,12 +425,7 @@ class _FindOption extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        label,
-                        style: AppTextStyles.menuItemTitle.copyWith(
-                          fontSize: 15,
-                        ),
-                      ),
+                      Text(label, style: AppTextStyles.itemTitle),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(note, style: AppTextStyles.caption),
                     ],

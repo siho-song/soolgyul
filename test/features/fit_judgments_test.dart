@@ -658,9 +658,7 @@ void main() {
     // The camera, with its two modes; this test has no camera to show. The
     // search bar's camera opens the sheet, and its first way in is the
     // label camera.
-    await tester.tap(
-      find.byKey(const ValueKey<String>('home-camera-button')),
-    );
+    await tester.tap(find.byKey(const ValueKey<String>('home-camera-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('home-scan-camera')));
     await tester.pumpAndSettle();
@@ -673,9 +671,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('label-camera-close')));
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('home-camera-button')),
-    );
+    await tester.tap(find.byKey(const ValueKey<String>('home-camera-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('home-find-in-photo')));
     await tester.pumpAndSettle();
