@@ -166,7 +166,7 @@ void main() {
     expect(find.text(firstVerdictNoteTitle), findsOneWidget);
   });
 
-  testWidgets('a list of verdicts, as the 인기 술 opened from the web, '
+  testWidgets('a list of verdicts in 인기 술 '
       'reports its page once the faces are on it', (tester) async {
     final reported = <BuildContext>[];
     const lineup = LineupCard(

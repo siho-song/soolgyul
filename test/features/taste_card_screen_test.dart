@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/format/dates.dart';
 import 'package:soolgyul/src/widgets/kept_text.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
-import 'package:soolgyul/src/features/taste_card/data/claim_link.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart';
 import 'package:soolgyul/src/widgets/app_chip.dart';
@@ -486,7 +485,7 @@ void main() {
     tester,
   ) async {
     var opened = 0;
-    await _pumpTasteCard(tester, onOpenApp: ({ranking}) => opened++);
+    await _pumpTasteCard(tester, onOpenApp: () => opened++);
     final openApp = find.byKey(const ValueKey<String>('open-app-button'));
     expect(openApp, findsOneWidget);
     expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
@@ -504,7 +503,7 @@ void main() {
     'on the web the card ends with a blurred peek at the top three, which opens the app',
     (tester) async {
       var opened = 0;
-      await _pumpTasteCard(tester, onOpenApp: ({ranking}) => opened++);
+      await _pumpTasteCard(tester, onOpenApp: () => opened++);
       final teaser = find.byKey(const ValueKey<String>('top-drink-teaser'));
       await tester.scrollUntilVisible(
         teaser,
@@ -528,7 +527,7 @@ void main() {
       await _pumpTasteCard(
         tester,
         viewData: readCard(envelope).viewData,
-        onOpenApp: ({ranking}) {},
+        onOpenApp: () {},
       );
       await tester.tap(
         find.byKey(const ValueKey<String>('taste-card-tab-note')),
@@ -548,12 +547,12 @@ void main() {
   testWidgets(
     'on the web the bar opens the ranking\'s sheet: the band the server opens on, the first two places hidden, chips for the others, and the button that opens the app',
     (tester) async {
-      final opened = <TasteCardClaimRanking?>[];
+      var opened = 0;
       var sheets = 0;
       final ranking = _VisitorRankingScript();
       await _pumpTasteCard(
         tester,
-        onOpenApp: ({ranking}) => opened.add(ranking),
+        onOpenApp: () => opened++,
         visitorRanking: ranking.ask,
         onRankingOpened: () => sheets++,
       );
@@ -594,8 +593,7 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey<String>('ranking-open-app-button')),
       );
-      // The app opens on the ranking shown.
-      expect(opened, <TasteCardClaimRanking?>[(kind: 'wine', band: 'any')]);
+      expect(opened, 1);
 
       // Closed and opened again, the sheet keeps the band picked.
       Navigator.of(tester.element(find.text('내 입맛에 맞는 술 순위'))).pop();
@@ -616,7 +614,7 @@ void main() {
   ) async {
     await _pumpTasteCard(
       tester,
-      onOpenApp: ({ranking}) {},
+      onOpenApp: () {},
       visitorRanking: _VisitorRankingScript(fits: 1).ask,
     );
     await tester.tap(
@@ -635,11 +633,7 @@ void main() {
             const VisitorRankingView(bands: <PriceBand>[]),
         ({String? band}) async => throw StateError('offline'),
       ]) {
-        await _pumpTasteCard(
-          tester,
-          onOpenApp: ({ranking}) {},
-          visitorRanking: ask,
-        );
+        await _pumpTasteCard(tester, onOpenApp: () {}, visitorRanking: ask);
         expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey<String>('top-drink-teaser')),
@@ -658,7 +652,7 @@ void main() {
       final ranking = _VisitorRankingScript(failRanking: true);
       await _pumpTasteCard(
         tester,
-        onOpenApp: ({ranking}) {},
+        onOpenApp: () {},
         visitorRanking: ranking.ask,
       );
       await tester.tap(
@@ -698,7 +692,7 @@ bool _chipSelected(WidgetTester tester, String band) => tester
 Future<void> _pumpTasteCard(
   WidgetTester tester, {
   TasteCardSnapshotViewData? viewData,
-  void Function({TasteCardClaimRanking? ranking})? onOpenApp,
+  VoidCallback? onOpenApp,
   VisitorRankingAsk? visitorRanking,
   VoidCallback? onRankingOpened,
   Size viewportSize = const Size(402, 874),

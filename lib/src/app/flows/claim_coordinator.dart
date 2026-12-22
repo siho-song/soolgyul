@@ -2,21 +2,15 @@ import 'dart:async';
 
 import '../../config/app_config.dart';
 import '../../features/taste_card/data/claim_link.dart';
+import '../../features/taste_card/data/taste_card_result.dart';
 import '../../navigation/app_route.dart';
 import 'app_gateways.dart';
 import 'flow_host.dart';
 import 'taste_card_coordinator.dart';
 import '../../core/errors/error_report.dart';
 
-/// Said over the web's ranking opened in the app, once the card is in.
-const String claimedRankingNotice = '웹에서 만든 술결이 내 기록에 들어왔어요.';
-
-/// Brings a card made on the web into the app. The ticket arrives as a
-/// link opened in the app or, on a fresh install, as the Play install
-/// referrer (Android) or the link the web left on the clipboard (iPhone). A signed-in account claims it at once; otherwise the
-/// ticket waits for the sign-in and is claimed on the way to home. A card
-/// that came in from the web's ranking opens that ranking in the app
-/// ([onClaimedRanking]).
+/// Opens a web card from a link, a Play install referrer or the clipboard
+/// on a fresh iPhone install. The ticket waits for sign-in if needed.
 class ClaimCoordinator {
   ClaimCoordinator(
     this._host,
@@ -26,7 +20,6 @@ class ClaimCoordinator {
     this.onOtherLink,
     this.onOtherReferrer,
     this.onOtherText,
-    this.onClaimedRanking,
   });
 
   final FlowHost _host;
@@ -46,13 +39,7 @@ class ClaimCoordinator {
   /// card: a shared bottle's link may be there instead.
   final void Function(String text)? onOtherText;
 
-  /// Opens the ranking the visitor left the web from, once their card is in.
-  final void Function(TasteCardClaimRanking ranking)? onClaimedRanking;
-
-  TasteCardClaim? _pending;
-
-  /// The ranking of the card just claimed, until [openClaimedRanking].
-  TasteCardClaimRanking? _claimedRanking;
+  TasteCardPendingConversion? _pending;
   StreamSubscription<Uri>? _links;
 
   bool get hasPending => _pending != null;
@@ -123,7 +110,7 @@ class ClaimCoordinator {
 
   /// A ticket while the app is open and signed in is claimed at once;
   /// before that it waits for the sign-in.
-  Future<void> receive(TasteCardClaim claim) async {
+  Future<void> receive(TasteCardPendingConversion claim) async {
     _pending = claim;
     if (!_host.mounted) return;
     final signedIn = _gateways.tasteCard?.isAuthenticated ?? false;
@@ -147,7 +134,7 @@ class ClaimCoordinator {
     if (current != AppRoute.onboardingResult) {
       _host.router.push(AppRoute.onboardingResult);
     }
-    unawaited(claimPending().then((_) => openClaimedRanking()));
+    await claimPending();
   }
 
   /// Claims the waiting ticket for the signed-in account. True when a
@@ -157,22 +144,11 @@ class ClaimCoordinator {
     final claim = _pending;
     if (claim == null) return false;
     _pending = null;
-    final came = await _tasteCard.claim(claim.ticket);
-    _claimedRanking = came ? claim.ranking : null;
+    await _tasteCard.claim(claim);
     return true;
-  }
-
-  /// Opens the ranking the card just claimed came from, once the card's
-  /// route is in place; nothing when the claim failed or no ranking was
-  /// open on the web.
-  void openClaimedRanking() {
-    final ranking = _claimedRanking;
-    _claimedRanking = null;
-    if (ranking != null && _host.mounted) onClaimedRanking?.call(ranking);
   }
 
   void resetAfterSignOut() {
     _pending = null;
-    _claimedRanking = null;
   }
 }

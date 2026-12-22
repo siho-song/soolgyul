@@ -9,8 +9,8 @@ import 'flow_host.dart';
 
 /// Shows the note that more records sharpen the verdict, once per account,
 /// over the first page that shows a member with a record their verdicts:
-/// the web's ranking opened in the app, or a bottle's fit after their first
-/// record in the app. Without [AppGateways.firstVerdictNote] nobody sees it.
+/// a lineup or a bottle's fit. Without [AppGateways.firstVerdictNote]
+/// nobody sees it.
 class FirstVerdictNoteCoordinator {
   FirstVerdictNoteCoordinator(
     this._host,
