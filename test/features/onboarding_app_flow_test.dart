@@ -12,6 +12,7 @@ import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/widgets/app_brand_logo.dart';
 import 'package:soolgyul/src/widgets/app_top_bar.dart';
+import 'package:soolgyul/src/widgets/business_info_footer.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/design_taste_card.dart';
@@ -222,6 +223,17 @@ void main() {
     expect(
       find.byKey(const ValueKey<String>('onboarding-welcome-start')),
       findsOneWidget,
+    );
+    expect(find.text(BusinessInfoFooter.businessLine), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(BusinessInfoFooter)).dy,
+      greaterThan(
+        tester
+            .getBottomLeft(
+              find.byKey(const ValueKey<String>('onboarding-welcome-start')),
+            )
+            .dy,
+      ),
     );
     expect(find.text('내 취향 찾기'), findsNothing);
     expect(find.text('재음용 의사'), findsNothing);
