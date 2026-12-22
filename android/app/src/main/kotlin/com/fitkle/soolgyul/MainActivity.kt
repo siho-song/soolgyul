@@ -87,12 +87,12 @@ class MainActivity : FlutterActivity() {
                         readBottle(path, box, result)
                     }
                 }
-                "bottlePhoto" -> {
+                "bottlePhoto", "scanPhoto" -> {
                     val path = call.argument<String>("path")
                     if (path == null) {
                         result.error("missing_path", "A photo path is required.", null)
                     } else {
-                        bottlePhoto(path, boxOf(call), result)
+                        jpegPhoto(path, boxOf(call), call.method == "scanPhoto", result)
                     }
                 }
                 "bottleVector" -> {
@@ -400,14 +400,19 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /// The one bottle of a photo as a JPEG for the server's judge, which
-    /// reads the label itself ([bottlePiece]).
-    private fun bottlePhoto(path: String, box: RectF?, result: MethodChannel.Result) {
+    // Draw a fresh JPEG, without the original file metadata. The full
+    // frame is only requested for a scan the member chose to share.
+    private fun jpegPhoto(path: String, box: RectF?, fullFrame: Boolean, result: MethodChannel.Result) {
         thread {
             val jpeg = try {
-                bottlePiece(path, box)?.let { piece ->
+                val piece = if (fullFrame) {
+                    labelPhoto(path)?.let { cutOut(it, RectF(0f, 0f, 1f, 1f), 1280, enlarged = false) }
+                } else {
+                    bottlePiece(path, box)
+                }
+                piece?.let {
                     ByteArrayOutputStream().also { out ->
-                        piece.compress(Bitmap.CompressFormat.JPEG, 80, out)
+                        it.compress(Bitmap.CompressFormat.JPEG, 80, out)
                     }.toByteArray()
                 }
             } catch (error: Exception) {

@@ -11,7 +11,8 @@ export '../../../core/contract/api.g.dart'
         LabelLine,
         PhotoLine,
         PhotoList,
-        PhotoVector;
+        PhotoVector,
+        ScanPhoto;
 
 /// Where the photos of a judgment came from, as a list names it: a
 /// bottle's label through the label camera, a menu through the menu
@@ -77,6 +78,7 @@ abstract interface class FitJudgments {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   });
 
   /// Adds the drinks a photo of a list of them names to the judgment
@@ -88,6 +90,7 @@ abstract interface class FitJudgments {
     PhotoList kind,
     List<PhotoLine> lines, {
     BottleOfPhoto? bottle,
+    ScanPhoto? scanPhoto,
   });
 
   /// Adds a drink picked by name to the judgment [judgmentId]; the list
@@ -269,6 +272,7 @@ class FitJudgmentLog {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   }) => _kept(
     gateway.addLabel(
       judgmentId,
@@ -276,6 +280,7 @@ class FitJudgmentLog {
       cut: cut,
       photo: photo,
       photoVector: photoVector,
+      scanPhoto: scanPhoto,
     ),
   );
 
@@ -284,7 +289,16 @@ class FitJudgmentLog {
     PhotoList kind,
     List<PhotoLine> lines, {
     BottleOfPhoto? bottle,
-  }) => _kept(gateway.addPhoto(judgmentId, kind, lines, bottle: bottle));
+    ScanPhoto? scanPhoto,
+  }) => _kept(
+    gateway.addPhoto(
+      judgmentId,
+      kind,
+      lines,
+      bottle: bottle,
+      scanPhoto: scanPhoto,
+    ),
+  );
 
   Future<FitListView> addDrink(
     String judgmentId,

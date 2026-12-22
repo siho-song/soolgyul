@@ -7,7 +7,7 @@ import '../../../core/contract/api.g.dart';
 import 'catalog_drink.dart';
 
 export '../../../core/contract/api.g.dart'
-    show LabelFindState, LabelLine, PhotoVector;
+    show LabelFindState, LabelLine, PhotoVector, ScanPhoto;
 
 /// One page a search answered: the drinks, the line to show with them and
 /// whether another page follows, all as the server said.
@@ -34,12 +34,13 @@ abstract interface class CatalogSearchGateway {
   /// several). With [photo], the bottle as a JPEG, the server also has a
   /// model check its answer; with [photoVector] too, the photo as the
   /// phone's picture model read it, the check also takes in the drinks
-  /// whose catalog photo looks like the bottle. Neither is kept anywhere.
+  /// whose catalog photo looks like the bottle. An optional [scanPhoto] is a separate full image shared for recognition review.
   Future<LabelDrinks> findLabelDrinks(
     List<LabelLine> lines, {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   });
 
   /// The 자주 찾는 술 listed before anything is typed, as the server

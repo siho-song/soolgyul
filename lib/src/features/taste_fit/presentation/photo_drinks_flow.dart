@@ -41,6 +41,7 @@ import 'label_scan_flow.dart'
 import 'taste_fit_search_screen.dart';
 import 'widgets/label_reading_screen.dart';
 import 'widgets/label_shots_review_screen.dart';
+import 'widgets/scan_photo_consent.dart';
 
 const String photoDrinksMoreLabel = '다른 사진';
 const String photoDrinksRetakeLabel = '다른 사진 고르기';
@@ -376,6 +377,12 @@ class PhotoDrinksFlow extends StatefulWidget {
 class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   /// The photos being read, oldest first.
   late List<XFile> _photos = widget.photos;
+  late final _consent = ScanPhotoConsent(
+    widget.list == PhotoList.menu
+        ? FitJudgmentSource.menu
+        : FitJudgmentSource.album,
+    widget.reader,
+  );
 
   /// How many of [_photos] the phone has read.
   int get _readCount =>
@@ -416,7 +423,13 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   @override
   void initState() {
     super.initState();
-    unawaited(_read(_photos));
+    if (widget.reader is ScanPhotoEncoder) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_read(_photos));
+      });
+    } else {
+      unawaited(_read(_photos));
+    }
   }
 
   bool _current(int run) => mounted && run == _run;
@@ -434,6 +447,8 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
       _failure = null;
     });
     try {
+      await _consent.ask(context, photos);
+      if (!_current(run)) return;
       // Each failure waits for the others to be answered before it is told.
       final lists = await Future.wait(<Future<Object?>>[
         for (final photo in photos) _answer(photo),
@@ -477,16 +492,18 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     try {
       final List<ReadLine> lines;
       final BottleOfPhoto? bottle;
+      final ScanPhoto? scanPhoto;
       try {
         await before;
         lines = await _lines(photo);
         bottle = lines.isEmpty ? null : await _bottle(photo);
+        scanPhoto = await _consent.encode(photo);
       } finally {
         turn.complete();
         _phoneRead.add(path);
         if (mounted) setState(() {});
       }
-      final answer = await _send(lines, bottle);
+      final answer = await _send(lines, bottle, scanPhoto);
       if (answer == _unanswered) _letGo(path);
       return answer;
     } catch (_) {
@@ -538,14 +555,26 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
   /// The list after the photo read as [lines]; `null` for a photo that
   /// read nothing, [_unanswered] for one the server gave no answer for,
   /// [_failure] then saying why.
-  Future<Object?> _send(List<ReadLine> lines, BottleOfPhoto? bottle) async {
-    if (lines.isEmpty) return null;
+  Future<Object?> _send(
+    List<ReadLine> lines,
+    BottleOfPhoto? bottle,
+    ScanPhoto? scanPhoto,
+  ) async {
+    if (lines.isEmpty) {
+      shareUnreadableScan(widget.catalogSearchGateway, scanPhoto);
+      return null;
+    }
     try {
-      return await widget.judgments
-          .addPhoto(_judgmentId, widget.list, <PhotoLine>[
-            for (final line in lines)
-              PhotoLine(text: line.text, left: line.left, top: line.top),
-          ], bottle: bottle);
+      return await widget.judgments.addPhoto(
+        _judgmentId,
+        widget.list,
+        <PhotoLine>[
+          for (final line in lines)
+            PhotoLine(text: line.text, left: line.left, top: line.top),
+        ],
+        bottle: bottle,
+        scanPhoto: scanPhoto,
+      );
     } on FitListException catch (error) {
       _failure = error;
       return _unanswered;

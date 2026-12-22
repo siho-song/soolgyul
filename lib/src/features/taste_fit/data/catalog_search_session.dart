@@ -86,6 +86,7 @@ class CatalogSearchSession extends ChangeNotifier {
   /// label when that came after it.
   String _lastQuery = '';
   LabelPhotoRead? _lastLabelRead;
+  ScanPhoto? _lastScanPhoto;
 
   Timer? _debounce;
   int _search = 0;
@@ -134,6 +135,7 @@ class CatalogSearchSession extends ChangeNotifier {
     _debounce?.cancel();
     _lastQuery = query;
     _lastLabelRead = null;
+    _lastScanPhoto = null;
     final search = ++_search;
     final (shown, shownNote, onTheWire) = (matches, note, requestInFlight);
     _drop();
@@ -188,7 +190,12 @@ class CatalogSearchSession extends ChangeNotifier {
   /// when a label's results are in, as [scanLabel] does.
   Future<void> retry() async {
     if (_lastLabelRead case final read?) {
-      await _searchLabel((finder, _) => finder.find(read));
+      final scanPhoto = _lastScanPhoto;
+      await _searchLabel((finder, _) {
+        _lastLabelRead = read;
+        _lastScanPhoto = scanPhoto;
+        return finder.find(read, scanPhoto: scanPhoto);
+      });
     } else {
       search(_lastQuery, immediate: true);
     }
@@ -234,15 +241,22 @@ class CatalogSearchSession extends ChangeNotifier {
 
   /// Reads [photo]'s label with [recognizer] and finds its drinks
   /// ([LabelPhotoFinder]); an unreadable label leaves a hint instead.
-  Future<void> scanLabel(LabelTextRecognizer recognizer, XFile photo) =>
-      _searchLabel(
-        (finder, current) => finder.readAndFind(
-          recognizer,
-          photo.path,
-          current: current,
-          onRead: (read) => _lastLabelRead = read,
-        ),
-      );
+  Future<void> scanLabel(
+    LabelTextRecognizer recognizer,
+    XFile photo, {
+    ScanPhoto? scanPhoto,
+  }) => _searchLabel(
+    (finder, current) => finder.readAndFind(
+      recognizer,
+      photo.path,
+      current: current,
+      scanPhoto: scanPhoto,
+      onRead: (read) {
+        _lastLabelRead = read;
+        _lastScanPhoto = scanPhoto;
+      },
+    ),
+  );
 
   /// Finds a label's drinks with [find] and shows them.
   Future<void> _searchLabel(
@@ -263,6 +277,7 @@ class CatalogSearchSession extends ChangeNotifier {
     try {
       final label = await find(finder, () => isCurrent(search));
       if (!isCurrent(search)) return;
+      _lastScanPhoto = null;
       final found = label.drinks;
       final queries = label.queries;
       if (queries.isNotEmpty) {

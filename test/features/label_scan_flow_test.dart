@@ -87,6 +87,7 @@ class _Catalog with SearchManyByOne {
   int fails;
   final Object? cause;
   int judged = 0;
+  final scans = <ScanPhoto?>[];
 
   /// The drinks the check answers of only when its completer is completed.
   final Map<String, Completer<void>> slow = <String, Completer<void>>{};
@@ -113,7 +114,9 @@ class _Catalog with SearchManyByOne {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   }) async {
+    scans.add(scanPhoto);
     final found = await super.findLabelDrinks(lines, cut: cut);
     if (photo == null || found.drinks.isEmpty) return found;
     judged += 1;
@@ -150,6 +153,17 @@ class _Photos implements LabelTextRecognizer, LabelBottleReader {
   @override
   Future<Uint8List> bottlePhoto(String imagePath, [BottleBox? bottle]) async =>
       Uint8List.fromList(const <int>[0xFF, 0xD8]);
+}
+
+class _SharingPhotos extends _Photos implements ScanPhotoEncoder {
+  _SharingPhotos(super.bottles);
+
+  final encoded = <String>[];
+  @override
+  Future<Uint8List?> scanPhoto(String imagePath) async {
+    encoded.add(imagePath);
+    return Uint8List.fromList([255, 216, 255]);
+  }
 }
 
 class _FailingFit with FitRowsByJudging {
@@ -291,6 +305,46 @@ final Finder _listed = find.byWidgetPredicate((widget) {
 Finder _row(CatalogDrink drink) => _key('label-find:${drink.id}');
 
 void main() {
+  testWidgets(
+    'camera shares only after confirmation, including an unreadable shot',
+    (tester) async {
+      final reader = _SharingPhotos({
+        'a.jpg': [_ardbegCut(.05)],
+      });
+      final catalog = _Catalog();
+      await _open(
+        tester,
+        photos: reader.bottles,
+        recognizer: reader,
+        catalog: catalog,
+      );
+      for (final path in ['a.jpg', 'blank.jpg']) {
+        _flowKey.currentState!.addShot(
+          LabelShot(
+            XFile(path, lastModified: DateTime.utc(2026, 12, 1)),
+            shown: const Rect.fromLTWH(0, 0, 1, 1),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(reader.encoded, isEmpty);
+      await tester.tap(_key('label-camera-results'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(catalog.scans, isEmpty);
+      await tester.tap(find.text('동의하기'));
+      await tester.pumpAndSettle();
+      expect(reader.encoded, containsAll(['a.jpg', 'blank.jpg']));
+      expect(catalog.scans.length, 2);
+      expect(catalog.scans.map((s) => s?.id).toSet().length, 2);
+      expect(
+        catalog.scans.every((s) => s?.source == FitJudgmentSource.bottle),
+        isTrue,
+      );
+      expect(_listed, findsOneWidget);
+    },
+  );
+
   testWidgets('photos are read together and their drinks listed best fit '
       'first, the ones without a face left out', (tester) async {
     final events = FakeDiscoveryEvents();
