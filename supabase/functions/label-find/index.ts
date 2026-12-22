@@ -1,6 +1,7 @@
 // The contract's findLabelDrinks: the drink a photo of a bottle shows, from
 // the lines the phone read off it, and checked against the bottle's photo
-// when the phone sent it. The photo goes to the model. It is kept only for a
+// when the phone sent it. An optional full scan is stored separately
+// with consent. The small photo goes to the model and is kept for a
 // bottle no one is sure of: the model then reads the label, and the reading
 // is kept with the photo for the drink to be added (label_read), published
 // at once as a temporary drink when the reading settles one. The numbers
@@ -18,12 +19,15 @@ import {
   resolveCallerBySignature,
   type TasteCardAuthContext,
 } from "../_shared/auth.ts";
+import { keepScanPhoto, type SaveScan } from "../_shared/scan_photo.ts";
+import { MODEL as LABEL_MODEL } from "../_shared/label_pick/judge.ts";
 import { serviceRoleEnv } from "../_shared/supabase.ts";
 import type {
   AddLabelToFitListRequest,
   FindLabelDrinksResponse,
   FitList,
 } from "../_shared/contract/api.g.ts";
+import { isJsonObject } from "../_shared/json.ts";
 import { UUID_PATTERN } from "../_shared/contract.ts";
 import {
   fitListAdding,
@@ -85,6 +89,7 @@ export async function handleLabelFindRequest(
     resolveCallerBySignature,
   fitList?: FitListParts,
   unfound?: UnfoundLabel | null,
+  saveScan?: SaveScan,
 ): Promise<Response> {
   const early = answerBeforeWork(request, ["POST"]);
   if (early !== null) return early;
@@ -94,20 +99,69 @@ export async function handleLabelFindRequest(
       throw new SoolgyulHttpError(401, "authorization_required");
     }
     const listing = new URL(request.url).pathname.endsWith("/list");
-    const body = await readJsonBody(request, LABEL_REQUEST_MAX_BODY_BYTES);
+    const body = await readJsonBody(
+      request,
+      LABEL_REQUEST_MAX_BODY_BYTES,
+    );
     const judgmentId = listing ? judgmentIdFrom(body) : null;
     const asked = labelFindRequestFrom(body);
     const started = Date.now();
-    const answer: FindLabelDrinksResponse = await findLabelDrinks(
-      catalog ?? labelCatalogFromEnv(),
-      asked.photo === null
-        ? null
-        : check === undefined
-        ? photoCheckFromEnv()
-        : check,
-      asked,
-      unfound === undefined ? unfoundLabelFromEnv() : unfound,
-    );
+    if (
+      !listing && !asked.lines.length && !asked.photo && isJsonObject(body) &&
+      isJsonObject(body.scan_photo)
+    ) {
+      const source = body.scan_photo.source;
+      if (source === "bottle" || source === "menu" || source === "album") {
+        await keepScanPhoto(body, auth.user_id, {
+          source,
+          lines: [],
+          cut: false,
+          state: "unreadable",
+          drinkIds: [],
+          model: null,
+        }, saveScan);
+        return jsonResponse(request, 200, {
+          state: "none",
+          drinks: [],
+          queries: [],
+          back_side: false,
+        });
+      }
+    }
+    const checker = asked.photo === null
+      ? null
+      : check === undefined
+      ? photoCheckFromEnv()
+      : check;
+    const reading = {
+      source: "bottle" as const,
+      lines: asked.lines,
+      cut: asked.cut,
+      model: checker ? LABEL_MODEL : null,
+    };
+    let answer: FindLabelDrinksResponse;
+    try {
+      answer = await findLabelDrinks(
+        catalog ?? labelCatalogFromEnv(),
+        checker,
+        asked,
+        unfound === undefined ? unfoundLabelFromEnv() : unfound,
+      );
+    } catch (error) {
+      await keepScanPhoto(body, auth.user_id, {
+        ...reading,
+        state: "error",
+        drinkIds: [],
+      }, saveScan);
+      throw error;
+    }
+    await keepScanPhoto(body, auth.user_id, {
+      ...reading,
+      state: answer.state,
+      drinkIds: answer.state === "sure"
+        ? answer.drinks.slice(0, 1).map((d) => d.id)
+        : [],
+    }, saveScan);
     console.log(JSON.stringify({
       event: "label_find",
       lines: asked.lines.length,

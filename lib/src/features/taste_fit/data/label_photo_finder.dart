@@ -125,27 +125,39 @@ class LabelPhotoFinder {
     String path, {
     required bool Function() current,
     required ValueChanged<LabelPhotoRead> onRead,
+    ScanPhoto? scanPhoto,
   }) async {
     final read = await const LabelPhotoReader().read(
       recognizer,
       path,
       current: current,
     );
-    if (current()) onRead(read);
-    return find(read);
+    if (!current()) return LabelDrinks.nothing;
+    onRead(read);
+    return find(read, scanPhoto: scanPhoto);
   }
 
   /// Asks the server for the drink of a label already read, with the
-  /// bottle's photo. A photo that read nothing asks nothing.
-  Future<LabelDrinks> find(LabelPhotoRead read) async {
-    if (read.lines.isEmpty) return LabelDrinks.nothing;
+  /// bottle's photo. An unreadable scan can still be shared for review.
+  Future<LabelDrinks> find(LabelPhotoRead read, {ScanPhoto? scanPhoto}) async {
+    if (read.lines.isEmpty) {
+      shareUnreadableScan(_gateway, scanPhoto);
+      return LabelDrinks.nothing;
+    }
     return _gateway.findLabelDrinks(
       read.wire,
       cut: read.cut,
       photo: await read.bottlePhoto,
       photoVector: await read.bottleVector,
+      scanPhoto: scanPhoto,
     );
   }
+}
+
+/// An opted-in scan with no readable text needs no model or list update.
+void shareUnreadableScan(CatalogSearchGateway gateway, ScanPhoto? photo) {
+  if (photo == null) return;
+  gateway.findLabelDrinks(const [], cut: false, scanPhoto: photo).ignore();
 }
 
 /// [bottles], the one whose middle is nearest the photo's first.

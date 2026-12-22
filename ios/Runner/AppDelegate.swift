@@ -117,14 +117,14 @@ import Vision
             }
           }
         }
-      case "bottlePhoto":
+      case "bottlePhoto", "scanPhoto":
         guard let arguments = call.arguments as? [String: Any],
           let path = arguments["path"] as? String
         else {
           result(FlutterError(code: "missing_path", message: "A photo path is required.", details: nil))
           return
         }
-        bottlePhoto(atPath: path, box: boxNamed(by: arguments)) { jpeg in
+        jpegPhoto(atPath: path, box: boxNamed(by: arguments), fullFrame: call.method == "scanPhoto") { jpeg in
           DispatchQueue.main.async {
             if let jpeg = jpeg {
               result(FlutterStandardTypedData(bytes: jpeg))
@@ -318,11 +318,21 @@ private func readBottle(atPath path: String, box: CGRect, completion: @escaping 
   }
 }
 
-/// The one bottle of a photo as a JPEG for the server's judge, which reads
-/// the label itself ([BottlePiece]).
-private func bottlePhoto(atPath path: String, box: CGRect?, completion: @escaping (Data?) -> Void) {
+/// Render a new JPEG without the original metadata. Only an opted-in
+/// scan sends the full frame. Recognition still uses the small bottle.
+private func jpegPhoto(
+  atPath path: String, box: CGRect?, fullFrame: Bool, completion: @escaping (Data?) -> Void
+) {
   DispatchQueue.global(qos: .userInitiated).async {
-    completion(BottlePiece.of(path, box: box).flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.8) })
+    let image: CGImage?
+    if fullFrame {
+      image = UprightPhoto.of(path).flatMap {
+        scaledImage($0, longSide: min(1280, CGFloat(max($0.width, $0.height))))
+      }
+    } else {
+      image = BottlePiece.of(path, box: box)
+    }
+    completion(image.flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.8) })
   }
 }
 

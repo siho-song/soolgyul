@@ -12,6 +12,7 @@ import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
 import 'package:soolgyul/src/features/recording/presentation/drink_search_screen.dart';
 import 'package:soolgyul/src/features/recording/presentation/widgets/drink_search_results.dart';
 import 'package:soolgyul/src/features/recording/presentation/widgets/selected_drink_card.dart';
+import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_photo_flow.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
 import 'package:soolgyul/src/widgets/app_state_view.dart';
@@ -219,6 +220,34 @@ void main() {
       expect(find.byKey(const ValueKey('selected-drink-nv')), findsNothing);
     });
   });
+
+  testWidgets(
+    'recording a drink shares the confirmed camera photo even on a miss',
+    (tester) async {
+      final gateway = _NothingToSearch(const []);
+      await pumpTestScreen(
+        tester,
+        RecordDrinkSearchScreen(
+          catalogSearchGateway: gateway,
+          labelTextRecognizer: _ShareLabel(),
+          pickLabelPhoto: () async =>
+              XFile(labelPhotoPath, lastModified: DateTime.utc(2026, 12, 1)),
+          onDrinkSelection: (_) {},
+        ),
+      );
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('drink-search-label-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(gateway.shared, isNull);
+      await tester.tap(find.text('동의하기'));
+      await tester.pumpAndSettle();
+      expect(gateway.shared?.source.wire, 'bottle');
+      expect(gateway.shared?.jpeg, '/9j/');
+      expect(find.text(tasteFitLabelUnreadableHint), findsOneWidget);
+    },
+  );
 
   testWidgets('an unreadable label asks for another photo', (tester) async {
     await pumpTestScreen(
@@ -806,9 +835,17 @@ void main() {
   });
 }
 
+class _ShareLabel extends FakeLabelRecognizer implements ScanPhotoEncoder {
+  _ShareLabel() : super(['LABEL']);
+  @override
+  Future<Uint8List?> scanPhoto(String imagePath) async =>
+      Uint8List.fromList([255, 216, 255]);
+}
+
 /// A catalog whose server finds nothing on any label to search with.
 class _NothingToSearch extends FakeCatalog {
   _NothingToSearch(super.results);
+  ScanPhoto? shared;
 
   @override
   Future<LabelDrinks> findLabelDrinks(
@@ -816,7 +853,11 @@ class _NothingToSearch extends FakeCatalog {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
-  }) async => LabelDrinks.nothing;
+    ScanPhoto? scanPhoto,
+  }) async {
+    shared = scanPhoto;
+    return LabelDrinks.nothing;
+  }
 }
 
 AppButton _nextButton(WidgetTester tester) {

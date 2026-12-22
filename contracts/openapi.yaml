@@ -520,6 +520,7 @@ paths:
                   maxItems: 400
                   items: { $ref: '#/components/schemas/PhotoLine' }
                 bottle: { $ref: '#/components/schemas/BottleRead' }
+                scan_photo: { $ref: '#/components/schemas/ScanPhoto' }
                 choose_bottles:
                   type: boolean
                   description: >
@@ -644,6 +645,8 @@ paths:
         read by the model, and the photo is kept with the reading (no
         account) for the drink to be added; when the reading names the
         drink surely, a temporary drink is made and answered as found.
+        An optional scan_photo with empty lines and no bottle photo contributes an
+        unreadable scan from any source without triggering a search.
       requestBody:
         required: true
         content:
@@ -663,6 +666,7 @@ paths:
                   maxLength: 286720
                   description: The bottle as a base64 JPEG, for the model's check; null or left out asks without it.
                 photo_vector: { $ref: '#/components/schemas/PhotoVector' }
+                scan_photo: { $ref: '#/components/schemas/ScanPhoto' }
       responses:
         '200':
           description: What the label shows.
@@ -700,6 +704,7 @@ paths:
                   maxLength: 286720
                   description: The bottle as a base64 JPEG; null or left out when the phone could not make it.
                 photo_vector: { $ref: '#/components/schemas/PhotoVector' }
+                scan_photo: { $ref: '#/components/schemas/ScanPhoto' }
       responses:
         '200':
           description: The list with the drink the photo showed, if any.
@@ -3457,6 +3462,17 @@ components:
       properties:
         model: { type: string, maxLength: 64, description: "The picture model's name: siglip2-base-patch16-224." }
         values: { type: string, minLength: 4096, maxLength: 4096, description: "The model's 768 numbers, four bytes each with the low byte first, base64." }
+    ScanPhoto:
+      type: object
+      description: Optional compressed photo contributed for recognition review. Only this scan is covered, never send this copy to the model. One id per submitted photo, reused on retry.
+      required: [id, source, consent_version, jpeg]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        source: { $ref: '#/components/schemas/FitJudgmentSource' }
+        captured_at: { type: string, format: date-time, description: Camera time when available. Never read album metadata. }
+        consent_version: { type: string, description: Only scan-v1 indicates explicit consent for this scan. }
+        jpeg: { type: string, maxLength: 1048576, description: Base64 JPEG re-encoded without location metadata at most 1280 pixels on its long side. }
     LabelLine:
       type: object
       description: One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.

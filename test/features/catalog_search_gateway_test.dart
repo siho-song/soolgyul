@@ -182,6 +182,7 @@ void main() {
         ],
         'cut': true,
         'photo': '/9j/',
+        'scan_photo': null,
         'photo_vector': <String, Object?>{
           'model': 'siglip2-base-patch16-224',
           'values': _vector.values,
@@ -301,6 +302,30 @@ void main() {
         'photo_vector': _vector.toJson(),
       });
 
+      // Keep recognition inputs when only the full image is too large.
+      server.calls.clear();
+      server.answer = (_) => server.calls.last.$2['scan_photo'] == null
+          ? _fitList(2)
+          : const ApiFailure('json_body_too_large');
+      const scanPhoto = ScanPhoto(
+        id: 'a0000000-0000-4000-8000-000000000001',
+        source: FitJudgmentSource.album,
+        jpeg: '/9j/',
+        consentVersion: 'scan-v1',
+      );
+      await lists.addPhoto(
+        'j',
+        PhotoList.cart,
+        lines,
+        bottle: (lines: label, cut: false, photo: null, photoVector: null),
+        scanPhoto: scanPhoto,
+      );
+      expect(server.calls.map((call) => call.$2['scan_photo']), [
+        scanPhoto.toJson(),
+        null,
+      ]);
+      expect(server.calls.every((call) => call.$2['bottle'] != null), isTrue);
+
       // A server older than the reading refuses the heavier request.
       server.calls.clear();
       server.answer = (_) => server.calls.last.$2['bottle'] == null
@@ -355,6 +380,7 @@ void main() {
           ],
           // Sent as a list alone.
           'bottle': null,
+          'scan_photo': null,
           // The app lets the member tell the bottle of a name several go by.
           'choose_bottles': true,
         }),

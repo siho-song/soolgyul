@@ -48,6 +48,7 @@ export async function handleRetentionJob(
       failed,
       inquiries,
       label_reads: labelReads,
+      scan_photos: await store.expireScanPhotos(),
     });
   } catch {
     return reply(503, { error_code: "retention_job_failed" });

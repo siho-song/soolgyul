@@ -25,6 +25,7 @@ class _Catalog implements CatalogSearchGateway {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   }) => throw StateError('the list is the server choice');
 
   @override

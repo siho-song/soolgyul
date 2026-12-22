@@ -24,6 +24,7 @@ import 'label_results_screen.dart';
 import 'taste_fit_search_screen.dart';
 import 'widgets/label_reading_screen.dart';
 import 'widgets/label_shots_review_screen.dart';
+import 'widgets/scan_photo_consent.dart';
 
 /// How long after the list is asked for it opens with the photos answered
 /// by then, the rest still being checked; and how long after the asking a
@@ -32,7 +33,7 @@ const Duration labelListWait = Duration(seconds: 3);
 const Duration labelLateWait = Duration(seconds: 15);
 
 const String labelCameraLeaveTitle = '촬영을 닫을까요?';
-const String labelCameraLeaveBody = '닫으면 찍은 사진이 사라져요.';
+const String labelCameraLeaveBody = '닫으면 이 화면의 사진 목록이 비워져요.';
 const String labelCameraStayLabel = '계속 찍기';
 const String labelResultsLeaveTitle = '결과를 닫을까요?';
 const String labelResultsLeaveBody = '찾은 술은 홈의 최근 스캔한 술에서 다시 볼 수 있어요.';
@@ -151,6 +152,10 @@ class _Looking {
 @visibleForTesting
 class LabelScanFlowState extends State<LabelScanFlow> {
   _Stage _stage = _Stage.camera;
+  late final _consent = ScanPhotoConsent(
+    FitJudgmentSource.bottle,
+    widget.recognizer,
+  );
 
   /// The id this judgment's list is kept under.
   final String _judgmentId = createUuidV4();
@@ -322,34 +327,38 @@ class LabelScanFlowState extends State<LabelScanFlow> {
 
   /// Sends what [looking] read to the server, once however often the list
   /// is asked for; a failed sending is tried again the next time.
-  Future<_Sent> _send(_Looking looking) => looking.sent ??= () async {
-    final read = await looking.photoRead;
-    if (looking.broke) {
-      return (list: null, failed: false, broke: true, error: looking.error);
-    }
-    if (read == null || read.lines.isEmpty) {
-      return (list: null, failed: false, broke: false, error: null);
-    }
-    _readAny = true;
-    try {
-      final list = await widget.judgments.addLabel(
-        _judgmentId,
-        read.wire,
-        cut: read.cut,
-        photo: await read.bottlePhoto,
-        photoVector: await read.bottleVector,
-      );
-      _answeredAny = true;
-      return (list: list, failed: false, broke: false, error: null);
-    } on FitListException catch (error) {
-      looking.sent = null;
-      return (list: null, failed: true, broke: false, error: error);
-    } catch (error, stack) {
-      looking.sent = null;
-      reportError(error, stack, where: 'label scan');
-      return (list: null, failed: false, broke: true, error: error);
-    }
-  }();
+  Future<_Sent> _send(_Looking looking, XFile shot) =>
+      looking.sent ??= () async {
+        final read = await looking.photoRead;
+        if (looking.broke) {
+          return (list: null, failed: false, broke: true, error: looking.error);
+        }
+        final scanPhoto = await _consent.encode(shot);
+        if (read == null || read.lines.isEmpty) {
+          shareUnreadableScan(widget.catalogSearchGateway, scanPhoto);
+          return (list: null, failed: false, broke: false, error: null);
+        }
+        _readAny = true;
+        try {
+          final list = await widget.judgments.addLabel(
+            _judgmentId,
+            read.wire,
+            cut: read.cut,
+            photo: await read.bottlePhoto,
+            photoVector: await read.bottleVector,
+            scanPhoto: scanPhoto,
+          );
+          _answeredAny = true;
+          return (list: list, failed: false, broke: false, error: null);
+        } on FitListException catch (error) {
+          looking.sent = null;
+          return (list: null, failed: true, broke: false, error: error);
+        } catch (error, stack) {
+          looking.sent = null;
+          reportError(error, stack, where: 'label scan');
+          return (list: null, failed: false, broke: true, error: error);
+        }
+      }();
 
   void _forget(Iterable<String> paths) {
     for (final path in paths) {
@@ -394,8 +403,10 @@ class LabelScanFlowState extends State<LabelScanFlow> {
       _failure = null;
     });
     try {
+      await _consent.ask(context, shots);
+      if (!_current(run)) return;
       final answers = <Future<_Sent>>[
-        for (final shot in shots) _send(_looking[shot.path]!),
+        for (final shot in shots) _send(_looking[shot.path]!, shot),
       ];
       final answered = List<_Sent?>.filled(shots.length, null);
       for (final (index, answer) in answers.indexed) {

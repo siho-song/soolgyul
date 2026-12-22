@@ -910,6 +910,14 @@ export type PhotoVector = {
   values: string;
 };
 
+export type ScanPhoto = {
+  id: string;
+  source: FitJudgmentSource;
+  captured_at?: string;
+  consent_version: string;
+  jpeg: string;
+};
+
 export type LabelLine = {
   text: string;
   left: number;
@@ -1317,6 +1325,7 @@ export type AddPhotoToFitListRequest = {
   kind: PhotoList;
   lines: PhotoLine[];
   bottle?: BottleRead;
+  scan_photo?: ScanPhoto;
   choose_bottles?: boolean;
 };
 export type AddPhotoToFitListResponse = FitList;
@@ -1359,6 +1368,7 @@ export type FindLabelDrinksRequest = {
   cut: boolean;
   photo?: string | null;
   photo_vector?: PhotoVector;
+  scan_photo?: ScanPhoto;
 };
 export type FindLabelDrinksResponse = LabelFindAnswer;
 
@@ -1368,6 +1378,7 @@ export type AddLabelToFitListRequest = {
   cut: boolean;
   photo?: string | null;
   photo_vector?: PhotoVector;
+  scan_photo?: ScanPhoto;
 };
 export type AddLabelToFitListResponse = FitList;
 
