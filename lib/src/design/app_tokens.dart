@@ -302,13 +302,22 @@ class AppFindMenu {
   static const scaleFrom = .92;
   static const iconBox = 34.0;
 
-  /// Warm ivory, see-through, over the blurred page.
-  static const fill = Color(0xB8FAF5EC);
-  static const border = Color(0x80FFFFFF);
+  /// A warm espresso dim behind the popover, so the cream page recedes
+  /// and the floating menu stands forward.
+  static const barrier = Color(0x262B1F18);
+
+  /// Crisp translucent white over the blurred page: opaque enough that
+  /// the page's text no longer muddies behind the menu's rows.
+  static const fill = Color(0xE8FFFFFF);
+
+  /// A soft espresso rim, visible on white and cream alike.
+  static const border = Color(0x1F2B1F18);
   static const divider = AppMenu.divider;
 
+  /// A soft lifted shadow with a tighter contact edge, like a native menu.
   static const shadow = <BoxShadow>[
-    BoxShadow(color: Color(0x26000000), blurRadius: 32, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x332B1F18), blurRadius: 28, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x142B1F18), blurRadius: 6, offset: Offset(0, 2)),
   ];
 }
 

@@ -69,9 +69,11 @@ Future<List<LineupCard>> _pumpLineups(
 void main() {
   group('HomeLineups', () {
     testWidgets('draws a card for each lineup in order, two to a row, with '
-        'its 주종 and note and no bottle count', (tester) async {
+        'only its 주종 and no repeated note or bottle count', (tester) async {
       await _pumpLineups(tester, <LineupCard>[_whisky, _sake, _wine]);
 
+      expect(find.text('고르기 어려울 땐 인기 술부터'), findsOneWidget);
+      expect(find.text('가격대별 인기 술 중에서 내 입맛에 맞는 술 찾기'), findsOneWidget);
       expect(find.text(HomeLineups.title), findsOneWidget);
       expect(find.text(HomeLineups.note), findsOneWidget);
       for (final card in <LineupCard>[_whisky, _sake, _wine]) {
@@ -82,9 +84,10 @@ void main() {
           ),
           findsOneWidget,
         );
+        // The card shows its 주종 alone: no note line under it.
         expect(
           find.descendant(of: _card(card), matching: find.text(card.note)),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.descendant(
@@ -162,6 +165,14 @@ void main() {
       expect(tintOf(_sake), AppColors.lineupSake);
       expect(tintOf(_wine), AppColors.lineupWine);
       expect(tintOf(_traditional), AppColors.lineupTraditional);
+      // A note that repeats across the cards is not drawn inside them.
+      expect(find.text('가격대별 인기 술'), findsNothing);
+      for (final card in <LineupCard>[_whisky, _sake, _wine, _traditional]) {
+        expect(
+          find.descendant(of: _card(card), matching: find.byType(Text)),
+          findsOneWidget,
+        );
+      }
       expect(iconOf(_whisky), 'assets/icons/drinks/whisky.webp');
       expect(iconOf(_sake), 'assets/icons/drinks/sake.webp');
       expect(iconOf(_wine), 'assets/icons/drinks/wine.webp');

@@ -181,7 +181,7 @@ class HomeScreen extends ConsumerWidget {
         context: context,
         barrierDismissible: true,
         barrierLabel: '닫기',
-        barrierColor: Colors.transparent,
+        barrierColor: AppFindMenu.barrier,
         transitionDuration: AppFindMenu.duration,
         pageBuilder: (context, animation, _) {
           final curved = CurvedAnimation(
@@ -445,9 +445,9 @@ class _FindOption extends StatelessWidget {
   );
 }
 
-/// The one-line 술결 card banner: 결이 beside the member's taste nickname,
-/// opening the member's cards. Without a nickname it invites them in plain
-/// words.
+/// The one-line 술결 card banner: a white hairline card with 결이 beside the
+/// member's taste nickname, opening the member's cards. Without a nickname
+/// it invites them in plain words.
 class _GyeolTasteBanner extends StatelessWidget {
   const _GyeolTasteBanner({
     required this.nickname,
@@ -467,9 +467,12 @@ class _GyeolTasteBanner extends StatelessWidget {
         : HomeScreen.tasteCardInviteEyebrow;
     final title = hasNickname ? trimmed : HomeScreen.tasteCardFallback;
     return Material(
-      color: AppColors.warmSandSoft,
+      // A crisp white card with a hairline edge, so it stands apart from the
+      // warm sand search pill just above it.
+      color: AppColors.surfaceCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadii.compactCard)),
+        side: BorderSide(color: AppColors.borderSubtle),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

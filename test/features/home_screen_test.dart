@@ -318,6 +318,15 @@ void main() {
       final banner = find.byKey(const ValueKey<String>('home-gyeol-banner'));
 
       expect(banner, findsOneWidget);
+      // A crisp white card with a hairline edge, apart from the warm sand
+      // search pill above it.
+      final bannerMaterial = tester.widget<Material>(
+        find.descendant(of: banner, matching: find.byType(Material)).first,
+      );
+      expect(bannerMaterial.color, AppColors.surfaceCard);
+      final bannerShape = bannerMaterial.shape! as RoundedRectangleBorder;
+      expect(bannerShape.side.color, AppColors.borderSubtle);
+      expect(bannerShape.side.width, 1);
       expect(find.text(HomeScreen.tasteCardInviteEyebrow), findsOneWidget);
       expect(find.text(HomeScreen.tasteCardFallback), findsOneWidget);
       expect(find.text(HomeScreen.tasteCardEyebrow), findsNothing);

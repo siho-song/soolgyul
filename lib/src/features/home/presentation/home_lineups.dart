@@ -71,8 +71,8 @@ class HomeLineups extends StatelessWidget {
   final List<LineupCard> lineups;
   final ValueChanged<LineupCard> onOpen;
 
-  static const String title = '인기 술, 내 입맛 1등은?';
-  static const String note = '지금 많이 마시는 술로 바로 확인';
+  static const String title = '고르기 어려울 땐 인기 술부터';
+  static const String note = '가격대별 인기 술 중에서 내 입맛에 맞는 술 찾기';
 
   @override
   Widget build(BuildContext context) {
@@ -118,9 +118,9 @@ class HomeLineups extends StatelessWidget {
   );
 }
 
-/// A lineup as a pastel card: its 주종 and note at the top left, and the
-/// 주종's official icon tilted into the bottom-right corner. Every card
-/// takes the same height so the 2×2 rows stand even.
+/// A lineup as a pastel card: its 주종 at the top left, and the 주종's
+/// official icon tilted into the bottom-right corner. Every card takes the
+/// same height so the 2×2 rows stand even.
 class _LineupCard extends StatelessWidget {
   const _LineupCard({required this.lineup, required this.onPressed, super.key});
 
@@ -198,24 +198,11 @@ class _LineupCard extends StatelessWidget {
                     AppSpacing.sm,
                     AppSpacing.md,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        lineup.kind.label,
-                        style: AppTextStyles.cardTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        lineup.note,
-                        style: AppTextStyles.caption,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                  child: Text(
+                    lineup.kind.label,
+                    style: AppTextStyles.cardTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
