@@ -5,14 +5,14 @@ import '../design/app_typography.dart';
 import 'app_icon.dart';
 import 'app_press_scale.dart';
 
-enum AppChipVariant { flat, soft, outline }
+enum AppChipVariant { flat, soft, outline, filled }
 
 enum AppChipSize { compact, regular, filter }
 
 /// [positive] and [negative] colour a selected chip as liked (light green)
 /// or marked as a burden (a warm warning red); unselected they look like
-/// [brand].
-enum AppChipTone { brand, olive, warm, neutral, positive, negative }
+/// [brand]. [espresso] is the home's deep brown ink for its 기록하기 button.
+enum AppChipTone { brand, espresso, olive, warm, neutral, positive, negative }
 
 class AppChip extends StatelessWidget {
   const AppChip({
@@ -266,6 +266,7 @@ class _ChipColors {
       AppChipTone.brand ||
       AppChipTone.positive ||
       AppChipTone.negative => AppColors.actionPrimary,
+      AppChipTone.espresso => AppColors.espresso,
       AppChipTone.olive => const Color(0xFF5F6A42),
       AppChipTone.warm => const Color(0xFF6A4931),
       AppChipTone.neutral => AppColors.textSecondary,
@@ -274,6 +275,7 @@ class _ChipColors {
       AppChipTone.brand ||
       AppChipTone.positive ||
       AppChipTone.negative => AppColors.actionPrimaryStrong,
+      AppChipTone.espresso => AppColors.espresso,
       AppChipTone.olive => const Color(0xFF4A5530),
       AppChipTone.warm => const Color(0xFF5D3D28),
       AppChipTone.neutral => AppColors.textPrimary,
@@ -306,6 +308,11 @@ class _ChipColors {
         background: Colors.transparent,
         foreground: strongAccent,
         border: AppColors.borderSubtle,
+      ),
+      AppChipVariant.filled => _ChipColors(
+        background: accent,
+        foreground: AppColors.textOnPrimary,
+        border: accent,
       ),
     };
   }

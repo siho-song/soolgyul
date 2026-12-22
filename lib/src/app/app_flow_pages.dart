@@ -72,6 +72,9 @@ extension _AppFlowPages on _AppFlowState {
         ),
         _ => null,
       },
+      // No taste nickname is kept yet: the 결이 banner invites the member's
+      // cards in plain words, opening the 기록 tab where the cards are.
+      onOpenTasteCard: () => router.replaceRoot(AppRoute.preference),
       fitJudgments: switch (_fitJudgments) {
         final log? => FitJudgmentsSection(
           log: log,
@@ -788,6 +791,8 @@ extension _AppFlowPages on _AppFlowState {
         welcomeCanGoBack: route == AppRoute.onboardingWelcome && router.canPop,
       ),
       bottomNavigationBar: bottomNavigationBar,
+      // The home rests on the smooth cream canvas; other pages keep the 한지.
+      texturedBackground: route != AppRoute.home,
       child: child,
     );
   }

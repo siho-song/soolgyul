@@ -52,6 +52,13 @@ class AppColors {
   static const surfaceCanvas = Color.fromRGBO(251, 248, 244, 1);
   static const surfacePrimary = Color(0xFFFFFFFF);
 
+  // The home's warm-minimal bento surface (2026-12-22): a smooth cream
+  // page, espresso ink and buttons, and warm sand cards.
+  static const warmCanvas = Color(0xFFFAF8F5);
+  static const espresso = Color(0xFF2B1F18);
+  static const warmSand = Color(0xFFEFE8DD);
+  static const warmSandSoft = Color(0xFFF3EDE4);
+
   /// 앱 전역 기본 카드 배경색입니다. 베이지 화면 위에서 흰색으로 구분됩니다.
   static const surfaceCard = Color(0xFFFFFFFF);
   static const surfaceSoft = Color(0xFFF8F3EE);
@@ -271,6 +278,26 @@ class AppMenu {
 
   /// The thin line between two rows, light on the glass.
   static const divider = Color(0x33503C28);
+}
+
+/// The home search bar's photo sheet: a frosted glass panel with its two
+/// ways in (the label camera and the album).
+class AppFindSheet {
+  const AppFindSheet._();
+
+  static const radius = AppRadii.sheet;
+
+  /// Warm ivory, see-through, over the blurred page.
+  static const fill = Color(0xB8FAF5EC);
+  static const edge = Color(0x80FFFFFF);
+
+  /// One way in: a pale frosted row with a sand icon box.
+  static const optionFill = Color(0x99FFFFFF);
+  static const optionEdge = Color(0x99FFFFFF);
+
+  static const shadow = <BoxShadow>[
+    BoxShadow(color: Color(0x26000000), blurRadius: 32, offset: Offset(0, 8)),
+  ];
 }
 
 /// The centred glass popup that asks for one pick or one yes/no

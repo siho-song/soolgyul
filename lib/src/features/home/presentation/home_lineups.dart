@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
-import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_surface.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../../taste_fit/data/taste_fit_gateway.dart';
@@ -89,40 +88,37 @@ class HomeLineups extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (lineups.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        const AppSectionRule(),
-        AppSection(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              const Text(title, style: AppTextStyles.sectionTitle),
-              const SizedBox(height: AppSpacing.xxs),
-              const Text(note, style: AppTextStyles.caption),
-              const SizedBox(height: AppSpacing.md),
-              for (var row = 0; row < lineups.length; row += 2) ...<Widget>[
-                if (row > 0) const SizedBox(height: AppSpacing.sm),
-                // Two cards side by side, each as tall as the taller.
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Expanded(child: _card(lineups[row])),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: row + 1 < lineups.length
-                            ? _card(lineups[row + 1])
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ),
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xxl),
+      child: AppSection(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const Text(title, style: AppTextStyles.sectionTitle),
+            const SizedBox(height: AppSpacing.xxs),
+            const Text(note, style: AppTextStyles.caption),
+            const SizedBox(height: AppSpacing.md),
+            for (var row = 0; row < lineups.length; row += 2) ...<Widget>[
+              if (row > 0) const SizedBox(height: AppSpacing.sm),
+              // Two cards side by side, each as tall as the taller.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(child: _card(lineups[row])),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: row + 1 < lineups.length
+                          ? _card(lineups[row + 1])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -133,9 +129,8 @@ class HomeLineups extends StatelessWidget {
   );
 }
 
-/// A lineup as a white card, which stands out from the paper and from the
-/// two ways to find by photo above it: the 주종, how many bottles the list
-/// has and that it opens, what the bottles are, and the first bottles.
+/// A lineup as a white bento card: the 주종, what the bottles are and how
+/// many, with the first bottles in a warm sand tray beside them.
 class _LineupCard extends StatelessWidget {
   const _LineupCard({required this.lineup, required this.onPressed, super.key});
 
@@ -156,40 +151,39 @@ class _LineupCard extends StatelessWidget {
           borderRadius: radius,
           side: const BorderSide(color: AppColors.borderSubtle),
         ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           borderRadius: radius,
           onTap: onPressed,
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
                         lineup.kind.label,
                         style: AppTextStyles.cardTitle,
                       ),
-                    ),
-                    Text(count, style: AppTextStyles.labelSmall),
-                    const SizedBox(width: AppSpacing.xxs),
-                    const AppIcon(
-                      AppIconAsset.next,
-                      size: AppSizes.iconXs,
-                      color: AppColors.textSecondary,
-                    ),
-                  ],
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        lineup.note,
+                        style: AppTextStyles.caption.copyWith(fontSize: 12),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(count, style: AppTextStyles.labelSmall),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  lineup.note,
-                  style: AppTextStyles.caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _LineupBottles(photos: lineup.photos),
+                if (lineup.photos.isNotEmpty) ...<Widget>[
+                  const SizedBox(width: AppSpacing.xs),
+                  _LineupBottleTray(photos: lineup.photos),
+                ],
               ],
             ),
           ),
@@ -199,31 +193,58 @@ class _LineupCard extends StatelessWidget {
   }
 }
 
-/// The first bottles of a lineup standing in a row on the card, with no
-/// frame round each. The photos are cut-outs with empty sides, so each is
-/// drawn wider than its share of the card and the empty sides overlap.
-class _LineupBottles extends StatelessWidget {
-  const _LineupBottles({required this.photos});
+/// The sand box a lineup draws its first bottles in.
+class _LineupBottleTray extends StatelessWidget {
+  const _LineupBottleTray({required this.photos});
 
   final List<String> photos;
 
-  static const double _height = HomeLineups.photoHeight;
+  static const double _width = 64;
+  static const double _height = 64;
+  static const double _bottleHeight = 48;
 
-  /// The photo files are 512×640.
-  static const double _width = _height * 512 / 640;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: _width,
+    height: _height,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+    decoration: BoxDecoration(
+      color: AppColors.warmSand,
+      borderRadius: BorderRadius.circular(AppRadii.md),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: _LineupBottles(photos: photos, height: _bottleHeight),
+  );
+}
+
+/// The first bottles of a lineup standing in a row, with no frame round
+/// each. The photos are cut-outs with empty sides, so each is drawn wider
+/// than its share of the tray and the empty sides overlap.
+class _LineupBottles extends StatelessWidget {
+  const _LineupBottles({
+    required this.photos,
+    this.height = HomeLineups.photoHeight,
+  });
+
+  final List<String> photos;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    // The photo files are 512×640.
+    final width = height * 512 / 640;
     return SizedBox(
-      height: _height,
+      height: height,
       child: Row(
         children: <Widget>[
           for (final url in photos.take(HomeLineups.photosShown))
             Expanded(
               child: OverflowBox(
-                minWidth: _width,
-                maxWidth: _width,
+                minWidth: width,
+                maxWidth: width,
+                minHeight: height,
+                maxHeight: height,
                 child: Image(
                   image: HomeLineups.photoFor(url, pixelRatio: pixelRatio),
                   fit: BoxFit.contain,

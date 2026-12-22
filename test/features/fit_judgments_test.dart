@@ -625,9 +625,8 @@ void main() {
     expect(find.byType(FitJudgmentResults), findsOneWidget);
   });
 
-  testWidgets('the home tiles open the camera and the album over the app', (
-    tester,
-  ) async {
+  testWidgets('the search bar\'s camera sheet opens the camera and the album '
+      'over the app', (tester) async {
     var picks = 0;
     final router = AppRouter(
       initialRoute: AppRoute.home,
@@ -656,7 +655,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The camera, with its two modes; this test has no camera to show.
+    // The camera, with its two modes; this test has no camera to show. The
+    // search bar's camera opens the sheet, and its first way in is the
+    // label camera.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('home-camera-button')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('home-scan-camera')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -668,6 +673,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('label-camera-close')));
     await tester.pumpAndSettle();
 
+    await tester.tap(
+      find.byKey(const ValueKey<String>('home-camera-button')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('home-find-in-photo')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
