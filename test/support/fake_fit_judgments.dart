@@ -33,6 +33,7 @@ class FakeFitJudgments implements FitJudgments {
   }) : stored = <FitJudgment>[...stored];
 
   final List<FitJudgment> stored;
+  final scanPhotos = <ScanPhoto?>[];
 
   /// The drinks a kept judgment can hold, by id.
   final List<CatalogDrink> drinks;
@@ -96,7 +97,9 @@ class FakeFitJudgments implements FitJudgments {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   }) async {
+    scanPhotos.add(scanPhoto);
     labels.add(<String>[for (final line in lines) line.text]);
     final LabelDrinks found;
     try {
@@ -105,6 +108,7 @@ class FakeFitJudgments implements FitJudgments {
         cut: cut,
         photo: photo,
         photoVector: photoVector,
+        scanPhoto: scanPhoto,
       );
     } on CatalogSearchException catch (error) {
       throw FitListException(cause: error);
@@ -123,7 +127,9 @@ class FakeFitJudgments implements FitJudgments {
     PhotoList kind,
     List<PhotoLine> lines, {
     BottleOfPhoto? bottle,
+    ScanPhoto? scanPhoto,
   }) async {
+    scanPhotos.add(scanPhoto);
     bottles.add(bottle);
     if (kind == PhotoList.menu && untold.isNotEmpty) {
       (_names[judgmentId] ??= <String, List<CatalogDrink>>{}).addAll(untold);

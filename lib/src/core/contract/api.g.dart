@@ -4510,6 +4510,51 @@ class PhotoVector {
   };
 }
 
+/// Optional compressed photo contributed for recognition review. Only this scan is covered, never send this copy to the model. One id per submitted photo, reused on retry.
+class ScanPhoto {
+  const ScanPhoto({
+    required this.id,
+    required this.source,
+    this.capturedAt,
+    required this.consentVersion,
+    required this.jpeg,
+  });
+
+  factory ScanPhoto.fromJson(Map<String, Object?> json) => ScanPhoto(
+    id: json['id'] as String,
+    source: FitJudgmentSource.fromWire(json['source'] as String),
+    capturedAt: (json['captured_at'] == null
+        ? null
+        : DateTime.parse(json['captured_at'] as String)),
+    consentVersion: json['consent_version'] as String,
+    jpeg: json['jpeg'] as String,
+  );
+
+  static const jpegMaxLength = 1048576;
+
+  final String id;
+
+  final FitJudgmentSource source;
+
+  /// Camera time when available. Never read album metadata.
+  final DateTime? capturedAt;
+
+  /// Only scan-v1 indicates explicit consent for this scan.
+  final String consentVersion;
+
+  /// Base64 JPEG re-encoded without location metadata at most 1280 pixels on its long side.
+  final String jpeg;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'id': id,
+    'source': source.wire,
+    if (capturedAt != null)
+      'captured_at': capturedAt?.toUtc().toIso8601String(),
+    'consent_version': consentVersion,
+    'jpeg': jpeg,
+  };
+}
+
 /// One line the phone read off a photo of a bottle, with where it sits (fractions of the photo's width and height from its top left) and how sure the reader was of it.
 class LabelLine {
   const LabelLine({
@@ -6298,6 +6343,7 @@ class SoolgyulApi {
     required PhotoList kind,
     required List<PhotoLine> lines,
     BottleRead? bottle,
+    ScanPhoto? scanPhoto,
     bool? chooseBottles,
   }) async {
     final answer = await _call(
@@ -6307,6 +6353,7 @@ class SoolgyulApi {
         'kind': kind.wire,
         'lines': lines.map((item) => item.toJson()).toList(),
         'bottle': bottle?.toJson(),
+        'scan_photo': scanPhoto?.toJson(),
         'choose_bottles': chooseBottles,
       },
     );
@@ -6380,12 +6427,13 @@ class SoolgyulApi {
     );
   }
 
-  /// The drink a photo of a bottle shows, from the lines the phone read off it. With the bottle's photo the server also has a model check its answer against the label. A bottle no one is sure of has its label read by the model, and the photo is kept with the reading (no account) for the drink to be added; when the reading names the drink surely, a temporary drink is made and answered as found.
+  /// The drink a photo of a bottle shows, from the lines the phone read off it. With the bottle's photo the server also has a model check its answer against the label. A bottle no one is sure of has its label read by the model, and the photo is kept with the reading (no account) for the drink to be added; when the reading names the drink surely, a temporary drink is made and answered as found. An optional scan_photo with empty lines and no bottle photo contributes an unreadable scan from any source without triggering a search.
   Future<LabelFindAnswer> findLabelDrinks({
     required List<LabelLine> lines,
     required bool cut,
     String? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   }) async {
     final answer = await _call(
       const ApiRoute.function('label-find', 'POST'),
@@ -6394,6 +6442,7 @@ class SoolgyulApi {
         'cut': cut,
         'photo': photo,
         'photo_vector': photoVector?.toJson(),
+        'scan_photo': scanPhoto?.toJson(),
       },
     );
     return LabelFindAnswer.fromJson(answer as Map<String, Object?>);
@@ -6406,6 +6455,7 @@ class SoolgyulApi {
     required bool cut,
     String? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   }) async {
     final answer = await _call(
       const ApiRoute.function('label-find/list', 'POST'),
@@ -6415,6 +6465,7 @@ class SoolgyulApi {
         'cut': cut,
         'photo': photo,
         'photo_vector': photoVector?.toJson(),
+        'scan_photo': scanPhoto?.toJson(),
       },
     );
     return FitList.fromJson(answer as Map<String, Object?>);

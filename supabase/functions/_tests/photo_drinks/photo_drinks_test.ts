@@ -1,3 +1,5 @@
+import { type SaveScan } from "../../_shared/scan_photo.ts";
+import { scanPhoto } from "../helpers/scan_photo.ts";
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   type CatalogRow,
@@ -727,5 +729,42 @@ Deno.test("the endpoint reads a menu as a menu whatever came with it, takes a re
     );
     assertEquals(response.status, 400, JSON.stringify(bottle));
     assertEquals(await response.json(), { error_code: code });
+  }
+});
+
+Deno.test("the menu and album archive only the matching source, without reading album timestamps", async () => {
+  for (const [kind, source] of [["menu", "menu"], ["cart", "album"]] as const) {
+    const saved: Parameters<SaveScan>[] = [];
+    const model = modelSaying([{ name: "닷사이 39", other: "" }], () => 1);
+    for (
+      const scan_photo of [undefined, scanPhoto("bottle"), scanPhoto(source)]
+    ) {
+      const response = await handlePhotoDrinksRequest(
+        photoDrinksCall({
+          judgment_id: JUDGMENT,
+          lines: LINE,
+          kind,
+          scan_photo,
+        }),
+        catalogOf({ "닷사이 39": ["닷사이 39"] }, {}, ["닷사이 39"]),
+        model,
+        () => Promise.resolve({ user_id: "member" }),
+        {
+          judge: () => judgeBy({ "id-닷사이 39": "star" }),
+          store: new MemoryFitListStore(),
+        },
+        undefined,
+        (...args) => {
+          saved.push(args);
+          return Promise.resolve();
+        },
+      );
+      assertEquals(response.status, 200);
+    }
+    assertEquals(saved.length, 1);
+    assertEquals(saved[0][2] === null, source === "album");
+    assertEquals(saved[0][4].source, source);
+    assertEquals(saved[0][4].drinkIds, ["id-닷사이 39"]);
+    assertEquals(model.read[0], [kind, DRINK_LINE]);
   }
 });

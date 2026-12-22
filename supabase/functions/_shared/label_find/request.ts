@@ -1,6 +1,7 @@
 // What the phone read off a photo of a bottle, as a request carries it: the
 // camera's own request, and the part of an album photo's that says how it
 // reads as a bottle's.
+import { SCAN_PHOTO_MAX_BASE64 } from "../scan_photo.ts";
 import { SoolgyulHttpError } from "../http.ts";
 import type { ReadLine } from "./layout.ts";
 import { photoVectorFrom } from "./photo_alike.ts";
@@ -10,8 +11,9 @@ import type { LabelFindRequest } from "./service.ts";
 const MAX_LINES = 400;
 const MAX_LINE_LENGTH = 1000;
 const MAX_PHOTO_BASE64_LENGTH = 280 * 1024;
-/** The most a request that carries a bottle's photo weighs. */
-export const LABEL_REQUEST_MAX_BODY_BYTES = 800 * 1024;
+/** Recognition data plus the optional full JPEG and its JSON fields. */
+export const LABEL_REQUEST_MAX_BODY_BYTES = 800 * 1024 + SCAN_PHOTO_MAX_BASE64 +
+  1024;
 /** `/9j/` is how the base64 of every JPEG begins. */
 const BASE64_JPEG = /^\/9j\/[A-Za-z0-9+/]+={0,2}$/;
 

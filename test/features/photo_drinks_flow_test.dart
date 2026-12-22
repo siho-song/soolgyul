@@ -53,6 +53,17 @@ const _montes = CatalogDrink(
 );
 
 /// Reads each photo as one line, its path; `blank` reads nothing.
+class _SharingReader extends _Reader implements ScanPhotoEncoder {
+  final encoded = <String>[];
+
+  @override
+  Future<Uint8List?> scanPhoto(String imagePath) async {
+    encoded.add(imagePath);
+    if (imagePath == 'deal') throw const LabelTextRecognitionException();
+    return Uint8List.fromList([255, 216, 255]);
+  }
+}
+
 class _Reader implements ListPhotoReader {
   final List<String> read = <String>[];
 
@@ -258,6 +269,76 @@ final Finder _listed = find.byWidgetPredicate((widget) {
 Finder _row(CatalogDrink drink) => _key('label-find:${drink.id}');
 
 void main() {
+  testWidgets(
+    'album opt-in is per selection and compression failure leaves recognition intact',
+    (tester) async {
+      final reader = _SharingReader();
+      final kept = _kept(_Catalog());
+      await _open(
+        tester,
+        batches: [
+          ['cart', 'deal'],
+        ],
+        reader: reader,
+        judgments: FitJudgmentLog(kept),
+        settle: false,
+      );
+      expect(find.text('스캔 사진 2장을 보관해도 될까요?'), findsOneWidget);
+      expect(reader.encoded, isEmpty);
+      await tester.tap(find.text('동의하기'));
+      await tester.pumpAndSettle();
+      expect(reader.encoded, ['cart', 'deal']);
+      expect(kept.scanPhotos.first?.source, FitJudgmentSource.album);
+      expect(kept.scanPhotos.first?.capturedAt, isNull);
+      expect(kept.scanPhotos.first?.consentVersion, 'scan-v1');
+      expect(kept.scanPhotos.first?.jpeg, '/9j/');
+      expect(kept.scanPhotos.last, isNull);
+      expect(_listed, findsNWidgets(3));
+    },
+  );
+
+  testWidgets(
+    'declining a menu keeps the scan and never encodes a full photo',
+    (tester) async {
+      final reader = _SharingReader();
+      final kept = _kept(_Catalog());
+      await _open(
+        tester,
+        photos: ['cart'],
+        reader: reader,
+        list: PhotoList.menu,
+        judgments: FitJudgmentLog(kept),
+        settle: false,
+      );
+      await tester.tap(find.text('동의 안 함'));
+      await tester.pumpAndSettle();
+      expect(reader.encoded, isEmpty);
+      expect(kept.scanPhotos, [null]);
+      expect(_listed, findsNWidgets(2));
+    },
+  );
+
+  testWidgets('an album retry reuses the consent and the same scan ID', (
+    tester,
+  ) async {
+    final kept = _kept(_Catalog(fails: 1));
+    await _open(
+      tester,
+      photos: ['cart'],
+      reader: _SharingReader(),
+      judgments: FitJudgmentLog(kept),
+      settle: false,
+    );
+    await tester.tap(find.text('동의하기'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('label-reading-retry'));
+    await tester.pumpAndSettle();
+    expect(kept.scanPhotos.first, isNotNull);
+    expect(kept.scanPhotos.length, 2);
+    expect(kept.scanPhotos.first!.id, kept.scanPhotos.last!.id);
+    expect(_listed, findsNWidgets(2));
+  });
+
   testWidgets('a picked photo lists the drinks it names best fit first, '
       'without the names no drink was found for; another photo adds its '
       'own', (tester) async {

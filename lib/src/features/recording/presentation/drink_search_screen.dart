@@ -12,6 +12,8 @@ import '../../catalog/data/discovery_events.dart';
 import '../../catalog/data/suggested_drinks.dart';
 import '../../catalog/presentation/widgets/drink_kind_tabs.dart';
 import '../../onboarding/presentation/widgets/onboarding_layout.dart';
+import '../../taste_fit/data/fit_judgments.dart' show FitJudgmentSource;
+import '../../taste_fit/presentation/widgets/scan_photo_consent.dart';
 import '../../taste_fit/data/label_photo_picker.dart';
 import '../../taste_fit/data/label_text_recognizer.dart';
 import '../../taste_fit/data/catalog_search_session.dart';
@@ -304,7 +306,12 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
     _searchFocusNode.unfocus();
     _selectedDrink = null;
     _browsingResults = false;
-    await _results.scanLabel(recognizer, photo);
+    final consent = ScanPhotoConsent(FitJudgmentSource.bottle, recognizer);
+    await consent.ask(context, [photo]);
+    if (!mounted) return;
+    final scanPhoto = await consent.encode(photo);
+    if (!mounted) return;
+    await _results.scanLabel(recognizer, photo, scanPhoto: scanPhoto);
     _chooseLikeliestOfLabel();
   }
 

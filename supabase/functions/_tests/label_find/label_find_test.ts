@@ -1,3 +1,5 @@
+import { type SaveScan, scanStore } from "../../_shared/scan_photo.ts";
+import { scanPhoto } from "../helpers/scan_photo.ts";
 // The label camera's question: the drink the lines read off a bottle name,
 // decided on the server and checked against the bottle's photo when the
 // phone sent it.
@@ -507,4 +509,102 @@ Deno.test("label find: at /list the drink the server is sure of joins the member
   );
   same(unlisted.status, 404);
   same(await unlisted.json(), { error_code: "judgment_not_found" });
+});
+
+Deno.test("a full scan is opt-in, stripped of APP metadata and separate from the model's photo", async () => {
+  const photo = scanPhoto("bottle");
+  const catalog = new FakeLabelCatalog({ "GLENGRANT": [grant12.drink] }, [
+    grant12,
+  ]);
+  const saved: Parameters<SaveScan>[] = [];
+  const checked: string[] = [];
+  const ask = (scan_photo: unknown, lines = label) =>
+    handleLabelFindRequest(
+      call({
+        lines,
+        cut: false,
+        photo: lines.length ? PHOTO : null,
+        scan_photo,
+      }),
+      catalog,
+      (input) => {
+        checked.push(input);
+        return Promise.resolve(GRANT_12);
+      },
+      () => Promise.resolve({ user_id: "member" }),
+      undefined,
+      null,
+      (...args) => {
+        saved.push(args);
+        return Promise.reject(new Error("offline"));
+      },
+    );
+  for (
+    const refused of [
+      undefined,
+      { ...photo, consent_version: null },
+      { ...photo, source: "menu" },
+      { ...photo, id: "invalid" },
+      { ...photo, jpeg: "/9j/bad" },
+      { ...photo, jpeg: "/9j/" + "A".repeat(1048576) },
+    ]
+  ) {
+    same((await ask(refused)).status, 200);
+  }
+  same(saved.length, 0);
+  const answer = await ask(photo);
+  same(answer.status, 200);
+  same((await answer.json()).drinks[0].id, GRANT_12);
+  same(checked.length > 0 && checked.every((input) => input === PHOTO), true);
+  same(saved.length, 1);
+  const [member, id, time, bytes, result] = saved[0];
+  same([member, id, time], ["member", photo.id, "2026-12-01T01:02:03.000Z"]);
+  same([...bytes.slice(0, 4)], [255, 216, 255, 192]);
+  same([...bytes.slice(-3)], [42, 255, 217]);
+  same(result.drinkIds, [GRANT_12]);
+  same(result.source, "bottle");
+  same(result.state, "sure");
+  const blank = await ask(scanPhoto("album"), []);
+  same((await blank.json()).state, "none");
+  same(saved[1][2], null);
+  same(saved[1][4].state, "unreadable");
+});
+
+Deno.test("a scan is uploaded only to the reserved private path, with no account in the object name", async () => {
+  const photo = scanPhoto("bottle");
+  const path = `scan-photos/bottle/${photo.id}.jpg`;
+  const calls: string[] = [];
+  let allowed = false;
+  const save = scanStore("https://example.test", "service", (input, init) => {
+    const url = new URL(String(input));
+    calls.push(url.pathname);
+    if (url.pathname.startsWith("/rest/")) {
+      const body = JSON.parse(String(init?.body));
+      same(body.p_lines, ["label"]);
+      same(body.p_user_id, "member");
+      return Promise.resolve(Response.json(allowed ? path : null));
+    }
+    same(new Headers(init?.headers).get("Content-Type"), "image/jpeg");
+    same(init?.body instanceof Uint8Array, true);
+    return Promise.resolve(Response.json({}));
+  });
+  const args: Parameters<SaveScan> = [
+    "member",
+    photo.id,
+    null,
+    new Uint8Array([1]),
+    {
+      lines: [{ text: "label" }],
+      source: "bottle",
+      state: "none",
+      cut: false,
+      drinkIds: [],
+      model: null,
+    },
+  ];
+  await save(...args);
+  allowed = true;
+  await save(...args);
+  const rpc = "/rest/v1/rpc/soolgyul_reserve_scan_photo";
+  same(calls, [rpc, rpc, "/storage/v1/object/soolgyul-private/" + path]);
 });

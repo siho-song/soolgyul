@@ -383,7 +383,10 @@ Deno.test("retention worker purges each due account and counts what failed", asy
     if (path.includes("/rpc/soolgyul_stale_inquiry_uploads")) {
       return response([]);
     }
-    if (path.includes("/rpc/soolgyul_due_label_read_photos")) {
+    if (path.endsWith("/rpc/soolgyul_expire_scan_photos")) {
+      return Response.json([]);
+    }
+    if (path.endsWith("/rpc/soolgyul_due_label_read_photos")) {
       return response([]);
     }
     // Both accounts were cleared before; only their Auth users remain.
@@ -404,7 +407,7 @@ Deno.test("retention worker purges each due account and counts what failed", asy
   assert(result.status === 503);
   assert(
     JSON.stringify(await result.json()) ===
-      '{"completed":1,"failed":1,"inquiries":{"closed":0,"failed":0,"stale_uploads":0},"label_reads":{"removed":0,"failed":0}}',
+      '{"completed":1,"failed":1,"inquiries":{"closed":0,"failed":0,"stale_uploads":0},"label_reads":{"removed":0,"failed":0},"scan_photos":0}',
   );
   assert(deletedAuth.join() === "gone,stuck");
   assert(tried.join() === "gone,stuck");
@@ -429,7 +432,10 @@ Deno.test("retention worker removes an old inquiry's photos before closing it, a
     if (path.includes("/rpc/soolgyul_stale_inquiry_uploads")) {
       return response([left]);
     }
-    if (path.includes("/rpc/soolgyul_due_label_read_photos")) {
+    if (path.endsWith("/rpc/soolgyul_expire_scan_photos")) {
+      return Response.json([]);
+    }
+    if (path.endsWith("/rpc/soolgyul_due_label_read_photos")) {
       return response([]);
     }
     if (path.includes("/storage/v1/object/soolgyul-private")) {
@@ -455,7 +461,7 @@ Deno.test("retention worker removes an old inquiry's photos before closing it, a
   assert(result.status === 503);
   assert(
     JSON.stringify(await result.json()) ===
-      '{"completed":0,"failed":0,"inquiries":{"closed":1,"failed":1,"stale_uploads":1},"label_reads":{"removed":0,"failed":0}}',
+      '{"completed":0,"failed":0,"inquiries":{"closed":1,"failed":1,"stale_uploads":1},"label_reads":{"removed":0,"failed":0},"scan_photos":0}',
   );
   assert(
     steps.join(" ") ===
@@ -670,4 +676,28 @@ Deno.test("a phone signed out asks with its ended session whether the account is
     .sign(other.privateKey);
   assert((await ask(forged)).status === 401);
   assert(asked.length === before, "nothing read for a refused token");
+});
+
+Deno.test("the scan worker deletes only expired scans in the private bucket", async () => {
+  let path = `scan-photos/menu/${crypto.randomUUID()}.jpg`;
+  let deletes = 0;
+  const store = new SupabaseWithdrawalPurgeStore(
+    "https://example.test",
+    "service",
+    (url, init) => {
+      if (
+        String(url).endsWith("/rpc/soolgyul_expire_scan_photos")
+      ) return Promise.resolve(Response.json([path]));
+      assert(String(url).endsWith("/storage/v1/object/soolgyul-private"));
+      assert(init?.method === "DELETE");
+      assert(init.body === JSON.stringify({ prefixes: [path] }));
+      deletes++;
+      return Promise.resolve(Response.json([]));
+    },
+  );
+  assert(await store.expireScanPhotos() === 1);
+  path = `label-reads/${crypto.randomUUID()}.jpg`;
+  const refused = await store.expireScanPhotos().catch(() => "refused");
+  assert(refused === "refused");
+  assert(deletes === 1);
 });

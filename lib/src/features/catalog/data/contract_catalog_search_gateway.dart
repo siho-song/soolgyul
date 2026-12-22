@@ -52,18 +52,31 @@ class ContractCatalogSearchGateway implements CatalogSearchGateway {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   }) async {
+    Future<LabelFindAnswer> ask(ScanPhoto? scanPhoto) => _api
+        .findLabelDrinks(
+          lines: lines
+              .take(SoolgyulApi.findLabelDrinksLinesMaxItems)
+              .toList(growable: false),
+          cut: cut,
+          photo: photo == null ? null : base64Encode(photo),
+          photoVector: photoVector,
+          scanPhoto: scanPhoto,
+        )
+        .timeout(_labelWait);
     try {
-      final answer = await _api
-          .findLabelDrinks(
-            lines: lines
-                .take(SoolgyulApi.findLabelDrinksLinesMaxItems)
-                .toList(growable: false),
-            cut: cut,
-            photo: photo == null ? null : base64Encode(photo),
-            photoVector: photoVector,
-          )
-          .timeout(_labelWait);
+      LabelFindAnswer answer;
+      try {
+        answer = await ask(scanPhoto);
+      } on ApiFailure catch (failure) {
+        if (scanPhoto == null ||
+            lines.isEmpty ||
+            failure.code != 'json_body_too_large') {
+          rethrow;
+        }
+        answer = await ask(null);
+      }
       return LabelDrinks(
         state: answer.state,
         drinks: [for (final drink in answer.drinks) _drink(drink)],

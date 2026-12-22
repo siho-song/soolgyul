@@ -67,19 +67,31 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
-  }) => _list(
-    _api
-        .addLabelToFitList(
-          judgmentId: judgmentId,
-          lines: lines
-              .take(SoolgyulApi.addLabelToFitListLinesMaxItems)
-              .toList(growable: false),
-          cut: cut,
-          photo: photo == null ? null : base64Encode(photo),
-          photoVector: photoVector,
-        )
-        .timeout(_labelWait),
-  );
+    ScanPhoto? scanPhoto,
+  }) async {
+    Future<FitListView> ask(ScanPhoto? scanPhoto) => _list(
+      _api
+          .addLabelToFitList(
+            judgmentId: judgmentId,
+            lines: lines
+                .take(SoolgyulApi.addLabelToFitListLinesMaxItems)
+                .toList(growable: false),
+            cut: cut,
+            photo: photo == null ? null : base64Encode(photo),
+            photoVector: photoVector,
+            scanPhoto: scanPhoto,
+          )
+          .timeout(_labelWait),
+    );
+
+    if (scanPhoto == null) return ask(null);
+    try {
+      return await ask(scanPhoto);
+    } on FitListException catch (failure) {
+      if (failure.code != _tooLarge) rethrow;
+      return ask(null);
+    }
+  }
 
   /// What a server older than the bottle reading refuses an album photo
   /// with: it takes a smaller request than one that carries a photo.
@@ -91,43 +103,56 @@ class ContractSavedDrinksGateway implements SavedDrinksGateway, FitJudgments {
     PhotoList kind,
     List<PhotoLine> lines, {
     BottleOfPhoto? bottle,
+    ScanPhoto? scanPhoto,
   }) async {
-    Future<FitListView> ask(BottleOfPhoto? bottle) => _list(
-      _api
-          .addPhotoToFitList(
-            judgmentId: judgmentId,
-            kind: kind,
-            lines: <PhotoLine>[
-              for (final line in lines.take(
-                SoolgyulApi.addPhotoToFitListLinesMaxItems,
-              ))
-                PhotoLine(
-                  text: line.text.length > PhotoLine.textMaxLength
-                      ? line.text.substring(0, PhotoLine.textMaxLength)
-                      : line.text,
-                  left: line.left.clamp(PhotoLine.leftMin, PhotoLine.leftMax),
-                  top: line.top.clamp(PhotoLine.topMin, PhotoLine.topMax),
-                ),
-            ],
-            bottle: bottle == null
-                ? null
-                : BottleRead(
-                    lines: bottle.lines
-                        .take(BottleRead.linesMaxItems)
-                        .toList(growable: false),
-                    cut: bottle.cut,
-                    photo: switch (bottle.photo) {
-                      final photo? => base64Encode(photo),
-                      null => null,
-                    },
-                    photoVector: bottle.photoVector,
-                  ),
-            // This app lets the member tell the bottle of a name several
-            // go by.
-            chooseBottles: true,
-          )
-          .timeout(_photoWait),
-    );
+    Future<FitListView> ask(BottleOfPhoto? bottle, [ScanPhoto? scanPhoto]) =>
+        _list(
+          _api
+              .addPhotoToFitList(
+                judgmentId: judgmentId,
+                kind: kind,
+                lines: <PhotoLine>[
+                  for (final line in lines.take(
+                    SoolgyulApi.addPhotoToFitListLinesMaxItems,
+                  ))
+                    PhotoLine(
+                      text: line.text.length > PhotoLine.textMaxLength
+                          ? line.text.substring(0, PhotoLine.textMaxLength)
+                          : line.text,
+                      left: line.left.clamp(
+                        PhotoLine.leftMin,
+                        PhotoLine.leftMax,
+                      ),
+                      top: line.top.clamp(PhotoLine.topMin, PhotoLine.topMax),
+                    ),
+                ],
+                scanPhoto: scanPhoto,
+                bottle: bottle == null
+                    ? null
+                    : BottleRead(
+                        lines: bottle.lines
+                            .take(BottleRead.linesMaxItems)
+                            .toList(growable: false),
+                        cut: bottle.cut,
+                        photo: switch (bottle.photo) {
+                          final photo? => base64Encode(photo),
+                          null => null,
+                        },
+                        photoVector: bottle.photoVector,
+                      ),
+                // This app lets the member tell the bottle of a name several
+                // go by.
+                chooseBottles: true,
+              )
+              .timeout(_photoWait),
+        );
+    if (scanPhoto != null) {
+      try {
+        return await ask(bottle, scanPhoto);
+      } on FitListException catch (failure) {
+        if (failure.code != _tooLarge) rethrow;
+      }
+    }
     if (bottle == null) return ask(null);
     try {
       return await ask(bottle);

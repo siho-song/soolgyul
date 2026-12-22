@@ -41,7 +41,7 @@ export class PhotoDrinkModelUnavailable extends Error {
   }
 }
 
-const MODEL = "claude-haiku-5-5";
+export const MODEL = "claude-haiku-5-5";
 
 /** What the photo is a list of: a menu shot at a bar, or a shopping app's screen. */
 export type PhotoKind = "menu" | "cart";

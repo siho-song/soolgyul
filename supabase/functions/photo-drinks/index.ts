@@ -9,6 +9,8 @@ import {
   resolveCallerBySignature,
   type TasteCardAuthContext,
 } from "../_shared/auth.ts";
+import { keepScanPhoto, type SaveScan } from "../_shared/scan_photo.ts";
+import { MODEL as LABEL_MODEL } from "../_shared/label_pick/judge.ts";
 import { serviceRoleEnv } from "../_shared/supabase.ts";
 import {
   type PhotoDrinkCatalog,
@@ -16,6 +18,7 @@ import {
 } from "../_shared/photo_drinks/catalog.ts";
 import {
   AnthropicPhotoDrinkModel,
+  MODEL as LIST_MODEL,
   type PhotoDrinkModel,
   PhotoDrinkModelUnavailable,
   type PhotoKind,
@@ -61,8 +64,6 @@ import {
  */
 const MAX_LINES = 400;
 const MAX_LINE_LENGTH = 200;
-/** An album photo's request also carries the bottle's photo. */
-const MAX_BODY_BYTES = LABEL_REQUEST_MAX_BODY_BYTES;
 
 function linesFrom(body: unknown): ReadLine[] {
   const lines = body && typeof body === "object"
@@ -168,7 +169,7 @@ const SOURCE_OF: Record<PhotoKind, FitJudgmentSource> = {
  * said it is, and answers the list. A photo from the album may be of a
  * bottle instead: with the app's reading of it as one, the bottle is found
  * as the camera finds it ([findAlbumDrinks]). The lines and the bottle's
- * photo go to the model and are kept nowhere.
+ * photo go to the model. Only an opted-in full scan is kept separately.
  */
 export async function handlePhotoDrinksRequest(
   request: Request,
@@ -180,6 +181,7 @@ export async function handlePhotoDrinksRequest(
     resolveCallerBySignature,
   fitList?: FitListParts,
   label?: LabelFindParts,
+  saveScan?: SaveScan,
 ): Promise<Response> {
   const early = answerBeforeWork(request, ["POST"]);
   if (early !== null) return early;
@@ -188,7 +190,7 @@ export async function handlePhotoDrinksRequest(
     if (auth === null) {
       throw new SoolgyulHttpError(401, "authorization_required");
     }
-    const body = await readJsonBody(request, MAX_BODY_BYTES);
+    const body = await readJsonBody(request, LABEL_REQUEST_MAX_BODY_BYTES);
     const judgmentId = judgmentIdFrom(body);
     const lines = linesFrom(body);
     const kind = kindFrom(body);
@@ -196,6 +198,11 @@ export async function handlePhotoDrinksRequest(
     const started = Date.now();
     // What the bottle's label read as, when the photo was found as a bottle.
     let labelAnswer: LabelFindAnswer | null = null;
+    const reading = {
+      source: SOURCE_OF[kind],
+      lines,
+      cut: bottle?.cut ?? false,
+    };
     let found;
     try {
       found = await findAlbumDrinks(
@@ -222,11 +229,27 @@ export async function handlePhotoDrinksRequest(
         },
       );
     } catch (error) {
+      await keepScanPhoto(body, auth.user_id, {
+        ...reading,
+        state: "error",
+        drinkIds: [],
+        model: null,
+      }, saveScan);
       if (error instanceof PhotoDrinkModelUnavailable) {
         throw new SoolgyulHttpError(503, "photo_drinks_unavailable");
       }
       throw error;
     }
+    await keepScanPhoto(body, auth.user_id, {
+      ...reading,
+      state: found.drink_ids.length ? "sure" : "none",
+      drinkIds: found.drink_ids,
+      model: found.way !== "list" && bottle?.photo && label?.check !== null
+        ? LABEL_MODEL
+        : found.list?.names_a_drink
+        ? LIST_MODEL
+        : null,
+    }, saveScan);
     console.log(JSON.stringify({
       event: "photo_drinks",
       kind,

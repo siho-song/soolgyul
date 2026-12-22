@@ -122,16 +122,28 @@ class LabelTextRecognitionException implements Exception {
   const LabelTextRecognitionException();
 }
 
+/// A whole photo re-encoded from pixels for optional recognition review.
+abstract interface class ScanPhotoEncoder {
+  Future<Uint8List?> scanPhoto(String imagePath);
+}
+
 class PlatformLabelTextRecognizer
     implements
         LabelTextRecognizer,
         LabelBottleReader,
         BottleVectorReader,
         LabelFrameTextDetector,
+        ScanPhotoEncoder,
         ListPhotoReader {
   const PlatformLabelTextRecognizer();
 
   static const MethodChannel _channel = MethodChannel('soolgyul/label-ocr');
+
+  @override
+  Future<Uint8List?> scanPhoto(String imagePath) =>
+      _channel.invokeMethod<Uint8List>('scanPhoto', <String, String>{
+        'path': imagePath,
+      });
 
   @override
   Future<bool> hasText(LabelFrame frame) async {

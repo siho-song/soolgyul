@@ -73,6 +73,7 @@ class _Server extends FakeCatalog {
     required bool cut,
     Uint8List? photo,
     PhotoVector? photoVector,
+    ScanPhoto? scanPhoto,
   }) async {
     asked.add((
       lines: <String>[for (final line in lines) line.text],
