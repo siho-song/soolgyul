@@ -170,6 +170,26 @@ export class SupabaseWithdrawalPurgeStore
       target_inquiry_id: id,
     });
   }
+  async expireScanPhotos(): Promise<number> {
+    const paths = await this.call(
+      "/rest/v1/rpc/soolgyul_expire_scan_photos",
+      "POST",
+      {},
+    );
+    if (
+      !Array.isArray(paths) ||
+      !paths.every((path) =>
+        typeof path === "string" &&
+        /^scan-photos\/(bottle|menu|album)\/[0-9a-f-]{36}\.jpg$/.test(path)
+      )
+    ) throw new Error("invalid_scan_paths");
+    for (let i = 0; i < paths.length; i += 100) {
+      await this.call("/storage/v1/object/soolgyul-private", "DELETE", {
+        prefixes: paths.slice(i, i + 100),
+      });
+    }
+    return paths.length;
+  }
   async listDueLabelReadPhotos() {
     const rows = await this.call(
       "/rest/v1/rpc/soolgyul_due_label_read_photos",

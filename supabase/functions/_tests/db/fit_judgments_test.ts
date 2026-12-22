@@ -375,3 +375,79 @@ Deno.test("judgments are the owner's alone, and only a finished sign-up keeps on
     await db.close();
   }
 });
+
+Deno.test("full scans are private, member-only, opt-in and expire with retryable storage cleanup", async () => {
+  const db = await setUp();
+  const id = crypto.randomUUID();
+  const fresh = crypto.randomUUID();
+  const missing = crypto.randomUUID();
+  const reserve = async (user: string, shot: string, consent = "scan-v1") =>
+    (await db.query<{ path: string | null }>(
+      `select public.soolgyul_reserve_scan_photo($1, $2, 'menu', $3, null,
+        array['테스트'], false, 'sure', array['${SHOWN}']::uuid[], 'model') as path`,
+      [user, shot, consent],
+    )).rows[0].path;
+  const expire = async () =>
+    (await db.query<{ path: string }>(
+      "select public.soolgyul_expire_scan_photos() as path",
+    )).rows.map((r) => r.path);
+  try {
+    for (const role of ["anon", "authenticated"] as const) {
+      const caller = role === "anon" ? null : OWNER;
+      for (
+        const action of [
+          () => reserve(OWNER, id),
+          expire,
+          () => db.query("select * from public.scan_photos"),
+        ]
+      ) {
+        const message = await refusal(() =>
+          asRole(db, role, caller, async () => {
+            await action();
+          })
+        );
+        same(message?.includes("permission denied"), true);
+      }
+    }
+    same(await reserve(UNFINISHED, id), null);
+    same(await reserve(OWNER, id, "missing"), null);
+    const path = await reserve(OWNER, id);
+    same(path, `scan-photos/menu/${id}.jpg`);
+    same(await reserve(OWNER, id), null);
+    const other = await reserve(OWNER, fresh);
+    await reserve(OWNER, missing);
+    await db.query(
+      `insert into storage.objects(bucket_id,name)
+      values ('soolgyul-private', $1), ('soolgyul-private', $2),
+      ('soolgyul-private','label-reads/${id}.jpg')`,
+      [path, other],
+    );
+    const visible = await asUser(
+      db,
+      OWNER,
+      () =>
+        db.query("select name from storage.objects where name = $1", [path]),
+    );
+    same(visible.rows, []);
+    same(await expire(), []);
+    await db.query(
+      "update public.scan_photos set created_at=now()-interval '90 days' where id=$1",
+      [id],
+    );
+    await db.query(
+      "update public.scan_photos set created_at=now()-interval '2 hours' where id=$1",
+      [missing],
+    );
+    same(await expire(), [path]);
+    same((await db.query("select id from public.scan_photos")).rows, [{
+      id: fresh,
+    }]);
+    // A failed Storage call still leaves the path for the next run.
+    same(await reserve(OWNER, id), null);
+    same(await expire(), [path]);
+    await db.query("delete from storage.objects where name=$1", [path]);
+    same(await expire(), []);
+  } finally {
+    await db.close();
+  }
+});

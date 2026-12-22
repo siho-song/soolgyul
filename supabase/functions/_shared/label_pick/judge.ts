@@ -55,7 +55,7 @@ export class LabelJudgeUnavailable extends Error {
   }
 }
 
-const MODEL = "claude-haiku-5-5";
+export const MODEL = "claude-haiku-5-5";
 
 const PICK_INSTRUCTION =
   `You match one bottle to a drinks catalog. The message holds a photo of the bottle and up to ten \`candidates\` (\`n\`, then name | maker). The candidates were picked by a text reader that often misreads ornate letters. Read the label yourself, and use what you know about the product as well: its bottle shape, label design and colours can tell which product it is even when the name is not printed.
