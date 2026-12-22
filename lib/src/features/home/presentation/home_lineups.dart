@@ -118,19 +118,19 @@ class HomeLineups extends StatelessWidget {
   );
 }
 
-/// A lineup as a pastel card: its 주종 at the top left, and the 주종's
-/// official icon tilted into the bottom-right corner. Every card takes the
-/// same height so the 2×2 rows stand even.
+/// A lineup as a slim pastel card: its 주종 centered on the left, and the
+/// 주종's official icon tilted into the bottom-right corner. Every card takes
+/// the same height so the 2×2 rows stand even.
 class _LineupCard extends StatelessWidget {
   const _LineupCard({required this.lineup, required this.onPressed, super.key});
 
   final LineupCard lineup;
   final VoidCallback onPressed;
 
-  static const double height = 124;
+  static const double height = 84;
 
   /// The icon's side, and how far it tilts towards the corner (radians).
-  static const double _iconSize = 74;
+  static const double _iconSize = 70;
   static const double _iconTilt = -0.12;
 
   /// Each 주종's pastel card and its official icon; any key this app does
@@ -192,17 +192,17 @@ class _LineupCard extends StatelessWidget {
                     ),
                   ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.s14,
-                    AppSpacing.sm,
-                    AppSpacing.md,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl,
                   ),
-                  child: Text(
-                    lineup.kind.label,
-                    style: AppTextStyles.cardTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      lineup.kind.label,
+                      style: AppTextStyles.cardTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],

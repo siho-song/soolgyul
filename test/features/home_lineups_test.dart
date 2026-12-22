@@ -102,7 +102,7 @@ void main() {
         );
       }
       // Every card stands the same height, so the 2×2 rows line up.
-      expect(tester.getSize(_card(_whisky)).height, 124);
+      expect(tester.getSize(_card(_whisky)).height, 84);
       expect(
         tester.getSize(_card(_sake)).height,
         tester.getSize(_card(_whisky)).height,
