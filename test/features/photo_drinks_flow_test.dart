@@ -283,7 +283,16 @@ void main() {
         judgments: FitJudgmentLog(kept),
         settle: false,
       );
-      expect(find.text('스캔 사진 2장을 보관해도 될까요?'), findsOneWidget);
+      expect(find.text('스캔 사진 보관해도 괜찮을까요?'), findsOneWidget);
+      expect(
+        find.text(
+          '서비스 개선에만 쓰고 자동 삭제돼요.\n'
+          '동의 없이도 이용하실 수 있어요.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('자세히 보기'), findsNothing);
+      expect(find.text('동의 안 함'), findsOneWidget);
       expect(reader.encoded, isEmpty);
       await tester.tap(find.text('동의하기'));
       await tester.pumpAndSettle();
@@ -295,6 +304,10 @@ void main() {
       expect(kept.scanPhotos.last, isNull);
       expect(_listed, findsNWidgets(3));
     },
+    variant: TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
   );
 
   testWidgets(
