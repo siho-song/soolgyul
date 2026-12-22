@@ -567,12 +567,11 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
           _ => null,
         };
         final fresh = fit.lineups();
-        fresh.ignore();
-        await photos(<ImageProvider>[
-          for (final lineup in kept ?? await fresh)
-            for (final url in lineup.photos.take(HomeLineups.photosShown))
-              HomeLineups.photoFor(url, pixelRatio: pixelRatio),
-        ]);
+        if (kept == null) {
+          await fresh;
+        } else {
+          fresh.ignore();
+        }
       }());
     }
     if (_fitJudgments case final log?) {

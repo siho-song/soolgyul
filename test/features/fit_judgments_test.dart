@@ -625,7 +625,7 @@ void main() {
     expect(find.byType(FitJudgmentResults), findsOneWidget);
   });
 
-  testWidgets('the search bar\'s camera sheet opens the camera and the album '
+  testWidgets('the search bar\'s camera menu opens the camera and the album '
       'over the app', (tester) async {
     var picks = 0;
     final router = AppRouter(
@@ -656,7 +656,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     // The camera, with its two modes; this test has no camera to show. The
-    // search bar's camera opens the sheet, and its first way in is the
+    // search bar's camera opens the menu, and its first way in is the
     // label camera.
     await tester.tap(find.byKey(const ValueKey<String>('home-camera-button')));
     await tester.pumpAndSettle();

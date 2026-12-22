@@ -8,6 +8,7 @@ import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_glass.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
+import '../../../widgets/app_menu.dart' show anchorRectOf;
 import '../../../widgets/app_page_scroll_view.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_surface.dart';
@@ -63,14 +64,15 @@ class HomeScreen extends ConsumerWidget {
   /// `null` leaves it out.
   final Widget? lineups;
 
+  static const String heroHeadline = '오늘은 어떤 술을\n찾아볼까요?';
   static const String findCopy = '이 술, 나한테 맞을까?';
   static const String scanCameraLabel = '카메라로 찍기';
   static const String scanCameraNote = '술병 · 메뉴판';
   static const String findInPhotoLabel = '앨범에서 찾기';
   static const String findInPhotoNote = '장바구니 · 캡처';
-  static const String findSheetTitle = '사진으로 찾기';
   static const String tasteCardEyebrow = '내 술결카드';
-  static const String tasteCardFallback = '내 입맛 술결 카드 보기';
+  static const String tasteCardInviteEyebrow = '결이의 취향 노트';
+  static const String tasteCardFallback = '내 술결 카드 보기';
 
   /// Pulling home down asks for the records again, for a card saved on
   /// the web or another device.
@@ -111,7 +113,7 @@ class HomeScreen extends ConsumerWidget {
                       key: const ValueKey<String>('home-record-chip'),
                       label: '기록하기',
                       variant: AppChipVariant.filled,
-                      tone: AppChipTone.espresso,
+                      tone: AppChipTone.brand,
                       leading: startingRecord
                           ? const SizedBox.square(
                               dimension: AppSizes.iconXs,
@@ -139,7 +141,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  /// The home's parts: the fit search with its photo sheet and the 결이
+  /// The home's parts: the fit search with its photo menu and the 결이
   /// card banner, then the lineups to check without a photo and the scans
   /// made lately.
   List<Widget> _parts(BuildContext context) => <Widget>[
@@ -149,12 +151,14 @@ class HomeScreen extends ConsumerWidget {
         children: <Widget>[
           // Room under the header, and for the stack's top edge.
           const SizedBox(height: AppSpacing.xl),
+          const Text(heroHeadline, style: AppTextStyles.screenTitle),
+          const SizedBox(height: AppSpacing.lg),
           _HomeSearchBar(
             key: const ValueKey<String>('home-search-bar'),
             label: findCopy,
             onPressed: onOpenTasteFit,
             onOpenCamera: onScanCamera != null || onFindInPhoto != null
-                ? () => _showFindSheet(context)
+                ? (anchor) => _showFindMenu(context, anchor)
                 : null,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -170,20 +174,51 @@ class HomeScreen extends ConsumerWidget {
     ?fitJudgments,
   ];
 
-  /// The camera icon's sheet: a frosted glass panel over the home with the
-  /// photo ways in, each only when the home has it.
-  Future<void> _showFindSheet(BuildContext context) =>
-      showModalBottomSheet<void>(
+  /// The camera icon's menu: a compact glass card that drops under the
+  /// button, with the photo ways in, each only when the home has it.
+  Future<void> _showFindMenu(BuildContext context, Rect anchor) =>
+      showGeneralDialog<void>(
         context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: Colors.transparent,
-        barrierColor: AppChoicePopup.scrim,
-        elevation: 0,
-        builder: (context) => _FindSheet(
-          onScanCamera: onScanCamera,
-          onFindInPhoto: onFindInPhoto,
-        ),
+        barrierDismissible: true,
+        barrierLabel: '닫기',
+        barrierColor: Colors.transparent,
+        transitionDuration: AppFindMenu.duration,
+        pageBuilder: (context, animation, _) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          final screen = MediaQuery.sizeOf(context);
+          final right = (screen.width - anchor.right).clamp(
+            AppFindMenu.screenEdge,
+            screen.width,
+          );
+          return Stack(
+            children: <Widget>[
+              Positioned(
+                top: anchor.bottom + AppFindMenu.gap,
+                right: right,
+                width: AppFindMenu.width,
+                child: FadeTransition(
+                  opacity: curved,
+                  child: ScaleTransition(
+                    alignment: Alignment.topRight,
+                    scale: Tween<double>(
+                      begin: AppFindMenu.scaleFrom,
+                      end: 1,
+                    ).animate(curved),
+                    child: _FindMenu(
+                      onScanCamera: onScanCamera,
+                      onFindInPhoto: onFindInPhoto,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+        transitionBuilder: (_, _, _, child) => child,
       );
 }
 
@@ -205,9 +240,9 @@ class _HomeLogo extends StatelessWidget {
   );
 }
 
-/// The home's fit search: a large rounded field that opens the taste-fit
-/// search, with a camera at its right end that offers the two photo ways
-/// in.
+/// The home's fit search: a warm sand pill that opens the taste-fit search,
+/// with a warm brown camera circle at its right end that offers the two
+/// photo ways in.
 class _HomeSearchBar extends StatelessWidget {
   const _HomeSearchBar({
     required this.label,
@@ -219,28 +254,25 @@ class _HomeSearchBar extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
 
-  /// Opens the photo sheet; `null` leaves the camera out (the web has no
-  /// reader).
-  final VoidCallback? onOpenCamera;
+  /// Opens the photo menu under this button; `null` leaves the camera out
+  /// (the web has no reader).
+  final ValueChanged<Rect>? onOpenCamera;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadii.control);
+    final radius = BorderRadius.circular(AppRadii.pill);
     return Material(
-      color: AppColors.surfacePrimary,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: const BorderSide(color: AppColors.borderSubtle),
-      ),
+      color: AppColors.warmSandSoft,
+      shape: RoundedRectangleBorder(borderRadius: radius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
+          constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
             padding: const EdgeInsets.only(
-              left: AppSpacing.lg,
-              right: AppSpacing.xs,
+              left: AppSpacing.xl,
+              right: AppSpacing.s6,
             ),
             child: Row(
               children: <Widget>[
@@ -264,13 +296,16 @@ class _HomeSearchBar extends StatelessWidget {
                 ),
                 if (onOpenCamera case final openCamera?) ...<Widget>[
                   const SizedBox(width: AppSpacing.xs),
-                  AppIconButton(
-                    key: const ValueKey<String>('home-camera-button'),
-                    icon: AppIconAsset.camera,
-                    tooltip: '사진으로 찾기',
-                    size: AppIconButtonSize.compact,
-                    tone: AppIconButtonTone.ink,
-                    onPressed: openCamera,
+                  Builder(
+                    builder: (buttonContext) => AppIconButton(
+                      key: const ValueKey<String>('home-camera-button'),
+                      icon: AppIconAsset.camera,
+                      tooltip: '사진으로 찾기',
+                      variant: AppIconButtonVariant.filled,
+                      tone: AppIconButtonTone.onAccent,
+                      size: AppIconButtonSize.compact,
+                      onPressed: () => openCamera(anchorRectOf(buttonContext)),
+                    ),
                   ),
                 ],
               ],
@@ -282,10 +317,11 @@ class _HomeSearchBar extends StatelessWidget {
   }
 }
 
-/// The camera icon's sheet: a frosted glass panel with a drag handle and
-/// the photo ways in, each closing the sheet before it opens its flow.
-class _FindSheet extends StatelessWidget {
-  const _FindSheet({required this.onScanCamera, required this.onFindInPhoto});
+/// The camera icon's menu: a compact glass card that drops under the
+/// button with the photo ways in, each closing the menu before it opens its
+/// flow.
+class _FindMenu extends StatelessWidget {
+  const _FindMenu({required this.onScanCamera, required this.onFindInPhoto});
 
   final VoidCallback? onScanCamera;
   final VoidCallback? onFindInPhoto;
@@ -296,78 +332,45 @@ class _FindSheet extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenX,
-        0,
-        AppSpacing.screenX,
-        AppSpacing.lg,
-      ),
-      child: AppGlass(
-        key: const ValueKey<String>('home-camera-sheet'),
-        drawn: true,
-        radius: AppFindSheet.radius,
-        tint: AppFindSheet.fill,
-        border: AppFindSheet.edge,
-        shadow: AppFindSheet.shadow,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.s10,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.espresso.withValues(alpha: .18),
-                    borderRadius: BorderRadius.circular(AppRadii.chip),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                HomeScreen.findSheetTitle,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.sectionTitle,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (onScanCamera case final open?)
-                _FindOption(
-                  key: const ValueKey<String>('home-scan-camera'),
-                  icon: AppIconAsset.camera,
-                  label: HomeScreen.scanCameraLabel,
-                  note: HomeScreen.scanCameraNote,
-                  onPressed: () => _choose(context, open),
-                ),
-              if (onScanCamera != null && onFindInPhoto != null)
-                const SizedBox(height: AppSpacing.sm),
-              if (onFindInPhoto case final open?)
-                _FindOption(
-                  key: const ValueKey<String>('home-find-in-photo'),
-                  icon: AppIconAsset.photoUpload,
-                  label: HomeScreen.findInPhotoLabel,
-                  note: HomeScreen.findInPhotoNote,
-                  onPressed: () => _choose(context, open),
-                ),
-            ],
-          ),
-        ),
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: AppGlass(
+      key: const ValueKey<String>('home-camera-sheet'),
+      drawn: true,
+      radius: AppFindMenu.radius,
+      tint: AppFindMenu.fill,
+      border: AppFindMenu.border,
+      shadow: AppFindMenu.shadow,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (onScanCamera case final open?)
+            _FindOption(
+              key: const ValueKey<String>('home-scan-camera'),
+              icon: AppIconAsset.camera,
+              label: HomeScreen.scanCameraLabel,
+              note: HomeScreen.scanCameraNote,
+              onPressed: () => _choose(context, open),
+            ),
+          if (onScanCamera != null && onFindInPhoto != null)
+            const Divider(height: 1, thickness: 1, color: AppFindMenu.divider),
+          if (onFindInPhoto case final open?)
+            _FindOption(
+              key: const ValueKey<String>('home-find-in-photo'),
+              icon: AppIconAsset.photoUpload,
+              label: HomeScreen.findInPhotoLabel,
+              note: HomeScreen.findInPhotoNote,
+              onPressed: () => _choose(context, open),
+            ),
+        ],
       ),
     ),
   );
 }
 
-/// One way in on the photo sheet: its icon in a sand box, its name and
-/// what it is for, and the chevron that says it opens.
+/// One way in on the photo menu: its icon in a sand box, its name and what
+/// it is for.
 class _FindOption extends StatelessWidget {
   const _FindOption({
     required this.icon,
@@ -383,66 +386,63 @@ class _FindOption extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadii.compactCard);
-    return Semantics(
-      button: true,
-      label: '$label, $note',
-      excludeSemantics: true,
-      child: Material(
-        color: AppFindSheet.optionFill,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: const BorderSide(color: AppFindSheet.optionEdge),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.md,
-            ),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: AppSizes.optionIconBox,
-                  height: AppSizes.optionIconBox,
-                  decoration: BoxDecoration(
-                    color: AppColors.warmSand,
-                    borderRadius: BorderRadius.circular(AppRadii.optionIcon),
-                  ),
-                  alignment: Alignment.center,
-                  child: AppIcon(
-                    icon,
-                    size: AppSizes.iconMd,
-                    color: AppColors.espresso,
-                  ),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$label, $note',
+    excludeSemantics: true,
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.s10,
+          ),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: AppFindMenu.iconBox,
+                height: AppFindMenu.iconBox,
+                decoration: BoxDecoration(
+                  color: AppColors.warmSand,
+                  borderRadius: BorderRadius.circular(AppRadii.optionIcon),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(label, style: AppTextStyles.itemTitle),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(note, style: AppTextStyles.caption),
-                    ],
-                  ),
+                alignment: Alignment.center,
+                child: AppIcon(
+                  icon,
+                  size: AppSizes.iconMd,
+                  color: AppColors.espresso,
                 ),
-                const AppIcon(
-                  AppIconAsset.next,
-                  size: AppSizes.iconSm,
-                  color: AppColors.textTertiary,
+              ),
+              const SizedBox(width: AppSpacing.s10),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      label,
+                      style: AppTextStyles.itemTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      note,
+                      style: AppTextStyles.caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// The one-line 술결 card banner: 결이 beside the member's taste nickname,
@@ -461,9 +461,11 @@ class _GyeolTasteBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trimmed = nickname?.trim();
-    final title = trimmed == null || trimmed.isEmpty
-        ? HomeScreen.tasteCardFallback
-        : trimmed;
+    final hasNickname = trimmed != null && trimmed.isNotEmpty;
+    final eyebrow = hasNickname
+        ? HomeScreen.tasteCardEyebrow
+        : HomeScreen.tasteCardInviteEyebrow;
+    final title = hasNickname ? trimmed : HomeScreen.tasteCardFallback;
     return Material(
       color: AppColors.warmSandSoft,
       shape: const RoundedRectangleBorder(
@@ -495,7 +497,7 @@ class _GyeolTasteBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      HomeScreen.tasteCardEyebrow,
+                      eyebrow,
                       style: AppTextStyles.labelSmall.copyWith(
                         color: AppColors.textWarmTertiary,
                       ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/catalog/drink_type.dart';
+import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/home/presentation/home_screens.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 
@@ -28,6 +29,13 @@ const _wine = LineupCard(
   kind: DrinkType.wine,
   note: '데일리 와인',
   count: 20,
+  photos: <String>[],
+);
+const _traditional = LineupCard(
+  key: 'market-traditional',
+  kind: DrinkType.koreanTraditional,
+  note: '가격대별 인기 술',
+  count: 60,
   photos: <String>[],
 );
 
@@ -61,16 +69,12 @@ Future<List<LineupCard>> _pumpLineups(
 void main() {
   group('HomeLineups', () {
     testWidgets('draws a card for each lineup in order, two to a row, with '
-        'its 주종, count and note', (tester) async {
+        'its 주종 and note and no bottle count', (tester) async {
       await _pumpLineups(tester, <LineupCard>[_whisky, _sake, _wine]);
 
       expect(find.text(HomeLineups.title), findsOneWidget);
       expect(find.text(HomeLineups.note), findsOneWidget);
-      for (final (card, count) in <(LineupCard, String)>[
-        (_whisky, '12병'),
-        (_sake, '7병'),
-        (_wine, '20병'),
-      ]) {
+      for (final card in <LineupCard>[_whisky, _sake, _wine]) {
         expect(
           find.descendant(
             of: _card(card),
@@ -79,14 +83,31 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.descendant(of: _card(card), matching: find.text(count)),
-          findsOneWidget,
-        );
-        expect(
           find.descendant(of: _card(card), matching: find.text(card.note)),
           findsOneWidget,
         );
+        expect(
+          find.descendant(
+            of: _card(card),
+            matching: find.text('${card.count}병'),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.byKey(ValueKey<String>('home-lineup-icon-${card.key}')),
+          findsOneWidget,
+        );
       }
+      // Every card stands the same height, so the 2×2 rows line up.
+      expect(tester.getSize(_card(_whisky)).height, 124);
+      expect(
+        tester.getSize(_card(_sake)).height,
+        tester.getSize(_card(_whisky)).height,
+      );
+      expect(
+        tester.getSize(_card(_wine)).height,
+        tester.getSize(_card(_whisky)).height,
+      );
       expect(
         tester.getCenter(_card(_whisky)).dy,
         tester.getCenter(_card(_sake)).dy,
@@ -108,6 +129,44 @@ void main() {
       await tester.tap(_card(_whisky));
 
       expect(opened, <LineupCard>[_sake, _whisky]);
+    });
+
+    testWidgets('each 주종 card takes its pastel and its official icon', (
+      tester,
+    ) async {
+      await _pumpLineups(tester, <LineupCard>[
+        _whisky,
+        _sake,
+        _wine,
+        _traditional,
+      ]);
+      Color tintOf(LineupCard card) => tester
+          .widget<Material>(
+            find
+                .descendant(of: _card(card), matching: find.byType(Material))
+                .first,
+          )
+          .color!;
+      String iconOf(LineupCard card) =>
+          (tester
+                      .widget<Image>(
+                        find.byKey(
+                          ValueKey<String>('home-lineup-icon-${card.key}'),
+                        ),
+                      )
+                      .image
+                  as AssetImage)
+              .assetName;
+
+      expect(tintOf(_whisky), AppColors.lineupWhisky);
+      expect(tintOf(_sake), AppColors.lineupSake);
+      expect(tintOf(_wine), AppColors.lineupWine);
+      expect(tintOf(_traditional), AppColors.lineupTraditional);
+      expect(iconOf(_whisky), 'assets/icons/drinks/whisky.webp');
+      expect(iconOf(_sake), 'assets/icons/drinks/sake.webp');
+      expect(iconOf(_wine), 'assets/icons/drinks/wine.webp');
+      expect(iconOf(_traditional), 'assets/icons/drinks/traditional.webp');
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('no lineup draws nothing at all', (tester) async {

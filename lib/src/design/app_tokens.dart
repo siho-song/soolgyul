@@ -59,6 +59,12 @@ class AppColors {
   static const warmSand = Color(0xFFEFE8DD);
   static const warmSandSoft = Color(0xFFF3EDE4);
 
+  /// The 인기 라인업 cards: one soft pastel for each 주종, behind its icon.
+  static const lineupWhisky = Color(0xFFF7ECD6);
+  static const lineupSake = Color(0xFFE6EDF2);
+  static const lineupWine = Color(0xFFF4E6E6);
+  static const lineupTraditional = Color(0xFFE8EFE8);
+
   /// 앱 전역 기본 카드 배경색입니다. 베이지 화면 위에서 흰색으로 구분됩니다.
   static const surfaceCard = Color(0xFFFFFFFF);
   static const surfaceSoft = Color(0xFFF8F3EE);
@@ -141,6 +147,9 @@ class AppRadii {
   static const card = 22.0;
   static const largeCard = 26.0;
   static const chip = 999.0;
+
+  /// A search bar drawn as a full pill.
+  static const pill = 999.0;
   static const sheet = 26.0;
 
   /// 친구: a card, a button, a sheet's top corners.
@@ -280,20 +289,23 @@ class AppMenu {
   static const divider = Color(0x33503C28);
 }
 
-/// The home search bar's photo sheet: a frosted glass panel with its two
-/// ways in (the label camera and the album).
-class AppFindSheet {
-  const AppFindSheet._();
+/// The home search bar's photo menu: a compact glass card that drops under
+/// the camera button, with its two ways in (the label camera and the album).
+class AppFindMenu {
+  const AppFindMenu._();
 
-  static const radius = AppRadii.sheet;
+  static const width = 236.0;
+  static const gap = 8.0;
+  static const screenEdge = 8.0;
+  static const radius = AppRadii.card;
+  static const duration = AppDurations.standard;
+  static const scaleFrom = .92;
+  static const iconBox = 34.0;
 
   /// Warm ivory, see-through, over the blurred page.
   static const fill = Color(0xB8FAF5EC);
-  static const edge = Color(0x80FFFFFF);
-
-  /// One way in: a pale frosted row with a sand icon box.
-  static const optionFill = Color(0x99FFFFFF);
-  static const optionEdge = Color(0x99FFFFFF);
+  static const border = Color(0x80FFFFFF);
+  static const divider = AppMenu.divider;
 
   static const shadow = <BoxShadow>[
     BoxShadow(color: Color(0x26000000), blurRadius: 32, offset: Offset(0, 8)),
