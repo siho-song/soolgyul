@@ -72,6 +72,9 @@ extension _AppFlowPages on _AppFlowState {
         ),
         _ => null,
       },
+      // No taste nickname is kept yet: the 결이 banner invites the member's
+      // cards in plain words, opening the 기록 tab where the cards are.
+      onOpenTasteCard: () => router.replaceRoot(AppRoute.preference),
       fitJudgments: switch (_fitJudgments) {
         final log? => FitJudgmentsSection(
           log: log,
@@ -539,8 +542,11 @@ extension _AppFlowPages on _AppFlowState {
   /// nothing to carry and the store page opens as it is. Left from the
   /// ranking's sheet, the link also carries the ranking shown, for the app
   /// to open on. On a computer the card's own page is shown as a code for a
-  /// phone's camera instead ([TasteCardVisitorLink]).
-  void _openClaimLink({TasteCardClaimRanking? ranking}) {
+  /// phone's camera instead ([TasteCardVisitorLink]). On an iPhone the link
+  /// is also copied first: an App Store install carries nothing into the
+  /// app, which reads the clipboard once on its first run (the phone asks
+  /// the member to allow the paste).
+  Future<void> _openClaimLink({TasteCardClaimRanking? ranking}) async {
     final ticket = _tasteCard.state.result?.pendingConversion;
     final link = ticket == null
         ? Uri.parse(
@@ -561,6 +567,13 @@ extension _AppFlowPages on _AppFlowState {
         ),
       );
       return;
+    }
+    if (ticket != null && defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        await Clipboard.setData(ClipboardData(text: link.toString()));
+      } on Object {
+        // A browser that refuses the clipboard still goes on to the store.
+      }
     }
     unawaited(
       openLink(
@@ -788,6 +801,8 @@ extension _AppFlowPages on _AppFlowState {
         welcomeCanGoBack: route == AppRoute.onboardingWelcome && router.canPop,
       ),
       bottomNavigationBar: bottomNavigationBar,
+      // The home rests on the smooth cream canvas; other pages keep the 한지.
+      texturedBackground: route != AppRoute.home,
       child: child,
     );
   }

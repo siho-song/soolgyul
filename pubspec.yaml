@@ -99,6 +99,7 @@ flutter:
     - assets/models/bottle_detector.onnx
     - assets/brand/soolgyul_wordmark.webp
     - assets/brand/soolgyul_waves.png
+    - assets/mascot/
     - assets/icons/line/
     - assets/icons/fit/
     - assets/icons/guide_tags/

@@ -6,12 +6,14 @@ import 'app_icon.dart';
 
 /// How the button sits on what is behind it: `scrim` is a dark circle for
 /// use over a photo or the camera, `floating` a light raised circle on a
-/// photo's corner.
-enum AppIconButtonVariant { bare, outline, scrim, floating }
+/// photo's corner, `filled` a warm brown circle in the brand's colour.
+enum AppIconButtonVariant { bare, outline, scrim, floating, filled }
 
 enum AppIconButtonSize { mini, small, compact, medium }
 
-enum AppIconButtonTone { brand, accent, ink, neutral }
+/// [onAccent] is the white mark on a filled [AppIconButtonVariant.filled]
+/// button, such as the home search bar's camera.
+enum AppIconButtonTone { brand, accent, ink, neutral, onAccent }
 
 class AppIconButton extends StatelessWidget {
   const AppIconButton({
@@ -140,6 +142,7 @@ class _IconButtonColors {
       AppIconButtonTone.accent => AppColors.actionPrimary,
       AppIconButtonTone.ink => AppColors.textPrimary,
       AppIconButtonTone.neutral => AppColors.textTertiary,
+      AppIconButtonTone.onAccent => AppColors.textOnPrimary,
     };
 
     return switch (variant) {
@@ -160,6 +163,10 @@ class _IconButtonColors {
         foreground: foreground,
         background: AppColors.surfaceCanvas.withValues(alpha: .92),
         border: AppColors.borderSubtle,
+      ),
+      AppIconButtonVariant.filled => _IconButtonColors(
+        foreground: foreground,
+        background: AppColors.actionPrimary,
       ),
     };
   }

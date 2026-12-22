@@ -182,7 +182,7 @@ void main() {
       _expectBoxes(findsOneWidget);
     });
 
-    testWidgets('with a record draws the lineups after the scans made '
+    testWidgets('with a record draws the lineups above the scans made '
         'lately', (tester) async {
       final home = await _pumpHome(
         tester,
@@ -193,8 +193,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.getTopLeft(find.byKey(_lineups)).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(_scans)).dy),
+        tester.getTopLeft(find.byKey(_scans)).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.byKey(_lineups)).dy),
       );
     });
 

@@ -21,7 +21,7 @@ import 'label_scan_flow.dart' show labelSearchAddedNotice;
 import 'taste_fit_search_screen.dart'
     show TasteFitSelection, tasteFitJudgeFailedMessage;
 
-const String fitJudgmentsTitle = '최근 스캔한 술';
+const String fitJudgmentsTitle = '최근 찾아본 술';
 const String fitJudgmentsMoreLabel = '더 보기';
 const String fitJudgmentsDeleteLabel = '삭제';
 const String fitJudgmentsCancelLabel = '취소';
