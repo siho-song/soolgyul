@@ -536,7 +536,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
 
   /// The account is in and the loading screen still shows: what the first
   /// screens draw is asked for now, so nothing on them pops in a beat late.
-  /// Home waits for its own sections (인기 술, 내 입맛 1등은? and 최근 스캔한
+  /// Home waits for its own sections (고르기 어려울 땐 인기 술부터 and 최근 스캔한
   /// 술) with their photos, at most [_homeWarmFor]; what the copy kept on
   /// the phone already holds is drawn from it. The rest (내 정보's photo,
   /// the 피드 tab, the bell's count, the fit search's 자주 찾는 술) goes on
@@ -567,12 +567,11 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
           _ => null,
         };
         final fresh = fit.lineups();
-        fresh.ignore();
-        await photos(<ImageProvider>[
-          for (final lineup in kept ?? await fresh)
-            for (final url in lineup.photos.take(HomeLineups.photosShown))
-              HomeLineups.photoFor(url, pixelRatio: pixelRatio),
-        ]);
+        if (kept == null) {
+          await fresh;
+        } else {
+          fresh.ignore();
+        }
       }());
     }
     if (_fitJudgments case final log?) {

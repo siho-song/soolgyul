@@ -95,53 +95,74 @@ class _FitJudgmentsSectionState extends State<FitJudgmentsSection> {
     if (failure == null && (!_loaded || _judgments.isEmpty)) {
       return const SizedBox.shrink();
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        const AppSectionRule(),
-        AppSection(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  const Expanded(
-                    child: Text(
-                      fitJudgmentsTitle,
-                      style: AppTextStyles.sectionTitle,
-                    ),
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xxl),
+      child: AppSection(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const Expanded(
+                  child: Text(
+                    fitJudgmentsTitle,
+                    style: AppTextStyles.sectionTitle,
                   ),
-                  if (_judgments.isNotEmpty)
-                    AppSectionAction(
-                      key: const ValueKey<String>('home-judgments-more'),
-                      label: fitJudgmentsMoreLabel,
-                      onPressed: widget.onMore,
-                    ),
-                ],
+                ),
+                if (_judgments.isNotEmpty)
+                  AppSectionAction(
+                    key: const ValueKey<String>('home-judgments-more'),
+                    label: fitJudgmentsMoreLabel,
+                    onPressed: widget.onMore,
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (failure != null) ...<Widget>[
+              AppCardError(
+                key: const ValueKey<String>('home-judgments-failed'),
+                message: fitJudgmentsLoadFailed,
+                error: failure,
+                onRetry: _reload,
               ),
               const SizedBox(height: AppSpacing.sm),
-              if (failure != null) ...<Widget>[
-                AppCardError(
-                  key: const ValueKey<String>('home-judgments-failed'),
-                  message: fitJudgmentsLoadFailed,
-                  error: failure,
-                  onRetry: _reload,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              for (final (index, judgment) in _judgments.indexed) ...<Widget>[
-                if (index > 0)
-                  const Divider(height: 1, color: AppColors.borderSubtle),
-                FitJudgmentRow(
-                  judgment: judgment,
-                  onTap: () => widget.onOpen(judgment),
-                  trailing: fitJudgmentChevron,
-                ),
-              ],
             ],
-          ),
+            if (_judgments.isNotEmpty)
+              Container(
+                key: const ValueKey<String>('home-judgments-card'),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(AppRadii.compactCard),
+                  border: Border.all(color: AppColors.borderSubtle),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: <Widget>[
+                    for (final (index, judgment)
+                        in _judgments.indexed) ...<Widget>[
+                      if (index > 0)
+                        const Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: AppColors.borderSubtle,
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        child: FitJudgmentRow(
+                          judgment: judgment,
+                          onTap: () => widget.onOpen(judgment),
+                          trailing: fitJudgmentChevron,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

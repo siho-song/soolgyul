@@ -9,9 +9,13 @@ import '../design/app_tokens.dart';
 /// The picture repeats without a seam at the size its grain was made for.
 /// Until it is decoded the box shows the paper's own colour.
 class AppPaper extends StatelessWidget {
-  const AppPaper({required this.child, super.key});
+  const AppPaper({required this.child, this.textured = true, super.key});
 
   final Widget child;
+
+  /// Whether the paper's 한지 grain is drawn; `false` is the smooth cream
+  /// canvas the home rests on.
+  final bool textured;
 
   static const asset = 'assets/images/paper/hanji_page.webp';
 
@@ -20,14 +24,16 @@ class AppPaper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: AppColors.surfaceCanvas,
-      image: DecorationImage(
-        image: AssetImage(asset),
-        repeat: ImageRepeat.repeat,
-        alignment: Alignment.topLeft,
-        scale: _pixelsPerPoint,
-      ),
+    decoration: BoxDecoration(
+      color: textured ? AppColors.surfaceCanvas : AppColors.warmCanvas,
+      image: textured
+          ? const DecorationImage(
+              image: AssetImage(asset),
+              repeat: ImageRepeat.repeat,
+              alignment: Alignment.topLeft,
+              scale: _pixelsPerPoint,
+            )
+          : null,
     ),
     child: child,
   );

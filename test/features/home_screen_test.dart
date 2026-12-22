@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
 import 'package:soolgyul/src/widgets/app_chip.dart';
+import 'package:soolgyul/src/widgets/app_glass.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
+import 'package:soolgyul/src/widgets/app_icon_button.dart';
 import 'package:soolgyul/src/widgets/app_surface.dart';
 import 'package:soolgyul/src/widgets/main_tab_title.dart';
 import 'package:soolgyul/src/features/preferences/presentation/history/preference_history_screen.dart';
@@ -42,6 +44,8 @@ Future<({List<String> taps})> pumpHome(
   WidgetTester tester, {
   bool findInPhoto = false,
   bool scanCamera = false,
+  String? tasteNickname,
+  bool openTasteCard = false,
 }) async {
   final taps = <String>[];
   await pumpPage(
@@ -52,6 +56,8 @@ Future<({List<String> taps})> pumpHome(
         onStartRecord: () => taps.add('record'),
         onScanCamera: scanCamera ? () => taps.add('camera') : null,
         onFindInPhoto: findInPhoto ? () => taps.add('photo') : null,
+        tasteNickname: tasteNickname,
+        onOpenTasteCard: openTasteCard ? () => taps.add('tasteCard') : null,
       ),
     ),
   );
@@ -60,11 +66,23 @@ Future<({List<String> taps})> pumpHome(
 
 void main() {
   group('HomeScreen', () {
-    testWidgets('shows the fit search, and nothing else', (tester) async {
+    testWidgets('shows the fit search bar and the 결이 card banner, and no old '
+        'photo tiles or lines', (tester) async {
       await pumpHome(tester);
 
+      expect(find.text(HomeScreen.heroHeadline), findsOneWidget);
       expect(find.text(HomeScreen.findCopy), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('home-search-bar')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('home-gyeol-banner')),
+        findsOneWidget,
+      );
       expect(find.text('나의 취향 조각'), findsNothing);
+      expect(find.text(HomeScreen.scanCameraLabel), findsNothing);
+      expect(find.text(HomeScreen.findInPhotoLabel), findsNothing);
       // One part on the page, no box, no line.
       expect(find.byType(AppSection), findsOneWidget);
       expect(find.byType(AppSectionRule), findsNothing);
@@ -110,6 +128,7 @@ void main() {
         findsOneWidget,
       );
       expect(tester.widget<AppChip>(chip).leadingIcon, AppIconAsset.edit);
+      expect(tester.widget<AppChip>(chip).tone, AppChipTone.brand);
       expect(tester.getCenter(chip).dy, tester.getCenter(logo).dy);
       expect(tester.getRect(chip).right, tester.getRect(firstBox).right);
       expect(tester.getSize(chip).height, AppSizes.minimumTapTarget);
@@ -139,42 +158,191 @@ void main() {
       expect(tester.getCenter(chip).dy, tester.getCenter(logo).dy);
     });
 
-    testWidgets('the 술 검색 chip beside 기록하기 opens the taste-fit search, '
-        'and the line about finding a drink leads the page', (tester) async {
+    testWidgets('the fit search bar under the header reads 이 술, 나한테 맞을까? '
+        'and opens the taste-fit search', (tester) async {
       final result = await pumpHome(tester);
-
-      expect(find.text(HomeScreen.findCopy), findsOneWidget);
-      final search = find.byKey(const ValueKey<String>('home-search-chip'));
+      final logo = find.byKey(const ValueKey<String>('home-logo'));
       final record = find.byKey(const ValueKey<String>('home-record-chip'));
-      expect(tester.getCenter(search).dy, tester.getCenter(record).dy);
+      final search = find.byKey(const ValueKey<String>('home-search-bar'));
+
       expect(
-        tester.getRect(search).right,
-        lessThan(tester.getRect(record).left),
+        find.byKey(const ValueKey<String>('home-search-chip')),
+        findsNothing,
+      );
+      expect(find.text('술 검색'), findsNothing);
+      expect(find.text(HomeScreen.findCopy), findsOneWidget);
+      expect(tester.getRect(search).left, tester.getRect(logo).left);
+      expect(tester.getRect(search).right, tester.getRect(record).right);
+      expect(
+        tester.getTopLeft(search).dy,
+        greaterThan(tester.getBottomLeft(record).dy),
+      );
+      final headline = find.text(HomeScreen.heroHeadline);
+      expect(headline, findsOneWidget);
+      expect(
+        tester.getBottomLeft(headline).dy,
+        lessThanOrEqualTo(tester.getTopLeft(search).dy),
+      );
+      expect(
+        tester
+            .widget<Material>(
+              find
+                  .descendant(of: search, matching: find.byType(Material))
+                  .first,
+            )
+            .color,
+        AppColors.warmSandSoft,
       );
       await tester.tap(search);
       await tester.pumpAndSettle();
       expect(result.taps, <String>['fit']);
     });
 
-    testWidgets('카메라로 찍기 and 앨범에서 찾기 sit side by side and open '
-        'their own way in, and are hidden without one', (tester) async {
+    testWidgets('the camera at the search bar\'s right end is hidden without '
+        'a photo way in', (tester) async {
       await pumpHome(tester);
-      expect(find.text(HomeScreen.scanCameraLabel), findsNothing);
-      expect(find.text(HomeScreen.findInPhotoLabel), findsNothing);
 
+      expect(
+        find.byKey(const ValueKey<String>('home-camera-button')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the camera opens a glass popover under the button with '
+        '카메라로 찍기 and 앨범에서 찾기, each opening its own way in', (tester) async {
       final result = await pumpHome(
         tester,
         scanCamera: true,
         findInPhoto: true,
       );
-      final menu = tester.getCenter(find.text(HomeScreen.scanCameraLabel));
-      final photo = tester.getCenter(find.text(HomeScreen.findInPhotoLabel));
-      expect(menu.dy, photo.dy);
-      expect(menu.dx, lessThan(photo.dx));
-      await tester.tap(find.text(HomeScreen.scanCameraLabel));
-      await tester.tap(find.text(HomeScreen.findInPhotoLabel));
+      final search = find.byKey(const ValueKey<String>('home-search-bar'));
+      final camera = find.byKey(const ValueKey<String>('home-camera-button'));
+
+      expect(camera, findsOneWidget);
+      final cameraButton = tester.widget<AppIconButton>(camera);
+      expect(cameraButton.variant, AppIconButtonVariant.filled);
+      expect(cameraButton.tone, AppIconButtonTone.onAccent);
+      expect(
+        tester.getRect(camera).left,
+        greaterThan(tester.getCenter(search).dx),
+      );
+      expect(
+        tester.getRect(camera).right,
+        lessThanOrEqualTo(tester.getRect(search).right),
+      );
+
+      await tester.tap(camera);
+      await tester.pumpAndSettle();
+
+      // The camera opens its menu under the button, not the fit search and
+      // not a bottom sheet.
+      expect(result.taps, isEmpty);
+      final menu = find.byKey(const ValueKey<String>('home-camera-sheet'));
+      expect(menu, findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(AppGlass), findsOneWidget);
+      final menuRect = tester.getRect(menu);
+      expect(menuRect.top, greaterThan(tester.getRect(camera).bottom));
+      expect(menuRect.right, closeTo(tester.getRect(camera).right, 1));
+      expect(menuRect.width, AppFindMenu.width);
+      expect(find.text(HomeScreen.scanCameraLabel), findsOneWidget);
+      expect(find.text(HomeScreen.scanCameraNote), findsOneWidget);
+      expect(find.text(HomeScreen.findInPhotoLabel), findsOneWidget);
+      expect(find.text(HomeScreen.findInPhotoNote), findsOneWidget);
+      expect(find.byType(Divider), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey<String>('home-scan-camera')));
+      await tester.pumpAndSettle();
+      expect(result.taps, <String>['camera']);
+      expect(menu, findsNothing);
+
+      await tester.tap(camera);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home-find-in-photo')),
+      );
       await tester.pumpAndSettle();
       expect(result.taps, <String>['camera', 'photo']);
+      expect(menu, findsNothing);
+    });
+
+    testWidgets('a tap outside the photo menu closes it with no choice', (
+      tester,
+    ) async {
+      final result = await pumpHome(
+        tester,
+        scanCamera: true,
+        findInPhoto: true,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home-camera-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('home-camera-sheet')),
+        findsOneWidget,
+      );
+
+      await tester.tapAt(const Offset(20, 700));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('home-camera-sheet')),
+        findsNothing,
+      );
+      expect(result.taps, isEmpty);
+    });
+
+    testWidgets('with only one photo way in, the menu offers only that one', (
+      tester,
+    ) async {
+      final result = await pumpHome(tester, scanCamera: true);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home-camera-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(HomeScreen.scanCameraLabel), findsOneWidget);
+      expect(find.text(HomeScreen.findInPhotoLabel), findsNothing);
+      expect(find.byType(Divider), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey<String>('home-scan-camera')));
+      await tester.pumpAndSettle();
+      expect(result.taps, <String>['camera']);
+    });
+
+    testWidgets('the 결이 banner shows the nickname, invites in plain words, '
+        'and opens the card', (tester) async {
+      final result = await pumpHome(tester, openTasteCard: true);
+      final banner = find.byKey(const ValueKey<String>('home-gyeol-banner'));
+
+      expect(banner, findsOneWidget);
+      // A crisp white card with a hairline edge, apart from the warm sand
+      // search pill above it.
+      final bannerMaterial = tester.widget<Material>(
+        find.descendant(of: banner, matching: find.byType(Material)).first,
+      );
+      expect(bannerMaterial.color, AppColors.surfaceCard);
+      final bannerShape = bannerMaterial.shape! as RoundedRectangleBorder;
+      expect(bannerShape.side.color, AppColors.borderSubtle);
+      expect(bannerShape.side.width, 1);
+      expect(find.text(HomeScreen.tasteCardInviteEyebrow), findsOneWidget);
+      expect(find.text(HomeScreen.tasteCardFallback), findsOneWidget);
+      expect(find.text(HomeScreen.tasteCardEyebrow), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('home-gyeol-mascot')),
+        findsOneWidget,
+      );
+
+      await tester.tap(banner);
+      expect(result.taps, <String>['tasteCard']);
+
+      await pumpHome(tester, tasteNickname: '베이커리 러버');
+      expect(find.text('베이커리 러버'), findsOneWidget);
+      expect(find.text(HomeScreen.tasteCardEyebrow), findsOneWidget);
+      expect(find.text(HomeScreen.tasteCardInviteEyebrow), findsNothing);
+      expect(find.text(HomeScreen.tasteCardFallback), findsNothing);
     });
   });
 
