@@ -332,6 +332,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 400));
       expect(catalog.scans, isEmpty);
+      expect(find.text('자세히 보기'), findsNothing);
+      expect(reader.encoded, isEmpty);
       await tester.tap(find.text('동의하기'));
       await tester.pumpAndSettle();
       expect(reader.encoded, containsAll(['a.jpg', 'blank.jpg']));
