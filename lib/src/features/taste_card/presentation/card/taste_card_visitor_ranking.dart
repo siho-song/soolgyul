@@ -25,9 +25,6 @@ class _VisitorRanking extends ChangeNotifier {
   /// The band the sheet opens on.
   String? _openingBand;
 
-  /// The card's 주종 key; null until the bands come.
-  String? _kind;
-
   /// The bands could not be had, or the drink's 주종 has none.
   bool unavailable = false;
 
@@ -51,19 +48,11 @@ class _VisitorRanking extends ChangeNotifier {
   /// Counts the asks, so only the band asked for last is shown.
   var _turn = 0;
 
-  /// The 주종 and band the sheet shows, for the app to open on; null
-  /// before a band is picked.
-  TasteCardClaimRanking? get shown => switch ((_kind, selected)) {
-    (final kind?, final band?) => (kind: kind, band: band),
-    _ => null,
-  };
-
   Future<void> _offer() async {
     try {
       final view = await _ask();
       if (_disposed) return;
       bands = view.bands;
-      _kind = view.kind;
       _openingBand = view.openingBand ?? view.bands.firstOrNull?.key;
       unavailable = view.bands.isEmpty;
     } on Object {
