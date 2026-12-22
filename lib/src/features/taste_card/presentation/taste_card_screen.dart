@@ -49,7 +49,6 @@ import 'widgets/taste_card_answers_editor.dart';
 import 'widgets/taste_card_guide_parts.dart';
 import 'widgets/taste_card_note_dialogs.dart';
 import 'widgets/taste_card_note_opener.dart';
-import '../data/claim_link.dart';
 import '../data/taste_card_snapshot_view_data.dart';
 
 part 'card/taste_card_actions.dart';
@@ -274,11 +273,8 @@ class TasteCardScreen extends StatefulWidget {
   /// The card the server wrote.
   final TasteCardSnapshotViewData viewData;
 
-  /// On the web the card ends the onboarding: a bar fixed at the bottom
-  /// sends the visitor to the app, from the ranking's sheet with the
-  /// [ranking] it shows for the app to open on. In the app the header
-  /// closes the card.
-  final void Function({TasteCardClaimRanking? ranking})? onOpenApp;
+  /// Opens the web visitor's card in the app, including from the ranking sheet.
+  final VoidCallback? onOpenApp;
 
   /// The app record's 구매 정보 under the drink; null shows none.
   final RecordPriceEditor? recordPrice;
@@ -406,19 +402,14 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
 
   /// The bar's step on the web: the ranking's sheet opens, from either tab,
   /// and asks for its first band.
-  Future<void> _openRanking(
-    void Function({TasteCardClaimRanking? ranking}) onOpenApp,
-  ) async {
+  Future<void> _openRanking(VoidCallback onOpenApp) async {
     final visitor = _visitor;
     if (visitor == null) return;
     widget.onRankingOpened?.call();
     visitor.open();
     await showAppSheet<void>(
       context: context,
-      builder: (_) => _RankingSheet(
-        ranking: visitor,
-        onOpenApp: () => onOpenApp(ranking: visitor.shown),
-      ),
+      builder: (_) => _RankingSheet(ranking: visitor, onOpenApp: onOpenApp),
     );
   }
 
@@ -736,9 +727,7 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 28)),
       if (widget.onOpenApp case final onOpenApp? when !ranked)
-        SliverToBoxAdapter(
-          child: _TopDrinkTeaser(onPressed: () => onOpenApp()),
-        ),
+        SliverToBoxAdapter(child: _TopDrinkTeaser(onPressed: onOpenApp)),
       const SliverToBoxAdapter(child: SizedBox(height: 34)),
     ];
   }
@@ -800,7 +789,7 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
                   opensApp: false,
                   onPressed: () => unawaited(_openRanking(onOpenApp)),
                 ),
-                _ => _OpenAppBar(onPressed: () => onOpenApp()),
+                _ => _OpenAppBar(onPressed: onOpenApp),
               },
           ],
         ),

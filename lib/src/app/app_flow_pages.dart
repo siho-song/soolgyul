@@ -539,24 +539,19 @@ extension _AppFlowPages on _AppFlowState {
   /// phone with the app opens it in the app, one without it reaches the
   /// store with the ticket. Without a ticket (the design fixture, or a
   /// visitor past the day's cards, who has no new card) the link has
-  /// nothing to carry and the store page opens as it is. Left from the
-  /// ranking's sheet, the link also carries the ranking shown, for the app
-  /// to open on. On a computer the card's own page is shown as a code for a
-  /// phone's camera instead ([TasteCardVisitorLink]). On an iPhone the link
+  /// nothing to carry and the store page opens as it is. On a computer
+  /// the card's own page is shown as a code for a phone's camera instead
+  /// ([TasteCardVisitorLink]). On an iPhone the link
   /// is also copied first: an App Store install carries nothing into the
   /// app, which reads the clipboard once on its first run (the phone asks
   /// the member to allow the paste).
-  Future<void> _openClaimLink({TasteCardClaimRanking? ranking}) async {
+  Future<void> _openClaimLink() async {
     final ticket = _tasteCard.state.result?.pendingConversion;
     final link = ticket == null
         ? Uri.parse(
             AppConfig.claimLinkBaseUrl,
           ).replace(path: TasteCardClaimLink.path)
-        : TasteCardClaimLink.build(
-            AppConfig.claimLinkBaseUrl,
-            ticket,
-            ranking: ranking,
-          );
+        : TasteCardClaimLink.build(AppConfig.claimLinkBaseUrl, ticket);
     _gateways.analytics.event('app_link_opened');
     // A computer cannot take the app: the card goes on to a phone by a code.
     if (ticket != null && !_onPhoneBrowser) {
@@ -598,39 +593,6 @@ extension _AppFlowPages on _AppFlowState {
     TargetPlatform.iOS || TargetPlatform.android => true,
     _ => false,
   };
-
-  /// A web card came in from the ranking the visitor left the web from:
-  /// home, with that 주종's 인기 술 over it at the band they were shown,
-  /// now with every place in sight; the card is kept in the records.
-  /// Without the list the card stays on screen.
-  Future<void> _openClaimedRanking(TasteCardClaimRanking ranking) async {
-    final gateway = _gateways.tasteFit;
-    if (gateway == null) return;
-    final LineupCard? lineup;
-    try {
-      lineup = (await gateway.lineups())
-          .where((each) => each.kind.key == ranking.kind)
-          .firstOrNull;
-    } on Object {
-      return;
-    }
-    if (lineup == null || !mounted) return;
-    router.replaceRoot(AppRoute.home);
-    // Pushed once home alone is in the pages: a page pushed over the card
-    // would leave with it.
-    await WidgetsBinding.instance.endOfFrame;
-    final pages = _overPages;
-    if (!mounted || !pages.mounted) return;
-    _firstVerdictNote.noticeShown();
-    showFeedback(claimedRankingNotice, success: true);
-    await openFitLineup(
-      pages,
-      lineup: lineup,
-      band: ranking.band,
-      gateway: gateway,
-      onSelect: _openTasteFitDetail,
-    );
-  }
 
   Widget _buildSensoryQuestionnaire(_SensoryContext sensory) {
     final session = sensory.session;
