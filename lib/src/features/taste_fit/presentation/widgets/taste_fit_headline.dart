@@ -30,7 +30,7 @@ class TasteFitHeadline extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.s6),
-        TasteFitBadgeIcon(badge, size: 22),
+        TasteFitBadgeIcon(badge, size: 30),
       ],
     );
   }

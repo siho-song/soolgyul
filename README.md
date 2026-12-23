@@ -58,7 +58,7 @@ Everything under `assets/` ships in the app, except the app icon's vector origin
 | `assets/brand/` | the logo |
 | `assets/fonts/` | the two typefaces |
 | `assets/icons/line/` | the line icons; `AppIconAsset` names one file each, `AppIcon` draws them |
-| `assets/icons/fit/` | the three faces of the fit verdict |
+| `assets/icons/fit/` | the four faces of the fit verdict |
 | `assets/icons/guide_tags/` | the marks on the next-drink guide's chips |
 | `assets/icons/flags/` | country flags, looked up by country code |
 | `assets/images/<screen>/` | pictures, one folder per screen that shows them |
