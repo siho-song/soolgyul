@@ -4,16 +4,11 @@ import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../data/taste_fit_verdict.dart';
 
-/// Every verdict's headline is written in the app's wine; only a bottle
-/// that was not judged is muted.
+/// The verdict's colours: the pill under the face in a list row and the
+/// pill 결이 holds on the detail card.
 abstract final class TasteFitColors {
-  static Color titleOf(TasteFitBadge badge) => switch (badge) {
-    TasteFitBadge.noInfo => AppColors.textSecondary,
-    _ => AppColors.actionPrimary,
-  };
-
-  /// The pill under the face: its fill and the word's ink — 딱 맞는 in
-  /// green, 낯선 in amber, 무난한 in warm grey, 아쉬운 in brick red.
+  /// The pill: its fill and the word's ink — 딱 맞는 in green, 낯선 in
+  /// amber, 무난한 in warm grey, 아쉬운 in brick red.
   static (Color, Color) pillOf(TasteFitBadge badge) => switch (badge) {
     TasteFitBadge.star => (AppColors.fitPerfectPill, AppColors.fitPerfectInk),
     TasteFitBadge.unfamiliar => (
