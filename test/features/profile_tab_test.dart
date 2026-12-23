@@ -139,8 +139,8 @@ void main() {
       findsNothing,
     );
     final icons = find.descendant(of: panels, matching: find.byType(Image));
-    // Three rows of 계정, three of 서랍 and three of 설정 및 지원. 내 친구
-    // 관리 has the picture the nickname row had.
+    // Three rows of 계정, three of 서랍 and three of 설정 및 지원, one
+    // picture each.
     expect(icons, findsNWidgets(9));
     expect(
       tester
