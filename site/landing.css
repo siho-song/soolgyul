@@ -1,4 +1,4 @@
-:root { color-scheme: light; --paper: #fbf8f4; --ink: #161616; --muted: #8a7a71; --line: #e7e1dc; --wine: #6f1422; }
+:root { color-scheme: light; --paper: #fbf8f4; --ink: #161616; --muted: #8a7a71; --line: #e7e1dc; --primary: #654434; --primary-strong: #4c3327; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper) url(/assets/paper.webp) 0 0 / 346px auto repeat; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; word-break: keep-all; }
 main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 40px 16px 32px; gap: 32px; }
@@ -9,7 +9,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 .preview { width: min(420px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: center; }
 .slides { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain; }
 .slides::-webkit-scrollbar { display: none; }
-.slides:focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; border-radius: 12px; }
+.slides:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 12px; }
 .slides li { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; padding: 0; }
 .lead { margin: 0; color: var(--muted); font-size: min(.95rem, 4.2vw); }
 .title { margin: 4px 0 22px; font-size: min(1.2rem, 5vw); font-weight: 800; white-space: nowrap; }
@@ -17,18 +17,18 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 /* A slide with a note under its title takes the note's room from its phone, so every slide stays as tall. */
 .note { margin: -14px 0 18px; color: var(--muted); font-size: min(.9rem, 4vw); line-height: 1.5; }
 .with-note .shot { width: min(300px, 77vw); }
-.try { margin-top: 16px; padding: 14px 22px; border-radius: 999px; background: var(--wine); color: #fff; font-weight: 700; text-decoration: none; }
-.try:hover { background: #521018; }
-.download { display: flex; align-items: center; gap: 16px; }
-.badges { display: flex; flex-direction: column; gap: 10px; }
-.badges img { display: block; height: 48px; width: auto; }
+.try { margin-top: 16px; padding: 14px 22px; border-radius: 999px; background: var(--primary); color: #fff; font-weight: 700; text-decoration: none; }
+.try:hover { background: var(--primary-strong); }
+.download { max-width: 100%; }
+.badges { display: flex; gap: 10px; }
+.badges a { min-width: 0; }
+.badges img { display: block; height: 48px; width: auto; max-width: 100%; object-fit: contain; }
 footer { padding: 20px 16px 28px; overflow-wrap: anywhere; color: var(--muted); font-size: .8rem; line-height: 1.7; }
 footer p { margin: 0; }
 footer a { color: inherit; }
 footer .privacy { font-weight: 700; color: var(--ink); }
-a:focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
 @media (max-width: 720px) {
-  .badges { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .badges img { height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .slides { scroll-behavior: auto; } }
