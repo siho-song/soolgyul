@@ -118,6 +118,59 @@ function table(seen: Insights, section: string, key: string): string[] {
   );
 }
 
+Deno.test("web card arrivals follow the clicked card, deduplicate sessions and allow a full day", async () => {
+  const db = await setUp();
+  await db.exec(`
+    insert into public.drink_records
+      (anonymous_session_id, alcohol_item_id, questionnaire_version, is_public)
+    select 'handoff-' || i, '${ITEM}', 'sensory-questionnaire-v2', false from generate_series(1,10) i;
+    insert into public.taste_cards (id, drink_record_id, snapshot_id, snapshot_ref, lifecycle,
+        canonical_schema_version, semantic_snapshot, rendered_snapshot)
+    select gen_random_uuid(), id, gen_random_uuid(), md5(id::text) || md5(id::text),
+        'final','test','{}','{}' from public.drink_records where anonymous_session_id like 'handoff-%';
+    insert into public.taste_card_generation_attempts
+      (attempt_ref,idempotency_key,anonymous_session_digest,request_digest,
+       reserved_result_summary_id,result_summary_id,claim_snapshot_id,state,
+       conversion_key_version,conversion_expires_at,completed_at,
+       ios_clicked_at,ios_arrived_at,android_clicked_at,android_arrived_at)
+    select c.id::text,gen_random_uuid(),repeat(visitor,64),repeat('f',64),c.id,c.id,
+      c.snapshot_id,'final','v1',now()+interval '1 day',now(),
+      now()-ios_click,now()-ios_arrival,now()-android_click,now()-android_arrival
+    from (values
+      (1,'a',interval '2 days',null::interval,null::interval,null::interval),
+      (2,'a',interval '47 hours',interval '46 hours',null,null),
+      (3,'b',interval '3 days',interval '1 day',null,null),
+      (4,'c',null,null,interval '2 days',null),
+      (5,'d',null,null,interval '3 hours',null),
+      (6,'e',null,null,interval '9 days',null),
+      (7,'f',interval '1 hour',null,null,null),
+      (8,'1',null,null,interval '4 days',null),
+      (9,'2',null,interval '1 hour',null,null),
+      (10,'3',interval '4 days',null,interval '2 days',interval '1 day')
+    ) as events(num,visitor,ios_click,ios_arrival,android_click,android_arrival)
+    join public.drink_records r on r.anonymous_session_id = 'handoff-' || events.num
+    join public.taste_cards c on c.drink_record_id = r.id;
+    -- An older app has no receipt, and a staff member must be excluded.
+    update public.drink_records set user_id = '${OLD}', anonymous_session_id = null
+      where anonymous_session_id = 'handoff-7';
+    update public.drink_records set user_id = '${STAFF}', anonymous_session_id = null
+      where anonymous_session_id = 'handoff-8';
+  `);
+  const week = await asUser(db, ADMIN, () => insights(db, 7));
+  same(table(week, "funnel", "web_card"), [
+    "iOS: 4 4/4 1/4 0/3",
+    "안드로이드: 2 0/2 0/2 1/1",
+    "전체: 6 4/6 1/6 1/4",
+  ]);
+  const month = await asUser(db, ADMIN, () => insights(db, 30));
+  same(table(month, "funnel", "web_card"), [
+    "iOS: 4 4/4 1/4 0/3",
+    "안드로이드: 3 0/3 0/3 2/2",
+    "전체: 7 4/7 1/7 2/5",
+  ]);
+  await db.close();
+});
+
 Deno.test("only an admin reads the insights, for 7 or 30 days or all time", async () => {
   const db = await setUp();
   for (const caller of [EDITOR, OLD]) {
@@ -153,6 +206,7 @@ Deno.test("only an admin reads the insights, for 7 or 30 days or all time", asyn
       "steps bars 최근 7일",
       "cohorts table 최근 12주",
       "first_week bars 가입 4주~3달",
+      "web_card table 최근 7일",
       "sources bars 최근 7일",
       "kinds bars 최근 7일",
       "top_saved bars 최근 7일",

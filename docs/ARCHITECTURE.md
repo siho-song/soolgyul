@@ -79,7 +79,7 @@ Flutter는 repository 원천 자료나 Supabase table을 임의로 읽지 않고
 - Edge Functions (`functions/`): 서버 판정이 필요한 application boundary다. `tools/deploy_functions.sh`가 커밋된 tree의 사본에서 함수가 import하는 JSON(사전 등)을 gzip 모듈로 묶고 Deno test를 거친 뒤 배포한다.
   - `taste-card-generations`: 술결카드 생성(익명 첫 기록과 인증 반복 기록).
   - `taste-card-conversions`: 익명 첫 결과를 계정으로 한 번만 전환.
-  - `taste-card-results`: 저장된 결과의 owner 조회, 고친 답으로 다시 쓰기와 그 전에 보여 줄 노트 미리보기, 삭제.
+  - `taste-card-results`: 웹 카드 조회와 앱 연결 집계, 저장된 결과의 owner 조회, 고친 답으로 다시 쓰기와 그 전에 보여 줄 노트 미리보기, 삭제.
   - `questionnaires`: 한 술의 질문판. 술의 주종과 종류로 향 메뉴, 맛·여운 눈금, 외관 선지를 골라 방문자와 회원에게 똑같이 준다.
   - `taste-fit`: 함께 보이는 상품들이 사용자의 저장된 술결과 맞는지 판정(뱃지·태그·한 문장·맛 수치, 목록에서의 순서와 보일지). `/search`(이름 검색 한 쪽), `/suggested`(자주 찾는 술), `/saved`(저장한 술 한 쪽)는 모두 주종 하나 또는 전부를 받고, 그 목록을 읽어 상품마다 판정을 붙여 목록의 순서대로 답한다. 앱은 받은 줄과 얼굴을 그대로 보여 준다.
   - `save-drink`: 회원이 상품을 저장한 술에 넣는다. 그때 보이는 판정을 서버가 다시 내려 함께 저장한다.

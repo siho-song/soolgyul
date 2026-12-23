@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'api_call.dart';
+import 'handoff_stub.dart' if (dart.library.js_interop) 'handoff_web.dart';
 
 /// The contract's operations sent through Supabase: a database function by
 /// PostgREST, an Edge Function by name. A refusal comes back as
@@ -10,6 +11,9 @@ import 'api_call.dart';
 ApiCall supabaseApiCall(
   SupabaseClient client,
 ) => (route, body, {query = const <String, String>{}}) async {
+  if (route.name == 'taste-card-results/handoff' && keepHandoffAlive != null) {
+    return keepHandoffAlive!(route, body);
+  }
   final asker = client.auth.currentUser?.id;
   try {
     final answer = switch (route.kind) {

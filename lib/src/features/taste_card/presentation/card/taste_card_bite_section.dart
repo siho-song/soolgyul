@@ -3,6 +3,65 @@ part of '../taste_card_screen.dart';
 // 술결 한입 on one sheet: 기록한 술, 별명, 태그와 요약 한 줄, then the numbered
 // sections: 잘 맞았던 이유, 아쉬웠던 이유.
 
+/// Only a card read with a valid web ticket is shown before sign-in.
+class WebCardPreview extends StatelessWidget {
+  const WebCardPreview({required this.card, super.key});
+
+  final TasteCardSnapshotViewData card;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: AppSpacing.lg),
+      const Text(
+        '내 술결 카드가 도착했어요',
+        textAlign: TextAlign.center,
+        style: _BiteText.title,
+      ),
+      const SizedBox(height: AppSpacing.xxl),
+      AppSurface(
+        variant: AppSurfaceVariant.outlined,
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _DrinkHeader(product: card.product, recordedAt: card.recordedAt),
+            const Divider(height: 32, color: _TasteCardColors.ticketLine),
+            KeptText(card.bite.nickname, style: _BiteText.title),
+            if (card.bite.tags.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final tag in card.bite.tags.take(3))
+                    PaperChip(
+                      text: '#${tag.label}',
+                      icon: tasteCardTagIcons[tag.kind],
+                      iconColor: _tagIconColor(tag.kind),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            _EmphasizedText(
+              card.bite.brief ?? card.bite.summary,
+              style: _BiteText.body,
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.xxl),
+      const Text(
+        '로그인하면 전체 분석을 보고\n내 기록에 바로 저장할 수 있어요',
+        textAlign: TextAlign.center,
+        style: AppTextStyles.body,
+      ),
+    ],
+  );
+}
+
 class _BiteSection extends StatelessWidget {
   const _BiteSection({
     required this.bite,

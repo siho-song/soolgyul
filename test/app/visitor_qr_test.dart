@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/app/app.dart';
+import 'package:soolgyul/src/app/state/visitor_keep.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/taste_card/data/claim_link.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
@@ -27,7 +29,22 @@ Map<String, Object?> _visitorEnvelope() => <String, Object?>{
   },
 };
 
-class _VisitorCards implements TasteCardGateway {
+class _VisitorCards implements TasteCardGateway, CardHandoffGateway {
+  @override
+  Future<TasteCardResult> previewVisitorCard(
+    TasteCardPendingConversion ticket,
+  ) => throw UnimplementedError();
+  final events = <(String, bool, String)>[];
+  @override
+  Future<void> recordHandoff(
+    TasteCardPendingConversion ticket, {
+    required String platform,
+    required bool arrived,
+  }) {
+    events.add((platform, arrived, ticket.resultId));
+    throw StateError('count failed');
+  }
+
   @override
   bool get isAuthenticated => false;
   @override
@@ -83,49 +100,166 @@ class _Ranking extends FakeTasteFit {
         );
 }
 
+Future<void> _openAppFromRanking(
+  WidgetTester tester,
+  _VisitorCards cards, {
+  MemoryBrowserKeep? keep,
+}) async {
+  tester.view.physicalSize = defaultAppTestViewport;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    App(
+      isWeb: true,
+      browserKeep: keep ?? MemoryBrowserKeep(),
+      tasteCardGateway: cards,
+      tasteFitGateway: _Ranking(),
+      sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+      catalogSearchGateway: const TestCatalogGateway(),
+    ),
+  );
+  await startOnboarding(tester);
+  await tester.enterText(find.byType(TextFormField), '테스트 드라이');
+  await pumpCatalogSearch(tester);
+  await tester.tap(find.text('테스트 드라이 화이트 와인'));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('다음'));
+  await tester.tap(find.text('다음'));
+  await tester.pumpAndSettle();
+  await tapSensoryOption(tester, 'revisit:unsure');
+  await tapSensoryOption(tester, 'nose:unsure');
+  await tapSensoryOption(tester, 'sensory-next');
+  await tapSensoryOption(tester, 'gauge:finish_length:3');
+  await tapSensoryOption(tester, 'sensory-next');
+  await tapSensoryOption(tester, 'sensory-next');
+  await tester.pumpAndSettle();
+  expect(find.byType(TasteCardScreen), findsOneWidget);
+
+  await tester.tap(find.byKey(const ValueKey<String>('ranking-sheet-button')));
+  await tester.pumpAndSettle();
+  expect(cards.events, isEmpty);
+  expect(find.text('앱에서 내 카드 열기'), findsOneWidget);
+  expect(find.textContaining('설치 후 카드가 안 보이면'), findsNothing);
+  await tester.tap(
+    find.byKey(const ValueKey<String>('ranking-open-app-button')),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('opening the card without rankings counts the handoff', (
+    tester,
+  ) async {
+    final cards = _VisitorCards();
+    final keep = MemoryBrowserKeep();
+    VisitorKeep(keep).keepCard(_visitorEnvelope());
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => true);
+    try {
+      await tester.pumpWidget(
+        App(
+          isWeb: true,
+          browserKeep: keep,
+          tasteCardGateway: cards,
+          sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(cards.events, isEmpty);
+      await tester.tap(find.byKey(const ValueKey<String>('open-app-button')));
+      await tester.pumpAndSettle();
+      expect(cards.events, [('android', false, validEnvelope()['result_id'])]);
+    } finally {
+      messenger.setMockMethodCallHandler(channel, null);
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets(
+      'ranking tap on $platform sends one click and opens the card even when counting fails',
+      (tester) async {
+        final cards = _VisitorCards();
+        final opened = <String>[];
+        final copied = <String>[];
+        const channel = MethodChannel('plugins.flutter.io/url_launcher');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add(call.arguments['text'] as String);
+          }
+          return null;
+        });
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          opened.add(call.arguments['url'] as String);
+          return true;
+        });
+        debugDefaultTargetPlatformOverride = platform;
+        try {
+          final keep = MemoryBrowserKeep();
+          await _openAppFromRanking(tester, cards, keep: keep);
+          expect(cards.events, [
+            (platform.name.toLowerCase(), false, validEnvelope()['result_id']),
+          ]);
+          expect(copied, platform == TargetPlatform.iOS ? opened : <String>[]);
+          final uri = Uri.parse(opened.single);
+          expect(uri.origin, 'https://soolgyul.com');
+          expect(uri.path, '/claim');
+          expect(
+            Uri.splitQueryString(uri.fragment).keys,
+            unorderedEquals(['s', 'r', 'n', 't']),
+          );
+          final reopen = find.text('설치한 앱에서 카드 열기');
+          if (platform == TargetPlatform.iOS) {
+            expect(reopen, findsOneWidget);
+            // Safari may reload the page while the store is in front.
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+            await tester.pumpWidget(
+              App(
+                isWeb: true,
+                browserKeep: keep,
+                tasteCardGateway: cards,
+                tasteFitGateway: _Ranking(),
+                sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(reopen, findsOneWidget);
+            await tester.tap(reopen);
+            await tester.pumpAndSettle();
+            expect(opened, [uri.toString(), uri.toString()]);
+            final ticket = TasteCardClaimLink.parse(
+              Uri.parse(opened.last),
+              baseUrl: 'https://soolgyul.com',
+            );
+            expect(ticket?.resultId, validEnvelope()['result_id']);
+            expect(ticket?.conversionToken, 'opaque-token');
+            expect(copied, [uri.toString()]);
+            expect(cards.events, hasLength(1));
+          } else {
+            expect(reopen, findsNothing);
+          }
+          expect(tester.takeException(), isNull);
+        } finally {
+          messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+          messenger.setMockMethodCallHandler(channel, null);
+          debugDefaultTargetPlatformOverride = null;
+        }
+      },
+    );
+  }
+
   testWidgets('on a computer the web card goes on to a phone by a code of its '
       'own page, with the card\'s ticket', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-    tester.view.physicalSize = defaultAppTestViewport;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      App(
-        isWeb: true,
-        browserKeep: MemoryBrowserKeep(),
-        tasteCardGateway: _VisitorCards(),
-        tasteFitGateway: _Ranking(),
-        sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
-        catalogSearchGateway: const TestCatalogGateway(),
-      ),
-    );
-    await startOnboarding(tester);
-    await tester.enterText(find.byType(TextFormField), '테스트 드라이');
-    await pumpCatalogSearch(tester);
-    await tester.tap(find.text('테스트 드라이 화이트 와인'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
-    await tester.pumpAndSettle();
-    await tapSensoryOption(tester, 'revisit:unsure');
-    await tapSensoryOption(tester, 'nose:unsure');
-    await tapSensoryOption(tester, 'sensory-next');
-    await tapSensoryOption(tester, 'gauge:finish_length:3');
-    await tapSensoryOption(tester, 'sensory-next');
-    await tapSensoryOption(tester, 'sensory-next');
-    await tester.pumpAndSettle();
-    expect(find.byType(TasteCardScreen), findsOneWidget);
-
-    await tester.tap(
-      find.byKey(const ValueKey<String>('ranking-sheet-button')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey<String>('ranking-open-app-button')),
-    );
-    await tester.pumpAndSettle();
-
+    final cards = _VisitorCards();
+    await _openAppFromRanking(tester, cards);
+    expect(cards.events, isEmpty);
     expect(find.text('휴대폰으로 이어 보기'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('visitor-qr-code')),

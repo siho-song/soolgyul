@@ -350,9 +350,11 @@ void main() {
       final keep = MemoryBrowserKeep();
       var now = made;
       final visitor = VisitorKeep(keep, now: () => now)
-        ..keepCard(_visitorEnvelope());
+        ..keepCard(_visitorEnvelope())
+        ..markOpenedApp();
 
       now = made.add(const Duration(hours: 23, minutes: 59));
+      expect(VisitorKeep(keep, now: () => now).openedApp, isTrue);
       final resumed = visitor.resume();
       expect(resumed, isA<ResumeCard>());
       final card = (resumed! as ResumeCard).card;
@@ -360,9 +362,19 @@ void main() {
       expect(card.pendingConversion?.conversionToken, 'opaque-token');
 
       now = made.add(const Duration(hours: 24));
+      expect(visitor.openedApp, isFalse);
       expect(visitor.hasCard, isFalse);
       expect(visitor.resume(), isNull);
       expect(keep.values, isEmpty);
+    });
+
+    test('a new card starts without a previous store visit', () {
+      final visitor = VisitorKeep(MemoryBrowserKeep(), now: () => made)
+        ..keepCard(_visitorEnvelope())
+        ..markOpenedApp();
+      expect(visitor.openedApp, isTrue);
+      visitor.keepCard(_visitorEnvelope());
+      expect(visitor.openedApp, isFalse);
     });
 
     test('answers being given come before the card, and read back as kept', () {

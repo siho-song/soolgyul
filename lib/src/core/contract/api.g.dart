@@ -5980,6 +5980,8 @@ class SoolgyulApi {
   static const createTasteCardPalateAromasMaxItems = 40;
   static const createTasteCardFinishAromasMaxItems = 40;
   static const createTasteCardAdCampaignMaxLength = 100;
+  static const recordCardHandoffAnonymousSessionIdMaxLength = 512;
+  static const recordCardHandoffConversionTokenMaxLength = 4096;
   static const openVisitorTasteCardAnonymousSessionIdMaxLength = 512;
   static const openVisitorTasteCardConversionTokenMaxLength = 4096;
   static const reviseTasteCardAnswersMaxItems = 16;
@@ -6138,6 +6140,26 @@ class SoolgyulApi {
       },
     );
     return TasteCard.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Records a web card link click or receipt by the app for a visitor's card.
+  Future<void> recordCardHandoff({
+    required String resultId,
+    required String anonymousSessionId,
+    required String conversionToken,
+    required String platform,
+    required bool arrived,
+  }) async {
+    await _call(
+      const ApiRoute.function('taste-card-results/handoff', 'POST'),
+      <String, Object?>{
+        'result_id': resultId,
+        'anonymous_session_id': anonymousSessionId,
+        'conversion_token': conversionToken,
+        'platform': platform,
+        'arrived': arrived,
+      },
+    );
   }
 
   /// A visitor's card read again by its conversion ticket, on another screen than the one it was made on (a phone that scanned the computer's code), with the same ticket to take it into the app. The ticket stands in for a sign-in; a card a member has taken is refused.

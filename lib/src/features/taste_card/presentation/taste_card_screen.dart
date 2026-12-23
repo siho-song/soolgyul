@@ -250,6 +250,8 @@ class TasteCardScreen extends StatefulWidget {
     this.offerNoteForm = false,
     this.visitorRanking,
     this.onRankingOpened,
+    this.closeRankingOnAppTap = false,
+    this.onReopenApp,
     super.key,
   });
 
@@ -261,6 +263,10 @@ class TasteCardScreen extends StatefulWidget {
 
   /// Told each time the ranking's sheet opens, to count it.
   final VoidCallback? onRankingOpened;
+
+  /// On iOS, keep a direct path to the card for visitors returning from the store.
+  final bool closeRankingOnAppTap;
+  final VoidCallback? onReopenApp;
 
   /// Where the note's changes not yet kept by 완료 wait on the phone, so
   /// that the note's form opens on them again; null keeps none.
@@ -409,7 +415,13 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     visitor.open();
     await showAppSheet<void>(
       context: context,
-      builder: (_) => _RankingSheet(ranking: visitor, onOpenApp: onOpenApp),
+      builder: (sheet) => _RankingSheet(
+        ranking: visitor,
+        onOpenApp: () {
+          if (widget.closeRankingOnAppTap) Navigator.of(sheet).pop();
+          onOpenApp();
+        },
+      ),
     );
   }
 
@@ -782,7 +794,15 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
                       ],
                     ),
             ),
-            if (widget.onOpenApp case final onOpenApp?)
+            if (widget.onReopenApp case final reopen?) ...[
+              if (_visitor != null && !_visitor!.unavailable)
+                TextButton(
+                  key: const ValueKey<String>('ranking-sheet-button'),
+                  onPressed: () => unawaited(_openRanking(reopen)),
+                  child: const Text('내 취향 술 순위대로 보기'),
+                ),
+              _OpenAppBar(label: '설치한 앱에서 카드 열기', onPressed: reopen),
+            ] else if (widget.onOpenApp case final onOpenApp?)
               switch (_visitor) {
                 final visitor? when !visitor.unavailable => _OpenAppBar(
                   label: '내 취향 술 순위대로 보기',

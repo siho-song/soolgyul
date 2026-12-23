@@ -41,7 +41,7 @@ class TasteCardCoordinator {
   final AppGateways _gateways;
 
   /// Called when a new record lands in the account (made or claimed).
-  final void Function()? onRecordSaved;
+  final void Function({required bool fromWeb})? onRecordSaved;
 
   /// Called when a saved card opened again turns out to be deleted, so the
   /// lists that still show its record read again.
@@ -190,7 +190,7 @@ class TasteCardCoordinator {
               ? 'first'
               : 'repeat',
         });
-        if (result.isSaved) onRecordSaved?.call();
+        if (result.isSaved) onRecordSaved?.call(fromWeb: false);
       }
     } catch (error, stack) {
       // The server's refusal of a visitor past the day's cards is no fault
@@ -394,10 +394,13 @@ class TasteCardCoordinator {
   /// Claims a card made on the web for the signed-in account; the result
   /// route shows it as saved, or the retry when the claim failed. True when
   /// the card came in.
-  Future<bool> claim(TasteCardPendingConversion ticket) async {
+  Future<bool> claim(
+    TasteCardPendingConversion ticket, {
+    void Function()? onResolved,
+  }) async {
     final gateway = _gateways.tasteCard;
     if (gateway == null || !gateway.isAuthenticated) return false;
-    _lastSubmission = () => claim(ticket);
+    _lastSubmission = () => claim(ticket, onResolved: onResolved);
     _host.refresh(() {
       startNew(TasteCardViewContext.firstOnboarding);
       state.beginSubmission(createId: createUuidV4, isAuthenticated: true);
@@ -415,8 +418,9 @@ class TasteCardCoordinator {
       if (!_host.mounted || revision != _inputRevision) return false;
       // The server claims the ticket's own card or refuses.
       _host.refresh(() => state.markFinal(saved));
+      onResolved?.call();
       _gateways.analytics.event('card_claimed');
-      onRecordSaved?.call();
+      onRecordSaved?.call(fromWeb: true);
       return true;
     } catch (error, stack) {
       // A card another account took, or one past its week, is no fault to
@@ -431,6 +435,14 @@ class TasteCardCoordinator {
       if (refused == null) reportError(error, stack, where: 'card');
       if (_host.mounted && revision == _inputRevision) {
         _host.refresh(refused ?? _markNotMade(error));
+        // A malformed paste must not reopen on every subsequent launch.
+        final code = error is TasteCardGatewayException ? error.code : null;
+        if (refused != null ||
+            code == 'result_not_found' ||
+            code == 'request_invalid' ||
+            (code?.startsWith('conversion_token_') ?? false)) {
+          onResolved?.call();
+        }
       }
       return false;
     }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_detail_screen.dart';
@@ -25,6 +26,7 @@ import 'package:soolgyul/src/features/friends/data/notice_tap.dart';
 import 'package:soolgyul/src/widgets/app_bottom_nav.dart';
 
 import '../support/app_test_harness.dart';
+import '../support/fake_share.dart';
 import '../support/fake_social.dart';
 import '../support/design_taste_card.dart';
 import '../support/fake_search.dart';
@@ -65,6 +67,7 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
   Future<String?> Function()? installClipboard,
   Stream<NoticeTap>? noticeTaps,
   FriendsGateway? friends,
+  FakeShare? share,
   TasteFitGateway? tasteFit,
 }) async {
   tester.view.physicalSize = defaultAppTestViewport;
@@ -83,6 +86,8 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
       tasteCardGateway: tasteCard,
       tasteFitGateway: tasteFit,
       friendsGateway: friends,
+      shareGateway: share,
+      shareCardSender: share == null ? null : FakeShareCardSender(),
       incomingLinks: links,
       installClipboard: installClipboard,
       noticeTaps: noticeTaps,
@@ -151,6 +156,136 @@ extension on FakeFriends {
 }
 
 void main() {
+  for (final signOut in [true, false]) {
+    testWidgets(
+      'during login conversion, ${signOut ? "sign-out wins" : "the newest link opens"}',
+      (tester) async {
+        final links = StreamController<Uri>.broadcast();
+        addTearDown(links.close);
+        final (social, cards) = await _pumpApp(tester, links: links.stream);
+        social.emit(SocialAuthSessionEvent.noSession);
+        await tester.pumpAndSettle();
+        final link = TasteCardClaimLink.build('https://soolgyul.com', _ticket);
+        links.add(link);
+        await tester.pumpAndSettle();
+        final wait = cards.conversionWait = Completer<void>();
+        cards.authenticated = true;
+        await tester.tap(
+          find.byKey(const ValueKey<String>('kakao-login-button')),
+        );
+        await tester.pump();
+        expect(cards.conversionRequests, hasLength(1));
+        const nextId = '20000000-0000-4000-8000-000000000002';
+        links.add(link);
+        await tester.pump();
+        expect(cards.conversionRequests, hasLength(1));
+        if (signOut) {
+          cards.authenticated = false;
+          social.emit(SocialAuthSessionEvent.signedOut);
+        } else {
+          links.add(
+            Uri.parse(link.toString().replaceFirst(_ticket.resultId, nextId)),
+          );
+        }
+        await tester.pump();
+        wait.complete();
+        await tester.pumpAndSettle();
+        if (signOut) {
+          expect(_currentRoute(tester), AppRoute.appLogin);
+          expect(find.byType(WebCardPreview), findsNothing);
+        } else {
+          expect(cards.conversionRequests.map((e) => e.resultId), [
+            _ticket.resultId,
+            nextId,
+          ]);
+          expect(_currentRoute(tester), AppRoute.onboardingResult);
+        }
+      },
+    );
+  }
+
+  testWidgets(
+    'paste denied keeps ordinary login until a direct web link arrives',
+    (tester) async {
+      final links = StreamController<Uri>.broadcast();
+      addTearDown(links.close);
+      final (social, cards) = await _pumpApp(
+        tester,
+        links: links.stream,
+        installClipboard: () async => null,
+      );
+      social.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+      expect(find.text('간편하게 시작하기'), findsOneWidget);
+      expect(find.byType(WebCardPreview), findsNothing);
+      expect(cards.receipts, isEmpty);
+      links.add(TasteCardClaimLink.build('https://soolgyul.com', _ticket));
+      await tester.pumpAndSettle();
+      expect(find.byType(WebCardPreview), findsOneWidget);
+      expect(find.text('로그인하면 전체 분석을 보고\n내 기록에 바로 저장할 수 있어요'), findsOneWidget);
+      expect(cards.conversionRequests, isEmpty);
+      cards.authenticated = true;
+      await tester.tap(
+        find.byKey(const ValueKey<String>('kakao-login-button')),
+      );
+      await tester.pumpAndSettle();
+      _expectSavedCard(tester, cards);
+    },
+  );
+
+  testWidgets('an expired visitor card leaves login and home usable', (
+    tester,
+  ) async {
+    final links = StreamController<Uri>.broadcast();
+    addTearDown(links.close);
+    final (social, cards) = await _pumpApp(tester, links: links.stream);
+    cards.preview = (_) async => throw const TasteCardGatewayException(
+      TasteCardGatewayOperation.preview,
+      code: 'anonymous_result_expired',
+    );
+    social.emit(SocialAuthSessionEvent.noSession);
+    await tester.pumpAndSettle();
+    links.add(TasteCardClaimLink.build('https://soolgyul.com', _ticket));
+    await tester.pumpAndSettle();
+    expect(find.byType(WebCardPreview), findsNothing);
+    expect(find.text('간편하게 시작하기'), findsOneWidget);
+    cards.authenticated = true;
+    await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
+    await tester.pumpAndSettle();
+    expect(_currentRoute(tester), AppRoute.home);
+    expect(cards.conversionRequests, isEmpty);
+  });
+
+  testWidgets(
+    'a slow first paste cannot replace the explicit card, and a failed preview still allows claiming',
+    (tester) async {
+      final clipboard = Completer<String?>();
+      final links = StreamController<Uri>.broadcast();
+      addTearDown(links.close);
+      final (social, cards) = await _pumpApp(
+        tester,
+        links: links.stream,
+        installClipboard: () => clipboard.future,
+      );
+      cards.preview = (_) async => throw StateError('offline');
+      social.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+      final link = TasteCardClaimLink.build('https://soolgyul.com', _ticket);
+      links.add(link);
+      await tester.pumpAndSettle();
+      clipboard.complete(link.toString().replaceFirst(_ticket.resultId, 'old'));
+      await tester.pumpAndSettle();
+      expect(cards.receipts, hasLength(1));
+      expect(find.byType(WebCardPreview), findsNothing);
+      cards.authenticated = true;
+      await tester.tap(
+        find.byKey(const ValueKey<String>('kakao-login-button')),
+      );
+      await tester.pumpAndSettle();
+      _expectSavedCard(tester, cards);
+    },
+  );
+
   testWidgets(
     'a claim link opened while signed in is claimed at once and shows the card as saved',
     (tester) async {
@@ -178,30 +313,44 @@ void main() {
     'a fresh install with the ticket in the Play referrer claims it right '
     'after the sign-in and lands on the card over home',
     (tester) async {
-      final referrer = TasteCardClaimLink.build(
-        'https://soolgyul.com',
-        _ticket,
-      ).fragment;
-      final (social, tasteCard) = await _pumpApp(
-        tester,
-        installReferrer: referrer,
-      );
-      social.emit(SocialAuthSessionEvent.noSession);
-      await tester.pumpAndSettle();
-      expect(_currentRoute(tester), AppRoute.appLogin);
-      expect(tasteCard.conversionRequests, isEmpty);
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        final referrer = TasteCardClaimLink.build(
+          'https://soolgyul.com',
+          _ticket,
+        ).fragment;
+        final (social, tasteCard) = await _pumpApp(
+          tester,
+          installReferrer: referrer,
+        );
+        social.emit(SocialAuthSessionEvent.noSession);
+        await tester.pumpAndSettle();
+        expect(_currentRoute(tester), AppRoute.appLogin);
+        expect(tasteCard.receipts, [('android', true, _ticket.resultId)]);
+        expect(find.text('내 술결 카드가 도착했어요'), findsOneWidget);
+        expect(
+          find.text(designTasteCard.product.drinkNameSnapshot),
+          findsOneWidget,
+        );
+        expect(find.text('간편하게 시작하기'), findsNothing);
+        expect(tasteCard.conversionRequests, isEmpty);
 
-      tasteCard.authenticated = true;
-      await tester.tap(
-        find.byKey(const ValueKey<String>('kakao-login-button')),
-      );
-      await tester.pumpAndSettle();
+        tasteCard.authenticated = true;
+        await tester.tap(
+          find.byKey(const ValueKey<String>('kakao-login-button')),
+        );
+        await tester.pumpAndSettle();
 
-      _expectSavedCard(tester, tasteCard);
-      await _expectCloseButton(tester);
-      await tester.tap(find.byKey(const ValueKey<String>('app-top-bar-close')));
-      await tester.pumpAndSettle();
-      expect(_currentRoute(tester), AppRoute.home);
+        _expectSavedCard(tester, tasteCard);
+        await _expectCloseButton(tester);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('app-top-bar-close')),
+        );
+        await tester.pumpAndSettle();
+        expect(_currentRoute(tester), AppRoute.home);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     },
   );
 
@@ -209,41 +358,73 @@ void main() {
     'a fresh iPhone install with the claim link on the clipboard claims it '
     'right after the sign-in, and the clipboard is asked only once',
     (tester) async {
-      var asked = 0;
-      final lineups = _Lineups();
-      final (social, tasteCard) = await _pumpApp(
-        tester,
-        installClipboard: () async {
-          asked++;
-          return _legacyRankingLink.toString();
-        },
-        tasteFit: lineups,
-        friends: FakeFriends(),
-      );
-      social.emit(SocialAuthSessionEvent.noSession);
-      await tester.pumpAndSettle();
-      expect(_currentRoute(tester), AppRoute.appLogin);
-      expect(tasteCard.conversionRequests, isEmpty);
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        var asked = 0;
+        const recordId = '30000000-0000-4000-8000-000000000001';
+        final share = FakeShare()
+          ..cards[recordId] = testShareCard(
+            recordId,
+            rating: null,
+            revisit: 'want_again',
+          );
+        final lineups = _Lineups();
+        final (social, tasteCard) = await _pumpApp(
+          tester,
+          installClipboard: () async {
+            asked++;
+            return _legacyRankingLink.toString();
+          },
+          tasteFit: lineups,
+          friends: FakeFriends(),
+          share: share,
+        );
+        social.emit(SocialAuthSessionEvent.noSession);
+        await tester.pumpAndSettle();
+        expect(_currentRoute(tester), AppRoute.appLogin);
+        expect(tasteCard.receipts, [('ios', true, _ticket.resultId)]);
+        expect(find.text('내 술결 카드가 도착했어요'), findsOneWidget);
+        expect(
+          find.text(designTasteCard.product.drinkNameSnapshot),
+          findsOneWidget,
+        );
+        expect(find.text('간편하게 시작하기'), findsNothing);
+        expect(tasteCard.conversionRequests, isEmpty);
 
-      tasteCard.authenticated = true;
-      await tester.tap(
-        find.byKey(const ValueKey<String>('kakao-login-button')),
-      );
-      await tester.pumpAndSettle();
+        tasteCard.authenticated = true;
+        await tester.tap(
+          find.byKey(const ValueKey<String>('kakao-login-button')),
+        );
+        await tester.pumpAndSettle();
 
-      _expectSavedCard(tester, tasteCard);
-      expect(asked, 1);
-      // Saving a record still asks who may see it.
-      await tester.tap(
-        find.byKey(const ValueKey<String>('visibility-confirm')),
-      );
-      await tester.pumpAndSettle();
-      _expectSavedCard(tester, tasteCard);
-      expect(lineups.askedBands, isEmpty);
-      expect(find.byType(FitLineupResults), findsNothing);
-      await tester.tap(find.byKey(const ValueKey<String>('app-top-bar-close')));
-      await tester.pumpAndSettle();
-      expect(_currentRoute(tester), AppRoute.home);
+        _expectSavedCard(tester, tasteCard);
+        expect(asked, 1);
+        // Saving a record still asks who may see it.
+        await tester.tap(
+          find.byKey(const ValueKey<String>('visibility-confirm')),
+        );
+        await tester.pumpAndSettle();
+        _expectSavedCard(tester, tasteCard);
+        expect(lineups.askedBands, isEmpty);
+        expect(find.byType(FitLineupResults), findsNothing);
+        expect(find.text(ShareWords.offerQuestion), findsNothing);
+        expect(share.done, isEmpty);
+        await tester.tap(
+          find.byKey(const ValueKey<String>('taste-card-share')),
+        );
+        await tester.pumpAndSettle();
+        expect(share.done, ['card:$recordId']);
+        expect(find.text(ShareWords.composerTitle), findsOneWidget);
+        await tester.tap(find.byTooltip('이전 화면으로 이동'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('app-top-bar-close')),
+        );
+        await tester.pumpAndSettle();
+        expect(_currentRoute(tester), AppRoute.home);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     },
   );
 
@@ -401,6 +582,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_currentRoute(tester), AppRoute.home, reason: '$link');
+      expect(tasteCard.receipts, isEmpty);
       expect(tasteCard.conversionRequests, isEmpty, reason: '$link');
     }
   });
@@ -797,11 +979,39 @@ void main() {
   });
 }
 
-final class _ClaimingTasteCardGateway implements TasteCardGateway {
+final class _ClaimingTasteCardGateway
+    implements TasteCardGateway, CardHandoffGateway {
+  Future<TasteCardResult> Function(TasteCardPendingConversion)? preview;
+  @override
+  Future<TasteCardResult> previewVisitorCard(
+    TasteCardPendingConversion ticket,
+  ) async => preview != null
+      ? preview!(ticket)
+      : TasteCardResult(
+          resultId: ticket.resultId,
+          snapshotRef: ticket.snapshotRef,
+          ownership: TasteCardOwnership.anonymous,
+          viewData: designTasteCard,
+        );
+
+  final receipts = <(String, bool, String)>[];
+
+  @override
+  Future<void> recordHandoff(
+    TasteCardPendingConversion ticket, {
+    required String platform,
+    required bool arrived,
+  }) async {
+    receipts.add((platform, arrived, ticket.resultId));
+    // Even a failed receipt must leave sign-in and claiming usable.
+    throw StateError('offline');
+  }
+
   bool authenticated = false;
 
   /// The error code every claim is refused with; null takes the card.
   String? refusal;
+  Completer<void>? conversionWait;
   final List<AnonymousTasteCardConversionRequest> conversionRequests =
       <AnonymousTasteCardConversionRequest>[];
 
@@ -818,6 +1028,7 @@ final class _ClaimingTasteCardGateway implements TasteCardGateway {
     AnonymousTasteCardConversionRequest request,
   ) async {
     conversionRequests.add(request);
+    if (conversionWait case final wait?) await wait.future;
     if (refusal case final code?) {
       throw TasteCardGatewayException(
         TasteCardGatewayOperation.convert,

@@ -1225,6 +1225,15 @@ export type ConvertTasteCardRequest = {
 };
 export type ConvertTasteCardResponse = TasteCard;
 
+export type RecordCardHandoffRequest = {
+  result_id: string;
+  anonymous_session_id: string;
+  conversion_token: string;
+  platform: string;
+  arrived: boolean;
+};
+export type RecordCardHandoffResponse = void;
+
 export type OpenVisitorTasteCardRequest = {
   result_id: string;
   anonymous_session_id: string;
