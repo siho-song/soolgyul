@@ -22,7 +22,7 @@ endpoint, field, enum을 바꾸면 TypeScript, Dart, fixture를 한 변경으로
 | 함수 | 책임 |
 |---|---|
 | `taste-card-generations` | 술결카드 생성과 저장. 결과는 `final` 또는 `retryable`뿐이다. |
-| `taste-card-results` | 저장된 술결카드 한 건 조회·다시 쓰기·삭제, `/answers`로 그 답, `/note`로 고친 답의 노트 미리보기 |
+| `taste-card-results` | 웹 카드 미리보기와 앱 연결 집계, 저장된 술결카드 한 건 조회·다시 쓰기·삭제, `/answers`로 그 답, `/note`로 고친 답의 노트 미리보기 |
 | `taste-card-conversions` | 익명 final 결과를 로그인한 계정으로 전환 |
 | `complete-profile` | 필수 프로필과 약관 동의 제출 |
 | `account-deletion` | 탈퇴 요청, 로그인이 끝난 폰에 그 계정이 탈퇴 예정인지 알려 주기 (`/after-sign-out`) |

@@ -201,6 +201,28 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/TasteCard' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-card-results/handoff:
+    post:
+      operationId: recordCardHandoff
+      summary: Records a web card link click or receipt by the app for a visitor's card.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result_id, anonymous_session_id, conversion_token, platform, arrived]
+              additionalProperties: false
+              properties:
+                result_id: { type: string, format: uuid }
+                anonymous_session_id: { type: string, maxLength: 512 }
+                conversion_token: { type: string, maxLength: 4096 }
+                platform: { type: string, enum: [ios, android] }
+                arrived: { type: boolean }
+      responses:
+        '204': { description: Counted. }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/taste-card-results/visitor:
     post:
       operationId: openVisitorTasteCard

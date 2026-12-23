@@ -1,10 +1,15 @@
 import {
   answerBeforeWork,
+  corsHeaders,
   jsonResponse,
   readJsonBody,
   SoolgyulHttpError,
 } from "../_shared/http.ts";
 import { errorResponse } from "../_shared/errors.ts";
+import {
+  anonymousSessionDigest,
+  assertVisitorTicket,
+} from "../_shared/taste_card/service/conversion_token.ts";
 import { UUID_PATTERN } from "../_shared/contract.ts";
 import {
   requireSignedIn,
@@ -31,10 +36,11 @@ import type {
   OpenVisitorTasteCardRequest,
   OpenVisitorTasteCardResponse,
   PreviewTasteCardNoteResponse,
+  RecordCardHandoffRequest,
   ReviseTasteCardResponse,
 } from "../_shared/contract/api.g.ts";
 
-/** The part of a card a path after the function's name asks for: `/answers`, `/note`, `/visitor`. */
+/** The part of a card a path after the function's name asks for: `/answers`, `/note`, `/visitor`, `/handoff`. */
 function partOf(request: Request): string | null {
   const { pathname } = new URL(request.url);
   return pathname.match(/\/taste-card-results\/([^/]+)\/?$/)?.[1] ?? null;
@@ -48,7 +54,8 @@ function partOf(request: Request): string | null {
  * member corrected, storing nothing; PATCH writes it again from them;
  * DELETE removes the record behind it. POST at /visitor reads a visitor's
  * card again by its ticket, which stands in for the sign-in
- * (openVisitorTasteCard).
+ * (openVisitorTasteCard). POST at /handoff records a click or a receipt
+ * using the same proof, without converting the card.
  */
 export async function handleTasteCardResultRequest(
   request: Request,
@@ -65,6 +72,35 @@ export async function handleTasteCardResultRequest(
   if (early !== null) return early;
   try {
     const resolved = dependencies ?? tasteCardDependenciesFromEnv();
+    if (request.method === "POST" && partOf(request) === "handoff") {
+      await resolveAuth(request);
+      const body = await readJsonBody(request);
+      if (!body || typeof body !== "object") {
+        throw new SoolgyulHttpError(400, "handoff_invalid");
+      }
+      const { platform, arrived, ...fields } = body as Partial<
+        RecordCardHandoffRequest
+      >;
+      if (
+        (platform !== "ios" && platform !== "android") ||
+        typeof arrived !== "boolean"
+      ) {
+        throw new SoolgyulHttpError(400, "handoff_invalid");
+      }
+      const ticket = visitorTicketFrom(fields);
+      await assertVisitorTicket(resolved.token_signer, {
+        resultId: ticket.result_id,
+        sessionId: ticket.anonymous_session_id,
+        ticket: ticket.conversion_token,
+      });
+      await resolved.repository.recordHandoff(
+        await anonymousSessionDigest(ticket.anonymous_session_id),
+        ticket.result_id,
+        platform,
+        arrived,
+      );
+      return new Response(null, { status: 204, headers: corsHeaders(request) });
+    }
     if (request.method === "POST" && partOf(request) === "visitor") {
       // A visitor presents the project's key, not a session.
       await resolveAuth(request);

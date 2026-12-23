@@ -1,6 +1,7 @@
 // The card pipeline end to end: a request goes in, the three-part card comes
 // out, is stored once, replays identically, converts, and fails closed.
 import "../dictionary_help_fixture.ts";
+import { handleTasteCardResultRequest } from "../../taste-card-results/index.ts";
 import "../producer_styles_fixture.ts";
 import { withCardTerms } from "../../_shared/taste_card/writing/help_balloons.ts";
 import { withNoteWords } from "../../_shared/taste_card/summary/note_redraw.ts";
@@ -931,6 +932,51 @@ Deno.test("generation: conversion keeps the card, rejects tampering, and ends th
     () => createTasteCardResult(deps, request(cherryAnswers), null),
     "anonymous_result_claimed",
   );
+});
+
+Deno.test("only a matching visitor ticket records the ranking click and arrival before login", async () => {
+  const repository = new MemoryTasteCardRepository(margaux);
+  const deps = testDependencies(repository);
+  const created = await createTasteCardResult(
+    deps,
+    request(cherryAnswers),
+    null,
+  );
+  assert(created.state === "final" && created.result.conversion !== null);
+  const ticket = {
+    result_id: created.result.result_id,
+    anonymous_session_id: "anonymous-session-one",
+    conversion_token: created.result.conversion.conversion_token,
+    platform: "ios",
+    arrived: false,
+  };
+  const receipts: unknown[] = [];
+  repository.recordHandoff = (digest, result, platform, arrived) => {
+    receipts.push([digest, result, platform, arrived]);
+    return Promise.resolve();
+  };
+  const post = async (fields: Record<string, unknown>) => {
+    const response = await handleTasteCardResultRequest(
+      new Request("https://example.com/taste-card-results/handoff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...ticket, ...fields }),
+      }),
+      deps,
+      () => Promise.resolve(null),
+    );
+    return response.status;
+  };
+  same(await post({}), 204);
+  same(await post({ arrived: true }), 204);
+  same(await post({ platform: "unknown" }), 400);
+  same(await post({ extra: true }), 400);
+  same(await post({ anonymous_session_id: "different" }), 403);
+  const digest = await sha256Hex(ticket.anonymous_session_id);
+  same(receipts, [
+    [digest, ticket.result_id, "ios", false],
+    [digest, ticket.result_id, "ios", true],
+  ]);
 });
 
 Deno.test("generation: a visitor's card opens again by its ticket on another screen, until a member takes it", async () => {
