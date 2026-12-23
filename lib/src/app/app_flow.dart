@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/app_config.dart';
 import '../core/errors/error_report.dart';
+import '../core/secure_session_storage.dart';
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import '../features/friends/data/notice_tap.dart';
@@ -294,6 +295,11 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     this,
     _gateways,
     _tasteCard,
+    storage: !widget.isWeb && AppConfig.supabaseUrl.isNotEmpty
+        ? PendingCardStorage(
+            SecureSessionStorage.forProject(AppConfig.supabaseUrl),
+          )
+        : null,
     mayOpen: _mayOpenClaimedCard,
     onOtherLink: (link) => _social.receiveLink(link),
     onOtherReferrer: (referrer) => _social.receiveReferrer(referrer),
@@ -357,9 +363,9 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   bool _newRepeatCard = false;
 
   /// A record just saved whose 공개 범위 waits for its card to be on screen.
-  String? _visibilityPending;
+  ({String recordId, bool fromWeb})? _visibilityPending;
 
-  void _cardSaved() {
+  void _cardSaved({required bool fromWeb}) {
     _recordsChanged();
     _gateways.analytics.event(recordSavedEvent);
     _gateways.adMeasurement?.recordSaved();
@@ -369,7 +375,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     // A record kept in the app asks who may see it, once its card shows.
     final recordId = _tasteCard.state.result?.recordId;
     if (!widget.isWeb && recordId != null) {
-      _visibilityPending = recordId;
+      _visibilityPending = (recordId: recordId, fromWeb: fromWeb);
       _askPendingVisibility();
     }
   }
@@ -377,21 +383,27 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// Opens the pending 공개 범위 over the saved card: a sheet opened before
   /// the card's page arrives would be covered by it.
   void _askPendingVisibility() {
-    final recordId = _visibilityPending;
-    if (recordId == null || router.currentRoute != AppRoute.onboardingResult) {
+    final pending = _visibilityPending;
+    if (pending == null || router.currentRoute != AppRoute.onboardingResult) {
       return;
     }
     _visibilityPending = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_askAfterSave(recordId));
+      if (!mounted ||
+          router.currentRoute != AppRoute.onboardingResult ||
+          _tasteCard.state.result?.recordId != pending.recordId) {
+        return;
+      }
+      // A web handoff asks only about visibility. Sharing stays in the header.
+      unawaited(_askAfterSave(pending.recordId, offerShare: !pending.fromWeb));
     });
   }
 
   /// A record just saved: who may see it, then, when it was rated well or
   /// the member wants it again, the sheet to share its card.
-  Future<void> _askAfterSave(String recordId) async {
+  Future<void> _askAfterSave(String recordId, {bool offerShare = true}) async {
     await _social.askVisibility(recordId);
-    if (mounted) await _share.offerAfterSave(recordId);
+    if (offerShare && mounted) await _share.offerAfterSave(recordId);
   }
 
   /// Asks about notifications when the member has just left a bottle's fit
@@ -710,6 +722,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
 
   /// The account signed out: nothing of it may show to the next one.
   void _forgetAccount() {
+    _visibilityPending = null;
     _accountLanded = false;
     _myPhotoUrl = null;
     _fitJudgments?.latest = null;

@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:soolgyul/src/app/flows/claim_coordinator.dart';
+import 'package:soolgyul/src/core/secure_session_storage.dart';
+import 'package:soolgyul/src/features/taste_card/data/claim_link.dart';
 import 'package:soolgyul/src/app/flows/app_gateways.dart';
 import 'package:soolgyul/src/app/flows/flow_host.dart';
 import 'package:soolgyul/src/app/flows/taste_card_coordinator.dart';
@@ -129,6 +133,83 @@ void main() {
       ),
     )..startNew(TasteCardViewContext.repeatRecord);
   });
+
+  test(
+    'a signed-in handoff is retained on failure and discarded on sign-out',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final storage = PendingCardStorage(
+        const SecureSessionStorage(persistSessionKey: 'signed-in'),
+      );
+      final claim = ClaimCoordinator(
+        _Host(router),
+        AppGateways(
+          sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+          tasteCard: cards,
+        ),
+        coordinator,
+        storage: storage,
+      );
+      await claim.receive(
+        TasteCardPendingConversion(
+          anonymousSessionId: 'visitor',
+          resultId: _card.resultId,
+          snapshotRef: _card.snapshotRef,
+          conversionToken: 'test-token',
+        ),
+      );
+      expect(await storage.read(), contains(_card.resultId));
+      claim.resetAfterSignOut();
+      expect(await storage.read(), isNull);
+    },
+  );
+
+  test(
+    'a card survives restart during login and a failed save until retry succeeds',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final storage = PendingCardStorage(
+        const SecureSessionStorage(persistSessionKey: 'test'),
+      );
+      ClaimCoordinator launch() => ClaimCoordinator(
+        _Host(router),
+        AppGateways(
+          sensoryQuestionnaireLoader: loadTestSensoryQuestionnaire,
+          tasteCard: cards,
+        ),
+        coordinator,
+        storage: storage,
+      )..start();
+
+      cards.signedIn = false;
+      final first = launch();
+      first.receiveLink(
+        TasteCardClaimLink.build(
+          'https://soolgyul.com',
+          TasteCardPendingConversion(
+            anonymousSessionId: 'visitor',
+            resultId: _card.resultId,
+            snapshotRef: _card.snapshotRef,
+            conversionToken: 'test-token',
+          ),
+        ),
+      );
+      expect(await storage.read(), isNotNull);
+      first.dispose();
+
+      final restarted = launch();
+      addTearDown(restarted.dispose);
+      await pumpEventQueue();
+      expect(restarted.hasPending, isTrue);
+      cards.signedIn = true;
+      await restarted.claimPending();
+      expect(await storage.read(), isNotNull);
+      cards.converted = _card;
+      await coordinator.retry();
+      expect(await storage.read(), isNull);
+      expect(coordinator.state.result, _card);
+    },
+  );
 
   Future<void> submit() => coordinator.submit(
     context: TasteCardViewContext.repeatRecord,

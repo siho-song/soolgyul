@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../config/app_config.dart';
 import '../../../core/contract/api.g.dart' as wire;
 import '../../../core/saved_views.dart';
 import 'taste_card_answers_gateway.dart';
@@ -14,7 +15,11 @@ import 'taste_card_wire.dart';
 /// getTasteCard, getTasteCardAnswers, previewTasteCardNote,
 /// reviseTasteCard and deleteTasteCard.
 class SupabaseTasteCardGateway
-    implements TasteCardGateway, KeepsCards, TasteCardAnswersGateway {
+    implements
+        TasteCardGateway,
+        KeepsCards,
+        TasteCardAnswersGateway,
+        CardHandoffGateway {
   const SupabaseTasteCardGateway(
     this._client,
     this._api, {
@@ -94,6 +99,36 @@ class SupabaseTasteCardGateway
           ),
         ),
       );
+
+  @override
+  Future<TasteCardResult> previewVisitorCard(
+    TasteCardPendingConversion ticket,
+  ) => _ask(
+    TasteCardGatewayOperation.preview,
+    () async => TasteCardWire.result(
+      await _api.openVisitorTasteCard(
+        resultId: ticket.resultId,
+        anonymousSessionId: ticket.anonymousSessionId,
+        conversionToken: ticket.conversionToken,
+      ),
+    ),
+  );
+
+  @override
+  Future<void> recordHandoff(
+    TasteCardPendingConversion ticket, {
+    required String platform,
+    required bool arrived,
+  }) async {
+    if (!AppConfig.countsUsage) return;
+    await _api.recordCardHandoff(
+      resultId: ticket.resultId,
+      anonymousSessionId: ticket.anonymousSessionId,
+      conversionToken: ticket.conversionToken,
+      platform: platform,
+      arrived: arrived,
+    );
+  }
 
   @override
   Future<TasteCardResult> convert(

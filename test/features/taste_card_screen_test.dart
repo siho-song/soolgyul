@@ -584,7 +584,7 @@ void main() {
       }
       // Nothing more under the five (user, 2026-12-20).
       expect(find.textContaining('기록이 쌓이면'), findsNothing);
-      expect(find.text('앱에서 확인하기'), findsOneWidget);
+      expect(find.text('앱에서 내 카드 열기'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('price-band:any')));
       await tester.pumpAndSettle();
@@ -663,7 +663,7 @@ void main() {
         find.byKey(const ValueKey<String>('visitor-ranking-failed')),
         findsOneWidget,
       );
-      expect(find.text('앱에서 확인하기'), findsOneWidget);
+      expect(find.text('앱에서 내 카드 열기'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey<String>('price-band:lt3')));
       await tester.pumpAndSettle();
       expect(ranking.asked, <String?>[null, '3to5', 'lt3']);

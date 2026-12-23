@@ -37,6 +37,10 @@ extension _AppFlowPages on _AppFlowState {
     AppRoute.appLoading => const AppLoadingScreen(),
     AppRoute.appLogin => OnboardingLoginScreen(
       onLogin: _account.signIn,
+      webCard: switch (_claim.preview) {
+        final result? => WebCardPreview(card: result.viewData),
+        null => null,
+      },
       busy: _account.enteringApp,
     ),
     // Onboarding
@@ -306,7 +310,15 @@ extension _AppFlowPages on _AppFlowState {
     final state = _tasteCard.state;
     final result = state.result;
     if (state.phase == TasteCardFlowPhase.finalResult && result != null) {
+      final iphone =
+          widget.isWeb &&
+          defaultTargetPlatform == TargetPlatform.iOS &&
+          result.pendingConversion != null;
       return TasteCardScreen(
+        closeRankingOnAppTap: iphone,
+        onReopenApp: iphone && widget.visitorKeep?.openedApp == true
+            ? () => _openClaimLink(reopen: true)
+            : null,
         viewData: result.viewData,
         onOpenApp: widget.isWeb ? _openClaimLink : null,
         recordPrice: _shownRecordPrice(),
@@ -545,7 +557,8 @@ extension _AppFlowPages on _AppFlowState {
   /// is also copied first: an App Store install carries nothing into the
   /// app, which reads the clipboard once on its first run (the phone asks
   /// the member to allow the paste).
-  Future<void> _openClaimLink() async {
+  /// Reopening uses the original HTTPS link in the tap, without a paste.
+  Future<void> _openClaimLink({bool reopen = false}) async {
     final ticket = _tasteCard.state.result?.pendingConversion;
     final link = ticket == null
         ? Uri.parse(
@@ -563,7 +576,14 @@ extension _AppFlowPages on _AppFlowState {
       );
       return;
     }
-    if (ticket != null && defaultTargetPlatform == TargetPlatform.iOS) {
+    // The card can also open the app when no ranking is available.
+    if (ticket != null && !reopen) {
+      _claim.recordHandoff(ticket, arrived: false);
+    }
+    if (ticket != null &&
+        !reopen &&
+        defaultTargetPlatform == TargetPlatform.iOS) {
+      if (widget.visitorKeep case final keep?) refresh(keep.markOpenedApp);
       try {
         await Clipboard.setData(ClipboardData(text: link.toString()));
       } on Object {

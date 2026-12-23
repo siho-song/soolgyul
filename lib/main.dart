@@ -159,6 +159,9 @@ Future<Widget> _startApp() async {
   final savedViews = SavedViewFiles(
     accountId: () => supabaseClient.auth.currentUser?.id,
   );
+  // Subscribe before social sign-in starts consuming the shared broadcast.
+  // A cold launch can deliver the card before AppFlow has mounted.
+  final incomingLinks = _incomingLinks();
   final socialAuth = SocialAuthService(
     supabaseClient,
     returnLinks: _onPhone ? AppLinks().uriLinkStream : null,
@@ -196,6 +199,7 @@ Future<Widget> _startApp() async {
       api,
       savedViews,
       socialAuth,
+      incomingLinks: incomingLinks,
       // A web visitor's answers and card stay in their browser for a page
       // loaded anew.
       browserKeep: browserKeep,
@@ -240,6 +244,7 @@ Widget _app(
   SoolgyulApi api,
   SavedViewFiles savedViews,
   SocialAuthService socialAuth, {
+  required Stream<Uri>? incomingLinks,
   BrowserKeep? browserKeep,
   String? adCampaign,
 }) {
@@ -251,7 +256,7 @@ Widget _app(
     adCampaign: adCampaign,
   );
   final app = App(
-    incomingLinks: _incomingLinks(),
+    incomingLinks: incomingLinks,
     installReferrer: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
         ? _readInstallReferrerOnce
         : null,
@@ -385,7 +390,17 @@ Stream<Uri>? _incomingLinks() {
   if (kDebugMode && debugLink.isNotEmpty) {
     return Stream<Uri>.value(Uri.parse(debugLink));
   }
-  return AppLinks().uriLinkStream;
+  final inbox = StreamController<Uri>();
+  final subscription = AppLinks().uriLinkStream.listen(
+    inbox.add,
+    onError: inbox.addError,
+    onDone: inbox.close,
+  );
+  inbox.onCancel = subscription.cancel;
+  return inbox.stream.asBroadcastStream(
+    onListen: (listener) => listener.resume(),
+    onCancel: (listener) => listener.pause(),
+  );
 }
 
 /// Notifications reach a phone through Firebase; a browser has none. A debug
