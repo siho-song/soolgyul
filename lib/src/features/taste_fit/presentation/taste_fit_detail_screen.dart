@@ -10,7 +10,6 @@ import '../../../widgets/app_page_scroll_view.dart';
 import '../data/taste_fit_gateway.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../data/taste_fit_verdict.dart';
-import 'widgets/taste_fit_headline.dart';
 import 'widgets/taste_fit_fact_chips.dart';
 import 'widgets/taste_fit_level_card.dart';
 import 'widgets/taste_fit_paper_card.dart';
@@ -112,9 +111,9 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
     if (response != null) widget.onJudged?.call(_verdict, _noCardsNote);
   }
 
-  /// What stands under the bottle's name about the fit: the verdict, the
-  /// wait for it, why it failed, or the ask for a first card; null while
-  /// nothing is known yet.
+  /// What stands under the bottle's name about the fit: the verdict card,
+  /// the wait for it, why it failed, or the ask for a first card; null
+  /// while nothing is known yet.
   Widget? _verdictPart(TasteFitVerdict? verdict, String? noCardsNote) {
     if (noCardsNote == null && verdict != null) {
       return TasteFitPaperCard(verdict: verdict);
@@ -172,14 +171,6 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
                 textAlign: TextAlign.center,
                 style: AppTextStyles.sectionTitle,
               ),
-              // A drink that is not judged wears no label: its sentence
-              // says why.
-              if (noCardsNote == null &&
-                  verdict != null &&
-                  verdict.badge != TasteFitBadge.noInfo) ...<Widget>[
-                const SizedBox(height: AppSpacing.sm),
-                TasteFitHeadline(verdict: verdict),
-              ],
               if (drink.nameEn case final nameEn?) ...<Widget>[
                 const SizedBox(height: AppSpacing.s6),
                 Text(
@@ -205,8 +196,17 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
                 TasteFitFactChips(facts: verdict.facts),
               ],
               // A verdict already shown stays while it is asked for again.
+              // The verdict card carries the pill on its top border, so the
+              // room above it is the card's own and no rule parts it from
+              // the meta chips; the waiting and failure notes keep the rule.
               if (_verdictPart(verdict, noCardsNote)
-                  case final part?) ...<Widget>[const AppSectionRule(), part],
+                  case final part?) ...<Widget>[
+                if (noCardsNote == null && verdict != null)
+                  const SizedBox(height: AppSpacing.xl)
+                else
+                  const AppSectionRule(),
+                part,
+              ],
               // Where the reader lands after the verdict's sentence.
               if (saveButton != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.xl),

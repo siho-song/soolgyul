@@ -10,7 +10,9 @@ import '../../data/taste_fit_verdict.dart';
 /// Producer, grape, region and process as chips under the product name. A
 /// chip with an explanation carries an ⓘ mark and opens the explanation in a
 /// balloon whose tail points at the chip; the chip stays filled while the
-/// balloon is open. A chip without an explanation stays plain.
+/// balloon is open. A chip without an explanation stays plain. On the page
+/// the chips sit on white, edged in a hairline, so the sand of the page
+/// does not stack behind them.
 class TasteFitFactChips extends StatefulWidget {
   const TasteFitFactChips({required this.facts, super.key});
 
@@ -63,7 +65,7 @@ class _TasteFitFactChipsState extends State<TasteFitFactChips> {
               final open = identical(_open, fact);
               return AppChip(
                 label: fact.label,
-                variant: AppChipVariant.outline,
+                variant: AppChipVariant.card,
                 size: AppChipSize.compact,
                 tone: open ? AppChipTone.brand : AppChipTone.neutral,
                 selected: open,

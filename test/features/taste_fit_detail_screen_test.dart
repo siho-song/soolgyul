@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/widgets/step_scale.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/widgets/app_chip.dart';
@@ -11,6 +12,7 @@ import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_detail_sc
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_fact_chips.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_level_card.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_paper_card.dart';
+import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_headline.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_badge.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/taste_fit_search_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
@@ -109,33 +111,48 @@ void main() {
     expect(find.text('와인 · 화이트 와인'), findsOneWidget);
     expect(find.text('ALC. 12% VOL'), findsOneWidget);
     expect(find.text('딱 맞는 PICK'), findsOneWidget);
+    // The verdict word is on the pill 결이 holds, on the card.
+    final headline = find.byType(TasteFitHeadline);
+    expect(headline, findsOneWidget);
     expect(
-      find.byWidgetPredicate(
-        (w) => w is TasteFitBadgeIcon && w.badge == TasteFitBadge.star,
-      ),
+      find.descendant(of: headline, matching: find.text('딱 맞는 PICK')),
       findsOneWidget,
     );
-    // The headline sits by the name, not inside the paper card.
+    final peek = tester.widget<Image>(
+      find.descendant(of: headline, matching: find.byType(Image)),
+    );
+    expect(
+      (peek.image as AssetImage).assetName,
+      TasteFitHeadline.peekAssetOf(TasteFitBadge.star),
+    );
+    // The old round face beside the name is gone.
+    expect(find.byType(TasteFitBadgeIcon), findsNothing);
     expect(
       find.descendant(
         of: find.byType(TasteFitPaperCard),
         matching: find.text('딱 맞는 PICK'),
       ),
-      findsNothing,
+      findsOneWidget,
     );
     // The page shows no hashtags.
     for (final tag in _star.tags) {
       expect(find.text(tag), findsNothing);
     }
     expect(find.text(_star.sentence), findsOneWidget);
-    // The verdict and the levels lie on the page with no box, a line
-    // above each.
+    // The verdict is a white card in a hairline border; the levels still
+    // lie on the page.
+    final card = tester.widget<Container>(
+      find.byKey(const ValueKey<String>('taste-fit-verdict-card')),
+    );
+    final cardDecoration = card.decoration! as BoxDecoration;
+    expect(cardDecoration.color, AppColors.surfaceCard);
     expect(
-      find.descendant(
-        of: find.byType(TasteFitPaperCard),
-        matching: find.byType(AppSection),
-      ),
-      findsOneWidget,
+      cardDecoration.borderRadius,
+      BorderRadius.circular(AppRadii.compactCard),
+    );
+    expect(
+      (cardDecoration.border! as Border).top,
+      const BorderSide(color: AppColors.borderSubtle),
     );
     expect(
       find.descendant(
@@ -144,7 +161,25 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byType(AppSectionRule), findsNWidgets(2));
+    expect(find.byType(AppSectionRule), findsOneWidget);
+
+    // The meta chips sit on white edged in a hairline.
+    final chip = tester.widget<AppChip>(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('taste-fit-fact-grape-소비뇽 블랑')),
+        matching: find.byType(AppChip),
+      ),
+    );
+    expect(chip.variant, AppChipVariant.card);
+    final chipInk = tester.widget<Ink>(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('taste-fit-fact-grape-소비뇽 블랑')),
+        matching: find.byType(Ink),
+      ),
+    );
+    final chipFill = chipInk.decoration! as BoxDecoration;
+    expect(chipFill.color, AppColors.surfaceCard);
+    expect((chipFill.border! as Border).top.color, AppColors.borderSubtle);
 
     // The levels are drawn as the 테이스팅 노트 draws a record's: the
     // gauges a white wine is asked, in the sheet's order and under its
@@ -178,6 +213,56 @@ void main() {
     // The page is read before buying; no record starts from it.
     expect(find.text('이 술 기록하기'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('결이 and the pill hang on the card top, clear of the sentence '
+      'and the meta chips', (tester) async {
+    await pumpTestScreen(
+      tester,
+      TasteFitDetailScreen(
+        selection: (
+          drink: _drink,
+          verdict: _star,
+          noCardsNote: null,
+          judged: true,
+        ),
+      ),
+    );
+    final card = tester.getRect(
+      find.byKey(const ValueKey<String>('taste-fit-verdict-card')),
+    );
+    final pill = tester.getRect(
+      find.byKey(const ValueKey<String>('taste-fit-verdict-pill')),
+    );
+    final peek = tester.getRect(
+      find.descendant(
+        of: find.byType(TasteFitHeadline),
+        matching: find.byType(Image),
+      ),
+    );
+    final sentence = tester.getRect(find.text(_star.sentence));
+    final chips = tester.getRect(find.byType(TasteFitFactChips));
+
+    // The paws rest on the pill's top edge, inside its width.
+    expect(peek.bottom, inInclusiveRange(pill.top - 1, pill.top + 6));
+    expect(peek.left, greaterThanOrEqualTo(pill.left));
+    // The pill straddles the card's top border: part above, part inside.
+    expect(pill.top, lessThan(card.top));
+    expect(pill.bottom, greaterThan(card.top));
+    // The sentence sits below the pill, flush with its left edge.
+    expect(sentence.top, greaterThan(pill.bottom));
+    expect(sentence.top - pill.bottom, greaterThanOrEqualTo(6));
+    expect(sentence.left, closeTo(pill.left, 2));
+    // The card keeps the room above its border for 결이, and its ears stay
+    // clear of the meta chips above.
+    expect(peek.top, lessThan(card.top));
+    expect(peek.top, greaterThan(chips.bottom));
+    expect(
+      card.top - peek.top,
+      AppSizes.fitVerdictPillLift +
+          AppSizes.fitPeekHeight -
+          AppSizes.fitPeekPawOverlap,
+    );
   });
 
   test('the level card draws the gauges the server gave, in its order, each '
@@ -322,10 +407,18 @@ void main() {
 
     expect(find.text('아쉬운 PICK'), findsOneWidget);
     expect(
-      find.byWidgetPredicate(
-        (w) => w is TasteFitBadgeIcon && w.badge == TasteFitBadge.caution,
-      ),
-      findsOneWidget,
+      tester
+          .widget<TasteFitHeadline>(find.byType(TasteFitHeadline))
+          .verdict
+          .badge,
+      TasteFitBadge.caution,
+    );
+    final pill = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey<String>('taste-fit-verdict-pill')),
+    );
+    expect(
+      (pill.decoration as BoxDecoration).color,
+      AppColors.fitDisappointedPill,
     );
     expect(find.text('산미'), findsOneWidget);
     expect(find.text('하이'), findsOneWidget);
