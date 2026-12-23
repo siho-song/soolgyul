@@ -270,8 +270,9 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text(BusinessInfoFooter.businessLine), findsOneWidget);
-        expect(find.text(BusinessInfoFooter.emailLine), findsOneWidget);
+        expect(find.byType(BusinessInfoFooter), findsNothing);
+        expect(find.text(BusinessInfoFooter.businessLine), findsNothing);
+        expect(find.text(BusinessInfoFooter.emailLine), findsNothing);
         await tester.tap(find.text('서비스 이용약관'));
         await tester.pumpAndSettle();
         expect(

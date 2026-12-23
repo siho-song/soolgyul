@@ -13,7 +13,6 @@ import '../data/account_deletion_gateway.dart';
 import 'legal_document_link.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
-import '../../../widgets/business_info_footer.dart';
 import '../../../core/errors/error_report.dart';
 
 class PolicyScreen extends StatefulWidget {
@@ -118,8 +117,6 @@ class _PolicyScreenState extends State<PolicyScreen> {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.xxxl),
-        const BusinessInfoFooter(),
       ],
     ),
   );
