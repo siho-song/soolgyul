@@ -61,6 +61,21 @@ void main() {
     expect(await storage.accessToken(), 'signed-in-again');
   });
 
+  test(
+    'a pending card survives a login restart and is cleared in order and on reinstall',
+    () async {
+      final pending = PendingCardStorage(storage);
+      await pending.save('card-link');
+      expect(await PendingCardStorage(storage).read(), 'card-link');
+      await Future.wait([pending.save('new-card'), pending.save(null)]);
+      expect(await pending.read(), isNull);
+      await pending.save('old-card');
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      await storage.initialize();
+      expect(await pending.read(), isNull);
+    },
+  );
+
   test('a removed session is gone', () async {
     await storage.persistSession('session');
     await storage.removePersistedSession();

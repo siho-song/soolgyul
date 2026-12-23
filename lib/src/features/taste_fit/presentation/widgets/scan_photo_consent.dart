@@ -22,17 +22,13 @@ class ScanPhotoConsent {
     if (reader is! ScanPhotoEncoder) return;
     final pending = photos.where((photo) => !_ids.containsKey(photo)).toList();
     if (pending.isEmpty) return;
-    final details = source == FitJudgmentSource.album
-        ? '읽은 글자와 인식 결과'
-        : '촬영 시각, 읽은 글자와 인식 결과';
     final accepted = await showAppDialog<bool>(
       context: context,
       builder: (context) => AppDialogBody(
-        title: '스캔 사진 ${pending.length}장을 보관해도 될까요?',
+        title: '스캔 사진 보관해도 괜찮을까요?',
         body:
-            '인식 오류를 확인하고 개선하기 위해 배경을 포함한 사진 전체를 압축해요. $details와 함께 90일간 보관하며 계정과 연결하지 않아요.\n\n'
-            '얼굴이나 결제 정보가 보이면 동의하지 마세요. 동의하지 않아도 스캔할 수 있어요.'
-            '${source == FitJudgmentSource.bottle ? '\n미등록 술을 추가하기 위한 라벨 보관은 별도예요.' : ''}',
+            '서비스 개선에만 쓰고 자동 삭제돼요.\n'
+            '동의 없이도 이용하실 수 있어요.',
         actions: [
           AppButton(
             label: '동의 안 함',

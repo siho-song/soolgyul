@@ -51,6 +51,17 @@ abstract interface class KeepsCards {
   Future<TasteCardResult?> keptResult(String resultId);
 }
 
+/// Records the two ends of the web-to-app link, independently of sign-in.
+abstract interface class CardHandoffGateway {
+  Future<TasteCardResult> previewVisitorCard(TasteCardPendingConversion ticket);
+
+  Future<void> recordHandoff(
+    TasteCardPendingConversion ticket, {
+    required String platform,
+    required bool arrived,
+  });
+}
+
 abstract interface class TasteCardGateway {
   bool get isAuthenticated;
 

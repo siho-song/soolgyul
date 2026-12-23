@@ -8,6 +8,7 @@ import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_page_indicator.dart';
+import '../../../widgets/business_info_footer.dart';
 
 /// One slide of the first onboarding page: two lines over a phone showing
 /// the app's own screen, and on a slide that has one a short note under the
@@ -201,6 +202,8 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
                           onPressed: reopen,
                         ),
                       ],
+                      const SizedBox(height: AppSpacing.xl),
+                      const BusinessInfoFooter(),
                     ],
                   ),
                 ),

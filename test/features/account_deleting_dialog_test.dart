@@ -10,6 +10,7 @@ import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart'
 import 'package:soolgyul/src/widgets/app_button.dart';
 import 'package:soolgyul/src/widgets/app_dialog.dart';
 import 'package:soolgyul/src/widgets/app_state_view.dart';
+import 'package:soolgyul/src/widgets/business_info_footer.dart';
 
 void main() {
   group('PolicyScreen', () {
@@ -269,6 +270,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.text(BusinessInfoFooter.businessLine), findsOneWidget);
+        expect(find.text(BusinessInfoFooter.emailLine), findsOneWidget);
         await tester.tap(find.text('서비스 이용약관'));
         await tester.pumpAndSettle();
         expect(

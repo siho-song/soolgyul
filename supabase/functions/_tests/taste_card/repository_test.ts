@@ -43,6 +43,30 @@ async function failureOf(work: () => Promise<unknown>): Promise<unknown> {
   throw new Error("expected a failure");
 }
 
+Deno.test("handoff timestamps update only a matching final attempt and never overwrite an earlier event", async () => {
+  for (const platform of ["ios", "android"] as const) {
+    for (const arrived of [false, true]) {
+      const column = platform + (arrived ? "_arrived_at" : "_clicked_at");
+      const { repository, urls } = storeAnswering((url, init) => {
+        same(init?.method, "PATCH");
+        same(url.pathname, "/rest/v1/taste_card_generation_attempts");
+        same(Object.fromEntries(url.searchParams), {
+          anonymous_session_digest: "eq.digest",
+          result_summary_id: "eq.card",
+          state: "eq.final",
+          [column]: "is.null",
+        });
+        const patch = JSON.parse(String(init?.body));
+        same(Object.keys(patch), [column]);
+        assert(Number.isFinite(Date.parse(patch[column])));
+        return new Response(null, { status: 204 });
+      });
+      await repository.recordHandoff("digest", "card", platform, arrived);
+      same(urls.length, 1);
+    }
+  }
+});
+
 Deno.test("repository: an HTML gateway page, a timeout or a dropped connection is a transient store failure", async () => {
   const failures: Array<[string, Handler, string]> = [
     [

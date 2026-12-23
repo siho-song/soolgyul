@@ -109,6 +109,11 @@ class AccountCoordinator {
   /// The app has left the account and no session has started since.
   bool _accountLeft = false;
 
+  // A new sign-in can finish before a previous account's card request returns.
+  int _sessionRevision = 0;
+  bool _canLand(int revision) =>
+      _host.mounted && !_accountLeft && revision == _sessionRevision;
+
   /// The record whose save found the login ended, and the account that was
   /// making it: its answers stay while the member logs in again, and its
   /// questions open again once that account has landed.
@@ -384,6 +389,7 @@ class AccountCoordinator {
     _signOutAsked = false;
     _withdrawing = false;
     _accountLeft = true;
+    _sessionRevision++;
     _hydrationRequest++;
     _mutationRevision++;
     nickname = '';
@@ -427,6 +433,7 @@ class AccountCoordinator {
   }
 
   Future<void> _continueSignedIn() async {
+    final revision = _sessionRevision;
     if (_setupLeftByOther) {
       _setupLeftByOther = false;
       _completionIdempotencyKey = null;
@@ -435,12 +442,13 @@ class AccountCoordinator {
     _setupWaiting = false;
     _host.refresh(() => _continuationInProgress = true);
     try {
-      if (await _enterFromPhone()) return;
+      if (await _enterFromPhone() || !_canLand(revision)) return;
       // The sign-up state is asked while the deletion state is checked.
       final accountGateway = _gateways.accountCompletion;
       var statusRequest = accountGateway?.fetchStatus();
       statusRequest?.ignore();
       final deletion = await _resolvePendingDeletion();
+      if (!_canLand(revision)) return;
       if (deletion == _DeletionCheck.stopped) {
         _leaveLoadingFor(AppRoute.appLogin);
         return;
@@ -453,9 +461,10 @@ class AccountCoordinator {
       if (statusRequest != null) {
         try {
           accountStatus = await statusRequest;
+          if (!_canLand(revision)) return;
           _policies = accountStatus.policies;
         } catch (error) {
-          if (!_host.mounted) return;
+          if (!_canLand(revision)) return;
           _host.showFeedback(
             failureLine(error, '가입 상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'),
           );
@@ -463,7 +472,7 @@ class AccountCoordinator {
           return;
         }
       }
-      if (!_host.mounted) return;
+      if (!_canLand(revision)) return;
       if (accountStatus?.deletionState == 'scheduled') {
         _continuationCompleted = true;
         _host.showFeedback('계정 상태를 확인하지 못했어요. 다시 로그인해 주세요.');
@@ -472,7 +481,7 @@ class AccountCoordinator {
       }
       if (accountStatus != null && accountStatus.policyUpdateRequired) {
         final agreed = await _askPolicyUpdate(accountStatus);
-        if (!_host.mounted) return;
+        if (!_canLand(revision)) return;
         if (agreed == null) {
           _leaveLoadingFor(AppRoute.appLogin);
           return;
@@ -488,14 +497,12 @@ class AccountCoordinator {
         return;
       }
       await hydrateProfilePreferences(prefillProfileSetup: true);
-      if (!_host.mounted) return;
+      if (!_canLand(revision)) return;
       _continuationCompleted = true;
       _openProfileSetup();
     } finally {
-      if (_host.mounted) {
+      if (_host.mounted && revision == _sessionRevision) {
         _host.refresh(() => _continuationInProgress = false);
-      } else {
-        _continuationInProgress = false;
       }
     }
   }
@@ -527,6 +534,7 @@ class AccountCoordinator {
   /// this account (a first sign-in, a new phone, after a sign-out) or a web
   /// card is waiting to be claimed; the entry then asks first, as before.
   Future<bool> _enterFromPhone() async {
+    final revision = _sessionRevision;
     final saved = _gateways.savedViews;
     final keeper = switch (_gateways.profilePreferences) {
       final KeepsLast<ProfilePreferences> keeper => keeper,
@@ -536,7 +544,7 @@ class AccountCoordinator {
     final entered = await saved.read(_enteredName);
     final kept = await keeper.kept();
     final name = kept?.displayName?.trim() ?? '';
-    if (!_host.mounted) return true;
+    if (!_canLand(revision)) return true;
     if (entered is! Map || entered['ready'] != true) return false;
     if (kept == null || name.isEmpty) return false;
     _host.refresh(() {
@@ -547,7 +555,11 @@ class AccountCoordinator {
     _continuationCompleted = true;
     _cardCount.refresh();
     await beforeHome();
-    if (!_host.mounted) return true;
+    if (!_canLand(revision)) return true;
+    if (_claim.hasPending) {
+      _continuationCompleted = false;
+      return false;
+    }
     _openHome();
     onLanded();
     final confirming = _confirmAccountBehindHome();
@@ -686,23 +698,25 @@ class AccountCoordinator {
 
   /// Shows a waiting web card over home after sign-in and [alongside].
   Future<void> _landSignedIn({Future<void>? alongside}) async {
-    if (await _claim.claimPending()) {
-      // The claimed card is shown instead of a record left waiting, which
-      // the phone keeps for home to offer again.
-      _takeWaitingRecord();
+    final revision = _sessionRevision;
+    final claimed = await _claim.claimPending();
+    if (!claimed && _canLand(revision)) {
+      _cardCount.refresh();
+      await Future.wait(<Future<void>>[?alongside, beforeHome()]);
+    } else {
       await alongside;
-      if (!_host.mounted) return;
+    }
+    if (!_canLand(revision)) return;
+    // A paste or another link may arrive while the first save or home loads.
+    if (_claim.hasPending) return _landSignedIn();
+    if (claimed) {
+      _takeWaitingRecord();
       _host.router
         ..replaceRoot(AppRoute.home)
         ..push(AppRoute.onboardingResult);
-      onLanded();
-      return;
+    } else {
+      _openHome();
     }
-    // The count tells 기록하기 whether this is the first record.
-    _cardCount.refresh();
-    await Future.wait(<Future<void>>[?alongside, beforeHome()]);
-    if (!_host.mounted) return;
-    _openHome();
     onLanded();
   }
 

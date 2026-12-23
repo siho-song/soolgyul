@@ -5,6 +5,7 @@ import '../../../design/app_layout.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_page_scroll_view.dart';
+import '../../../widgets/business_info_footer.dart';
 import 'drink_interest_sheet.dart';
 import 'profile_destination.dart';
 import '../../../widgets/main_tab_title.dart';
@@ -221,6 +222,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: AppSpacing.xxxl),
+                    const BusinessInfoFooter(),
                   ],
                 ),
               ),

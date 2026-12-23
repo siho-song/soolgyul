@@ -1,6 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../../config/app_config.dart';
+import '../../core/secure_session_storage.dart';
+import '../../features/taste_card/data/taste_card_gateway.dart';
 import '../../features/taste_card/data/claim_link.dart';
 import '../../features/taste_card/data/taste_card_result.dart';
 import '../../navigation/app_route.dart';
@@ -17,11 +21,13 @@ class ClaimCoordinator {
     this._gateways,
     this._tasteCard, {
     this.mayOpen,
+    this.storage,
     this.onOtherLink,
     this.onOtherReferrer,
     this.onOtherText,
   });
 
+  final PendingCardStorage? storage;
   final FlowHost _host;
   final AppGateways _gateways;
   final TasteCardCoordinator _tasteCard;
@@ -39,10 +45,34 @@ class ClaimCoordinator {
   /// card: a shared bottle's link may be there instead.
   final void Function(String text)? onOtherText;
 
+  // A tapped link wins over a slower startup read.
+  bool _receivedCard = false;
   TasteCardPendingConversion? _pending;
+  TasteCardPendingConversion? _claiming;
+  TasteCardResult? _preview;
+  TasteCardResult? get preview => _preview;
+
   StreamSubscription<Uri>? _links;
 
   bool get hasPending => _pending != null;
+
+  /// A count may be lost without interrupting the store redirect or sign-in.
+  void recordHandoff(
+    TasteCardPendingConversion ticket, {
+    required bool arrived,
+  }) {
+    final platform = switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => 'ios',
+      TargetPlatform.android => 'android',
+      _ => null,
+    };
+    if (platform == null) return;
+    if (_gateways.tasteCard case final CardHandoffGateway cards) {
+      Future.sync(
+        () => cards.recordHandoff(ticket, platform: platform, arrived: arrived),
+      ).ignore();
+    }
+  }
 
   void start() {
     final links = _gateways.incomingLinks;
@@ -53,6 +83,7 @@ class ClaimCoordinator {
             reportError(error, stack, where: 'link'),
       );
     }
+    unawaited(_restoreCard());
     unawaited(_receiveInstallReferrer());
     unawaited(_receiveInstallClipboard());
   }
@@ -61,11 +92,50 @@ class ClaimCoordinator {
     unawaited(_links?.cancel());
   }
 
+  Future<void> _restoreCard() async {
+    final saved = await storage?.read();
+    if (saved == null || _receivedCard || !_host.mounted) return;
+    final uri = Uri.tryParse(saved);
+    final ticket = uri == null
+        ? null
+        : TasteCardClaimLink.parse(uri, baseUrl: AppConfig.claimLinkBaseUrl);
+    if (ticket == null) {
+      await storage?.save(null);
+      return;
+    }
+    await receive(ticket, restoring: true);
+  }
+
+  Future<void> _loadPreview(TasteCardPendingConversion claim) async {
+    if (_gateways.tasteCard case final CardHandoffGateway gateway) {
+      try {
+        final card = await gateway.previewVisitorCard(claim);
+        if (!_host.mounted || !identical(_pending, claim)) return;
+        if (card.resultId == claim.resultId && !card.isSaved) {
+          _host.refresh(() => _preview = card);
+        }
+      } on TasteCardGatewayException catch (error) {
+        if (!_host.mounted || !identical(_pending, claim)) return;
+        // A network error should not prevent the claim after login.
+        if (error.code == 'anonymous_result_expired' ||
+            error.code == 'result_not_found' ||
+            error.code == 'visitor_card_request_invalid' ||
+            (error.code?.startsWith('conversion_token_') ?? false)) {
+          _pending = null;
+          unawaited(storage?.save(null));
+        }
+      } catch (_) {
+        // Signing in can still succeed without a preview.
+      }
+    }
+  }
+
   Future<void> _receiveInstallReferrer() async {
     final read = _gateways.installReferrer;
     if (read == null) return;
     try {
       final referrer = await read();
+      if (_receivedCard || !_host.mounted) return;
       final claim = TasteCardClaimLink.parseInstallReferrer(referrer);
       if (claim != null) {
         unawaited(receive(claim));
@@ -82,6 +152,7 @@ class ClaimCoordinator {
     if (read == null) return;
     try {
       final text = await read();
+      if (_receivedCard || !_host.mounted) return;
       final claim = TasteCardClaimLink.find(
         text,
         baseUrl: AppConfig.claimLinkBaseUrl,
@@ -110,25 +181,46 @@ class ClaimCoordinator {
 
   /// A ticket while the app is open and signed in is claimed at once;
   /// before that it waits for the sign-in.
-  Future<void> receive(TasteCardPendingConversion claim) async {
-    _pending = claim;
+  Future<void> receive(
+    TasteCardPendingConversion claim, {
+    bool restoring = false,
+  }) async {
     if (!_host.mounted) return;
-    final signedIn = _gateways.tasteCard?.isAuthenticated ?? false;
-    final route = _host.router.currentRoute;
-    if (!signedIn ||
-        route == AppRoute.appLoading ||
-        route == AppRoute.appLogin ||
-        route == AppRoute.profileSetup) {
+    _receivedCard = true;
+    // The same tap can arrive again through the install clipboard or a link.
+    if (_claiming?.resultId == claim.resultId &&
+        _claiming?.conversionToken == claim.conversionToken) {
       return;
     }
-    if (mayOpen case final ask?) {
-      final open = await ask();
-      if (!identical(_pending, claim)) return;
+    _pending = claim;
+    if (_preview != null) _host.refresh(() => _preview = null);
+    if (!restoring) recordHandoff(claim, arrived: true);
+    final signedIn = _gateways.tasteCard?.isAuthenticated ?? false;
+    final route = _host.router.currentRoute;
+    final waitingForLogin =
+        !signedIn ||
+        route == AppRoute.appLoading ||
+        route == AppRoute.appLogin ||
+        route == AppRoute.profileSetup;
+    if (!waitingForLogin && mayOpen != null) {
+      final open = await mayOpen!();
+      if (!_host.mounted || !identical(_pending, claim)) return;
       if (!open) {
         _pending = null;
+        if (restoring) unawaited(storage?.save(null));
         return;
       }
-      if (!_host.mounted) return;
+    }
+    // A signed-in user can also lose the app during a slow save.
+    if (!restoring && storage != null) {
+      final link = TasteCardClaimLink.build(AppConfig.claimLinkBaseUrl, claim);
+      unawaited(storage!.save(link.toString()));
+    }
+    if (waitingForLogin) {
+      if (!signedIn || route == AppRoute.appLogin) {
+        unawaited(_loadPreview(claim));
+      }
+      return;
     }
     final current = _host.router.currentRoute;
     if (current != AppRoute.onboardingResult) {
@@ -144,11 +236,25 @@ class ClaimCoordinator {
     final claim = _pending;
     if (claim == null) return false;
     _pending = null;
-    await _tasteCard.claim(claim);
+    _claiming = claim;
+    await _tasteCard.claim(
+      claim,
+      onResolved: () {
+        if (_pending == null) unawaited(storage?.save(null));
+      },
+    );
+    if (identical(_claiming, claim)) {
+      _claiming = null;
+      if (_pending == null) _preview = null;
+    }
     return true;
   }
 
   void resetAfterSignOut() {
+    _receivedCard = true;
+    _claiming = null;
+    _preview = null;
+    unawaited(storage?.save(null));
     _pending = null;
   }
 }

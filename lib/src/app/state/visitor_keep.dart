@@ -90,6 +90,11 @@ class VisitorKeep {
   static const _cardName = 'card';
   static const _cardMadeName = 'card_made_at';
   static const _onCardName = 'on_card';
+  static const _openedAppName = 'opened_app';
+
+  /// An iPhone returning from the store can open this card without pasting.
+  bool get openedApp => _cardFresh() && _keep.read(_openedAppName) == true;
+  void markOpenedApp() => _keep.write(_openedAppName, true);
 
   /// Where this page load goes on from: the answers being given, else the
   /// card the visitor was looking at; `null` starts at the intro.
@@ -118,6 +123,7 @@ class VisitorKeep {
   /// from are not, and the visitor is on it.
   void keepCard(Object wire) {
     _keep
+      ..remove(_openedAppName)
       ..write(_cardName, wire)
       ..write(_cardMadeName, now().toUtc().toIso8601String())
       ..write(_onCardName, true);
@@ -159,6 +165,7 @@ class VisitorKeep {
 
   void _forgetCard() {
     _keep
+      ..remove(_openedAppName)
       ..remove(_cardName)
       ..remove(_cardMadeName)
       ..remove(_onCardName);

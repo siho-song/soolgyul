@@ -6,6 +6,7 @@ import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart';
 import 'package:soolgyul/src/features/friends/presentation/widgets/social_ui.dart';
 import 'package:soolgyul/src/widgets/app_list_row.dart';
+import 'package:soolgyul/src/widgets/business_info_footer.dart';
 import 'package:soolgyul/src/widgets/main_tab_title.dart';
 
 // The 내 정보 tab: its top (the tab's name and the profile row), and the
@@ -246,5 +247,21 @@ void main() {
     await pump(tester);
     expect(find.text('내 피드 관리'), findsNothing);
     expect(find.byKey(const ValueKey<String>('profile-feed')), findsNothing);
+  });
+
+  testWidgets('the tab ends with the business info footer, under 문의하기', (
+    tester,
+  ) async {
+    await pump(tester);
+    final footer = find.byKey(const ValueKey<String>('business-info-footer'));
+    expect(footer, findsOneWidget);
+    expect(find.text(BusinessInfoFooter.businessLine), findsOneWidget);
+    expect(find.text(BusinessInfoFooter.emailLine), findsOneWidget);
+    expect(find.text('핏클 · 대표자 송시호 · 사업자등록번호 445-14-02979'), findsOneWidget);
+    expect(find.text('이메일 fitkle.official@gmail.com'), findsOneWidget);
+    expect(
+      tester.getTopLeft(footer).dy,
+      greaterThan(tester.getBottomLeft(find.text('문의하기')).dy),
+    );
   });
 }

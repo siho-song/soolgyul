@@ -169,7 +169,7 @@ class _RankingSheet extends StatelessWidget {
               ),
               child: AppButton(
                 key: const ValueKey<String>('ranking-open-app-button'),
-                label: '앱에서 확인하기',
+                label: '앱에서 내 카드 열기',
                 onPressed: onOpenApp,
                 variant: AppButtonVariant.accent,
                 size: AppButtonSize.sheet,

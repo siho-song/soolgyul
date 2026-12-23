@@ -180,6 +180,13 @@ export interface TasteCardRepository {
   finalizeGeneration(
     input: FinalizeTasteCardGenerationInput,
   ): Promise<TasteCardResultEnvelope>;
+  recordHandoff(
+    anonymousSessionDigest: string,
+    resultId: string,
+    platform: "ios" | "android",
+    arrived: boolean,
+  ): Promise<void>;
+
   /** The visitor's finished attempt that made the card [resultId]; null for none. */
   findVisitorAttempt(
     anonymousSessionDigest: string,
@@ -439,6 +446,30 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
     );
     const value = Array.isArray(rows) ? rows[0] : rows;
     return parseStoredEnvelope(value);
+  }
+
+  // The app can beat the browser to the server. Keep the first of each
+  // independently, even on double taps, repeated pastes or concurrent calls.
+  async recordHandoff(
+    anonymousSessionDigest: string,
+    resultId: string,
+    platform: "ios" | "android",
+    arrived: boolean,
+  ): Promise<void> {
+    const column = platform + (arrived ? "_arrived_at" : "_clicked_at");
+    await this.rest(
+      "taste_card_generation_attempts?" +
+        `anonymous_session_digest=eq.${
+          encodeURIComponent(anonymousSessionDigest)
+        }` +
+        `&result_summary_id=eq.${encodeURIComponent(resultId)}` +
+        `&state=eq.final&${column}=is.null`,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ [column]: new Date().toISOString() }),
+      },
+    );
   }
 
   async findVisitorAttempt(
