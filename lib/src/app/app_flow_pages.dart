@@ -262,6 +262,7 @@ extension _AppFlowPages on _AppFlowState {
       );
     }
     return OnboardingWelcomeScreen(
+      showBusinessInfo: !widget.isWeb,
       onStart: _onboarding.startFlow,
       // A card the visitor made within the day opens again from here.
       onReopenCard: _onboarding.hasVisitorCard
