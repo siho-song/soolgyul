@@ -18,6 +18,8 @@ a:focus-visible { outline: 3px solid #6f1422; outline-offset: 3px; }
 .post-body { white-space: pre-line; }
 .box { margin: 16px 0; padding: 14px 18px; border-radius: 12px; background: var(--soft); }
 footer { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+footer p { margin: 0; }
+footer p + p { margin-top: 2px; }
 footer a { color: inherit; }
 footer .privacy { font-weight: 700; color: var(--ink); }
 @media print { .back, footer { display: none; } main { max-width: none; padding: 0; } a { color: black; } }
