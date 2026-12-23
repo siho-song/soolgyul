@@ -184,6 +184,13 @@ void main() {
     expect(find.bySemanticsLabel('2 / 6'), findsOneWidget);
   });
 
+  testWidgets('the native welcome keeps the business footer', (tester) async {
+    await pumpAppAtRoute(tester, AppRoute.onboardingWelcome);
+
+    expect(find.text(BusinessInfoFooter.businessLine), findsOneWidget);
+    expect(find.text(BusinessInfoFooter.emailLine), findsOneWidget);
+  });
+
   testWidgets('the web starts with the unified onboarding welcome screen', (
     tester,
   ) async {
@@ -224,17 +231,9 @@ void main() {
       find.byKey(const ValueKey<String>('onboarding-welcome-start')),
       findsOneWidget,
     );
-    expect(find.text(BusinessInfoFooter.businessLine), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.byType(BusinessInfoFooter)).dy,
-      greaterThan(
-        tester
-            .getBottomLeft(
-              find.byKey(const ValueKey<String>('onboarding-welcome-start')),
-            )
-            .dy,
-      ),
-    );
+    expect(find.byType(BusinessInfoFooter), findsNothing);
+    expect(find.text(BusinessInfoFooter.businessLine), findsNothing);
+    expect(find.text(BusinessInfoFooter.emailLine), findsNothing);
     expect(find.text('내 취향 찾기'), findsNothing);
     expect(find.text('재음용 의사'), findsNothing);
 

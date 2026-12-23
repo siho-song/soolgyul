@@ -35,11 +35,13 @@ class OnboardingPreviewSlide {
 class OnboardingWelcomeScreen extends StatefulWidget {
   const OnboardingWelcomeScreen({
     required this.onStart,
+    required this.showBusinessInfo,
     this.onReopenCard,
     super.key,
   });
 
   final VoidCallback onStart;
+  final bool showBusinessInfo;
 
   /// Opens the card the visitor made within the day again, from a button
   /// under 시작하기; `null` when there is none.
@@ -202,8 +204,10 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
                           onPressed: reopen,
                         ),
                       ],
-                      const SizedBox(height: AppSpacing.xl),
-                      const BusinessInfoFooter(),
+                      if (widget.showBusinessInfo) ...const <Widget>[
+                        SizedBox(height: AppSpacing.xl),
+                        BusinessInfoFooter(),
+                      ],
                     ],
                   ),
                 ),
