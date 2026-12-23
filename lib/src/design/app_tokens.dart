@@ -59,6 +59,16 @@ class AppColors {
   static const warmSand = Color(0xFFEFE8DD);
   static const warmSandSoft = Color(0xFFF3EDE4);
 
+  // The fit verdict pills: a soft fill and a deep word for each verdict.
+  static const fitPerfectPill = Color(0xFFE1EAD9);
+  static const fitPerfectInk = Color(0xFF3F5241);
+  static const fitUnfamiliarPill = Color(0xFFF8EBC9);
+  static const fitUnfamiliarInk = Color(0xFF8C6214);
+  static const fitNeutralPill = Color(0xFFEDE6DC);
+  static const fitNeutralInk = Color(0xFF665B4F);
+  static const fitDisappointedPill = Color(0xFFF5DFDA);
+  static const fitDisappointedInk = Color(0xFFA0463B);
+
   /// The 인기 라인업 cards: one soft pastel for each 주종, behind its icon.
   static const lineupWhisky = Color(0xFFF7ECD6);
   static const lineupSake = Color(0xFFE6EDF2);
@@ -206,6 +216,9 @@ class AppSizes {
   static const profileRowAvatar = 64.0;
   static const profileEditAvatar = 112.0;
   static const profileCameraBadge = 32.0;
+
+  /// The face of a fit verdict over its pill at the right of a list row.
+  static const fitBadgeFace = 36.0;
 
   /// A large avatar's initial, as a share of the avatar.
   static const avatarInitialRatio = .4;

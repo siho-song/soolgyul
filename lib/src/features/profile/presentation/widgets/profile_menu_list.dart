@@ -73,18 +73,15 @@ class ProfileMenuItem {
   final VoidCallback onPressed;
 }
 
-/// The coloured tile a row of 내 정보 leads with, one picture each.
+/// The picture a row of 내 정보 leads with, one icon each: the three in
+/// 서랍 sit on their own pastel tile, the rest are drawn in espresso line
+/// with a warm tint.
 enum ProfileMenuIcon {
-  nickname,
   interests,
   savedDrinks('saved_drinks'),
-
-  /// Its picture is a copy of the 내 술 저장고 tile until one is drawn for it.
   favoriteDrinks('favorite_drinks'),
   glossary,
-  friends('nickname'),
-
-  /// Its picture is a copy of the 내 술 저장고 tile until one is drawn for it.
+  friends,
   myFeed('my_feed'),
   policy,
   notice,

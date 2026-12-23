@@ -139,8 +139,8 @@ void main() {
       findsNothing,
     );
     final icons = find.descendant(of: panels, matching: find.byType(Image));
-    // Three rows of 계정, three of 서랍 and three of 설정 및 지원. 내 친구
-    // 관리 has the picture the nickname row had.
+    // Three rows of 계정, three of 서랍 and three of 설정 및 지원, one
+    // picture each.
     expect(icons, findsNWidgets(9));
     expect(
       tester
@@ -249,19 +249,11 @@ void main() {
     expect(find.byKey(const ValueKey<String>('profile-feed')), findsNothing);
   });
 
-  testWidgets('the tab ends with the business info footer, under 문의하기', (
-    tester,
-  ) async {
+  testWidgets('내 정보 ends at 문의하기 without business details', (tester) async {
     await pump(tester);
-    final footer = find.byKey(const ValueKey<String>('business-info-footer'));
-    expect(footer, findsOneWidget);
-    expect(find.text(BusinessInfoFooter.businessLine), findsOneWidget);
-    expect(find.text(BusinessInfoFooter.emailLine), findsOneWidget);
-    expect(find.text('핏클 · 대표자 송시호 · 사업자등록번호 445-14-02979'), findsOneWidget);
-    expect(find.text('이메일 fitkle.official@gmail.com'), findsOneWidget);
-    expect(
-      tester.getTopLeft(footer).dy,
-      greaterThan(tester.getBottomLeft(find.text('문의하기')).dy),
-    );
+    expect(find.text('문의하기'), findsOneWidget);
+    expect(find.byType(BusinessInfoFooter), findsNothing);
+    expect(find.text(BusinessInfoFooter.businessLine), findsNothing);
+    expect(find.text(BusinessInfoFooter.emailLine), findsNothing);
   });
 }
