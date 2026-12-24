@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The paper's own colour (AppColors.surfaceCanvas). -->
-    <color name="launch_paper">#FBF8F4</color>
+    <!-- The page colour (AppColors.surfaceCanvas). -->
+    <color name="launch_paper">#FAF8F5</color>
 </resources>

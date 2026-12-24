@@ -20,7 +20,6 @@ class AppScreen extends StatelessWidget {
     this.appBar,
     this.bottomNavigationBar,
     this.extendBodyIntoTopSafeArea = false,
-    this.texturedBackground = true,
   });
 
   final Widget child;
@@ -29,10 +28,6 @@ class AppScreen extends StatelessWidget {
 
   /// For a page whose picture at the top reaches under the status bar.
   final bool extendBodyIntoTopSafeArea;
-
-  /// Whether the page lies on the 한지 paper; the home rests on the smooth
-  /// cream canvas instead.
-  final bool texturedBackground;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +42,6 @@ class AppScreen extends StatelessWidget {
     // screen the design was made for; phone browsers use their real insets.
     if (kIsWeb && (kDebugMode || _isDesktopBrowser)) {
       return AppPaper(
-        textured: texturedBackground,
         child: Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -70,7 +64,6 @@ class AppScreen extends StatelessWidget {
     }
 
     return AppPaper(
-      textured: texturedBackground,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
