@@ -79,9 +79,6 @@ extension _AppFlowPages on _AppFlowState {
         ),
         _ => null,
       },
-      // No taste nickname is kept yet: the 결이 banner invites the member's
-      // cards in plain words, opening the 기록 tab where the cards are.
-      onOpenTasteCard: () => router.replaceRoot(AppRoute.preference),
       fitJudgments: switch (_fitJudgments) {
         final log? => FitJudgmentsSection(
           log: log,
@@ -257,6 +254,11 @@ extension _AppFlowPages on _AppFlowState {
   };
 
   Widget _welcomeScreen() {
+    if (!widget.isWeb && _claim.hasPending) {
+      return WebCardWelcomeScreen(
+        onOpen: () => unawaited(_claim.openForVisitor()),
+      );
+    }
     // Look the suggested drinks up while the visitor reads the welcome page
     // so the search page shows them as soon as it opens.
     final catalogSearch = _gateways.catalogSearch;
@@ -271,12 +273,20 @@ extension _AppFlowPages on _AppFlowState {
     }
     return OnboardingWelcomeScreen(
       onStart: _onboarding.startFlow,
-      onLogin: widget.isWeb ? null : () => router.push(AppRoute.appLogin),
+      onLogin: widget.isWeb ? null : _openMemberLogin,
+      busy: !widget.isWeb && _account.enteringApp,
       // A card the visitor made within the day opens again from here.
       onReopenCard: _onboarding.hasVisitorCard
           ? _onboarding.reopenVisitorCard
           : null,
     );
+  }
+
+  /// 이미 계정이 있어요: the login over the first page, counted as the login
+  /// screen is.
+  void _openMemberLogin() {
+    _gateways.analytics.screen(AppRoute.appLogin.name);
+    unawaited(showMemberLoginSheet(_overPages, onLogin: _account.signIn));
   }
 
   Widget _onboardingSearchScreen() => _drinkSearchScreen(
@@ -331,9 +341,13 @@ extension _AppFlowPages on _AppFlowState {
           final recordId? => _keptNoteFor(recordId),
           null => null,
         },
-        // A card just made offers its note's form once, where it can be
-        // written.
-        offerNoteForm: !_tasteCard.showsSavedCard && _shownNoteOpener() != null,
+        // The first card just made offers its note's form once, where it
+        // can be written; the tour has already spoken of it.
+        offerNoteForm:
+            !_tasteCard.showsSavedCard &&
+            _tasteCard.viewContext == TasteCardViewContext.firstOnboarding &&
+            !_tour.sawNote &&
+            _shownNoteOpener() != null,
       );
     }
     final loadState = switch (state.phase) {
@@ -362,7 +376,11 @@ extension _AppFlowPages on _AppFlowState {
         if (!router.pop()) router.replaceRoot(AppRoute.home);
       },
       savedCard: _tasteCard.showsSavedCard,
-      makingLine: widget.isWeb ? findingDrinksLine : makingCardLine,
+      makingLine: widget.isWeb
+          ? findingDrinksLine
+          : _claim.hasOpened
+          ? _webResultLine
+          : makingCardLine,
     );
   }
 
@@ -396,8 +414,12 @@ extension _AppFlowPages on _AppFlowState {
     );
   }
 
-  /// A visitor's first record in the app: what it found, then its card,
-  /// which the login keeps.
+  /// What is said while a card brought from the web, and what it finds, are
+  /// read.
+  static const _webResultLine = '웹에서 받아온 결과를\n정리하고 있어요';
+
+  /// A visitor's first record, made in the app or brought from the web: what
+  /// it found, then its card, which the login keeps.
   Widget _firstResult(TasteCardResult result) => _stepsBackFirst(
     _firstCardOpen
         ? TasteCardScreen(
@@ -406,9 +428,16 @@ extension _AppFlowPages on _AppFlowState {
               showSaveCardLoginSheet(_overPages, onLogin: _account.signIn),
             ),
           )
-        : FoundDrinksScreen(
-            ranking: _visitorRankingFor(result),
-            onOpenCard: () => refresh(() => _firstCardOpen = true),
+        : ListenableBuilder(
+            listenable: _visitorRankingFor(result),
+            builder: (context, found) =>
+                _claim.hasOpened && !_visitorRankingFor(result).settled
+                ? const GyeolLooking(message: _webResultLine)
+                : found!,
+            child: FoundDrinksScreen(
+              ranking: _visitorRankingFor(result),
+              onOpenCard: () => refresh(() => _firstCardOpen = true),
+            ),
           ),
   );
 

@@ -14,7 +14,8 @@ import 'taste_card_coordinator.dart';
 import '../../core/errors/error_report.dart';
 
 /// Opens a web card from a link, a Play install referrer or the clipboard
-/// on a fresh iPhone install. The ticket waits for sign-in if needed.
+/// on a fresh iPhone install. A visitor sees it at once with its ticket
+/// ([openForVisitor]); the ticket waits for the sign-in that keeps it.
 class ClaimCoordinator {
   ClaimCoordinator(
     this._host,
@@ -52,14 +53,36 @@ class ClaimCoordinator {
   TasteCardResult? _preview;
   TasteCardResult? get preview => _preview;
 
-  /// The waiting card is the one a visitor just made in this app, not one
-  /// brought from the web.
+  /// The read of the waiting card with its ticket, while it runs.
+  Future<TasteCardResult>? _reading;
+
+  /// The waiting card was brought from the web and opened here.
+  bool _opened = false;
+  bool get hasOpened => _pending != null && _opened;
+
+  /// The waiting card is one the visitor has been shown in this app: just
+  /// made in it, or brought from the web and opened.
   bool _own = false;
   bool get hasOwn => _pending != null && _own;
 
   StreamSubscription<Uri>? _links;
 
   bool get hasPending => _pending != null;
+
+  /// How long the app's opening waits for what a card may arrive in.
+  static const _startupWait = Duration(seconds: 3);
+  final _startupRead = Completer<void>();
+  Timer? _startupLimit;
+
+  /// Ends once a card has arrived with the launch, or none has: the phone,
+  /// the store and the clipboard were asked. An iPhone asks its owner first,
+  /// so it ends after a while all the same.
+  Future<void> get startupRead => _startupRead.future;
+
+  void _endStartupRead() {
+    _startupLimit?.cancel();
+    if (!_startupRead.isCompleted) _startupRead.complete();
+  }
 
   /// A count may be lost without interrupting the store redirect or sign-in.
   void recordHandoff(
@@ -88,12 +111,18 @@ class ClaimCoordinator {
             reportError(error, stack, where: 'link'),
       );
     }
-    unawaited(_restoreCard());
-    unawaited(_receiveInstallReferrer());
-    unawaited(_receiveInstallClipboard());
+    _startupLimit = Timer(_startupWait, _endStartupRead);
+    unawaited(
+      Future.wait(<Future<void>>[
+        _restoreCard(),
+        _receiveInstallReferrer(),
+        _receiveInstallClipboard(),
+      ]).whenComplete(_endStartupRead),
+    );
   }
 
   void dispose() {
+    _startupLimit?.cancel();
     unawaited(_links?.cancel());
   }
 
@@ -111,28 +140,83 @@ class ClaimCoordinator {
     await receive(ticket, restoring: true);
   }
 
-  Future<void> _loadPreview(TasteCardPendingConversion claim) async {
-    if (_gateways.tasteCard case final CardHandoffGateway gateway) {
-      try {
-        final card = await gateway.previewVisitorCard(claim);
-        if (!_host.mounted || !identical(_pending, claim)) return;
-        if (card.resultId == claim.resultId && !card.isSaved) {
-          _host.refresh(() => _preview = card);
-        }
-      } on TasteCardGatewayException catch (error) {
-        if (!_host.mounted || !identical(_pending, claim)) return;
-        // A network error should not prevent the claim after login.
-        if (error.code == 'anonymous_result_expired' ||
-            error.code == 'result_not_found' ||
-            error.code == 'visitor_card_request_invalid' ||
-            (error.code?.startsWith('conversion_token_') ?? false)) {
-          _pending = null;
-          unawaited(storage?.save(null));
-        }
-      } catch (_) {
-        // Signing in can still succeed without a preview.
-      }
+  /// Reads the waiting card [claim] with its ticket; one read serves whoever
+  /// asks for it meanwhile.
+  Future<TasteCardResult> _read(TasteCardPendingConversion claim) {
+    if (_reading case final reading? when identical(_pending, claim)) {
+      return reading;
     }
+    late final Future<TasteCardResult> reading;
+    reading = _readWithTicket(claim).whenComplete(() {
+      if (identical(_reading, reading)) _reading = null;
+    });
+    return _reading = reading;
+  }
+
+  Future<TasteCardResult> _readWithTicket(
+    TasteCardPendingConversion claim,
+  ) async {
+    final gateway = _gateways.tasteCard;
+    if (gateway is! CardHandoffGateway) {
+      throw StateError('no gateway to read a web card with');
+    }
+    final TasteCardResult card;
+    try {
+      card = await (gateway as CardHandoffGateway).previewVisitorCard(claim);
+    } on TasteCardGatewayException catch (error) {
+      // A network error should not prevent the claim after login.
+      if (_isRefused(error) && _host.mounted && identical(_pending, claim)) {
+        _host.refresh(() => _pending = null);
+        unawaited(storage?.save(null));
+      }
+      rethrow;
+    }
+    if (card.resultId != claim.resultId || card.isSaved) {
+      throw StateError('the ticket opened another card');
+    }
+    // The ticket ranks the drinks that fit it, and keeps it.
+    final shown = TasteCardResult(
+      resultId: card.resultId,
+      snapshotRef: card.snapshotRef,
+      ownership: card.ownership,
+      viewData: card.viewData,
+      recordId: card.recordId,
+      catalogItemId: card.catalogItemId,
+      pendingConversion: claim,
+      wire: card.wire,
+    );
+    if (_host.mounted && identical(_pending, claim)) {
+      _host.refresh(() => _preview = shown);
+    }
+    return shown;
+  }
+
+  /// The server will not take this ticket again.
+  static bool _isRefused(Object error) {
+    final code = error is TasteCardGatewayException ? error.code : null;
+    return code == 'anonymous_result_expired' ||
+        code == 'result_not_found' ||
+        code == 'visitor_card_request_invalid' ||
+        (code?.startsWith('conversion_token_') ?? false);
+  }
+
+  /// 맞는 술 보기: the card brought from the web opens as one just made in
+  /// the app does, with what it found first. One the server no longer has
+  /// leads back to the ordinary first page; any other failure to read it to
+  /// the login, which can still take it.
+  Future<void> openForVisitor() async {
+    final claim = _pending;
+    if (claim == null) return;
+    _opened = true;
+    await _tasteCard.bring(
+      () async => _preview ?? await _read(claim),
+      onRead: (_) => _own = true,
+      onUnread: (error) {
+        _opened = false;
+        _host.router.pop();
+        if (!_isRefused(error)) _host.router.push(AppRoute.appLogin);
+      },
+    );
   }
 
   Future<void> _receiveInstallReferrer() async {
@@ -191,6 +275,7 @@ class ClaimCoordinator {
     if (ticket == null) return;
     _receivedCard = true;
     _own = true;
+    _opened = false;
     _pending = ticket;
     _preview = card;
     final link = TasteCardClaimLink.build(AppConfig.claimLinkBaseUrl, ticket);
@@ -210,8 +295,17 @@ class ClaimCoordinator {
         _claiming?.conversionToken == claim.conversionToken) {
       return;
     }
+    // Tapped again while its card is on screen, it changes nothing.
+    if (hasOpened &&
+        _pending?.resultId == claim.resultId &&
+        _pending?.conversionToken == claim.conversionToken) {
+      return;
+    }
+    final openedAnother = hasOpened;
     _pending = claim;
     _own = false;
+    _opened = false;
+    _reading = null;
     if (_preview != null) _host.refresh(() => _preview = null);
     if (!restoring) recordHandoff(claim, arrived: true);
     final signedIn = _gateways.tasteCard?.isAuthenticated ?? false;
@@ -236,16 +330,9 @@ class ClaimCoordinator {
       unawaited(storage!.save(link.toString()));
     }
     if (waitingForLogin) {
-      if (!signedIn || route == AppRoute.appLogin) {
-        unawaited(_loadPreview(claim));
-      }
-      // The card is shown over the login, which a visitor is led to.
-      if (!signedIn &&
-          !_gateways.isWeb &&
-          route != AppRoute.appLoading &&
-          _host.router.currentRoute != AppRoute.appLogin) {
-        _host.router.push(AppRoute.appLogin);
-      }
+      if (!signedIn || route == AppRoute.appLogin) _read(claim).ignore();
+      if (!signedIn && !_gateways.isWeb) _showWaiting(openedAnother);
+      _endStartupRead();
       return;
     }
     final current = _host.router.currentRoute;
@@ -253,6 +340,22 @@ class ClaimCoordinator {
       _host.router.push(AppRoute.onboardingResult);
     }
     await claimPending();
+  }
+
+  /// Tells a visitor of the card that just came: the first page says it
+  /// knows them. Over a record being answered the login shows it.
+  void _showWaiting(bool openedAnother) {
+    final router = _host.router;
+    switch (router.currentRoute) {
+      case AppRoute.appLoading || AppRoute.appLogin:
+        break;
+      case AppRoute.onboardingWelcome:
+        _host.refresh(() {});
+      case AppRoute.onboardingResult when openedAnother:
+        router.replaceRoot(AppRoute.onboardingWelcome);
+      case _:
+        router.push(AppRoute.appLogin);
+    }
   }
 
   /// Claims the waiting ticket for the signed-in account. True when a
@@ -280,8 +383,10 @@ class ClaimCoordinator {
     _receivedCard = true;
     _claiming = null;
     _preview = null;
+    _reading = null;
     unawaited(storage?.save(null));
     _pending = null;
     _own = false;
+    _opened = false;
   }
 }

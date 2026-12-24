@@ -28,7 +28,7 @@ class _SlowAccountCompletionGateway extends FakeAccountCompletionGateway {
 
 void main() {
   testWidgets('a login that comes back from the provider\'s page keeps the '
-      'login screen busy while the app is entered', (tester) async {
+      'first page busy while the app is entered', (tester) async {
     useTestViewport(tester);
     final gateway = FakeSocialAuthGateway(
       result: SocialAuthResult.redirectStarted,
@@ -57,16 +57,23 @@ void main() {
     gateway.emit(SocialAuthSessionEvent.signedIn);
     await tester.pump();
     await tester.pump();
-    expect(_currentRoute(tester), AppRoute.appLogin);
+    expect(_currentRoute(tester), AppRoute.onboardingWelcome);
     expect(
       find.descendant(
-        of: google,
+        of: find.byKey(const ValueKey<String>('onboarding-welcome-start')),
         matching: find.byType(CircularProgressIndicator),
       ),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-welcome-login')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('onboarding-welcome-start')),
+    );
     await tester.pump();
+    expect(_currentRoute(tester), AppRoute.onboardingWelcome);
+    expect(google, findsNothing);
     expect(gateway.requestedProviders, [SocialAuthProvider.google]);
 
     completion.answer.complete(readyAccountStatus);

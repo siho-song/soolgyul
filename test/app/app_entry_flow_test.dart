@@ -149,10 +149,18 @@ void main() {
         expect(find.byTooltip('이전 화면으로 이동'), findsNothing);
 
         await openLoginFromWelcome(tester);
-        expect(_currentRoute(tester), AppRoute.appLogin);
-        expect(find.text(_loginHeadline), findsOneWidget);
-        await tester.tap(find.byTooltip('이전 화면으로 이동'));
+        expect(_currentRoute(tester), AppRoute.onboardingWelcome);
+        expect(find.text('다시 만나서 반가워요'), findsOneWidget);
+        for (final provider in <String>['kakao', 'google', 'apple']) {
+          expect(
+            find.byKey(ValueKey<String>('$provider-login-button')),
+            findsOneWidget,
+          );
+        }
+        // The phone's back closes the sheet, not the page.
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
+        expect(find.text('다시 만나서 반가워요'), findsNothing);
         expect(_currentRoute(tester), AppRoute.onboardingWelcome);
         expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsNothing);
       },
@@ -604,8 +612,8 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      // The account is still being asked about: the login screen waits.
-      expect(_currentRoute(tester), AppRoute.appLogin);
+      // The account is still being asked about: the sheet waits.
+      expect(_currentRoute(tester), AppRoute.onboardingWelcome);
       expect(
         find.descendant(
           of: kakao,
@@ -622,6 +630,7 @@ void main() {
       completion.answer.complete(readyAccountStatus);
       await tester.pumpAndSettle();
       expect(_currentRoute(tester), AppRoute.home);
+      expect(kakao, findsNothing);
     });
 
     testWidgets('a login that could not be finished on the way back is said; '
@@ -638,7 +647,7 @@ void main() {
       gateway.emitError(StateError('code exchange refused'));
       await tester.pump();
       expect(find.textContaining('로그인을 완료하지 못했어요'), findsOneWidget);
-      expect(_currentRoute(tester), AppRoute.appLogin);
+      expect(_currentRoute(tester), AppRoute.onboardingWelcome);
       await tester.pumpAndSettle(const Duration(seconds: 5));
 
       // A login that came back and could not be finished over a dead

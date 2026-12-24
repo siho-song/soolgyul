@@ -324,6 +324,42 @@ class TasteCardCoordinator {
     state.markFinal(card);
   }
 
+  /// Shows the card a visitor brought from the web on the result route,
+  /// once [read] has it, which 다시 시도 calls again without a connection.
+  /// [onUnread] is told what else kept it from being read, but for a card
+  /// past its week, which the route itself says.
+  Future<void> bring(
+    Future<TasteCardResult> Function() read, {
+    required void Function(TasteCardResult card) onRead,
+    required void Function(Object error) onUnread,
+  }) async {
+    _lastSubmission = () => bring(read, onRead: onRead, onUnread: onUnread);
+    _host.refresh(() {
+      startNew(TasteCardViewContext.firstOnboarding);
+      state.phase = TasteCardFlowPhase.submitting;
+    });
+    final revision = _inputRevision;
+    if (_host.router.currentRoute != AppRoute.onboardingResult) {
+      _host.router.push(AppRoute.onboardingResult);
+    }
+    try {
+      final card = await read();
+      if (!_host.mounted || revision != _inputRevision) return;
+      onRead(card);
+      _host.refresh(() => state.markFinal(card));
+    } catch (error) {
+      if (!_host.mounted || revision != _inputRevision) return;
+      final code = error is TasteCardGatewayException ? error.code : null;
+      if (code == _claimExpiredCode) {
+        _host.refresh(state.markClaimExpired);
+      } else if (isConnectionFailure(error)) {
+        _host.refresh(state.markRetryable);
+      } else {
+        onUnread(error);
+      }
+    }
+  }
+
   /// Shows a saved card of the signed-in account on the result route.
   Future<void> open(String resultId) async {
     final gateway = _gateways.tasteCard;

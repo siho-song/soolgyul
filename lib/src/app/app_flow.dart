@@ -25,6 +25,7 @@ import '../features/editorial/data/editorial_article.dart';
 import '../features/explore/presentation/explore_screens.dart';
 import '../features/friends/presentation/friends_tab.dart';
 import '../features/home/presentation/home_screens.dart';
+import '../features/home_tour/presentation/widgets/first_record_sheet.dart';
 import '../features/home_tour/presentation/widgets/home_tour.dart';
 import '../core/sensory/sensory_question_flow.dart';
 import '../core/catalog/drink_type.dart';
@@ -34,6 +35,7 @@ import '../features/onboarding/data/sensory_questionnaire_data.dart';
 import '../features/onboarding/data/onboarding_entry_draft.dart';
 import '../features/onboarding/presentation/auth/app_loading_screen.dart';
 import '../features/onboarding/presentation/auth/login_screen.dart';
+import '../features/onboarding/presentation/auth/member_login_sheet.dart';
 import '../features/onboarding/presentation/auth/profile_setup_screen.dart';
 import '../features/onboarding/presentation/auth/save_card_login_sheet.dart';
 import '../features/onboarding/presentation/onboarding_entry_screens.dart';
@@ -76,6 +78,7 @@ import '../features/ad_measurement/data/ad_measurement.dart';
 import '../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../features/taste_card/data/taste_card_gateway.dart';
 import '../features/taste_card/data/taste_card_result.dart';
+import '../features/taste_card/data/taste_card_snapshot_view_data.dart';
 import '../features/taste_card/data/claim_link.dart';
 import '../features/taste_card/presentation/widgets/taste_card_answers_editor.dart';
 import '../features/taste_card/presentation/widgets/taste_card_header_actions.dart';
@@ -95,6 +98,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/edge_swipe_back.dart';
+import '../widgets/gyeol_looking.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_top_bar.dart';
 import 'app_header_policy.dart';
@@ -359,8 +363,8 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
 
   final _tour = HomeTour();
 
-  /// The card the tour ends on, from the sign-up until the tour starts.
-  String? _tourCard;
+  /// The first card, which the tour ends on, from the sign-up on.
+  TasteCardResult? _tourCard;
 
   /// The questionnaire whose pages are being counted, and the pages of it
   /// counted so far: each page once per questionnaire, so the counts show
@@ -383,42 +387,92 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   String? _visibilityPending;
 
   void _planTour() {
-    _tourCard = _tasteCard.state.result?.resultId;
+    _tourCard = _tasteCard.state.result;
     // The card is not on screen: who may see it is asked when it opens again.
     _visibilityPending = null;
   }
 
   /// Shows a new member around home, once its own questions are answered.
   void _startTour() {
-    if (_tourCard == null || !mounted) return;
+    final card = _tourCard?.viewData;
+    if (card == null || !mounted) return;
     if (_route != AppRoute.home || router.canPop) {
       _tourCard = null;
       return;
     }
-    _tour.goTo(HomeTourStep.search);
+    final reasons = <TasteCardParagraphViewData>[
+      ...card.positive,
+      ...card.burden,
+      ...card.balanced,
+    ];
+    _tour.begin((
+      note: card.note != null,
+      liked: card.positive.isNotEmpty || card.balanced.isNotEmpty,
+      burden: card.burden.isNotEmpty,
+      // Only a word the text marks is drawn as an explained one.
+      term: reasons.any(
+        (reason) => reason.terms.any(
+          (term) => reason.text.contains('**${term.word}**'),
+        ),
+      ),
+    ), nickname: _account.nickname);
   }
 
   /// What the tour lights was touched: it does what it always does, but for
-  /// 기록하기, which ends the tour on the first card.
+  /// 기록하기, which opens the first card.
   void _tourSpotTouched(HomeTourStep step, VoidCallback? tap) {
     switch (step) {
-      case HomeTourStep.search:
-        _tour.goTo(HomeTourStep.result);
+      case HomeTourStep.search || HomeTourStep.result:
+        _tour.goOn();
         tap?.call();
-      case HomeTourStep.result:
-        _tour.goTo(HomeTourStep.verdict);
-        tap?.call();
-      case HomeTourStep.verdict:
-        break;
       case HomeTourStep.record:
-        _tour.end();
-        if (_tourCard case final card?) unawaited(_tasteCard.open(card));
+        _tour.goOn();
+        if (_tourCard case final card?) {
+          unawaited(_tasteCard.open(card.resultId));
+        }
+      case HomeTourStep.card:
+        // The word's balloon opens with its step.
+        _tour.goOn();
+      case HomeTourStep.verdict || HomeTourStep.note || HomeTourStep.term:
+        break;
     }
   }
 
+  /// The button of a step that is only read.
   void _tourNext() {
-    _tour.goTo(HomeTourStep.record);
-    router.replaceRoot(AppRoute.home);
+    final from = _tour.step;
+    if (!_tour.goOn()) {
+      unawaited(_finishTour());
+    } else if (from == HomeTourStep.verdict) {
+      router.replaceRoot(AppRoute.home);
+    }
+  }
+
+  /// The tour went to its end: the first record is celebrated over the 기록
+  /// tab, where it now is.
+  Future<void> _finishTour() async {
+    final card = _tourCard;
+    _tourCard = null;
+    // The word's balloon goes with its step.
+    if (_tour.step == HomeTourStep.term) await router.popOverlay();
+    _tour.end();
+    if (!mounted || card == null) return;
+    router.replaceRoot(AppRoute.preference);
+    await WidgetsBinding.instance.endOfFrame;
+    await _leavingPages.settled().timeout(
+      const Duration(seconds: 3),
+      onTimeout: () {},
+    );
+    if (!mounted || _route != AppRoute.preference || router.canPop) return;
+    final over = _overPages;
+    if (!over.mounted) return;
+    await showFirstRecordSheet(
+      over,
+      kind:
+          DrinkType.fromKey(card.viewData.product.categoryKey) ??
+          DrinkType.wine,
+      nickname: _account.nickname,
+    );
   }
 
   void _cardSaved() {
@@ -778,7 +832,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   void _forgetAccount() {
     _visibilityPending = null;
     _tourCard = null;
-    _tour.end();
+    _tour.forget();
     _accountLanded = false;
     _myPhotoUrl = null;
     _fitJudgments?.latest = null;
@@ -1169,7 +1223,11 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
       onBackButtonPressed: () async {
         // A sheet, a popup or a balloon over the questions closes before a
         // question goes back.
-        if (await router.popOverlay()) return true;
+        if (await router.popOverlay()) {
+          // The tour's last step is the balloon that just closed.
+          if (_tour.step == HomeTourStep.term) _tour.end();
+          return true;
+        }
         // A card being made cannot be left: its request is already sent.
         if (_route == AppRoute.onboardingResult && _tasteCard.isMakingCard) {
           return true;

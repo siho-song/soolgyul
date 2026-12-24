@@ -362,7 +362,7 @@ void main() {
       ),
       (
         const TasteCardGatewayException(TasteCardGatewayOperation.create),
-        '한잔 카드를 완성하지 못했어요',
+        '술결 카드를 완성하지 못했어요',
       ),
     ]) {
       final gateway = _Gateway(isAuthenticated: false, createFailure: failure);
@@ -432,7 +432,12 @@ void main() {
       );
       expect(screen.noteEntries, isNotNull, reason: '$first');
       expect(screen.noteOpener, isNotNull, reason: '$first');
-      expect(screen.offerNoteForm, isTrue, reason: '$first');
+      // Only the very first record is offered its note's form.
+      expect(
+        screen.offerNoteForm,
+        first == AppRoute.onboardingSearch,
+        reason: '$first',
+      );
       // The look chosen goes with the answers, which the server keeps on
       // the record's note with the card: the app saves nothing apart.
       expect(gateway.requests.last.look?.toJson(), {
@@ -445,10 +450,15 @@ void main() {
         findsOneWidget,
         reason: '$first',
       );
-      // The first visit to the note offers to fill in the rest.
+      // The first visit to the first record's note offers to fill in the
+      // rest; no later record's does.
       await _tap(tester, find.byKey(const ValueKey('taste-card-tab-note')));
-      expect(find.text('테이스팅 노트를 채웠어요.'), findsOneWidget, reason: '$first');
-      await _tap(tester, find.text('나중에'));
+      if (first == AppRoute.onboardingSearch) {
+        expect(find.text('테이스팅 노트를 채웠어요'), findsOneWidget);
+        await _tap(tester, find.text('나중에'));
+      } else {
+        expect(find.text('테이스팅 노트를 채웠어요'), findsNothing);
+      }
       // Drawn from the record's own note, not from what the card was sent
       // with.
       expect(find.text('점성'), findsOneWidget, reason: '$first');
@@ -474,7 +484,7 @@ void main() {
     final answers = _UnrevisableAnswers();
     await _pump(
       tester,
-      initial: AppRoute.recordSearch,
+      initial: AppRoute.onboardingSearch,
       gateway: _Gateway(isAuthenticated: true, card: card),
       loader: (_) async => data,
       notes: _Notes(),
