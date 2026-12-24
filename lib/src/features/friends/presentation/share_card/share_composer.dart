@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_layout.dart';
 import '../../../../widgets/app_button.dart';
-import '../../../../widgets/app_dialog.dart';
 import '../../../../widgets/app_network_image.dart';
 import '../../../../widgets/app_paper.dart';
 import '../../../../widgets/app_snack_bar.dart';
@@ -37,30 +36,6 @@ Future<void> openShareComposer(
       onSend: onSend,
       onUnavailable: onUnavailable,
     ),
-  ),
-);
-
-/// The small popup offered after a good record is saved: true for 공유, false
-/// or null for 취소.
-Future<bool?> askToShare(BuildContext context) => showAppDialog<bool>(
-  context: context,
-  builder: (dialogContext) => AppDialogBody(
-    title: ShareWords.offerQuestion,
-    actions: <Widget>[
-      AppButton(
-        key: const ValueKey<String>('share-offer-cancel'),
-        label: ShareWords.cancel,
-        variant: AppButtonVariant.neutral,
-        size: AppButtonSize.popup,
-        onPressed: () => Navigator.of(dialogContext).pop(false),
-      ),
-      AppButton(
-        key: const ValueKey<String>('share-offer-share'),
-        label: ShareWords.share,
-        size: AppButtonSize.popup,
-        onPressed: () => Navigator.of(dialogContext).pop(true),
-      ),
-    ],
   ),
 );
 

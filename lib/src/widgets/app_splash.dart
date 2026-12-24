@@ -8,7 +8,7 @@ import 'app_brand_logo.dart';
 class AppSplash extends StatelessWidget {
   const AppSplash({super.key});
 
-  /// Four steps of 170 ms, over and over.
+  /// Two steps in 700 ms (14 pictures), over and over.
   static const walkAsset = 'assets/mascot/gyeol_walk.webp';
 
   /// Two rounds of the walk: the least the opening screen stays.
@@ -22,12 +22,12 @@ class AppSplash extends StatelessWidget {
       children: [
         Image.asset(
           walkAsset,
-          height: 130,
+          height: 88,
           filterQuality: FilterQuality.medium,
           excludeFromSemantics: true,
         ),
-        const SizedBox(height: 14),
-        Image.asset(AppBrandLogo.assetPath, width: 112, semanticLabel: '술결'),
+        const SizedBox(height: 12),
+        Image.asset(AppBrandLogo.assetPath, width: 92, semanticLabel: '술결'),
       ],
     ),
   );

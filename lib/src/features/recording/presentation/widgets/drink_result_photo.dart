@@ -17,7 +17,8 @@ class DrinkResultPhoto extends StatelessWidget {
   }) : _tile = false,
        kind = null;
 
-  /// The rounded square of a list card's row: the photo on a warm ground,
+  /// The rounded square of a list card's row: the photo on the
+  /// card's own colour,
   /// or the picture of the drink's [kind] on that 주종's colour.
   const DrinkResultPhoto.tile({
     required this.url,
@@ -75,7 +76,7 @@ class DrinkResultPhoto extends StatelessWidget {
       clipBehavior: _tile ? Clip.antiAlias : Clip.none,
       decoration: _tile
           ? BoxDecoration(
-              color: AppColors.photoGround,
+              color: AppColors.surfaceCard,
               borderRadius: BorderRadius.circular(AppRadii.listPhoto),
             )
           : BoxDecoration(
@@ -92,9 +93,8 @@ class DrinkResultPhoto extends StatelessWidget {
                 size: size,
               ),
               fit: BoxFit.contain,
-              // A photo on white takes the ground's colour, so no white box
-              // stands on the tile.
-              color: _tile ? AppColors.photoGround : null,
+              // A photo on white takes the card's colour, so no box shows.
+              color: _tile ? AppColors.surfaceCard : null,
               colorBlendMode: _tile ? BlendMode.modulate : null,
               // A photo already in memory shows at once; one that has to
               // load trades places with the placeholder instead of popping

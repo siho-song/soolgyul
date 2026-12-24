@@ -493,7 +493,7 @@ extension _AppFlowPages on _AppFlowState {
   /// 완료 of the note: once it is kept, 공개 범위 opens.
   Future<void> _noteDone(TasteCardNoteOpener opener, String recordId) async {
     if (await opener.done() && mounted && !widget.isWeb) {
-      await _askAfterSave(recordId);
+      await _social.askVisibility(recordId);
     }
   }
 

@@ -15,7 +15,6 @@ import '../../features/taste_fit/data/saved_drinks_gateway.dart';
 import '../../features/notifications/data/notification_access.dart';
 import '../../features/notifications/data/notification_prompt_memory.dart';
 import '../../features/store_review/data/store_review.dart';
-import '../../features/taste_fit/data/first_verdict_note_memory.dart';
 import '../../features/profile/data/marketing_consent_gateway.dart';
 import '../../features/profile/data/profile_preferences_gateway.dart';
 import '../../features/profile/data/support_inquiry_gateway.dart';
@@ -49,7 +48,6 @@ class AppGateways {
     this.notifications,
     this.notificationPromptMemory,
     this.storeReview,
-    this.firstVerdictNote,
     this.adMeasurement,
     this.keepAppleAdsAttribution,
     this.accountCompletion,
@@ -99,9 +97,6 @@ class AppGateways {
 
   /// `null` never asks for a store review.
   final StoreReview? storeReview;
-
-  /// `null` never shows the note over a member's first verdict.
-  final FirstVerdictNoteMemory? firstVerdictNote;
 
   /// Meta's ad measurement; `null` (the web, or a build without a Meta app
   /// id) measures nothing and asks nothing.

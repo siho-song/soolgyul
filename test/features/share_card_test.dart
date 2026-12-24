@@ -589,7 +589,7 @@ void main() {
     });
   });
 
-  group('the popup after a record is saved', () {
+  group('sharing a record', () {
     late FakeShare share;
     late FakeShareCardSender sender;
     late ShareCoordinator coordinator;
@@ -612,18 +612,12 @@ void main() {
       );
     }
 
-    testWidgets('asks for 4 stars; 공유 pushes the composer page, which sends '
-        'the card with its link and pops', (tester) async {
+    testWidgets('pushes the composer page, which sends the card with its '
+        'link and pops', (tester) async {
       await pumpCoordinator(tester);
       share.cards['r1'] = testShareCard('r1', rating: 4);
-      unawaited(coordinator.offerAfterSave('r1'));
+      unawaited(coordinator.openShare('r1'));
       await tester.pumpAndSettle();
-      expect(find.text('혼자만 알기엔 좀 아까운데...'), findsOneWidget);
-      expect(find.text(ShareWords.composerTitle), findsNothing);
-      expect(coordinator.offered, contains('r1'));
-      await tester.tap(_key('share-offer-share'));
-      await tester.pumpAndSettle();
-      expect(find.text(ShareWords.offerQuestion), findsNothing);
       expect(find.text(ShareWords.composerTitle), findsOneWidget);
       await tester.tap(_key('share-send'));
       await tester.pumpAndSettle();
@@ -640,9 +634,7 @@ void main() {
     ) async {
       await pumpCoordinator(tester);
       share.cards['r1'] = testShareCard('r1', rating: 4);
-      unawaited(coordinator.offerAfterSave('r1'));
-      await tester.pumpAndSettle();
-      await tester.tap(_key('share-offer-share'));
+      unawaited(coordinator.openShare('r1'));
       await tester.pumpAndSettle();
       await tester.enterText(_key('share-message'), '한잔 하자');
       await _tapCardEdge(tester);
@@ -669,44 +661,6 @@ void main() {
       expect(share.links.single.id, 'drink-9');
       expect(share.links.single.message, '네 입맛일 듯');
       expect(sender.sent.single.card.recordId, isNull);
-    });
-
-    testWidgets('asks for 또 마시고 싶어요 whatever the stars', (tester) async {
-      await pumpCoordinator(tester);
-      share.cards['r1'] = testShareCard('r1', rating: 2, revisit: 'want_again');
-      unawaited(coordinator.offerAfterSave('r1'));
-      await tester.pumpAndSettle();
-      expect(find.text(ShareWords.offerQuestion), findsOneWidget);
-    });
-
-    testWidgets('never asks for 3 stars, and 취소 closes the popup and sends '
-        'nothing', (tester) async {
-      await pumpCoordinator(tester);
-      share.cards['r1'] = testShareCard('r1', rating: 3, revisit: 'maybe');
-      share.cards['r2'] = testShareCard('r2', rating: null);
-      await coordinator.offerAfterSave('r1');
-      await coordinator.offerAfterSave('r2');
-      await tester.pumpAndSettle();
-      expect(find.text(ShareWords.offerQuestion), findsNothing);
-      expect(find.text(ShareWords.composerTitle), findsNothing);
-      expect(coordinator.offered, isEmpty);
-      share.cards['r3'] = testShareCard('r3', rating: 5);
-      unawaited(coordinator.offerAfterSave('r3'));
-      await tester.pumpAndSettle();
-      expect(find.text(ShareWords.offerQuestion), findsOneWidget);
-      await tester.tap(_key('share-offer-cancel'));
-      await tester.pumpAndSettle();
-      expect(find.text(ShareWords.offerQuestion), findsNothing);
-      expect(find.text(ShareWords.composerTitle), findsNothing);
-      expect(sender.sent, isEmpty);
-    });
-
-    testWidgets('a card that cannot be read opens nothing', (tester) async {
-      await pumpCoordinator(tester);
-      await coordinator.offerAfterSave('missing');
-      await tester.pumpAndSettle();
-      expect(find.text(ShareWords.offerQuestion), findsNothing);
-      expect(find.text(ShareWords.composerTitle), findsNothing);
     });
   });
 }

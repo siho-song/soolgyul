@@ -156,7 +156,7 @@ void main() {
 
   group('the card\'s ⋯ favourite', () {
     testWidgets('isFavorite reads the list; setFavorite with a known record '
-        'tells with 카드 공유 unless it was offered', (tester) async {
+        'tells with 카드 공유', (tester) async {
       await pumpFavorites(tester);
       share.favs = <FavoriteDrink>[testFavorite(1)];
       expect(await coordinator.isFavorite('rec-1'), isTrue);
@@ -166,11 +166,6 @@ void main() {
       await tester.pump();
       expect(find.text(ShareWords.favoriteMade), findsOneWidget);
       expect(find.text(ShareWords.shareCard), findsOneWidget);
-      coordinator.offered.add('rec-6');
-      await coordinator.setFavorite(context, 'rec-6', favorite: true);
-      await tester.pumpAndSettle();
-      expect(find.text(ShareWords.favoriteMade), findsOneWidget);
-      expect(find.text(ShareWords.shareCard), findsNothing);
     });
   });
 }

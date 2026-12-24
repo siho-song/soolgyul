@@ -41,7 +41,7 @@ class TasteCardCoordinator {
   final AppGateways _gateways;
 
   /// Called when a new record lands in the account (made or claimed).
-  final void Function({required bool fromWeb})? onRecordSaved;
+  final void Function()? onRecordSaved;
 
   /// Called when a saved card opened again turns out to be deleted, so the
   /// lists that still show its record read again.
@@ -190,7 +190,7 @@ class TasteCardCoordinator {
               ? 'first'
               : 'repeat',
         });
-        if (result.isSaved) onRecordSaved?.call(fromWeb: false);
+        if (result.isSaved) onRecordSaved?.call();
       }
     } catch (error, stack) {
       // The server's refusal of a visitor past the day's cards is no fault
@@ -420,7 +420,7 @@ class TasteCardCoordinator {
       _host.refresh(() => state.markFinal(saved));
       onResolved?.call();
       _gateways.analytics.event('card_claimed');
-      onRecordSaved?.call(fromWeb: true);
+      onRecordSaved?.call();
       return true;
     } catch (error, stack) {
       // A card another account took, or one past its week, is no fault to

@@ -13,9 +13,8 @@ import '../../widgets/app_snack_bar.dart';
 import 'app_gateways.dart';
 import 'flow_host.dart';
 
-/// The share card and 간직한 노트 over the app's pages: the popup offered
-/// after a record the member rated highly, the composer page opened from a
-/// card or a list, and 간직한 노트 itself.
+/// The share card and 간직한 노트 over the app's pages: the composer
+/// page opened from a card or a list, and 간직한 노트 itself.
 class ShareCoordinator {
   ShareCoordinator(
     this._host,
@@ -41,39 +40,9 @@ class ShareCoordinator {
   /// again.
   final ValueNotifier<int> favoritesChanged = ValueNotifier<int>(0);
 
-  /// The records whose share popup was offered after saving, in this
-  /// session: such a record's 간직한 노트 notice leaves out 카드 공유.
-  final Set<String> offered = <String>{};
-
-  /// A record this good is offered the share popup after it is saved.
-  static bool isWorthSharing(ShareCard card) =>
-      (card.rating ?? 0) >= 4 || card.revisit == 'want_again';
-
   /// Whether the app can share cards at all.
   bool get available =>
       _gateways.share != null && _gateways.shareCardSender != null;
-
-  /// After a record is saved, new or edited and its 공개 범위 answered: the
-  /// share popup, when the record is rated 4 or more or the member wants it
-  /// again. A card that cannot be read shows nothing.
-  Future<void> offerAfterSave(String recordId) async {
-    final gateway = _gateways.share;
-    if (gateway == null || !available || !_host.mounted) return;
-    final ShareCard card;
-    try {
-      card = await gateway.card(recordId: recordId);
-    } on FriendsGatewayException {
-      return;
-    }
-    if (!isWorthSharing(card) || !_host.mounted) return;
-    offered.add(recordId);
-    if (await askToShare(overPages()) != true || !_host.mounted) return;
-    await openShareComposer(
-      overPages(),
-      card: Future<ShareCard>.value(card),
-      onSend: _send,
-    );
-  }
 
   /// The composer page of the member's record [recordId], from a card or a
   /// list; it closes again, saying so, when the card cannot be read.
@@ -133,8 +102,7 @@ class ShareCoordinator {
 
   /// Puts the record [recordId] among 간직한 노트 or takes it out, and says so
   /// in a notice on [noticeContext]'s page. A record just made a favourite
-  /// says 간직한 노트에 담았어요 with 카드 공유, unless it was offered the share
-  /// popup already. Whether it went through.
+  /// says 간직한 노트에 담았어요 with 카드 공유. Whether it went through.
   Future<bool> setFavorite(
     BuildContext noticeContext,
     String recordId, {
@@ -150,13 +118,12 @@ class ShareCoordinator {
         showAppSnackBar(noticeContext, ShareWords.taken);
         return true;
       }
-      final shareable = !offered.contains(recordId);
       showAppSnackBar(
         noticeContext,
         ShareWords.favoriteMade,
         success: true,
-        actionLabel: shareable ? ShareWords.shareCard : null,
-        onAction: shareable ? () => unawaited(openShare(recordId)) : null,
+        actionLabel: ShareWords.shareCard,
+        onAction: () => unawaited(openShare(recordId)),
       );
       return true;
     } on FriendsGatewayException catch (error) {

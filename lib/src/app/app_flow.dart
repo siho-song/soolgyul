@@ -54,8 +54,6 @@ import '../features/taste_fit/presentation/widgets/taste_fit_save_button.dart';
 import '../features/notifications/data/notification_access.dart';
 import '../features/notifications/data/notification_prompt_memory.dart';
 import '../features/store_review/data/store_review.dart';
-import '../features/taste_fit/data/first_verdict_note_memory.dart';
-import '../features/taste_fit/presentation/first_verdict_note.dart';
 import '../features/profile/data/marketing_consent_gateway.dart';
 import '../features/profile/data/profile_preferences_gateway.dart';
 import '../features/preferences/data/preference_history_providers.dart';
@@ -103,7 +101,6 @@ import 'flows/app_gateways.dart';
 import 'flows/flow_host.dart';
 import 'flows/notification_prompt_coordinator.dart';
 import 'flows/store_review_coordinator.dart';
-import 'flows/first_verdict_note_coordinator.dart';
 import 'flows/onboarding_coordinator.dart';
 import 'flows/record_coordinator.dart';
 import 'flows/record_keeper.dart';
@@ -142,7 +139,6 @@ class AppFlow extends ConsumerStatefulWidget {
     this.notificationAccess,
     this.notificationPromptMemory,
     this.storeReview,
-    this.firstVerdictNoteMemory,
     this.adMeasurement,
     this.keepAppleAdsAttribution,
     this.accountCompletionGateway,
@@ -186,7 +182,6 @@ class AppFlow extends ConsumerStatefulWidget {
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
   final StoreReview? storeReview;
-  final FirstVerdictNoteMemory? firstVerdictNoteMemory;
   final AdMeasurement? adMeasurement;
   final Future<void> Function()? keepAppleAdsAttribution;
   final AccountCompletionGateway? accountCompletionGateway;
@@ -221,7 +216,6 @@ class AppFlow extends ConsumerStatefulWidget {
     notifications: notificationAccess,
     notificationPromptMemory: notificationPromptMemory,
     storeReview: storeReview,
-    firstVerdictNote: firstVerdictNoteMemory,
     adMeasurement: adMeasurement,
     keepAppleAdsAttribution: keepAppleAdsAttribution,
     accountCompletion: accountCompletionGateway,
@@ -271,12 +265,6 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _gateways,
     pagesSettled: _leavingPages.settled,
   );
-  late final FirstVerdictNoteCoordinator _firstVerdictNote =
-      FirstVerdictNoteCoordinator(
-        this,
-        _gateways,
-        cardCount: _cardCounter.load,
-      );
 
   /// The record being answered, kept on the phone.
   late final RecordKeeper _recordKeeper = RecordKeeper(_gateways.savedViews);
@@ -363,9 +351,9 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   bool _newRepeatCard = false;
 
   /// A record just saved whose 공개 범위 waits for its card to be on screen.
-  ({String recordId, bool fromWeb})? _visibilityPending;
+  String? _visibilityPending;
 
-  void _cardSaved({required bool fromWeb}) {
+  void _cardSaved() {
     _recordsChanged();
     _gateways.analytics.event(recordSavedEvent);
     _gateways.adMeasurement?.recordSaved();
@@ -375,7 +363,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     // A record kept in the app asks who may see it, once its card shows.
     final recordId = _tasteCard.state.result?.recordId;
     if (!widget.isWeb && recordId != null) {
-      _visibilityPending = (recordId: recordId, fromWeb: fromWeb);
+      _visibilityPending = recordId;
       _askPendingVisibility();
     }
   }
@@ -391,19 +379,11 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
           router.currentRoute != AppRoute.onboardingResult ||
-          _tasteCard.state.result?.recordId != pending.recordId) {
+          _tasteCard.state.result?.recordId != pending) {
         return;
       }
-      // A web handoff asks only about visibility. Sharing stays in the header.
-      unawaited(_askAfterSave(pending.recordId, offerShare: !pending.fromWeb));
+      unawaited(_social.askVisibility(pending));
     });
-  }
-
-  /// A record just saved: who may see it, then, when it was rated well or
-  /// the member wants it again, the sheet to share its card.
-  Future<void> _askAfterSave(String recordId, {bool offerShare = true}) async {
-    await _social.askVisibility(recordId);
-    if (offerShare && mounted) await _share.offerAfterSave(recordId);
   }
 
   /// Asks about notifications when the member has just left a bottle's fit
@@ -445,10 +425,8 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   }
 
   /// Back from a fit that showed its verdict: one question at most, the
-  /// notifications first, and none when the fit showed the first verdict's
-  /// note.
+  /// notifications first.
   Future<void> _fitLeft({required bool askNotifications}) async {
-    if (_firstVerdictNote.takeJustShown()) return;
     final asked = askNotifications && await _notificationPrompt.offer();
     await _storeReview.fitLeft(mayAsk: !asked);
   }
@@ -1105,13 +1083,6 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   }
 
   Widget _navigator(AppRouter navigation) {
-    return FirstVerdictNoteScope(
-      onVerdictShown: (page) => unawaited(_firstVerdictNote.verdictShown(page)),
-      child: _pages(navigation),
-    );
-  }
-
-  Widget _pages(AppRouter navigation) {
     return Navigator(
       key: navigation.navigatorKey,
       observers: <NavigatorObserver>[_leavingPages],
