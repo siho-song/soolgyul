@@ -30,13 +30,13 @@ Future<bool> confirmDiscardNote(BuildContext context) async =>
     ) ==
     true;
 
-/// Offers, on a card just made, to fill in the rest of its note now; true
+/// Offers, on the first card just made, to fill in the rest of its note now; true
 /// for 작성하기.
 Future<bool> offerNoteForm(BuildContext context) async =>
     await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => AppDialogBody(
-        title: '테이스팅 노트를 채웠어요.',
+        title: '테이스팅 노트를 채웠어요',
         body: '가격, 페어링 등 다른 정보들도 작성해 보세요.',
         actions: <Widget>[
           AppButton(

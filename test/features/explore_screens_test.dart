@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/kept_first.dart';
 import 'package:soolgyul/src/design/app_tokens.dart';
+import 'package:soolgyul/src/design/social_tokens.dart';
 import 'package:soolgyul/src/features/editorial/data/editorial_article_gateway.dart';
 import 'package:soolgyul/src/features/editorial/data/editorial_article.dart';
 import 'package:soolgyul/src/features/explore/presentation/explore_screens.dart';
@@ -277,11 +278,11 @@ void main() {
         findsOneWidget,
       );
     }
-    expect(tester.getTopLeft(all).dx, AppSpacing.screenX);
+    expect(tester.getTopLeft(all).dx, SocialLayout.pageX);
     expect(
       tester.getTopLeft(tag(ExploreTag.values.first)).dx -
           tester.getTopRight(all).dx,
-      AppSpacing.sm,
+      AppSpacing.s6,
     );
 
     await tapTag(tester, ExploreTag.whisky);

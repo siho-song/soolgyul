@@ -285,6 +285,15 @@ void main() {
     });
   });
 
+  test('a notice of the day before says 어제', () {
+    final now = DateTime(2026, 12, 10, 12);
+    String ago(DateTime at) => FriendsWords.ago(at, now);
+    expect(ago(DateTime(2026, 12, 9, 13)), '23시간 전');
+    expect(ago(DateTime(2026, 12, 9, 11)), '어제');
+    expect(ago(DateTime(2026, 12, 8, 13)), '1일 전');
+    expect(ago(DateTime(2026, 12, 7, 12)), '3일 전');
+  });
+
   testWidgets('the bell stands at the right of 친구 추가', (tester) async {
     await pumpTestScreen(
       tester,

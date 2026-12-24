@@ -5,7 +5,7 @@ import 'app_typography.dart';
 
 /// What the 테이스팅 노트 is written in.
 abstract final class NoteSheetText {
-  /// 한잔 카드 | 테이스팅 노트, the one chosen.
+  /// 술결 카드 | 테이스팅 노트, the one chosen.
   static const tab = AppTextStyle(
     fontSize: 18,
     height: 1.4,

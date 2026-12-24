@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/friends/data/friends_words.dart';
-import 'package:soolgyul/src/features/friends/presentation/widgets/social_ui.dart';
+import 'package:soolgyul/src/widgets/app_button.dart';
 import 'package:soolgyul/src/widgets/app_glass.dart';
 import 'package:soolgyul/src/features/friends/presentation/widgets/befriend_sheet.dart';
 import 'package:soolgyul/src/features/friends/presentation/widgets/note_sharing.dart';
@@ -60,12 +60,12 @@ void main() {
       expect(_chosen(tester, 'private'), isTrue);
     });
 
-    testWidgets('its 확인 is a full-width light sand button, not glass, under '
+    testWidgets('its 확인 is a full-width brown button, not glass, under '
         'a drag handle and a centred title', (tester) async {
       await openRecord(tester, FakeFriends());
       final confirm = find.byKey(const ValueKey<String>('visibility-confirm'));
-      final button = tester.widget<SocialButton>(confirm);
-      expect(button.tone, SocialTone.sand);
+      final button = tester.widget<AppButton>(confirm);
+      expect(button.variant, AppButtonVariant.primary);
       expect(
         find.descendant(of: confirm, matching: find.byType(AppGlass)),
         findsNothing,

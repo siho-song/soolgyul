@@ -3,14 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
+import '../../../../design/social_tokens.dart';
 import '../../../../widgets/app_page_scroll_view.dart';
 import '../../../../widgets/main_tab_title.dart';
 import '../../../editorial/data/editorial_article_gateway.dart';
+import '../../../friends/presentation/widgets/social_ui.dart';
 import '../../../editorial/data/editorial_article.dart';
 import '../../data/explore_tag.dart';
 import '../widgets/explore_feed_widgets.dart';
 import '../../../../widgets/app_state_view.dart';
-import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../core/kept_first.dart';
 
@@ -159,7 +160,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// The covers, or what stands in their place while there are none.
   Widget _feed(List<EditorialArticle> visible) {
     if (_loadError != null) {
-      return AppErrorView(
+      return SocialErrorView(
         title: '이야기를 불러오지 못했어요',
         error: _loadError,
         onRetry: _load,
@@ -167,8 +168,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     if (_articles == null) return const AppLoadingView();
     if (visible.isEmpty) {
-      return AppEmptyView(
-        icon: AppIconAsset.search,
+      return SocialEmptyView(
         message: _tag == null ? '아직 등록된 이야기가 없어요.' : '선택한 주종에 등록된 이야기가 없어요.',
       );
     }
@@ -190,10 +190,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          AppContentPadding(child: widget.header ?? const MainTabTitle('피드')),
+          AppContentPadding(
+            horizontalPadding: SocialLayout.pageX,
+            child: widget.header ?? const MainTabTitle('피드'),
+          ),
           ExploreTagRow(selected: _tag, onSelected: _selectTag),
-          const SizedBox(height: AppSpacing.xl),
-          AppContentPadding(child: _feed(visible)),
+          const SizedBox(height: AppSpacing.s14),
+          AppContentPadding(
+            horizontalPadding: SocialLayout.pageX,
+            child: _feed(visible),
+          ),
         ],
       ),
     );

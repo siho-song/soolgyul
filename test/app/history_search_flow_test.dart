@@ -178,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('삭제된 기록이에요.'), findsOneWidget);
     expect(find.text('다시 시도'), findsNothing);
-    expect(find.text('한잔 카드를 불러오지 못했어요'), findsNothing);
+    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
 
     await tester.tap(find.text('돌아가기'));
     await tester.pumpAndSettle();

@@ -45,7 +45,6 @@ Future<({List<String> taps})> pumpHome(
   WidgetTester tester, {
   bool findInPhoto = false,
   bool scanCamera = false,
-  bool openTasteCard = false,
 }) async {
   final taps = <String>[];
   await pumpPage(
@@ -56,7 +55,6 @@ Future<({List<String> taps})> pumpHome(
         onStartRecord: () => taps.add('record'),
         onScanCamera: scanCamera ? () => taps.add('camera') : null,
         onFindInPhoto: findInPhoto ? () => taps.add('photo') : null,
-        onOpenTasteCard: openTasteCard ? () => taps.add('tasteCard') : null,
       ),
     ),
   );
@@ -317,10 +315,10 @@ void main() {
       expect(result.taps, <String>['camera']);
     });
 
-    testWidgets('the 결이 banner says its two lines and opens the card', (
+    testWidgets('the 결이 banner says its two lines and that it is on its way', (
       tester,
     ) async {
-      final result = await pumpHome(tester, openTasteCard: true);
+      final result = await pumpHome(tester);
       final banner = find.byKey(const ValueKey<String>('home-gyeol-banner'));
 
       expect(banner, findsOneWidget);
@@ -341,7 +339,14 @@ void main() {
       );
 
       await tester.tap(banner);
-      expect(result.taps, <String>['tasteCard']);
+      await tester.pumpAndSettle();
+      expect(find.text(HomeScreen.comingSoonTitle), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home-coming-soon-confirm')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(HomeScreen.comingSoonTitle), findsNothing);
+      expect(result.taps, isEmpty);
     });
   });
 
@@ -483,8 +488,8 @@ void main() {
       tester,
     ) async {
       await openHistoryRecord(tester, _Cards(fail: true));
-      expect(find.text('한잔 카드를 불러오지 못했어요'), findsOneWidget);
-      expect(find.text('한잔 카드를 완성하지 못했어요'), findsNothing);
+      expect(find.text('술결 카드를 불러오지 못했어요'), findsOneWidget);
+      expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
       expect(find.byTooltip('이전 화면으로 이동'), findsOneWidget);
     });
 
@@ -517,7 +522,7 @@ void main() {
       final cards = _Cards(fail: true);
       await openHistoryRecord(tester, cards);
 
-      expect(find.text('한잔 카드를 불러오지 못했어요'), findsOneWidget);
+      expect(find.text('술결 카드를 불러오지 못했어요'), findsOneWidget);
       await tester.tap(find.text('다시 시도'));
       await tester.pumpAndSettle();
       expect(cards.fetched, [resultId, resultId]);

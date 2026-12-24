@@ -124,8 +124,12 @@ abstract final class FriendsWords {
     if (passed.inMinutes < 1) return '방금';
     if (passed.inHours < 1) return '${passed.inMinutes}분 전';
     if (passed.inDays < 1) return '${passed.inHours}시간 전';
+    final (day, today) = (at.toLocal(), now.toLocal());
+    if (passed.inDays == 1 &&
+        DateTime(today.year, today.month, today.day - 1).day == day.day) {
+      return '어제';
+    }
     if (passed.inDays < 7) return '${passed.inDays}일 전';
-    final day = at.toLocal();
     return '${day.month}.${day.day}';
   }
 

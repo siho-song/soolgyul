@@ -1,10 +1,10 @@
 part of '../taste_card_screen.dart';
 
-// 한잔 카드 | 테이스팅 노트: the two tabs over a card that carries a note. A card without one has no tabs and is drawn
+// 술결 카드 | 테이스팅 노트: the two tabs over a card that carries a note. A card without one has no tabs and is drawn
 // as it always was.
 
 enum _CardTab {
-  card('한잔 카드', 'taste-card-tab-card'),
+  card('술결 카드', 'taste-card-tab-card'),
   note('테이스팅 노트', 'taste-card-tab-note');
 
   const _CardTab(this.label, this.key);
@@ -120,31 +120,15 @@ class _TabPageState extends State<_TabPage> {
   }
 }
 
-/// The 한잔 카드 tab while the card is written again from the answers
+/// The 술결 카드 tab while the card is written again from the answers
 /// corrected on the note.
 class _CardRewriting extends StatelessWidget {
   const _CardRewriting();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    key: const ValueKey<String>('taste-card-rewriting'),
-    padding: const EdgeInsets.symmetric(horizontal: 28),
-    child: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          const Padding(
-            padding: EdgeInsets.only(bottom: 28),
-            child: CircularProgressIndicator(color: _TasteCardColors.wine),
-          ),
-          KeptText(
-            '수정한 내용으로\n한잔 카드를 다시 쓰고 있어요',
-            textAlign: TextAlign.center,
-            style: _TasteCardText.headline,
-          ),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => const GyeolLooking(
+    key: ValueKey<String>('taste-card-rewriting'),
+    message: '수정한 내용으로\n술결 카드를 다시 쓰고 있어요',
   );
 }
 

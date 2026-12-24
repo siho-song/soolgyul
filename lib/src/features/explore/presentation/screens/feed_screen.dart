@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
+import '../../../../design/social_tokens.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../friends/data/friends_words.dart';
 import '../../../../widgets/app_page_scroll_view.dart';
@@ -84,7 +85,7 @@ class _FeedScreenState extends State<FeedScreen> {
             topPadding: AppSpacing.lg,
             onRefresh: () async => widget.onRefresh(),
             child: AppContentPadding(
-              horizontalPadding: AppSpacing.socialX,
+              horizontalPadding: SocialLayout.pageX,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[_header, widget.friends],
@@ -116,7 +117,7 @@ class FeedHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(
-      bottom: part == FeedPart.friends ? AppSpacing.s6 : AppSpacing.sm,
+      bottom: part == FeedPart.friends ? AppSpacing.s6 : AppSpacing.s14,
     ),
     child: Row(
       children: <Widget>[

@@ -20,10 +20,16 @@ Future<void> showSaveCardLoginSheet(
       SocialLoginActions(
         onLogin: (provider) async {
           await onLogin(provider);
-          if (sheet.mounted) Navigator.of(sheet).pop();
+          if (sheet.mounted) closeLoginSheet(sheet);
         },
       ),
       const SizedBox(height: AppSpacing.sm),
     ],
   ),
 );
+
+/// Closes the login [sheet] unless the app has gone on from the page under
+/// it, which takes the sheet along.
+void closeLoginSheet(BuildContext sheet) {
+  if (ModalRoute.of(sheet)?.isCurrent ?? false) Navigator.of(sheet).pop();
+}

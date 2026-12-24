@@ -711,11 +711,6 @@ class _AgreementsSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const AppSheetHeading(
-            title: '이제 마지막이에요',
-            description: '약관만 확인하면 바로 시작할 수 있어요',
-          ),
-          const SizedBox(height: AppSpacing.xl),
           _AgreementRow(
             key: const ValueKey<String>('all-agreements-row'),
             label: '모두 동의할게요',

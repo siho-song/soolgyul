@@ -112,16 +112,22 @@ class _NoteHead extends StatelessWidget {
           ),
         ] else if (entries == null) ...<Widget>[
           const SizedBox(height: _NoteLayout.between),
-          _NoteMine.visitor(note: note, price: recordPrice?.price),
+          TourSpot(
+            step: HomeTourStep.note,
+            child: _NoteMine.visitor(note: note, price: recordPrice?.price),
+          ),
         ] else if (entries!.note case final written?) ...<Widget>[
           const SizedBox(height: _NoteLayout.between),
-          _NoteMine(
-            note: note,
-            written: written,
-            servings: entries!.servings,
-            memo: recordMemo?.memo,
-            price: recordPrice?.price,
-            onWrite: onWrite,
+          TourSpot(
+            step: HomeTourStep.note,
+            child: _NoteMine(
+              note: note,
+              written: written,
+              servings: entries!.servings,
+              memo: recordMemo?.memo,
+              price: recordPrice?.price,
+              onWrite: onWrite,
+            ),
           ),
         ],
       ],

@@ -109,7 +109,7 @@ Future<void> _open(WidgetTester tester, String tab) async {
 
 void main() {
   testWidgets(
-    'the finds stand under 확인 and 추측 with their counts, placed in order; an empty one says so, and 미확인 is no tab while it holds nothing',
+    'the finds stand under 확인 and 추측 with their counts, placed in order; an empty one says so, and there is no third tab',
     (tester) async {
       await _pump(
         tester,
@@ -235,7 +235,12 @@ void main() {
       await _open(tester, '확인 0');
       expect(find.text(labelResultsNoJudgedNote), findsOneWidget);
 
-      await _open(tester, '미확인 1');
+      // What could not be checked stands under the guesses, with no place.
+      await _open(tester, '추측 2');
+      expect(
+        tester.getTopLeft(_row(_cabernet)).dy,
+        lessThan(tester.getTopLeft(_row(_sake)).dy),
+      );
       expect(find.text(labelResultsNoGroundNote), findsOneWidget);
       expect(_row(_sake), findsOneWidget);
       expect(_faceIn(_sake), findsNothing);
@@ -351,7 +356,7 @@ void main() {
   );
 
   testWidgets(
-    'a name whose bottles fit differently stands first under 미확인, to be '
+    'a name whose bottles fit differently stands at the bottom of 추측, to be '
     'told the bottle of: its sheet lists the bottles with their faces, and '
     'the one pressed is handed over',
     (tester) async {
@@ -374,8 +379,8 @@ void main() {
       );
 
       expect(find.text('확인 1'), findsOneWidget);
-      expect(find.text('미확인 2'), findsOneWidget);
-      await _open(tester, '미확인 2');
+      expect(find.text('추측 2'), findsOneWidget);
+      await _open(tester, '추측 2');
       expect(find.text(labelResultsOneOfNote), findsOneWidget);
       expect(find.text(labelResultsNoGroundNote), findsOneWidget);
       expect(
@@ -469,7 +474,7 @@ void main() {
   );
 
   testWidgets(
-    'a list of names alone opens on 미확인 with only the line that asks for '
+    'a list of names alone opens on 추측 with only the line that asks for '
     'a choice',
     (tester) async {
       await _pump(
@@ -486,7 +491,7 @@ void main() {
           ),
         ],
       );
-      expect(find.text('미확인 1'), findsOneWidget);
+      expect(find.text('추측 1'), findsOneWidget);
       expect(_name('맥켈란 12y'), findsOneWidget);
       expect(find.text(labelResultsOneOfNote), findsOneWidget);
       expect(find.text(labelResultsNoGroundNote), findsNothing);

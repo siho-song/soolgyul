@@ -477,7 +477,7 @@ void main() {
   testWidgets('a card just made offers its form once, on the first visit '
       'to the note; 나중에 leaves it read', (tester) async {
     final opener = await _open(tester, notes: _Notes(), justMade: true);
-    expect(find.text('테이스팅 노트를 채웠어요.'), findsOneWidget);
+    expect(find.text('테이스팅 노트를 채웠어요'), findsOneWidget);
     // Only what the form asks for today: no 마신 날짜.
     expect(find.text('가격, 페어링 등 다른 정보들도 작성해 보세요.'), findsOneWidget);
     expect(find.textContaining('마신 날짜'), findsNothing);
@@ -487,7 +487,7 @@ void main() {
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsNothing);
     await _toTab(tester, 'card');
     await _toTab(tester, 'note');
-    expect(find.text('테이스팅 노트를 채웠어요.'), findsNothing);
+    expect(find.text('테이스팅 노트를 채웠어요'), findsNothing);
   });
 
   testWidgets('작성하기 opens the note in edit mode', (tester) async {
@@ -500,7 +500,7 @@ void main() {
 
   testWidgets('a saved card opened again offers nothing', (tester) async {
     await _open(tester, notes: _Notes());
-    expect(find.text('테이스팅 노트를 채웠어요.'), findsNothing);
+    expect(find.text('테이스팅 노트를 채웠어요'), findsNothing);
   });
 
   testWidgets('back in edit mode, with changes, asks first: 계속 수정 '

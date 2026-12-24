@@ -10,12 +10,14 @@ import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/fit_lineup_screen.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
+import 'package:soolgyul/src/features/taste_card/presentation/found_drinks_screen.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/claim_link.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
+import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
 
@@ -69,6 +71,7 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
   FriendsGateway? friends,
   FakeShare? share,
   TasteFitGateway? tasteFit,
+  Future<TasteCardResult> Function(TasteCardPendingConversion ticket)? preview,
 }) async {
   tester.view.physicalSize = defaultAppTestViewport;
   tester.view.devicePixelRatio = 1;
@@ -77,6 +80,7 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
   final social = FakeSocialAuthGateway();
   addTearDown(social.close);
   final tasteCard = _ClaimingTasteCardGateway();
+  if (preview != null) tasteCard.preview = preview;
   await tester.pumpWidget(
     App(
       socialAuthGateway: social,
@@ -127,6 +131,30 @@ class _Lineups extends FakeTasteFit {
   }
 }
 
+/// Keeps the tickets the drinks were ranked with.
+class _Ranks extends FakeTasteFit {
+  _Ranks() : super(fitAnswer(const []));
+
+  final List<String> tickets = <String>[];
+
+  @override
+  Future<VisitorRankingView> visitorRanking({
+    required String resultId,
+    required String sessionId,
+    required String ticket,
+    DrinkType? kind,
+    String? band,
+  }) async {
+    tickets.add(ticket);
+    return VisitorRankingView(
+      bands: const <PriceBand>[PriceBand(key: 'any', label: '상관없어요')],
+      openingBand: 'any',
+      band: band,
+      rows: const <FitListRowView>[],
+    );
+  }
+}
+
 void _expectSavedCard(WidgetTester tester, _ClaimingTasteCardGateway gateway) {
   expect(_currentRoute(tester), AppRoute.onboardingResult);
   expect(gateway.conversionRequests, hasLength(1));
@@ -144,6 +172,28 @@ Future<void> _expectCloseButton(WidgetTester tester) async {
     findsOneWidget,
   );
   expect(find.text('홈으로'), findsNothing);
+}
+
+const _knowsCard = '이미 만들어 두신\n카드가 있으시군요!';
+
+/// From the first page, which knows the web card, through the drinks it
+/// finds and the card itself, to the login that keeps it.
+Future<void> _goThroughWebCard(WidgetTester tester) async {
+  expect(_currentRoute(tester), AppRoute.onboardingWelcome);
+  expect(find.text(_knowsCard), findsOneWidget);
+  expect(find.text('이미 계정이 있어요'), findsNothing);
+  await tester.tap(find.byKey(const ValueKey<String>('web-card-open')));
+  await tester.pumpAndSettle();
+  expect(_currentRoute(tester), AppRoute.onboardingResult);
+  expect(find.byType(FoundDrinksScreen), findsOneWidget);
+  await tester.tap(find.byKey(const ValueKey<String>('open-first-card')));
+  await tester.pumpAndSettle();
+  expect(
+    tester.widget<TasteCardScreen>(find.byType(TasteCardScreen)).viewData,
+    designTasteCard,
+  );
+  await tester.tap(find.text('카드 저장하기'));
+  await tester.pumpAndSettle();
 }
 
 /// What the member did with friends; the reads the app warms while it
@@ -168,6 +218,7 @@ void main() {
         final link = TasteCardClaimLink.build('https://soolgyul.com', _ticket);
         links.add(link);
         await tester.pumpAndSettle();
+        await _goThroughWebCard(tester);
         final wait = cards.conversionWait = Completer<void>();
         cards.authenticated = true;
         await tester.tap(
@@ -205,7 +256,7 @@ void main() {
   }
 
   testWidgets(
-    'paste denied keeps the ordinary welcome until a direct web link arrives, which leads to the login',
+    'paste denied keeps the ordinary welcome until a direct web link arrives, which the first page then knows',
     (tester) async {
       final links = StreamController<Uri>.broadcast();
       addTearDown(links.close);
@@ -221,8 +272,7 @@ void main() {
       expect(cards.receipts, isEmpty);
       links.add(TasteCardClaimLink.build('https://soolgyul.com', _ticket));
       await tester.pumpAndSettle();
-      expect(find.byType(WebCardPreview), findsOneWidget);
-      expect(find.text('로그인하면 전체 분석을 보고\n내 기록에 바로 저장할 수 있어요'), findsOneWidget);
+      await _goThroughWebCard(tester);
       expect(cards.conversionRequests, isEmpty);
       cards.authenticated = true;
       await tester.tap(
@@ -247,13 +297,89 @@ void main() {
     await tester.pumpAndSettle();
     links.add(TasteCardClaimLink.build('https://soolgyul.com', _ticket));
     await tester.pumpAndSettle();
-    expect(find.byType(WebCardPreview), findsNothing);
-    expect(find.text('간편하게 시작하기'), findsOneWidget);
+    expect(find.text(_knowsCard), findsNothing);
+    expect(find.text('나한테 맞는 술\n같이 찾아볼까요?'), findsOneWidget);
+    await openLoginFromWelcome(tester);
     cards.authenticated = true;
     await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
     await tester.pumpAndSettle();
     expect(_currentRoute(tester), AppRoute.home);
     expect(cards.conversionRequests, isEmpty);
+  });
+
+  testWidgets('맞는 술 보기 says what it reads, offers another try without a '
+      'connection, and the drinks are ranked with the ticket', (tester) async {
+    final fit = _Ranks();
+    var reads = 0;
+    var answer = Completer<TasteCardResult>();
+    final (social, cards) = await _pumpApp(
+      tester,
+      installReferrer: TasteCardClaimLink.build(
+        'https://soolgyul.com',
+        _ticket,
+      ).fragment,
+      tasteFit: fit,
+      preview: (_) {
+        reads++;
+        return answer.future;
+      },
+    );
+    social.emit(SocialAuthSessionEvent.noSession);
+    await tester.pumpAndSettle();
+    expect(find.text(_knowsCard), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('web-card-open')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('웹에서 받아온 결과를\n정리하고 있어요'), findsOneWidget);
+    // The read the first page began is the one waited for.
+    final before = reads;
+    answer.completeError(ConnectionFailure('offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('다시 시도'), findsOneWidget);
+    expect(reads, before);
+
+    answer = Completer<TasteCardResult>()
+      ..complete(
+        TasteCardResult(
+          resultId: _ticket.resultId,
+          snapshotRef: _ticket.snapshotRef,
+          ownership: TasteCardOwnership.anonymous,
+          viewData: designTasteCard,
+        ),
+      );
+    await tester.tap(find.text('다시 시도'));
+    await tester.pumpAndSettle();
+    expect(reads, before + 1);
+    expect(find.byType(FoundDrinksScreen), findsOneWidget);
+    expect(fit.tickets.toSet(), <String>{'opaque-token'});
+    expect(cards.conversionRequests, isEmpty);
+  });
+
+  testWidgets('a card that passed its week by 맞는 술 보기 says so, and 확인 '
+      'leaves the ordinary first page', (tester) async {
+    final (social, cards) = await _pumpApp(
+      tester,
+      installReferrer: TasteCardClaimLink.build(
+        'https://soolgyul.com',
+        _ticket,
+      ).fragment,
+      preview: (_) async => throw ConnectionFailure('offline'),
+    );
+    social.emit(SocialAuthSessionEvent.noSession);
+    await tester.pumpAndSettle();
+    cards.preview = (_) async => throw const TasteCardGatewayException(
+      TasteCardGatewayOperation.preview,
+      code: 'anonymous_result_expired',
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('web-card-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('앱으로 가져올 수 있는\n기간이 지난 카드예요.'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('taste-card-claim-close')),
+    );
+    await tester.pumpAndSettle();
+    expect(_currentRoute(tester), AppRoute.onboardingWelcome);
+    expect(find.text('이미 계정이 있어요'), findsOneWidget);
   });
 
   testWidgets(
@@ -276,6 +402,10 @@ void main() {
       clipboard.complete(link.toString().replaceFirst(_ticket.resultId, 'old'));
       await tester.pumpAndSettle();
       expect(cards.receipts, hasLength(1));
+      // Its card cannot be read: the login can still take it.
+      await tester.tap(find.byKey(const ValueKey<String>('web-card-open')));
+      await tester.pumpAndSettle();
+      expect(_currentRoute(tester), AppRoute.appLogin);
       expect(find.byType(WebCardPreview), findsNothing);
       cards.authenticated = true;
       await tester.tap(
@@ -325,14 +455,8 @@ void main() {
         );
         social.emit(SocialAuthSessionEvent.noSession);
         await tester.pumpAndSettle();
-        expect(_currentRoute(tester), AppRoute.appLogin);
         expect(tasteCard.receipts, [('android', true, _ticket.resultId)]);
-        expect(find.text('내 한잔 카드가 도착했어요'), findsOneWidget);
-        expect(
-          find.text(designTasteCard.product.drinkNameSnapshot),
-          findsOneWidget,
-        );
-        expect(find.text('간편하게 시작하기'), findsNothing);
+        await _goThroughWebCard(tester);
         expect(tasteCard.conversionRequests, isEmpty);
 
         tasteCard.authenticated = true;
@@ -381,14 +505,8 @@ void main() {
         );
         social.emit(SocialAuthSessionEvent.noSession);
         await tester.pumpAndSettle();
-        expect(_currentRoute(tester), AppRoute.appLogin);
         expect(tasteCard.receipts, [('ios', true, _ticket.resultId)]);
-        expect(find.text('내 한잔 카드가 도착했어요'), findsOneWidget);
-        expect(
-          find.text(designTasteCard.product.drinkNameSnapshot),
-          findsOneWidget,
-        );
-        expect(find.text('간편하게 시작하기'), findsNothing);
+        await _goThroughWebCard(tester);
         expect(tasteCard.conversionRequests, isEmpty);
 
         tasteCard.authenticated = true;
@@ -467,6 +585,7 @@ void main() {
     );
     social.emit(SocialAuthSessionEvent.noSession);
     await tester.pumpAndSettle();
+    await _goThroughWebCard(tester);
 
     tasteCard.authenticated = true;
     await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
@@ -521,7 +640,7 @@ void main() {
 
     expect(_currentRoute(tester), AppRoute.onboardingResult);
     expect(find.byType(TasteCardScreen), findsNothing);
-    expect(find.text('한잔 카드를 완성하지 못했어요'), findsOneWidget);
+    expect(find.text('술결 카드를 완성하지 못했어요'), findsOneWidget);
     expect(find.text('다시 시도'), findsOneWidget);
 
     tasteCard.refusal = null;
@@ -552,7 +671,7 @@ void main() {
 
       expect(_currentRoute(tester), AppRoute.onboardingResult);
       expect(find.text(words), findsOneWidget);
-      expect(find.text('한잔 카드를 완성하지 못했어요'), findsNothing);
+      expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
       expect(find.text('다시 시도'), findsNothing);
 
       await tester.tap(
@@ -966,7 +1085,7 @@ void main() {
 
     test('the clipboard\'s claim is the first claim link in its text', () {
       final link = TasteCardClaimLink.build(site, ticket).toString();
-      final found = TasteCardClaimLink.find('한잔 카드\n$link', baseUrl: site)!;
+      final found = TasteCardClaimLink.find('술결 카드\n$link', baseUrl: site)!;
       expect(found.conversionToken, ticket.conversionToken);
       expect(
         TasteCardClaimLink.find(

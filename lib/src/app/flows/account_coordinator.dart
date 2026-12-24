@@ -185,14 +185,12 @@ class AccountCoordinator {
     );
   }
 
-  /// Nobody is signed in: the app opens on its welcome page, and over it on
-  /// the login while a card waits to be kept.
-  void _openForVisitor() {
+  /// Nobody is signed in: the app opens on its first page, once it is known
+  /// whether a card came along, which that page then speaks of.
+  Future<void> _openForVisitor() async {
+    await _claim.startupRead;
+    if (_continuationInProgress) return;
     _leaveLoadingFor(AppRoute.onboardingWelcome);
-    if (_claim.hasPending &&
-        _host.router.currentRoute == AppRoute.onboardingWelcome) {
-      _host.router.push(AppRoute.appLogin);
-    }
   }
 
   void _leaveLoadingFor(AppRoute route) {
@@ -246,7 +244,7 @@ class AccountCoordinator {
     if (_entering) {
       _appEntryFallback?.cancel();
       if (event == SocialAuthSessionEvent.noSession) {
-        _openForVisitor();
+        unawaited(_openForVisitor());
       } else {
         await _enterSignedInApp();
       }

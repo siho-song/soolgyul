@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
-import '../../../design/app_typography.dart';
-import '../../../widgets/app_button.dart';
+import '../../../design/social_tokens.dart';
+import '../../../widgets/app_card.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_paper.dart';
 import '../../../widgets/app_snack_bar.dart';
@@ -178,38 +178,34 @@ class _NoticesScreenState extends State<NoticesScreen> {
 
   Widget _body(List<FriendNotice> notices) {
     if (notices.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.only(top: AppSpacing.massive),
-        child: Text(
-          FriendsWords.noticesEmpty,
-          key: ValueKey<String>('notices-empty'),
-          textAlign: TextAlign.center,
-          style: AppTextStyles.bodyMuted,
-        ),
+      return const SocialEmptyView(
+        key: ValueKey<String>('notices-empty'),
+        message: FriendsWords.noticesEmpty,
       );
     }
     final now = (widget.now ?? DateTime.now)();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        for (final (index, notice) in notices.indexed) ...<Widget>[
-          if (index > 0)
-            const Divider(height: 1, color: AppColors.borderSubtle),
-          _SwipeToDelete(
-            key: ValueKey<String>('notice-swipe-${notice.id}'),
-            deleteKey: ValueKey<String>('notice-delete-${notice.id}'),
-            onDelete: () => unawaited(_delete(notice)),
-            child: _NoticeRow(
-              notice: notice,
-              tone: index,
-              now: now,
-              busy: _answering.contains(notice.id),
-              onTap: _tapOf(notice),
-              onAccept: () => unawaited(_answer(notice, accept: true)),
-              onDecline: () => unawaited(_answer(notice, accept: false)),
-            ),
-          ),
-        ],
+        AppCard(
+          children: <Widget>[
+            for (final (index, notice) in notices.indexed)
+              _SwipeToDelete(
+                key: ValueKey<String>('notice-swipe-${notice.id}'),
+                deleteKey: ValueKey<String>('notice-delete-${notice.id}'),
+                onDelete: () => unawaited(_delete(notice)),
+                child: _NoticeRow(
+                  notice: notice,
+                  tone: index,
+                  now: now,
+                  busy: _answering.contains(notice.id),
+                  onTap: _tapOf(notice),
+                  onAccept: () => unawaited(_answer(notice, accept: true)),
+                  onDecline: () => unawaited(_answer(notice, accept: false)),
+                ),
+              ),
+          ],
+        ),
         if (_hasMore) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           SocialButton(
@@ -235,7 +231,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
       body: SafeArea(
         top: false,
         child: switch ((notices, _failure)) {
-          (null, final failure?) => AppErrorView(
+          (null, final failure?) => SocialErrorView(
             title: FriendsWords.noticesFailed,
             error: failure,
             onRetry: _retry,
@@ -244,9 +240,9 @@ class _NoticesScreenState extends State<NoticesScreen> {
           (final notices?, _) => ListView(
             key: const ValueKey<String>('notices'),
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.socialX,
+              SocialLayout.pageX,
               AppSpacing.xs,
-              AppSpacing.socialX,
+              SocialLayout.pageX,
               AppSpacing.massive,
             ),
             children: <Widget>[_body(notices)],
@@ -285,11 +281,22 @@ class _NoticeRow extends StatelessWidget {
       key: ValueKey<String>('notice-${notice.id}'),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: EdgeInsets.fromLTRB(
+          AppCard.inset,
+          AppSpacing.s14,
+          AppCard.inset,
+          // The buttons' tap room is part of the space under them.
+          pending ? AppSpacing.s10 : AppSpacing.s14,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            SocialAvatar(name, tone: tone, photoUrl: notice.actor.photoUrl),
+            SocialAvatar(
+              name,
+              size: AppSizes.socialAvatarList,
+              tone: tone,
+              photoUrl: notice.actor.photoUrl,
+            ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -298,35 +305,31 @@ class _NoticeRow extends StatelessWidget {
                   Text(
                     FriendsWords.noticeLine(notice),
                     key: ValueKey<String>('notice-line-${notice.id}'),
-                    style: AppTextStyles.body,
+                    style: SocialText.personName,
                   ),
                   Text(
                     FriendsWords.ago(notice.createdAt, now),
-                    style: AppTextStyles.caption,
+                    style: SocialText.noticeTime,
                   ),
                   if (pending)
                     Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      padding: const EdgeInsets.only(top: AppSpacing.s6),
                       child: Row(
                         children: <Widget>[
-                          AppButton(
+                          SocialPill(
                             key: ValueKey<String>('notice-accept-${notice.id}'),
                             label: FriendsWords.accept,
-                            size: AppButtonSize.compact,
-                            widthMode: AppButtonWidthMode.intrinsic,
-                            isDisabled: busy,
+                            busy: busy,
                             onPressed: onAccept,
                           ),
-                          const SizedBox(width: AppSpacing.xs),
-                          AppButton(
+                          const SizedBox(width: AppSpacing.sm),
+                          SocialPill(
                             key: ValueKey<String>(
                               'notice-decline-${notice.id}',
                             ),
                             label: FriendsWords.decline,
-                            variant: AppButtonVariant.neutral,
-                            size: AppButtonSize.compact,
-                            widthMode: AppButtonWidthMode.intrinsic,
-                            isDisabled: busy,
+                            quiet: true,
+                            busy: busy,
                             onPressed: onDecline,
                           ),
                         ],
@@ -338,8 +341,8 @@ class _NoticeRow extends StatelessWidget {
             if (!notice.read)
               Padding(
                 padding: const EdgeInsets.only(
-                  left: AppSpacing.sm,
-                  top: AppSpacing.xs,
+                  left: AppSpacing.md,
+                  top: AppSpacing.s6,
                 ),
                 child: DecoratedBox(
                   key: ValueKey<String>('notice-unread-${notice.id}'),
@@ -377,7 +380,7 @@ class _SwipeToDelete extends StatefulWidget {
 
 class _SwipeToDeleteState extends State<_SwipeToDelete>
     with SingleTickerProviderStateMixin {
-  static const _buttonWidth = 72.0;
+  static const _buttonWidth = SocialLayout.swipeButton;
 
   /// How far a fling must go (logical pixels a second) to open or close.
   static const _flingSpeed = 300.0;
@@ -441,14 +444,14 @@ class _SwipeToDeleteState extends State<_SwipeToDelete>
                   width: _buttonWidth * _slide.value,
                   child: ClipRect(
                     child: Material(
-                      color: AppColors.socialDanger,
+                      color: SocialColors.swipeDelete,
                       child: InkWell(
                         key: widget.deleteKey,
                         onTap: _delete,
                         child: const Center(
                           child: AppIcon(
                             AppIconAsset.trash,
-                            size: 22,
+                            size: SocialLayout.swipeIcon,
                             color: AppColors.textOnPrimary,
                             semanticLabel: FriendsWords.deleteNotice,
                           ),

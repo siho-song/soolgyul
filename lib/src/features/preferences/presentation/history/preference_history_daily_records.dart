@@ -108,7 +108,7 @@ class _HistoryRecordRow extends StatelessWidget {
     final note = record.note;
     return Semantics(
       button: true,
-      label: '${record.title} 한잔 카드 열기',
+      label: '${record.title} 술결 카드 열기',
       child: InkWell(
         key: ValueKey<String>('history-record-${record.resultId}'),
         onTap: onTap,

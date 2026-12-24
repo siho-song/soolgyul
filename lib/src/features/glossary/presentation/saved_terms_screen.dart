@@ -18,7 +18,7 @@ import '../data/saved_terms_provider.dart';
 
 /// The page with no term saved, and where terms are saved from.
 const String savedTermsEmpty =
-    '저장한 용어가 아직 없어요.\n한잔 카드나 술 정보의 용어를 누르면 담을 수 있어요.';
+    '저장한 용어가 아직 없어요.\n술결 카드나 술 정보의 용어를 누르면 담을 수 있어요.';
 
 /// 나의 용어 사전: the terms the reader saved from help balloons, newest
 /// first, each with its explanation. The chips keep the terms of one drink,

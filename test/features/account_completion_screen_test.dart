@@ -338,7 +338,11 @@ void main() {
     // At the bottom, resting on the sheet: it covers none of the sheet.
     expect(
       tester.getRect(failure).bottom,
-      lessThanOrEqualTo(tester.getRect(find.text('이제 마지막이에요')).top),
+      lessThanOrEqualTo(
+        tester
+            .getRect(find.byKey(const ValueKey<String>('all-agreements-row')))
+            .top,
+      ),
     );
     expect(find.text('동의하고 시작하기'), findsOneWidget);
     expect(tester.widget<AppButton>(start).onPressed, isNotNull);
@@ -529,7 +533,6 @@ void main() {
       await turnEligibleBirthday(tester);
       expect(agreements, findsNothing);
       await showNextSetupStep(tester);
-      expect(find.text('이제 마지막이에요'), findsOneWidget);
       expect(agreements, findsOneWidget);
 
       // The header's back gives the name again, as it was typed.

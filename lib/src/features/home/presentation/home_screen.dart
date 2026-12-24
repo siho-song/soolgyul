@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/async_shown.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_brand_logo.dart';
+import '../../../widgets/app_button.dart';
 import '../../../widgets/app_chip.dart';
+import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_glass.dart';
 import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_icon.dart';
@@ -26,7 +30,6 @@ class HomeScreen extends ConsumerWidget {
     this.startingRecord = false,
     this.onScanCamera,
     this.onFindInPhoto,
-    this.onOpenTasteCard,
     this.fitJudgments,
     this.lineups,
     this.onRefresh,
@@ -49,10 +52,6 @@ class HomeScreen extends ConsumerWidget {
   final VoidCallback? onScanCamera;
   final VoidCallback? onFindInPhoto;
 
-  /// Opens the member's 술결 cards from the 결이 banner; `null` leaves the
-  /// banner standing without an action.
-  final VoidCallback? onOpenTasteCard;
-
   /// 최근 스캔한 술, under the fit search; with no scan yet it is not
   /// there. `null` leaves it out.
   final Widget? fitJudgments;
@@ -69,6 +68,27 @@ class HomeScreen extends ConsumerWidget {
   static const String findInPhotoNote = '장바구니 · 캡처';
   static const String tasteCardEyebrow = '결이의 관찰 일지';
   static const String tasteCardTitle = '어느새 파악당한 내 술 취향';
+
+  /// What the 결이 banner answers until the page behind it is made.
+  static const String comingSoonTitle = '아직 준비 중인 기능이에요';
+  static const String comingSoonBody = '제가 취향을 열심히 살펴보고 있어요.\n조금만 기다려 주세요!';
+
+  static Future<void> _tellComingSoon(BuildContext context) =>
+      showAppDialog<void>(
+        context: context,
+        builder: (dialogContext) => AppDialogBody(
+          title: comingSoonTitle,
+          body: comingSoonBody,
+          actions: <Widget>[
+            AppButton(
+              key: const ValueKey<String>('home-coming-soon-confirm'),
+              label: '확인',
+              size: AppButtonSize.popup,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+        ),
+      );
 
   /// Pulling home down asks for the records again, for a card saved on
   /// the web or another device.
@@ -169,7 +189,7 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           _GyeolTasteBanner(
             key: const ValueKey<String>('home-gyeol-banner'),
-            onPressed: onOpenTasteCard,
+            onPressed: () => unawaited(_tellComingSoon(context)),
           ),
         ],
       ),
@@ -449,7 +469,7 @@ class _FindOption extends StatelessWidget {
   );
 }
 
-/// The one-line banner to the member's cards: a white hairline card with
+/// The one-line banner to what 결이 has seen of the member's taste: a white hairline card with
 /// 결이 holding a glass beside its words.
 class _GyeolTasteBanner extends StatelessWidget {
   const _GyeolTasteBanner({required this.onPressed, super.key});

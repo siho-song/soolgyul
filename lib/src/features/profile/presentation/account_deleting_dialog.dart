@@ -16,7 +16,6 @@ class AccountDeletingDialog extends StatelessWidget {
     return PopScope(
       canPop: false,
       child: AppDialogBody(
-        centered: true,
         title: '계정을 삭제하고 있어요',
         body:
             '복구할 수 있는 기간이 끝났어요.\n'

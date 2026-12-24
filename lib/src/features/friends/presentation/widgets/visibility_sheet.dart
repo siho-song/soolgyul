@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
+import '../../../../widgets/app_button.dart';
 import '../../../../widgets/app_colour_icon.dart';
 import '../../../../widgets/app_sheet.dart' show appSheetPadding, showAppSheet;
-import 'social_ui.dart' show SocialButton, SocialTone;
 
 /// One row of the visibility sheet. [id] keys the row for tests.
 @immutable
@@ -83,10 +83,10 @@ class _VisibilitySheetState<T> extends State<_VisibilitySheet<T>> {
             ),
           ],
           const SizedBox(height: AppSpacing.xxl),
-          SocialButton(
+          AppButton(
             key: const ValueKey<String>('visibility-confirm'),
             label: '확인',
-            tone: SocialTone.sand,
+            size: AppButtonSize.sheet,
             onPressed: () => Navigator.of(context).pop(_selected),
           ),
         ],
@@ -156,22 +156,9 @@ class _Radio extends StatelessWidget {
     height: 24,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: chosen ? AppColors.actionPrimary : null,
       border: chosen
-          ? null
+          ? Border.all(color: AppColors.actionPrimary, width: 7)
           : Border.all(color: AppColors.controlInactive, width: 2),
     ),
-    child: chosen
-        ? Center(
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.textOnPrimary,
-              ),
-            ),
-          )
-        : null,
   );
 }

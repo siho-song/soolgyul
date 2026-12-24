@@ -255,7 +255,7 @@ void main() {
       final shape = button.shape as RoundedRectangleBorder?;
       expect(
         shape?.borderRadius ?? button.borderRadius,
-        BorderRadius.circular(16),
+        BorderRadius.circular(18),
       );
     });
 

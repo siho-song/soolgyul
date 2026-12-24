@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
+import '../../../../design/social_tokens.dart';
 import '../../../../widgets/app_filter_chip.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_tap_slop.dart';
@@ -31,7 +32,7 @@ class ExploreTagRow extends StatelessWidget {
     child: SingleChildScrollView(
       key: const ValueKey<String>('explore-tag-row'),
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenX),
+      padding: const EdgeInsets.symmetric(horizontal: SocialLayout.pageX),
       child: Row(
         children: <Widget>[
           for (final (tag, label) in <(ExploreTag?, String)>[
@@ -42,9 +43,10 @@ class ExploreTagRow extends StatelessWidget {
               key: ValueKey<String>('explore-tag-${tag?.name ?? 'all'}'),
               label: label,
               selected: tag == selected,
+              filled: true,
               onPressed: () => onSelected(tag),
             ),
-            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(width: AppSpacing.s6),
           ],
         ],
       ),
@@ -80,8 +82,8 @@ class ExploreArticleCard extends StatelessWidget {
             EditorialMediaImage(media: article.coverMedia),
             if (article.gallery.length > 1)
               const Positioned(
-                top: AppSpacing.sm,
-                right: AppSpacing.sm,
+                top: AppSpacing.s10,
+                right: AppSpacing.s10,
                 child: _GalleryMark(),
               ),
             Material(
@@ -150,13 +152,13 @@ class _GalleryMark extends StatelessWidget {
         imageFilter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
         child: const AppIcon(
           AppIconAsset.stack,
-          size: AppSizes.iconSm,
+          size: SocialLayout.galleryMark,
           color: AppColors.textPrimary,
         ),
       ),
       const AppIcon(
         AppIconAsset.stack,
-        size: AppSizes.iconSm,
+        size: SocialLayout.galleryMark,
         color: AppColors.textOnPrimary,
       ),
     ],

@@ -15,7 +15,7 @@ class _FirstCardTitle extends StatelessWidget {
     ),
     child: Align(
       alignment: Alignment.centerLeft,
-      child: Text('첫 한잔 카드가 도착했어요', style: StartFlow.cardHeadline),
+      child: Text('첫 술결 카드가 도착했어요', style: StartFlow.cardHeadline),
     ),
   );
 }

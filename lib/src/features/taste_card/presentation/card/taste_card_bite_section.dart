@@ -1,7 +1,7 @@
 part of '../taste_card_screen.dart';
 
-// 술결 한입 on one sheet: 기록한 술, 별명, 태그와 요약 한 줄, then the numbered
-// sections: 잘 맞았던 이유, 아쉬웠던 이유.
+// The 술결 카드: the drink on a white card, then 결이's letter under it with
+// why it tasted as it did.
 
 /// Only a card read with a valid web ticket is shown before sign-in.
 class WebCardPreview extends StatelessWidget {
@@ -15,7 +15,7 @@ class WebCardPreview extends StatelessWidget {
     children: [
       const SizedBox(height: AppSpacing.lg),
       const Text(
-        '내 한잔 카드가 도착했어요',
+        '내 술결 카드가 도착했어요',
         textAlign: TextAlign.center,
         style: _BiteText.title,
       ),
@@ -62,60 +62,6 @@ class WebCardPreview extends StatelessWidget {
   );
 }
 
-class _BiteSection extends StatelessWidget {
-  const _BiteSection({
-    required this.bite,
-    required this.reasons,
-    required this.product,
-    required this.recordedAt,
-    this.recordPrice,
-  });
-
-  final TasteCardBiteViewData bite;
-  final List<_Reasons> reasons;
-  final TasteCardProductViewData product;
-  final DateTime? recordedAt;
-  final RecordPriceEditor? recordPrice;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      key: const ValueKey<String>('taste-card-bite'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        _TasteSummaryCard(
-          bite: bite,
-          reasons: reasons,
-          product: product,
-          recordedAt: recordedAt,
-          recordPrice: recordPrice,
-        ),
-      ],
-    );
-  }
-}
-
-/// What both halves of 술결 한입 sit in: the page itself, no box, the text
-/// in line with the page's sides.
-class _CardBox extends StatelessWidget {
-  const _CardBox({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppLayout.contentHorizontalPadding,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
-    );
-  }
-}
-
 abstract final class _BiteText {
   static const title = AppTextStyle(
     fontSize: 22,
@@ -130,101 +76,107 @@ abstract final class _BiteText {
   );
 }
 
-class _TasteSummaryCard extends StatelessWidget {
-  const _TasteSummaryCard({
-    required this.bite,
-    required this.reasons,
+/// The drink, on a card of its own over the letter.
+class _DrinkCard extends StatelessWidget {
+  const _DrinkCard({
     required this.product,
     required this.recordedAt,
     this.recordPrice,
   });
 
-  final TasteCardBiteViewData bite;
-  final List<_Reasons> reasons;
   final TasteCardProductViewData product;
   final DateTime? recordedAt;
   final RecordPriceEditor? recordPrice;
 
   @override
-  Widget build(BuildContext context) {
-    return _CardBox(
-      children: <Widget>[
-        _DrinkHeader(
-          product: product,
-          recordedAt: recordedAt,
-          recordPrice: recordPrice,
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16),
-          child: Divider(height: 1, color: _TasteCardColors.ticketLine),
-        ),
-        KeptText(
-          bite.nickname,
-          key: const ValueKey<String>('taste-card-nickname'),
-          style: _BiteText.title,
-        ),
-        if (bite.tags.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
-          Wrap(
-            key: const ValueKey<String>('taste-card-tags'),
-            spacing: 6,
-            runSpacing: 6,
-            children: <Widget>[
-              for (final tag in bite.tags) _SummaryTag(tag: tag),
-            ],
-          ),
-        ],
-        // The tags said as one line, then the reasons at length.
-        const SizedBox(height: 14),
-        _EmphasizedText(
-          bite.summary,
-          key: const ValueKey<String>('taste-card-summary'),
-          style: _BiteText.body,
-        ),
-        for (final (index, section) in reasons.indexed)
-          _ReasonSection(
-            sectionKey: section.key,
-            number: '0${index + 1}',
-            label: section.label,
-            paragraphs: section.paragraphs,
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.surfaceCard,
+      borderRadius: BorderRadius.circular(AppRadii.pageCard),
+      boxShadow: LetterCard.shadow,
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: _DrinkHeader(
+        product: product,
+        recordedAt: recordedAt,
+        recordPrice: recordPrice,
+        large: true,
+      ),
+    ),
+  );
 }
 
-/// One 핵심 요약 tag: #체리향, then the kind's icon (heart, arrow, prohibit,
-/// check). The text is grey; the icon is red for liked and burden, else ink.
-/// A tag the dictionary explains is underlined like a word in the prose and opens
-/// the same balloon.
-class _SummaryTag extends StatelessWidget {
-  const _SummaryTag({required this.tag});
+/// 결이's letter: a title with 결이 sitting beside it, then a part for each
+/// of [reasons]. A record with no sensation to explain says only that.
+class _LetterCard extends StatelessWidget {
+  const _LetterCard({required this.reasons});
 
-  final TasteCardTagViewData tag;
+  final List<_Reasons> reasons;
 
   @override
-  Widget build(BuildContext context) {
-    final chip = PaperChip(
-      text: '#${tag.label}',
-      icon: tasteCardTagIcons[tag.kind]!,
-      iconColor: _tagIconColor(tag.kind),
-      explained: tag.term != null,
-    );
-    final term = tag.term;
-    if (term == null) return chip;
-    return Builder(
-      builder: (context) => GestureDetector(
-        key: ValueKey<String>('taste-card-tag-term-${tag.label}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => showTermTooltip(
-          context,
-          title: term.label,
-          kind: term.kind,
-          text: term.description,
-          headerAction: saveTermAction(context, term.key),
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    alignment: Alignment.topCenter,
+    children: <Widget>[
+      Container(
+        key: const ValueKey<String>('taste-card-letter'),
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xxl,
+          AppSpacing.xxl,
+          AppSpacing.xxl,
+          AppSpacing.xxl,
         ),
-        child: chip,
+        decoration: BoxDecoration(
+          color: LetterCard.paper,
+          borderRadius: BorderRadius.circular(LetterCard.radius),
+          border: Border.all(color: LetterCard.edge),
+          boxShadow: LetterCard.shadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _title(),
+            for (final (index, part) in reasons.indexed)
+              _LetterPart(reasons: part, first: index == 0),
+          ],
+        ),
       ),
-    );
-  }
+      Positioned(
+        top: -LetterCard.tapeOver,
+        child: Transform.rotate(
+          angle: LetterCard.tapeTilt,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: LetterCard.tape,
+              borderRadius: BorderRadius.all(Radius.circular(2)),
+            ),
+            child: SizedBox.fromSize(size: LetterCard.tapeSize),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _title() => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: <Widget>[
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.s10),
+          child: reasons.isEmpty
+              ? const KeptText('이번 기록에는\n고른 감각이 없어요.', style: LetterCard.body)
+              : const KeptText('왜 이런 맛이 났는지\n정리해왔어요', style: LetterCard.title),
+        ),
+      ),
+      const SizedBox(width: AppSpacing.sm),
+      Image.asset(
+        'assets/mascot/gyeol_sit.webp',
+        width: LetterCard.mascotWidth,
+        filterQuality: FilterQuality.medium,
+        excludeFromSemantics: true,
+      ),
+    ],
+  );
 }

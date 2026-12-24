@@ -17,6 +17,7 @@ import '../../../core/format/server_length.dart';
 import '../../../core/sensory/revisit_intent.dart';
 import '../../../core/sensory/sensory_question_flow.dart';
 import '../../../design/app_typography.dart';
+import '../../../design/letter_card.dart';
 import '../../../design/note_sheet_text.dart';
 import '../../../design/start_flow_tokens.dart';
 import '../../../navigation/app_router.dart';
@@ -24,7 +25,6 @@ import '../../../widgets/app_button.dart';
 import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_icon.dart';
-import '../../../design/app_layout.dart';
 import '../../../widgets/app_surface.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
@@ -38,7 +38,6 @@ import '../../../widgets/gyeol_looking.dart';
 import '../../../widgets/kept_text.dart';
 import '../../../widgets/level_gauge.dart';
 import '../../../widgets/paper_box.dart';
-import '../../../widgets/text_underline.dart';
 import '../../../widgets/word_wrapped_text.dart';
 import '../../onboarding/presentation/widgets/aroma_picture.dart';
 import '../../onboarding/data/often_aromas.dart';
@@ -47,6 +46,7 @@ import '../../onboarding/presentation/widgets/aroma_chips.dart';
 import '../../onboarding/presentation/widgets/look_picker.dart';
 import '../../onboarding/presentation/widgets/sensory_inputs.dart'
     show SensoryGaugeList;
+import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../../glossary/presentation/widgets/save_term_button.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../../records/data/record_price.dart';
@@ -144,17 +144,14 @@ class TasteCardStatusScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (title, body) = switch (state) {
-      TasteCardLoadState.loading when savedCard => (
-        '한잔 카드를 불러오고 있어요',
-        '잠시만 기다려 주세요.',
-      ),
+      TasteCardLoadState.loading when savedCard => ('술결 카드를 불러오고 있어요', null),
       // A saved card that a dead connection kept from opening.
       TasteCardLoadState.retryable when savedCard => (
         ConnectionFailureWords.title,
         ConnectionFailureWords.description,
       ),
       TasteCardLoadState.deleted => ('삭제된 기록이에요.', null),
-      _ when savedCard => ('한잔 카드를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.'),
+      _ when savedCard => ('술결 카드를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.'),
       // A card being made says only that: the title stands alone.
       TasteCardLoadState.loading => (makingLine, null),
       // The server asked to be tried again, or the connection failed.
@@ -163,7 +160,7 @@ class TasteCardStatusScreen extends StatelessWidget {
         '작성한 내용은 안전하게 보관 중이에요.\n다시 시도해 주세요.',
       ),
       TasteCardLoadState.failure => (
-        '한잔 카드를 완성하지 못했어요',
+        '술결 카드를 완성하지 못했어요',
         '입력한 내용은 저장되어 있어요.\n잠시 후 다시 시도해 주세요.',
       ),
       TasteCardLoadState.visitorLimit => (
@@ -207,7 +204,7 @@ class TasteCardStatusScreen extends StatelessWidget {
       // send a second one. A saved card being opened can be left.
       canPop: state != TasteCardLoadState.loading || savedCard,
       // The page's own ground shows behind the words, as on every page.
-      child: state == TasteCardLoadState.loading && !savedCard
+      child: state == TasteCardLoadState.loading
           ? GyeolLooking(message: title)
           : SafeArea(
               child: Padding(
@@ -216,13 +213,6 @@ class TasteCardStatusScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      if (state == TasteCardLoadState.loading)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 28),
-                          child: CircularProgressIndicator(
-                            color: _TasteCardColors.wine,
-                          ),
-                        ),
                       KeptText(
                         title,
                         textAlign: TextAlign.center,
@@ -239,14 +229,12 @@ class TasteCardStatusScreen extends StatelessWidget {
                           ),
                         ],
                       ],
-                      if (state != TasteCardLoadState.loading) ...<Widget>[
-                        const SizedBox(height: 30),
-                        AppButton(
-                          key: ValueKey<String>(actionKey),
-                          label: actionLabel,
-                          onPressed: onAction,
-                        ),
-                      ],
+                      const SizedBox(height: 30),
+                      AppButton(
+                        key: ValueKey<String>(actionKey),
+                        label: actionLabel,
+                        onPressed: onAction,
+                      ),
                     ],
                   ),
                 ),
@@ -299,7 +287,7 @@ class TasteCardScreen extends StatefulWidget {
   /// The record's answers, which the owner corrects from the 테이스팅 노트
   /// when [noteEntries] is given. The note redraws a corrected part itself;
   /// the card is written again from the corrections when the note is left:
-  /// for the 한잔 카드 tab, for another screen, or with the app.
+  /// for the 술결 카드 tab, for another screen, or with the app.
   final TasteCardAnswersEditor? answers;
 
   /// The header's ⋮ menu asks through it for the 총평 or the price: the
@@ -311,14 +299,16 @@ class TasteCardScreen extends StatefulWidget {
 }
 
 class _TasteCardScreenState extends State<TasteCardScreen> {
-  // A card with a 테이스팅 노트 opens on its own tab.
+  // A card with a 테이스팅 노트 opens on its own tab, and follows the home's
+  // first tour from one to the other.
+  HomeTourStep? _tourStep;
   var _tab = _CardTab.card;
 
   /// The card written again from corrected answers, shown until the parent
   /// hands the screen a card of its own.
   TasteCardSnapshotViewData? _rewritten;
 
-  /// Whether the 한잔 카드 tab waits for the card to be written again.
+  /// Whether the 술결 카드 tab waits for the card to be written again.
   var _rewriting = false;
 
   /// Whether leaving the screen waits for it.
@@ -353,6 +343,18 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     super.didChangeDependencies();
     _router = AppRouterScope.maybeOf(context);
     _guardLeave();
+    _followTour(HomeTourScope.maybeOf(context)?.step);
+  }
+
+  void _followTour(HomeTourStep? step) {
+    if (step == _tourStep) return;
+    _tourStep = step;
+    if (step == HomeTourStep.note && _viewData.note != null) {
+      _tab = _CardTab.note;
+    }
+    if (step == HomeTourStep.card || step == HomeTourStep.term) {
+      _tab = _CardTab.card;
+    }
   }
 
   @override
@@ -675,31 +677,59 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     }
   }
 
-  /// 술결 한입 (기록한 술 · 별명 · 태그 · 잘 맞았던 이유 · 아쉬웠던 이유) →
-  /// 저장. A reason section with nothing to say is left out,
-  /// heading and all.
+  /// The drink, then the letter: a part for what was liked, a burden and
+  /// easy; one with nothing to say is left out, heading and all.
   List<Widget> _buildSlivers(TasteCardSnapshotViewData viewData) {
     final reasons = <_Reasons>[
       if (viewData.positive.isNotEmpty)
-        (key: 'positive', label: '좋았던 맛의 정체', paragraphs: viewData.positive),
+        (
+          key: 'positive',
+          label: '좋았던 맛의 정체',
+          mark: LetterCard.liked,
+          paragraphs: viewData.positive,
+        ),
       if (viewData.burden.isNotEmpty)
-        (key: 'burden', label: '아쉬웠던 맛의 정체', paragraphs: viewData.burden),
+        (
+          key: 'burden',
+          label: '아쉬웠던 맛의 정체',
+          mark: LetterCard.burden,
+          paragraphs: viewData.burden,
+        ),
       if (viewData.balanced.isNotEmpty)
-        (key: 'balanced', label: '편안하게 다가왔던 이유', paragraphs: viewData.balanced),
+        (
+          key: 'balanced',
+          label: '편안하게 다가왔던 이유',
+          mark: LetterCard.liked,
+          paragraphs: viewData.balanced,
+        ),
     ];
     return <Widget>[
-      const SliverToBoxAdapter(child: SizedBox(height: 22)),
-      SliverToBoxAdapter(
-        child: _BiteSection(
-          bite: viewData.bite,
-          reasons: reasons,
-          product: viewData.product,
-          recordedAt: viewData.recordedAt,
-          recordPrice: widget.recordPrice,
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(
+          _NoteLayout.side,
+          AppSpacing.sm,
+          _NoteLayout.side,
+          AppSpacing.massive,
+        ),
+        sliver: SliverToBoxAdapter(
+          child: Column(
+            key: const ValueKey<String>('taste-card-bite'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _DrinkCard(
+                product: viewData.product,
+                recordedAt: viewData.recordedAt,
+                recordPrice: widget.recordPrice,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              TourSpot(
+                step: HomeTourStep.card,
+                child: _LetterCard(reasons: reasons),
+              ),
+            ],
+          ),
         ),
       ),
-      const SliverToBoxAdapter(child: SizedBox(height: 28)),
-      const SliverToBoxAdapter(child: SizedBox(height: 34)),
     ];
   }
 
