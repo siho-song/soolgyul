@@ -33,6 +33,7 @@ import 'wine_confirm_screen.dart';
 class RecordDrinkSearchScreen extends StatefulWidget {
   const RecordDrinkSearchScreen({
     required this.onDrinkSelection,
+    this.onDrinkConfirming,
     this.initialDrinkName,
     this.catalogSearchGateway,
     this.discoveryEvents,
@@ -58,6 +59,9 @@ class RecordDrinkSearchScreen extends StatefulWidget {
   /// The drink the record is of. A wine is asked about first, on a page of
   /// its own that also takes its 빈티지; any other drink goes on as tapped.
   final ValueChanged<DrinkSelection> onDrinkSelection;
+
+  /// Told of the wine as the page that asks about it opens.
+  final ValueChanged<DrinkSelection>? onDrinkConfirming;
   final String? initialDrinkName;
   final CatalogSearchGateway? catalogSearchGateway;
 
@@ -365,6 +369,7 @@ class _RecordDrinkSearchScreenState extends State<RecordDrinkSearchScreen> {
       submit(drink);
       return;
     }
+    widget.onDrinkConfirming?.call(drink);
     unawaited(
       openWineConfirm(
         context,

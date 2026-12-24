@@ -342,9 +342,7 @@ Widget _app(
     savedViews: savedViews,
     browserKeep: browserKeep,
   );
-  // Warming on the web downloads every bundled picture (some 10 MB) to
-  // show the few its onboarding draws; those load as they are shown.
-  return kIsWeb ? app : AssetWarmup(child: app);
+  return AssetWarmup(child: app);
 }
 
 /// A debug run started with SOOL_TEST_AUTO_LOGIN=true signs in as the test

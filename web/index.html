@@ -20,6 +20,10 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="내 취향을 발견하고, 입에 딱 맞는 실패 없는 한 잔을 알려드려요.">
 
+  <!-- Flutter sets the same once it runs; without it here the opening screen
+       is drawn small first. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -39,21 +43,26 @@
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preload" href="main.dart.js" as="script">
   <link rel="preload" href="assets/assets/fonts/soolgyul_sans/SoolgyulSans-Variable.ttf" as="fetch" crossorigin>
+  <link rel="preload" href="assets/assets/mascot/gyeol_glass.webp" as="fetch" crossorigin>
   <style>
     /* The app's page colour, seen while the app starts and around it. */
     body { margin: 0; background: #faf8f5; }
 
-    /* The wordmark breathes until the app draws its first frame. */
-    #loading { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: inherit; transition: opacity .35s ease; }
+    /* 결이 walks over the wordmark until the app draws its first screen, in
+       the sizes of the app's own opening screen (AppSplash). */
+    #loading { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: inherit; transition: opacity .3s ease; }
     #loading.done { opacity: 0; pointer-events: none; }
-    #loading img { height: 40px; animation: breathe 1.6s ease-in-out infinite; }
-    @keyframes breathe { 0%, 100% { opacity: .45; transform: scale(.98); } 50% { opacity: 1; transform: scale(1); } }
-    @media (prefers-reduced-motion: reduce) { #loading img { animation: none; } }
+    #loading .walk { width: 77px; height: 88px; object-fit: contain; }
+    #loading .word { width: 92px; }
   </style>
 </head>
 <body>
   <div id="loading" role="progressbar" aria-label="술결을 여는 중">
-    <img src="assets/assets/brand/soolgyul_wordmark.webp" alt="술결" fetchpriority="high">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="assets/assets/mascot/gyeol_face.webp">
+      <img class="walk" src="assets/assets/mascot/gyeol_walk.webp" alt="" fetchpriority="high">
+    </picture>
+    <img class="word" src="assets/assets/brand/soolgyul_wordmark.webp" alt="술결" fetchpriority="high">
   </div>
   <script>
     window.addEventListener('flutter-first-frame', function () {

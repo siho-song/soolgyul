@@ -261,16 +261,7 @@ extension _AppFlowPages on _AppFlowState {
     }
     // Look the suggested drinks up while the visitor reads the welcome page
     // so the search page shows them as soon as it opens.
-    final catalogSearch = _gateways.catalogSearch;
-    if (catalogSearch != null) {
-      unawaited(
-        SuggestedDrinks.load(
-          catalogSearch,
-          const SuggestedDrinksFor.everyone(),
-          kind: drinkKindsInterestsFirst(_account.interests).first,
-        ),
-      );
-    }
+    unawaited(_suggestedToVisitor());
     return OnboardingWelcomeScreen(
       onStart: _onboarding.startFlow,
       onLogin: widget.isWeb ? null : _openMemberLogin,
@@ -280,6 +271,35 @@ extension _AppFlowPages on _AppFlowState {
           ? _onboarding.reopenVisitorCard
           : null,
     );
+  }
+
+  Future<List<CatalogDrink>> _suggestedToVisitor() =>
+      switch (_gateways.catalogSearch) {
+        final catalog? => SuggestedDrinks.load(
+          catalog,
+          const SuggestedDrinksFor.everyone(),
+        ),
+        null => Future.value(const <CatalogDrink>[]),
+      };
+
+  /// While a web visitor reads the welcome page: a question asked of a server
+  /// that may have slept, and the search page's photos one after another,
+  /// which would hold the page still if they all came as it opens.
+  Future<void> _readySearchForVisitor() async {
+    final suggested = await _suggestedToVisitor();
+    if (!mounted || suggested.isEmpty) return;
+    _questionsAhead.ask(DrinkSelection.catalogMatch(suggested.first));
+    for (final photo in suggested.map((drink) => drink.photoUrl).nonNulls) {
+      if (!mounted) return;
+      await precacheImage(
+        DrinkResultPhoto.imageFor(
+          photo,
+          pixelRatio: MediaQuery.devicePixelRatioOf(context),
+        ),
+        context,
+        onError: (_, _) {},
+      );
+    }
   }
 
   /// 이미 계정이 있어요: the login over the first page, counted as the login
@@ -321,6 +341,7 @@ extension _AppFlowPages on _AppFlowState {
     title: title,
     searchHintText: '술 이름이나 브랜드 검색',
     onDrinkSelection: onDrinkSelection,
+    onDrinkConfirming: _questionsAhead.ask,
     suggestions: suggestions,
   );
 
@@ -726,21 +747,19 @@ extension _AppFlowPages on _AppFlowState {
       return _buildLoadedSensoryQuestionnaire(existing, sensory);
     }
     final selection = sensory.resolveSelection();
-    final pending = session.load ??=
-        Future<SensoryQuestionnaireData>.sync(
-          () => _gateways.sensoryQuestionnaireLoader(selection),
-        )..then<void>(
-          (_) {},
-          // The retry view below says nothing of why; the report does.
-          onError: (Object error, StackTrace stack) =>
-              reportError(error, stack, where: 'questionnaire'),
-        );
+    final pending = session.load ??= _questionsAhead.take(selection)
+      ..then<void>(
+        (_) {},
+        // The retry view below says nothing of why; the report does.
+        onError: (Object error, StackTrace stack) =>
+            reportError(error, stack, where: 'questionnaire'),
+      );
     return FutureBuilder<SensoryQuestionnaireData>(
       future: pending,
       builder: (context, snapshot) {
         // The failure of the load before stays in the snapshot while the
         // next one runs: only a load that has ended is told as failed, so
-        // 다시 시도 shows the spinner, not the same failure standing still.
+        // 다시 시도 shows the wait, not the same failure standing still.
         final ended = snapshot.connectionState == ConnectionState.done;
         if (ended && snapshot.hasError) {
           return Center(
@@ -756,14 +775,7 @@ extension _AppFlowPages on _AppFlowState {
           );
         }
         if (!ended || !snapshot.hasData) {
-          // A slow load is not a blank page: the spinner says what it
-          // waits for.
-          return const Center(
-            child: AppLoadingView(
-              semanticsLabel: '질문을 불러오는 중',
-              message: '질문을 불러오고 있어요',
-            ),
-          );
+          return const GyeolLooking(message: '질문을 불러오고 있어요');
         }
         return _buildLoadedSensoryQuestionnaire(snapshot.requireData, sensory);
       },

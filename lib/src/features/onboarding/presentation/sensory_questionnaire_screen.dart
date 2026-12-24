@@ -16,6 +16,7 @@ import '../../../core/sensory/revisit_intent.dart';
 import '../data/often_aromas.dart';
 import '../data/question_kind.dart';
 import 'widgets/aroma_chips.dart';
+import 'widgets/aroma_picture.dart';
 import 'widgets/gyeol_card.dart';
 import 'widgets/look_picker.dart';
 import 'widgets/onboarding_choice_controls.dart';
@@ -203,6 +204,13 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
   void initState() {
     super.initState();
     _settling = AnimationController(vsync: this, duration: AppDurations.slow);
+    // The next page's pictures come while this one is answered.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final aroma in _often) {
+        AromaPicture.warm(context, aroma);
+      }
+    });
   }
 
   void _change(VoidCallback update) {
