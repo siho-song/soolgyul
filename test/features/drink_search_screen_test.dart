@@ -15,7 +15,6 @@ import 'package:soolgyul/src/features/recording/presentation/widgets/drink_searc
 import 'package:soolgyul/src/features/recording/presentation/widgets/selected_drink_card.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_photo_flow.dart';
-import 'package:soolgyul/src/widgets/app_button.dart';
 import 'package:soolgyul/src/widgets/app_icon.dart';
 import 'package:soolgyul/src/widgets/app_state_view.dart';
 
@@ -32,6 +31,12 @@ const _drink = CatalogDrink(
   category: DrinkCategory.whiteWine,
   styleLabel: '화이트 와인',
   abvPercent: 12,
+);
+
+const _whisky = CatalogDrink(
+  id: 'glen-12',
+  displayName: '글렌 12년',
+  category: DrinkCategory.whisky,
 );
 
 /// The list of often recorded drinks under the field.
@@ -135,10 +140,37 @@ void main() {
     expect(recognizer.paths, <String>[labelPhotoPath]);
     expect(gateway.queries, isNotEmpty);
     expect(gateway.queries.every((q) => !q.contains('12%')), isTrue);
-    // The likeliest bottle is chosen at once and asked about on the card;
-    // the label's lines are not shown.
+    // The likeliest bottle is asked about at once; a wine on its own page,
+    // which leads back to what the label found.
+    expect(find.text('찾으시는 와인이 맞나요?'), findsOneWidget);
+    await tester.tap(find.text('네, 맞아요'));
+    expect(chosen?.displayName, '라 크라사드 소비뇽 블랑');
+    await tester.tap(find.text('다시 찾기'));
+    await tester.pumpAndSettle();
+    expect(find.text(_drink.displayName), findsOneWidget);
+    expect(_suggestions, findsNothing);
+  });
+
+  testWidgets('a label of another drink asks about it on the card', (
+    tester,
+  ) async {
+    DrinkSelection? chosen;
+    await pumpTestScreen(
+      tester,
+      RecordDrinkSearchScreen(
+        catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_whisky]),
+        labelTextRecognizer: FakeLabelRecognizer(const <String>['LABEL']),
+        pickLabelPhoto: () async => XFile(labelPhotoPath),
+        suggestions: const SuggestedDrinksFor.everyone(),
+        onDrinkSelection: (selection) => chosen = selection,
+      ),
+    );
+    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('drink-search-label-button')),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
-    expect(find.textContaining('라벨에서 읽은 글자'), findsNothing);
     expect(_suggestions, findsNothing);
     // A picked drink leaves only the clear button in the field.
     final labelButton = find.byKey(
@@ -147,121 +179,45 @@ void main() {
     expect(labelButton, findsNothing);
     expect(find.byTooltip('입력 내용 삭제'), findsOneWidget);
     await tester.tap(find.text('다음'));
-    expect(chosen?.displayName, '라 크라사드 소비뇽 블랑');
+    expect(chosen?.displayName, _whisky.displayName);
 
     await tester.tap(find.byTooltip('입력 내용 삭제'));
     await tester.pump();
     expect(labelButton, findsOneWidget);
   });
 
-  group('빈티지 under a wine\'s name', () {
-    const wine = CatalogDrink(
-      id: 'croisade-sb',
-      displayName: '라 크라사드 소비뇽 블랑',
-      category: DrinkCategory.whiteWine,
-      categoryKey: 'wine',
-    );
-    const whisky = CatalogDrink(
-      id: 'glen-12',
-      displayName: '글렌 12년',
-      category: DrinkCategory.whisky,
-      categoryKey: 'whisky',
-    );
-
-    /// Picks [drink] through a label photo; gives what 다음 hands on.
-    Future<DrinkSelection? Function()> pick(
-      WidgetTester tester,
-      CatalogDrink drink,
-    ) async {
-      DrinkSelection? chosen;
-      await pumpTestScreen(
-        tester,
-        RecordDrinkSearchScreen(
-          catalogSearchGateway: FakeCatalog(<CatalogDrink>[drink]),
-          labelTextRecognizer: FakeLabelRecognizer(const <String>['LABEL']),
-          pickLabelPhoto: () async => XFile(labelPhotoPath),
-          onDrinkSelection: (selection) => chosen = selection,
-        ),
-      );
-      await tester.pump();
-      await tester.tap(
-        find.byKey(const ValueKey<String>('drink-search-label-button')),
-      );
-      await tester.pumpAndSettle();
-      return () => chosen;
-    }
-
-    testWidgets('NV is chosen first and sends no year', (tester) async {
-      final chosen = await pick(tester, wine);
-      expect(find.byKey(const ValueKey('selected-drink-nv')), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('selected-drink-vintage-year')),
-        findsNothing,
-      );
-      await tester.tap(find.text('다음'));
-      expect(chosen()?.vintageYear, isNull);
-    });
-
-    testWidgets('빈티지 opens the year box, and the typed year goes on', (
+  testWidgets('a wine tapped in the list is asked about on its own page, and '
+      '다시 찾기 leads back to the search as it was', (tester) async {
+    DrinkSelection? chosen;
+    await pumpTestScreen(
       tester,
-    ) async {
-      final chosen = await pick(tester, wine);
-      await tester.tap(
-        find.byKey(const ValueKey('selected-drink-vintage-choice')),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.descendant(
-          of: find.byKey(const ValueKey('selected-drink-vintage-year')),
-          matching: find.byType(EditableText),
-        ),
-        '2018',
-      );
-      await tester.tap(find.text('다음'));
-      expect(chosen()?.vintageYear, 2018);
-    });
+      RecordDrinkSearchScreen(
+        catalogSearchGateway: FakeCatalog(const <CatalogDrink>[
+          _drink,
+          _whisky,
+        ]),
+        onDrinkSelection: (selection) => chosen = selection,
+      ),
+    );
+    await typeSearch(tester, '크라사드');
+    await tester.tap(find.text(_drink.displayName));
+    await tester.pumpAndSettle();
+    expect(find.text('찾으시는 와인이 맞나요?'), findsOneWidget);
+    expect(chosen, isNull);
+    // Found by its name, so nothing else is offered.
+    expect(find.text(otherCandidatesTitle), findsNothing);
 
-    testWidgets('a wine picked in the list opens it under its row, and the '
-        'year typed goes on', (tester) async {
-      DrinkSelection? chosen;
-      await pumpTestScreen(
-        tester,
-        RecordDrinkSearchScreen(
-          catalogSearchGateway: FakeCatalog(const <CatalogDrink>[wine, whisky]),
-          suggestions: const SuggestedDrinksFor.everyone(),
-          onDrinkSelection: (selection) => chosen = selection,
-        ),
-      );
-      await tester.pumpAndSettle();
-      final nv = find.byKey(const ValueKey('selected-drink-nv'));
-      await tester.tap(find.text(whisky.displayName));
-      await tester.pumpAndSettle();
-      expect(nv, findsNothing);
+    await tester.tap(find.text('다시 찾기'));
+    await tester.pumpAndSettle();
+    expect(find.text('크라사드'), findsOneWidget);
+    expect(find.text(_whisky.displayName), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
 
-      await tester.tap(find.text(wine.displayName));
-      await tester.pumpAndSettle();
-      expect(nv, findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey('selected-drink-vintage-choice')),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.descendant(
-          of: find.byKey(const ValueKey('selected-drink-vintage-year')),
-          matching: find.byType(EditableText),
-        ),
-        '2018',
-      );
-      await tester.tap(find.text('다음'));
-      expect(chosen?.catalogId, wine.id);
-      expect(chosen?.vintageYear, 2018);
-    });
-
-    testWidgets('a drink other than wine has no 빈티지', (tester) async {
-      await pick(tester, whisky);
-      expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
-      expect(find.byKey(const ValueKey('selected-drink-nv')), findsNothing);
-    });
+    // Any other drink goes straight on.
+    await tester.tap(find.text(_whisky.displayName));
+    await tester.pumpAndSettle();
+    expect(chosen?.catalogId, _whisky.id);
+    expect(find.text('찾으시는 와인이 맞나요?'), findsNothing);
   });
 
   testWidgets(
@@ -415,36 +371,24 @@ void main() {
     expect(row, findsOneWidget);
   });
 
-  testWidgets('tapping a suggested drink selects it and enables next', (
-    tester,
-  ) async {
+  testWidgets('tapping a suggested drink goes on with it, with no button to '
+      'press after', (tester) async {
     final selections = <DrinkSelection>[];
-    final gateway = FakeCatalog(const <CatalogDrink>[_drink]);
     await pumpTestScreen(
       tester,
       RecordDrinkSearchScreen(
-        catalogSearchGateway: gateway,
+        catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_whisky]),
         suggestions: const SuggestedDrinksFor.everyone(),
         onDrinkSelection: selections.add,
       ),
     );
     await tester.pumpAndSettle();
-
     expect(_suggestions, findsOneWidget);
-    expect(find.text('라 크라사드 소비뇽 블랑'), findsOneWidget);
-    expect(find.text('없는 술'), findsNothing);
-    expect(_nextButton(tester).onPressed, isNull);
+    expect(find.text('다음'), findsNothing);
 
-    await tester.tap(find.text('라 크라사드 소비뇽 블랑'));
+    await tester.tap(find.text(_whisky.displayName));
     await tester.pumpAndSettle();
-
-    // The list stays, the drink marked in it.
-    expect(_suggestions, findsOneWidget);
-    expect(_markedRow(tester).name, _drink.displayName);
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
-    await tester.pumpAndSettle();
-    expect(selections.single.catalogDrink.id, _drink.id);
+    expect(selections.single.catalogDrink.id, _whisky.id);
   });
 
   testWidgets('suggestions hide while a search is typed', (tester) async {
@@ -596,12 +540,13 @@ void main() {
         onDrinkSelection: (_) {},
       ),
     );
-    expect(find.text('다음'), findsOneWidget);
+    final title = find.text('기록하실 술을 골라 주세요');
+    expect(title, findsOneWidget);
 
     await tester.tap(find.byType(TextFormField));
     await tester.pumpAndSettle();
 
-    expect(find.text('다음'), findsNothing);
+    expect(title, findsNothing);
     expect(tester.testTextInput.isVisible, isTrue);
   });
 
@@ -638,82 +583,6 @@ void main() {
     expect(gateway.offsets, <int>[0, 20]);
   });
 
-  testWidgets('a chosen catalog product is marked where it is listed', (
-    tester,
-  ) async {
-    const drink = CatalogDrink(
-      id: 'croisade-sb',
-      displayName: '라 크라사드 소비뇽 블랑',
-      nameEn: 'La Croisade Sauvignon Blanc',
-      category: DrinkCategory.whiteWine,
-      styleLabel: '화이트 와인',
-      abvPercent: 11.5,
-      countryCode: 'FR',
-      region: '랑그독 루씨용',
-    );
-    await pumpTestScreen(
-      tester,
-      RecordDrinkSearchScreen(
-        catalogSearchGateway: FakeCatalog(const <CatalogDrink>[drink]),
-        onDrinkSelection: (_) {},
-      ),
-    );
-
-    await tester.enterText(find.byType(TextFormField), '크라사드');
-    await tester.pump(const Duration(milliseconds: 250));
-    await tester.pump();
-    expect(find.text('찾으시는 술이 맞나요?'), findsNothing);
-    expect(find.text('화이트 와인 · 11.5%'), findsOneWidget);
-    expect(find.textContaining('기록'), findsNothing);
-
-    await tester.tap(find.text('라 크라사드 소비뇽 블랑'));
-    await tester.pumpAndSettle();
-    expect(_markedRow(tester).name, drink.displayName);
-    expect(_nextButton(tester).onPressed, isNotNull);
-    expect(tester.testTextInput.isVisible, isFalse);
-
-    await tester.enterText(find.byType(TextFormField), '크라사드 소');
-    await tester.pump();
-    expect(_markedRows(tester), isEmpty);
-  });
-
-  testWidgets('a result chosen far down the list is in view on the page', (
-    tester,
-  ) async {
-    await pumpTestScreen(
-      tester,
-      RecordDrinkSearchScreen(
-        catalogSearchGateway: FakeCatalog(<CatalogDrink>[
-          for (var n = 1; n <= 20; n++)
-            CatalogDrink(
-              id: 'drink-$n',
-              displayName: '발베니 $n',
-              category: DrinkCategory.whisky,
-            ),
-        ]),
-        onDrinkSelection: (_) {},
-      ),
-    );
-    await tester.enterText(find.byType(TextFormField), '발베니');
-    await pumpCatalogSearch(tester);
-    await tester.dragUntilVisible(
-      find.text('발베니 18'),
-      find.byType(CustomScrollView),
-      const Offset(0, -200),
-    );
-    await tester.ensureVisible(find.text('발베니 18'));
-    await tester.pump();
-    await tester.tap(find.text('발베니 18'));
-    await tester.pumpAndSettle();
-
-    expect(_markedRow(tester).name, '발베니 18');
-    expect(
-      tester.getCenter(find.text('발베니 18')).dy,
-      lessThan(tester.getTopLeft(find.byType(AppButton)).dy),
-    );
-    expect(tester.getCenter(find.text('발베니 18')).dy, greaterThan(0));
-  });
-
   testWidgets('the search bar is a 55 high pill with a 44 camera', (
     tester,
   ) async {
@@ -737,7 +606,7 @@ void main() {
     expect(bar.right - camera.right, closeTo(6, .5));
   });
 
-  testWidgets('selecting a result marks it and clearing resets it', (
+  testWidgets('clearing the words empties the list and keeps the keyboard', (
     tester,
   ) async {
     await pumpTestScreen(
@@ -747,15 +616,7 @@ void main() {
         onDrinkSelection: (_) {},
       ),
     );
-
-    await tester.enterText(find.byType(TextFormField), '크라사드');
-    await tester.pump(const Duration(milliseconds: 250));
-    await tester.pump();
-    await tester.tap(find.text('라 크라사드 소비뇽 블랑'));
-    await tester.pumpAndSettle();
-    expect(_markedRow(tester).name, _drink.displayName);
-    expect(_nextButton(tester).onPressed, isNotNull);
-
+    await typeSearch(tester, '크라사드');
     await tester.tap(find.byTooltip('입력 내용 삭제'));
     await tester.pumpAndSettle();
 
@@ -764,35 +625,9 @@ void main() {
       tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text,
       isEmpty,
     );
-    // The field is ready for the next name: the keyboard is up, so the page
-    // is the search alone.
+    // The field is ready for the next name: the page is the search alone.
     expect(tester.testTextInput.isVisible, isTrue);
     expect(find.text('마신 술의 이름이나 브랜드를 검색해 보세요.'), findsOneWidget);
-    expect(find.text('다음'), findsNothing);
-  });
-
-  testWidgets('touching the field after a suggestion was picked keeps the '
-      'list and the pick', (tester) async {
-    final gateway = FakeCatalog(const <CatalogDrink>[_drink]);
-    await pumpTestScreen(
-      tester,
-      RecordDrinkSearchScreen(
-        catalogSearchGateway: gateway,
-        suggestions: const SuggestedDrinksFor.everyone(),
-        onDrinkSelection: (_) {},
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('라 크라사드 소비뇽 블랑'));
-    await tester.pumpAndSettle();
-    expect(_markedRow(tester).name, _drink.displayName);
-
-    await tester.tap(find.byType(TextFormField));
-    await tester.pumpAndSettle();
-
-    expect(gateway.queries, isEmpty);
-    expect(_suggestions, findsOneWidget);
-    expect(_markedRow(tester).name, _drink.displayName);
   });
 
   testWidgets('a failed catalog search shows a notice and no results', (
@@ -882,7 +717,7 @@ void main() {
 
     expect(recognizer.paths, <String>[labelPhotoPath]);
     expect(gateway.queries.skip(failedQueries.length), failedQueries);
-    expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
+    expect(find.text('찾으시는 와인이 맞나요?'), findsOneWidget);
   });
 
   testWidgets('a label chooses its likeliest bottle; another can be picked', (
@@ -913,23 +748,21 @@ void main() {
     await tester.pumpAndSettle();
 
     final others = find.byKey(const ValueKey<String>('label-other-candidates'));
-    expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
+    expect(find.text('찾으시는 와인이 맞나요?'), findsOneWidget);
     expect(find.text(otherCandidatesTitle), findsOneWidget);
     expect(
       find.descendant(of: others, matching: find.text(other.displayName)),
       findsOneWidget,
     );
-    expect(_nextButton(tester).onPressed, isNotNull);
-
     await tester.tap(
       find.descendant(of: others, matching: find.text(other.displayName)),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
       find.descendant(of: others, matching: find.text(_drink.displayName)),
       findsOneWidget,
     );
-    await tester.tap(find.text('다음'));
+    await tester.tap(find.text('네, 맞아요'));
     expect(chosen?.catalogId, other.id);
   });
 }
@@ -957,18 +790,6 @@ class _NothingToSearch extends FakeCatalog {
     shared = scanPhoto;
     return LabelDrinks.nothing;
   }
-}
-
-Iterable<DrinkListRow> _markedRows(WidgetTester tester) => tester
-    .widgetList<DrinkListRow>(find.byType(DrinkListRow))
-    .where((row) => row.selected);
-
-DrinkListRow _markedRow(WidgetTester tester) => _markedRows(tester).single;
-
-AppButton _nextButton(WidgetTester tester) {
-  return tester.widget<AppButton>(
-    find.ancestor(of: find.text('다음'), matching: find.byType(AppButton)),
-  );
 }
 
 class _PendingGateway with SearchManyByOne {

@@ -7,7 +7,7 @@ import '../../../core/contract/api.g.dart';
 import 'catalog_drink.dart';
 
 export '../../../core/contract/api.g.dart'
-    show LabelFindState, LabelLine, PhotoVector, ScanPhoto;
+    show DrinkFacts, LabelFindState, LabelLine, PhotoVector, ScanPhoto;
 
 /// One page a search answered: the drinks, the line to show with them and
 /// whether another page follows, all as the server said.
@@ -51,6 +51,10 @@ abstract interface class CatalogSearchGateway {
     bool forEveryone = false,
     DrinkType? kind,
   });
+
+  /// Who makes the drink and its grapes, to tell the bottle by before it is
+  /// recorded; the rest of what it is told by comes with the search.
+  Future<DrinkFacts> drinkFacts(String drinkId);
 }
 
 /// What the server made of a label photo: how sure it is of the first of

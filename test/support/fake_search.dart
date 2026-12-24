@@ -42,6 +42,11 @@ mixin SearchManyByOne implements CatalogSearchGateway {
     bool forEveryone = false,
     DrinkType? kind,
   }) async => const <CatalogDrink>[];
+
+  /// Knows nobody's maker or grapes.
+  @override
+  Future<DrinkFacts> drinkFacts(String drinkId) async =>
+      const DrinkFacts(producer: null, grapes: <String>[]);
 }
 
 /// Whether [drink] is of the 주종 [kind]; every drink is of no 주종 (null).

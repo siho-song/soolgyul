@@ -24,8 +24,7 @@ Future<void> enterFirstDrink(WidgetTester tester) async {
   await pumpCatalogSearch(tester);
   await tester.tap(find.text('테스트 드라이 화이트 와인'));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('다음'));
-  await tester.tap(find.text('다음'));
+  await tester.tap(find.text('네, 맞아요'));
   await tester.pumpAndSettle();
 }
 
@@ -290,9 +289,6 @@ void main() {
       tester.getTopLeft(firstDrinkResult) + const Offset(24, 12),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
-    await tester.pumpAndSettle();
 
     expect(find.text('재음용 의사'), findsOneWidget);
 
@@ -318,9 +314,6 @@ void main() {
     await tester.enterText(find.byType(TextFormField), '스모키');
     await pumpCatalogSearch(tester);
     await tester.tap(find.text('테스트 스모키 위스키'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
     await tester.pumpAndSettle();
 
     await answerRevisit(tester, 'revisit:wantAgain');

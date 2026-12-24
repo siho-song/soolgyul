@@ -38,11 +38,6 @@ void main() {
 
     await typeSearch(tester, '발베니');
     await tester.tap(find.text(_balvenie.displayName));
-    await tester.pumpAndSettle();
-    expect(events.events, isEmpty, reason: 'a tap alone is not a pick');
-
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
     expect(events.events, <String>['search_pick record balvenie-12 발베니']);
   });
 

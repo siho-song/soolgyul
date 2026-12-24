@@ -190,7 +190,7 @@ Future<void> _selectDrink(
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pumpAndSettle();
   await _tap(tester, find.text('연결 테스트 와인'));
-  await _tap(tester, find.text('다음'));
+  await _tap(tester, find.text('네, 맞아요'));
 }
 
 const _reviewTitle = '아쉬운 점도 있었나요?';
@@ -652,7 +652,10 @@ void main() {
 
       await tester.tap(find.byTooltip('이전 화면으로 이동'));
       await tester.pumpAndSettle();
-      expect(find.text('기록하실 술을 골라 주세요'), findsOneWidget);
+      expect(find.text('찾으시는 와인이 맞나요?'), findsOneWidget);
+      await tester.tap(find.text('다시 찾기'));
+      await tester.pumpAndSettle();
+      expect(find.text('테스트 드라이 화이트 와인'), findsOneWidget);
     });
 
     testWidgets('the same drink chosen again finds its answers as they '
@@ -669,15 +672,14 @@ void main() {
       await tester.tap(aroma);
       await tester.pumpAndSettle();
 
-      // Back to the first question, then to the drink search.
+      // Back to the first question, then to the wine asked about.
       for (var step = 0; step < 2; step++) {
         await tester.tap(find.byTooltip('이전 화면으로 이동'));
         await tester.pumpAndSettle();
       }
-      expect(find.text('기록하실 술을 골라 주세요'), findsOneWidget);
-
-      // The drink is still chosen there; 다음 goes on with it.
-      await tester.tap(find.text('다음'));
+      // The wine is still asked about there, over the drink search.
+      expect(find.text('찾으시는 와인이 맞나요?'), findsOneWidget);
+      await tester.tap(find.text('네, 맞아요'));
       await tester.pumpAndSettle();
       expect(find.text('재음용 의사'), findsOneWidget);
       expect(
@@ -790,9 +792,8 @@ Future<void> _enterFixtureDrink(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField), '테스트 드라이');
   await pumpCatalogSearch(tester);
   await tester.tap(find.text('테스트 드라이 화이트 와인'));
-  await tester.pump();
-  await tester.ensureVisible(find.text('다음'));
-  await tester.tap(find.text('다음'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('네, 맞아요'));
   await tester.pumpAndSettle();
 }
 

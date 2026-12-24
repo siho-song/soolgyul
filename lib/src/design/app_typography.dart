@@ -121,6 +121,32 @@ class AppTextStyles {
     color: AppColors.textWarmTertiary,
   );
 
+  /// 찾으시는 와인이 맞나요?: the wine's name, its kind and the facts' names,
+  /// a fact, and the year typed.
+  static const wineConfirmName = TextStyle(
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+  static const wineConfirmKind = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textWarmTertiary,
+  );
+  static const wineConfirmFact = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+  static const wineConfirmYear = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
   /// The title over a drink search, and an empty search's line and button.
   static const searchTitle = TextStyle(
     fontFamily: AppFonts.display,

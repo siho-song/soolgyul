@@ -132,6 +132,27 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Questionnaire' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/questionnaires/facts:
+    post:
+      operationId: getDrinkFacts
+      summary: What tells the drink from others like it before a record of it is begun, for a visitor or a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [drink_id]
+              additionalProperties: false
+              properties:
+                drink_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The drink's facts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DrinkFacts' }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/taste-card-generations:
     post:
       operationId: createTasteCard
@@ -2747,6 +2768,14 @@ components:
         country_code: { type: [string, 'null'], description: ISO 3166-1 alpha-2 code of the producing country. }
         region: { type: [string, 'null'], description: The Korean name of its region. }
         photo_url: { $ref: '#/components/schemas/PhotoUrl' }
+    DrinkFacts:
+      type: object
+      description: What the catalog knows of a drink besides what its Drink carries, in the dictionary's names.
+      required: [producer, grapes]
+      additionalProperties: false
+      properties:
+        producer: { type: [string, 'null'] }
+        grapes: { type: array, description: 'A wine''s grapes, in the catalog''s order; empty when unknown.', items: { type: string } }
     DrinkCategory:
       description: What the drink is, as the record questions tell drinks apart; other for a kind they do not.
       type: string
