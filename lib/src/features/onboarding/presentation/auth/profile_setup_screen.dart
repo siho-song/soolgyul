@@ -10,6 +10,7 @@ import '../../../../design/app_typography.dart';
 import '../../../../design/start_flow_tokens.dart';
 import '../../../../navigation/app_router.dart';
 import '../../../../widgets/app_button.dart';
+import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_selection_mark.dart';
 import '../../../../widgets/app_sheet.dart';
 import '../../../../widgets/app_snack_bar.dart';
@@ -21,7 +22,7 @@ import '../../../profile/data/profile_setup_draft.dart';
 import '../widgets/onboarding_buttons.dart';
 
 /// What the setup asks, a page each, in the order it asks.
-enum ProfileSetupStep { name, birthday }
+enum ProfileSetupStep { name, birthday, gender }
 
 /// What the agreements sheet draws: the checks and whether a save is running.
 typedef _AgreementsShown = ({AccountCompletionDraft account, bool submitting});
@@ -30,8 +31,8 @@ typedef _AgreementsShown = ({AccountCompletionDraft account, bool submitting});
 typedef _AgreementChange =
     AccountCompletionDraft Function(AccountCompletionDraft draft);
 
-/// The post-login setup: the name on one page, the birthday on the next, and
-/// the agreements in a sheet over it, whose start button saves everything
+/// The post-login setup: the name, the birthday and the gender, a page each,
+/// and the agreements in a sheet over the last, whose start button saves everything
 /// together. A save that fails leaves the sheet open, its button ready for
 /// another press, and says so at the bottom over the sheet. [step] is the
 /// page shown, which the header's bar and its back share.
@@ -137,6 +138,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   bool get _ready => switch (_step) {
     ProfileSetupStep.name => _nameReady,
     ProfileSetupStep.birthday => _birthdayReady,
+    ProfileSetupStep.gender => widget.accountDraft.gender != null,
   };
 
   @override
@@ -255,19 +257,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     _tell(nicknameTooShortNotice);
   }
 
-  /// 다음: the birthday after the name, and the agreements after it.
+  /// 다음: the next question, and the agreements after the last.
   void _showNext() {
     if (!_ready) return;
-    if (_step == ProfileSetupStep.birthday) {
+    if (_step == ProfileSetupStep.values.last) {
       unawaited(_openAgreements());
       return;
     }
-    if (_name.contains(nicknameLooseJamo)) {
+    if (_step == ProfileSetupStep.name && _name.contains(nicknameLooseJamo)) {
       _tell(nicknameLooseJamoNotice);
       return;
     }
     _nicknameFocus.unfocus();
-    widget.step.value = ProfileSetupStep.birthday;
+    widget.step.value = ProfileSetupStep.values[_step.index + 1];
   }
 
   /// The sheet's start button. [ProfileSetupScreen.submitting] is true from
@@ -332,6 +334,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               child: switch (_step) {
                 ProfileSetupStep.name => _namePage(),
                 ProfileSetupStep.birthday => _birthdayPage(),
+                ProfileSetupStep.gender => _genderPage(),
               },
             ),
           ),
@@ -390,6 +393,38 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           ),
         );
       },
+    ),
+  );
+
+  Widget _genderPage() => _asking(
+    '추천을 위해\n성별을 알려 주세요',
+    '성별에 따라 추천하는 술이 달라져요',
+    Row(
+      children: <Widget>[
+        for (final (gender, icon, word)
+            in const <(ProfileGender, AppIconAsset, String)>[
+              (ProfileGender.female, AppIconAsset.female, '여성'),
+              (ProfileGender.male, AppIconAsset.male, '남성'),
+              (ProfileGender.other, AppIconAsset.notSaid, '선택 안 함'),
+            ]) ...<Widget>[
+          if (gender != ProfileGender.female)
+            const SizedBox(width: AppSpacing.s10),
+          Expanded(
+            child: _GenderChoice(
+              key: ValueKey<String>('gender-${gender.name}'),
+              icon: icon,
+              word: word,
+              selected: widget.accountDraft.gender == gender,
+              onTap: () {
+                if (widget.submitting) return;
+                widget.onAccountChanged(
+                  widget.accountDraft.copyWith(gender: gender),
+                );
+              },
+            ),
+          ),
+        ],
+      ],
     ),
   );
 
@@ -609,6 +644,63 @@ class _BirthdayWheelsState extends State<_BirthdayWheels> {
       ],
     ),
   );
+}
+
+/// One of the gender's answers: its mark over its word.
+class _GenderChoice extends StatelessWidget {
+  const _GenderChoice({
+    required this.icon,
+    required this.word,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final AppIconAsset icon;
+  final String word;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.actionPrimary : AppColors.textSecondary;
+    return Semantics(
+      button: true,
+      inMutuallyExclusiveGroup: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.selectedSoft : AppColors.surfacePrimary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.compactCard),
+          side: selected
+              ? const BorderSide(color: AppColors.actionPrimary, width: 1.5)
+              : const BorderSide(color: AppColors.borderSubtle),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: StartFlow.genderChoice,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                AppIcon(icon, size: StartFlow.genderMark, color: color),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  word,
+                  maxLines: 1,
+                  style: StartFlow.agreement.copyWith(
+                    color: color,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Wheel extends StatelessWidget {

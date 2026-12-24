@@ -20,6 +20,7 @@ class CompleteAccountRequest {
     required this.displayName,
     required this.birthYear,
     required this.birthDate,
+    required this.gender,
     required this.adultAgeConfirmed,
     required this.termsAccepted,
     required this.privacyAccepted,
@@ -35,7 +36,8 @@ class CompleteAccountRequest {
     AccountPolicies policies = AccountPolicies.app,
   }) {
     final birthYear = draft.birthYear;
-    if (birthYear == null || !draft.canComplete) {
+    final gender = draft.gender;
+    if (birthYear == null || gender == null || !draft.canComplete) {
       throw const AccountCompletionException(
         AccountCompletionOperation.complete,
         code: 'account_completion_invalid',
@@ -46,6 +48,7 @@ class CompleteAccountRequest {
       displayName: displayName,
       birthYear: birthYear,
       birthDate: draft.birthDate!,
+      gender: gender,
       adultAgeConfirmed: draft.adultAgeConfirmed,
       termsAccepted: draft.termsAccepted,
       privacyAccepted: draft.privacyAccepted,
@@ -58,6 +61,7 @@ class CompleteAccountRequest {
   final String displayName;
   final int birthYear;
   final DateTime birthDate;
+  final ProfileGender gender;
   final bool adultAgeConfirmed;
   final bool termsAccepted;
   final bool privacyAccepted;
