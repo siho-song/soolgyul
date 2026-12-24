@@ -6,6 +6,7 @@ import '../../../design/app_typography.dart';
 import '../../../widgets/app_brand_logo.dart';
 import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_glass.dart';
+import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_menu.dart' show anchorRectOf;
@@ -115,8 +116,10 @@ class HomeScreen extends ConsumerWidget {
                                 semanticsLabel: '기록을 준비하는 중',
                               ),
                             )
-                          : null,
-                      leadingIcon: startingRecord ? null : AppIconAsset.edit,
+                          : const AppColourIcon(
+                              AppColourIconAsset.pencil,
+                              size: 18,
+                            ),
                       onPressed: startingRecord ? null : onStartRecord,
                     ),
                   ],

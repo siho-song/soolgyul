@@ -6,6 +6,7 @@ import '../../../core/catalog/drink_type.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_filter_chip.dart';
+import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_page_scroll_view.dart';
@@ -23,7 +24,7 @@ import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
 /// listed like search results. The chips over the list ask the server for
 /// the bottles of one 주종. Each row carries the face the server gives the
 /// bottle from the reader's cards as they stand now, not the one it had
-/// when it was saved. A row opens the bottle's fit page; its heart takes it
+/// when it was saved. A row opens the bottle's fit page; its bookmark takes it
 /// out of the list, to be put back from the notice, as a term leaves 나의
 /// 용어 사전.
 class SavedDrinksScreen extends StatefulWidget {
@@ -42,8 +43,8 @@ class SavedDrinksScreen extends StatefulWidget {
   final TasteFitGateway? gateway;
   final ValueChanged<CatalogDrink> onOpen;
 
-  /// Takes a bottle out from its row's heart and puts it back; `null`
-  /// shows no heart.
+  /// Takes a bottle out from its row's bookmark and puts it back; `null`
+  /// shows no bookmark.
   final SavedDrinksGateway? savedDrinks;
 
   /// Opens 내게 맞는 술 찾기 from the empty list; `null` shows no way there.
@@ -77,7 +78,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
   /// What the last next page failed with; null while it has not.
   Object? _moreError;
 
-  /// The bottles whose heart the server has not answered yet.
+  /// The bottles whose bookmark the server has not answered yet.
   final Set<String> _removing = <String>{};
 
   int _request = 0;
@@ -138,7 +139,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
     }
   }
 
-  /// The row's heart: takes the bottle out at once, and offers to put it
+  /// The row's bookmark: takes the bottle out at once, and offers to put it
   /// back. The notice outlives the screen, so the putting back works
   /// through the gateway and messenger it was handed.
   Future<void> _remove(CatalogDrink drink) async {
@@ -236,7 +237,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
   }
 
   /// The row's right end: the bottle's face, when it has one, then the
-  /// filled heart that takes it out (the chevron without a way to).
+  /// filled bookmark that takes it out (the chevron without a way to).
   Widget _trailing(CatalogDrink drink) {
     final Widget end = widget.savedDrinks == null
         ? const AppIcon(
@@ -251,11 +252,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
                 : () => _remove(drink),
             tooltip: '내 술 저장고에서 빼기',
             size: AppIconButtonSize.compact,
-            child: const AppIcon(
-              AppIconAsset.heartFill,
-              size: AppSizes.iconMd,
-              color: AppColors.actionPrimary,
-            ),
+            child: const SaveMark(saved: true),
           );
     final badge = !_hasCards
         ? null

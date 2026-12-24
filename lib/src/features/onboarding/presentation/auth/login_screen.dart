@@ -37,9 +37,9 @@ class OnboardingLoginScreen extends StatelessWidget {
         final horizontalPadding = screenLayout.horizontalPadding;
         const topPadding = 24.0;
         final heroHeight = screenLayout.scaledHeight(
-          ratio: .25,
-          minimum: 210,
-          maximum: 280,
+          ratio: .18,
+          minimum: 150,
+          maximum: 200,
         );
 
         return SingleChildScrollView(

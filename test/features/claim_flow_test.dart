@@ -407,7 +407,7 @@ void main() {
         _expectSavedCard(tester, tasteCard);
         expect(lineups.askedBands, isEmpty);
         expect(find.byType(FitLineupResults), findsNothing);
-        expect(find.text(ShareWords.offerQuestion), findsNothing);
+        expect(find.text(ShareWords.composerTitle), findsNothing);
         expect(share.done, isEmpty);
         await tester.tap(
           find.byKey(const ValueKey<String>('taste-card-share')),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../widgets/app_icon.dart';
+import '../../../../widgets/app_colour_icon.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../data/friends_gateway.dart';
 import '../../data/friends_words.dart';
@@ -31,13 +31,13 @@ Future<bool?> showRecordVisibility(
         id: 'friends',
         value: true,
         title: FriendsWords.visibilityFriends,
-        icon: AppIconAsset.person,
+        icon: AppColourIconAsset.friends,
       ),
       VisibilityOption<bool>(
         id: 'private',
         value: false,
         title: FriendsWords.visibilityPrivate,
-        icon: AppIconAsset.lock,
+        icon: AppColourIconAsset.private,
       ),
     ],
   );

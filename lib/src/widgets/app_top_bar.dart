@@ -164,18 +164,23 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// A header action drawn with one of the app's icons, in the header's
-/// 48 button and 24 icon.
+/// A header action drawn with one of the app's icons, or a [mark] of its
+/// own, in the header's 48 button and 24 icon.
 class AppTopBarIconAction extends StatelessWidget {
   const AppTopBarIconAction({
-    required this.icon,
     required this.onPressed,
     required this.tooltip,
     super.key,
+    this.icon,
+    this.mark,
     this.color = AppColors.textPrimary,
-  });
+  }) : assert(
+         (icon == null) != (mark == null),
+         'give either an icon or a mark',
+       );
 
-  final AppIconAsset icon;
+  final AppIconAsset? icon;
+  final Widget? mark;
   final VoidCallback? onPressed;
   final String tooltip;
   final Color color;
@@ -193,7 +198,7 @@ class AppTopBarIconAction extends StatelessWidget {
           fixedSize: const Size.square(AppSizes.headerButton),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
-        icon: AppIcon(icon, size: AppSizes.headerIcon, color: color),
+        icon: mark ?? AppIcon(icon!, size: AppSizes.headerIcon, color: color),
       ),
     ),
   );

@@ -100,6 +100,7 @@ flutter:
     - assets/brand/soolgyul_wordmark.webp
     - assets/mascot/
     - assets/icons/line/
+    - assets/icons/colour/
     - assets/icons/fit/
     - assets/icons/guide_tags/
     - assets/icons/aromas/

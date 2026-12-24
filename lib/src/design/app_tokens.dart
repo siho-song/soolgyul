@@ -78,10 +78,8 @@ class AppColors {
   static const surfaceSoft = Color(0xFFF8F3EE);
   static const surfaceMuted = Color(0xFFF0ECE8);
 
-  /// The search bar's pill, the ground behind a listed bottle's photo and
-  /// the chosen row of a list.
+  /// The search bar's pill and the chosen row of a list.
   static const searchBar = Color(0xFFF3EADF);
-  static const photoGround = Color(0xFFF4ECE1);
   static const selectedSoft = Color(0xFFF1E6DC);
   static const scrim = Color(0x94000000);
 
