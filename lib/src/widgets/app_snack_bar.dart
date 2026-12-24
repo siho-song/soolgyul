@@ -82,7 +82,7 @@ class _NoticeLine extends StatelessWidget {
       AppIcon(
         success ? AppIconAsset.check : AppIconAsset.info,
         size: AppSizes.iconMd,
-        color: AppColors.actionPrimary,
+        color: AppColors.noticeAccent,
       ),
       const SizedBox(width: AppSpacing.s10),
       Expanded(child: KeptText(message, sentencePerLine: true)),

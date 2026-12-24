@@ -58,7 +58,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: LabelReadingScreen(shots: const [], read: 1, onBack: () {}),
+        home: LabelReadingScreen(shots: const [], onBack: () {}),
       ),
     );
     final paper = find.byType(AppPaper);

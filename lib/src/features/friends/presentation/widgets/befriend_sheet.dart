@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../widgets/app_button.dart';
-import 'social_ui.dart' show SocialButton, SocialTone;
+import 'social_ui.dart' show SocialButton;
 import '../../../../widgets/app_sheet.dart';
 import '../../data/friends_words.dart';
 
@@ -24,15 +24,12 @@ Future<bool?> showBefriendSheet(BuildContext context, {required String name}) =>
                 title: FriendsWords.befriendTitle(name),
                 description: FriendsWords.befriendBody,
               ),
-              // The 공개 범위 sheet's sand button.
-              const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(height: AppSpacing.xl),
               SocialButton(
                 key: const ValueKey<String>('befriend-confirm'),
                 label: FriendsWords.befriend,
-                tone: SocialTone.sand,
                 onPressed: () => Navigator.of(sheetContext).pop(true),
               ),
-              const SizedBox(height: AppSpacing.sm),
               AppButton(
                 key: const ValueKey<String>('befriend-close'),
                 label: FriendsWords.befriendClose,

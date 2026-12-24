@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design/start_flow_tokens.dart';
 
-/// The envelope the 한잔 카드 comes in.
+/// The envelope the 술결 카드 comes in.
 class LetterEnvelope extends StatelessWidget {
   const LetterEnvelope({super.key});
 

@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
-import '../../../design/app_typography.dart';
-import '../../../widgets/app_button.dart';
+import '../../../design/social_tokens.dart';
+import '../../../widgets/app_card.dart';
 import '../../../widgets/app_paper.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
@@ -47,6 +47,12 @@ class _FriendSearchScreenState extends State<FriendSearchScreen> {
     _controller.dispose();
     super.dispose();
   }
+
+  /// A name typed again is a new search: the old answer goes.
+  void _forget() => setState(() {
+    _searched = false;
+    _person = null;
+  });
 
   Future<void> _search() async {
     final nickname = _controller.text.trim();
@@ -138,39 +144,33 @@ class _FriendSearchScreenState extends State<FriendSearchScreen> {
 
   /// What the found member's row ends with, by how the two stand.
   Widget _action() => switch (_status) {
-    'requested' => AppButton(
+    'requested' => SocialPill(
       key: const ValueKey<String>('friend-search-cancel'),
       label: FriendsWords.cancel,
-      variant: AppButtonVariant.neutral,
-      size: AppButtonSize.compact,
-      widthMode: AppButtonWidthMode.intrinsic,
-      isDisabled: _busy,
+      quiet: true,
+      busy: _busy,
       onPressed: () => unawaited(_cancel()),
     ),
-    'incoming' => AppButton(
+    'incoming' => SocialPill(
       key: const ValueKey<String>('friend-search-accept'),
       label: FriendsWords.accept,
-      size: AppButtonSize.compact,
-      widthMode: AppButtonWidthMode.intrinsic,
-      isLoading: _busy,
+      busy: _busy,
       onPressed: () => unawaited(_accept()),
     ),
     'friends' => const Text(
       FriendsWords.alreadyFriends,
       key: ValueKey<String>('friend-search-friends'),
-      style: AppTextStyles.bodyMuted,
+      style: SocialText.standing,
     ),
     'self' => const Text(
       FriendsWords.itsMe,
       key: ValueKey<String>('friend-search-self'),
-      style: AppTextStyles.bodyMuted,
+      style: SocialText.standing,
     ),
-    _ => AppButton(
+    _ => SocialPill(
       key: const ValueKey<String>('friend-search-add'),
       label: FriendsWords.addFriend,
-      size: AppButtonSize.compact,
-      widthMode: AppButtonWidthMode.intrinsic,
-      isLoading: _busy,
+      busy: _busy,
       onPressed: () => unawaited(_add()),
     ),
   };
@@ -180,26 +180,20 @@ class _FriendSearchScreenState extends State<FriendSearchScreen> {
     if (_searching) return const AppLoadingView(compact: true);
     if (!_searched) return const SizedBox.shrink();
     if (person == null) {
-      return const Padding(
-        padding: EdgeInsets.only(top: AppSpacing.xl),
-        child: Text(
-          FriendsWords.searchNone,
-          key: ValueKey<String>('friend-search-none'),
-          textAlign: TextAlign.center,
-          style: AppTextStyles.bodyMuted,
-        ),
+      return const SocialEmptyView(
+        key: ValueKey<String>('friend-search-none'),
+        message: FriendsWords.searchNone,
       );
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xl),
-      child: KeyedSubtree(
-        key: const ValueKey<String>('friend-search-result'),
-        child: SocialPersonRow(
+    return AppCard(
+      key: const ValueKey<String>('friend-search-result'),
+      children: <Widget>[
+        SocialPersonRow(
           name: person.name ?? FriendsWords.noName,
           photoUrl: person.photoUrl,
           trailing: _action(),
         ),
-      ),
+      ],
     );
   }
 
@@ -213,9 +207,9 @@ class _FriendSearchScreenState extends State<FriendSearchScreen> {
       top: false,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.socialX,
+          SocialLayout.pageX,
           AppSpacing.xs,
-          AppSpacing.socialX,
+          SocialLayout.pageX,
           AppSpacing.massive,
         ),
         children: <Widget>[
@@ -224,20 +218,21 @@ class _FriendSearchScreenState extends State<FriendSearchScreen> {
             controller: _controller,
             autofocus: true,
             hintText: FriendsWords.searchHint,
-            variant: AppTextFieldVariant.search,
+            textStyle: SocialText.searched,
+            hintStyle: SocialText.searchHint,
+            variant: AppTextFieldVariant.searchPill,
             size: AppTextFieldSize.compact,
             textInputAction: TextInputAction.search,
             onFieldSubmitted: (_) => unawaited(_search()),
-            // A name typed again is a new search: the old answer goes.
-            onChanged: (_) {
-              if (_searched) {
-                setState(() {
-                  _searched = false;
-                  _person = null;
-                });
-              }
-            },
+            onChanged: (_) => _forget(),
+            onClear: _controller.text.isEmpty
+                ? null
+                : () {
+                    _controller.clear();
+                    _forget();
+                  },
           ),
+          const SizedBox(height: AppSpacing.s14),
           _result(),
         ],
       ),

@@ -3,15 +3,19 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../design/app_tokens.dart';
+import '../design/app_typography.dart';
 import '../design/start_flow_tokens.dart';
 import 'kept_text.dart';
 
 /// 결이 looking through a magnifier inside a turning ring, over what the
-/// app is busy with: a card being made, drinks being ranked.
+/// app is busy with: a card being made, photos being read, drinks being ranked.
 class GyeolLooking extends StatefulWidget {
-  const GyeolLooking({required this.message, super.key});
+  const GyeolLooking({required this.message, this.note, super.key});
 
   final String message;
+
+  /// A quieter line under [message].
+  final String? note;
 
   @override
   State<GyeolLooking> createState() => _GyeolLookingState();
@@ -40,8 +44,8 @@ class _GyeolLookingState extends State<GyeolLooking>
     super.dispose();
   }
 
-  static const _size = 190.0;
-  static const _faceWidth = 112.0;
+  static const _size = 128.0;
+  static const _faceWidth = 76.0;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -59,7 +63,7 @@ class _GyeolLookingState extends State<GyeolLooking>
               ),
               Positioned(
                 left: (_size - _faceWidth) / 2,
-                top: 50,
+                top: 34,
                 width: _faceWidth,
                 child: CustomPaint(
                   foregroundPainter: const _MagnifierPainter(),
@@ -74,12 +78,20 @@ class _GyeolLookingState extends State<GyeolLooking>
             ],
           ),
         ),
-        const SizedBox(height: 44),
+        const SizedBox(height: AppSpacing.xxl),
         KeptText(
           widget.message,
           textAlign: TextAlign.center,
           style: StartFlow.waiting,
         ),
+        if (widget.note case final note?) ...<Widget>[
+          const SizedBox(height: AppSpacing.s10),
+          KeptText(
+            note,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.sheetBody,
+          ),
+        ],
       ],
     ),
   );
@@ -92,7 +104,7 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const width = 8.5;
+    const width = 6.0;
     final ring = (Offset.zero & size).deflate(width);
     final stroke = Paint()
       ..style = PaintingStyle.stroke

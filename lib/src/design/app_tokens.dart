@@ -30,6 +30,14 @@ class AppColors {
   static const actionPrimaryStrong = Color(0xFF4C3327);
   static const actionDestructive = Color(0xFFA3402E);
 
+  /// The button of a popup that deletes something for good.
+  static const popupDelete = Color(0xFFA5483B);
+
+  /// The notice at the bottom of the screen: dark, with its icon and its
+  /// action in a light gold.
+  static const notice = textPrimary;
+  static const noticeAccent = Color(0xFFF3D9A4);
+
   /// The save button of a bottle's page: a clear tomato red that stands out
   /// from the page's low browns, white letters on it at 4.5:1.
   static const actionSave = Color(0xFFD6402F);
@@ -178,7 +186,15 @@ class AppRadii {
 
   /// A search bar drawn as a full pill.
   static const pill = 999.0;
-  static const sheet = 26.0;
+  static const sheet = 28.0;
+
+  /// A popup in the middle of the screen, and the wide buttons on it and on
+  /// a sheet.
+  static const popup = 28.0;
+  static const popupButton = 18.0;
+
+  /// The notice at the bottom of the screen.
+  static const notice = 16.0;
 
   /// 친구: a card, a button, a sheet's top corners.
   static const socialCard = 16.0;

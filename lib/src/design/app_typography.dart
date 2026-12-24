@@ -347,9 +347,9 @@ class AppTextStyles {
 
   /// 바텀 시트의 제목에 사용합니다. 팝업 제목은 [popupTitle]입니다.
   static const sheetTitle = TextStyle(
-    fontSize: 20,
-    height: 1.4,
-    fontWeight: FontWeight.w700,
+    fontSize: 21,
+    height: 1.43,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
   );
 
@@ -363,9 +363,9 @@ class AppTextStyles {
 
   /// 가운데 팝업의 제목에 사용합니다.
   static const popupTitle = TextStyle(
-    fontSize: 18,
-    height: 1.4,
-    fontWeight: FontWeight.w700,
+    fontSize: 19,
+    height: 1.47,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
   );
 

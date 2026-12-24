@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
+import '../../../../design/social_tokens.dart';
 import '../../../../widgets/app_page_indicator.dart';
 import '../../../editorial/data/editorial_article.dart';
 import '../../../editorial/presentation/widgets/editorial_media_image.dart';
@@ -21,7 +22,6 @@ class EditorialArticleDetailScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const SizedBox(height: AppSpacing.sm),
           // The photos run edge to edge; everything else keeps the gutter.
           if (photos.isNotEmpty) ...<Widget>[
             _CardViewer(photos: photos),
@@ -43,22 +43,12 @@ class EditorialArticleDetailScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 if (article.body.trim().isNotEmpty) ...<Widget>[
-                  SelectableText(
-                    article.body,
-                    style: AppTextStyles.bodyLarge.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w500,
-                      height: 1.75,
-                    ),
-                  ),
+                  SelectableText(article.body, style: SocialText.articleBody),
                   const SizedBox(height: AppSpacing.md),
                 ],
                 Text(
                   hashtagsFor(article).join(' '),
-                  style: AppTextStyles.body.copyWith(
-                    color: AppColors.actionPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: SocialText.articleTags,
                 ),
               ],
             ),
@@ -159,7 +149,7 @@ class _CardViewerState extends State<_CardViewer> {
                     child: DecoratedBox(
                       key: const ValueKey<String>('editorial-article-counter'),
                       decoration: BoxDecoration(
-                        color: AppColors.scrim.withValues(alpha: .55),
+                        color: SocialColors.galleryCounter,
                         borderRadius: BorderRadius.circular(AppRadii.chip),
                       ),
                       child: Padding(
