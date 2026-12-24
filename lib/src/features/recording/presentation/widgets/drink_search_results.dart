@@ -21,7 +21,6 @@ class DrinkSearchResults extends StatefulWidget {
     this.trailingBuilder,
     this.onEndReached,
     this.loadingMore = false,
-    this.selectedFooter,
     this.padding = EdgeInsets.zero,
     super.key,
   });
@@ -39,9 +38,6 @@ class DrinkSearchResults extends StatefulWidget {
 
   /// Shows a spinner row under the last result while the next page loads.
   final bool loadingMore;
-
-  /// Shown under the chosen row, inside its edge.
-  final Widget? selectedFooter;
 
   /// Around the card, inside the scroll, so its shadow is not cut off.
   final EdgeInsets padding;
@@ -183,7 +179,6 @@ class _DrinkSearchResultsState extends State<DrinkSearchResults> {
       selected: selected,
       onTap: () => widget.onDrinkSelected(selection),
       trailing: widget.trailingBuilder?.call(drink),
-      footer: selected ? widget.selectedFooter : null,
     );
   }
 }

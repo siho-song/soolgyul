@@ -9,7 +9,8 @@ import 'app_press_scale.dart';
 
 /// 버튼의 시각적 역할입니다. 크기와 독립적으로 조합합니다.
 ///
-/// [neutral]은 팝업의 `취소`처럼 옅은 테두리만 두른 보조 버튼입니다.
+/// [neutral]은 팝업의 `취소`처럼 옅은 테두리만 두른 보조 버튼이고,
+/// [soft]는 주 버튼 옆에 놓이는 옅은 베이지 버튼입니다.
 enum AppButtonVariant {
   primary,
   accent,
@@ -17,6 +18,7 @@ enum AppButtonVariant {
   tertiary,
   destructive,
   neutral,
+  soft,
 }
 
 /// 버튼의 공통 크기 단계입니다.
@@ -373,6 +375,12 @@ class _ButtonColors {
         background: AppColors.surfacePrimary,
         foreground: AppColors.textPrimary,
         border: AppColors.borderStrong,
+        shadow: null,
+      ),
+      AppButtonVariant.soft => const _ButtonColors(
+        background: AppColors.warmSand,
+        foreground: AppColors.actionPrimary,
+        border: null,
         shadow: null,
       ),
       AppButtonVariant.secondary => const _ButtonColors(

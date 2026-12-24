@@ -106,6 +106,15 @@ class ContractCatalogSearchGateway implements CatalogSearchGateway {
     }
   }
 
+  @override
+  Future<DrinkFacts> drinkFacts(String drinkId) async {
+    try {
+      return await _api.getDrinkFacts(drinkId: drinkId);
+    } catch (error, stack) {
+      _failed(error, stack);
+    }
+  }
+
   /// A refusal from the server is ordinary; anything else (no network, an
   /// answer of another shape) is reported.
   static Never _failed(Object error, StackTrace stack) {

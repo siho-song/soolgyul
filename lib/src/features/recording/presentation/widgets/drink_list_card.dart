@@ -44,7 +44,6 @@ class DrinkListRow extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.trailing,
-    this.footer,
     super.key,
   });
 
@@ -60,9 +59,6 @@ class DrinkListRow extends StatelessWidget {
   final bool selected;
   final Widget? trailing;
 
-  /// Under the row, inside its edge.
-  final Widget? footer;
-
   @override
   Widget build(BuildContext context) => Semantics(
     selected: selected,
@@ -75,55 +71,40 @@ class DrinkListRow extends StatelessWidget {
             : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          // Taking focus here would hand it back to the search field once
-          // the page comes back.
-          InkWell(
-            canRequestFocus: false,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s10,
-                vertical: 11,
-              ),
-              child: Row(
-                children: <Widget>[
-                  DrinkResultPhoto.tile(url: photoUrl, kind: kind),
-                  const SizedBox(width: AppSpacing.s14),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        KeptText(name, style: AppTextStyles.drinkListName),
-                        if (facts.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(facts, style: AppTextStyles.drinkListFacts),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (trailing != null || selected) ...<Widget>[
-                    const SizedBox(width: AppSpacing.sm),
-                    trailing ?? const _SelectedMark(),
-                  ],
-                ],
-              ),
-            ),
+      // Taking focus here would hand it back to the search field once
+      // the page comes back.
+      child: InkWell(
+        canRequestFocus: false,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s10,
+            vertical: 11,
           ),
-          if (footer case final footer?)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.s10,
-                0,
-                AppSpacing.s10,
-                AppSpacing.md,
+          child: Row(
+            children: <Widget>[
+              DrinkResultPhoto.tile(url: photoUrl, kind: kind),
+              const SizedBox(width: AppSpacing.s14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    KeptText(name, style: AppTextStyles.drinkListName),
+                    if (facts.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(facts, style: AppTextStyles.drinkListFacts),
+                    ],
+                  ],
+                ),
               ),
-              child: Align(alignment: Alignment.centerLeft, child: footer),
-            ),
-        ],
+              if (trailing != null || selected) ...<Widget>[
+                const SizedBox(width: AppSpacing.sm),
+                trailing ?? const _SelectedMark(),
+              ],
+            ],
+          ),
+        ),
       ),
     ),
   );

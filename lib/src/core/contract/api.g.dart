@@ -2130,6 +2130,28 @@ class Drink {
   };
 }
 
+/// What the catalog knows of a drink besides what its Drink carries, in the dictionary's names.
+class DrinkFacts {
+  const DrinkFacts({required this.producer, required this.grapes});
+
+  factory DrinkFacts.fromJson(Map<String, Object?> json) => DrinkFacts(
+    producer: json['producer'] as String?,
+    grapes: [
+      for (final item in json['grapes'] as List<Object?>) item as String,
+    ],
+  );
+
+  final String? producer;
+
+  /// A wine's grapes, in the catalog's order; empty when unknown.
+  final List<String> grapes;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'producer': producer,
+    'grapes': grapes,
+  };
+}
+
 /// What the drink is, as the record questions tell drinks apart; other for a kind they do not.
 enum DrinkCategory {
   redWine('red_wine'),
@@ -6088,6 +6110,15 @@ class SoolgyulApi {
       <String, Object?>{'drink_id': drinkId},
     );
     return Questionnaire.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// What tells the drink from others like it before a record of it is begun, for a visitor or a member.
+  Future<DrinkFacts> getDrinkFacts({required String drinkId}) async {
+    final answer = await _call(
+      const ApiRoute.function('questionnaires/facts', 'POST'),
+      <String, Object?>{'drink_id': drinkId},
+    );
+    return DrinkFacts.fromJson(answer as Map<String, Object?>);
   }
 
   /// Writes the card of one record from its answers, for a visitor or a member.

@@ -22,8 +22,7 @@ Future<void> _pickDrink(WidgetTester tester) async {
   await pumpCatalogSearch(tester);
   await tester.tap(find.text('테스트 드라이 화이트 와인'));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('다음'));
-  await tester.tap(find.text('다음'));
+  await tester.tap(find.text('네, 맞아요'));
   await tester.pumpAndSettle();
 }
 
@@ -62,6 +61,16 @@ void main() {
 
     await _browserBack(tester);
     expect(_router(tester).currentRoute, AppRoute.onboardingSearch);
+
+    // The wine asked about lies over the search, which comes next.
+    final confirm = find.text('찾으시는 와인이 맞나요?');
+    expect(confirm, findsOneWidget);
+    await _browserBack(tester);
+    expect(_router(tester).currentRoute, AppRoute.onboardingSearch);
+    expect(confirm, findsNothing);
+    expect(find.text('테스트 드라이 화이트 와인'), findsOneWidget);
+    await _browserBack(tester);
+    expect(_router(tester).currentRoute, AppRoute.onboardingWelcome);
   });
 
   testWidgets('a first record started again begins with an empty search', (
@@ -69,7 +78,7 @@ void main() {
   ) async {
     await _webOnSecondQuestion(tester);
     final back = find.byTooltip('이전 화면으로 이동');
-    for (var page = 0; page < 3; page++) {
+    for (var page = 0; page < 4; page++) {
       await tester.tap(back.first);
       await tester.pumpAndSettle();
     }
