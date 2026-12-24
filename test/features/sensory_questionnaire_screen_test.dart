@@ -6,21 +6,24 @@ import 'package:soolgyul/src/core/sensory/revisit_intent.dart';
 import 'package:soolgyul/src/core/sensory/sensory_gauges.dart';
 import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
 import 'package:soolgyul/src/core/sensory/sensory_question_flow.dart';
-import 'package:soolgyul/src/features/onboarding/presentation/sensory/aroma_picker.dart';
+import 'package:soolgyul/src/features/onboarding/data/often_aromas.dart';
+import 'package:soolgyul/src/features/onboarding/data/question_kind.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/sensory/sensory_question_copy.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/sensory_questionnaire_screen.dart';
+import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_chips.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_picture.dart';
+import 'package:soolgyul/src/features/onboarding/presentation/widgets/gyeol_card.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
-import 'package:soolgyul/src/widgets/app_chip.dart';
 
 import '../support/sensory_fixtures.dart';
-import 'package:soolgyul/src/widgets/app_icon.dart';
-import '../support/app_icon_finder.dart';
 
 void main() {
   final registry = sensoryRegistry();
   final menu = aromaMenuFor('wine', 'red_wine');
-  final redWine = gaugesFor('wine', 'red_wine');
+  final redWine = questionnaireData('wine', 'red_wine').gauges;
+  const kind = QuestionKind(category: 'wine', style: 'red_wine');
+  const description = '저에게 살짝 알려 주세요';
+  final often = oftenAromas(kind, menu);
 
   /// A flow standing on [page], every page before it passed unanswered.
   SensoryQuestionFlow flowAt(SensoryPage page, [GaugeSet? gauges]) {
@@ -38,19 +41,23 @@ void main() {
     SensoryQuestionFlow flow, {
     VoidCallback? complete,
     OnboardingAromaMenu? aromaMenu,
+    QuestionKind drink = kind,
   }) async {
     tester.view.physicalSize = const Size(411, 891);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    // The SKIP lives in the app header; this stands in for it.
+    // 건너뛰기 and the bar live in the app header; this stands in for it.
     final skip = SensorySkipNotifier();
     addTearDown(skip.dispose);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
         home: Scaffold(
-          appBar: AppBar(actions: [SensorySkipHeaderAction(skip: skip)]),
+          appBar: AppBar(
+            title: SensoryStepBar(step: skip.step),
+            actions: [SensorySkipHeaderAction(skip: skip)],
+          ),
           body: SensoryQuestionnaireScreen(
             // A flow pumped after another starts with a fresh screen.
             key: ObjectKey(flow),
@@ -58,6 +65,7 @@ void main() {
             flow: flow,
             registry: registry,
             aromaMenu: aromaMenu ?? menu,
+            kind: drink,
             onChanged: () {},
             onComplete: complete ?? () {},
           ),
@@ -85,11 +93,11 @@ void main() {
       tester.widget<AppButton>(find.byKey(const ValueKey('sensory-next')));
 
   testWidgets('the revisit question offers three answers and no unsure one; '
-      'SKIP stores it', (tester) async {
+      '건너뛰기 stores it', (tester) async {
     final flow = registry.createFlow(redWine);
     await pump(tester, flow);
     expect(find.text('이 술, 다음에 또 마시고 싶나요?'), findsOneWidget);
-    expect(find.text('솔직한 내 느낌을 가볍게 골라 주세요.'), findsOneWidget);
+    expect(find.text(description), findsOneWidget);
     for (final (key, label) in [
       ('revisit:wantAgain', '꼭 다시 마시고 싶어요'),
       ('revisit:wouldAcceptAgain', '무난하게 괜찮았어요'),
@@ -111,13 +119,13 @@ void main() {
     expect(flow.current, SensoryPage.nose);
   });
 
-  testWidgets('the nose shows SKIP in the header, not the body; the pages '
+  testWidgets('the nose shows 건너뛰기 in the header, not the body; the pages '
       'that may be left empty have none', (tester) async {
     final flow = flowAt(SensoryPage.nose);
     await pump(tester, flow);
 
     expect(find.text('잘 모르겠어요'), findsNothing);
-    expect(find.text('SKIP'), findsOneWidget);
+    expect(find.text('건너뛰기'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(AppBar),
@@ -126,233 +134,235 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('SKIP'));
+    await tester.tap(find.text('건너뛰기'));
     await tester.pumpAndSettle();
     expect(flow.noseSkipped, isTrue);
     expect(flow.current, SensoryPage.palate);
-    expect(find.text('SKIP'), findsNothing);
-    // The finish has a page of its own, with no SKIP either.
+    expect(find.text('건너뛰기'), findsNothing);
+    // The finish has a page of its own, with no 건너뛰기 either.
     await tester.tap(find.byKey(const ValueKey('sensory-next')));
     await tester.pumpAndSettle();
     expect(flow.current, SensoryPage.finish);
-    expect(find.text('여운(Finish)'), findsOneWidget);
-    expect(find.text('SKIP'), findsNothing);
+    expect(find.text('여운은 어땠나요?'), findsOneWidget);
+    expect(find.text('건너뛰기'), findsNothing);
+  });
+
+  testWidgets('the bar in the header has a part for each question, those '
+      'reached in brown', (tester) async {
+    int reached() => tester
+        .widgetList<AnimatedContainer>(
+          find.descendant(
+            of: find.byType(SensoryStepBar),
+            matching: find.byType(AnimatedContainer),
+          ),
+        )
+        .where(
+          (part) =>
+              (part.decoration! as BoxDecoration).color ==
+              AppColors.actionPrimary,
+        )
+        .length;
+    final flow = registry.createFlow(redWine);
+    await pump(tester, flow);
+    expect(reached(), 1);
+    expect(find.bySemanticsLabel('5단계 중 1단계'), findsOneWidget);
+    for (final (page, at) in [
+      (SensoryPage.nose, 2),
+      (SensoryPage.palate, 3),
+      (SensoryPage.finish, 4),
+    ]) {
+      await pump(tester, flowAt(page));
+      expect(reached(), at);
+      expect(find.bySemanticsLabel('5단계 중 $at단계'), findsOneWidget);
+    }
   });
 
   Finder chip(String key, [String stage = 'nose']) =>
       find.byKey(ValueKey('aroma:$stage:$key'));
   String word(String key) => registry.aromaLabel(key)!;
 
-  testWidgets('the aroma question: the menu in tabs under the question, no '
-      'search, no check mark, any number of aromas', (tester) async {
+  Finder sheetScroll() => find.byKey(const ValueKey('aroma-sheet-scroll'));
+
+  testWidgets('the aroma question: 결이 brings twelve aromas of the kind, in '
+      'the order of the menu, and any number may be picked', (tester) async {
     final flow = flowAt(SensoryPage.nose);
     await pump(tester, flow);
 
-    // Every heading is a tab; the first tab shows its chips (twenty or
-    // fewer, so all of them) and the other tabs' chips wait under them.
-    for (final group in menu.groups) {
-      expect(find.text(group.title), findsOneWidget);
-    }
-    for (final each in menu.groups.first.chips) {
-      expect(chip(each.key), findsOneWidget);
-    }
-    for (final each in menu.groups[1].chips) {
-      expect(chip(each.key), findsNothing);
-    }
-    // No search and no count: any number of aromas is taken.
-    expect(find.text('향(Aroma)'), findsOneWidget);
-    const description = '느낀 인상들을 골라 주세요.';
+    expect(find.text('어떤 향이 났나요?'), findsOneWidget);
     expect(find.text(description), findsOneWidget);
+    expect(find.text('레드 와인에서 자주 나는 향을 가져왔어요'), findsOneWidget);
+    expect(
+      tester.widget<GyeolCard>(find.byType(GyeolCard)).pose.asset,
+      'assets/mascot/gyeol_sniff.webp',
+    );
+    expect(often, hasLength(12));
+    expect(
+      tester
+          .widgetList<SmallChip>(find.byType(SmallChip))
+          .map((chip) => (chip.key! as ValueKey<String>).value),
+      [for (final key in often) 'aroma:nose:$key'],
+    );
+    expect(find.text('다른 향 찾기'), findsOneWidget);
+    // No search and no count: any number of aromas is taken.
     expect(find.textContaining('/5'), findsNothing);
-    expect(find.byKey(const ValueKey('aroma-search:open')), findsNothing);
-    expect(
-      tester.getTopLeft(find.text(menu.groups.first.title)).dy,
-      greaterThan(tester.getBottomLeft(find.text(description)).dy),
-    );
-    // Nothing is picked yet, so there is no bar.
-    expect(find.byKey(const ValueKey('aroma-picked')), findsNothing);
-
-    // 다음 waits for a pick; SKIP in the header is the way past the page.
+    // 다음 waits for a pick; 건너뛰기 in the header is the way past the page.
     expect(nextButton(tester).onPressed, isNull);
-
-    // Every chip shown may be picked: nothing is refused.
-    final keys = [for (final each in menu.groups.first.chips.take(6)) each.key];
-    for (final key in keys) {
-      await tester.ensureVisible(chip(key));
-      await tester.tap(chip(key));
-      await tester.pumpAndSettle();
+    for (final key in often) {
+      await tap(tester, 'aroma:nose:$key');
     }
-    expect(keys.length, greaterThan(5));
-    expect(flow.aromas, keys.toSet());
+    expect(flow.aromas.toList(), often);
     expect(find.byType(SnackBar), findsNothing);
-    // Colour alone marks a picked chip; no check mark appears.
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is AppChip && widget.leadingIcon != null,
-      ),
-      findsNothing,
-    );
-    // Three to a row from the left, each as wide as its name.
-    final row = menu.groups.first.chips.take(4).toList();
-    expect(
-      tester.getTopLeft(chip(row.first.key)).dx,
-      tester.getTopLeft(find.byType(AromaPicker)).dx,
-    );
-    for (final each in row.skip(1).take(2)) {
-      expect(
-        tester.getTopLeft(chip(each.key)).dy,
-        tester.getTopLeft(chip(row.first.key)).dy,
-      );
-    }
-    expect(
-      tester.getTopLeft(chip(row[3].key)).dy,
-      greaterThan(tester.getTopLeft(chip(row.first.key)).dy),
-    );
-    expect(
-      tester.getTopRight(chip(row[2].key)).dx,
-      lessThan(tester.getTopRight(find.byType(AromaPicker)).dx),
-    );
-
     await tap(tester, 'sensory-next');
     expect(flow.current, SensoryPage.palate);
-  });
-
-  testWidgets('a tab shows its heading\'s chips alone; a picked chip carries '
-      'the number of its turn, and keeps it when its tab is left', (
-    tester,
-  ) async {
-    final flow = flowAt(SensoryPage.nose);
-    await pump(tester, flow);
-    final [first, second] = menu.groups.take(2).toList();
-    Finder turn(String key) => find.byKey(ValueKey('aroma:nose:$key:turn'));
-
-    await tap(tester, 'aroma:nose:${first.chips[2].key}');
-    await tap(tester, 'aroma-tab:1');
-    for (final each in second.chips.take(6)) {
-      expect(chip(each.key), findsOneWidget);
-    }
-    expect(chip(first.chips[2].key), findsNothing);
-    await tap(tester, 'aroma:nose:${second.chips[0].key}');
-    expect(
-      find.descendant(of: turn(second.chips[0].key), matching: find.text('2')),
-      findsOneWidget,
-    );
-
-    await tap(tester, 'aroma-tab:0');
-    expect(
-      find.descendant(of: turn(first.chips[2].key), matching: find.text('1')),
-      findsOneWidget,
-    );
-    expect(turn(first.chips[0].key), findsNothing);
-    // Unpicking the first moves the next one up to 1.
-    await tap(tester, 'aroma:nose:${first.chips[2].key}');
-    expect(turn(first.chips[2].key), findsNothing);
-    await tap(tester, 'aroma-tab:1');
-    expect(
-      find.descendant(of: turn(second.chips[0].key), matching: find.text('1')),
-      findsOneWidget,
-    );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a tap picks an aroma and a second unpicks it; the turn on '
-      'its chip shows the pick', (tester) async {
+  testWidgets('a tap picks an aroma and a second unpicks it; a picked chip '
+      'carries the number of its turn', (tester) async {
     final flow = flowAt(SensoryPage.nose);
-    final [first, second] = menu.keys.take(2).toList();
+    final [first, second] = often.take(2).toList();
     await pump(tester, flow);
     Finder turn(String key) => find.byKey(ValueKey('aroma:nose:$key:turn'));
+    Finder number(String key, String number) =>
+        find.descendant(of: turn(key), matching: find.text(number));
 
     await tap(tester, 'aroma:nose:$first');
     await tap(tester, 'aroma:nose:$second');
     expect(flow.aromas.toList(), [first, second]);
     for (final key in [first, second]) {
-      expect(tester.widget<AppChip>(chip(key)).selected, isTrue);
-      expect(tester.widget<AppChip>(chip(key)).tone, AppChipTone.positive);
+      expect(tester.widget<SmallChip>(chip(key)).selected, isTrue);
     }
-    // The picks are shown by the turn on their chips alone; no bar.
-    expect(find.byKey(const ValueKey('aroma-picked')), findsNothing);
-    expect(
-      find.descendant(of: turn(second), matching: find.text('2')),
-      findsOneWidget,
-    );
+    expect(number(first, '1'), findsOneWidget);
+    expect(number(second, '2'), findsOneWidget);
 
-    // A second tap unpicks.
+    // Unpicking the first moves the next one up to 1.
     await tap(tester, 'aroma:nose:$first');
     expect(flow.aromas, {second});
-    expect(tester.widget<AppChip>(chip(first)).selected, isFalse);
+    expect(tester.widget<SmallChip>(chip(first)).selected, isFalse);
     expect(turn(first), findsNothing);
+    expect(number(second, '1'), findsOneWidget);
     await tap(tester, 'aroma:nose:$second');
     expect(flow.aromas, isEmpty);
     expect(nextButton(tester).onPressed, isNull);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the aroma question stays the nose\'s alone: no tabs of the '
-      'palate or the finish over its menu', (tester) async {
-    await pump(tester, flowAt(SensoryPage.nose));
-    expect(find.byKey(const ValueKey('stage-tabs:palate')), findsNothing);
-    expect(find.byKey(const ValueKey('stage-tabs:finish')), findsNothing);
-    expect(find.byKey(const ValueKey('aroma-tab:0')), findsOneWidget);
+  testWidgets('다른 향 찾기 opens the rest of the menu by family; a pick there '
+      'shows at once and stays under the row, where a tap takes it away', (
+    tester,
+  ) async {
+    final flow = flowAt(SensoryPage.nose);
+    await pump(tester, flow);
+    await tap(tester, 'aroma:nose:${often.first}');
+    await tap(tester, 'find:aroma:nose:');
+
+    for (final group in menu.groups) {
+      expect(
+        find.descendant(of: sheetScroll(), matching: find.text(group.title)),
+        findsOneWidget,
+      );
+    }
+    // What the card already shows is not shown a second time.
+    for (final key in often) {
+      expect(
+        find.descendant(of: sheetScroll(), matching: chip(key)),
+        findsNothing,
+      );
+    }
+    // Every other aroma of the menu is there, behind 더 보기 or not.
+    for (var family = 0; family < menu.groups.length; family++) {
+      final more = find.byKey(ValueKey('aroma-more:$family'));
+      final rest = [
+        for (final each in menu.groups[family].chips)
+          if (!often.contains(each.key)) each.key,
+      ];
+      expect(more, rest.length > 8 ? findsOneWidget : findsNothing);
+      if (rest.length > 8) {
+        expect(chip(rest[7]), findsOneWidget);
+        expect(chip(rest[8]), findsNothing);
+        await tap(tester, 'aroma-more:$family');
+      }
+      for (final key in rest) {
+        expect(chip(key), findsOneWidget, reason: key);
+      }
+      expect(more, findsNothing);
+    }
+
+    final other = menu.keys.lastWhere((key) => !often.contains(key));
+    await tap(tester, 'aroma:nose:$other');
+    expect(flow.aromas.toList(), [often.first, other]);
+    expect(tester.widget<SmallChip>(chip(other)).selected, isTrue);
+    expect(
+      find.descendant(of: chip(other), matching: find.text('2')),
+      findsOneWidget,
+    );
+    await tap(tester, 'aroma-sheet-done');
+    expect(sheetScroll(), findsNothing);
+    expect(
+      find.byKey(ValueKey('picked:aroma:nose:${often.first}')),
+      findsNothing,
+    );
+    await tap(tester, 'picked:aroma:nose:$other');
+    expect(flow.aromas, {often.first});
+    expect(find.byKey(ValueKey('picked:aroma:nose:$other')), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the palate page and then the finish page each open on their '
-      'gauges, with 느낀 향 as a second tab: picks there are kept apart, '
-      'counted on the tab, and never hold 다음', (tester) async {
+  testWidgets('the palate page and then the finish page each show their '
+      'gauges on 결이\'s card and the aromas felt there under it: picks are '
+      'kept apart and never hold 다음', (tester) async {
     final flow = flowAt(SensoryPage.palate)..startGaugesInTheMiddle();
-    final [first, second] = menu.keys.take(2).toList();
+    final [first, second] = often.take(2).toList();
     await pump(tester, flow);
-    String tabWords(String stage) => tester
-        .widget<Text>(
-          find.descendant(
-            of: find.byKey(ValueKey('stage-tab:$stage:aromas')),
-            matching: find.byType(Text),
-          ),
-        )
-        .data!;
-    expect(find.byKey(const ValueKey('stage-tabs:palate')), findsOneWidget);
-    expect(find.byKey(const ValueKey('stage-tabs:finish')), findsNothing);
-    expect(tabWords('palate'), '느낀 향 (선택)');
-    // The gauges are shown first: the tabs stand over them.
-    expect(find.byKey(const ValueKey('gauge:sweetness:3')), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.byKey(const ValueKey('stage-tabs:palate'))).dy,
-      lessThan(
-        tester.getTopLeft(find.byKey(const ValueKey('gauge:sweetness:3'))).dy,
-      ),
-    );
+    Future<void> pick(String stage, List<String> keys) async {
+      await tap(tester, 'find:aroma:$stage:');
+      // The sheet starts with the aromas the kind often has.
+      expect(find.text('레드 와인에서 자주 나는 향'), findsOneWidget);
+      for (final key in keys) {
+        await tap(tester, 'aroma:$stage:$key');
+      }
+      await tap(tester, 'aroma-sheet-done');
+      for (final key in keys) {
+        expect(
+          find.byKey(ValueKey('picked:aroma:$stage:$key')),
+          findsOneWidget,
+        );
+      }
+    }
 
-    await tap(tester, 'stage-tab:palate:aromas');
-    expect(find.byKey(const ValueKey('gauge:sweetness:3')), findsNothing);
-    expect(find.text('마실 때 입안에서 느낀 향이 있다면 골라 주세요.'), findsOneWidget);
-    await tap(tester, 'aroma:palate:$first');
-    await tap(tester, 'aroma:palate:$second');
+    expect(find.text('맛은 어땠나요?'), findsOneWidget);
+    expect(find.text('막대를 밀면 제가 적어 둘게요'), findsOneWidget);
+    expect(find.text('입안에서 느낀 향  선택'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('find:aroma:palate:'))).dy,
+      greaterThan(tester.getBottomLeft(find.byType(GyeolCard)).dy),
+    );
+    await pick('palate', [first, second]);
     expect(flow.aromasAt(AromaStage.palate).toList(), [first, second]);
     expect(flow.aromas, isEmpty);
-    expect(tabWords('palate'), '느낀 향 2');
     expect(nextButton(tester).onPressed, isNotNull);
 
     await tap(tester, 'sensory-next');
     expect(flow.current, SensoryPage.finish);
-    expect(find.text('여운(Finish)'), findsOneWidget);
-    expect(tabWords('finish'), '느낀 향 (선택)');
+    expect(find.text('여운은 어땠나요?'), findsOneWidget);
+    expect(find.text('삼킨 뒤 남은 느낌도 적어 둘게요'), findsOneWidget);
+    expect(find.text('삼킨 뒤에 남은 향  선택'), findsOneWidget);
     expect(find.byKey(const ValueKey('gauge:finish_length:3')), findsOneWidget);
-    await tap(tester, 'stage-tab:finish:aromas');
-    expect(find.text('삼킨 뒤에 남은 향이 있다면 골라 주세요.'), findsOneWidget);
-    await tap(tester, 'aroma:finish:$first');
+    await pick('finish', [first]);
     expect(flow.aromasAt(AromaStage.finish).toList(), [first]);
-    expect(tabWords('finish'), '느낀 향 1');
     expect(nextButton(tester).onPressed, isNotNull);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a part asked again on its own asks its gauges alone, with no '
-      'tabs', (tester) async {
+      'aromas', (tester) async {
     final flow = registry.createFlow(redWine, only: SensoryPart.palate);
     await pump(tester, flow);
-    expect(find.byKey(const ValueKey('stage-tabs:palate')), findsNothing);
+    expect(find.byKey(const ValueKey('gauge:body:3')), findsOneWidget);
+    expect(find.byType(AromaFinder), findsNothing);
   });
 
-  testWidgets('a double tap on 다음 or SKIP moves one question, not two', (
+  testWidgets('a double tap on 다음 or 건너뛰기 moves one question, not two', (
     tester,
   ) async {
     Future<void> doubleTap(Finder target) async {
@@ -373,10 +383,10 @@ void main() {
     await tap(tester, 'sensory-next');
     expect(saved, 1);
 
-    // SKIP on 재음용 의사: the second tap would skip the nose unread.
+    // 건너뛰기 on 재음용 의사: the second tap would skip the nose unread.
     final bySkip = registry.createFlow(redWine);
     await pump(tester, bySkip);
-    await doubleTap(find.text('SKIP'));
+    await doubleTap(find.text('건너뛰기'));
     expect(bySkip.current, SensoryPage.nose);
     expect(bySkip.noseSkipped, isFalse);
   });
@@ -396,14 +406,14 @@ void main() {
         ),
       );
 
-  testWidgets('a gauge row: the name at the left, a bar of five steps, the '
-      'ends and 보통 under it; a tap fills the step and a second keeps it', (
-    tester,
-  ) async {
+  testWidgets('a gauge: its name over a bar of five steps with the ends '
+      'under it; a tap says the step in everyday words and a second keeps '
+      'it', (tester) async {
     final flow = flowAt(SensoryPage.palate);
     await pump(tester, flow);
-    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
-    expect(find.text('입안에서 느껴진 인상을 가볍게 선택해 주세요.'), findsOneWidget);
+    expect(find.text(description), findsOneWidget);
+    String wordOf(String axis) =>
+        tester.widget<Text>(find.byKey(ValueKey('gauge-word:$axis'))).data!;
 
     // A red wine: its tannin, not its bubbles. Each bar has five steps, a
     // tap target high, with no number on them and nothing chosen.
@@ -424,19 +434,18 @@ void main() {
         );
         expect(find.text('$step'), findsNothing);
       }
-      // The name stands left of the bar, on its line.
+      // The name stands over the bar, and nothing is said of it yet.
       expect(
-        tester.getTopRight(name).dx,
+        tester.getBottomLeft(name).dy,
         lessThanOrEqualTo(
-          tester.getTopLeft(find.byKey(ValueKey('gauge:$axis:1'))).dx,
+          tester.getTopLeft(find.byKey(ValueKey('gauge:$axis:1'))).dy,
         ),
       );
+      expect(wordOf(axis), isEmpty);
       expect(flow.level(axis), isNull);
     }
-    expect(find.byKey(const ValueKey('gauge-knob:sweetness')), findsNothing);
-    expect(find.byKey(const ValueKey('gauge-label:sweetness')), findsNothing);
     // The steps stand evenly apart; under the bar's ends are the words of
-    // the two characters it runs between, and 보통 under its middle.
+    // the two characters it runs between, and nothing under its middle.
     expect(
       stop(tester, 'body', 4).dx - stop(tester, 'body', 3).dx,
       closeTo(stop(tester, 'body', 3).dx - stop(tester, 'body', 2).dx, .01),
@@ -447,7 +456,7 @@ void main() {
     final high = find.text(body.ends!.$2);
     expect(low, findsOneWidget);
     expect(high, findsOneWidget);
-    expect(find.text('보통'), findsNWidgets(redWine.palate.length));
+    expect(find.text('보통'), findsNothing);
     expect(tester.getCenter(low).dx, lessThan(stop(tester, 'body', 2).dx));
     expect(tester.getCenter(high).dx, greaterThan(stop(tester, 'body', 4).dx));
     expect(
@@ -457,13 +466,15 @@ void main() {
     expect(find.byKey(const ValueKey('gauge:sparkling:1')), findsNothing);
     expect(find.byKey(const ValueKey('gauge:bitterness:1')), findsNothing);
 
-    // A tap chooses its step; no word of the step is written beside it.
+    // A tap chooses its step, and the row says it at the upper right.
     await tap(tester, 'gauge:sweetness:2');
     expect(flow.level('sweetness'), 2);
+    expect(wordOf('sweetness'), '살짝 달아요');
     expect(find.textContaining('산뜻한 기본 드라이'), findsNothing);
     expect(flow.level('acidity'), isNull);
     await tap(tester, 'gauge:sweetness:4');
     expect(flow.level('sweetness'), 4);
+    expect(wordOf('sweetness'), '꽤 달콤해요');
     await tap(tester, 'gauge:sweetness:4');
     expect(flow.level('sweetness'), 4);
 
@@ -480,12 +491,12 @@ void main() {
     slider().properties.onIncrease!();
     await tester.pumpAndSettle();
     expect(fresh.level('sweetness'), 1);
-    expect(slider().properties.value, sweetness.levelAt(1).term);
+    expect(slider().properties.value, sweetness.levelAt(1).said);
     expect(slider().properties.onDecrease, isNull);
     slider().properties.onIncrease!();
     await tester.pumpAndSettle();
     expect(fresh.level('sweetness'), 2);
-    expect(slider().properties.value, sweetness.levelAt(2).term);
+    expect(slider().properties.value, sweetness.levelAt(2).said);
     slider().properties.onDecrease!();
     await tester.pumpAndSettle();
     expect(fresh.level('sweetness'), 1);
@@ -623,8 +634,8 @@ void main() {
     });
   }
 
-  AppChip reviewChip(WidgetTester tester, String id) =>
-      tester.widget<AppChip>(find.byKey(ValueKey('review:$id')));
+  SmallChip reviewChip(WidgetTester tester, String id) =>
+      tester.widget<SmallChip>(find.byKey(ValueKey('review:$id')));
 
   testWidgets('the review lists the three groups that hold answers, a tap '
       'turns a chip to the burden look and a second back, and its button '
@@ -645,20 +656,17 @@ void main() {
     var completed = 0;
     await pump(tester, flow, complete: () => completed++);
 
-    expect(find.text('아쉬웠던 부분이 있으면 골라 주세요.'), findsOneWidget);
-    // No description under it: the sections follow the title.
-    expect(find.textContaining('없다면 바로 저장'), findsNothing);
-    expect(find.text('SKIP'), findsNothing);
+    expect(find.text('아쉬운 점도 있었나요?'), findsOneWidget);
+    expect(find.text(description), findsOneWidget);
+    expect(find.text('아쉬웠던 부분도 적어 둘게요'), findsOneWidget);
+    expect(find.text('건너뛰기'), findsNothing);
     expect(nextButton(tester).label, '저장');
 
     // The three groups, top to bottom, each with its answers as chips.
     final groups = {
-      'nose': ('향(Aroma)', ['aroma:nose:$first', 'aroma:nose:oak']),
-      'palate': ('맛과 질감(Palate)', ['level:sweetness', 'level:tannin']),
-      'finish': (
-        '여운(Finish)',
-        ['level:finish_length', 'level:finish_character'],
-      ),
+      'nose': ('향', ['aroma:nose:$first', 'aroma:nose:oak']),
+      'palate': ('맛과 질감', ['level:sweetness', 'level:tannin']),
+      'finish': ('여운', ['level:finish_length', 'level:finish_character']),
     };
     var above = double.negativeInfinity;
     for (final MapEntry(key: name, value: (title, ids)) in groups.entries) {
@@ -670,8 +678,8 @@ void main() {
       );
       expect(
         tester
-            .widgetList<AppChip>(
-              find.descendant(of: section, matching: find.byType(AppChip)),
+            .widgetList<SmallChip>(
+              find.descendant(of: section, matching: find.byType(SmallChip)),
             )
             .map((chip) => (chip.key! as ValueKey<String>).value),
         [for (final id in ids) 'review:$id'],
@@ -680,8 +688,8 @@ void main() {
       expect(top, greaterThan(above));
       above = top;
     }
-    // An aroma by its name; a gauge by the step's term, under the gauge's
-    // name. An aroma keeps the picture of its menu chip; a gauge has none.
+    // An aroma by its picture and name; a gauge by its name and the words
+    // of its step.
     AromaPicture picture(String id) =>
         reviewChip(tester, id).leading! as AromaPicture;
     expect(reviewChip(tester, 'aroma:nose:$first').label, word(first));
@@ -690,18 +698,14 @@ void main() {
       OnboardingAromaChip(first).picture,
     );
     for (final (axis, name, term) in [
-      ('sweetness', '당도', '드라이'),
-      ('tannin', '탄닌', '단단함'),
-      ('finish_length', '여운', '미디엄 롱'),
-      ('finish_character', '끝맛', '밸런스'),
+      ('sweetness', '당도', '살짝 달아요'),
+      ('tannin', '탄닌', '꽤 떫고 탄탄해요'),
+      ('finish_length', '여운', '꽤 오래 남아요'),
+      ('finish_character', '끝맛', '무난하게 어우러져요'),
     ]) {
-      final chip = find.byKey(ValueKey('review:level:$axis'));
-      expect(reviewChip(tester, 'level:$axis').label, term);
+      expect(reviewChip(tester, 'level:$axis').label, name);
+      expect(reviewChip(tester, 'level:$axis').detail, term);
       expect(reviewChip(tester, 'level:$axis').leading, isNull);
-      expect(
-        tester.getTopLeft(find.text(name).last).dy,
-        lessThan(tester.getTopLeft(chip).dy),
-      );
     }
     expect(reviewChip(tester, 'aroma:nose:oak').label, word('oak'));
     expect(
@@ -709,10 +713,9 @@ void main() {
       'assets/icons/aromas/oak.webp',
     );
 
-    // Every chip starts plain, in the text's own dark.
-    for (final chip in tester.widgetList<AppChip>(find.byType(AppChip))) {
+    // Every chip starts plain.
+    for (final chip in tester.widgetList<SmallChip>(find.byType(SmallChip))) {
       expect(chip.selected, isFalse);
-      expect(chip.tone, AppChipTone.neutral);
     }
     const tannin = SensoryAnswerItem.level('tannin');
     const oak = SensoryAnswerItem.aroma('oak');
@@ -720,19 +723,19 @@ void main() {
     await tap(tester, 'review:aroma:nose:oak');
     expect(flow.isBurden(tannin), isTrue);
     expect(flow.isBurden(oak), isTrue);
-    // A marked chip alone takes the warning colour, and says so.
+    // A marked chip alone looks picked, and says so.
     for (final id in ['level:tannin', 'aroma:nose:oak']) {
       expect(reviewChip(tester, id).selected, isTrue);
-      expect(reviewChip(tester, id).tone, AppChipTone.negative);
     }
     expect(reviewChip(tester, 'level:sweetness').selected, isFalse);
-    expect(reviewChip(tester, 'level:sweetness').tone, AppChipTone.neutral);
-    expect(find.bySemanticsLabel('탄닌 · 단단함, 아쉬웠던 부분으로 표시됨'), findsOneWidget);
-    expect(find.bySemanticsLabel('당도 · 드라이'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('탄닌 · 꽤 떫고 탄탄해요, 아쉬웠던 부분으로 표시됨'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('당도 · 살짝 달아요'), findsOneWidget);
     await tap(tester, 'review:aroma:nose:oak');
     expect(flow.isBurden(oak), isFalse);
     expect(reviewChip(tester, 'aroma:nose:oak').selected, isFalse);
-    expect(reviewChip(tester, 'aroma:nose:oak').tone, AppChipTone.neutral);
 
     expect(completed, 0);
     await tap(tester, 'sensory-next');
@@ -744,9 +747,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('aroma chips of the review that take a second row stand a gap '
-      'under the first, as wide as the gap beside them', (tester) async {
-    final picked = menu.keys.take(5).toList();
+  testWidgets('aroma chips of the review that take a second row stand '
+      'under the first without touching it', (tester) async {
+    final picked = menu.keys.take(8).toList();
     final flow = registry.createFlow(redWine)
       ..setRevisit(RevisitIntent.wantAgain)
       ..next();
@@ -765,10 +768,12 @@ void main() {
     ];
     final firstRow = rects.where((rect) => rect.top == rects.first.top);
     final secondRow = rects.where((rect) => rect.top > rects.first.top);
-    expect(secondRow, isNotEmpty, reason: 'five chips do not fit one row');
+    expect(secondRow, isNotEmpty, reason: 'eight chips do not fit one row');
+    // The room above and under a chip takes its taps, so the lines meet.
+    expect(secondRow.first.top, firstRow.first.bottom);
     expect(
-      secondRow.first.top - firstRow.first.bottom,
       firstRow.elementAt(1).left - firstRow.first.right,
+      closeTo(SmallChip.gap, .01),
     );
   });
 
@@ -781,16 +786,13 @@ void main() {
     expect(flow.current, SensoryPage.review);
     await pump(tester, flow);
     expect(find.byKey(const ValueKey('review-section:palate')), findsOneWidget);
-    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
-    for (final (name, title) in [
-      ('nose', '향(Aroma)'),
-      ('finish', '여운(Finish)'),
-    ]) {
+    expect(find.text('맛과 질감'), findsOneWidget);
+    for (final (name, title) in [('nose', '향'), ('finish', '여운')]) {
       expect(find.byKey(ValueKey('review-section:$name')), findsNothing);
       expect(find.text(title), findsNothing);
     }
-    expect(find.byType(AppChip), findsOneWidget);
-    expect(reviewChip(tester, 'level:body').label, '풀바디');
+    expect(find.byType(SmallChip), findsOneWidget);
+    expect(reviewChip(tester, 'level:body').detail, '아주 진하고 무거워요');
   });
 
   testWidgets('a part asked again ends on the review of that part, with 이전 '
@@ -799,11 +801,11 @@ void main() {
       ..toggleAroma(menu.keys.first);
     var completed = 0;
     await pump(tester, flow, complete: () => completed++);
-    expect(find.text('SKIP'), findsNothing);
+    expect(find.text('건너뛰기'), findsNothing);
     expect(nextButton(tester).label, '완료');
     expect(find.byKey(const ValueKey('sensory-back')), findsNothing);
     // The palate asks its gauges alone; no aromas.
-    expect(find.byType(AromaPicker), findsNothing);
+    expect(find.byType(AromaFinder), findsNothing);
 
     await tap(tester, 'gauge:acidity:1');
     expect(nextButton(tester).label, '다음');
@@ -812,7 +814,7 @@ void main() {
     expect(nextButton(tester).label, '저장');
     // The nose's aroma belongs to another part.
     expect(find.byKey(const ValueKey('review-section:nose')), findsNothing);
-    expect(reviewChip(tester, 'level:acidity').label, '로우');
+    expect(reviewChip(tester, 'level:acidity').detail, '거의 안 셔요');
     expect(find.text('이전'), findsOneWidget);
     await tap(tester, 'sensory-back');
     expect(flow.current, SensoryPage.palate);
@@ -869,106 +871,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a tab shows twenty chips and 더보기; 더보기 shows them all and '
-      'turns into 접기, each tab apart', (tester) async {
-    final white = aromaMenuFor('wine', 'white_wine');
-    final flow = registry.createFlow(gaugesFor('wine', 'white_wine'))
-      ..setRevisit(RevisitIntent.wantAgain)
-      ..next();
-    await pump(tester, flow, aromaMenu: white);
-    final [first, second] = white.groups.take(2).toList();
-    expect(first.chips.length, greaterThan(20));
-    expect(second.chips.length, lessThanOrEqualTo(20));
-    Finder more(int tab) => find.byKey(ValueKey('aroma-more:$tab'));
-
-    expect(more(0), findsOneWidget);
-    expect(find.text('더 보기'), findsOneWidget);
-    expect(
-      find.descendant(of: more(0), matching: findAppIcon(AppIconAsset.expand)),
-      findsOneWidget,
-    );
-    expect(chip(first.chips[19].key), findsOneWidget);
-    expect(chip(first.chips[20].key), findsNothing);
-    // Centred under the chips, as a button that says it is closed.
-    await tester.ensureVisible(more(0));
-    await tester.pumpAndSettle();
-    expect(
-      tester.getCenter(find.text('더 보기')).dx,
-      lessThan(tester.getCenter(find.byType(AromaPicker)).dx),
-    );
-    expect(
-      tester.getTopLeft(more(0)).dy,
-      greaterThanOrEqualTo(tester.getBottomLeft(chip(first.chips[19].key)).dy),
-    );
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('더 보기')),
-      isSemantics(
-        label: '더 보기',
-        isButton: true,
-        isExpanded: false,
-        hasTapAction: true,
-      ),
-    );
-
-    await tap(tester, 'aroma-more:0');
-    for (final each in first.chips) {
-      expect(chip(each.key), findsOneWidget);
-    }
-    expect(find.text('접기'), findsOneWidget);
-    expect(find.text('더 보기'), findsNothing);
-    expect(
-      find.descendant(
-        of: more(0),
-        matching: findAppIcon(AppIconAsset.chevronUp),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('접기')),
-      isSemantics(label: '접기', isButton: true, isExpanded: true),
-    );
-    await tap(tester, 'aroma:nose:${first.chips.last.key}');
-
-    // A tab of twenty or fewer has no 더보기; the opened tab stays open.
-    await tap(tester, 'aroma-tab:1');
-    expect(more(1), findsNothing);
-    for (final each in second.chips) {
-      expect(chip(each.key), findsOneWidget);
-    }
-    await tap(tester, 'aroma-tab:0');
-    expect(find.text('접기'), findsOneWidget);
-
-    // 접기 hides the rest again; a pick it hides stays picked.
-    await tap(tester, 'aroma-more:0');
-    expect(chip(first.chips.last.key), findsNothing);
-    expect(find.text('더 보기'), findsOneWidget);
-    expect(flow.aromas, {first.chips.last.key});
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('the palate and the finish each have a page, the finish\'s '
       'heading over its gauges; a part asked again shows its own alone', (
     tester,
   ) async {
-    const finishDescription = '목 넘김 뒤에 남은 느낌을 가볍게 선택해 주세요.';
-    final heading = find.text('여운(Finish)');
+    final heading = find.text('여운은 어땠나요?');
     final lastPalate = redWine.palate.last.axis;
     final firstFinish = redWine.finish.first.axis;
     final flow = flowAt(SensoryPage.palate);
     await pump(tester, flow);
-    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
+    expect(find.text('맛은 어땠나요?'), findsOneWidget);
     expect(heading, findsNothing);
     expect(find.byKey(ValueKey('gauge:$firstFinish:1')), findsNothing);
     await tap(tester, 'gauge:$lastPalate:2');
     await tap(tester, 'sensory-next');
 
     expect(flow.current, SensoryPage.finish);
-    expect(find.text('맛과 질감(Palate)'), findsNothing);
+    expect(find.text('맛은 어땠나요?'), findsNothing);
     expect(heading, findsOneWidget);
-    expect(find.text(finishDescription), findsOneWidget);
+    expect(find.text(description), findsOneWidget);
     expect(
       tester.getTopLeft(find.byKey(ValueKey('gauge-name:$firstFinish'))).dy,
-      greaterThan(tester.getBottomLeft(find.text(finishDescription)).dy),
+      greaterThan(tester.getBottomLeft(find.text(description)).dy),
     );
     await tap(tester, 'gauge:$firstFinish:4');
     expect(flow.level(lastPalate), 2);
@@ -976,15 +900,15 @@ void main() {
     // 이전 is the app's back: the palate page comes back as it was.
     flow.back();
     await pump(tester, flow);
-    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
+    expect(find.text('맛은 어땠나요?'), findsOneWidget);
 
     await pump(tester, registry.createFlow(redWine, only: SensoryPart.palate));
     expect(heading, findsNothing);
     expect(find.byKey(ValueKey('gauge:$firstFinish:1')), findsNothing);
     await pump(tester, registry.createFlow(redWine, only: SensoryPart.finish));
-    expect(find.text('맛과 질감(Palate)'), findsNothing);
+    expect(find.text('맛은 어땠나요?'), findsNothing);
     expect(heading, findsOneWidget);
-    expect(find.byKey(const ValueKey('stage-tabs:finish')), findsNothing);
+    expect(find.byType(AromaFinder), findsNothing);
     expect(find.byKey(ValueKey('gauge:$firstFinish:1')), findsOneWidget);
     expect(find.byKey(ValueKey('gauge:$lastPalate:1')), findsNothing);
     expect(tester.takeException(), isNull);

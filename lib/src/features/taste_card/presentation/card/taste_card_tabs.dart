@@ -1,10 +1,10 @@
 part of '../taste_card_screen.dart';
 
-// 술결 카드 | 테이스팅 노트: the two tabs over a card that carries a note. A card without one has no tabs and is drawn
+// 한잔 카드 | 테이스팅 노트: the two tabs over a card that carries a note. A card without one has no tabs and is drawn
 // as it always was.
 
 enum _CardTab {
-  card('술결 카드', 'taste-card-tab-card'),
+  card('한잔 카드', 'taste-card-tab-card'),
   note('테이스팅 노트', 'taste-card-tab-note');
 
   const _CardTab(this.label, this.key);
@@ -16,19 +16,12 @@ enum _CardTab {
 /// A plain tab bar that stays put over the page while either tab scrolls
 /// under it: the two names side by side at equal width on the page's own
 /// background, the chosen one in the wine with a 2px line under it, the
-/// other in grey, and a thin rule across the whole bar under both. While
-/// the note is being written the bar is closed ([enabled] false): the names
-/// are dimmed and take no tap, so the form is left by its own 완료 or back.
+/// other in grey, and a thin rule across the whole bar under both.
 class _CardTabBar extends StatelessWidget {
-  const _CardTabBar({
-    required this.selected,
-    required this.onSelect,
-    this.enabled = true,
-  });
+  const _CardTabBar({required this.selected, required this.onSelect});
 
   final _CardTab selected;
   final ValueChanged<_CardTab> onSelect;
-  final bool enabled;
 
   static const _height = 48.0;
 
@@ -46,7 +39,7 @@ class _CardTabBar extends StatelessWidget {
               child: _CardTabLabel(
                 tab: tab,
                 selected: tab == selected,
-                onTap: enabled ? () => onSelect(tab) : null,
+                onTap: () => onSelect(tab),
               ),
             ),
         ],
@@ -57,7 +50,6 @@ class _CardTabBar extends StatelessWidget {
 
 /// A tab's name: the chosen one bold in the card's wine over a 2px wine
 /// line, the other in grey. The whole half of the bar takes the tap.
-/// Without [onTap] the name and its line are dimmed and nothing is taken.
 class _CardTabLabel extends StatelessWidget {
   const _CardTabLabel({
     required this.tab,
@@ -67,7 +59,7 @@ class _CardTabLabel extends StatelessWidget {
 
   final _CardTab tab;
   final bool selected;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   static const _indicator = 2.0;
 
@@ -84,7 +76,6 @@ class _CardTabLabel extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: selected,
-    enabled: onTap != null,
     child: GestureDetector(
       key: ValueKey<String>(tab.key),
       behavior: HitTestBehavior.opaque,
@@ -98,13 +89,7 @@ class _CardTabLabel extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: onTap == null
-                    ? (selected ? _chosen : _other).copyWith(
-                        color: AppColors.controlInactive,
-                      )
-                    : selected
-                    ? _chosen
-                    : _other,
+                style: selected ? _chosen : _other,
               ),
             ),
           ),
@@ -112,11 +97,7 @@ class _CardTabLabel extends StatelessWidget {
             height: _indicator,
             width: double.infinity,
             child: selected
-                ? ColoredBox(
-                    color: onTap == null
-                        ? AppColors.controlInactive
-                        : _TasteCardColors.wine,
-                  )
+                ? const ColoredBox(color: _TasteCardColors.wine)
                 : null,
           ),
         ],
@@ -158,7 +139,7 @@ class _TabPageState extends State<_TabPage> {
   }
 }
 
-/// The 술결 카드 tab while the card is written again from the answers
+/// The 한잔 카드 tab while the card is written again from the answers
 /// corrected on the note.
 class _CardRewriting extends StatelessWidget {
   const _CardRewriting();
@@ -176,7 +157,7 @@ class _CardRewriting extends StatelessWidget {
             child: CircularProgressIndicator(color: _TasteCardColors.wine),
           ),
           KeptText(
-            '수정한 내용으로\n술결 카드를 다시 쓰고 있어요',
+            '수정한 내용으로\n한잔 카드를 다시 쓰고 있어요',
             textAlign: TextAlign.center,
             style: _TasteCardText.headline,
           ),

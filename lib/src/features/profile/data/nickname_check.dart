@@ -10,7 +10,7 @@ import 'nickname_rule.dart';
 import 'profile_preferences_gateway.dart';
 
 /// What a member is told whose nickname someone else already has.
-const nicknameTakenNotice = '사용중인 닉네임이에요';
+const nicknameTakenNotice = '다른 분이 먼저 쓰고 있어요';
 
 /// Whether [nickname] is free; the member's own current name counts as free.
 typedef NicknameChecker = Future<bool> Function(String nickname);

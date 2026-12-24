@@ -32,6 +32,9 @@ enum AppIconAsset {
   lock('lock'),
   memo('memo'),
   noteFit('note_fit'),
+
+  /// A fork and a knife.
+  pairing('pairing'),
   person('person'),
   photoUpload('photo_upload'),
   plus('plus'),

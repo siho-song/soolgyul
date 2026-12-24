@@ -22,8 +22,8 @@ class OnboardingLoginScreen extends StatelessWidget {
   final bool busy;
   final Widget? webCard;
 
-  static const _headline = '내 취향을 발견하고,\n딱 맞는 한 잔을 찾아 보세요.';
-  static const _description = '지금 로그인하고 첫 테이스팅을 기록해 보세요.';
+  static const _headline = '나한테 맞는 술\n결이가 같이 골라 드릴게요';
+  static const _description = '3초 만에 시작할 수 있어요';
 
   @override
   Widget build(BuildContext context) {

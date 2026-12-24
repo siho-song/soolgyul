@@ -1,10 +1,14 @@
 /// One step of a gauge: the term for it and, where the gauge has one, the
 /// plain words that explain the term.
 class GaugeLevel {
-  const GaugeLevel({required this.term, this.hint});
+  const GaugeLevel({required this.term, this.hint, this.said});
 
   final String term;
   final String? hint;
+
+  /// The step in everyday words (`살짝 달아요`), as the questions say it;
+  /// null where only the term is known.
+  final String? said;
 
   /// What the gauge's row says once the step is chosen: `드라이 · 산뜻한
   /// 기본 드라이`, or the term alone on a gauge without hints.
@@ -40,9 +44,12 @@ class SensoryGauge {
 
   GaugeLevel levelAt(int level) => levels[level - 1];
 
-  /// What a chosen step is called away from its bar, on the review page and
-  /// the tasting note: `당도 · 드라이`.
-  String chipLabel(int level) => '$label · ${levelAt(level).term}';
+  /// What the gauge says of a chosen step: its everyday words, or its term.
+  String wordAt(int level) => levelAt(level).said ?? levelAt(level).term;
+
+  /// What a chosen step is called away from its bar, on the review page:
+  /// `당도 · 살짝 달아요`.
+  String chipLabel(int level) => '$label · ${wordAt(level)}';
 }
 
 /// The gauges one drink is asked: those of 맛 (Step 2) and those of 여운

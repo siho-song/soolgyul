@@ -17,7 +17,10 @@ import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
-import 'package:soolgyul/src/widgets/app_chip.dart';
+import 'package:soolgyul/src/core/sensory/revisit_intent.dart';
+import 'package:soolgyul/src/features/onboarding/presentation/sensory/revisit_tiles.dart';
+import 'package:soolgyul/src/features/onboarding/presentation/sensory_questionnaire_screen.dart';
+import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_chips.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
@@ -190,7 +193,7 @@ Future<void> _selectDrink(
   await _tap(tester, find.text('다음'));
 }
 
-const _reviewTitle = '아쉬웠던 부분이 있으면 골라 주세요.';
+const _reviewTitle = '아쉬운 점도 있었나요?';
 
 /// Answers something on every page of a red wine's questions, marks the
 /// tannin as a burden on the review and presses 저장.
@@ -201,15 +204,15 @@ Future<void> _answerEveryPage(
   expect(find.text(revisitTitle), findsOneWidget);
   await tapSensoryOption(tester, 'revisit:wantAgain');
   await _next(tester);
-  expect(find.text('향(Aroma)'), findsOneWidget);
+  expect(find.text('어떤 향이 났나요?'), findsOneWidget);
   await tapSensoryOption(tester, 'aroma:nose:black_cherry');
   await _next(tester);
-  expect(find.text('맛과 질감(Palate)'), findsOneWidget);
+  expect(find.text('맛은 어땠나요?'), findsOneWidget);
   await tapSensoryOption(tester, 'gauge:sweetness:2');
   await tapSensoryOption(tester, 'gauge:tannin:4');
   await _next(tester);
   // The finish has a page of its own.
-  expect(find.text('여운(Finish)'), findsOneWidget);
+  expect(find.text('여운은 어땠나요?'), findsOneWidget);
   await tapSensoryOption(tester, 'gauge:finish_length:4');
   await _next(tester);
   expect(find.text(_reviewTitle), findsOneWidget);
@@ -359,7 +362,7 @@ void main() {
       ),
       (
         const TasteCardGatewayException(TasteCardGatewayOperation.create),
-        '술결 카드를 완성하지 못했어요',
+        '한잔 카드를 완성하지 못했어요',
       ),
     ]) {
       final gateway = _Gateway(isAuthenticated: false, createFailure: failure);
@@ -483,6 +486,10 @@ void main() {
     await _tap(tester, find.text('작성하기'));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('taste-card-note-palate-head')),
+    );
     await _tap(tester, find.byKey(const ValueKey('gauge:sweetness:4')));
     await _tap(tester, find.byKey(const ValueKey('taste-card-note-done')));
 
@@ -541,9 +548,36 @@ void main() {
     );
     expect(find.text('루비'), findsOneWidget);
     expect(find.text('매끄럽고 적당함'), findsOneWidget);
+
+    // Five colours stand on the first line, and a second touch clears one.
+    final colours = find.descendant(
+      of: find.byKey(const ValueKey('look:appearance')),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith(
+              'taste-card-note-option-appearance-',
+            ),
+      ),
+    );
+    final lines = [
+      for (final colour in colours.evaluate())
+        tester.getTopLeft(find.byWidget(colour.widget)).dy,
+    ];
+    expect(lines.where((line) => line == lines.first), hasLength(5));
+    Map<String, String> kept() => tester
+        .widget<SensoryQuestionnaireScreen>(
+          find.byType(SensoryQuestionnaireScreen),
+        )
+        .recordLook!
+        .chosen;
+    await _tap(tester, colours.first);
+    expect(kept(), hasLength(1));
+    await _tap(tester, colours.first);
+    expect(kept(), isEmpty);
   });
 
-  testWidgets('SKIP keeps 재음용 의사 and the nose as unsure, and a record '
+  testWidgets('건너뛰기 keeps 재음용 의사 and the nose as unsure, and a record '
       'whose gauges are left where they start is sent with them at the '
       'middle: the finish does not wait', (tester) async {
     final gateway = _Gateway(isAuthenticated: true);
@@ -555,16 +589,16 @@ void main() {
     );
     await _selectDrink(tester, onboarding: false);
     expect(find.text('재음용 의사'), findsOneWidget);
-    await tapSensoryOption(tester, 'revisit:unsure'); // the header's SKIP
+    await tapSensoryOption(tester, 'revisit:unsure'); // the header's 건너뛰기
     await tapSensoryOption(tester, 'nose:unsure');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     // A page already skipped may be left again with 다음.
-    expect(find.text('향(Aroma)'), findsOneWidget);
+    expect(find.text('어떤 향이 났나요?'), findsOneWidget);
     await _next(tester);
-    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
+    expect(find.text('맛은 어땠나요?'), findsOneWidget);
     await _next(tester);
-    expect(find.text('여운(Finish)'), findsOneWidget);
+    expect(find.text('여운은 어땠나요?'), findsOneWidget);
     // Every gauge starts on its middle step, which is an answer: the page
     // has nothing to wait for.
     expect(find.text('향, 맛, 여운 중 하나 이상은 골라 주세요.'), findsNothing);
@@ -609,7 +643,7 @@ void main() {
     ) async {
       await pumpAppAtRecordEntry(tester);
 
-      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
+      expect(find.text('기록하실 술을 골라 주세요'), findsOneWidget);
       expect(find.text('건너뛸게요'), findsNothing);
 
       await _enterFixtureDrink(tester);
@@ -618,7 +652,7 @@ void main() {
 
       await tester.tap(find.byTooltip('이전 화면으로 이동'));
       await tester.pumpAndSettle();
-      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
+      expect(find.text('기록하실 술을 골라 주세요'), findsOneWidget);
     });
 
     testWidgets('the same drink chosen again finds its answers as they '
@@ -640,24 +674,22 @@ void main() {
         await tester.tap(find.byTooltip('이전 화면으로 이동'));
         await tester.pumpAndSettle();
       }
-      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
+      expect(find.text('기록하실 술을 골라 주세요'), findsOneWidget);
 
       // The drink is still chosen there; 다음 goes on with it.
       await tester.tap(find.text('다음'));
       await tester.pumpAndSettle();
       expect(find.text('재음용 의사'), findsOneWidget);
       expect(
-        tester
-            .widget<AppChip>(find.byKey(const ValueKey('revisit:wantAgain')))
-            .selected,
-        isTrue,
+        tester.widget<RevisitTiles>(find.byType(RevisitTiles)).chosen,
+        RevisitIntent.wantAgain,
       );
       await tapSensoryOption(tester, 'sensory-next');
       // The aroma picked before is still picked.
       expect(
         find.byWidgetPredicate(
           (widget) =>
-              widget is AppChip &&
+              widget is SmallChip &&
               widget.selected &&
               (widget.key as ValueKey<String>?)?.value.startsWith(
                     'aroma:nose:',
@@ -682,7 +714,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TasteCardScreen), findsNothing);
       expect(find.byKey(const ValueKey('sensory-next')), findsNothing);
-      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsNothing);
+      expect(find.text('기록하실 술을 골라 주세요'), findsNothing);
       expect(gateway.requests, hasLength(1));
     });
 

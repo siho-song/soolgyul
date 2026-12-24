@@ -8,7 +8,6 @@ import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_page_indicator.dart';
-import '../../../widgets/business_info_footer.dart';
 
 /// One slide of the first onboarding page: two lines over a phone showing
 /// the app's own screen, and on a slide that has one a short note under the
@@ -35,13 +34,11 @@ class OnboardingPreviewSlide {
 class OnboardingWelcomeScreen extends StatefulWidget {
   const OnboardingWelcomeScreen({
     required this.onStart,
-    required this.showBusinessInfo,
     this.onReopenCard,
     super.key,
   });
 
   final VoidCallback onStart;
-  final bool showBusinessInfo;
 
   /// Opens the card the visitor made within the day again, from a button
   /// under 시작하기; `null` when there is none.
@@ -203,10 +200,6 @@ class _OnboardingWelcomeScreenState extends State<OnboardingWelcomeScreen> {
                           size: AppButtonSize.popup,
                           onPressed: reopen,
                         ),
-                      ],
-                      if (widget.showBusinessInfo) ...const <Widget>[
-                        SizedBox(height: AppSpacing.xl),
-                        BusinessInfoFooter(),
                       ],
                     ],
                   ),

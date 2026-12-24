@@ -910,13 +910,14 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     return _answers ??= TasteCardAnswersEditor(
       resultId: card.resultId,
       gateway: gateway,
-      // The loader reads the drink by its id alone.
+      // The loader reads the drink by its id; its 주종 picks the words.
       loadQuestions: () => _gateways.sensoryQuestionnaireLoader(
         DrinkSelection.catalogMatch(
           CatalogDrink(
             id: catalogItemId,
             displayName: card.viewData.product.drinkNameSnapshot,
             category: DrinkCategory.other,
+            categoryKey: card.viewData.product.categoryKey,
           ),
         ),
       ),

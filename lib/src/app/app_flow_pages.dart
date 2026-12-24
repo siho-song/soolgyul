@@ -113,6 +113,7 @@ extension _AppFlowPages on _AppFlowState {
       revision: _recordsRevision,
       onSelect: _openTasteFitDetail,
       onTakePhoto: _scanCamera,
+      onBack: back,
     ),
     AppRoute.fitJudgments => switch (_fitJudgments) {
       final log? => FitJudgmentsScreen(
@@ -130,6 +131,9 @@ extension _AppFlowPages on _AppFlowState {
         gateway: _gateways.tasteFit,
         revision: _recordsRevision,
         saveButton: _tasteFitSaveButton(),
+        onRecord: widget.isWeb
+            ? null
+            : () => _record.startWith(selection.drink),
         onJudged: (verdict, noCardsNote) => refresh(
           () => _tasteFit = (
             drink: selection.drink,
@@ -150,6 +154,7 @@ extension _AppFlowPages on _AppFlowState {
       onRefresh: _reloadRecords,
     ),
     AppRoute.historySearch => HistorySearchScreen(
+      onBack: back,
       onOpenCard: (resultId) => unawaited(_tasteCard.open(resultId)),
       // A record starts over home, where 기록하기 is.
       onStartRecord: () {
@@ -262,7 +267,6 @@ extension _AppFlowPages on _AppFlowState {
       );
     }
     return OnboardingWelcomeScreen(
-      showBusinessInfo: !widget.isWeb,
       onStart: _onboarding.startFlow,
       // A card the visitor made within the day opens again from here.
       onReopenCard: _onboarding.hasVisitorCard
@@ -280,7 +284,7 @@ extension _AppFlowPages on _AppFlowState {
       _onboarding.state.entryDraft.drinkSelection?.catalogDrink.categoryKey,
     ),
     // The visitor's one bottle is what the ranking is judged by.
-    title: '기준이 될 술 1병만 골라 주세요.',
+    title: '기준이 될 술을 골라 주세요',
   );
 
   /// The first record and every record after it open the same search page.
@@ -290,7 +294,7 @@ extension _AppFlowPages on _AppFlowState {
     required SuggestedDrinksFor suggestions,
     LabelTextRecognizer? labelTextRecognizer,
     DrinkType? initialKind,
-    String title = '기록하고자 하는 술을 골라 주세요.',
+    String title = '기록하실 술을 골라 주세요',
   }) => RecordDrinkSearchScreen(
     // The member's 관심 주종 lead the chips; a visitor's start on 와인.
     drinkKinds: drinkKindsInterestsFirst(_account.interests),
@@ -301,7 +305,6 @@ extension _AppFlowPages on _AppFlowState {
     catalogSearchGateway: _gateways.catalogSearch,
     discoveryEvents: _gateways.discoveryEvents,
     title: title,
-    description: '정확한 이름이 떠오르지 않아도 괜찮아요.',
     searchHintText: '술 이름이나 브랜드 검색',
     onDrinkSelection: onDrinkSelection,
     suggestions: suggestions,
@@ -698,6 +701,7 @@ extension _AppFlowPages on _AppFlowState {
           flow: flow,
           registry: data.registry,
           aromaMenu: data.aromaMenu,
+          kind: data.kind,
           skip: _sensorySkip,
           recordLook: SensoryRecordLook(
             choices: data.appearance,
@@ -705,11 +709,6 @@ extension _AppFlowPages on _AppFlowState {
             onChoose: (field, option) => option == null
                 ? session.look.remove(field)
                 : session.look[field] = option,
-            picker: (choice, chosen, onChoose) => TasteCardAppearancePicker(
-              choice: choice,
-              chosen: chosen,
-              onChoose: onChoose,
-            ),
           ),
           onChanged: () {
             _tasteCard.noteSensoryAnswersChanged(session);
@@ -784,8 +783,6 @@ extension _AppFlowPages on _AppFlowState {
         welcomeCanGoBack: route == AppRoute.onboardingWelcome && router.canPop,
       ),
       bottomNavigationBar: bottomNavigationBar,
-      // The home rests on the smooth cream canvas; other pages keep the 한지.
-      texturedBackground: route != AppRoute.home,
       child: child,
     );
   }

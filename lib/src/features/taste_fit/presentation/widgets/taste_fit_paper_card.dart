@@ -6,7 +6,7 @@ import '../../../../widgets/paper_box.dart';
 import '../../data/taste_fit_verdict.dart';
 
 /// The verdict on the page: its one short sentence, in the same ink as the
-/// 술결카드, and no hashtags. The headline sits by the product name, above
+/// 한잔 카드, and no hashtags. The headline sits by the product name, above
 /// the card.
 class TasteFitPaperCard extends StatelessWidget {
   const TasteFitPaperCard({required this.verdict, super.key});

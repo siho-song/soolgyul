@@ -43,19 +43,19 @@ Future<SensoryQuestionnaireData> loadTestSensoryQuestionnaire(
 
 Future<void> tapSensoryOption(WidgetTester tester, String key) async {
   final option = find.byKey(ValueKey(key));
-  // An aroma of the menu stands under one of its tabs, perhaps behind its
-  // 더보기: the tabs are tried in turn, each opened, until it shows.
-  for (var tab = 0; option.evaluate().isEmpty; tab++) {
-    final next = find.byKey(ValueKey('aroma-tab:$tab'));
-    if (next.evaluate().isEmpty) break;
-    await tester.ensureVisible(next);
+  // An aroma 결이 did not bring waits in the sheet of the others, perhaps
+  // behind a family's 더 보기; the sheet is closed again after the pick.
+  final stage = RegExp(r'^aroma:\w+:').stringMatch(key);
+  final finder = find.byKey(ValueKey('find:$stage'));
+  final inSheet = option.evaluate().isEmpty && finder.evaluate().isNotEmpty;
+  if (inSheet) {
+    await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
-    await tester.tap(next);
+    await tester.tap(finder);
     await tester.pumpAndSettle();
-    final more = find.byKey(ValueKey('aroma-more:$tab'));
-    if (option.evaluate().isEmpty &&
-        more.evaluate().isNotEmpty &&
-        find.text('더 보기').evaluate().isNotEmpty) {
+    for (var family = 0; option.evaluate().isEmpty && family < 12; family++) {
+      final more = find.byKey(ValueKey('aroma-more:$family'));
+      if (more.evaluate().isEmpty) continue;
       await tester.ensureVisible(more);
       await tester.pumpAndSettle();
       await tester.tap(more);
@@ -66,10 +66,14 @@ Future<void> tapSensoryOption(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
   await tester.tap(option);
   await tester.pumpAndSettle();
+  if (inSheet) {
+    await tester.tap(find.byKey(const ValueKey('aroma-sheet-done')));
+    await tester.pumpAndSettle();
+  }
 }
 
 /// Answers as little as a record takes after 재음용 의사: the nose is left
-/// by the header's SKIP, the palate page is passed as it stands, the finish
+/// by the header's 건너뛰기, the palate page is passed as it stands, the finish
 /// page takes the one sensation a record needs (여운의 길이 3), and the
 /// review's 저장 sends the record with that answer liked.
 Future<void> completeSensoryQuestionsWithOneAnswer(WidgetTester tester) async {

@@ -7,7 +7,6 @@ import '../../../../widgets/app_chip.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/main_tab_title.dart';
 import '../../../../widgets/app_page_scroll_view.dart';
-import '../../../../widgets/app_surface.dart';
 import '../../data/preference_history_content.dart';
 import '../../data/preference_history_providers.dart';
 import 'history_calendar_card.dart';
@@ -51,10 +50,9 @@ class _PreferenceHistoryScreenState
   /// The day picked on the calendar; `null` lists the whole month.
   DateTime? _pickedDay;
 
-  DateTime get _thisMonth {
-    final now = widget.today ?? DateTime.now();
-    return DateTime(now.year, now.month);
-  }
+  DateTime get _today => widget.today ?? DateTime.now();
+
+  DateTime get _thisMonth => DateTime(_today.year, _today.month);
 
   /// The tab opens on the month of the newest record, so a reader back
   /// after a quiet spell meets their last cards instead of an empty grid.
@@ -174,8 +172,6 @@ class _PreferenceHistoryScreenState
                   ),
               ],
             ),
-            // The calendar and the records lie on the page, a line
-            // between them.
             Column(
               key: const ValueKey<String>('history-content'),
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -188,6 +184,7 @@ class _PreferenceHistoryScreenState
                     records,
                     selected: day,
                   ),
+                  today: _today,
                   onPreviousMonth: displayedMonth.isAfter(historyFirstMonth)
                       ? () => _showMonth(
                           DateTime(
@@ -207,7 +204,7 @@ class _PreferenceHistoryScreenState
                   onChooseMonth: () => _chooseMonth(displayedMonth),
                   onSelectDay: _toggleDay,
                 ),
-                const AppSectionRule(),
+                const SizedBox(height: AppSpacing.xxl),
                 if (loading)
                   const AppLoadingView(key: ValueKey<String>('history-loading'))
                 else if (failed)
@@ -223,11 +220,12 @@ class _PreferenceHistoryScreenState
                       key: ValueKey<String>('history-list-$period'),
                       title: '$period의 기록',
                       records: shown,
+                      wholeMonth: day == null,
                       onOpenCard: widget.onOpenCard,
                     )
                   else
                     AppEmptyView(
-                      icon: AppIconAsset.calendar,
+                      showGyeol: true,
                       message: '$period에는 남긴 기록이 없어요.',
                     ),
                 ],

@@ -18,7 +18,7 @@ enum FeedPart {
 /// The feed tab in two parts: 친구 (their notes) and 매거진 (the articles).
 /// It opens on 친구. The two names stand where the tab's title would, side
 /// by side, the chosen one in ink and the other in light grey; 친구 also
-/// carries a small + 친구 at the right.
+/// carries 친구 추가 and the bell at the right.
 ///
 /// [magazine] builds the articles' page around the header it is handed;
 /// [friends] is the body of the other.
@@ -87,11 +87,7 @@ class _FeedScreenState extends State<FeedScreen> {
               horizontalPadding: AppSpacing.socialX,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  _header,
-                  const SizedBox(height: AppSpacing.md),
-                  widget.friends,
-                ],
+                children: <Widget>[_header, widget.friends],
               ),
             ),
           ),
@@ -119,7 +115,9 @@ class FeedHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+    padding: EdgeInsets.only(
+      bottom: part == FeedPart.friends ? AppSpacing.s6 : AppSpacing.sm,
+    ),
     child: Row(
       children: <Widget>[
         for (final each in FeedPart.values) ...<Widget>[
@@ -164,6 +162,9 @@ class _FeedTab extends StatelessWidget {
   final bool selected;
   final VoidCallback onPressed;
 
+  /// The header's height.
+  static const _height = 52.0;
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -172,14 +173,17 @@ class _FeedTab extends StatelessWidget {
     child: InkWell(
       onTap: onPressed,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.minimumTapTarget),
+        constraints: const BoxConstraints(minHeight: _height),
         child: Align(
           widthFactor: 1,
           alignment: Alignment.centerLeft,
           child: Text(
             label,
-            style: AppTextStyles.sectionTitle.copyWith(
-              color: selected ? AppColors.textPrimary : AppColors.textHint,
+            style: AppTextStyles.feedTab.copyWith(
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected
+                  ? AppColors.textPrimary
+                  : AppColors.textWarmTertiary,
             ),
           ),
         ),
@@ -194,18 +198,40 @@ class _AddFriendButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.socialSand,
-    borderRadius: BorderRadius.circular(AppRadii.chip),
-    child: InkWell(
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: FriendsWords.addFriend,
+    excludeSemantics: true,
+    child: Material(
+      color: AppColors.socialBrownSoft,
       borderRadius: BorderRadius.circular(AppRadii.chip),
-      onTap: onPressed,
-      child: const Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.s6,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadii.chip),
+        onTap: onPressed,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 34),
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.s10,
+              right: AppSpacing.md,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const AppIcon(
+                  AppIconAsset.plus,
+                  size: 15,
+                  color: AppColors.actionPrimary,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  FeedPart.friends.label,
+                  style: AppTextStyles.feedAddFriend,
+                ),
+              ],
+            ),
+          ),
         ),
-        child: Text('+ 친구', style: AppTextStyles.socialChip),
       ),
     ),
   );

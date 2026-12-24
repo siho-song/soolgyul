@@ -12,7 +12,6 @@ import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/widgets/app_brand_logo.dart';
 import 'package:soolgyul/src/widgets/app_top_bar.dart';
-import 'package:soolgyul/src/widgets/business_info_footer.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/design_taste_card.dart';
@@ -32,7 +31,7 @@ Future<void> enterFirstDrink(WidgetTester tester) async {
 
 Future<void> answerRevisit(WidgetTester tester, String answerKey) async {
   await tapSensoryOption(tester, answerKey);
-  // The header's SKIP (revisit:unsure) moves on by itself.
+  // The header's 건너뛰기 (revisit:unsure) moves on by itself.
   if (answerKey != 'revisit:unsure') {
     await tapSensoryOption(tester, 'sensory-next');
   }
@@ -60,7 +59,7 @@ void main() {
 
     await startOnboarding(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('기준이 될 술 1병만 골라 주세요.'), findsOneWidget);
+    expect(find.text('기준이 될 술을 골라 주세요'), findsOneWidget);
     expect(find.byType(TextFormField), findsOneWidget);
   });
 
@@ -184,11 +183,11 @@ void main() {
     expect(find.bySemanticsLabel('2 / 6'), findsOneWidget);
   });
 
-  testWidgets('the native welcome keeps the business footer', (tester) async {
+  testWidgets('the native welcome shows no business details', (tester) async {
     await pumpAppAtRoute(tester, AppRoute.onboardingWelcome);
 
-    expect(find.text(BusinessInfoFooter.businessLine), findsOneWidget);
-    expect(find.text(BusinessInfoFooter.emailLine), findsOneWidget);
+    expect(find.text('시작하기'), findsOneWidget);
+    expect(find.textContaining('사업자등록번호'), findsNothing);
   });
 
   testWidgets('the web starts with the unified onboarding welcome screen', (
@@ -225,21 +224,19 @@ void main() {
     expect(find.text(nextTitle), findsOneWidget);
     expect(find.text(heroTitle), findsNothing);
     expect(find.bySemanticsLabel('2 / 6'), findsOneWidget);
-    expect(find.text('기준이 될 술 1병만 골라 주세요.'), findsNothing);
+    expect(find.text('기준이 될 술을 골라 주세요'), findsNothing);
     expect(find.byType(TextFormField), findsNothing);
     expect(
       find.byKey(const ValueKey<String>('onboarding-welcome-start')),
       findsOneWidget,
     );
-    expect(find.byType(BusinessInfoFooter), findsNothing);
-    expect(find.text(BusinessInfoFooter.businessLine), findsNothing);
-    expect(find.text(BusinessInfoFooter.emailLine), findsNothing);
+    expect(find.textContaining('사업자등록번호'), findsNothing);
     expect(find.text('내 취향 찾기'), findsNothing);
     expect(find.text('재음용 의사'), findsNothing);
 
     await startOnboarding(tester);
     expect(find.text(nextTitle), findsNothing);
-    expect(find.text('기준이 될 술 1병만 골라 주세요.'), findsOneWidget);
+    expect(find.text('기준이 될 술을 골라 주세요'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), '스모키');
     await pumpCatalogSearch(tester);
     expect(find.textContaining('19세 이상'), findsNothing);
@@ -279,7 +276,7 @@ void main() {
     );
 
     await startOnboarding(tester);
-    expect(find.text('기준이 될 술 1병만 골라 주세요.'), findsOneWidget);
+    expect(find.text('기준이 될 술을 골라 주세요'), findsOneWidget);
     expect(find.text('건너뛸게요'), findsNothing);
 
     await tester.enterText(find.byType(TextFormField), '스모키');
@@ -327,7 +324,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await answerRevisit(tester, 'revisit:wantAgain');
-    expect(find.text('향(Aroma)'), findsOneWidget);
+    expect(find.text('어떤 향이 났나요?'), findsOneWidget);
     // The aroma question has no search: the menu stands under it.
     expect(find.byKey(const ValueKey('aroma-search:open')), findsNothing);
     expect(find.text('더 세부적인 향을 찾고 싶으신가요?'), findsNothing);
@@ -339,7 +336,7 @@ void main() {
     await tapSensoryOption(tester, 'gauge:peat:5');
     await tapSensoryOption(tester, 'sensory-next');
     // The finish has a page of its own.
-    expect(find.text('여운(Finish)'), findsOneWidget);
+    expect(find.text('여운은 어땠나요?'), findsOneWidget);
     await tapSensoryOption(tester, 'sensory-next');
     await tapSensoryOption(tester, 'review:level:peat');
     expect(tasteGateway.createRequests, isEmpty);
@@ -512,7 +509,7 @@ void main() {
       await pumpTestScreen(
         tester,
         OnboardingStepScaffold(
-          title: '향(Aroma)',
+          title: '어떤 향이 났나요?',
           description: '한 번 터치 좋아요',
           childrenBuilder: (context, layout) => <Widget>[
             for (var i = 0; i < 30; i++)

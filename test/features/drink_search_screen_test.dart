@@ -10,13 +10,16 @@ import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
 import 'package:soolgyul/src/features/recording/presentation/drink_search_screen.dart';
+import 'package:soolgyul/src/features/recording/presentation/widgets/drink_list_card.dart';
 import 'package:soolgyul/src/features/recording/presentation/widgets/drink_search_results.dart';
 import 'package:soolgyul/src/features/recording/presentation/widgets/selected_drink_card.dart';
 import 'package:soolgyul/src/features/taste_fit/data/label_text_recognizer.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_photo_flow.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
+import 'package:soolgyul/src/widgets/app_icon.dart';
 import 'package:soolgyul/src/widgets/app_state_view.dart';
 
+import '../support/app_icon_finder.dart';
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
 import '../support/page_boxes.dart';
@@ -59,14 +62,18 @@ void main() {
     expect(find.text('라 크라사드 소비뇽 블랑'), findsOneWidget);
     // The list is the server's; nothing was searched for it.
     expect(gateway.queries, isEmpty);
-    // The list has no name over it; the line under the question stays.
+    // The list has no name over it, and the title stands alone.
     expect(find.text('많이 기록하는 술'), findsNothing);
-    expect(find.textContaining('내 취향을 더 섬세하게'), findsOneWidget);
-    // The rows lie on the page with no box around them.
-    expect(paintedBoxes(tester, _suggestions), isEmpty);
+    expect(find.text('기록하실 술을 골라 주세요'), findsOneWidget);
+    // The rows lie on one white card.
+    expect(paintedBoxes(tester, _suggestions), <BoxDecoration>[
+      DrinkListCard.decoration,
+    ]);
   });
 
-  testWidgets('the same list elsewhere has no box either', (tester) async {
+  testWidgets('a list row shows no English name and no chevron', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -79,10 +86,10 @@ void main() {
         ),
       ),
     );
-    expect(
-      paintedBoxes(tester, find.byKey(const ValueKey<String>('list'))),
-      isEmpty,
-    );
+    expect(find.text(_drink.displayName), findsOneWidget);
+    expect(find.text(_drink.nameEn!), findsNothing);
+    expect(findAppIcon(AppIconAsset.next), findsNothing);
+    expect(find.byType(Divider), findsNothing);
   });
 
   testWidgets('without a recognizer the field has no label button', (
@@ -212,6 +219,42 @@ void main() {
       );
       await tester.tap(find.text('다음'));
       expect(chosen()?.vintageYear, 2018);
+    });
+
+    testWidgets('a wine picked in the list opens it under its row, and the '
+        'year typed goes on', (tester) async {
+      DrinkSelection? chosen;
+      await pumpTestScreen(
+        tester,
+        RecordDrinkSearchScreen(
+          catalogSearchGateway: FakeCatalog(const <CatalogDrink>[wine, whisky]),
+          suggestions: const SuggestedDrinksFor.everyone(),
+          onDrinkSelection: (selection) => chosen = selection,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final nv = find.byKey(const ValueKey('selected-drink-nv'));
+      await tester.tap(find.text(whisky.displayName));
+      await tester.pumpAndSettle();
+      expect(nv, findsNothing);
+
+      await tester.tap(find.text(wine.displayName));
+      await tester.pumpAndSettle();
+      expect(nv, findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('selected-drink-vintage-choice')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const ValueKey('selected-drink-vintage-year')),
+          matching: find.byType(EditableText),
+        ),
+        '2018',
+      );
+      await tester.tap(find.text('다음'));
+      expect(chosen?.catalogId, wine.id);
+      expect(chosen?.vintageYear, 2018);
     });
 
     testWidgets('a drink other than wine has no 빈티지', (tester) async {
@@ -395,8 +438,9 @@ void main() {
     await tester.tap(find.text('라 크라사드 소비뇽 블랑'));
     await tester.pumpAndSettle();
 
-    expect(_suggestions, findsNothing);
-    expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
+    // The list stays, the drink marked in it.
+    expect(_suggestions, findsOneWidget);
+    expect(_markedRow(tester).name, _drink.displayName);
     await tester.ensureVisible(find.text('다음'));
     await tester.tap(find.text('다음'));
     await tester.pumpAndSettle();
@@ -457,7 +501,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     await tester.pump();
 
-    expect(find.text('검색하신 술이 없나요? 라벨 사진을 찍어 보세요.'), findsOneWidget);
+    expect(find.text('검색하신 술이 없나요?'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('drink-search-label-button')),
       findsOneWidget,
@@ -522,16 +566,16 @@ void main() {
     final field = tester.widget<EditableText>(find.byType(EditableText));
     expect(field.focusNode.hasFocus, isTrue);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -80));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -80));
     await tester.pump();
     await tester.pump();
 
     expect(field.focusNode.hasFocus, isFalse);
     // The same list goes on scrolling from where the finger left it.
-    expect(find.byType(ListView), findsOneWidget);
+    expect(find.byType(CustomScrollView), findsOneWidget);
     final list = tester.state<ScrollableState>(
       find.descendant(
-        of: find.byType(ListView),
+        of: find.byType(CustomScrollView),
         matching: find.byType(Scrollable),
       ),
     );
@@ -587,14 +631,14 @@ void main() {
 
     await tester.dragUntilVisible(
       find.text('발베니 25'),
-      find.byType(ListView),
+      find.byType(CustomScrollView),
       const Offset(0, -300),
     );
     await tester.pumpAndSettle();
     expect(gateway.offsets, <int>[0, 20]);
   });
 
-  testWidgets('a chosen catalog product is shown for confirmation', (
+  testWidgets('a chosen catalog product is marked where it is listed', (
     tester,
   ) async {
     const drink = CatalogDrink(
@@ -624,17 +668,76 @@ void main() {
 
     await tester.tap(find.text('라 크라사드 소비뇽 블랑'));
     await tester.pumpAndSettle();
-    expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
-    expect(find.text('La Croisade Sauvignon Blanc'), findsOneWidget);
-    expect(find.text('화이트 와인 · 프랑스 랑그독 루씨용 · 11.5%'), findsOneWidget);
+    expect(_markedRow(tester).name, drink.displayName);
+    expect(_nextButton(tester).onPressed, isNotNull);
     expect(tester.testTextInput.isVisible, isFalse);
 
     await tester.enterText(find.byType(TextFormField), '크라사드 소');
     await tester.pump();
-    expect(find.text('찾으시는 술이 맞나요?'), findsNothing);
+    expect(_markedRows(tester), isEmpty);
   });
 
-  testWidgets('selecting a result shows the card and clearing resets it', (
+  testWidgets('a result chosen far down the list is in view on the page', (
+    tester,
+  ) async {
+    await pumpTestScreen(
+      tester,
+      RecordDrinkSearchScreen(
+        catalogSearchGateway: FakeCatalog(<CatalogDrink>[
+          for (var n = 1; n <= 20; n++)
+            CatalogDrink(
+              id: 'drink-$n',
+              displayName: '발베니 $n',
+              category: DrinkCategory.whisky,
+            ),
+        ]),
+        onDrinkSelection: (_) {},
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField), '발베니');
+    await pumpCatalogSearch(tester);
+    await tester.dragUntilVisible(
+      find.text('발베니 18'),
+      find.byType(CustomScrollView),
+      const Offset(0, -200),
+    );
+    await tester.ensureVisible(find.text('발베니 18'));
+    await tester.pump();
+    await tester.tap(find.text('발베니 18'));
+    await tester.pumpAndSettle();
+
+    expect(_markedRow(tester).name, '발베니 18');
+    expect(
+      tester.getCenter(find.text('발베니 18')).dy,
+      lessThan(tester.getTopLeft(find.byType(AppButton)).dy),
+    );
+    expect(tester.getCenter(find.text('발베니 18')).dy, greaterThan(0));
+  });
+
+  testWidgets('the search bar is a 55 high pill with a 44 camera', (
+    tester,
+  ) async {
+    await pumpTestScreen(
+      tester,
+      RecordDrinkSearchScreen(
+        catalogSearchGateway: FakeCatalog(const <CatalogDrink>[_drink]),
+        labelTextRecognizer: FakeLabelRecognizer(const <String>['LABEL']),
+        onDrinkSelection: (_) {},
+      ),
+    );
+    final bar = tester.getRect(
+      find.byKey(const ValueKey<String>('drink-search-field')),
+    );
+    final camera = tester.getRect(
+      find.byKey(const ValueKey<String>('drink-search-label-button')),
+    );
+    expect(bar.height, 55);
+    expect(camera.size, const Size(44, 44));
+    expect(camera.center.dy, bar.center.dy);
+    expect(bar.right - camera.right, closeTo(6, .5));
+  });
+
+  testWidgets('selecting a result marks it and clearing resets it', (
     tester,
   ) async {
     await pumpTestScreen(
@@ -650,13 +753,12 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('라 크라사드 소비뇽 블랑'));
     await tester.pumpAndSettle();
-    expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
+    expect(_markedRow(tester).name, _drink.displayName);
     expect(_nextButton(tester).onPressed, isNotNull);
 
     await tester.tap(find.byTooltip('입력 내용 삭제'));
     await tester.pumpAndSettle();
 
-    expect(find.text('찾으시는 술이 맞나요?'), findsNothing);
     expect(find.text('라 크라사드 소비뇽 블랑'), findsNothing);
     expect(
       tester.widget<TextFormField>(find.byType(TextFormField)).controller!.text,
@@ -669,8 +771,8 @@ void main() {
     expect(find.text('다음'), findsNothing);
   });
 
-  testWidgets('touching the field after a suggestion was picked searches its '
-      'name', (tester) async {
+  testWidgets('touching the field after a suggestion was picked keeps the '
+      'list and the pick', (tester) async {
     final gateway = FakeCatalog(const <CatalogDrink>[_drink]);
     await pumpTestScreen(
       tester,
@@ -683,17 +785,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('라 크라사드 소비뇽 블랑'));
     await tester.pumpAndSettle();
-    expect(find.text('찾으시는 술이 맞나요?'), findsOneWidget);
-    gateway.queries.clear();
+    expect(_markedRow(tester).name, _drink.displayName);
 
     await tester.tap(find.byType(TextFormField));
     await tester.pumpAndSettle();
 
-    expect(gateway.queries, <String>['라 크라사드 소비뇽 블랑']);
-    expect(find.textContaining('일치하는 술이 없어요'), findsNothing);
-    // The drink is listed under its own name, still the one chosen.
-    expect(find.text('찾으시는 술이 맞나요?'), findsNothing);
-    expect(find.text('La Croisade Sauvignon Blanc'), findsOneWidget);
+    expect(gateway.queries, isEmpty);
+    expect(_suggestions, findsOneWidget);
+    expect(_markedRow(tester).name, _drink.displayName);
   });
 
   testWidgets('a failed catalog search shows a notice and no results', (
@@ -859,6 +958,12 @@ class _NothingToSearch extends FakeCatalog {
     return LabelDrinks.nothing;
   }
 }
+
+Iterable<DrinkListRow> _markedRows(WidgetTester tester) => tester
+    .widgetList<DrinkListRow>(find.byType(DrinkListRow))
+    .where((row) => row.selected);
+
+DrinkListRow _markedRow(WidgetTester tester) => _markedRows(tester).single;
 
 AppButton _nextButton(WidgetTester tester) {
   return tester.widget<AppButton>(

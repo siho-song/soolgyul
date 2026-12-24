@@ -345,7 +345,7 @@ void main() {
       expect(feedbackText(tester), '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
     });
 
-    testWidgets('a rename refused with display_name_taken says 사용중인 닉네임이에요 '
+    testWidgets('a rename refused with display_name_taken says 다른 분이 먼저 쓰고 있어요 '
         'and turns 저장 off until the name changes', (tester) async {
       var calls = 0;
       await openSheet(tester, (_) async {

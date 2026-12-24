@@ -1,5 +1,5 @@
 /**
- * 결과 선정: the third stage of the 술결카드 생성 파이프라인. From the
+ * 결과 선정: the third stage of the 한잔 카드 생성 파이프라인. From the
  * evidence 근거 찾기 found it chooses what the card tells: at most two reasons
  * for 잘 맞았던 이유 and two for 아쉬웠던 이유. It finds nothing new and
  * writes no sentence (글쓰기).

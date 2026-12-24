@@ -23,7 +23,7 @@ import '../support/app_test_harness.dart';
 import '../support/fake_account_deletion.dart';
 import '../support/memory_saved_views.dart';
 
-const _loginHeadline = '내 취향을 발견하고,\n딱 맞는 한 잔을 찾아 보세요.';
+const _loginHeadline = '나한테 맞는 술\n결이가 같이 골라 드릴게요';
 const _loading = ValueKey<String>('app-loading');
 
 AppRoute _currentRoute(WidgetTester tester) =>

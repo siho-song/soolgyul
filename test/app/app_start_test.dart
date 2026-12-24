@@ -8,13 +8,14 @@ import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/app/app_start.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
+import 'package:soolgyul/src/widgets/app_brand_logo.dart';
 import 'package:soolgyul/src/widgets/app_paper.dart';
 import 'package:soolgyul/src/widgets/app_splash.dart';
 
 import '../support/app_test_harness.dart';
 
 void main() {
-  testWidgets('with the splash, the waves come in on the paper and the app '
+  testWidgets('with the splash, 결이 walks on the paper and the app '
       'opens only once it has been shown, however fast it was ready', (
     tester,
   ) async {
@@ -30,12 +31,14 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey<String>('app-splash')), findsOneWidget);
     expect(
-      (tester.widget<Image>(find.byType(Image)).image as AssetImage).assetName,
-      AppSplash.markAsset,
+      tester
+          .widgetList<Image>(find.byType(Image))
+          .map((image) => (image.image as AssetImage).assetName),
+      [AppSplash.walkAsset, AppBrandLogo.assetPath],
     );
     expect(find.byType(AppPaper), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 1300));
     expect(find.text('the app'), findsNothing);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();

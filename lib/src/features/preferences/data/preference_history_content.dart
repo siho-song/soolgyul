@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/catalog/drink_type.dart';
-import '../../../design/app_tokens.dart';
-import '../../../core/format/dates.dart';
 import '../../records/data/record_price.dart';
 
 class HistoryDay {
   const HistoryDay(
-    this.text,
-    this.rings, {
+    this.text, {
     this.date,
+    this.firstType,
     this.kinds = const <String>[],
     this.muted = false,
     this.selected = false,
   });
 
   final String text;
-  final List<Color> rings;
 
-  /// The kind of each record of the day, in the order of [rings].
+  /// The 주종 of the day's first record; `null` without a record or for a
+  /// kind this app does not know.
+  final DrinkType? firstType;
+
+  /// The kind of each record of the day, in record order.
   final List<String> kinds;
 
   /// The cell's day in the shown month; `null` for adjacent-month padding.
@@ -27,7 +28,8 @@ class HistoryDay {
   final bool selected;
 
   /// What a screen reader says for the cell: the day, then whether it has
-  /// records and of which kinds, since the marks show that only in colour.
+  /// records and of which kinds, since the marks show that only as a
+  /// picture.
   String? get spokenLabel {
     final day = date;
     if (day == null) return null;
@@ -86,25 +88,13 @@ class HistoryRecord {
   /// Public catalog photo of the bottle; `null` without one.
   final String? imageUrl;
 
-  Color get color => historyCategoryColor(categoryKey);
-
-  /// '와인 · 2026.06.18 8:10 PM'
-  String get meta {
-    final hour = recordedAt.hour % 12 == 0 ? 12 : recordedAt.hour % 12;
-    final minute = recordedAt.minute.toString().padLeft(2, '0');
-    final period = recordedAt.hour < 12 ? 'AM' : 'PM';
-    return '$categoryLabel · ${formatDotDate(recordedAt)} '
-        '$hour:$minute $period';
-  }
+  /// `null` for a kind this app does not know.
+  DrinkType? get type => DrinkType.fromKey(categoryKey);
 }
 
-/// The calendar's mark colour for a category key.
-Color historyCategoryColor(String? categoryKey) =>
-    DrinkType.fromKey(categoryKey)?.color ?? AppDataColors.other;
-
 /// Calendar cells for [month], padded to whole weeks with adjacent-month
-/// days. A day carries one mark per record, in record order; [selected]
-/// is highlighted.
+/// days. A day carries its records' kinds, in record order; [selected] is
+/// highlighted.
 List<HistoryDay> historyMonthDays(
   DateTime month,
   List<HistoryRecord> records, {
@@ -115,12 +105,12 @@ List<HistoryDay> historyMonthDays(
   final gridStart = DateTime(month.year, month.month, 1 - daysBefore);
   final daysInMonth = DateUtils.getDaysInMonth(month.year, month.month);
   final cellCount = ((daysBefore + daysInMonth + 6) ~/ 7) * 7;
-  final marks = <int, List<Color>>{};
+  final firstTypes = <int, DrinkType?>{};
   final kinds = <int, List<String>>{};
   for (final record in records) {
     final at = record.recordedAt;
     if (at.year != month.year || at.month != month.month) continue;
-    (marks[at.day] ??= <Color>[]).add(record.color);
+    firstTypes.putIfAbsent(at.day, () => record.type);
     (kinds[at.day] ??= <String>[]).add(record.categoryLabel);
   }
   return List<HistoryDay>.generate(cellCount, (index) {
@@ -132,8 +122,8 @@ List<HistoryDay> historyMonthDays(
     final inMonth = date.month == month.month;
     return HistoryDay(
       '${date.day}',
-      inMonth ? marks[date.day] ?? const <Color>[] : const <Color>[],
       date: inMonth ? date : null,
+      firstType: inMonth ? firstTypes[date.day] : null,
       kinds: inMonth ? kinds[date.day] ?? const <String>[] : const <String>[],
       muted: !inMonth,
       selected: inMonth && selected != null && historySameDay(date, selected),

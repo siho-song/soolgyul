@@ -82,7 +82,7 @@ void main() {
     // The request fails: the header leads back to the last question.
     cards.answers.single.completeError(StateError('offline'));
     await tester.pumpAndSettle();
-    expect(find.text('술결 카드를 완성하지 못했어요'), findsOneWidget);
+    expect(find.text('한잔 카드를 완성하지 못했어요'), findsOneWidget);
     await tester.tap(_back);
     await tester.pumpAndSettle();
     expect(find.byType(TasteCardStatusScreen), findsNothing);

@@ -42,7 +42,7 @@ void main() {
       findsOneWidget,
     );
     await pump(true);
-    expect(find.text('술결 카드를 불러오고 있어요'), findsOneWidget);
+    expect(find.text('한잔 카드를 불러오고 있어요'), findsOneWidget);
     expect(find.text('나만의 술결을 분석하고 있어요'), findsNothing);
   });
 
@@ -64,7 +64,7 @@ void main() {
     await pump(savedCard: true);
     expect(find.text('네트워크 연결이 불안정해요'), findsOneWidget);
     expect(find.text('연결을 확인한 뒤 다시 시도해 주세요.'), findsOneWidget);
-    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
+    expect(find.text('한잔 카드를 불러오지 못했어요'), findsNothing);
     expect(find.text('다시 시도'), findsOneWidget);
   });
 
@@ -83,7 +83,7 @@ void main() {
       ),
     );
     expect(find.text('삭제된 기록이에요.'), findsOneWidget);
-    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
+    expect(find.text('한잔 카드를 불러오지 못했어요'), findsNothing);
     expect(find.text('다시 시도'), findsNothing);
     await tester.tap(find.text('돌아가기'));
     expect(pressed, ['back']);
@@ -119,7 +119,7 @@ void main() {
         tester.getTopLeft(find.text('술결 앱에서는 계속 기록하고\n카드를 모아둘 수 있어요.')).dy,
       ),
     );
-    expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
+    expect(find.text('한잔 카드를 완성하지 못했어요'), findsNothing);
     expect(find.text('다시 시도'), findsNothing);
     await tester.tap(find.text('앱에서 계속하기'));
     // A server that does not say when asks for a while.

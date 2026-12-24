@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoDatePicker;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +8,6 @@ import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/core/kept_draft.dart';
 import 'package:soolgyul/src/core/sensory/revisit_intent.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
-import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/preferences/data/preference_history_content.dart';
 import 'package:soolgyul/src/features/preferences/presentation/history/preference_history_daily_records.dart';
 import 'package:soolgyul/src/features/records/data/record_price.dart';
@@ -18,7 +18,8 @@ import 'package:soolgyul/src/features/records/presentation/widgets/tasting_note_
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_note_opener.dart';
-import 'package:soolgyul/src/widgets/app_text_field.dart';
+import 'package:soolgyul/src/widgets/app_star_rating.dart';
+import 'package:soolgyul/src/widgets/kept_text.dart';
 
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/sensory_inputs.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_answers_gateway.dart';
@@ -237,22 +238,68 @@ Future<void> _edit(WidgetTester tester, TasteCardNoteOpener opener) async {
   await tester.pumpAndSettle();
 }
 
-/// The bar of the two tabs.
-final _tabBar = find
-    .ancestor(
-      of: find.byKey(const ValueKey('taste-card-tab-card')),
-      matching: find.byType(Row),
-    )
-    .first;
-
 Finder _box(String key) => find.descendant(
   of: find.byKey(ValueKey<String>('taste-card-note-$key')),
   matching: find.byType(EditableText),
 );
 
-bool _red(WidgetTester tester, String key) => tester
-    .widget<AppTextField>(find.byKey(ValueKey<String>('taste-card-note-$key')))
-    .hasError;
+/// Touches what is keyed [key], brought into view first.
+Future<void> _tap(WidgetTester tester, String key) async {
+  final target = find.byKey(ValueKey<String>(key));
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+/// Opens or closes a card of 상세 기록.
+Future<void> _toggleCard(WidgetTester tester, String card) =>
+    _tap(tester, 'taste-card-note-$card-head');
+
+/// [text] in the part of the note keyed [key].
+Finder _within(String key, String text) => find.descendant(
+  of: find.byKey(ValueKey<String>('taste-card-note-$key')),
+  matching: find.text(text),
+);
+
+/// Touches the [star]th star of the form, on its left [half] or its right.
+Future<void> _tapStar(
+  WidgetTester tester,
+  int star, {
+  bool half = false,
+}) async {
+  final stars = tester.getRect(
+    find.byKey(const ValueKey<String>('taste-card-note-rating')),
+  );
+  final across = stars.width / 5 * (star - 1) + (half ? 6 : 22);
+  await tester.tapAt(Offset(stars.left + across, stars.center.dy));
+  await tester.pumpAndSettle();
+}
+
+/// How the form's five stars are filled.
+List<AppStarFill> _stars(WidgetTester tester) => [
+  for (final star in tester.widgetList<AppStar>(
+    find.descendant(
+      of: find.byKey(const ValueKey<String>('taste-card-note-rating')),
+      matching: find.byType(AppStar),
+    ),
+  ))
+    star.fill,
+];
+
+/// Chooses [day] on the wheel of 구매 날짜.
+Future<void> _chooseDay(WidgetTester tester, DateTime day) async {
+  await _tap(tester, 'taste-card-note-purchased_on');
+  tester
+      .widget<CupertinoDatePicker>(
+        find.byKey(const ValueKey<String>('taste-card-note-day-wheel')),
+      )
+      .onDateTimeChanged(day);
+  await tester.tap(
+    find.byKey(const ValueKey<String>('taste-card-note-day-done')),
+  );
+  await tester.pumpAndSettle();
+}
 
 String _text(WidgetTester tester, String key) =>
     tester.widget<EditableText>(_box(key)).controller.text;
@@ -307,55 +354,41 @@ void main() {
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsOneWidget);
   });
 
-  testWidgets('while the note is written the tabs are closed and dimmed; '
-      'they come back when it ends by 완료, by back or by 그만두기', (tester) async {
+  testWidgets('while the note is written the tabs are away; they come back '
+      'when it ends by 완료, by back or by 그만두기', (tester) async {
     final opener = await _open(tester, notes: _Notes(_filled));
     final cardTab = find.byKey(const ValueKey('taste-card-tab-card'));
     final form = find.byKey(const ValueKey('taste-card-note-form'));
-    Color? tabColor(String label) => tester
-        .widget<Text>(find.descendant(of: _tabBar, matching: find.text(label)))
-        .style
-        ?.color;
-    final open = (card: tabColor('술결 카드'), note: tabColor('테이스팅 노트'));
-    expect(open.card, isNot(open.note));
 
-    Future<void> expectClosed() async {
+    void expectClosed() {
       expect(opener.editing, isTrue);
-      expect(tabColor('술결 카드'), AppColors.controlInactive);
-      expect(tabColor('테이스팅 노트'), AppColors.controlInactive);
-      await tester.tap(cardTab);
-      await tester.pumpAndSettle();
-      // Still the note's form: the card did not come up under it.
+      expect(cardTab, findsNothing);
       expect(form, findsOneWidget);
-      expect(_box('pairing').hitTestable(), findsOneWidget);
-      expect(opener.editing, isTrue);
     }
 
     Future<void> expectOpen() async {
       expect(opener.editing, isFalse);
-      expect(tabColor('술결 카드'), open.card);
-      expect(tabColor('테이스팅 노트'), open.note);
+      expect(form, findsNothing);
       await _toTab(tester, 'card');
-      expect(tabColor('술결 카드'), open.note);
       await _toTab(tester, 'note');
     }
 
     // Left by 완료 with nothing changed.
     await _edit(tester, opener);
-    await expectClosed();
+    expectClosed();
     expect(await opener.done(), isTrue);
     await tester.pumpAndSettle();
     await expectOpen();
 
     // Left by back with nothing changed.
     await _edit(tester, opener);
-    await expectClosed();
+    expectClosed();
     await opener.back();
     await tester.pumpAndSettle();
     await expectOpen();
 
-    // Left by back over a change: the tabs stay closed while the question
-    // is up and under 계속 수정, and come back with 그만두기.
+    // Left by back over a change: the tabs stay away while the question is
+    // up and under 계속 수정, and come back with 그만두기.
     await _edit(tester, opener);
     await tester.enterText(_box('pairing'), '치즈');
     await tester.pump();
@@ -363,7 +396,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('taste-card-note-stay')));
     await tester.pumpAndSettle();
-    await expectClosed();
+    expectClosed();
     unawaited(opener.back());
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('taste-card-note-leave')));
@@ -477,37 +510,58 @@ void main() {
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsNothing);
   });
 
-  testWidgets('음용 방식 is chosen, not typed: it opens its options and shows '
-      'what was chosen', (tester) async {
-    final opener = await _open(tester, notes: _Notes());
+  testWidgets('음용 방식 is chosen on the page from chips, as many as were '
+      'drunk, and kept in the order the kind lists them', (tester) async {
+    final notes = _Notes();
+    final opener = await _open(tester, notes: notes);
     await _edit(tester, opener);
-    final serving = find.byKey(const ValueKey('taste-card-note-serving'));
-    expect(
-      find.descendant(of: serving, matching: find.byType(EditableText)),
-      findsNothing,
-    );
-    expect(
-      find.descendant(of: serving, matching: find.text('선택해 주세요')),
-      findsOneWidget,
-    );
-    await tester.ensureVisible(serving);
-    await tester.tap(serving);
-    await tester.pumpAndSettle();
-    expect(find.text('마신 방식을 모두 골라 주세요'), findsOneWidget);
+    expect(_box('serving'), findsNothing);
+    expect(_within('serving', '바로 오픈'), findsOneWidget);
+    expect(_within('serving', '디캔팅'), findsOneWidget);
+    await _tap(tester, 'taste-card-note-option-serving-decanting');
     expect(tester.testTextInput.isVisible, isFalse);
-    await tester.tap(find.text('디캔터 사용(디캔팅)'));
-    await tester.pump();
-    await tester.tap(find.text('완료').last);
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: serving, matching: find.text('디캔팅')),
-      findsOneWidget,
-    );
     expect(opener.dirty, isTrue);
+    // Touched again it is taken off.
+    await _tap(tester, 'taste-card-note-option-serving-decanting');
+    expect(opener.dirty, isFalse);
+    await _tap(tester, 'taste-card-note-option-serving-decanting');
+    await _tap(tester, 'taste-card-note-option-serving-open_now');
+    await tester.runAsync(() => opener.done());
+    await tester.pumpAndSettle();
+    expect(notes.saves.single, {
+      'serving': ['open_now', 'decanting'],
+    });
+  });
+
+  testWidgets('a card of 상세 기록 says what is chosen while closed and hides '
+      'it once open', (tester) async {
+    final answers = _answersEditor(_Answers());
+    addTearDown(answers.dispose);
+    final opener = await _open(tester, notes: _Notes(), answers: answers);
+    await _editWithAnswers(tester, opener);
+    final gauges = questionnaireData('wine', 'red_wine').gauges.palate;
+    // 당도 2, 산미 4, 바디 4, 탄닌 5, each in the question's words.
+    final said = [
+      for (final (index, level) in [2, 4, 4, 5].indexed)
+        gauges[index].wordAt(level).replaceAll(' ', '\u00a0'),
+    ].join(' · ');
+    final summary = find.descendant(
+      of: find.byKey(const ValueKey('taste-card-note-palate-head')),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is KeptText && widget.data == said,
+      ),
+    );
+    expect(summary, findsOneWidget);
+    expect(find.byType(SensoryGaugeRow), findsNothing);
+    await _toggleCard(tester, 'palate');
+    expect(summary, findsNothing);
+    expect(find.byType(SensoryGaugeRow), findsNWidgets(4));
+    await _toggleCard(tester, 'palate');
+    expect(summary, findsOneWidget);
   });
 
   testWidgets('in edit mode 향, 맛 and 여운 are the questionnaire\'s own '
-      'picker and gauges, set to the answers; 완료 keeps a change once', (
+      'chips and gauges, set to the answers; 완료 keeps a change once', (
     tester,
   ) async {
     final gateway = _Answers();
@@ -515,13 +569,11 @@ void main() {
     addTearDown(answers.dispose);
     final opener = await _open(tester, notes: _Notes(), answers: answers);
     await _editWithAnswers(tester, opener);
-    expect(find.byType(AromaPicker), findsOneWidget);
-    // Every chip of the tab, with no 더보기.
-    expect(
-      tester.widget<AromaPicker>(find.byType(AromaPicker)).showAll,
-      isTrue,
-    );
-    expect(find.byKey(const ValueKey('aroma-more:0')), findsNothing);
+    await _toggleCard(tester, 'nose');
+    expect(find.byKey(const ValueKey('aroma:nose:vanilla')), findsOneWidget);
+    expect(find.byKey(const ValueKey('find:aroma:nose:')), findsOneWidget);
+    await _toggleCard(tester, 'palate');
+    await _toggleCard(tester, 'finish');
     // 당도 2, 산미 4, 바디 4, 탄닌 5, then the finish's two.
     expect(find.byType(SensoryGaugeRow), findsNWidgets(6));
     final sweetness = tester.widget<SensoryGaugeRow>(
@@ -529,10 +581,7 @@ void main() {
     );
     expect(sweetness.level, 2);
     expect(opener.dirty, isFalse);
-    final step = find.byKey(const ValueKey('gauge:sweetness:4'));
-    await tester.ensureVisible(step);
-    await tester.tap(step);
-    await tester.pump();
+    await _tap(tester, 'gauge:sweetness:4');
     expect(opener.dirty, isTrue);
     expect(answers.hasPending, isFalse);
     final done = opener.done();
@@ -593,9 +642,9 @@ void main() {
     expect(answers.questions, isNull);
   });
 
-  testWidgets('in edit mode 맛과 질감 and 여운 have their gauges and 느낀 향 '
-      'as tabs, opening on the note\'s aromas; 향 has none, and 완료 keeps '
-      'them on the note, not as answers', (tester) async {
+  testWidgets('in edit mode 맛과 질감 and 여운 find their aromas under the '
+      'gauges, the note\'s own shown; 완료 keeps them on the note, not as '
+      'answers', (tester) async {
     final gateway = _Answers();
     final answers = _answersEditor(gateway);
     addTearDown(answers.dispose);
@@ -604,25 +653,22 @@ void main() {
     });
     final opener = await _open(tester, notes: notes, answers: answers);
     await _editWithAnswers(tester, opener);
-    expect(find.byType(AromaPicker), findsOneWidget, reason: '향 alone');
-    expect(find.byKey(const ValueKey('stage-tabs:palate')), findsOneWidget);
-    expect(find.byKey(const ValueKey('stage-tabs:finish')), findsOneWidget);
-    Future<void> tap(String key) async {
-      final target = find.byKey(ValueKey<String>(key));
-      await tester.ensureVisible(target);
-      await tester.pumpAndSettle();
-      await tester.tap(target);
-      await tester.pumpAndSettle();
-    }
-
+    await _toggleCard(tester, 'palate');
+    expect(
+      find.byKey(const ValueKey('picked:aroma:palate:vanilla')),
+      findsOneWidget,
+    );
     final [first, second] = aromaMenuFor(
       'wine',
       'red_wine',
     ).keys.where((key) => key != 'vanilla').take(2).toList();
-    await tap('stage-tab:palate:aromas');
-    await tap('aroma:palate:$first');
-    await tap('stage-tab:finish:aromas');
-    await tap('aroma:finish:$second');
+    await _tap(tester, 'find:aroma:palate:');
+    await _tap(tester, 'aroma:palate:$first');
+    await _tap(tester, 'aroma-sheet-done');
+    await _toggleCard(tester, 'finish');
+    await _tap(tester, 'find:aroma:finish:');
+    await _tap(tester, 'aroma:finish:$second');
+    await _tap(tester, 'aroma-sheet-done');
     expect(opener.dirty, isTrue);
     late bool saved;
     await tester.runAsync(() async => saved = await opener.done());
@@ -646,29 +692,8 @@ void main() {
     });
     final opener = await _open(tester, notes: notes, answers: answers);
     await _editWithAnswers(tester, opener);
-    Future<void> tap(Finder target) async {
-      await tester.ensureVisible(target);
-      await tester.pumpAndSettle();
-      await tester.tap(target);
-      await tester.pumpAndSettle();
-    }
-
-    await tap(find.byKey(const ValueKey('stage-tab:palate:aromas')));
-    final [group] = [
-      for (final (index, group) in aromaMenuFor(
-        'wine',
-        'red_wine',
-      ).groups.indexed)
-        if (group.chips.any((aroma) => aroma.key == 'vanilla')) index,
-    ];
-    final palate = find.byKey(const ValueKey('stage-aromas:palate'));
-    await tap(
-      find.descendant(
-        of: palate,
-        matching: find.byKey(ValueKey('aroma-tab:$group')),
-      ),
-    );
-    await tap(find.byKey(const ValueKey('aroma:palate:vanilla')));
+    await _toggleCard(tester, 'palate');
+    await _tap(tester, 'picked:aroma:palate:vanilla');
     await tester.runAsync(() async => opener.done());
     await tester.pumpAndSettle();
     expect(notes.saves.single, {'palate_aromas': null});
@@ -679,14 +704,12 @@ void main() {
     addTearDown(answers.dispose);
     final opener = await _open(tester, notes: _Notes(), answers: answers);
     await _editWithAnswers(tester, opener);
-    final step = find.byKey(const ValueKey('gauge:sweetness:4'));
-    await tester.ensureVisible(step);
-    await tester.tap(step);
-    await tester.pump();
+    await _toggleCard(tester, 'palate');
+    await _tap(tester, 'gauge:sweetness:4');
     opener.endEditing();
     await tester.pumpAndSettle();
     expect(answers.hasPending, isFalse);
-    expect(find.byType(AromaPicker), findsNothing);
+    expect(find.byType(SensoryGaugeRow), findsNothing);
   });
 
   group('changes not kept by 완료 wait on the phone', () {
@@ -759,12 +782,11 @@ void main() {
         kept: kept(),
       );
       await _editWithAnswers(tester, opener);
-      final step = find.byKey(const ValueKey('gauge:sweetness:4'));
-      await tester.ensureVisible(step);
-      await tester.tap(step);
-      await tester.pump();
+      await _toggleCard(tester, 'palate');
+      await _tap(tester, 'gauge:sweetness:4');
 
       final again = await reopen(tester, answers: answers);
+      await _toggleCard(tester, 'palate');
       final sweetness = tester.widget<SensoryGaugeRow>(
         find.byType(SensoryGaugeRow).first,
       );
@@ -778,7 +800,10 @@ void main() {
     await _edit(tester, opener);
     expect(opener.editing, isTrue);
     expect(find.byKey(const ValueKey('taste-card-note-form')), findsOneWidget);
-    expect(_text(tester, 'purchased_on'), '2026.09.01');
+    expect(
+      find.textContaining('2026년 9월 1일', findRichText: true),
+      findsOneWidget,
+    );
     expect(_text(tester, 'price'), '89,000');
     expect(_text(tester, 'overall'), '진한 시라');
     expect(opener.dirty, isFalse);
@@ -787,31 +812,63 @@ void main() {
     expect(opener.dirty, isTrue);
   });
 
-  testWidgets('a wrong box stops 완료: one notice, edged in red and '
-      'focused; writing in it clears its red', (tester) async {
+  testWidgets('a wrong box stops 완료: one notice, the box focused; writing '
+      'in it lets 완료 through', (tester) async {
     final notes = _Notes();
     final opener = await _open(tester, notes: notes);
     await _edit(tester, opener);
-    // Only digits go in, and four make no day yet.
-    await tester.enterText(_box('purchased_on'), '2026');
+    await _tap(tester, 'taste-card-note-vintage-choice');
+    final year = find.descendant(
+      of: find.byKey(const ValueKey('taste-card-note-vintage-year')),
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(year, '201');
     // Leaving the box says nothing.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
-    expect(_red(tester, 'purchased_on'), isFalse);
+    expect(find.text('정보를 올바르게 입력해 주세요.'), findsNothing);
     final done = opener.done();
     await tester.pumpAndSettle();
     expect(await done, isFalse);
     expect(opener.editing, isTrue);
     expect(notes.saves, isEmpty);
     expect(find.text('정보를 올바르게 입력해 주세요.'), findsOneWidget);
-    expect(_red(tester, 'purchased_on'), isTrue);
-    expect(
-      tester.widget<EditableText>(_box('purchased_on')).focusNode.hasFocus,
-      isTrue,
+    expect(tester.widget<EditableText>(year).focusNode.hasFocus, isTrue);
+    await tester.enterText(year, '2018');
+    final again = opener.done();
+    await tester.pumpAndSettle();
+    expect(await again, isTrue);
+    expect(notes.saves.single, {'vintage_year': 2018});
+  });
+
+  testWidgets('구매 날짜 is chosen on a wheel, left as it was by 취소 and '
+      'taken off by 지우기', (tester) async {
+    final notes = _Notes(_filled);
+    final opener = await _open(tester, notes: notes);
+    await _edit(tester, opener);
+    Finder shown(String day) => find.textContaining(day, findRichText: true);
+
+    await _tap(tester, 'taste-card-note-purchased_on');
+    final wheel = tester.widget<CupertinoDatePicker>(
+      find.byKey(const ValueKey('taste-card-note-day-wheel')),
     );
-    await tester.enterText(_box('purchased_on'), '200115');
-    await tester.pump();
-    expect(_red(tester, 'purchased_on'), isFalse);
+    expect(wheel.initialDateTime, DateTime(2026, 9));
+    wheel.onDateTimeChanged(DateTime(2026, 8, 3));
+    await tester.tap(find.text('취소'));
+    await tester.pumpAndSettle();
+    expect(shown('2026년 9월 1일'), findsOneWidget);
+    expect(opener.dirty, isFalse);
+
+    await _chooseDay(tester, DateTime(2026, 8, 3));
+    expect(shown('2026년 8월 3일  월요일'), findsOneWidget);
+    expect(opener.dirty, isTrue);
+
+    await _tap(tester, 'taste-card-note-purchased_on');
+    await _tap(tester, 'taste-card-note-day-clear');
+    final done = opener.done();
+    await tester.pumpAndSettle();
+    expect(await done, isTrue);
+    expect(notes.saves.single, {'purchased_on': null});
   });
 
   testWidgets('read, the stars show under the drink\'s line, a half for a '
@@ -826,7 +883,7 @@ void main() {
     expect(find.text('4.5'), findsNothing);
   });
 
-  testWidgets('재음용 의사 reads in the questionnaire\'s words, and its sheet '
+  testWidgets('재음용 의사 reads in the questionnaire\'s words, and the form '
       'offers the questionnaire\'s answers in its order', (tester) async {
     // The card says 무난 for "would accept again", which the questionnaire
     // calls 애매함.
@@ -843,22 +900,19 @@ void main() {
     addTearDown(answers.dispose);
     final withAnswers = await _open(tester, notes: _Notes(), answers: answers);
     await _editWithAnswers(tester, withAnswers);
-    final box = find.byKey(const ValueKey('taste-card-note-revisit'));
-    await tester.ensureVisible(box);
-    await tester.tap(box);
-    await tester.pumpAndSettle();
     final labels = [
       for (final (_, label) in RevisitQuestion.recordOptions) label,
     ];
     expect(labels, ['있음', '애매함', '없음']);
     final tops = [
-      for (final label in labels) tester.getTopLeft(find.text(label).last).dx,
+      for (final label in labels)
+        tester.getTopLeft(_within('revisit', label)).dx,
     ];
     expect(tops, orderedEquals([...tops]..sort()));
     expect(opener.editing, isFalse);
   });
 
-  testWidgets('a skipped 재음용 의사 reads 애매함, and its sheet opens with '
+  testWidgets('a skipped 재음용 의사 reads 애매함, and the form opens with '
       '애매함 chosen', (tester) async {
     Finder inRevisit(String text) => find.descendant(
       of: find.byKey(const ValueKey('taste-card-note-revisit')),
@@ -881,44 +935,31 @@ void main() {
       revisit: '애매해요',
     );
     await _editWithAnswers(tester, opener);
-    final box = find.byKey(const ValueKey('taste-card-note-revisit'));
-    expect(
-      find.descendant(of: box, matching: find.text('애매함')),
-      findsOneWidget,
-    );
-    await tester.ensureVisible(box);
-    await tester.tap(box);
-    await tester.pumpAndSettle();
-    FontWeight? weight(RevisitIntent intent) => tester
-        .widget<Text>(
-          find.descendant(
-            of: find.byKey(
-              ValueKey('taste-card-note-option-revisit-${intent.name}'),
-            ),
-            matching: find.byType(Text),
-          ),
-        )
-        .style
-        ?.fontWeight;
-    expect(weight(RevisitIntent.wouldAcceptAgain), FontWeight.w700);
-    expect(weight(RevisitIntent.wantAgain), isNot(FontWeight.w700));
-    // 완료 on the answer shown answers nothing again: the skipped question
+    bool chosen(RevisitIntent intent) =>
+        tester
+            .widget<Semantics>(
+              find
+                  .ancestor(
+                    of: find.byKey(
+                      ValueKey('taste-card-note-option-revisit-${intent.name}'),
+                    ),
+                    matching: find.byType(Semantics),
+                  )
+                  .first,
+            )
+            .properties
+            .selected ??
+        false;
+    expect(chosen(RevisitIntent.wouldAcceptAgain), isTrue);
+    expect(chosen(RevisitIntent.wantAgain), isFalse);
+    // The answer shown, touched, answers nothing again: the skipped question
     // stays as it is stored.
-    final done = find.byKey(const ValueKey('taste-card-note-revisit-done'));
-    await tester.tap(done);
-    await tester.pumpAndSettle();
+    await _tap(tester, 'taste-card-note-option-revisit-wouldAcceptAgain');
     expect(opener.dirty, isFalse);
     // Another answer is one.
-    await tester.tap(box);
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('taste-card-note-option-revisit-wantAgain')),
-    );
-    await tester.pump();
-    await tester.tap(done);
-    await tester.pumpAndSettle();
+    await _tap(tester, 'taste-card-note-option-revisit-wantAgain');
     expect(opener.dirty, isTrue);
-    expect(find.descendant(of: box, matching: find.text('있음')), findsOneWidget);
+    expect(chosen(RevisitIntent.wantAgain), isTrue);
   });
 
   // The app draws every screen at appTextScale, whatever the phone says.
@@ -999,14 +1040,20 @@ void main() {
     );
   });
 
-  testWidgets('in edit mode the rating is a number box: 3.50 is kept as '
-      '3.5, emptied it clears', (tester) async {
+  testWidgets('in edit mode the stars are touched: the left half of a star '
+      'is a half, and the rating touched again clears', (tester) async {
     final notes = _Notes({'rating': 2});
     final opener = await _open(tester, notes: notes);
     await _edit(tester, opener);
-    expect(findAppIcon(AppIconAsset.starFill), findsNothing);
-    expect(_text(tester, 'rating'), '2.0');
-    await tester.enterText(_box('rating'), '3.50');
+    const full = AppStarFill.full;
+    const empty = AppStarFill.empty;
+    expect(_stars(tester), [full, full, empty, empty, empty]);
+    expect(find.text('2.0'), findsOneWidget);
+    await _tapStar(tester, 5);
+    expect(find.text('5.0'), findsOneWidget);
+    await _tapStar(tester, 4, half: true);
+    expect(_stars(tester), [full, full, full, AppStarFill.half, empty]);
+    expect(find.text('3.5'), findsOneWidget);
     final saved = opener.done();
     await tester.pumpAndSettle();
     expect(await saved, isTrue);
@@ -1020,31 +1067,12 @@ void main() {
       findsOneWidget,
     );
     await _edit(tester, opener);
-    await tester.enterText(_box('rating'), '');
+    await _tapStar(tester, 4, half: true);
+    expect(find.text('0.0'), findsOneWidget);
     final cleared = opener.done();
     await tester.pumpAndSettle();
     expect(await cleared, isTrue);
     expect(notes.saves.last, {'rating': null});
-  });
-
-  testWidgets('a rating past 5 is wrong at 완료, and the topmost wrong box is '
-      'focused', (tester) async {
-    final notes = _Notes();
-    final opener = await _open(tester, notes: notes);
-    await _edit(tester, opener);
-    await tester.enterText(_box('rating'), '6');
-    await tester.enterText(_box('purchased_on'), '2026');
-    final done = opener.done();
-    await tester.pumpAndSettle();
-    expect(await done, isFalse);
-    expect(notes.saves, isEmpty);
-    expect(find.text('정보를 올바르게 입력해 주세요.'), findsOneWidget);
-    expect(_red(tester, 'rating'), isTrue);
-    expect(_red(tester, 'purchased_on'), isTrue);
-    expect(
-      tester.widget<EditableText>(_box('rating')).focusNode.hasFocus,
-      isTrue,
-    );
   });
 
   testWidgets('the form has no 마신 날짜 and hints at what each box takes', (
@@ -1053,51 +1081,35 @@ void main() {
     final opener = await _open(tester, notes: _Notes());
     await _edit(tester, opener);
     expect(find.text('마신 날짜'), findsNothing);
-    for (final hint in [
-      '20260901',
-      '3.5',
-      '50,000',
-      '와인샵',
-      '친구와 집에서',
-      '스테이크, 치즈',
-      '선택해 주세요',
-    ]) {
+    for (final hint in ['50,000', '와인샵', '친구와 집에서', '스테이크, 치즈', '선택해 주세요']) {
       expect(find.text(hint), findsWidgets, reason: hint);
     }
     expect(find.textContaining('예)'), findsNothing);
   });
 
-  testWidgets('the day takes the birth date\'s rule: digits that can make a '
-      'day, six or eight written out as the day once left; stars are rounded '
-      'to a half', (tester) async {
-    final opener = await _open(tester, notes: _Notes());
+  testWidgets('a half-written day or rating the phone kept from the typed '
+      'boxes is let go', (tester) async {
+    final phone = MemorySavedViews();
+    final kept = KeptDraft(phone, 'note_draft-record');
+    final opener = await _open(tester, notes: _Notes(_filled), kept: kept);
     await _edit(tester, opener);
-    String shown(String box) =>
-        tester.widget<EditableText>(_box(box)).controller.text;
-    Future<void> leave() async {
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pumpAndSettle();
-    }
-
-    await tester.enterText(_box('purchased_on'), '2609');
-    await tester.enterText(_box('purchased_on'), '26093');
-    await tester.enterText(_box('purchased_on'), '260932');
-    expect(shown('purchased_on'), '26093');
-    await tester.enterText(_box('purchased_on'), '2a');
-    expect(shown('purchased_on'), '26093');
-    await tester.enterText(_box('purchased_on'), '260901');
-    await leave();
-    expect(shown('purchased_on'), '2026.09.01');
-    await tester.enterText(_box('purchased_on'), '20250901');
-    await leave();
-    expect(shown('purchased_on'), '2025.09.01');
-
-    await tester.enterText(_box('rating'), '3.2');
-    await leave();
-    expect(shown('rating'), '3.0');
-    await tester.enterText(_box('rating'), '3.3');
-    await leave();
-    expect(shown('rating'), '3.5');
+    await tester.enterText(_box('pairing'), '치즈');
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+    final stored = await kept.read() as Map<String, Object?>;
+    final boxes = stored['boxes'] as Map<String, Object?>;
+    kept.keep(<String, Object?>{
+      ...stored,
+      'boxes': {...boxes, 'purchased_on': '2026', 'rating': '6'},
+    });
+    final again = await _open(tester, notes: _Notes(_filled), kept: kept);
+    await _edit(tester, again);
+    expect(_text(tester, 'pairing'), '치즈');
+    expect(
+      find.textContaining('2026년 9월 1일', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('0.0'), findsOneWidget);
   });
 
   testWidgets('완료 keeps everything at once and the note is read again', (
@@ -1106,7 +1118,7 @@ void main() {
     final notes = _Notes();
     final opener = await _open(tester, notes: notes);
     await _edit(tester, opener);
-    await tester.enterText(_box('purchased_on'), '200115');
+    await _chooseDay(tester, DateTime(2020, 1, 15));
     await tester.enterText(_box('pairing'), ' 양갈비 ');
     await tester.enterText(_box('price'), '80000');
     expect(_text(tester, 'price'), '80,000');
@@ -1299,7 +1311,8 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
       expect(form, findsOneWidget);
-      expect(find.byType(AromaPicker), findsOneWidget);
+      await _toggleCard(tester, 'nose');
+      expect(find.byKey(const ValueKey('aroma:nose:vanilla')), findsOneWidget);
     });
 
     testWidgets('a spinner stands over the note while the form waits for '
@@ -1372,10 +1385,8 @@ void main() {
     addTearDown(answers.dispose);
     final opener = await _open(tester, notes: _Notes(), answers: answers);
     await _editWithAnswers(tester, opener);
-    final step = find.byKey(const ValueKey('gauge:sweetness:4'));
-    await tester.ensureVisible(step);
-    await tester.tap(step);
-    await tester.pump();
+    await _toggleCard(tester, 'palate');
+    await _tap(tester, 'gauge:sweetness:4');
     final done = opener.done();
     await tester.pumpAndSettle();
     expect(await done, isTrue);
@@ -1391,7 +1402,9 @@ void main() {
     expect(gateway.revisions, 2);
   });
 
-  testWidgets('the 기록 tab shows 구매 정보 only on a priced record', (tester) async {
+  testWidgets('the 기록 tab leaves 구매 정보 to the card and the note', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(402, 874);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -1418,19 +1431,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Under 구매 정보, the price and the place; nothing on the other.
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('history-record-facts-a')),
-        matching: find.text('38,000원 · 와인샵'),
-      ),
+      find.byKey(const ValueKey<String>('history-record-a')),
       findsOneWidget,
     );
-    expect(find.text('구매 정보'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('history-record-facts-b')),
-      findsNothing,
-    );
+    expect(find.textContaining('38,000원'), findsNothing);
+    expect(find.text('구매 정보'), findsNothing);
     expect(find.textContaining('+ 입력'), findsNothing);
     expect(tester.takeException(), isNull);
   });

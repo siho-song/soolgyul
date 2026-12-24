@@ -190,13 +190,13 @@ class _SaveFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const colour = AppColors.actionSave;
+    const colour = AppColors.actionPrimary;
     final ink = saved ? colour : AppColors.textOnPrimary;
     final face = AnimatedContainer(
       duration: AppDurations.fast,
       height: 52,
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
       decoration: BoxDecoration(
         color: saved
             ? Color.alphaBlend(
