@@ -14,7 +14,6 @@ import 'package:soolgyul/src/features/glossary/data/contract_saved_terms_gateway
 import 'package:soolgyul/src/features/glossary/presentation/saved_terms_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_fact_chips.dart';
-import 'package:soolgyul/src/widgets/app_icon.dart';
 import 'package:soolgyul/src/widgets/app_state_view.dart';
 import '../support/app_icon_finder.dart';
 
@@ -115,12 +114,12 @@ void main() {
     await tester.pumpWidget(_app(_grapeChip(), gateway: terms));
     await _openHelp(tester);
 
-    expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+    expect(findSaveMark(saved: false), findsOneWidget);
     expect(find.byTooltip('나의 용어 사전에 담기'), findsOneWidget);
     await tester.tap(_save);
     await tester.pumpAndSettle();
     expect(terms.asked, <(String, bool)>[('grape:pinot_noir', true)]);
-    expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+    expect(findSaveMark(saved: true), findsOneWidget);
     expect(find.textContaining('나의 용어 사전에 담았어요.'), findsOneWidget);
     expect(find.textContaining('내 정보에서 다시 볼 수 있어요.'), findsOneWidget);
     // The balloon stays open: the reader was reading it.
@@ -129,7 +128,7 @@ void main() {
     await tester.tap(_save);
     await tester.pumpAndSettle();
     expect(terms.asked.last, ('grape:pinot_noir', false));
-    expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+    expect(findSaveMark(saved: false), findsOneWidget);
     expect(find.text('나의 용어 사전에서 뺐어요.'), findsOneWidget);
   });
 
@@ -139,14 +138,14 @@ void main() {
     final terms = _Terms(<SavedTerm>[_pinot]);
     await tester.pumpWidget(_app(_grapeChip(), gateway: terms));
     await _openHelp(tester);
-    expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+    expect(findSaveMark(saved: true), findsOneWidget);
     expect(terms.loads, 1);
 
     // The list is kept for the session: a second balloon asks nothing.
     await tester.tap(find.byKey(const ValueKey<String>('term-tooltip-close')));
     await tester.pumpAndSettle();
     await _openHelp(tester);
-    expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+    expect(findSaveMark(saved: true), findsOneWidget);
     expect(terms.loads, 1);
   });
 
@@ -158,7 +157,7 @@ void main() {
       await _openHelp(tester);
       await tester.tap(_save);
       await tester.pumpAndSettle();
-      expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+      expect(findSaveMark(saved: false), findsOneWidget);
       expect(find.textContaining('담지 못했어요.'), findsOneWidget);
     },
   );
@@ -172,7 +171,7 @@ void main() {
       expect(find.byTooltip('나의 용어 사전에서 빼기'), findsOneWidget);
       await tester.tap(_save);
       await tester.pumpAndSettle();
-      expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+      expect(findSaveMark(saved: true), findsOneWidget);
       expect(find.text('빼지 못했어요. 다시 시도해 주세요.'), findsOneWidget);
     },
   );
@@ -268,7 +267,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey<String>('saved-term-grape:pinot_noir')),
-        matching: findAppIcon(AppIconAsset.bookmarkFill),
+        matching: findSaveMark(saved: true),
       ),
     );
     await tester.pumpAndSettle();
@@ -295,7 +294,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(const ValueKey<String>('saved-term-grape:pinot_noir')),
-          matching: findAppIcon(AppIconAsset.bookmarkFill),
+          matching: findSaveMark(saved: true),
         ),
       );
       await tester.pumpAndSettle();
@@ -483,7 +482,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byKey(const ValueKey<String>('saved-term-part-$_red')),
-          matching: findAppIcon(AppIconAsset.bookmarkFill),
+          matching: findSaveMark(saved: true),
         ),
       );
       await tester.pumpAndSettle();
@@ -503,7 +502,7 @@ void main() {
               of: find.byKey(
                 const ValueKey<String>('saved-term-region:ar_san_juan'),
               ),
-              matching: findAppIcon(AppIconAsset.bookmarkFill),
+              matching: findSaveMark(saved: true),
             )
             .first,
       );
@@ -528,12 +527,12 @@ void _moreTests() {
       final unsaved = _Offline(<SavedTerm>[]);
       await tester.pumpWidget(_app(_grapeChip(), gateway: unsaved));
       await _openHelp(tester);
-      expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+      expect(findSaveMark(saved: false), findsOneWidget);
       unsaved.down = false;
       await tester.tap(_save);
       await tester.pumpAndSettle();
       expect(unsaved.asked, <(String, bool)>[('grape:pinot_noir', true)]);
-      expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+      expect(findSaveMark(saved: true), findsOneWidget);
       expect(find.textContaining('나의 용어 사전에 담았어요.'), findsOneWidget);
 
       // Saved before: nothing is written and the mark fills.
@@ -541,12 +540,12 @@ void _moreTests() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_app(_grapeChip(), gateway: saved));
       await _openHelp(tester);
-      expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+      expect(findSaveMark(saved: false), findsOneWidget);
       saved.down = false;
       await tester.tap(_save);
       await tester.pumpAndSettle();
       expect(saved.asked, isEmpty);
-      expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+      expect(findSaveMark(saved: true), findsOneWidget);
       expect(find.textContaining('나의 용어 사전에 담았어요.'), findsOneWidget);
 
       // Still offline: it says the save did not go through.
@@ -557,7 +556,7 @@ void _moreTests() {
       await tester.tap(_save);
       await tester.pumpAndSettle();
       expect(offline.asked, isEmpty);
-      expect(findAppIcon(AppIconAsset.bookmark), findsOneWidget);
+      expect(findSaveMark(saved: false), findsOneWidget);
       expect(find.textContaining('담지 못했어요.'), findsOneWidget);
     },
   );
@@ -577,7 +576,7 @@ void _moreTests() {
     terms.answer.complete(<SavedTerm>[_pinot]);
     await tester.pumpAndSettle();
     expect(find.byType(AppSmallSpinner), findsNothing);
-    expect(findAppIcon(AppIconAsset.bookmarkFill), findsOneWidget);
+    expect(findSaveMark(saved: true), findsOneWidget);
   });
 
   testWidgets('the balloon\'s save and ✕ each take a tap in a 44 box', (
@@ -600,7 +599,7 @@ void _moreTests() {
     );
     await tester.pumpAndSettle();
     final mark = find.ancestor(
-      of: findAppIcon(AppIconAsset.bookmarkFill),
+      of: findSaveMark(saved: true),
       matching: find.byType(IconButton),
     );
     expect(tester.getSize(mark), const Size.square(44));
@@ -638,7 +637,7 @@ void _moreTests() {
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey<String>('saved-term-grape:pinot_noir')),
-        matching: findAppIcon(AppIconAsset.bookmarkFill),
+        matching: findSaveMark(saved: true),
       ),
     );
     await tester.pumpAndSettle();

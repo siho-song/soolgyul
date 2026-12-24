@@ -7,8 +7,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 /// `assets/icons/line/`, drawn in ink and coloured where it is used.
 enum AppIconAsset {
   bell('bell'),
-  bookmark('bookmark'),
-  bookmarkFill('bookmark_fill'),
   calendar('calendar'),
   camera('camera'),
 
@@ -19,14 +17,11 @@ enum AppIconAsset {
   checkMark('check_mark'),
   chevronUp('chevron_up'),
   close('close'),
-  edit('edit'),
 
   /// A chevron pointing down.
   expand('expand'),
   eye('eye'),
   friends('friends'),
-  heart('heart'),
-  heartFill('heart_fill'),
   info('info'),
   instagram('instagram'),
   lock('lock'),

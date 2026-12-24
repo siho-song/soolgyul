@@ -6,7 +6,7 @@ import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
 import 'package:soolgyul/src/widgets/app_chip.dart';
 import 'package:soolgyul/src/widgets/app_glass.dart';
-import 'package:soolgyul/src/widgets/app_icon.dart';
+import 'package:soolgyul/src/widgets/app_colour_icon.dart';
 import 'package:soolgyul/src/widgets/app_icon_button.dart';
 import 'package:soolgyul/src/widgets/app_surface.dart';
 import 'package:soolgyul/src/widgets/main_tab_title.dart';
@@ -23,6 +23,7 @@ import '../support/app_test_harness.dart';
 import '../support/provider_harness.dart';
 import '../support/design_taste_card.dart';
 import '../support/card_menu.dart';
+import '../support/app_icon_finder.dart';
 
 Future<void> pumpPage(WidgetTester tester, Widget page) async {
   tester.view.physicalSize = const Size(411, 891);
@@ -125,7 +126,13 @@ void main() {
         find.descendant(of: chip, matching: find.text('기록하기')),
         findsOneWidget,
       );
-      expect(tester.widget<AppChip>(chip).leadingIcon, AppIconAsset.edit);
+      expect(
+        find.descendant(
+          of: chip,
+          matching: findColourIcon(AppColourIconAsset.pencil),
+        ),
+        findsOneWidget,
+      );
       expect(tester.widget<AppChip>(chip).tone, AppChipTone.brand);
       expect(tester.getCenter(chip).dy, tester.getCenter(logo).dy);
       expect(tester.getRect(chip).right, tester.getRect(firstBox).right);

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
-import '../../../../widgets/app_icon.dart';
+import '../../../../widgets/app_colour_icon.dart';
 import '../../../../navigation/app_route.dart';
 import '../../../../navigation/saved_list_link.dart';
 import '../../../../widgets/app_snack_bar.dart';
@@ -9,7 +9,7 @@ import '../../../../widgets/app_press_scale.dart';
 import '../../../../design/app_typography.dart';
 import '../../data/saved_drinks_gateway.dart';
 
-/// The wide save button under a bottle's verdict: a full heart and
+/// The wide save button under a bottle's verdict: a filled bookmark and
 /// 저장했어요 while the bottle is among 내 술 저장고, pressed again to take it
 /// out.
 class TasteFitSaveButton extends StatefulWidget {
@@ -53,7 +53,7 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
   }
 
   /// Reads whether the bottle is saved. The error it failed with, if it
-  /// did; the heart then reads it again when pressed.
+  /// did; the bookmark then reads it again when pressed.
   Future<Object?> _load() async {
     final request = ++_request;
     setState(() {
@@ -72,9 +72,9 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
     }
   }
 
-  /// The heart pressed while whether the bottle is saved could not be read:
+  /// The bookmark pressed while whether the bottle is saved could not be read:
   /// it reads that again and, the bottle not saved, saves it as an empty
-  /// heart's press does; a saved one only shows its filled heart.
+  /// one's press does; a saved one only shows its filled bookmark.
   Future<void> _loadAndSave() async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final error = await _load();
@@ -175,7 +175,7 @@ class _TasteFitSaveButtonState extends State<TasteFitSaveButton> {
 
 /// The wide save button: filled in the save colour while the bottle is not
 /// saved, so it is the one thing on the page that calls; a pale fill with a
-/// full heart once it is. While whether it is saved is still being read it
+/// filled bookmark once it is. While whether it is saved is still being read it
 /// shows paler, so the page does not shift when the answer comes.
 class _SaveFace extends StatelessWidget {
   const _SaveFace({
@@ -213,11 +213,7 @@ class _SaveFace extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          AppIcon(
-            saved ? AppIconAsset.heartFill : AppIconAsset.heart,
-            size: AppSizes.iconMd,
-            color: ink,
-          ),
+          SaveMark(saved: saved, onBrown: !saved),
           const SizedBox(width: AppSpacing.s6),
           Flexible(
             child: Text(

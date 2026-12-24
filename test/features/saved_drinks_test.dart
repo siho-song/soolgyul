@@ -326,7 +326,7 @@ void main() {
       await pumpButton(tester, gateway, onChanged: () => changes++);
       expect(_saveMeaning(tester), '내 술 저장고에 저장');
       expect(find.text('내 술 저장고에 저장'), findsOneWidget);
-      expect(findAppIcon(AppIconAsset.heart), findsOneWidget);
+      expect(findSaveMark(saved: false), findsOneWidget);
 
       await tester.tap(_heart);
       await tester.pumpAndSettle();
@@ -334,7 +334,7 @@ void main() {
       expect(_saveMeaning(tester), '내 술 저장고에서 빼기');
       // Saved, the button says so with a full heart.
       expect(find.text('저장했어요'), findsOneWidget);
-      expect(findAppIcon(AppIconAsset.heartFill), findsOneWidget);
+      expect(findSaveMark(saved: true), findsOneWidget);
       // The reader is told where the bottle went, and that it was taken
       // out again.
       const kept = '내 술 저장고에 저장했어요';
@@ -352,7 +352,7 @@ void main() {
     testWidgets('a saved bottle opens with a filled heart', (tester) async {
       await pumpButton(tester, _Saved(const <CatalogDrink>[_balvenie]));
       expect(_saveMeaning(tester), '내 술 저장고에서 빼기');
-      expect(findAppIcon(AppIconAsset.heartFill), findsOneWidget);
+      expect(findSaveMark(saved: true), findsOneWidget);
     });
 
     testWidgets(

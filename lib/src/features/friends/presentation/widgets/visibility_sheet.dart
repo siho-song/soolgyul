@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
-import '../../../../widgets/app_icon.dart';
+import '../../../../widgets/app_colour_icon.dart';
 import '../../../../widgets/app_sheet.dart' show appSheetPadding, showAppSheet;
 import 'social_ui.dart' show SocialButton, SocialTone;
 
@@ -19,7 +19,7 @@ class VisibilityOption<T> {
   final String id;
   final T value;
   final String title;
-  final AppIconAsset icon;
+  final AppColourIconAsset icon;
 }
 
 /// A bottom sheet of a few rows with one radio each, and 확인. Gives the
@@ -122,16 +122,10 @@ class _OptionRow<T> extends StatelessWidget {
               width: AppSizes.optionIconBox,
               height: AppSizes.optionIconBox,
               decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
+                color: AppColors.warmSandSoft,
                 borderRadius: BorderRadius.circular(AppRadii.optionIcon),
               ),
-              child: Center(
-                child: AppIcon(
-                  option.icon,
-                  size: 22,
-                  color: AppColors.textPrimary,
-                ),
-              ),
+              child: Center(child: AppColourIcon(option.icon, size: 28)),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
