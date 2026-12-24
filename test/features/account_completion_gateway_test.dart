@@ -27,23 +27,19 @@ const _readyStatus = <String, Object?>{
   'policy_update_required': false,
 };
 
-AccountCompletionDraft _draft([ProfileGender gender = ProfileGender.female]) =>
-    AccountCompletionDraft(
-      birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
-      birthMonth: 1,
-      birthDay: 1,
-      gender: gender,
-      adultAgeConfirmed: true,
-      termsAccepted: true,
-      privacyAccepted: true,
-    );
+AccountCompletionDraft _draft() => AccountCompletionDraft(
+  birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
+  birthMonth: 1,
+  birthDay: 1,
+  adultAgeConfirmed: true,
+  termsAccepted: true,
+  privacyAccepted: true,
+);
 
-CompleteAccountRequest _request([
-  ProfileGender gender = ProfileGender.female,
-]) => CompleteAccountRequest.fromDraft(
+CompleteAccountRequest _request() => CompleteAccountRequest.fromDraft(
   idempotencyKey: createUuidV4(),
   displayName: '민지',
-  draft: _draft(gender),
+  draft: _draft(),
 );
 
 void main() {
@@ -111,8 +107,9 @@ void main() {
       expect(body['idempotency_key'], request.idempotencyKey);
       expect(body['display_name'], '민지');
       expect(body['birth_year'], request.birthYear);
-      expect(body['gender'], 'female');
-      expect(body['gender_consent_accepted'], isTrue);
+      // The sign-up does not ask the gender.
+      expect(body['gender'], isNull);
+      expect(body['gender_consent_accepted'], isFalse);
       expect(body['terms_version'], AccountPolicyVersions.terms);
       expect(body['privacy_version'], AccountPolicyVersions.privacy);
       expect(body['marketing_version'], AccountPolicyVersions.marketing);
@@ -148,7 +145,7 @@ void main() {
 
     reply = <String, Object?>{..._readyStatus, 'deletion_state': 'purged'};
     await expectLater(
-      gateway.complete(_request(ProfileGender.male)),
+      gateway.complete(_request()),
       throwsA(
         isA<AccountCompletionException>().having(
           (error) => error.code,

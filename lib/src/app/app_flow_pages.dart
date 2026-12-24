@@ -50,17 +50,20 @@ extension _AppFlowPages on _AppFlowState {
       _SensoryContext.onboarding(_onboarding),
     ),
     AppRoute.onboardingResult => _buildTasteCardResult(),
-    AppRoute.profileSetup => ProfileSetupScreen(
-      profileDraft: _onboarding.state.profileSetupDraft,
-      onProfileChanged: _account.updateProfileSetup,
-      accountDraft: _onboarding.state.accountCompletionDraft,
-      onAccountChanged: _account.updateAccountCompletion,
-      onComplete: () => unawaited(_account.completeProfileSetup()),
-      onOpenTerms: () => openLegalDocument(context, LegalDocument.terms),
-      onOpenPrivacy: () => openLegalDocument(context, LegalDocument.privacy),
-      submitting: _account.profileSetupSaving,
-      saveError: _account.profileSetupSaveError,
-      onCheckNickname: _account.nicknameAvailable,
+    AppRoute.profileSetup => _stepsBackFirst(
+      ProfileSetupScreen(
+        step: _setupStep,
+        profileDraft: _onboarding.state.profileSetupDraft,
+        onProfileChanged: _account.updateProfileSetup,
+        accountDraft: _onboarding.state.accountCompletionDraft,
+        onAccountChanged: _account.updateAccountCompletion,
+        onComplete: () => unawaited(_account.completeProfileSetup()),
+        onOpenTerms: () => openLegalDocument(context, LegalDocument.terms),
+        onOpenPrivacy: () => openLegalDocument(context, LegalDocument.privacy),
+        submitting: _account.profileSetupSaving,
+        saveError: _account.profileSetupSaveError,
+        onCheckNickname: _account.nicknameAvailable,
+      ),
     ),
     // Home
     AppRoute.home => HomeScreen(
@@ -268,6 +271,7 @@ extension _AppFlowPages on _AppFlowState {
     }
     return OnboardingWelcomeScreen(
       onStart: _onboarding.startFlow,
+      onLogin: widget.isWeb ? null : () => router.push(AppRoute.appLogin),
       // A card the visitor made within the day opens again from here.
       onReopenCard: _onboarding.hasVisitorCard
           ? _onboarding.reopenVisitorCard
@@ -314,17 +318,10 @@ extension _AppFlowPages on _AppFlowState {
     final state = _tasteCard.state;
     final result = state.result;
     if (state.phase == TasteCardFlowPhase.finalResult && result != null) {
-      final iphone =
-          widget.isWeb &&
-          defaultTargetPlatform == TargetPlatform.iOS &&
-          result.pendingConversion != null;
+      if (widget.isWeb) return _webFoundDrinks(result);
+      if (!result.isSaved && _visitorInApp) return _firstResult(result);
       return TasteCardScreen(
-        closeRankingOnAppTap: iphone,
-        onReopenApp: iphone && widget.visitorKeep?.openedApp == true
-            ? () => _openClaimLink(reopen: true)
-            : null,
         viewData: result.viewData,
-        onOpenApp: widget.isWeb ? _openClaimLink : null,
         recordPrice: _shownRecordPrice(),
         noteEntries: _shownNoteEntries(),
         recordMemo: _shownRecordMemo(),
@@ -337,8 +334,6 @@ extension _AppFlowPages on _AppFlowState {
         // A card just made offers its note's form once, where it can be
         // written.
         offerNoteForm: !_tasteCard.showsSavedCard && _shownNoteOpener() != null,
-        visitorRanking: widget.isWeb ? _visitorRankingFor(result) : null,
-        onRankingOpened: () => _gateways.analytics.event('ranking_sheet_open'),
       );
     }
     final loadState = switch (state.phase) {
@@ -357,10 +352,9 @@ extension _AppFlowPages on _AppFlowState {
       retryAt: state.visitorRetryAt,
       onRetry: () => unawaited(_tasteCard.retry()),
       // Past the visitor's limit the web hands over to the app as its card
-      // does. In the app only a member records, so a visitor there is one
-      // whose login ended: the login is the way on.
+      // does, and the app to its login.
       onOpenApp: widget.isWeb ? _openClaimLink : null,
-      onLogin: () => router.replaceRoot(AppRoute.appLogin),
+      onLogin: () => router.push(AppRoute.appLogin),
       onBack: router.pop,
       // A web card that will not come into the app: back to where the
       // member was when its link opened.
@@ -368,20 +362,98 @@ extension _AppFlowPages on _AppFlowState {
         if (!router.pop()) router.replaceRoot(AppRoute.home);
       },
       savedCard: _tasteCard.showsSavedCard,
+      makingLine: widget.isWeb ? findingDrinksLine : makingCardLine,
     );
   }
 
-  /// On the web, the price bands and ranking under the visitor's card,
-  /// asked with the card's conversion ticket; null for a card without one.
-  VisitorRankingAsk? _visitorRankingFor(TasteCardResult result) {
+  /// A visitor's card on screen, kept by no account: on the web, or in the
+  /// app before the login.
+  TasteCardResult? _shownVisitorCard() {
+    final state = _tasteCard.state;
+    final result = state.result;
+    return state.phase == TasteCardFlowPhase.finalResult &&
+            result != null &&
+            !result.isSaved &&
+            (widget.isWeb || _visitorInApp)
+        ? result
+        : null;
+  }
+
+  Widget _webFoundDrinks(TasteCardResult result) {
+    final iphone =
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        result.pendingConversion != null;
+    return WebFoundDrinksScreen(
+      key: ValueKey<String>(result.resultId),
+      ranking: _visitorRankingFor(result),
+      drinkName: result.viewData.product.drinkNameSnapshot,
+      onOpenApp: _openClaimLink,
+      onReopenApp: iphone && widget.visitorKeep?.openedApp == true
+          ? () => _openClaimLink(reopen: true)
+          : null,
+      closeSheetOnOpen: iphone,
+      onSheetOpened: () => _gateways.analytics.event('save_sheet_open'),
+    );
+  }
+
+  /// A visitor's first record in the app: what it found, then its card,
+  /// which the login keeps.
+  Widget _firstResult(TasteCardResult result) => _stepsBackFirst(
+    _firstCardOpen
+        ? TasteCardScreen(
+            viewData: result.viewData,
+            onSaveCard: () => unawaited(
+              showSaveCardLoginSheet(_overPages, onLogin: _account.signIn),
+            ),
+          )
+        : FoundDrinksScreen(
+            ranking: _visitorRankingFor(result),
+            onOpenCard: () => refresh(() => _firstCardOpen = true),
+          ),
+  );
+
+  /// A page the back swipe leaves only once its own steps are back at the
+  /// first ([_stepBackWithin]).
+  Widget _stepsBackFirst(Widget page) => ValueListenableBuilder(
+    valueListenable: _setupStep,
+    child: page,
+    builder: (context, step, page) => PopScope<Object?>(
+      canPop: _shownVisitorCard() == null && step == ProfileSetupStep.name,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _stepBackWithin();
+      },
+      child: page!,
+    ),
+  );
+
+  /// What fits the visitor's record, asked with the card's conversion
+  /// ticket; one ranking for a card, however often its page is built.
+  VisitorRanking _visitorRankingFor(TasteCardResult result) {
+    if (_visitorRanking case final ranking?
+        when _rankedResultId == result.resultId) {
+      return ranking;
+    }
+    final old = _visitorRanking;
+    WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+    _rankedResultId = result.resultId;
     final ticket = result.pendingConversion;
     final gateway = _gateways.tasteFit;
-    if (ticket == null || gateway == null) return null;
-    return ({String? band}) => gateway.visitorRanking(
-      resultId: ticket.resultId,
-      sessionId: ticket.anonymousSessionId,
-      ticket: ticket.conversionToken,
-      band: band,
+    return _visitorRanking = VisitorRanking(
+      ({kind, band}) async {
+        if (ticket == null || gateway == null) {
+          throw StateError('no ticket to rank with');
+        }
+        return gateway.visitorRanking(
+          resultId: ticket.resultId,
+          sessionId: ticket.anonymousSessionId,
+          ticket: ticket.conversionToken,
+          kind: kind,
+          band: band,
+        );
+      },
+      ownKind:
+          DrinkType.fromKey(result.viewData.product.categoryKey) ??
+          DrinkType.wine,
     );
   }
 
@@ -778,6 +850,13 @@ extension _AppFlowPages on _AppFlowState {
         },
         // A new card that could not be made leads back to its questions.
         resultCanGoBack: _tasteCard.newCardFailed,
+        loginCanGoBack:
+            route == AppRoute.appLogin && router.stack.first != route,
+        // A card being made, and what a visitor's record found, are pages
+        // of their own.
+        resultWithoutHeader:
+            _tasteCard.isMakingCard || _shownVisitorCard() != null,
+        setupProgress: ProfileSetupStepBar(step: _setupStep),
         // In the app the welcome page opens over home, where 기록하기 is;
         // on the web it is where the visit starts.
         welcomeCanGoBack: route == AppRoute.onboardingWelcome && router.canPop,

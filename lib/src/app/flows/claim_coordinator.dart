@@ -52,6 +52,11 @@ class ClaimCoordinator {
   TasteCardResult? _preview;
   TasteCardResult? get preview => _preview;
 
+  /// The waiting card is the one a visitor just made in this app, not one
+  /// brought from the web.
+  bool _own = false;
+  bool get hasOwn => _pending != null && _own;
+
   StreamSubscription<Uri>? _links;
 
   bool get hasPending => _pending != null;
@@ -179,6 +184,19 @@ class ClaimCoordinator {
     }
   }
 
+  /// Keeps the card a visitor just made in the app, for the account that
+  /// signs in next, now or on a later launch.
+  void keepOwn(TasteCardResult card) {
+    final ticket = card.pendingConversion;
+    if (ticket == null) return;
+    _receivedCard = true;
+    _own = true;
+    _pending = ticket;
+    _preview = card;
+    final link = TasteCardClaimLink.build(AppConfig.claimLinkBaseUrl, ticket);
+    unawaited(storage?.save(link.toString()));
+  }
+
   /// A ticket while the app is open and signed in is claimed at once;
   /// before that it waits for the sign-in.
   Future<void> receive(
@@ -193,6 +211,7 @@ class ClaimCoordinator {
       return;
     }
     _pending = claim;
+    _own = false;
     if (_preview != null) _host.refresh(() => _preview = null);
     if (!restoring) recordHandoff(claim, arrived: true);
     final signedIn = _gateways.tasteCard?.isAuthenticated ?? false;
@@ -219,6 +238,13 @@ class ClaimCoordinator {
     if (waitingForLogin) {
       if (!signedIn || route == AppRoute.appLogin) {
         unawaited(_loadPreview(claim));
+      }
+      // The card is shown over the login, which a visitor is led to.
+      if (!signedIn &&
+          !_gateways.isWeb &&
+          route != AppRoute.appLoading &&
+          _host.router.currentRoute != AppRoute.appLogin) {
+        _host.router.push(AppRoute.appLogin);
       }
       return;
     }
@@ -256,5 +282,6 @@ class ClaimCoordinator {
     _preview = null;
     unawaited(storage?.save(null));
     _pending = null;
+    _own = false;
   }
 }

@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../catalog/data/catalog_drink.dart';
-import '../../../design/app_typography.dart';
 import '../../../widgets/app_icon.dart';
+import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_paper.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
@@ -17,7 +17,7 @@ import 'widgets/feed_more.dart';
 import 'widgets/note_sharing.dart';
 
 /// 내 피드: the member's own notes that friends can see, the newest first, a
-/// page at a time, drawn as friends' notes are. A note's reactions are only
+/// page at a time, on cards as friends' notes are. A note's reactions are only
 /// counted. A note opens its record through [onOpenRecord], where the member
 /// can change it; one the server names no card for opens its drink's page.
 /// The notes are read again when [changes] fires, the old staying meanwhile.
@@ -155,27 +155,28 @@ class _MyFeedScreenState extends State<MyFeedScreen> with LoadMoreOnScroll {
     return () => openDrink(CatalogDrink.fromDrink(note.drink));
   }
 
-  Widget _card(FriendNote note) => Stack(
-    children: <Widget>[
-      FriendNoteCard.own(note: note, onOpen: _opener(note)),
-      Positioned(
-        top: AppSpacing.md,
-        right: 0,
-        child: AppTopBarIconAction(
-          key: ValueKey<String>('my-feed-visibility-${note.id}'),
-          icon: AppIconAsset.eye,
-          tooltip: FriendsWords.visibilityTitle,
-          onPressed: () => unawaited(_visibility(note)),
-        ),
+  Widget _card(FriendNote note) => FriendNoteCard.own(
+    note: note,
+    onOpen: _opener(note),
+    // The eye's own edge, not its tap target's, is in line with the card's.
+    action: Transform.translate(
+      offset: const Offset(AppSpacing.s10, 0),
+      child: AppIconButton(
+        key: ValueKey<String>('my-feed-visibility-${note.id}'),
+        icon: AppIconAsset.eye,
+        tooltip: FriendsWords.visibilityTitle,
+        size: AppIconButtonSize.compact,
+        tone: AppIconButtonTone.neutral,
+        onPressed: () => unawaited(_visibility(note)),
       ),
-    ],
+    ),
   );
 
   Widget _list(List<FriendNote> notes) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
       for (final (i, note) in notes.indexed) ...<Widget>[
-        if (i > 0) const Divider(height: 1, color: AppColors.borderSubtle),
+        if (i > 0) const SizedBox(height: AppSpacing.s14),
         _card(note),
       ],
       FeedMoreFooter(
@@ -201,7 +202,7 @@ class _MyFeedScreenState extends State<MyFeedScreen> with LoadMoreOnScroll {
           key: const ValueKey<String>('my-feed'),
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.socialX,
-            AppSpacing.xs,
+            AppSpacing.s14,
             AppSpacing.socialX,
             AppSpacing.massive,
           ),
@@ -217,11 +218,10 @@ class _MyFeedScreenState extends State<MyFeedScreen> with LoadMoreOnScroll {
             else if (notes.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: AppSpacing.massive),
-                child: Text(
-                  FriendsWords.myFeedEmpty,
+                child: AppEmptyView(
                   key: ValueKey<String>('my-feed-empty'),
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bodyMuted,
+                  message: FriendsWords.myFeedEmpty,
+                  showGyeol: true,
                 ),
               )
             else

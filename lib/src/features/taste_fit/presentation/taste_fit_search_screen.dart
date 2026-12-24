@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../../../core/catalog/drink_type.dart';
 import '../../../design/app_layout.dart';
 import '../../../design/app_tokens.dart';
@@ -290,6 +291,12 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     ));
   }
 
+  Widget _lit(DrinkSelection drink, Widget row) => TourSpot(
+    step: HomeTourStep.result,
+    onTap: () => _select(drink),
+    child: row,
+  );
+
   Widget _badgeFor(CatalogDrink drink) {
     if (!_hasCards) return const SizedBox.shrink();
     final verdict = _verdictOf(drink);
@@ -407,6 +414,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
         scrollable: true,
         padding: _listPadding,
         trailingBuilder: _badgeFor,
+        firstRowBuilder: _lit,
       );
     }
     if (_results.matches.isNotEmpty) {
@@ -422,6 +430,7 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
           scrollable: true,
           padding: _listPadding,
           trailingBuilder: _badgeFor,
+          firstRowBuilder: _lit,
           onEndReached: _results.hasMore ? _loadMore : null,
           loadingMore: _results.loadingMore,
         ),

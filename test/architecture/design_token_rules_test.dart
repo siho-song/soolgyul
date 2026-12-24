@@ -13,7 +13,6 @@ void main() {
     'onboarding/presentation/auth/login_screen.dart': 2,
     'onboarding/presentation/auth/profile_setup_screen.dart': 6,
     'onboarding/presentation/auth/social_login_actions.dart': 8,
-    'onboarding/presentation/widgets/onboarding_actions.dart': 2,
     'onboarding/presentation/widgets/onboarding_choice_controls.dart': 1,
     'profile/presentation/widgets/drink_select_card.dart': 1,
     'taste_card/data/taste_card_wire.dart': 1,

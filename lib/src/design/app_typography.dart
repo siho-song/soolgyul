@@ -111,6 +111,42 @@ class AppTextStyles {
     color: AppColors.textWarmTertiary,
   );
 
+  /// How many a list holds, small over its card, and a note under one.
+  static const listCount = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 13,
+    height: 1.4,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textWarmTertiary,
+  );
+
+  /// 찾으시는 와인이 맞나요?: the wine's name, its kind and the facts' names,
+  /// a fact, and the year typed.
+  static const wineConfirmName = TextStyle(
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+  static const wineConfirmKind = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textWarmTertiary,
+  );
+  static const wineConfirmFact = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+  static const wineConfirmYear = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
   /// The title over a drink search, and an empty search's line and button.
   static const searchTitle = TextStyle(
     fontFamily: AppFonts.display,
@@ -214,6 +250,31 @@ class AppTextStyles {
     color: AppColors.textTertiary,
   );
 
+  /// The name under a picture tile of 내 정보.
+  static const profileTileName = TextStyle(
+    fontSize: 13,
+    height: 1.4,
+    letterSpacing: -.26,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// The label over a card's field in 문의하기.
+  static final supportCardLabel = supportFieldLabel.copyWith(
+    fontSize: 14,
+    color: AppColors.textPrimary,
+  );
+
+  /// 문의 작성 폼 맨 위의 안내에 사용합니다.
+  static const supportIntro = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 14,
+    height: 22 / 14,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textWarmTertiary,
+  );
+
   /// 문의 작성 폼의 필드 이름에 사용합니다.
   static const supportFieldLabel = TextStyle(
     fontFamily: AppFonts.body,
@@ -227,20 +288,20 @@ class AppTextStyles {
   /// 문의 작성 폼의 입력값에 사용합니다.
   static const supportFieldText = TextStyle(
     fontFamily: AppFonts.body,
-    fontSize: 13,
+    fontSize: 15,
     height: 1.5,
     letterSpacing: -0.15,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
   /// 문의 작성 폼의 플레이스홀더에 사용합니다.
   static const supportFieldHint = TextStyle(
     fontFamily: AppFonts.body,
-    fontSize: 13,
+    fontSize: 15,
     height: 1.5,
     letterSpacing: -0.1,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w400,
     color: AppColors.supportPlaceholder,
   );
 
@@ -455,8 +516,8 @@ class AppTextStyles {
   /// 내 정보 탭의 프로필 줄에서 닉네임에 사용합니다.
   static const profileRowName = TextStyle(
     fontFamily: AppFonts.display,
-    fontSize: 20,
-    height: 1.2,
+    fontSize: 18,
+    height: 26 / 18,
     fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
   );

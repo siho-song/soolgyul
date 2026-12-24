@@ -59,7 +59,7 @@ admin.soolgyul.com  -> lib/admin_main.dart  별도 관리자 Flutter Web
   - `home/`: 홈 탭. 취향 맞춤 검색 진입과 기록이 없을 때의 첫 기록 안내.
   - `notifications/`: 알림을 켜고 끄는 곳이다. 궁합 화면에서 돌아오거나 첫 번째가 아닌 한잔 카드를 보고 나올 때 켤지 묻고, 설정에서 바꾼다. 폰의 허용 창과 알림 주소는 Firebase Cloud Messaging이 맡고, 주소는 `user_push_devices`에 둔다. 로그아웃하면 서버가 그 기기를 잊고 다시 로그인하면 이어진다. 웹에는 없다.
   - `glossary/`: 나의 용어 사전. 풀이 말풍선의 저장 하트와 마이페이지의 목록 화면이며 `saved-terms` gateway로 읽고 쓴다.
-  - `home_tour/`: 기록이 없는 회원에게 홈을 처음 열 때 한 번 보여 주는 안내. 홈과 하단 메뉴의 한 곳씩을 밝히는 층, 예시 카드·글자·가이드, 계정별로 보여 줬는지 기억하는 기기 저장.
+  - `home_tour/`: 앱에서 첫 기록을 남기고 새로 가입한 회원에게 홈을 처음 열 때 보여 주는 안내. 단계와 문구, 화면마다 밝힐 곳을 등록하는 `TourSpot`, 화면 위에 덮는 층이다. 시작과 화면 이동은 `AppFlow`가 맡는다.
   - `onboarding/`: 첫 경험, 향 고르기(`adaptive/`)와 질문 화면(`presentation/sensory/`), 질문지와 사전 보기 데이터, 소셜 로그인 뒤 첫 기록 복원.
   - `preferences/`: 취향 탭의 달력과 월별 기록 화면. `PreferenceHistoryGateway`로 읽고, 계약의 `getMyDrinkHistory`·`getMyRecordSummary`를 쓴다.
   - `profile/`: 표시 이름·관심 주종, 가입 확인, 좋아요한 카드, 마케팅 동의, 문의, 탈퇴 gateway와 마이페이지 화면.
@@ -80,7 +80,7 @@ Flutter는 repository 원천 자료나 Supabase table을 임의로 읽지 않고
   - `taste-card-generations`: 한잔 카드 생성(익명 첫 기록과 인증 반복 기록).
   - `taste-card-conversions`: 익명 첫 결과를 계정으로 한 번만 전환.
   - `taste-card-results`: 웹 카드 조회와 앱 연결 집계, 저장된 결과의 owner 조회, 고친 답으로 다시 쓰기와 그 전에 보여 줄 노트 미리보기, 삭제.
-  - `questionnaires`: 한 술의 질문판. 술의 주종과 종류로 향 메뉴, 맛·여운 눈금, 외관 선지를 골라 방문자와 회원에게 똑같이 준다.
+  - `questionnaires`: 한 술의 질문판. 술의 주종과 종류로 향 메뉴, 맛·여운 눈금, 외관 선지를 골라 방문자와 회원에게 똑같이 준다. `/facts`는 기록하기 전에 병을 알아볼 생산자와 품종을 준다.
   - `taste-fit`: 함께 보이는 상품들이 사용자의 저장된 술결과 맞는지 판정(뱃지·태그·한 문장·맛 수치, 목록에서의 순서와 보일지). `/search`(이름 검색 한 쪽), `/suggested`(자주 찾는 술), `/saved`(저장한 술 한 쪽)는 모두 주종 하나 또는 전부를 받고, 그 목록을 읽어 상품마다 판정을 붙여 목록의 순서대로 답한다. 앱은 받은 줄과 얼굴을 그대로 보여 준다.
   - `save-drink`: 회원이 상품을 저장한 술에 넣는다. 그때 보이는 판정을 서버가 다시 내려 함께 저장한다.
   - `label-find`와 `photo-drinks`는 동의한 회원의 전체 스캔 사진을 인식 모델에 넘기지 않고 비공개 저장소에 따로 보관한다. 글자가 안 읽힌 사진은 `label-find`에서 검색 없이 받는다. 보관 기록에는 계정이나 판정 목록을 연결하지 않는다. 저장 실패는 인식 결과에 영향을 주지 않는다. `account-retention-purge`가 90일 지난 기록과 파일, 업로드에 실패한 임시 기록을 정리한다.

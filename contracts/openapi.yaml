@@ -132,6 +132,27 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Questionnaire' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/questionnaires/facts:
+    post:
+      operationId: getDrinkFacts
+      summary: What tells the drink from others like it before a record of it is begun, for a visitor or a member.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [drink_id]
+              additionalProperties: false
+              properties:
+                drink_id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The drink's facts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DrinkFacts' }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/taste-card-generations:
     post:
       operationId: createTasteCard
@@ -479,7 +500,8 @@ paths:
       summary: >
         For a web visitor under the card just made: the price bands of its
         주종, and with a band five bottles of that band's popular list ranked
-        by how well the card's one record fits them, the best first. The card's conversion ticket
+        by how well the card's one record fits them, the best first. With a kind,
+        the same of another 주종, guessed from that record. The card's conversion ticket
         stands in for a sign-in.
       security: []
       requestBody:
@@ -495,6 +517,7 @@ paths:
                 anonymous_session_id: { type: string, maxLength: 512 }
                 conversion_token: { type: string, maxLength: 4096, description: The card's conversion ticket. }
                 band: { type: [string, 'null'], maxLength: 20, description: 'A band key from the answer''s bands; null or left out to ask only for the bands.' }
+                kind: { type: [string, 'null'], maxLength: 40, description: 'The 주종 to rank (wine, whisky, sake, korean_traditional); null or left out for the card''s own.' }
       responses:
         '200':
           description: The bands, and the ranking of the band asked.
@@ -2747,6 +2770,14 @@ components:
         country_code: { type: [string, 'null'], description: ISO 3166-1 alpha-2 code of the producing country. }
         region: { type: [string, 'null'], description: The Korean name of its region. }
         photo_url: { $ref: '#/components/schemas/PhotoUrl' }
+    DrinkFacts:
+      type: object
+      description: What the catalog knows of a drink besides what its Drink carries, in the dictionary's names.
+      required: [producer, grapes]
+      additionalProperties: false
+      properties:
+        producer: { type: [string, 'null'] }
+        grapes: { type: array, description: 'A wine''s grapes, in the catalog''s order; empty when unknown.', items: { type: string } }
     DrinkCategory:
       description: What the drink is, as the record questions tell drinks apart; other for a kind they do not.
       type: string
@@ -3019,7 +3050,7 @@ components:
       required: [kind, bands, band, rows]
       additionalProperties: false
       properties:
-        kind: { type: string, description: 'The card''s 주종 key (wine, whisky, sake, korean_traditional).' }
+        kind: { type: string, description: 'The 주종 key the bands and rows are of (wine, whisky, sake, korean_traditional).' }
         bands: { type: array, items: { $ref: '#/components/schemas/PriceBand' } }
         opening_band: { type: [string, 'null'], description: The band the ranking opens on, one of bands; null without bands. }
         band: { type: [string, 'null'], description: The band the rows are of; null when none was asked. }

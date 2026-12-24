@@ -49,6 +49,9 @@ class AppTextField extends StatelessWidget {
     this.scrollPadding = const EdgeInsets.all(20),
     this.horizontalPadding = AppSpacing.lg,
     this.verticalPadding,
+    this.radius,
+    this.fillColor,
+    this.focusedColor = AppColors.borderFocused,
   }) : assert(controller == null || initialValue == null);
 
   final TextEditingController? controller;
@@ -92,6 +95,15 @@ class AppTextField extends StatelessWidget {
   /// such as a field inside a line of text.
   final double? verticalPadding;
 
+  /// The corners, where they are not the size's own.
+  final double? radius;
+
+  /// The field's face, where it is not white.
+  final Color? fillColor;
+
+  /// The border while the field is typed in.
+  final Color focusedColor;
+
   /// Shows a small spinner at the trailing edge, before the clear button.
   final bool isLoading;
 
@@ -111,7 +123,7 @@ class AppTextField extends StatelessWidget {
     final pill = variant == AppTextFieldVariant.searchPill;
     final restingBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(
-        variant == AppTextFieldVariant.search ? 16 : metrics.radius,
+        radius ?? (variant == AppTextFieldVariant.search ? 16 : metrics.radius),
       ),
       borderSide: BorderSide(
         color: variant == AppTextFieldVariant.search
@@ -121,7 +133,7 @@ class AppTextField extends StatelessWidget {
       ),
     );
     final focusedBorder = restingBorder.copyWith(
-      borderSide: const BorderSide(color: AppColors.borderFocused, width: 1.6),
+      borderSide: BorderSide(color: focusedColor, width: 1.6),
     );
     const pillBorder = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppRadii.pill)),
@@ -180,7 +192,7 @@ class AppTextField extends StatelessWidget {
         constraints: pill ? const BoxConstraints(minHeight: _pillHeight) : null,
         // Search fields stand out from the page's paper in white.
         fillColor: switch (variant) {
-          AppTextFieldVariant.outlined => AppColors.surfacePrimary,
+          AppTextFieldVariant.outlined => fillColor ?? AppColors.surfacePrimary,
           AppTextFieldVariant.search => AppColors.surfaceCard,
           AppTextFieldVariant.searchPill => AppColors.searchBar,
         },

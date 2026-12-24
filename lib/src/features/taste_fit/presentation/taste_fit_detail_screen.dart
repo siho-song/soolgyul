@@ -8,6 +8,7 @@ import '../../../design/app_typography.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import '../data/taste_fit_gateway.dart';
 import '../../catalog/data/catalog_drink.dart';
+import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_fact_chips.dart';
 import 'widgets/taste_fit_level_card.dart';
@@ -121,7 +122,10 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
   /// while nothing is known yet.
   Widget? _verdictPart(TasteFitVerdict? verdict, String? noCardsNote) {
     if (noCardsNote == null && verdict != null) {
-      return TasteFitPaperCard(verdict: verdict);
+      return TourSpot(
+        step: HomeTourStep.verdict,
+        child: TasteFitPaperCard(verdict: verdict),
+      );
     }
     if (_judging) {
       return const AppLoadingView(

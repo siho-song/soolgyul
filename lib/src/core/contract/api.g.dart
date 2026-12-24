@@ -2130,6 +2130,28 @@ class Drink {
   };
 }
 
+/// What the catalog knows of a drink besides what its Drink carries, in the dictionary's names.
+class DrinkFacts {
+  const DrinkFacts({required this.producer, required this.grapes});
+
+  factory DrinkFacts.fromJson(Map<String, Object?> json) => DrinkFacts(
+    producer: json['producer'] as String?,
+    grapes: [
+      for (final item in json['grapes'] as List<Object?>) item as String,
+    ],
+  );
+
+  final String? producer;
+
+  /// A wine's grapes, in the catalog's order; empty when unknown.
+  final List<String> grapes;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'producer': producer,
+    'grapes': grapes,
+  };
+}
+
 /// What the drink is, as the record questions tell drinks apart; other for a kind they do not.
 enum DrinkCategory {
   redWine('red_wine'),
@@ -2988,7 +3010,7 @@ class VisitorBandRanking {
 
   static const rowsMaxItems = 5;
 
-  /// The card's 주종 key (wine, whisky, sake, korean_traditional).
+  /// The 주종 key the bands and rows are of (wine, whisky, sake, korean_traditional).
   final String kind;
 
   final List<PriceBand> bands;
@@ -5995,6 +6017,7 @@ class SoolgyulApi {
   static const getVisitorBandRankingAnonymousSessionIdMaxLength = 512;
   static const getVisitorBandRankingConversionTokenMaxLength = 4096;
   static const getVisitorBandRankingBandMaxLength = 20;
+  static const getVisitorBandRankingKindMaxLength = 40;
   static const addPhotoToFitListLinesMaxItems = 400;
   static const getMyFitJudgmentsOffsetMin = 0;
   static const getMyFitJudgmentsLimitMin = 1;
@@ -6088,6 +6111,15 @@ class SoolgyulApi {
       <String, Object?>{'drink_id': drinkId},
     );
     return Questionnaire.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// What tells the drink from others like it before a record of it is begun, for a visitor or a member.
+  Future<DrinkFacts> getDrinkFacts({required String drinkId}) async {
+    final answer = await _call(
+      const ApiRoute.function('questionnaires/facts', 'POST'),
+      <String, Object?>{'drink_id': drinkId},
+    );
+    return DrinkFacts.fromJson(answer as Map<String, Object?>);
   }
 
   /// Writes the card of one record from its answers, for a visitor or a member.
@@ -6324,12 +6356,13 @@ class SoolgyulApi {
     return LineupFitList.fromJson(answer as Map<String, Object?>);
   }
 
-  /// For a web visitor under the card just made: the price bands of its 주종, and with a band five bottles of that band's popular list ranked by how well the card's one record fits them, the best first. The card's conversion ticket stands in for a sign-in.
+  /// For a web visitor under the card just made: the price bands of its 주종, and with a band five bottles of that band's popular list ranked by how well the card's one record fits them, the best first. With a kind, the same of another 주종, guessed from that record. The card's conversion ticket stands in for a sign-in.
   Future<VisitorBandRanking> getVisitorBandRanking({
     required String resultId,
     required String anonymousSessionId,
     required String conversionToken,
     String? band,
+    String? kind,
   }) async {
     final answer = await _call(
       const ApiRoute.function('taste-fit/visitor', 'POST'),
@@ -6338,6 +6371,7 @@ class SoolgyulApi {
         'anonymous_session_id': anonymousSessionId,
         'conversion_token': conversionToken,
         'band': band,
+        'kind': kind,
       },
     );
     return VisitorBandRanking.fromJson(answer as Map<String, Object?>);

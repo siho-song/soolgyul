@@ -45,6 +45,7 @@ void main() {
     await tester.pump();
     gateway.emit(SocialAuthSessionEvent.noSession);
     await tester.pumpAndSettle();
+    await openLoginFromWelcome(tester);
 
     // The press ends when the provider's page opens.
     final google = find.byKey(const ValueKey<String>('google-login-button'));

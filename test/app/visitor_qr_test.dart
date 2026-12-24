@@ -4,11 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/app/state/visitor_keep.dart';
+import 'package:soolgyul/src/core/catalog/drink_type.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/taste_card/data/claim_link.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
-import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
+import 'package:soolgyul/src/features/taste_card/presentation/web_found_drinks_screen.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/visitor_qr_dialog.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
@@ -76,6 +77,7 @@ class _Ranking extends FakeTasteFit {
     required String resultId,
     required String sessionId,
     required String ticket,
+    DrinkType? kind,
     String? band,
   }) async => band == null
       ? const VisitorRankingView(
@@ -123,8 +125,7 @@ Future<void> _openAppFromRanking(
   await pumpCatalogSearch(tester);
   await tester.tap(find.text('테스트 드라이 화이트 와인'));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('다음'));
-  await tester.tap(find.text('다음'));
+  await tester.tap(find.text('네, 맞아요'));
   await tester.pumpAndSettle();
   await tapSensoryOption(tester, 'revisit:unsure');
   await tapSensoryOption(tester, 'nose:unsure');
@@ -133,16 +134,12 @@ Future<void> _openAppFromRanking(
   await tapSensoryOption(tester, 'sensory-next');
   await tapSensoryOption(tester, 'sensory-next');
   await tester.pumpAndSettle();
-  expect(find.byType(TasteCardScreen), findsOneWidget);
+  expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
 
-  await tester.tap(find.byKey(const ValueKey<String>('ranking-sheet-button')));
+  await tester.tap(find.byKey(const ValueKey<String>('keep-record-button')));
   await tester.pumpAndSettle();
   expect(cards.events, isEmpty);
-  expect(find.text('앱에서 내 카드 열기'), findsOneWidget);
-  expect(find.textContaining('설치 후 카드가 안 보이면'), findsNothing);
-  await tester.tap(
-    find.byKey(const ValueKey<String>('ranking-open-app-button')),
-  );
+  await tester.tap(find.byKey(const ValueKey<String>('open-app-button')));
   await tester.pumpAndSettle();
 }
 
@@ -168,6 +165,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(cards.events, isEmpty);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('keep-record-button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('open-app-button')));
       await tester.pumpAndSettle();
       expect(cards.events, [('android', false, validEnvelope()['result_id'])]);
@@ -213,8 +214,15 @@ void main() {
             Uri.splitQueryString(uri.fragment).keys,
             unorderedEquals(['s', 'r', 'n', 't']),
           );
-          final reopen = find.text('설치한 앱에서 카드 열기');
+          final reopen = find.text('설치한 앱에서 이어 보기');
           if (platform == TargetPlatform.iOS) {
+            // The sheet closed with the store in front; back from it, the
+            // way into the installed app comes up by itself.
+            expect(find.text('앱에서 이어 보기'), findsNothing);
+            tester.binding
+              ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+              ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+            await tester.pumpAndSettle();
             expect(reopen, findsOneWidget);
             // Safari may reload the page while the store is in front.
             await tester.pumpWidget(const SizedBox.shrink());

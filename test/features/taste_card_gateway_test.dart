@@ -22,7 +22,6 @@ import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/widgets/level_gauge.dart';
-import 'package:soolgyul/src/widgets/step_scale.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/memory_saved_views.dart';
@@ -562,15 +561,14 @@ void main() {
       ]) {
         // The name, then the questionnaire's bar with the step filled.
         expect(within(section, find.text(label)), findsOneWidget);
-        final bar = tester.widget<StepScale>(
+        final bar = tester.widget<NoteStepBar>(
           find.byKey(ValueKey<String>('taste-card-note-step-$label')),
         );
         expect(bar.level, level, reason: label);
       }
-      // Under a bar served with its ends, those and 보통.
+      // Beside a bar served with its ends, those.
       expect(within('finish', find.text('드라이·\u200B미네랄')), findsOneWidget);
       expect(within('finish', find.text('과실·\u200B오크 풍미')), findsOneWidget);
-      expect(within('finish', find.text('보통')), findsOneWidget);
       // Nothing of the bottle's own level, no step count.
       expect(find.text('탄산감'), findsNothing);
       for (final word in const ['중간 산도', '탄탄한 타닌', '약한 탄산']) {

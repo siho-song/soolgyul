@@ -64,16 +64,7 @@ class _NoteBalanceRows extends StatelessWidget {
         for (final row in rows)
           if (row.level != null) row,
       ];
-      // The gauges the reader answered, each on the questionnaire's bar.
-      return answered.isEmpty
-          ? const _NoteEmpty()
-          : StepGaugeRows(
-              keyPrefix: 'taste-card-note-step-',
-              rows: <StepGaugeRow>[
-                for (final row in answered)
-                  (label: row.label, level: row.level!, ends: row.ends),
-              ],
-            );
+      return answered.isEmpty ? const _NoteEmpty() : _NoteSteps(rows: answered);
     }
     return rows.isEmpty
         ? const _NoteEmpty()
@@ -87,6 +78,128 @@ class _NoteBalanceRows extends StatelessWidget {
             ],
           );
   }
+}
+
+/// The gauges the reader answered, one a line: its name, the word of its
+/// low end, the five steps with the chosen one filled, the word of its high
+/// end. The names and the end words of all of them stand in columns, so the
+/// bars line up.
+class _NoteSteps extends StatelessWidget {
+  const _NoteSteps({required this.rows});
+
+  final List<TasteCardNoteBalanceViewData> rows;
+
+  static const _lineHeight = 26.0;
+
+  /// The least a gauge's name takes, and the most a word at an end does
+  /// before it goes on a second line.
+  static const _leastName = 34.0;
+  static const _mostEnd = 62.0;
+
+  /// A line may break after a · as at a space (드라이·/미네랄).
+  static String _breakable(String word) => word.replaceAll('·', '·\u200B');
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    double widest(Iterable<String> words, TextStyle style) => words.fold(
+      0,
+      (most, word) => math.max(most, _noteTextWidth(context, word, style)),
+    );
+    double end(Iterable<String> words) =>
+        math.min(widest(words, NoteSheetText.gaugeEnd), scaler.scale(_mostEnd));
+    final name = math.max(
+      scaler.scale(_leastName),
+      widest(rows.map((row) => row.label), NoteSheetText.gauge),
+    );
+    final low = end(rows.map((row) => row.ends?.$1).nonNulls);
+    final high = end(rows.map((row) => row.ends?.$2).nonNulls);
+    Widget word(String? text, double width, TextAlign align) => SizedBox(
+      width: width,
+      child: text == null
+          ? null
+          : KeptText(
+              _breakable(text),
+              textAlign: align,
+              style: NoteSheetText.gaugeEnd,
+            ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final row in rows)
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: scaler.scale(_lineHeight)),
+            child: Row(
+              children: <Widget>[
+                SizedBox(
+                  width: name,
+                  child: Text(row.label, style: NoteSheetText.gauge),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                if (low > 0) ...<Widget>[
+                  word(row.ends?.$1, low, TextAlign.right),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                Expanded(
+                  child: NoteStepBar(
+                    key: ValueKey<String>('taste-card-note-step-${row.label}'),
+                    level: row.level!,
+                  ),
+                ),
+                if (high > 0) ...<Widget>[
+                  const SizedBox(width: AppSpacing.sm),
+                  word(row.ends?.$2, high, TextAlign.left),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Five steps in a line, the [level]th filled, only read.
+class NoteStepBar extends StatelessWidget {
+  const NoteStepBar({required this.level, super.key});
+
+  static const _steps = 5;
+  static const _gap = 3.0;
+  static const _height = 8.0;
+
+  final int level;
+
+  static BorderRadius _corners(int step, {required bool chosen}) {
+    const round = Radius.circular(_height / 2);
+    if (chosen) return const BorderRadius.all(round);
+    return BorderRadius.horizontal(
+      left: step == 1 ? round : Radius.zero,
+      right: step == _steps ? round : Radius.zero,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$_steps단계 중 $level',
+    child: Row(
+      children: <Widget>[
+        for (var step = 1; step <= _steps; step++) ...<Widget>[
+          if (step > 1) const SizedBox(width: _gap),
+          Expanded(
+            child: Container(
+              height: _height,
+              decoration: BoxDecoration(
+                color: step == level
+                    ? AppColors.actionPrimary
+                    : AppQuestionColors.gaugeTrack,
+                borderRadius: _corners(step, chosen: step == level),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// One gauge of 맛 밸런스 or 여운 밸런스: the bottle's own level on the app's

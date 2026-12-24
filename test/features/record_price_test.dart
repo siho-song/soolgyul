@@ -345,6 +345,44 @@ void main() {
     expect(find.byType(EditableText), findsNothing);
   });
 
+  testWidgets('what the owner left blank shows its name and –, and a touch '
+      'opens the form', (tester) async {
+    for (final key in ['pairing', 'serving', 'companion_place', 'price']) {
+      final opener = await _open(tester, notes: _Notes());
+      expect(_within(key, '–'), findsOneWidget, reason: key);
+      await _tap(tester, 'taste-card-note-$key');
+      expect(opener.editing, isTrue, reason: key);
+      await tester.pumpWidget(const SizedBox());
+    }
+    // A 총평 is written; one that is not opens it likewise.
+    expect(find.text('–'), findsNothing);
+    final opener = await _open(tester, notes: _Notes({'memo': null}));
+    expect(_within('memo-overall', '총평'), findsOneWidget);
+    await _tap(tester, 'taste-card-note-memo-overall');
+    expect(opener.editing, isTrue);
+  });
+
+  testWidgets('a note all written shows no –, and its 총평 whole', (
+    tester,
+  ) async {
+    final memo = List.filled(12, '꿀이랑 바닐라가 먼저 오고 끝이 부드러워요.').join(' ');
+    await _open(
+      tester,
+      notes: _Notes({
+        ..._filled,
+        ..._priced,
+        'memo': memo,
+        'serving': ['open_now'],
+      }),
+    );
+    expect(find.text('–'), findsNothing);
+    final overall = tester.widget<Text>(
+      find.byKey(const ValueKey('taste-card-note-memo-overall')),
+    );
+    expect(overall.data, memo);
+    expect(overall.maxLines, isNull);
+  });
+
   testWidgets('수정 opens the note in edit mode', (tester) async {
     final opener = await _open(tester, notes: _Notes(_filled), header: true);
     await tester.tap(find.byKey(const ValueKey('taste-card-tab-card')));
@@ -874,12 +912,8 @@ void main() {
   testWidgets('read, the stars show under the drink\'s line, a half for a '
       'half, with no number', (tester) async {
     await _open(tester, notes: _Notes({'rating': 4.5}));
-    final stars = find.byKey(const ValueKey('taste-card-note-rating'));
-    expect(stars, findsOneWidget);
-    Finder icon(AppIconAsset star) =>
-        find.descendant(of: stars, matching: findAppIcon(star));
-    expect(icon(AppIconAsset.starFill), findsNWidgets(4));
-    expect(icon(AppIconAsset.starHalf), findsOneWidget);
+    const full = AppStarFill.full;
+    expect(_stars(tester), [full, full, full, full, AppStarFill.half]);
     expect(find.text('4.5'), findsNothing);
   });
 
@@ -965,7 +999,7 @@ void main() {
   // The app draws every screen at appTextScale, whatever the phone says.
   for (final scale in [1.0, appTextScale]) {
     testWidgets('read at text scale $scale: long aroma names stay whole on '
-        'one line, and a gauge\'s end words stay inside the bar', (
+        'one line, and a gauge\'s end words stay clear of the bar', (
       tester,
     ) async {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -1001,18 +1035,19 @@ void main() {
         expect(painted.size.height, lessThan(30 * scale), reason: name);
         expect(painted.didExceedMaxLines, isFalse, reason: name);
       }
-      // The end words of the long finish gauge stay within its bar.
-      final bar = find.byKey(const ValueKey('taste-card-note-step-끝맛의 인상'));
-      final barRect = tester.getRect(bar);
-      for (final word in ['드라이·\u200B미네랄', '과실·\u200B오크 풍미']) {
-        final rect = tester.getRect(find.text(word));
-        expect(
-          rect.left,
-          greaterThanOrEqualTo(barRect.left - .5),
-          reason: word,
-        );
-        expect(rect.right, lessThanOrEqualTo(barRect.right + .5), reason: word);
-      }
+      // The end words of the long finish gauge stand on either side of it.
+      final bar = tester.getRect(
+        find.byKey(const ValueKey('taste-card-note-step-끝맛의 인상')),
+      );
+      // The test font is far wider than the app's own.
+      expect(bar.width, greaterThan(40));
+      expect(
+        tester.getRect(find.text('드라이·\u200B미네랄')).right,
+        lessThan(bar.left),
+      );
+      final high = tester.getRect(find.text('과실·\u200B오크 풍미'));
+      expect(high.left, greaterThan(bar.right));
+      expect(high.right, lessThanOrEqualTo(right));
     });
   }
 
@@ -1032,12 +1067,7 @@ void main() {
 
   testWidgets('no rating, unmarked stars when read', (tester) async {
     await _open(tester, notes: _Notes());
-    final stars = find.byKey(const ValueKey('taste-card-note-rating'));
-    expect(stars, findsOneWidget);
-    expect(
-      find.descendant(of: stars, matching: findAppIcon(AppIconAsset.starFill)),
-      findsNothing,
-    );
+    expect(_stars(tester), List.filled(5, AppStarFill.empty));
   });
 
   testWidgets('in edit mode the stars are touched: the left half of a star '
@@ -1059,13 +1089,7 @@ void main() {
     expect(await saved, isTrue);
     expect(notes.saves.single, {'rating': 3.5});
     // Read again: the stars, a half for the half.
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('taste-card-note-rating')),
-        matching: findAppIcon(AppIconAsset.starHalf),
-      ),
-      findsOneWidget,
-    );
+    expect(_stars(tester), [full, full, full, AppStarFill.half, empty]);
     await _edit(tester, opener);
     await _tapStar(tester, 4, half: true);
     expect(find.text('0.0'), findsOneWidget);

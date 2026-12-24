@@ -19,9 +19,9 @@ class DrinkSearchResults extends StatefulWidget {
     required this.onDrinkSelected,
     this.scrollable = false,
     this.trailingBuilder,
+    this.firstRowBuilder,
     this.onEndReached,
     this.loadingMore = false,
-    this.selectedFooter,
     this.padding = EdgeInsets.zero,
     super.key,
   });
@@ -34,14 +34,14 @@ class DrinkSearchResults extends StatefulWidget {
   /// What a row shows at its right; nothing without it.
   final Widget Function(CatalogDrink drink)? trailingBuilder;
 
+  /// Wraps the first row, for the home's tour to light it.
+  final Widget Function(DrinkSelection drink, Widget row)? firstRowBuilder;
+
   /// Called when a scrollable list nears its end, to fetch the next page.
   final VoidCallback? onEndReached;
 
   /// Shows a spinner row under the last result while the next page loads.
   final bool loadingMore;
-
-  /// Shown under the chosen row, inside its edge.
-  final Widget? selectedFooter;
 
   /// Around the card, inside the scroll, so its shadow is not cut off.
   final EdgeInsets padding;
@@ -172,7 +172,7 @@ class _DrinkSearchResultsState extends State<DrinkSearchResults> {
   Widget _buildResult(DrinkSelection selection) {
     final drink = selection.catalogDrink;
     final selected = widget.selectedDrink?.catalogId == drink.id;
-    return DrinkListRow(
+    final row = DrinkListRow(
       key: !widget.scrollable && drink.id == _firstSelected
           ? _firstSelectedKey
           : null,
@@ -183,8 +183,11 @@ class _DrinkSearchResultsState extends State<DrinkSearchResults> {
       selected: selected,
       onTap: () => widget.onDrinkSelected(selection),
       trailing: widget.trailingBuilder?.call(drink),
-      footer: selected ? widget.selectedFooter : null,
     );
+    final first = widget.firstRowBuilder;
+    return first != null && identical(selection, widget.drinks.first)
+        ? first(selection, row)
+        : row;
   }
 }
 

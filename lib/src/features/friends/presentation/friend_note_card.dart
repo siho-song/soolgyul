@@ -78,8 +78,8 @@ class NoteFriendLine extends StatelessWidget {
 /// A friend's note on a white card: the friend and the day, 총평 at three
 /// lines, how it was drunk and with what, the bottle and the reactions. A tap
 /// on the bottle opens its drink, on 총평 the whole of it, on the friend their
-/// notes. The member's own note and the example are drawn on the paper
-/// itself, with no box around them, and open as one.
+/// notes. The member's own note opens as one. The example is drawn on the
+/// paper itself, with no box around it.
 class FriendNoteCard extends StatelessWidget {
   const FriendNoteCard({
     required this.note,
@@ -89,20 +89,25 @@ class FriendNoteCard extends StatelessWidget {
     this.tone,
     super.key,
   }) : own = false,
+       action = null,
        onPaper = false,
        dayLabel = null,
        hint = null;
 
-  /// The member's own note in 내 피드: no friend line, the reactions only
-  /// counted and nothing in 찜's place.
-  const FriendNoteCard.own({required this.note, this.onOpen, super.key})
-    : own = true,
-      onPaper = true,
-      onReact = null,
-      onOpenFriend = null,
-      tone = null,
-      dayLabel = null,
-      hint = null;
+  /// The member's own note in 내 피드: the day and [action] in the friend
+  /// line's place, the reactions only counted. The whole card opens it.
+  const FriendNoteCard.own({
+    required this.note,
+    this.onOpen,
+    this.action,
+    super.key,
+  }) : own = true,
+       onPaper = false,
+       onReact = null,
+       onOpenFriend = null,
+       tone = null,
+       dayLabel = null,
+       hint = null;
 
   /// A card to look at only: the same drawing, but no touch opens anything
   /// and there is no 찜 and no reaction. [dayLabel] stands for the day and
@@ -114,6 +119,7 @@ class FriendNoteCard extends StatelessWidget {
     this.hint,
     super.key,
   }) : onOpen = null,
+       action = null,
        own = false,
        onPaper = true,
        onReact = null,
@@ -125,6 +131,9 @@ class FriendNoteCard extends StatelessWidget {
 
   /// The member's own note: no friend line, no 찜.
   final bool own;
+
+  /// At the right of the own note's day.
+  final Widget? action;
 
   /// Drawn on the paper itself instead of a white card.
   final bool onPaper;
@@ -148,7 +157,8 @@ class FriendNoteCard extends StatelessWidget {
     final line = note.note?.trim() ?? '';
     final serving = note.serving ?? const <NoteServing>[];
     final pairing = note.pairing?.trim() ?? '';
-    return DecoratedBox(
+    final day = FriendsWords.recordedDay(note.recordedAt, DateTime.now());
+    final card = DecoratedBox(
       key: ValueKey<String>('note-${note.id}'),
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
@@ -160,15 +170,29 @@ class FriendNoteCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            KeyedSubtree(
-              key: ValueKey<String>('note-friend-${note.id}'),
-              child: NoteFriendLine(
-                note: note,
-                tone: tone,
-                onOpenFriend: onOpenFriend,
-                day: FriendsWords.recordedDay(note.recordedAt, DateTime.now()),
+            if (own)
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      day,
+                      key: ValueKey<String>('note-recorded-${note.id}'),
+                      style: AppTextStyles.drinkListFacts,
+                    ),
+                  ),
+                  ?action,
+                ],
+              )
+            else
+              KeyedSubtree(
+                key: ValueKey<String>('note-friend-${note.id}'),
+                child: NoteFriendLine(
+                  note: note,
+                  tone: tone,
+                  onOpenFriend: onOpenFriend,
+                  day: day,
+                ),
               ),
-            ),
             if (line.isNotEmpty) ...<Widget>[
               const SizedBox(height: AppSpacing.md),
               FeedNoteLine(line, key: ValueKey<String>('note-line-${note.id}')),
@@ -193,6 +217,11 @@ class FriendNoteCard extends StatelessWidget {
         ),
       ),
     );
+    if (!own || onOpen == null) return card;
+    return Semantics(
+      button: true,
+      child: GestureDetector(onTap: onOpen, child: card),
+    );
   }
 
   Widget _onPaper() => Semantics(
@@ -205,17 +234,15 @@ class FriendNoteCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            if (!own) ...<Widget>[
-              KeyedSubtree(
-                key: ValueKey<String>('note-friend-${note.id}'),
-                child: NoteFriendLine(
-                  note: note,
-                  tone: tone,
-                  onOpenFriend: onOpenFriend,
-                ),
+            KeyedSubtree(
+              key: ValueKey<String>('note-friend-${note.id}'),
+              child: NoteFriendLine(
+                note: note,
+                tone: tone,
+                onOpenFriend: onOpenFriend,
               ),
-              const SizedBox(height: AppSpacing.xl),
-            ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
             NoteHead(
               view: NoteView.fromFriendNote(note),
               keySuffix: '-${note.id}',

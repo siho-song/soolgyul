@@ -13,6 +13,7 @@ import '../../../widgets/app_menu.dart' show anchorRectOf;
 import '../../../widgets/app_page_scroll_view.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_surface.dart';
+import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../../preferences/data/preference_history_providers.dart';
 import 'first_record_invite.dart';
 
@@ -104,23 +105,26 @@ class HomeScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: <Widget>[
-                    AppChip(
-                      key: const ValueKey<String>('home-record-chip'),
-                      label: '기록하기',
-                      variant: AppChipVariant.filled,
-                      tone: AppChipTone.brand,
-                      leading: startingRecord
-                          ? const SizedBox.square(
-                              dimension: AppSizes.iconXs,
-                              child: AppSmallSpinner(
-                                semanticsLabel: '기록을 준비하는 중',
+                    TourSpot(
+                      step: HomeTourStep.record,
+                      child: AppChip(
+                        key: const ValueKey<String>('home-record-chip'),
+                        label: '기록하기',
+                        variant: AppChipVariant.filled,
+                        tone: AppChipTone.brand,
+                        leading: startingRecord
+                            ? const SizedBox.square(
+                                dimension: AppSizes.iconXs,
+                                child: AppSmallSpinner(
+                                  semanticsLabel: '기록을 준비하는 중',
+                                ),
+                              )
+                            : const AppColourIcon(
+                                AppColourIconAsset.pencil,
+                                size: 18,
                               ),
-                            )
-                          : const AppColourIcon(
-                              AppColourIconAsset.pencil,
-                              size: 18,
-                            ),
-                      onPressed: startingRecord ? null : onStartRecord,
+                        onPressed: startingRecord ? null : onStartRecord,
+                      ),
                     ),
                   ],
                 ),
@@ -150,13 +154,17 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.xl),
           const Text(heroHeadline, style: AppTextStyles.screenTitle),
           const SizedBox(height: AppSpacing.lg),
-          _HomeSearchBar(
-            key: const ValueKey<String>('home-search-bar'),
-            label: findCopy,
-            onPressed: onOpenTasteFit,
-            onOpenCamera: onScanCamera != null || onFindInPhoto != null
-                ? (anchor) => _showFindMenu(context, anchor)
-                : null,
+          TourSpot(
+            step: HomeTourStep.search,
+            onTap: onOpenTasteFit,
+            child: _HomeSearchBar(
+              key: const ValueKey<String>('home-search-bar'),
+              label: findCopy,
+              onPressed: onOpenTasteFit,
+              onOpenCamera: onScanCamera != null || onFindInPhoto != null
+                  ? (anchor) => _showFindMenu(context, anchor)
+                  : null,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           _GyeolTasteBanner(

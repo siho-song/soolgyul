@@ -105,34 +105,6 @@ class _NotePalette extends StatelessWidget {
   );
 }
 
-/// The one picked, when the others are put away: its picture, and its name
-/// beside it in bold ink.
-class _NoteChosenPick extends StatelessWidget {
-  const _NoteChosenPick({
-    required this.option,
-    required this.painter,
-    required this.size,
-  });
-
-  final TasteCardNoteOptionViewData option;
-  final CustomPainter painter;
-  final double size;
-
-  static final _name = _DrinkHeaderText.category.copyWith(
-    fontWeight: FontWeight.w700,
-    color: _TasteCardColors.ink,
-  );
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: <Widget>[
-      CustomPaint(size: Size.square(size), painter: painter),
-      const SizedBox(width: AppSpacing.s10),
-      Expanded(child: Text(option.label, style: _name)),
-    ],
-  );
-}
-
 /// One option to touch: the arrow's place, its picture, then its name in
 /// small letters, which may take two lines. Every name is in the text's own
 /// dark; the picked one has the arrow and its name in bold.

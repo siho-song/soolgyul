@@ -35,6 +35,8 @@ class TasteCardCoordinator {
     this.onRecordSaved,
     this.onRecordGone,
     this.onSessionEnded,
+    this.isVisitor,
+    this.onVisitorCard,
   });
 
   final FlowHost _host;
@@ -51,6 +53,13 @@ class TasteCardCoordinator {
   /// member's login has ended: [context] is the record left waiting, its
   /// answers kept, for the member to save once logged in again.
   final void Function(TasteCardViewContext context)? onSessionEnded;
+
+  /// Whether the record is a visitor's in the app, who has not logged in
+  /// yet: theirs is sent without an account.
+  final bool Function()? isVisitor;
+
+  /// Called when such a visitor's card is made.
+  final void Function(TasteCardResult card)? onVisitorCard;
   final TasteCardFlowState state = TasteCardFlowState();
   TasteCardViewContext viewContext = TasteCardViewContext.firstOnboarding;
 
@@ -142,8 +151,8 @@ class TasteCardCoordinator {
           buildRequest: buildRequest,
           note: note,
         );
-    // In the app only a member records: one without a session has lost
-    // it, and logs in again rather than being sent as a visitor.
+    // A member without a session has lost it, and logs in again rather than
+    // being sent as a visitor.
     if (!gateway.isAuthenticated && _endSession(context)) return;
     if (requireAuthenticated && !gateway.isAuthenticated) {
       _host.refresh(() {
@@ -190,7 +199,7 @@ class TasteCardCoordinator {
               ? 'first'
               : 'repeat',
         });
-        if (result.isSaved) onRecordSaved?.call();
+        result.isSaved ? onRecordSaved?.call() : onVisitorCard?.call(result);
       }
     } catch (error, stack) {
       // The server's refusal of a visitor past the day's cards is no fault
@@ -219,10 +228,12 @@ class TasteCardCoordinator {
   }
 
   /// Leaves the record for the login when the member's login has ended in
-  /// the app; false on the web, whose visitors record without one.
+  /// the app; false for a visitor, who records without one.
   bool _endSession(TasteCardViewContext context) {
     final ended = onSessionEnded;
-    if (_gateways.isWeb || ended == null) return false;
+    if (_gateways.isWeb || ended == null || (isVisitor?.call() ?? false)) {
+      return false;
+    }
     _host.refresh(reset);
     ended(context);
     return true;

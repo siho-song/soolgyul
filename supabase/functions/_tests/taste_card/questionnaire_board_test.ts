@@ -185,13 +185,29 @@ async function ask(
   body: unknown,
   kinds: Record<string, { category_key: string; style_key: string | null }>,
 ): Promise<Response> {
+  return await post("", body, (id) => {
+    const kind = kinds[id];
+    return kind
+      ? {
+        category: { category_key: kind.category_key },
+        style_key: kind.style_key,
+      }
+      : null;
+  });
+}
+
+async function post(
+  path: string,
+  body: unknown,
+  item: (id: string) => Record<string, unknown> | null,
+): Promise<Response> {
   return await handleQuestionnaireRequest(
-    new Request("https://example.test/functions/v1/questionnaires", {
+    new Request(`https://example.test/functions/v1/questionnaires${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-    (id) => Promise.resolve(kinds[id] ?? null),
+    (id) => Promise.resolve(item(id)),
     () => Promise.resolve(null),
   );
 }
@@ -222,4 +238,27 @@ Deno.test("questionnaire endpoint: refuses a drink it cannot ask about", async (
     equal(response.status, status);
     equal(await response.json(), { error_code: code });
   }
+});
+
+Deno.test("facts endpoint: says who makes a wine and its grapes, to a visitor too", async () => {
+  const wine = {
+    category: { category_key: "wine" },
+    style_key: "red_wine",
+    producer: { producer_key: "no_such_house", name_ko: "몬테스" },
+    grape_variety_keys: ["cabernet_sauvignon", "merlot"],
+  };
+  const response = await post("/facts", { drink_id: DRINK }, () => wine);
+  equal(response.status, 200);
+  equal(await response.json(), {
+    producer: "몬테스",
+    grapes: ["까베르네 소비뇽", "메를로"],
+  });
+  const bare = await post(
+    "/facts",
+    { drink_id: DRINK },
+    () => ({ category: { category_key: "wine" }, style_key: "red_wine" }),
+  );
+  equal(await bare.json(), { producer: null, grapes: [] });
+  const none = await post("/facts", { drink_id: DRINK }, () => null);
+  equal(none.status, 404);
 });

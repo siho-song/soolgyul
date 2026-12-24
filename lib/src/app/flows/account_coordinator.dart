@@ -46,6 +46,7 @@ class AccountCoordinator {
     required this.onSignedOut,
     required this.beforeHome,
     required this.onLanded,
+    required this.onFirstCardKept,
   });
 
   final FlowHost _host;
@@ -65,6 +66,10 @@ class AccountCoordinator {
 
   /// The signed-in account has just landed on home.
   final VoidCallback onLanded;
+
+  /// A new member's first card, made before the sign-up, is in the account:
+  /// home opens next, and shows them around.
+  final VoidCallback onFirstCardKept;
 
   /// Empty until the profile is read, as after a sign-out.
   String nickname = '';
@@ -145,6 +150,17 @@ class AccountCoordinator {
     AppRoute.appLogin,
   };
 
+  /// Whether a session that arrives now enters the app: on the entry pages,
+  /// and on those a visitor records on before logging in.
+  bool get _entering {
+    final route = _host.router.currentRoute;
+    return _appEntryRoutes.contains(route) ||
+        (!_gateways.isWeb &&
+            !_continuationCompleted &&
+            (route == AppRoute.onboardingWelcome ||
+                route == AppRoute.onboardingResult));
+  }
+
   void listenToSession() {
     _sessionSubscription = _gateways.socialAuth?.sessionEvents.listen(
       _handleSessionEvent,
@@ -167,6 +183,16 @@ class AccountCoordinator {
       const Duration(seconds: 3),
       () => _leaveLoadingFor(AppRoute.appLogin),
     );
+  }
+
+  /// Nobody is signed in: the app opens on its welcome page, and over it on
+  /// the login while a card waits to be kept.
+  void _openForVisitor() {
+    _leaveLoadingFor(AppRoute.onboardingWelcome);
+    if (_claim.hasPending &&
+        _host.router.currentRoute == AppRoute.onboardingWelcome) {
+      _host.router.push(AppRoute.appLogin);
+    }
   }
 
   void _leaveLoadingFor(AppRoute route) {
@@ -194,7 +220,7 @@ class AccountCoordinator {
     // without a connection. A login that came back and could not be
     // finished is always said, a dead connection as one.
     if (!_host.mounted || (!returned && !worthReporting(error))) return;
-    if (!_appEntryRoutes.contains(_host.router.currentRoute)) return;
+    if (!_entering) return;
     _host.showFeedback(failureLine(error, '로그인을 완료하지 못했어요. 다시 시도해 주세요.'));
     _leaveLoadingFor(AppRoute.appLogin);
   }
@@ -217,10 +243,10 @@ class AccountCoordinator {
 
   Future<void> _processSessionEvent(SocialAuthSessionEvent event) async {
     if (!_host.mounted) return;
-    if (_appEntryRoutes.contains(_host.router.currentRoute)) {
+    if (_entering) {
       _appEntryFallback?.cancel();
       if (event == SocialAuthSessionEvent.noSession) {
-        _leaveLoadingFor(AppRoute.appLogin);
+        _openForVisitor();
       } else {
         await _enterSignedInApp();
       }
@@ -693,12 +719,18 @@ class AccountCoordinator {
   /// Lands on home after profile setup.
   Future<void> _finishSignedInEntry() async {
     if (!_host.mounted) return;
-    await _landSignedIn();
+    await _landSignedIn(signedUp: true);
   }
 
   /// Shows a waiting web card over home after sign-in and [alongside].
-  Future<void> _landSignedIn({Future<void>? alongside}) async {
+  /// A new member's own first card is kept without being shown again: they
+  /// have just read it, and home shows them around.
+  Future<void> _landSignedIn({
+    Future<void>? alongside,
+    bool signedUp = false,
+  }) async {
     final revision = _sessionRevision;
+    final ownCard = signedUp && _claim.hasOwn;
     final claimed = await _claim.claimPending();
     if (!claimed && _canLand(revision)) {
       _cardCount.refresh();
@@ -709,7 +741,13 @@ class AccountCoordinator {
     if (!_canLand(revision)) return;
     // A paste or another link may arrive while the first save or home loads.
     if (_claim.hasPending) return _landSignedIn();
-    if (claimed) {
+    if (ownCard && _tasteCard.state.result?.isSaved == true) {
+      await beforeHome();
+      if (!_canLand(revision)) return;
+      _takeWaitingRecord();
+      _host.router.replaceRoot(AppRoute.home);
+      onFirstCardKept();
+    } else if (claimed) {
       _takeWaitingRecord();
       _host.router
         ..replaceRoot(AppRoute.home)
@@ -842,14 +880,14 @@ class AccountCoordinator {
     });
   }
 
-  /// Saves the post-login name, interests and legal confirmation together.
+  /// Saves the name, the birthday and the agreements together. The 관심 주종
+  /// an account already had are kept with them.
   Future<void> completeProfileSetup() async {
     final profileDraft = _onboarding.state.profileSetupDraft;
     final accountDraft = _onboarding.state.accountCompletionDraft;
     final profileGateway = _gateways.profilePreferences;
     if (profileSetupSaving ||
         !profileDraft.hasValidDisplayName ||
-        !profileDraft.hasValidDrinkInterests ||
         !accountDraft.canComplete) {
       return;
     }
@@ -861,7 +899,8 @@ class AccountCoordinator {
       var savedDisplayName = profileDraft.displayName;
       var agreedToAds = false;
       final accountGateway = _gateways.accountCompletion;
-      final savedInterests = profileGateway == null
+      final savedInterests =
+          profileGateway == null || !profileDraft.hasValidDrinkInterests
           ? profileDraft.interestedDrinkTypes
           : await profileGateway.replaceDrinkInterests(
               profileDraft.interestedDrinkTypes,
@@ -892,7 +931,6 @@ class AccountCoordinator {
         _setupWaiting = false;
         nickname = savedDisplayName;
         interests = Set<DrinkType>.of(savedInterests);
-        gender = accountDraft.gender;
       });
       // The phone keeps the finished profile too, read again behind home:
       // the one it kept before setup had no name yet.

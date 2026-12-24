@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/format/dates.dart';
-import 'package:soolgyul/src/features/onboarding/presentation/onboarding_entry_screens.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
-import 'package:soolgyul/src/features/onboarding/presentation/widgets/onboarding_actions.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/onboarding_layout.dart';
-import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
+import 'package:soolgyul/src/features/taste_card/presentation/web_found_drinks_screen.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
@@ -24,8 +22,7 @@ Future<void> enterFirstDrink(WidgetTester tester) async {
   await pumpCatalogSearch(tester);
   await tester.tap(find.text('테스트 드라이 화이트 와인'));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('다음'));
-  await tester.tap(find.text('다음'));
+  await tester.tap(find.text('네, 맞아요'));
   await tester.pumpAndSettle();
 }
 
@@ -36,9 +33,6 @@ Future<void> answerRevisit(WidgetTester tester, String answerKey) async {
     await tapSensoryOption(tester, 'sensory-next');
   }
 }
-
-ValueKey<String> _welcomeImage(String asset) =>
-    ValueKey<String>('onboarding-welcome-image:$asset');
 
 void main() {
   testWidgets('welcome remains usable with large system text', (tester) async {
@@ -63,130 +57,10 @@ void main() {
     expect(find.byType(TextFormField), findsOneWidget);
   });
 
-  testWidgets('the welcome slides move on every 4 s and come round again', (
-    tester,
-  ) async {
-    expect(OnboardingWelcomeScreen.slideInterval, const Duration(seconds: 4));
-    await tester.pumpWidget(const App(isWeb: true));
-    expect(find.bySemanticsLabel('1 / 6'), findsOneWidget);
-
-    const short = Duration(milliseconds: 100);
-    for (final shown in <String>[
-      '2 / 6',
-      '3 / 6',
-      '4 / 6',
-      '5 / 6',
-      '6 / 6',
-      '1 / 6',
-    ]) {
-      await tester.pump(OnboardingWelcomeScreen.slideInterval - short);
-      expect(find.bySemanticsLabel(shown), findsNothing);
-      await tester.pump(short);
-      await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel(shown), findsOneWidget);
-    }
-  });
-
-  testWidgets('the welcome has six slides with their lines and pictures', (
-    tester,
-  ) async {
-    const slides = OnboardingWelcomeScreen.slides;
-    expect(
-      <(String, String)>[for (final slide in slides) (slide.lead, slide.title)],
-      <(String, String)>[
-        ('사기 전에 검색 한 번', '이 술, 나한테 맞을까?'),
-        ('뭘 마실지 고민될 때', '앱 장바구니, 캡처 사진을 올리면\n내 입에 잘 맞는 순서대로'),
-        ('이 술, 나랑 맞을까?', '메뉴판이나 라벨을 찍으면\n내 입에 잘 맞는 순서대로'),
-        ('마신 술을 기록하면', '좋았던 점, 아쉬웠던 점의 이유까지'),
-        ('어려운 술 용어, 검색할 필요 없이', '모르는 단어만 톡 눌러서 확인'),
-        ('결과 카드와 함께 완성되는 테이스팅 노트', '그날의 디테일만 더해 한 잔의 기억으로'),
-      ],
-    );
-    expect(slides.first.note, '기준이 될 술 1병만 알려주면\n살 술이 맞을지 바로 확인해 드릴게요');
-    expect(slides.skip(1).map((slide) => slide.note), everyElement(isNull));
-    expect(
-      <String>[for (final slide in slides) slide.asset],
-      <String>[
-        'assets/images/onboarding/onboarding_preview_search.webp',
-        'assets/images/onboarding/onboarding_preview_cart.webp',
-        'assets/images/onboarding/onboarding_preview_menu.webp',
-        'assets/images/onboarding/onboarding_preview_card.webp',
-        'assets/images/onboarding/onboarding_preview_term.webp',
-        'assets/images/onboarding/onboarding_preview_note.webp',
-      ],
-    );
-
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await tester.pumpWidget(const App(isWeb: true));
-    for (final (index, slide) in slides.indexed) {
-      expect(find.bySemanticsLabel('${index + 1} / 6'), findsOneWidget);
-      expect(find.text(slide.lead), findsOneWidget);
-      expect(find.text(slide.title), findsOneWidget);
-      if (slide.note case final note?) {
-        expect(find.text(note), findsOneWidget);
-      }
-      expect(find.byKey(_welcomeImage(slide.asset)), findsOneWidget);
-      await tester.fling(
-        find.byKey(const ValueKey<String>('onboarding-welcome-slides')),
-        const Offset(-300, 0),
-        1000,
-      );
-      await tester.pumpAndSettle();
-    }
-  });
-
-  testWidgets('a touch on the welcome slides starts the wait again', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const App(isWeb: true));
-    const almost = Duration(seconds: 3);
-
-    await tester.pump(almost);
-    final touch = await tester.startGesture(
-      tester.getCenter(
-        find.byKey(const ValueKey<String>('onboarding-welcome-slides')),
-      ),
-    );
-    await touch.up();
-    await tester.pump(almost);
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('1 / 6'), findsOneWidget);
-
-    await tester.pump(OnboardingWelcomeScreen.slideInterval - almost);
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('2 / 6'), findsOneWidget);
-  });
-
-  testWidgets('with reduced motion the welcome slides stay until swiped, as '
-      'the home\'s first-record invite does', (tester) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await tester.pumpWidget(const App(isWeb: true));
-
-    await tester.pump(OnboardingWelcomeScreen.slideInterval * 3);
-    await tester.pump();
-    expect(find.bySemanticsLabel('1 / 6'), findsOneWidget);
-    expect(tester.hasRunningAnimations, isFalse);
-
-    await tester.fling(
-      find.byKey(const ValueKey<String>('onboarding-welcome-slides')),
-      const Offset(-300, 0),
-      1000,
-    );
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('2 / 6'), findsOneWidget);
-    await tester.pump(OnboardingWelcomeScreen.slideInterval * 2);
-    await tester.pump();
-    expect(find.bySemanticsLabel('2 / 6'), findsOneWidget);
-  });
-
   testWidgets('the native welcome shows no business details', (tester) async {
     await pumpAppAtRoute(tester, AppRoute.onboardingWelcome);
 
-    expect(find.text('시작하기'), findsOneWidget);
+    expect(find.text('이미 계정이 있어요'), findsOneWidget);
     expect(find.textContaining('사업자등록번호'), findsNothing);
   });
 
@@ -196,46 +70,17 @@ void main() {
     await tester.pumpWidget(const App(isWeb: true));
 
     expect(find.byType(AppBrandLogo), findsOneWidget);
-    const heroTitle = '이 술, 나한테 맞을까?';
-    const nextTitle = '앱 장바구니, 캡처 사진을 올리면\n내 입에 잘 맞는 순서대로';
-    expect(find.text('사기 전에 검색 한 번'), findsOneWidget);
-    expect(find.text(heroTitle), findsOneWidget);
     expect(
       tester.getCenter(find.byType(AppBrandLogo)).dx,
       tester.getCenter(find.byType(AppTopBar)).dx,
     );
-    expect(
-      find.byKey(
-        const ValueKey<String>(
-          'onboarding-welcome-image:'
-          'assets/images/onboarding/onboarding_preview_search.webp',
-        ),
-      ),
-      findsOneWidget,
-    );
-
-    // A swipe shows the next slide; the start button stays.
-    await tester.fling(
-      find.byKey(const ValueKey<String>('onboarding-welcome-slides')),
-      const Offset(-300, 0),
-      1000,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text(nextTitle), findsOneWidget);
-    expect(find.text(heroTitle), findsNothing);
-    expect(find.bySemanticsLabel('2 / 6'), findsOneWidget);
+    // The web has no account to log in to.
+    expect(find.text('이미 계정이 있어요'), findsNothing);
     expect(find.text('기준이 될 술을 골라 주세요'), findsNothing);
     expect(find.byType(TextFormField), findsNothing);
-    expect(
-      find.byKey(const ValueKey<String>('onboarding-welcome-start')),
-      findsOneWidget,
-    );
     expect(find.textContaining('사업자등록번호'), findsNothing);
-    expect(find.text('내 취향 찾기'), findsNothing);
-    expect(find.text('재음용 의사'), findsNothing);
 
     await startOnboarding(tester);
-    expect(find.text(nextTitle), findsNothing);
     expect(find.text('기준이 될 술을 골라 주세요'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), '스모키');
     await pumpCatalogSearch(tester);
@@ -290,16 +135,13 @@ void main() {
       tester.getTopLeft(firstDrinkResult) + const Offset(24, 12),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
-    await tester.pumpAndSettle();
 
     expect(find.text('재음용 의사'), findsOneWidget);
 
     await answerRevisit(tester, 'revisit:wantAgain');
     await completeSensoryQuestionsWithOneAnswer(tester);
-    // No photo or note page: the card follows the last question.
-    expect(find.byType(TasteCardScreen), findsOneWidget);
+    // No photo or note page: what was found follows the last question.
+    expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
   });
 
   testWidgets('a whisky\'s aromas, its gauges and what the review marks as a '
@@ -318,9 +160,6 @@ void main() {
     await tester.enterText(find.byType(TextFormField), '스모키');
     await pumpCatalogSearch(tester);
     await tester.tap(find.text('테스트 스모키 위스키'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
     await tester.pumpAndSettle();
 
     await answerRevisit(tester, 'revisit:wantAgain');
@@ -359,37 +198,11 @@ void main() {
         'level:finish_character:3:liked',
       ],
     );
-    expect(
-      tester
-          .widget<TasteCardScreen>(find.byType(TasteCardScreen))
-          .viewData
-          .snapshotRef,
-      tasteGateway.anonymousResult.snapshotRef,
-    );
-
-    // The card has nothing to unfold: its reasons are on it from the start.
-    expect(
-      find.byKey(const ValueKey<String>('taste-card-toggle')),
-      findsNothing,
-    );
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await pumpAppAtRoute(tester, AppRoute.profileSetup);
-    // The tiles come third, after the nickname and the two pickers.
-    await tester.enterText(find.byType(TextFormField), '테스터');
-    await tester.pump();
-    await showNextSetupStep(tester);
-    await typeEligibleBirthDate(tester);
-    await pickGender(tester);
-    final drinkInterestTiles = tester.widgetList<OnboardingDrinkTile>(
-      find.byType(OnboardingDrinkTile),
-    );
-    expect(drinkInterestTiles, isNotEmpty);
-    expect(drinkInterestTiles.every((tile) => !tile.selected), isTrue);
+    expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
   });
 
-  testWidgets('the web ends the first record with a bar fixed under the card '
-      'that opens the app; nothing is saved', (tester) async {
+  testWidgets('the web ends the first record with what it found and a '
+      'button that says what the app keeps; nothing is saved', (tester) async {
     final tasteGateway = _FakeTasteCardGateway();
     await tester.pumpWidget(
       App(
@@ -406,34 +219,26 @@ void main() {
 
     expect(tasteGateway.createRequests, hasLength(1));
     expect(tasteGateway.createRequests.single.anonymousSessionId, isNotNull);
-    final screen = tester.widget<TasteCardScreen>(find.byType(TasteCardScreen));
-    expect(
-      screen.viewData.snapshotRef,
-      tasteGateway.anonymousResult.snapshotRef,
-    );
     expect(find.text('홈으로'), findsNothing);
     expect(find.text('Google로 계속하기'), findsNothing);
-    // A visitor's card is kept by no account: its note is only read, with
-    // no form offered.
-    expect(screen.noteEntries, isNull);
-    expect(screen.noteOpener, isNull);
-    expect(screen.offerNoteForm, isFalse);
-
-    // The bar is on screen before any scrolling and stays after it.
-    final openApp = find.byKey(const ValueKey<String>('open-app-button'));
-    expect(openApp, findsOneWidget);
-    expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
     // The web keeps its header: no X, no 수정 or 삭제.
     expect(
       find.byKey(const ValueKey<String>('app-top-bar-close')),
       findsNothing,
     );
-    final viewportHeight = tester.view.physicalSize.height;
-    expect(tester.getBottomLeft(openApp).dy, lessThanOrEqualTo(viewportHeight));
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, -600));
+
+    final keep = find.byKey(const ValueKey<String>('keep-record-button'));
+    expect(
+      tester.getBottomLeft(keep).dy,
+      lessThanOrEqualTo(tester.view.physicalSize.height),
+    );
+    await tester.tap(keep);
     await tester.pumpAndSettle();
-    expect(openApp, findsOneWidget);
-    expect(tester.getBottomLeft(openApp).dy, lessThanOrEqualTo(viewportHeight));
+    expect(find.text('방금 남기신 기록\n제가 잘 기억해 뒀어요'), findsOneWidget);
+    expect(find.text('앱에서 이어 보기'), findsOneWidget);
+    await tester.tap(find.text('조금 더 볼게요'));
+    await tester.pumpAndSettle();
+    expect(keep, findsOneWidget);
     expect(tasteGateway.conversionRequests, isEmpty);
   });
 

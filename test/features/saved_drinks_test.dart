@@ -200,7 +200,7 @@ String? _saveMeaning(WidgetTester tester) =>
 Finder _rowHeart(CatalogDrink drink) =>
     find.byKey(ValueKey<String>('saved-drinks-remove-${drink.id}'));
 
-const _emptyWords = '내 술 저장고에 아직 술이 없어요.\n마음에 드는 술을 찾아 하트를 눌러 저장해 보세요.';
+const _emptyWords = '내 술 저장고에 아직 술이 없어요.\n마음에 드는 술을 찾아 책갈피를 눌러 저장해 보세요.';
 
 void main() {
   group('ContractSavedDrinksGateway', () {
@@ -499,7 +499,7 @@ void main() {
       expect(opened.single.id, _balvenie.id);
     });
 
-    testWidgets('each row shows its face left of its heart', (tester) async {
+    testWidgets('each row shows its face left of its bookmark', (tester) async {
       final saved = _Saved(const <CatalogDrink>[_dassai, _balvenie])
         ..badges = <String, TasteFitBadge>{
           _dassai.id: TasteFitBadge.star,
@@ -586,7 +586,7 @@ void main() {
       }
     });
 
-    testWidgets('an empty list says where the heart is and goes there', (
+    testWidgets('an empty list says where the bookmark is and goes there', (
       tester,
     ) async {
       var found = 0;

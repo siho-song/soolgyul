@@ -6,7 +6,10 @@ part of '../taste_card_screen.dart';
 
 /// How wide an aroma's picture is drawn before its name on the note, at the
 /// normal text size, and the gap between the two.
-const _notePictureSize = 18.0;
+const _notePictureSize = 24.0;
+
+/// The same in a chip of an older card.
+const _chipPictureSize = 18.0;
 const _notePictureGap = 4.0;
 
 /// One thing the reader marked, as a chip that is not touched, edged and
@@ -81,7 +84,7 @@ class _NoteAromaChips extends StatelessWidget {
         for (final mark in marks)
           _NoteMarkChip(
             mark: mark,
-            picture: AromaPicture.ofKey(mark.aromaKey, size: _notePictureSize),
+            picture: AromaPicture.ofKey(mark.aromaKey, size: _chipPictureSize),
           ),
       ],
     );
@@ -92,14 +95,14 @@ class _NoteAromaChips extends StatelessWidget {
 /// its picture and its name on one line, never broken. A line takes the next
 /// one while it fits, and at most four; a name wider than the whole line
 /// stands alone and is cut short. One liked is in ink, one that was a
-/// burden in grey.
+/// burden is faint.
 class _NoteAromaGrid extends StatelessWidget {
   const _NoteAromaGrid({required this.groups});
 
   final List<TasteCardNoteGroupViewData> groups;
 
   static const _perLine = 4;
-  static const _gap = 14.0;
+  static const _gap = 12.0;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +146,7 @@ class _NoteAromaGrid extends StatelessWidget {
           children: <Widget>[
             for (final (index, line) in lines.indexed)
               Padding(
-                padding: EdgeInsets.only(top: index == 0 ? 0 : AppSpacing.sm),
+                padding: EdgeInsets.only(top: index == 0 ? 0 : AppSpacing.xs),
                 child: Row(
                   children: <Widget>[
                     for (final (place, (item, width)) in line.indexed) ...[
@@ -168,14 +171,15 @@ class _NoteAromaGrid extends StatelessWidget {
     TextScaler scaler,
     TextDirection direction,
   ) {
+    // One that was a burden is drawn faint.
+    final faint = switch (mark.felt) {
+      TasteCardNoteFelt.liked || TasteCardNoteFelt.noticed => false,
+      _ => true,
+    };
     final style = DefaultTextStyle.of(context).style.merge(
-      _DrinkHeaderText.category.copyWith(
-        color:
-            mark.felt == TasteCardNoteFelt.liked ||
-                mark.felt == TasteCardNoteFelt.noticed
-            ? _TasteCardColors.ink
-            : PaperInk.grey,
-      ),
+      faint
+          ? NoteSheetText.aroma.copyWith(color: PaperInk.grey)
+          : NoteSheetText.aroma,
     );
     final painter = TextPainter(
       text: TextSpan(text: mark.label, style: style),
@@ -202,7 +206,7 @@ class _NoteAromaGrid extends StatelessWidget {
         ? name
         : Row(
             children: <Widget>[
-              picture,
+              if (faint) Opacity(opacity: .55, child: picture) else picture,
               const SizedBox(width: _notePictureGap),
               Expanded(child: name),
             ],

@@ -70,15 +70,7 @@ class InquiryAttachments extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text.rich(
-        TextSpan(
-          children: [
-            const TextSpan(text: '첨부 이미지 '),
-            TextSpan(text: '(선택)', style: AppTextStyles.detail),
-          ],
-        ),
-        style: AppTextStyles.supportFieldLabel,
-      ),
+      const InquiryFieldLabel('첨부 이미지 (선택)'),
       const SizedBox(height: AppSpacing.sm),
       Wrap(
         spacing: AppSpacing.sm,
@@ -98,9 +90,8 @@ class InquiryAttachments extends StatelessWidget {
               semanticLabel: '사진 첨부하기',
               width: _tile,
               height: _tile,
-              variant: AppSurfaceVariant.outlined,
-              borderRadius: AppRadii.control,
-              borderColor: AppColors.borderSubtle,
+              backgroundColor: AppColors.warmSand,
+              borderRadius: AppRadii.listPhoto,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -115,12 +106,7 @@ class InquiryAttachments extends StatelessWidget {
                       color: AppColors.supportIconWarm,
                     ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    '${images.length}/$max',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.supportIconWarm,
-                    ),
-                  ),
+                  Text('${images.length}/$max', style: AppTextStyles.feedDay),
                 ],
               ),
             ),
@@ -177,7 +163,7 @@ class _AttachedPhotoState extends State<_AttachedPhoto> {
         children: [
           Positioned.fill(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadii.control),
+              borderRadius: BorderRadius.circular(AppRadii.listPhoto),
               child: ColoredBox(
                 color: AppColors.surfaceSoft,
                 child: FutureBuilder<Uint8List>(
@@ -234,14 +220,26 @@ class _AttachedPhotoState extends State<_AttachedPhoto> {
   }
 }
 
+/// A field's name over it, with [count] at its right end where the field
+/// holds only so much.
 class InquiryFieldLabel extends StatelessWidget {
-  const InquiryFieldLabel(this.text, {super.key});
+  const InquiryFieldLabel(this.text, {this.count, super.key});
 
   final String text;
+  final String? count;
+
+  static final style = AppTextStyles.supportCardLabel;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: AppTextStyles.supportFieldLabel);
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+    child: Row(
+      children: <Widget>[
+        Expanded(child: Text(text, style: style)),
+        if (count case final count?) Text(count, style: AppTextStyles.feedDay),
+      ],
+    ),
+  );
 }
 
 InputDecoration inquiryFieldDecoration() => InputDecoration(
@@ -252,15 +250,15 @@ InputDecoration inquiryFieldDecoration() => InputDecoration(
     vertical: AppSpacing.s14,
   ),
   border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadii.control),
+    borderRadius: BorderRadius.circular(AppRadii.listPhoto),
     borderSide: const BorderSide(color: AppColors.borderSubtle),
   ),
   enabledBorder: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadii.control),
+    borderRadius: BorderRadius.circular(AppRadii.listPhoto),
     borderSide: const BorderSide(color: AppColors.borderSubtle),
   ),
   focusedBorder: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadii.control),
+    borderRadius: BorderRadius.circular(AppRadii.listPhoto),
     borderSide: const BorderSide(color: AppColors.borderFocused, width: 1.6),
   ),
 );

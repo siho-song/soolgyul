@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:soolgyul/src/core/ids.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/auth/profile_setup_screen.dart';
-import 'package:soolgyul/src/features/onboarding/presentation/widgets/onboarding_actions.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/onboarding_buttons.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_draft.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
 import 'package:soolgyul/src/features/profile/data/nickname_check.dart';
 import 'package:soolgyul/src/features/profile/data/profile_setup_draft.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
+import 'package:soolgyul/src/widgets/app_selection_mark.dart';
 
 import '../support/app_test_harness.dart';
 
@@ -20,16 +20,19 @@ final _validProfile = ProfileSetupDraft(
 
 /// Pumps the setup screen with a valid profile around [initial] and returns
 /// the account draft as the screen last reported it.
+/// It opens on the birthday, with the name given.
 Future<AccountCompletionDraft Function()> pumpAccountSetup(
   WidgetTester tester,
   AccountCompletionDraft initial, {
   VoidCallback? onComplete,
 }) async {
+  step.value = ProfileSetupStep.birthday;
   var draft = initial;
   await pumpTestScreen(
     tester,
     StatefulBuilder(
       builder: (context, setState) => ProfileSetupScreen(
+        step: step,
         profileDraft: _validProfile,
         onProfileChanged: (_) {},
         accountDraft: draft,
@@ -43,13 +46,17 @@ Future<AccountCompletionDraft Function()> pumpAccountSetup(
   return () => draft;
 }
 
+/// The page shown, as the header shares it; each test starts on the name.
+final step = ValueNotifier(ProfileSetupStep.name);
+
 void main() {
+  setUp(() => step.value = ProfileSetupStep.name);
+
   test('birth date validates leap days and sends date without timezone', () {
     final draft = const AccountCompletionDraft(
       birthYear: 2000,
       birthMonth: 2,
       birthDay: 29,
-      gender: ProfileGender.female,
       adultAgeConfirmed: true,
       termsAccepted: true,
       privacyAccepted: true,
@@ -66,29 +73,6 @@ void main() {
     expect(request.birthDate, DateTime(2000, 2, 29));
     expect(request.birthYear, 2000);
   });
-  test('gender is required and travels with the privacy agreement', () {
-    final draft = AccountCompletionDraft(
-      birthYear: 1990,
-      birthMonth: 3,
-      birthDay: 21,
-      adultAgeConfirmed: true,
-      termsAccepted: true,
-      privacyAccepted: true,
-    );
-    CompleteAccountRequest request(AccountCompletionDraft value) =>
-        CompleteAccountRequest.fromDraft(
-          idempotencyKey: createUuidV4(),
-          displayName: '테스터',
-          draft: value,
-        );
-    expect(draft.canComplete, isFalse);
-    final withGender = draft.copyWith(gender: ProfileGender.female);
-    expect(withGender.canComplete, isTrue);
-    expect(request(withGender).gender, ProfileGender.female);
-    expect(request(withGender).genderConsentAccepted, isTrue);
-    expect(withGender.copyWith(privacyAccepted: false).canComplete, isFalse);
-  });
-
   test(
     'account completion requires an eligible year and required agreements',
     () {
@@ -96,7 +80,6 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
-        gender: ProfileGender.other,
         adultAgeConfirmed: true,
         termsAccepted: true,
       );
@@ -116,7 +99,6 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
-        gender: ProfileGender.male,
         adultAgeConfirmed: true,
         termsAccepted: true,
         privacyAccepted: true,
@@ -148,11 +130,10 @@ void main() {
         const ValueKey<String>('complete-signup-button'),
       );
 
-      // The agreements are not asked before the birth date and gender.
+      // The agreements are not asked before the birthday.
       expect(tester.widget<OnboardingPrimaryButton>(next).onPressed, isNull);
 
-      await typeEligibleBirthDate(tester);
-      await pickGender(tester);
+      await turnEligibleBirthday(tester);
       expect(start, findsNothing);
       await showNextSetupStep(tester);
       expect(tester.widget<AppButton>(start).onPressed, isNull);
@@ -175,11 +156,11 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
-        gender: ProfileGender.male,
       ),
     );
     await showNextSetupStep(tester);
-    expect(find.text('[선택] 광고성 정보 알림 받기'), findsOneWidget);
+    expect(find.text('선택'), findsOneWidget);
+    expect(find.text('광고성 정보 알림 받기'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('all-agreements-row')));
     await tester.pumpAndSettle();
@@ -189,7 +170,7 @@ void main() {
     expect(draft().canComplete, isTrue);
   });
 
-  testWidgets('약관 전체 동의 is checked only while all four are, and a '
+  testWidgets('모두 동의할게요 is checked only while all four are, and a '
       'tap then clears all four', (tester) async {
     final draft = await pumpAccountSetup(
       tester,
@@ -197,15 +178,14 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
-        gender: ProfileGender.male,
       ),
     );
     final all = find.byKey(const ValueKey<String>('all-agreements-row'));
     bool checked() => tester
-        .widget<Checkbox>(
-          find.descendant(of: all, matching: find.byType(Checkbox)),
+        .widget<AppSelectionMark>(
+          find.descendant(of: all, matching: find.byType(AppSelectionMark)),
         )
-        .value!;
+        .selected;
     await showNextSetupStep(tester);
 
     await tester.tap(all);
@@ -241,7 +221,6 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
-        gender: ProfileGender.male,
       ),
     );
     await showNextSetupStep(tester);
@@ -249,22 +228,20 @@ void main() {
     final terms = find.byKey(const ValueKey<String>('terms-agreement-row'));
     expect(
       tester.getSemantics(
-        find.descendant(of: terms, matching: find.byType(Checkbox)),
+        find.descendant(
+          of: terms,
+          matching: find.bySemanticsLabel('필수 서비스 이용약관'),
+        ),
       ),
-      matchesSemantics(
-        label: '[필수] 서비스 이용약관 동의',
+      isSemantics(
         hasCheckedState: true,
-        hasEnabledState: true,
+        isChecked: false,
         isEnabled: true,
-        isFocusable: true,
         hasTapAction: true,
-        hasFocusAction: true,
       ),
     );
     expect(find.byTooltip('서비스 이용약관 보기'), findsOneWidget);
     expect(find.byTooltip('개인정보 처리방침 보기'), findsOneWidget);
-    expect(find.byTooltip('약관 전문 보기'), findsNothing);
-    expect(find.bySemanticsLabel('[필수] 서비스 이용약관 동의'), findsOneWidget);
     handle.dispose();
   });
 
@@ -276,15 +253,14 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
-        gender: ProfileGender.male,
       ),
     );
     final all = find.byKey(const ValueKey<String>('all-agreements-row'));
     bool checked() => tester
-        .widget<Checkbox>(
-          find.descendant(of: all, matching: find.byType(Checkbox)),
+        .widget<AppSelectionMark>(
+          find.descendant(of: all, matching: find.byType(AppSelectionMark)),
         )
-        .value!;
+        .selected;
 
     await showNextSetupStep(tester);
     expect(checked(), isFalse);
@@ -296,7 +272,7 @@ void main() {
     await tester.tapAt(const Offset(200, 40));
     await tester.pumpAndSettle();
     expect(all, findsNothing);
-    expect(find.text('관심 주종'), findsOneWidget);
+    expect(find.text('생일을 알려 주세요'), findsOneWidget);
     expect(find.text('다음'), findsOneWidget);
 
     await showNextSetupStep(tester);
@@ -305,6 +281,7 @@ void main() {
 
   testWidgets('while the save runs the sheet is busy; a save that fails '
       'leaves it open, says so, and takes another press', (tester) async {
+    step.value = ProfileSetupStep.birthday;
     var submitting = false;
     var completions = 0;
     late StateSetter setHost;
@@ -312,7 +289,6 @@ void main() {
       birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
       birthMonth: 1,
       birthDay: 1,
-      gender: ProfileGender.male,
     );
     await pumpTestScreen(
       tester,
@@ -320,6 +296,7 @@ void main() {
         builder: (context, setState) {
           setHost = setState;
           return ProfileSetupScreen(
+            step: step,
             profileDraft: _validProfile,
             onProfileChanged: (_) {},
             accountDraft: account,
@@ -361,9 +338,9 @@ void main() {
     // At the bottom, resting on the sheet: it covers none of the sheet.
     expect(
       tester.getRect(failure).bottom,
-      lessThanOrEqualTo(tester.getRect(find.text('약관에 동의해 주세요')).top),
+      lessThanOrEqualTo(tester.getRect(find.text('이제 마지막이에요')).top),
     );
-    expect(find.text('술결 시작하기'), findsOneWidget);
+    expect(find.text('동의하고 시작하기'), findsOneWidget);
     expect(tester.widget<AppButton>(start).onPressed, isNotNull);
 
     await startFromSetupAgreements(tester);
@@ -375,6 +352,7 @@ void main() {
       'says 다른 분이 먼저 쓰고 있어요, with 다음 off until the name changes', (
     tester,
   ) async {
+    step.value = ProfileSetupStep.birthday;
     var submitting = false;
     Object? saveError;
     late StateSetter setHost;
@@ -383,7 +361,6 @@ void main() {
       birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
       birthMonth: 1,
       birthDay: 1,
-      gender: ProfileGender.male,
     );
     await pumpTestScreen(
       tester,
@@ -391,6 +368,7 @@ void main() {
         builder: (context, setState) {
           setHost = setState;
           return ProfileSetupScreen(
+            step: step,
             profileDraft: profile,
             onProfileChanged: (updated) => setState(() => profile = updated),
             accountDraft: account,
@@ -420,7 +398,7 @@ void main() {
       );
     });
     await tester.pumpAndSettle();
-    expect(find.text('술결 시작하기'), findsNothing);
+    expect(find.text('동의하고 시작하기'), findsNothing);
     expect(find.text(nicknameTakenNotice), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('app-notice-on-top')),
@@ -463,6 +441,7 @@ void main() {
       tester,
       StatefulBuilder(
         builder: (context, setState) => ProfileSetupScreen(
+          step: step,
           profileDraft: profile,
           onProfileChanged: (updated) => setState(() => profile = updated),
           accountDraft: const AccountCompletionDraft(),
@@ -509,6 +488,7 @@ void main() {
         tester,
         StatefulBuilder(
           builder: (context, setState) => ProfileSetupScreen(
+            step: step,
             profileDraft: profile,
             onProfileChanged: (updated) => setState(() => profile = updated),
             accountDraft: account,
@@ -524,170 +504,72 @@ void main() {
     final nickname = find.byKey(
       const ValueKey<String>('profile-setup-nickname-field'),
     );
-    final birthDate = find.byKey(const ValueKey<String>('birth-date-field'));
     final agreements = find.byKey(const ValueKey<String>('all-agreements-row'));
 
-    testWidgets('the one being asked is on top, the answered ones under it, '
-        'the newest first, and the agreements come in a sheet', (tester) async {
+    testWidgets('the name, then the birthday, each alone on its page, and the '
+        'agreements come in a sheet', (tester) async {
       await pumpFresh(tester);
-      double top(Finder finder) => tester.getTopLeft(finder).dy;
 
-      // Only the nickname at first, with the keyboard already on it, and
-      // no question over it.
-      expect(find.text('닉네임'), findsOneWidget);
-      expect(find.text('닉네임을 알려 주세요'), findsNothing);
+      // The keyboard is already on the name.
+      expect(find.text('어떤 이름으로\n불러 드릴까요?'), findsOneWidget);
       expect(tester.testTextInput.isVisible, isTrue);
-      expect(birthDate, findsNothing);
-      expect(find.text('와인'), findsNothing);
 
       // The keyboard's done key moves on as 다음 does.
       await tester.enterText(nickname, '민지');
       await tester.pump();
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await typeEligibleBirthDate(tester);
-      expect(find.text('기본 정보'), findsOneWidget);
-      expect(top(birthDate), lessThan(top(nickname)));
-      expect(find.text('와인'), findsNothing);
+      expect(step.value, ProfileSetupStep.birthday);
+      expect(nickname, findsNothing);
+      expect(find.text('생일을 알려 주세요'), findsOneWidget);
+      // Neither the gender nor the 관심 주종 are asked.
+      expect(find.text('성별'), findsNothing);
+      expect(find.text('관심 주종'), findsNothing);
 
-      // Both pickers answered bring the interests without a press.
-      await pickGender(tester);
-      expect(find.text('관심 주종'), findsOneWidget);
-      expect(top(find.text('와인')), lessThan(top(birthDate)));
-      expect(top(birthDate), lessThan(top(nickname)));
+      await turnEligibleBirthday(tester);
       expect(agreements, findsNothing);
-
-      await tester.tap(find.text('와인'));
-      await tester.pump();
       await showNextSetupStep(tester);
-      expect(find.text('약관에 동의해 주세요'), findsOneWidget);
+      expect(find.text('이제 마지막이에요'), findsOneWidget);
       expect(agreements, findsOneWidget);
-      expect(find.text('술결 시작하기'), findsOneWidget);
-      // The page under the sheet still shows its last step.
-      expect(find.text('관심 주종'), findsOneWidget);
+
+      // The header's back gives the name again, as it was typed.
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+      step.value = ProfileSetupStep.name;
+      await tester.pumpAndSettle();
+      expect(find.text('민지'), findsOneWidget);
     });
 
-    testWidgets('the birth date is typed: the keyboard comes up on it when '
-        'its step appears, and six digits read as a date', (tester) async {
-      var account = const AccountCompletionDraft();
-      var profile = ProfileSetupDraft(displayName: '');
-      await pumpTestScreen(
-        tester,
-        StatefulBuilder(
-          builder: (context, setState) => ProfileSetupScreen(
-            profileDraft: profile,
-            onProfileChanged: (updated) => setState(() => profile = updated),
-            accountDraft: account,
-            onAccountChanged: (updated) => setState(() => account = updated),
-            onComplete: () {},
-            onOpenTerms: () {},
-            onOpenPrivacy: () {},
-          ),
-        ),
-      );
-      await tester.enterText(nickname, '민지');
-      await tester.pump();
-      await showNextSetupStep(tester);
-      final field = find.descendant(
-        of: birthDate,
-        matching: find.byType(EditableText),
-      );
-      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
-      expect(
-        tester.widget<EditableText>(field).keyboardType,
-        TextInputType.number,
-      );
-      String shown() => tester.widget<EditableText>(field).controller.text;
-      const feedback = ValueKey<String>('birth-date-feedback');
-
-      // Dots come in as the digits do; what is not a digit stays out.
-      await tester.enterText(field, '9710');
-      await tester.pump();
-      expect(shown(), '97.10');
-      expect(account.birthDate, isNull);
-      await tester.enterText(field, '97-10-02x');
-      await tester.pump();
-      expect(shown(), '97.10.02');
-      expect(account.birthDate, DateTime(1997, 10, 2));
-      expect(find.byKey(feedback), findsNothing);
-
-      // A digit that leaves no month or day to come is not let in, and
-      // nothing is said under the field.
-      await tester.enterText(field, '97');
-      await tester.pump();
-      for (final refused in ['973', '9713', '9700']) {
-        await tester.enterText(field, refused);
-        await tester.pump();
-        expect(shown(), '97', reason: refused);
-      }
-      await tester.enterText(field, '9702');
-      await tester.pump();
-      for (final refused in ['97024', '970230', '970229']) {
-        await tester.enterText(field, refused);
-        await tester.pump();
-        expect(shown(), '97.02', reason: refused);
-      }
-      expect(account.birthDate, isNull);
-      expect(find.byKey(feedback), findsNothing);
-      // 29 February in a leap year is a day.
-      await tester.enterText(field, '960229');
-      await tester.pump();
-      expect(account.birthDate, DateTime(1996, 2, 29));
-
-      // A year up to this one is of this century: under nineteen here.
-      await tester.enterText(field, '200101');
-      await tester.pump();
-      expect(account.birthYear, 2020);
-      expect(find.text('만 19세 이상만 가입할 수 있어요.'), findsOneWidget);
-    });
-
-    testWidgets('a page opened with a draft starts where the draft stops', (
+    testWidgets('the wheels answer once turned, end with the year of the '
+        'youngest member, and never leave a day its month has not', (
       tester,
     ) async {
-      // Interests chosen, the nickname still missing: the nickname is asked.
-      await pumpTestScreen(
+      final draft = await pumpAccountSetup(
         tester,
-        ProfileSetupScreen(
-          profileDraft: ProfileSetupDraft(
-            displayName: '',
-            interestedDrinkTypes: const {DrinkType.wine},
-          ),
-          onProfileChanged: (_) {},
-          accountDraft: const AccountCompletionDraft(),
-          onAccountChanged: (_) {},
-          onComplete: () {},
-          onOpenTerms: () {},
-          onOpenPrivacy: () {},
+        const AccountCompletionDraft(
+          birthYear: 2001,
+          birthMonth: 3,
+          birthDay: 31,
         ),
       );
-      expect(find.text('닉네임'), findsOneWidget);
-      expect(birthDate, findsNothing);
-
-      // A birth date given before: its step is asked, with the date in the
-      // field.
-      await tester.pumpWidget(const SizedBox.shrink());
-      await pumpTestScreen(
-        tester,
-        ProfileSetupScreen(
-          profileDraft: ProfileSetupDraft(displayName: '민지'),
-          onProfileChanged: (_) {},
-          accountDraft: AccountCompletionDraft(
-            birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
-            birthMonth: 1,
-            birthDay: 1,
-          ),
-          onAccountChanged: (_) {},
-          onComplete: () {},
-          onOpenTerms: () {},
-          onOpenPrivacy: () {},
-        ),
+      await tester.drag(
+        find.byKey(const ValueKey<String>('birth-month-wheel')),
+        const Offset(0, 48),
       );
       await tester.pumpAndSettle();
-      expect(find.text('기본 정보'), findsOneWidget);
-      final yy = '${AccountCompletionDraft.latestEligibleBirthYear() % 100}'
-          .padLeft(2, '0');
-      expect(find.text('$yy.01.01'), findsOneWidget);
-      expect(find.text('와인'), findsNothing);
+      expect(draft().birthDate, DateTime(2001, 2, 28));
+
+      await tester.fling(
+        find.byKey(const ValueKey<String>('birth-year-wheel')),
+        const Offset(0, -4000),
+        8000,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        draft().birthYear,
+        AccountCompletionDraft.latestEligibleBirthYear(),
+      );
+      expect(draft().hasEligibleBirthYear, isTrue);
     });
   });
 
@@ -698,6 +580,7 @@ void main() {
       AccountCompletionDraft account = const AccountCompletionDraft(),
       VoidCallback? onComplete,
     }) => ProfileSetupScreen(
+      step: step,
       profileDraft: draft,
       onProfileChanged: onChanged,
       accountDraft: account,
@@ -859,7 +742,7 @@ void main() {
       await tester.tap(next);
       await tester.pumpAndSettle();
       expect(notice, findsOneWidget);
-      expect(find.text('기본 정보'), findsNothing);
+      expect(find.text('생일을 알려 주세요'), findsNothing);
       // The notice rests over 다음, and nothing is written under the field.
       expect(
         tester.getRect(notice).bottom,
@@ -874,13 +757,13 @@ void main() {
       await tester.enterText(nameField, '민ㅈ');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(find.text('기본 정보'), findsNothing);
+      expect(find.text('생일을 알려 주세요'), findsNothing);
 
       await tester.enterText(nameField, '민지');
       await tester.pump();
       await tester.tap(next);
       await tester.pumpAndSettle();
-      expect(find.text('기본 정보'), findsOneWidget);
+      expect(find.text('생일을 알려 주세요'), findsOneWidget);
     });
 
     testWidgets('a one-letter name is told it takes two: when 다음 is '
@@ -920,7 +803,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(notice, findsOneWidget);
-      expect(find.text('기본 정보'), findsNothing);
+      expect(find.text('생일을 알려 주세요'), findsNothing);
       ScaffoldMessenger.of(tester.element(nameField)).clearSnackBars();
       await tester.pumpAndSettle();
 
@@ -933,32 +816,7 @@ void main() {
       expect(notice, findsNothing);
       await tester.tap(next);
       await tester.pumpAndSettle();
-      expect(find.text('기본 정보'), findsOneWidget);
-    });
-
-    testWidgets('drink-interest tiles update the draft', (tester) async {
-      // A page that already has the birth date and gender shows the tiles.
-      final draft = await pumpSetup(
-        tester,
-        displayName: '민지',
-        account: AccountCompletionDraft(
-          birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
-          birthMonth: 1,
-          birthDay: 1,
-          gender: ProfileGender.female,
-        ),
-      );
-      await showNextSetupStep(tester);
-
-      await tester.tap(find.text('와인'));
-      await tester.pump();
-
-      expect(draft().interestedDrinkTypes, contains(DrinkType.wine));
-      expect(find.byType(OnboardingDrinkTile), findsNWidgets(4));
-      expect(find.text('사케'), findsOneWidget);
-      for (final absent in ['쇼추', '리큐르', '중국술', '맥주', '칵테일']) {
-        expect(find.text(absent), findsNothing);
-      }
+      expect(find.text('생일을 알려 주세요'), findsOneWidget);
     });
   });
 }

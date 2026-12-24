@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
-import '../../../widgets/app_chip.dart';
+import '../../../widgets/app_card.dart';
 import '../../../widgets/app_choice_popup.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_snack_bar.dart';
@@ -32,7 +32,7 @@ Future<Uint8List?> pickProfilePhoto(ImageSource source) async {
 }
 
 /// The profile page: the member's photo, which a tap changes or takes down,
-/// and the nickname row that opens the nickname popup, with chips to copy the
+/// and the nickname card that opens the nickname popup, with words to copy the
 /// nickname (so a friend can be told it) and to change it.
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({
@@ -185,21 +185,21 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                         ),
                       ),
                     Positioned(
-                      right: 0,
-                      bottom: 0,
+                      right: -AppSpacing.xxs,
+                      bottom: -AppSpacing.xxs,
                       child: Container(
                         width: AppSizes.profileCameraBadge,
                         height: AppSizes.profileCameraBadge,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfacePrimary,
+                        decoration: const BoxDecoration(
+                          color: AppColors.surfaceCard,
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.borderStrong),
+                          boxShadow: AppShadows.card,
                         ),
                         child: const Center(
                           child: AppIcon(
                             AppIconAsset.camera,
-                            size: AppSizes.iconSm,
-                            color: AppColors.textSecondary,
+                            size: 18,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ),
@@ -210,61 +210,61 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.xxl),
-          InkWell(
-            key: const ValueKey<String>('profile-nickname-edit'),
-            onTap: _editNickname,
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: AppColors.borderSubtle),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    ProfileEditWords.nicknameRow,
-                    style: AppTextStyles.bodyMuted,
+          AppCard(
+            children: <Widget>[
+              InkWell(
+                key: const ValueKey<String>('profile-nickname-edit'),
+                onTap: _editNickname,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppCard.inset,
+                    AppSpacing.md,
+                    AppSpacing.md,
+                    AppSpacing.md,
                   ),
-                  // The nickname and its two chips stand on one centre line.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                  child: Row(
                     children: <Widget>[
                       Expanded(
-                        child: Text(
-                          widget.nickname,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bodyLarge,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Text(
+                              ProfileEditWords.nicknameRow,
+                              style: AppTextStyles.drinkListFacts,
+                            ),
+                            Text(
+                              widget.nickname,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.feedBottleName,
+                            ),
+                          ],
                         ),
                       ),
-                      AppChip(
+                      AppCardAction(
                         key: const ValueKey<String>('profile-nickname-copy'),
                         label: ProfileEditWords.nicknameCopy,
-                        size: AppChipSize.compact,
-                        tone: AppChipTone.neutral,
                         onPressed: () => unawaited(_copyNickname()),
                       ),
-                      const SizedBox(
-                        key: ValueKey<String>('profile-nickname-chip-gap'),
-                        width: AppSpacing.sm,
-                      ),
-                      AppChip(
+                      const SizedBox(width: AppSpacing.md),
+                      AppCardAction(
                         key: const ValueKey<String>('profile-nickname-change'),
                         label: ProfileEditWords.nicknameChange,
-                        size: AppChipSize.compact,
-                        tone: AppChipTone.neutral,
                         onPressed: _editNickname,
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.md, 0, 0),
+            child: Text(
+              ProfileEditWords.photoNote,
+              style: AppTextStyles.listCount,
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Text(ProfileEditWords.photoNote, style: AppTextStyles.bodyMuted),
         ],
       ),
     );

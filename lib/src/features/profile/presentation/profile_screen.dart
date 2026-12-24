@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../design/app_feature_layouts.dart';
 import '../../../design/app_layout.dart';
 import '../../../design/app_tokens.dart';
-import '../../../design/app_typography.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import 'drink_interest_sheet.dart';
 import 'profile_destination.dart';
@@ -13,9 +12,9 @@ import '../data/profile_edit_words.dart';
 import 'widgets/profile_menu_list.dart';
 import 'widgets/profile_row.dart';
 
-/// The 내 정보 tab: its title and the profile row (the face and nickname,
-/// which open the profile page), the account's row for the drinks of
-/// interest, the drawer of what was saved, and the settings. Only the photo
+/// The 내 정보 tab: its title and the profile card (the face and nickname,
+/// which open the profile page), the drawer of what was saved, then a card of
+/// the account's rows and one of the settings. Only the photo
 /// is read when the tab opens; the rest is already held by the app.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -100,7 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   layout.horizontalPadding,
                   AppSpacing.lg,
                   layout.horizontalPadding,
-                  0,
+                  ProfileLayoutSpacing.bottom,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,23 +112,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         () => onNavigate(ProfileDestination.edit),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  layout.horizontalPadding,
-                  ProfileLayoutSpacing.heroToContent,
-                  layout.horizontalPadding,
-                  ProfileLayoutSpacing.bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text('계정', style: AppTextStyles.sectionTitleSm),
-                    const SizedBox(
-                      height: ProfileLayoutSpacing.sectionToContent,
+                    const SizedBox(height: ProfileLayoutSpacing.cardGap),
+                    ProfileDrawer(
+                      items: <ProfileMenuItem>[
+                        ProfileMenuItem(
+                          icon: ProfileMenuIcon.savedDrinks,
+                          title: ProfileEditWords.savedDrinksRow,
+                          onPressed: () =>
+                              onNavigate(ProfileDestination.savedDrinks),
+                        ),
+                        ProfileMenuItem(
+                          key: const ValueKey<String>(
+                            'profile-favorite-drinks',
+                          ),
+                          icon: ProfileMenuIcon.favoriteDrinks,
+                          title: ShareWords.favoritesRow,
+                          onPressed: () =>
+                              onNavigate(ProfileDestination.favoriteDrinks),
+                        ),
+                        ProfileMenuItem(
+                          icon: ProfileMenuIcon.glossary,
+                          title: '나의 용어 사전',
+                          onPressed: () =>
+                              onNavigate(ProfileDestination.savedTerms),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: ProfileLayoutSpacing.cardGap),
                     ProfileMenuList(
                       items: <ProfileMenuItem>[
                         ProfileMenuItem(
@@ -162,43 +171,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: ProfileLayoutSpacing.sectionGap),
-                    Text('서랍', style: AppTextStyles.sectionTitleSm),
-                    const SizedBox(
-                      height: ProfileLayoutSpacing.sectionToContent,
-                    ),
-                    // A row is its icon, its name and the arrow: what it
-                    // holds is seen by opening it.
-                    ProfileMenuList(
-                      items: <ProfileMenuItem>[
-                        ProfileMenuItem(
-                          icon: ProfileMenuIcon.savedDrinks,
-                          title: ProfileEditWords.savedDrinksRow,
-                          onPressed: () =>
-                              onNavigate(ProfileDestination.savedDrinks),
-                        ),
-                        ProfileMenuItem(
-                          key: const ValueKey<String>(
-                            'profile-favorite-drinks',
-                          ),
-                          icon: ProfileMenuIcon.favoriteDrinks,
-                          title: ShareWords.favoritesRow,
-                          onPressed: () =>
-                              onNavigate(ProfileDestination.favoriteDrinks),
-                        ),
-                        ProfileMenuItem(
-                          icon: ProfileMenuIcon.glossary,
-                          title: '나의 용어 사전',
-                          onPressed: () =>
-                              onNavigate(ProfileDestination.savedTerms),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: ProfileLayoutSpacing.sectionGap),
-                    Text('설정 및 지원', style: AppTextStyles.sectionTitleSm),
-                    const SizedBox(
-                      height: ProfileLayoutSpacing.sectionToContent,
-                    ),
+                    const SizedBox(height: ProfileLayoutSpacing.cardGap),
                     ProfileMenuList(
                       items: <ProfileMenuItem>[
                         ProfileMenuItem(

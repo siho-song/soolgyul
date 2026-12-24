@@ -113,6 +113,7 @@ Future<void> _signUp(WidgetTester tester, AdMeasurement measurement) async {
   await tester.pump();
   social.emit(SocialAuthSessionEvent.noSession);
   await tester.pumpAndSettle();
+  await openLoginFromWelcome(tester);
   await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
   await tester.pumpAndSettle();
   await completeProfileSetup(tester, name: '테스터');
@@ -145,6 +146,7 @@ Future<void> _signIn(
   await tester.pump();
   social.emit(SocialAuthSessionEvent.noSession);
   await tester.pumpAndSettle();
+  await openLoginFromWelcome(tester);
   await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
   await tester.pumpAndSettle();
   expect(
@@ -253,9 +255,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '테스트 드라이');
     await pumpCatalogSearch(tester);
     await tester.tap(find.text('테스트 드라이 화이트 와인'));
-    await tester.pump();
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('네, 맞아요'));
     await tester.pumpAndSettle();
     await tapSensoryOption(tester, 'revisit:wantAgain');
     await tapSensoryOption(tester, 'sensory-next');

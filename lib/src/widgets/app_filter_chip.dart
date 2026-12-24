@@ -13,6 +13,7 @@ class AppFilterChip extends StatelessWidget {
     required this.selected,
     required this.onPressed,
     this.filled = false,
+    this.tall = false,
     super.key,
   });
 
@@ -33,9 +34,12 @@ class AppFilterChip extends StatelessWidget {
   /// list card.
   final bool filled;
 
+  /// As tall as a tap target, with larger words: on a page of its own.
+  final bool tall;
+
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: height,
+    height: tall ? AppSizes.minimumTapTarget : height,
     child: AppPressScale(
       builder: (context, onPressedChanged) => Material(
         // Not chosen, it is an outline on the page's paper.
@@ -62,7 +66,7 @@ class AppFilterChip extends StatelessWidget {
               child: Text(
                 label,
                 style: AppTextStyles.body.copyWith(
-                  fontSize: 13,
+                  fontSize: tall ? 14 : 13,
                   height: 1,
                   color: selected
                       ? AppColors.textOnPrimary

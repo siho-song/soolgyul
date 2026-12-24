@@ -68,4 +68,8 @@ class RememberedCatalogSearch implements CatalogSearchGateway {
     bool forEveryone = false,
     DrinkType? kind,
   }) => _inner.suggestedDrinks(forEveryone: forEveryone, kind: kind);
+
+  /// Passed through: a wine is confirmed once.
+  @override
+  Future<DrinkFacts> drinkFacts(String drinkId) => _inner.drinkFacts(drinkId);
 }

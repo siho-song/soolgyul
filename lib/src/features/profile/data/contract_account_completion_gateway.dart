@@ -26,7 +26,6 @@ class ContractAccountCompletionGateway implements AccountCompletionGateway {
   Future<AccountCompletionStatus> complete(
     CompleteAccountRequest request,
   ) async {
-    final gender = request.genderConsentAccepted ? request.gender : null;
     final AccountCompletionStatus status;
     try {
       status = _status(
@@ -35,8 +34,8 @@ class ContractAccountCompletionGateway implements AccountCompletionGateway {
           displayName: request.displayName,
           birthYear: request.birthYear,
           birthDate: request.birthDate,
-          gender: gender == null ? null : wire.Gender.fromWire(gender.name),
-          genderConsentAccepted: gender != null,
+          // Not asked; the server refuses the field without a yes or no.
+          genderConsentAccepted: false,
           age19OrOverConfirmed: request.adultAgeConfirmed,
           termsVersion: request.policies.termsVersion,
           privacyVersion: request.policies.privacyVersion,

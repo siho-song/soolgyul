@@ -2756,6 +2756,38 @@ Deno.test("a web visitor is offered the bands their drink's lists have, and pick
   ]);
 });
 
+Deno.test("a visitor may ask for another 주종 than the card's: its own bands, and its bottles guessed from the one record", async () => {
+  const ticket = await visitorTicket();
+  const RED = { ...drinkNamed(ID_C), category_key: "wine" } as Drink;
+  const asked = async (more: Record<string, unknown>) =>
+    await (await visitorCall(
+      {
+        result_id: VISITOR_RESULT,
+        anonymous_session_id: VISITOR_SESSION,
+        conversion_token: ticket,
+        ...more,
+      },
+      new FakeVisitorStore(
+        { kind: "whisky", record: BALVENIE_LIKED },
+        [...WHISKY_LISTS, { band: "30to100", drink: RED }],
+      ),
+      [rowOf(ID_C, DRY_RED)],
+    )).json();
+
+  const wine = await asked({ kind: "wine" });
+  assertEquals(wine.kind, "wine");
+  assertEquals(wine.bands.map((band: { key: string }) => band.key), [
+    "30to100",
+    "any",
+  ]);
+  const listed = await asked({ kind: "wine", band: "any" });
+  assertEquals(
+    listed.rows.every((row: FitListRow) => row.drink.id === ID_C),
+    true,
+  );
+  assertEquals((await asked({ kind: null })).kind, "whisky");
+});
+
 Deno.test("under one badge the visitor's ranking puts a bottle judged from the record before one it can only guess at", async () => {
   const wineNamed = (id: string, red = false): Drink => ({
     ...drinkNamed(id),
@@ -2838,6 +2870,8 @@ Deno.test("the visitor's ranking needs the ticket of that card and session, with
       { anonymous_session_id: "" },
       { conversion_token: undefined },
       { band: 3 },
+      { kind: "beer" },
+      { kind: "toString" },
     ]
   ) {
     assertEquals(await refused(overrides), [

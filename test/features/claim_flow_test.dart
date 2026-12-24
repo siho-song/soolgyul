@@ -205,7 +205,7 @@ void main() {
   }
 
   testWidgets(
-    'paste denied keeps ordinary login until a direct web link arrives',
+    'paste denied keeps the ordinary welcome until a direct web link arrives, which leads to the login',
     (tester) async {
       final links = StreamController<Uri>.broadcast();
       addTearDown(links.close);
@@ -216,7 +216,7 @@ void main() {
       );
       social.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
-      expect(find.text('간편하게 시작하기'), findsOneWidget);
+      expect(_currentRoute(tester), AppRoute.onboardingWelcome);
       expect(find.byType(WebCardPreview), findsNothing);
       expect(cards.receipts, isEmpty);
       links.add(TasteCardClaimLink.build('https://soolgyul.com', _ticket));
@@ -597,6 +597,7 @@ void main() {
     );
     social.emit(SocialAuthSessionEvent.noSession);
     await tester.pumpAndSettle();
+    await openLoginFromWelcome(tester);
     tasteCard.authenticated = true;
     await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
     await tester.pumpAndSettle();
