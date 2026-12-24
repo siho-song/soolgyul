@@ -24,7 +24,6 @@ class HomeScreen extends ConsumerWidget {
     this.startingRecord = false,
     this.onScanCamera,
     this.onFindInPhoto,
-    this.tasteNickname,
     this.onOpenTasteCard,
     this.fitJudgments,
     this.lineups,
@@ -48,10 +47,6 @@ class HomeScreen extends ConsumerWidget {
   final VoidCallback? onScanCamera;
   final VoidCallback? onFindInPhoto;
 
-  /// The member's taste nickname on the 결이 card banner; `null` shows the
-  /// banner's plain invitation.
-  final String? tasteNickname;
-
   /// Opens the member's 술결 cards from the 결이 banner; `null` leaves the
   /// banner standing without an action.
   final VoidCallback? onOpenTasteCard;
@@ -70,9 +65,8 @@ class HomeScreen extends ConsumerWidget {
   static const String scanCameraNote = '술병 · 메뉴판';
   static const String findInPhotoLabel = '앨범에서 찾기';
   static const String findInPhotoNote = '장바구니 · 캡처';
-  static const String tasteCardEyebrow = '내 술결카드';
-  static const String tasteCardInviteEyebrow = '결이의 취향 노트';
-  static const String tasteCardFallback = '내 술결 카드 보기';
+  static const String tasteCardEyebrow = '결이의 관찰 일지';
+  static const String tasteCardTitle = '어느새 파악당한 내 술 취향';
 
   /// Pulling home down asks for the records again, for a card saved on
   /// the web or another device.
@@ -164,7 +158,6 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           _GyeolTasteBanner(
             key: const ValueKey<String>('home-gyeol-banner'),
-            nickname: tasteNickname,
             onPressed: onOpenTasteCard,
           ),
         ],
@@ -445,27 +438,15 @@ class _FindOption extends StatelessWidget {
   );
 }
 
-/// The one-line 술결 card banner: a white hairline card with 결이 beside the
-/// member's taste nickname, opening the member's cards. Without a nickname
-/// it invites them in plain words.
+/// The one-line banner to the member's cards: a white hairline card with
+/// 결이 holding a glass beside its words.
 class _GyeolTasteBanner extends StatelessWidget {
-  const _GyeolTasteBanner({
-    required this.nickname,
-    required this.onPressed,
-    super.key,
-  });
+  const _GyeolTasteBanner({required this.onPressed, super.key});
 
-  final String? nickname;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final trimmed = nickname?.trim();
-    final hasNickname = trimmed != null && trimmed.isNotEmpty;
-    final eyebrow = hasNickname
-        ? HomeScreen.tasteCardEyebrow
-        : HomeScreen.tasteCardInviteEyebrow;
-    final title = hasNickname ? trimmed : HomeScreen.tasteCardFallback;
     return Material(
       // A crisp white card with a hairline edge, so it stands apart from the
       // warm sand search pill just above it.
@@ -487,9 +468,9 @@ class _GyeolTasteBanner extends StatelessWidget {
           child: Row(
             children: <Widget>[
               Image.asset(
-                'assets/mascot/gyeol_hero.png',
+                'assets/mascot/gyeol_glass.webp',
                 key: const ValueKey<String>('home-gyeol-mascot'),
-                height: 64,
+                height: 56,
                 fit: BoxFit.contain,
                 excludeFromSemantics: true,
               ),
@@ -500,14 +481,14 @@ class _GyeolTasteBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      eyebrow,
+                      HomeScreen.tasteCardEyebrow,
                       style: AppTextStyles.labelSmall.copyWith(
                         color: AppColors.textWarmTertiary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      title,
+                    const Text(
+                      HomeScreen.tasteCardTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.cardTitle,

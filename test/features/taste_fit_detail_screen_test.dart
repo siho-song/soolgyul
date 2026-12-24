@@ -89,6 +89,33 @@ void main() {
     );
   });
 
+  testWidgets('기록하기 stands at the left of the save button and starts a '
+      'record', (tester) async {
+    var started = 0;
+    await pumpTestScreen(
+      tester,
+      TasteFitDetailScreen(
+        selection: (
+          drink: _drink,
+          verdict: _star,
+          noCardsNote: null,
+          judged: true,
+        ),
+        saveButton: const SizedBox(key: ValueKey<String>('save'), height: 52),
+        onRecord: () => started++,
+      ),
+    );
+    final record = find.byKey(
+      const ValueKey<String>('taste-fit-record-button'),
+    );
+    final save = find.byKey(const ValueKey<String>('save'));
+    expect(tester.getCenter(record).dy, tester.getCenter(save).dy);
+    expect(tester.getTopRight(record).dx, lessThan(tester.getTopLeft(save).dx));
+    await tester.ensureVisible(record);
+    await tester.tap(record);
+    expect(started, 1);
+  });
+
   testWidgets('renders the verdict card and the levels, and no record button', (
     tester,
   ) async {

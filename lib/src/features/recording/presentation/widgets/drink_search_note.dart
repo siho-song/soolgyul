@@ -30,10 +30,10 @@ class DrinkSearchNoted extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xs,
+          padding: EdgeInsets.fromLTRB(
+            scrollable ? AppSpacing.xl : AppSpacing.xs,
             0,
-            AppSpacing.xs,
+            scrollable ? AppSpacing.xl : AppSpacing.xs,
             AppSpacing.sm,
           ),
           child: KeptText(

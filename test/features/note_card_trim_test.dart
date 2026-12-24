@@ -68,21 +68,14 @@ void main() {
     expect(_key('note-place-note-1'), findsNothing);
   });
 
-  testWidgets('the day sits left-aligned after the reactions on the card', (
+  testWidgets('the day sits at the right end of the friend\'s line', (
     tester,
   ) async {
     await _pumpCard(tester, _note());
     final day = _key('note-recorded-note-1');
     expect(find.text('오늘'), findsOneWidget);
-    expect(
-      tester.getTopLeft(day).dy,
-      greaterThanOrEqualTo(
-        tester.getBottomLeft(_key('note-reactions-note-1')).dy,
-      ),
-    );
-    expect(
-      tester.getTopLeft(day).dx,
-      tester.getTopLeft(_key('note-friend-note-1')).dx,
-    );
+    final line = tester.getRect(_key('note-friend-note-1'));
+    expect(tester.getRect(day).right, line.right);
+    expect(tester.getCenter(day).dy, closeTo(line.center.dy, 1));
   });
 }

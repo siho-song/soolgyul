@@ -136,8 +136,13 @@ class NoteReactions extends StatelessWidget {
     required this.onReact,
     this.keySuffix = '',
     this.hint,
+    this.outlined = false,
     super.key,
   });
+
+  /// The feed's own look: taller chips with a thin edge and no face, the
+  /// member's own in soft brown, closer to what is above them.
+  final bool outlined;
 
   final List<NoteReaction>? reactions;
   final ValueChanged<NoteReactionKind>? onReact;
@@ -177,10 +182,12 @@ class NoteReactions extends StatelessWidget {
     final hint = this.hint;
     return Padding(
       key: key,
-      padding: EdgeInsets.only(top: gap + (hint == null ? 0 : hintRoom)),
+      padding: EdgeInsets.only(
+        top: (outlined ? AppSpacing.s14 : gap) + (hint == null ? 0 : hintRoom),
+      ),
       child: Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
+        spacing: outlined ? AppSpacing.s6 : AppSpacing.sm,
+        runSpacing: outlined ? AppSpacing.s6 : AppSpacing.sm,
         children: <Widget>[
           for (final reaction in shown)
             _withHint(
@@ -188,13 +195,18 @@ class NoteReactions extends StatelessWidget {
               _ReactionChip(
                 reaction: reaction,
                 keySuffix: keySuffix,
+                outlined: outlined,
                 onPressed: onReact == null
                     ? null
                     : () => onReact!(reaction.kind),
               ),
             ),
           if (canReact)
-            _AddReactionChip(keySuffix: keySuffix, onPicked: onReact!),
+            _AddReactionChip(
+              keySuffix: keySuffix,
+              outlined: outlined,
+              onPicked: onReact!,
+            ),
         ],
       ),
     );
@@ -321,9 +333,14 @@ class NoteRecordedDay extends StatelessWidget {
 
 /// The small round + after the reactions: opens the four to pick from.
 class _AddReactionChip extends StatelessWidget {
-  const _AddReactionChip({required this.keySuffix, required this.onPicked});
+  const _AddReactionChip({
+    required this.keySuffix,
+    required this.outlined,
+    required this.onPicked,
+  });
 
   final String keySuffix;
+  final bool outlined;
   final ValueChanged<NoteReactionKind> onPicked;
 
   @override
@@ -332,8 +349,8 @@ class _AddReactionChip extends StatelessWidget {
     label: FriendsWords.reactionAdd,
     excludeSemantics: true,
     child: Material(
-      color: AppColors.socialSand,
-      shape: const CircleBorder(),
+      color: outlined ? Colors.transparent : AppColors.socialSand,
+      shape: CircleBorder(side: outlined ? _edge : BorderSide.none),
       child: Builder(
         builder: (anchor) => InkWell(
           key: ValueKey<String>('note-reaction-add$keySuffix'),
@@ -345,12 +362,14 @@ class _AddReactionChip extends StatelessWidget {
             );
             if (kind != null) onPicked(kind);
           },
-          child: const SizedBox.square(
-            dimension: _ReactionChip.height,
+          child: SizedBox.square(
+            dimension: outlined
+                ? _ReactionChip.outlinedHeight
+                : _ReactionChip.height,
             child: Center(
               child: AppIcon(
                 AppIconAsset.plus,
-                size: AppSizes.iconSm,
+                size: outlined ? 15 : AppSizes.iconSm,
                 color: AppColors.textSecondary,
               ),
             ),
@@ -361,12 +380,15 @@ class _AddReactionChip extends StatelessWidget {
   );
 }
 
+/// The thin edge of the feed's reactions.
+const _edge = BorderSide(color: AppColors.socialReactionEdge);
+
 const _pickerWidth = 220.0;
 const _pickerRowHeight = 48.0;
 const _pickerGap = 6.0;
 const _pickerEdge = 8.0;
 
-/// A small glass card at [anchor] (left edges together) listing the four
+/// A small white card at [anchor] (left edges together) listing the four
 /// reactions, each with its picture and name; the one tapped, or null.
 Future<NoteReactionKind?> _showReactionPicker(
   BuildContext context,
@@ -413,7 +435,7 @@ Future<NoteReactionKind?> _showReactionPicker(
                   child: AppGlass(
                     drawn: true,
                     radius: AppMenu.radius,
-                    tint: AppMenu.fill,
+                    tint: AppColors.surfacePrimary,
                     shadow: const <BoxShadow>[
                       BoxShadow(
                         color: AppChoicePopup.shadow,
@@ -483,38 +505,63 @@ class _ReactionChip extends StatelessWidget {
 
   /// The chip's height: the picture and the padding around it.
   static const height = pictureSize + 2 * AppSpacing.xs;
+  static const outlinedHeight = 34.0;
 
   const _ReactionChip({
     required this.reaction,
     required this.keySuffix,
+    required this.outlined,
     required this.onPressed,
   });
 
   final NoteReaction reaction;
   final String keySuffix;
+  final bool outlined;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final wire = reaction.kind.wire;
     final label = FriendsWords.reactionLabel(reaction.kind);
+    final mine = reaction.mine;
+    final radius = BorderRadius.circular(AppRadii.chip);
+    final (face, ink) = switch ((outlined, mine)) {
+      (true, true) => (AppColors.socialBrownSoft, AppColors.actionPrimary),
+      (true, false) => (Colors.transparent, AppColors.textSecondary),
+      (false, true) => (AppColors.actionPrimary, AppColors.textOnPrimary),
+      (false, false) => (AppColors.socialSand, AppColors.textSecondary),
+    };
     return Semantics(
       button: true,
-      selected: reaction.mine,
+      selected: mine,
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: reaction.mine ? AppColors.actionPrimary : AppColors.socialSand,
-        borderRadius: BorderRadius.circular(AppRadii.chip),
+        color: face,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: !outlined
+              ? BorderSide.none
+              : mine
+              ? const BorderSide(color: AppColors.actionPrimary, width: 1.5)
+              : _edge,
+        ),
         child: InkWell(
           key: ValueKey<String>('note-reaction-$wire$keySuffix'),
-          borderRadius: BorderRadius.circular(AppRadii.chip),
+          borderRadius: radius,
           onTap: onPressed,
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
-            ),
+            padding: outlined
+                ? const EdgeInsets.fromLTRB(
+                    9,
+                    (outlinedHeight - pictureSize) / 2,
+                    AppSpacing.md,
+                    (outlinedHeight - pictureSize) / 2,
+                  )
+                : const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -537,9 +584,8 @@ class _ReactionChip extends StatelessWidget {
                       'note-reaction-count-$wire$keySuffix',
                     ),
                     style: AppTextStyles.caption.copyWith(
-                      color: reaction.mine
-                          ? AppColors.textOnPrimary
-                          : AppColors.textSecondary,
+                      fontSize: outlined ? 13 : null,
+                      color: ink,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

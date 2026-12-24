@@ -8,7 +8,9 @@ import '../../../../widgets/app_section_action.dart';
 import '../../../../widgets/app_state_view.dart';
 import '../../../../widgets/app_text_field.dart';
 import '../../../catalog/data/catalog_drink.dart';
+import '../../../recording/presentation/widgets/drink_search_empty.dart';
 import '../../../recording/presentation/widgets/drink_search_results.dart';
+import '../../../recording/presentation/widgets/search_bar_row.dart';
 import '../../data/preference_history_content.dart';
 import '../../data/preference_history_providers.dart';
 
@@ -22,6 +24,7 @@ class HistorySearchScreen extends ConsumerStatefulWidget {
   const HistorySearchScreen({
     required this.onOpenCard,
     this.onStartRecord,
+    this.onBack,
     super.key,
   });
 
@@ -30,6 +33,9 @@ class HistorySearchScreen extends ConsumerStatefulWidget {
 
   /// Starts a record, as 기록하기 on the home does.
   final VoidCallback? onStartRecord;
+
+  /// The way back beside the search bar.
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<HistorySearchScreen> createState() =>
@@ -66,6 +72,7 @@ class _HistorySearchScreenState extends ConsumerState<HistorySearchScreen> {
           id: record.resultId,
           displayName: record.title,
           category: DrinkCategory.other,
+          categoryKey: record.categoryKey,
           styleLabel:
               '${record.categoryLabel} · ${formatDotDate(record.recordedAt)}',
           photoUrl: record.imageUrl,
@@ -92,7 +99,7 @@ class _HistorySearchScreenState extends ConsumerState<HistorySearchScreen> {
     }
     if (records.isEmpty) {
       return Center(
-        child: AppEmptyView(
+        child: DrinkSearchEmpty(
           message: '아직 남긴 기록이 없어요.',
           action: switch (widget.onStartRecord) {
             final start? => AppSectionAction(
@@ -112,7 +119,7 @@ class _HistorySearchScreenState extends ConsumerState<HistorySearchScreen> {
         if (_plain(record.title).contains(typed)) _row(record),
     ];
     if (matches.isEmpty) {
-      return const AppEmptyView(message: '검색 결과가 없어요.');
+      return const DrinkSearchEmpty(message: '검색 결과가 없어요.');
     }
     return DrinkSearchResults(
       key: const ValueKey<String>('history-search-list'),
@@ -120,6 +127,12 @@ class _HistorySearchScreenState extends ConsumerState<HistorySearchScreen> {
       selectedDrink: null,
       onDrinkSelected: (row) => widget.onOpenCard(row.catalogId),
       scrollable: true,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.s6,
+        AppSpacing.lg,
+        AppSpacing.xxl,
+      ),
     );
   }
 
@@ -129,34 +142,33 @@ class _HistorySearchScreenState extends ConsumerState<HistorySearchScreen> {
       if (!AppLayout.isViewportReady(constraints)) {
         return const SizedBox.shrink();
       }
-      final horizontalPadding = AppScreenLayout.fromConstraints(
-        constraints,
-      ).horizontalPadding;
-      return Padding(
-        padding: EdgeInsets.fromLTRB(
-          horizontalPadding,
-          AppSpacing.md,
-          horizontalPadding,
-          AppSpacing.sm,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            AppTextField(
-              key: const ValueKey<String>('history-search-field'),
-              controller: _controller,
-              focusNode: _focus,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
-              textInputAction: TextInputAction.search,
-              hintText: '술 이름으로 검색',
-              variant: AppTextFieldVariant.search,
-              onClear: _controller.text.isEmpty ? null : _clear,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.sm,
             ),
-            const SizedBox(height: AppSpacing.md),
-            Expanded(child: _results()),
-          ],
-        ),
+            child: SearchBarRow(
+              onBack: widget.onBack,
+              field: AppTextField(
+                key: const ValueKey<String>('history-search-field'),
+                controller: _controller,
+                focusNode: _focus,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                hintText: '술 이름으로 검색',
+                variant: AppTextFieldVariant.searchPill,
+                onClear: _controller.text.isEmpty ? null : _clear,
+              ),
+            ),
+          ),
+          Expanded(child: _results()),
+        ],
       );
     },
   );

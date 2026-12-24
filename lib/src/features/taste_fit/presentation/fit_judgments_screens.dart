@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/catalog/drink_type.dart';
 import '../../../core/format/dates.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
@@ -14,7 +15,10 @@ import '../../../widgets/app_section_action.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_tap_slop.dart';
+import '../../catalog/data/catalog_drink.dart';
+import '../../recording/presentation/widgets/drink_list_card.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
+import '../../recording/presentation/widgets/drink_search_empty.dart';
 import '../data/fit_judgments.dart';
 import 'label_results_screen.dart';
 import 'label_scan_flow.dart' show labelSearchAddedNotice;
@@ -220,16 +224,40 @@ class FitJudgmentRow extends StatelessWidget {
   const FitJudgmentRow({
     required this.judgment,
     required this.onTap,
-    required this.trailing,
+    required Widget this.trailing,
     super.key,
-  });
+  }) : _onCard = false;
+
+  /// The row of the whole list, on its white card and without a chevron.
+  const FitJudgmentRow.onCard({
+    required this.judgment,
+    required this.onTap,
+    this.trailing,
+    super.key,
+  }) : _onCard = true;
 
   final FitJudgment judgment;
   final VoidCallback onTap;
-  final Widget trailing;
+  final Widget? trailing;
+  final bool _onCard;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => _onCard ? _cardRow() : _row();
+
+  Widget _cardRow() {
+    final drink = judgment.drinks.first;
+    return DrinkListRow(
+      key: ValueKey<String>('fit-judgment-${judgment.id}'),
+      name: fitJudgmentHeadline(judgment),
+      facts: fitJudgmentMeta(judgment),
+      photoUrl: drink.photoUrl,
+      kind: DrinkType.fromKey(drink.categoryKey) ?? drink.category.type,
+      onTap: onTap,
+      trailing: trailing,
+    );
+  }
+
+  Widget _row() => Material(
     color: Colors.transparent,
     child: InkWell(
       key: ValueKey<String>('fit-judgment-${judgment.id}'),
@@ -263,7 +291,7 @@ class FitJudgmentRow extends StatelessWidget {
                 ],
               ),
             ),
-            trailing,
+            ?trailing,
           ],
         ),
       ),
@@ -519,7 +547,7 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
           along: Axis.horizontal,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenX),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Row(
               children: <Widget>[
                 for (final (source, label) in <(FitJudgmentSource?, String)>[
@@ -533,6 +561,7 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
                     ),
                     label: label,
                     selected: _source == source,
+                    filled: true,
                     onPressed: () => _choose(source),
                   ),
                   const SizedBox(width: AppSpacing.sm),
@@ -599,8 +628,7 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
     if (judgments == null) return const AppLoadingView();
     if (judgments.isEmpty) {
       return Center(
-        child: AppEmptyView(
-          icon: AppIconAsset.camera,
+        child: DrinkSearchEmpty(
           message: _source == null ? fitJudgmentsEmpty : fitJudgmentsKindEmpty,
           action: switch (widget.onScan) {
             final scan? when _source == null => AppSectionAction(
@@ -617,25 +645,26 @@ class _FitJudgmentsScreenState extends State<FitJudgmentsScreen> {
     return ListView(
       key: const ValueKey<String>('fit-judgments-list'),
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenX,
-        0,
-        AppSpacing.screenX,
+        AppSpacing.lg,
+        AppSpacing.xxs,
+        AppSpacing.lg,
         AppSpacing.xxxl,
       ),
       children: <Widget>[
-        for (final (index, judgment) in judgments.indexed) ...<Widget>[
-          if (index > 0)
-            const Divider(height: 1, color: AppColors.borderSubtle),
-          FitJudgmentRow(
-            judgment: judgment,
-            onTap: selecting
-                ? () => _toggle(judgment)
-                : () => widget.onOpen(judgment),
-            trailing: selecting
-                ? _PickMark(picked: _picked.contains(judgment.id))
-                : fitJudgmentChevron,
-          ),
-        ],
+        DrinkListCard(
+          children: <Widget>[
+            for (final judgment in judgments)
+              FitJudgmentRow.onCard(
+                judgment: judgment,
+                onTap: selecting
+                    ? () => _toggle(judgment)
+                    : () => widget.onOpen(judgment),
+                trailing: selecting
+                    ? _PickMark(picked: _picked.contains(judgment.id))
+                    : null,
+              ),
+          ],
+        ),
       ],
     );
   }

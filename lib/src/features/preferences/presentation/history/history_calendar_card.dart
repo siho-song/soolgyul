@@ -3,15 +3,17 @@ import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_icon_button.dart';
+import '../../../../widgets/app_surface.dart';
 import '../../../../widgets/app_tap_slop.dart';
 import '../../data/preference_history_content.dart';
 import 'preference_history_calendar.dart';
 
-/// Month header (previous, month selector, next) above the calendar grid.
+/// Month header (previous, month selector, next) above the calendar's card.
 class HistoryCalendarCard extends StatelessWidget {
   const HistoryCalendarCard({
     required this.displayedMonth,
     required this.days,
+    required this.today,
     required this.onPreviousMonth,
     required this.onNextMonth,
     required this.onChooseMonth,
@@ -21,6 +23,7 @@ class HistoryCalendarCard extends StatelessWidget {
 
   final DateTime displayedMonth;
   final List<HistoryDay> days;
+  final DateTime today;
 
   /// `null` at the earliest month and at this month, which disables the arrow.
   final VoidCallback? onPreviousMonth;
@@ -38,7 +41,7 @@ class HistoryCalendarCard extends StatelessWidget {
           // A 32 circle in the middle of a 44 box that takes its taps, the
           // box at the page's edges.
           return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.only(bottom: AppSpacing.s6),
             child: Row(
               children: <Widget>[
                 _MonthArrow(
@@ -92,16 +95,26 @@ class HistoryCalendarCard extends StatelessWidget {
           );
         },
       ),
-      const Divider(height: 1, color: AppColors.borderSubtle),
-      Padding(
-        padding: const EdgeInsets.only(top: AppSpacing.lg),
-        child: HistoryCalendar(days: days, onSelectDay: onSelectDay),
+      AppSurface(
+        borderRadius: AppRadii.largeCard,
+        boxShadow: AppShadows.card,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s10,
+          AppSpacing.s14,
+          AppSpacing.s10,
+          AppSpacing.md,
+        ),
+        child: HistoryCalendar(
+          days: days,
+          today: today,
+          onSelectDay: onSelectDay,
+        ),
       ),
     ],
   );
 }
 
-/// One of the two arrows beside the month: a small outlined circle that
+/// One of the two arrows beside the month: a small white circle that
 /// takes a tap anywhere in the 44 box around it.
 class _MonthArrow extends StatelessWidget {
   const _MonthArrow({
@@ -123,13 +136,19 @@ class _MonthArrow extends StatelessWidget {
     child: Center(
       child: AppTapSlop(
         slop: const EdgeInsets.all(slop),
-        child: AppIconButton(
-          icon: icon,
-          onPressed: onPressed,
-          tooltip: tooltip,
-          size: AppIconButtonSize.small,
-          variant: AppIconButtonVariant.outline,
-          tone: AppIconButtonTone.ink,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.surfaceCard,
+          ),
+          child: AppIconButton(
+            icon: icon,
+            onPressed: onPressed,
+            tooltip: tooltip,
+            size: AppIconButtonSize.small,
+            variant: AppIconButtonVariant.outline,
+            tone: AppIconButtonTone.ink,
+          ),
         ),
       ),
     ),
