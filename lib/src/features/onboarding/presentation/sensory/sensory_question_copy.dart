@@ -14,20 +14,13 @@ class SensoryQuestionCopy {
 
   String get title => switch (page) {
     SensoryPage.revisit => RevisitQuestion.title,
-    SensoryPage.nose => '향(Aroma)',
-    SensoryPage.palate => '맛과 질감(Palate)',
-    SensoryPage.finish => '여운(Finish)',
-    SensoryPage.review => '아쉬웠던 부분이 있으면 골라 주세요.',
+    SensoryPage.nose => '어떤 향이 났나요?',
+    SensoryPage.palate => '맛은 어땠나요?',
+    SensoryPage.finish => '여운은 어땠나요?',
+    SensoryPage.review => '아쉬운 점도 있었나요?',
     // The flow leaves for the card on reaching this step; nothing is shown.
     SensoryPage.complete => '',
   };
 
-  String get description => switch (page) {
-    SensoryPage.revisit => '솔직한 내 느낌을 가볍게 골라 주세요.',
-    SensoryPage.nose => '느낀 인상들을 골라 주세요.',
-    SensoryPage.palate => '입안에서 느껴진 인상을 가볍게 선택해 주세요.',
-    SensoryPage.finish => '목 넘김 뒤에 남은 느낌을 가볍게 선택해 주세요.',
-    SensoryPage.review => '',
-    SensoryPage.complete => '',
-  };
+  String get description => page == SensoryPage.complete ? '' : '저에게 살짝 알려 주세요';
 }

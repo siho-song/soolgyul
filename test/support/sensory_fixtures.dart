@@ -6,6 +6,7 @@ import 'package:soolgyul/src/core/contract/api.g.dart';
 import 'package:soolgyul/src/core/sensory/sensory_gauges.dart';
 import 'package:soolgyul/src/core/sensory/sensory_meanings.dart';
 import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
+import 'package:soolgyul/src/features/onboarding/data/question_kind.dart';
 import 'package:soolgyul/src/features/onboarding/data/sensory_questionnaire_data.dart';
 
 /// Reads a bundled JSON asset from the repository, relative to its root.
@@ -31,7 +32,10 @@ Questionnaire servedQuestionnaire(String category, [String? kind]) =>
 
 /// [servedQuestionnaire] as the questions draw it.
 SensoryQuestionnaireData questionnaireData(String category, [String? kind]) =>
-    SensoryQuestionnaireData.fromContract(servedQuestionnaire(category, kind));
+    SensoryQuestionnaireData.fromContract(
+      servedQuestionnaire(category, kind),
+      kind: QuestionKind(category: category, style: kind),
+    );
 
 /// The aroma menu the server gives a drink of [category] and [kind].
 OnboardingAromaMenu aromaMenuFor(String category, [String? kind]) =>

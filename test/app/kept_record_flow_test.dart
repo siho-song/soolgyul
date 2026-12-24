@@ -261,13 +261,13 @@ void main() {
     await _startRecord(tester);
     await _answerTwoPages(tester);
     await _finish(tester);
-    expect(find.text('술결 카드를 완성하지 못했어요'), findsOneWidget);
+    expect(find.text('한잔 카드를 완성하지 못했어요'), findsOneWidget);
     final key = cards.requests.single.idempotencyKey;
 
     await _open(tester, phone: phone, cards: cards);
     await _tap(tester, find.text('이어서 하기'));
     expect(_route(tester), AppRoute.onboardingResult);
-    expect(find.text('술결 카드를 완성하지 못했어요'), findsOneWidget);
+    expect(find.text('한잔 카드를 완성하지 못했어요'), findsOneWidget);
 
     cards.failing = false;
     await _tap(tester, find.byKey(const ValueKey('taste-card-retry')));
