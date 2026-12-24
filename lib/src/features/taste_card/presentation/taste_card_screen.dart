@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import '../../../design/app_tokens.dart';
@@ -17,8 +18,10 @@ import '../../../core/format/server_length.dart';
 import '../../../core/sensory/revisit_intent.dart';
 import '../../../core/sensory/sensory_question_flow.dart';
 import '../../../design/app_typography.dart';
+import '../../../design/note_sheet_text.dart';
 import '../../../navigation/app_router.dart';
 import '../../../widgets/app_button.dart';
+import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_sheet.dart';
@@ -31,17 +34,18 @@ import '../../../widgets/app_text_field.dart';
 import '../../../widgets/vintage_field.dart';
 import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_star_rating.dart';
+import '../../../widgets/drink_photo_placeholder.dart';
 import '../../../widgets/serving_picture.dart';
 import '../../../widgets/kept_text.dart';
 import '../../../widgets/level_gauge.dart';
 import '../../../widgets/paper_box.dart';
-import '../../../widgets/step_scale.dart';
 import '../../../widgets/text_underline.dart';
 import '../../../widgets/word_wrapped_text.dart';
 import '../../onboarding/presentation/widgets/aroma_picture.dart';
 import '../../onboarding/data/often_aromas.dart';
 import '../../onboarding/data/sensory_questionnaire_data.dart';
 import '../../onboarding/presentation/widgets/aroma_chips.dart';
+import '../../onboarding/presentation/widgets/look_picker.dart';
 import '../../onboarding/presentation/widgets/sensory_inputs.dart'
     show SensoryGaugeList;
 import '../../glossary/presentation/widgets/save_term_button.dart';
@@ -76,6 +80,7 @@ part 'card/taste_card_note_palette.dart';
 part 'card/taste_card_note_bottle.dart';
 part 'card/taste_card_note_parts.dart';
 part 'card/taste_card_note_sheet.dart';
+part 'card/taste_card_note_written.dart';
 part 'card/taste_card_reason_section.dart';
 part 'card/taste_card_tabs.dart';
 part 'card/taste_card_visitor_ranking.dart';
@@ -797,6 +802,10 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
                             recordMemo: widget.recordMemo,
                             answers: widget.answers,
                             draft: _draft,
+                            // An entry left blank opens the form.
+                            onWrite: widget.noteOpener == null
+                                ? null
+                                : () => unawaited(_startEditing()),
                           ),
                         ),
                       ],

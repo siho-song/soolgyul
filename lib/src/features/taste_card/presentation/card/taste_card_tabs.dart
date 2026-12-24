@@ -13,43 +13,39 @@ enum _CardTab {
   final String key;
 }
 
-/// A plain tab bar that stays put over the page while either tab scrolls
-/// under it: the two names side by side at equal width on the page's own
-/// background, the chosen one in the wine with a 2px line under it, the
-/// other in grey, and a thin rule across the whole bar under both.
+/// The two names side by side at the page's left, staying put while either
+/// tab scrolls under them: the chosen one in bold ink, the other in grey.
 class _CardTabBar extends StatelessWidget {
   const _CardTabBar({required this.selected, required this.onSelect});
 
   final _CardTab selected;
   final ValueChanged<_CardTab> onSelect;
 
-  static const _height = 48.0;
-
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      _NoteLayout.side,
+      AppSpacing.s6,
+      _NoteLayout.side,
+      0,
     ),
-    child: SizedBox(
-      height: _height,
-      child: Row(
-        children: <Widget>[
-          for (final tab in _CardTab.values)
-            Expanded(
-              child: _CardTabLabel(
-                tab: tab,
-                selected: tab == selected,
-                onTap: () => onSelect(tab),
-              ),
+    child: Row(
+      children: <Widget>[
+        for (final tab in _CardTab.values) ...<Widget>[
+          if (tab.index > 0) const SizedBox(width: AppSpacing.lg),
+          Flexible(
+            child: _CardTabLabel(
+              tab: tab,
+              selected: tab == selected,
+              onTap: () => onSelect(tab),
             ),
+          ),
         ],
-      ),
+      ],
     ),
   );
 }
 
-/// A tab's name: the chosen one bold in the card's wine over a 2px wine
-/// line, the other in grey. The whole half of the bar takes the tap.
 class _CardTabLabel extends StatelessWidget {
   const _CardTabLabel({
     required this.tab,
@@ -61,15 +57,9 @@ class _CardTabLabel extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const _indicator = 2.0;
-
-  static final _chosen = _TasteCardText.sectionLabel.copyWith(
-    fontWeight: FontWeight.w700,
-    color: _TasteCardColors.wineDeep,
-  );
-  static final _other = _TasteCardText.sectionLabel.copyWith(
-    fontWeight: FontWeight.w400,
-    color: PaperInk.grey,
+  static final _other = NoteSheetText.tab.copyWith(
+    fontWeight: FontWeight.w600,
+    color: NoteSheetText.quiet,
   );
 
   @override
@@ -80,27 +70,18 @@ class _CardTabLabel extends StatelessWidget {
       key: ValueKey<String>(tab.key),
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        children: <Widget>[
-          Expanded(
-            child: Center(
-              child: Text(
-                tab.label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: selected ? _chosen : _other,
-              ),
-            ),
+      child: SizedBox(
+        height: AppSizes.minimumTapTarget,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: Text(
+            tab.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: selected ? NoteSheetText.tab : _other,
           ),
-          SizedBox(
-            height: _indicator,
-            width: double.infinity,
-            child: selected
-                ? const ColoredBox(color: _TasteCardColors.wine)
-                : null,
-          ),
-        ],
+        ),
       ),
     ),
   );

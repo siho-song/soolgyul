@@ -1,14 +1,17 @@
 part of '../taste_card_screen.dart';
 
-// 테이스팅 노트: the drink's tasting sheet (시음 기록). The head names the drink and
-// what the catalog knows of the bottle; under it one section holds 향, 맛
-// and 여운 as rows of a table, as the questionnaire's three steps ask them:
-// the aromas of the nose as chips, the gauges of the palate and of the
-// finish as the questionnaire's bars with the chosen step filled. A card
-// answered before the gauges holds 질감 under 맛 and no rows of 여운. The
-// sections are numbered from the head down. A part nobody answered keeps
-// its place and says so. The sheet is only read; the owner's 수정 puts the
-// page it is written on ([_NoteEditPage]) in its stead.
+// 테이스팅 노트: the drink's tasting sheet, on white cards. The bottle, then
+// what its owner wrote of it, then 상세 기록: the look, the aromas of the
+// nose, and the gauges of the palate and of the finish with the chosen step
+// filled. A card answered before the gauges holds 질감 under 맛 and no rows
+// of 여운. The sheet is only read; the owner's 수정, or a touch on an entry
+// left blank, puts the page it is written on ([_NoteEditPage]) in its stead.
+
+/// The room of the sheet: the page's sides and what lies between its cards.
+abstract final class _NoteLayout {
+  static const side = 20.0;
+  static const between = AppSpacing.s10;
+}
 
 class _NoteSheet extends StatelessWidget {
   const _NoteSheet({
@@ -20,6 +23,7 @@ class _NoteSheet extends StatelessWidget {
     this.recordMemo,
     this.answers,
     this.draft,
+    this.onWrite,
   });
 
   final TasteCardNoteViewData note;
@@ -41,6 +45,9 @@ class _NoteSheet extends StatelessWidget {
 
   /// The form in edit mode; null while the note is only read.
   final _NoteDraft? draft;
+
+  /// Opens the form; null where the note cannot be written.
+  final VoidCallback? onWrite;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -84,7 +91,12 @@ class _NoteSheet extends StatelessWidget {
     physics: const BouncingScrollPhysics(
       parent: AlwaysScrollableScrollPhysics(),
     ),
-    padding: const EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.xxxl),
+    padding: const EdgeInsets.fromLTRB(
+      _NoteLayout.side,
+      AppSpacing.xs,
+      _NoteLayout.side,
+      36,
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: _parts(),
@@ -95,18 +107,18 @@ class _NoteSheet extends StatelessWidget {
     final note = _shownNote;
     return <Widget>[
       _NoteHead(
-        number: '01',
         note: note,
         product: product,
         recordedAt: recordedAt,
         recordPrice: recordPrice,
         entries: entries,
         recordMemo: entries == null ? null : recordMemo,
+        onWrite: entries == null ? null : onWrite,
       ),
-      _NoteSensesSection(
-        number: '02',
-        rows: <_NoteSenseRow>[..._look(note), ..._senses(note)],
-      ),
+      const SizedBox(height: AppSpacing.xl),
+      const KeptText('상세 기록', style: AppTextStyles.noteEditSection),
+      const SizedBox(height: AppSpacing.sm),
+      _NoteSenses(looks: _looks(note), rows: _senses(note)),
     ];
   }
 
@@ -119,17 +131,24 @@ class _NoteSheet extends StatelessWidget {
   };
 
   /// The 색상 and 점성 chosen, where the drink's look is noted.
-  List<_NoteSenseRow> _look(TasteCardNoteViewData note) => <_NoteSenseRow>[
-    if (note.appearance case final appearance?
-        when entries == null || entries!.settled)
+  List<_NoteLook> _looks(TasteCardNoteViewData note) {
+    final appearance = note.appearance;
+    if (appearance == null || (entries != null && !entries!.settled)) {
+      return const <_NoteLook>[];
+    }
+    final chosen = <(TasteCardNoteChoiceViewData, TasteCardNoteOptionViewData)>[
       for (final group in appearance.groups)
-        if (_lookOf(group) case final chosen?)
-          (
-            key: 'appearance-${group.field}',
-            label: group.label,
-            content: _NoteChoice(choice: group, chosenKey: chosen),
-          ),
-  ];
+        if (_optionOf(group, _lookOf(group)) case final option?)
+          (group, option),
+    ];
+    final colour = lookColour(appearance.groups, <String, String>{
+      for (final (group, option) in chosen) group.field: option.key,
+    });
+    return <_NoteLook>[
+      for (final (group, option) in chosen)
+        _NoteLook(choice: group, chosen: option, liquid: colour),
+    ];
+  }
 
   /// 향, 맛과 질감 and 여운 as they are read.
   List<_NoteSenseRow> _senses(TasteCardNoteViewData note) {
@@ -176,7 +195,7 @@ class _NoteSheet extends StatelessWidget {
 }
 
 /// The aromas the owner noted at [stage] (the palate or the finish), under
-/// that row's gauges: a small 느낀 향 over them, each with its picture,
+/// that row's gauges: a small 느낀 향 before them, each with its picture,
 /// named by the questionnaire's words. Nothing until the note and those
 /// words are read; the words are asked for once the note holds any.
 List<Widget> _stageAromas(
@@ -204,15 +223,16 @@ List<Widget> _stageAromas(
   ];
   if (marks.isEmpty) return const [];
   return <Widget>[
-    const SizedBox(height: AppSpacing.lg),
-    Text('느낀 향', style: _NoteText.muted),
     const SizedBox(height: AppSpacing.sm),
-    KeyedSubtree(
-      key: ValueKey<String>('taste-card-note-${stage.name}-aromas'),
-      child: _NoteAromaGrid(
-        groups: <TasteCardNoteGroupViewData>[
-          TasteCardNoteGroupViewData(label: '느낀 향', marks: marks),
-        ],
+    _NoteNamedRow(
+      name: Text('느낀 향', style: NoteSheetText.factName),
+      child: KeyedSubtree(
+        key: ValueKey<String>('taste-card-note-${stage.name}-aromas'),
+        child: _NoteAromaGrid(
+          groups: <TasteCardNoteGroupViewData>[
+            TasteCardNoteGroupViewData(label: '느낀 향', marks: marks),
+          ],
+        ),
       ),
     ),
   ];
@@ -221,81 +241,124 @@ List<Widget> _stageAromas(
 /// One row of the senses section: its name and what the reader answered.
 typedef _NoteSenseRow = ({String key, String label, Widget content});
 
-/// 상세 기록: 색상 and 점성, then 향, 맛과 질감 and 여운, in one box, as a two-column table: a small grey name at
-/// the left, what the reader answered at the right, a thin rule between
-/// rows.
-class _NoteSensesSection extends StatelessWidget {
-  const _NoteSensesSection({required this.number, required this.rows});
+/// 상세 기록 in one card: the look side by side, the aromas beside their
+/// name, then each stage's gauges under its name, a thin line between.
+class _NoteSenses extends StatelessWidget {
+  const _NoteSenses({required this.looks, required this.rows});
 
-  final String number;
+  final List<_NoteLook> looks;
   final List<_NoteSenseRow> rows;
 
-  static const labelWidth = 72.0;
-
-  static Widget rowOf(_NoteSenseRow row, {required bool first}) {
-    return DecoratedBox(
+  Widget _part(_NoteSenseRow row) {
+    final name = Text(row.label, style: NoteSheetText.sense);
+    return KeyedSubtree(
       key: ValueKey<String>('taste-card-note-${row.key}'),
-      decoration: BoxDecoration(
-        border: first
-            ? null
-            : const Border(top: BorderSide(color: _TasteCardColors.ticketLine)),
-      ),
-      child: Padding(
-        padding: EdgeInsets.only(
-          top: first ? 0 : AppSpacing.xxl,
-          bottom: AppSpacing.xxl,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            SizedBox(
-              width: labelWidth,
-              child: Text(row.label, style: _NoteText.muted),
+      child: row.key == 'nose'
+          ? _NoteNamedRow(name: name, child: row.content)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                name,
+                const SizedBox(height: AppSpacing.s6),
+                row.content,
+              ],
             ),
-            Expanded(child: row.content),
-          ],
-        ),
-      ),
     );
   }
 
   @override
-  Widget build(BuildContext context) => _NoteSection(
-    sectionKey: 'senses',
-    number: number,
-    label: '상세 기록',
+  Widget build(BuildContext context) => _NoteCard(
+    key: const ValueKey<String>('taste-card-note-senses'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (looks.isNotEmpty) ...<Widget>[
+          Row(
+            children: <Widget>[
+              for (final (index, look) in looks.indexed) ...<Widget>[
+                if (index > 0) const SizedBox(width: AppSpacing.s10),
+                // A texture's words are longer than a colour's.
+                Expanded(flex: index == 0 ? 20 : 27, child: look),
+              ],
+            ],
+          ),
+          const _NoteRule(),
+        ],
+        for (final (index, row) in rows.indexed) ...<Widget>[
+          if (index > 0) const _NoteRule(),
+          _part(row),
+        ],
+      ],
+    ),
+  );
+}
+
+/// A name at the left of what it names, level with its first line.
+class _NoteNamedRow extends StatelessWidget {
+  const _NoteNamedRow({required this.name, required this.child});
+
+  final Widget name;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
-      for (final (index, row) in rows.indexed) rowOf(row, first: index == 0),
+      ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: MediaQuery.textScalerOf(context).scale(_notePictureSize),
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          heightFactor: 1,
+          child: name,
+        ),
+      ),
+      const SizedBox(width: AppSpacing.md),
+      Expanded(child: child),
     ],
   );
 }
 
-/// One part of the sheet on the page, a line above every part but the
-/// first, under a heading like a reason section's: its number, then its
-/// name.
-class _NoteSection extends StatelessWidget {
-  const _NoteSection({
-    required this.sectionKey,
-    required this.number,
-    required this.label,
-    required this.children,
+/// A white card of the note.
+class _NoteCard extends StatelessWidget {
+  const _NoteCard({
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.s14,
+    ),
+    super.key,
   });
 
-  final String sectionKey;
-  final String number;
-  final String label;
-  final List<Widget> children;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return _CardBox(
-      key: ValueKey<String>('taste-card-note-$sectionKey'),
-      children: <Widget>[
-        if (number != '01') const AppSectionRule(),
-        _NumberedSectionLabel(number: number, label: label),
-        const SizedBox(height: AppSpacing.xl),
-        ...children,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppQuestionColors.card,
+      borderRadius: BorderRadius.circular(AppRadii.noteCard),
+      boxShadow: AppShadows.card,
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.noteCard),
+      child: Padding(padding: padding, child: child),
+    ),
+  );
+}
+
+/// The thin line between two parts of a card.
+class _NoteRule extends StatelessWidget {
+  const _NoteRule();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+    child: SizedBox(
+      height: 1,
+      child: ColoredBox(color: AppColors.borderSubtle),
+    ),
+  );
 }
