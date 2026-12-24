@@ -73,6 +73,20 @@ abstract final class StartFlow {
     (Offset(147, 62), Size(6, 13), -24, Color(0xFF9DB58A)),
   ];
 
+  /// 결이's face over a card that could not be made, and its words.
+  static const statusFace = 72.0;
+  static const statusTitle = AppTextStyle(
+    fontSize: 17,
+    height: 24 / 17,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+  );
+  static const statusBody = AppTextStyle(
+    fontSize: 14,
+    height: 21 / 14,
+    color: AppColors.textSecondary,
+  );
+
   static const title = AppTextStyle(
     fontSize: 24,
     height: 33 / 24,

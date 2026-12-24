@@ -525,6 +525,29 @@ class _Rows extends StatelessWidget {
   );
 }
 
+/// The white card the rows of a page without tabs lie on.
+class _ListCard extends StatelessWidget {
+  const _ListCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.surfaceCard,
+      borderRadius: BorderRadius.circular(AppRadii.listCard),
+      border: Border.all(color: AppColors.borderSubtle),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s14,
+        vertical: AppSpacing.s6,
+      ),
+      child: child,
+    ),
+  );
+}
+
 /// One find: its place among the ranked, then name and kind · strength,
 /// then the face. The best of the finds wears its 1 on the app's wine when
 /// its face is the smile. A find picked for a name several bottles go by
@@ -538,9 +561,13 @@ class _FindRow extends StatelessWidget {
     this.oneOf,
     this.onChoose,
     this.photo = false,
+    this.roomy = false,
   });
 
   final CatalogDrink drink;
+
+  /// The row of a [_ListCard]: a little taller, with no photo.
+  final bool roomy;
 
   /// The row of a tab's card: taller, with the bottle's photo.
   final bool photo;
@@ -553,6 +580,7 @@ class _FindRow extends StatelessWidget {
   final void Function(FitListNameView name, FitListRowView bottle)? onChoose;
 
   static const _rowHeight = 56.0;
+  static const _roomyRowHeight = 70.0;
   static const _photoRowHeight = 84.0;
 
   @override
@@ -568,7 +596,11 @@ class _FindRow extends StatelessWidget {
         onTap: onTap,
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: photo ? _photoRowHeight : _rowHeight,
+            minHeight: photo
+                ? _photoRowHeight
+                : roomy
+                ? _roomyRowHeight
+                : _rowHeight,
           ),
           child: Row(
             children: <Widget>[
@@ -982,6 +1014,33 @@ class _TabsState extends State<_Tabs> {
         ...checking,
       ];
     }
+    final list = _Rows(
+      rows: <Widget>[
+        for (final (index, entry) in entries.indexed)
+          switch (entry) {
+            final FitListNameView name => _NameRow(
+              name: name,
+              onChoose: widget.onChoose,
+              among: true,
+              place: ranked && entries.length > 1 ? index + 1 : null,
+            ),
+            final FitListRowView row => _FindRow(
+              drink: row.drink,
+              place: ranked && entries.length > 1 ? index + 1 : null,
+              // A guess wears the face of the verdict it leans to.
+              badge: group == LabelResultsGroup.unjudged
+                  ? null
+                  : row.verdict.badge,
+              onTap: () => widget.onSelect(row),
+              oneOf: _pickedFor(row.drink.id),
+              onChoose: widget.onChoose,
+              photo: widget.tabs,
+              roomy: !widget.tabs,
+            ),
+            _ => const SizedBox.shrink(),
+          },
+      ],
+    );
     return <Widget>[
       if (!among && names.isNotEmpty) ...<Widget>[
         ..._toChoose(names),
@@ -991,32 +1050,8 @@ class _TabsState extends State<_Tabs> {
         Text(note, style: AppTextStyles.sheetBody),
         const SizedBox(height: AppSpacing.lg),
       ],
-      _Rows(
-        rows: <Widget>[
-          for (final (index, entry) in entries.indexed)
-            switch (entry) {
-              final FitListNameView name => _NameRow(
-                name: name,
-                onChoose: widget.onChoose,
-                among: true,
-                place: ranked && entries.length > 1 ? index + 1 : null,
-              ),
-              final FitListRowView row => _FindRow(
-                drink: row.drink,
-                place: ranked && entries.length > 1 ? index + 1 : null,
-                // A guess wears the face of the verdict it leans to.
-                badge: group == LabelResultsGroup.unjudged
-                    ? null
-                    : row.verdict.badge,
-                onTap: () => widget.onSelect(row),
-                oneOf: _pickedFor(row.drink.id),
-                onChoose: widget.onChoose,
-                photo: widget.tabs,
-              ),
-              _ => const SizedBox.shrink(),
-            },
-        ],
-      ),
+      // On a page with tabs the rows lie on the tabs' card.
+      if (widget.tabs) list else _ListCard(child: list),
       ...checking,
     ];
   }

@@ -34,10 +34,12 @@ import '../../../widgets/vintage_field.dart';
 import '../../../widgets/app_star_rating.dart';
 import '../../../widgets/drink_photo_placeholder.dart';
 import '../../../widgets/serving_picture.dart';
+import '../../../widgets/gauge_lines.dart';
 import '../../../widgets/gyeol_looking.dart';
 import '../../../widgets/kept_text.dart';
 import '../../../widgets/level_gauge.dart';
 import '../../../widgets/paper_box.dart';
+import '../../../widgets/text_width.dart';
 import '../../../widgets/word_wrapped_text.dart';
 import '../../onboarding/presentation/widgets/aroma_picture.dart';
 import '../../onboarding/data/often_aromas.dart';
@@ -46,6 +48,7 @@ import '../../onboarding/presentation/widgets/aroma_chips.dart';
 import '../../onboarding/presentation/widgets/look_picker.dart';
 import '../../onboarding/presentation/widgets/sensory_inputs.dart'
     show SensoryGaugeList;
+import '../../friends/presentation/widgets/social_ui.dart' show SocialPill;
 import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../../glossary/presentation/widgets/save_term_button.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
@@ -207,34 +210,42 @@ class TasteCardStatusScreen extends StatelessWidget {
       child: state == TasteCardLoadState.loading
           ? GyeolLooking(message: title)
           : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: Center(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xxl,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
+                      Image.asset(
+                        'assets/mascot/gyeol_face.webp',
+                        width: StartFlow.statusFace,
+                        excludeFromSemantics: true,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
                       KeptText(
                         title,
                         textAlign: TextAlign.center,
-                        style: _TasteCardText.headline,
+                        style: StartFlow.statusTitle,
                       ),
-                      if (lines.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 14),
-                        for (final (index, line) in lines.indexed) ...<Widget>[
-                          if (index > 0) const SizedBox(height: AppSpacing.sm),
-                          KeptText(
-                            line,
-                            textAlign: TextAlign.center,
-                            style: _TasteCardText.body,
-                          ),
-                        ],
+                      for (final line in lines) ...<Widget>[
+                        const SizedBox(height: AppSpacing.sm),
+                        KeptText(
+                          line,
+                          textAlign: TextAlign.center,
+                          style: StartFlow.statusBody,
+                        ),
                       ],
-                      const SizedBox(height: 30),
-                      AppButton(
-                        key: ValueKey<String>(actionKey),
-                        label: actionLabel,
-                        onPressed: onAction,
-                      ),
+                      if (onAction case final act?) ...<Widget>[
+                        const SizedBox(height: AppSpacing.xl),
+                        SocialPill(
+                          key: ValueKey<String>(actionKey),
+                          label: actionLabel,
+                          tall: true,
+                          onPressed: act,
+                        ),
+                      ],
                     ],
                   ),
                 ),

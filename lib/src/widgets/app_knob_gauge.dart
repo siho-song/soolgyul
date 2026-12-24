@@ -60,7 +60,7 @@ class _AppKnobGaugeState extends State<AppKnobGauge> {
   static const _barHeight = 16.0;
 
   /// How far the first and the last dot stand from the bar's ends.
-  static const _dotInset = 11.0;
+  static final _dotInset = _KnobSizes.touched.dotInset;
   static const _barTop = 7.0;
   static const _wordsTop = _barTop + _barHeight + AppSpacing.s6;
 
@@ -152,7 +152,7 @@ class _AppKnobGaugeState extends State<AppKnobGauge> {
                 builder: (context, at, _) => CustomPaint(
                   painter: _KnobBarPainter(
                     at: widget.level == null ? null : at,
-                    dotInset: _dotInset,
+                    sizes: _KnobSizes.touched,
                   ),
                 ),
               ),
@@ -248,20 +248,58 @@ class _AppKnobGaugeState extends State<AppKnobGauge> {
   }
 }
 
+/// How large a knob bar's parts are drawn: how far its first and last dot
+/// stand from its ends, and the radius of a dot and of the knob.
+enum _KnobSizes {
+  touched(dotInset: 11, dot: 4, knob: 13, knobEdge: 3),
+  read(dotInset: 7.5, dot: 2.5, knob: 9, knobEdge: 2.5);
+
+  const _KnobSizes({
+    required this.dotInset,
+    required this.dot,
+    required this.knob,
+    required this.knobEdge,
+  });
+
+  final double dotInset;
+  final double dot;
+  final double knob;
+  final double knobEdge;
+}
+
+/// The knob gauge's bar alone, smaller and only read: [level] of the five
+/// steps, for a line that names it on its own.
+class AppKnobBar extends StatelessWidget {
+  const AppKnobBar({required this.level, super.key});
+
+  final int level;
+
+  static const _height = 11.0;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '${AppKnobGauge.steps}단계 중 $level',
+    child: SizedBox(
+      height: _height,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _KnobBarPainter(at: level.toDouble(), sizes: _KnobSizes.read),
+      ),
+    ),
+  );
+}
+
 /// The track, the fill up to the knob at step [at] (between steps while it
 /// slides), the five dots and the knob; no fill and no knob while null.
 class _KnobBarPainter extends CustomPainter {
-  const _KnobBarPainter({required this.at, required this.dotInset});
+  const _KnobBarPainter({required this.at, required this.sizes});
 
   final double? at;
-  final double dotInset;
-
-  static const _dot = 4.0;
-  static const _knob = 13.0;
-  static const _knobEdge = 3.0;
+  final _KnobSizes sizes;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final _KnobSizes(:dotInset, :dot, :knob, :knobEdge) = sizes;
     final middle = size.height / 2;
     final radius = Radius.circular(middle);
     final gap = (size.width - dotInset * 2) / (AppKnobGauge.steps - 1);
@@ -282,7 +320,7 @@ class _KnobBarPainter extends CustomPainter {
       final x = dotInset + step * gap;
       canvas.drawCircle(
         Offset(x, middle),
-        _dot,
+        dot,
         Paint()
           ..color = knobX != null && x < knobX
               ? AppQuestionColors.gaugeDotPassed
@@ -294,20 +332,19 @@ class _KnobBarPainter extends CustomPainter {
     canvas
       ..drawCircle(
         centre.translate(0, 1),
-        _knob,
+        knob,
         Paint()
           ..color = AppQuestionColors.gaugeKnobShadow
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
       )
-      ..drawCircle(centre, _knob, Paint()..color = AppColors.actionPrimary)
+      ..drawCircle(centre, knob, Paint()..color = AppColors.actionPrimary)
       ..drawCircle(
         centre,
-        _knob - _knobEdge,
+        knob - knobEdge,
         Paint()..color = AppQuestionColors.gaugeKnob,
       );
   }
 
   @override
-  bool shouldRepaint(_KnobBarPainter old) =>
-      old.at != at || old.dotInset != dotInset;
+  bool shouldRepaint(_KnobBarPainter old) => old.at != at || old.sizes != sizes;
 }

@@ -7,9 +7,10 @@ import '../../../../navigation/saved_list_link.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../widgets/app_press_scale.dart';
 import '../../../../design/app_typography.dart';
+import '../../../../design/bottle_page.dart';
 import '../../data/saved_drinks_gateway.dart';
 
-/// The wide save button under a bottle's verdict: a filled bookmark and
+/// The wide save button at the foot of a bottle's page: a filled bookmark and
 /// 저장했어요 while the bottle is among 내 술 저장고, pressed again to take it
 /// out.
 class TasteFitSaveButton extends StatefulWidget {
@@ -194,7 +195,7 @@ class _SaveFace extends StatelessWidget {
     final ink = saved ? colour : AppColors.textOnPrimary;
     final face = AnimatedContainer(
       duration: AppDurations.fast,
-      height: 52,
+      height: BottlePage.button,
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
       decoration: BoxDecoration(
@@ -204,7 +205,7 @@ class _SaveFace extends StatelessWidget {
                 AppColors.surfacePrimary,
               )
             : colour,
-        borderRadius: BorderRadius.circular(AppRadii.control),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
         border: Border.all(
           color: saved ? colour.withValues(alpha: .45) : colour,
         ),

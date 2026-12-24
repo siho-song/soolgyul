@@ -161,7 +161,7 @@ class _NoteBottleFacts extends StatelessWidget {
           .floorToDouble();
       final right = constraints.maxWidth - AppSpacing.md - left;
       double width(String text, TextStyle style) =>
-          _noteTextWidth(context, text, style);
+          textWidthOf(context, text, style);
       bool fitsLeft(_NoteFact fact) =>
           width(fact.label, NoteSheetText.factName) <= leftName &&
           width(fact.value, NoteSheetText.factValue) <=
@@ -277,11 +277,7 @@ class _NoteFactLineState extends State<_NoteFactLine> {
             builder: (context, constraints) =>
                 !_open &&
                     parts.length > 1 &&
-                    _noteTextWidth(
-                          context,
-                          fact.value,
-                          NoteSheetText.factValue,
-                        ) >
+                    textWidthOf(context, fact.value, NoteSheetText.factValue) >
                         constraints.maxWidth
                 ? _folded(parts)
                 : _value(fact.value),
@@ -290,22 +286,6 @@ class _NoteFactLineState extends State<_NoteFactLine> {
       ],
     );
   }
-}
-
-/// How wide [text] is on one line in [style], a hair over.
-double _noteTextWidth(BuildContext context, String text, TextStyle style) {
-  final painter = TextPainter(
-    text: TextSpan(
-      text: text,
-      style: DefaultTextStyle.of(context).style.merge(style),
-    ),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final width = painter.width.ceilToDouble() + 1;
-  painter.dispose();
-  return width;
 }
 
 /// The cells two to a line. One whose value is too long for half the line
@@ -327,7 +307,7 @@ class _NoteFactGrid extends StatelessWidget {
           for (final cell in cells)
             SizedBox(
               width:
-                  _noteTextWidth(context, cell.value, _NoteText.value) <=
+                  textWidthOf(context, cell.value, _NoteText.value) <=
                       half - _NoteFactCell.labelWidth
                   ? half
                   : whole,
