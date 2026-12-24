@@ -79,6 +79,7 @@ class _AppStartState extends State<AppStart> {
       description: '다시 시도해 주세요.',
     );
     return MaterialApp(
+      title: '술결',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: fixedTextScale,

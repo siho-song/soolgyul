@@ -102,6 +102,7 @@ class _AppGateViewState extends State<AppGateView> {
     final updating =
         state == AppGateState.updateRequired || state == AppGateState.unknown;
     return MaterialApp(
+      title: '술결',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messenger,
       theme: AppTheme.light,
