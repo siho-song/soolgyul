@@ -295,7 +295,7 @@ class _WineConfirmScreenState extends State<WineConfirmScreen> {
                     style: AppTextStyles.wineConfirmName,
                   ),
                   if (_drink.styleLabel case final kind?) ...<Widget>[
-                    const SizedBox(height: 3),
+                    const SizedBox(height: AppSpacing.xxs),
                     Text(kind, style: AppTextStyles.wineConfirmKind),
                   ],
                 ],
@@ -386,10 +386,8 @@ class _Line extends StatelessWidget {
   const _Line();
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-    color: AppColors.borderSubtle,
-    child: SizedBox(height: 1),
-  );
+  Widget build(BuildContext context) =>
+      const Divider(height: 1, thickness: 1, color: AppColors.borderSubtle);
 }
 
 /// One fact; without a [value] yet, a faint bar in its place.

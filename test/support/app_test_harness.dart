@@ -136,6 +136,7 @@ class FakeSocialAuthGateway implements SocialAuthGateway {
 class FakeAccountCompletionGateway implements AccountCompletionGateway {
   FakeAccountCompletionGateway({
     this.failureCode,
+    this.failureCause,
     this.policyUpdateFailure,
     AccountCompletionStatus? status,
   }) : status =
@@ -151,6 +152,9 @@ class FakeAccountCompletionGateway implements AccountCompletionGateway {
            );
 
   final String? failureCode;
+
+  /// What kept the sign-up from being sent.
+  final Object? failureCause;
 
   /// What agreeing to new terms fails with; null while it succeeds.
   Object? policyUpdateFailure;
@@ -180,10 +184,11 @@ class FakeAccountCompletionGateway implements AccountCompletionGateway {
     CompleteAccountRequest request,
   ) async {
     requests.add(request);
-    if (failureCode != null) {
+    if (failureCode != null || failureCause != null) {
       throw AccountCompletionException(
         AccountCompletionOperation.complete,
         code: failureCode,
+        cause: failureCause,
       );
     }
     return AccountCompletionStatus(
@@ -328,24 +333,13 @@ Future<void> pumpAppAtRecordEntry(
   await tester.pumpAndSettle();
 }
 
-/// Types an eligible birth date, 971002, which the field draws as 97.10.02.
-Future<void> typeEligibleBirthDate(WidgetTester tester) async {
-  final field = find.byKey(const ValueKey<String>('birth-date-field'));
-  await tester.ensureVisible(field);
-  await tester.enterText(
-    find.descendant(of: field, matching: find.byType(EditableText)),
-    '971002',
+/// Turns the setup's year wheel, which answers the birthday page with an
+/// eligible date.
+Future<void> turnEligibleBirthday(WidgetTester tester) async {
+  await tester.drag(
+    find.byKey(const ValueKey<String>('birth-year-wheel')),
+    const Offset(0, 120),
   );
-  await tester.pumpAndSettle();
-}
-
-/// Chooses 여성 in the required gender field.
-Future<void> pickGender(WidgetTester tester) async {
-  final field = find.byKey(const ValueKey<String>('gender-field'));
-  await tester.ensureVisible(field);
-  await tester.tap(field);
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('여성').last);
   await tester.pumpAndSettle();
 }
 
@@ -359,8 +353,7 @@ Future<void> showNextSetupStep(WidgetTester tester) async {
 }
 
 /// Answers the setup page from its first question to the start button in
-/// the agreements sheet: [name], an eligible birth date and a gender, 와인,
-/// the required agreements and, with [advertising], the optional one.
+/// the agreements sheet: [name], an eligible birthday, the required agreements and, with [advertising], the optional one.
 Future<void> completeProfileSetup(
   WidgetTester tester, {
   required String name,
@@ -371,14 +364,8 @@ Future<void> completeProfileSetup(
     name,
   );
   await tester.pump();
-  // The birth date picker opens with the step.
   await showNextSetupStep(tester);
-  await typeEligibleBirthDate(tester);
-  // The second answer of the two brings the interests by itself.
-  await pickGender(tester);
-  await tester.ensureVisible(find.text('와인'));
-  await tester.tap(find.text('와인'));
-  await tester.pump();
+  await turnEligibleBirthday(tester);
   await showNextSetupStep(tester);
   await checkSetupAgreements(tester, advertising: advertising);
   await startFromSetupAgreements(tester);
@@ -480,5 +467,13 @@ Future<void> startOnboarding(WidgetTester tester) async {
   final start = find.byKey(const ValueKey<String>('onboarding-welcome-start'));
   await tester.ensureVisible(start);
   await tester.tap(start);
+  await tester.pumpAndSettle();
+}
+
+/// 이미 계정이 있어요 on the welcome page, which opens the login over it.
+Future<void> openLoginFromWelcome(WidgetTester tester) async {
+  await tester.tap(
+    find.byKey(const ValueKey<String>('onboarding-welcome-login')),
+  );
   await tester.pumpAndSettle();
 }

@@ -184,6 +184,7 @@ abstract interface class TasteFitGateway {
     required String resultId,
     required String sessionId,
     required String ticket,
+    DrinkType? kind,
     String? band,
   });
 }

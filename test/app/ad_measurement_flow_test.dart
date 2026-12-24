@@ -113,6 +113,7 @@ Future<void> _signUp(WidgetTester tester, AdMeasurement measurement) async {
   await tester.pump();
   social.emit(SocialAuthSessionEvent.noSession);
   await tester.pumpAndSettle();
+  await openLoginFromWelcome(tester);
   await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
   await tester.pumpAndSettle();
   await completeProfileSetup(tester, name: '테스터');
@@ -145,6 +146,7 @@ Future<void> _signIn(
   await tester.pump();
   social.emit(SocialAuthSessionEvent.noSession);
   await tester.pumpAndSettle();
+  await openLoginFromWelcome(tester);
   await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
   await tester.pumpAndSettle();
   expect(

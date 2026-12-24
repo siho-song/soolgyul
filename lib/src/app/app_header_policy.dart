@@ -72,13 +72,20 @@ abstract final class AppHeaderPolicy {
     VoidCallback? resultEditBack,
     bool resultCanGoBack = false,
     bool welcomeCanGoBack = false,
+    bool loginCanGoBack = false,
+    bool resultWithoutHeader = false,
+    Widget? setupProgress,
   }) {
     return switch (route) {
       AppRoute.appLoading => null,
-      AppRoute.appLogin => const AppTopBar.logo(
-        logo: OnboardingBrandHeader(centered: true),
-        logoAlignment: Alignment.center,
-      ),
+      // Opened from the welcome page, the login leads back to it.
+      AppRoute.appLogin =>
+        loginCanGoBack
+            ? _onboardingStepHeader(onBack)
+            : const AppTopBar.logo(
+                logo: OnboardingBrandHeader(centered: true),
+                logoAlignment: Alignment.center,
+              ),
       AppRoute.onboardingWelcome =>
         welcomeCanGoBack
             ? _onboardingStepHeader(onBack)
@@ -90,11 +97,15 @@ abstract final class AppHeaderPolicy {
       AppRoute.recordQuestions => _questionsHeader(onBack, sensorySkip),
       AppRoute.onboardingSearch ||
       AppRoute.recordSearch => AppTopBar.back(onPressed: onBack),
-      AppRoute.profileSetup => _onboardingStepHeader(onBack),
+      AppRoute.profileSetup => AppTopBar.back(
+        onPressed: onBack,
+        center: setupProgress,
+      ),
       // A saved card's header carries its 더보기; one opened again from a
       // list also leads back to it. So does a new card that could
       // not be made: back to its questions. A card being made, or just
       // made, has no way back.
+      AppRoute.onboardingResult when resultWithoutHeader => null,
       AppRoute.onboardingResult => _resultHeader(
         onBack: resultShowsSavedCard || resultCanGoBack ? onBack : null,
         actions: resultActions,

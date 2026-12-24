@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
-import 'package:soolgyul/src/features/onboarding/presentation/widgets/onboarding_actions.dart';
 import 'package:soolgyul/src/features/profile/data/profile_preferences_gateway.dart';
 import 'package:soolgyul/src/features/profile/presentation/drink_interest_sheet.dart';
 import 'package:soolgyul/src/features/profile/presentation/nickname_edit_popup.dart';
@@ -55,44 +54,50 @@ Future<void> openNicknamePopup(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+String _typedName(WidgetTester tester) => tester
+    .widget<TextField>(
+      find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
+    )
+    .controller!
+    .text;
+
 void main() {
-  testWidgets('post-login profile setup persists name and interests', (
-    tester,
-  ) async {
-    final profileGateway = _FakeProfilePreferencesGateway(
-      preferences: ProfilePreferences(
-        displayName: null,
-        interests: const <DrinkType>{},
-      ),
-    );
-    final accountGateway = FakeAccountCompletionGateway();
+  testWidgets(
+    'the setup keeps the name, and no interests that were not chosen',
+    (tester) async {
+      final profileGateway = _FakeProfilePreferencesGateway(
+        preferences: ProfilePreferences(
+          displayName: null,
+          interests: const <DrinkType>{},
+        ),
+      );
+      final accountGateway = FakeAccountCompletionGateway();
 
-    await pumpAppAtRoute(
-      tester,
-      AppRoute.profileSetup,
-      defaultAppTestViewport,
-      null,
-      profileGateway,
-      null,
-      accountGateway,
-    );
-    await completeProfileSetup(tester, name: '첫사용자');
+      await pumpAppAtRoute(
+        tester,
+        AppRoute.profileSetup,
+        defaultAppTestViewport,
+        null,
+        profileGateway,
+        null,
+        accountGateway,
+      );
+      await completeProfileSetup(tester, name: '첫사용자');
 
-    expect(profileGateway.updatedDisplayNames, isEmpty);
-    expect(accountGateway.requests, hasLength(1));
-    expect(accountGateway.requests.single.displayName, '첫사용자');
-    expect(profileGateway.replacedInterests, <Set<DrinkType>>[
-      <DrinkType>{DrinkType.wine},
-    ]);
-    expect(
-      AppRouterScope.of(tester.element(find.byType(AppFlow))).currentRoute,
-      AppRoute.home,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('home-find-copy')),
-      findsOneWidget,
-    );
-  });
+      expect(profileGateway.updatedDisplayNames, isEmpty);
+      expect(accountGateway.requests, hasLength(1));
+      expect(accountGateway.requests.single.displayName, '첫사용자');
+      expect(profileGateway.replacedInterests, isEmpty);
+      expect(
+        AppRouterScope.of(tester.element(find.byType(AppFlow))).currentRoute,
+        AppRoute.home,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('home-find-copy')),
+        findsOneWidget,
+      );
+    },
+  );
 
   /// Opens 관심 주종 from 내 정보 and reads which drinks its sheet has chosen.
   Future<Set<String>> chosenInterests(WidgetTester tester) async {
@@ -199,39 +204,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(profileGateway.fetchCount, 1);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
-        matching: find.byType(TextFormField),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      tester
-          .widget<TextFormField>(
-            find.descendant(
-              of: find.byKey(
-                const ValueKey<String>('profile-setup-nickname-field'),
-              ),
-              matching: find.byType(TextFormField),
-            ),
-          )
-          .initialValue,
-      '기존사용자',
-    );
-    // The birth date and gender are still to be answered: they are asked
-    // first, and the interests after them come already chosen.
-    expect(find.byType(OnboardingDrinkTile), findsNothing);
-    await typeEligibleBirthDate(tester);
-    await pickGender(tester);
-    final interestTiles = tester.widgetList<OnboardingDrinkTile>(
-      find.byType(OnboardingDrinkTile),
-    );
-    final hydratedTiles = interestTiles
-        .where((tile) => tile.label == '와인' || tile.label == '사케')
-        .toList();
-    expect(hydratedTiles, hasLength(2));
-    expect(hydratedTiles.every((tile) => tile.selected), isTrue);
+    expect(_typedName(tester), '기존사용자');
   });
 
   testWidgets('what was typed on the setup page is still there after going '
@@ -257,19 +230,17 @@ void main() {
     await tester.tap(login);
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
-        matching: find.byType(TextFormField),
-      ),
+      find.byKey(const ValueKey<String>('profile-setup-nickname-field')),
       '테스터',
     );
     await tester.pump();
     await showNextSetupStep(tester);
-    await typeEligibleBirthDate(tester);
-    await pickGender(tester);
-    await tester.tap(find.text('와인'));
-    await tester.pump();
+    await turnEligibleBirthday(tester);
 
+    // Back gives the name again first, and leaves the setup from there.
+    await tester.tap(find.byTooltip('이전 화면으로 이동'));
+    await tester.pumpAndSettle();
+    expect(_typedName(tester), '테스터');
     await tester.tap(find.byTooltip('이전 화면으로 이동'));
     await tester.pumpAndSettle();
     await tester.tap(login);
@@ -277,23 +248,7 @@ void main() {
 
     // The account was read again, and its empty profile replaced nothing.
     expect(profileGateway.fetchCount, 2);
-    expect(
-      tester
-          .widget<TextFormField>(
-            find.descendant(
-              of: find.byKey(
-                const ValueKey<String>('profile-setup-nickname-field'),
-              ),
-              matching: find.byType(TextFormField),
-            ),
-          )
-          .initialValue,
-      '테스터',
-    );
-    final wineTile = tester
-        .widgetList<OnboardingDrinkTile>(find.byType(OnboardingDrinkTile))
-        .singleWhere((tile) => tile.label == '와인');
-    expect(wineTile.selected, isTrue);
+    expect(_typedName(tester), '테스터');
   });
 
   testWidgets('hydrate failure shows no made-up profile and reports the '
@@ -529,9 +484,8 @@ void main() {
         displayName: null,
         interests: const <DrinkType>{},
       ),
-      failInterestReplacement: true,
     );
-    final accountGateway = FakeAccountCompletionGateway();
+    final accountGateway = FakeAccountCompletionGateway(failureCode: 'x');
 
     await pumpAppAtRoute(
       tester,
@@ -546,15 +500,8 @@ void main() {
 
     final navigation = AppRouterScope.of(tester.element(find.byType(AppFlow)));
     expect(navigation.currentRoute, AppRoute.profileSetup);
-    final wineTile = tester
-        .widgetList<OnboardingDrinkTile>(find.byType(OnboardingDrinkTile))
-        .singleWhere((tile) => tile.label == '와인');
-    expect(wineTile.selected, isTrue);
     expect(profileGateway.updatedDisplayNames, isEmpty);
-    expect(accountGateway.requests, isEmpty);
-    expect(profileGateway.replacedInterests, <Set<DrinkType>>[
-      <DrinkType>{DrinkType.wine},
-    ]);
+    expect(accountGateway.requests, hasLength(1));
     // Said once, at the bottom over the agreements sheet, which stays open
     // with its checks for another try.
     expect(find.textContaining('프로필 설정을 저장하지 못했어요.'), findsOneWidget);
@@ -563,7 +510,7 @@ void main() {
       findsOneWidget,
     );
     await startFromSetupAgreements(tester);
-    expect(profileGateway.replacedInterests, hasLength(2));
+    expect(accountGateway.requests, hasLength(2));
   });
 
   testWidgets('a profile setup the connection kept from saving says the '
@@ -573,8 +520,6 @@ void main() {
         displayName: null,
         interests: const <DrinkType>{},
       ),
-      failInterestReplacement: true,
-      failureCause: ConnectionFailure('no route'),
     );
     await pumpAppAtRoute(
       tester,
@@ -583,7 +528,7 @@ void main() {
       null,
       profileGateway,
       null,
-      FakeAccountCompletionGateway(),
+      FakeAccountCompletionGateway(failureCause: ConnectionFailure('no route')),
     );
     await completeProfileSetup(tester, name: '재시도사용자');
 
@@ -607,11 +552,7 @@ class _FakeProfilePreferencesGateway implements ProfilePreferencesGateway {
     this.failDisplayNameUpdate = false,
     this.failInterestReplacement = false,
     this.pendingDisplayNameUpdate,
-    this.failureCause,
   });
-
-  /// What a failing replacement of the interests was told.
-  final Object? failureCause;
 
   final ProfilePreferences preferences;
   final String? storedDisplayName;
@@ -638,9 +579,8 @@ class _FakeProfilePreferencesGateway implements ProfilePreferencesGateway {
   Future<Set<DrinkType>> replaceDrinkInterests(Set<DrinkType> interests) async {
     replacedInterests.add(Set<DrinkType>.of(interests));
     if (failInterestReplacement) {
-      throw ProfilePreferencesException(
+      throw const ProfilePreferencesException(
         ProfilePreferencesOperation.replaceDrinkInterests,
-        cause: failureCause,
       );
     }
     return Set<DrinkType>.unmodifiable(interests);

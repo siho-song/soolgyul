@@ -350,6 +350,7 @@ mixin FitRowsByJudging implements TasteFitGateway {
     required String resultId,
     required String sessionId,
     required String ticket,
+    DrinkType? kind,
     String? band,
   }) async => const VisitorRankingView(bands: <PriceBand>[]);
 

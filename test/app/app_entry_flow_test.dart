@@ -134,21 +134,29 @@ class _SlowAccountCompletionGateway extends FakeAccountCompletionGateway {
 
 void main() {
   group('app entry', () {
-    testWidgets('the app starts on loading and opens login without a session', (
-      tester,
-    ) async {
-      final gateway = await _pumpApp(tester);
-      expect(find.byKey(_loading), findsOneWidget);
-      expect(_currentRoute(tester), AppRoute.appLoading);
+    testWidgets(
+      'the app starts on loading and opens the welcome without a session, '
+      'whose 이미 계정이 있어요 opens the login over it',
+      (tester) async {
+        final gateway = await _pumpApp(tester);
+        expect(find.byKey(_loading), findsOneWidget);
+        expect(_currentRoute(tester), AppRoute.appLoading);
 
-      gateway.emit(SocialAuthSessionEvent.noSession);
-      await tester.pumpAndSettle();
+        gateway.emit(SocialAuthSessionEvent.noSession);
+        await tester.pumpAndSettle();
 
-      expect(_currentRoute(tester), AppRoute.appLogin);
-      expect(find.text(_loginHeadline), findsOneWidget);
-      expect(find.byTooltip('이전 화면으로 이동'), findsNothing);
-      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsNothing);
-    });
+        expect(_currentRoute(tester), AppRoute.onboardingWelcome);
+        expect(find.byTooltip('이전 화면으로 이동'), findsNothing);
+
+        await openLoginFromWelcome(tester);
+        expect(_currentRoute(tester), AppRoute.appLogin);
+        expect(find.text(_loginHeadline), findsOneWidget);
+        await tester.tap(find.byTooltip('이전 화면으로 이동'));
+        await tester.pumpAndSettle();
+        expect(_currentRoute(tester), AppRoute.onboardingWelcome);
+        expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsNothing);
+      },
+    );
 
     testWidgets('a saved session with a saved card opens home', (tester) async {
       final gateway = await _pumpApp(
@@ -321,6 +329,7 @@ void main() {
       );
       gateway.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
+      await openLoginFromWelcome(tester);
       await tester.tap(
         find.byKey(const ValueKey<String>('google-login-button')),
       );
@@ -343,6 +352,7 @@ void main() {
       );
       gateway.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
+      await openLoginFromWelcome(tester);
       await tester.tap(
         find.byKey(const ValueKey<String>('google-login-button')),
       );
@@ -384,6 +394,7 @@ void main() {
         );
         gateway.emit(SocialAuthSessionEvent.noSession);
         await tester.pumpAndSettle();
+        await openLoginFromWelcome(tester);
         await tester.tap(
           find.byKey(const ValueKey<String>('google-login-button')),
         );
@@ -416,6 +427,7 @@ void main() {
       );
       gateway.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
+      await openLoginFromWelcome(tester);
       await tester.tap(
         find.byKey(const ValueKey<String>('google-login-button')),
       );
@@ -436,6 +448,7 @@ void main() {
       );
       gateway.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
+      await openLoginFromWelcome(tester);
 
       await tester.tap(
         find.byKey(const ValueKey<String>('kakao-login-button')),
@@ -444,7 +457,7 @@ void main() {
 
       expect(gateway.requestedProviders, [SocialAuthProvider.kakao]);
       expect(_currentRoute(tester), AppRoute.profileSetup);
-      expect(find.text('닉네임'), findsOneWidget);
+      expect(find.text('어떤 이름으로\n불러 드릴까요?'), findsOneWidget);
 
       await tester.tap(find.byTooltip('이전 화면으로 이동'));
       await tester.pumpAndSettle();
@@ -459,13 +472,14 @@ void main() {
       );
       gateway.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
+      await openLoginFromWelcome(tester);
       await tester.tap(
         find.byKey(const ValueKey<String>('kakao-login-button')),
       );
       await tester.pumpAndSettle();
       // The session that login left.
       gateway.signedInProvider = SocialAuthProvider.kakao;
-      await tester.enterText(find.byType(TextFormField), '테스터');
+      await tester.enterText(find.byType(TextField), '테스터');
       await tester.pump();
 
       await tester.tap(find.byTooltip('이전 화면으로 이동'));
@@ -479,7 +493,7 @@ void main() {
       expect(_currentRoute(tester), AppRoute.profileSetup);
       expect(gateway.requestedProviders, [SocialAuthProvider.kakao]);
       expect(
-        tester.widget<TextFormField>(find.byType(TextFormField)).initialValue,
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
         '테스터',
       );
 
@@ -497,7 +511,7 @@ void main() {
       expect(_currentRoute(tester), AppRoute.profileSetup);
       // The other account's answers are not carried over.
       expect(
-        tester.widget<TextFormField>(find.byType(TextFormField)).initialValue,
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
         '',
       );
     });
@@ -512,6 +526,7 @@ void main() {
       );
       gateway.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
+      await openLoginFromWelcome(tester);
       await tester.tap(
         find.byKey(const ValueKey<String>('google-login-button')),
       );
@@ -543,6 +558,7 @@ void main() {
       );
       gateway.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
+      await openLoginFromWelcome(tester);
       await tester.tap(
         find.byKey(const ValueKey<String>('google-login-button')),
       );
@@ -581,6 +597,7 @@ void main() {
       await tester.pump();
       gateway.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
+      await openLoginFromWelcome(tester);
 
       final kakao = find.byKey(const ValueKey<String>('kakao-login-button'));
       await tester.tap(kakao);
@@ -612,7 +629,7 @@ void main() {
       final gateway = await _pumpApp(tester);
       gateway.emit(SocialAuthSessionEvent.noSession);
       await tester.pumpAndSettle();
-      expect(_currentRoute(tester), AppRoute.appLogin);
+      await openLoginFromWelcome(tester);
 
       gateway.emitError(TimeoutException('renewal'));
       await tester.pump();

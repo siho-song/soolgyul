@@ -278,6 +278,7 @@ void main() {
       resultId: 'result-1',
       sessionId: 'session-1',
       ticket: 'ticket-1',
+      kind: DrinkType.wine,
       band: 'lt3',
     );
 
@@ -287,6 +288,7 @@ void main() {
         'anonymous_session_id': 'session-1',
         'conversion_token': 'ticket-1',
         'band': 'lt3',
+        'kind': 'wine',
       }),
     ]);
     expect(view.bands.map((band) => band.label), <String>['3만원 미만', '상관없어요']);

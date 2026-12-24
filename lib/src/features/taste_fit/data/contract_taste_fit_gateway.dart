@@ -153,6 +153,7 @@ class ContractTasteFitGateway implements TasteFitGateway, RemembersLineups {
     required String resultId,
     required String sessionId,
     required String ticket,
+    DrinkType? kind,
     String? band,
   }) => _asked(() async {
     final answer = await _api.getVisitorBandRanking(
@@ -160,6 +161,7 @@ class ContractTasteFitGateway implements TasteFitGateway, RemembersLineups {
       anonymousSessionId: sessionId,
       conversionToken: ticket,
       band: band,
+      kind: kind?.key,
     );
     return VisitorRankingView(
       bands: List<PriceBand>.unmodifiable(answer.bands),

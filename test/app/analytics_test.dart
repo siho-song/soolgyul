@@ -48,7 +48,12 @@ void main() {
     await tester.pump();
     social.emit(SocialAuthSessionEvent.noSession);
     await tester.pumpAndSettle();
-    expect(counted.screens, <String>['appLoading', 'appLogin']);
+    await openLoginFromWelcome(tester);
+    expect(counted.screens, <String>[
+      'appLoading',
+      'onboardingWelcome',
+      'appLogin',
+    ]);
     expect(counted.events, isEmpty);
 
     await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));

@@ -11,6 +11,7 @@ import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
+import 'package:soolgyul/src/features/taste_card/presentation/web_found_drinks_screen.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
 
@@ -163,7 +164,7 @@ void main() {
     await tapSensoryOption(tester, 'sensory-next');
     await tapSensoryOption(tester, 'sensory-next');
 
-    expect(find.byType(TasteCardScreen), findsOneWidget);
+    expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
     final sent = _sent(cards.createRequests.single);
     expect(sent['answers'].toString(), contains('revisit:wantAgain'));
     expect(sent['answers'].toString(), contains('cherry'));
@@ -192,7 +193,7 @@ void main() {
     expect(find.byKey(const ValueKey('sensory-step:review')), findsOneWidget);
     await tapSensoryOption(tester, 'sensory-next');
 
-    expect(find.byType(TasteCardScreen), findsOneWidget);
+    expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
     final again = _sent(cards.createRequests.last);
     expect(cards.createRequests, hasLength(2));
     expect(again['idempotency_key'], first['idempotency_key']);
@@ -226,7 +227,7 @@ void main() {
     expect(keep.values['answers'], isNot(contains(first['idempotency_key'])));
     await tapSensoryOption(tester, 'sensory-next');
 
-    expect(find.byType(TasteCardScreen), findsOneWidget);
+    expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
     expect(
       _sent(cards.createRequests.last)['idempotency_key'],
       isNot(first['idempotency_key']),
@@ -270,7 +271,7 @@ void main() {
     await _pickDrink(tester);
     await tapSensoryOption(tester, 'revisit:unsure');
     await completeSensoryQuestionsWithOneAnswer(tester);
-    expect(find.byType(TasteCardScreen), findsOneWidget);
+    expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
     expect(cards.createRequests, hasLength(1));
 
     await _loadPage(tester, keep, cards);
@@ -279,16 +280,16 @@ void main() {
       AppRoute.onboardingWelcome,
       AppRoute.onboardingResult,
     ]);
-    expect(find.byType(TasteCardScreen), findsOneWidget);
+    expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
     expect(cards.createRequests, hasLength(1));
     // The way into the app goes on: the card still holds its ticket.
-    expect(find.text('이 입맛으로 1등 술 보러 가기'), findsOneWidget);
+    expect(find.text('기록 저장하기'), findsOneWidget);
 
     _router(tester).pop();
     await tester.pumpAndSettle();
     expect(_router(tester).currentRoute, AppRoute.onboardingWelcome);
     expect(_reopen, findsOneWidget);
-    expect(find.text('만든 카드 다시 보기'), findsOneWidget);
+    expect(find.text('방금 본 결과 다시 보기'), findsOneWidget);
 
     // On the intro a refresh stays on the intro.
     await _loadPage(tester, keep, cards);
@@ -298,7 +299,7 @@ void main() {
     await tester.tap(_reopen);
     await tester.pumpAndSettle();
     expect(_router(tester).currentRoute, AppRoute.onboardingResult);
-    expect(find.byType(TasteCardScreen), findsOneWidget);
+    expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
     expect(cards.createRequests, hasLength(1));
   });
 
