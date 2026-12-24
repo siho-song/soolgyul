@@ -8,7 +8,6 @@ import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart';
 import 'package:soolgyul/src/widgets/app_term_tooltip.dart';
-import 'package:soolgyul/src/widgets/text_underline.dart';
 import '../support/design_taste_card.dart';
 
 void main() {
@@ -27,7 +26,7 @@ void main() {
     await pump(false);
     expect(find.text('입맛을 정리하고 있어요'), findsOneWidget);
     await pump(true);
-    expect(find.text('한잔 카드를 불러오고 있어요'), findsOneWidget);
+    expect(find.text('술결 카드를 불러오고 있어요'), findsOneWidget);
     expect(find.text('입맛을 정리하고 있어요'), findsNothing);
   });
 
@@ -49,7 +48,7 @@ void main() {
     await pump(savedCard: true);
     expect(find.text('네트워크 연결이 불안정해요'), findsOneWidget);
     expect(find.text('연결을 확인한 뒤 다시 시도해 주세요.'), findsOneWidget);
-    expect(find.text('한잔 카드를 불러오지 못했어요'), findsNothing);
+    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
     expect(find.text('다시 시도'), findsOneWidget);
   });
 
@@ -68,7 +67,7 @@ void main() {
       ),
     );
     expect(find.text('삭제된 기록이에요.'), findsOneWidget);
-    expect(find.text('한잔 카드를 불러오지 못했어요'), findsNothing);
+    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
     expect(find.text('다시 시도'), findsNothing);
     await tester.tap(find.text('돌아가기'));
     expect(pressed, ['back']);
@@ -104,7 +103,7 @@ void main() {
         tester.getTopLeft(find.text('술결 앱에서는 계속 기록하고\n카드를 모아둘 수 있어요.')).dy,
       ),
     );
-    expect(find.text('한잔 카드를 완성하지 못했어요'), findsNothing);
+    expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
     expect(find.text('다시 시도'), findsNothing);
     await tester.tap(find.text('앱에서 계속하기'));
     // A server that does not say when asks for a while.
@@ -196,105 +195,85 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets(
-    'the card shows the product, the nickname, tags and summary and the two '
-    'reason sections in order, with nothing to unfold',
-    (tester) async {
-      final viewData = _viewData();
-      await _pumpTasteCard(
-        tester,
-        viewData: viewData,
-        viewportSize: const Size(402, 5200),
-      );
+  testWidgets('the card shows the product, then the letter with its two parts in '
+      'order, with nothing to unfold', (tester) async {
+    final viewData = _viewData();
+    await _pumpTasteCard(
+      tester,
+      viewData: viewData,
+      viewportSize: const Size(402, 5200),
+    );
 
-      final bite = find.byKey(const ValueKey<String>('taste-card-bite'));
-      final nickname = find.byKey(
-        const ValueKey<String>('taste-card-nickname'),
-      );
-      final summary = find.byKey(const ValueKey<String>('taste-card-summary'));
-      final positive = find.byKey(
-        const ValueKey<String>('taste-card-positive'),
-      );
-      final burden = find.byKey(const ValueKey<String>('taste-card-burden'));
-      // A card that still carries a guide does not draw it.
-      expect(
-        find.byKey(const ValueKey<String>('taste-card-guide')),
-        findsNothing,
-      );
-      expect(find.text('다음 술은 이렇게 골라보세요!'), findsNothing);
-      expect(find.text('떫은맛만 줄인 레드 와인으로 가보세요.'), findsNothing);
-      expect(find.text('취향 분석 키워드'), findsNothing);
-      // Everything stands on the one sheet, under the nickname and tags.
-      for (final section in <Finder>[positive, burden, summary]) {
-        expect(find.descendant(of: bite, matching: section), findsOneWidget);
-      }
-      // The drink the card is about is named at the top of 술결 한입.
-      final drinkName = find.byKey(
-        const ValueKey<String>('taste-card-drink-name'),
-      );
-      expect(
-        tester.widget<Text>(drinkName).data,
-        viewData.product.drinkNameSnapshot,
-      );
-      expect(find.text('레드 와인 · 13.5% · 2026.11.08'), findsOneWidget);
-      final tops = <double>[
-        for (final part in <Finder>[
-          drinkName,
-          nickname,
-          find.byKey(const ValueKey<String>('taste-card-tags')),
-          summary,
-          positive,
-          burden,
-        ])
-          tester.getTopLeft(part).dy,
-      ];
-      expect(tops, <double>[...tops]..sort());
+    final bite = find.byKey(const ValueKey<String>('taste-card-bite'));
+    final title = find.text('왜 이런 맛이 났는지\n정리해왔어요');
+    final positive = find.byKey(const ValueKey<String>('taste-card-positive'));
+    final burden = find.byKey(const ValueKey<String>('taste-card-burden'));
+    // A card that still carries a guide does not draw it.
+    expect(
+      find.byKey(const ValueKey<String>('taste-card-guide')),
+      findsNothing,
+    );
+    expect(find.text('다음 술은 이렇게 골라보세요!'), findsNothing);
+    expect(find.text('떫은맛만 줄인 레드 와인으로 가보세요.'), findsNothing);
+    expect(find.text('취향 분석 키워드'), findsNothing);
+    // Everything stands on the one sheet, under its title.
+    for (final section in <Finder>[title, positive, burden]) {
+      expect(find.descendant(of: bite, matching: section), findsOneWidget);
+    }
+    // The drink the card is about is named at the top of 술결 한입.
+    final drinkName = find.byKey(
+      const ValueKey<String>('taste-card-drink-name'),
+    );
+    expect(
+      tester.widget<Text>(drinkName).data,
+      viewData.product.drinkNameSnapshot,
+    );
+    expect(find.text('레드 와인 · 13.5% · 2026.11.08'), findsOneWidget);
+    final tops = <double>[
+      for (final part in <Finder>[drinkName, title, positive, burden])
+        tester.getTopLeft(part).dy,
+    ];
+    expect(tops, <double>[...tops]..sort());
 
-      for (final text in <String>[
-        viewData.bite.nickname,
-        ...viewData.bite.tags.map((tag) => '#${tag.label}'),
-        '좋았던 맛의 정체',
-        '아쉬웠던 맛의 정체',
-        '01',
-        '02',
-        viewData.positive.first.answer,
-        // Marked words (**산미**) are drawn as bold spans; the finder sees plain text.
-        viewData.burden.single.text.replaceAll('**', ''),
-        viewData.bite.summary.replaceAll('**', ''),
-      ]) {
-        expect(find.text(text), findsOneWidget, reason: text);
-      }
-      for (final text in <String>[
-        '조금 더 자세히 알아볼까요?',
-        '펼치기',
-        '접기',
-        '술결 한입',
-        '한눈에 보기 좋게, 민지님의 이번 술결에서 핵심만 정리했어요.',
-        '핵심 요약',
-        '술결 딥다이브',
-        '이번 발견',
-        '취향 공식',
-        '다음 선택',
-        '다음 방향',
-        '03',
-        '술결 맞춤픽',
-        '다음에 살펴볼 점',
-        '다른 매력도 즐겨볼까요?',
-        '챙길 결',
-        '바꿀 결',
-      ]) {
-        expect(find.textContaining(text), findsNothing, reason: text);
-      }
-      // The card ends on itself: no button under it.
-      expect(find.text('홈으로'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    for (final text in <String>[
+      '좋았던 맛의 정체',
+      '아쉬웠던 맛의 정체',
+      viewData.positive.map((paragraph) => paragraph.answer).join(', '),
+      // Marked words (**산미**) are drawn as bold spans; the finder sees plain text.
+      viewData.burden.single.text.replaceAll('**', ''),
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+    for (final text in <String>[
+      viewData.bite.nickname,
+      '01',
+      '조금 더 자세히 알아볼까요?',
+      '펼치기',
+      '접기',
+      '술결 한입',
+      '한눈에 보기 좋게, 민지님의 이번 술결에서 핵심만 정리했어요.',
+      '핵심 요약',
+      '술결 딥다이브',
+      '이번 발견',
+      '취향 공식',
+      '다음 선택',
+      '다음 방향',
+      '03',
+      '술결 맞춤픽',
+      '다음에 살펴볼 점',
+      '다른 매력도 즐겨볼까요?',
+      '챙길 결',
+      '바꿀 결',
+    ]) {
+      expect(find.textContaining(text), findsNothing, reason: text);
+    }
+    // The card ends on itself: no button under it.
+    expect(find.text('홈으로'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
-  testWidgets('a section with nothing to say is left out, heading and all, and '
-      'the next takes its number; the one-line summary always stays', (
-    tester,
-  ) async {
+  testWidgets('a section with nothing to say is left out, heading and all; '
+      'with neither, the letter says so', (tester) async {
     await _pumpTasteCard(
       tester,
       viewData: _viewData(positive: const <TasteCardParagraphViewData>[]),
@@ -302,10 +281,8 @@ void main() {
     );
     expect(find.text('좋았던 맛의 정체'), findsNothing);
     expect(find.text('아쉬웠던 맛의 정체'), findsOneWidget);
-    expect(find.text('01'), findsOneWidget);
-    expect(find.text('02'), findsNothing);
-    final summary = find.byKey(const ValueKey<String>('taste-card-summary'));
-    expect(summary, findsOneWidget);
+    const nothing = '이번 기록에는\n고른 감각이 없어요.';
+    expect(find.text(nothing), findsNothing);
 
     await _pumpTasteCard(
       tester,
@@ -315,8 +292,7 @@ void main() {
       ),
       viewportSize: const Size(402, 5200),
     );
-    expect(summary, findsOneWidget);
-    expect(find.text('01'), findsNothing);
+    expect(find.text(nothing), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('taste-card-next')), findsNothing);
     expect(find.text('다음 방향'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -353,13 +329,9 @@ void main() {
       );
       // No line tells the reader about underlined words; the line says it.
       expect(find.text('점선 친 말을 누르면 뜻을 볼 수 있어요'), findsNothing);
-      // The explained word is its own underlined span; the verdict stays plain bold.
+      // The explained word is its own highlighted span; the verdict stays plain bold.
       final word = find.byKey(const ValueKey<String>('taste-card-term-산미'));
       expect(word, findsOneWidget);
-      expect(
-        find.descendant(of: word, matching: find.byType(TextUnderline)),
-        findsOneWidget,
-      );
       expect(
         find.byKey(const ValueKey<String>('taste-card-term-기분 좋은 매력')),
         findsNothing,
@@ -378,60 +350,6 @@ void main() {
         lessThan(tester.getRect(word).top),
       );
       await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
-      expect(find.byType(TermTooltipLayer), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'a tag the dictionary explains is underlined and opens the same balloon',
-    (tester) async {
-      await _pumpTasteCard(
-        tester,
-        viewData: _viewData(
-          tags: const <TasteCardTagViewData>[
-            TasteCardTagViewData(
-              label: '복숭아향',
-              kind: TasteCardTagKind.liked,
-              term: TasteCardTermViewData(
-                word: '복숭아향',
-                label: '복숭아',
-                kind: '향',
-                description: '잘 익은 복숭아를 베어 물었을 때 퍼지는 달콤하고 보드라운 과즙 향이에요',
-              ),
-            ),
-            TasteCardTagViewData(label: '떫은맛', kind: TasteCardTagKind.less),
-          ],
-        ),
-        viewportSize: const Size(402, 5200),
-      );
-      final explained = find.byKey(
-        const ValueKey<String>('taste-card-tag-term-복숭아향'),
-      );
-      expect(explained, findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('taste-card-tag-term-떫은맛')),
-        findsNothing,
-      );
-      expect(
-        find.descendant(of: explained, matching: find.byType(TextUnderline)),
-        findsOneWidget,
-      );
-      expect(
-        find.ancestor(
-          of: find.text('#떫은맛'),
-          matching: find.byType(TextUnderline),
-        ),
-        findsNothing,
-      );
-      await tester.tap(explained);
-      await tester.pumpAndSettle();
-      expect(find.byType(TermTooltipLayer), findsOneWidget);
-      expect(find.textContaining('복숭아  향'), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey<String>('term-tooltip-close')),
-      );
       await tester.pumpAndSettle();
       expect(find.byType(TermTooltipLayer), findsNothing);
       expect(tester.takeException(), isNull);
@@ -460,7 +378,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('편안하게 다가왔던 이유'), findsOneWidget);
-    expect(find.text('01'), findsOneWidget);
     expect(find.text('좋았던 맛의 정체'), findsNothing);
     expect(find.text('아쉬웠던 맛의 정체'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -470,7 +387,7 @@ void main() {
       'and 카드 저장하기 fixed under it', (tester) async {
     var saved = 0;
     await _pumpTasteCard(tester, onSaveCard: () => saved++);
-    expect(find.text('첫 한잔 카드가 도착했어요'), findsOneWidget);
+    expect(find.text('첫 술결 카드가 도착했어요'), findsOneWidget);
     final save = find.byKey(const ValueKey<String>('save-first-card'));
     final before = tester.getTopLeft(save);
     expect(before.dy, lessThan(874));
@@ -483,7 +400,7 @@ void main() {
 
   testWidgets('a saved card has neither', (tester) async {
     await _pumpTasteCard(tester);
-    expect(find.text('첫 한잔 카드가 도착했어요'), findsNothing);
+    expect(find.text('첫 술결 카드가 도착했어요'), findsNothing);
     expect(find.text('카드 저장하기'), findsNothing);
   });
 }

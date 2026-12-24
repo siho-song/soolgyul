@@ -16,7 +16,7 @@ const makingCardLine = '입맛을 정리하고 있어요';
 
 /// In the app, what a visitor's first record found: the three popular
 /// bottles of each 주종 and price band that fit best, and under them the
-/// 한잔 카드 that has come, which [onOpenCard] opens.
+/// 술결 카드 that has come, which [onOpenCard] opens.
 class FoundDrinksScreen extends StatelessWidget {
   const FoundDrinksScreen({
     required this.ranking,
@@ -83,7 +83,7 @@ class FoundDrinksScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 AppButton(
                   key: const ValueKey<String>('open-first-card'),
-                  label: '내 한잔 카드 열어 보기',
+                  label: '내 술결 카드 열어 보기',
                   size: AppButtonSize.sheet,
                   onPressed: onOpenCard,
                 ),
@@ -139,7 +139,7 @@ class _KindTabs extends StatelessWidget {
   );
 }
 
-/// The strip that says the 한잔 카드 has come, with its envelope.
+/// The strip that says the 술결 카드 has come, with its envelope.
 class _CardHasCome extends StatelessWidget {
   const _CardHasCome({required this.onPressed});
 
@@ -168,7 +168,7 @@ class _CardHasCome extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('한잔 카드도 도착했어요', style: StartFlow.drinkName),
+                    Text('술결 카드도 도착했어요', style: StartFlow.drinkName),
                     SizedBox(height: AppSpacing.xxs),
                     Text('내가 느낀 맛의 정체가 들어 있어요', style: StartFlow.drinkKind),
                   ],

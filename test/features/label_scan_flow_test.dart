@@ -372,18 +372,18 @@ void main() {
 
     expect(find.byType(LabelResultsScreen), findsOneWidget);
     // Smile, plain, frown under 확인; the wine nobody has a record to judge
-    // by waits under 미확인.
+    // by waits at the bottom of 추측.
     expect(find.text('확인 3'), findsOneWidget);
-    expect(find.text('미확인 1'), findsOneWidget);
+    expect(find.text('추측 1'), findsOneWidget);
     expect(_listed, findsNWidgets(3));
     expect(_top(tester, _glenfiddich), lessThan(_top(tester, _jameson)));
     expect(_top(tester, _jameson), lessThan(_top(tester, _ardbeg)));
     expect(_row(_montes), findsNothing);
     expect(find.text(_montes.displayName), findsNothing);
-    // The rows run to the page's sides.
+    // The rows lie on the tab's card.
     expect(
       tester.getTopLeft(_key('label-find:${_glenfiddich.id}')).dx,
-      AppSpacing.sheetX,
+      AppSpacing.sheetX + AppSpacing.lg,
     );
     for (final (place, drink) in <(String, CatalogDrink)>[
       ('1', _glenfiddich),
@@ -898,12 +898,12 @@ void main() {
     expect(find.text(labelResultsLeaveBody), findsOneWidget);
     await _tap(tester, 'label-leave');
 
-    // A bottle without a face is kept too, under 미확인.
+    // A bottle without a face is kept too, at the bottom of 추측.
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await _shoot(tester, 'm.jpg');
     await _tap(tester, 'label-camera-results');
-    expect(find.text('미확인 1'), findsOneWidget);
+    expect(find.text('추측 1'), findsOneWidget);
     await _tap(tester, 'label-results-close');
     expect(find.text(labelResultsLeaveTitle), findsOneWidget);
     expect(find.text(labelResultsLeaveBody), findsOneWidget);

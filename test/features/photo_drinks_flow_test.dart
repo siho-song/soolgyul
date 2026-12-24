@@ -886,7 +886,7 @@ void main() {
     );
   });
 
-  testWidgets('a menu name several bottles go by waits under 미확인; the '
+  testWidgets('a menu name several bottles go by waits under 추측; the '
       'bottle chosen on its sheet joins the list and the name leaves', (
     tester,
   ) async {
@@ -928,9 +928,9 @@ void main() {
       judgments: FitJudgmentLog(kept),
     );
     expect(find.text('확인 2'), findsOneWidget);
-    expect(find.text('미확인 1'), findsOneWidget);
+    expect(find.text('추측 1'), findsOneWidget);
 
-    await tester.tap(find.text('미확인 1'));
+    await tester.tap(find.text('추측 1'));
     await tester.pumpAndSettle();
     expect(find.text('맥켈란 12y'), findsOneWidget);
     expect(find.text(labelResultsOneOfCount(2)), findsOneWidget);
@@ -944,7 +944,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('확인 3'), findsOneWidget);
-    expect(find.textContaining('미확인'), findsNothing);
+    expect(find.text('추측 0'), findsOneWidget);
     expect(find.text('맥켈란 12y'), findsNothing);
     expect(kept.drinkIdsOf(kept.stored.single.id), <String>[
       _dassai.id,

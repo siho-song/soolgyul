@@ -95,8 +95,8 @@ void main() {
         lessThan(tester.getTopLeft(_kind(DrinkType.wine)).dx),
       );
 
-      await tester.tap(find.text('한잔 카드도 도착했어요'));
-      await tester.tap(find.text('내 한잔 카드 열어 보기'));
+      await tester.tap(find.text('술결 카드도 도착했어요'));
+      await tester.tap(find.text('내 술결 카드 열어 보기'));
       expect(opened, 2);
       expect(tester.takeException(), isNull);
     });
@@ -144,7 +144,7 @@ void main() {
       await tester.pump(VisitorRanking.longestWait);
       await tester.pump();
       expect(find.byType(GyeolLooking), findsNothing);
-      expect(find.text('내 한잔 카드 열어 보기'), findsOneWidget);
+      expect(find.text('내 술결 카드 열어 보기'), findsOneWidget);
     });
 
     testWidgets('a ranking that cannot be had says so and is asked again; the '
@@ -159,7 +159,7 @@ void main() {
         find.byKey(const ValueKey<String>('visitor-ranking-failed')),
         findsOneWidget,
       );
-      expect(find.text('내 한잔 카드 열어 보기'), findsOneWidget);
+      expect(find.text('내 술결 카드 열어 보기'), findsOneWidget);
       server.failing = false;
       await tester.tap(find.text('다시 시도'));
       await tester.pumpAndSettle();

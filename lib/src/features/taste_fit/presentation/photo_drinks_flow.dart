@@ -384,9 +384,6 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
     widget.reader,
   );
 
-  /// How many of [_photos] the phone has read.
-  int get _readCount =>
-      _photos.where((photo) => _phoneRead.contains(photo.path)).length;
   bool _reading = true;
   bool _failed = false;
 
@@ -764,7 +761,6 @@ class _PhotoDrinksFlowState extends State<PhotoDrinksFlow> {
         child: _reading
             ? LabelReadingScreen(
                 shots: _photos,
-                read: _photos.length > 1 ? _readCount : null,
                 failed: _failed,
                 failure: _failure,
                 onBack: () => unawaited(_backFromReading()),

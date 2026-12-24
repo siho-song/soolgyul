@@ -52,7 +52,7 @@ void main() {
       AppRoute.fromDebugScreen(53, fallback: AppRoute.home),
       AppRoute.home,
     );
-    // 저장한 이야기 and 보관한 한잔 카드 are gone: an old link to either
+    // 저장한 이야기 and 보관한 술결 카드 are gone: an old link to either
     // opens where an unknown address does.
     for (final gone in ['/profile/saved-articles', '/profile/saved-cards']) {
       expect(
