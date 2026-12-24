@@ -29,6 +29,8 @@ abstract final class StartFlow {
   static const fieldLine = Color(0xFFDCCDBD);
   static const wheelRow = 56.0;
   static const wheelOther = Color(0xFFA89A8D);
+  static const genderChoice = 116.0;
+  static const genderMark = 34.0;
 
   /// How often the tour reads where its spot is: pages slide in and lists
   /// arrive late.
@@ -94,6 +96,7 @@ abstract final class StartFlow {
     letterSpacing: -.5,
     color: AppColors.textPrimary,
   );
+
   static const lead = AppTextStyle(
     fontSize: 15,
     height: 23 / 15,

@@ -1187,13 +1187,13 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   }
 
   /// The pages within one route that go back to each other first: the
-  /// birthday to the name, a visitor's card to what was found. What was
+  /// sign-up's questions to the one before, a visitor's card to what was found. What was
   /// found is where that visitor's way back ends.
   bool _stepBackWithin() {
     if (_route == AppRoute.profileSetup &&
         _setupStep.value != ProfileSetupStep.name) {
       if (!_account.profileSetupSaving) {
-        _setupStep.value = ProfileSetupStep.name;
+        _setupStep.value = ProfileSetupStep.values[_setupStep.value.index - 1];
       }
       return true;
     }

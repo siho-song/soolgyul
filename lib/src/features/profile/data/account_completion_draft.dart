@@ -4,6 +4,7 @@ abstract final class AccountPolicyVersions {
   static const marketing = 'soolgyul-marketing-v1';
 }
 
+/// [other] is a member who would rather not say.
 enum ProfileGender { male, female, other }
 
 class AccountCompletionDraft {
@@ -11,6 +12,7 @@ class AccountCompletionDraft {
     this.birthYear,
     this.birthMonth,
     this.birthDay,
+    this.gender,
     this.adultAgeConfirmed = false,
     this.termsAccepted = false,
     this.privacyAccepted = false,
@@ -34,6 +36,7 @@ class AccountCompletionDraft {
         : null;
   }
 
+  final ProfileGender? gender;
   final bool adultAgeConfirmed;
   final bool termsAccepted;
   final bool privacyAccepted;
@@ -53,13 +56,17 @@ class AccountCompletionDraft {
       adultAgeConfirmed && termsAccepted && privacyAccepted;
 
   bool get canComplete =>
-      hasEligibleBirthYear && birthDate != null && hasRequiredAgreements;
+      hasEligibleBirthYear &&
+      birthDate != null &&
+      gender != null &&
+      hasRequiredAgreements;
 
   AccountCompletionDraft copyWith({
     int? birthYear,
     int? birthMonth,
     int? birthDay,
     bool clearBirthDate = false,
+    ProfileGender? gender,
     bool? adultAgeConfirmed,
     bool? termsAccepted,
     bool? privacyAccepted,
@@ -69,6 +76,7 @@ class AccountCompletionDraft {
       birthYear: clearBirthDate ? null : (birthYear ?? this.birthYear),
       birthMonth: clearBirthDate ? null : (birthMonth ?? this.birthMonth),
       birthDay: clearBirthDate ? null : (birthDay ?? this.birthDay),
+      gender: gender ?? this.gender,
       adultAgeConfirmed: adultAgeConfirmed ?? this.adultAgeConfirmed,
       termsAccepted: termsAccepted ?? this.termsAccepted,
       privacyAccepted: privacyAccepted ?? this.privacyAccepted,

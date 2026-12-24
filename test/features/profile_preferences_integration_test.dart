@@ -236,8 +236,14 @@ void main() {
     await tester.pump();
     await showNextSetupStep(tester);
     await turnEligibleBirthday(tester);
+    await showNextSetupStep(tester);
+    expect(find.byKey(const ValueKey<String>('gender-female')), findsOneWidget);
 
-    // Back gives the name again first, and leaves the setup from there.
+    // Back gives the birthday and the name again first, and leaves the setup
+    // from there.
+    await tester.tap(find.byTooltip('이전 화면으로 이동'));
+    await tester.pumpAndSettle();
+    expect(find.text('생일을 알려 주세요'), findsOneWidget);
     await tester.tap(find.byTooltip('이전 화면으로 이동'));
     await tester.pumpAndSettle();
     expect(_typedName(tester), '테스터');

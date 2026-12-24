@@ -20,13 +20,14 @@ final _validProfile = ProfileSetupDraft(
 
 /// Pumps the setup screen with a valid profile around [initial] and returns
 /// the account draft as the screen last reported it.
-/// It opens on the birthday, with the name given.
+/// It opens on [at], with the name given.
 Future<AccountCompletionDraft Function()> pumpAccountSetup(
   WidgetTester tester,
   AccountCompletionDraft initial, {
+  ProfileSetupStep at = ProfileSetupStep.gender,
   VoidCallback? onComplete,
 }) async {
-  step.value = ProfileSetupStep.birthday;
+  step.value = at;
   var draft = initial;
   await pumpTestScreen(
     tester,
@@ -57,6 +58,7 @@ void main() {
       birthYear: 2000,
       birthMonth: 2,
       birthDay: 29,
+      gender: ProfileGender.other,
       adultAgeConfirmed: true,
       termsAccepted: true,
       privacyAccepted: true,
@@ -65,6 +67,7 @@ void main() {
     expect(draft.copyWith(birthYear: 2001).canComplete, isFalse);
     expect(draft.copyWith(birthMonth: 4, birthDay: 31).canComplete, isFalse);
     expect(draft.copyWith(clearBirthDate: true).canComplete, isFalse);
+    expect(draft.gender, ProfileGender.other);
     final request = CompleteAccountRequest.fromDraft(
       idempotencyKey: createUuidV4(),
       displayName: '테스터',
@@ -80,6 +83,7 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
+        gender: ProfileGender.other,
         adultAgeConfirmed: true,
         termsAccepted: true,
       );
@@ -99,6 +103,7 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
+        gender: ProfileGender.other,
         adultAgeConfirmed: true,
         termsAccepted: true,
         privacyAccepted: true,
@@ -121,6 +126,7 @@ void main() {
       final draft = await pumpAccountSetup(
         tester,
         const AccountCompletionDraft(),
+        at: ProfileSetupStep.birthday,
         onComplete: () => completions += 1,
       );
       final next = find.byKey(
@@ -130,10 +136,18 @@ void main() {
         const ValueKey<String>('complete-signup-button'),
       );
 
-      // The agreements are not asked before the birthday.
-      expect(tester.widget<OnboardingPrimaryButton>(next).onPressed, isNull);
+      // The agreements are not asked before the birthday and the gender.
+      bool nextOn() =>
+          tester.widget<OnboardingPrimaryButton>(next).onPressed != null;
+      expect(nextOn(), isFalse);
 
       await turnEligibleBirthday(tester);
+      expect(nextOn(), isTrue);
+      await showNextSetupStep(tester);
+      expect(nextOn(), isFalse);
+      await chooseGender(tester);
+      expect(nextOn(), isTrue);
+      expect(draft().gender, ProfileGender.female);
       expect(start, findsNothing);
       await showNextSetupStep(tester);
       expect(tester.widget<AppButton>(start).onPressed, isNull);
@@ -156,6 +170,7 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
+        gender: ProfileGender.other,
       ),
     );
     await showNextSetupStep(tester);
@@ -178,6 +193,7 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
+        gender: ProfileGender.other,
       ),
     );
     final all = find.byKey(const ValueKey<String>('all-agreements-row'));
@@ -221,6 +237,7 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
+        gender: ProfileGender.other,
       ),
     );
     await showNextSetupStep(tester);
@@ -253,6 +270,7 @@ void main() {
         birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
         birthMonth: 1,
         birthDay: 1,
+        gender: ProfileGender.other,
       ),
     );
     final all = find.byKey(const ValueKey<String>('all-agreements-row'));
@@ -272,7 +290,7 @@ void main() {
     await tester.tapAt(const Offset(200, 40));
     await tester.pumpAndSettle();
     expect(all, findsNothing);
-    expect(find.text('생일을 알려 주세요'), findsOneWidget);
+    expect(find.text('추천을 위해\n성별을 알려 주세요'), findsOneWidget);
     expect(find.text('다음'), findsOneWidget);
 
     await showNextSetupStep(tester);
@@ -281,7 +299,7 @@ void main() {
 
   testWidgets('while the save runs the sheet is busy; a save that fails '
       'leaves it open, says so, and takes another press', (tester) async {
-    step.value = ProfileSetupStep.birthday;
+    step.value = ProfileSetupStep.gender;
     var submitting = false;
     var completions = 0;
     late StateSetter setHost;
@@ -289,6 +307,7 @@ void main() {
       birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
       birthMonth: 1,
       birthDay: 1,
+      gender: ProfileGender.other,
     );
     await pumpTestScreen(
       tester,
@@ -356,7 +375,7 @@ void main() {
       'says 다른 분이 먼저 쓰고 있어요, with 다음 off until the name changes', (
     tester,
   ) async {
-    step.value = ProfileSetupStep.birthday;
+    step.value = ProfileSetupStep.gender;
     var submitting = false;
     Object? saveError;
     late StateSetter setHost;
@@ -365,6 +384,7 @@ void main() {
       birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
       birthMonth: 1,
       birthDay: 1,
+      gender: ProfileGender.other,
     );
     await pumpTestScreen(
       tester,
@@ -510,38 +530,49 @@ void main() {
     );
     final agreements = find.byKey(const ValueKey<String>('all-agreements-row'));
 
-    testWidgets('the name, then the birthday, each alone on its page, and the '
-        'agreements come in a sheet', (tester) async {
-      await pumpFresh(tester);
+    testWidgets(
+      'the name, the birthday and the gender, each alone on its page, '
+      'and the agreements come in a sheet',
+      (tester) async {
+        await pumpFresh(tester);
 
-      // The keyboard is already on the name.
-      expect(find.text('어떤 이름으로\n불러 드릴까요?'), findsOneWidget);
-      expect(tester.testTextInput.isVisible, isTrue);
+        // The keyboard is already on the name.
+        expect(find.text('어떤 이름으로\n불러 드릴까요?'), findsOneWidget);
+        expect(tester.testTextInput.isVisible, isTrue);
 
-      // The keyboard's done key moves on as 다음 does.
-      await tester.enterText(nickname, '민지');
-      await tester.pump();
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      expect(step.value, ProfileSetupStep.birthday);
-      expect(nickname, findsNothing);
-      expect(find.text('생일을 알려 주세요'), findsOneWidget);
-      // Neither the gender nor the 관심 주종 are asked.
-      expect(find.text('성별'), findsNothing);
-      expect(find.text('관심 주종'), findsNothing);
+        // The keyboard's done key moves on as 다음 does.
+        await tester.enterText(nickname, '민지');
+        await tester.pump();
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(step.value, ProfileSetupStep.birthday);
+        expect(nickname, findsNothing);
+        expect(find.text('생일을 알려 주세요'), findsOneWidget);
+        // The 관심 주종 are not asked.
+        expect(find.text('관심 주종'), findsNothing);
 
-      await turnEligibleBirthday(tester);
-      expect(agreements, findsNothing);
-      await showNextSetupStep(tester);
-      expect(agreements, findsOneWidget);
+        // The gender after it, with what it is for.
+        await turnEligibleBirthday(tester);
+        await showNextSetupStep(tester);
+        expect(step.value, ProfileSetupStep.gender);
+        expect(find.text('추천을 위해\n성별을 알려 주세요'), findsOneWidget);
+        expect(find.text('성별에 따라 추천하는 술이 달라져요'), findsOneWidget);
+        for (final word in <String>['여성', '남성', '선택 안 함']) {
+          expect(find.text(word), findsOneWidget);
+        }
+        await chooseGender(tester);
+        expect(agreements, findsNothing);
+        await showNextSetupStep(tester);
+        expect(agreements, findsOneWidget);
 
-      // The header's back gives the name again, as it was typed.
-      await tester.tapAt(const Offset(200, 40));
-      await tester.pumpAndSettle();
-      step.value = ProfileSetupStep.name;
-      await tester.pumpAndSettle();
-      expect(find.text('민지'), findsOneWidget);
-    });
+        // The header's back gives the name again, as it was typed.
+        await tester.tapAt(const Offset(200, 40));
+        await tester.pumpAndSettle();
+        step.value = ProfileSetupStep.name;
+        await tester.pumpAndSettle();
+        expect(find.text('민지'), findsOneWidget);
+      },
+    );
 
     testWidgets('the wheels answer once turned, end with the year of the '
         'youngest member, and never leave a day its month has not', (
@@ -554,6 +585,7 @@ void main() {
           birthMonth: 3,
           birthDay: 31,
         ),
+        at: ProfileSetupStep.birthday,
       );
       await tester.drag(
         find.byKey(const ValueKey<String>('birth-month-wheel')),

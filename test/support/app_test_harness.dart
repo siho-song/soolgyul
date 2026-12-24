@@ -343,6 +343,14 @@ Future<void> turnEligibleBirthday(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Answers the gender's page with 여성.
+Future<void> chooseGender(WidgetTester tester) async {
+  final choice = find.byKey(const ValueKey<String>('gender-female'));
+  await tester.ensureVisible(choice);
+  await tester.tap(choice);
+  await tester.pumpAndSettle();
+}
+
 /// Presses 다음 on the setup page: its next question shows on top, or,
 /// after the last one, the agreements sheet opens.
 Future<void> showNextSetupStep(WidgetTester tester) async {
@@ -353,7 +361,8 @@ Future<void> showNextSetupStep(WidgetTester tester) async {
 }
 
 /// Answers the setup page from its first question to the start button in
-/// the agreements sheet: [name], an eligible birthday, the required agreements and, with [advertising], the optional one.
+/// the agreements sheet: [name], an eligible birthday, a gender, the required
+/// agreements and, with [advertising], the optional one.
 Future<void> completeProfileSetup(
   WidgetTester tester, {
   required String name,
@@ -366,6 +375,8 @@ Future<void> completeProfileSetup(
   await tester.pump();
   await showNextSetupStep(tester);
   await turnEligibleBirthday(tester);
+  await showNextSetupStep(tester);
+  await chooseGender(tester);
   await showNextSetupStep(tester);
   await checkSetupAgreements(tester, advertising: advertising);
   await startFromSetupAgreements(tester);
