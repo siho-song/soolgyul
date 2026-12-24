@@ -1,27 +1,26 @@
-import '../../../widgets/drink_photo_placeholder.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
+import '../../../design/bottle_page.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import '../data/taste_fit_gateway.dart';
-import '../../catalog/data/catalog_drink.dart';
 import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../data/taste_fit_verdict.dart';
+import 'widgets/bottle_head.dart';
 import 'widgets/taste_fit_fact_chips.dart';
 import 'widgets/taste_fit_level_card.dart';
 import 'widgets/taste_fit_paper_card.dart';
 import 'taste_fit_search_screen.dart';
 import '../../../widgets/app_colour_icon.dart';
-import '../../../widgets/app_network_image.dart';
 import '../../../widgets/app_press_scale.dart';
 import '../../../widgets/app_state_view.dart';
-import '../../../widgets/app_surface.dart';
 
-/// One searched bottle: photo and names, and the verdict and the levels on
-/// two notes. One already drunk can be recorded from here ([onRecord]).
+/// One searched bottle on one screen: its photo and names, the verdict, what
+/// it is, its levels and, last, the buttons. One already drunk can be
+/// recorded from here ([onRecord]).
 /// A bottle tapped before its badge arrived asks [gateway] for its verdict
 /// and shows a spinner in the verdict's place meanwhile; a verdict that did
 /// not come says so there and can be asked for again.
@@ -47,7 +46,7 @@ class TasteFitDetailScreen extends StatefulWidget {
   /// reader's cards, so the page asks for it again.
   final int revision;
 
-  /// The member's save button, right under the verdict; none for a guest.
+  /// The member's save button, at the foot; none for a guest.
   final Widget? saveButton;
 
   /// Starts a record of this bottle; none for a guest.
@@ -117,7 +116,7 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
     if (response != null) widget.onJudged?.call(_verdict, _noCardsNote);
   }
 
-  /// What stands under the bottle's name about the fit: the verdict card,
+  /// What stands under the bottle's head about the fit: the verdict card,
   /// the wait for it, why it failed, or the ask for a first card; null
   /// while nothing is known yet.
   Widget? _verdictPart(TasteFitVerdict? verdict, String? noCardsNote) {
@@ -158,10 +157,6 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
     final drink = selection.drink;
     final verdict = _verdict;
     final noCardsNote = _noCardsNote;
-    final facts = <String>[
-      ?drink.category.type?.label,
-      ?drink.styleLabel,
-    ].join(' · ');
     final gauges = verdict?.gauges ?? const <TasteFitGauge>[];
     final saveButton = widget.saveButton;
     final onRecord = widget.onRecord;
@@ -172,52 +167,30 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Center(child: _Photo(url: drink.photoUrl)),
-            const SizedBox(height: AppSpacing.s14),
-            Text(
-              drink.displayName,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.sectionTitle,
-            ),
-            if (drink.nameEn case final nameEn?) ...<Widget>[
-              const SizedBox(height: AppSpacing.s6),
-              Text(
-                nameEn,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.body,
+            BottleHead(drink: drink),
+            // A verdict already shown stays while it is asked for again.
+            // Its card keeps the room 결이 peeks in above its border.
+            if (_verdictPart(verdict, noCardsNote)
+                case final part?) ...<Widget>[
+              SizedBox(
+                height: noCardsNote == null && verdict != null
+                    ? AppSpacing.md
+                    : AppSpacing.xl,
               ),
-            ],
-            if (facts.isNotEmpty) ...<Widget>[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                facts,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.body,
-              ),
-            ],
-            if (drink.abvLabel case final abv?) ...<Widget>[
-              const SizedBox(height: AppSpacing.s6),
-              _AbvStatement(abvLabel: abv),
+              part,
             ],
             if (verdict != null && verdict.facts.isNotEmpty) ...<Widget>[
               const SizedBox(height: AppSpacing.sm),
               TasteFitFactChips(facts: verdict.facts),
             ],
-            // A verdict already shown stays while it is asked for again.
-            // The verdict card carries the pill on its top border, so the
-            // room above it is the card's own and no rule parts it from
-            // the meta chips; the waiting and failure notes keep the rule.
-            if (_verdictPart(verdict, noCardsNote)
-                case final part?) ...<Widget>[
-              if (noCardsNote == null && verdict != null)
-                const SizedBox(height: AppSpacing.xl)
-              else
-                const AppSectionRule(),
-              part,
+            // The bottle's levels on its kind's gauges, as the server
+            // worded them.
+            if (gauges.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              TasteFitLevelCard(gauges: gauges),
             ],
-            // Where the reader lands after the verdict's sentence.
             if (saveButton != null || onRecord != null) ...<Widget>[
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.lg),
               Row(
                 children: <Widget>[
                   if (onRecord != null) _RecordButton(onPressed: onRecord),
@@ -226,12 +199,6 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
                   if (saveButton != null) Expanded(child: saveButton),
                 ],
               ),
-            ],
-            // The bottle's levels on its kind's gauges, as the server
-            // worded them.
-            if (gauges.isNotEmpty) ...<Widget>[
-              const AppSectionRule(),
-              TasteFitLevelCard(gauges: gauges),
             ],
           ],
         ),
@@ -262,11 +229,11 @@ class _RecordButton extends StatelessWidget {
         onTapUp: (_) => onPressedChanged(false),
         onTapCancel: () => onPressedChanged(false),
         child: Container(
-          width: 116,
-          height: 52,
+          width: BottlePage.recordWidth,
+          height: BottlePage.button,
           decoration: BoxDecoration(
             color: AppColors.warmSand,
-            borderRadius: BorderRadius.circular(AppRadii.control),
+            borderRadius: BorderRadius.circular(AppRadii.pill),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -287,57 +254,4 @@ class _RecordButton extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// The strength the way a label prints it: "ALC. 40% VOL", small and spaced.
-class _AbvStatement extends StatelessWidget {
-  const _AbvStatement({required this.abvLabel});
-
-  final String abvLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      'ALC. $abvLabel VOL',
-      textAlign: TextAlign.center,
-      style: const TextStyle(
-        fontFamily: AppFonts.body,
-        fontSize: 12,
-        height: 1.2,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 1.4,
-        color: AppColors.textSecondary,
-      ),
-    );
-  }
-}
-
-/// The bottle in a 150×200 frame; without a photo the placeholder drawing keeps
-/// the frame so the names sit at the same height.
-class _Photo extends StatelessWidget {
-  const _Photo({required this.url});
-
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    const placeholder = DrinkPhotoPlaceholder();
-    return Container(
-      width: 150,
-      height: 200,
-      padding: const EdgeInsets.all(AppSpacing.xxs),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
-      child: url == null
-          ? placeholder
-          : Image(
-              image: networkImageProvider(url!),
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => placeholder,
-            ),
-    );
-  }
 }

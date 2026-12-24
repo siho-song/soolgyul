@@ -187,8 +187,7 @@ class _BandChips extends StatelessWidget {
           AppChip(
             key: ValueKey<String>('fit-lineup-band:${band.key}'),
             label: band.label,
-            size: AppChipSize.filter,
-            variant: AppChipVariant.outline,
+            variant: AppChipVariant.card,
             selected: band.key == picked,
             onPressed: () => onPick(band.key),
           ),

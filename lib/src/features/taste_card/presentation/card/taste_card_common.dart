@@ -128,19 +128,3 @@ class _TermWord extends StatelessWidget {
     ),
   );
 }
-
-abstract final class _TasteCardText {
-  static const headline = AppTextStyle(
-    fontSize: 23,
-    height: 1.58,
-    fontWeight: FontWeight.w600,
-    color: _TasteCardColors.ink,
-  );
-
-  static const body = AppTextStyle(
-    fontSize: 14.5,
-    height: 1.9,
-    fontWeight: FontWeight.w400,
-    color: _TasteCardColors.inkSoft,
-  );
-}

@@ -39,6 +39,7 @@ void main() {
         home: TasteCardStatusScreen(
           state: TasteCardLoadState.retryable,
           savedCard: savedCard,
+          onRetry: () {},
         ),
       ),
     );
@@ -193,6 +194,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(position.pixels, 0);
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the reasons the server lists are drawn as a list, a dot before '
+      'each', (tester) async {
+    final card = designTasteCard;
+    await _pumpTasteCard(
+      tester,
+      viewData: TasteCardSnapshotViewData(
+        snapshotRef: 'listed',
+        product: card.product,
+        bite: card.bite,
+        balanced: const <TasteCardParagraphViewData>[],
+        burden: const <TasteCardParagraphViewData>[],
+        positive: const <TasteCardParagraphViewData>[
+          TasteCardParagraphViewData(
+            answer: '깔끔한 끝맛',
+            terms: <TasteCardTermViewData>[],
+            text: '• 말린 보리로 증류했어요.\n\n• 버번 통에서 익혔어요.',
+          ),
+        ],
+      ),
+    );
+    expect(find.text('•'), findsNWidgets(2));
+    expect(find.textContaining('• ', findRichText: true), findsNothing);
   });
 
   testWidgets('the card shows the product, then the letter with its two parts in '

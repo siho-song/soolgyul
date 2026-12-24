@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_layout.dart';
-import '../../../../widgets/app_button.dart';
+import '../../../../design/social_tokens.dart';
 import '../../../../widgets/app_network_image.dart';
 import '../../../../widgets/app_paper.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../widgets/app_top_bar.dart';
 import '../../data/friends_words.dart';
 import '../../data/share_gateway.dart';
+import '../widgets/social_ui.dart';
 import 'share_card_view.dart';
 
 /// 지인에게 추천하기, a page pushed over the app: the card as it will be sent
@@ -181,6 +182,7 @@ class _ShareComposerState extends State<_ShareComposer> {
                       ? const _CardPlaceholder()
                       : GestureDetector(
                           key: const ValueKey<String>('share-card-tap'),
+                          behavior: HitTestBehavior.opaque,
                           onTap: _nextTone,
                           child: ShareCardView(
                             _composed(card),
@@ -192,14 +194,18 @@ class _ShareComposerState extends State<_ShareComposer> {
               ),
               if (card != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
-                _ToneDots(tones: _tones, current: _tone),
+                _ToneDots(
+                  tones: _tones,
+                  current: _tone,
+                  onPick: (tone) => setState(() => _tone = tone),
+                ),
               ],
               const SizedBox(height: AppSpacing.xl),
-              AppButton(
+              SocialButton(
                 key: const ValueKey<String>('share-send'),
                 label: ShareWords.kakao,
-                isLoading: _sending,
-                isDisabled: card == null,
+                loading: _sending,
+                enabled: card != null,
                 onPressed: _send,
               ),
             ],
@@ -210,30 +216,71 @@ class _ShareComposerState extends State<_ShareComposer> {
   }
 }
 
-/// A small row of dots, the card's colours, the current one marked.
+/// The card's colours as dots to choose from, a ring around the one it
+/// wears.
 class _ToneDots extends StatelessWidget {
-  const _ToneDots({required this.tones, required this.current});
+  const _ToneDots({
+    required this.tones,
+    required this.current,
+    required this.onPick,
+  });
 
   final List<String> tones;
   final String current;
+  final ValueChanged<String> onPick;
+
+  Widget _dot(String tone) {
+    final dot = DecoratedBox(
+      decoration: BoxDecoration(
+        color: ShareCardView.toneOf(tone),
+        shape: BoxShape.circle,
+      ),
+    );
+    final key = ValueKey<String>('share-tone-dot-$tone');
+    if (tone != current) {
+      return SizedBox.square(
+        key: key,
+        dimension: SocialLayout.toneDot,
+        child: dot,
+      );
+    }
+    return Container(
+      key: key,
+      width: SocialLayout.toneRing,
+      height: SocialLayout.toneRing,
+      padding: const EdgeInsets.all(
+        (SocialLayout.toneRing - SocialLayout.toneDot) / 2 -
+            SocialLayout.toneRingEdge,
+      ),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: AppColors.actionPrimary,
+          width: SocialLayout.toneRingEdge,
+        ),
+      ),
+      child: dot,
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Row(
     key: const ValueKey<String>('share-tone-dots'),
     mainAxisAlignment: MainAxisAlignment.center,
     children: <Widget>[
-      for (final tone in tones)
-        Container(
-          key: ValueKey<String>('share-tone-dot-$tone'),
-          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          width: tone == current ? AppSpacing.md : AppSpacing.s6,
-          height: tone == current ? AppSpacing.md : AppSpacing.s6,
-          decoration: BoxDecoration(
-            color: ShareCardView.toneOf(tone),
-            shape: BoxShape.circle,
-            border: tone == current
-                ? Border.all(color: AppColors.textPrimary)
-                : null,
+      for (final (index, tone) in tones.indexed)
+        Semantics(
+          button: true,
+          selected: tone == current,
+          label: '카드 색 ${index + 1}',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onPick(tone),
+            child: SizedBox(
+              width: SocialLayout.toneCell,
+              height: AppSizes.minimumTapTarget,
+              child: Center(child: _dot(tone)),
+            ),
           ),
         ),
     ],

@@ -57,4 +57,13 @@ abstract final class LetterCard {
     fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
   );
+
+  /// The dot of a point, and how far its sentences hang from it.
+  static const pointIndent = 16.0;
+  static const point = AppTextStyle(
+    fontSize: 15,
+    height: 1.67,
+    fontWeight: FontWeight.w400,
+    color: AppColors.actionPrimary,
+  );
 }

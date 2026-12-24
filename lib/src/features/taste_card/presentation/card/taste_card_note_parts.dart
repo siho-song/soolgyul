@@ -80,83 +80,24 @@ class _NoteBalanceRows extends StatelessWidget {
   }
 }
 
-/// The gauges the reader answered, one a line: its name, the word of its
-/// low end, the five steps with the chosen one filled, the word of its high
-/// end. The names and the end words of all of them stand in columns, so the
-/// bars line up.
+/// The gauges the reader answered, one a line, each with its five steps and
+/// the chosen one filled.
 class _NoteSteps extends StatelessWidget {
   const _NoteSteps({required this.rows});
 
   final List<TasteCardNoteBalanceViewData> rows;
 
-  static const _lineHeight = 26.0;
-
-  /// The least a gauge's name takes, and the most a word at an end does
-  /// before it goes on a second line.
-  static const _leastName = 34.0;
-  static const _mostEnd = 62.0;
-
-  /// A line may break after a · as at a space (드라이·/미네랄).
-  static String _breakable(String word) => word.replaceAll('·', '·\u200B');
-
   @override
-  Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    double widest(Iterable<String> words, TextStyle style) => words.fold(
-      0,
-      (most, word) => math.max(most, _noteTextWidth(context, word, style)),
-    );
-    double end(Iterable<String> words) =>
-        math.min(widest(words, NoteSheetText.gaugeEnd), scaler.scale(_mostEnd));
-    final name = math.max(
-      scaler.scale(_leastName),
-      widest(rows.map((row) => row.label), NoteSheetText.gauge),
-    );
-    final low = end(rows.map((row) => row.ends?.$1).nonNulls);
-    final high = end(rows.map((row) => row.ends?.$2).nonNulls);
-    Widget word(String? text, double width, TextAlign align) => SizedBox(
-      width: width,
-      child: text == null
-          ? null
-          : KeptText(
-              _breakable(text),
-              textAlign: align,
-              style: NoteSheetText.gaugeEnd,
-            ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        for (final row in rows)
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: scaler.scale(_lineHeight)),
-            child: Row(
-              children: <Widget>[
-                SizedBox(
-                  width: name,
-                  child: Text(row.label, style: NoteSheetText.gauge),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                if (low > 0) ...<Widget>[
-                  word(row.ends?.$1, low, TextAlign.right),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                Expanded(
-                  child: NoteStepBar(
-                    key: ValueKey<String>('taste-card-note-step-${row.label}'),
-                    level: row.level!,
-                  ),
-                ),
-                if (high > 0) ...<Widget>[
-                  const SizedBox(width: AppSpacing.sm),
-                  word(row.ends?.$2, high, TextAlign.left),
-                ],
-              ],
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => GaugeLines(
+    lines: <GaugeLine>[
+      for (final row in rows)
+        (label: row.label, level: row.level!, ends: row.ends),
+    ],
+    barOf: (line) => NoteStepBar(
+      key: ValueKey<String>('taste-card-note-step-${line.label}'),
+      level: line.level,
+    ),
+  );
 }
 
 /// Five steps in a line, the [level]th filled, only read.

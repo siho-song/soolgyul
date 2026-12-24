@@ -26,6 +26,13 @@ abstract final class SocialLayout {
 
   /// The mark on a cover with more pictures behind it.
   static const galleryMark = 18.0;
+
+  /// The colours of a card to send: a dot, the ring around the chosen one
+  /// and the room each takes a tap in.
+  static const toneDot = 22.0;
+  static const toneRing = 32.0;
+  static const toneRingEdge = 2.0;
+  static const toneCell = 38.0;
 }
 
 abstract final class SocialColors {

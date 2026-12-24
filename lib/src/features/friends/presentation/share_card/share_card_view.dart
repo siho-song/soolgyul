@@ -54,8 +54,8 @@ class ShareCardView extends StatelessWidget {
   static const _nameSize = 13.0;
   static const _lineSize = 11.0;
   static const _footerSize = 10.5;
-  static const _cornerRadius = 6.0;
-  static const _photoRadius = 2.0;
+  static const _cornerRadius = 26.0;
+  static const _photoRadius = 12.0;
   static const _labelWidth = 38.0;
   static const _dotSize = 4.5;
   static const _dotGap = 2.0;
