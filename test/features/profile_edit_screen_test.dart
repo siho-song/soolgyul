@@ -59,7 +59,7 @@ void main() {
         return bytes;
       },
     );
-    expect(tester.getSize(find.byType(SocialAvatar)), const Size(112, 112));
+    expect(tester.getSize(find.byType(SocialAvatar)), const Size(104, 104));
     await tester.tap(key('profile-photo'));
     await tester.pumpAndSettle();
     expect(find.text('프로필 사진 설정'), findsOneWidget);
@@ -122,10 +122,10 @@ void main() {
     expect(find.byType(NicknameEditPopup), findsOneWidget);
   });
 
-  testWidgets('the 변경 chip opens the nickname popup, and the nickname and '
-      'both chips share one centre line', (tester) async {
+  testWidgets('변경 opens the nickname popup, and it and 복사 stand on the '
+      'centre line of the nickname card', (tester) async {
     await pump(tester);
-    final line = tester.getCenter(find.text('민지')).dy;
+    final line = tester.getCenter(key('profile-nickname-edit')).dy;
     expect(tester.getCenter(key('profile-nickname-copy')).dy, closeTo(line, 1));
     expect(
       tester.getCenter(key('profile-nickname-change')).dy,
@@ -180,9 +180,8 @@ void main() {
     expect(find.text('하린'.substring(0, 1)), findsOneWidget);
   });
 
-  testWidgets('the copy and change chips do not touch', (tester) async {
+  testWidgets('복사 and 변경 do not touch', (tester) async {
     await pump(tester);
-    expect(key('profile-nickname-chip-gap'), findsOneWidget);
     expect(
       tester.getTopLeft(key('profile-nickname-change')).dx -
           tester.getTopRight(key('profile-nickname-copy')).dx,
@@ -197,7 +196,7 @@ void main() {
     await tester.tap(key('profile-nickname-change'));
     await tester.pumpAndSettle();
     expect(key('profile-nickname-field'), findsOneWidget);
-    expect(find.text('닉네임은 한 달에 한 번만 바꿀 수 있어요'), findsOneWidget);
+    expect(find.text('한 달에 한 번만 바꿀 수 있어요'), findsOneWidget);
   });
 
   testWidgets('before the day, 변경 tells the day and opens nothing', (

@@ -363,6 +363,7 @@ void main() {
         find.byKey(const ValueKey<String>('profile-nickname-field')),
         '새닉네임',
       );
+      await tester.pump();
       await tester.tap(
         find.byKey(const ValueKey<String>('profile-save-button')),
       );
@@ -393,6 +394,7 @@ void main() {
       find.byKey(const ValueKey<String>('profile-nickname-field')),
       '실패닉네임',
     );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey<String>('profile-save-button')));
     await tester.pumpAndSettle();
 

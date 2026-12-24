@@ -3,8 +3,7 @@ import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_dialog.dart';
-import '../../../widgets/app_list_row.dart';
-import '../../../widgets/app_surface.dart';
+import '../../../widgets/app_card.dart';
 import '../../notifications/data/notification_access.dart';
 import '../../notifications/data/notification_prompt_memory.dart';
 import '../../notifications/presentation/widgets/notification_setting_row.dart';
@@ -47,75 +46,64 @@ class _PolicyScreenState extends State<PolicyScreen> {
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.fromLTRB(
       AppSpacing.screenX,
-      AppSpacing.sm,
+      AppSpacing.s14,
       AppSpacing.screenX,
       AppSpacing.massive,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AppSection(
+        AppCard(
           key: const ValueKey<String>('policy-documents-section'),
-          child: Column(
-            children: <Widget>[
-              _PolicyDocumentRow(
-                title: '서비스 이용약관',
-                showDivider: true,
-                onPressed: () =>
-                    openLegalDocument(context, LegalDocument.terms),
-              ),
-              _PolicyDocumentRow(
-                title: '개인정보 처리방침',
-                onPressed: () =>
-                    openLegalDocument(context, LegalDocument.privacy),
-              ),
-            ],
-          ),
+          children: <Widget>[
+            _PolicyDocumentRow(
+              title: '서비스 이용약관',
+              onPressed: () => openLegalDocument(context, LegalDocument.terms),
+            ),
+            _PolicyDocumentRow(
+              title: '개인정보 처리방침',
+              onPressed: () =>
+                  openLegalDocument(context, LegalDocument.privacy),
+            ),
+          ],
         ),
-        const AppSectionRule(),
-        const Text('알림 및 수신 설정', style: AppTextStyles.cardTitle),
-        const SizedBox(height: AppSpacing.md),
-        AppSection(
+        const _PartTitle('알림 및 수신 설정'),
+        AppCard(
           key: const ValueKey<String>('policy-marketing-section'),
-          child: NotificationSettingRow(
-            access: widget.notificationAccess,
-            consent: widget.marketingConsentGateway,
-            memory: widget.notificationPromptMemory,
-            isActive: widget.isActive,
-          ),
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppCard.inset),
+              child: NotificationSettingRow(
+                access: widget.notificationAccess,
+                consent: widget.marketingConsentGateway,
+                memory: widget.notificationPromptMemory,
+                isActive: widget.isActive,
+              ),
+            ),
+          ],
         ),
-        const AppSectionRule(),
-        const Text('계정 관리', style: AppTextStyles.cardTitle),
-        const SizedBox(height: AppSpacing.md),
-        AppSection(
+        const _PartTitle('계정 관리'),
+        AppCard(
           key: const ValueKey<String>('policy-account-section'),
-          child: Column(
-            children: <Widget>[
-              AppListRow(
-                key: const ValueKey<String>('policy-sign-out'),
-                title: '로그아웃',
-                onPressed: _signOutPending || _deletionPending
-                    ? null
-                    : _confirmSignOut,
-                // The row turns while the request is on its way.
-                trailing: _signOutPending ? _busy('로그아웃하는 중') : null,
-                density: AppListRowDensity.compact,
-                inset: AppListRowInset.none,
-                showDivider: true,
-              ),
-              AppListRow(
-                key: const ValueKey<String>('policy-account-deletion'),
-                title: '계정 삭제',
-                onPressed: _deletionPending || _signOutPending
-                    ? null
-                    : _showAccountDeletion,
-                trailing: _deletionPending ? _busy('계정 삭제를 요청하는 중') : null,
-                density: AppListRowDensity.compact,
-                inset: AppListRowInset.none,
-                showDivider: false,
-              ),
-            ],
-          ),
+          children: <Widget>[
+            AppCardRow(
+              key: const ValueKey<String>('policy-sign-out'),
+              title: '로그아웃',
+              onPressed: _signOutPending || _deletionPending
+                  ? null
+                  : _confirmSignOut,
+              // The row turns while the request is on its way.
+              trailing: _signOutPending ? _busy('로그아웃하는 중') : null,
+            ),
+            AppCardRow(
+              key: const ValueKey<String>('policy-account-deletion'),
+              title: '계정 삭제',
+              onPressed: _deletionPending || _signOutPending
+                  ? null
+                  : _showAccountDeletion,
+              trailing: _deletionPending ? _busy('계정 삭제를 요청하는 중') : null,
+            ),
+          ],
         ),
       ],
     ),
@@ -227,22 +215,30 @@ void _tell(ScaffoldMessengerState? messenger, String message) => messenger
   ..showSnackBar(appSnackBar(message));
 
 class _PolicyDocumentRow extends StatelessWidget {
-  const _PolicyDocumentRow({
-    required this.title,
-    required this.onPressed,
-    this.showDivider = false,
-  });
+  const _PolicyDocumentRow({required this.title, required this.onPressed});
 
   final String title;
   final VoidCallback onPressed;
-  final bool showDivider;
 
   @override
-  Widget build(BuildContext context) => AppListRow(
-    title: title,
-    onPressed: onPressed,
-    density: AppListRowDensity.compact,
-    inset: AppListRowInset.none,
-    showDivider: showDivider,
+  Widget build(BuildContext context) =>
+      AppCardRow(title: title, onPressed: onPressed);
+}
+
+/// The name of a part, over its card.
+class _PartTitle extends StatelessWidget {
+  const _PartTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.xs,
+      AppSpacing.xxl,
+      AppSpacing.xs,
+      AppSpacing.s10,
+    ),
+    child: Text(title, style: AppTextStyles.itemTitle),
   );
 }

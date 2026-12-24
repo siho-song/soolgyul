@@ -222,9 +222,9 @@ class _SupportInquiryScreenState extends State<SupportInquiryScreen> {
         children: <Widget>[
           const Text(
             '문의 유형을 고르고 내용을 작성해 주세요.\n답변은 남겨 주신 이메일로 보내 드릴게요.',
-            style: AppTextStyles.detail,
+            style: AppTextStyles.supportIntro,
           ),
-          const SizedBox(height: AppSpacing.xxl),
+          const SizedBox(height: AppSpacing.lg),
           AppSection(
             key: const ValueKey<String>('support-inquiry-form'),
             child: Column(
@@ -237,7 +237,7 @@ class _SupportInquiryScreenState extends State<SupportInquiryScreen> {
                   initialValue: _inquiryType,
                   dropdownColor: AppColors.surfacePrimary,
                   isExpanded: true,
-                  decoration: appPickerDecoration(),
+                  decoration: inquiryFieldDecoration(),
                   icon: appPickerArrow,
                   style: AppTextStyles.supportFieldText,
                   items: SupportInquiryDraft.typeKeys.keys.map((value) {
@@ -258,7 +258,7 @@ class _SupportInquiryScreenState extends State<SupportInquiryScreen> {
                           }
                         },
                 ),
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: AppSpacing.lg),
                 const InquiryFieldLabel('답변받을 이메일'),
                 const SizedBox(height: AppSpacing.sm),
                 AppTextField(
@@ -276,12 +276,16 @@ class _SupportInquiryScreenState extends State<SupportInquiryScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   size: AppTextFieldSize.compact,
+                  radius: AppRadii.listPhoto,
                   textStyle: AppTextStyles.supportFieldText,
                   hintStyle: AppTextStyles.supportFieldHint,
                   validator: validateInquiryEmail,
                 ),
-                const SizedBox(height: AppSpacing.xxl),
-                const InquiryFieldLabel('문의 내용'),
+                const SizedBox(height: AppSpacing.lg),
+                InquiryFieldLabel(
+                  '문의 내용',
+                  count: '${_contentController.text.runes.length}/1000',
+                ),
                 const SizedBox(height: AppSpacing.sm),
                 SizedBox(
                   height: _contentBoxHeight,
@@ -293,7 +297,7 @@ class _SupportInquiryScreenState extends State<SupportInquiryScreen> {
                     scrollPadding: _contentBoxRoom,
                     enabled: !_sending,
                     hintText: '겪으신 상황이나 전하고 싶은 의견을 자세히 남겨 주세요.',
-                    // Counted as the server counts it, as the count under
+                    // Counted as the server counts it, as the count over
                     // the box is.
                     inputFormatters: const <TextInputFormatter>[
                       CodePointLimit(1000),
@@ -301,6 +305,7 @@ class _SupportInquiryScreenState extends State<SupportInquiryScreen> {
                     maxLines: null,
                     expands: true,
                     size: AppTextFieldSize.compact,
+                    radius: AppRadii.listPhoto,
                     textStyle: AppTextStyles.supportFieldText,
                     hintStyle: AppTextStyles.supportFieldHint,
                     textAlignVertical: TextAlignVertical.top,
@@ -311,13 +316,7 @@ class _SupportInquiryScreenState extends State<SupportInquiryScreen> {
                     },
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '${_contentController.text.runes.length}/1000',
-                  textAlign: TextAlign.end,
-                  style: AppTextStyles.caption,
-                ),
-                const SizedBox(height: AppSpacing.xxl),
+                const SizedBox(height: AppSpacing.lg),
                 InquiryAttachments(
                   images: _images,
                   picking: _isPickingImages,

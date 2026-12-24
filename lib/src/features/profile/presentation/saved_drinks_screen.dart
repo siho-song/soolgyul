@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/catalog/drink_type.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
+import '../../../widgets/app_card.dart';
 import '../../../widgets/app_filter_chip.dart';
 import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_icon.dart';
@@ -15,13 +16,15 @@ import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_tap_slop.dart';
 import '../../catalog/data/catalog_drink.dart';
-import '../../recording/presentation/widgets/drink_search_results.dart';
+import '../../recording/presentation/widgets/drink_search_results.dart'
+    show isNearScrollEnd;
 import '../../taste_fit/data/saved_drinks_gateway.dart';
 import '../../taste_fit/data/taste_fit_gateway.dart';
 import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
+import 'widgets/bottle_tile.dart';
 
 /// 내 술 저장고: the bottles the reader saved from the fit page, newest first,
-/// listed like search results. The chips over the list ask the server for
+/// on one white card. The chips over the list ask the server for
 /// the bottles of one 주종. Each row carries the face the server gives the
 /// bottle from the reader's cards as they stand now, not the one it had
 /// when it was saved. A row opens the bottle's fit page; its bookmark takes it
@@ -240,10 +243,9 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
   /// filled bookmark that takes it out (the chevron without a way to).
   Widget _trailing(CatalogDrink drink) {
     final Widget end = widget.savedDrinks == null
-        ? const AppIcon(
-            AppIconAsset.next,
-            size: AppSizes.iconMd,
-            color: AppColors.textSecondary,
+        ? const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s10),
+            child: AppCardArrow(),
           )
         : AppIconButton(
             key: ValueKey<String>('saved-drinks-remove-${drink.id}'),
@@ -252,7 +254,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
                 : () => _remove(drink),
             tooltip: '내 술 저장고에서 빼기',
             size: AppIconButtonSize.compact,
-            child: const SaveMark(saved: true),
+            child: const SaveMark(saved: true, size: 22),
           );
     final badge = !_hasCards
         ? null
@@ -270,12 +272,37 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
     );
   }
 
+  Widget _row(CatalogDrink drink) => BottleRow(
+    name: drink.displayName,
+    photoUrl: drink.photoUrl,
+    kind: DrinkType.fromKey(drink.categoryKey) ?? drink.category.type,
+    lines: <Widget>[
+      if (drink.nameEn case final english? when english.isNotEmpty)
+        Text(
+          english,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: BottleRow.lineStyle,
+        ),
+      if (<String>[?drink.styleLabel, ?drink.abvLabel].join(' · ')
+          case final facts when facts.isNotEmpty)
+        Text(
+          facts,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: BottleRow.lineStyle,
+        ),
+    ],
+    trailing: _trailing(drink),
+    onTap: () => widget.onOpen(drink),
+  );
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
       _filters(),
-      const SizedBox(height: AppSpacing.xl),
+      const SizedBox(height: AppSpacing.lg),
       Expanded(child: _list()),
     ],
   );
@@ -298,10 +325,11 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
                 'saved-drinks-filter-${type?.key ?? 'all'}',
               ),
               label: label,
+              filled: true,
               selected: _type == type,
               onPressed: () => _choose(type),
             ),
-            const SizedBox(width: AppSpacing.sm),
+            const SizedBox(width: AppSpacing.s6),
           ],
         ],
       ),
@@ -327,14 +355,19 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
         return false;
       },
       child: AppPageScrollView(
-        bottomPadding: AppSpacing.sm,
+        bottomPadding: AppSpacing.xxxl,
         onRefresh: () => _load(pulled: true),
         child: AppContentPadding(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text('총 $_total개', style: AppTextStyles.body),
-              const SizedBox(height: AppSpacing.md),
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: AppSpacing.xs,
+                  bottom: AppSpacing.s10,
+                ),
+                child: Text('총 $_total개', style: AppTextStyles.listCount),
+              ),
               ..._listRows(drinks),
             ],
           ),
@@ -363,7 +396,7 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
       return <Widget>[
         AppEmptyView(
           icon: AppIconAsset.search,
-          message: '내 술 저장고에 아직 술이 없어요.\n마음에 드는 술을 찾아 하트를 눌러 저장해 보세요.',
+          message: '내 술 저장고에 아직 술이 없어요.\n마음에 드는 술을 찾아 책갈피를 눌러 저장해 보세요.',
           action: switch (widget.onFindDrinks) {
             final onFindDrinks? => AppSectionAction(
               key: const ValueKey<String>('saved-drinks-find'),
@@ -377,15 +410,12 @@ class _SavedDrinksScreenState extends State<SavedDrinksScreen> {
       ];
     }
     return <Widget>[
-      DrinkSearchResults(
+      AppCard(
         key: const ValueKey<String>('saved-drinks-list'),
-        drinks: List<DrinkSelection>.unmodifiable(
-          drinks.map(DrinkSelection.catalogMatch),
-        ),
-        selectedDrink: null,
-        onDrinkSelected: (selection) => widget.onOpen(selection.catalogDrink),
-        trailingBuilder: _trailing,
-        loadingMore: _loadingMore,
+        children: <Widget>[
+          for (final drink in drinks) _row(drink),
+          if (_loadingMore) const AppLoadingView(compact: true),
+        ],
       ),
       // A next page that failed says so under the rows, with its retry: a
       // short list cannot be scrolled to its end to ask again.

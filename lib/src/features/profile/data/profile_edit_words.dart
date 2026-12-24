@@ -9,6 +9,7 @@ abstract final class ProfileEditWords {
   static const nicknameCopy = '복사';
   static const nicknameChange = '변경';
   static const nicknameCopied = '닉네임을 복사했어요';
+  static const nicknameLimit = '한 달에 한 번만 바꿀 수 있어요';
   static const nicknameOncePerMonth = '닉네임은 한 달에 한 번만 바꿀 수 있어요';
 
   /// Said when the nickname cannot be changed yet; without the day, the rule.

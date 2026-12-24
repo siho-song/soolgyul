@@ -17,13 +17,18 @@ enum AppButtonVariant {
   tertiary,
   destructive,
   neutral,
+
+  /// 테두리 없이 모래색으로 채운 보조 버튼입니다.
+  sand,
 }
 
 /// 버튼의 공통 크기 단계입니다.
 ///
 /// [sheet]는 바텀 시트의 주 버튼, [popup]은 팝업의 버튼과 시트의 글자
 /// 버튼입니다. 둘 다 시트 위에 놓이므로 그림자 없이 납작합니다.
-enum AppButtonSize { compact, regular, prominent, sheet, popup }
+///
+/// [popupRound]는 [popup]과 같고 모서리만 더 둥글어요.
+enum AppButtonSize { compact, regular, prominent, sheet, popup, popupRound }
 
 /// 버튼이 부모의 가로 공간을 사용하는 방식입니다.
 enum AppButtonWidthMode { expanded, intrinsic }
@@ -325,6 +330,15 @@ class _ButtonMetrics {
         iconGap: 8,
         flat: true,
       ),
+      AppButtonSize.popupRound => const _ButtonMetrics(
+        visualHeight: 50,
+        radius: AppRadii.listPhoto,
+        horizontalPadding: 16,
+        fontSize: 15,
+        iconSize: 18,
+        iconGap: 8,
+        flat: true,
+      ),
       AppButtonSize.popup => const _ButtonMetrics(
         visualHeight: 50,
         radius: AppRadii.sm,
@@ -373,6 +387,12 @@ class _ButtonColors {
         background: AppColors.surfacePrimary,
         foreground: AppColors.textPrimary,
         border: AppColors.borderStrong,
+        shadow: null,
+      ),
+      AppButtonVariant.sand => const _ButtonColors(
+        background: AppColors.warmSand,
+        foreground: AppColors.textPrimary,
+        border: null,
         shadow: null,
       ),
       AppButtonVariant.secondary => const _ButtonColors(

@@ -2,21 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/catalog/drink_type.dart';
 import '../../../core/format/dates.dart';
 import '../../../design/app_tokens.dart';
-import '../../../design/app_typography.dart';
+import '../../../widgets/app_card.dart';
 import '../../../widgets/app_icon.dart';
+import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_paper.dart';
 import '../../../widgets/app_section_action.dart';
+import '../../../widgets/app_star_rating.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_top_bar.dart';
 import '../../friends/data/friends_words.dart';
 import '../../friends/data/share_gateway.dart';
-import '../../recording/presentation/widgets/drink_result_photo.dart';
+import 'widgets/bottle_tile.dart';
 
 /// 내 노트함: the records the member keeps close, newest first, each with
 /// the member's stars, the record's date and a share button. A row opens its
-/// record, where the heart takes it out; the list reads again whenever
+/// record, where the bookmark takes it out; the list reads again whenever
 /// [changes] fires. Empty, it says so and offers the way to the records.
 class FavoriteDrinksScreen extends StatefulWidget {
   const FavoriteDrinksScreen({
@@ -39,7 +42,7 @@ class FavoriteDrinksScreen extends StatefulWidget {
   /// Fires when a record was put in or taken out.
   final Listenable changes;
 
-  /// Leaves for the 기록 tab, where a record's heart puts it in; null shows
+  /// Leaves for the 기록 tab, where a record's bookmark puts it in; null shows
   /// no button.
   final VoidCallback? onOpenRecords;
 
@@ -115,24 +118,25 @@ class _FavoriteDrinksScreenState extends State<FavoriteDrinksScreen> {
               },
             ),
           ),
-          (final drinks?, _) => ListView.separated(
+          (final drinks?, _) => ListView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.screenX,
-              AppSpacing.xs,
+              AppSpacing.s14,
               AppSpacing.screenX,
               AppSpacing.massive,
             ),
-            itemCount: drinks.length,
-            separatorBuilder: (_, _) => const Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.borderSubtle,
-            ),
-            itemBuilder: (context, index) => _FavoriteRow(
-              item: drinks[index],
-              onShare: () => widget.onShare(drinks[index].recordId),
-              onOpen: () => widget.onOpen(drinks[index]),
-            ),
+            children: <Widget>[
+              AppCard(
+                children: <Widget>[
+                  for (final item in drinks)
+                    _FavoriteRow(
+                      item: item,
+                      onShare: () => widget.onShare(item.recordId),
+                      onOpen: () => widget.onOpen(item),
+                    ),
+                ],
+              ),
+            ],
           ),
         },
       ),
@@ -154,95 +158,44 @@ class _FavoriteRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rating = item.rating;
-    return InkWell(
-      key: ValueKey<String>('favorite-${item.drink.id}'),
-      onTap: onOpen,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Row(
+    final drink = item.drink;
+    return BottleRow(
+      key: ValueKey<String>('favorite-${drink.id}'),
+      name: drink.name,
+      photoUrl: drink.photoUrl,
+      kind: DrinkType.fromKey(drink.categoryKey),
+      lines: <Widget>[
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
-            DrinkThumb(url: item.drink.photoUrl),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    item.drink.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.socialName,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                    child: Row(
-                      children: <Widget>[
-                        if (rating != null) ...<Widget>[
-                          StarsLine(rating),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        Text(
-                          formatDotDate(item.recordedAt.toLocal()),
-                          style: AppTextStyles.caption,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+            if (rating != null) ...<Widget>[
+              const AppStarRating.single(),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                AppStarRating.ratingLabel(rating.toDouble()),
+                style: BottleRow.lineStyle.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
               ),
-            ),
-            IconButton(
-              key: ValueKey<String>('favorite-share-${item.drink.id}'),
-              tooltip: ShareWords.shareTooltip,
-              onPressed: onShare,
-              icon: const AppIcon(
-                AppIconAsset.share,
-                size: AppSizes.iconMd,
-                color: AppColors.textSecondary,
-              ),
+              const Text(' · ', style: BottleRow.lineStyle),
+            ],
+            Text(
+              formatDotDate(item.recordedAt.toLocal()),
+              style: BottleRow.lineStyle,
             ),
           ],
         ),
+      ],
+      trailing: AppIconButton(
+        key: ValueKey<String>('favorite-share-${drink.id}'),
+        tooltip: ShareWords.shareTooltip,
+        onPressed: onShare,
+        size: AppIconButtonSize.compact,
+        tone: AppIconButtonTone.neutral,
+        icon: AppIconAsset.share,
       ),
+      onTap: onOpen,
     );
   }
-}
-
-/// The member's stars as one small line: a star and the number.
-class StarsLine extends StatelessWidget {
-  const StarsLine(this.rating, {super.key});
-
-  final num rating;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: <Widget>[
-      const AppIcon(
-        AppIconAsset.starFill,
-        size: 14,
-        color: AppColors.actionPrimary,
-      ),
-      const SizedBox(width: AppSpacing.xs),
-      Text(
-        rating == rating.roundToDouble()
-            ? '${rating.toInt()}'
-            : rating.toStringAsFixed(1),
-        style: AppTextStyles.caption,
-      ),
-    ],
-  );
-}
-
-/// A drink's small square photo; the placeholder without one.
-class DrinkThumb extends StatelessWidget {
-  const DrinkThumb({required this.url, super.key});
-
-  final String? url;
-
-  static const size = 52.0;
-
-  @override
-  Widget build(BuildContext context) =>
-      DrinkResultPhoto(url: url, selected: false, size: size);
 }

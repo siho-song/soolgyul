@@ -171,6 +171,9 @@ class AppRadii {
   /// A white card of 노트 수정, and a tile on it.
   static const noteCard = 20.0;
   static const largeCard = 26.0;
+
+  /// The white cards of 내 정보 and the pages it leads to.
+  static const pageCard = 28.0;
   static const chip = 999.0;
 
   /// A search bar drawn as a full pill.
@@ -228,9 +231,9 @@ class AppSizes {
   static const socialAvatar = 38.0;
 
   /// 내 정보's profile row, the profile page's photo and its camera badge.
-  static const profileRowAvatar = 64.0;
-  static const profileEditAvatar = 112.0;
-  static const profileCameraBadge = 32.0;
+  static const profileRowAvatar = 60.0;
+  static const profileEditAvatar = 104.0;
+  static const profileCameraBadge = 36.0;
 
   /// The face of a fit verdict over its pill at the right of a list row.
   static const fitBadgeFace = 36.0;
@@ -257,7 +260,7 @@ class AppSizes {
   static const socialAvatarNote = 38.0;
 
   /// The faces in 내 친구 관리's lists.
-  static const socialAvatarList = 30.0;
+  static const socialAvatarList = 36.0;
 
   static const socialSlot = 48.0;
   static const iconXs = 14.0;

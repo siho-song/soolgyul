@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/async_shown.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
+import '../../../widgets/app_card.dart';
 import '../../../widgets/app_filter_chip.dart';
 import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
-import '../../../widgets/app_surface.dart';
 import '../../../widgets/app_tap_slop.dart';
 import '../../../widgets/kept_text.dart';
 import '../data/saved_terms.dart';
@@ -141,25 +141,33 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
                         'saved-terms-filter-${drink?.wire ?? 'all'}',
                       ),
                       label: label,
+                      filled: true,
                       selected: _drink == drink,
                       onPressed: () => setState(() => _drink = drink),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(width: AppSpacing.s6),
                   ],
                 ],
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.lg),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenX),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                if (all != null) ...<Widget>[
-                  Text('총 ${shown.length}개', style: AppTextStyles.body),
-                  const SizedBox(height: AppSpacing.md),
-                ],
+                if (all != null)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: AppSpacing.xs,
+                      bottom: AppSpacing.s10,
+                    ),
+                    child: Text(
+                      '총 ${shown.length}개',
+                      style: AppTextStyles.listCount,
+                    ),
+                  ),
                 if (all == null && saved.hasError)
                   AppErrorView(
                     title: '나의 용어 사전을 불러오지 못했어요',
@@ -173,24 +181,28 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
                   // under the chosen chip.
                   // Terms are kept from the help balloons, which open
                   // from no page of their own: the line says where.
-                  const AppEmptyView(message: savedTermsEmpty),
-                for (final (index, term) in shown.indexed) ...<Widget>[
-                  if (index > 0) const AppSectionRule(),
-                  _SavedTermSection(
-                    key: ValueKey<String>('saved-term-${term.key}'),
-                    term: term,
-                    onRemove: _removing.contains(term.key)
-                        ? null
-                        : () => _remove(term.key, <String>[
-                            // What was saved, oldest first, to save again.
-                            for (final part in term.parts.reversed) part.key,
-                            if (term.own) term.key,
-                          ]),
-                    onRemovePart: (part) => _removing.contains(part.key)
-                        ? null
-                        : () => _remove(part.key, <String>[part.key]),
+                  const AppEmptyView(message: savedTermsEmpty)
+                else
+                  AppCard(
+                    children: <Widget>[
+                      for (final term in shown)
+                        _SavedTermSection(
+                          key: ValueKey<String>('saved-term-${term.key}'),
+                          term: term,
+                          onRemove: _removing.contains(term.key)
+                              ? null
+                              : () => _remove(term.key, <String>[
+                                  // What was saved, oldest first, to save again.
+                                  for (final part in term.parts.reversed)
+                                    part.key,
+                                  if (term.own) term.key,
+                                ]),
+                          onRemovePart: (part) => _removing.contains(part.key)
+                              ? null
+                              : () => _remove(part.key, <String>[part.key]),
+                        ),
+                    ],
                   ),
-                ],
               ],
             ),
           ),
@@ -200,8 +212,8 @@ class _SavedTermsScreenState extends ConsumerState<SavedTermsScreen> {
   }
 }
 
-/// One saved term, on the page with no box: its name and kind as the
-/// balloon heads them, the drinks it belongs to, and the explanation. A
+/// One saved term on the card: its name with its kind and the drinks it
+/// belongs to beside it, and the explanation. A
 /// place shows its own explanation and then each style the reader saved of
 /// it, each with its own save mark.
 class _SavedTermSection extends StatelessWidget {
@@ -224,36 +236,40 @@ class _SavedTermSection extends StatelessWidget {
         if (term.drinks.contains(drink)) drink.label,
     ].join(' · ');
     final body = term.parts.isEmpty ? term.description : term.intro;
-    return AppSection(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppCard.inset,
+        AppSpacing.xs,
+        AppSpacing.xs,
+        AppSpacing.s14,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(
-                  term.label,
-                  style: AppTextStyles.cardTitle.copyWith(
-                    color: AppColors.actionPrimary,
-                  ),
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text(term.label, style: AppTextStyles.feedBottleName),
+                    Text(filedUnder, style: AppTextStyles.feedDay),
+                  ],
                 ),
               ),
-              AppIconButton(
-                onPressed: onRemove,
-                tooltip: '나의 용어 사전에서 빼기',
-                size: AppIconButtonSize.compact,
-                child: const SaveMark(saved: true),
-              ),
+              _RemoveMark(onPressed: onRemove, tooltip: '나의 용어 사전에서 빼기'),
             ],
           ),
-          Text(filedUnder, style: AppTextStyles.caption),
-          if (body != null && body.isNotEmpty) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            KeptText(body, style: AppTextStyles.modalBody),
-          ],
+          if (body != null && body.isNotEmpty) _TermText(body),
           for (final part in term.parts) ...<Widget>[
-            const SizedBox(height: AppSpacing.sm),
-            const Divider(height: 1, color: AppColors.borderSubtle),
+            const Padding(
+              padding: EdgeInsets.only(
+                top: AppSpacing.sm,
+                right: AppSpacing.s10,
+              ),
+              child: Divider(height: 1, color: AppColors.borderSubtle),
+            ),
             Row(
               key: ValueKey<String>('saved-term-part-${part.key}'),
               children: <Widget>[
@@ -261,22 +277,51 @@ class _SavedTermSection extends StatelessWidget {
                   child: Text(
                     part.label,
                     style: AppTextStyles.body.copyWith(
-                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ),
-                AppIconButton(
+                _RemoveMark(
                   onPressed: onRemovePart(part),
                   tooltip: '${part.label} 설명 빼기',
-                  size: AppIconButtonSize.compact,
-                  child: const SaveMark(saved: true),
                 ),
               ],
             ),
-            KeptText(part.description, style: AppTextStyles.modalBody),
+            _TermText(part.description),
           ],
         ],
       ),
     );
   }
+}
+
+/// The filled bookmark that takes a term out.
+class _RemoveMark extends StatelessWidget {
+  const _RemoveMark({required this.onPressed, required this.tooltip});
+
+  final VoidCallback? onPressed;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) => AppIconButton(
+    onPressed: onPressed,
+    tooltip: tooltip,
+    size: AppIconButtonSize.compact,
+    child: const SaveMark(saved: true, size: 22),
+  );
+}
+
+class _TermText extends StatelessWidget {
+  const _TermText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: AppSpacing.s10),
+    child: KeptText(
+      text,
+      style: AppTextStyles.modalBody.copyWith(height: 22 / 14),
+    ),
+  );
 }
