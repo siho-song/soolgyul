@@ -30,6 +30,8 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(const ValueKey<String>('app-splash')), findsOneWidget);
+    // On the web the browser's tab shows the address while this is empty.
+    expect(tester.widget<Title>(find.byType(Title)).title, '술결');
     expect(
       tester
           .widgetList<Image>(find.byType(Image))
