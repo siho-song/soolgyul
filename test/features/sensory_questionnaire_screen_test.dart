@@ -126,6 +126,11 @@ void main() {
 
     expect(find.text('잘 모르겠어요'), findsNothing);
     expect(find.text('건너뛰기'), findsOneWidget);
+    // In the app's own font, which a button's own style does not inherit.
+    final skipLabel = tester.widget<RichText>(
+      find.descendant(of: find.text('건너뛰기'), matching: find.byType(RichText)),
+    );
+    expect(skipLabel.text.style?.fontFamily, AppFonts.body);
     expect(
       find.descendant(
         of: find.byType(AppBar),

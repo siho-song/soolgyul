@@ -91,10 +91,9 @@ class AppTextStyles {
   );
 
   /// 마이페이지와 설정 화면의 메뉴 항목 제목에 사용합니다.
-  static const menuItemTitle = TextStyle(
+  static const menuItemTitle = AppTextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w700,
-    color: AppColors.textPrimary,
   );
 
   /// A drink's name and its line of facts on a list card.
