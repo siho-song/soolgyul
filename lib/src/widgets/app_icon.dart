@@ -21,12 +21,17 @@ enum AppIconAsset {
   /// A chevron pointing down.
   expand('expand'),
   eye('eye'),
+  female('female'),
   friends('friends'),
   info('info'),
   instagram('instagram'),
   lock('lock'),
+  male('male'),
   memo('memo'),
   noteFit('note_fit'),
+
+  /// A dash in a circle: rather not said.
+  notSaid('not_said'),
 
   /// A fork and a knife.
   pairing('pairing'),

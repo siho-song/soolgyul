@@ -31,6 +31,7 @@ AccountCompletionDraft _draft() => AccountCompletionDraft(
   birthYear: AccountCompletionDraft.latestEligibleBirthYear(),
   birthMonth: 1,
   birthDay: 1,
+  gender: ProfileGender.female,
   adultAgeConfirmed: true,
   termsAccepted: true,
   privacyAccepted: true,
@@ -107,9 +108,8 @@ void main() {
       expect(body['idempotency_key'], request.idempotencyKey);
       expect(body['display_name'], '민지');
       expect(body['birth_year'], request.birthYear);
-      // The sign-up does not ask the gender.
-      expect(body['gender'], isNull);
-      expect(body['gender_consent_accepted'], isFalse);
+      expect(body['gender'], 'female');
+      expect(body['gender_consent_accepted'], isTrue);
       expect(body['terms_version'], AccountPolicyVersions.terms);
       expect(body['privacy_version'], AccountPolicyVersions.privacy);
       expect(body['marketing_version'], AccountPolicyVersions.marketing);

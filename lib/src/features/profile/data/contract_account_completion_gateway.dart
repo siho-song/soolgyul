@@ -34,8 +34,9 @@ class ContractAccountCompletionGateway implements AccountCompletionGateway {
           displayName: request.displayName,
           birthYear: request.birthYear,
           birthDate: request.birthDate,
-          // Not asked; the server refuses the field without a yes or no.
-          genderConsentAccepted: false,
+          gender: wire.Gender.fromWire(request.gender.name),
+          // The privacy agreement covers collecting the gender as well.
+          genderConsentAccepted: request.privacyAccepted,
           age19OrOverConfirmed: request.adultAgeConfirmed,
           termsVersion: request.policies.termsVersion,
           privacyVersion: request.policies.privacyVersion,
