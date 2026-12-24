@@ -14,36 +14,52 @@ TasteCardNoteOptionViewData? _optionOf(
   return null;
 }
 
-/// How large a chosen colour or texture is drawn on a note only read.
+/// How large a chosen colour or texture is drawn on a closed card of the
+/// form.
 const _readPictureSize = 26.0;
 
-/// The one chosen of 외관 in its row of 상세 기록: its picture with its name
-/// beside it, or its chip.
-class _NoteChoice extends StatelessWidget {
-  const _NoteChoice({required this.choice, required this.chosenKey});
+/// The one chosen of 외관: its glass, and beside it the choice's name over
+/// the option's.
+class _NoteLook extends StatelessWidget {
+  const _NoteLook({
+    required this.choice,
+    required this.chosen,
+    required this.liquid,
+  });
 
   final TasteCardNoteChoiceViewData choice;
-  final String? chosenKey;
+  final TasteCardNoteOptionViewData chosen;
+
+  /// What a texture's glass holds: the colour chosen, amber with none.
+  final Color? liquid;
+
+  static const _glassHeight = 42.0;
 
   @override
   Widget build(BuildContext context) {
-    final chosen = _optionOf(choice, chosenKey);
-    if (chosen == null) return const SizedBox.shrink();
-    // Null draws a chip.
-    final pictures = _NotePictures.of(choice);
-    return KeyedSubtree(
+    final glass = LookPicker.glassOf(
+      chosen,
+      liquid: liquid,
+      height: _glassHeight,
+    );
+    return Row(
       key: _noteOptionKey(choice, chosen),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: pictures == null
-            ? _NoteOptionChip(option: chosen, chosen: true)
-            : _NoteChosenPick(
-                option: chosen,
-                painter: pictures.painters[choice.options.indexOf(chosen)],
-                // Small when read, so the row stays compact.
-                size: _readPictureSize,
-              ),
-      ),
+      children: <Widget>[
+        if (glass != null) ...<Widget>[
+          glass,
+          const SizedBox(width: AppSpacing.s10),
+        ],
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(choice.label, style: NoteSheetText.factName),
+              KeptText(chosen.label, style: NoteSheetText.lookValue),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

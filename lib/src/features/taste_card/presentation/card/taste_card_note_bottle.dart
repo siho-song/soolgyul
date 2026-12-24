@@ -53,8 +53,11 @@ class TasteCardNoteBottle extends StatelessWidget {
         : CrossAxisAlignment.center,
     children: <Widget>[
       if (photoUrl != null) ...<Widget>[
-        DrinkResultPhoto(url: photoUrl, selected: false, size: _photoSize),
-        const SizedBox(width: AppSpacing.md),
+        if (compact)
+          DrinkResultPhoto(url: photoUrl, selected: false, size: _photoSize)
+        else
+          _NoteBottlePhoto(photoUrl!),
+        SizedBox(width: compact ? AppSpacing.md : AppSpacing.s14),
       ],
       Expanded(
         child: Column(
@@ -70,7 +73,7 @@ class TasteCardNoteBottle extends StatelessWidget {
                 ),
               )
             else
-              Text(name, style: _DrinkHeaderText.name),
+              KeptText(name, style: NoteSheetText.bottle),
             if (originalName case final original?)
               Text(original, style: _NoteText.muted),
             if (line.isNotEmpty)
@@ -91,13 +94,17 @@ class TasteCardNoteBottle extends StatelessWidget {
               ),
             if (rating case final stars?)
               Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                padding: EdgeInsets.only(
+                  top: compact ? AppSpacing.xxs : AppSpacing.xs,
+                ),
                 child: KeyedSubtree(
                   key: ratingKey,
-                  child: TasteCardNoteStars(
-                    rating: stars,
-                    size: AppSizes.iconSm,
-                  ),
+                  child: compact
+                      ? TasteCardNoteStars(rating: stars, size: AppSizes.iconSm)
+                      : AppStarRating(
+                          key: const ValueKey<String>('taste-card-note-rating'),
+                          rating: stars,
+                        ),
                 ),
               ),
           ],
@@ -107,7 +114,48 @@ class TasteCardNoteBottle extends StatelessWidget {
   );
 }
 
-/// Facts as the note's head lists them: a small grey name and its value on
+/// The bottle's photo at the note's head, 4:5 as the catalog keeps it, on a
+/// warm tile.
+class _NoteBottlePhoto extends StatelessWidget {
+  const _NoteBottlePhoto(this.url);
+
+  final String url;
+
+  static const _width = 68.0;
+  static const _height = 85.0;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(AppRadii.md),
+    child: ColoredBox(
+      color: AppColors.socialBottleStrip,
+      child: SizedBox(
+        width: _width,
+        height: _height,
+        child: Image(
+          image: DrinkResultPhoto.imageFor(
+            url,
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
+            size: _height,
+          ),
+          fit: BoxFit.contain,
+          // A photo on white takes the tile's colour, so no box shows.
+          color: AppColors.socialBottleStrip,
+          colorBlendMode: BlendMode.modulate,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => const Center(
+            child: SizedBox.square(
+              dimension: _width,
+              child: DrinkPhotoPlaceholder(),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Facts as the feed's card lists them: a small grey name and its value on
 /// one line, two to a line where they fit.
 class TasteCardNoteFacts extends StatelessWidget {
   const TasteCardNoteFacts({required this.facts, super.key});

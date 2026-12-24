@@ -65,15 +65,28 @@ class LookPicker extends StatelessWidget {
   };
 
   /// The glass that shows [option]; null for one this app cannot draw.
-  Widget? _glass(TasteCardNoteOptionViewData option) {
+  Widget? _glass(TasteCardNoteOptionViewData option) =>
+      glassOf(option, liquid: liquid);
+
+  /// The glass that shows [option], a texture's holding [liquid]; null for
+  /// one this app cannot draw.
+  static Widget? glassOf(
+    TasteCardNoteOptionViewData option, {
+    Color? liquid,
+    double height = 40,
+  }) {
     if (option.swatch case final swatch?) {
-      return AppDrinkGlass(color: Color(swatch));
+      return AppDrinkGlass(color: Color(swatch), height: height);
     }
     if (_legs[option.icon] case final legs?) {
-      return AppDrinkGlass(color: liquid ?? AppDrinkGlass.amber, legs: legs);
+      return AppDrinkGlass(
+        color: liquid ?? AppDrinkGlass.amber,
+        legs: legs,
+        height: height,
+      );
     }
     if (_clouds[option.icon] case final cloud?) {
-      return AppDrinkGlass(color: cloud);
+      return AppDrinkGlass(color: cloud, height: height);
     }
     return null;
   }

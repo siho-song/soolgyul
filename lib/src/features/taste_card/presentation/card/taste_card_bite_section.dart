@@ -98,7 +98,7 @@ class _BiteSection extends StatelessWidget {
 /// What both halves of 술결 한입 sit in: the page itself, no box, the text
 /// in line with the page's sides.
 class _CardBox extends StatelessWidget {
-  const _CardBox({required this.children, super.key});
+  const _CardBox({required this.children});
 
   final List<Widget> children;
 
