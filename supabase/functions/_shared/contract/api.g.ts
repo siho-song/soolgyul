@@ -1329,6 +1329,7 @@ export type GetVisitorBandRankingRequest = {
   anonymous_session_id: string;
   conversion_token: string;
   band?: string | null;
+  kind?: string | null;
 };
 export type GetVisitorBandRankingResponse = VisitorBandRanking;
 

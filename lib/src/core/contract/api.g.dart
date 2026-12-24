@@ -3010,7 +3010,7 @@ class VisitorBandRanking {
 
   static const rowsMaxItems = 5;
 
-  /// The card's 주종 key (wine, whisky, sake, korean_traditional).
+  /// The 주종 key the bands and rows are of (wine, whisky, sake, korean_traditional).
   final String kind;
 
   final List<PriceBand> bands;
@@ -6017,6 +6017,7 @@ class SoolgyulApi {
   static const getVisitorBandRankingAnonymousSessionIdMaxLength = 512;
   static const getVisitorBandRankingConversionTokenMaxLength = 4096;
   static const getVisitorBandRankingBandMaxLength = 20;
+  static const getVisitorBandRankingKindMaxLength = 40;
   static const addPhotoToFitListLinesMaxItems = 400;
   static const getMyFitJudgmentsOffsetMin = 0;
   static const getMyFitJudgmentsLimitMin = 1;
@@ -6355,12 +6356,13 @@ class SoolgyulApi {
     return LineupFitList.fromJson(answer as Map<String, Object?>);
   }
 
-  /// For a web visitor under the card just made: the price bands of its 주종, and with a band five bottles of that band's popular list ranked by how well the card's one record fits them, the best first. The card's conversion ticket stands in for a sign-in.
+  /// For a web visitor under the card just made: the price bands of its 주종, and with a band five bottles of that band's popular list ranked by how well the card's one record fits them, the best first. With a kind, the same of another 주종, guessed from that record. The card's conversion ticket stands in for a sign-in.
   Future<VisitorBandRanking> getVisitorBandRanking({
     required String resultId,
     required String anonymousSessionId,
     required String conversionToken,
     String? band,
+    String? kind,
   }) async {
     final answer = await _call(
       const ApiRoute.function('taste-fit/visitor', 'POST'),
@@ -6369,6 +6371,7 @@ class SoolgyulApi {
         'anonymous_session_id': anonymousSessionId,
         'conversion_token': conversionToken,
         'band': band,
+        'kind': kind,
       },
     );
     return VisitorBandRanking.fromJson(answer as Map<String, Object?>);
