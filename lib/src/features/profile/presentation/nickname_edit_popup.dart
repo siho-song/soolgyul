@@ -110,7 +110,9 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
       ? '한글, 영문, 숫자만 사용할 수 있어요.'
       : null;
 
-  bool get _canSave => _usable && !_saving;
+  /// The name it already has is nothing to save.
+  bool get _canSave =>
+      _usable && !_saving && _controller.text != widget.initialNickname;
 
   void _handleChanged(String value) {
     setState(() {
@@ -214,7 +216,7 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
           const Text('닉네임 변경', style: AppTextStyles.popupTitle),
           const SizedBox(height: AppSpacing.xs),
           const Text(
-            ProfileEditWords.nicknameOncePerMonth,
+            ProfileEditWords.nicknameLimit,
             key: ValueKey<String>('profile-nickname-limit'),
             style: AppTextStyles.bodyMuted,
           ),
@@ -227,6 +229,12 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
             hintText: '닉네임을 입력해 주세요',
             maxLength: _nicknameMaxLength,
             size: AppTextFieldSize.small,
+            radius: AppRadii.listPhoto,
+            verticalPadding: AppSpacing.s14,
+            fillColor: AppColors.surfaceSoft,
+            borderColor: AppColors.actionPrimary,
+            focusedColor: AppColors.actionPrimary,
+            textStyle: AppTextStyles.socialName,
             hasError: _saveFailed || _taken.isTaken(_controller.text),
             textInputAction: TextInputAction.done,
             inputFormatters: <TextInputFormatter>[
@@ -266,7 +274,7 @@ class _NicknameEditPopupState extends State<NicknameEditPopup> {
                 child: AppButton(
                   key: const ValueKey<String>('profile-nickname-cancel'),
                   label: '취소',
-                  variant: AppButtonVariant.neutral,
+                  variant: AppButtonVariant.sand,
                   size: AppButtonSize.popup,
                   onPressed: () => Navigator.of(context).pop(),
                 ),

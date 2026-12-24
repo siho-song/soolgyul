@@ -1,6 +1,6 @@
 part of '../taste_card_screen.dart';
 
-// 술결카드 여러 구역이 함께 쓰는 색, 글꼴, 작은 조각입니다.
+// 술결 카드 여러 구역이 함께 쓰는 색, 글꼴, 작은 조각입니다.
 
 abstract final class _TasteCardColors {
   static const canvas = Color(0xFFFCF9F6);
@@ -23,28 +23,26 @@ Color _tagIconColor(TasteCardTagKind kind) => switch (kind) {
 };
 
 /// Card prose whose **marked** words (the engine's emphasis: the sensations
-/// a paragraph is about, the verdict of its closing) are set bold in wine. A
-/// marked word the dictionary explains ([terms]) also carries an
-/// underline and opens its explanation in a balloon when touched; the text
-/// itself never changes.
+/// a paragraph is about, the verdict of its closing) are set bold. A marked
+/// word the dictionary explains ([terms]) is also highlighted in [mark] and
+/// opens its explanation in a balloon when touched; the text itself never
+/// changes.
 class _EmphasizedText extends StatelessWidget {
   const _EmphasizedText(
     this.text, {
     required this.style,
     this.terms = const <TasteCardTermViewData>[],
-    super.key,
+    this.mark = LetterCard.liked,
   });
 
   final String text;
   final TextStyle style;
   final List<TasteCardTermViewData> terms;
+  final Color mark;
 
   @override
   Widget build(BuildContext context) {
-    final strong = style.copyWith(
-      fontWeight: FontWeight.w600,
-      color: _TasteCardColors.wineDeep,
-    );
+    final strong = style.copyWith(fontWeight: FontWeight.w700);
     final parts = text.split('**');
     final spans = <InlineSpan>[];
     for (var i = 0; i < parts.length; i += 1) {
@@ -56,7 +54,7 @@ class _EmphasizedText extends StatelessWidget {
             : WidgetSpan(
                 alignment: PlaceholderAlignment.baseline,
                 baseline: TextBaseline.alphabetic,
-                child: _TermWord(term: term, style: strong),
+                child: _TermWord(term: term, style: strong, mark: mark),
               ),
       );
     }
@@ -71,108 +69,62 @@ class _EmphasizedText extends StatelessWidget {
   }
 }
 
-/// One explained word inside the prose: drawn like its neighbours with a
-/// solid line under it, and a touch opens the balloon right above it.
+/// One explained word inside the prose, highlighted; a touch opens the
+/// balloon right above it. The home's first tour ends on it.
 class _TermWord extends StatelessWidget {
-  const _TermWord({required this.term, required this.style});
+  const _TermWord({
+    required this.term,
+    required this.style,
+    required this.mark,
+  });
 
   final TasteCardTermViewData term;
   final TextStyle style;
+  final Color mark;
+
+  void _open(BuildContext context) => unawaited(
+    showTermTooltip(
+      context,
+      title: term.label,
+      kind: term.kind,
+      text: term.description,
+      headerAction: saveTermAction(context, term.key),
+    ),
+  );
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      key: ValueKey<String>('taste-card-term-${term.word}'),
-      behavior: HitTestBehavior.opaque,
-      onTap: () => showTermTooltip(
-        context,
-        title: term.label,
-        kind: term.kind,
-        text: term.description,
-        headerAction: saveTermAction(context, term.key),
-      ),
-      child: TextUnderline(
-        color: _TasteCardColors.wineDeep,
-        fontSize: MediaQuery.textScalerOf(context).scale(style.fontSize!),
-        child: Text(term.word, style: style),
-      ),
-    );
-  }
-}
-
-abstract final class _TasteCardText {
-  static const sectionLabel = AppTextStyle(
-    fontSize: 15.5,
-    height: 1.35,
-    fontWeight: FontWeight.w500,
-    color: _TasteCardColors.inkSoft,
-  );
-
-  static const headline = AppTextStyle(
-    fontSize: 23,
-    height: 1.58,
-    fontWeight: FontWeight.w600,
-    color: _TasteCardColors.ink,
-  );
-
-  static const body = AppTextStyle(
-    fontSize: 14.5,
-    height: 1.9,
-    fontWeight: FontWeight.w400,
-    color: _TasteCardColors.inkSoft,
-  );
-
-  static const cardTitle = AppTextStyle(
-    fontSize: 16,
-    height: 1.55,
-    fontWeight: FontWeight.w600,
-    color: _TasteCardColors.wineDeep,
-  );
-
-  static const cardBody = AppTextStyle(
-    fontSize: 14,
-    height: 1.85,
-    fontWeight: FontWeight.w400,
-    color: _TasteCardColors.inkSoft,
-  );
-}
-
-class _NumberedSectionLabel extends StatelessWidget {
-  const _NumberedSectionLabel({required this.number, required this.label});
-
-  final String number;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              number,
-              style: const AppTextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w500,
-                color: _TasteCardColors.wineDeep,
-              ),
+  Widget build(BuildContext context) => Builder(
+    builder: (context) => TourSpot(
+      step: HomeTourStep.term,
+      onTap: () => _open(context),
+      child: GestureDetector(
+        key: ValueKey<String>('taste-card-term-${term.word}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _open(context),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[
+                mark.withValues(alpha: 0),
+                mark.withValues(alpha: 0),
+                mark,
+                mark,
+                mark.withValues(alpha: 0),
+              ],
+              stops: const <double>[
+                0,
+                LetterCard.markFrom,
+                LetterCard.markFrom,
+                LetterCard.markTo,
+                LetterCard.markTo,
+              ],
             ),
-            const SizedBox(height: 4),
-            const SizedBox(
-              width: 22,
-              child: Divider(
-                height: 1,
-                thickness: 1,
-                color: _TasteCardColors.wineDeep,
-              ),
-            ),
-          ],
+          ),
+          child: Text(term.word, style: style),
         ),
-        const SizedBox(width: 22),
-        Expanded(child: Text(label, style: _TasteCardText.sectionLabel)),
-      ],
-    );
-  }
+      ),
+    ),
+  );
 }

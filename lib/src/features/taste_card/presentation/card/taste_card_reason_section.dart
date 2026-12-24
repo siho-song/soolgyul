@@ -1,155 +1,129 @@
 part of '../taste_card_screen.dart';
 
-// 왜 잘 맞았을까요 / 왜 부담이었을까요 / 왜 편안했을까요: 별명과 태그 아래, 같은 종이에
-// 구역마다 선 하나를 긋고 들어갑니다. 답변 하나에 문단 하나씩 얇은 선으로 나뉩니다.
-// 문단의 글은 이유 하나에 점 하나씩 띄워 그립니다.
+// 좋았던 맛의 정체 / 아쉬웠던 맛의 정체 / 편안하게 다가왔던 이유: the parts of
+// the letter, a dashed fold over each.
 
-/// One reason section of the card: its key, heading and paragraphs.
+/// One part of the letter: its key, small label, paragraphs and the colour
+/// its explained words are highlighted in.
 typedef _Reasons = ({
   String key,
   String label,
+  Color mark,
   List<TasteCardParagraphViewData> paragraphs,
 });
 
-class _ReasonSection extends StatelessWidget {
-  const _ReasonSection({
-    required this.sectionKey,
-    required this.number,
-    required this.label,
-    required this.paragraphs,
-  });
+class _LetterPart extends StatelessWidget {
+  const _LetterPart({required this.reasons, required this.first});
 
-  final String sectionKey;
-  final String number;
-  final String label;
-  final List<TasteCardParagraphViewData> paragraphs;
+  final _Reasons reasons;
+  final bool first;
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      key: ValueKey<String>('taste-card-$sectionKey'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        _SectionHead(number: number, label: label),
-        for (var index = 0; index < paragraphs.length; index++) ...<Widget>[
-          _Paragraph(paragraph: paragraphs[index]),
-          if (index != paragraphs.length - 1) const _ParagraphRule(),
-        ],
-      ],
-    );
-  }
-}
-
-/// How a numbered section opens: a line across the sheet, then its number
-/// and name.
-class _SectionHead extends StatelessWidget {
-  const _SectionHead({required this.number, required this.label});
-
-  final String number;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 22),
-          child: Divider(height: 1, color: _TasteCardColors.ticketLine),
-        ),
-        _NumberedSectionLabel(number: number, label: label),
-        const SizedBox(height: 18),
-      ],
-    );
-  }
-}
-
-/// The thin line between two paragraphs on the same sheet.
-class _ParagraphRule extends StatelessWidget {
-  const _ParagraphRule();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 16),
-      child: Divider(
-        height: 1,
-        thickness: 1,
-        color: _TasteCardColors.ticketLine,
-      ),
-    );
-  }
-}
-
-class _Paragraph extends StatelessWidget {
-  const _Paragraph({required this.paragraph});
-
-  final TasteCardParagraphViewData paragraph;
-
-  /// The mark the server opens each point of a section with.
+  /// The mark the server opens each point of a paragraph with.
   static const _point = '• ';
 
   @override
-  Widget build(BuildContext context) {
-    final lines = _lines(paragraph.text);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        KeptText(paragraph.answer, style: _TasteCardText.cardTitle),
-        const SizedBox(height: 6),
-        for (final (index, line) in lines.indexed) ...<Widget>[
-          if (index > 0) const SizedBox(height: AppSpacing.s10),
-          if (line.startsWith(_point))
-            _ReasonPoint(
-              text: line.substring(_point.length),
-              terms: paragraph.terms,
-            )
-          else
-            _EmphasizedText(
-              line,
-              style: _TasteCardText.cardBody,
-              terms: paragraph.terms,
-            ),
-        ],
+  Widget build(BuildContext context) => Column(
+    key: ValueKey<String>('taste-card-${reasons.key}'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      if (!first) const SizedBox(height: AppSpacing.xxl),
+      const _Fold(),
+      const SizedBox(height: AppSpacing.lg),
+      Text(reasons.label, style: LetterCard.label),
+      KeptText(
+        <String>[
+          for (final paragraph in reasons.paragraphs) paragraph.answer,
+        ].join(', '),
+        style: LetterCard.heading,
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      for (final (index, (line, terms)) in _lines.indexed) ...<Widget>[
+        if (index > 0) const SizedBox(height: AppSpacing.s10),
+        if (line.startsWith(_point))
+          _LetterPoint(
+            text: line.substring(_point.length),
+            terms: terms,
+            mark: reasons.mark,
+          )
+        else
+          _EmphasizedText(
+            line,
+            style: LetterCard.body,
+            terms: terms,
+            mark: reasons.mark,
+          ),
       ],
-    );
-  }
+    ],
+  );
 
-  /// The text as its lines: a point a reason. A card written before the list
-  /// form is one line without a mark, and is drawn as it was.
-  static List<String> _lines(String text) => text
-      .split(RegExp(r'\n+'))
-      .map((line) => line.trim())
-      .where((line) => line.isNotEmpty)
-      .toList();
+  /// Every point of every paragraph as a line of its own. A card written
+  /// before the list form has no marks, and is drawn as prose.
+  List<(String, List<TasteCardTermViewData>)> get _lines =>
+      <(String, List<TasteCardTermViewData>)>[
+        for (final paragraph in reasons.paragraphs)
+          for (final line in paragraph.text.split(RegExp(r'\n+')))
+            if (line.trim() case final text when text.isNotEmpty)
+              (text, paragraph.terms),
+      ];
 }
 
-/// One reason of a section: a dot, and its sentence hanging beside it.
-class _ReasonPoint extends StatelessWidget {
-  const _ReasonPoint({required this.text, required this.terms});
+/// One point of a part: a dot, and its sentences hanging beside it.
+class _LetterPoint extends StatelessWidget {
+  const _LetterPoint({
+    required this.text,
+    required this.terms,
+    required this.mark,
+  });
 
   final String text;
   final List<TasteCardTermViewData> terms;
+  final Color mark;
 
   @override
-  Widget build(BuildContext context) {
-    const style = _TasteCardText.cardBody;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        SizedBox(
-          width: 16,
-          child: ExcludeSemantics(
-            child: Text(
-              '•',
-              style: style.copyWith(color: _TasteCardColors.wineDeep),
-            ),
-          ),
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      const SizedBox(
+        width: LetterCard.pointIndent,
+        child: ExcludeSemantics(child: Text('•', style: LetterCard.point)),
+      ),
+      Expanded(
+        child: _EmphasizedText(
+          text,
+          style: LetterCard.body,
+          terms: terms,
+          mark: mark,
         ),
-        Expanded(
-          child: _EmphasizedText(text, style: style, terms: terms),
-        ),
-      ],
-    );
+      ),
+    ],
+  );
+}
+
+/// The dashed line the letter is folded along.
+class _Fold extends StatelessWidget {
+  const _Fold();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    height: 1,
+    width: double.infinity,
+    child: CustomPaint(painter: _FoldPainter()),
+  );
+}
+
+class _FoldPainter extends CustomPainter {
+  const _FoldPainter();
+
+  static const _dash = 3.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = LetterCard.fold;
+    for (var x = 0.0; x < size.width; x += _dash * 2) {
+      canvas.drawRect(Rect.fromLTWH(x, 0, _dash, size.height), paint);
+    }
   }
+
+  @override
+  bool shouldRepaint(_FoldPainter oldDelegate) => false;
 }

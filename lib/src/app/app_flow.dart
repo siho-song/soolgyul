@@ -25,6 +25,8 @@ import '../features/editorial/data/editorial_article.dart';
 import '../features/explore/presentation/explore_screens.dart';
 import '../features/friends/presentation/friends_tab.dart';
 import '../features/home/presentation/home_screens.dart';
+import '../features/home_tour/presentation/widgets/first_record_sheet.dart';
+import '../features/home_tour/presentation/widgets/home_tour.dart';
 import '../core/sensory/sensory_question_flow.dart';
 import '../core/catalog/drink_type.dart';
 import '../features/catalog/data/suggested_drinks.dart';
@@ -33,9 +35,14 @@ import '../features/onboarding/data/sensory_questionnaire_data.dart';
 import '../features/onboarding/data/onboarding_entry_draft.dart';
 import '../features/onboarding/presentation/auth/app_loading_screen.dart';
 import '../features/onboarding/presentation/auth/login_screen.dart';
+import '../features/onboarding/presentation/auth/member_login_sheet.dart';
 import '../features/onboarding/presentation/auth/profile_setup_screen.dart';
+import '../features/onboarding/presentation/auth/save_card_login_sheet.dart';
 import '../features/onboarding/presentation/onboarding_entry_screens.dart';
+import '../features/taste_card/data/visitor_ranking.dart';
+import '../features/taste_card/presentation/found_drinks_screen.dart';
 import '../features/taste_card/presentation/taste_card_screen.dart';
+import '../features/taste_card/presentation/web_found_drinks_screen.dart';
 import '../features/taste_card/presentation/widgets/record_delete_dialog.dart';
 import '../features/onboarding/presentation/sensory_questionnaire_screen.dart';
 import '../features/preferences/presentation/history/history_search_screen.dart';
@@ -54,8 +61,6 @@ import '../features/taste_fit/presentation/widgets/taste_fit_save_button.dart';
 import '../features/notifications/data/notification_access.dart';
 import '../features/notifications/data/notification_prompt_memory.dart';
 import '../features/store_review/data/store_review.dart';
-import '../features/taste_fit/data/first_verdict_note_memory.dart';
-import '../features/taste_fit/presentation/first_verdict_note.dart';
 import '../features/profile/data/marketing_consent_gateway.dart';
 import '../features/profile/data/profile_preferences_gateway.dart';
 import '../features/preferences/data/preference_history_providers.dart';
@@ -73,6 +78,7 @@ import '../features/ad_measurement/data/ad_measurement.dart';
 import '../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../features/taste_card/data/taste_card_gateway.dart';
 import '../features/taste_card/data/taste_card_result.dart';
+import '../features/taste_card/data/taste_card_snapshot_view_data.dart';
 import '../features/taste_card/data/claim_link.dart';
 import '../features/taste_card/presentation/widgets/taste_card_answers_editor.dart';
 import '../features/taste_card/presentation/widgets/taste_card_header_actions.dart';
@@ -92,6 +98,7 @@ import '../widgets/app_bottom_nav.dart';
 import '../widgets/app_screen.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/edge_swipe_back.dart';
+import '../widgets/gyeol_looking.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_top_bar.dart';
 import 'app_header_policy.dart';
@@ -103,7 +110,6 @@ import 'flows/app_gateways.dart';
 import 'flows/flow_host.dart';
 import 'flows/notification_prompt_coordinator.dart';
 import 'flows/store_review_coordinator.dart';
-import 'flows/first_verdict_note_coordinator.dart';
 import 'flows/onboarding_coordinator.dart';
 import 'flows/record_coordinator.dart';
 import 'flows/record_keeper.dart';
@@ -142,7 +148,6 @@ class AppFlow extends ConsumerStatefulWidget {
     this.notificationAccess,
     this.notificationPromptMemory,
     this.storeReview,
-    this.firstVerdictNoteMemory,
     this.adMeasurement,
     this.keepAppleAdsAttribution,
     this.accountCompletionGateway,
@@ -186,7 +191,6 @@ class AppFlow extends ConsumerStatefulWidget {
   final NotificationAccess? notificationAccess;
   final NotificationPromptMemory? notificationPromptMemory;
   final StoreReview? storeReview;
-  final FirstVerdictNoteMemory? firstVerdictNoteMemory;
   final AdMeasurement? adMeasurement;
   final Future<void> Function()? keepAppleAdsAttribution;
   final AccountCompletionGateway? accountCompletionGateway;
@@ -221,7 +225,6 @@ class AppFlow extends ConsumerStatefulWidget {
     notifications: notificationAccess,
     notificationPromptMemory: notificationPromptMemory,
     storeReview: storeReview,
-    firstVerdictNote: firstVerdictNoteMemory,
     adMeasurement: adMeasurement,
     keepAppleAdsAttribution: keepAppleAdsAttribution,
     accountCompletion: accountCompletionGateway,
@@ -258,6 +261,10 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     onRecordSaved: _cardSaved,
     onRecordGone: _recordsChanged,
     onSessionEnded: (record) => unawaited(_account.recordSessionEnded(record)),
+    isVisitor: () => _visitorInApp,
+    onVisitorCard: (card) {
+      if (!widget.isWeb) _claim.keepOwn(card);
+    },
   );
   final _leavingPages = LeavingPagesObserver();
   late final NotificationPromptCoordinator _notificationPrompt =
@@ -271,12 +278,6 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _gateways,
     pagesSettled: _leavingPages.settled,
   );
-  late final FirstVerdictNoteCoordinator _firstVerdictNote =
-      FirstVerdictNoteCoordinator(
-        this,
-        _gateways,
-        cardCount: _cardCounter.load,
-      );
 
   /// The record being answered, kept on the phone.
   late final RecordKeeper _recordKeeper = RecordKeeper(_gateways.savedViews);
@@ -337,11 +338,33 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     onSignedOut: _forgetAccount,
     beforeHome: _warmFirstScreens,
     onLanded: _warmOtherTabs,
+    onFirstCardKept: _planTour,
   );
   final _AppFlowDebugState _debug = _AppFlowDebugState();
 
   /// The question screen's SKIP, shown at the header's right end.
   final _sensorySkip = SensorySkipNotifier();
+
+  /// Whether nobody has logged in yet: a visitor's pages stand on the
+  /// welcome page, a member's on home.
+  bool get _visitorInApp =>
+      !widget.isWeb && router.stack.first == AppRoute.onboardingWelcome;
+
+  /// The page of the sign-up shown, shared with its header.
+  final _setupStep = ValueNotifier(ProfileSetupStep.name);
+
+  /// Whether the visitor in the app has gone on from what was found to the
+  /// card itself.
+  bool _firstCardOpen = false;
+
+  /// The bottles that fit the visitor's one record, and the card they are of.
+  VisitorRanking? _visitorRanking;
+  String? _rankedResultId;
+
+  final _tour = HomeTour();
+
+  /// The first card, which the tour ends on, from the sign-up on.
+  TasteCardResult? _tourCard;
 
   /// The questionnaire whose pages are being counted, and the pages of it
   /// counted so far: each page once per questionnaire, so the counts show
@@ -353,8 +376,6 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// The bottle the taste-fit search opened; `null` on a direct link.
   TasteFitSelection? _tasteFit;
 
-  /// Whether the search screen being opened asks for a label photo first.
-
   /// The router whose route changes are watched, and the route it was on.
   AppRouter? _watchedRouter;
   AppRoute? _lastRoute;
@@ -363,9 +384,98 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   bool _newRepeatCard = false;
 
   /// A record just saved whose 공개 범위 waits for its card to be on screen.
-  ({String recordId, bool fromWeb})? _visibilityPending;
+  String? _visibilityPending;
 
-  void _cardSaved({required bool fromWeb}) {
+  void _planTour() {
+    _tourCard = _tasteCard.state.result;
+    // The card is not on screen: who may see it is asked when it opens again.
+    _visibilityPending = null;
+  }
+
+  /// Shows a new member around home, once its own questions are answered.
+  void _startTour() {
+    final card = _tourCard?.viewData;
+    if (card == null || !mounted) return;
+    if (_route != AppRoute.home || router.canPop) {
+      _tourCard = null;
+      return;
+    }
+    final reasons = <TasteCardParagraphViewData>[
+      ...card.positive,
+      ...card.burden,
+      ...card.balanced,
+    ];
+    _tour.begin((
+      note: card.note != null,
+      liked: card.positive.isNotEmpty || card.balanced.isNotEmpty,
+      burden: card.burden.isNotEmpty,
+      // Only a word the text marks is drawn as an explained one.
+      term: reasons.any(
+        (reason) => reason.terms.any(
+          (term) => reason.text.contains('**${term.word}**'),
+        ),
+      ),
+    ), nickname: _account.nickname);
+  }
+
+  /// What the tour lights was touched: it does what it always does, but for
+  /// 기록하기, which opens the first card.
+  void _tourSpotTouched(HomeTourStep step, VoidCallback? tap) {
+    switch (step) {
+      case HomeTourStep.search || HomeTourStep.result:
+        _tour.goOn();
+        tap?.call();
+      case HomeTourStep.record:
+        _tour.goOn();
+        if (_tourCard case final card?) {
+          unawaited(_tasteCard.open(card.resultId));
+        }
+      case HomeTourStep.card:
+        // The word's balloon opens with its step.
+        _tour.goOn();
+      case HomeTourStep.verdict || HomeTourStep.note || HomeTourStep.term:
+        break;
+    }
+  }
+
+  /// The button of a step that is only read.
+  void _tourNext() {
+    final from = _tour.step;
+    if (!_tour.goOn()) {
+      unawaited(_finishTour());
+    } else if (from == HomeTourStep.verdict) {
+      router.replaceRoot(AppRoute.home);
+    }
+  }
+
+  /// The tour went to its end: the first record is celebrated over the 기록
+  /// tab, where it now is.
+  Future<void> _finishTour() async {
+    final card = _tourCard;
+    _tourCard = null;
+    // The word's balloon goes with its step.
+    if (_tour.step == HomeTourStep.term) await router.popOverlay();
+    _tour.end();
+    if (!mounted || card == null) return;
+    router.replaceRoot(AppRoute.preference);
+    await WidgetsBinding.instance.endOfFrame;
+    await _leavingPages.settled().timeout(
+      const Duration(seconds: 3),
+      onTimeout: () {},
+    );
+    if (!mounted || _route != AppRoute.preference || router.canPop) return;
+    final over = _overPages;
+    if (!over.mounted) return;
+    await showFirstRecordSheet(
+      over,
+      kind:
+          DrinkType.fromKey(card.viewData.product.categoryKey) ??
+          DrinkType.wine,
+      nickname: _account.nickname,
+    );
+  }
+
+  void _cardSaved() {
     _recordsChanged();
     _gateways.analytics.event(recordSavedEvent);
     _gateways.adMeasurement?.recordSaved();
@@ -375,7 +485,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     // A record kept in the app asks who may see it, once its card shows.
     final recordId = _tasteCard.state.result?.recordId;
     if (!widget.isWeb && recordId != null) {
-      _visibilityPending = (recordId: recordId, fromWeb: fromWeb);
+      _visibilityPending = recordId;
       _askPendingVisibility();
     }
   }
@@ -391,19 +501,11 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
           router.currentRoute != AppRoute.onboardingResult ||
-          _tasteCard.state.result?.recordId != pending.recordId) {
+          _tasteCard.state.result?.recordId != pending) {
         return;
       }
-      // A web handoff asks only about visibility. Sharing stays in the header.
-      unawaited(_askAfterSave(pending.recordId, offerShare: !pending.fromWeb));
+      unawaited(_social.askVisibility(pending));
     });
-  }
-
-  /// A record just saved: who may see it, then, when it was rated well or
-  /// the member wants it again, the sheet to share its card.
-  Future<void> _askAfterSave(String recordId, {bool offerShare = true}) async {
-    await _social.askVisibility(recordId);
-    if (offerShare && mounted) await _share.offerAfterSave(recordId);
   }
 
   /// Asks about notifications when the member has just left a bottle's fit
@@ -413,6 +515,13 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     final current = router.currentRoute;
     _lastRoute = current;
     _askPendingVisibility();
+    if (_tour.step case final step? when step.route != current) _tour.end();
+    if (previous == AppRoute.profileSetup && current != previous) {
+      _setupStep.value = ProfileSetupStep.name;
+    }
+    if (current != AppRoute.onboardingResult && current != AppRoute.appLogin) {
+      _firstCardOpen = false;
+    }
     final ask = isNotificationPromptMoment(
       previous: previous,
       current: current,
@@ -445,10 +554,8 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   }
 
   /// Back from a fit that showed its verdict: one question at most, the
-  /// notifications first, and none when the fit showed the first verdict's
-  /// note.
+  /// notifications first.
   Future<void> _fitLeft({required bool askNotifications}) async {
-    if (_firstVerdictNote.takeJustShown()) return;
     final asked = askNotifications && await _notificationPrompt.offer();
     await _storeReview.fitLeft(mayAsk: !asked);
   }
@@ -640,6 +747,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
       // Told where it happened; home's question still waits its turn.
     }
     await _askAdMeasurement();
+    _startTour();
   }
 
   /// Once a phone, on an iPhone's home: the system's tracking question,
@@ -723,6 +831,8 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   /// The account signed out: nothing of it may show to the next one.
   void _forgetAccount() {
     _visibilityPending = null;
+    _tourCard = null;
+    _tour.forget();
     _accountLanded = false;
     _myPhotoUrl = null;
     _fitJudgments?.latest = null;
@@ -910,13 +1020,14 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     return _answers ??= TasteCardAnswersEditor(
       resultId: card.resultId,
       gateway: gateway,
-      // The loader reads the drink by its id alone.
+      // The loader reads the drink by its id; its 주종 picks the words.
       loadQuestions: () => _gateways.sensoryQuestionnaireLoader(
         DrinkSelection.catalogMatch(
           CatalogDrink(
             id: catalogItemId,
             displayName: card.viewData.product.drinkNameSnapshot,
             category: DrinkCategory.other,
+            categoryKey: card.viewData.product.categoryKey,
           ),
         ),
       ),
@@ -1023,6 +1134,9 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _judgmentsEditing.dispose();
     _watchedRouter?.removeListener(_routeChanged);
     _sensorySkip.dispose();
+    _setupStep.dispose();
+    _visitorRanking?.dispose();
+    _tour.dispose();
     _recordPrice?.dispose();
     _recordMemo?.dispose();
     _noteEntries?.dispose();
@@ -1072,6 +1186,24 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     return true;
   }
 
+  /// The pages within one route that go back to each other first: the
+  /// birthday to the name, a visitor's card to what was found. What was
+  /// found is where that visitor's way back ends.
+  bool _stepBackWithin() {
+    if (_route == AppRoute.profileSetup &&
+        _setupStep.value != ProfileSetupStep.name) {
+      if (!_account.profileSetupSaving) {
+        _setupStep.value = ProfileSetupStep.name;
+      }
+      return true;
+    }
+    if (_route == AppRoute.onboardingResult && _shownVisitorCard() != null) {
+      if (_firstCardOpen) setState(() => _firstCardOpen = false);
+      return !widget.isWeb;
+    }
+    return false;
+  }
+
   @override
   void back() {
     final sensory = _sensoryContextFor(_route);
@@ -1080,6 +1212,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
       sensory.keep();
       return;
     }
+    if (_stepBackWithin()) return;
     router.pop();
   }
 
@@ -1090,27 +1223,45 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
       onBackButtonPressed: () async {
         // A sheet, a popup or a balloon over the questions closes before a
         // question goes back.
-        if (await router.popOverlay()) return true;
+        if (await router.popOverlay()) {
+          // The tour's last step is the balloon that just closed.
+          if (_tour.step == HomeTourStep.term) _tour.end();
+          return true;
+        }
         // A card being made cannot be left: its request is already sent.
         if (_route == AppRoute.onboardingResult && _tasteCard.isMakingCard) {
           return true;
         }
+        if (_tour.step != null) {
+          _tour.end();
+          return true;
+        }
+        if (_stepBackWithin()) return true;
         if (!_sensoryHandlesSystemBack()) return false;
         back();
         return true;
       },
-      child: _navigator(navigation),
+      child: HomeTourScope(
+        tour: _tour,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            _navigator(navigation),
+            ListenableBuilder(
+              listenable: _tour,
+              builder: (context, _) => HomeTourLayer(
+                tour: _tour,
+                onSpot: _tourSpotTouched,
+                onNext: _tourNext,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _navigator(AppRouter navigation) {
-    return FirstVerdictNoteScope(
-      onVerdictShown: (page) => unawaited(_firstVerdictNote.verdictShown(page)),
-      child: _pages(navigation),
-    );
-  }
-
-  Widget _pages(AppRouter navigation) {
     return Navigator(
       key: navigation.navigatorKey,
       observers: <NavigatorObserver>[_leavingPages],

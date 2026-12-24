@@ -64,16 +64,7 @@ class _NoteBalanceRows extends StatelessWidget {
         for (final row in rows)
           if (row.level != null) row,
       ];
-      // The gauges the reader answered, each on the questionnaire's bar.
-      return answered.isEmpty
-          ? const _NoteEmpty()
-          : StepGaugeRows(
-              keyPrefix: 'taste-card-note-step-',
-              rows: <StepGaugeRow>[
-                for (final row in answered)
-                  (label: row.label, level: row.level!, ends: row.ends),
-              ],
-            );
+      return answered.isEmpty ? const _NoteEmpty() : _NoteSteps(rows: answered);
     }
     return rows.isEmpty
         ? const _NoteEmpty()
@@ -87,6 +78,69 @@ class _NoteBalanceRows extends StatelessWidget {
             ],
           );
   }
+}
+
+/// The gauges the reader answered, one a line, each with its five steps and
+/// the chosen one filled.
+class _NoteSteps extends StatelessWidget {
+  const _NoteSteps({required this.rows});
+
+  final List<TasteCardNoteBalanceViewData> rows;
+
+  @override
+  Widget build(BuildContext context) => GaugeLines(
+    lines: <GaugeLine>[
+      for (final row in rows)
+        (label: row.label, level: row.level!, ends: row.ends),
+    ],
+    barOf: (line) => NoteStepBar(
+      key: ValueKey<String>('taste-card-note-step-${line.label}'),
+      level: line.level,
+    ),
+  );
+}
+
+/// Five steps in a line, the [level]th filled, only read.
+class NoteStepBar extends StatelessWidget {
+  const NoteStepBar({required this.level, super.key});
+
+  static const _steps = 5;
+  static const _gap = 3.0;
+  static const _height = 8.0;
+
+  final int level;
+
+  static BorderRadius _corners(int step, {required bool chosen}) {
+    const round = Radius.circular(_height / 2);
+    if (chosen) return const BorderRadius.all(round);
+    return BorderRadius.horizontal(
+      left: step == 1 ? round : Radius.zero,
+      right: step == _steps ? round : Radius.zero,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$_steps단계 중 $level',
+    child: Row(
+      children: <Widget>[
+        for (var step = 1; step <= _steps; step++) ...<Widget>[
+          if (step > 1) const SizedBox(width: _gap),
+          Expanded(
+            child: Container(
+              height: _height,
+              decoration: BoxDecoration(
+                color: step == level
+                    ? AppColors.actionPrimary
+                    : AppQuestionColors.gaugeTrack,
+                borderRadius: _corners(step, chosen: step == level),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// One gauge of 맛 밸런스 or 여운 밸런스: the bottle's own level on the app's

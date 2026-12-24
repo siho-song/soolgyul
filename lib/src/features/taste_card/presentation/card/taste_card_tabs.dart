@@ -13,51 +13,39 @@ enum _CardTab {
   final String key;
 }
 
-/// A plain tab bar that stays put over the page while either tab scrolls
-/// under it: the two names side by side at equal width on the page's own
-/// background, the chosen one in the wine with a 2px line under it, the
-/// other in grey, and a thin rule across the whole bar under both. While
-/// the note is being written the bar is closed ([enabled] false): the names
-/// are dimmed and take no tap, so the form is left by its own 완료 or back.
+/// The two names side by side at the page's left, staying put while either
+/// tab scrolls under them: the chosen one in bold ink, the other in grey.
 class _CardTabBar extends StatelessWidget {
-  const _CardTabBar({
-    required this.selected,
-    required this.onSelect,
-    this.enabled = true,
-  });
+  const _CardTabBar({required this.selected, required this.onSelect});
 
   final _CardTab selected;
   final ValueChanged<_CardTab> onSelect;
-  final bool enabled;
-
-  static const _height = 48.0;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      _NoteLayout.side,
+      AppSpacing.s6,
+      _NoteLayout.side,
+      0,
     ),
-    child: SizedBox(
-      height: _height,
-      child: Row(
-        children: <Widget>[
-          for (final tab in _CardTab.values)
-            Expanded(
-              child: _CardTabLabel(
-                tab: tab,
-                selected: tab == selected,
-                onTap: enabled ? () => onSelect(tab) : null,
-              ),
+    child: Row(
+      children: <Widget>[
+        for (final tab in _CardTab.values) ...<Widget>[
+          if (tab.index > 0) const SizedBox(width: AppSpacing.lg),
+          Flexible(
+            child: _CardTabLabel(
+              tab: tab,
+              selected: tab == selected,
+              onTap: () => onSelect(tab),
             ),
+          ),
         ],
-      ),
+      ],
     ),
   );
 }
 
-/// A tab's name: the chosen one bold in the card's wine over a 2px wine
-/// line, the other in grey. The whole half of the bar takes the tap.
-/// Without [onTap] the name and its line are dimmed and nothing is taken.
 class _CardTabLabel extends StatelessWidget {
   const _CardTabLabel({
     required this.tab,
@@ -67,59 +55,33 @@ class _CardTabLabel extends StatelessWidget {
 
   final _CardTab tab;
   final bool selected;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
-  static const _indicator = 2.0;
-
-  static final _chosen = _TasteCardText.sectionLabel.copyWith(
-    fontWeight: FontWeight.w700,
-    color: _TasteCardColors.wineDeep,
-  );
-  static final _other = _TasteCardText.sectionLabel.copyWith(
-    fontWeight: FontWeight.w400,
-    color: PaperInk.grey,
+  static final _other = NoteSheetText.tab.copyWith(
+    fontWeight: FontWeight.w600,
+    color: NoteSheetText.quiet,
   );
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: selected,
-    enabled: onTap != null,
     child: GestureDetector(
       key: ValueKey<String>(tab.key),
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        children: <Widget>[
-          Expanded(
-            child: Center(
-              child: Text(
-                tab.label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: onTap == null
-                    ? (selected ? _chosen : _other).copyWith(
-                        color: AppColors.controlInactive,
-                      )
-                    : selected
-                    ? _chosen
-                    : _other,
-              ),
-            ),
+      child: SizedBox(
+        height: AppSizes.minimumTapTarget,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          widthFactor: 1,
+          child: Text(
+            tab.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: selected ? NoteSheetText.tab : _other,
           ),
-          SizedBox(
-            height: _indicator,
-            width: double.infinity,
-            child: selected
-                ? ColoredBox(
-                    color: onTap == null
-                        ? AppColors.controlInactive
-                        : _TasteCardColors.wine,
-                  )
-                : null,
-          ),
-        ],
+        ),
       ),
     ),
   );
@@ -164,25 +126,9 @@ class _CardRewriting extends StatelessWidget {
   const _CardRewriting();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    key: const ValueKey<String>('taste-card-rewriting'),
-    padding: const EdgeInsets.symmetric(horizontal: 28),
-    child: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          const Padding(
-            padding: EdgeInsets.only(bottom: 28),
-            child: CircularProgressIndicator(color: _TasteCardColors.wine),
-          ),
-          KeptText(
-            '수정한 내용으로\n술결 카드를 다시 쓰고 있어요',
-            textAlign: TextAlign.center,
-            style: _TasteCardText.headline,
-          ),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => const GyeolLooking(
+    key: ValueKey<String>('taste-card-rewriting'),
+    message: '수정한 내용으로\n술결 카드를 다시 쓰고 있어요',
   );
 }
 

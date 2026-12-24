@@ -1,10 +1,12 @@
 import '../../../core/contract/api.g.dart';
+import '../../../core/sensory/gauge_step_words.dart';
 import '../../../core/sensory/sensory_gauges.dart';
 import '../../../core/sensory/sensory_meanings.dart';
 import '../../../core/supabase/time_limited_client.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../taste_card/data/taste_card_note_view_data.dart';
 import '../adaptive/onboarding_aroma_menu.dart';
+import 'question_kind.dart';
 
 typedef SensoryQuestionnaireLoader =
     Future<SensoryQuestionnaireData> Function(DrinkSelection selection);
@@ -17,14 +19,17 @@ class SensoryQuestionnaireData {
     required this.registry,
     required this.aromaMenu,
     required this.gauges,
+    this.kind = const QuestionKind(),
     this.appearance = const [],
   });
 
-  /// [questionnaire] as the questions draw it.
+  /// [questionnaire], asked of a drink of [kind], as the questions draw it.
   factory SensoryQuestionnaireData.fromContract(
-    Questionnaire questionnaire,
-  ) => SensoryQuestionnaireData(
+    Questionnaire questionnaire, {
+    QuestionKind kind = const QuestionKind(),
+  }) => SensoryQuestionnaireData(
     version: questionnaire.version,
+    kind: kind,
     registry: SensoryMeaningRegistry(
       aromaLabels: {
         for (final aroma in questionnaire.aromas) aroma.key: aroma.label,
@@ -38,8 +43,12 @@ class SensoryQuestionnaireData {
         ),
     ]),
     gauges: GaugeSet(
-      palate: [for (final gauge in questionnaire.gauges.palate) _gauge(gauge)],
-      finish: [for (final gauge in questionnaire.gauges.finish) _gauge(gauge)],
+      palate: [
+        for (final gauge in questionnaire.gauges.palate) _gauge(gauge, kind),
+      ],
+      finish: [
+        for (final gauge in questionnaire.gauges.finish) _gauge(gauge, kind),
+      ],
     ),
     appearance: [for (final choice in questionnaire.look) _lookChoice(choice)],
   );
@@ -48,6 +57,9 @@ class SensoryQuestionnaireData {
   final String version;
 
   final SensoryMeaningRegistry registry;
+
+  /// The drink's 주종 and kind, which the questions name it by.
+  final QuestionKind kind;
 
   /// The menu of the drink's category and kind, which the aroma question
   /// shows.
@@ -61,18 +73,21 @@ class SensoryQuestionnaireData {
   final List<TasteCardNoteChoiceViewData> appearance;
 }
 
-SensoryGauge _gauge(QuestionGauge gauge) => SensoryGauge(
-  axis: gauge.axis,
-  label: gauge.label,
-  levels: [
-    for (final step in gauge.levels)
-      GaugeLevel(term: step.term, hint: step.hint),
-  ],
-  ends: switch (gauge.ends) {
-    [final low, final high] => (low, high),
-    _ => null,
-  },
-);
+SensoryGauge _gauge(QuestionGauge gauge, QuestionKind kind) {
+  final words = gaugeStepWords(kind.words, gauge.axis);
+  return SensoryGauge(
+    axis: gauge.axis,
+    label: gauge.label,
+    levels: [
+      for (final (index, step) in gauge.levels.indexed)
+        GaugeLevel(term: step.term, hint: step.hint, said: words?[index]),
+    ],
+    ends: switch (gauge.ends) {
+      [final low, final high] => (low, high),
+      _ => null,
+    },
+  );
+}
 
 TasteCardNoteChoiceViewData _lookChoice(LookChoice choice) =>
     TasteCardNoteChoiceViewData(
@@ -103,7 +118,10 @@ SensoryQuestionnaireLoader sensoryQuestionnaireFrom(SoolgyulApi api) =>
       final questionnaire = await api
           .getQuestionnaire(drinkId: selection.catalogId)
           .timeout(TimeLimitedClient.defaultReadLimit);
-      return SensoryQuestionnaireData.fromContract(questionnaire);
+      return SensoryQuestionnaireData.fromContract(
+        questionnaire,
+        kind: QuestionKind.of(selection.catalogDrink),
+      );
     };
 
 /// The loader of an app given none, which has no server to ask.

@@ -300,9 +300,12 @@ class _NotificationSettingRowState extends State<NotificationSettingRow>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('알림 받기', style: AppTextStyles.menuItemTitle),
+                      Text('알림 받기', style: AppTextStyles.feedBottleName),
                       SizedBox(height: AppSpacing.xxs),
-                      Text('새 소식과 혜택을 알려 드려요', style: AppTextStyles.caption),
+                      Text(
+                        '새 소식과 혜택을 알려 드려요',
+                        style: AppTextStyles.drinkListFacts,
+                      ),
                     ],
                   ),
                 ),

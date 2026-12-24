@@ -207,9 +207,6 @@ class LabelScanFlowState extends State<LabelScanFlow> {
   /// How many listed drinks the member opened.
   int _opened = 0;
 
-  /// How many of the photos being read the phone has read.
-  int get _readCount =>
-      _shots.where((shot) => _looking[shot.path]?.read ?? false).length;
   bool _failed = false;
 
   /// What the reading failed with, which says whether the connection did.
@@ -735,7 +732,6 @@ class LabelScanFlowState extends State<LabelScanFlow> {
         _Stage.reading => _edgeBack(
           LabelReadingScreen(
             shots: _shots,
-            read: _readCount,
             failed: _failed,
             failure: _failure,
             onBack: _backToCamera,

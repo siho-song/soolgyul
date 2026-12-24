@@ -41,8 +41,8 @@ void noteKeyboardHeight(double inset) {
   _keepKeyboardHeight?.call(inset);
 }
 
-/// The gap the card keeps from the screen's sides and from the keyboard.
-const _gap = AppSpacing.sm;
+/// The gap the card keeps from the keyboard and the screen's top.
+const _gap = AppSpacing.lg;
 
 class _OverKeyboard extends StatefulWidget {
   const _OverKeyboard({required this.child});
@@ -108,9 +108,9 @@ class _OverKeyboardState extends State<_OverKeyboard>
     final keyboard = math.max(media.viewInsets.bottom, _keyboardHeight);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        _gap,
+        AppSpacing.xxl,
         media.padding.top + _gap,
-        _gap,
+        AppSpacing.xxl,
         (keyboard > 0 ? keyboard : media.padding.bottom) + _gap,
       ),
       child: Align(
@@ -126,7 +126,7 @@ class _OverKeyboardState extends State<_OverKeyboard>
               clipBehavior: Clip.antiAlias,
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.all(
-                  Radius.circular(AppRadii.compactCard),
+                  Radius.circular(AppRadii.largeCard),
                 ),
               ),
               child: SingleChildScrollView(child: widget.child),

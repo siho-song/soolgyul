@@ -30,6 +30,14 @@ class AppColors {
   static const actionPrimaryStrong = Color(0xFF4C3327);
   static const actionDestructive = Color(0xFFA3402E);
 
+  /// The button of a popup that deletes something for good.
+  static const popupDelete = Color(0xFFA5483B);
+
+  /// The notice at the bottom of the screen: dark, with its icon and its
+  /// action in a light gold.
+  static const notice = textPrimary;
+  static const noticeAccent = Color(0xFFF3D9A4);
+
   /// The save button of a bottle's page: a clear tomato red that stands out
   /// from the page's low browns, white letters on it at 4.5:1.
   static const actionSave = Color(0xFFD6402F);
@@ -47,14 +55,12 @@ class AppColors {
   static const supportPlaceholder = textHint;
   static const supportIconWarm = Color(0xFF8C7A69);
 
-  /// The average colour of the page's paper (`AppPaper`): what a part
-  /// painted in one colour takes to match the page.
-  static const surfaceCanvas = Color.fromRGBO(251, 248, 244, 1);
+  /// The smooth cream every page lies on (`AppPaper`).
+  static const surfaceCanvas = Color(0xFFFAF8F5);
   static const surfacePrimary = Color(0xFFFFFFFF);
 
   // The home's warm-minimal bento surface (2026-12-22): a smooth cream
   // page, espresso ink and buttons, and warm sand cards.
-  static const warmCanvas = Color(0xFFFAF8F5);
   static const espresso = Color(0xFF2B1F18);
   static const warmSand = Color(0xFFEFE8DD);
   static const warmSandSoft = Color(0xFFF3EDE4);
@@ -79,6 +85,10 @@ class AppColors {
   static const surfaceCard = Color(0xFFFFFFFF);
   static const surfaceSoft = Color(0xFFF8F3EE);
   static const surfaceMuted = Color(0xFFF0ECE8);
+
+  /// The search bar's pill and the chosen row of a list.
+  static const searchBar = Color(0xFFF3EADF);
+  static const selectedSoft = Color(0xFFF1E6DC);
   static const scrim = Color(0x94000000);
 
   // Profile interest selection.
@@ -101,6 +111,12 @@ class AppColors {
 
   /// The box a six-digit code sits in.
   static const socialFace = Color(0xFFF3EFE8);
+
+  /// A friend's note: the strip its bottle sits on, a reaction's edge, and
+  /// the soft brown of the member's own reaction and of 친구 추가.
+  static const socialBottleStrip = Color(0xFFF6EEE3);
+  static const socialReactionEdge = Color(0xFFE6DACB);
+  static const socialBrownSoft = Color(0xFFF1E6DC);
 
   /// The faintest brown edge a white card may have.
   static const socialCardEdge = Color(0x145A3E31);
@@ -155,12 +171,30 @@ class AppRadii {
   static const control = 14.0;
   static const compactCard = 18.0;
   static const card = 22.0;
+
+  /// The white card a list of drinks lies on, and a photo in its rows.
+  static const listCard = 24.0;
+  static const listPhoto = 16.0;
+
+  /// A white card of 노트 수정, and a tile on it.
+  static const noteCard = 20.0;
   static const largeCard = 26.0;
+
+  /// The white cards of 내 정보 and the pages it leads to.
+  static const pageCard = 28.0;
   static const chip = 999.0;
 
   /// A search bar drawn as a full pill.
   static const pill = 999.0;
-  static const sheet = 26.0;
+  static const sheet = 28.0;
+
+  /// A popup in the middle of the screen, and the wide buttons on it and on
+  /// a sheet.
+  static const popup = 28.0;
+  static const popupButton = 18.0;
+
+  /// The notice at the bottom of the screen.
+  static const notice = 16.0;
 
   /// 친구: a card, a button, a sheet's top corners.
   static const socialCard = 16.0;
@@ -213,12 +247,26 @@ class AppSizes {
   static const socialAvatar = 38.0;
 
   /// 내 정보's profile row, the profile page's photo and its camera badge.
-  static const profileRowAvatar = 64.0;
-  static const profileEditAvatar = 112.0;
-  static const profileCameraBadge = 32.0;
+  static const profileRowAvatar = 60.0;
+  static const profileEditAvatar = 104.0;
+  static const profileCameraBadge = 36.0;
 
   /// The face of a fit verdict over its pill at the right of a list row.
   static const fitBadgeFace = 36.0;
+
+  /// The 결이 that peeks over the verdict pill on the detail's card.
+  static const fitPeekHeight = 34.0;
+  static const fitPeekWidth = 50.0;
+
+  /// How far 결이's paws lie over the top edge of the pill it holds.
+  static const fitPeekPawOverlap = 3.0;
+
+  /// How far the verdict pill hangs above the detail card's top border.
+  static const fitVerdictPillLift = 8.0;
+
+  /// The room between the card's top border and its summary, clearing the
+  /// part of the pill that lies inside the card and a small gap.
+  static const fitVerdictCardTop = 28.0;
 
   /// A large avatar's initial, as a share of the avatar.
   static const avatarInitialRatio = .4;
@@ -228,7 +276,7 @@ class AppSizes {
   static const socialAvatarNote = 38.0;
 
   /// The faces in 내 친구 관리's lists.
-  static const socialAvatarList = 30.0;
+  static const socialAvatarList = 36.0;
 
   static const socialSlot = 48.0;
   static const iconXs = 14.0;
@@ -244,6 +292,9 @@ class AppDurations {
   static const fast = Duration(milliseconds: 120);
   static const standard = Duration(milliseconds: 200);
   static const slow = Duration(milliseconds: 360);
+
+  /// A card 결이 brings, sliding up into its place.
+  static const enter = Duration(milliseconds: 550);
 }
 
 class AppShadows {
@@ -355,4 +406,51 @@ class AppChoicePopup {
   static const scrim = Color(0x33100B08);
   static const shadow = Color(0x26000000);
   static const shadowBlur = 32.0;
+}
+
+/// The record's questions and what is written with the same parts: the
+/// knob gauges, the small aroma chips and the cards 결이 brings.
+class AppQuestionColors {
+  const AppQuestionColors._();
+
+  static const card = Color(0xFFFFFDF9);
+  static const cardEdge = Color(0xFFEFE5D8);
+  static const cardShadow = Color(0x0D50321E);
+
+  /// The fill of whatever is picked, and of a row that opens a sheet.
+  static const picked = Color(0xFFF1E6DC);
+  static const chipEdge = Color(0xFFD6C8BA);
+  static const quietText = Color(0xFF7C6C61);
+  static const chevron = Color(0xFF8B7B6F);
+
+  /// The line around a box to write in, dark enough to see where to touch,
+  /// and the hint inside it.
+  static const fieldLine = Color(0xFFA08D7F);
+  static const fieldHint = Color(0xFF7D7067);
+
+  /// A segment of the header's bar that is not reached yet.
+  static const stepAhead = Color(0xFFEADDCE);
+
+  static const gaugeTrack = Color(0xFFEDE5DD);
+  static const gaugeDot = Color(0xFFC5B8AB);
+  static const gaugeDotPassed = Color(0xFFA4907C);
+  static const gaugeKnob = Color(0xFFFDFBF8);
+  static const gaugeKnobShadow = Color(0x473C2314);
+  static const gaugeEnd = Color(0xFF8B7D73);
+
+  /// 재음용 의사: 있음, 애매함, 없음.
+  static const again = Color(0xFFE6EEDD);
+  static const unsure = Color(0xFFF8EBD2);
+  static const notAgain = Color(0xFFF4E4E3);
+
+  /// A 탁주 in a glass, from clear to thick.
+  static const cloudLow = Color(0xFFEEEBE0);
+  static const cloudMid = Color(0xFFF3EAD3);
+  static const cloudHigh = Color(0xFFE6D5AE);
+
+  /// The faces of the aroma families.
+  static const familyFruit = Color(0xFFF4E4E3);
+  static const familySweet = Color(0xFFF8EBD2);
+  static const familyWood = Color(0xFFEEE0CF);
+  static const familyGreen = Color(0xFFE4E8E2);
 }

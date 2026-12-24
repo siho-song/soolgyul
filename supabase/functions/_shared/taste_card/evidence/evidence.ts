@@ -1,5 +1,5 @@
 /**
- * 근거 찾기: the second stage of the 술결카드 생성 파이프라인. For every
+ * 근거 찾기: the second stage of the 술결 카드 생성 파이프라인. For every
  * answer it finds what of the bottle could be why it was felt so, as the
  * bottle's identity (identity.ts) and what the dictionary says that identity
  * is usually like. It does not choose (결과 선정) and writes no sentence

@@ -35,13 +35,15 @@ class TasteCardCoordinator {
     this.onRecordSaved,
     this.onRecordGone,
     this.onSessionEnded,
+    this.isVisitor,
+    this.onVisitorCard,
   });
 
   final FlowHost _host;
   final AppGateways _gateways;
 
   /// Called when a new record lands in the account (made or claimed).
-  final void Function({required bool fromWeb})? onRecordSaved;
+  final void Function()? onRecordSaved;
 
   /// Called when a saved card opened again turns out to be deleted, so the
   /// lists that still show its record read again.
@@ -51,6 +53,13 @@ class TasteCardCoordinator {
   /// member's login has ended: [context] is the record left waiting, its
   /// answers kept, for the member to save once logged in again.
   final void Function(TasteCardViewContext context)? onSessionEnded;
+
+  /// Whether the record is a visitor's in the app, who has not logged in
+  /// yet: theirs is sent without an account.
+  final bool Function()? isVisitor;
+
+  /// Called when such a visitor's card is made.
+  final void Function(TasteCardResult card)? onVisitorCard;
   final TasteCardFlowState state = TasteCardFlowState();
   TasteCardViewContext viewContext = TasteCardViewContext.firstOnboarding;
 
@@ -142,8 +151,8 @@ class TasteCardCoordinator {
           buildRequest: buildRequest,
           note: note,
         );
-    // In the app only a member records: one without a session has lost
-    // it, and logs in again rather than being sent as a visitor.
+    // A member without a session has lost it, and logs in again rather than
+    // being sent as a visitor.
     if (!gateway.isAuthenticated && _endSession(context)) return;
     if (requireAuthenticated && !gateway.isAuthenticated) {
       _host.refresh(() {
@@ -190,7 +199,7 @@ class TasteCardCoordinator {
               ? 'first'
               : 'repeat',
         });
-        if (result.isSaved) onRecordSaved?.call(fromWeb: false);
+        result.isSaved ? onRecordSaved?.call() : onVisitorCard?.call(result);
       }
     } catch (error, stack) {
       // The server's refusal of a visitor past the day's cards is no fault
@@ -219,10 +228,12 @@ class TasteCardCoordinator {
   }
 
   /// Leaves the record for the login when the member's login has ended in
-  /// the app; false on the web, whose visitors record without one.
+  /// the app; false for a visitor, who records without one.
   bool _endSession(TasteCardViewContext context) {
     final ended = onSessionEnded;
-    if (_gateways.isWeb || ended == null) return false;
+    if (_gateways.isWeb || ended == null || (isVisitor?.call() ?? false)) {
+      return false;
+    }
     _host.refresh(reset);
     ended(context);
     return true;
@@ -311,6 +322,42 @@ class TasteCardCoordinator {
   void showVisitorCard(TasteCardResult card) {
     startNew(TasteCardViewContext.firstOnboarding);
     state.markFinal(card);
+  }
+
+  /// Shows the card a visitor brought from the web on the result route,
+  /// once [read] has it, which 다시 시도 calls again without a connection.
+  /// [onUnread] is told what else kept it from being read, but for a card
+  /// past its week, which the route itself says.
+  Future<void> bring(
+    Future<TasteCardResult> Function() read, {
+    required void Function(TasteCardResult card) onRead,
+    required void Function(Object error) onUnread,
+  }) async {
+    _lastSubmission = () => bring(read, onRead: onRead, onUnread: onUnread);
+    _host.refresh(() {
+      startNew(TasteCardViewContext.firstOnboarding);
+      state.phase = TasteCardFlowPhase.submitting;
+    });
+    final revision = _inputRevision;
+    if (_host.router.currentRoute != AppRoute.onboardingResult) {
+      _host.router.push(AppRoute.onboardingResult);
+    }
+    try {
+      final card = await read();
+      if (!_host.mounted || revision != _inputRevision) return;
+      onRead(card);
+      _host.refresh(() => state.markFinal(card));
+    } catch (error) {
+      if (!_host.mounted || revision != _inputRevision) return;
+      final code = error is TasteCardGatewayException ? error.code : null;
+      if (code == _claimExpiredCode) {
+        _host.refresh(state.markClaimExpired);
+      } else if (isConnectionFailure(error)) {
+        _host.refresh(state.markRetryable);
+      } else {
+        onUnread(error);
+      }
+    }
   }
 
   /// Shows a saved card of the signed-in account on the result route.
@@ -420,7 +467,7 @@ class TasteCardCoordinator {
       _host.refresh(() => state.markFinal(saved));
       onResolved?.call();
       _gateways.analytics.event('card_claimed');
-      onRecordSaved?.call(fromWeb: true);
+      onRecordSaved?.call();
       return true;
     } catch (error, stack) {
       // A card another account took, or one past its week, is no fault to

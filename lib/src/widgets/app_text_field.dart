@@ -6,7 +6,9 @@ import '../design/app_typography.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 
-enum AppTextFieldVariant { outlined, search }
+/// [searchPill] is the bar over a list of drinks: a warm pill with no
+/// outline, its camera a circle at the end.
+enum AppTextFieldVariant { outlined, search, searchPill }
 
 /// [small] is the field of a popup: a little lower than [large], with a
 /// little less round corners.
@@ -42,10 +44,14 @@ class AppTextField extends StatelessWidget {
     this.size = AppTextFieldSize.medium,
     this.isLoading = false,
     this.hasError = false,
+    this.borderColor,
     this.trailing,
     this.scrollPadding = const EdgeInsets.all(20),
     this.horizontalPadding = AppSpacing.lg,
     this.verticalPadding,
+    this.radius,
+    this.fillColor,
+    this.focusedColor = AppColors.borderFocused,
   }) : assert(controller == null || initialValue == null);
 
   final TextEditingController? controller;
@@ -57,6 +63,9 @@ class AppTextField extends StatelessWidget {
   /// Draws the border in the colour of the error line shown under the
   /// field, so the two read as one.
   final bool hasError;
+
+  /// The border at rest, where the field's own light one is too faint.
+  final Color? borderColor;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onFieldSubmitted;
   final VoidCallback? onClear;
@@ -86,6 +95,15 @@ class AppTextField extends StatelessWidget {
   /// such as a field inside a line of text.
   final double? verticalPadding;
 
+  /// The corners, where they are not the size's own.
+  final double? radius;
+
+  /// The field's face, where it is not white.
+  final Color? fillColor;
+
+  /// The border while the field is typed in.
+  final Color focusedColor;
+
   /// Shows a small spinner at the trailing edge, before the clear button.
   final bool isLoading;
 
@@ -97,24 +115,33 @@ class AppTextField extends StatelessWidget {
   /// the field, such as its error, in view too.
   final EdgeInsets scrollPadding;
 
+  static const _pillHeight = 55.0;
+
   @override
   Widget build(BuildContext context) {
     final metrics = _TextFieldMetrics.fromSize(size);
+    final pill = variant == AppTextFieldVariant.searchPill;
     final restingBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(
-        variant == AppTextFieldVariant.search ? 16 : metrics.radius,
+        radius ?? (variant == AppTextFieldVariant.search ? 16 : metrics.radius),
       ),
       borderSide: BorderSide(
         color: variant == AppTextFieldVariant.search
             ? AppColors.actionPrimaryStrong
-            : AppColors.borderSubtle,
+            : borderColor ?? AppColors.borderSubtle,
         width: variant == AppTextFieldVariant.search ? 1.3 : 1,
       ),
     );
     final focusedBorder = restingBorder.copyWith(
-      borderSide: const BorderSide(color: AppColors.borderFocused, width: 1.6),
+      borderSide: BorderSide(color: focusedColor, width: 1.6),
     );
-    final border = hasError
+    const pillBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(AppRadii.pill)),
+      borderSide: BorderSide.none,
+    );
+    final border = pill
+        ? pillBorder
+        : hasError
         ? restingBorder.copyWith(
             borderSide: const BorderSide(
               color: AppColors.statusError,
@@ -143,23 +170,46 @@ class AppTextField extends StatelessWidget {
       textAlign: textAlign,
       textAlignVertical: textAlignVertical,
       scrollPadding: scrollPadding,
-      style: textStyle ?? metrics.textStyle,
+      style:
+          textStyle ??
+          (pill
+              ? metrics.textStyle.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                )
+              : metrics.textStyle),
       decoration: InputDecoration(
         hintText: hintText,
         helperText: helperText,
         counterText: maxLength == null ? null : '',
-        hintStyle: hintStyle ?? metrics.hintStyle,
+        hintStyle:
+            hintStyle ??
+            (pill
+                ? metrics.hintStyle.copyWith(color: AppColors.textTertiary)
+                : metrics.hintStyle),
         filled: true,
-        isDense: metrics.dense,
+        isDense: metrics.dense || pill,
+        constraints: pill ? const BoxConstraints(minHeight: _pillHeight) : null,
         // Search fields stand out from the page's paper in white.
-        fillColor: variant == AppTextFieldVariant.search
-            ? AppColors.surfaceCard
-            : AppColors.surfacePrimary,
+        fillColor: switch (variant) {
+          AppTextFieldVariant.outlined => fillColor ?? AppColors.surfacePrimary,
+          AppTextFieldVariant.search => AppColors.surfaceCard,
+          AppTextFieldVariant.searchPill => AppColors.searchBar,
+        },
         contentPadding: EdgeInsets.symmetric(
           horizontal: horizontalPadding,
-          vertical: verticalPadding ?? metrics.verticalPadding,
+          vertical: verticalPadding ?? (pill ? 16 : metrics.verticalPadding),
         ),
-        prefixIcon: variant == AppTextFieldVariant.search
+        prefixIcon: pill
+            ? const Padding(
+                padding: EdgeInsets.only(left: 18, right: AppSpacing.s10),
+                child: AppIcon(
+                  AppIconAsset.search,
+                  size: AppSizes.iconMd,
+                  color: AppColors.textTertiary,
+                ),
+              )
+            : variant == AppTextFieldVariant.search
             ? const Padding(
                 padding: EdgeInsets.all(AppSpacing.lg),
                 child: AppIcon(
@@ -196,7 +246,9 @@ class AppTextField extends StatelessWidget {
                     ),
                   if (trailing case final trailing?)
                     Padding(
-                      padding: const EdgeInsets.only(right: AppSpacing.sm),
+                      padding: EdgeInsets.only(
+                        right: pill ? AppSpacing.s6 : AppSpacing.sm,
+                      ),
                       child: trailing,
                     ),
                 ],
@@ -204,7 +256,7 @@ class AppTextField extends StatelessWidget {
         border: border,
         enabledBorder: border,
         // A field marked wrong keeps its mark while it is written in.
-        focusedBorder: hasError ? border : focusedBorder,
+        focusedBorder: hasError || pill ? border : focusedBorder,
       ),
     );
     if (variant != AppTextFieldVariant.search) {

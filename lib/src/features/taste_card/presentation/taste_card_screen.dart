@@ -1,7 +1,9 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
+import 'dart:math' as math;
 
 import '../../../design/app_tokens.dart';
+import 'package:flutter/cupertino.dart'
+    show CupertinoDatePicker, CupertinoDatePickerMode;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,27 +17,39 @@ import '../../../core/format/server_length.dart';
 import '../../../core/sensory/revisit_intent.dart';
 import '../../../core/sensory/sensory_question_flow.dart';
 import '../../../design/app_typography.dart';
+import '../../../design/letter_card.dart';
+import '../../../design/note_sheet_text.dart';
+import '../../../design/start_flow_tokens.dart';
 import '../../../navigation/app_router.dart';
 import '../../../widgets/app_button.dart';
+import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_icon.dart';
-import '../../../widgets/app_sheet.dart';
-import '../../../design/app_layout.dart';
 import '../../../widgets/app_surface.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_term_tooltip.dart';
 import '../../../widgets/app_text_field.dart';
 import '../../../widgets/vintage_field.dart';
-import '../../../widgets/app_chip.dart';
+import '../../../widgets/app_star_rating.dart';
+import '../../../widgets/drink_photo_placeholder.dart';
+import '../../../widgets/serving_picture.dart';
+import '../../../widgets/gauge_lines.dart';
+import '../../../widgets/gyeol_looking.dart';
 import '../../../widgets/kept_text.dart';
 import '../../../widgets/level_gauge.dart';
 import '../../../widgets/paper_box.dart';
-import '../../../widgets/step_scale.dart';
-import '../../../widgets/text_underline.dart';
+import '../../../widgets/text_width.dart';
 import '../../../widgets/word_wrapped_text.dart';
 import '../../onboarding/presentation/widgets/aroma_picture.dart';
-import '../../onboarding/presentation/widgets/sensory_inputs.dart';
+import '../../onboarding/data/often_aromas.dart';
+import '../../onboarding/data/sensory_questionnaire_data.dart';
+import '../../onboarding/presentation/widgets/aroma_chips.dart';
+import '../../onboarding/presentation/widgets/look_picker.dart';
+import '../../onboarding/presentation/widgets/sensory_inputs.dart'
+    show SensoryGaugeList;
+import '../../friends/presentation/widgets/social_ui.dart' show SocialPill;
+import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../../glossary/presentation/widgets/save_term_button.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../../records/data/record_price.dart';
@@ -43,8 +57,7 @@ import '../../records/data/tasting_note_gateway.dart';
 import '../../records/presentation/widgets/record_memo_editor.dart';
 import '../../records/presentation/widgets/record_price_editor.dart';
 import '../../records/presentation/widgets/tasting_note_editor.dart';
-import '../../taste_fit/data/taste_fit_gateway.dart';
-import '../../taste_fit/presentation/widgets/taste_fit_badge.dart';
+import 'found_drinks_screen.dart' show makingCardLine;
 import 'widgets/taste_card_answers_editor.dart';
 import 'widgets/taste_card_guide_parts.dart';
 import 'widgets/taste_card_note_dialogs.dart';
@@ -55,6 +68,9 @@ part 'card/taste_card_actions.dart';
 part 'card/taste_card_bite_section.dart';
 part 'card/taste_card_common.dart';
 part 'card/taste_card_drink_header.dart';
+part 'card/taste_card_note_edit.dart';
+part 'card/taste_card_note_edit_inputs.dart';
+part 'card/taste_card_note_edit_senses.dart';
 part 'card/taste_card_note_entries.dart';
 part 'card/taste_card_note_form.dart';
 part 'card/taste_card_note_glass.dart';
@@ -65,9 +81,9 @@ part 'card/taste_card_note_palette.dart';
 part 'card/taste_card_note_bottle.dart';
 part 'card/taste_card_note_parts.dart';
 part 'card/taste_card_note_sheet.dart';
+part 'card/taste_card_note_written.dart';
 part 'card/taste_card_reason_section.dart';
 part 'card/taste_card_tabs.dart';
-part 'card/taste_card_visitor_ranking.dart';
 
 enum TasteCardLoadState {
   loading,
@@ -96,6 +112,7 @@ class TasteCardStatusScreen extends StatelessWidget {
     this.onBack,
     this.onClose,
     this.savedCard = false,
+    this.makingLine = makingCardLine,
     this.retryAt,
     super.key,
   });
@@ -124,13 +141,13 @@ class TasteCardStatusScreen extends StatelessWidget {
   /// Whether a saved card is being opened rather than a new one made.
   final bool savedCard;
 
+  /// What is said while a new card is made.
+  final String makingLine;
+
   @override
   Widget build(BuildContext context) {
     final (title, body) = switch (state) {
-      TasteCardLoadState.loading when savedCard => (
-        '술결 카드를 불러오고 있어요',
-        '잠시만 기다려 주세요.',
-      ),
+      TasteCardLoadState.loading when savedCard => ('술결 카드를 불러오고 있어요', null),
       // A saved card that a dead connection kept from opening.
       TasteCardLoadState.retryable when savedCard => (
         ConnectionFailureWords.title,
@@ -139,7 +156,7 @@ class TasteCardStatusScreen extends StatelessWidget {
       TasteCardLoadState.deleted => ('삭제된 기록이에요.', null),
       _ when savedCard => ('술결 카드를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.'),
       // A card being made says only that: the title stands alone.
-      TasteCardLoadState.loading => ('나만의 술결을 분석하고 있어요', null),
+      TasteCardLoadState.loading => (makingLine, null),
       // The server asked to be tried again, or the connection failed.
       TasteCardLoadState.retryable => (
         ConnectionFailureWords.title,
@@ -189,50 +206,51 @@ class TasteCardStatusScreen extends StatelessWidget {
       // the request is already sent, and answers changed behind it would
       // send a second one. A saved card being opened can be left.
       canPop: state != TasteCardLoadState.loading || savedCard,
-      // The page's own 한지 shows behind the words, as on every page.
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (state == TasteCardLoadState.loading)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 28),
-                    child: CircularProgressIndicator(
-                      color: _TasteCardColors.wine,
-                    ),
+      // The page's own ground shows behind the words, as on every page.
+      child: state == TasteCardLoadState.loading
+          ? GyeolLooking(message: title)
+          : SafeArea(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xxl,
                   ),
-                KeptText(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: _TasteCardText.headline,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Image.asset(
+                        'assets/mascot/gyeol_face.webp',
+                        width: StartFlow.statusFace,
+                        excludeFromSemantics: true,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      KeptText(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: StartFlow.statusTitle,
+                      ),
+                      for (final line in lines) ...<Widget>[
+                        const SizedBox(height: AppSpacing.sm),
+                        KeptText(
+                          line,
+                          textAlign: TextAlign.center,
+                          style: StartFlow.statusBody,
+                        ),
+                      ],
+                      if (onAction case final act?) ...<Widget>[
+                        const SizedBox(height: AppSpacing.xl),
+                        SocialPill(
+                          key: ValueKey<String>(actionKey),
+                          label: actionLabel,
+                          tall: true,
+                          onPressed: act,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                if (lines.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 14),
-                  for (final (index, line) in lines.indexed) ...<Widget>[
-                    if (index > 0) const SizedBox(height: AppSpacing.sm),
-                    KeptText(
-                      line,
-                      textAlign: TextAlign.center,
-                      style: _TasteCardText.body,
-                    ),
-                  ],
-                ],
-                if (state != TasteCardLoadState.loading) ...<Widget>[
-                  const SizedBox(height: 30),
-                  AppButton(
-                    key: ValueKey<String>(actionKey),
-                    label: actionLabel,
-                    onPressed: onAction,
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -240,7 +258,7 @@ class TasteCardStatusScreen extends StatelessWidget {
 class TasteCardScreen extends StatefulWidget {
   const TasteCardScreen({
     required this.viewData,
-    this.onOpenApp,
+    this.onSaveCard,
     this.recordPrice,
     this.noteEntries,
     this.recordMemo,
@@ -248,25 +266,8 @@ class TasteCardScreen extends StatefulWidget {
     this.noteOpener,
     this.keptNote,
     this.offerNoteForm = false,
-    this.visitorRanking,
-    this.onRankingOpened,
-    this.closeRankingOnAppTap = false,
-    this.onReopenApp,
     super.key,
   });
-
-  /// On the web, with [onOpenApp]: the bar opens a sheet where the visitor
-  /// picks price bands and sees the bottles that fit, the first two hidden,
-  /// over the button that opens the app. Null, or bands that cannot be had,
-  /// leave the blurred peek and the bar that opens the app.
-  final VisitorRankingAsk? visitorRanking;
-
-  /// Told each time the ranking's sheet opens, to count it.
-  final VoidCallback? onRankingOpened;
-
-  /// On iOS, keep a direct path to the card for visitors returning from the store.
-  final bool closeRankingOnAppTap;
-  final VoidCallback? onReopenApp;
 
   /// Where the note's changes not yet kept by 완료 wait on the phone, so
   /// that the note's form opens on them again; null keeps none.
@@ -279,8 +280,9 @@ class TasteCardScreen extends StatefulWidget {
   /// The card the server wrote.
   final TasteCardSnapshotViewData viewData;
 
-  /// Opens the web visitor's card in the app, including from the ranking sheet.
-  final VoidCallback? onOpenApp;
+  /// A visitor's first card in the app, which no account keeps yet: 카드
+  /// 저장하기 stays under it while it scrolls. Null on a saved card.
+  final VoidCallback? onSaveCard;
 
   /// The app record's 구매 정보 under the drink; null shows none.
   final RecordPriceEditor? recordPrice;
@@ -308,7 +310,9 @@ class TasteCardScreen extends StatefulWidget {
 }
 
 class _TasteCardScreenState extends State<TasteCardScreen> {
-  // A card with a 테이스팅 노트 opens on its own tab.
+  // A card with a 테이스팅 노트 opens on its own tab, and follows the home's
+  // first tour from one to the other.
+  HomeTourStep? _tourStep;
   var _tab = _CardTab.card;
 
   /// The card written again from corrected answers, shown until the parent
@@ -330,9 +334,6 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
   AppRouter? _router;
   late final AppLifecycleListener _lifecycle;
 
-  /// The web visitor's price bands and ranking; null in the app.
-  _VisitorRanking? _visitor;
-
   TasteCardSnapshotViewData get _viewData => _rewritten ?? widget.viewData;
 
   bool get _hasCorrections => widget.answers?.hasPending ?? false;
@@ -342,7 +343,6 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     super.initState();
     widget.answers?.addListener(_correctionsChanged);
     widget.noteOpener?.addListener(_noteAsked);
-    _askVisitor();
     // The app may not come back: the corrections are sent as it goes.
     _lifecycle = AppLifecycleListener(
       onPause: () => unawaited(_rewriteInBackground()),
@@ -354,6 +354,18 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     super.didChangeDependencies();
     _router = AppRouterScope.maybeOf(context);
     _guardLeave();
+    _followTour(HomeTourScope.maybeOf(context)?.step);
+  }
+
+  void _followTour(HomeTourStep? step) {
+    if (step == _tourStep) return;
+    _tourStep = step;
+    if (step == HomeTourStep.note && _viewData.note != null) {
+      _tab = _CardTab.note;
+    }
+    if (step == HomeTourStep.card || step == HomeTourStep.term) {
+      _tab = _CardTab.card;
+    }
   }
 
   @override
@@ -370,8 +382,6 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     }
     final snapshotRef = widget.viewData.snapshotRef;
     if (oldWidget.viewData.snapshotRef == snapshotRef) return;
-    // Another card has bands and a ranking of its own.
-    if (_rewritten?.snapshotRef != snapshotRef) _askVisitor();
     // The parent's card is the one to show; the card this screen had
     // written again keeps the screen as it stands.
     final sameCard = _rewritten?.snapshotRef == snapshotRef;
@@ -382,7 +392,6 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    _visitor?.dispose();
     widget.answers?.removeListener(_correctionsChanged);
     widget.noteOpener?.removeListener(_noteAsked);
     widget.noteOpener?.endEditing();
@@ -391,38 +400,6 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     // Left some other way than back: the corrections are sent all the same.
     unawaited(widget.answers?.flush());
     super.dispose();
-  }
-
-  /// On the web, starts asking for the card's price bands.
-  void _askVisitor() {
-    _visitor?.dispose();
-    _visitor = switch ((widget.onOpenApp, widget.visitorRanking)) {
-      (_?, final ask?) => _VisitorRanking(ask)..addListener(_visitorChanged),
-      _ => null,
-    };
-  }
-
-  void _visitorChanged() {
-    if (mounted) setState(() {});
-  }
-
-  /// The bar's step on the web: the ranking's sheet opens, from either tab,
-  /// and asks for its first band.
-  Future<void> _openRanking(VoidCallback onOpenApp) async {
-    final visitor = _visitor;
-    if (visitor == null) return;
-    widget.onRankingOpened?.call();
-    visitor.open();
-    await showAppSheet<void>(
-      context: context,
-      builder: (sheet) => _RankingSheet(
-        ranking: visitor,
-        onOpenApp: () {
-          if (widget.closeRankingOnAppTap) Navigator.of(sheet).pop();
-          onOpenApp();
-        },
-      ),
-    );
   }
 
   void _correctionsChanged() {
@@ -711,36 +688,59 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
     }
   }
 
-  /// 술결 한입 (기록한 술 · 별명 · 태그 · 잘 맞았던 이유 · 아쉬웠던 이유) →
-  /// 저장. A reason section with nothing to say is left out,
-  /// heading and all.
+  /// The drink, then the letter: a part for what was liked, a burden and
+  /// easy; one with nothing to say is left out, heading and all.
   List<Widget> _buildSlivers(TasteCardSnapshotViewData viewData) {
     final reasons = <_Reasons>[
       if (viewData.positive.isNotEmpty)
-        (key: 'positive', label: '좋았던 맛의 정체', paragraphs: viewData.positive),
+        (
+          key: 'positive',
+          label: '좋았던 맛의 정체',
+          mark: LetterCard.liked,
+          paragraphs: viewData.positive,
+        ),
       if (viewData.burden.isNotEmpty)
-        (key: 'burden', label: '아쉬웠던 맛의 정체', paragraphs: viewData.burden),
+        (
+          key: 'burden',
+          label: '아쉬웠던 맛의 정체',
+          mark: LetterCard.burden,
+          paragraphs: viewData.burden,
+        ),
       if (viewData.balanced.isNotEmpty)
-        (key: 'balanced', label: '편안하게 다가왔던 이유', paragraphs: viewData.balanced),
+        (
+          key: 'balanced',
+          label: '편안하게 다가왔던 이유',
+          mark: LetterCard.liked,
+          paragraphs: viewData.balanced,
+        ),
     ];
-    // On the web with price bands the card ends with its reasons: the
-    // ranking is the bar's sheet.
-    final ranked = _visitor?.unavailable == false;
     return <Widget>[
-      const SliverToBoxAdapter(child: SizedBox(height: 22)),
-      SliverToBoxAdapter(
-        child: _BiteSection(
-          bite: viewData.bite,
-          reasons: reasons,
-          product: viewData.product,
-          recordedAt: viewData.recordedAt,
-          recordPrice: widget.recordPrice,
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(
+          _NoteLayout.side,
+          AppSpacing.sm,
+          _NoteLayout.side,
+          AppSpacing.massive,
+        ),
+        sliver: SliverToBoxAdapter(
+          child: Column(
+            key: const ValueKey<String>('taste-card-bite'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _DrinkCard(
+                product: viewData.product,
+                recordedAt: viewData.recordedAt,
+                recordPrice: widget.recordPrice,
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              TourSpot(
+                step: HomeTourStep.card,
+                child: _LetterCard(reasons: reasons),
+              ),
+            ],
+          ),
         ),
       ),
-      const SliverToBoxAdapter(child: SizedBox(height: 28)),
-      if (widget.onOpenApp case final onOpenApp? when !ranked)
-        SliverToBoxAdapter(child: _TopDrinkTeaser(onPressed: onOpenApp)),
-      const SliverToBoxAdapter(child: SizedBox(height: 34)),
     ];
   }
 
@@ -755,18 +755,16 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
       ),
       slivers: _buildSlivers(viewData),
     );
-    // The page's own 한지 shows through: the card paints no ground of its own.
+    // The page's own ground shows through: the card paints no ground of its own.
     final page = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: Column(
           children: <Widget>[
-            if (note != null)
-              _CardTabBar(
-                selected: _tab,
-                onSelect: _selectTab,
-                enabled: !_editing,
-              ),
+            if (widget.onSaveCard != null) const _FirstCardTitle(),
+            // The note is written on a page of its own, with no tabs over it.
+            if (note != null && !_editing)
+              _CardTabBar(selected: _tab, onSelect: _selectTab),
             Expanded(
               child: note == null
                   ? card
@@ -789,28 +787,17 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
                             recordMemo: widget.recordMemo,
                             answers: widget.answers,
                             draft: _draft,
+                            // An entry left blank opens the form.
+                            onWrite: widget.noteOpener == null
+                                ? null
+                                : () => unawaited(_startEditing()),
                           ),
                         ),
                       ],
                     ),
             ),
-            if (widget.onReopenApp case final reopen?) ...[
-              if (_visitor != null && !_visitor!.unavailable)
-                TextButton(
-                  key: const ValueKey<String>('ranking-sheet-button'),
-                  onPressed: () => unawaited(_openRanking(reopen)),
-                  child: const Text('내 취향 술 순위대로 보기'),
-                ),
-              _OpenAppBar(label: '설치한 앱에서 카드 열기', onPressed: reopen),
-            ] else if (widget.onOpenApp case final onOpenApp?)
-              switch (_visitor) {
-                final visitor? when !visitor.unavailable => _OpenAppBar(
-                  label: '내 취향 술 순위대로 보기',
-                  opensApp: false,
-                  onPressed: () => unawaited(_openRanking(onOpenApp)),
-                ),
-                _ => _OpenAppBar(onPressed: onOpenApp),
-              },
+            if (widget.onSaveCard case final save?)
+              _SaveCardBar(onPressed: save),
           ],
         ),
       ),

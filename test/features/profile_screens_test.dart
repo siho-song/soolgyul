@@ -11,7 +11,7 @@ import 'package:soolgyul/src/features/profile/data/nickname_check.dart';
 import 'package:soolgyul/src/features/profile/data/profile_preferences_gateway.dart';
 import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
-import 'package:soolgyul/src/widgets/app_chip.dart';
+import 'package:soolgyul/src/widgets/app_card.dart';
 
 Future<void> pumpScreen(WidgetTester tester, Widget screen) async {
   tester.view.physicalSize = const Size(411, 1200);
@@ -69,9 +69,10 @@ void main() {
       final top = tester.getRect(find.byType(NicknameEditPopup)).top;
       expect(feedback, findsNothing);
       expect(find.text('사용 가능한 닉네임이에요.'), findsNothing);
-      expect(canSave(), isTrue);
+      // The name it already has is nothing to save.
+      expect(canSave(), isFalse);
 
-      for (final name in const ['', '술', 'a', '술ㆍ결']) {
+      for (final name in const ['', '술', 'a', '술ㆍ결', '술결']) {
         await tester.enterText(field, name);
         await tester.pumpAndSettle();
         expect(canSave(), isFalse, reason: name);
@@ -91,7 +92,7 @@ void main() {
         expect(find.text(gone), findsNothing);
       }
 
-      await tester.enterText(field, '술결');
+      await tester.enterText(field, '새이름');
       await tester.pump();
       expect(canSave(), isTrue);
       expect(feedback, findsNothing);
@@ -169,10 +170,11 @@ void main() {
       expect(notice, findsOneWidget);
       expect(saved, isEmpty);
 
-      await tester.enterText(field, '술결');
+      await tester.enterText(field, '새이름');
+      await tester.pump();
       await tester.tap(save);
       await tester.pump(const Duration(seconds: 5));
-      expect(saved, ['술결']);
+      expect(saved, ['새이름']);
       expect(notice, findsNothing);
     });
 
@@ -225,8 +227,8 @@ void main() {
       expect(text(), '술결2026한잔');
     });
 
-    testWidgets('the popup, its field and its buttons are a little less '
-        'round', (tester) async {
+    testWidgets('the popup is a round card, its field and its buttons a '
+        'little less round', (tester) async {
       await openSheet(tester, (_) async => true);
       final card = tester.widget<Material>(
         find
@@ -238,7 +240,7 @@ void main() {
       );
       expect(
         (card.shape! as RoundedRectangleBorder).borderRadius,
-        const BorderRadius.all(Radius.circular(18)),
+        const BorderRadius.all(Radius.circular(26)),
       );
       final border =
           tester
@@ -246,14 +248,14 @@ void main() {
                   .decoration!
                   .enabledBorder!
               as OutlineInputBorder;
-      expect(border.borderRadius, BorderRadius.circular(8));
+      expect(border.borderRadius, BorderRadius.circular(16));
       final button = tester.widget<Material>(
         find.descendant(of: save, matching: find.byType(Material)).first,
       );
       final shape = button.shape as RoundedRectangleBorder?;
       expect(
         shape?.borderRadius ?? button.borderRadius,
-        BorderRadius.circular(8),
+        BorderRadius.circular(18),
       );
     });
 
@@ -323,6 +325,7 @@ void main() {
     ) async {
       await openSheet(tester, (_) async => false);
       await tester.enterText(field, '새닉네임');
+      await tester.pump();
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(find.byType(NicknameEditPopup), findsOneWidget);
@@ -334,6 +337,7 @@ void main() {
       Object failure = ConnectionFailure('no route');
       await openSheet(tester, (_) async => throw failure);
       await tester.enterText(field, '새닉네임');
+      await tester.pump();
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(find.byType(NicknameEditPopup), findsOneWidget);
@@ -345,7 +349,7 @@ void main() {
       expect(feedbackText(tester), '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
     });
 
-    testWidgets('a rename refused with display_name_taken says 사용중인 닉네임이에요 '
+    testWidgets('a rename refused with display_name_taken says 다른 분이 먼저 쓰고 있어요 '
         'and turns 저장 off until the name changes', (tester) async {
       var calls = 0;
       await openSheet(tester, (_) async {
@@ -421,6 +425,7 @@ void main() {
         final answer = Completer<bool>();
         await openSheet(tester, (_) => answer.future);
         await tester.enterText(field, '새닉네임');
+        await tester.pump();
         await tester.tap(save);
         await tester.pump();
         tester.state<NavigatorState>(find.byType(Navigator)).pop();
@@ -583,7 +588,7 @@ void main() {
       expect(opacity(), 1);
     });
 
-    testWidgets('저장 is a chip at the right end of the title\'s line, and '
+    testWidgets('저장 is a word at the right end of the title\'s line, and '
         'takes one press while a save is on its way', (tester) async {
       final answer = Completer<bool>();
       var saves = 0;
@@ -597,7 +602,7 @@ void main() {
       );
       final title = find.text('관심 주종 설정');
       final grid = find.byKey(const ValueKey('profile-drink-grid'));
-      expect(tester.widget(complete), isA<AppChip>());
+      expect(tester.widget(complete), isA<AppCardAction>());
       expect(
         find.descendant(of: complete, matching: find.text('저장')),
         findsOneWidget,

@@ -17,7 +17,10 @@ import 'package:soolgyul/src/features/taste_card/data/taste_card_gateway.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_result.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
-import 'package:soolgyul/src/widgets/app_chip.dart';
+import 'package:soolgyul/src/core/sensory/revisit_intent.dart';
+import 'package:soolgyul/src/features/onboarding/presentation/sensory/revisit_tiles.dart';
+import 'package:soolgyul/src/features/onboarding/presentation/sensory_questionnaire_screen.dart';
+import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_chips.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
@@ -187,10 +190,10 @@ Future<void> _selectDrink(
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pumpAndSettle();
   await _tap(tester, find.text('연결 테스트 와인'));
-  await _tap(tester, find.text('다음'));
+  await _tap(tester, find.text('네, 맞아요'));
 }
 
-const _reviewTitle = '아쉬웠던 부분이 있으면 골라 주세요.';
+const _reviewTitle = '아쉬운 점도 있었나요?';
 
 /// Answers something on every page of a red wine's questions, marks the
 /// tannin as a burden on the review and presses 저장.
@@ -201,15 +204,15 @@ Future<void> _answerEveryPage(
   expect(find.text(revisitTitle), findsOneWidget);
   await tapSensoryOption(tester, 'revisit:wantAgain');
   await _next(tester);
-  expect(find.text('향(Aroma)'), findsOneWidget);
+  expect(find.text('어떤 향이 났나요?'), findsOneWidget);
   await tapSensoryOption(tester, 'aroma:nose:black_cherry');
   await _next(tester);
-  expect(find.text('맛과 질감(Palate)'), findsOneWidget);
+  expect(find.text('맛은 어땠나요?'), findsOneWidget);
   await tapSensoryOption(tester, 'gauge:sweetness:2');
   await tapSensoryOption(tester, 'gauge:tannin:4');
   await _next(tester);
   // The finish has a page of its own.
-  expect(find.text('여운(Finish)'), findsOneWidget);
+  expect(find.text('여운은 어땠나요?'), findsOneWidget);
   await tapSensoryOption(tester, 'gauge:finish_length:4');
   await _next(tester);
   expect(find.text(_reviewTitle), findsOneWidget);
@@ -429,7 +432,12 @@ void main() {
       );
       expect(screen.noteEntries, isNotNull, reason: '$first');
       expect(screen.noteOpener, isNotNull, reason: '$first');
-      expect(screen.offerNoteForm, isTrue, reason: '$first');
+      // Only the very first record is offered its note's form.
+      expect(
+        screen.offerNoteForm,
+        first == AppRoute.onboardingSearch,
+        reason: '$first',
+      );
       // The look chosen goes with the answers, which the server keeps on
       // the record's note with the card: the app saves nothing apart.
       expect(gateway.requests.last.look?.toJson(), {
@@ -442,10 +450,15 @@ void main() {
         findsOneWidget,
         reason: '$first',
       );
-      // The first visit to the note offers to fill in the rest.
+      // The first visit to the first record's note offers to fill in the
+      // rest; no later record's does.
       await _tap(tester, find.byKey(const ValueKey('taste-card-tab-note')));
-      expect(find.text('테이스팅 노트를 채웠어요.'), findsOneWidget, reason: '$first');
-      await _tap(tester, find.text('나중에'));
+      if (first == AppRoute.onboardingSearch) {
+        expect(find.text('테이스팅 노트를 채웠어요'), findsOneWidget);
+        await _tap(tester, find.text('나중에'));
+      } else {
+        expect(find.text('테이스팅 노트를 채웠어요'), findsNothing);
+      }
       // Drawn from the record's own note, not from what the card was sent
       // with.
       expect(find.text('점성'), findsOneWidget, reason: '$first');
@@ -471,7 +484,7 @@ void main() {
     final answers = _UnrevisableAnswers();
     await _pump(
       tester,
-      initial: AppRoute.recordSearch,
+      initial: AppRoute.onboardingSearch,
       gateway: _Gateway(isAuthenticated: true, card: card),
       loader: (_) async => data,
       notes: _Notes(),
@@ -483,6 +496,10 @@ void main() {
     await _tap(tester, find.text('작성하기'));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('taste-card-note-palate-head')),
+    );
     await _tap(tester, find.byKey(const ValueKey('gauge:sweetness:4')));
     await _tap(tester, find.byKey(const ValueKey('taste-card-note-done')));
 
@@ -541,9 +558,36 @@ void main() {
     );
     expect(find.text('루비'), findsOneWidget);
     expect(find.text('매끄럽고 적당함'), findsOneWidget);
+
+    // Five colours stand on the first line, and a second touch clears one.
+    final colours = find.descendant(
+      of: find.byKey(const ValueKey('look:appearance')),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget.key is ValueKey<String> &&
+            (widget.key! as ValueKey<String>).value.startsWith(
+              'taste-card-note-option-appearance-',
+            ),
+      ),
+    );
+    final lines = [
+      for (final colour in colours.evaluate())
+        tester.getTopLeft(find.byWidget(colour.widget)).dy,
+    ];
+    expect(lines.where((line) => line == lines.first), hasLength(5));
+    Map<String, String> kept() => tester
+        .widget<SensoryQuestionnaireScreen>(
+          find.byType(SensoryQuestionnaireScreen),
+        )
+        .recordLook!
+        .chosen;
+    await _tap(tester, colours.first);
+    expect(kept(), hasLength(1));
+    await _tap(tester, colours.first);
+    expect(kept(), isEmpty);
   });
 
-  testWidgets('SKIP keeps 재음용 의사 and the nose as unsure, and a record '
+  testWidgets('건너뛰기 keeps 재음용 의사 and the nose as unsure, and a record '
       'whose gauges are left where they start is sent with them at the '
       'middle: the finish does not wait', (tester) async {
     final gateway = _Gateway(isAuthenticated: true);
@@ -555,16 +599,16 @@ void main() {
     );
     await _selectDrink(tester, onboarding: false);
     expect(find.text('재음용 의사'), findsOneWidget);
-    await tapSensoryOption(tester, 'revisit:unsure'); // the header's SKIP
+    await tapSensoryOption(tester, 'revisit:unsure'); // the header's 건너뛰기
     await tapSensoryOption(tester, 'nose:unsure');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     // A page already skipped may be left again with 다음.
-    expect(find.text('향(Aroma)'), findsOneWidget);
+    expect(find.text('어떤 향이 났나요?'), findsOneWidget);
     await _next(tester);
-    expect(find.text('맛과 질감(Palate)'), findsOneWidget);
+    expect(find.text('맛은 어땠나요?'), findsOneWidget);
     await _next(tester);
-    expect(find.text('여운(Finish)'), findsOneWidget);
+    expect(find.text('여운은 어땠나요?'), findsOneWidget);
     // Every gauge starts on its middle step, which is an answer: the page
     // has nothing to wait for.
     expect(find.text('향, 맛, 여운 중 하나 이상은 골라 주세요.'), findsNothing);
@@ -609,7 +653,7 @@ void main() {
     ) async {
       await pumpAppAtRecordEntry(tester);
 
-      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
+      expect(find.text('기록하실 술을 골라 주세요'), findsOneWidget);
       expect(find.text('건너뛸게요'), findsNothing);
 
       await _enterFixtureDrink(tester);
@@ -618,7 +662,10 @@ void main() {
 
       await tester.tap(find.byTooltip('이전 화면으로 이동'));
       await tester.pumpAndSettle();
-      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
+      expect(find.text('찾으시는 와인이 맞나요?'), findsOneWidget);
+      await tester.tap(find.text('다시 찾기'));
+      await tester.pumpAndSettle();
+      expect(find.text('테스트 드라이 화이트 와인'), findsOneWidget);
     });
 
     testWidgets('the same drink chosen again finds its answers as they '
@@ -635,29 +682,26 @@ void main() {
       await tester.tap(aroma);
       await tester.pumpAndSettle();
 
-      // Back to the first question, then to the drink search.
+      // Back to the first question, then to the wine asked about.
       for (var step = 0; step < 2; step++) {
         await tester.tap(find.byTooltip('이전 화면으로 이동'));
         await tester.pumpAndSettle();
       }
-      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsOneWidget);
-
-      // The drink is still chosen there; 다음 goes on with it.
-      await tester.tap(find.text('다음'));
+      // The wine is still asked about there, over the drink search.
+      expect(find.text('찾으시는 와인이 맞나요?'), findsOneWidget);
+      await tester.tap(find.text('네, 맞아요'));
       await tester.pumpAndSettle();
       expect(find.text('재음용 의사'), findsOneWidget);
       expect(
-        tester
-            .widget<AppChip>(find.byKey(const ValueKey('revisit:wantAgain')))
-            .selected,
-        isTrue,
+        tester.widget<RevisitTiles>(find.byType(RevisitTiles)).chosen,
+        RevisitIntent.wantAgain,
       );
       await tapSensoryOption(tester, 'sensory-next');
       // The aroma picked before is still picked.
       expect(
         find.byWidgetPredicate(
           (widget) =>
-              widget is AppChip &&
+              widget is SmallChip &&
               widget.selected &&
               (widget.key as ValueKey<String>?)?.value.startsWith(
                     'aroma:nose:',
@@ -682,7 +726,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TasteCardScreen), findsNothing);
       expect(find.byKey(const ValueKey('sensory-next')), findsNothing);
-      expect(find.text('기록하고자 하는 술을 골라 주세요.'), findsNothing);
+      expect(find.text('기록하실 술을 골라 주세요'), findsNothing);
       expect(gateway.requests, hasLength(1));
     });
 
@@ -758,9 +802,8 @@ Future<void> _enterFixtureDrink(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField), '테스트 드라이');
   await pumpCatalogSearch(tester);
   await tester.tap(find.text('테스트 드라이 화이트 와인'));
-  await tester.pump();
-  await tester.ensureVisible(find.text('다음'));
-  await tester.tap(find.text('다음'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('네, 맞아요'));
   await tester.pumpAndSettle();
 }
 

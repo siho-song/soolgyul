@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../design/app_tokens.dart';
-import '../../../../widgets/app_icon.dart';
+import '../../../../widgets/app_colour_icon.dart';
 import '../../../../widgets/app_icon_button.dart';
 import '../../../../core/async_shown.dart';
 import '../../../../navigation/app_route.dart';
@@ -108,11 +107,7 @@ class _SaveTermButtonState extends ConsumerState<SaveTermButton> {
       size: AppIconButtonSize.compact,
       child: _asked == null && reading
           ? const AppSmallSpinner(semanticsLabel: '저장 상태 확인 중')
-          : AppIcon(
-              saved ? AppIconAsset.bookmarkFill : AppIconAsset.bookmark,
-              size: 18,
-              color: saved ? AppColors.actionPrimary : AppColors.textTertiary,
-            ),
+          : SaveMark(saved: saved),
     );
   }
 }

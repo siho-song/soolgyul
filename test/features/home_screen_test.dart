@@ -6,7 +6,7 @@ import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
 import 'package:soolgyul/src/widgets/app_chip.dart';
 import 'package:soolgyul/src/widgets/app_glass.dart';
-import 'package:soolgyul/src/widgets/app_icon.dart';
+import 'package:soolgyul/src/widgets/app_colour_icon.dart';
 import 'package:soolgyul/src/widgets/app_icon_button.dart';
 import 'package:soolgyul/src/widgets/app_surface.dart';
 import 'package:soolgyul/src/widgets/main_tab_title.dart';
@@ -23,6 +23,7 @@ import '../support/app_test_harness.dart';
 import '../support/provider_harness.dart';
 import '../support/design_taste_card.dart';
 import '../support/card_menu.dart';
+import '../support/app_icon_finder.dart';
 
 Future<void> pumpPage(WidgetTester tester, Widget page) async {
   tester.view.physicalSize = const Size(411, 891);
@@ -44,8 +45,6 @@ Future<({List<String> taps})> pumpHome(
   WidgetTester tester, {
   bool findInPhoto = false,
   bool scanCamera = false,
-  String? tasteNickname,
-  bool openTasteCard = false,
 }) async {
   final taps = <String>[];
   await pumpPage(
@@ -56,8 +55,6 @@ Future<({List<String> taps})> pumpHome(
         onStartRecord: () => taps.add('record'),
         onScanCamera: scanCamera ? () => taps.add('camera') : null,
         onFindInPhoto: findInPhoto ? () => taps.add('photo') : null,
-        tasteNickname: tasteNickname,
-        onOpenTasteCard: openTasteCard ? () => taps.add('tasteCard') : null,
       ),
     ),
   );
@@ -127,7 +124,13 @@ void main() {
         find.descendant(of: chip, matching: find.text('기록하기')),
         findsOneWidget,
       );
-      expect(tester.widget<AppChip>(chip).leadingIcon, AppIconAsset.edit);
+      expect(
+        find.descendant(
+          of: chip,
+          matching: findColourIcon(AppColourIconAsset.pencil),
+        ),
+        findsOneWidget,
+      );
       expect(tester.widget<AppChip>(chip).tone, AppChipTone.brand);
       expect(tester.getCenter(chip).dy, tester.getCenter(logo).dy);
       expect(tester.getRect(chip).right, tester.getRect(firstBox).right);
@@ -312,9 +315,10 @@ void main() {
       expect(result.taps, <String>['camera']);
     });
 
-    testWidgets('the 결이 banner shows the nickname, invites in plain words, '
-        'and opens the card', (tester) async {
-      final result = await pumpHome(tester, openTasteCard: true);
+    testWidgets('the 결이 banner says its two lines and that it is on its way', (
+      tester,
+    ) async {
+      final result = await pumpHome(tester);
       final banner = find.byKey(const ValueKey<String>('home-gyeol-banner'));
 
       expect(banner, findsOneWidget);
@@ -327,22 +331,22 @@ void main() {
       final bannerShape = bannerMaterial.shape! as RoundedRectangleBorder;
       expect(bannerShape.side.color, AppColors.borderSubtle);
       expect(bannerShape.side.width, 1);
-      expect(find.text(HomeScreen.tasteCardInviteEyebrow), findsOneWidget);
-      expect(find.text(HomeScreen.tasteCardFallback), findsOneWidget);
-      expect(find.text(HomeScreen.tasteCardEyebrow), findsNothing);
+      expect(find.text('결이의 관찰 일지'), findsOneWidget);
+      expect(find.text('어느새 파악당한 내 술 취향'), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('home-gyeol-mascot')),
         findsOneWidget,
       );
 
       await tester.tap(banner);
-      expect(result.taps, <String>['tasteCard']);
-
-      await pumpHome(tester, tasteNickname: '베이커리 러버');
-      expect(find.text('베이커리 러버'), findsOneWidget);
-      expect(find.text(HomeScreen.tasteCardEyebrow), findsOneWidget);
-      expect(find.text(HomeScreen.tasteCardInviteEyebrow), findsNothing);
-      expect(find.text(HomeScreen.tasteCardFallback), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.text(HomeScreen.comingSoonTitle), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home-coming-soon-confirm')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(HomeScreen.comingSoonTitle), findsNothing);
+      expect(result.taps, isEmpty);
     });
   });
 

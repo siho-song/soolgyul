@@ -249,7 +249,7 @@ void main() {
       final done = coordinator.offer();
       await tester.pumpAndSettle();
       expect(find.text('새 소식과 혜택을 알려 드릴까요?'), findsOneWidget);
-      expect(find.text('알림을 받으면 광고성 정보(혜택·추천) 수신에 동의하게 돼요.'), findsOneWidget);
+      expect(find.text(notificationPromptConsent), findsOneWidget);
 
       await tester.tap(find.text('알림 받기'));
       await tester.pumpAndSettle();

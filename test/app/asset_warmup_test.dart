@@ -16,9 +16,7 @@ void main() {
       images,
       containsAll(<String>[
         'assets/images/login/login_hero.png',
-        'assets/images/onboarding/onboarding_preview_card.webp',
         'assets/images/onboarding/onboarding_selected_brush_underline.png',
-        'assets/images/paper/hanji_page.webp',
         'assets/images/home/scan_bottle.webp',
       ]),
     );

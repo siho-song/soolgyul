@@ -24,8 +24,6 @@ class CompleteAccountRequest {
     required this.termsAccepted,
     required this.privacyAccepted,
     required this.marketingOptIn,
-    this.gender,
-    this.genderConsentAccepted = false,
     this.policies = AccountPolicies.app,
   });
 
@@ -52,9 +50,6 @@ class CompleteAccountRequest {
       termsAccepted: draft.termsAccepted,
       privacyAccepted: draft.privacyAccepted,
       marketingOptIn: draft.marketingOptIn,
-      gender: draft.genderConsentAccepted ? draft.gender : null,
-      genderConsentAccepted:
-          draft.genderConsentAccepted && draft.gender != null,
       policies: policies,
     );
   }
@@ -63,8 +58,6 @@ class CompleteAccountRequest {
   final String displayName;
   final int birthYear;
   final DateTime birthDate;
-  final ProfileGender? gender;
-  final bool genderConsentAccepted;
   final bool adultAgeConfirmed;
   final bool termsAccepted;
   final bool privacyAccepted;

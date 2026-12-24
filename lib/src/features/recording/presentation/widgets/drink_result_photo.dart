@@ -1,5 +1,6 @@
 import '../../../../widgets/drink_photo_placeholder.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/catalog/drink_type.dart';
 import '../../../../design/app_tokens.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_network_image.dart';
@@ -13,7 +14,19 @@ class DrinkResultPhoto extends StatelessWidget {
     required this.selected,
     this.size = listSize,
     super.key,
-  });
+  }) : _tile = false,
+       kind = null;
+
+  /// The rounded square of a list card's row: the photo on the
+  /// card's own colour,
+  /// or the picture of the drink's [kind] on that 주종's colour.
+  const DrinkResultPhoto.tile({
+    required this.url,
+    required this.kind,
+    super.key,
+  }) : _tile = true,
+       selected = false,
+       size = listSize;
 
   static const double listSize = 56;
 
@@ -39,6 +52,8 @@ class DrinkResultPhoto extends StatelessWidget {
   final String? url;
   final bool selected;
   final double size;
+  final DrinkType? kind;
+  final bool _tile;
 
   @override
   Widget build(BuildContext context) {
@@ -50,16 +65,25 @@ class DrinkResultPhoto extends StatelessWidget {
               color: AppColors.actionPrimaryStrong,
             ),
           )
-        : const DrinkPhotoPlaceholder();
+        : switch (kind) {
+            final kind? => _KindPicture(kind),
+            null => const DrinkPhotoPlaceholder(),
+          };
     return Container(
       width: size,
       height: size,
-      padding: const EdgeInsets.all(AppSpacing.xxs),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadii.sm),
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
+      padding: _tile ? null : const EdgeInsets.all(AppSpacing.xxs),
+      clipBehavior: _tile ? Clip.antiAlias : Clip.none,
+      decoration: _tile
+          ? BoxDecoration(
+              color: AppColors.surfaceCard,
+              borderRadius: BorderRadius.circular(AppRadii.listPhoto),
+            )
+          : BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(AppRadii.sm),
+              border: Border.all(color: AppColors.borderSubtle),
+            ),
       child: url == null
           ? placeholder
           : Image(
@@ -69,6 +93,9 @@ class DrinkResultPhoto extends StatelessWidget {
                 size: size,
               ),
               fit: BoxFit.contain,
+              // A photo on white takes the card's colour, so no box shows.
+              color: _tile ? AppColors.surfaceCard : null,
+              colorBlendMode: _tile ? BlendMode.modulate : null,
               // A photo already in memory shows at once; one that has to
               // load trades places with the placeholder instead of popping
               // into an empty frame.
@@ -92,6 +119,38 @@ class DrinkResultPhoto extends StatelessWidget {
                     ),
               errorBuilder: (_, _, _) => placeholder,
             ),
+    );
+  }
+}
+
+/// The picture of a 주종 on its colour, filling the tile.
+class _KindPicture extends StatelessWidget {
+  const _KindPicture(this.kind);
+
+  final DrinkType kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final (ground, picture) = switch (kind) {
+      DrinkType.wine => (AppColors.lineupWine, 'wine'),
+      DrinkType.whisky => (AppColors.lineupWhisky, 'whisky'),
+      DrinkType.sake => (AppColors.lineupSake, 'sake'),
+      DrinkType.koreanTraditional => (
+        AppColors.lineupTraditional,
+        'traditional',
+      ),
+    };
+    return ColoredBox(
+      color: ground,
+      child: Center(
+        child: Image.asset(
+          'assets/icons/drinks/$picture.webp',
+          width: 44,
+          height: 44,
+          fit: BoxFit.contain,
+          excludeFromSemantics: true,
+        ),
+      ),
     );
   }
 }

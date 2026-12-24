@@ -66,6 +66,15 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
 
+  /// The heading of a card 결이 brings, and of a family of aromas.
+  static const questionCardTitle = TextStyle(
+    fontSize: 15,
+    height: 22 / 15,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.3,
+    color: AppColors.textPrimary,
+  );
+
   /// 섹션 제목 오른쪽의 자세히 보기·더보기 동작에 사용합니다.
   static const sectionAction = TextStyle(
     fontSize: 13,
@@ -86,6 +95,77 @@ class AppTextStyles {
     fontSize: 14,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
+  );
+
+  /// A drink's name and its line of facts on a list card.
+  static const drinkListName = TextStyle(
+    fontSize: 16,
+    height: 23 / 16,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+  static const drinkListFacts = TextStyle(
+    fontSize: 13,
+    height: 19 / 13,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textWarmTertiary,
+  );
+
+  /// How many a list holds, small over its card, and a note under one.
+  static const listCount = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 13,
+    height: 1.4,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textWarmTertiary,
+  );
+
+  /// 찾으시는 와인이 맞나요?: the wine's name, its kind and the facts' names,
+  /// a fact, and the year typed.
+  static const wineConfirmName = TextStyle(
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+  static const wineConfirmKind = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textWarmTertiary,
+  );
+  static const wineConfirmFact = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+  static const wineConfirmYear = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// The title over a drink search, and an empty search's line and button.
+  static const searchTitle = TextStyle(
+    fontFamily: AppFonts.display,
+    fontSize: 20,
+    height: 1.4,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+  );
+  static const searchEmptyLine = TextStyle(
+    fontSize: 15,
+    height: 1.5,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+  static const searchEmptyAction = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
   );
 
   // --- Shared body, input and label text ---
@@ -170,6 +250,31 @@ class AppTextStyles {
     color: AppColors.textTertiary,
   );
 
+  /// The name under a picture tile of 내 정보.
+  static const profileTileName = TextStyle(
+    fontSize: 13,
+    height: 1.4,
+    letterSpacing: -.26,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// The label over a card's field in 문의하기.
+  static final supportCardLabel = supportFieldLabel.copyWith(
+    fontSize: 14,
+    color: AppColors.textPrimary,
+  );
+
+  /// 문의 작성 폼 맨 위의 안내에 사용합니다.
+  static const supportIntro = TextStyle(
+    fontFamily: AppFonts.body,
+    fontFamilyFallback: AppFonts.fallback,
+    fontSize: 14,
+    height: 22 / 14,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textWarmTertiary,
+  );
+
   /// 문의 작성 폼의 필드 이름에 사용합니다.
   static const supportFieldLabel = TextStyle(
     fontFamily: AppFonts.body,
@@ -183,20 +288,20 @@ class AppTextStyles {
   /// 문의 작성 폼의 입력값에 사용합니다.
   static const supportFieldText = TextStyle(
     fontFamily: AppFonts.body,
-    fontSize: 13,
+    fontSize: 15,
     height: 1.5,
     letterSpacing: -0.15,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
   /// 문의 작성 폼의 플레이스홀더에 사용합니다.
   static const supportFieldHint = TextStyle(
     fontFamily: AppFonts.body,
-    fontSize: 13,
+    fontSize: 15,
     height: 1.5,
     letterSpacing: -0.1,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w400,
     color: AppColors.supportPlaceholder,
   );
 
@@ -242,9 +347,9 @@ class AppTextStyles {
 
   /// 바텀 시트의 제목에 사용합니다. 팝업 제목은 [popupTitle]입니다.
   static const sheetTitle = TextStyle(
-    fontSize: 20,
-    height: 1.4,
-    fontWeight: FontWeight.w700,
+    fontSize: 21,
+    height: 1.43,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
   );
 
@@ -258,9 +363,9 @@ class AppTextStyles {
 
   /// 가운데 팝업의 제목에 사용합니다.
   static const popupTitle = TextStyle(
-    fontSize: 18,
-    height: 1.4,
-    fontWeight: FontWeight.w700,
+    fontSize: 19,
+    height: 1.47,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
   );
 
@@ -288,6 +393,86 @@ class AppTextStyles {
     fontFamily: AppFonts.body,
     fontSize: 16,
     fontWeight: FontWeight.w700,
+    height: 1.4,
+    color: AppColors.textPrimary,
+  );
+
+  /// The feed's 친구 · 매거진, the chosen one.
+  static const feedTab = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    height: 1.35,
+    color: AppColors.textPrimary,
+  );
+
+  /// 친구 추가 on the feed's header.
+  static const feedAddFriend = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    height: 1.3,
+    color: AppColors.actionPrimary,
+  );
+
+  /// The friend's name and the day on a note's card.
+  static const feedFriendName = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    height: 1.4,
+    color: AppColors.textPrimary,
+  );
+
+  static const feedDay = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+    color: AppColors.textWarmTertiary,
+  );
+
+  /// 총평 on a note's card.
+  static const feedNoteLine = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 17,
+    fontWeight: FontWeight.w500,
+    height: 27 / 17,
+    letterSpacing: -.17,
+    color: AppColors.textPrimary,
+  );
+
+  /// How it was drunk and with what.
+  static const feedTag = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 20 / 14,
+    color: AppColors.textSecondary,
+  );
+
+  /// The bottle on a note's card: its name, what it is, its stars.
+  static const feedBottleName = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    height: 22 / 16,
+    letterSpacing: -.32,
+    color: AppColors.textPrimary,
+  );
+
+  static const feedBottleFact = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    height: 19 / 13,
+    color: AppColors.textWarmTertiary,
+  );
+
+  static const feedBottleStars = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
     height: 1.4,
     color: AppColors.textPrimary,
   );
@@ -331,8 +516,8 @@ class AppTextStyles {
   /// 내 정보 탭의 프로필 줄에서 닉네임에 사용합니다.
   static const profileRowName = TextStyle(
     fontFamily: AppFonts.display,
-    fontSize: 20,
-    height: 1.2,
+    fontSize: 18,
+    height: 26 / 18,
     fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
   );
@@ -355,46 +540,98 @@ class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
+  // --- 노트 수정 ---
+
+  /// The name over a box, of a card and on a tile.
+  static const noteEditLabel = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// What is written in a box, and its hint.
+  static const noteEditField = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 16,
+    height: 22 / 16,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+  );
+
+  static const noteEditHint = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 16,
+    height: 22 / 16,
+    fontWeight: FontWeight.w500,
+    color: AppQuestionColors.fieldHint,
+  );
+
+  /// Lines of prose, lighter than a single value.
+  static const noteEditProse = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 16,
+    height: 1.5,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
+  );
+
+  /// What a closed card says was chosen.
+  static const noteEditValue = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 14,
+    height: 1.5,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
+  );
+
+  /// The line of facts under the bottle's name.
+  static const noteEditFacts = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textTertiary,
+  );
+
+  /// The number the stars make.
+  static const noteEditRating = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 22,
+    height: 26 / 22,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  /// The heading over the cards of what was sensed.
+  static const noteEditSection = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 17,
+    height: 24 / 17,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
   // --- History calendar and records ---
 
-  /// 히스토리 달력의 일반 화면 날짜 숫자에 사용하는 기본 스타일입니다.
-  static const _historyCalendarDay = TextStyle(
-    fontSize: 15,
-    height: 1,
+  /// 히스토리 달력의 동그라미 아래 날짜 숫자에 사용합니다.
+  static const historyCalendarDay = TextStyle(
+    fontSize: 11,
+    height: 1.3,
     fontWeight: FontWeight.w500,
-    color: AppColors.textPrimary,
+    color: AppColors.textWarmTertiary,
   );
 
-  /// 히스토리 달력의 좁은 화면 날짜 숫자에 사용하는 기본 스타일입니다.
-  static const _historyCalendarDayCompact = TextStyle(
-    fontSize: 13,
-    height: 1,
-    fontWeight: FontWeight.w500,
-    color: AppColors.textPrimary,
-  );
-
-  /// 화면 폭과 날짜의 선택·비활성 상태에 맞는 달력 날짜 스타일을 만듭니다.
-  static TextStyle historyCalendarDay({
-    required bool compact,
-    required bool selected,
-    required bool muted,
-  }) {
-    return (compact ? _historyCalendarDayCompact : _historyCalendarDay)
-        .copyWith(
-          color: muted ? const Color(0xFFCEC5BE) : AppColors.textPrimary,
-          fontWeight: selected ? FontWeight.w800 : null,
-        );
-  }
-
-  /// 하루 기록이 네 개 이상일 때 물결 옆의 `+1` 표시에 사용합니다.
+  /// 하루에 여러 병을 기록했을 때 동그라미에 붙는 `+1` 표시에 사용합니다.
   static const historyCalendarOverflow = TextStyle(
-    fontSize: 8,
+    fontSize: 10,
     height: 1,
-    fontWeight: FontWeight.w700,
-    color: AppColors.textSecondary,
+    fontWeight: FontWeight.w800,
+    color: AppColors.textOnPrimary,
   );
 
-  /// 히스토리 기록 카드의 주종과 기록 시간에 사용합니다.
+  /// 히스토리 기록 한 줄의 별점·주종·함께한 사람과 기록 개수에 사용합니다.
   static const historyRecordMeta = TextStyle(
     fontSize: 13,
     height: 1.5,

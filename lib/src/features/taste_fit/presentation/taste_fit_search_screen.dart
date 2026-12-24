@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../../../core/catalog/drink_type.dart';
 import '../../../design/app_layout.dart';
 import '../../../design/app_tokens.dart';
@@ -10,15 +11,16 @@ import '../../../widgets/app_text_field.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../catalog/data/catalog_search_gateway.dart';
 import '../../catalog/data/discovery_events.dart';
+import '../../recording/presentation/widgets/drink_search_empty.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../../recording/presentation/widgets/drink_search_note.dart';
+import '../../recording/presentation/widgets/search_bar_row.dart';
 import '../../catalog/data/suggested_drinks.dart';
 import '../../catalog/presentation/widgets/drink_kind_tabs.dart';
 import '../data/taste_fit_gateway.dart';
 import '../data/catalog_search_session.dart';
 import '../data/taste_fit_verdict.dart';
 import 'widgets/taste_fit_badge.dart';
-import '../../../widgets/app_section_action.dart';
 import '../../../widgets/app_state_view.dart';
 
 import 'widgets/label_photo_flow.dart';
@@ -51,6 +53,7 @@ class TasteFitSearchScreen extends StatefulWidget {
     this.revision = 0,
     this.onTakePhoto,
     this.drinkKinds,
+    this.onBack,
     super.key,
   });
 
@@ -78,6 +81,9 @@ class TasteFitSearchScreen extends StatefulWidget {
   /// Opens the label camera from the search field, for a drink the name
   /// search does not find. Null shows no camera button (the web).
   final VoidCallback? onTakePhoto;
+
+  /// The way back beside the search bar; null under a header of its own.
+  final VoidCallback? onBack;
 
   @override
   State<TasteFitSearchScreen> createState() => _TasteFitSearchScreenState();
@@ -285,6 +291,12 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     ));
   }
 
+  Widget _lit(DrinkSelection drink, Widget row) => TourSpot(
+    step: HomeTourStep.result,
+    onTap: () => _select(drink),
+    child: row,
+  );
+
   Widget _badgeFor(CatalogDrink drink) {
     if (!_hasCards) return const SizedBox.shrink();
     final verdict = _verdictOf(drink);
@@ -299,72 +311,83 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
         if (!AppLayout.isViewportReady(constraints)) {
           return const SizedBox.shrink();
         }
-        final horizontalPadding = AppScreenLayout.fromConstraints(
-          constraints,
-        ).horizontalPadding;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            AppSpacing.md,
-            horizontalPadding,
-            AppSpacing.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              AppTextField(
-                key: const ValueKey<String>('taste-fit-search-field'),
-                controller: _searchController,
-                focusNode: _searchFocus,
-                autofocus: true,
-                onChanged: _typed,
-                textInputAction: TextInputAction.search,
-                hintText: '술 이름이나 브랜드 검색',
-                variant: AppTextFieldVariant.search,
-                // Progress shows inside the field, so the rows under it
-                // stay where they are.
-                isLoading: _results.requestInFlight,
-                onClear: _hasResultsContext ? _clearSearch : null,
-                trailing: switch (widget.onTakePhoto) {
-                  final take? => LabelScanButton(
-                    key: const ValueKey<String>(
-                      'taste-fit-search-label-button',
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: _sides,
+              child: SearchBarRow(
+                onBack: widget.onBack,
+                field: AppTextField(
+                  key: const ValueKey<String>('taste-fit-search-field'),
+                  controller: _searchController,
+                  focusNode: _searchFocus,
+                  autofocus: true,
+                  onChanged: _typed,
+                  textInputAction: TextInputAction.search,
+                  hintText: '술 이름이나 브랜드 검색',
+                  variant: AppTextFieldVariant.searchPill,
+                  // Progress shows inside the field, so the rows under it
+                  // stay where they are.
+                  isLoading: _results.requestInFlight,
+                  onClear: _hasResultsContext ? _clearSearch : null,
+                  trailing: switch (widget.onTakePhoto) {
+                    final take? => LabelScanButton(
+                      key: const ValueKey<String>(
+                        'taste-fit-search-label-button',
+                      ),
+                      label: tasteFitLabelButtonLabel,
+                      onPressed: take,
                     ),
-                    label: tasteFitLabelButtonLabel,
-                    onPressed: take,
-                  ),
-                  null => null,
-                },
-              ),
-              if (widget.drinkKinds case final kinds?) ...<Widget>[
-                const SizedBox(height: AppSpacing.md),
-                DrinkKindTabs(
-                  kinds: kinds,
-                  selected: _kind,
-                  onSelected: _showKind,
+                    null => null,
+                  },
                 ),
-              ],
-              if (_results.failed) ...<Widget>[
-                const SizedBox(height: AppSpacing.lg),
-                AppCardError(
+              ),
+            ),
+            if (widget.drinkKinds case final kinds?) ...<Widget>[
+              const SizedBox(height: AppSpacing.s14),
+              DrinkKindTabs(
+                kinds: kinds,
+                selected: _kind,
+                onSelected: _showKind,
+                padding: _sides,
+              ),
+            ],
+            if (_results.failed) ...<Widget>[
+              const SizedBox(height: AppSpacing.lg),
+              Padding(
+                padding: _sides,
+                child: AppCardError(
                   message: '검색 서버 연결이 원활하지 않아요.',
                   error: _results.failure,
                   onRetry: () => unawaited(_results.retry()),
                 ),
-              ],
-              if (_noCardsNote case final note?
-                  when _results.matches.isNotEmpty) ...<Widget>[
-                const SizedBox(height: AppSpacing.sm),
-                Text(note, style: AppTextStyles.modalBody),
-              ],
-              const SizedBox(height: AppSpacing.sm),
-              Expanded(child: _buildResults()),
+              ),
             ],
-          ),
+            if (_noCardsNote case final note?
+                when _results.matches.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              Padding(
+                padding: _sides,
+                child: Text(note, style: AppTextStyles.modalBody),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(child: _buildResults()),
+          ],
         );
       },
     );
   }
+
+  static const _sides = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
+  static const _listPadding = EdgeInsets.fromLTRB(
+    AppSpacing.lg,
+    AppSpacing.s6,
+    AppSpacing.lg,
+    AppSpacing.xxl,
+  );
 
   Widget _buildResults() {
     if (!_hasResultsContext) {
@@ -389,7 +412,9 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
         selectedDrink: null,
         onDrinkSelected: _select,
         scrollable: true,
+        padding: _listPadding,
         trailingBuilder: _badgeFor,
+        firstRowBuilder: _lit,
       );
     }
     if (_results.matches.isNotEmpty) {
@@ -403,7 +428,9 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
           selectedDrink: null,
           onDrinkSelected: _select,
           scrollable: true,
+          padding: _listPadding,
           trailingBuilder: _badgeFor,
+          firstRowBuilder: _lit,
           onEndReached: _results.hasMore ? _loadMore : null,
           loadingMore: _results.loadingMore,
         ),
@@ -420,17 +447,16 @@ class _TasteFitSearchScreenState extends State<TasteFitSearchScreen> {
     }
     // The label button in the field is easy to miss: the empty list
     // offers it again where the eye already is.
-    return AppEmptyView(
+    return DrinkSearchEmpty(
       message:
           _results.note ??
           (widget.onTakePhoto == null
               ? '일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'
               : searchEmptyPhotoHint),
       action: switch (widget.onTakePhoto) {
-        final take? => AppSectionAction(
+        final take? => LabelPhotoPill(
           key: const ValueKey<String>('taste-fit-search-empty-label'),
           label: tasteFitLabelButtonLabel,
-          large: true,
           onPressed: take,
         ),
         null => null,

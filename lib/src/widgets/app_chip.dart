@@ -1,11 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import 'app_icon.dart';
 import 'app_press_scale.dart';
+import 'text_width.dart';
 
-enum AppChipVariant { flat, soft, outline, filled }
+enum AppChipVariant { flat, soft, outline, filled, card }
 
 enum AppChipSize { compact, regular, filter }
 
@@ -54,6 +57,31 @@ class AppChip extends StatelessWidget {
   /// filled with a pale tint of its colour and edged in it instead, so the
   /// dark name still reads.
   final bool inkLabel;
+
+  /// How wide a chip named [label] stands, for a row that must know before
+  /// it is laid out how many fit.
+  static double widthOf(
+    BuildContext context,
+    String label, {
+    AppChipSize size = AppChipSize.regular,
+    bool trailingIcon = false,
+  }) {
+    final dimensions = _ChipDimensions.fromSize(size);
+    final name = textWidthOf(
+      context,
+      label,
+      AppTextStyles.labelSmall.copyWith(
+        fontSize: dimensions.fontSize,
+        fontWeight: dimensions.fontWeight,
+      ),
+    );
+    return math.max(
+      AppSizes.minimumTapTarget,
+      name +
+          (dimensions.horizontalPadding + dimensions.borderWidth) * 2 +
+          (trailingIcon ? dimensions.iconGap + dimensions.iconSize : 0),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -306,6 +334,11 @@ class _ChipColors {
       ),
       AppChipVariant.outline => _ChipColors(
         background: Colors.transparent,
+        foreground: strongAccent,
+        border: AppColors.borderSubtle,
+      ),
+      AppChipVariant.card => _ChipColors(
+        background: AppColors.surfaceCard,
         foreground: strongAccent,
         border: AppColors.borderSubtle,
       ),

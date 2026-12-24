@@ -454,6 +454,11 @@ export type Drink = {
   photo_url: string | null;
 };
 
+export type DrinkFacts = {
+  producer: string | null;
+  grapes: string[];
+};
+
 export type DrinkCategory =
   | "red_wine"
   | "white_wine"
@@ -1202,6 +1207,11 @@ export type GetQuestionnaireRequest = {
 };
 export type GetQuestionnaireResponse = Questionnaire;
 
+export type GetDrinkFactsRequest = {
+  drink_id: string;
+};
+export type GetDrinkFactsResponse = DrinkFacts;
+
 export type CreateTasteCardRequest = {
   idempotency_key: string;
   anonymous_session_id: string | null;
@@ -1319,6 +1329,7 @@ export type GetVisitorBandRankingRequest = {
   anonymous_session_id: string;
   conversion_token: string;
   band?: string | null;
+  kind?: string | null;
 };
 export type GetVisitorBandRankingResponse = VisitorBandRanking;
 

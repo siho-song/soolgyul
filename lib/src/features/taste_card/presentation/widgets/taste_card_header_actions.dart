@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../widgets/app_menu.dart';
+import '../../../../widgets/app_colour_icon.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_top_bar.dart';
 import '../../../friends/data/friends_words.dart';
@@ -11,7 +12,7 @@ import '../../../friends/data/friends_words.dart';
 enum _CardAction { sharing, edit, delete }
 
 /// What the header asks about the drink of the card: whether it is among
-/// 내 노트함 (null when that cannot be read, which leaves the heart out).
+/// 내 노트함 (null when that cannot be read, which leaves the bookmark out).
 typedef FavoriteReader = Future<bool?> Function();
 
 /// Puts the drink among 내 노트함 (true) or takes it out (false); whether
@@ -19,7 +20,7 @@ typedef FavoriteReader = Future<bool?> Function();
 typedef FavoriteSetter = Future<bool> Function(bool favorite);
 
 /// The right end of a saved card's header in the app: a share button when
-/// the card can be shared, a heart for 내 노트함 (outlined, filled once
+/// the card can be shared, a bookmark for 내 노트함 (outlined, filled once
 /// kept; read when the header opens), and one ⋯. The ⋯ drops a menu under it
 /// with 공개 범위, 수정 and 삭제, each where it applies.
 class TasteCardHeaderActions extends StatefulWidget {
@@ -37,7 +38,7 @@ class TasteCardHeaderActions extends StatefulWidget {
   final VoidCallback? onShare;
 
   /// Whether the drink is among 내 노트함, read when the header opens; with
-  /// [onFavorite] it gives the header its heart.
+  /// [onFavorite] it gives the header its bookmark.
   final FavoriteReader? readFavorite;
 
   /// Puts the drink among 내 노트함 or takes it out.
@@ -60,13 +61,13 @@ class _TasteCardHeaderActionsState extends State<TasteCardHeaderActions> {
   bool? _favorite;
   bool _asking = false;
 
-  bool get _hasHeart =>
+  bool get _hasBookmark =>
       widget.readFavorite != null && widget.onFavorite != null;
 
   @override
   void initState() {
     super.initState();
-    if (_hasHeart) unawaited(_read());
+    if (_hasBookmark) unawaited(_read());
   }
 
   Future<void> _read() async {
@@ -131,12 +132,12 @@ class _TasteCardHeaderActionsState extends State<TasteCardHeaderActions> {
           ),
           const SizedBox(width: AppSpacing.xs),
         ],
-        if (_hasHeart && kept != null) ...<Widget>[
+        if (_hasBookmark && kept != null) ...<Widget>[
           AppTopBarIconAction(
             key: ValueKey<String>(
               kept ? 'taste-card-favorite-on' : 'taste-card-favorite-off',
             ),
-            icon: kept ? AppIconAsset.heartFill : AppIconAsset.heart,
+            mark: SaveMark(saved: kept, size: AppSizes.headerIcon),
             onPressed: () => unawaited(_toggleFavorite()),
             tooltip: kept ? ShareWords.unmakeFavorite : ShareWords.makeFavorite,
           ),

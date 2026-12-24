@@ -12,6 +12,8 @@ class AppFilterChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onPressed,
+    this.filled = false,
+    this.tall = false,
     super.key,
   });
 
@@ -28,13 +30,24 @@ class AppFilterChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onPressed;
 
+  /// Not chosen, it is a white pill with quieter words, as over a search's
+  /// list card.
+  final bool filled;
+
+  /// As tall as a tap target, with larger words: on a page of its own.
+  final bool tall;
+
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: height,
+    height: tall ? AppSizes.minimumTapTarget : height,
     child: AppPressScale(
       builder: (context, onPressedChanged) => Material(
         // Not chosen, it is an outline on the page's paper.
-        color: selected ? AppColors.actionPrimary : Colors.transparent,
+        color: selected
+            ? AppColors.actionPrimary
+            : filled
+            ? AppColors.surfaceCard
+            : Colors.transparent,
         shape: StadiumBorder(
           side: BorderSide(
             color: selected ? AppColors.actionPrimary : AppColors.borderSubtle,
@@ -45,18 +58,24 @@ class AppFilterChip extends StatelessWidget {
           onTap: onPressed,
           onHighlightChanged: onPressedChanged,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            padding: EdgeInsets.symmetric(
+              horizontal: filled ? AppSpacing.s14 : AppSpacing.md,
+            ),
             child: Center(
               widthFactor: 1,
               child: Text(
                 label,
                 style: AppTextStyles.body.copyWith(
-                  fontSize: 13,
+                  fontSize: tall ? 14 : 13,
                   height: 1,
                   color: selected
                       ? AppColors.textOnPrimary
+                      : filled
+                      ? AppColors.textSecondary
                       : AppColors.textPrimary,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  fontWeight: selected && !filled
+                      ? FontWeight.w700
+                      : FontWeight.w600,
                 ),
               ),
             ),

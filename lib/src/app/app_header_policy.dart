@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../features/onboarding/presentation/widgets/onboarding_buttons.dart';
@@ -12,22 +11,24 @@ import '../features/taste_fit/presentation/fit_judgments_screens.dart'
     show fitJudgmentsTitle;
 
 abstract final class AppHeaderPolicy {
-  static AppTopBar _onboardingStepHeader(
-    VoidCallback onBack, {
-    List<Widget> actions = const <Widget>[],
-  }) {
-    return AppTopBar.back(
-      onPressed: onBack,
-      center: const OnboardingBrandHeader(centered: true),
-      actions: actions,
-    );
-  }
+  static AppTopBar _onboardingStepHeader(VoidCallback onBack) => AppTopBar.back(
+    onPressed: onBack,
+    center: const OnboardingBrandHeader(centered: true),
+  );
 
-  /// SKIP for the question screens, only while the shown question allows it.
-  static List<Widget> _skipActions(ValueListenable<SensorySkip?>? skip) =>
-      skip == null
-      ? const <Widget>[]
-      : <Widget>[SensorySkipHeaderAction(skip: skip)];
+  /// The questions' header: how far they are at the centre, and 건너뛰기
+  /// only while the shown question allows it. A record after the first
+  /// walks the same pages under the same header as the first one.
+  static AppTopBar _questionsHeader(
+    VoidCallback onBack,
+    SensorySkipNotifier? questions,
+  ) => questions == null
+      ? _onboardingStepHeader(onBack)
+      : AppTopBar.back(
+          onPressed: onBack,
+          center: SensoryStepBar(step: questions.step),
+          actions: <Widget>[SensorySkipHeaderAction(skip: questions)],
+        );
 
   static AppTopBar _resultHeader({
     required VoidCallback? onBack,
@@ -37,7 +38,11 @@ abstract final class AppHeaderPolicy {
   }) {
     // A note being written leads back to the note, read.
     if (onEditBack != null) {
-      return AppTopBar.back(onPressed: onEditBack, actions: actions);
+      return AppTopBar.back(
+        onPressed: onEditBack,
+        title: '노트 수정',
+        actions: actions,
+      );
     }
     // In the app a finished card closes with an X, under no logo.
     if (onClose != null) {
@@ -58,7 +63,7 @@ abstract final class AppHeaderPolicy {
     required AppRoute route,
     required VoidCallback onBack,
     VoidCallback? onEditorialInstagram,
-    ValueListenable<SensorySkip?>? sensorySkip,
+    SensorySkipNotifier? sensorySkip,
     List<Widget> resultActions = const <Widget>[],
     List<Widget> fitJudgmentsActions = const <Widget>[],
     List<Widget> tasteFitDetailActions = const <Widget>[],
@@ -67,13 +72,20 @@ abstract final class AppHeaderPolicy {
     VoidCallback? resultEditBack,
     bool resultCanGoBack = false,
     bool welcomeCanGoBack = false,
+    bool loginCanGoBack = false,
+    bool resultWithoutHeader = false,
+    Widget? setupProgress,
   }) {
     return switch (route) {
       AppRoute.appLoading => null,
-      AppRoute.appLogin => const AppTopBar.logo(
-        logo: OnboardingBrandHeader(centered: true),
-        logoAlignment: Alignment.center,
-      ),
+      // Opened from the welcome page, the login leads back to it.
+      AppRoute.appLogin =>
+        loginCanGoBack
+            ? _onboardingStepHeader(onBack)
+            : const AppTopBar.logo(
+                logo: OnboardingBrandHeader(centered: true),
+                logoAlignment: Alignment.center,
+              ),
       AppRoute.onboardingWelcome =>
         welcomeCanGoBack
             ? _onboardingStepHeader(onBack)
@@ -81,20 +93,19 @@ abstract final class AppHeaderPolicy {
                 logo: OnboardingBrandHeader(),
                 logoAlignment: Alignment.center,
               ),
-      // A record after the first walks the same pages under the same
-      // header as the first one.
-      AppRoute.onboardingSearch ||
       AppRoute.onboardingQuestions ||
-      AppRoute.recordSearch ||
-      AppRoute.recordQuestions => _onboardingStepHeader(
-        onBack,
-        actions: _skipActions(sensorySkip),
+      AppRoute.recordQuestions => _questionsHeader(onBack, sensorySkip),
+      AppRoute.onboardingSearch ||
+      AppRoute.recordSearch => AppTopBar.back(onPressed: onBack),
+      AppRoute.profileSetup => AppTopBar.back(
+        onPressed: onBack,
+        center: setupProgress,
       ),
-      AppRoute.profileSetup => _onboardingStepHeader(onBack),
       // A saved card's header carries its 더보기; one opened again from a
       // list also leads back to it. So does a new card that could
       // not be made: back to its questions. A card being made, or just
       // made, has no way back.
+      AppRoute.onboardingResult when resultWithoutHeader => null,
       AppRoute.onboardingResult => _resultHeader(
         onBack: resultShowsSavedCard || resultCanGoBack ? onBack : null,
         actions: resultActions,
@@ -111,10 +122,8 @@ abstract final class AppHeaderPolicy {
       ),
       AppRoute.policy => AppTopBar.back(onPressed: onBack, title: '설정'),
       AppRoute.profileEdit => AppTopBar.back(onPressed: onBack, title: '프로필'),
-      AppRoute.tasteFitSearch => AppTopBar.back(
-        onPressed: onBack,
-        title: '내게 맞는 술 찾기',
-      ),
+      // The searches carry the way back beside their search bar.
+      AppRoute.tasteFitSearch || AppRoute.historySearch => null,
       AppRoute.editorialArticle => AppTopBar.back(
         onPressed: onBack,
         actions: <Widget>[
@@ -128,10 +137,6 @@ abstract final class AppHeaderPolicy {
               tone: AppIconButtonTone.ink,
             ),
         ],
-      ),
-      AppRoute.historySearch => AppTopBar.back(
-        onPressed: onBack,
-        title: '기록 검색',
       ),
       AppRoute.savedDrinks => AppTopBar.back(
         onPressed: onBack,

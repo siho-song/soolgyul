@@ -124,8 +124,12 @@ abstract final class FriendsWords {
     if (passed.inMinutes < 1) return '방금';
     if (passed.inHours < 1) return '${passed.inMinutes}분 전';
     if (passed.inDays < 1) return '${passed.inHours}시간 전';
+    final (day, today) = (at.toLocal(), now.toLocal());
+    if (passed.inDays == 1 &&
+        DateTime(today.year, today.month, today.day - 1).day == day.day) {
+      return '어제';
+    }
     if (passed.inDays < 7) return '${passed.inDays}일 전';
-    final day = at.toLocal();
     return '${day.month}.${day.day}';
   }
 
@@ -168,8 +172,7 @@ abstract final class FriendsWords {
 
 /// The share card and 내 노트함. Placeholders the product edits.
 abstract final class ShareWords {
-  // The popup after a good record, and the page the composer is.
-  static const offerQuestion = '혼자만 알기엔 좀 아까운데...';
+  // The page the composer is.
   static const cancel = '취소';
   static const composerTitle = '지인에게 추천하기';
   static const kakao = '카카오톡으로 공유';

@@ -48,7 +48,12 @@ void main() {
     await tester.pump();
     social.emit(SocialAuthSessionEvent.noSession);
     await tester.pumpAndSettle();
-    expect(counted.screens, <String>['appLoading', 'appLogin']);
+    await openLoginFromWelcome(tester);
+    expect(counted.screens, <String>[
+      'appLoading',
+      'onboardingWelcome',
+      'appLogin',
+    ]);
     expect(counted.events, isEmpty);
 
     await tester.tap(find.byKey(const ValueKey<String>('kakao-login-button')));
@@ -83,9 +88,8 @@ void main() {
       await tester.enterText(find.byType(TextField), '테스트 드라이');
       await pumpCatalogSearch(tester);
       await tester.tap(find.text('테스트 드라이 화이트 와인'));
-      await tester.pump();
-      await tester.ensureVisible(find.text('다음'));
-      await tester.tap(find.text('다음'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('네, 맞아요'));
       await tester.pumpAndSettle();
       await tapSensoryOption(tester, 'revisit:wantAgain');
       await tapSensoryOption(tester, 'sensory-next');

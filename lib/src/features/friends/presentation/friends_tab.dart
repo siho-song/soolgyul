@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../design/app_tokens.dart';
-import '../../../design/app_typography.dart';
 import '../../../widgets/app_snack_bar.dart';
 import '../../catalog/data/catalog_drink.dart';
 import '../../../widgets/app_state_view.dart';
 import 'widgets/feed_more.dart';
+import 'widgets/social_ui.dart';
 import '../data/friends_gateway.dart';
 import '../data/friends_words.dart';
 import 'friend_note_card.dart';
@@ -200,22 +200,20 @@ class _FriendsTabState extends State<FriendsTab> with LoadMoreOnScroll {
   /// Nothing to read: the feed shows what friends give, with friends or
   /// without; one friend's page says their records come here.
   Widget _empty() => widget.friendId == null
-      ? const FriendsOnboarding()
-      : const Padding(
-          padding: EdgeInsets.only(top: AppSpacing.lg),
-          child: Text(
-            FriendsWords.emptyTitle,
-            key: ValueKey<String>('friend-notes-empty'),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.cardTitle,
-          ),
+      ? const Padding(
+          padding: EdgeInsets.only(top: AppSpacing.s14),
+          child: FriendsOnboarding(),
+        )
+      : const SocialEmptyView(
+          key: ValueKey<String>('friend-notes-empty'),
+          message: FriendsWords.emptyTitle,
         );
 
   Widget _timeline(List<FriendNote> notes) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
       for (final (i, note) in notes.indexed) ...<Widget>[
-        if (i > 0) const Divider(height: 1, color: AppColors.borderSubtle),
+        if (i > 0) const SizedBox(height: AppSpacing.s14),
         FriendNoteCard(
           note: note,
           tone: _toneOf(note),
@@ -244,8 +242,8 @@ class _FriendsTabState extends State<FriendsTab> with LoadMoreOnScroll {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (_failure != null)
-          AppCardError(
-            message: FriendsWords.feedFailed,
+          SocialErrorView(
+            title: FriendsWords.feedFailed,
             error: _failure,
             onRetry: _retry,
           )

@@ -9,9 +9,7 @@ abstract final class PreferenceLayoutSpacing {
 
 /// 마이페이지 루트 화면의 프로필·섹션·카드 간격 규격입니다.
 abstract final class ProfileLayoutSpacing {
-  // From the account's lines at the top of the tab to its first section.
-  static const heroToContent = AppSpacing.xxxl;
-  static const sectionToContent = AppSpacing.md;
-  static const sectionGap = AppSpacing.xxl;
+  /// Between two cards of the tab.
+  static const cardGap = AppSpacing.md;
   static const bottom = AppSpacing.xxl;
 }

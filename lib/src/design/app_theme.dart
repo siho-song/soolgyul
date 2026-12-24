@@ -92,6 +92,7 @@ class AppTheme {
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
+        dragHandleColor: AppColors.controlInactive,
         backgroundColor: AppColors.surfaceCanvas,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -107,23 +108,22 @@ class AppTheme {
           borderRadius: BorderRadius.all(Radius.circular(AppRadii.largeCard)),
         ),
       ),
-      // A light card over the page: see `showAppSnackBar`.
+      // A dark card over the page: see `showAppSnackBar`.
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.surfacePrimary,
-        elevation: 2,
-        actionTextColor: AppColors.actionPrimaryStrong,
+        backgroundColor: AppColors.notice,
+        elevation: 4,
+        actionTextColor: AppColors.noticeAccent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadii.control)),
-          side: BorderSide(color: AppColors.borderSubtle),
+          borderRadius: BorderRadius.all(Radius.circular(AppRadii.notice)),
         ),
         contentTextStyle: TextStyle(
           fontFamily: AppFonts.body,
           fontFamilyFallback: AppFonts.fallback,
           fontSize: 14,
           height: 1.45,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textOnPrimary,
         ),
       ),
       // A press dims the control under the finger; no ripple spreads.

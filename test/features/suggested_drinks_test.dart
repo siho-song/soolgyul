@@ -29,6 +29,10 @@ class _Catalog implements CatalogSearchGateway {
   }) => throw StateError('the list is the server choice');
 
   @override
+  Future<DrinkFacts> drinkFacts(String drinkId) =>
+      throw StateError('the list is the server choice');
+
+  @override
   Future<List<CatalogDrink>> suggestedDrinks({
     bool forEveryone = false,
     DrinkType? kind,

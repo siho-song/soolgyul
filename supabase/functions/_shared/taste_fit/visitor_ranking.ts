@@ -1,8 +1,8 @@
 /**
- * The web visitor's first look at 내게 맞는 술 찾기: under the card just
- * made, the visitor picks a price band and is ranked five bottles by how
- * well one record fits them, among the popular bottles of the record's
- * 주종 in that band. The lists are an editorial pick kept in the database
+ * A visitor's first look at 내게 맞는 술 찾기, on the web and in the app
+ * before the login: from the card just made, the visitor picks a price band
+ * and is ranked five bottles by how well one record fits them, among the
+ * popular bottles in that band of the record's 주종 or of another one. The lists are an editorial pick kept in the database
  * (price_band_drinks); the bands and their words are here.
  *
  * A visitor has no account: the function checks the card's conversion
@@ -77,7 +77,7 @@ export const PRICE_BANDS: Readonly<
   },
 };
 
-/** How many places the web ranks; the web hides the first two, which the app shows. */
+/** How many places are ranked. */
 export const VISITOR_RANKING_SIZE = 5;
 
 /** One bottle of a band's list, as the database gives it in the list's order. */
@@ -146,7 +146,10 @@ export function visitorRequestFrom(
     !UUID_PATTERN.test(fields.result_id) ||
     !text(fields.anonymous_session_id, 512) ||
     !text(fields.conversion_token, 4096) ||
-    !(fields.band == null || text(fields.band, 20))
+    !(fields.band == null || text(fields.band, 20)) ||
+    !(fields.kind == null ||
+      (typeof fields.kind === "string" &&
+        Object.hasOwn(PRICE_BANDS, fields.kind)))
   ) {
     throw new SoolgyulHttpError(400, "visitor_ranking_request_invalid");
   }
@@ -155,11 +158,13 @@ export function visitorRequestFrom(
     anonymous_session_id: fields.anonymous_session_id as string,
     conversion_token: fields.conversion_token as string,
     band: (fields.band as string | null | undefined) ?? null,
+    kind: (fields.kind as string | null | undefined) ?? null,
   };
 }
 
 /**
- * The bands the visitor may pick for the card's 주종, and with [band] five
+ * The bands the visitor may pick for the card's 주종, or for the [kind]
+ * asked in its place, and with [band] five
  * bottles of its list (of every list for 상관없어요), so the web always has
  * five places to show (user, 2026-12-20). The card's record's 딱 맞음
  * bottles come first, then the rest by their badge and how close they
@@ -169,16 +174,17 @@ export function visitorRequestFrom(
  */
 export async function visitorBandRanking(
   dependencies: VisitorRankingDependencies,
-  request: Pick<GetVisitorBandRankingRequest, "result_id" | "band">,
+  request: Pick<GetVisitorBandRankingRequest, "result_id" | "band" | "kind">,
 ): Promise<VisitorBandRanking> {
   const card = await dependencies.store.cardRecord(request.result_id);
   if (!card) throw new SoolgyulHttpError(404, "result_not_found");
-  const kind = PRICE_BANDS[card.kind];
-  const listed = kind ? await dependencies.store.bandDrinks(card.kind) : [];
+  const kindKey = request.kind ?? card.kind;
+  const kind = PRICE_BANDS[kindKey];
+  const listed = kind ? await dependencies.store.bandDrinks(kindKey) : [];
   const listedBands = new Set(listed.map((row) => row.band));
   const bands = (kind?.bands ?? []).filter((band) => listedBands.has(band.key));
   const answer: VisitorBandRanking = {
-    kind: card.kind,
+    kind: kindKey,
     bands: bands.length ? [...bands, ANY_BAND] : [],
     opening_band: bands.length
       ? (bands.find((band) => band.key === kind?.opening) ?? bands[0]).key
@@ -186,7 +192,7 @@ export async function visitorBandRanking(
     band: null,
     rows: [],
   };
-  if (request.band === null || !kind) return answer;
+  if (request.band == null || !kind) return answer;
   const band = request.band === ANY_BAND.key
     ? ANY_BAND
     : bands.find((each) => each.key === request.band);

@@ -4,6 +4,7 @@ import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_sheet.dart';
+import '../../../widgets/kept_text.dart';
 
 /// Asks the member whether the app may send its notifications, before the
 /// phone asks. `true` when the member wants them; anything else is "not
@@ -14,11 +15,10 @@ Future<bool?> showNotificationPromptSheet(BuildContext context) =>
       builder: (_) => const NotificationPromptSheet(),
     );
 
-/// What the sheet says under its question, as a list.
-const notificationPromptPoints = <String>[
-  '새로운 술 이야기와 혜택을 가장 먼저 받아 보세요.',
-  '알림을 받으면 광고성 정보(혜택·추천) 수신에 동의하게 돼요.',
-];
+/// What the sheet says under its question, and what taking the notices
+/// agrees to, under the buttons.
+const notificationPromptNote = '새로운 술 이야기와 혜택을 가장 먼저 받아 보세요.';
+const notificationPromptConsent = '알림을 받으면\n광고성 정보(혜택·추천) 수신에 동의하게 돼요.';
 
 class NotificationPromptSheet extends StatelessWidget {
   const NotificationPromptSheet({super.key});
@@ -32,14 +32,10 @@ class NotificationPromptSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const Text('새 소식과 혜택을 알려 드릴까요?', style: AppTextStyles.sheetTitle),
-          const SizedBox(height: AppSpacing.md),
-          // What turning them on means, one point a line.
-          for (final (index, point)
-              in notificationPromptPoints.indexed) ...<Widget>[
-            if (index > 0) const SizedBox(height: AppSpacing.xs),
-            _Point(point),
-          ],
+          const AppSheetHeading(
+            title: '새 소식과 혜택을 알려 드릴까요?',
+            description: notificationPromptNote,
+          ),
           const SizedBox(height: AppSpacing.xxl),
           AppButton(
             key: const ValueKey<String>('notification-prompt-accept'),
@@ -55,25 +51,14 @@ class NotificationPromptSheet extends StatelessWidget {
             size: AppButtonSize.popup,
             onPressed: () => Navigator.of(context).pop(false),
           ),
+          const SizedBox(height: AppSpacing.xs),
+          const KeptText(
+            notificationPromptConsent,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption,
+          ),
         ],
       ),
     ),
-  );
-}
-
-/// One line of the list: a small dot, then the words, which wrap under
-/// themselves and not under the dot.
-class _Point extends StatelessWidget {
-  const _Point(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: <Widget>[
-      const Text('•  ', style: AppTextStyles.sheetBody),
-      Expanded(child: Text(text, style: AppTextStyles.sheetBody)),
-    ],
   );
 }

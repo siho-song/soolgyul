@@ -1,26 +1,26 @@
-import '../../../widgets/drink_photo_placeholder.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'first_verdict_note.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
+import '../../../design/bottle_page.dart';
 import '../../../widgets/app_page_scroll_view.dart';
 import '../data/taste_fit_gateway.dart';
-import '../../catalog/data/catalog_drink.dart';
+import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../data/taste_fit_verdict.dart';
-import 'widgets/taste_fit_headline.dart';
+import 'widgets/bottle_head.dart';
 import 'widgets/taste_fit_fact_chips.dart';
 import 'widgets/taste_fit_level_card.dart';
 import 'widgets/taste_fit_paper_card.dart';
 import 'taste_fit_search_screen.dart';
-import '../../../widgets/app_network_image.dart';
+import '../../../widgets/app_colour_icon.dart';
+import '../../../widgets/app_press_scale.dart';
 import '../../../widgets/app_state_view.dart';
-import '../../../widgets/app_surface.dart';
 
-/// One searched bottle: photo and names, and the verdict and the levels on
-/// two 한지 notes. It is looked at before buying, so no record starts here.
+/// One searched bottle on one screen: its photo and names, the verdict, what
+/// it is, its levels and, last, the buttons. One already drunk can be
+/// recorded from here ([onRecord]).
 /// A bottle tapped before its badge arrived asks [gateway] for its verdict
 /// and shows a spinner in the verdict's place meanwhile; a verdict that did
 /// not come says so there and can be asked for again.
@@ -31,6 +31,7 @@ class TasteFitDetailScreen extends StatefulWidget {
     this.onJudged,
     this.revision = 0,
     this.saveButton,
+    this.onRecord,
     super.key,
   });
 
@@ -45,8 +46,11 @@ class TasteFitDetailScreen extends StatefulWidget {
   /// reader's cards, so the page asks for it again.
   final int revision;
 
-  /// The member's save button, right under the verdict; none for a guest.
+  /// The member's save button, at the foot; none for a guest.
   final Widget? saveButton;
+
+  /// Starts a record of this bottle; none for a guest.
+  final VoidCallback? onRecord;
 
   @override
   State<TasteFitDetailScreen> createState() => _TasteFitDetailScreenState();
@@ -112,12 +116,15 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
     if (response != null) widget.onJudged?.call(_verdict, _noCardsNote);
   }
 
-  /// What stands under the bottle's name about the fit: the verdict, the
-  /// wait for it, why it failed, or the ask for a first card; null while
-  /// nothing is known yet.
+  /// What stands under the bottle's head about the fit: the verdict card,
+  /// the wait for it, why it failed, or the ask for a first card; null
+  /// while nothing is known yet.
   Widget? _verdictPart(TasteFitVerdict? verdict, String? noCardsNote) {
     if (noCardsNote == null && verdict != null) {
-      return TasteFitPaperCard(verdict: verdict);
+      return TourSpot(
+        step: HomeTourStep.verdict,
+        child: TasteFitPaperCard(verdict: verdict),
+      );
     }
     if (_judging) {
       return const AppLoadingView(
@@ -150,131 +157,101 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
     final drink = selection.drink;
     final verdict = _verdict;
     final noCardsNote = _noCardsNote;
-    final facts = <String>[
-      ?drink.category.type?.label,
-      ?drink.styleLabel,
-    ].join(' · ');
     final gauges = verdict?.gauges ?? const <TasteFitGauge>[];
     final saveButton = widget.saveButton;
-    return FirstVerdictWatch(
-      showing: noCardsNote == null && verdict != null && wearsFitFace(verdict),
-      child: AppPageScrollView(
-        topPadding: AppSpacing.md,
-        bottomPadding: AppSpacing.xxxl,
-        child: AppContentPadding(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Center(child: _Photo(url: drink.photoUrl)),
-              const SizedBox(height: AppSpacing.s14),
-              Text(
-                drink.displayName,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.sectionTitle,
+    final onRecord = widget.onRecord;
+    return AppPageScrollView(
+      topPadding: AppSpacing.md,
+      bottomPadding: AppSpacing.xxxl,
+      child: AppContentPadding(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            BottleHead(drink: drink),
+            // A verdict already shown stays while it is asked for again.
+            // Its card keeps the room 결이 peeks in above its border.
+            if (_verdictPart(verdict, noCardsNote)
+                case final part?) ...<Widget>[
+              SizedBox(
+                height: noCardsNote == null && verdict != null
+                    ? AppSpacing.md
+                    : AppSpacing.xl,
               ),
-              // A drink that is not judged wears no label: its sentence
-              // says why.
-              if (noCardsNote == null &&
-                  verdict != null &&
-                  verdict.badge != TasteFitBadge.noInfo) ...<Widget>[
-                const SizedBox(height: AppSpacing.sm),
-                TasteFitHeadline(verdict: verdict),
-              ],
-              if (drink.nameEn case final nameEn?) ...<Widget>[
-                const SizedBox(height: AppSpacing.s6),
-                Text(
-                  nameEn,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.body,
-                ),
-              ],
-              if (facts.isNotEmpty) ...<Widget>[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  facts,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.body,
-                ),
-              ],
-              if (drink.abvLabel case final abv?) ...<Widget>[
-                const SizedBox(height: AppSpacing.s6),
-                _AbvStatement(abvLabel: abv),
-              ],
-              if (verdict != null && verdict.facts.isNotEmpty) ...<Widget>[
-                const SizedBox(height: AppSpacing.sm),
-                TasteFitFactChips(facts: verdict.facts),
-              ],
-              // A verdict already shown stays while it is asked for again.
-              if (_verdictPart(verdict, noCardsNote)
-                  case final part?) ...<Widget>[const AppSectionRule(), part],
-              // Where the reader lands after the verdict's sentence.
-              if (saveButton != null) ...<Widget>[
-                const SizedBox(height: AppSpacing.xl),
-                saveButton,
-              ],
-              // The bottle's levels on its kind's gauges, as the server
-              // worded them.
-              if (gauges.isNotEmpty) ...<Widget>[
-                const AppSectionRule(),
-                TasteFitLevelCard(gauges: gauges),
-              ],
+              part,
             ],
-          ),
+            if (verdict != null && verdict.facts.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              TasteFitFactChips(facts: verdict.facts),
+            ],
+            // The bottle's levels on its kind's gauges, as the server
+            // worded them.
+            if (gauges.isNotEmpty) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              TasteFitLevelCard(gauges: gauges),
+            ],
+            if (saveButton != null || onRecord != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: <Widget>[
+                  if (onRecord != null) _RecordButton(onPressed: onRecord),
+                  if (onRecord != null && saveButton != null)
+                    const SizedBox(width: AppSpacing.sm),
+                  if (saveButton != null) Expanded(child: saveButton),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );
   }
 }
 
-/// The strength the way a label prints it: "ALC. 40% VOL", small and spaced.
-class _AbvStatement extends StatelessWidget {
-  const _AbvStatement({required this.abvLabel});
+/// 기록하기, beside the save button and quieter than it: a sand face with
+/// brown words.
+class _RecordButton extends StatelessWidget {
+  const _RecordButton({required this.onPressed});
 
-  final String abvLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      'ALC. $abvLabel VOL',
-      textAlign: TextAlign.center,
-      style: const TextStyle(
-        fontFamily: AppFonts.body,
-        fontSize: 12,
-        height: 1.2,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 1.4,
-        color: AppColors.textSecondary,
-      ),
-    );
-  }
-}
-
-/// The bottle in a 150×200 frame; without a photo the placeholder drawing keeps
-/// the frame so the names sit at the same height.
-class _Photo extends StatelessWidget {
-  const _Photo({required this.url});
-
-  final String? url;
+  final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    const placeholder = DrinkPhotoPlaceholder();
-    return Container(
-      width: 150,
-      height: 200,
-      padding: const EdgeInsets.all(AppSpacing.xxs),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadii.md),
-        border: Border.all(color: AppColors.borderSubtle),
+  Widget build(BuildContext context) => Semantics(
+    key: const ValueKey<String>('taste-fit-record-button'),
+    button: true,
+    label: '이 술 기록하기',
+    onTap: onPressed,
+    excludeSemantics: true,
+    child: AppPressScale(
+      builder: (context, onPressedChanged) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        onTapDown: (_) => onPressedChanged(true),
+        onTapUp: (_) => onPressedChanged(false),
+        onTapCancel: () => onPressedChanged(false),
+        child: Container(
+          width: BottlePage.recordWidth,
+          height: BottlePage.button,
+          decoration: BoxDecoration(
+            color: AppColors.warmSand,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              const AppColourIcon(AppColourIconAsset.pencil),
+              const SizedBox(width: AppSpacing.s6),
+              Text(
+                '기록하기',
+                style: AppTextStyles.buttonLabel.copyWith(
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.actionPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      child: url == null
-          ? placeholder
-          : Image(
-              image: networkImageProvider(url!),
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => placeholder,
-            ),
-    );
-  }
+    ),
+  );
 }

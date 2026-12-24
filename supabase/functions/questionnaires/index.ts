@@ -1,6 +1,8 @@
 // The questionnaire of one drink (contract getQuestionnaire): POST
 // { drink_id } answers the aromas, gauges and look a record of that drink
-// asks. A visitor and a member are asked alike.
+// asks. POST /facts with the same body answers who makes the drink and its
+// grapes (contract getDrinkFacts), to tell the bottle by before it is
+// recorded. A visitor and a member are answered alike.
 import {
   answerBeforeWork,
   jsonResponse,
@@ -20,22 +22,31 @@ import {
   questionnaireFor,
   questionPlace,
 } from "../_shared/taste_card/questions/questionnaire.ts";
-import type { GetQuestionnaireRequest } from "../_shared/contract/api.g.ts";
+import { catalogProduct } from "../_shared/record_reading/record/record_builder.ts";
+import { productFacts } from "../_shared/taste_fit/facts.ts";
+import type {
+  DrinkFacts,
+  GetQuestionnaireRequest,
+} from "../_shared/contract/api.g.ts";
 
-/** A published bottle's category key and kind; null for none. */
-export type DrinkKindReader = (
+/** A published bottle's catalog row with its category and producer; null for none. */
+export type DrinkReader = (
   drinkId: string,
-) => Promise<{ category_key: unknown; style_key: unknown } | null>;
+) => Promise<Record<string, unknown> | null>;
 
-function kindReaderFromEnv(): DrinkKindReader {
+function drinkReaderFromEnv(): DrinkReader {
   const { url, key } = serviceRoleEnv();
   const rest = serviceRest(url, key);
-  return async (drinkId) => {
-    const item = (await readPublishedBottles(rest, [drinkId])).get(drinkId)
-      ?.item;
-    if (!item) return null;
-    const category = item.category as { category_key?: unknown } | null;
-    return { category_key: category?.category_key, style_key: item.style_key };
+  return async (drinkId) =>
+    (await readPublishedBottles(rest, [drinkId])).get(drinkId)?.item ?? null;
+}
+
+function factsOf(item: Record<string, unknown>): DrinkFacts {
+  const facts = productFacts(catalogProduct(item, null));
+  return {
+    producer: facts.find((fact) => fact.kind === "producer")?.label ?? null,
+    grapes: facts.filter((fact) => fact.kind === "grape")
+      .map((fact) => fact.label),
   };
 }
 
@@ -51,7 +62,7 @@ function requestFrom(body: unknown): GetQuestionnaireRequest {
 
 export async function handleQuestionnaireRequest(
   request: Request,
-  readKind?: DrinkKindReader,
+  readDrink?: DrinkReader,
   resolveAuth: (request: Request) => Promise<TasteCardAuthContext | null> =
     resolveCallerBySignature,
 ): Promise<Response> {
@@ -60,10 +71,14 @@ export async function handleQuestionnaireRequest(
   try {
     await resolveAuth(request);
     const { drink_id } = requestFrom(await readJsonBody(request));
-    const drink = await (readKind ?? kindReaderFromEnv())(drink_id);
+    const item = await (readDrink ?? drinkReaderFromEnv())(drink_id);
+    if (item && new URL(request.url).pathname.endsWith("/facts")) {
+      return jsonResponse(request, 200, factsOf(item));
+    }
     // A drink the catalog does not serve, or of a category no
     // questionnaire knows, cannot be asked about.
-    const place = drink && questionPlace(drink.category_key, drink.style_key);
+    const category = item?.category as { category_key?: unknown } | null;
+    const place = item && questionPlace(category?.category_key, item.style_key);
     if (!place) throw new SoolgyulHttpError(404, "catalog_item_not_found");
     return jsonResponse(
       request,

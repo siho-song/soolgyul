@@ -7,6 +7,7 @@ import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/catalog/data/catalog_search_gateway.dart';
 import 'package:soolgyul/src/features/catalog/data/suggested_drinks.dart';
+import 'package:soolgyul/src/features/recording/presentation/widgets/drink_list_card.dart';
 import 'package:soolgyul/src/features/recording/presentation/widgets/selected_drink_card.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_gateway.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/label_scan_button.dart';
@@ -18,7 +19,6 @@ import 'package:soolgyul/src/widgets/app_state_view.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
-import '../support/page_boxes.dart';
 
 /// The list of often recorded drinks under the field.
 final _suggestions = find.byKey(
@@ -161,7 +161,7 @@ void main() {
 
     await tester.dragUntilVisible(
       find.text('발베니 25'),
-      find.byType(ListView),
+      find.byType(CustomScrollView),
       const Offset(0, -300),
     );
     await tester.pumpAndSettle();
@@ -173,7 +173,7 @@ void main() {
     expect(_badge('딱 맞는 PICK'), findsOneWidget);
 
     // A short page is the last one: scrolling further asks for nothing.
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     expect(catalog.offsets, <int>[0, 20]);
   });
@@ -293,7 +293,7 @@ void main() {
     );
 
     await typeSearch(tester, '없는 술');
-    expect(find.text('검색하신 술이 없나요? 라벨 사진을 찍어 보세요.'), findsOneWidget);
+    expect(find.text('검색하신 술이 없나요?'), findsOneWidget);
     expect(find.text('일치하는 술이 없어요. 다른 이름으로 검색해 보세요.'), findsNothing);
 
     await tester.tap(
@@ -353,10 +353,19 @@ void main() {
     expect(_suggestions, findsOneWidget);
     expect(find.text(_balvenie.displayName), findsOneWidget);
     expect(_badge('딱 맞는 PICK'), findsOneWidget);
-    // The list has no name over it, and its rows lie on the page with no
-    // box around them.
+    // The list has no name over it, and its rows lie on a white card.
     expect(find.text('많이 기록하는 술'), findsNothing);
-    expect(paintedBoxes(tester, _suggestions), isEmpty);
+    expect(
+      find.descendant(
+        of: _suggestions,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedSliver &&
+              widget.decoration == DrinkListCard.decoration,
+        ),
+      ),
+      findsOneWidget,
+    );
     expect(fit.requests, <List<String>>[
       <String>[_balvenie.id],
     ]);
@@ -510,36 +519,29 @@ void main() {
     expect(tester.testTextInput.isVisible, isTrue);
   });
 
-  testWidgets('the label button takes a press just above its pill', (
-    tester,
-  ) async {
-    var presses = 0;
-    await pumpTestScreen(
-      tester,
-      Center(
-        child: LabelScanButton(
-          label: tasteFitLabelButtonLabel,
-          onPressed: () => presses++,
+  testWidgets(
+    'the label button is a 44 circle that takes a press at its edges',
+    (tester) async {
+      var presses = 0;
+      await pumpTestScreen(
+        tester,
+        Center(
+          child: LabelScanButton(
+            label: tasteFitLabelButtonLabel,
+            onPressed: () => presses++,
+          ),
         ),
-      ),
-    );
-    final button = tester.getRect(find.byType(LabelScanButton));
-    final pill = tester.getRect(
-      find.descendant(
-        of: find.byType(LabelScanButton),
-        matching: find.byType(Material),
-      ),
-    );
+      );
+      final button = tester.getRect(find.byType(LabelScanButton));
 
-    // What is drawn is the 44×36 pill; the square around it is pressed.
-    expect(pill.size, const Size(44, 36));
-    expect(button.size, const Size(44, 44));
-    await tester.tapAt(button.topCenter + const Offset(0, 1));
-    await tester.tapAt(button.bottomCenter - const Offset(0, 1));
-    expect(presses, 2);
-    await tester.tapAt(button.center);
-    expect(presses, 3);
-  });
+      expect(button.size, const Size(44, 44));
+      await tester.tapAt(button.topCenter + const Offset(0, 1));
+      await tester.tapAt(button.bottomCenter - const Offset(0, 1));
+      expect(presses, 2);
+      await tester.tapAt(button.center);
+      expect(presses, 3);
+    },
+  );
 
   testWidgets('drinks that are only like what was typed are said to be so', (
     tester,

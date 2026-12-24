@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
-import '../../../../widgets/app_icon.dart';
+import '../../../../widgets/app_button.dart';
+import '../../../../widgets/app_colour_icon.dart';
 import '../../../../widgets/app_sheet.dart' show appSheetPadding, showAppSheet;
-import 'social_ui.dart' show SocialButton, SocialTone;
 
 /// One row of the visibility sheet. [id] keys the row for tests.
 @immutable
@@ -19,7 +19,7 @@ class VisibilityOption<T> {
   final String id;
   final T value;
   final String title;
-  final AppIconAsset icon;
+  final AppColourIconAsset icon;
 }
 
 /// A bottom sheet of a few rows with one radio each, and 확인. Gives the
@@ -83,10 +83,10 @@ class _VisibilitySheetState<T> extends State<_VisibilitySheet<T>> {
             ),
           ],
           const SizedBox(height: AppSpacing.xxl),
-          SocialButton(
+          AppButton(
             key: const ValueKey<String>('visibility-confirm'),
             label: '확인',
-            tone: SocialTone.sand,
+            size: AppButtonSize.sheet,
             onPressed: () => Navigator.of(context).pop(_selected),
           ),
         ],
@@ -122,16 +122,10 @@ class _OptionRow<T> extends StatelessWidget {
               width: AppSizes.optionIconBox,
               height: AppSizes.optionIconBox,
               decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
+                color: AppColors.warmSandSoft,
                 borderRadius: BorderRadius.circular(AppRadii.optionIcon),
               ),
-              child: Center(
-                child: AppIcon(
-                  option.icon,
-                  size: 22,
-                  color: AppColors.textPrimary,
-                ),
-              ),
+              child: Center(child: AppColourIcon(option.icon, size: 28)),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -162,22 +156,9 @@ class _Radio extends StatelessWidget {
     height: 24,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: chosen ? AppColors.actionPrimary : null,
       border: chosen
-          ? null
+          ? Border.all(color: AppColors.actionPrimary, width: 7)
           : Border.all(color: AppColors.controlInactive, width: 2),
     ),
-    child: chosen
-        ? Center(
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.textOnPrimary,
-              ),
-            ),
-          )
-        : null,
   );
 }

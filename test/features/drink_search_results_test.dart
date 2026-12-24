@@ -7,7 +7,6 @@ import 'package:soolgyul/src/features/catalog/data/catalog_drink.dart';
 import 'package:soolgyul/src/features/recording/presentation/widgets/drink_result_photo.dart';
 import 'package:soolgyul/src/features/recording/presentation/widgets/drink_search_results.dart';
 import 'package:soolgyul/src/widgets/app_network_image.dart';
-import 'package:soolgyul/src/widgets/drink_photo_placeholder.dart';
 
 /// Stands in for a download: keeps the address asked for and hands over the
 /// picture when the test lets it arrive.
@@ -118,13 +117,17 @@ void main() {
           find.ancestor(of: shown, matching: find.byType(AnimatedOpacity)),
         )
         .opacity;
-    expect(opacityOf(find.byType(DrinkPhotoPlaceholder)), 1);
+    // The picture of its 주종 holds the place.
+    final placeholder = find.image(
+      const AssetImage('assets/icons/drinks/whisky.webp'),
+    );
+    expect(opacityOf(placeholder), 1);
     expect(photo, findsNothing);
 
     arrival.complete(ImageInfo(image: picture!));
     await tester.pumpAndSettle();
 
-    expect(opacityOf(find.byType(DrinkPhotoPlaceholder)), 0);
+    expect(opacityOf(placeholder), 0);
     expect(opacityOf(photo), 1);
   });
 
@@ -209,7 +212,7 @@ void main() {
     await tester.pump();
     expect(focus.hasFocus, isTrue);
 
-    await tester.drag(find.byType(ListView), const Offset(0, -60));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -60));
     await tester.pump();
 
     expect(focus.hasFocus, isFalse);
@@ -228,7 +231,7 @@ void main() {
       asked: asked,
       scrollable: true,
     );
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pump();
     final scrolled = offset();
     expect(scrolled, greaterThan(0));

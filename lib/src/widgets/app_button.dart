@@ -9,7 +9,9 @@ import 'app_press_scale.dart';
 
 /// 버튼의 시각적 역할입니다. 크기와 독립적으로 조합합니다.
 ///
-/// [neutral]은 팝업의 `취소`처럼 옅은 테두리만 두른 보조 버튼입니다.
+/// [neutral]은 팝업의 `취소`처럼 되돌아가는 베이지 버튼이고, [soft]는 주
+/// 버튼 옆에 놓이는 옅은 베이지 버튼입니다. [destructive]는 되돌릴 수 없게
+/// 지우는 버튼입니다.
 enum AppButtonVariant {
   primary,
   accent,
@@ -17,6 +19,11 @@ enum AppButtonVariant {
   tertiary,
   destructive,
   neutral,
+
+  /// 테두리 없이 모래색으로 채운 보조 버튼입니다. 글자는 [sand]가 검정,
+  /// [soft]가 갈색입니다.
+  sand,
+  soft,
 }
 
 /// 버튼의 공통 크기 단계입니다.
@@ -317,8 +324,8 @@ class _ButtonMetrics {
         iconGap: 8,
       ),
       AppButtonSize.sheet => const _ButtonMetrics(
-        visualHeight: 56,
-        radius: AppRadii.control,
+        visualHeight: 52,
+        radius: AppRadii.popupButton,
         horizontalPadding: 24,
         fontSize: 16,
         iconSize: 20,
@@ -326,10 +333,10 @@ class _ButtonMetrics {
         flat: true,
       ),
       AppButtonSize.popup => const _ButtonMetrics(
-        visualHeight: 50,
-        radius: AppRadii.sm,
-        horizontalPadding: 16,
-        fontSize: 15,
+        visualHeight: 52,
+        radius: AppRadii.popupButton,
+        horizontalPadding: 12,
+        fontSize: 16,
         iconSize: 18,
         iconGap: 8,
         flat: true,
@@ -370,9 +377,21 @@ class _ButtonColors {
         shadow: flat ? null : AppShadows.floatingControl,
       ),
       AppButtonVariant.neutral => const _ButtonColors(
-        background: AppColors.surfacePrimary,
+        background: AppColors.warmSand,
+        foreground: AppColors.actionPrimary,
+        border: null,
+        shadow: null,
+      ),
+      AppButtonVariant.sand => const _ButtonColors(
+        background: AppColors.warmSand,
         foreground: AppColors.textPrimary,
-        border: AppColors.borderStrong,
+        border: null,
+        shadow: null,
+      ),
+      AppButtonVariant.soft => const _ButtonColors(
+        background: AppColors.warmSand,
+        foreground: AppColors.actionPrimary,
+        border: null,
         shadow: null,
       ),
       AppButtonVariant.secondary => const _ButtonColors(
@@ -388,7 +407,7 @@ class _ButtonColors {
         shadow: null,
       ),
       AppButtonVariant.destructive => const _ButtonColors(
-        background: AppColors.actionDestructive,
+        background: AppColors.popupDelete,
         foreground: AppColors.textOnPrimary,
         border: null,
         shadow: null,

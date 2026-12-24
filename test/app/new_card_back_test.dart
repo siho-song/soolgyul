@@ -52,9 +52,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '테스트 드라이');
     await pumpCatalogSearch(tester);
     await tester.tap(find.text('테스트 드라이 화이트 와인'));
-    await tester.pump();
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('네, 맞아요'));
     await tester.pumpAndSettle();
     await tapSensoryOption(tester, 'revisit:wantAgain');
     await tapSensoryOption(tester, 'sensory-next');
@@ -68,7 +67,7 @@ void main() {
     // spinner never settles.
     expect(find.byKey(const ValueKey('sensory-step:review')), findsOneWidget);
     await tapSensoryOptionNoSettle(tester);
-    expect(find.text('나만의 술결을 분석하고 있어요'), findsOneWidget);
+    expect(find.text('입맛을 정리하고 있어요'), findsOneWidget);
     expect(cards.requests, hasLength(1));
 
     // No back in the header, and the phone's back does nothing.
@@ -76,7 +75,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('나만의 술결을 분석하고 있어요'), findsOneWidget);
+    expect(find.text('입맛을 정리하고 있어요'), findsOneWidget);
     expect(cards.requests, hasLength(1));
 
     // The request fails: the header leads back to the last question.

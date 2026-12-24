@@ -32,10 +32,14 @@ class _DrinkHeader extends StatelessWidget {
     required this.product,
     required this.recordedAt,
     this.recordPrice,
+    this.large = false,
   });
 
   final TasteCardProductViewData product;
   final DateTime? recordedAt;
+
+  /// With the photo standing tall, on the card of its own.
+  final bool large;
 
   /// The record's price; null leaves the price line out, as on the web.
   final RecordPriceEditor? recordPrice;
@@ -49,8 +53,11 @@ class _DrinkHeader extends StatelessWidget {
       child: Row(
         children: <Widget>[
           if (photoUrl != null) ...<Widget>[
-            DrinkResultPhoto(url: photoUrl, selected: false, size: 48),
-            const SizedBox(width: 12),
+            if (large)
+              _photo(context, photoUrl)
+            else
+              DrinkResultPhoto(url: photoUrl, selected: false, size: 48),
+            const SizedBox(width: AppSpacing.s14),
           ],
           Expanded(
             child: Column(
@@ -78,6 +85,31 @@ class _DrinkHeader extends StatelessWidget {
       ),
     );
   }
+
+  Widget _photo(BuildContext context, String url) => ClipRRect(
+    borderRadius: BorderRadius.circular(AppRadii.listPhoto),
+    child: ColoredBox(
+      color: StartFlow.photoGround,
+      child: Image(
+        width: LetterCard.photoWidth,
+        height: LetterCard.photoHeight,
+        fit: BoxFit.contain,
+        // A photo on white takes the tile's colour, so no box shows.
+        color: StartFlow.photoGround,
+        colorBlendMode: BlendMode.modulate,
+        image: DrinkResultPhoto.imageFor(
+          url,
+          pixelRatio: MediaQuery.devicePixelRatioOf(context),
+          size: LetterCard.photoHeight,
+        ),
+        errorBuilder: (_, _, _) => const SizedBox(
+          width: LetterCard.photoWidth,
+          height: LetterCard.photoHeight,
+          child: DrinkPhotoPlaceholder(),
+        ),
+      ),
+    ),
+  );
 }
 
 abstract final class _DrinkHeaderText {

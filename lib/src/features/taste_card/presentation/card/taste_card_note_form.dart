@@ -1,8 +1,8 @@
 part of '../taste_card_screen.dart';
 
 // 테이스팅 노트 in edit mode: one form for the whole note, kept at once on
-// the header's 완료. The draft holds what the form shows; the boxes are
-// drawn in 기본 정보 and the look's choices in 상세 기록.
+// the header's 완료. The draft holds what the form shows; [_NoteEditPage]
+// draws it.
 
 /// The keys of the form's boxes, by which each is found, scrolled to and
 /// focused.
@@ -16,18 +16,16 @@ abstract final class _DraftBox {
   static const place = 'purchase-place';
   static const overall = 'overall';
 
-  static const days = <String>[purchasedOn];
-
   /// In the order they stand on the page.
   static const all = <String>[
-    vintage,
     rating,
-    purchasedOn,
+    overall,
+    vintage,
     price,
     place,
-    companionPlace,
+    purchasedOn,
     pairing,
-    overall,
+    companionPlace,
   ];
 }
 
@@ -96,16 +94,6 @@ class _NoteDraft extends ChangeNotifier {
         _changed();
       });
     }
-    // A day or stars left in a form that reads are written out as kept
-    // (260901 and 20260901 as 2026.09.01, 3.2 as 3.0).
-    box(_DraftBox.purchasedOn).focus.addListener(() {
-      if (!box(_DraftBox.purchasedOn).focus.hasFocus) {
-        _checkDay(_DraftBox.purchasedOn);
-      }
-    });
-    box(_DraftBox.rating).focus.addListener(() {
-      if (!box(_DraftBox.rating).focus.hasFocus) _checkRating();
-    });
     _opening = opening;
     nonVintage = ValueNotifier<bool>(note?.vintageYear == null)
       ..addListener(_changed);
@@ -151,7 +139,9 @@ class _NoteDraft extends ChangeNotifier {
     final boxes = resumed['boxes'];
     if (boxes is Map) {
       for (final key in _DraftBox.all) {
-        if (boxes[key] case final String text) box(key).controller.text = text;
+        if (boxes[key] case final String text when _reads(key, text)) {
+          box(key).controller.text = text;
+        }
       }
     }
     if (resumed['servings'] case final List ways) {
@@ -162,6 +152,16 @@ class _NoteDraft extends ChangeNotifier {
     if (resumed['texture'] case final String? key) texture = key;
     _changed();
   }
+
+  /// Whether [text] is something [key] can hold. The stars and the day were
+  /// once typed, so the phone may have kept one half written.
+  static bool _reads(String key, String text) =>
+      text.isEmpty ||
+      switch (key) {
+        _DraftBox.rating => parseRating(text) != null,
+        _DraftBox.purchasedOn => dayOfDot(text) != null,
+        _ => true,
+      };
 
   /// What the phone keeps of the form.
   Map<String, Object?> _toJson() => <String, Object?>{
@@ -269,29 +269,18 @@ class _NoteDraft extends ChangeNotifier {
     _changed();
   }
 
-  /// Whether a day box holds a day, or nothing; a day is written out as
-  /// 2020.01.05.
-  bool _checkDay(String key) {
-    final box = this.box(key);
-    final typed = box.text.trim();
-    if (typed.isEmpty) return true;
-    final day = normalizeDay(typed);
-    if (day == null) return false;
-    if (box.text != day) box.controller.text = day;
-    return true;
-  }
+  /// The stars given; 0 for none.
+  double get rating => parseRating(text(_DraftBox.rating)) ?? 0;
 
-  /// Whether the 평점 box holds stars in halves from 0.5 to 5, or nothing;
-  /// they are written out as 3.5.
-  bool _checkRating() {
-    final box = this.box(_DraftBox.rating);
-    if (box.text.trim().isEmpty) return true;
-    final stars = parseRating(box.text);
-    if (stars == null) return false;
-    final shown = stars.toStringAsFixed(1);
-    if (box.text != shown) box.controller.text = shown;
-    return true;
-  }
+  void setRating(double? stars) => box(_DraftBox.rating).controller.text =
+      stars == null ? '' : stars.toStringAsFixed(1);
+
+  DateTime? get purchasedOn => dayOfDot(text(_DraftBox.purchasedOn));
+
+  void setPurchasedOn(DateTime? day) =>
+      box(_DraftBox.purchasedOn).controller.text = day == null
+      ? ''
+      : dotDay(day);
 
   /// The year chosen: null for NV, for 빈티지 with nothing typed, or for a
   /// year that cannot be one.
@@ -311,9 +300,6 @@ class _NoteDraft extends ChangeNotifier {
       text(_DraftBox.vintage).trim().isEmpty ||
       _vintage() != null;
 
-  /// The day a day box holds, or null for blank.
-  DateTime? _day(String key) => dayOfDot(text(key).trim());
-
   static String? _words(String text) {
     final trimmed = text.trim();
     return trimmed.isEmpty ? null : trimmed;
@@ -330,9 +316,6 @@ class _NoteDraft extends ChangeNotifier {
       ..clear()
       ..addAll([
         if (!_checkVintage()) _DraftBox.vintage,
-        if (!_checkRating()) _DraftBox.rating,
-        for (final key in _DraftBox.days)
-          if (!_checkDay(key)) key,
         // The questionnaire keeps no record without something sensed.
         if (flow?.hasSensation == false) senses,
       ]);
@@ -354,9 +337,7 @@ class _NoteDraft extends ChangeNotifier {
       vintageYear: _vintage() != entries.note?.vintageYear
           ? ToSet(_vintage())
           : null,
-      purchasedOn: changed(_DraftBox.purchasedOn)
-          ? ToSet(_day(_DraftBox.purchasedOn))
-          : null,
+      purchasedOn: changed(_DraftBox.purchasedOn) ? ToSet(purchasedOn) : null,
       companionPlace: changed(_DraftBox.companionPlace)
           ? ToSet(_words(text(_DraftBox.companionPlace)))
           : null,
@@ -433,339 +414,8 @@ class _Box {
   }
 }
 
-/// Where a part of 기본 정보's form stands, as the note is read: at the top,
-/// beside the bottle's facts, or under them.
-enum _NoteFormPart { top, bottle, rest }
-
-/// A part of 기본 정보's form in edit mode, in the places the note reads
-/// them: at the top 평점 | 재음용 의사, 구매 가격(원) | 구매처 and 총평; beside
-/// the bottle's facts a wine's 빈티지; under them 구매 날짜 | 음용 방식,
-/// 누구와 어디서 and 페어링. The day is
-/// typed as digits (20200105 or 200105, an impossible month or day not let
-/// in) and written out as 2020.01.05 once the box is left; the price
-/// shows its commas as it is typed. 음용 방식 and 재음용 의사 open their
-/// choices.
-class _NoteEditForm extends StatelessWidget {
-  const _NoteEditForm({
-    required this.part,
-    required this.draft,
-    required this.serving,
-    required this.revisit,
-    required this.isWine,
-    super.key,
-  });
-
-  final _NoteFormPart part;
-  final _NoteDraft draft;
-
-  /// A wine's note starts with its 빈티지.
-  final bool isWine;
-
-  /// The kind's ways of drinking; null for a kind with none.
-  final TasteCardNoteChoiceViewData? serving;
-
-  /// 재음용 의사 as the card has it, shown where the answers cannot be
-  /// changed.
-  final String? revisit;
-
-  /// 재음용 의사 as the form holds it: the questionnaire's short answer, a
-  /// skipped question as 애매함, the same as the note reads it.
-  String _revisitShown() {
-    final flow = draft.flow;
-    if (flow == null) return revisit ?? '';
-    return switch (flow.revisit) {
-      final intent? => RevisitQuestion.recordLabel(intent),
-      null => '',
-    };
-  }
-
-  Widget _text(
-    String key,
-    String label,
-    String hint, {
-    TextInputType keyboard = TextInputType.text,
-    List<TextInputFormatter>? formatters,
-    required int maxLength,
-    int maxLines = 1,
-  }) {
-    final box = draft.box(key);
-    final wrong = draft.isWrong(key);
-    return _NoteFormField(
-      key: box.key,
-      label: label,
-      child: AppTextField(
-        key: ValueKey<String>('taste-card-note-$key'),
-        controller: box.controller,
-        focusNode: box.focus,
-        hintText: hint,
-        size: AppTextFieldSize.compact,
-        maxLength: maxLength,
-        maxLines: maxLines,
-        minLines: maxLines > 1 ? 3 : null,
-        keyboardType: maxLines > 1 ? TextInputType.multiline : keyboard,
-        // Counted as the server counts it, which a flag or ❤️ fills more.
-        inputFormatters: <TextInputFormatter>[
-          ...?formatters,
-          ServerLengthFormatter(maxLength),
-        ],
-        hasError: wrong,
-        textInputAction: maxLines > 1
-            ? TextInputAction.newline
-            : TextInputAction.done,
-        onFieldSubmitted: (_) => box.focus.unfocus(),
-      ),
-    );
-  }
-
-  /// A box that is chosen, not typed: the chosen words, or 선택해 주세요,
-  /// and a chevron; touched, it opens the choices. Without [onTap] it is
-  /// only read: no edge and no chevron, on a muted ground.
-  Widget _choice(String key, String label, String shown, VoidCallback? onTap) =>
-      _NoteFormField(
-        label: label,
-        child: Semantics(
-          button: onTap != null,
-          label: label,
-          value: shown,
-          child: GestureDetector(
-            key: ValueKey<String>('taste-card-note-$key'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: onTap == null
-                    ? AppColors.surfaceMuted
-                    : AppColors.surfacePrimary,
-                borderRadius: BorderRadius.circular(AppRadii.control),
-                border: onTap == null
-                    ? null
-                    : Border.all(color: AppColors.borderSubtle),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        shown.isEmpty ? '선택해 주세요' : shown,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.body.copyWith(
-                          color: shown.isEmpty
-                              ? AppColors.textTertiary
-                              : AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    if (onTap != null)
-                      const AppIcon(
-                        AppIconAsset.expand,
-                        size: AppSizes.iconLg,
-                        color: AppColors.textTertiary,
-                      )
-                    else
-                      // As tall as a box with its chevron.
-                      const SizedBox.square(dimension: AppSizes.iconLg),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: draft,
-    builder: (context, _) {
-      Widget pair(Widget left, Widget? right) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(child: left),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: right ?? const SizedBox.shrink()),
-        ],
-      );
-      final serving = this.serving;
-      final servingBox = serving == null
-          ? null
-          : _choice(
-              'serving',
-              serving.label,
-              <String>[
-                for (final option in serving.options)
-                  if (draft.servings.contains(option.key)) option.chosenLabel,
-              ].join(' · '),
-              () async {
-                final ways = await _showNoteServingSheet(
-                  context,
-                  serving,
-                  draft.servings,
-                );
-                if (ways != null) draft.setServings(ways);
-              },
-            );
-      final revisitBox = _choice(
-        'revisit',
-        '재음용 의사',
-        _revisitShown(),
-        draft.flow == null
-            ? null
-            : () async {
-                // A skipped question opens on 애매함, as the form shows it.
-                final shown = switch (draft.flow!.revisit) {
-                  final intent? => RevisitQuestion.recordAnswer(intent),
-                  null => null,
-                };
-                final chosen = await _showNoteRevisitSheet(
-                  context,
-                  shown == null ? null : 'revisit:${shown.name}',
-                );
-                final intent = RevisitIntent.values
-                    .asNameMap()[chosen?.substring('revisit:'.length)];
-                // The answer shown, kept: nothing was answered again, and a
-                // skipped question stays the skipped one it is stored as.
-                if (intent != null && intent != shown) {
-                  draft.answer((flow) => flow.setRevisit(intent));
-                }
-              },
-      );
-      const gap = SizedBox(height: AppSpacing.md);
-      final children = switch (part) {
-        _NoteFormPart.top => <Widget>[
-          pair(
-            _text(
-              _DraftBox.rating,
-              '평점',
-              '3.5',
-              keyboard: const TextInputType.numberWithOptions(decimal: true),
-              maxLength: 4,
-            ),
-            revisitBox,
-          ),
-          gap,
-          pair(
-            _text(
-              _DraftBox.price,
-              '구매 가격(원)',
-              '50,000',
-              keyboard: TextInputType.number,
-              formatters: const <TextInputFormatter>[_WonFormatter()],
-              maxLength: 10,
-            ),
-            _text(
-              _DraftBox.place,
-              '구매처',
-              '와인샵',
-              maxLength: TastingNote.purchasePlaceMaxLength,
-            ),
-          ),
-          gap,
-          _text(
-            _DraftBox.overall,
-            '총평',
-            '이 술을 한 줄로 남겨 보세요',
-            maxLength: TastingNote.memoMaxLength,
-            maxLines: 5,
-          ),
-        ],
-        _NoteFormPart.bottle => <Widget>[
-          if (isWine)
-            _NoteFormField(
-              key: draft.box(_DraftBox.vintage).key,
-              label: '빈티지',
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: VintageField(
-                  controller: draft.box(_DraftBox.vintage).controller,
-                  focusNode: draft.box(_DraftBox.vintage).focus,
-                  nonVintage: draft.nonVintage,
-                  keyPrefix: 'taste-card-note',
-                  hasError: draft.isWrong(_DraftBox.vintage),
-                ),
-              ),
-            ),
-        ],
-        _NoteFormPart.rest => <Widget>[
-          pair(
-            _text(
-              _DraftBox.purchasedOn,
-              '구매 날짜',
-              '20260901',
-              keyboard: TextInputType.number,
-              formatters: const <TextInputFormatter>[_DayFormatter()],
-              maxLength: 10,
-            ),
-            servingBox,
-          ),
-          gap,
-          _text(
-            _DraftBox.companionPlace,
-            '누구와 어디서',
-            '친구와 집에서',
-            maxLength: TastingNote.companionPlaceMaxLength,
-          ),
-          gap,
-          _text(
-            _DraftBox.pairing,
-            '페어링',
-            '스테이크, 치즈',
-            maxLength: TastingNote.pairingMaxLength,
-          ),
-        ],
-      };
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      );
-    },
-  );
-}
-
-/// A box's name in small grey over the box.
-class _NoteFormField extends StatelessWidget {
-  const _NoteFormField({required this.label, required this.child, super.key});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: <Widget>[
-      Text(label, style: _NoteText.muted),
-      const SizedBox(height: AppSpacing.xs),
-      child,
-    ],
-  );
-}
-
 /// Keeps the digits of a price and writes them with commas as they are
 /// typed: 80000 shows as 80,000, the cursor kept after the same digit.
-/// The day box as it is typed, the rule of the birth date's: digits only,
-/// and none that leaves no month or day to come (13 as the month, 32 as the
-/// day); the box keeps what it had. A day already written out with its
-/// dots is let be until it is read.
-class _DayFormatter extends TextInputFormatter {
-  const _DayFormatter();
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    final text = newValue.text;
-    if (RegExp(r'[^0-9.]').hasMatch(text)) return oldValue;
-    if (text.contains('.')) return newValue;
-    return canBecomeDay(text) ? newValue : oldValue;
-  }
-}
-
 class _WonFormatter extends TextInputFormatter {
   const _WonFormatter();
 

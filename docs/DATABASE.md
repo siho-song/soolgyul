@@ -9,7 +9,7 @@
 - catalog 로컬 작업본은 `manual-import/fill-work/rows.sqlite3`다.
 - Supabase는 production 프로젝트와 그 안의 persistent branch `develop` 두 환경이다. migration과 함수는 `develop`에서 먼저 검증한 뒤 production에 적용한다.
 - Alcohol Catalog의 repository/serving 경계와 최소 serving 논리 계약은 [`specs/ALCOHOL_CATALOG_DATA_CONTRACT.md`](specs/ALCOHOL_CATALOG_DATA_CONTRACT.md)가 소유한다.
-- 술결카드의 의미와 lifecycle은 versioned engine code가 소유한다. [`TASTE_CARD_RECORD_SCENARIOS`](specs/TASTE_CARD_RECORD_SCENARIOS.md)는 카드 문안과 품질을 검수할 뿐 migration을 승인하지 않는다.
+- 술결 카드의 의미와 lifecycle은 versioned engine code가 소유한다. [`TASTE_CARD_RECORD_SCENARIOS`](specs/TASTE_CARD_RECORD_SCENARIOS.md)는 카드 문안과 품질을 검수할 뿐 migration을 승인하지 않는다.
 - 이 문서를 고쳐도 migration, import, table drop, 원격 적용은 일어나지 않는다.
 
 ## 테이블 역할
@@ -59,7 +59,7 @@
 | `drink_records` | 비로그인/회원 술 기록. 답한 질문지 버전 이름, 카탈로그 상품 ID, 친구에게 보이는지(`is_public`, 기본은 보임) | 앱은 테이블을 읽지 않고 `soolgyul_get_my_record_summary`·`soolgyul_get_my_drink_history`로 받는다. 쓰기는 service RPC. 회원이 지우면 익명 보존 후 원본 삭제, 계정 purge 대상. 새 기록은 친구에게 보이게 시작하고, 회원이 저장 뒤 기록마다 나만 보기로 바꿀 수 있다. |
 | `tasting_notes` | 회원이 기록에 직접 적는 것: 한 줄 메모, 와인의 빈티지(없으면 NV), 구입 가격과 구매처, 외관(색, 점성·탁도), 음용 방식, 별점, 함께 마신 음식, 맛과 여운에서 느낀 향(질문지의 향 키, 고른 순서). 맛·여운의 향은 카드 생성 요청과 함께 와서 첫 노트에 들어가고 카드·맞는 술 판정은 읽지 않는다 | 기록당 하나, 적은 것이 있을 때만 행이 있다. 앱은 테이블을 읽지 않는다: 읽기는 RPC 하나, 쓰기는 준 칸만 바꾸고 저장된 노트를 돌려주는 RPC 하나. 기록 삭제 시 cascade, 익명 보존에는 가격만 옮긴다 |
 | `drink_record_answers` | 질문(`sensory_<구간>`)별로 고른 선지 key | client 읽기 없음, 주인에게는 service 함수가 돌려준다. 회원이 답을 고치면 통째로 바뀌고 카드도 같은 자리에서 다시 쓰인다. parent 삭제 시 cascade |
-| `taste_cards` | 술결카드 결과와 내부 해석 근거 | 기록당 하나. 공개 rendered snapshot과 private semantic snapshot을 한 행에 둔다 |
+| `taste_cards` | 술결 카드 결과와 내부 해석 근거 | 기록당 하나. 공개 rendered snapshot과 private semantic snapshot을 한 행에 둔다 |
 | `taste_card_generation_attempts` | 카드 생성 시도와 재시도 | principal별 idempotency key. 비회원 시도는 trigger가 세션당 24시간 10회, 주소당 24시간 5회, 전체 시간당 1000회로 막는다. 비회원 카드에는 기기별로 웹에서 처음 앱 열기 버튼을 누른 시각과 앱이 링크를 처음 받은 시각을 남긴다. 비회원 시도에는 웹 방문이 달고 온 광고 이름(`ad_campaign`, utm_campaign)을 남긴다. 30일 뒤 삭제 |
 | `support_inquiries` | 비공개 문의 내용·이메일·첨부 경로·답변 완료 시각 | 접수 UUID로 재시도 처리. 관리자 웹은 `admin` role만 `soolgyul_admin_*_support_inquir*` RPC로 읽고 답변 완료를 표시한다. 답변 6개월 뒤 `account-retention-purge`가 첨부 파일을 지우고 행을 `closed_support_inquiries`로 옮기며, 어느 문의에도 없는 첨부 파일은 올린 지 24시간 뒤 지운다 |
 | `closed_support_inquiries` | 답변 6개월이 지난 문의의 유형과 내용 | 주인·이메일·첨부·날짜 없이 보존하는 익명 기록. client 읽기 없음 |
@@ -174,7 +174,7 @@
 - Flutter는 이 RPC가 돌려주는 공개 column만 기록 선택 계약으로 받는다.
 - 라벨 사진에서 읽은 줄은 `soolgyul_search_alcohol_catalog_by_label(text[], integer)`로 찾는다(`label-find` 함수가 service role로, 그 행을 `Drink`로 주는 `soolgyul_find_label_line_drinks`를 부른다). 모든 낱말이 들어 있는 상품이 없을 때, 접은 이름이 줄 전체를 한 덩어리로 거의 담고 있는(trigram 낱말 유사도 0.55 이상) 상품을 먼저, 낱말별 유사 상품을 그 뒤에 돌려준다. 한두 글자 틀리게 읽힌 이름과 띄어쓰기가 다른 이름을 찾기 위한 것이고, 손으로 친 이름 검색에는 쓰지 않는다. 각 행은 목록에 그리는 값과 함께 `label_facts`를 준다: 라벨에 적히는 사실(빈티지, 숙성 연수, 품종 key, 산지와 그 위 산지들의 이름, 생산자 이름, 알려진 상품과 기본 병 여부)이고, `label-find`가 라벨에서 읽은 글자와 맞춰 후보를 가린다.
 
-## 술결카드 저장 구조
+## 술결 카드 저장 구조
 
 - 카드는 `taste_cards` 한 행에 공개 rendered snapshot과 private semantic snapshot을 함께 둔다.
 - 카드 lifecycle은 `final` 하나다. 카드는 한 번에 통째로 쓰이고 trigger가 이후 내용 변경을 막는다.

@@ -1,17 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/async_shown.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_brand_logo.dart';
+import '../../../widgets/app_button.dart';
 import '../../../widgets/app_chip.dart';
+import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_glass.dart';
+import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_menu.dart' show anchorRectOf;
 import '../../../widgets/app_page_scroll_view.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_surface.dart';
+import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../../preferences/data/preference_history_providers.dart';
 import 'first_record_invite.dart';
 
@@ -24,8 +30,6 @@ class HomeScreen extends ConsumerWidget {
     this.startingRecord = false,
     this.onScanCamera,
     this.onFindInPhoto,
-    this.tasteNickname,
-    this.onOpenTasteCard,
     this.fitJudgments,
     this.lineups,
     this.onRefresh,
@@ -48,14 +52,6 @@ class HomeScreen extends ConsumerWidget {
   final VoidCallback? onScanCamera;
   final VoidCallback? onFindInPhoto;
 
-  /// The member's taste nickname on the 결이 card banner; `null` shows the
-  /// banner's plain invitation.
-  final String? tasteNickname;
-
-  /// Opens the member's 술결 cards from the 결이 banner; `null` leaves the
-  /// banner standing without an action.
-  final VoidCallback? onOpenTasteCard;
-
   /// 최근 스캔한 술, under the fit search; with no scan yet it is not
   /// there. `null` leaves it out.
   final Widget? fitJudgments;
@@ -70,9 +66,29 @@ class HomeScreen extends ConsumerWidget {
   static const String scanCameraNote = '술병 · 메뉴판';
   static const String findInPhotoLabel = '앨범에서 찾기';
   static const String findInPhotoNote = '장바구니 · 캡처';
-  static const String tasteCardEyebrow = '내 술결카드';
-  static const String tasteCardInviteEyebrow = '결이의 취향 노트';
-  static const String tasteCardFallback = '내 술결 카드 보기';
+  static const String tasteCardEyebrow = '결이의 관찰 일지';
+  static const String tasteCardTitle = '어느새 파악당한 내 술 취향';
+
+  /// What the 결이 banner answers until the page behind it is made.
+  static const String comingSoonTitle = '아직 준비 중인 기능이에요';
+  static const String comingSoonBody = '제가 취향을 열심히 살펴보고 있어요.\n조금만 기다려 주세요!';
+
+  static Future<void> _tellComingSoon(BuildContext context) =>
+      showAppDialog<void>(
+        context: context,
+        builder: (dialogContext) => AppDialogBody(
+          title: comingSoonTitle,
+          body: comingSoonBody,
+          actions: <Widget>[
+            AppButton(
+              key: const ValueKey<String>('home-coming-soon-confirm'),
+              label: '확인',
+              size: AppButtonSize.popup,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+        ),
+      );
 
   /// Pulling home down asks for the records again, for a card saved on
   /// the web or another device.
@@ -109,21 +125,26 @@ class HomeScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: <Widget>[
-                    AppChip(
-                      key: const ValueKey<String>('home-record-chip'),
-                      label: '기록하기',
-                      variant: AppChipVariant.filled,
-                      tone: AppChipTone.brand,
-                      leading: startingRecord
-                          ? const SizedBox.square(
-                              dimension: AppSizes.iconXs,
-                              child: AppSmallSpinner(
-                                semanticsLabel: '기록을 준비하는 중',
+                    TourSpot(
+                      step: HomeTourStep.record,
+                      child: AppChip(
+                        key: const ValueKey<String>('home-record-chip'),
+                        label: '기록하기',
+                        variant: AppChipVariant.filled,
+                        tone: AppChipTone.brand,
+                        leading: startingRecord
+                            ? const SizedBox.square(
+                                dimension: AppSizes.iconXs,
+                                child: AppSmallSpinner(
+                                  semanticsLabel: '기록을 준비하는 중',
+                                ),
+                              )
+                            : const AppColourIcon(
+                                AppColourIconAsset.pencil,
+                                size: 18,
                               ),
-                            )
-                          : null,
-                      leadingIcon: startingRecord ? null : AppIconAsset.edit,
-                      onPressed: startingRecord ? null : onStartRecord,
+                        onPressed: startingRecord ? null : onStartRecord,
+                      ),
                     ),
                   ],
                 ),
@@ -153,19 +174,22 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.xl),
           const Text(heroHeadline, style: AppTextStyles.screenTitle),
           const SizedBox(height: AppSpacing.lg),
-          _HomeSearchBar(
-            key: const ValueKey<String>('home-search-bar'),
-            label: findCopy,
-            onPressed: onOpenTasteFit,
-            onOpenCamera: onScanCamera != null || onFindInPhoto != null
-                ? (anchor) => _showFindMenu(context, anchor)
-                : null,
+          TourSpot(
+            step: HomeTourStep.search,
+            onTap: onOpenTasteFit,
+            child: _HomeSearchBar(
+              key: const ValueKey<String>('home-search-bar'),
+              label: findCopy,
+              onPressed: onOpenTasteFit,
+              onOpenCamera: onScanCamera != null || onFindInPhoto != null
+                  ? (anchor) => _showFindMenu(context, anchor)
+                  : null,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           _GyeolTasteBanner(
             key: const ValueKey<String>('home-gyeol-banner'),
-            nickname: tasteNickname,
-            onPressed: onOpenTasteCard,
+            onPressed: () => unawaited(_tellComingSoon(context)),
           ),
         ],
       ),
@@ -445,27 +469,15 @@ class _FindOption extends StatelessWidget {
   );
 }
 
-/// The one-line 술결 card banner: a white hairline card with 결이 beside the
-/// member's taste nickname, opening the member's cards. Without a nickname
-/// it invites them in plain words.
+/// The one-line banner to what 결이 has seen of the member's taste: a white hairline card with
+/// 결이 holding a glass beside its words.
 class _GyeolTasteBanner extends StatelessWidget {
-  const _GyeolTasteBanner({
-    required this.nickname,
-    required this.onPressed,
-    super.key,
-  });
+  const _GyeolTasteBanner({required this.onPressed, super.key});
 
-  final String? nickname;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final trimmed = nickname?.trim();
-    final hasNickname = trimmed != null && trimmed.isNotEmpty;
-    final eyebrow = hasNickname
-        ? HomeScreen.tasteCardEyebrow
-        : HomeScreen.tasteCardInviteEyebrow;
-    final title = hasNickname ? trimmed : HomeScreen.tasteCardFallback;
     return Material(
       // A crisp white card with a hairline edge, so it stands apart from the
       // warm sand search pill just above it.
@@ -487,9 +499,9 @@ class _GyeolTasteBanner extends StatelessWidget {
           child: Row(
             children: <Widget>[
               Image.asset(
-                'assets/mascot/gyeol_hero.png',
+                'assets/mascot/gyeol_glass.webp',
                 key: const ValueKey<String>('home-gyeol-mascot'),
-                height: 64,
+                height: 56,
                 fit: BoxFit.contain,
                 excludeFromSemantics: true,
               ),
@@ -500,14 +512,14 @@ class _GyeolTasteBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      eyebrow,
+                      HomeScreen.tasteCardEyebrow,
                       style: AppTextStyles.labelSmall.copyWith(
                         color: AppColors.textWarmTertiary,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      title,
+                    const Text(
+                      HomeScreen.tasteCardTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.cardTitle,

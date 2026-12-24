@@ -2,7 +2,7 @@ import '../../../core/catalog/drink_type.dart';
 import 'package:flutter/material.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
-import '../../../widgets/app_chip.dart';
+import '../../../widgets/app_card.dart';
 import '../../../widgets/kept_text.dart';
 import '../data/drink_interest_catalog.dart';
 import 'widgets/drink_select_card.dart';
@@ -100,7 +100,7 @@ class _DrinkInterestSheetState extends State<DrinkInterestSheet> {
   @override
   Widget build(BuildContext context) {
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-    final cardHeight = 56 + ((textScale - 1) * 32);
+    final cardHeight = 78 + ((textScale - 1) * 24);
     final canSave = _selected.isNotEmpty && !_saving;
     return SingleChildScrollView(
       padding: appSheetPadding(context),
@@ -121,7 +121,7 @@ class _DrinkInterestSheetState extends State<DrinkInterestSheet> {
                 height: AppSizes.minimumTapTarget,
                 child: Center(
                   widthFactor: 1,
-                  // The chip is the same size pressable or not, so it is
+                  // The words are the same size pressable or not, so they are
                   // kept pressable and only kept from being pressed.
                   child: Semantics(
                     button: true,
@@ -133,7 +133,7 @@ class _DrinkInterestSheetState extends State<DrinkInterestSheet> {
                       ignoring: !canSave,
                       child: Opacity(
                         opacity: canSave ? 1 : _offOpacity,
-                        child: AppChip(
+                        child: AppCardAction(
                           key: const ValueKey<String>('profile-drink-complete'),
                           label: '저장',
                           onPressed: _save,
@@ -145,7 +145,6 @@ class _DrinkInterestSheetState extends State<DrinkInterestSheet> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
           const KeptText('관심 있는 주종들을 선택해 주세요.', style: AppTextStyles.sheetBody),
           const SizedBox(height: AppSpacing.lg),
           GridView.builder(
@@ -155,8 +154,8 @@ class _DrinkInterestSheetState extends State<DrinkInterestSheet> {
             itemCount: drinkInterestOptions.length,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
+              mainAxisSpacing: AppSpacing.s10,
+              crossAxisSpacing: AppSpacing.s10,
               mainAxisExtent: cardHeight,
             ),
             itemBuilder: (context, index) {

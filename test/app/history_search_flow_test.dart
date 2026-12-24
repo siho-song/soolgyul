@@ -114,8 +114,8 @@ void main() {
     final field = find.byKey(const ValueKey<String>('history-search-field'));
     final list = find.byKey(const ValueKey<String>('history-search-list'));
     expect(field, findsOneWidget);
-    // Its own header, and no tab bar under it.
-    expect(find.text('기록 검색'), findsOneWidget);
+    // The way back beside its search bar, and no tab bar under it.
+    expect(find.text('기록 검색'), findsNothing);
     expect(find.byTooltip('이전 화면으로 이동'), findsOneWidget);
     expect(find.text('내 정보'), findsNothing);
     expect(find.text('라프로익 10'), findsOneWidget);

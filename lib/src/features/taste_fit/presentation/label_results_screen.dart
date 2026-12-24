@@ -7,13 +7,13 @@ import '../../../widgets/app_chip.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_icon_button.dart';
 import '../../../widgets/app_paper.dart';
-import '../../../widgets/app_segments.dart';
 import '../../../widgets/app_sheet.dart';
 import '../../catalog/data/catalog_drink.dart';
+import '../../../core/catalog/drink_type.dart';
+import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../data/fit_judgments.dart';
 import '../data/taste_fit_verdict.dart';
-import 'first_verdict_note.dart';
 import 'widgets/taste_fit_badge.dart';
 
 const String labelResultsMoreLabel = '더 찍기';
@@ -31,9 +31,10 @@ const String labelResultsRankNote = '찾지 못했거나 기록한 적 없는 �
 const String labelResultsUnjudgedTitle = '판정할 수 있는 술이 없어요';
 const String labelResultsUnjudgedNote = '기록한 적 있는 종류의 술만 판정할 수 있어요.';
 
-/// The finds under three tabs ([LabelResultsScreen.tabbed]). A tab has no
-/// title: under 추측 and 미확인 one line says what it holds; 확인 goes
-/// straight to its rows.
+/// The finds under two tabs ([LabelResultsScreen.tabbed]). A tab has no
+/// title: under 추측 one line says what it holds, and what could not even be
+/// guessed stands at its bottom under a line of its own; 확인 goes straight
+/// to its rows.
 // One line does not hold the next two on a phone: broken after the first
 // clause, with no comma there since the line ends. 종류, not 주종: a white
 // is guessed for a member who has recorded only reds.
@@ -62,8 +63,9 @@ const String labelResultsOneOfSheetNote =
 const String labelResultsOneOfPickedSheetNote =
     '같은 이름으로 불리는 병이 여럿이라\n한 병을 골라 보여 드렸어요.\n메뉴의 술이 다른 병이면 골라 주세요.';
 
-/// A tab of the finds: judged from the member's records of the drink's own
-/// kind, guessed from their records of other kinds, or neither.
+/// A group of the finds: judged from the member's records of the drink's
+/// own kind, guessed from their records of other kinds, or neither. The last
+/// has no tab: it stands at the bottom of 추측.
 enum LabelResultsGroup {
   judged('확인'),
   guessed('추측'),
@@ -144,7 +146,7 @@ class LabelResultsScreen extends StatelessWidget {
   /// The names a menu printed that several bottles go by, on a tabbed
   /// page, each where the server placed it: on the row of the drink picked
   /// for it, among the drinks of 확인 or 추측 with the one face its bottles
-  /// wear, or under 미확인 before its drinks. A name opens the sheet of its
+  /// wear, or at the bottom of 추측. A name opens the sheet of its
   /// bottles, and the one chosen there is handed to [onChoose].
   final List<FitListNameView> names;
   final void Function(FitListNameView name, FitListRowView bottle)? onChoose;
@@ -152,7 +154,7 @@ class LabelResultsScreen extends StatelessWidget {
   /// The finds under tabs: [rows] under 확인, [guessRows] (guessed from
   /// records of other kinds, the likeliest fit first) under 추측, both
   /// placed in their order, and [unjudgedRows] (no verdict and no guess)
-  /// under 미확인, a tab that stands only while it holds something.
+  /// at the bottom of 추측.
   /// Without it the page lists [rows] alone.
   final bool tabbed;
 
@@ -164,7 +166,7 @@ class LabelResultsScreen extends StatelessWidget {
   final bool tabs;
   final List<FitListRowView> guessRows;
 
-  /// `null` for a list that leaves no drink unjudged: it has no 미확인 tab.
+  /// `null` for a list that leaves no drink unjudged.
   final List<FitListRowView>? unjudgedRows;
 
   /// The tab a tabbed page opens on; null opens the first that has a drink.
@@ -233,193 +235,183 @@ class LabelResultsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // A page that found nothing has the ways on under its line.
     final chips = !closeAsBack && !_foundNothing;
-    return FirstVerdictWatch(
-      showing:
-          rows.any((row) => wearsFitFace(row.verdict)) ||
-          guessRows.any((row) => wearsFitFace(row.verdict)),
-      child: AppPaperScaffold(
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              SizedBox(
-                height: 48,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    // The title in the middle of the bar, clear of the back
-                    // button on either side.
-                    if (title case final title?)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm + AppSizes.headerButton,
-                        ),
-                        child: Center(
-                          child: Text(
-                            title,
-                            key: const ValueKey<String>('label-results-title'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.appHeaderTitle,
-                          ),
+    return AppPaperScaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SizedBox(
+              height: 48,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  // The title in the middle of the bar, clear of the back
+                  // button on either side.
+                  if (title case final title?)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm + AppSizes.headerButton,
+                      ),
+                      child: Center(
+                        child: Text(
+                          title,
+                          key: const ValueKey<String>('label-results-title'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.appHeaderTitle,
                         ),
                       ),
-                    Row(
-                      children: <Widget>[
-                        if (closeAsBack) ...<Widget>[
-                          const SizedBox(width: AppSpacing.sm),
-                          AppIconButton(
-                            glass: true,
-                            key: const ValueKey<String>('label-results-back'),
-                            tooltip: '이전 화면으로 이동',
-                            onPressed: onClose,
-                            child: const AppIcon(
-                              AppIconAsset.previous,
-                              size: AppSizes.iconLg,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ] else
-                          const SizedBox(width: AppSpacing.sheetX),
-                        if (onMore case final more? when chips) ...<Widget>[
-                          AppChip(
-                            key: const ValueKey<String>('label-results-more'),
-                            label: moreLabel,
-                            leadingIcon: moreIcon,
-                            variant: AppChipVariant.outline,
-                            tone: AppChipTone.neutral,
-                            onPressed: more,
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                        ],
-                        if (onSearch case final search? when chips)
-                          AppChip(
-                            key: const ValueKey<String>('label-results-search'),
-                            label: labelResultsSearchLabel,
-                            leadingIcon: AppIconAsset.search,
-                            variant: AppChipVariant.outline,
-                            tone: AppChipTone.neutral,
-                            onPressed: search,
-                          ),
-                        const Spacer(),
-                        if (!closeAsBack) ...<Widget>[
-                          AppIconButton(
-                            glass: true,
-                            key: const ValueKey<String>('label-results-close'),
-                            tooltip: '닫기',
-                            onPressed: onClose,
-                            child: const AppIcon(
-                              AppIconAsset.close,
-                              size: AppSizes.iconLg,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                        ],
-                      ],
                     ),
-                  ],
-                ),
-              ),
-              ?header,
-              // With no drink at all there is nothing to put under tabs: the
-              // page says what happened, as it does today.
-              if (tabbed &&
-                  (rows.isNotEmpty ||
-                      guessRows.isNotEmpty ||
-                      (unjudgedRows?.isNotEmpty ?? false) ||
-                      names.isNotEmpty))
-                Expanded(
-                  child: _Tabs(
-                    tabs: tabs,
-                    checking: checking,
-                    firstTab: firstTab,
-                    names: names,
-                    onChoose: onChoose,
-                    noCardsNote: noCardsNote,
-                    onStartRecord: onStartRecord,
-                    groups: <LabelResultsGroup, List<FitListRowView>>{
-                      LabelResultsGroup.judged: rows,
-                      LabelResultsGroup.guessed: guessRows,
-                      LabelResultsGroup.unjudged: ?unjudgedRows,
-                    },
-                    onSelect: onSelect,
-                  ),
-                )
-              else
-                Expanded(
-                  child: rows.isEmpty && failure != null
-                      ? Center(child: failure)
-                      : rows.isEmpty
-                      ? _NothingFound(
-                          checking: checking > 0,
-                          title: leftOut
-                              ? labelResultsUnjudgedTitle
-                              : noneTitle,
-                          note: leftOut ? labelResultsUnjudgedNote : noneNote,
-                          retakeLabel: retakeLabel,
-                          retakeIcon: moreIcon,
-                          onRetake: onMore,
-                          onSearch: onSearch,
-                        )
-                      : ListView(
-                          padding: EdgeInsets.fromLTRB(
-                            AppSpacing.sheetX,
-                            AppSpacing.xxl,
-                            AppSpacing.sheetX,
-                            AppSpacing.xl +
-                                MediaQuery.paddingOf(context).bottom,
+                  Row(
+                    children: <Widget>[
+                      if (closeAsBack) ...<Widget>[
+                        const SizedBox(width: AppSpacing.sm),
+                        AppIconButton(
+                          glass: true,
+                          key: const ValueKey<String>('label-results-back'),
+                          tooltip: '이전 화면으로 이동',
+                          onPressed: onClose,
+                          child: const AppIcon(
+                            AppIconAsset.previous,
+                            size: AppSizes.iconLg,
+                            color: AppColors.textPrimary,
                           ),
-                          children: <Widget>[
-                            const Text(
-                              labelResultsRankTitle,
-                              style: AppTextStyles.sheetTitle,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            const Text(
-                              labelResultsRankNote,
-                              key: ValueKey<String>('label-results-note'),
-                              style: AppTextStyles.sheetBody,
-                            ),
-                            if (checking > 0) ...<Widget>[
-                              const SizedBox(height: AppSpacing.xs),
-                              Row(
-                                key: const ValueKey<String>(
-                                  'label-results-checking',
-                                ),
-                                children: <Widget>[
-                                  const _Checking(),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Text(
-                                    labelResultsCheckingNote(checking),
-                                    style: AppTextStyles.sheetBody,
-                                  ),
-                                ],
-                              ),
-                            ],
-                            const SizedBox(height: AppSpacing.lg),
-                            _Rows(
+                        ),
+                      ] else
+                        const SizedBox(width: AppSpacing.sheetX),
+                      if (onMore case final more? when chips) ...<Widget>[
+                        AppChip(
+                          key: const ValueKey<String>('label-results-more'),
+                          label: moreLabel,
+                          leadingIcon: moreIcon,
+                          variant: AppChipVariant.outline,
+                          tone: AppChipTone.neutral,
+                          onPressed: more,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                      if (onSearch case final search? when chips)
+                        AppChip(
+                          key: const ValueKey<String>('label-results-search'),
+                          label: labelResultsSearchLabel,
+                          leadingIcon: AppIconAsset.search,
+                          variant: AppChipVariant.outline,
+                          tone: AppChipTone.neutral,
+                          onPressed: search,
+                        ),
+                      const Spacer(),
+                      if (!closeAsBack) ...<Widget>[
+                        AppIconButton(
+                          glass: true,
+                          key: const ValueKey<String>('label-results-close'),
+                          tooltip: '닫기',
+                          onPressed: onClose,
+                          child: const AppIcon(
+                            AppIconAsset.close,
+                            size: AppSizes.iconLg,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            ?header,
+            // With no drink at all there is nothing to put under tabs: the
+            // page says what happened, as it does today.
+            if (tabbed &&
+                (rows.isNotEmpty ||
+                    guessRows.isNotEmpty ||
+                    (unjudgedRows?.isNotEmpty ?? false) ||
+                    names.isNotEmpty))
+              Expanded(
+                child: _Tabs(
+                  tabs: tabs,
+                  checking: checking,
+                  firstTab: firstTab,
+                  names: names,
+                  onChoose: onChoose,
+                  noCardsNote: noCardsNote,
+                  onStartRecord: onStartRecord,
+                  groups: <LabelResultsGroup, List<FitListRowView>>{
+                    LabelResultsGroup.judged: rows,
+                    LabelResultsGroup.guessed: guessRows,
+                    LabelResultsGroup.unjudged: ?unjudgedRows,
+                  },
+                  onSelect: onSelect,
+                ),
+              )
+            else
+              Expanded(
+                child: rows.isEmpty && failure != null
+                    ? Center(child: failure)
+                    : rows.isEmpty
+                    ? _NothingFound(
+                        checking: checking > 0,
+                        title: leftOut ? labelResultsUnjudgedTitle : noneTitle,
+                        note: leftOut ? labelResultsUnjudgedNote : noneNote,
+                        retakeLabel: retakeLabel,
+                        retakeIcon: moreIcon,
+                        onRetake: onMore,
+                        onSearch: onSearch,
+                      )
+                    : ListView(
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.sheetX,
+                          AppSpacing.xxl,
+                          AppSpacing.sheetX,
+                          AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+                        ),
+                        children: <Widget>[
+                          const Text(
+                            labelResultsRankTitle,
+                            style: AppTextStyles.sheetTitle,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          const Text(
+                            labelResultsRankNote,
+                            key: ValueKey<String>('label-results-note'),
+                            style: AppTextStyles.sheetBody,
+                          ),
+                          if (checking > 0) ...<Widget>[
+                            const SizedBox(height: AppSpacing.xs),
+                            Row(
                               key: const ValueKey<String>(
-                                'label-results-ranked',
+                                'label-results-checking',
                               ),
-                              rows: <Widget>[
-                                for (final (index, row) in rows.indexed)
-                                  _FindRow(
-                                    drink: row.drink,
-                                    // One find has nothing to be placed among.
-                                    place: rows.length > 1 ? index + 1 : null,
-                                    badge: row.verdict.badge,
-                                    onTap: () => onSelect(row),
-                                  ),
+                              children: <Widget>[
+                                const _Checking(),
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  labelResultsCheckingNote(checking),
+                                  style: AppTextStyles.sheetBody,
+                                ),
                               ],
                             ),
                           ],
-                        ),
-                ),
-            ],
-          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          _Rows(
+                            key: const ValueKey<String>('label-results-ranked'),
+                            rows: <Widget>[
+                              for (final (index, row) in rows.indexed)
+                                _FindRow(
+                                  drink: row.drink,
+                                  // One find has nothing to be placed among.
+                                  place: rows.length > 1 ? index + 1 : null,
+                                  badge: row.verdict.badge,
+                                  onTap: () => onSelect(row),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+              ),
+          ],
         ),
       ),
     );
@@ -533,6 +525,29 @@ class _Rows extends StatelessWidget {
   );
 }
 
+/// The white card the rows of a page without tabs lie on.
+class _ListCard extends StatelessWidget {
+  const _ListCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: AppColors.surfaceCard,
+      borderRadius: BorderRadius.circular(AppRadii.listCard),
+      border: Border.all(color: AppColors.borderSubtle),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s14,
+        vertical: AppSpacing.s6,
+      ),
+      child: child,
+    ),
+  );
+}
+
 /// One find: its place among the ranked, then name and kind · strength,
 /// then the face. The best of the finds wears its 1 on the app's wine when
 /// its face is the smile. A find picked for a name several bottles go by
@@ -545,9 +560,17 @@ class _FindRow extends StatelessWidget {
     required this.onTap,
     this.oneOf,
     this.onChoose,
+    this.photo = false,
+    this.roomy = false,
   });
 
   final CatalogDrink drink;
+
+  /// The row of a [_ListCard]: a little taller, with no photo.
+  final bool roomy;
+
+  /// The row of a tab's card: taller, with the bottle's photo.
+  final bool photo;
   final int? place;
   final TasteFitBadge? badge;
   final VoidCallback onTap;
@@ -555,6 +578,10 @@ class _FindRow extends StatelessWidget {
   /// The name the menu printed that this drink was picked for.
   final FitListNameView? oneOf;
   final void Function(FitListNameView name, FitListRowView bottle)? onChoose;
+
+  static const _rowHeight = 56.0;
+  static const _roomyRowHeight = 70.0;
+  static const _photoRowHeight = 84.0;
 
   @override
   Widget build(BuildContext context) {
@@ -567,22 +594,35 @@ class _FindRow extends StatelessWidget {
         key: ValueKey<String>('label-find:${drink.id}'),
         canRequestFocus: false,
         onTap: onTap,
-        child: SizedBox(
-          height: 56,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: photo
+                ? _photoRowHeight
+                : roomy
+                ? _roomyRowHeight
+                : _rowHeight,
+          ),
           child: Row(
             children: <Widget>[
               if (place != null) ...<Widget>[
                 _Place(place, best: place == 1 && badge == TasteFitBadge.star),
                 const SizedBox(width: AppSpacing.s10),
               ],
+              if (photo) ...<Widget>[
+                DrinkResultPhoto.tile(
+                  url: drink.photoUrl,
+                  kind: DrinkType.fromKey(drink.categoryKey),
+                ),
+                const SizedBox(width: AppSpacing.md),
+              ],
               Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
                       drink.displayName,
-                      maxLines: 1,
+                      maxLines: photo ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.menuItemTitle,
                     ),
@@ -735,7 +775,7 @@ class _NameSheet extends StatelessWidget {
               trailingBuilder: (drink) {
                 final verdict = bottles[drink.id]!.verdict;
                 // A bottle neither judged nor guessed has no face, as
-                // under 미확인.
+                // at the bottom of 추측.
                 return verdict.shown || (verdict.guessed ?? false)
                     ? TasteFitRowBadge(verdict.badge)
                     : const SizedBox.shrink();
@@ -782,9 +822,8 @@ class _Place extends StatelessWidget {
   }
 }
 
-/// The finds under the tabs of their [groups], each with its count; 확인
-/// and 추측 always stand, and one without a drink says so, while 미확인
-/// stands only when it holds something. Without [tabs], the groups that
+/// The finds under two tabs, 확인 and 추측, each with its count; one without
+/// a drink says so. What is in neither group stands at the bottom of 추측. Without [tabs], the groups that
 /// have a drink stand one after another. For a member without a card
 /// ([noCardsNote]) there are no groups: every drink found in one list
 /// under the note, and 기록하기 kept at the bottom of the screen.
@@ -868,7 +907,7 @@ class _TabsState extends State<_Tabs> {
     ),
   ];
 
-  /// What an empty tab says; 미확인 never stands empty.
+  /// What an empty tab says.
   static String _emptyOf(LabelResultsGroup group) =>
       group == LabelResultsGroup.guessed
       ? labelResultsNoGuessedNote
@@ -935,18 +974,19 @@ class _TabsState extends State<_Tabs> {
     ];
   }
 
-  /// What stands under the tabs for [group].
-  List<Widget> _body(LabelResultsGroup group) {
+  /// What stands for [group]; the photos still being read are told of under
+  /// the [last] group of the page.
+  List<Widget> _body(LabelResultsGroup group, {bool last = true}) {
     final rows = widget.groups[group] ?? const <FitListRowView>[];
-    // Under 미확인 the names come first, to be told the bottle of: they
-    // are what the member can do something about. Under the other tabs
-    // they stand among the drinks.
+    // Of what could not be checked the names come first, to be told the
+    // bottle of: they are what the member can do something about. In the
+    // other groups they stand among the drinks.
     final among = group != LabelResultsGroup.unjudged;
     final names = _namesOf(group);
     // The judged and the guessed come best fit first and are placed in
     // that order; a drink that could not be checked has no place.
     final ranked = group != LabelResultsGroup.unjudged;
-    final checking = _checking;
+    final checking = last ? _checking : const <Widget>[];
     // The drinks of the tab and the names among them, in the order the
     // server gave: a name stands after the drinks above it.
     final entries = <Object>[
@@ -974,6 +1014,33 @@ class _TabsState extends State<_Tabs> {
         ...checking,
       ];
     }
+    final list = _Rows(
+      rows: <Widget>[
+        for (final (index, entry) in entries.indexed)
+          switch (entry) {
+            final FitListNameView name => _NameRow(
+              name: name,
+              onChoose: widget.onChoose,
+              among: true,
+              place: ranked && entries.length > 1 ? index + 1 : null,
+            ),
+            final FitListRowView row => _FindRow(
+              drink: row.drink,
+              place: ranked && entries.length > 1 ? index + 1 : null,
+              // A guess wears the face of the verdict it leans to.
+              badge: group == LabelResultsGroup.unjudged
+                  ? null
+                  : row.verdict.badge,
+              onTap: () => widget.onSelect(row),
+              oneOf: _pickedFor(row.drink.id),
+              onChoose: widget.onChoose,
+              photo: widget.tabs,
+              roomy: !widget.tabs,
+            ),
+            _ => const SizedBox.shrink(),
+          },
+      ],
+    );
     return <Widget>[
       if (!among && names.isNotEmpty) ...<Widget>[
         ..._toChoose(names),
@@ -983,31 +1050,8 @@ class _TabsState extends State<_Tabs> {
         Text(note, style: AppTextStyles.sheetBody),
         const SizedBox(height: AppSpacing.lg),
       ],
-      _Rows(
-        rows: <Widget>[
-          for (final (index, entry) in entries.indexed)
-            switch (entry) {
-              final FitListNameView name => _NameRow(
-                name: name,
-                onChoose: widget.onChoose,
-                among: true,
-                place: ranked && entries.length > 1 ? index + 1 : null,
-              ),
-              final FitListRowView row => _FindRow(
-                drink: row.drink,
-                place: ranked && entries.length > 1 ? index + 1 : null,
-                // A guess wears the face of the verdict it leans to.
-                badge: group == LabelResultsGroup.unjudged
-                    ? null
-                    : row.verdict.badge,
-                onTap: () => widget.onSelect(row),
-                oneOf: _pickedFor(row.drink.id),
-                onChoose: widget.onChoose,
-              ),
-              _ => const SizedBox.shrink(),
-            },
-        ],
-      ),
+      // On a page with tabs the rows lie on the tabs' card.
+      if (widget.tabs) list else _ListCard(child: list),
       ...checking,
     ];
   }
@@ -1067,25 +1111,141 @@ class _TabsState extends State<_Tabs> {
         ],
       );
     }
-    // 미확인 is a tab only while it holds something: a member with a card
-    // is given a face for every drink the catalog knows anything of.
-    final options = <LabelResultsGroup>[
-      for (final group in widget.groups.keys)
-        if (group != LabelResultsGroup.unjudged || _countOf(group) > 0) group,
+    const options = <LabelResultsGroup>[
+      LabelResultsGroup.judged,
+      LabelResultsGroup.guessed,
     ];
-    final tab = options.contains(_tab) ? _tab : options.first;
+    final left = _countOf(LabelResultsGroup.unjudged);
+    final tab = options.contains(_tab) ? _tab : LabelResultsGroup.guessed;
+    final guessed = tab == LabelResultsGroup.guessed;
     return ListView(
       padding: padding,
       children: <Widget>[
-        AppSegments<LabelResultsGroup>(
-          options: options,
-          selected: tab,
-          label: (group) => '${group.tab} ${_countOf(group)}',
-          onChanged: (group) => setState(() => _tab = group),
+        Stack(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: _BookmarkTabs.height - 1),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(AppRadii.listCard),
+                  border: Border.all(color: AppColors.borderSubtle),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      if (!guessed || left == 0 || _countOf(tab) > 0)
+                        ..._body(tab, last: !guessed || left == 0),
+                      if (guessed && left > 0) ...<Widget>[
+                        if (_countOf(tab) > 0)
+                          const SizedBox(height: AppSpacing.xxl),
+                        ..._body(LabelResultsGroup.unjudged),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            _BookmarkTabs(
+              options: options,
+              selected: tab,
+              countOf: (group) =>
+                  _countOf(group) +
+                  (group == LabelResultsGroup.guessed ? left : 0),
+              onChanged: (group) => setState(() => _tab = group),
+            ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.xl),
-        ..._body(tab),
       ],
     );
   }
+}
+
+/// 확인 and 추측 as the bookmarks of the card under them: the chosen one
+/// stands taller, in the card's own white, and runs into it.
+class _BookmarkTabs extends StatelessWidget {
+  const _BookmarkTabs({
+    required this.options,
+    required this.selected,
+    required this.countOf,
+    required this.onChanged,
+  });
+
+  final List<LabelResultsGroup> options;
+  final LabelResultsGroup selected;
+  final int Function(LabelResultsGroup group) countOf;
+  final ValueChanged<LabelResultsGroup> onChanged;
+
+  static const height = 48.0;
+  static const _restingHeight = 42.0;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: AppSpacing.s14),
+    child: Row(
+      children: <Widget>[
+        for (final group in options)
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.xs),
+            child: Semantics(
+              button: true,
+              selected: group == selected,
+              inMutuallyExclusiveGroup: true,
+              child: GestureDetector(
+                key: ValueKey<String>('label-results-tab:${group.name}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onChanged(group),
+                child: SizedBox(
+                  height: height,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    widthFactor: 1,
+                    child: _mark(group, chosen: group == selected),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _mark(LabelResultsGroup group, {required bool chosen}) => Stack(
+    children: <Widget>[
+      _paper(group, chosen: chosen),
+      // Over the line between the bookmark and its card.
+      if (chosen)
+        const Positioned(
+          left: 1,
+          right: 1,
+          bottom: 0,
+          height: 2,
+          child: ColoredBox(color: AppColors.surfaceCard),
+        ),
+    ],
+  );
+
+  Widget _paper(LabelResultsGroup group, {required bool chosen}) => Container(
+    height: chosen ? height : _restingHeight,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: chosen ? AppColors.surfaceCard : AppColors.warmSand,
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(AppRadii.listPhoto),
+      ),
+      border: chosen ? Border.all(color: AppColors.borderSubtle) : null,
+    ),
+    child: Text(
+      '${group.tab} ${countOf(group)}',
+      style: chosen
+          ? AppTextStyles.menuItemTitle.copyWith(
+              color: AppColors.actionPrimary,
+              fontWeight: FontWeight.w700,
+            )
+          : AppTextStyles.bodyMuted.copyWith(fontWeight: FontWeight.w600),
+    ),
+  );
 }

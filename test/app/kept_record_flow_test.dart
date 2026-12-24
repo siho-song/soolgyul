@@ -165,7 +165,7 @@ Future<void> _startRecord(WidgetTester tester, {bool first = false}) async {
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pumpAndSettle();
   await _tap(tester, find.text('연결 테스트 와인'));
-  await _tap(tester, find.text('다음'));
+  await _tap(tester, find.text('네, 맞아요'));
   expect(
     _route(tester),
     first ? AppRoute.onboardingQuestions : AppRoute.recordQuestions,
@@ -317,7 +317,11 @@ void main() {
 
     await _startRecord(tester);
     expect(phone.copies['member-a'], contains('record_draft'));
-    // Back through the questions and out of the search, to home.
+    // Back through the questions and the wine asked about, and out of the
+    // search, to home.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_route(tester), AppRoute.recordSearch);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(_route(tester), AppRoute.recordSearch);

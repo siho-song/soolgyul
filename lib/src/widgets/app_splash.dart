@@ -1,68 +1,34 @@
 import 'package:flutter/material.dart';
 
-/// The app icon's waves in the middle of the page as the app opens. With
-/// [animate] they fade in, rising a little; without it they stand as they
-/// end, for the screen that follows the animated one.
-class AppSplash extends StatefulWidget {
-  const AppSplash({this.animate = true, super.key});
+import 'app_brand_logo.dart';
 
-  static const markAsset = 'assets/brand/soolgyul_waves.png';
+/// 결이 walking on the spot over the brand's name, as the app opens. The
+/// walk is one moving picture, so the screen that follows the opening one
+/// carries on the same steps.
+class AppSplash extends StatelessWidget {
+  const AppSplash({super.key});
 
-  /// The animation and a moment to see it: the least the opening screen
-  /// stays.
-  static const shown = Duration(milliseconds: 1000);
+  /// Two steps in 700 ms (14 pictures), over and over.
+  static const walkAsset = 'assets/mascot/gyeol_walk.webp';
 
-  final bool animate;
-
-  @override
-  State<AppSplash> createState() => _AppSplashState();
-}
-
-class _AppSplashState extends State<AppSplash>
-    with SingleTickerProviderStateMixin {
-  static const _rise = 10.0;
-
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 600),
-    value: widget.animate ? 0 : 1,
-  );
-
-  late final Animation<double> _progress = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOut,
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.animate) _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  /// Two rounds of the walk: the least the opening screen stays.
+  static const shown = Duration(milliseconds: 1400);
 
   @override
   Widget build(BuildContext context) => Center(
     key: const ValueKey<String>('app-splash'),
-    child: AnimatedBuilder(
-      animation: _progress,
-      builder: (context, child) => Opacity(
-        opacity: _progress.value,
-        child: Transform.translate(
-          offset: Offset(0, _rise * (1 - _progress.value)),
-          child: child,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset(
+          walkAsset,
+          height: 88,
+          filterQuality: FilterQuality.medium,
+          excludeFromSemantics: true,
         ),
-      ),
-      child: Image.asset(
-        AppSplash.markAsset,
-        width: 96,
-        filterQuality: FilterQuality.medium,
-        semanticLabel: '술결',
-      ),
+        const SizedBox(height: 12),
+        Image.asset(AppBrandLogo.assetPath, width: 92, semanticLabel: '술결'),
+      ],
     ),
   );
 }

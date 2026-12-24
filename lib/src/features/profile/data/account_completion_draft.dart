@@ -11,7 +11,6 @@ class AccountCompletionDraft {
     this.birthYear,
     this.birthMonth,
     this.birthDay,
-    this.gender,
     this.adultAgeConfirmed = false,
     this.termsAccepted = false,
     this.privacyAccepted = false,
@@ -35,7 +34,6 @@ class AccountCompletionDraft {
         : null;
   }
 
-  final ProfileGender? gender;
   final bool adultAgeConfirmed;
   final bool termsAccepted;
   final bool privacyAccepted;
@@ -54,24 +52,14 @@ class AccountCompletionDraft {
   bool get hasRequiredAgreements =>
       adultAgeConfirmed && termsAccepted && privacyAccepted;
 
-  /// The privacy agreement covers collecting the gender as well.
-  bool get genderConsentAccepted => privacyAccepted && gender != null;
-
-  bool get hasGender => gender != null;
-
   bool get canComplete =>
-      hasEligibleBirthYear &&
-      birthDate != null &&
-      hasGender &&
-      hasRequiredAgreements;
+      hasEligibleBirthYear && birthDate != null && hasRequiredAgreements;
 
   AccountCompletionDraft copyWith({
     int? birthYear,
     int? birthMonth,
     int? birthDay,
     bool clearBirthDate = false,
-    ProfileGender? gender,
-    bool clearGender = false,
     bool? adultAgeConfirmed,
     bool? termsAccepted,
     bool? privacyAccepted,
@@ -81,7 +69,6 @@ class AccountCompletionDraft {
       birthYear: clearBirthDate ? null : (birthYear ?? this.birthYear),
       birthMonth: clearBirthDate ? null : (birthMonth ?? this.birthMonth),
       birthDay: clearBirthDate ? null : (birthDay ?? this.birthDay),
-      gender: clearGender ? null : (gender ?? this.gender),
       adultAgeConfirmed: adultAgeConfirmed ?? this.adultAgeConfirmed,
       termsAccepted: termsAccepted ?? this.termsAccepted,
       privacyAccepted: privacyAccepted ?? this.privacyAccepted,

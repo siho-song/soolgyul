@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/features/friends/data/friends_gateway.dart';
 import 'package:soolgyul/src/features/friends/data/friends_words.dart';
 import 'package:soolgyul/src/features/friends/presentation/friend_search_screen.dart';
-import 'package:soolgyul/src/widgets/app_button.dart';
+import 'package:soolgyul/src/features/friends/presentation/widgets/social_ui.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_social.dart';
@@ -60,6 +60,19 @@ void main() {
     await tester.enterText(_key('friend-search-field'), '없는');
     await tester.pump();
     expect(find.text(FriendsWords.searchNone), findsNothing);
+  });
+
+  testWidgets('the field has a clear button once written in, which takes the '
+      'answer away too', (tester) async {
+    await pumpSearch(tester, status: 'none');
+    expect(find.byTooltip('입력 내용 삭제'), findsNothing);
+    await search(tester, '하린');
+    expect(_key('friend-search-result'), findsOneWidget);
+    await tester.tap(find.byTooltip('입력 내용 삭제'));
+    await tester.pumpAndSettle();
+    expect(_key('friend-search-result'), findsNothing);
+    expect(find.text(FriendsWords.searchHint), findsOneWidget);
+    expect(find.byTooltip('입력 내용 삭제'), findsNothing);
   });
 
   testWidgets('a nickname is searched whole, whatever its case and the outer '
@@ -142,14 +155,14 @@ void main() {
     await pumpSearch(tester, status: 'friends');
     await search(tester, '하린');
     expect(find.text('친구'), findsOneWidget);
-    expect(find.byType(AppButton), findsNothing);
+    expect(find.byType(SocialPill), findsNothing);
   });
 
   testWidgets('self: 나 and no button', (tester) async {
     await pumpSearch(tester, status: 'self');
     await search(tester, '하린');
     expect(find.text('나'), findsOneWidget);
-    expect(find.byType(AppButton), findsNothing);
+    expect(find.byType(SocialPill), findsNothing);
   });
 
   testWidgets('a search that fails tells so and keeps the page', (

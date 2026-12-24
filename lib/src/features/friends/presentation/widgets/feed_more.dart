@@ -6,6 +6,7 @@ import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_state_view.dart';
 import '../../data/friends_words.dart';
+import 'social_ui.dart';
 
 /// Loads the next page of a feed by itself, as the member scrolls: once the
 /// end of the page they are on is less than a screen away, [loadMore] runs
@@ -86,12 +87,16 @@ class FeedMoreFooter extends StatelessWidget {
       return Padding(
         key: const ValueKey<String>('feed-more-failed'),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: Column(
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.md,
           children: <Widget>[
             const Text(FriendsWords.moreFailed, style: AppTextStyles.bodyMuted),
-            const SizedBox(height: AppSpacing.sm),
-            AppRetryButton(
+            SocialPill(
               key: const ValueKey<String>('feed-more-retry'),
+              label: '다시 시도',
+              quiet: true,
               onPressed: onRetry,
             ),
           ],

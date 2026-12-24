@@ -1,60 +1,117 @@
 import 'package:flutter/material.dart';
-import '../../../../design/app_tokens.dart';
-import '../../../../widgets/app_icon.dart';
-import '../../../../widgets/app_list_row.dart';
 
-/// The rows of one part of the 내 정보 tab, on the page itself with no box
-/// around them. A line parts one row from the next, from the icon's left
-/// edge to the arrow's right, dark enough to be seen on the page.
+import '../../../../design/app_tokens.dart';
+import '../../../../design/app_typography.dart';
+import '../../../../widgets/app_card.dart';
+import '../../../../widgets/app_press_scale.dart';
+
+/// One card of rows on the 내 정보 tab, each its picture, its name and an
+/// arrow.
 class ProfileMenuList extends StatelessWidget {
   const ProfileMenuList({super.key, required this.items});
 
   final List<ProfileMenuItem> items;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => AppCard(
     children: <Widget>[
-      for (final (index, item) in items.indexed) ...<Widget>[
-        if (index > 0)
-          const ColoredBox(
-            color: AppColors.borderStrong,
-            child: SizedBox(height: 1, width: double.infinity),
-          ),
-        _ProfileMenuRow(item: item),
-      ],
+      for (final item in items)
+        AppCardRow(
+          key: item.key,
+          title: item.title,
+          leading: _MenuPicture(item.icon, size: 28),
+          onPressed: item.onPressed,
+        ),
     ],
   );
 }
 
-class _ProfileMenuRow extends StatelessWidget {
-  const _ProfileMenuRow({required this.item});
+/// What the member saved, side by side right under their profile: a large
+/// picture on its own pastel tile and the name under it.
+class ProfileDrawer extends StatelessWidget {
+  const ProfileDrawer({super.key, required this.items});
+
+  final List<ProfileMenuItem> items;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final (index, item) in items.indexed) ...<Widget>[
+          if (index > 0) const SizedBox(width: AppSpacing.s10),
+          Expanded(child: _DrawerTile(item)),
+        ],
+      ],
+    ),
+  );
+}
+
+class _DrawerTile extends StatelessWidget {
+  const _DrawerTile(this.item);
 
   final ProfileMenuItem item;
 
-  static const _iconSize = 28.0;
+  static const _radius = BorderRadius.all(Radius.circular(AppRadii.noteCard));
 
   @override
-  Widget build(BuildContext context) => AppListRow(
-    key: item.key,
-    title: item.title,
-    // The row's own coloured tile, with nothing drawn behind it.
-    leading: Image.asset(
-      item.icon.asset,
-      width: _iconSize,
-      height: _iconSize,
-      filterQuality: FilterQuality.medium,
-      excludeFromSemantics: true,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: AppPressScale(
+      builder: (context, onPressedChanged) => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceCard,
+          borderRadius: _radius,
+          boxShadow: AppShadows.card,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: item.key,
+            borderRadius: _radius,
+            onTap: item.onPressed,
+            onHighlightChanged: onPressedChanged,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xs,
+                AppSpacing.s14,
+                AppSpacing.xs,
+                AppSpacing.md,
+              ),
+              child: Column(
+                children: <Widget>[
+                  _MenuPicture(item.icon, size: 48),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    item.title,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.profileTileName,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
-    trailing: const AppIcon(
-      AppIconAsset.next,
-      size: AppSizes.iconMd,
-      color: AppColors.textTertiary,
-    ),
-    onPressed: item.onPressed,
-    density: AppListRowDensity.compact,
-    inset: AppListRowInset.none,
-    // The list draws the lines: a row's own is cut short by its corners.
-    showDivider: false,
+  );
+}
+
+class _MenuPicture extends StatelessWidget {
+  const _MenuPicture(this.icon, {required this.size});
+
+  final ProfileMenuIcon icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    icon.asset,
+    width: size,
+    height: size,
+    filterQuality: FilterQuality.medium,
+    excludeFromSemantics: true,
   );
 }
 
@@ -73,8 +130,8 @@ class ProfileMenuItem {
   final VoidCallback onPressed;
 }
 
-/// The picture a row of 내 정보 leads with, one icon each: the three in
-/// 서랍 sit on their own pastel tile, the rest are drawn in espresso line
+/// The picture a row of 내 정보 leads with, one icon each: the three
+/// of [ProfileDrawer] sit on their own pastel tile, the rest are drawn in espresso line
 /// with a warm tint.
 enum ProfileMenuIcon {
   interests,

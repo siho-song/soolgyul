@@ -127,6 +127,27 @@ void main() {
     expect(find.byType(NotificationPromptSheet), findsNothing);
   });
 
+  testWidgets('기록하기 on a bottle found by search goes straight to the '
+      'questions about it, and back returns to the bottle', (tester) async {
+    await _pumpApp(tester, AppRoute.tasteFitSearch);
+    await tester.enterText(find.byType(TextField), '테스트 드라이');
+    await pumpCatalogSearch(tester);
+    await tester.tap(find.text('테스트 드라이 화이트 와인'));
+    await tester.pumpAndSettle();
+    final record = find.byKey(
+      const ValueKey<String>('taste-fit-record-button'),
+    );
+    await tester.ensureVisible(record);
+    await tester.tap(record);
+    await tester.pumpAndSettle();
+    final router = AppRouterScope.of(tester.element(find.byType(AppFlow)));
+    expect(router.currentRoute, AppRoute.recordQuestions);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.currentRoute, AppRoute.tasteFitDetail);
+  });
+
   testWidgets('nobody is asked while no phone is connected', (tester) async {
     await _pumpApp(tester, AppRoute.tasteFitSearch, memory: _Memory());
     await _openFitDetail(tester);
@@ -141,9 +162,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '테스트 드라이');
     await pumpCatalogSearch(tester);
     await tester.tap(find.text('테스트 드라이 화이트 와인'));
-    await tester.pump();
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('네, 맞아요'));
     await tester.pumpAndSettle();
     await tapSensoryOption(tester, 'revisit:wantAgain');
     await tapSensoryOption(tester, 'sensory-next');
@@ -192,9 +212,8 @@ void main() {
     await tester.enterText(find.byType(TextField), '테스트 드라이');
     await pumpCatalogSearch(tester);
     await tester.tap(find.text('테스트 드라이 화이트 와인'));
-    await tester.pump();
-    await tester.ensureVisible(find.text('다음'));
-    await tester.tap(find.text('다음'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('네, 맞아요'));
     await tester.pumpAndSettle();
     await tapSensoryOption(tester, 'revisit:wantAgain');
     await tapSensoryOption(tester, 'sensory-next');

@@ -9,7 +9,7 @@ Flutter 모바일 앱과 모바일 폭 중심 웹을 하나의 제품 저장소�
 - 로그인 없이 쉬운 첫 판단으로 술결 시작
 - 필수 술 이름 검색과 선택적 사진 추가
 - 국내 제조·수입 근거를 계속 보강하는 장기 주류 카탈로그
-- 결과에 필요한 근거에서 역산한 적응형 질문과 룰 기반 술결카드
+- 결과에 필요한 근거에서 역산한 적응형 질문과 룰 기반 술결 카드
 - 취향 단서, 다음 한 잔 방향, 부담스러운 방향
 - 누적 기록 기반 취향 변화, 스펙트럼과 다음 탐험 방향
 - Kakao, Apple, Google 소셜 로그인과 가입 단계의 만 19세 이상 확인
@@ -58,9 +58,8 @@ Everything under `assets/` ships in the app, except the app icon's vector origin
 | `assets/brand/` | the logo |
 | `assets/fonts/` | the two typefaces |
 | `assets/icons/line/` | the line icons; `AppIconAsset` names one file each, `AppIcon` draws them |
-| `assets/icons/fit/` | the four faces of the fit verdict |
+| `assets/icons/fit/` | the four faces of the fit verdict and the four 결이 that peek over its pill on the detail card |
 | `assets/icons/guide_tags/` | the marks on the next-drink guide's chips |
 | `assets/icons/flags/` | country flags, looked up by country code |
 | `assets/images/<screen>/` | pictures, one folder per screen that shows them |
-| `assets/images/paper/` | the paper every page lies on, and the papers of cards |
 

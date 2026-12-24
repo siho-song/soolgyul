@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart';
 
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
-import '../../../widgets/app_top_bar.dart';
-import '../../../widgets/app_chip.dart';
 import '../../../widgets/kept_text.dart';
 import '../../taste_card/data/taste_card_note_view_data.dart';
 
@@ -15,13 +13,17 @@ import '../../../core/sensory/sensory_gauges.dart';
 import '../../../core/sensory/sensory_meanings.dart';
 import '../../../core/sensory/sensory_question_flow.dart';
 import '../../../core/sensory/revisit_intent.dart';
+import '../data/often_aromas.dart';
+import '../data/question_kind.dart';
+import 'widgets/aroma_chips.dart';
+import 'widgets/gyeol_card.dart';
+import 'widgets/look_picker.dart';
 import 'widgets/onboarding_choice_controls.dart';
 import 'widgets/onboarding_layout.dart';
-import 'sensory/aroma_picker.dart';
+import 'sensory/revisit_tiles.dart';
 import 'sensory/sensory_gauge.dart';
 import 'sensory/sensory_question_copy.dart';
 import 'sensory/sensory_review.dart';
-import 'sensory/stage_aroma_tabs.dart';
 
 /// What a record after the first asks beside 재음용 의사: the colour and the
 /// texture its 테이스팅 노트 keeps, which are saved there once the record
@@ -31,7 +33,6 @@ class SensoryRecordLook {
     required this.choices,
     required this.chosen,
     required this.onChoose,
-    required this.picker,
   });
 
   /// Empty for a kind of drink that notes neither.
@@ -40,25 +41,22 @@ class SensoryRecordLook {
 
   /// Called with the field and the option kept, or null when it is cleared.
   final void Function(String field, String? option) onChoose;
-
-  /// Draws one choice as the 테이스팅 노트 does: its colours as dabs, its
-  /// textures as small glasses, the kept one marked.
-  final Widget Function(
-    TasteCardNoteChoiceViewData choice,
-    String? chosen,
-    ValueChanged<String?> onChoose,
-  )
-  picker;
 }
 
-/// The header's SKIP for the current question: [id] is the stored unsure
+/// The header's 건너뛰기 for the current question: [id] is the stored unsure
 /// option (`revisit:unsure`, `nose:unsure`) and keys the button.
 typedef SensorySkip = ({String id, VoidCallback onPressed});
 
-/// The channel from the question screen to the header's SKIP. The screen
-/// clears it a frame after it leaves, so it remembers being disposed.
+/// How far the questions are: the page shown, counted from 1, of how many.
+typedef SensoryStep = ({int at, int of});
+
+/// The channel from the question screen to the header: its 건너뛰기, and in
+/// [step] how far the questions are. The screen clears the first a frame
+/// after it leaves, so it remembers being disposed.
 class SensorySkipNotifier extends ValueNotifier<SensorySkip?> {
   SensorySkipNotifier() : super(null);
+
+  final step = ValueNotifier<SensoryStep>((at: 1, of: 5));
 
   bool _disposed = false;
   bool get isDisposed => _disposed;
@@ -66,11 +64,52 @@ class SensorySkipNotifier extends ValueNotifier<SensorySkip?> {
   @override
   void dispose() {
     _disposed = true;
+    step.dispose();
     super.dispose();
   }
 }
 
-/// SKIP at the header's right end while the shown question may be skipped.
+/// The header's thin bar of the questions, one part a page, those reached in
+/// brown.
+class SensoryStepBar extends StatelessWidget {
+  const SensoryStepBar({required this.step, super.key});
+
+  final ValueListenable<SensoryStep> step;
+
+  static const _height = 4.0;
+  static const _gap = 5.0;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<SensoryStep>(
+    valueListenable: step,
+    builder: (context, value, _) => Semantics(
+      label: '${value.of}단계 중 ${value.at}단계',
+      child: Row(
+        children: [
+          for (var part = 1; part <= value.of; part++) ...[
+            if (part > 1) const SizedBox(width: _gap),
+            Expanded(
+              child: AnimatedContainer(
+                key: ValueKey('question-step:$part'),
+                duration: AppDurations.standard,
+                height: _height,
+                decoration: BoxDecoration(
+                  color: part <= value.at
+                      ? AppColors.actionPrimary
+                      : AppQuestionColors.stepAhead,
+                  borderRadius: BorderRadius.circular(AppRadii.chip),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// 건너뛰기 at the header's right end while the shown question may be
+/// skipped.
 class SensorySkipHeaderAction extends StatelessWidget {
   const SensorySkipHeaderAction({required this.skip, super.key});
 
@@ -81,17 +120,24 @@ class SensorySkipHeaderAction extends StatelessWidget {
     valueListenable: skip,
     builder: (context, value, _) => value == null
         ? const SizedBox.shrink()
-        : AppTopBarTextAction(
+        : TextButton(
             key: ValueKey(value.id),
-            label: 'SKIP',
             onPressed: value.onPressed,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
+              minimumSize: const Size.square(AppSizes.minimumTapTarget),
+              foregroundColor: AppColors.actionPrimary,
+              textStyle: AppTextStyles.menuItemTitle,
+            ),
+            child: const Text('건너뛰기', maxLines: 1),
           ),
   );
 }
 
 /// The first record and every record after it ask the same pages in the
-/// same words: 재음용 의사, the aromas on the nose, the palate's gauges with
-/// the finish's under them, and the review page, whose button says 저장.
+/// same words: 재음용 의사, the aromas on the nose, the palate's gauges, the
+/// finish's, and the review page, whose button says 저장. On all but the
+/// first, 결이 brings a card that holds the page's answers.
 ///
 /// A flow of one part alone ([SensoryQuestionFlow.only]) asks a saved
 /// record's questions again, in a sheet with no header: the part's page,
@@ -106,6 +152,7 @@ class SensoryQuestionnaireScreen extends StatefulWidget {
     required this.aromaMenu,
     required this.onChanged,
     required this.onComplete,
+    this.kind = const QuestionKind(),
     this.skip,
     this.recordLook,
     super.key,
@@ -116,11 +163,15 @@ class SensoryQuestionnaireScreen extends StatefulWidget {
   final VoidCallback onChanged;
   final VoidCallback onComplete;
 
-  /// The aroma menu of the drink's category and kind, which the nose
-  /// question shows whole; the palate and the finish show its short lists.
+  /// The aroma menu of the drink's category and kind: 결이 brings the
+  /// aromas the kind often has, and a sheet holds the others.
   final OnboardingAromaMenu aromaMenu;
 
-  /// Where the screen publishes the header's SKIP for the shown question.
+  /// The drink's kind, which 결이 names.
+  final QuestionKind kind;
+
+  /// Where the screen publishes the header's 건너뛰기 and how far the
+  /// questions are.
   /// The questions themselves no longer carry a 잘 모르겠어요 button.
   final SensorySkipNotifier? skip;
 
@@ -143,7 +194,7 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
   bool get _revising => _flow.only != null;
 
   /// Runs for a moment after the question changes. Until it ends 다음 and
-  /// SKIP ignore taps: the second tap of a double tap was meant for the
+  /// 건너뛰기 ignore taps: the second tap of a double tap was meant for the
   /// question that has just left, and would skip this one unread, or send
   /// the record from the last but one. Long enough to outlast a double tap.
   late final AnimationController _settling;
@@ -173,29 +224,42 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
     onPressed: () => _change(onPressed),
   );
 
-  /// The gauges of a page, each chosen by a tap on one of its five stops or
-  /// a drag to it.
-  Widget _gauges(List<SensoryGauge> gauges) => SensoryGaugeList(
-    gauges: gauges,
-    levelOf: _flow.level,
-    onChoose: (axis, level) => _change(() => _flow.chooseLevel(axis, level)),
-  );
+  late final _often = oftenAromas(widget.kind, widget.aromaMenu);
 
-  /// The picker of the aromas noticed on the nose. Its tabs follow the
-  /// step's description with no room of their own.
-  Widget _aromas() => AromaPicker(
-    topGap: 0,
-    selected: _flow.aromas,
-    onToggle: (key) => _change(() => _flow.toggleAroma(key)),
-    keyPrefix: 'aroma:nose:',
-    menu: widget.aromaMenu,
-    label: _aromaLabel,
-  );
+  String get _oftenTitle => '${widget.kind.name}에서 자주 나는 향';
 
-  /// The record's first page: 재음용 의사, 색상 and 질감, each under a
-  /// heading of the same size and well apart; the three answers stand on
-  /// one line. A kind of drink that notes no colour or texture has 재음용
-  /// 의사 alone.
+  /// The nose: the aromas the kind often has on 결이's card, and under it
+  /// the way to the others.
+  List<Widget> _nose() {
+    void toggle(String key) => _change(() => _flow.toggleAroma(key));
+    return [
+      GyeolCard(
+        pose: GyeolPose.sniff,
+        heading: '$_oftenTitle을 가져왔어요',
+        child: AromaChips(
+          aromas: _often,
+          selected: _flow.aromas,
+          onToggle: toggle,
+          keyPrefix: 'aroma:nose:',
+          label: _aromaLabel,
+        ),
+      ),
+      const SizedBox(height: AppSpacing.s10),
+      AromaFinder(
+        title: '다른 향 찾기',
+        menu: widget.aromaMenu,
+        often: _often,
+        selected: _flow.aromas,
+        onToggle: toggle,
+        keyPrefix: 'aroma:nose:',
+        label: _aromaLabel,
+      ),
+    ];
+  }
+
+  /// The record's first page: 재음용 의사, 색상 and 점성, each under a
+  /// heading of the same size. A kind of drink that notes no colour or
+  /// texture has 재음용 의사 alone.
   List<Widget> _recordRevisit(SensoryRecordLook look) {
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -206,60 +270,63 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
     );
     return [
       heading(RevisitQuestion.recordTitle),
-      Row(
-        children: [
-          for (final (index, (value, label))
-              in RevisitQuestion.recordOptions.indexed) ...[
-            if (index > 0) const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: AppChip(
-                key: ValueKey('revisit:${value.name}'),
-                label: label,
-                size: onboardingChoiceChipSize,
-                variant: AppChipVariant.outline,
-                inkLabel: true,
-                selected: _flow.revisit == value,
-                expand: true,
-                onPressed: () => _change(() => _flow.setRevisit(value)),
-              ),
-            ),
-          ],
-        ],
+      RevisitTiles(
+        chosen: _flow.revisit,
+        onChoose: (value) => _change(() => _flow.setRevisit(value)),
       ),
       for (final choice in look.choices) ...[
-        const SizedBox(height: _lookSectionGap),
+        const SizedBox(height: AppSpacing.xxl),
         heading(choice.label),
         KeyedSubtree(
           key: ValueKey('look:${choice.field}'),
-          child: look.picker(
-            choice,
-            look.chosen[choice.field],
-            (option) => _change(() => look.onChoose(choice.field, option)),
+          child: LookPicker(
+            choice: choice,
+            chosen: look.chosen[choice.field],
+            liquid: lookColour(look.choices, look.chosen),
+            onChoose: (option) =>
+                _change(() => look.onChoose(choice.field, option)),
           ),
         ),
       ],
     ];
   }
 
-  /// The gauges of the palate or the finish, and beside them, as a second
-  /// tab, the aromas felt there. A part asked again on its own has its
-  /// gauges alone: those aromas are changed on the tasting note.
-  Widget _stage(AromaStage stage, String label, List<SensoryGauge> gauges) {
-    if (_revising) return _gauges(gauges);
-    return StageAromaTabs(
-      key: ValueKey('stage-aromas:${stage.name}'),
-      stage: stage,
-      gaugesLabel: label,
-      gauges: _gauges(gauges),
-      selected: _flow.aromasAt(stage),
-      onToggle: (key) => _change(() => _flow.toggleAromaAt(stage, key)),
-      menu: widget.aromaMenu,
-      label: _aromaLabel,
-    );
+  /// The gauges of the palate or the finish on 결이's card, and under it
+  /// the aromas felt there, which may be left empty. A part asked again on
+  /// its own has its gauges alone: those aromas are changed on the tasting
+  /// note.
+  List<Widget> _stage(AromaStage stage, List<SensoryGauge> gauges) {
+    final finish = stage == AromaStage.finish;
+    return [
+      GyeolCard(
+        pose: finish ? GyeolPose.savor : GyeolPose.yum,
+        heading: finish ? '삼킨 뒤 남은 느낌도 적어 둘게요' : '막대를 밀면 제가 적어 둘게요',
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
+          child: SensoryGaugeList(
+            gauges: gauges,
+            levelOf: _flow.level,
+            onChoose: (axis, level) =>
+                _change(() => _flow.chooseLevel(axis, level)),
+          ),
+        ),
+      ),
+      if (!_revising) ...[
+        const SizedBox(height: AppSpacing.s10),
+        AromaFinder(
+          title: finish ? '삼킨 뒤에 남은 향' : '입안에서 느낀 향',
+          note: '선택',
+          menu: widget.aromaMenu,
+          often: _often,
+          oftenTitle: _oftenTitle,
+          selected: _flow.aromasAt(stage),
+          onToggle: (key) => _change(() => _flow.toggleAromaAt(stage, key)),
+          keyPrefix: 'aroma:${stage.name}:',
+          label: _aromaLabel,
+        ),
+      ],
+    ];
   }
-
-  /// The room between 재음용 의사, 색상 and 질감.
-  static const _lookSectionGap = 48.0;
 
   List<Widget> _options() => switch (_page) {
     SensoryPage.revisit when widget.recordLook != null => _recordRevisit(
@@ -274,20 +341,24 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
           onPressed: () => _flow.setRevisit(value),
         ),
     ],
-    SensoryPage.nose => [_aromas()],
-    SensoryPage.palate => [
-      _stage(AromaStage.palate, '맛과 질감', _flow.gauges.palate),
-    ],
-    SensoryPage.finish => [
-      _stage(AromaStage.finish, '여운', _flow.gauges.finish),
-    ],
+    SensoryPage.nose => _nose(),
+    SensoryPage.palate => _stage(AromaStage.palate, _flow.gauges.palate),
+    SensoryPage.finish => _stage(AromaStage.finish, _flow.gauges.finish),
     SensoryPage.review => [
-      SensoryReview(flow: _flow, aromaLabel: _aromaLabel, onChanged: _change),
+      GyeolCard(
+        pose: GyeolPose.frown,
+        heading: '아쉬웠던 부분도 적어 둘게요',
+        child: SensoryReview(
+          flow: _flow,
+          aromaLabel: _aromaLabel,
+          onChanged: _change,
+        ),
+      ),
     ],
     SensoryPage.complete => [],
   };
 
-  /// The header's SKIP for the page shown: 재음용 의사 and the nose alone
+  /// The header's 건너뛰기 for the page shown: 재음용 의사 and the nose alone
   /// are skipped, stored as unsure. The other pages may be left empty with
   /// 다음, so they have none.
   SensorySkip? get _currentSkip => switch (_page) {
@@ -312,7 +383,7 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
 
   void _next() {
     if (_settling.isAnimating) return;
-    // Asked again there is no SKIP: the nose left empty is kept as skipped.
+    // Asked again there is no 건너뛰기: the nose left empty is kept as skipped.
     if (_revising && _nosePageIsEmpty) {
       _skipAsUnsure();
     } else {
@@ -349,6 +420,25 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
 
   SensorySkip? _lastPublished;
 
+  /// The page shown among those the drink is asked. The review counts even
+  /// while nothing is answered yet, so the bar keeps its parts.
+  void _publishStep() {
+    final target = widget.skip;
+    if (target == null) return;
+    final asked = [
+      for (final page in SensoryPage.values)
+        if (page == SensoryPage.review ||
+            page != SensoryPage.complete && _flow.pages.contains(page))
+          page,
+    ];
+    final at = asked.indexOf(_page) + 1;
+    // Past the last question the bar stays as it was.
+    if (at == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!target.isDisposed) target.step.value = (at: at, of: asked.length);
+    });
+  }
+
   @override
   void dispose() {
     _publishSkip(null);
@@ -359,6 +449,7 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
   @override
   Widget build(BuildContext context) {
     _publishSkip(_currentSkip);
+    _publishStep();
     final copy = SensoryQuestionCopy(_page);
     final recordRevisit =
         _page == SensoryPage.revisit && widget.recordLook != null;

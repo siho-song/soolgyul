@@ -3,7 +3,6 @@ import '../../../../design/app_tokens.dart';
 import '../../../../design/app_typography.dart';
 import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_surface.dart';
-import '../../../../widgets/vintage_field.dart';
 import '../../../catalog/data/catalog_drink.dart';
 import '../../../catalog/data/catalog_place_names.dart';
 import 'drink_result_photo.dart';
@@ -19,8 +18,6 @@ class SelectedDrinkCard extends StatelessWidget {
     required this.drink,
     this.verdict,
     this.onTap,
-    this.vintage,
-    this.nonVintage,
     super.key,
   });
 
@@ -32,14 +29,6 @@ class SelectedDrinkCard extends StatelessWidget {
   /// Makes the whole card a button, with the result rows' chevron at its
   /// right to say so.
   final VoidCallback? onTap;
-
-  /// The year typed for a wine; null for a drink that has no vintage,
-  /// which shows no field.
-  final TextEditingController? vintage;
-
-  /// Whether the wine is taken as NV, the default; choosing 빈티지 opens
-  /// [vintage] for the year. Set together with [vintage].
-  final ValueNotifier<bool>? nonVintage;
 
   @override
   Widget build(BuildContext context) {
@@ -83,14 +72,6 @@ class SelectedDrinkCard extends StatelessWidget {
               facts,
               textAlign: TextAlign.center,
               style: AppTextStyles.caption,
-            ),
-          ],
-          if (vintage case final vintage?) ...<Widget>[
-            const SizedBox(height: AppSpacing.lg),
-            VintageField(
-              controller: vintage,
-              nonVintage: nonVintage!,
-              keyPrefix: 'selected-drink',
             ),
           ],
         ],
