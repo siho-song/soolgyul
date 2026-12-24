@@ -14,12 +14,14 @@ import 'widgets/taste_fit_fact_chips.dart';
 import 'widgets/taste_fit_level_card.dart';
 import 'widgets/taste_fit_paper_card.dart';
 import 'taste_fit_search_screen.dart';
+import '../../../widgets/app_icon.dart';
 import '../../../widgets/app_network_image.dart';
+import '../../../widgets/app_press_scale.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_surface.dart';
 
 /// One searched bottle: photo and names, and the verdict and the levels on
-/// two 한지 notes. It is looked at before buying, so no record starts here.
+/// two notes. One already drunk can be recorded from here ([onRecord]).
 /// A bottle tapped before its badge arrived asks [gateway] for its verdict
 /// and shows a spinner in the verdict's place meanwhile; a verdict that did
 /// not come says so there and can be asked for again.
@@ -30,6 +32,7 @@ class TasteFitDetailScreen extends StatefulWidget {
     this.onJudged,
     this.revision = 0,
     this.saveButton,
+    this.onRecord,
     super.key,
   });
 
@@ -46,6 +49,9 @@ class TasteFitDetailScreen extends StatefulWidget {
 
   /// The member's save button, right under the verdict; none for a guest.
   final Widget? saveButton;
+
+  /// Starts a record of this bottle; none for a guest.
+  final VoidCallback? onRecord;
 
   @override
   State<TasteFitDetailScreen> createState() => _TasteFitDetailScreenState();
@@ -155,6 +161,7 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
     ].join(' · ');
     final gauges = verdict?.gauges ?? const <TasteFitGauge>[];
     final saveButton = widget.saveButton;
+    final onRecord = widget.onRecord;
     return FirstVerdictWatch(
       showing: noCardsNote == null && verdict != null && wearsFitFace(verdict),
       child: AppPageScrollView(
@@ -208,9 +215,16 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
                 part,
               ],
               // Where the reader lands after the verdict's sentence.
-              if (saveButton != null) ...<Widget>[
+              if (saveButton != null || onRecord != null) ...<Widget>[
                 const SizedBox(height: AppSpacing.xl),
-                saveButton,
+                Row(
+                  children: <Widget>[
+                    if (onRecord != null) _RecordButton(onPressed: onRecord),
+                    if (onRecord != null && saveButton != null)
+                      const SizedBox(width: AppSpacing.sm),
+                    if (saveButton != null) Expanded(child: saveButton),
+                  ],
+                ),
               ],
               // The bottle's levels on its kind's gauges, as the server
               // worded them.
@@ -224,6 +238,59 @@ class _TasteFitDetailScreenState extends State<TasteFitDetailScreen> {
       ),
     );
   }
+}
+
+/// 기록하기, beside the save button and quieter than it: a sand face with
+/// brown words.
+class _RecordButton extends StatelessWidget {
+  const _RecordButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    key: const ValueKey<String>('taste-fit-record-button'),
+    button: true,
+    label: '이 술 기록하기',
+    onTap: onPressed,
+    excludeSemantics: true,
+    child: AppPressScale(
+      builder: (context, onPressedChanged) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        onTapDown: (_) => onPressedChanged(true),
+        onTapUp: (_) => onPressedChanged(false),
+        onTapCancel: () => onPressedChanged(false),
+        child: Container(
+          width: 116,
+          height: 52,
+          decoration: BoxDecoration(
+            color: AppColors.warmSand,
+            borderRadius: BorderRadius.circular(AppRadii.control),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              const AppIcon(
+                AppIconAsset.edit,
+                size: AppSizes.iconSm,
+                color: AppColors.actionPrimary,
+              ),
+              const SizedBox(width: AppSpacing.s6),
+              Text(
+                '기록하기',
+                style: AppTextStyles.buttonLabel.copyWith(
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.actionPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The strength the way a label prints it: "ALC. 40% VOL", small and spaced.

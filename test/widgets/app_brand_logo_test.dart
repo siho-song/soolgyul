@@ -28,12 +28,12 @@ void main() {
   });
 
   testWidgets('it is drawn 24 tall in a header and read as 술결; the '
-      'loading screen shows the opening waves, standing', (tester) async {
+      'loading screen shows the opening walk', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           appBar: AppHeaderPolicy.build(
-            route: AppRoute.recordSearch,
+            route: AppRoute.recordQuestions,
             onBack: () {},
           ),
         ),
@@ -59,7 +59,5 @@ void main() {
     );
     expect(find.byType(AppBrandLogo), findsNothing);
     expect(find.byType(AppSplash), findsOneWidget);
-    // Nothing left to come in: it is as the opening screen ended.
-    expect(tester.hasRunningAnimations, isFalse);
   });
 }

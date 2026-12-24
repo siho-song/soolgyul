@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import '../../../design/app_tokens.dart';
+import 'package:flutter/cupertino.dart'
+    show CupertinoDatePicker, CupertinoDatePickerMode;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,6 +30,8 @@ import '../../../widgets/app_term_tooltip.dart';
 import '../../../widgets/app_text_field.dart';
 import '../../../widgets/vintage_field.dart';
 import '../../../widgets/app_chip.dart';
+import '../../../widgets/app_star_rating.dart';
+import '../../../widgets/serving_picture.dart';
 import '../../../widgets/kept_text.dart';
 import '../../../widgets/level_gauge.dart';
 import '../../../widgets/paper_box.dart';
@@ -35,7 +39,11 @@ import '../../../widgets/step_scale.dart';
 import '../../../widgets/text_underline.dart';
 import '../../../widgets/word_wrapped_text.dart';
 import '../../onboarding/presentation/widgets/aroma_picture.dart';
-import '../../onboarding/presentation/widgets/sensory_inputs.dart';
+import '../../onboarding/data/often_aromas.dart';
+import '../../onboarding/data/sensory_questionnaire_data.dart';
+import '../../onboarding/presentation/widgets/aroma_chips.dart';
+import '../../onboarding/presentation/widgets/sensory_inputs.dart'
+    show SensoryGaugeList;
 import '../../glossary/presentation/widgets/save_term_button.dart';
 import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../../records/data/record_price.dart';
@@ -55,6 +63,9 @@ part 'card/taste_card_actions.dart';
 part 'card/taste_card_bite_section.dart';
 part 'card/taste_card_common.dart';
 part 'card/taste_card_drink_header.dart';
+part 'card/taste_card_note_edit.dart';
+part 'card/taste_card_note_edit_inputs.dart';
+part 'card/taste_card_note_edit_senses.dart';
 part 'card/taste_card_note_entries.dart';
 part 'card/taste_card_note_form.dart';
 part 'card/taste_card_note_glass.dart';
@@ -128,7 +139,7 @@ class TasteCardStatusScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final (title, body) = switch (state) {
       TasteCardLoadState.loading when savedCard => (
-        '술결 카드를 불러오고 있어요',
+        '한잔 카드를 불러오고 있어요',
         '잠시만 기다려 주세요.',
       ),
       // A saved card that a dead connection kept from opening.
@@ -137,7 +148,7 @@ class TasteCardStatusScreen extends StatelessWidget {
         ConnectionFailureWords.description,
       ),
       TasteCardLoadState.deleted => ('삭제된 기록이에요.', null),
-      _ when savedCard => ('술결 카드를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.'),
+      _ when savedCard => ('한잔 카드를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.'),
       // A card being made says only that: the title stands alone.
       TasteCardLoadState.loading => ('나만의 술결을 분석하고 있어요', null),
       // The server asked to be tried again, or the connection failed.
@@ -146,7 +157,7 @@ class TasteCardStatusScreen extends StatelessWidget {
         '작성한 내용은 안전하게 보관 중이에요.\n다시 시도해 주세요.',
       ),
       TasteCardLoadState.failure => (
-        '술결 카드를 완성하지 못했어요',
+        '한잔 카드를 완성하지 못했어요',
         '입력한 내용은 저장되어 있어요.\n잠시 후 다시 시도해 주세요.',
       ),
       TasteCardLoadState.visitorLimit => (
@@ -189,7 +200,7 @@ class TasteCardStatusScreen extends StatelessWidget {
       // the request is already sent, and answers changed behind it would
       // send a second one. A saved card being opened can be left.
       canPop: state != TasteCardLoadState.loading || savedCard,
-      // The page's own 한지 shows behind the words, as on every page.
+      // The page's own ground shows behind the words, as on every page.
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -296,7 +307,7 @@ class TasteCardScreen extends StatefulWidget {
   /// The record's answers, which the owner corrects from the 테이스팅 노트
   /// when [noteEntries] is given. The note redraws a corrected part itself;
   /// the card is written again from the corrections when the note is left:
-  /// for the 술결 카드 tab, for another screen, or with the app.
+  /// for the 한잔 카드 tab, for another screen, or with the app.
   final TasteCardAnswersEditor? answers;
 
   /// The header's ⋮ menu asks through it for the 총평 or the price: the
@@ -315,7 +326,7 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
   /// hands the screen a card of its own.
   TasteCardSnapshotViewData? _rewritten;
 
-  /// Whether the 술결 카드 tab waits for the card to be written again.
+  /// Whether the 한잔 카드 tab waits for the card to be written again.
   var _rewriting = false;
 
   /// Whether leaving the screen waits for it.
@@ -755,18 +766,15 @@ class _TasteCardScreenState extends State<TasteCardScreen> {
       ),
       slivers: _buildSlivers(viewData),
     );
-    // The page's own 한지 shows through: the card paints no ground of its own.
+    // The page's own ground shows through: the card paints no ground of its own.
     final page = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: Column(
           children: <Widget>[
-            if (note != null)
-              _CardTabBar(
-                selected: _tab,
-                onSelect: _selectTab,
-                enabled: !_editing,
-              ),
+            // The note is written on a page of its own, with no tabs over it.
+            if (note != null && !_editing)
+              _CardTabBar(selected: _tab, onSelect: _selectTab),
             Expanded(
               child: note == null
                   ? card

@@ -15,7 +15,7 @@ import '../widgets/failure_words.dart';
 /// on a given phone; the member is then told and can try again, where the
 /// launch screen used to stay for good.
 ///
-/// With [splash] the brand comes in on the 한지 meanwhile, and the app
+/// With [splash] the brand comes in on the cream ground meanwhile, and the app
 /// opens only once it has been shown ([AppSplash.shown]).
 class AppStart extends StatefulWidget {
   const AppStart({required this.start, this.splash = false, super.key});

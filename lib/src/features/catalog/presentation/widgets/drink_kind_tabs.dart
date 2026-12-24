@@ -58,6 +58,7 @@ class DrinkKindTabs extends StatelessWidget {
               key: ValueKey<String>('drink-kind-${kind?.key ?? 'all'}'),
               label: kind?.label ?? '전체',
               selected: kind == selected,
+              filled: true,
               // The chosen chip stays chosen when tapped again.
               onPressed: () {
                 if (kind != selected) onSelected(kind);

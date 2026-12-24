@@ -372,7 +372,9 @@ void main() {
   });
 
   testWidgets('a name taken meanwhile: the sheet closes and the name field '
-      'says 사용중인 닉네임이에요, with 다음 off until the name changes', (tester) async {
+      'says 다른 분이 먼저 쓰고 있어요, with 다음 off until the name changes', (
+    tester,
+  ) async {
     var submitting = false;
     Object? saveError;
     late StateSetter setHost;

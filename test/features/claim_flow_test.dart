@@ -327,7 +327,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(_currentRoute(tester), AppRoute.appLogin);
         expect(tasteCard.receipts, [('android', true, _ticket.resultId)]);
-        expect(find.text('내 술결 카드가 도착했어요'), findsOneWidget);
+        expect(find.text('내 한잔 카드가 도착했어요'), findsOneWidget);
         expect(
           find.text(designTasteCard.product.drinkNameSnapshot),
           findsOneWidget,
@@ -383,7 +383,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(_currentRoute(tester), AppRoute.appLogin);
         expect(tasteCard.receipts, [('ios', true, _ticket.resultId)]);
-        expect(find.text('내 술결 카드가 도착했어요'), findsOneWidget);
+        expect(find.text('내 한잔 카드가 도착했어요'), findsOneWidget);
         expect(
           find.text(designTasteCard.product.drinkNameSnapshot),
           findsOneWidget,
@@ -521,7 +521,7 @@ void main() {
 
     expect(_currentRoute(tester), AppRoute.onboardingResult);
     expect(find.byType(TasteCardScreen), findsNothing);
-    expect(find.text('술결 카드를 완성하지 못했어요'), findsOneWidget);
+    expect(find.text('한잔 카드를 완성하지 못했어요'), findsOneWidget);
     expect(find.text('다시 시도'), findsOneWidget);
 
     tasteCard.refusal = null;
@@ -552,7 +552,7 @@ void main() {
 
       expect(_currentRoute(tester), AppRoute.onboardingResult);
       expect(find.text(words), findsOneWidget);
-      expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
+      expect(find.text('한잔 카드를 완성하지 못했어요'), findsNothing);
       expect(find.text('다시 시도'), findsNothing);
 
       await tester.tap(
@@ -965,7 +965,7 @@ void main() {
 
     test('the clipboard\'s claim is the first claim link in its text', () {
       final link = TasteCardClaimLink.build(site, ticket).toString();
-      final found = TasteCardClaimLink.find('술결 카드\n$link', baseUrl: site)!;
+      final found = TasteCardClaimLink.find('한잔 카드\n$link', baseUrl: site)!;
       expect(found.conversionToken, ticket.conversionToken);
       expect(
         TasteCardClaimLink.find(

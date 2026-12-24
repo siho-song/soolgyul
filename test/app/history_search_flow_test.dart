@@ -114,8 +114,8 @@ void main() {
     final field = find.byKey(const ValueKey<String>('history-search-field'));
     final list = find.byKey(const ValueKey<String>('history-search-list'));
     expect(field, findsOneWidget);
-    // Its own header, and no tab bar under it.
-    expect(find.text('기록 검색'), findsOneWidget);
+    // The way back beside its search bar, and no tab bar under it.
+    expect(find.text('기록 검색'), findsNothing);
     expect(find.byTooltip('이전 화면으로 이동'), findsOneWidget);
     expect(find.text('내 정보'), findsNothing);
     expect(find.text('라프로익 10'), findsOneWidget);
@@ -178,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('삭제된 기록이에요.'), findsOneWidget);
     expect(find.text('다시 시도'), findsNothing);
-    expect(find.text('술결 카드를 불러오지 못했어요'), findsNothing);
+    expect(find.text('한잔 카드를 불러오지 못했어요'), findsNothing);
 
     await tester.tap(find.text('돌아가기'));
     await tester.pumpAndSettle();

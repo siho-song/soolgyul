@@ -5,7 +5,7 @@ import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import 'text_underline.dart';
 
-/// The ink the card boxes (the 술결카드's, the drink page's) write with.
+/// The ink the card boxes (the 한잔 카드's, the drink page's) write with.
 abstract final class PaperInk {
   static const ink = AppColors.textPrimary;
   static const inkSoft = AppColors.textSecondary;

@@ -6,7 +6,6 @@ import 'package:soolgyul/src/design/app_tokens.dart';
 import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart';
 import 'package:soolgyul/src/features/friends/presentation/widgets/social_ui.dart';
 import 'package:soolgyul/src/widgets/app_list_row.dart';
-import 'package:soolgyul/src/widgets/business_info_footer.dart';
 import 'package:soolgyul/src/widgets/main_tab_title.dart';
 
 // The 내 정보 tab: its top (the tab's name and the profile row), and the
@@ -167,7 +166,7 @@ void main() {
     expect(find.text('—'), findsNothing);
     // 서랍 keeps bottles and terms; posts and cards are not kept there.
     expect(find.text('저장한 이야기'), findsNothing);
-    expect(find.text('보관한 술결 카드'), findsNothing);
+    expect(find.text('보관한 한잔 카드'), findsNothing);
     for (final name in ['내 술 저장고', '내 노트함', '나의 용어 사전']) {
       final row = find.ancestor(
         of: find.text(name),
@@ -252,8 +251,6 @@ void main() {
   testWidgets('내 정보 ends at 문의하기 without business details', (tester) async {
     await pump(tester);
     expect(find.text('문의하기'), findsOneWidget);
-    expect(find.byType(BusinessInfoFooter), findsNothing);
-    expect(find.text(BusinessInfoFooter.businessLine), findsNothing);
-    expect(find.text(BusinessInfoFooter.emailLine), findsNothing);
+    expect(find.textContaining('사업자등록번호'), findsNothing);
   });
 }

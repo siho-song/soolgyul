@@ -28,6 +28,16 @@ class RecordCoordinator {
     _host.router.replaceStack(<AppRoute>[AppRoute.home, AppRoute.recordSearch]);
   }
 
+  /// Starts a record of [drink] from its own page, over it: the drink is
+  /// chosen already, so the questions come at once.
+  void startWith(CatalogDrink drink) {
+    _host.refresh(() {
+      state.reset();
+      _tasteCard.startNew(TasteCardViewContext.repeatRecord);
+    });
+    continueWithDrinkSelection(DrinkSelection.catalogMatch(drink));
+  }
+
   void continueWithDrinkSelection(DrinkSelection selection) {
     _host.refresh(() {
       _tasteCard.invalidateInput();

@@ -44,7 +44,6 @@ Future<({List<String> taps})> pumpHome(
   WidgetTester tester, {
   bool findInPhoto = false,
   bool scanCamera = false,
-  String? tasteNickname,
   bool openTasteCard = false,
 }) async {
   final taps = <String>[];
@@ -56,7 +55,6 @@ Future<({List<String> taps})> pumpHome(
         onStartRecord: () => taps.add('record'),
         onScanCamera: scanCamera ? () => taps.add('camera') : null,
         onFindInPhoto: findInPhoto ? () => taps.add('photo') : null,
-        tasteNickname: tasteNickname,
         onOpenTasteCard: openTasteCard ? () => taps.add('tasteCard') : null,
       ),
     ),
@@ -312,8 +310,9 @@ void main() {
       expect(result.taps, <String>['camera']);
     });
 
-    testWidgets('the 결이 banner shows the nickname, invites in plain words, '
-        'and opens the card', (tester) async {
+    testWidgets('the 결이 banner says its two lines and opens the card', (
+      tester,
+    ) async {
       final result = await pumpHome(tester, openTasteCard: true);
       final banner = find.byKey(const ValueKey<String>('home-gyeol-banner'));
 
@@ -327,9 +326,8 @@ void main() {
       final bannerShape = bannerMaterial.shape! as RoundedRectangleBorder;
       expect(bannerShape.side.color, AppColors.borderSubtle);
       expect(bannerShape.side.width, 1);
-      expect(find.text(HomeScreen.tasteCardInviteEyebrow), findsOneWidget);
-      expect(find.text(HomeScreen.tasteCardFallback), findsOneWidget);
-      expect(find.text(HomeScreen.tasteCardEyebrow), findsNothing);
+      expect(find.text('결이의 관찰 일지'), findsOneWidget);
+      expect(find.text('어느새 파악당한 내 술 취향'), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('home-gyeol-mascot')),
         findsOneWidget,
@@ -337,12 +335,6 @@ void main() {
 
       await tester.tap(banner);
       expect(result.taps, <String>['tasteCard']);
-
-      await pumpHome(tester, tasteNickname: '베이커리 러버');
-      expect(find.text('베이커리 러버'), findsOneWidget);
-      expect(find.text(HomeScreen.tasteCardEyebrow), findsOneWidget);
-      expect(find.text(HomeScreen.tasteCardInviteEyebrow), findsNothing);
-      expect(find.text(HomeScreen.tasteCardFallback), findsNothing);
     });
   });
 
@@ -484,8 +476,8 @@ void main() {
       tester,
     ) async {
       await openHistoryRecord(tester, _Cards(fail: true));
-      expect(find.text('술결 카드를 불러오지 못했어요'), findsOneWidget);
-      expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
+      expect(find.text('한잔 카드를 불러오지 못했어요'), findsOneWidget);
+      expect(find.text('한잔 카드를 완성하지 못했어요'), findsNothing);
       expect(find.byTooltip('이전 화면으로 이동'), findsOneWidget);
     });
 
@@ -518,7 +510,7 @@ void main() {
       final cards = _Cards(fail: true);
       await openHistoryRecord(tester, cards);
 
-      expect(find.text('술결 카드를 불러오지 못했어요'), findsOneWidget);
+      expect(find.text('한잔 카드를 불러오지 못했어요'), findsOneWidget);
       await tester.tap(find.text('다시 시도'));
       await tester.pumpAndSettle();
       expect(cards.fetched, [resultId, resultId]);

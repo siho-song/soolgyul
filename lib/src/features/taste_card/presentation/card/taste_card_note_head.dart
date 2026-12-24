@@ -13,9 +13,6 @@ part of '../taste_card_screen.dart';
 /// them. Under a line, the bottle's other facts with the wine's 빈티지;
 /// under another, the rest of what the owner wrote: a name and its value on
 /// one line, two to a line where they fit, a long value across the line.
-///
-/// On a sheet the owner writes on, the form's boxes stand where the note
-/// reads them (see [_NoteEditForm]); the catalog's facts are not touched.
 class _NoteHead extends StatelessWidget {
   const _NoteHead({
     required this.number,
@@ -25,7 +22,6 @@ class _NoteHead extends StatelessWidget {
     required this.recordPrice,
     required this.entries,
     required this.recordMemo,
-    required this.draft,
   });
 
   final String number;
@@ -40,9 +36,6 @@ class _NoteHead extends StatelessWidget {
   /// The record's 총평; null on another's card.
   final RecordMemoEditor? recordMemo;
 
-  /// The form in edit mode; null while the note is only read.
-  final _NoteDraft? draft;
-
   /// What the owner wrote.
   TastingNote? get _written => entries?.note;
 
@@ -51,8 +44,7 @@ class _NoteHead extends StatelessWidget {
 
   /// Whether the owner's own note is read, with what they wrote at hand:
   /// then every entry is drawn, a blank one as [blank].
-  bool get _ownRead =>
-      draft == null && entries?.note != null && _readFailure == null;
+  bool get _ownRead => entries?.note != null && _readFailure == null;
 
   /// 재음용 의사, the price and where it was bought, side by side under the
   /// drink on the owner's note.
@@ -166,33 +158,22 @@ class _NoteHead extends StatelessWidget {
   List<Widget> _parts(BuildContext context) {
     final photoUrl = _catalogPhotoUrl(product);
     final line = _drinkFactsLine(product, recordedAt);
-    final draft = this.draft;
     final memo = recordMemo?.memo;
     // The bottle's facts with the wine's 빈티지, then under a line of their
     // own the rest of what the member wrote.
     final facts = <_NoteFactCell>[
       for (final fact in note.facts)
         _NoteFactCell(label: fact.label, value: fact.value),
-      if (draft == null) ?_vintageCell(),
+      ?_vintageCell(),
     ];
-    Widget form(_NoteFormPart part, {String? key}) => _NoteEditForm(
-      key: key == null ? null : ValueKey<String>(key),
-      part: part,
-      draft: draft!,
-      serving: note.serving,
-      revisit: _noteRevisitLabel(note),
-      isWine: product.isWine,
-    );
     final written = <_NoteFactCell>[
-      if (draft == null) ...<_NoteFactCell>[
-        // Another's card shows the price as the card has it.
-        if (entries == null) ...<_NoteFactCell>[
-          if (recordPrice?.price?.amount case final won?)
-            _NoteFactCell(label: '구매 가격', value: '${formatWon(won)}원'),
-          ?_revisitCell(),
-        ] else
-          ..._writtenCells(),
-      ],
+      // Another's card shows the price as the card has it.
+      if (entries == null) ...<_NoteFactCell>[
+        if (recordPrice?.price?.amount case final won?)
+          _NoteFactCell(label: '구매 가격', value: '${formatWon(won)}원'),
+        ?_revisitCell(),
+      ] else
+        ..._writtenCells(),
     ];
     return <Widget>[
       TasteCardNoteBottle(
@@ -202,9 +183,7 @@ class _NoteHead extends StatelessWidget {
         line: line,
         // The member's stars when the note is read: unmarked on their own
         // note when none were given.
-        rating: draft == null
-            ? _written?.rating?.toDouble() ?? (_ownRead ? 0.0 : null)
-            : null,
+        rating: _written?.rating?.toDouble() ?? (_ownRead ? 0.0 : null),
       ),
       if (_ownRead) ...<Widget>[
         const SizedBox(height: AppSpacing.lg),
@@ -220,8 +199,7 @@ class _NoteHead extends StatelessWidget {
         ),
       ],
       // 총평 under them, across the line.
-      if (draft == null &&
-          _readFailure == null &&
+      if (_readFailure == null &&
           (memo != null && memo.isNotEmpty || _ownRead)) ...<Widget>[
         const SizedBox(height: AppSpacing.md),
         _NoteQuickCell(
@@ -232,18 +210,9 @@ class _NoteHead extends StatelessWidget {
           ),
         ),
       ],
-      // In edit mode the form stands where the note reads its parts.
-      if (draft != null) ...<Widget>[
-        const SizedBox(height: AppSpacing.lg),
-        form(_NoteFormPart.top, key: 'taste-card-note-form'),
-      ],
-      if (facts.isNotEmpty || draft != null && product.isWine) ...<Widget>[
+      if (facts.isNotEmpty) ...<Widget>[
         const _ParagraphRule(),
-        if (facts.isNotEmpty) _NoteFactGrid(cells: facts),
-        if (draft != null && product.isWine) ...<Widget>[
-          if (facts.isNotEmpty) const SizedBox(height: AppSpacing.md),
-          form(_NoteFormPart.bottle),
-        ],
+        _NoteFactGrid(cells: facts),
       ],
       if (written.isNotEmpty) ...<Widget>[
         const _ParagraphRule(),
@@ -251,7 +220,7 @@ class _NoteHead extends StatelessWidget {
       ],
       // What the owner wrote could not be read: said so, not drawn as a
       // record with nothing written.
-      if (draft == null && entries != null && _readFailure != null) ...<Widget>[
+      if (entries != null && _readFailure != null) ...<Widget>[
         const _ParagraphRule(),
         AppCardError(
           key: const ValueKey<String>('taste-card-note-read-failed'),
@@ -259,9 +228,6 @@ class _NoteHead extends StatelessWidget {
           error: _readFailure,
           onRetry: _readAgain,
         ),
-      ] else if (draft != null) ...<Widget>[
-        const _ParagraphRule(),
-        form(_NoteFormPart.rest),
       ],
     ];
   }

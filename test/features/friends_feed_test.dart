@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/widgets/app_page_indicator.dart';
+import 'package:soolgyul/src/widgets/app_star_rating.dart';
 import 'package:soolgyul/src/core/contract/api.g.dart'
-    show NoteOrigin, NoteReactionKind;
+    show NoteOrigin, NoteReactionKind, NoteServing;
 import 'package:soolgyul/src/design/app_typography.dart';
 import 'package:soolgyul/src/features/explore/presentation/explore_screens.dart';
 import 'package:soolgyul/src/features/friends/data/friends_gateway.dart';
-import 'package:soolgyul/src/features/recording/presentation/widgets/drink_result_photo.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_note_read.dart'
     show TasteCardNoteStars;
 import 'package:soolgyul/src/features/friends/presentation/friend_note_card.dart';
@@ -110,8 +110,8 @@ void main() {
     expect(find.text('아니요, 다른 술을 마셔볼래요'), findsNothing);
   });
 
-  testWidgets('a card reads: friend, bottle with the stars under its place, '
-      '총평, revisit and pairing, no fit face, no tags', (tester) async {
+  testWidgets('a card reads: friend and day, 총평, pairing, the bottle with '
+      'its stars, the reactions; no fit face', (tester) async {
     await _pumpTab(
       tester,
       FakeFriends()
@@ -137,9 +137,13 @@ void main() {
     expect(find.text('연기가 부드러웠어요'), findsOneWidget);
     expect(_key('note-rating-note-1'), findsOneWidget);
     expect(
-      tester.widget<TasteCardNoteStars>(find.byType(TasteCardNoteStars)).rating,
-      4.5,
+      find.descendant(
+        of: _key('note-rating-note-1'),
+        matching: find.text('4.5'),
+      ),
+      findsOneWidget,
     );
+    expect(find.byType(AppStarRating), findsOneWidget);
     final meta = tester.widget<Text>(_key('note-meta-note-1')).data!;
     expect(meta, startsWith('싱글 몰트 · 43%'));
     expect(find.textContaining('#'), findsNothing);
@@ -149,13 +153,25 @@ void main() {
     expect(_key('note-revisit-note-1'), findsNothing);
     expect(find.text('시호님 입맛에는 잘 맞을 수 있어요'), findsNothing);
     double top(String key) => tester.getTopLeft(_key(key)).dy;
-    expect(top('note-friend-note-1'), lessThan(top('note-meta-note-1')));
-    expect(top('note-meta-note-1'), lessThan(top('note-rating-note-1')));
-    expect(top('note-rating-note-1'), lessThan(top('note-line-note-1')));
+    expect(top('note-friend-note-1'), lessThan(top('note-line-note-1')));
     expect(top('note-line-note-1'), lessThan(top('note-doings-note-1')));
-    expect(top('note-doings-note-1'), lessThan(top('note-reactions-note-1')));
+    expect(top('note-doings-note-1'), lessThan(top('note-drink-note-1')));
+    expect(top('note-meta-note-1'), lessThan(top('note-place-note-1')));
+    expect(top('note-drink-note-1'), lessThan(top('note-reactions-note-1')));
+    // The stars stand in the bottle's strip, right of its facts.
+    expect(
+      find.descendant(
+        of: _key('note-drink-note-1'),
+        matching: _key('note-rating-note-1'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(_key('note-rating-note-1')).dx,
+      greaterThan(tester.getTopRight(_key('note-meta-note-1')).dx),
+    );
     expect(find.text('딱 맞음'), findsNothing);
-    // The reactions row stands above the day, with no 찜 in it.
+    // No 찜 on the card.
     expect(_key('note-curious-note-1'), findsNothing);
     // The origin row is the page's: the card has the place line instead.
     expect(find.text('증류소'), findsNothing);
@@ -171,26 +187,75 @@ void main() {
     );
   });
 
-  testWidgets('a long 총평 is shown in full: no line limit, no ellipsis', (
-    tester,
-  ) async {
-    final long = '아주 긴 총평입니다. ' * 80;
+  testWidgets('a long 총평 shows three lines; a tap shows all of it, another '
+      'folds it, and neither opens the drink', (tester) async {
+    final long = List<String>.filled(80, '아주 긴 총평입니다.').join(' ');
+    final opened = <CatalogDrink>[];
     await _pumpTab(
       tester,
       FakeFriends()..notes = <FriendNote>[testFriendNote(1, note: long)],
+      onOpenDrink: opened.add,
     );
     final memo = find.descendant(
       of: _key('note-line-note-1'),
       matching: find.byType(Text),
     );
-    final text = tester.widget<Text>(memo.last);
-    expect(text.data, long);
-    expect(text.maxLines, isNull);
-    expect(text.overflow, isNot(TextOverflow.ellipsis));
+    Text text() => tester.widget<Text>(memo);
+    expect(text().maxLines, 3);
+    expect(text().overflow, TextOverflow.ellipsis);
+    final folded = tester.getSize(memo).height;
+    expect(folded, closeTo(3 * 27, 1));
+    await _tap(tester, _key('note-line-note-1'));
+    expect(text().data!.replaceAll('\n', ' '), long);
+    expect(text().maxLines, isNull);
+    expect(text().overflow, isNot(TextOverflow.ellipsis));
+    expect(tester.getSize(memo).height, greaterThan(folded));
+    await _tap(tester, _key('note-line-note-1'));
+    expect(text().maxLines, 3);
+    expect(opened, isEmpty);
   });
 
-  testWidgets('the drink name breaks between words, two lines at most, and '
-      'the thumbnail stands at the top', (tester) async {
+  testWidgets('a 총평 keeps its own line breaks', (tester) async {
+    await _pumpTab(
+      tester,
+      FakeFriends()
+        ..notes = <FriendNote>[testFriendNote(1, note: '달다.\n끝이 길다.')],
+    );
+    expect(find.text('달다.\n끝이 길다.'), findsOneWidget);
+  });
+
+  testWidgets('how it was drunk shows with its picture, before the pairing', (
+    tester,
+  ) async {
+    await _pumpTab(
+      tester,
+      FakeFriends()
+        ..notes = <FriendNote>[
+          testFriendNote(
+            1,
+            pairing: '훈제 치즈',
+            serving: const <NoteServing>[NoteServing(key: 'neat', label: '니트')],
+          ),
+        ],
+    );
+    final picture = tester.widget<Image>(
+      find.descendant(
+        of: _key('note-doings-note-1'),
+        matching: find.byType(Image),
+      ),
+    );
+    expect(
+      (picture.image as AssetImage).assetName,
+      'assets/icons/serving/neat.webp',
+    );
+    expect(
+      tester.getTopLeft(find.text('니트')).dx,
+      lessThan(tester.getTopLeft(find.text('훈제 치즈')).dx),
+    );
+  });
+
+  testWidgets('the drink name breaks between words, two lines at most, with '
+      'the photo at its left', (tester) async {
     const name = '샹베르탱 그랑 크뤼 프리미에르 도멘 뒤 클로 드 라 로슈 레 장티 에디션';
     await _pumpTab(
       tester,
@@ -230,9 +295,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    // The photo stands level with the name's first line, not centred.
-    final photoTop = tester.getTopLeft(find.byType(DrinkResultPhoto).first).dy;
-    expect(photoTop, closeTo(tester.getTopLeft(find.text(shown.data!)).dy, 1));
+    // The photo stands left of the name, a 4:5 frame.
+    final photo = tester.getRect(_key('note-photo-note-1'));
+    expect(photo.right, lessThan(tester.getTopLeft(find.text(shown.data!)).dx));
+    expect(photo.width / photo.height, closeTo(4 / 5, .01));
   });
 
   testWidgets('a short name stays on one line and a word is never split', (
@@ -292,8 +358,8 @@ void main() {
     }
   });
 
-  testWidgets('the gaps are wide: bottle to 총평 to pairing, serving to the '
-      'reactions to the day', (tester) async {
+  testWidgets('the parts of a card stand apart: 총평, pairing, the bottle, '
+      'the reactions; the day is on the friend\'s line', (tester) async {
     await _pumpTab(
       tester,
       FakeFriends()
@@ -309,20 +375,27 @@ void main() {
     double top(String key) => tester.getTopLeft(_key(key)).dy;
     double bottom(String key) => tester.getBottomLeft(_key(key)).dy;
     expect(
-      top('note-line-note-1') - bottom('note-rating-note-1'),
-      greaterThanOrEqualTo(20),
+      top('note-line-note-1') - bottom('note-friend-note-1'),
+      greaterThanOrEqualTo(12),
     );
     expect(
       top('note-doings-note-1') - bottom('note-line-note-1'),
-      greaterThanOrEqualTo(20),
-    );
-    expect(
-      top('note-reaction-add-note-1') - bottom('note-doings-note-1'),
-      greaterThanOrEqualTo(20),
-    );
-    expect(
-      top('note-recorded-note-1') - bottom('note-reactions-note-1'),
       greaterThanOrEqualTo(12),
+    );
+    expect(
+      top('note-drink-note-1') - bottom('note-doings-note-1'),
+      greaterThanOrEqualTo(16),
+    );
+    expect(
+      top('note-reaction-add-note-1') - bottom('note-drink-note-1'),
+      greaterThanOrEqualTo(14),
+    );
+    expect(
+      find.descendant(
+        of: _key('note-friend-note-1'),
+        matching: _key('note-recorded-note-1'),
+      ),
+      findsOneWidget,
     );
   });
 
@@ -334,7 +407,8 @@ void main() {
       FakeFriends()..notes = <FriendNote>[testFriendNote(1)],
     );
     expect(_key('note-rating-note-1'), findsNothing);
-    expect(find.byType(TasteCardNoteStars), findsNothing);
+    expect(find.byType(AppStarRating), findsNothing);
+    expect(_key('note-doings-note-1'), findsNothing);
   });
 
   List<FriendNote> manyNotes() => <FriendNote>[
@@ -571,7 +645,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a tap on a friend\'s card opens that drink; the reactions keep '
+  testWidgets('a tap on a card\'s bottle opens that drink; the reactions keep '
       'their own tap and open nothing', (tester) async {
     final opened = <CatalogDrink>[];
     final gateway = FakeFriends()

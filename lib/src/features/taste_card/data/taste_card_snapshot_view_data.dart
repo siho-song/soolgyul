@@ -54,6 +54,7 @@ class TasteCardProductViewData {
     required this.drinkNameSnapshot,
     this.userName,
     this.imageReference,
+    this.categoryKey,
     this.categoryLabel,
     this.styleLabel,
     this.abvPercent,
@@ -63,6 +64,10 @@ class TasteCardProductViewData {
   final String drinkNameSnapshot;
   final String? userName;
   final TasteCardImageReference? imageReference;
+
+  /// The 주종 by the catalog's key (`whisky`), whose words the note's
+  /// gauges speak in.
+  final String? categoryKey;
   final String? categoryLabel;
 
   /// 준마이 긴조, 레드 와인; older cards carry neither this nor the ABV.

@@ -81,6 +81,7 @@ class AppEmptyView extends StatelessWidget {
   const AppEmptyView({
     required this.message,
     this.icon,
+    this.showGyeol = false,
     this.action,
     this.actionGap = AppSpacing.xs,
     super.key,
@@ -88,6 +89,9 @@ class AppEmptyView extends StatelessWidget {
 
   final String message;
   final AppIconAsset? icon;
+
+  /// Shows 결이's face over the message, in place of an [icon].
+  final bool showGyeol;
   final Widget? action;
 
   /// The space between the message and the [action].
@@ -95,11 +99,20 @@ class AppEmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(vertical: icon == null ? AppSpacing.xxl : 48),
+    padding: EdgeInsets.symmetric(
+      vertical: icon == null && !showGyeol ? AppSpacing.xxl : 48,
+    ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (icon case final icon?) ...<Widget>[
+        if (showGyeol) ...<Widget>[
+          Image.asset(
+            'assets/mascot/gyeol_face.webp',
+            width: 72,
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ] else if (icon case final icon?) ...<Widget>[
           AppIcon(icon, size: AppSizes.iconXxl, color: AppColors.textTertiary),
           const SizedBox(height: AppSpacing.md),
         ],

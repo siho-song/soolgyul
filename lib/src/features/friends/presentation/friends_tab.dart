@@ -200,7 +200,10 @@ class _FriendsTabState extends State<FriendsTab> with LoadMoreOnScroll {
   /// Nothing to read: the feed shows what friends give, with friends or
   /// without; one friend's page says their records come here.
   Widget _empty() => widget.friendId == null
-      ? const FriendsOnboarding()
+      ? const Padding(
+          padding: EdgeInsets.only(top: AppSpacing.s14),
+          child: FriendsOnboarding(),
+        )
       : const Padding(
           padding: EdgeInsets.only(top: AppSpacing.lg),
           child: Text(
@@ -215,7 +218,7 @@ class _FriendsTabState extends State<FriendsTab> with LoadMoreOnScroll {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: <Widget>[
       for (final (i, note) in notes.indexed) ...<Widget>[
-        if (i > 0) const Divider(height: 1, color: AppColors.borderSubtle),
+        if (i > 0) const SizedBox(height: AppSpacing.s14),
         FriendNoteCard(
           note: note,
           tone: _toneOf(note),
