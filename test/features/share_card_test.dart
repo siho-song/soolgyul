@@ -14,7 +14,7 @@ import 'package:soolgyul/src/features/friends/presentation/share_card/share_card
 import 'package:soolgyul/src/features/friends/presentation/share_card/share_composer.dart';
 import 'package:soolgyul/src/features/friends/presentation/share_card/story_image.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
-import 'package:soolgyul/src/widgets/app_button.dart';
+import 'package:soolgyul/src/features/friends/presentation/widgets/social_ui.dart';
 import 'package:soolgyul/src/widgets/app_glass.dart';
 
 import '../support/app_test_harness.dart';
@@ -316,12 +316,10 @@ void main() {
       expect(find.byTooltip('이전 화면으로 이동'), findsOneWidget);
       expect(_key('share-tone-dots'), findsOneWidget);
       expect(_key('share-card'), findsOneWidget);
-      final buttons = find.byType(AppButton);
-      expect(buttons, findsNWidgets(1));
       expect(_key('share-message'), findsOneWidget);
       expect(
-        tester.widget<AppButton>(_key('share-send')).variant,
-        AppButtonVariant.primary,
+        tester.widget<SocialButton>(_key('share-send')).tone,
+        SocialTone.primary,
       );
       expect(find.text(ShareWords.kakao), findsOneWidget);
       // The field lies inside the card, not under it.
@@ -346,7 +344,10 @@ void main() {
       expect(look.focusedBorder, InputBorder.none);
       expect(_key('share-close'), findsNothing);
       expect(
-        find.descendant(of: buttons, matching: find.byType(AppGlass)),
+        find.descendant(
+          of: _key('share-send'),
+          matching: find.byType(AppGlass),
+        ),
         findsNothing,
       );
       // The page is a route, not a sheet.
@@ -433,6 +434,11 @@ void main() {
       expect(find.byKey(const ValueKey<String>('share-tone-dots')), findsOne);
       expect(cardColour(), const Color(0xFF7A4B3A));
       expect(dotSize('#7A4B3A'), greaterThan(dotSize('#6B1D2E')));
+      await tester.tap(dot('#6B1D2E'));
+      await tester.pump();
+      expect(cardColour(), const Color(0xFF6B1D2E));
+      await tester.tap(dot('#7A4B3A'));
+      await tester.pump();
       await _tapCardEdge(tester);
       await tester.pump();
       expect(cardColour(), const Color(0xFF6B1D2E));

@@ -9,9 +9,9 @@ class AppPageIndicator extends StatelessWidget {
     super.key,
     this.onSelected,
     this.dotSize = 7,
-    this.dotSpacing = 4,
+    this.dotSpacing = 3,
     this.activeColor = AppColors.actionPrimary,
-    this.inactiveColor = AppColors.surfaceMuted,
+    this.inactiveColor = AppColors.borderStrong,
   }) : assert(count > 0),
        assert(activeIndex >= 0 && activeIndex < count);
 
@@ -40,6 +40,7 @@ class AppPageIndicator extends StatelessWidget {
                     padding: EdgeInsets.symmetric(horizontal: dotSpacing),
                     child: _PageIndicatorDot(
                       size: dotSize,
+                      active: index == activeIndex,
                       color: index == activeIndex ? activeColor : inactiveColor,
                     ),
                   )
@@ -51,6 +52,7 @@ class AppPageIndicator extends StatelessWidget {
                       child: Center(
                         child: _PageIndicatorDot(
                           size: dotSize,
+                          active: index == activeIndex,
                           color: index == activeIndex
                               ? activeColor
                               : inactiveColor,
@@ -65,15 +67,27 @@ class AppPageIndicator extends StatelessWidget {
 }
 
 class _PageIndicatorDot extends StatelessWidget {
-  const _PageIndicatorDot({required this.size, required this.color});
+  const _PageIndicatorDot({
+    required this.size,
+    required this.active,
+    required this.color,
+  });
+
+  /// How much longer than tall the shown page's dot is.
+  static const _stretch = 2.6;
 
   final double size;
+  final bool active;
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: AppDurations.fast,
+    width: active ? size * _stretch : size,
     height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(size / 2),
+    ),
   );
 }
