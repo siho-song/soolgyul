@@ -20,7 +20,7 @@ class _OpenAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    // On the page's 한지 like the card above it, under one thin line.
+    // On the page's ground like the card above it, under one thin line.
     decoration: const BoxDecoration(
       border: Border(top: BorderSide(color: _TasteCardColors.ticketLine)),
     ),

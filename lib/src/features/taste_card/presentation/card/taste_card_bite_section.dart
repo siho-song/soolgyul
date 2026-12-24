@@ -15,7 +15,7 @@ class WebCardPreview extends StatelessWidget {
     children: [
       const SizedBox(height: AppSpacing.lg),
       const Text(
-        '내 술결 카드가 도착했어요',
+        '내 한잔 카드가 도착했어요',
         textAlign: TextAlign.center,
         style: _BiteText.title,
       ),

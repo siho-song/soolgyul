@@ -1,5 +1,5 @@
 /**
- * 준비: the first stage of the 술결카드 생성 파이프라인. It makes the two
+ * 준비: the first stage of the 한잔 카드 생성 파이프라인. It makes the two
  * things every later stage works from and judges nothing:
  *
  *   해석   the answers → 해석 결과 (answers.ts)
