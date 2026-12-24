@@ -1,5 +1,5 @@
 /**
- * 글쓰기: the fourth stage of the 한잔 카드 생성 파이프라인. It says the
+ * 글쓰기: the fourth stage of the 술결 카드 생성 파이프라인. It says the
  * reasons 결과 선정 chose as the text of one section (잘 맞았던 이유,
  * 아쉬웠던 이유). It finds and chooses nothing.
  *
