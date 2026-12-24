@@ -39,27 +39,64 @@ class _LetterPart extends StatelessWidget {
       const SizedBox(height: AppSpacing.sm),
       for (final (index, (line, terms)) in _lines.indexed) ...<Widget>[
         if (index > 0) const SizedBox(height: AppSpacing.s10),
-        _EmphasizedText(
-          line,
-          style: LetterCard.body,
-          terms: terms,
-          mark: reasons.mark,
-        ),
+        if (line.startsWith(_point))
+          _LetterPoint(
+            text: line.substring(_point.length),
+            terms: terms,
+            mark: reasons.mark,
+          )
+        else
+          _EmphasizedText(
+            line,
+            style: LetterCard.body,
+            terms: terms,
+            mark: reasons.mark,
+          ),
       ],
     ],
   );
 
-  /// Every point of every paragraph as a line of its own, without its mark.
+  /// Every point of every paragraph as a line of its own. A card written
+  /// before the list form has no marks, and is drawn as prose.
   List<(String, List<TasteCardTermViewData>)> get _lines =>
       <(String, List<TasteCardTermViewData>)>[
         for (final paragraph in reasons.paragraphs)
           for (final line in paragraph.text.split(RegExp(r'\n+')))
             if (line.trim() case final text when text.isNotEmpty)
-              (
-                text.startsWith(_point) ? text.substring(_point.length) : text,
-                paragraph.terms,
-              ),
+              (text, paragraph.terms),
       ];
+}
+
+/// One point of a part: a dot, and its sentences hanging beside it.
+class _LetterPoint extends StatelessWidget {
+  const _LetterPoint({
+    required this.text,
+    required this.terms,
+    required this.mark,
+  });
+
+  final String text;
+  final List<TasteCardTermViewData> terms;
+  final Color mark;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      const SizedBox(
+        width: LetterCard.pointIndent,
+        child: ExcludeSemantics(child: Text('•', style: LetterCard.point)),
+      ),
+      Expanded(
+        child: _EmphasizedText(
+          text,
+          style: LetterCard.body,
+          terms: terms,
+          mark: mark,
+        ),
+      ),
+    ],
+  );
 }
 
 /// The dashed line the letter is folded along.
