@@ -5,7 +5,7 @@ import '../design/app_typography.dart';
 import 'app_icon.dart';
 import 'app_press_scale.dart';
 
-enum AppChipVariant { flat, soft, outline, filled }
+enum AppChipVariant { flat, soft, outline, filled, card }
 
 enum AppChipSize { compact, regular, filter }
 
@@ -306,6 +306,11 @@ class _ChipColors {
       ),
       AppChipVariant.outline => _ChipColors(
         background: Colors.transparent,
+        foreground: strongAccent,
+        border: AppColors.borderSubtle,
+      ),
+      AppChipVariant.card => _ChipColors(
+        background: AppColors.surfaceCard,
         foreground: strongAccent,
         border: AppColors.borderSubtle,
       ),

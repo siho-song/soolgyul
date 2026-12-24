@@ -237,6 +237,20 @@ class AppSizes {
   /// The face of a fit verdict over its pill at the right of a list row.
   static const fitBadgeFace = 36.0;
 
+  /// The 결이 that peeks over the verdict pill on the detail's card.
+  static const fitPeekHeight = 34.0;
+  static const fitPeekWidth = 50.0;
+
+  /// How far 결이's paws lie over the top edge of the pill it holds.
+  static const fitPeekPawOverlap = 3.0;
+
+  /// How far the verdict pill hangs above the detail card's top border.
+  static const fitVerdictPillLift = 8.0;
+
+  /// The room between the card's top border and its summary, clearing the
+  /// part of the pill that lies inside the card and a small gap.
+  static const fitVerdictCardTop = 28.0;
+
   /// A large avatar's initial, as a share of the avatar.
   static const avatarInitialRatio = .4;
   static const socialAvatarSm = 24.0;
