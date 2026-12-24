@@ -21,6 +21,7 @@ import 'package:soolgyul/src/core/sensory/revisit_intent.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/sensory/revisit_tiles.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/sensory_questionnaire_screen.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_chips.dart';
+import 'package:soolgyul/src/widgets/app_ring.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
@@ -339,7 +340,7 @@ void main() {
     // The retry waits with a line under the spinner, not a blank page.
     await tester.tap(find.text('다시 시도'));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppRing), findsOneWidget);
     expect(find.text('질문을 불러오고 있어요'), findsOneWidget);
     answer.complete(data);
     await tester.pumpAndSettle();

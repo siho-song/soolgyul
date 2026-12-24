@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
+import 'app_ring.dart';
 import 'app_icon.dart';
 import 'app_press_scale.dart';
 
@@ -211,13 +212,7 @@ class _ButtonVisualSurface extends StatelessWidget {
           ),
         ),
         if (isLoading)
-          SizedBox.square(
-            dimension: metrics.iconSize,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation<Color>(colors.foreground),
-            ),
-          ),
+          AppRing.small(size: metrics.iconSize, color: colors.foreground),
       ],
     );
 
