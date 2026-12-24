@@ -98,7 +98,6 @@ flutter:
   assets:
     - assets/models/bottle_detector.onnx
     - assets/brand/soolgyul_wordmark.webp
-    - assets/brand/soolgyul_waves.png
     - assets/mascot/
     - assets/icons/line/
     - assets/icons/fit/
@@ -106,13 +105,13 @@ flutter:
     - assets/icons/aromas/
     - assets/icons/profile/
     - assets/icons/reactions/
+    - assets/icons/serving/
     - assets/icons/drinks/
     - assets/images/friends/
     - assets/images/login/
     - assets/images/onboarding/
     - assets/images/home/
     - assets/images/profile/
-    - assets/images/paper/
     - assets/images/drink_photo_placeholder.png
 
   fonts:
