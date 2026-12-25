@@ -10,6 +10,7 @@ import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/profile/data/account_completion_gateway.dart';
 import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
+import 'package:soolgyul/src/widgets/app_ring.dart';
 
 import '../support/app_test_harness.dart';
 
@@ -51,7 +52,7 @@ void main() {
     final google = find.byKey(const ValueKey<String>('google-login-button'));
     await tester.tap(google);
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppRing), findsNothing);
 
     // Back in the app with a session: the account is being asked about.
     gateway.emit(SocialAuthSessionEvent.signedIn);
@@ -61,7 +62,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey<String>('onboarding-welcome-start')),
-        matching: find.byType(CircularProgressIndicator),
+        matching: find.byType(AppRing),
       ),
       findsOneWidget,
     );

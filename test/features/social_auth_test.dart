@@ -11,6 +11,7 @@ import 'package:soolgyul/src/features/auth/data/social_auth_platform_adapter.dar
 import 'package:soolgyul/src/features/auth/data/social_auth_service.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/auth/login_screen.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/auth/social_login_actions.dart';
+import 'package:soolgyul/src/widgets/app_ring.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../support/app_test_harness.dart';
@@ -318,7 +319,7 @@ void main() {
       expect(requestedProviders, <SocialAuthProvider>[
         SocialAuthProvider.kakao,
       ]);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppRing), findsOneWidget);
 
       completer.complete();
       await tester.pumpAndSettle();
@@ -401,15 +402,12 @@ void main() {
       final google = find.byKey(const ValueKey<String>('google-login-button'));
       await tester.tap(google);
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(AppRing), findsNothing);
 
       setHost(() => busy = true);
       await tester.pump();
       expect(
-        find.descendant(
-          of: google,
-          matching: find.byType(CircularProgressIndicator),
-        ),
+        find.descendant(of: google, matching: find.byType(AppRing)),
         findsOneWidget,
       );
       for (final key in <String>['kakao', 'apple', 'google']) {

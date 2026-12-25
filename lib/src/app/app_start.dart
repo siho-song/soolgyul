@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,7 +17,9 @@ import '../widgets/failure_words.dart';
 /// launch screen used to stay for good.
 ///
 /// With [splash] the brand comes in on the cream ground meanwhile, and the app
-/// opens only once it has been shown ([AppSplash.shown]).
+/// opens only once it has been shown ([AppSplash.shown]). In a browser the page
+/// itself shows the same until the first frame (web/index.html), and that frame
+/// waits for the app: one walk from the first moment to the first screen.
 class AppStart extends StatefulWidget {
   const AppStart({required this.start, this.splash = false, super.key});
 
@@ -39,11 +42,16 @@ class _AppStartState extends State<AppStart> {
   @override
   void initState() {
     super.initState();
-    _run();
+    if (kIsWeb) {
+      WidgetsBinding.instance.deferFirstFrame();
+      _run().whenComplete(WidgetsBinding.instance.allowFirstFrame);
+    } else {
+      _run();
+    }
   }
 
   /// Done once the brand has been shown; done at once without it.
-  late final Future<void> _splashShown = widget.splash
+  late final Future<void> _splashShown = widget.splash && !kIsWeb
       ? Future<void>.delayed(AppSplash.shown)
       : Future<void>.value();
 
@@ -79,6 +87,7 @@ class _AppStartState extends State<AppStart> {
       description: '다시 시도해 주세요.',
     );
     return MaterialApp(
+      title: '술결',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       builder: fixedTextScale,
@@ -112,7 +121,7 @@ class _AppStartState extends State<AppStart> {
                 ),
               )
             // The app's own loading screen follows within a moment.
-            : widget.splash
+            : widget.splash && !kIsWeb
             ? const AppPaper(child: AppSplash())
             : const SizedBox.expand(),
       ),

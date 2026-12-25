@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -9,11 +10,27 @@ import 'package:flutter_svg/flutter_svg.dart';
 /// a first-paint stutter: every bundled raster the app shows early is decoded
 /// into the image cache, every SVG icon is parsed into the SVG byte cache.
 /// One asset at a time, so the warm-up never stalls a frame, and each failure
-/// is swallowed: a warm-up is never worth a crash.
+/// is swallowed: a warm-up is never worth a crash. In a browser every picture
+/// is a download, so only [webAssets] are.
 class AssetWarmup extends StatefulWidget {
   const AssetWarmup({required this.child, super.key});
 
   final Widget child;
+
+  /// What the web's questions draw on each of their pages; the aromas depend
+  /// on the drink, and their page's first ones come with the questions.
+  static const webAssets = <String>[
+    'assets/icons/line/back.svg',
+    'assets/icons/line/search.svg',
+    'assets/mascot/gyeol_smile.webp',
+    'assets/mascot/gyeol_neutral.webp',
+    'assets/mascot/gyeol_frown.webp',
+    'assets/mascot/gyeol_sniff.webp',
+    'assets/icons/line/next.svg',
+    'assets/mascot/gyeol_yum.webp',
+    'assets/mascot/gyeol_savor.webp',
+    'assets/mascot/gyeol_face.webp',
+  ];
 
   /// Room for the home letters, the onboarding art on top
   /// of the photos a session loads; the framework's default is 100 MB.
@@ -30,6 +47,7 @@ class AssetWarmup extends StatefulWidget {
 
   /// Warms every asset of the bundle that [warmsImage] or [warmsSvg] names.
   static Future<void> run(BuildContext context) async {
+    if (kIsWeb) return warm(context, webAssets);
     List<String> assets;
     try {
       final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);

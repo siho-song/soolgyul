@@ -14,6 +14,7 @@ import '../../recording/presentation/widgets/drink_result_photo.dart';
 import '../../recording/presentation/widgets/drink_search_results.dart';
 import '../data/fit_judgments.dart';
 import '../data/taste_fit_verdict.dart';
+import '../../../widgets/app_ring.dart';
 import 'widgets/taste_fit_badge.dart';
 
 const String labelResultsMoreLabel = '더 찍기';
@@ -497,13 +498,8 @@ class _Checking extends StatelessWidget {
   const _Checking();
 
   @override
-  Widget build(BuildContext context) => const SizedBox.square(
-    dimension: 14,
-    child: CircularProgressIndicator(
-      strokeWidth: 2,
-      color: AppColors.textSecondary,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      const AppRing.small(size: 14, color: AppColors.textSecondary);
 }
 
 /// Rows on the page with no box, a thin line between them, running to the

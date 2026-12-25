@@ -1,48 +1,20 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import '../design/start_flow_tokens.dart';
+import 'app_ring.dart';
 import 'kept_text.dart';
 
 /// 결이 looking through a magnifier inside a turning ring, over what the
 /// app is busy with: a card being made, photos being read, drinks being ranked.
-class GyeolLooking extends StatefulWidget {
+class GyeolLooking extends StatelessWidget {
   const GyeolLooking({required this.message, this.note, super.key});
 
   final String message;
 
   /// A quieter line under [message].
   final String? note;
-
-  @override
-  State<GyeolLooking> createState() => _GyeolLookingState();
-}
-
-class _GyeolLookingState extends State<GyeolLooking>
-    with SingleTickerProviderStateMixin {
-  late final _turn = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1300),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _turn.stop();
-    } else if (!_turn.isAnimating) {
-      _turn.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _turn.dispose();
-    super.dispose();
-  }
 
   static const _size = 128.0;
   static const _faceWidth = 76.0;
@@ -56,10 +28,9 @@ class _GyeolLookingState extends State<GyeolLooking>
           dimension: _size,
           child: Stack(
             children: <Widget>[
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: CustomPaint(painter: _RingPainter(_turn)),
-                ),
+              const Padding(
+                padding: EdgeInsets.all(3),
+                child: AppRing(size: _size - 6, width: 6),
               ),
               Positioned(
                 left: (_size - _faceWidth) / 2,
@@ -80,11 +51,11 @@ class _GyeolLookingState extends State<GyeolLooking>
         ),
         const SizedBox(height: AppSpacing.xxl),
         KeptText(
-          widget.message,
+          message,
           textAlign: TextAlign.center,
           style: StartFlow.waiting,
         ),
-        if (widget.note case final note?) ...<Widget>[
+        if (note case final note?) ...<Widget>[
           const SizedBox(height: AppSpacing.s10),
           KeptText(
             note,
@@ -95,34 +66,6 @@ class _GyeolLookingState extends State<GyeolLooking>
       ],
     ),
   );
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.turn) : super(repaint: turn);
-
-  final Animation<double> turn;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const width = 6.0;
-    final ring = (Offset.zero & size).deflate(width);
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round;
-    canvas
-      ..drawOval(ring, stroke..color = const Color(0xFFF0E2D0))
-      ..drawArc(
-        ring,
-        (turn.value * 2 - .5) * math.pi,
-        math.pi * .44,
-        false,
-        stroke..color = AppColors.actionPrimary,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter oldDelegate) => oldDelegate.turn != turn;
 }
 
 /// The magnifier over 결이's right cheek, in the face picture's own

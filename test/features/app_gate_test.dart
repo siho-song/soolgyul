@@ -42,6 +42,7 @@ void main() {
 
     expect(find.text('the app'), findsNothing);
     expect(find.text('업데이트가 필요해요'), findsOneWidget);
+    expect(tester.widget<Title>(find.byType(Title)).title, '술결');
     expect(
       find.byKey(const ValueKey<String>('app-gate-open-store')),
       findsOneWidget,

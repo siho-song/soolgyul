@@ -28,6 +28,8 @@ void main() {
         'assets/icons/guide_tags/heart.svg',
       ]),
     );
+    // A renamed picture would drop out of the web's warm-up without a word.
+    expect(assets, containsAll(AssetWarmup.webAssets));
     expect(
       assets.where((a) => a.endsWith('.ttf')).any(AssetWarmup.warmsImage),
       isFalse,

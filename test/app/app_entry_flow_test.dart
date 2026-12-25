@@ -18,6 +18,7 @@ import 'package:soolgyul/src/navigation/app_route.dart';
 import 'package:soolgyul/src/navigation/app_router.dart';
 import 'package:soolgyul/src/widgets/app_bottom_nav.dart';
 import 'package:soolgyul/src/widgets/app_state_view.dart';
+import 'package:soolgyul/src/widgets/app_ring.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_account_deletion.dart';
@@ -615,10 +616,7 @@ void main() {
       // The account is still being asked about: the sheet waits.
       expect(_currentRoute(tester), AppRoute.onboardingWelcome);
       expect(
-        find.descendant(
-          of: kakao,
-          matching: find.byType(CircularProgressIndicator),
-        ),
+        find.descendant(of: kakao, matching: find.byType(AppRing)),
         findsOneWidget,
       );
       await tester.tap(
