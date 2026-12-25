@@ -6,7 +6,6 @@ import '../../../../widgets/app_drink_glass.dart';
 import '../../../../widgets/kept_text.dart';
 import '../../../taste_card/data/taste_card_note_view_data.dart';
 import 'aroma_chips.dart';
-import 'gyeol_card.dart';
 
 /// The colour kept among [choices], which the glasses of the texture are
 /// filled with; null while none is.
@@ -25,9 +24,9 @@ Color? lookColour(
   return null;
 }
 
-/// One choice of a drink's look on a white card, in small glasses with
-/// their names under them: the colours five to a line, the textures three.
-/// Touching one keeps it; touching the kept one clears it.
+/// One choice of a drink's look in small glasses with their names under
+/// them, for a white card to hold: the colours five to a line, the textures
+/// three. Touching one keeps it; touching the kept one clears it.
 class LookPicker extends StatelessWidget {
   const LookPicker({
     required this.choice,
@@ -132,24 +131,21 @@ class LookPicker extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.md),
-    decoration: questionCardDecoration,
-    child: choice.options.every((option) => _glass(option) != null)
-        ? _glasses()
-        : Wrap(
-            spacing: SmallChip.gap,
-            children: <Widget>[
-              for (final option in choice.options)
-                SmallChip(
-                  key: _key(option),
-                  label: option.label,
-                  selected: option.key == chosen,
-                  onPressed: () => _touch(option),
-                ),
-            ],
-          ),
-  );
+  Widget build(BuildContext context) =>
+      choice.options.every((option) => _glass(option) != null)
+      ? _glasses()
+      : Wrap(
+          spacing: SmallChip.gap,
+          children: <Widget>[
+            for (final option in choice.options)
+              SmallChip(
+                key: _key(option),
+                label: option.label,
+                selected: option.key == chosen,
+                onPressed: () => _touch(option),
+              ),
+          ],
+        );
 }
 
 /// A small glass over its name; the kept one on a brown-edged face.

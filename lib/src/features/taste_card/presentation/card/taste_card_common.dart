@@ -3,7 +3,6 @@ part of '../taste_card_screen.dart';
 // 술결 카드 여러 구역이 함께 쓰는 색, 글꼴, 작은 조각입니다.
 
 abstract final class _TasteCardColors {
-  static const canvas = Color(0xFFFCF9F6);
   static const wine = AppColors.actionPrimary;
   static const wineDeep = TasteCardGuideColors.wineDeep;
   static const ink = PaperInk.ink;

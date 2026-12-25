@@ -18,6 +18,7 @@ import 'package:soolgyul/src/features/records/presentation/widgets/tasting_note_
 import 'package:soolgyul/src/features/taste_card/presentation/taste_card_screen.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_header_actions.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_note_opener.dart';
+import 'package:soolgyul/src/widgets/app_drink_glass.dart';
 import 'package:soolgyul/src/widgets/app_star_rating.dart';
 import 'package:soolgyul/src/widgets/kept_text.dart';
 
@@ -155,6 +156,7 @@ Future<TasteCardNoteOpener> _open(
   String? revisit,
   KeptDraft? kept,
   String category = 'wine',
+  bool look = false,
 }) async {
   tester.view.physicalSize = Size(width, 3000);
   tester.view.devicePixelRatio = 1;
@@ -189,6 +191,20 @@ Future<TasteCardNoteOpener> _open(
         ],
       },
     ];
+  }
+  if (look) {
+    note['appearance'] = <String, Object?>{
+      'label': '외관',
+      'groups': <Object?>[
+        for (final choice
+            in servedQuestionnaire('wine', 'red_wine').toJson()['look']
+                as List<Object?>)
+          <String, Object?>{
+            ...choice! as Map<String, Object?>,
+            'key': (choice as Map<String, Object?>)['field'],
+          },
+      ],
+    };
   }
   final entries = TastingNoteEditor(recordId: 'record', gateway: notes);
   final price = RecordPriceEditor(note: entries);
@@ -1424,6 +1440,49 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(gateway.revisions, 2);
+  });
+
+  testWidgets('색상 and 점성 are changed on the glasses the record asks with', (
+    tester,
+  ) async {
+    const texture = 'appearance-appearance_texture';
+    AppDrinkGlass glass(String field, String option) => tester.widget(
+      find.descendant(
+        of: find.byKey(
+          ValueKey<String>('taste-card-note-option-$field-$option'),
+        ),
+        matching: find.byType(AppDrinkGlass),
+      ),
+    );
+    final opener = await _open(
+      tester,
+      notes: _Notes(<String, Object?>{
+        'appearance': 'garnet',
+        'appearance_texture': 'medium',
+      }),
+      look: true,
+    );
+    await _edit(tester, opener);
+    expect(_within('appearance-appearance', '가넷'), findsOneWidget);
+
+    // A texture's glasses hold the colour kept, and follow it as it changes.
+    await _toggleCard(tester, texture);
+    expect(
+      glass('appearance_texture', 'medium'),
+      isA<AppDrinkGlass>()
+          .having((it) => it.color, 'color', const Color(0xFF932C2A))
+          .having((it) => it.legs, 'legs', DrinkLegs.thin),
+    );
+    await _toggleCard(tester, 'appearance-appearance');
+    final ruby = glass('appearance', 'ruby').color;
+    await _tap(tester, 'taste-card-note-option-appearance-ruby');
+    expect(glass('appearance_texture', 'heavy').color, ruby);
+
+    // Touched again, the one kept is cleared.
+    await _tap(tester, 'taste-card-note-option-appearance_texture-medium');
+    await _toggleCard(tester, texture);
+    expect(_within(texture, '선택해 주세요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the 기록 tab leaves 구매 정보 to the card and the note', (
