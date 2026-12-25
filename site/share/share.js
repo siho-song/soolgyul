@@ -1,4 +1,4 @@
-// 공유 링크가 여는 페이지. 휴대폰에서는 장면들이 넘어간다: 첫 장은 그 술의 상세(판정 자리는 예시라고 말풍선이 알려준다), 뒤로 앱 첫 화면의 장면들. 버튼 하나가 화면 아래에 붙어 있다. 앱이 깔려 있으면
+// 공유 링크가 여는 페이지. 휴대폰에서는 장면들이 넘어간다: 첫 장은 그 술의 상세(판정 자리는 예시라고 말풍선이 알려준다), 뒤로 소개 사이트의 장면들. 버튼 하나가 화면 아래에 붙어 있다. 앱이 깔려 있으면
 // 이 공유으로 바로 열리고, 없으면 스토어로 간다. 페이지는 앱이 깔렸는지 알 수 없어서 버튼 하나가
 // 둘을 한다. 안드로이드는 intent 주소가 한 번에 하고(버튼을 눌러야 시작한다), 아이폰은 이 주소를 클립보드에 복사한 뒤(앱을 처음 열 때 읽는다) 앱의 주소(soolgyul://)를
 // 열어 보고, 1.5초 뒤에도 이 페이지가 그대로 보이면 앱이 없는 것으로 보고 앱스토어로 보낸다.
@@ -14,13 +14,13 @@
     example: '이 판정은 예시예요. 실제로 내 입맛에 맞는지는 앱에서 확인할 수 있어요',
     open: '앱에서 내 취향 확인하기',
     moreTitle: '앱에서 더 많은 기능들을 만나보세요',
-    // 앱 첫 화면(온보딩)과 같은 장면들: [윗줄, 제목, 그림].
+    // 소개 사이트와 같은 장면들: [윗줄, 제목, 그림].
     slides: [
-      ['뭘 마실지 고민될 때', '앱 장바구니, 캡처 사진을 올리면\n내 입에 잘 맞는 순서대로', '/assets/preview_cart.webp'],
-      ['이 술, 나랑 맞을까?', '메뉴판이나 라벨을 찍으면\n내 입에 잘 맞는 순서대로', '/assets/preview_menu.webp'],
-      ['마신 술을 기록하면', '좋았던 점, 아쉬웠던 점의 이유까지', '/assets/preview_card.webp'],
-      ['어려운 술 용어, 검색할 필요 없이', '모르는 단어만 톡 눌러서 확인', '/assets/preview_term.webp'],
-      ['결과 카드와 함께 완성되는 테이스팅 노트', '그날의 디테일만 더해 한 잔의 기억으로', '/assets/preview_note.webp']
+      ['메뉴판도, 장바구니 캡처도 좋아요', '사진으로 찾는 술 순위', '/assets/screen_rank.webp'],
+      ['느낀 대로 고르기만 하면 돼요', '1분 테이스팅 문답', '/assets/screen_aroma.webp'],
+      ['왜 좋았고 왜 아쉬웠는지 알 수 있어요', '맛의 이유를 담은 술결 카드', '/assets/screen_card.webp'],
+      ['모르는 단어가 나와도 괜찮아요', '톡 누르면 뜨는 술 용어 사전', '/assets/screen_term.webp'],
+      ['누구랑 뭐랑 마셨는지도 남겨요', '한 잔을 기억하는 테이스팅 노트', '/assets/screen_note.webp']
     ],
     gone: '공유를 찾지 못했어요'
   };
@@ -45,13 +45,6 @@
   var pageUrl = location.origin + location.pathname + '#' + fragment;
 
   function byId(id) { return document.getElementById(id); }
-  // 문장의 \n은 줄바꿈으로 그린다.
-  function lines(node, text) {
-    text.split('\n').forEach(function (part, i) {
-      if (i) node.appendChild(document.createElement('br'));
-      node.appendChild(document.createTextNode(part));
-    });
-  }
   function say(text) {
     byId('line').textContent = text;
     byId('lone').hidden = false;
@@ -146,7 +139,7 @@
   function showSlides() {
     var track = byId('slides');
     var dots = byId('dots');
-    // 첫 장은 그 술의 상세(페이지에 있고, 읽지 못했으면 빠진다), 뒤로 앱 첫 화면의 장면들.
+    // 첫 장은 그 술의 상세(페이지에 있고, 읽지 못했으면 빠진다), 뒤로 소개 사이트의 장면들.
     var first = track.children.length;
     var count = first + TEXT.slides.length;
     TEXT.slides.forEach(function (slide, index) {
@@ -165,13 +158,13 @@
       lead.textContent = slide[0];
       var title = document.createElement('p');
       title.className = 'title';
-      lines(title, slide[1]);
+      title.textContent = slide[1];
       var image = document.createElement('img');
       image.className = 'shot';
       image.src = slide[2];
       image.alt = '';
-      image.width = 878;
-      image.height = 1404;
+      image.width = 1008;
+      image.height = 1560;
       image.loading = 'lazy';
       item.appendChild(lead);
       item.appendChild(title);

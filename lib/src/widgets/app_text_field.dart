@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
+import 'app_ring.dart';
 import 'app_icon.dart';
 import 'app_icon_button.dart';
 
@@ -227,13 +228,8 @@ class AppTextField extends StatelessWidget {
                   if (isLoading)
                     Padding(
                       padding: EdgeInsets.only(right: onClear == null ? 16 : 4),
-                      child: const SizedBox.square(
+                      child: const AppRing.small(
                         key: ValueKey<String>('app-text-field-loading'),
-                        dimension: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.actionPrimaryStrong,
-                        ),
                       ),
                     ),
                   if (onClear != null)

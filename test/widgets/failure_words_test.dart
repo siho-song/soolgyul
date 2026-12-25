@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/widgets/app_state_view.dart';
+import 'package:soolgyul/src/widgets/app_ring.dart';
 
 // The shared failed-view parts are handed the error a screen caught: a
 // connection failure is told in the connection's one wording, any other
@@ -95,12 +96,10 @@ void main() {
         home: const Scaffold(body: AppLoadingView(message: '질문을 불러오고 있어요')),
       ),
     );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppRing), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('질문을 불러오고 있어요')).dy,
-      greaterThan(
-        tester.getBottomLeft(find.byType(CircularProgressIndicator)).dy,
-      ),
+      greaterThan(tester.getBottomLeft(find.byType(AppRing)).dy),
     );
   });
 }

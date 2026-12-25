@@ -1,22 +1,28 @@
 :root { color-scheme: light; --paper: #faf8f5; --ink: #161616; --muted: #8a7a71; --line: #e7e1dc; --primary: #654434; --primary-strong: #4c3327; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; word-break: keep-all; }
-main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 40px 16px 32px; gap: 32px; }
+main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 28px 16px 28px; gap: 22px; }
 .hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .logo { height: 32px; width: auto; }
-.brand { margin: 0 0 28px; line-height: 0; }
+.brand { margin: 0 0 20px; line-height: 0; }
 /* The app's screens, one slide each: swiped, or moving on by themselves. */
 .preview { width: min(420px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: center; }
 .slides { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain; }
 .slides::-webkit-scrollbar { display: none; }
 .slides:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: 12px; }
-.slides li { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; padding: 0; }
-.lead { margin: 0; color: var(--muted); font-size: min(.95rem, 4.2vw); }
-.title { margin: 4px 0 22px; font-size: min(1.2rem, 5vw); font-weight: 800; white-space: nowrap; }
-.shot { display: block; width: min(320px, 82vw); height: auto; -webkit-user-drag: none; user-select: none; }
-/* A slide with a note under its title takes the note's room from its phone, so every slide stays as tall. */
-.note { margin: -14px 0 18px; color: var(--muted); font-size: min(.9rem, 4vw); line-height: 1.5; }
-.with-note .shot { width: min(300px, 77vw); }
+.slides li { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; padding: 0; position: relative; isolation: isolate; cursor: pointer; }
+/* The tint behind each phone, as in the store's pictures. It fades out with the phone's lower end. */
+.slides li::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: 0; width: 96%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: var(--tint); -webkit-mask-image: linear-gradient(#000 55%, transparent 96%); mask-image: linear-gradient(#000 55%, transparent 96%); }
+.on-whisky { --tint: #f7ecd6; }
+.on-traditional { --tint: #e8efe8; }
+.on-sake { --tint: #e6edf2; }
+.on-wine { --tint: #f4e6e6; }
+.on-sand { --tint: #efe8dd; }
+.mark { display: block; width: 40px; height: 40px; margin-bottom: 10px; }
+.lead { margin: 0; color: var(--muted); font-size: min(.95rem, 4.2vw); font-weight: 600; }
+.title { margin: 4px 0 18px; font-size: min(1.5rem, 6vw); font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+/* The phone's shadow would end in a straight line at the picture's sides. */
+.shot { display: block; width: min(330px, 84vw); height: auto; -webkit-mask-image: linear-gradient(90deg, transparent, #000 3.5%, #000 96.5%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3.5%, #000 96.5%, transparent); -webkit-user-drag: none; user-select: none; }
 .try { margin-top: 16px; padding: 14px 22px; border-radius: 999px; background: var(--primary); color: #fff; font-weight: 700; text-decoration: none; }
 .try:hover { background: var(--primary-strong); }
 .download { max-width: 100%; }
@@ -32,4 +38,3 @@ a:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
   .badges img { height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .slides { scroll-behavior: auto; } }
-.slides li { cursor: pointer; }

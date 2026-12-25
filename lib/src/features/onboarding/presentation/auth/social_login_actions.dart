@@ -6,6 +6,7 @@ import '../../../../design/app_tokens.dart';
 import '../../../auth/data/social_auth_service.dart';
 import '../../../../widgets/app_snack_bar.dart';
 import '../../../../core/errors/error_report.dart';
+import '../../../../widgets/app_ring.dart';
 
 class SocialLoginActions extends StatefulWidget {
   const SocialLoginActions({
@@ -160,14 +161,7 @@ class _KakaoLoginButton extends StatelessWidget {
                   if (isLoading)
                     const Positioned(
                       right: 20,
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.black,
-                        ),
-                      ),
+                      child: AppRing.small(size: 16, color: Colors.black),
                     ),
                 ],
               ),
@@ -250,14 +244,7 @@ class _BrandedLoginButton extends StatelessWidget {
                     if (isLoading)
                       Positioned(
                         right: 20,
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: foregroundColor,
-                          ),
-                        ),
+                        child: AppRing.small(size: 16, color: foregroundColor),
                       ),
                   ],
                 ),

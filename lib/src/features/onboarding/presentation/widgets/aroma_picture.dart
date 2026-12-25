@@ -23,6 +23,14 @@ class AromaPicture extends StatelessWidget {
       ? null
       : AromaPicture(OnboardingAromaChip(aromaKey), size: size);
 
+  /// Brings the picture of [aromaKey] before it is drawn; one this build
+  /// lacks is left to [build].
+  static void warm(BuildContext context, String aromaKey) => precacheImage(
+    AssetImage(OnboardingAromaChip(aromaKey).picture),
+    context,
+    onError: (_, _) {},
+  ).ignore();
+
   final OnboardingAromaChip chip;
   final double size;
 

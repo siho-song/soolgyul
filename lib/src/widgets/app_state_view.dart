@@ -4,6 +4,7 @@ import '../design/app_tokens.dart';
 import '../design/app_typography.dart';
 import 'app_button.dart';
 import 'app_icon.dart';
+import 'app_ring.dart';
 import '../core/errors/connection_failure.dart';
 import 'failure_words.dart';
 import 'kept_text.dart';
@@ -14,9 +15,9 @@ export 'failure_words.dart';
 /// a failed load. Every screen uses these, so the three states look the same
 /// wherever they appear.
 
-/// The spinner while a page or a list loads. [compact] is the same spinner
-/// in the short space under rows already shown. [message] is a line under
-/// the spinner saying what is loading, where a slow load would otherwise be
+/// The ring while a page or a list loads. [compact] is the same ring in the
+/// short space under rows already shown. [message] is a line under the ring
+/// saying what is loading, where a slow load would otherwise be
 /// a blank page.
 class AppLoadingView extends StatelessWidget {
   const AppLoadingView({
@@ -39,7 +40,7 @@ class AppLoadingView extends StatelessWidget {
         children: <Widget>[
           compact
               ? AppSmallSpinner(semanticsLabel: semanticsLabel)
-              : CircularProgressIndicator(semanticsLabel: semanticsLabel),
+              : AppRing(semanticsLabel: semanticsLabel),
           if (message case final message?) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
             KeptText(
@@ -54,24 +55,16 @@ class AppLoadingView extends StatelessWidget {
   );
 }
 
-/// The small spinner inside a field, a row or a control.
+/// The small ring inside a field, a row or a control.
 class AppSmallSpinner extends StatelessWidget {
   const AppSmallSpinner({this.color, this.semanticsLabel, super.key});
-
-  static const size = 20.0;
 
   final Color? color;
   final String? semanticsLabel;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: CircularProgressIndicator(
-      strokeWidth: 2,
-      color: color,
-      semanticsLabel: semanticsLabel,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      AppRing.small(color: color, semanticsLabel: semanticsLabel);
 }
 
 /// Nothing to show: an icon and one line. Without [icon] it is the line

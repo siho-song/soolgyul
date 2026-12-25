@@ -31,6 +31,7 @@ import '../core/sensory/sensory_question_flow.dart';
 import '../core/catalog/drink_type.dart';
 import '../features/catalog/data/suggested_drinks.dart';
 import '../features/catalog/presentation/widgets/drink_kind_tabs.dart';
+import '../features/onboarding/data/questions_ahead.dart';
 import '../features/onboarding/data/sensory_questionnaire_data.dart';
 import '../features/onboarding/data/onboarding_entry_draft.dart';
 import '../features/onboarding/presentation/auth/app_loading_screen.dart';
@@ -286,6 +287,9 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _tasteCard,
     _recordKeeper,
     visitor: widget.visitorKeep,
+  );
+  late final _questionsAhead = QuestionsAhead(
+    _gateways.sensoryQuestionnaireLoader,
   );
   late final RecordCoordinator _record = RecordCoordinator(
     this,
@@ -1125,6 +1129,9 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     _claim.start();
     _social.start();
     if (!_gateways.isWeb) unawaited(_gateways.adMeasurement?.launch());
+    if (_gateways.isWeb && widget.visitorResume == null) {
+      unawaited(_readySearchForVisitor());
+    }
   }
 
   @override

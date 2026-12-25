@@ -6,6 +6,7 @@ import 'package:soolgyul/src/features/profile/presentation/profile_screens.dart'
 import 'package:soolgyul/src/features/friends/presentation/widgets/social_ui.dart';
 import 'package:soolgyul/src/widgets/app_card.dart';
 import 'package:soolgyul/src/widgets/main_tab_title.dart';
+import 'package:soolgyul/src/widgets/app_ring.dart';
 
 // The 내 정보 tab: its top (the tab's name and the profile row), and the
 // rows of its three sections.
@@ -147,7 +148,7 @@ void main() {
     }
     // Nothing on the tab loads, so nothing on it can fail to.
     expect(find.text('다시 시도'), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppRing), findsNothing);
 
     await tester.tap(
       find.byKey(const ValueKey<String>('profile-favorite-drinks')),

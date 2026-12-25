@@ -15,6 +15,7 @@ import '../../friends/data/friends_gateway.dart';
 import '../../friends/presentation/widgets/social_ui.dart';
 import '../data/nickname_check.dart';
 import '../data/profile_edit_words.dart';
+import '../../../widgets/app_ring.dart';
 import 'nickname_edit_popup.dart';
 
 /// Picks a photo from [source]; null when none was chosen.
@@ -179,7 +180,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     if (_busy)
                       const Positioned.fill(
                         child: Center(
-                          child: CircularProgressIndicator(
+                          child: AppRing(
                             key: ValueKey<String>('profile-photo-busy'),
                           ),
                         ),

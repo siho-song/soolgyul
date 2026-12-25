@@ -133,7 +133,7 @@ class _CardRewriting extends StatelessWidget {
 }
 
 /// Over the screen while leaving it waits for the card to be written
-/// again, or the note's form for what it opens with: a small spinner, and
+/// again, or the note's form for what it opens with: a small ring, and
 /// nothing under it takes a tap.
 class _LeaveHeld extends StatelessWidget {
   const _LeaveHeld();
@@ -141,15 +141,7 @@ class _LeaveHeld extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AbsorbPointer(
     key: ValueKey<String>('taste-card-leave-held'),
-    child: Center(
-      child: SizedBox.square(
-        dimension: AppSizes.iconLg,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.5,
-          color: _TasteCardColors.wine,
-        ),
-      ),
-    ),
+    child: Center(child: AppRing(size: AppSizes.iconLg, width: 2.6)),
   );
 }
 

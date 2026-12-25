@@ -5,6 +5,7 @@ import 'package:soolgyul/src/features/taste_fit/data/fit_judgments.dart';
 import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/label_results_screen.dart';
 import 'package:soolgyul/src/features/taste_fit/presentation/widgets/taste_fit_badge.dart';
+import 'package:soolgyul/src/widgets/app_ring.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
@@ -260,7 +261,7 @@ void main() {
       );
 
       final note = find.text(labelResultsCheckingNote(2));
-      final ring = find.byType(CircularProgressIndicator);
+      final ring = find.byType(AppRing);
       expect(note, findsOneWidget);
       expect(ring, findsOneWidget);
       // Under the row, the ring on a line of its own over the words.
@@ -279,7 +280,7 @@ void main() {
       await _open(tester, '추측 0');
       expect(find.text(labelResultsNoGuessedNote), findsOneWidget);
       expect(
-        tester.getTopLeft(find.byType(CircularProgressIndicator)).dy,
+        tester.getTopLeft(find.byType(AppRing)).dy,
         greaterThan(
           tester.getBottomLeft(find.text(labelResultsNoGuessedNote)).dy,
         ),
