@@ -8,7 +8,7 @@
   <title>술결 | 술 한 병 공유</title>
   <meta property="og:title" content="술결에서 술 한 병이 도착했어요">
   <meta property="og:description" content="앱에서 확인해 보세요.">
-  <meta property="og:image" content="https://soolgyul.com/assets/preview_card.webp">
+  <meta property="og:image" content="https://soolgyul.com/assets/share_card.png">
   <link rel="icon" type="image/png" href="/favicon.png">
   <style>
     body { margin: 0; background: #faf8f5; color: #2b2320; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; }
@@ -23,13 +23,13 @@
     .slides .cap { margin: 0 0 14px; font-size: 18px; line-height: 1.4; font-weight: 800; }
     .slides .lead { margin: 0; color: #6f625b; font-size: 14px; }
     .slides .title { margin: 4px 0 16px; font-size: 17px; line-height: 1.4; font-weight: 800; }
-    .slides img.shot { display: block; width: min(250px, 66vw); height: auto; user-select: none; -webkit-user-drag: none; }
+    .slides img.shot { display: block; width: min(270px, 70vw); height: auto; user-select: none; -webkit-user-drag: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 3.5%, #000 96.5%, transparent); mask-image: linear-gradient(90deg, transparent, #000 3.5%, #000 96.5%, transparent); }
     .detail { width: 100%; box-sizing: border-box; text-align: left; background: rgba(255, 255, 255, .82); border: 1px solid #e7e1dc; border-radius: 18px; padding: 18px 16px 14px; }
     .bottle { width: 104px; height: 128px; margin: 0 auto 12px; border-radius: 12px; background: #fff center / contain no-repeat; border: 1px solid #eee7e1; }
     .detail h1 { font-size: 19px; line-height: 1.35; margin: 0; font-weight: 800; text-align: center; }
     .detail .en { font-size: 12px; color: #8a7e78; margin: 2px 0 0; text-align: center; }
     .verdict { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid #eee7e1; text-align: center; }
-    .pick { margin: 0; font-size: 15px; font-weight: 800; color: #9a3b1f; }
+    .pick { display: inline-block; margin: 0 0 4px; padding: 4px 12px; border-radius: 999px; background: #e1ead9; font-size: 14px; font-weight: 800; color: #3f5241; }
     .reason { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: #5b4f49; }
     .tip { position: relative; margin: 12px auto 0; max-width: 300px; max-height: 120px; overflow: visible; transition: opacity .4s, max-height .4s .2s, margin .4s .2s, padding .4s .2s; padding: 9px 12px; border-radius: 12px; background: #2b2320; color: #fff; font-size: 13px; line-height: 1.5; font-weight: 600; }
     .tip::before { content: ""; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; background: #2b2320; transform: rotate(45deg); border-radius: 2px; }
@@ -42,13 +42,13 @@
     .level { display: inline-flex; align-items: center; gap: 1px; margin-right: 10px; white-space: nowrap; }
     .level b { font-weight: 400; margin-right: 4px; }
     .level i { display: inline-block; width: 5px; height: 5px; border-radius: 3px; background: #ddd3cc; margin-left: 2px; }
-    .level i.on { background: #66161d; }
+    .level i.on { background: #654434; }
     .dots { display: flex; justify-content: center; gap: 6px; margin: 0 0 12px; }
     .dots i { width: 6px; height: 6px; border-radius: 3px; background: #d8cfc8; transition: width .2s; }
-    .dots i.on { width: 18px; background: #66161d; }
+    .dots i.on { width: 18px; background: #654434; }
     .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(250, 248, 245, 0), #faf8f5 30%); }
     .bar > div { max-width: 440px; margin: 0 auto; text-align: center; }
-    a.button { display: block; width: 100%; box-sizing: border-box; background: #66161d; color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; padding: 16px 20px; border-radius: 16px; margin: 0; }
+    a.button { display: block; width: 100%; box-sizing: border-box; background: #654434; color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; padding: 16px 20px; border-radius: 16px; margin: 0; }
     @media (prefers-reduced-motion: reduce) { .slides { scroll-behavior: auto; } }
   </style>
 </head>
