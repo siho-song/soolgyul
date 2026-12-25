@@ -285,8 +285,10 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
       for (final choice in look.choices) ...[
         const SizedBox(height: AppSpacing.xxl),
         heading(choice.label),
-        KeyedSubtree(
+        Container(
           key: ValueKey('look:${choice.field}'),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: questionCardDecoration,
           child: LookPicker(
             choice: choice,
             chosen: look.chosen[choice.field],
