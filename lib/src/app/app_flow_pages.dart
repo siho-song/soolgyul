@@ -283,8 +283,8 @@ extension _AppFlowPages on _AppFlowState {
       };
 
   /// While a web visitor reads the welcome page: a question asked of a server
-  /// that may have slept, and the search page's photos one after another,
-  /// which would hold the page still if they all came as it opens.
+  /// that may have slept, and the search page's photos one after another, so
+  /// that they stand in their rows as it opens.
   Future<void> _readySearchForVisitor() async {
     final suggested = await _suggestedToVisitor();
     if (!mounted || suggested.isEmpty) return;
