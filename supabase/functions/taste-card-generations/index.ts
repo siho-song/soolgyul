@@ -1,6 +1,7 @@
 // One record's card (contract createTasteCard): POST the answers, get the
 // card or when to ask again. A visitor and a member are asked alike.
 import {
+  allowedOrigin,
   answerBeforeWork,
   jsonResponse,
   readJsonBody,
@@ -43,6 +44,7 @@ export async function handleTasteCardGenerationRequest(
       auth,
       addressDigest,
       adCampaignOf(body),
+      allowedOrigin(request) !== null,
     );
     return jsonResponse(request, 200, result);
   } catch (error) {

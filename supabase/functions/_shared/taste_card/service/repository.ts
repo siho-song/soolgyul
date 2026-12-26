@@ -48,6 +48,7 @@ export type TasteCardPrincipal =
     client_address_digest?: string | null;
     /** The ad campaign the visitor's web visit came with, when known. */
     ad_campaign?: string | null;
+    web_origin?: boolean;
   };
 
 type TasteCardProfileGate = {
@@ -286,6 +287,9 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
         : null,
       client_address_digest: input.principal.kind === "anonymous"
         ? input.principal.client_address_digest ?? null
+        : null,
+      web_origin: input.principal.kind === "anonymous"
+        ? input.principal.web_origin ?? false
         : null,
       ad_campaign: input.principal.kind === "anonymous"
         ? input.principal.ad_campaign ?? null

@@ -133,7 +133,20 @@ function daysFrom(body: unknown): number | null {
   throw new SoolgyulHttpError(400, "insights_days_invalid");
 }
 
-/** The four reports, asked in one call; their order is the order read back. */
+const WEB_STEPS: Array<[string, string]> = [
+  ["web_welcome", "첫 화면"],
+  ["web_drink_search", "술 고르기"],
+  ["web_drink_selected", "첫 질문 진입"],
+  ["web_nose", "향"],
+  ["web_palate", "맛과 질감"],
+  ["web_finish", "여운"],
+  ["web_review", "아쉬운 점"],
+  ["card_created", "카드 생성"],
+  ["save_sheet_open", "앱 안내 열기"],
+  ["app_link_opened", "앱 이동 버튼 클릭"],
+];
+
+/** The reports, asked in one call; their order is the order read back. */
 export function gaRequests(days: number | null) {
   const dateRanges = [{
     startDate: days === null ? GA_FIRST_DAY : `${days - 1}daysAgo`,
@@ -169,6 +182,26 @@ export function gaRequests(days: number | null) {
       orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
       limit: 15,
     },
+    {
+      dateRanges,
+      dimensions: [{ name: "platform" }, { name: "firstUserSourceMedium" }, {
+        name: "eventName",
+      }],
+      metrics: [{ name: "totalUsers" }],
+      dimensionFilter: {
+        filter: {
+          fieldName: "eventName",
+          inListFilter: {
+            values: [
+              ...WEB_STEPS.map(([name]) => name),
+              "first_open",
+              "sign_up",
+              "record_saved",
+            ],
+          },
+        },
+      },
+    },
   ];
 }
 
@@ -176,7 +209,7 @@ const dimension = (row: GaRow, index: number) =>
   row.dimensionValues?.[index]?.value ?? "";
 const metric = (row: GaRow | undefined, index: number) =>
   Number(row?.metricValues?.[index]?.value ?? 0) || 0;
-const count = (value: number, of: number | null = null): Cell => ({
+const count = (value: number | null, of: number | null = null): Cell => ({
   value,
   of,
 });
@@ -185,12 +218,30 @@ const platformLabel = (row: GaRow) =>
 
 /** The GA reports as one screen of the 데이터 page. */
 export function gaSection(reports: GaReport[], days: number | null) {
-  const [platforms, events, sources, screens] = reports;
+  const [platforms, events, sources, screens, acquisition] = reports;
   const period = days === null ? "전체 기간" : `최근 ${days}일`;
   const visitors = metric(platforms.totals?.[0], 0);
   const event = new Map(
     (events.rows ?? []).map((row) => [dimension(row, 0), row]),
   );
+  const webCounts = new Map<string, number>();
+  const appSources = new Map<string, Map<string, number>>();
+  for (const row of acquisition.rows ?? []) {
+    const platform = dimension(row, 0);
+    const source = dimension(row, 1);
+    const event = dimension(row, 2);
+    if (platform === "web") {
+      webCounts.set(event, (webCounts.get(event) ?? 0) + metric(row, 0));
+    } else if (["first_open", "sign_up", "record_saved"].includes(event)) {
+      const label = platformLabel(row) + " · " +
+        (source.startsWith("(direct)") || source === "(not set)" || !source
+          ? "미확인"
+          : source);
+      const counts = appSources.get(label) ?? new Map<string, number>();
+      counts.set(event, (counts.get(event) ?? 0) + metric(row, 0));
+      appSources.set(label, counts);
+    }
+  }
   const tables: Table[] = [
     {
       key: "visitors",
@@ -244,6 +295,36 @@ export function gaSection(reports: GaReport[], days: number | null) {
       form: "table",
       period,
       unit: null,
+    },
+    {
+      key: "app_sources",
+      title: "앱 첫 유입 경로별 활동",
+      note:
+        "GA가 기록한 첫 출처와 매체예요. 각 열은 기간 중 해당 행동을 한 사람 수로, 기존 회원도 포함돼요. 미확인에도 광고 유입이 있을 수 있어요.",
+      columns: ["첫 실행", "가입", "기록 저장"],
+      rows: [...appSources].map(([label, counts]) => ({
+        label,
+        cells: ["first_open", "sign_up", "record_saved"].map((name) =>
+          count(counts.get(name) ?? 0)
+        ),
+      })),
+      form: "table",
+      period,
+      unit: "명",
+    },
+    {
+      key: "web_steps",
+      title: "웹에서 어디까지 봤나요?",
+      note:
+        "단계별 방문자 수예요. 순서와 관계없이 세며 일부 술은 여운 질문이 없어요. 기록이 없는 단계는 —로 표시해요. 앱 이동 클릭에는 다시 열기와 QR 표시도 포함돼요.",
+      columns: ["방문자"],
+      rows: WEB_STEPS.map(([name, label]) => ({
+        label,
+        cells: [count(webCounts.get(name) ?? null)],
+      })),
+      form: "table",
+      period,
+      unit: "명",
     },
     {
       key: "sources",
@@ -357,7 +438,7 @@ export async function handleAdminGaInsights(
         throw new Error("ga_refused");
       }
       reports = (await response.json()).reports;
-      if (!Array.isArray(reports) || reports.length !== 4) {
+      if (!Array.isArray(reports) || reports.length !== 5) {
         throw new Error("ga_reports_missing");
       }
     } catch {

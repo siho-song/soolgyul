@@ -81,6 +81,7 @@ export async function createTasteCardResult(
   auth: TasteCardAuthContext | null,
   clientAddressDigest: string | null = null,
   adCampaign: string | null = null,
+  webOrigin = false,
 ): Promise<CreateTasteCardResultResponse> {
   const now = dependencies.now ?? (() => new Date());
   const randomUuid = dependencies.random_uuid ?? (() => crypto.randomUUID());
@@ -89,6 +90,7 @@ export async function createTasteCardResult(
     auth,
     clientAddressDigest,
     adCampaign,
+    webOrigin,
   );
   const userName = await assertPrincipalReady(dependencies, principal);
   const requestDigest = await sha256Hex(canonicalJson(request));
@@ -771,6 +773,7 @@ async function principalFor(
   auth: TasteCardAuthContext | null,
   clientAddressDigest: string | null,
   adCampaign: string | null,
+  webOrigin: boolean,
 ): Promise<TasteCardPrincipal> {
   if (auth !== null) {
     if (request.anonymous_session_id !== null) {
@@ -790,6 +793,7 @@ async function principalFor(
     ),
     client_address_digest: clientAddressDigest,
     ad_campaign: adCampaign,
+    web_origin: webOrigin,
   };
 }
 
