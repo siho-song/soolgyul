@@ -325,6 +325,20 @@ function levelCounts(
     : chain;
 }
 
+/** The level the kind's bottles have on average, or null where it is not counted. */
+export function usualLevel(
+  dimension: PlaceDimension,
+  styleKey: string | null | undefined,
+  category: string | null | undefined,
+): number | null {
+  for (const { counts } of levelCounts(dimension, styleKey, category)) {
+    const bottles = counts?.reduce((sum, count) => sum + count, 0);
+    if (!counts || !bottles) continue;
+    return counts.reduce((sum, count, i) => sum + count * (i + 1), 0) / bottles;
+  }
+  return null;
+}
+
 /** The place of a 1 to 5 level, or null where the kind keeps no counts for the dimension. */
 export function placeOfLevel(
   dimension: PlaceDimension,
