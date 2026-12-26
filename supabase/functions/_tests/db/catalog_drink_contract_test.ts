@@ -134,6 +134,14 @@ Deno.test("the search answers its page, whether more follow and its note", async
       "every drink once",
     );
 
+    await db.exec(`
+      update public.alcohol_items set publish_status = 'withdrawn'
+      where name_ko in ('세라 21', '세라 22', '세라 23', '세라 24', '세라 25');
+    `);
+    const fullLastPage = await search(db, "세라", 0, "wine");
+    same(fullLastPage.drinks.length, 20, "a full last page");
+    same(fullLastPage.has_more, false, "no twenty-first published drink");
+
     const beer = await search(db, "카스");
     same(
       [beer.drinks, beer.note, beer.has_more],
