@@ -39,12 +39,11 @@ export class SupabaseVisitorSearchStore implements VisitorSearchStore {
     );
   }
   async drink(id: string) {
-    const drinks = await callRpc<Drink[]>(
+    return await callRpc<Drink | null>(
       this.rest,
-      "soolgyul_catalog_drinks",
-      { p_ids: [id] },
-    );
-    return drinks[0];
+      "soolgyul_drink_view",
+      { p_item_id: id },
+    ) ?? undefined;
   }
 }
 
