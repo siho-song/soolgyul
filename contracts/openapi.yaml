@@ -1117,6 +1117,17 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FavoriteRecordChoices' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/taste:
+    get:
+      operationId: getMyTaste
+      summary: 내 술 취향, the page behind the home's 어느새 파악당한 내 술 취향. What the member's records of each 주종 say of their taste.
+      responses:
+        '200':
+          description: The taste by 주종.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyTaste' }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/friends/share/accept:
     post:
       operationId: acceptBottleShare
@@ -3278,6 +3289,99 @@ components:
       additionalProperties: false
       properties:
         favorite: { type: boolean }
+    MyTaste:
+      type: object
+      required: [opening_kind, kinds]
+      additionalProperties: false
+      properties:
+        opening_kind:
+          type: [string, 'null']
+          description: The 주종 of the newest record, which the page opens on; null without a record.
+        kinds:
+          type: array
+          description: The 주종 the member has a record of.
+          items: { $ref: '#/components/schemas/KindTaste' }
+    KindTaste:
+      type: object
+      required: [kind, records, taste]
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [wine, whisky, sake, korean_traditional] }
+        records: { type: integer, minimum: 1 }
+        taste:
+          anyOf:
+            - $ref: '#/components/schemas/TasteProfile'
+            - type: 'null'
+          description: Null while no bottle of the 주종 was taken well.
+    TasteProfile:
+      type: object
+      required: [words, name, lookalike, lookalike_note, headline, gauges, aromas, moments]
+      additionalProperties: false
+      properties:
+        words: { type: string, description: "The nickname's first line: 달콤하고 묵직한." }
+        name: { type: string, description: "The nickname's second line: 셰리파." }
+        lookalike: { type: string, description: '나랑 닮은 술, a style and never a bottle: 셰리 캐스크에서 익힌 싱글 몰트.' }
+        lookalike_note: { type: [string, 'null'], description: What that style is usually like, in one sentence. }
+        headline: { type: string, description: '꽤 달콤하고, 오래 남는 맛.' }
+        gauges:
+          type: array
+          items: { $ref: '#/components/schemas/TasteRange' }
+        aromas:
+          type: array
+          description: The aromas the member liked, most liked first.
+          items: { $ref: '#/components/schemas/TasteAroma' }
+        moments:
+          type: array
+          description: The records the nickname changed with, newest first. The first is the nickname now, the last the first record.
+          items: { $ref: '#/components/schemas/TasteMoment' }
+    TasteRange:
+      type: object
+      description: One gauge of the 주종, with the steps the member's answers sit on.
+      required: [axis, label, ends, liked, minded]
+      additionalProperties: false
+      properties:
+        axis: { type: string }
+        label: { type: string }
+        ends:
+          type: [array, 'null']
+          description: The words of the bar's two ends, low then high.
+          items: { type: string }
+        liked:
+          anyOf:
+            - $ref: '#/components/schemas/TasteBand'
+            - type: 'null'
+          description: 좋아하신 자리; null when every answer was 아쉬웠어요.
+        minded:
+          type: array
+          description: 아쉬워하신 자리, the steps outside the liked ones.
+          items: { type: integer, minimum: 1, maximum: 5 }
+    TasteBand:
+      type: object
+      required: [from, to]
+      additionalProperties: false
+      properties:
+        from: { type: integer, minimum: 1, maximum: 5 }
+        to: { type: integer, minimum: 1, maximum: 5 }
+    TasteAroma:
+      type: object
+      required: [key, label]
+      additionalProperties: false
+      properties:
+        key: { type: string }
+        label: { type: string }
+    TasteMoment:
+      type: object
+      required: [nickname, recorded_at, note, changes, photo_url]
+      additionalProperties: false
+      properties:
+        nickname: { type: string }
+        recorded_at: { type: string, format: date-time }
+        note: { type: string, description: '글렌드로낙 12년을 드신 날부터.' }
+        changes:
+          type: array
+          description: What differs from the nickname before it; empty for the first.
+          items: { type: string }
+        photo_url: { $ref: '#/components/schemas/PhotoUrl' }
     BottleShareSender:
       type: object
       required: [name]

@@ -438,6 +438,12 @@ class AppQuestionColors {
   static const gaugeKnobShadow = Color(0x473C2314);
   static const gaugeEnd = Color(0xFF8B7D73);
 
+  /// 내 술 취향: a dot under the band of the liked steps, and the ring on a
+  /// step that was minded.
+  static const gaugeDotLiked = Color(0xFFC9A994);
+  static const gaugeMinded = Color(0xFFC4695B);
+  static const gaugeMindedFill = Color(0xFFFBEEEA);
+
   /// 재음용 의사: 있음, 애매함, 없음.
   static const again = Color(0xFFE6EEDD);
   static const unsure = Color(0xFFF8EBD2);

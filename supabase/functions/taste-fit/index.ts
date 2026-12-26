@@ -43,6 +43,11 @@ import {
   SupabaseFavoritesStore,
 } from "../_shared/taste_fit/favorites.ts";
 import {
+  myTaste,
+  type MyTasteStore,
+  SupabaseMyTasteStore,
+} from "../_shared/taste_fit/my_taste/service.ts";
+import {
   SupabaseVisitorRankingStore,
   visitorBandRanking,
   type VisitorRankingStore,
@@ -90,6 +95,11 @@ function catalogFromEnv(): FitRowsCatalog {
 function favoritesFromEnv(): FavoritesStore {
   const { url, key } = serviceRoleEnv();
   return new SupabaseFavoritesStore(url, key);
+}
+
+function tasteFromEnv(): MyTasteStore {
+  const { url, key } = serviceRoleEnv();
+  return new SupabaseMyTasteStore(url, key);
 }
 
 function offsetOf(value: unknown): number {
@@ -171,7 +181,7 @@ function lineupRequestFrom(
   return { key, band: (band as string | null | undefined) ?? null };
 }
 
-/** The route after the function's name: "", "/search", "/suggested", "/lineup", "/saved", "/favorites", "/favorites/records" or "/visitor". */
+/** The route after the function's name: "", "/search", "/suggested", "/lineup", "/saved", "/favorites", "/favorites/records", "/taste" or "/visitor". */
 function routeOf(request: Request): string {
   const path = new URL(request.url).pathname;
   const at = path.indexOf("/taste-fit");
@@ -240,13 +250,14 @@ export async function handleTasteFitRequest(
   catalog?: FitRowsCatalog,
   favorites?: FavoritesStore,
   visitor?: VisitorRankingParts,
+  taste?: MyTasteStore,
 ): Promise<Response> {
   const route = routeOf(request);
   const early = answerBeforeWork(
     request,
     route === "/favorites"
       ? ["GET", "POST"]
-      : route === "/favorites/records"
+      : route === "/favorites/records" || route === "/taste"
       ? ["GET"]
       : [route === "/saved" ? "GET" : "POST"],
   );
@@ -270,6 +281,13 @@ export async function handleTasteFitRequest(
             auth.user_id,
             await readJsonBody(request),
           ),
+      );
+    }
+    if (route === "/taste") {
+      return jsonResponse(
+        request,
+        200,
+        await myTaste(taste ?? tasteFromEnv(), auth.user_id),
       );
     }
     const judge = fitJudgeForUser(

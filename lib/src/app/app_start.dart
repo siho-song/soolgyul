@@ -10,6 +10,8 @@ import '../widgets/app_button.dart';
 import '../widgets/app_paper.dart';
 import '../widgets/app_splash.dart';
 import '../widgets/failure_words.dart';
+import 'web_app_ready_stub.dart'
+    if (dart.library.js_interop) 'web_app_ready_web.dart';
 
 /// Gets the app ready and then shows it. Whatever [start] needs (the server
 /// client, the phone's secure storage, a login SDK) can fail or be refused
@@ -43,8 +45,14 @@ class _AppStartState extends State<AppStart> {
   void initState() {
     super.initState();
     if (kIsWeb) {
-      WidgetsBinding.instance.deferFirstFrame();
-      _run().whenComplete(WidgetsBinding.instance.allowFirstFrame);
+      final binding = WidgetsBinding.instance;
+      binding.deferFirstFrame();
+      _run().whenComplete(() {
+        binding.addPostFrameCallback((_) {
+          if (mounted) dismissWebSplash();
+        });
+        binding.allowFirstFrame();
+      });
     } else {
       _run();
     }

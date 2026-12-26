@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../features/my_taste/data/my_taste_words.dart';
 import '../features/onboarding/presentation/widgets/onboarding_buttons.dart';
 import '../features/profile/data/profile_edit_words.dart';
 import '../features/onboarding/presentation/sensory_questionnaire_screen.dart';
@@ -146,6 +147,10 @@ abstract final class AppHeaderPolicy {
         onPressed: onBack,
         title: fitJudgmentsTitle,
         actions: fitJudgmentsActions,
+      ),
+      AppRoute.myTaste => AppTopBar.back(
+        onPressed: onBack,
+        title: MyTasteWords.pageTitle,
       ),
       AppRoute.savedTerms => AppTopBar.back(
         onPressed: onBack,

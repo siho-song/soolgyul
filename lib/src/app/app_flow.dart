@@ -25,6 +25,8 @@ import '../features/editorial/data/editorial_article.dart';
 import '../features/explore/presentation/explore_screens.dart';
 import '../features/friends/presentation/friends_tab.dart';
 import '../features/home/presentation/home_screens.dart';
+import '../features/my_taste/data/my_taste_gateway.dart';
+import '../features/my_taste/presentation/my_taste_screen.dart';
 import '../features/home_tour/presentation/widgets/first_record_sheet.dart';
 import '../features/home_tour/presentation/widgets/home_tour.dart';
 import '../core/sensory/sensory_question_flow.dart';
@@ -159,6 +161,7 @@ class AppFlow extends ConsumerStatefulWidget {
     this.tasteCardGateway,
     this.tasteCardAnswersGateway,
     this.tasteFitGateway,
+    this.myTasteGateway,
     this.friendsGateway,
     this.shareGateway,
     this.shareCardSender,
@@ -202,6 +205,7 @@ class AppFlow extends ConsumerStatefulWidget {
   final TasteCardGateway? tasteCardGateway;
   final TasteCardAnswersGateway? tasteCardAnswersGateway;
   final TasteFitGateway? tasteFitGateway;
+  final MyTasteGateway? myTasteGateway;
   final FriendsGateway? friendsGateway;
   final ShareGateway? shareGateway;
   final ShareCardSender? shareCardSender;
@@ -236,6 +240,7 @@ class AppFlow extends ConsumerStatefulWidget {
     tasteCard: tasteCardGateway,
     tasteCardAnswers: tasteCardAnswersGateway,
     tasteFit: tasteFitGateway,
+    myTaste: myTasteGateway,
     friends: friendsGateway,
     share: shareGateway,
     shareCardSender: shareCardSender,
@@ -871,12 +876,13 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   Future<bool> _isFirstRecord() async => await _cardCount() == 0;
 
   /// 기록하기: a member without a card walks the first-record onboarding,
-  /// over home, where it was pressed, from its drink search: the intro is for
-  /// a visitor who has not decided to record yet. Every record after it is
-  /// the ordinary one.
+  /// over the page where it was pressed, from its drink search: the intro is
+  /// for a visitor who has not decided to record yet. Every record after it
+  /// is the ordinary one.
   Future<void> _startRecord() async {
     // A second tap while the count is asked for starts nothing more.
     if (_startingRecord) return;
+    final from = _route;
     final asking = ref.read(cardCountProvider) == null;
     // The chip turns while the server is asked how many cards there are.
     if (asking) setState(() => _startingRecord = true);
@@ -884,8 +890,9 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     if (!mounted) return;
     if (asking) {
       setState(() => _startingRecord = false);
-      // Left home meanwhile: the record does not open over where they went.
-      if (router.canPop || _route != AppRoute.home) return;
+      // Left the page meanwhile: the record does not open over where they
+      // went.
+      if (_route != from) return;
     }
     if (first) {
       _onboarding.startFlow();

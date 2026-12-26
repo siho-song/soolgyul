@@ -4,6 +4,7 @@ import { scanPhoto } from "../helpers/scan_photo.ts";
 // decided on the server and checked against the bottle's photo when the
 // phone sent it.
 import { same } from "../helpers/assert.ts";
+import { SupabaseLabelCatalog } from "../../_shared/label_find/catalog.ts";
 import {
   checkedByPhoto,
   type PhotoCheck,
@@ -86,6 +87,60 @@ Deno.test("label find: the line search's own answer stands when the word search 
   });
   same(answer.drinks.map((one) => one.id), [GRANT_12]);
   same(answer.state, "unsure");
+});
+
+Deno.test("label find: a line timeout shows the word candidates for confirmation", async () => {
+  const called: string[] = [];
+  const catalog = new SupabaseLabelCatalog(
+    "https://example.test",
+    "test-key",
+    (input) => {
+      const rpc = new URL(String(input)).pathname.split("/").at(-1)!;
+      called.push(rpc);
+      return Promise.resolve(
+        rpc === "soolgyul_find_label_line_drinks"
+          ? Response.json({
+            code: "57014",
+            message: "canceling statement due to statement timeout",
+          }, { status: 500 })
+          : Response.json([{
+            drink: grant12.drink.drink,
+            label_facts: null,
+            name_rarity: Object.fromEntries(grant12.nameRarity),
+            found: grant12.found,
+          }]),
+      );
+    },
+  );
+  const answer = await findLabelDrinks(catalog, null, {
+    lines: label,
+    cut: false,
+    photo: null,
+    photoVector: null,
+  });
+  same(answer.state, "unsure");
+  same(answer.drinks.map((one) => one.id), [GRANT_12]);
+  same(called.sort(), [
+    "soolgyul_find_label_line_drinks",
+    "soolgyul_find_label_word_drinks",
+  ]);
+});
+
+Deno.test("label find: a line timeout without word candidates is still a failure", async () => {
+  const catalog = new FakeLabelCatalog();
+  const timeout = new LabelSearchFailed("statement timeout", "57014");
+  catalog.byLines = () => Promise.reject(timeout);
+  const response = await handleLabelFindRequest(
+    call({
+      lines: label,
+      cut: false,
+    }),
+    catalog,
+    null,
+    () => Promise.resolve({ user_id: "member" }),
+  );
+  same(response.status, 503);
+  same(await response.json(), { error_code: "label_search_unavailable" });
 });
 
 Deno.test("label find: of a photo of several bottles the answer is the one nearest the middle", async () => {

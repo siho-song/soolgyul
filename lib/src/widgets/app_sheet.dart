@@ -11,17 +11,22 @@ import 'kept_text.dart';
 ///
 /// A sheet sits on the bottom edge with its top corners rounded and a drag
 /// handle above its centred title. A sheet holding a search or a long list
-/// passes [tall]: it fills most of the screen on the canvas colour.
+/// passes [tall]: it fills most of the screen on the canvas colour. One that
+/// is only read, with pictures on light grounds, takes that colour at its own
+/// height with [onCanvas].
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool tall = false,
+  bool onCanvas = false,
 }) => showModalBottomSheet<T>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  backgroundColor: tall ? AppColors.surfaceCanvas : AppColors.surfacePrimary,
+  backgroundColor: tall || onCanvas
+      ? AppColors.surfaceCanvas
+      : AppColors.surfacePrimary,
   elevation: 0,
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.sheet)),

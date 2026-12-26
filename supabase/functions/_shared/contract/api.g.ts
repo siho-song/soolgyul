@@ -736,6 +736,54 @@ export type FavoriteState = {
   favorite: boolean;
 };
 
+export type MyTaste = {
+  opening_kind: string | null;
+  kinds: KindTaste[];
+};
+
+export type KindTaste = {
+  kind: string;
+  records: number;
+  taste: TasteProfile | null;
+};
+
+export type TasteProfile = {
+  words: string;
+  name: string;
+  lookalike: string;
+  lookalike_note: string | null;
+  headline: string;
+  gauges: TasteRange[];
+  aromas: TasteAroma[];
+  moments: TasteMoment[];
+};
+
+export type TasteRange = {
+  axis: string;
+  label: string;
+  ends: string[] | null;
+  liked: TasteBand | null;
+  minded: number[];
+};
+
+export type TasteBand = {
+  from: number;
+  to: number;
+};
+
+export type TasteAroma = {
+  key: string;
+  label: string;
+};
+
+export type TasteMoment = {
+  nickname: string;
+  recorded_at: string;
+  note: string;
+  changes: string[];
+  photo_url: string | null;
+};
+
 export type BottleShareSender = {
   id?: string;
   name: string | null;
@@ -1514,6 +1562,9 @@ export type SetFavoriteRecordResponse = FavoriteState;
 
 export type GetFavoriteRecordChoicesRequest = Record<string, never>;
 export type GetFavoriteRecordChoicesResponse = FavoriteRecordChoices;
+
+export type GetMyTasteRequest = Record<string, never>;
+export type GetMyTasteResponse = MyTaste;
 
 export type AcceptBottleShareRequest = {
   token: string;

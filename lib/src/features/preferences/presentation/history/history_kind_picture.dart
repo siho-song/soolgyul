@@ -6,13 +6,8 @@ import '../../../../widgets/drink_photo_placeholder.dart';
 import '../../../profile/data/drink_interest_catalog.dart';
 
 /// The light colour a record's kind is drawn on.
-Color historyKindSurface(DrinkType? type) => switch (type) {
-  DrinkType.wine => AppColors.lineupWine,
-  DrinkType.whisky => AppColors.lineupWhisky,
-  DrinkType.sake => AppColors.lineupSake,
-  DrinkType.koreanTraditional => AppColors.lineupTraditional,
-  null => AppColors.warmSandSoft,
-};
+Color historyKindSurface(DrinkType? type) =>
+    type?.ground ?? AppColors.warmSandSoft;
 
 /// The bottle picture of a record's kind, or the app's photo placeholder
 /// for a kind it does not know.
