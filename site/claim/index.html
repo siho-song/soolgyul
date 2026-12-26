@@ -27,7 +27,9 @@
 <script>
   // Store pages. A phone that already has the app never reaches this page:
   // the link opens the app itself.
-  var APP_STORE_URL = "https://apps.apple.com/kr/app/id6834264062";
+  // App Store Connect campaign for web onboarding only. The card ticket
+  // stays out of the App Store URL, including on the manual download link.
+  var APP_STORE_URL = "https://apps.apple.com/app/apple-store/id6834264062?pt=128328433&ct=web_onboarding&mt=8";
   var PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.fitkle.soolgyul";
 
   var ua = navigator.userAgent;
