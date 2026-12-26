@@ -234,8 +234,8 @@ void main() {
     );
     await tester.tap(keep);
     await tester.pumpAndSettle();
-    expect(find.text('방금 남기신 기록\n제가 잘 기억해 뒀어요'), findsOneWidget);
-    expect(find.text('앱에서 이어 보기'), findsOneWidget);
+    expect(find.text('이제 술 고를 때마다\n결이에게 물어보세요!'), findsOneWidget);
+    expect(find.text('술결 앱에서 계속하기'), findsOneWidget);
     await tester.tap(find.text('조금 더 볼게요'));
     await tester.pumpAndSettle();
     expect(keep, findsOneWidget);

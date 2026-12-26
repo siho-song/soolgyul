@@ -15,6 +15,34 @@ class _Counts implements Analytics {
 }
 
 void main() {
+  test(
+    'web steps reach GA without leaking screen names or changing Meta conversions',
+    () {
+      final counts = _Counts();
+      final meta = <String>[];
+      MetaWebPixel(counts, meta.add)
+        ..screen('onboardingWelcome')
+        ..screen('onboardingSearch')
+        ..screen('onboardingQuestions')
+        ..screen('onboardingQuestions_nose')
+        ..screen('onboardingQuestions_palate')
+        ..screen('onboardingQuestions_finish')
+        ..screen('onboardingQuestions_review')
+        ..screen('onboardingResult')
+        ..screen('other');
+      expect(counts.events, [
+        'web_welcome',
+        'web_drink_search',
+        'web_drink_selected',
+        'web_nose',
+        'web_palate',
+        'web_finish',
+        'web_review',
+      ]);
+      expect(meta, isEmpty);
+    },
+  );
+
   test('a card made and the app link reach Meta by its standard names', () {
     final counts = _Counts();
     final meta = <String>[];

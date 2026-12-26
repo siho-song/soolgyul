@@ -218,7 +218,7 @@ void main() {
           if (platform == TargetPlatform.iOS) {
             // The sheet closed with the store in front; back from it, the
             // way into the installed app comes up by itself.
-            expect(find.text('앱에서 이어 보기'), findsNothing);
+            expect(find.text('술결 앱에서 계속하기'), findsNothing);
             tester.binding
               ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
               ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);

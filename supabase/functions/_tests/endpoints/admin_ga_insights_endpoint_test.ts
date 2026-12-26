@@ -64,6 +64,18 @@ const REPORTS = [
       row(["oldScreen"], [3, 1]),
     ],
   },
+  {
+    rows: [
+      row(["web", "meta / paid", "web_welcome"], [14]),
+      row(["web", "meta / paid", "card_created"], [8]),
+      row(["web", "(direct) / (none)", "card_created"], [2]),
+      row(["web", "meta / paid", "save_sheet_open"], [4]),
+      row(["Android", "meta / paid", "first_open"], [6]),
+      row(["Android", "meta / paid", "sign_up"], [3]),
+      row(["Android", "meta / paid", "card_created"], [2]),
+      row(["iOS", "(direct) / (none)", "record_saved"], [2]),
+    ],
+  },
 ];
 
 type Call = { url: string; headers: Headers; body: string };
@@ -138,6 +150,8 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
       "tiles 최근 30일",
       "bars 최근 30일",
       "table 최근 30일",
+      "table 최근 30일",
+      "table 최근 30일",
       "bars 최근 30일",
       "table 최근 30일",
     ],
@@ -152,6 +166,15 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
   ]);
   same(lines(tables.platforms), ["웹 183/245", "iOS 62/245"]);
   same(lines(tables.actions)[0], "가입 52 54");
+  same(lines(tables.app_sources), [
+    "Android · meta / paid 6 3 0",
+    "iOS · 미확인 0 0 2",
+  ]);
+  same(lines(tables.web_steps).slice(-3), [
+    "카드 생성 10",
+    "앱 안내 열기 4",
+    "앱 이동 버튼 클릭 ",
+  ]);
   same(lines(tables.sources), [
     "웹 · news.hada.io 76",
     "iOS · 직접 또는 알 수 없음 50",
@@ -177,7 +200,7 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
   );
   same(report.headers.get("Authorization"), "Bearer google-access");
   const requests = JSON.parse(report.body).requests;
-  same(requests.length, 4);
+  same(requests.length, 5);
   same(requests[0].dateRanges, [{ startDate: "29daysAgo", endDate: "today" }]);
 });
 

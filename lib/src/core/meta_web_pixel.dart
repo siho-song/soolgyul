@@ -34,7 +34,22 @@ class MetaWebPixel implements Analytics {
   final void Function(String event) _track;
 
   @override
-  void screen(String name) => _counts.screen(name);
+  void screen(String name) {
+    _counts.screen(name);
+    // GA groups web screen views under the page title. Send fixed steps
+    // separately to GA only, without search text, answers or card links.
+    final step = switch (name) {
+      'onboardingWelcome' => 'web_welcome',
+      'onboardingSearch' => 'web_drink_search',
+      'onboardingQuestions' => 'web_drink_selected',
+      'onboardingQuestions_nose' => 'web_nose',
+      'onboardingQuestions_palate' => 'web_palate',
+      'onboardingQuestions_finish' => 'web_finish',
+      'onboardingQuestions_review' => 'web_review',
+      _ => null,
+    };
+    if (step != null) _counts.event(step);
+  }
 
   @override
   void event(String name, [Map<String, Object> details = const {}]) {

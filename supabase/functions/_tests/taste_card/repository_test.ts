@@ -184,9 +184,12 @@ Deno.test("repository: a visitor's attempt keeps the ad campaign; a member's has
     kind: "anonymous",
     anonymous_session_digest: "a".repeat(64),
     ad_campaign: "web_onboarding",
+    web_origin: true,
   });
   await begin({ kind: "authenticated", user_id: "user" });
-  same(rows.map((row) => row.ad_campaign), ["web_onboarding", null]);
+  await begin({ kind: "anonymous", anonymous_session_digest: "b".repeat(64) });
+  same(rows.map((row) => row.ad_campaign), ["web_onboarding", null, null]);
+  same(rows.map((row) => row.web_origin), [true, null, false]);
 });
 
 Deno.test("repository: a stored card that does not read is an internal error, not the caller's", async () => {

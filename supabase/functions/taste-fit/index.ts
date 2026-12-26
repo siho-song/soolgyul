@@ -11,6 +11,12 @@ import {
   resolveCaller,
   type TasteCardAuthContext,
 } from "../_shared/auth.ts";
+import { serviceRest } from "../_shared/database/service_rest.ts";
+import {
+  SupabaseVisitorSearchStore,
+  visitorSearch,
+  type VisitorSearchStore,
+} from "../_shared/taste_fit/visitor_search.ts";
 import { serviceRoleEnv } from "../_shared/supabase.ts";
 import {
   SupabaseTasteFitRepository,
@@ -175,6 +181,7 @@ function routeOf(request: Request): string {
 /** What the visitor's ranking reads besides the fit: the card's record and the band lists, and the ticket's signer. */
 export type VisitorRankingParts = {
   store: VisitorRankingStore;
+  search?: VisitorSearchStore;
   signer: Pick<ConversionTokenSigner, "verify">;
 };
 
@@ -182,6 +189,7 @@ function visitorPartsFromEnv(): VisitorRankingParts {
   const { url, key } = serviceRoleEnv();
   return {
     store: new SupabaseVisitorRankingStore(url, key),
+    search: new SupabaseVisitorSearchStore(serviceRest(url, key)),
     signer: conversionTokenSignerFromEnv(),
   };
 }
@@ -195,20 +203,32 @@ async function visitorRanking(
   repository: TasteFitRepository | undefined,
   visitor: VisitorRankingParts | undefined,
 ): Promise<Response> {
-  const asked = visitorRequestFrom(await readJsonBody(request));
+  const body = await readJsonBody(request);
+  const asked = visitorRequestFrom(body);
   const parts = visitor ?? visitorPartsFromEnv();
   await assertVisitorTicket(parts.signer, {
     resultId: asked.result_id,
     sessionId: asked.anonymous_session_id,
     ticket: asked.conversion_token,
   });
+  const dependencies = {
+    store: parts.store,
+    fit: repository ?? repositoryFromEnv(),
+  };
+  if (routeOf(request) === "/visitor-search") {
+    if (!parts.search) {
+      throw new SoolgyulHttpError(503, "visitor_search_unavailable");
+    }
+    return jsonResponse(
+      request,
+      200,
+      await visitorSearch(dependencies, parts.search, asked.result_id, body),
+    );
+  }
   return jsonResponse(
     request,
     200,
-    await visitorBandRanking(
-      { store: parts.store, fit: repository ?? repositoryFromEnv() },
-      asked,
-    ),
+    await visitorBandRanking(dependencies, asked),
   );
 }
 
@@ -232,7 +252,7 @@ export async function handleTasteFitRequest(
   );
   if (early !== null) return early;
   try {
-    if (route === "/visitor") {
+    if (route === "/visitor" || route === "/visitor-search") {
       return await visitorRanking(request, repository, visitor);
     }
     const auth = requireSignedIn(await resolveAuth(request));

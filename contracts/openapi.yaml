@@ -525,6 +525,33 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/VisitorBandRanking' }
         default: { $ref: '#/components/responses/Failure' }
+  /functions/v1/taste-fit/visitor-search:
+    post:
+      operationId: visitorSearch
+      summary: Record a web ranking exposure or search action and return the card's one saved fit.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [result_id, anonymous_session_id, conversion_token, action, with_search]
+              additionalProperties: false
+              properties:
+                result_id: { type: string, format: uuid }
+                anonymous_session_id: { type: string, maxLength: 512 }
+                conversion_token: { type: string, maxLength: 4096 }
+                action: { type: string, enum: [expose, open, judge, repeat, repeat_click] }
+                with_search: { type: boolean, description: Browser assignment used only on first exposure. }
+                drink_id: { type: [string, 'null'], format: uuid, description: Required only for judge. }
+      responses:
+        '200':
+          description: The original assignment and at most one result, including after a reload.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitorSearchState' }
+        default: { $ref: '#/components/responses/Failure' }
   /functions/v1/taste-fit/saved:
     get:
       operationId: getMySavedDrinksWithFit
@@ -3041,6 +3068,16 @@ components:
       properties:
         key: { type: string }
         label: { type: string, description: 'What its chip says (1~10만원, 상관없어요).' }
+    VisitorSearchState:
+      type: object
+      required: [with_search, rows]
+      additionalProperties: false
+      properties:
+        with_search: { type: boolean }
+        rows:
+          type: array
+          maxItems: 1
+          items: { $ref: '#/components/schemas/FitListRow' }
     VisitorBandRanking:
       type: object
       description: >

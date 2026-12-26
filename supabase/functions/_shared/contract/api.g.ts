@@ -612,6 +612,11 @@ export type PriceBand = {
   label: string;
 };
 
+export type VisitorSearchState = {
+  with_search: boolean;
+  rows: FitListRow[];
+};
+
 export type VisitorBandRanking = {
   kind: string;
   bands: PriceBand[];
@@ -1332,6 +1337,16 @@ export type GetVisitorBandRankingRequest = {
   kind?: string | null;
 };
 export type GetVisitorBandRankingResponse = VisitorBandRanking;
+
+export type VisitorSearchRequest = {
+  result_id: string;
+  anonymous_session_id: string;
+  conversion_token: string;
+  action: string;
+  with_search: boolean;
+  drink_id?: string | null;
+};
+export type VisitorSearchResponse = VisitorSearchState;
 
 export type GetMySavedDrinksWithFitRequest = Record<string, never>;
 export type GetMySavedDrinksWithFitQuery = {

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../core/browser_keep.dart';
 import '../../core/sensory/sensory_question_flow.dart';
 import '../../features/catalog/data/catalog_drink.dart';
@@ -83,6 +85,17 @@ class VisitorKeep {
 
   final BrowserKeep _keep;
   final DateTime Function() now;
+
+  // One fair draw per browser. The server pins it on the first view of
+  // each card, so another device opening the QR cannot switch the group.
+  late final bool withSearch = _assignSearch();
+  bool _assignSearch() {
+    const key = 'ranking_search_v1';
+    if (_keep.read(key) case final bool saved) return saved;
+    final value = Random().nextBool();
+    _keep.write(key, value);
+    return value;
+  }
 
   static const cardKeptFor = Duration(hours: 24);
 

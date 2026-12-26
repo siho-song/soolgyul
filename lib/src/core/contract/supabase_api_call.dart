@@ -11,7 +11,10 @@ import 'handoff_stub.dart' if (dart.library.js_interop) 'handoff_web.dart';
 ApiCall supabaseApiCall(
   SupabaseClient client,
 ) => (route, body, {query = const <String, String>{}}) async {
-  if (route.name == 'taste-card-results/handoff' && keepHandoffAlive != null) {
+  if (keepHandoffAlive != null &&
+      (route.name == 'taste-card-results/handoff' ||
+          (route.name == 'taste-fit/visitor-search' &&
+              body['action'] == 'repeat_click'))) {
     return keepHandoffAlive!(route, body);
   }
   final asker = client.auth.currentUser?.id;
