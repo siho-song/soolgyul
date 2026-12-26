@@ -53,6 +53,7 @@ Future<({List<String> taps})> pumpHome(
       child: HomeScreen(
         onOpenTasteFit: () => taps.add('fit'),
         onStartRecord: () => taps.add('record'),
+        onOpenTaste: () => taps.add('taste'),
         onScanCamera: scanCamera ? () => taps.add('camera') : null,
         onFindInPhoto: findInPhoto ? () => taps.add('photo') : null,
       ),
@@ -315,7 +316,7 @@ void main() {
       expect(result.taps, <String>['camera']);
     });
 
-    testWidgets('the 결이 banner says its two lines and that it is on its way', (
+    testWidgets('the 결이 banner says its two lines and opens 내 술 취향', (
       tester,
     ) async {
       final result = await pumpHome(tester);
@@ -340,13 +341,7 @@ void main() {
 
       await tester.tap(banner);
       await tester.pumpAndSettle();
-      expect(find.text(HomeScreen.comingSoonTitle), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey<String>('home-coming-soon-confirm')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text(HomeScreen.comingSoonTitle), findsNothing);
-      expect(result.taps, isEmpty);
+      expect(result.taps, <String>['taste']);
     });
   });
 

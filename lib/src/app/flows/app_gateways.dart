@@ -22,6 +22,7 @@ import '../../features/records/data/tasting_note_gateway.dart';
 import '../../features/taste_card/data/taste_card_answers_gateway.dart';
 import '../../features/taste_card/data/taste_card_gateway.dart';
 import '../../features/taste_fit/data/label_photo_picker.dart';
+import '../../features/my_taste/data/my_taste_gateway.dart';
 import '../../features/taste_fit/data/taste_fit_gateway.dart';
 import '../../features/ad_measurement/data/ad_measurement.dart';
 import '../../core/analytics.dart';
@@ -58,6 +59,7 @@ class AppGateways {
     this.tasteCard,
     this.tasteCardAnswers,
     this.tasteFit,
+    this.myTaste,
     this.friends,
     this.share,
     this.shareCardSender,
@@ -116,6 +118,9 @@ class AppGateways {
   /// `null` leaves a saved record's answers as they were given.
   final TasteCardAnswersGateway? tasteCardAnswers;
   final TasteFitGateway? tasteFit;
+
+  /// `null` leaves 내 술 취향 shut.
+  final MyTasteGateway? myTaste;
 
   /// 친구; `null` leaves the feed tab its articles only.
   final FriendsGateway? friends;

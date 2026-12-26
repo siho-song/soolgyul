@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 
@@ -287,6 +288,118 @@ class AppKnobBar extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A read bar that shows a run of steps in place of one: a band over the
+/// [liked] steps, or a knob where they are one step, and a red ring on each
+/// step in [minded]. It says nothing by itself: what it shows is read out by
+/// the line it stands on.
+class AppRangeBar extends StatelessWidget {
+  const AppRangeBar({
+    required this.liked,
+    this.minded = const <int>[],
+    super.key,
+  });
+
+  final (int from, int to)? liked;
+  final List<int> minded;
+
+  static const _height = 11.0;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: _height,
+    width: double.infinity,
+    child: CustomPaint(
+      painter: _RangeBarPainter(liked: liked, minded: minded),
+    ),
+  );
+}
+
+class _RangeBarPainter extends CustomPainter {
+  const _RangeBarPainter({required this.liked, required this.minded});
+
+  final (int, int)? liked;
+  final List<int> minded;
+
+  /// How far the first and last dot stand from the bar's ends, which is how
+  /// far the band runs past its first and last step.
+  static const _inset = 9.0;
+  static const _dot = 2.5;
+  static const _bandOverTrack = 2.0;
+  static const _knob = 9.5;
+  static const _knobEdge = 3.0;
+  static const _ring = 8.5;
+  static const _ringEdge = 2.5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final middle = size.height / 2;
+    final gap = (size.width - _inset * 2) / (AppKnobGauge.steps - 1);
+    double xOf(int step) => _inset + (step - 1) * gap;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(middle)),
+      Paint()..color = AppQuestionColors.gaugeTrack,
+    );
+    final band = switch (liked) {
+      (final from, final to) when from < to => (from, to),
+      _ => null,
+    };
+    if (band case (final from, final to)) {
+      final half = middle + _bandOverTrack;
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          xOf(from) - _inset,
+          middle - half,
+          xOf(to) + _inset,
+          middle + half,
+          Radius.circular(half),
+        ),
+        Paint()..color = AppColors.actionPrimary,
+      );
+    }
+    for (var step = 1; step <= AppKnobGauge.steps; step++) {
+      final covered = band != null && step >= band.$1 && step <= band.$2;
+      canvas.drawCircle(
+        Offset(xOf(step), middle),
+        _dot,
+        Paint()
+          ..color = covered
+              ? AppQuestionColors.gaugeDotLiked
+              : AppQuestionColors.gaugeDot,
+      );
+    }
+    void mark(int step, double radius, double edge, Color line, Color fill) =>
+        canvas
+          ..drawCircle(Offset(xOf(step), middle), radius, Paint()..color = line)
+          ..drawCircle(
+            Offset(xOf(step), middle),
+            radius - edge,
+            Paint()..color = fill,
+          );
+    if (liked case (final from, final to) when from == to) {
+      mark(
+        from,
+        _knob,
+        _knobEdge,
+        AppColors.actionPrimary,
+        AppQuestionColors.gaugeKnob,
+      );
+    }
+    for (final step in minded) {
+      mark(
+        step,
+        _ring,
+        _ringEdge,
+        AppQuestionColors.gaugeMinded,
+        AppQuestionColors.gaugeMindedFill,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RangeBarPainter old) =>
+      old.liked != liked || !listEquals(old.minded, minded);
 }
 
 /// The track, the fill up to the knob at step [at] (between steps while it

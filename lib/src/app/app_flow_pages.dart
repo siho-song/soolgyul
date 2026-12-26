@@ -69,6 +69,9 @@ extension _AppFlowPages on _AppFlowState {
     AppRoute.home => HomeScreen(
       onOpenTasteFit: () => router.push(AppRoute.tasteFitSearch),
       onStartRecord: () => unawaited(_startRecord()),
+      onOpenTaste: _gateways.myTaste == null
+          ? null
+          : () => router.push(AppRoute.myTaste),
       startingRecord: _startingRecord,
       // Reading photos is on-device; the web has no reader. The list a
       // photo makes is kept on the account.
@@ -115,6 +118,16 @@ extension _AppFlowPages on _AppFlowState {
       onTakePhoto: _scanCamera,
       onBack: back,
     ),
+    AppRoute.myTaste => switch (_gateways.myTaste) {
+      final gateway? => MyTasteScreen(
+        gateway: gateway,
+        nickname: _account.nickname,
+        revision: _recordsRevision,
+        onStartRecord: () => unawaited(_startRecord()),
+        startingRecord: _startingRecord,
+      ),
+      null => const SizedBox.shrink(),
+    },
     AppRoute.fitJudgments => switch (_fitJudgments) {
       final log? => FitJudgmentsScreen(
         log: log,

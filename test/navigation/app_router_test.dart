@@ -33,6 +33,8 @@ void main() {
       AppRoute.fromUri(Uri.parse('/home/fit/detail')),
       AppRoute.tasteFitDetail,
     );
+    expect(AppRoute.fromUri(Uri.parse('/home/taste')), AppRoute.myTaste);
+    expect(AppRoute.fromLegacyName('my-taste'), AppRoute.myTaste);
     expect(AppRoute.fromLegacyName('fit-search'), AppRoute.tasteFitSearch);
     expect(AppRoute.fromLegacyName('fit-detail'), AppRoute.tasteFitDetail);
     expect(AppRoute.fromDebugScreen(76), AppRoute.tasteFitSearch);
