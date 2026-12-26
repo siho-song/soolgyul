@@ -93,7 +93,8 @@ export class SupabaseLabelCatalog implements LabelCatalog {
         headers: serviceRoleHeaders(this.serviceRoleKey),
         body: JSON.stringify(parameters),
       },
-      (code, message) => new LabelSearchFailed(`${name}_${code}: ${message}`),
+      (code, message) =>
+        new LabelSearchFailed(`${name}_${code}: ${message}`, code),
     );
   }
 }
