@@ -886,6 +886,20 @@ void main() {
     );
   });
 
+  test('a second tap keeps the active album picker open', () async {
+    final selection = Completer<List<XFile>>();
+    final first = pickPhotoFromAlbum(openAlbum: () => selection.future);
+    final second = await pickPhotoFromAlbum(
+      openAlbum: () async => throw StateError('opened another picker'),
+    );
+    expect(second, isEmpty);
+
+    final photo = XFile('first.jpg');
+    selection.complete([photo]);
+    expect(await first, [photo]);
+    expect(await pickPhotoFromAlbum(openAlbum: () async => [photo]), [photo]);
+  });
+
   testWidgets('a menu name several bottles go by waits under 추측; the '
       'bottle chosen on its sheet joins the list and the name leaves', (
     tester,

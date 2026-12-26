@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../config/app_config.dart';
@@ -121,11 +122,10 @@ class SocialAuthService implements SocialAuthGateway {
           SocialAuthProvider.kakao,
           TargetPlatform.iOS,
         ) => _platformAdapter.signInWithKakao(),
-        (SocialAuthProvider.google, TargetPlatform.android) ||
-        (
-          SocialAuthProvider.google,
-          TargetPlatform.iOS,
-        ) => _platformAdapter.signInWithGoogle(),
+        (SocialAuthProvider.google, TargetPlatform.android) =>
+          _platformAdapter.signInWithGoogle(),
+        (SocialAuthProvider.google, TargetPlatform.iOS) =>
+          _signInWithGoogleOnIos(),
         (SocialAuthProvider.apple, TargetPlatform.iOS) =>
           _platformAdapter.signInWithApple(),
         _ => _platformAdapter.signInWithOAuth(provider),
@@ -139,6 +139,20 @@ class SocialAuthService implements SocialAuthGateway {
         throw const SocialAuthCancelledException();
       }
       throw SocialAuthException(provider, cause: error);
+    }
+  }
+
+  Future<SocialAuthResult> _signInWithGoogleOnIos() async {
+    try {
+      return await _platformAdapter.signInWithGoogle();
+    } on GoogleSignInException catch (error) {
+      // The SDK failed before presenting its authentication session. Start
+      // the existing browser flow, which finishes on the app's return link.
+      if (error.code != GoogleSignInExceptionCode.unknownError ||
+          error.description != 'Unable to open Safari.') {
+        rethrow;
+      }
+      return _platformAdapter.signInWithOAuth(SocialAuthProvider.google);
     }
   }
 

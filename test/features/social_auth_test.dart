@@ -132,8 +132,40 @@ void main() {
       final iosService = SocialAuthService(client, platformAdapter: iosAdapter);
 
       await iosService.signIn(SocialAuthProvider.apple);
+      await iosService.signIn(SocialAuthProvider.google);
 
-      expect(iosAdapter.calls, <String>['native:apple']);
+      expect(iosAdapter.calls, <String>['native:apple', 'native:google']);
+    });
+
+    test('iOS opens browser OAuth when Google cannot open Safari', () async {
+      final adapter = _FakeSocialAuthPlatformAdapter(
+        targetPlatform: TargetPlatform.iOS,
+        googleError: const GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+          description: 'Unable to open Safari.',
+        ),
+      );
+      final service = SocialAuthService(client, platformAdapter: adapter);
+
+      expect(
+        await service.signIn(SocialAuthProvider.google),
+        SocialAuthResult.redirectStarted,
+      );
+      expect(adapter.calls, ['native:google', 'oauth:google']);
+    });
+
+    test('an iOS Google cancellation does not open another login', () async {
+      final adapter = _FakeSocialAuthPlatformAdapter(
+        targetPlatform: TargetPlatform.iOS,
+        googleError: const _ProviderCancellation(),
+      );
+      final service = SocialAuthService(client, platformAdapter: adapter);
+
+      await expectLater(
+        service.signIn(SocialAuthProvider.google),
+        throwsA(isA<SocialAuthCancelledException>()),
+      );
+      expect(adapter.calls, ['native:google']);
     });
 
     test('provider cancellation is normalized', () async {
@@ -523,6 +555,7 @@ class _FakeSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
     this.isWeb = false,
     this.targetPlatform = TargetPlatform.android,
     this.nextError,
+    this.googleError,
   });
 
   @override
@@ -532,6 +565,7 @@ class _FakeSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
   final TargetPlatform targetPlatform;
 
   final Object? nextError;
+  final Object? googleError;
   final List<String> calls = <String>[];
 
   @override
@@ -541,6 +575,10 @@ class _FakeSocialAuthPlatformAdapter implements SocialAuthPlatformAdapter {
 
   @override
   Future<SocialAuthResult> signInWithGoogle() {
+    if (googleError case final error?) {
+      calls.add('native:google');
+      return Future.error(error);
+    }
     return _complete('native:google', SocialAuthResult.authenticated);
   }
 
