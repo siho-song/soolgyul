@@ -169,12 +169,8 @@ import Vision
     }
   }
 
-  /// The clipboard's text, only on the first run of a fresh install and only
-  /// when the clipboard holds a web address. Asking the clipboard what kind of
-  /// content it holds (`detectPatterns`, `hasURLs`) never shows the "paste
-  /// from another app" question; reading the text does, so it is read only
-  /// after that check said there is an address to read. Nil otherwise: an
-  /// install with nothing of ours on the clipboard is never asked.
+  /// On first launch, check for a web address before asking to read it.
+  /// Read the value asynchronously while iOS handles paste permission.
   private func clipboardTextOfFreshInstall(_ result: @escaping FlutterResult) {
     guard freshInstall else {
       result(nil)
@@ -182,19 +178,20 @@ import Vision
     }
     // Asked once per run, whatever the answer.
     freshInstall = false
-    let board = UIPasteboard.general
-    if #available(iOS 14.0, *) {
-      board.detectPatterns(for: [.probableWebURL]) { outcome in
-        DispatchQueue.main.async {
-          if case .success(let found) = outcome, found.contains(.probableWebURL) {
-            result(board.string)
-          } else {
-            result(nil)
-          }
+    Task { @MainActor in
+      let board = UIPasteboard.general
+      let webURL: PartialKeyPath<UIPasteboard.DetectedValues> = \.probableWebURL
+      do {
+        let patterns = try await board.detectedPatterns(for: [webURL])
+        guard patterns.contains(webURL) else {
+          result(nil)
+          return
         }
+        let values = try await board.detectedValues(for: [webURL])
+        result(values.patterns.contains(webURL) ? values.probableWebURL : nil)
+      } catch {
+        result(nil)
       }
-    } else {
-      result(board.hasURLs ? board.string : nil)
     }
   }
 }

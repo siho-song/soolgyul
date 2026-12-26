@@ -181,24 +181,28 @@ Future<void> openScanCamera(
   ),
 );
 
+bool _albumPickerOpen = false;
+
 /// The album, for screenshots or photos already on the phone: as many at
 /// once as the menu camera takes ([labelCameraShotsMax]). A picker that
 /// lets more through keeps the first of them.
 Future<List<XFile>> pickPhotoFromAlbum({
   Future<List<XFile>> Function()? openAlbum,
 }) async {
-  final List<XFile> photos;
+  if (_albumPickerOpen) return const [];
+  _albumPickerOpen = true;
   try {
-    photos =
+    final photos =
         await (openAlbum ??
             () => ImagePicker().pickMultiImage(limit: labelCameraShotsMax))();
+    return photos.take(labelCameraShotsMax).toList();
   } on PlatformException catch (error) {
-    // A second tap opens the album again and cancels the first request;
-    // the first one ends with nothing picked.
+    // Another picker surface may still have opened a second native request.
     if (error.code == 'multiple_request') return const [];
     rethrow;
+  } finally {
+    _albumPickerOpen = false;
   }
-  return photos.take(labelCameraShotsMax).toList();
 }
 
 /// The label camera for the pages of a menu ([MenuCamera]).
