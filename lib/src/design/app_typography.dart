@@ -90,6 +90,44 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
 
+  /// 내 술 취향: the nickname, a card's heading, a nickname among the ones
+  /// before it, a sentence, and the small words around them.
+  static const tasteNickname = TextStyle(
+    fontSize: 25,
+    height: 34 / 25,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.6,
+    color: AppColors.textPrimary,
+  );
+  static const tasteHeading = TextStyle(
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.4,
+    color: AppColors.textPrimary,
+  );
+  static const tasteMoment = TextStyle(
+    fontSize: 17,
+    height: 25 / 17,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.2,
+    color: AppColors.textPrimary,
+  );
+  static const tasteLine = TextStyle(
+    fontSize: 14,
+    height: 21 / 14,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -.2,
+    color: AppColors.textSecondary,
+  );
+  static const tasteSmall = TextStyle(
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -.2,
+    color: AppColors.textWarmTertiary,
+  );
+
   /// 마이페이지와 설정 화면의 메뉴 항목 제목에 사용합니다.
   static const menuItemTitle = AppTextStyle(
     fontSize: 14,

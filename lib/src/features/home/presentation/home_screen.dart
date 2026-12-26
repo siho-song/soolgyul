@@ -6,9 +6,7 @@ import '../../../core/async_shown.dart';
 import '../../../design/app_tokens.dart';
 import '../../../design/app_typography.dart';
 import '../../../widgets/app_brand_logo.dart';
-import '../../../widgets/app_button.dart';
 import '../../../widgets/app_chip.dart';
-import '../../../widgets/app_dialog.dart';
 import '../../../widgets/app_glass.dart';
 import '../../../widgets/app_colour_icon.dart';
 import '../../../widgets/app_icon.dart';
@@ -17,6 +15,7 @@ import '../../../widgets/app_menu.dart' show anchorRectOf;
 import '../../../widgets/app_page_scroll_view.dart';
 import '../../../widgets/app_state_view.dart';
 import '../../../widgets/app_surface.dart';
+import '../../my_taste/data/my_taste_words.dart';
 import '../../home_tour/presentation/widgets/home_tour.dart';
 import '../../preferences/data/preference_history_providers.dart';
 import 'first_record_invite.dart';
@@ -27,6 +26,7 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({
     required this.onOpenTasteFit,
     required this.onStartRecord,
+    this.onOpenTaste,
     this.startingRecord = false,
     this.onScanCamera,
     this.onFindInPhoto,
@@ -40,6 +40,9 @@ class HomeScreen extends ConsumerWidget {
 
   /// Starts a record: 기록하기 at the top right, and the invite's button.
   final VoidCallback onStartRecord;
+
+  /// Opens 내 술 취향 from the 결이 banner; `null` leaves the banner still.
+  final VoidCallback? onOpenTaste;
 
   /// 기록하기 was pressed and waits for the server before the record opens:
   /// the chip turns and takes no second tap.
@@ -66,29 +69,8 @@ class HomeScreen extends ConsumerWidget {
   static const String scanCameraNote = '술병 · 메뉴판';
   static const String findInPhotoLabel = '앨범에서 찾기';
   static const String findInPhotoNote = '장바구니 · 캡처';
-  static const String tasteCardEyebrow = '결이의 관찰 일지';
+  static const String tasteCardEyebrow = MyTasteWords.pageTitle;
   static const String tasteCardTitle = '어느새 파악당한 내 술 취향';
-
-  /// What the 결이 banner answers until the page behind it is made.
-  static const String comingSoonTitle = '아직 준비 중인 기능이에요';
-  static const String comingSoonBody = '제가 취향을 열심히 살펴보고 있어요.\n조금만 기다려 주세요!';
-
-  static Future<void> _tellComingSoon(BuildContext context) =>
-      showAppDialog<void>(
-        context: context,
-        builder: (dialogContext) => AppDialogBody(
-          title: comingSoonTitle,
-          body: comingSoonBody,
-          actions: <Widget>[
-            AppButton(
-              key: const ValueKey<String>('home-coming-soon-confirm'),
-              label: '확인',
-              size: AppButtonSize.popup,
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
-          ],
-        ),
-      );
 
   /// Pulling home down asks for the records again, for a card saved on
   /// the web or another device.
@@ -189,7 +171,7 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           _GyeolTasteBanner(
             key: const ValueKey<String>('home-gyeol-banner'),
-            onPressed: () => unawaited(_tellComingSoon(context)),
+            onPressed: onOpenTaste,
           ),
         ],
       ),

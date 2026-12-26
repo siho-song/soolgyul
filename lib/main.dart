@@ -55,6 +55,7 @@ import 'src/features/profile/data/contract_account_completion_gateway.dart';
 import 'src/features/profile/data/account_deletion_gateway.dart';
 import 'src/features/records/data/contract_tasting_note_gateway.dart';
 import 'src/features/taste_card/data/supabase_taste_card_gateway.dart';
+import 'src/features/my_taste/data/my_taste_gateway.dart';
 import 'src/features/taste_fit/data/contract_taste_fit_gateway.dart';
 import 'src/features/friends/data/contract_friends_gateway.dart';
 import 'src/features/friends/data/contract_share_gateway.dart';
@@ -321,6 +322,7 @@ Widget _app(
     tasteCardGateway: tasteCard,
     tasteCardAnswersGateway: tasteCard,
     tasteFitGateway: ContractTasteFitGateway(api, views: savedViews),
+    myTasteGateway: ContractMyTasteGateway(api),
     // Friends are the phone app's; the web serves the first record only.
     friendsGateway: kIsWeb
         ? null

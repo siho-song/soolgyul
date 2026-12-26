@@ -3558,6 +3558,246 @@ class FavoriteState {
   Map<String, Object?> toJson() => <String, Object?>{'favorite': favorite};
 }
 
+class MyTaste {
+  const MyTaste({required this.openingKind, required this.kinds});
+
+  factory MyTaste.fromJson(Map<String, Object?> json) => MyTaste(
+    openingKind: json['opening_kind'] as String?,
+    kinds: [
+      for (final item in json['kinds'] as List<Object?>)
+        KindTaste.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  /// The 주종 of the newest record, which the page opens on; null without a record.
+  final String? openingKind;
+
+  /// The 주종 the member has a record of.
+  final List<KindTaste> kinds;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'opening_kind': openingKind,
+    'kinds': kinds.map((item) => item.toJson()).toList(),
+  };
+}
+
+class KindTaste {
+  const KindTaste({
+    required this.kind,
+    required this.records,
+    required this.taste,
+  });
+
+  factory KindTaste.fromJson(Map<String, Object?> json) => KindTaste(
+    kind: json['kind'] as String,
+    records: json['records'] as int,
+    taste: (json['taste'] == null
+        ? null
+        : TasteProfile.fromJson(json['taste'] as Map<String, Object?>)),
+  );
+
+  static const recordsMin = 1;
+
+  final String kind;
+
+  final int records;
+
+  /// Null while no bottle of the 주종 was taken well.
+  final TasteProfile? taste;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'kind': kind,
+    'records': records,
+    'taste': taste?.toJson(),
+  };
+}
+
+class TasteProfile {
+  const TasteProfile({
+    required this.words,
+    required this.name,
+    required this.lookalike,
+    required this.lookalikeNote,
+    required this.headline,
+    required this.gauges,
+    required this.aromas,
+    required this.moments,
+  });
+
+  factory TasteProfile.fromJson(Map<String, Object?> json) => TasteProfile(
+    words: json['words'] as String,
+    name: json['name'] as String,
+    lookalike: json['lookalike'] as String,
+    lookalikeNote: json['lookalike_note'] as String?,
+    headline: json['headline'] as String,
+    gauges: [
+      for (final item in json['gauges'] as List<Object?>)
+        TasteRange.fromJson(item as Map<String, Object?>),
+    ],
+    aromas: [
+      for (final item in json['aromas'] as List<Object?>)
+        TasteAroma.fromJson(item as Map<String, Object?>),
+    ],
+    moments: [
+      for (final item in json['moments'] as List<Object?>)
+        TasteMoment.fromJson(item as Map<String, Object?>),
+    ],
+  );
+
+  /// The nickname's first line: 달콤하고 묵직한.
+  final String words;
+
+  /// The nickname's second line: 셰리파.
+  final String name;
+
+  /// 나랑 닮은 술, a style and never a bottle: 셰리 캐스크에서 익힌 싱글 몰트.
+  final String lookalike;
+
+  /// What that style is usually like
+  final String? lookalikeNote;
+
+  /// 꽤 달콤하고, 오래 남는 맛.
+  final String headline;
+
+  final List<TasteRange> gauges;
+
+  /// The aromas the member liked, most liked first.
+  final List<TasteAroma> aromas;
+
+  /// The records the nickname changed with, newest first. The first is the nickname now, the last the first record.
+  final List<TasteMoment> moments;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'words': words,
+    'name': name,
+    'lookalike': lookalike,
+    'lookalike_note': lookalikeNote,
+    'headline': headline,
+    'gauges': gauges.map((item) => item.toJson()).toList(),
+    'aromas': aromas.map((item) => item.toJson()).toList(),
+    'moments': moments.map((item) => item.toJson()).toList(),
+  };
+}
+
+/// One gauge of the 주종, with the steps the member's answers sit on.
+class TasteRange {
+  const TasteRange({
+    required this.axis,
+    required this.label,
+    required this.ends,
+    required this.liked,
+    required this.minded,
+  });
+
+  factory TasteRange.fromJson(Map<String, Object?> json) => TasteRange(
+    axis: json['axis'] as String,
+    label: json['label'] as String,
+    ends: (json['ends'] == null
+        ? null
+        : [for (final item in json['ends'] as List<Object?>) item as String]),
+    liked: (json['liked'] == null
+        ? null
+        : TasteBand.fromJson(json['liked'] as Map<String, Object?>)),
+    minded: [for (final item in json['minded'] as List<Object?>) item as int],
+  );
+
+  final String axis;
+
+  final String label;
+
+  /// The words of the bar's two ends, low then high.
+  final List<String>? ends;
+
+  /// 좋아하신 자리; null when every answer was 아쉬웠어요.
+  final TasteBand? liked;
+
+  /// 아쉬워하신 자리, the steps outside the liked ones.
+  final List<int> minded;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'axis': axis,
+    'label': label,
+    'ends': ends,
+    'liked': liked?.toJson(),
+    'minded': minded,
+  };
+}
+
+class TasteBand {
+  const TasteBand({required this.from, required this.to});
+
+  factory TasteBand.fromJson(Map<String, Object?> json) =>
+      TasteBand(from: json['from'] as int, to: json['to'] as int);
+
+  static const fromMin = 1;
+  static const fromMax = 5;
+  static const toMin = 1;
+  static const toMax = 5;
+
+  final int from;
+
+  final int to;
+
+  Map<String, Object?> toJson() => <String, Object?>{'from': from, 'to': to};
+}
+
+class TasteAroma {
+  const TasteAroma({required this.key, required this.label});
+
+  factory TasteAroma.fromJson(Map<String, Object?> json) =>
+      TasteAroma(key: json['key'] as String, label: json['label'] as String);
+
+  final String key;
+
+  final String label;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'key': key,
+    'label': label,
+  };
+}
+
+class TasteMoment {
+  const TasteMoment({
+    required this.nickname,
+    required this.recordedAt,
+    required this.note,
+    required this.changes,
+    required this.photoUrl,
+  });
+
+  factory TasteMoment.fromJson(Map<String, Object?> json) => TasteMoment(
+    nickname: json['nickname'] as String,
+    recordedAt: DateTime.parse(json['recorded_at'] as String),
+    note: json['note'] as String,
+    changes: [
+      for (final item in json['changes'] as List<Object?>) item as String,
+    ],
+    photoUrl: json['photo_url'] as String?,
+  );
+
+  final String nickname;
+
+  final DateTime recordedAt;
+
+  /// 글렌드로낙 12년을 드신 날부터.
+  final String note;
+
+  /// What differs from the nickname before it; empty for the first.
+  final List<String> changes;
+
+  /// A product photo, relative to the server's address; null without one.
+  final String? photoUrl;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'nickname': nickname,
+    'recorded_at': recordedAt.toUtc().toIso8601String(),
+    'note': note,
+    'changes': changes,
+    'photo_url': photoUrl,
+  };
+}
+
 class BottleShareSender {
   const BottleShareSender({this.id, required this.name, this.photoUrl});
 
@@ -6773,6 +7013,15 @@ class SoolgyulApi {
       <String, Object?>{},
     );
     return FavoriteRecordChoices.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// 내 술 취향, the page behind the home's 어느새 파악당한 내 술 취향. What the member's records of each 주종 say of their taste.
+  Future<MyTaste> getMyTaste() async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit/taste', 'GET'),
+      <String, Object?>{},
+    );
+    return MyTaste.fromJson(answer as Map<String, Object?>);
   }
 
   /// Takes a bottle share link by its token: the two are friends at once, and the bottle comes with the answer.

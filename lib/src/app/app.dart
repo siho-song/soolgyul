@@ -20,6 +20,7 @@ import '../features/glossary/data/saved_terms.dart';
 import '../features/glossary/data/saved_terms_provider.dart';
 import '../features/preferences/data/preference_history_content.dart';
 import '../features/preferences/data/preference_history_providers.dart';
+import '../features/my_taste/data/my_taste_gateway.dart';
 import '../features/onboarding/data/sensory_questionnaire_data.dart';
 import '../features/profile/data/profile_preferences_gateway.dart';
 import '../features/records/data/card_count.dart';
@@ -69,6 +70,7 @@ class App extends StatefulWidget {
     this.tasteCardGateway,
     this.tasteCardAnswersGateway,
     this.tasteFitGateway,
+    this.myTasteGateway,
     this.friendsGateway,
     this.shareGateway,
     this.shareCardSender,
@@ -128,6 +130,7 @@ class App extends StatefulWidget {
   final TasteCardGateway? tasteCardGateway;
   final TasteCardAnswersGateway? tasteCardAnswersGateway;
   final TasteFitGateway? tasteFitGateway;
+  final MyTasteGateway? myTasteGateway;
   final FriendsGateway? friendsGateway;
   final ShareGateway? shareGateway;
   final ShareCardSender? shareCardSender;
@@ -199,6 +202,7 @@ class _AppState extends State<App> {
         tasteCardGateway: widget.tasteCardGateway,
         tasteCardAnswersGateway: widget.tasteCardAnswersGateway,
         tasteFitGateway: widget.tasteFitGateway,
+        myTasteGateway: widget.myTasteGateway,
         friendsGateway: widget.friendsGateway,
         shareGateway: widget.shareGateway,
         shareCardSender: widget.shareCardSender,
