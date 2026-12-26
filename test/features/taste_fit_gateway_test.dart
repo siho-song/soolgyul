@@ -67,6 +67,43 @@ ContractTasteFitGateway _gateway(
 );
 
 void main() {
+  test(
+    'web search sends only the card ticket, experiment action and chosen bottle',
+    () async {
+      final gateway = _gateway((route, body) async {
+        expect(route.name, 'taste-fit/visitor-search');
+        expect(body, {
+          'result_id': 'result',
+          'anonymous_session_id': 'session',
+          'conversion_token': 'ticket',
+          'action': 'judge',
+          'with_search': true,
+          'drink_id': 'w1',
+        });
+        return <String, Object?>{
+          'with_search': true,
+          'rows': <Object?>[
+            _row('w1', 'star', shown: true, photo: '/photos/w1.webp'),
+          ],
+        };
+      });
+      final answer = await gateway.visitorSearch(
+        resultId: 'result',
+        sessionId: 'session',
+        ticket: 'ticket',
+        withSearch: true,
+        action: 'judge',
+        drinkId: 'w1',
+      );
+      expect(answer.withSearch, isTrue);
+      expect(answer.result!.drink.id, 'w1');
+      expect(
+        answer.result!.drink.photoUrl,
+        'https://example.supabase.co/photos/w1.webp',
+      );
+    },
+  );
+
   test('judge sends the whole list in one call and reads the contract '
       'answer', () async {
     final calls = <(String, Map<String, Object?>)>[];

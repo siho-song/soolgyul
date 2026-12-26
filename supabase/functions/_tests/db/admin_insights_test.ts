@@ -168,6 +168,64 @@ Deno.test("web card arrivals follow the clicked card, deduplicate sessions and a
     "안드로이드: 3 0/3 0/3 2/2",
     "전체: 7 4/7 1/7 2/5",
   ]);
+  same(table(week, "acquisition", "signup_sources"), [
+    "웹 카드: 0 0/0",
+    "Apple Ads: 0 0/0",
+    "웹 카드 + Apple Ads: 0 0/0",
+    "미확인: 1 1/1",
+  ]);
+  await db.exec(`
+    update public.taste_card_generation_attempts set web_origin = true,
+      ad_campaign = 'web_onboarding_search',created_at = now()-interval '3 days'
+      where anonymous_session_digest in (repeat('a',64),repeat('b',64),repeat('1',64));
+    update public.drink_records set user_id = '${NEW}',anonymous_session_id = null
+      where anonymous_session_id in ('handoff-1','handoff-2');
+    insert into public.apple_ads_attributions (user_id,attributed) values
+      ('${NEW}',true), ('${OLD}',false), ('${STAFF}',true);
+    update public.taste_card_generation_attempts set ios_clicked_at=null,ios_arrived_at=null,
+      web_origin=false where anonymous_session_digest=repeat('2',64);
+  `);
+  const sources = await asUser(db, ADMIN, () => insights(db));
+  same(found(sources, "acquisition", "web_campaigns").period, "최근 30일");
+  same(table(sources, "acquisition", "web_campaigns"), [
+    "캠페인 정보 없음: 5 5/5 2/5 1/5 0",
+    "web_onboarding_search: 2 2/2 2/2 1/2 1",
+  ]);
+  same(table(sources, "acquisition", "signup_sources"), [
+    "웹 카드: 0 0/0",
+    "Apple Ads: 0 0/0",
+    "웹 카드 + Apple Ads: 1 1/1",
+    "미확인: 1 1/1",
+  ]);
+  const action = async (
+    session: string,
+    name: string,
+    group: boolean,
+    fit: unknown = null,
+  ) =>
+    (await db.query<{ state: unknown }>(
+      `select public.soolgyul_visitor_search(result_summary_id,$2,$3,$4) state
+       from public.taste_card_generation_attempts where anonymous_session_digest=repeat($1,64)`,
+      [session, name, group, fit],
+    )).rows[0].state;
+  same(await action("b", "expose", false), { rows: [], with_search: false });
+  same(await action("b", "judge", true, { id: 1 }), null);
+  same(await action("a", "expose", true), { rows: [], with_search: true });
+  same(await action("a", "repeat", true), null);
+  const first = { rows: [{ id: 1 }], with_search: true };
+  same(await action("a", "judge", true, { id: 1 }), first);
+  same(await action("a", "judge", true, { id: 2 }), first);
+  same(await action("a", "expose", false), first);
+  same(await action("a", "repeat_click", true), first);
+  same(await action("a", "repeat", true), first);
+  const experiment = await asUser(db, ADMIN, () => insights(db, 7));
+  same(table(experiment, "acquisition", "web_search_ab"), [
+    "A · 순위만: 1 1/1 1/1 0/1",
+    "B · 검색 포함: 1 1/1 1/1 1/1",
+  ]);
+  same(table(experiment, "acquisition", "web_search_usage"), [
+    "B · 검색 포함: 1/1 1/1 1/1 1/1",
+  ]);
   await db.close();
 });
 
@@ -189,6 +247,7 @@ Deno.test("only an admin reads the insights, for 7 or 30 days or all time", asyn
   same(seen.sections.map((s) => s.key), [
     "overview",
     "funnel",
+    "acquisition",
     "choosing",
     "fit_check",
     "missing",
@@ -207,6 +266,10 @@ Deno.test("only an admin reads the insights, for 7 or 30 days or all time", asyn
       "cohorts table 최근 12주",
       "first_week bars 가입 4주~3달",
       "web_card table 최근 7일",
+      "web_search_ab table 최근 7일",
+      "web_search_usage table 최근 7일",
+      "signup_sources table 최근 7일",
+      "web_campaigns table 최근 7일",
       "sources bars 최근 7일",
       "kinds bars 최근 7일",
       "top_saved bars 최근 7일",

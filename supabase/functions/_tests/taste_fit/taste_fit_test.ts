@@ -2704,6 +2704,63 @@ function visitorCall(
   );
 }
 
+Deno.test("visitor search verifies tickets, refuses other kinds and returns the first judged bottle on a retry", async () => {
+  const ticket = await visitorTicket();
+  let saved: FitListRow | undefined;
+  let updates = 0;
+  const ask = (id: string, token = ticket) =>
+    handleTasteFitRequest(
+      new Request("https://edge.test/functions/v1/taste-fit/visitor-search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          result_id: VISITOR_RESULT,
+          anonymous_session_id: VISITOR_SESSION,
+          conversion_token: token,
+          with_search: true,
+          action: "judge",
+          drink_id: id,
+        }),
+      }),
+      new FakeRepository([], [rowOf(ID_C, GLENFIDDICH)]),
+      () => Promise.reject(new Error("no sign-in")),
+      undefined,
+      undefined,
+      {
+        signer: new HmacConversionTokenSigner(TICKET_SECRET, "k1", 60),
+        store: new FakeVisitorStore(
+          { kind: "whisky", record: BALVENIE_LIKED },
+          [],
+        ),
+        search: {
+          drink: (id) =>
+            Promise.resolve({
+              ...drinkNamed(id),
+              category_key: id === ID_D ? "wine" : "whisky",
+            }),
+          update: (_result, _action, _group, row) => {
+            updates++;
+            saved ??= row;
+            return Promise.resolve({
+              with_search: true,
+              rows: saved ? [saved] : [],
+            });
+          },
+        },
+      },
+    );
+  assert((await ask(ID_C, await visitorTicket(ID_A))).status >= 400);
+  assertEquals((await ask("x")).status, 400);
+  assertEquals(updates, 0);
+  assertEquals((await ask(ID_D)).status, 400);
+  assertEquals(saved, undefined);
+  const first = await ask(ID_C);
+  assertEquals(first.status, 200);
+  const state = await first.json();
+  assertEquals(state.rows[0].verdict.drink_id, ID_C);
+  assertEquals(await (await ask(ID_E)).json(), state);
+});
+
 Deno.test("a web visitor is offered the bands their drink's lists have, and picks one to see its bottles ranked by fit", async () => {
   const ticket = await visitorTicket();
   const asked = (band?: string | null) =>

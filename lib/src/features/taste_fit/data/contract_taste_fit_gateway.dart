@@ -10,7 +10,8 @@ import 'taste_fit_verdict.dart';
 /// The fit check through the contract: a list judged in one call, and the
 /// search, the suggestions and the saved drinks with the verdicts already
 /// on them, in the server's order.
-class ContractTasteFitGateway implements TasteFitGateway, RemembersLineups {
+class ContractTasteFitGateway
+    implements TasteFitGateway, RemembersLineups, VisitorSearchGateway {
   ContractTasteFitGateway(this._api, {this.views});
 
   final SoolgyulApi _api;
@@ -169,6 +170,29 @@ class ContractTasteFitGateway implements TasteFitGateway, RemembersLineups {
       openingBand: answer.openingBand,
       band: answer.band,
       rows: _rows(answer.rows),
+    );
+  });
+
+  @override
+  Future<VisitorSearchView> visitorSearch({
+    required String resultId,
+    required String sessionId,
+    required String ticket,
+    required bool withSearch,
+    required String action,
+    String? drinkId,
+  }) => _asked(() async {
+    final state = await _api.visitorSearch(
+      resultId: resultId,
+      anonymousSessionId: sessionId,
+      conversionToken: ticket,
+      withSearch: withSearch,
+      action: action,
+      drinkId: drinkId,
+    );
+    return (
+      withSearch: state.withSearch,
+      result: _rows(state.rows).firstOrNull,
     );
   });
 

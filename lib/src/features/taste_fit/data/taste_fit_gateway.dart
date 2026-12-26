@@ -152,6 +152,21 @@ abstract interface class RemembersLineups {
   void forget();
 }
 
+typedef VisitorSearchView = ({bool withSearch, FitListRowView? result});
+typedef VisitorSearchAsk =
+    Future<VisitorSearchView> Function(String action, {String? drinkId});
+
+abstract interface class VisitorSearchGateway {
+  Future<VisitorSearchView> visitorSearch({
+    required String resultId,
+    required String sessionId,
+    required String ticket,
+    required bool withSearch,
+    required String action,
+    String? drinkId,
+  });
+}
+
 abstract interface class TasteFitGateway {
   /// Judges catalog drinks, a whole list in one call, against the
   /// signed-in reader's cards. Fails as a whole when any of them could not

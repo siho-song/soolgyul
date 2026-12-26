@@ -25,6 +25,9 @@ class _NoteSensesForm extends StatefulWidget {
 class _NoteSensesFormState extends State<_NoteSensesForm> {
   static const _nose = 'nose';
 
+  /// The glass of what is chosen, on a closed card.
+  static const _glassHeight = 30.0;
+
   /// The cards open, by their keys.
   final _open = <String>{};
 
@@ -41,7 +44,15 @@ class _NoteSensesFormState extends State<_NoteSensesForm> {
   Widget build(BuildContext context) {
     final cards = <Widget>[
       if (widget.note.appearance case final appearance?)
-        for (final group in appearance.groups) _look(group),
+        for (final group in appearance.groups)
+          _look(
+            group,
+            lookColour(appearance.groups, <String, String>{
+              for (final TasteCardNoteChoiceViewData(:field)
+                  in appearance.groups)
+                field: ?_draft.lookOf(field),
+            }),
+          ),
       if ((_draft.flow, _draft.answers?.questions) case (
         final flow?,
         final questions?,
@@ -66,37 +77,28 @@ class _NoteSensesFormState extends State<_NoteSensesForm> {
     );
   }
 
-  Widget _look(TasteCardNoteChoiceViewData group) {
+  /// 색상 or 점성, in the glasses the record's first question asks it with; a
+  /// texture's hold [liquid], the colour kept.
+  Widget _look(TasteCardNoteChoiceViewData group, Color? liquid) {
     final id = 'appearance-${group.field}';
-    final chosen = _optionOf(
-      group,
-      group.field == 'appearance' ? _draft.appearance : _draft.texture,
-    );
+    final chosen = _optionOf(group, _draft.lookOf(group.field));
     return _NoteSenseCard(
       id: id,
       label: group.label,
       words: <String>[?chosen?.label],
-      picture: chosen == null ? null : _pictureOf(group, chosen),
+      picture: chosen == null
+          ? null
+          : LookPicker.glassOf(chosen, liquid: liquid, height: _glassHeight),
       open: _open.contains(id),
       onToggle: () => _toggle(id),
-      child: TasteCardAppearancePicker(
+      child: LookPicker(
         choice: group,
         chosen: chosen?.key,
+        liquid: liquid,
         onChoose: (key) => _draft.setAppearance(group.field, key),
       ),
     );
   }
-
-  Widget? _pictureOf(
-    TasteCardNoteChoiceViewData group,
-    TasteCardNoteOptionViewData chosen,
-  ) => switch (_NotePictures.of(group)) {
-    final pictures? => CustomPaint(
-      size: const Size.square(_readPictureSize),
-      painter: pictures.painters[group.options.indexOf(chosen)],
-    ),
-    null => null,
-  };
 
   Widget _noseCard(
     SensoryQuestionFlow flow,

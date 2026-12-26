@@ -426,6 +426,24 @@ extension _AppFlowPages on _AppFlowState {
       key: ValueKey<String>(result.resultId),
       ranking: _visitorRankingFor(result),
       drinkName: result.viewData.product.drinkNameSnapshot,
+      buildDetail: TasteFitDetailScreen.visitor,
+      catalog: _gateways.catalogSearch,
+      search: switch ((
+        _gateways.tasteFit,
+        result.pendingConversion,
+        widget.visitorKeep,
+      )) {
+        (final VisitorSearchGateway gateway, final ticket?, final keep?) =>
+          (action, {drinkId}) => gateway.visitorSearch(
+            resultId: ticket.resultId,
+            sessionId: ticket.anonymousSessionId,
+            ticket: ticket.conversionToken,
+            withSearch: keep.withSearch,
+            action: action,
+            drinkId: drinkId,
+          ),
+        _ => null,
+      },
       onOpenApp: _openClaimLink,
       onReopenApp: iphone && widget.visitorKeep?.openedApp == true
           ? () => _openClaimLink(reopen: true)

@@ -283,7 +283,7 @@ void main() {
     expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
     expect(cards.createRequests, hasLength(1));
     // The way into the app goes on: the card still holds its ticket.
-    expect(find.text('기록 저장하기'), findsOneWidget);
+    expect(find.text('앱에서 계속 찾아보기'), findsOneWidget);
 
     _router(tester).pop();
     await tester.pumpAndSettle();
@@ -337,6 +337,13 @@ void main() {
   });
 
   group('visitor keep', () {
+    test('the browser keeps its search assignment across reloads', () {
+      final keep = MemoryBrowserKeep();
+      final group = VisitorKeep(keep).withSearch;
+      expect(keep.read("ranking_search_v1"), group);
+      expect(VisitorKeep(keep).withSearch, group);
+    });
+
     final made = DateTime.utc(2026, 12, 1, 9);
     const drink = CatalogDrink(
       id: 'drink-1',

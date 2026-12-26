@@ -7,7 +7,7 @@ import '../../../../widgets/app_icon.dart';
 import '../../../../widgets/app_sheet.dart';
 import '../../../../widgets/kept_text.dart';
 
-/// 기록 저장하기 on the web: what the app gives, and the way into it. With
+/// Opening the app from a web result: what the app gives, and the way into it. With
 /// [onReopenApp] the visitor was already sent to the store, so the sheet
 /// opens the app they may have by now, and the store stays under it.
 Future<void> showKeepResultSheet(
@@ -15,6 +15,7 @@ Future<void> showKeepResultSheet(
   required VoidCallback onOpenApp,
   VoidCallback? onReopenApp,
   bool closeOnOpen = false,
+  bool repeat = false,
 }) => showAppSheet<void>(
   context: context,
   builder: (sheet) {
@@ -22,6 +23,43 @@ Future<void> showKeepResultSheet(
       if (closeOnOpen) Navigator.of(sheet).pop();
       open();
     };
+    if (repeat && onReopenApp == null) {
+      return SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: appSheetPadding(sheet),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Image.asset(
+                'assets/mascot/gyeol_glass.webp',
+                height: 92,
+                filterQuality: FilterQuality.medium,
+                excludeFromSemantics: true,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              const AppSheetHeading(
+                title: '다른 술도 궁금하신가요?',
+                description: '술결 앱에서는 궁금한 술을 언제든 검색하고\n내 입맛에 맞을지 확인할 수 있어요.',
+              ),
+              const SizedBox(height: AppSpacing.socialSection),
+              AppButton(
+                label: '앱에서 확인하기',
+                size: AppButtonSize.sheet,
+                onPressed: opening(onOpenApp),
+              ),
+              AppButton(
+                label: '조금 더 볼게요',
+                variant: AppButtonVariant.tertiary,
+                size: AppButtonSize.popup,
+                onPressed: () => Navigator.pop(sheet),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return _KeepResultSheet(
       onOpenApp: opening(onOpenApp),
       onReopenApp: onReopenApp == null ? null : opening(onReopenApp),
@@ -41,11 +79,10 @@ class _KeepResultSheet extends StatelessWidget {
   final VoidCallback? onReopenApp;
   final VoidCallback onClose;
 
-  static const _promises = <String>[
-    '방금 본 결과를 앱에서 그대로 이어볼 수 있어요',
-    '위스키부터 와인, 사케, 전통주까지 다양한 주종들이 입에 맞을지 확인하실 수 있어요',
-    '마신 술이 쌓일수록 내 입맛에 더 정확히 맞춰드릴게요',
-    '어려운 술 용어나 맛의 이유도 쉽게 풀어보실 수 있어요',
+  static const _promises = [
+    (AppIconAsset.camera, '사진만 찍어도 내 입맛에 맞는지'),
+    (AppIconAsset.search, '궁금한 술은 언제든 검색하고'),
+    (AppIconAsset.memo, '마신 술을 기록할수록 더 정확하게'),
   ];
   static const _pictureHeight = 84.0;
 
@@ -67,17 +104,25 @@ class _KeepResultSheet extends StatelessWidget {
               excludeFromSemantics: true,
             ),
             const SizedBox(height: AppSpacing.md),
-            const AppSheetHeading(title: '방금 남기신 기록\n제가 잘 기억해 뒀어요'),
+            AppSheetHeading(
+              title: reopen == null
+                  ? '이제 술 고를 때마다\n결이에게 물어보세요!'
+                  : '방금 남기신 기록\n제가 잘 기억해 뒀어요',
+            ),
             const SizedBox(height: AppSpacing.xl),
-            for (final promise
-                in reopen == null ? _promises : _promises.take(1))
-              _Promise(promise),
+            if (reopen == null)
+              for (final (icon, promise) in _promises) _Promise(icon, promise)
+            else
+              const _Promise(
+                AppIconAsset.checkMark,
+                '방금 본 결과를 앱에서 그대로 이어볼 수 있어요',
+              ),
             const SizedBox(height: AppSpacing.md),
             AppButton(
               key: ValueKey<String>(
                 reopen == null ? 'open-app-button' : 'reopen-app-button',
               ),
-              label: reopen == null ? '앱에서 이어 보기' : '설치한 앱에서 이어 보기',
+              label: reopen == null ? '술결 앱에서 계속하기' : '설치한 앱에서 이어 보기',
               size: AppButtonSize.sheet,
               onPressed: reopen ?? onOpenApp,
             ),
@@ -96,7 +141,8 @@ class _KeepResultSheet extends StatelessWidget {
 }
 
 class _Promise extends StatelessWidget {
-  const _Promise(this.text);
+  const _Promise(this.icon, this.text);
+  final AppIconAsset icon;
 
   final String text;
 
@@ -106,10 +152,10 @@ class _Promise extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Padding(
-          padding: EdgeInsets.only(top: AppSpacing.xxs),
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xxs),
           child: AppIcon(
-            AppIconAsset.checkMark,
+            icon,
             size: AppSizes.iconMd,
             color: AppColors.actionPrimary,
           ),

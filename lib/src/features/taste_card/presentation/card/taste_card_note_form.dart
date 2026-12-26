@@ -260,6 +260,9 @@ class _NoteDraft extends ChangeNotifier {
     _changed();
   }
 
+  /// The option kept of 색상 or 점성, by the choice's field.
+  String? lookOf(String field) => field == 'appearance' ? appearance : texture;
+
   void setAppearance(String field, String? key) {
     if (field == 'appearance') {
       appearance = key;

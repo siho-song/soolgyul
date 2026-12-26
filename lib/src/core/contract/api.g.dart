@@ -2983,6 +2983,30 @@ class PriceBand {
   };
 }
 
+class VisitorSearchState {
+  const VisitorSearchState({required this.withSearch, required this.rows});
+
+  factory VisitorSearchState.fromJson(Map<String, Object?> json) =>
+      VisitorSearchState(
+        withSearch: json['with_search'] as bool,
+        rows: [
+          for (final item in json['rows'] as List<Object?>)
+            FitListRow.fromJson(item as Map<String, Object?>),
+        ],
+      );
+
+  static const rowsMaxItems = 1;
+
+  final bool withSearch;
+
+  final List<FitListRow> rows;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'with_search': withSearch,
+    'rows': rows.map((item) => item.toJson()).toList(),
+  };
+}
+
 /// The price bands a web visitor may pick for the 주종 of the card just made, cheapest first and 상관없어요 last, and with a band asked the bottles of its list that fit best. A 주종 without lists has no bands.
 class VisitorBandRanking {
   const VisitorBandRanking({
@@ -6018,6 +6042,8 @@ class SoolgyulApi {
   static const getVisitorBandRankingConversionTokenMaxLength = 4096;
   static const getVisitorBandRankingBandMaxLength = 20;
   static const getVisitorBandRankingKindMaxLength = 40;
+  static const visitorSearchAnonymousSessionIdMaxLength = 512;
+  static const visitorSearchConversionTokenMaxLength = 4096;
   static const addPhotoToFitListLinesMaxItems = 400;
   static const getMyFitJudgmentsOffsetMin = 0;
   static const getMyFitJudgmentsLimitMin = 1;
@@ -6375,6 +6401,29 @@ class SoolgyulApi {
       },
     );
     return VisitorBandRanking.fromJson(answer as Map<String, Object?>);
+  }
+
+  /// Record a web ranking exposure or search action and return the card's one saved fit.
+  Future<VisitorSearchState> visitorSearch({
+    required String resultId,
+    required String anonymousSessionId,
+    required String conversionToken,
+    required String action,
+    required bool withSearch,
+    String? drinkId,
+  }) async {
+    final answer = await _call(
+      const ApiRoute.function('taste-fit/visitor-search', 'POST'),
+      <String, Object?>{
+        'result_id': resultId,
+        'anonymous_session_id': anonymousSessionId,
+        'conversion_token': conversionToken,
+        'action': action,
+        'with_search': withSearch,
+        'drink_id': drinkId,
+      },
+    );
+    return VisitorSearchState.fromJson(answer as Map<String, Object?>);
   }
 
   /// One page of the member's saved drinks, newest first, of one 주종 or all, each with how it fits their cards now.
