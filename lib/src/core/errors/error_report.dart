@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../async_shown.dart';
+import 'browser_error_reporting_stub.dart'
+    if (dart.library.js_interop) 'browser_error_reporting_web.dart';
 import 'connection_failure.dart';
 
 /// Where a reported error goes. Replaced in tests.
@@ -111,13 +113,19 @@ Future<void> runWithErrorReporting({
     );
   };
   // Sentry sets the two handlers itself.
-  await SentryFlutter.init((options) {
-    configureErrorCollection(options, dsn: dsn, environment: environment);
-    options
-      ..attachScreenshot = false
-      ..attachViewHierarchy = false
-      ..enableUserInteractionBreadcrumbs = false;
-  }, appRunner: start);
+  await SentryFlutter.init(
+    (options) {
+      configureErrorCollection(options, dsn: dsn, environment: environment);
+      options
+        ..attachScreenshot = false
+        ..attachViewHierarchy = false
+        ..enableUserInteractionBreadcrumbs = false;
+    },
+    appRunner: () {
+      configureBrowserErrorReporting();
+      return start();
+    },
+  );
 }
 
 /// What leaves the device and what does not, whichever platform sends it:

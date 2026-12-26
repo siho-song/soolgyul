@@ -7,17 +7,18 @@ import type {
   LabelFindState,
 } from "../contract/api.g.ts";
 import type { LabelDrink } from "./drink.ts";
-import { LabelGroup, type ReadLine } from "./layout.ts";
+import { groupLines, LabelGroup, type ReadLine } from "./layout.ts";
 import {
   type LabelCatalog,
   type LabelFind,
   labelSearch,
   LabelSearchFailed,
+  type PhotoSearch,
   searchCatalogByPhoto,
 } from "./line_search.ts";
 import { type LabelMatch, labelWordsAhead, matchLabelPhoto } from "./match.ts";
 import { oneOrder } from "./photo_alike.ts";
-import { labelSearchQueries } from "./queries.ts";
+import { isBackLabel, labelSearchQueries } from "./queries.ts";
 
 /** The drink a label photo shows (at most one find), the lines searched for it, and whether it was a back label. */
 export type LabelFound = {
@@ -44,9 +45,45 @@ export async function findLabelDrink(
   if (cut) return await findCutBottle(catalog, lines);
   // The words are asked while the line search is out.
   const ahead = labelWordsAhead(catalog, lines);
-  // Not awaited when the line search fails.
+  // A fast failure here is handled below even if the line search is still out.
   ahead?.catch(() => {});
-  const photo = await searchCatalogByPhoto(catalog, lines);
+  let photo: PhotoSearch;
+  try {
+    photo = await searchCatalogByPhoto(catalog, lines);
+  } catch (error) {
+    if (
+      !(error instanceof LabelSearchFailed) || error.code !== "57014" ||
+      ahead === null
+    ) throw error;
+    const groups = groupLines(lines);
+    const front = groups[0];
+    if (
+      groups.length !== 1 || front.listEntry ||
+      isBackLabel(front.lines.map((line) => line.text))
+    ) throw error;
+
+    // The line batch timed out. Reuse the concurrent word search for this
+    // one front label, and let the photo check or member confirm a candidate.
+    const match = await matchLabelPhoto(catalog, lines, {
+      cut: true,
+      wordsAhead: ahead,
+    }).catch((failure: unknown) => {
+      throw failure instanceof LabelSearchFailed ? error : failure;
+    });
+    if (match.drinks.length === 0) throw error;
+    const queries = labelSearchQueries(
+      front.largestFirst.map((line) => line.text),
+    );
+    console.log(JSON.stringify({ event: "label_find_line_timeout_recovered" }));
+    return {
+      finds: [{
+        group: front,
+        search: labelSearch(queries, match.drinks.slice(0, MOST_SHOWN)),
+      }],
+      queries,
+      backSide: false,
+    };
+  }
   const main = photo.main;
   let found: LabelFind | null = main;
   try {

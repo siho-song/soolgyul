@@ -65,11 +65,13 @@
     <img class="word" src="assets/assets/brand/soolgyul_wordmark.webp" alt="술결" fetchpriority="high">
   </div>
   <script>
-    window.addEventListener('flutter-first-frame', function () {
+    window.soolgyulDismissSplash = function () {
       var loading = document.getElementById('loading');
+      if (!loading || loading.classList.contains('done')) return;
       loading.classList.add('done');
       setTimeout(function () { loading.remove(); }, 400);
-    }, { once: true });
+    };
+    window.addEventListener('flutter-first-frame', window.soolgyulDismissSplash, { once: true });
   </script>
   <script>
     // The service worker keeps the previous build's script in its cache and

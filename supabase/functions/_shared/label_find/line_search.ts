@@ -53,7 +53,7 @@ export interface LabelCatalog {
 
 /** A catalog search failed: the database refused or did not answer in time. */
 export class LabelSearchFailed extends Error {
-  constructor(reason = "label_search_failed") {
+  constructor(reason = "label_search_failed", readonly code?: string) {
     super(reason);
     this.name = "LabelSearchFailed";
   }
