@@ -19,7 +19,7 @@ Future<Object?> _send(
   final url = Uri.parse(
     AppConfig.supabaseUrl,
   ).resolve('/functions/v1/${route.name}');
-  await web.window
+  final response = await web.window
       .fetch(
         url.toString().toJS,
         web.RequestInit(
@@ -33,5 +33,7 @@ Future<Object?> _send(
         ),
       )
       .toDart;
-  return null;
+  if (response.status == 204) return null;
+  if (!response.ok) throw const ApiFailure(null);
+  return jsonDecode((await response.text().toDart).toDart);
 }

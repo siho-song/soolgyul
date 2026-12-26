@@ -35,6 +35,17 @@ class TasteFitDetailScreen extends StatefulWidget {
     super.key,
   });
 
+  TasteFitDetailScreen.visitor(FitListRowView row, {Key? key})
+    : this(
+        key: key,
+        selection: (
+          drink: row.drink,
+          verdict: row.verdict,
+          noCardsNote: null,
+          judged: true,
+        ),
+      );
+
   final TasteFitSelection selection;
   final TasteFitGateway? gateway;
 
