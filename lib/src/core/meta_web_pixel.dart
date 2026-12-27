@@ -24,10 +24,10 @@ class MetaWebPixel implements Analytics {
     return MetaWebPixel(counts, browser.trackPixel);
   }
 
-  /// The counts Meta hears, under Meta's standard event names.
+  /// A visitor can create a card without registering an account.
   static const _metaEvents = <String, String>{
-    'card_created': 'CompleteRegistration',
-    'app_link_opened': 'Lead',
+    'card_created': 'WebCardCreated',
+    'web_store_tap': 'Lead',
   };
 
   final Analytics _counts;

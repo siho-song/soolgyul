@@ -125,6 +125,48 @@ const ACTION_EVENTS: Array<[string, string]> = [
   ["app_link_opened", "웹 결과에서 '앱에서 열기' 누름"],
 ];
 
+// These are independent event counts. No identity joins across the store.
+const IOS_HANDOFF: Array<[string, string]> = [
+  ["web_ios_copy_ok", "웹 · 카드 링크 복사 성공"],
+  ["web_ios_copy_failed", "웹 · 카드 링크 복사 실패"],
+  ["first_open", "iOS · 앱 첫 실행 전체"],
+  ["ios_clip_check_started", "앱 · 클립보드 확인 시작"],
+  ["ios_clip_not_fresh", "앱 · 기존 설치로 건너뜀"],
+  ["ios_clip_no_url", "앱 · 웹 주소 미감지"],
+  ["ios_clip_check_error", "앱 · 주소 감지 오류"],
+  ["ios_clip_read_error", "앱 · 읽기 오류"],
+  ["ios_clip_empty", "앱 · 읽은 주소 없음"],
+  ["ios_clip_unavailable", "앱 · 확인 기능 오류"],
+  ["ios_clip_read", "앱 · 주소 읽기 성공"],
+  ["ios_clip_link_valid", "링크 · 카드 정보 인식"],
+  ["ios_clip_link_no_fragment", "링크 · 카드 정보 누락 (# 뒤)"],
+  ["ios_clip_link_invalid", "링크 · 카드 정보 불완전"],
+  ["ios_clip_link_other", "링크 · 다른 주소"],
+  ["ios_clip_link_skipped", "링크 · 다른 카드가 먼저 도착"],
+  ["sign_up", "iOS · 가입 전체"],
+];
+
+const handoffNames = IOS_HANDOFF.map(([name]) => name);
+
+export const realtimeRequest = {
+  dimensions: [{ name: "platform" }, { name: "eventName" }],
+  metrics: [{ name: "eventCount" }],
+  dimensionFilter: {
+    filter: { fieldName: "eventName", inListFilter: { values: handoffNames } },
+  },
+};
+
+function handoffCounts(report: GaReport, live: boolean) {
+  const counts = new Map<string, number>();
+  for (const row of report.rows ?? []) {
+    const name = dimension(row, live ? 1 : 2);
+    const platform = dimension(row, 0).toLowerCase();
+    if (platform !== (name.startsWith("web_ios_") ? "web" : "ios")) continue;
+    counts.set(name, (counts.get(name) ?? 0) + metric(row, live ? 0 : 1));
+  }
+  return counts;
+}
+
 function daysFrom(body: unknown): number | null {
   const days = body !== null && typeof body === "object"
     ? (body as Record<string, unknown>).days
@@ -135,7 +177,8 @@ function daysFrom(body: unknown): number | null {
 
 const WEB_STEPS: Array<[string, string]> = [
   ["web_welcome", "첫 화면"],
-  ["web_drink_search", "술 고르기"],
+  ["web_start_tap", "시작하기 클릭"],
+  ["web_drink_search", "술 선택 화면"],
   ["web_drink_selected", "첫 질문 진입"],
   ["web_nose", "향"],
   ["web_palate", "맛과 질감"],
@@ -144,14 +187,85 @@ const WEB_STEPS: Array<[string, string]> = [
   ["card_created", "카드 생성"],
   ["save_sheet_open", "앱 안내 열기"],
   ["app_link_opened", "앱 이동 버튼 클릭"],
+  ["web_store_tap", "휴대폰 앱 이동 클릭"],
 ];
 
-/** The reports, asked in one call; their order is the order read back. */
-export function gaRequests(days: number | null) {
-  const dateRanges = [{
+// Optional sensory questions are deliberately omitted. The last step
+// excludes QR displays and people returning from the store.
+const PAID_WEB_STEPS = [
+  ["web_welcome", "첫 화면"],
+  ["web_drink_selected", "술 선택"],
+  ["card_created", "카드 생성"],
+  ["save_sheet_open", "앱 안내 열기"],
+  ["web_store_tap", "휴대폰 앱 이동 클릭"],
+];
+
+function ranges(days: number | null) {
+  return [{
     startDate: days === null ? GA_FIRST_DAY : `${days - 1}daysAgo`,
     endDate: "today",
   }];
+}
+
+export function paidWebRequest(days: number | null) {
+  return {
+    dateRanges: ranges(days),
+    dimensionFilter: {
+      andGroup: {
+        expressions: [["platform", "web"], [
+          "sessionSourceMedium",
+          "meta / paid",
+        ]].map(([fieldName, value]) => ({
+          filter: { fieldName, stringFilter: { matchType: "EXACT", value } },
+        })),
+      },
+    },
+    funnel: {
+      steps: PAID_WEB_STEPS.map(([eventName]) => ({
+        name: eventName,
+        filterExpression: { funnelEventFilter: { eventName } },
+      })),
+    },
+  };
+}
+
+function paidWebTable(funnel: GaReport | null, period: string): Table {
+  const reached = new Map<string, number>();
+  for (const row of funnel?.rows ?? []) {
+    const name = dimension(row, 0).replace(/^\d+\.\s*/, "");
+    if (row.metricValues?.[0]?.value) reached.set(name, metric(row, 0));
+  }
+  return {
+    key: "paid_web_steps",
+    title: "메타 웹 광고 · 단계별 이탈",
+    note: funnel
+      ? "meta / paid 방문 중 첫 화면부터 순서대로 확인된 사람이에요. 중간 기록이 빠지면 이후 단계도 제외돼요. 휴대폰 클릭은 새 웹 버전부터 세며 QR과 다시 열기는 제외해요. —는 기록이 없어요."
+      : "지금은 메타 웹 광고의 단계별 기록을 조회할 수 없어요.",
+    columns: ["도달", "직전 단계에서 빠진 인원"],
+    rows: PAID_WEB_STEPS.map(([event, label], i) => {
+      const current = reached.get(event);
+      const previous = i > 0
+        ? reached.get(PAID_WEB_STEPS[i - 1][0])
+        : undefined;
+      return {
+        label,
+        cells: [
+          count(current ?? null),
+          previous !== undefined && current !== undefined && previous >= current
+            ? count(previous - current, previous)
+            : count(null),
+        ],
+      };
+    }),
+    form: "table",
+    period,
+    unit: "명",
+  };
+}
+
+/** The reports, asked in one call; their order is the order read back. */
+export function gaRequests(days: number | null) {
+  const dateRanges = ranges(days);
   const events = [...INSTALL_EVENTS, ...ACTION_EVENTS].map(([name]) => name);
   return [
     {
@@ -187,15 +301,14 @@ export function gaRequests(days: number | null) {
       dimensions: [{ name: "platform" }, { name: "firstUserSourceMedium" }, {
         name: "eventName",
       }],
-      metrics: [{ name: "totalUsers" }],
+      metrics: [{ name: "totalUsers" }, { name: "eventCount" }],
       dimensionFilter: {
         filter: {
           fieldName: "eventName",
           inListFilter: {
             values: [
               ...WEB_STEPS.map(([name]) => name),
-              "first_open",
-              "sign_up",
+              ...handoffNames,
               "record_saved",
             ],
           },
@@ -217,7 +330,12 @@ const platformLabel = (row: GaRow) =>
   PLATFORMS[dimension(row, 0)] ?? dimension(row, 0);
 
 /** The GA reports as one screen of the 데이터 page. */
-export function gaSection(reports: GaReport[], days: number | null) {
+export function gaSection(
+  reports: GaReport[],
+  days: number | null,
+  realtime: GaReport | null = null,
+  paidWeb: GaReport | null = null,
+) {
   const [platforms, events, sources, screens, acquisition] = reports;
   const period = days === null ? "전체 기간" : `최근 ${days}일`;
   const visitors = metric(platforms.totals?.[0], 0);
@@ -242,6 +360,8 @@ export function gaSection(reports: GaReport[], days: number | null) {
       appSources.set(label, counts);
     }
   }
+  const liveCounts = realtime && handoffCounts(realtime, true);
+  const history = handoffCounts(acquisition, false);
   const tables: Table[] = [
     {
       key: "visitors",
@@ -297,6 +417,24 @@ export function gaSection(reports: GaReport[], days: number | null) {
       unit: null,
     },
     {
+      key: "ios_handoff",
+      title: "iPhone 웹 카드 연결 진단",
+      note:
+        "각 단계의 발생 횟수예요. 일반 설치도 포함해 같은 사람의 전환율로 볼 수 없어요. 읽기 오류만으로 붙여넣기 거부 여부를 알 수 없어요. 새 버전부터 수집하며 GA 반영이 늦을 수 있어요." +
+        (liveCounts ? "" : " 최근 30분은 조회할 수 없어요."),
+      columns: ["최근 30분", period],
+      rows: IOS_HANDOFF.map(([name, label]) => ({
+        label,
+        cells: [
+          count(liveCounts ? liveCounts.get(name) ?? 0 : null),
+          count(history.get(name) ?? 0),
+        ],
+      })),
+      form: "table",
+      period: null,
+      unit: "건",
+    },
+    {
       key: "app_sources",
       title: "앱 첫 유입 경로별 활동",
       note:
@@ -312,11 +450,12 @@ export function gaSection(reports: GaReport[], days: number | null) {
       period,
       unit: "명",
     },
+    paidWebTable(paidWeb, period),
     {
       key: "web_steps",
       title: "웹에서 어디까지 봤나요?",
       note:
-        "단계별 방문자 수예요. 순서와 관계없이 세며 일부 술은 여운 질문이 없어요. 기록이 없는 단계는 —로 표시해요. 앱 이동 클릭에는 다시 열기와 QR 표시도 포함돼요.",
+        "단계별 방문자 수예요. 순서와 관계없이 세며 일부 술은 여운 질문이 없어요. 기록이 없는 단계는 —로 표시해요. 앱 이동 버튼 클릭에는 다시 열기와 QR 표시도 포함돼요. 시작하기 클릭과 휴대폰 앱 이동 클릭은 새 웹 버전부터 집계해요.",
       columns: ["방문자"],
       rows: WEB_STEPS.map(([name, label]) => ({
         label,
@@ -419,32 +558,61 @@ export async function handleAdminGaInsights(
     }
 
     let reports: GaReport[];
+    let realtime: GaReport | null;
+    let paidWeb: GaReport | null;
     try {
       const token = await googleAccessToken(account, GA_SCOPE, fetcher, now());
-      const response = await fetcher(
-        `https://analyticsdata.googleapis.com/v1beta/properties/${property}:batchRunReports`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
+      const query = async (
+        method: string,
+        body: unknown,
+        version = "v1beta",
+      ) => {
+        const response = await fetcher(
+          `https://analyticsdata.googleapis.com/${version}/properties/${property}:${method}`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
           },
-          body: JSON.stringify({ requests: gaRequests(days) }),
-        },
-      );
-      if (!response.ok) {
-        console.error(`ga insights: GA answered ${response.status}`);
-        await response.body?.cancel();
-        throw new Error("ga_refused");
-      }
-      reports = (await response.json()).reports;
+        );
+        if (!response.ok) {
+          console.error(`ga insights: GA answered ${response.status}`);
+          await response.body?.cancel();
+          throw new Error("ga_refused");
+        }
+        return await response.json();
+      };
+      // A realtime quota failure must not hide the standard reports.
+      const [batch, recent, funnel] = await Promise.all([
+        query("batchRunReports", { requests: gaRequests(days) }),
+        query("runRealtimeReport", realtimeRequest).catch(() => null),
+        query("runFunnelReport", paidWebRequest(days), "v1alpha").catch(() =>
+          null
+        ),
+      ]);
+      realtime = recent?.metricHeaders?.[0]?.name === "eventCount"
+        ? recent
+        : null;
+      paidWeb =
+        funnel?.funnelTable?.metricHeaders?.[0]?.name === "activeUsers" &&
+          Array.isArray(funnel.funnelTable.rows)
+          ? funnel.funnelTable
+          : null;
+      reports = batch.reports;
       if (!Array.isArray(reports) || reports.length !== 5) {
         throw new Error("ga_reports_missing");
       }
     } catch {
       throw new SoolgyulHttpError(503, "ga_insights_unavailable");
     }
-    return jsonResponse(request, 200, gaSection(reports, days));
+    return jsonResponse(
+      request,
+      200,
+      gaSection(reports, days, realtime, paidWeb),
+    );
   } catch (error) {
     return errorResponse(request, error);
   }

@@ -28,6 +28,7 @@ import 'package:soolgyul/src/features/friends/data/notice_tap.dart';
 import 'package:soolgyul/src/widgets/app_bottom_nav.dart';
 
 import '../support/app_test_harness.dart';
+import '../support/handoff_analytics.dart';
 import '../support/fake_share.dart';
 import '../support/fake_social.dart';
 import '../support/design_taste_card.dart';
@@ -64,6 +65,7 @@ AppRoute _currentRoute(WidgetTester tester) =>
 
 Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
   WidgetTester tester, {
+  HandoffAnalytics? analytics,
   Stream<Uri>? links,
   String? installReferrer,
   Future<String?> Function()? installClipboard,
@@ -83,6 +85,7 @@ Future<(FakeSocialAuthGateway, _ClaimingTasteCardGateway)> _pumpApp(
   if (preview != null) tasteCard.preview = preview;
   await tester.pumpWidget(
     App(
+      analytics: analytics ?? HandoffAnalytics(),
       socialAuthGateway: social,
       accountCompletionGateway: FakeAccountCompletionGateway(
         status: _readyAccount,
@@ -382,15 +385,40 @@ void main() {
     expect(find.text('이미 계정이 있어요'), findsOneWidget);
   });
 
+  for (final (text, expected) in [
+    ('https://soolgyul.com/claim', 'ios_clip_link_no_fragment'),
+    ('https://soolgyul.com/claim#t=private', 'ios_clip_link_invalid'),
+    ('https://example.com/claim#t=private', 'ios_clip_link_other'),
+  ]) {
+    testWidgets('an unusable clipboard link reports only $expected', (
+      tester,
+    ) async {
+      final analytics = HandoffAnalytics();
+      final (social, cards) = await _pumpApp(
+        tester,
+        analytics: analytics,
+        installClipboard: () async => text,
+      );
+      social.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+      expect(analytics.events, [expected]);
+      expect(analytics.parameters, isEmpty);
+      expect(cards.receipts, isEmpty);
+      expect(_currentRoute(tester), AppRoute.onboardingWelcome);
+    });
+  }
+
   testWidgets(
     'a slow first paste cannot replace the explicit card, and a failed preview still allows claiming',
     (tester) async {
+      final analytics = HandoffAnalytics();
       final clipboard = Completer<String?>();
       final links = StreamController<Uri>.broadcast();
       addTearDown(links.close);
       final (social, cards) = await _pumpApp(
         tester,
         links: links.stream,
+        analytics: analytics,
         installClipboard: () => clipboard.future,
       );
       cards.preview = (_) async => throw StateError('offline');
@@ -402,6 +430,7 @@ void main() {
       clipboard.complete(link.toString().replaceFirst(_ticket.resultId, 'old'));
       await tester.pumpAndSettle();
       expect(cards.receipts, hasLength(1));
+      expect(analytics.events, ['ios_clip_link_skipped']);
       // Its card cannot be read: the login can still take it.
       await tester.tap(find.byKey(const ValueKey<String>('web-card-open')));
       await tester.pumpAndSettle();
@@ -484,6 +513,7 @@ void main() {
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       try {
+        final analytics = HandoffAnalytics();
         var asked = 0;
         const recordId = '30000000-0000-4000-8000-000000000001';
         final share = FakeShare()
@@ -495,6 +525,7 @@ void main() {
         final lineups = _Lineups();
         final (social, tasteCard) = await _pumpApp(
           tester,
+          analytics: analytics,
           installClipboard: () async {
             asked++;
             return _legacyRankingLink.toString();
@@ -506,6 +537,8 @@ void main() {
         social.emit(SocialAuthSessionEvent.noSession);
         await tester.pumpAndSettle();
         expect(tasteCard.receipts, [('ios', true, _ticket.resultId)]);
+        expect(analytics.events, ['ios_clip_link_valid']);
+        expect(analytics.parameters, isEmpty);
         await _goThroughWebCard(tester);
         expect(tasteCard.conversionRequests, isEmpty);
 
@@ -1085,16 +1118,22 @@ void main() {
 
     test('the clipboard\'s claim is the first claim link in its text', () {
       final link = TasteCardClaimLink.build(site, ticket).toString();
-      final found = TasteCardClaimLink.find('술결 카드\n$link', baseUrl: site)!;
-      expect(found.conversionToken, ticket.conversionToken);
-      expect(
-        TasteCardClaimLink.find(
-          'https://soolgyul.com/share/#s=abc',
-          baseUrl: site,
-        ),
-        isNull,
+      final found = TasteCardClaimLink.inspectClipboard(
+        'https://soolgyul.com/claim\n술결 카드\n$link',
+        baseUrl: site,
       );
-      expect(TasteCardClaimLink.find(null, baseUrl: site), isNull);
+      expect(found.claim?.conversionToken, ticket.conversionToken);
+      expect(found.status, ClipboardLinkStatus.valid);
+      for (final (text, reason) in [
+        ('https://soolgyul.com/share/#s=abc', ClipboardLinkStatus.other),
+        ('https://example.com/claim', ClipboardLinkStatus.other),
+        ('https://soolgyul.com/claim/', ClipboardLinkStatus.missingFragment),
+        ('https://soolgyul.com/claim#s=abc', ClipboardLinkStatus.invalidTicket),
+      ]) {
+        final result = TasteCardClaimLink.inspectClipboard(text, baseUrl: site);
+        expect(result.claim, isNull);
+        expect(result.status, reason);
+      }
     });
   });
 }

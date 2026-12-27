@@ -8,6 +8,7 @@ import '../../design/app_typography.dart';
 import '../admin_editorial_models.dart';
 import '../data/admin_editorial_gateway.dart';
 import 'admin_widgets.dart';
+import 'admin_ad_comparison.dart';
 
 /// What members do, as the server counted it: every screen, table, label
 /// and note comes from the server, which also says how each table is drawn.
@@ -42,6 +43,7 @@ class _AdminInsightsPageState extends State<AdminInsightsPage> {
   /// Counts which load is the newest, so a slow answer for a period the
   /// admin has already left is dropped.
   int _load = 0;
+  final _adEntries = <int?, Map<String, String>>{};
 
   @override
   void initState() {
@@ -116,6 +118,12 @@ class _AdminInsightsPageState extends State<AdminInsightsPage> {
               onSelectionChanged: (picked) => _pick(picked.single),
             ),
             if (insights != null)
+              TextButton.icon(
+                onPressed: _fetch,
+                icon: const Icon(Icons.refresh),
+                label: const Text('새로고침'),
+              ),
+            if (insights != null)
               Text(
                 '${adminTimeLabel(insights.generatedAt)} 기준',
                 style: AppTextStyles.caption,
@@ -158,6 +166,13 @@ class _AdminInsightsPageState extends State<AdminInsightsPage> {
         onPick: (key) => setState(() => _tab = key),
       ),
       const SizedBox(height: AppSpacing.xl),
+      if (shown == 'acquisition') ...[
+        AdminAdComparison(
+          key: ValueKey(_days),
+          entries: _adEntries.putIfAbsent(_days, () => {}),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+      ],
       if (section != null)
         _Screen(key: ValueKey<String>(section.key), section: section)
       else if (_gaFailed)
@@ -255,6 +270,7 @@ class _Screen extends StatelessWidget {
               for (final table in section.tables)
                 SizedBox(
                   width: switch (table.form) {
+                    _ when table.columns.length >= 4 => full,
                     AdminInsightForm.tiles || AdminInsightForm.chart => full,
                     _ => half,
                   },
@@ -723,17 +739,6 @@ class _Padded extends StatelessWidget {
     ),
     child: child,
   );
-}
-
-/// A count with thousands marked, or an average to one decimal.
-String insightNumber(num value) {
-  if (value != value.roundToDouble()) return value.toStringAsFixed(1);
-  final digits = value.round().abs().toString();
-  final grouped = digits.replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => ',',
-  );
-  return value < 0 ? '-$grouped' : grouped;
 }
 
 /// A part of a whole as a percentage; a dash when the whole is nothing.

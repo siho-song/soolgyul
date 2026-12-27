@@ -255,13 +255,17 @@ Widget _app(
     saved: savedViews,
     adCampaign: adCampaign,
   );
+  final analytics = MetaWebPixel.wrap(
+    GoogleAnalytics.start(counted: AppConfig.countsUsage),
+    counted: AppConfig.countsUsage,
+  );
   final app = App(
     incomingLinks: incomingLinks,
     installReferrer: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
         ? _readInstallReferrerOnce
         : null,
     installClipboard: InstallClipboard.available
-        ? const InstallClipboard().readOnce
+        ? InstallClipboard(analytics).readOnce
         : null,
     noticeTaps: kIsWeb ? null : firebaseNoticeTaps(),
     socialAuthGateway: socialAuth,
@@ -315,10 +319,7 @@ Widget _app(
       ContractCatalogSearchGateway(api),
     ),
     discoveryEvents: ContractDiscoveryEventGateway(api),
-    analytics: MetaWebPixel.wrap(
-      GoogleAnalytics.start(counted: AppConfig.countsUsage),
-      counted: AppConfig.countsUsage,
-    ),
+    analytics: analytics,
     tasteCardGateway: tasteCard,
     tasteCardAnswersGateway: tasteCard,
     tasteFitGateway: ContractTasteFitGateway(api, views: savedViews),

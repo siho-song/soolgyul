@@ -181,3 +181,14 @@ class AdminSection extends StatelessWidget {
     ),
   );
 }
+
+/// A count with thousands marked, or an average to one decimal.
+String insightNumber(num value) {
+  if (value != value.roundToDouble()) return value.toStringAsFixed(1);
+  final digits = value.round().abs().toString();
+  final grouped = digits.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  return value < 0 ? '-$grouped' : grouped;
+}

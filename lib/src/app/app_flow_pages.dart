@@ -276,7 +276,10 @@ extension _AppFlowPages on _AppFlowState {
     // so the search page shows them as soon as it opens.
     unawaited(_suggestedToVisitor());
     return OnboardingWelcomeScreen(
-      onStart: _onboarding.startFlow,
+      onStart: () {
+        if (widget.isWeb) _gateways.analytics.event('web_start_tap');
+        _onboarding.startFlow();
+      },
       onLogin: widget.isWeb ? null : _openMemberLogin,
       busy: !widget.isWeb && _account.enteringApp,
       // A card the visitor made within the day opens again from here.
@@ -735,17 +738,23 @@ extension _AppFlowPages on _AppFlowState {
     }
     // The card can also open the app when no ranking is available.
     if (ticket != null && !reopen) {
+      _gateways.analytics.event('web_store_tap');
       _claim.recordHandoff(ticket, arrived: false);
     }
     if (ticket != null &&
         !reopen &&
         defaultTargetPlatform == TargetPlatform.iOS) {
       if (widget.visitorKeep case final keep?) refresh(keep.markOpenedApp);
+      var copied = false;
       try {
         await Clipboard.setData(ClipboardData(text: link.toString()));
+        copied = true;
       } on Object {
         // A browser that refuses the clipboard still goes on to the store.
       }
+      _gateways.analytics.event(
+        copied ? 'web_ios_copy_ok' : 'web_ios_copy_failed',
+      );
     }
     unawaited(
       openLink(
