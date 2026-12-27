@@ -73,7 +73,10 @@ const REPORTS = [
       row(["Android", "meta / paid", "first_open"], [6]),
       row(["Android", "meta / paid", "sign_up"], [3]),
       row(["Android", "meta / paid", "card_created"], [2]),
-      row(["iOS", "(direct) / (none)", "record_saved"], [2]),
+      row(["iOS", "(direct) / (none)", "record_saved"], [2, 3]),
+      row(["web", "meta / paid", "web_ios_copy_ok"], [2, 4]),
+      row(["web", "other", "web_ios_copy_ok"], [1, 1]),
+      row(["iOS", "(direct) / (none)", "ios_clip_link_valid"], [1, 2]),
     ],
   },
 ];
@@ -84,6 +87,16 @@ type Call = { url: string; headers: Headers; body: string };
 function backend(
   admin: () => Response = () => json(200, true),
   ga: () => Response = () => json(200, { reports: REPORTS }),
+  realtime: () => Response = () =>
+    json(200, {
+      metricHeaders: [{ name: "eventCount" }],
+      rows: [
+        row(["iOS", "first_open"], [4]),
+        row(["Android", "first_open"], [20]),
+        row(["web", "web_ios_copy_ok"], [3]),
+        row(["iOS", "ios_clip_link_valid"], [1]),
+      ],
+    }),
 ) {
   const calls: Call[] = [];
   const fetcher = ((input: string | URL | Request, init?: RequestInit) => {
@@ -99,6 +112,7 @@ function backend(
     if (url === "https://oauth2.googleapis.com/token") {
       return Promise.resolve(json(200, { access_token: "google-access" }));
     }
+    if (url.endsWith(":runRealtimeReport")) return Promise.resolve(realtime());
     if (url.includes("analyticsdata.googleapis.com")) {
       return Promise.resolve(ga());
     }
@@ -150,6 +164,7 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
       "tiles 최근 30일",
       "bars 최근 30일",
       "table 최근 30일",
+      "table null",
       "table 최근 30일",
       "table 최근 30일",
       "bars 최근 30일",
@@ -187,6 +202,21 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
     "웹 페이지 (술결) 460 160",
     "oldScreen 3 1",
   ]);
+
+  same(tables.ios_handoff.columns, ["최근 30분", "최근 30일"]);
+  const diagnostic = lines(tables.ios_handoff);
+  assert(diagnostic.includes("웹 · 카드 링크 복사 성공 3 5"));
+  assert(diagnostic.includes("웹 · 카드 링크 복사 실패 0 0"));
+  assert(diagnostic.includes("iOS · 앱 첫 실행 전체 4 0"));
+  assert(diagnostic.includes("링크 · 카드 정보 인식 1 2"));
+  const [live] = server.named(":runRealtimeReport");
+  same(live.headers.get("Authorization"), "Bearer google-access");
+  const query = JSON.parse(live.body);
+  same(query.metrics, [{ name: "eventCount" }]);
+  const names = query.dimensionFilter.filter.inListFilter.values;
+  assert(names.includes("ios_clip_no_url"));
+  assert(names.includes("ios_clip_link_no_fragment"));
+  assert(names.includes("web_ios_copy_failed"));
 
   // The role is checked with the caller's own session.
   const [role] = server.named("soolgyul_admin_has_role");
@@ -266,6 +296,20 @@ Deno.test("Google is not asked for anyone but an admin", async () => {
     }]);
     same(server.named("googleapis.com").length, 0, `${error} asks Google`);
   }
+});
+
+Deno.test("realtime failure leaves history visible and recent counts unknown", async () => {
+  const server = backend(undefined, undefined, () => json(429, {}));
+  const response = await handleAdminGaInsights(ask(), env(), server.fetcher);
+  same(response.status, 200);
+  const table = (await response.json()).tables.find((t: { key: string }) =>
+    t.key === "ios_handoff"
+  );
+  same(
+    table.rows[0].cells.map((cell: { value: number | null }) => cell.value),
+    [null, 5],
+  );
+  assert(table.note.includes("조회할 수 없어요"));
 });
 
 Deno.test("GA refusing is told as unavailable", async () => {

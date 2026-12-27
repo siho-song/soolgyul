@@ -125,6 +125,48 @@ const ACTION_EVENTS: Array<[string, string]> = [
   ["app_link_opened", "웹 결과에서 '앱에서 열기' 누름"],
 ];
 
+// These are independent event counts. No identity joins across the store.
+const IOS_HANDOFF: Array<[string, string]> = [
+  ["web_ios_copy_ok", "웹 · 카드 링크 복사 성공"],
+  ["web_ios_copy_failed", "웹 · 카드 링크 복사 실패"],
+  ["first_open", "iOS · 앱 첫 실행 전체"],
+  ["ios_clip_check_started", "앱 · 클립보드 확인 시작"],
+  ["ios_clip_not_fresh", "앱 · 기존 설치로 건너뜀"],
+  ["ios_clip_no_url", "앱 · 웹 주소 미감지"],
+  ["ios_clip_check_error", "앱 · 주소 감지 오류"],
+  ["ios_clip_read_error", "앱 · 읽기 오류"],
+  ["ios_clip_empty", "앱 · 읽은 주소 없음"],
+  ["ios_clip_unavailable", "앱 · 확인 기능 오류"],
+  ["ios_clip_read", "앱 · 주소 읽기 성공"],
+  ["ios_clip_link_valid", "링크 · 카드 정보 인식"],
+  ["ios_clip_link_no_fragment", "링크 · 카드 정보 누락 (# 뒤)"],
+  ["ios_clip_link_invalid", "링크 · 카드 정보 불완전"],
+  ["ios_clip_link_other", "링크 · 다른 주소"],
+  ["ios_clip_link_skipped", "링크 · 다른 카드가 먼저 도착"],
+  ["sign_up", "iOS · 가입 전체"],
+];
+
+const handoffNames = IOS_HANDOFF.map(([name]) => name);
+
+export const realtimeRequest = {
+  dimensions: [{ name: "platform" }, { name: "eventName" }],
+  metrics: [{ name: "eventCount" }],
+  dimensionFilter: {
+    filter: { fieldName: "eventName", inListFilter: { values: handoffNames } },
+  },
+};
+
+function handoffCounts(report: GaReport, live: boolean) {
+  const counts = new Map<string, number>();
+  for (const row of report.rows ?? []) {
+    const name = dimension(row, live ? 1 : 2);
+    const platform = dimension(row, 0).toLowerCase();
+    if (platform !== (name.startsWith("web_ios_") ? "web" : "ios")) continue;
+    counts.set(name, (counts.get(name) ?? 0) + metric(row, live ? 0 : 1));
+  }
+  return counts;
+}
+
 function daysFrom(body: unknown): number | null {
   const days = body !== null && typeof body === "object"
     ? (body as Record<string, unknown>).days
@@ -187,15 +229,14 @@ export function gaRequests(days: number | null) {
       dimensions: [{ name: "platform" }, { name: "firstUserSourceMedium" }, {
         name: "eventName",
       }],
-      metrics: [{ name: "totalUsers" }],
+      metrics: [{ name: "totalUsers" }, { name: "eventCount" }],
       dimensionFilter: {
         filter: {
           fieldName: "eventName",
           inListFilter: {
             values: [
               ...WEB_STEPS.map(([name]) => name),
-              "first_open",
-              "sign_up",
+              ...handoffNames,
               "record_saved",
             ],
           },
@@ -217,7 +258,11 @@ const platformLabel = (row: GaRow) =>
   PLATFORMS[dimension(row, 0)] ?? dimension(row, 0);
 
 /** The GA reports as one screen of the 데이터 page. */
-export function gaSection(reports: GaReport[], days: number | null) {
+export function gaSection(
+  reports: GaReport[],
+  days: number | null,
+  realtime: GaReport | null = null,
+) {
   const [platforms, events, sources, screens, acquisition] = reports;
   const period = days === null ? "전체 기간" : `최근 ${days}일`;
   const visitors = metric(platforms.totals?.[0], 0);
@@ -242,6 +287,8 @@ export function gaSection(reports: GaReport[], days: number | null) {
       appSources.set(label, counts);
     }
   }
+  const liveCounts = realtime && handoffCounts(realtime, true);
+  const history = handoffCounts(acquisition, false);
   const tables: Table[] = [
     {
       key: "visitors",
@@ -295,6 +342,24 @@ export function gaSection(reports: GaReport[], days: number | null) {
       form: "table",
       period,
       unit: null,
+    },
+    {
+      key: "ios_handoff",
+      title: "iPhone 웹 카드 연결 진단",
+      note:
+        "각 단계의 발생 횟수예요. 일반 설치도 포함해 같은 사람의 전환율로 볼 수 없어요. 읽기 오류만으로 붙여넣기 거부 여부를 알 수 없어요. 새 버전부터 수집하며 GA 반영이 늦을 수 있어요." +
+        (liveCounts ? "" : " 최근 30분은 조회할 수 없어요."),
+      columns: ["최근 30분", period],
+      rows: IOS_HANDOFF.map(([name, label]) => ({
+        label,
+        cells: [
+          count(liveCounts ? liveCounts.get(name) ?? 0 : null),
+          count(history.get(name) ?? 0),
+        ],
+      })),
+      form: "table",
+      period: null,
+      unit: "건",
     },
     {
       key: "app_sources",
@@ -419,32 +484,44 @@ export async function handleAdminGaInsights(
     }
 
     let reports: GaReport[];
+    let realtime: GaReport | null;
     try {
       const token = await googleAccessToken(account, GA_SCOPE, fetcher, now());
-      const response = await fetcher(
-        `https://analyticsdata.googleapis.com/v1beta/properties/${property}:batchRunReports`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
+      const query = async (method: string, body: unknown) => {
+        const response = await fetcher(
+          `https://analyticsdata.googleapis.com/v1beta/properties/${property}:${method}`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
           },
-          body: JSON.stringify({ requests: gaRequests(days) }),
-        },
-      );
-      if (!response.ok) {
-        console.error(`ga insights: GA answered ${response.status}`);
-        await response.body?.cancel();
-        throw new Error("ga_refused");
-      }
-      reports = (await response.json()).reports;
+        );
+        if (!response.ok) {
+          console.error(`ga insights: GA answered ${response.status}`);
+          await response.body?.cancel();
+          throw new Error("ga_refused");
+        }
+        return await response.json();
+      };
+      // A realtime quota failure must not hide the standard reports.
+      const [batch, recent] = await Promise.all([
+        query("batchRunReports", { requests: gaRequests(days) }),
+        query("runRealtimeReport", realtimeRequest).catch(() => null),
+      ]);
+      realtime = recent?.metricHeaders?.[0]?.name === "eventCount"
+        ? recent
+        : null;
+      reports = batch.reports;
       if (!Array.isArray(reports) || reports.length !== 5) {
         throw new Error("ga_reports_missing");
       }
     } catch {
       throw new SoolgyulHttpError(503, "ga_insights_unavailable");
     }
-    return jsonResponse(request, 200, gaSection(reports, days));
+    return jsonResponse(request, 200, gaSection(reports, days, realtime));
   } catch (error) {
     return errorResponse(request, error);
   }
