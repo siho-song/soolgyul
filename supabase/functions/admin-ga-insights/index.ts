@@ -177,7 +177,8 @@ function daysFrom(body: unknown): number | null {
 
 const WEB_STEPS: Array<[string, string]> = [
   ["web_welcome", "첫 화면"],
-  ["web_drink_search", "술 고르기"],
+  ["web_start_tap", "시작하기 클릭"],
+  ["web_drink_search", "술 선택 화면"],
   ["web_drink_selected", "첫 질문 진입"],
   ["web_nose", "향"],
   ["web_palate", "맛과 질감"],
@@ -186,14 +187,85 @@ const WEB_STEPS: Array<[string, string]> = [
   ["card_created", "카드 생성"],
   ["save_sheet_open", "앱 안내 열기"],
   ["app_link_opened", "앱 이동 버튼 클릭"],
+  ["web_store_tap", "휴대폰 앱 이동 클릭"],
 ];
 
-/** The reports, asked in one call; their order is the order read back. */
-export function gaRequests(days: number | null) {
-  const dateRanges = [{
+// Optional sensory questions are deliberately omitted. The last step
+// excludes QR displays and people returning from the store.
+const PAID_WEB_STEPS = [
+  ["web_welcome", "첫 화면"],
+  ["web_drink_selected", "술 선택"],
+  ["card_created", "카드 생성"],
+  ["save_sheet_open", "앱 안내 열기"],
+  ["web_store_tap", "휴대폰 앱 이동 클릭"],
+];
+
+function ranges(days: number | null) {
+  return [{
     startDate: days === null ? GA_FIRST_DAY : `${days - 1}daysAgo`,
     endDate: "today",
   }];
+}
+
+export function paidWebRequest(days: number | null) {
+  return {
+    dateRanges: ranges(days),
+    dimensionFilter: {
+      andGroup: {
+        expressions: [["platform", "web"], [
+          "sessionSourceMedium",
+          "meta / paid",
+        ]].map(([fieldName, value]) => ({
+          filter: { fieldName, stringFilter: { matchType: "EXACT", value } },
+        })),
+      },
+    },
+    funnel: {
+      steps: PAID_WEB_STEPS.map(([eventName]) => ({
+        name: eventName,
+        filterExpression: { funnelEventFilter: { eventName } },
+      })),
+    },
+  };
+}
+
+function paidWebTable(funnel: GaReport | null, period: string): Table {
+  const reached = new Map<string, number>();
+  for (const row of funnel?.rows ?? []) {
+    const name = dimension(row, 0).replace(/^\d+\.\s*/, "");
+    if (row.metricValues?.[0]?.value) reached.set(name, metric(row, 0));
+  }
+  return {
+    key: "paid_web_steps",
+    title: "메타 웹 광고 · 단계별 이탈",
+    note: funnel
+      ? "meta / paid 방문 중 첫 화면부터 순서대로 확인된 사람이에요. 중간 기록이 빠지면 이후 단계도 제외돼요. 휴대폰 클릭은 새 웹 버전부터 세며 QR과 다시 열기는 제외해요. —는 기록이 없어요."
+      : "지금은 메타 웹 광고의 단계별 기록을 조회할 수 없어요.",
+    columns: ["도달", "직전 단계에서 빠진 인원"],
+    rows: PAID_WEB_STEPS.map(([event, label], i) => {
+      const current = reached.get(event);
+      const previous = i > 0
+        ? reached.get(PAID_WEB_STEPS[i - 1][0])
+        : undefined;
+      return {
+        label,
+        cells: [
+          count(current ?? null),
+          previous !== undefined && current !== undefined && previous >= current
+            ? count(previous - current, previous)
+            : count(null),
+        ],
+      };
+    }),
+    form: "table",
+    period,
+    unit: "명",
+  };
+}
+
+/** The reports, asked in one call; their order is the order read back. */
+export function gaRequests(days: number | null) {
+  const dateRanges = ranges(days);
   const events = [...INSTALL_EVENTS, ...ACTION_EVENTS].map(([name]) => name);
   return [
     {
@@ -262,6 +334,7 @@ export function gaSection(
   reports: GaReport[],
   days: number | null,
   realtime: GaReport | null = null,
+  paidWeb: GaReport | null = null,
 ) {
   const [platforms, events, sources, screens, acquisition] = reports;
   const period = days === null ? "전체 기간" : `최근 ${days}일`;
@@ -377,11 +450,12 @@ export function gaSection(
       period,
       unit: "명",
     },
+    paidWebTable(paidWeb, period),
     {
       key: "web_steps",
       title: "웹에서 어디까지 봤나요?",
       note:
-        "단계별 방문자 수예요. 순서와 관계없이 세며 일부 술은 여운 질문이 없어요. 기록이 없는 단계는 —로 표시해요. 앱 이동 클릭에는 다시 열기와 QR 표시도 포함돼요.",
+        "단계별 방문자 수예요. 순서와 관계없이 세며 일부 술은 여운 질문이 없어요. 기록이 없는 단계는 —로 표시해요. 앱 이동 버튼 클릭에는 다시 열기와 QR 표시도 포함돼요. 시작하기 클릭과 휴대폰 앱 이동 클릭은 새 웹 버전부터 집계해요.",
       columns: ["방문자"],
       rows: WEB_STEPS.map(([name, label]) => ({
         label,
@@ -485,11 +559,16 @@ export async function handleAdminGaInsights(
 
     let reports: GaReport[];
     let realtime: GaReport | null;
+    let paidWeb: GaReport | null;
     try {
       const token = await googleAccessToken(account, GA_SCOPE, fetcher, now());
-      const query = async (method: string, body: unknown) => {
+      const query = async (
+        method: string,
+        body: unknown,
+        version = "v1beta",
+      ) => {
         const response = await fetcher(
-          `https://analyticsdata.googleapis.com/v1beta/properties/${property}:${method}`,
+          `https://analyticsdata.googleapis.com/${version}/properties/${property}:${method}`,
           {
             method: "POST",
             headers: {
@@ -507,13 +586,21 @@ export async function handleAdminGaInsights(
         return await response.json();
       };
       // A realtime quota failure must not hide the standard reports.
-      const [batch, recent] = await Promise.all([
+      const [batch, recent, funnel] = await Promise.all([
         query("batchRunReports", { requests: gaRequests(days) }),
         query("runRealtimeReport", realtimeRequest).catch(() => null),
+        query("runFunnelReport", paidWebRequest(days), "v1alpha").catch(() =>
+          null
+        ),
       ]);
       realtime = recent?.metricHeaders?.[0]?.name === "eventCount"
         ? recent
         : null;
+      paidWeb =
+        funnel?.funnelTable?.metricHeaders?.[0]?.name === "activeUsers" &&
+          Array.isArray(funnel.funnelTable.rows)
+          ? funnel.funnelTable
+          : null;
       reports = batch.reports;
       if (!Array.isArray(reports) || reports.length !== 5) {
         throw new Error("ga_reports_missing");
@@ -521,7 +608,11 @@ export async function handleAdminGaInsights(
     } catch {
       throw new SoolgyulHttpError(503, "ga_insights_unavailable");
     }
-    return jsonResponse(request, 200, gaSection(reports, days, realtime));
+    return jsonResponse(
+      request,
+      200,
+      gaSection(reports, days, realtime, paidWeb),
+    );
   } catch (error) {
     return errorResponse(request, error);
   }
