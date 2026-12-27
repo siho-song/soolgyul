@@ -246,6 +246,25 @@ Deno.test("applied migrations expose only the intended privileges and policies",
   const db = await createSupabaseLikeDatabase();
   try {
     await seedFixtures(db);
+    await t.step(
+      "web signup evidence stays private and follows record deletion",
+      async () => {
+        const result = await db.query(
+          `select relrowsecurity as rls, con.confdeltype as deletion,
+                has_table_privilege('anon', c.oid,'SELECT') as anon,
+                has_table_privilege('authenticated', c.oid,'SELECT') as member
+           from pg_class c join pg_constraint con on con.conrelid=c.oid
+          where c.oid='public.web_signup_records'::regclass
+            and con.confrelid='public.drink_records'::regclass`,
+        );
+        assertEquals(result.rows, [{
+          rls: true,
+          deletion: "c",
+          anon: false,
+          member: false,
+        }]);
+      },
+    );
 
     await t.step(
       "client roles execute only the allow-listed functions",
