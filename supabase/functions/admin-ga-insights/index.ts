@@ -126,6 +126,31 @@ const ACTION_EVENTS: Array<[string, string]> = [
 ];
 
 // These are independent event counts. No identity joins across the store.
+const CARD_EVENTS: Array<[string, string]> = [
+  ["web_card_preview_rejected", "앱 · 웹 카드 미리보기 거절"],
+  ["web_card_preview_failed", "앱 · 웹 카드 미리보기 오류"],
+  ["web_card_displayed", "앱 · 전체 웹 카드 표시"],
+  ["web_card_saved", "앱 · 웹 카드 저장 성공"],
+  ["web_card_save_rejected", "앱 · 웹 카드 저장 거절"],
+  ["web_card_save_failed", "앱 · 웹 카드 저장 오류"],
+];
+const ANDROID_HANDOFF: Array<[string, string]> = [
+  ["first_open", "안드로이드 · 앱 첫 실행 전체"],
+  ["android_referrer_valid", "안드로이드 · 설치 시 카드 정보 인식"],
+  ["android_referrer_empty", "안드로이드 · 설치 출처 없음"],
+  ["android_referrer_incomplete", "안드로이드 · 카드 정보 불완전"],
+  ["android_referrer_invalid", "안드로이드 · 설치 정보 형식 오류"],
+  [
+    "android_referrer_meta_paid",
+    "안드로이드 · 웹 카드 없이 메타 유료 태그 감지",
+  ],
+  ["android_referrer_other", "안드로이드 · 카드 외 설치 정보"],
+  ["android_referrer_skipped", "안드로이드 · 다른 카드가 먼저 도착"],
+  ["android_referrer_error", "안드로이드 · 설치 정보 읽기 오류"],
+  ...CARD_EVENTS,
+  ["sign_up", "안드로이드 · 가입 전체"],
+];
+
 const IOS_HANDOFF: Array<[string, string]> = [
   ["web_ios_copy_ok", "웹 · 카드 링크 복사 성공"],
   ["web_ios_copy_failed", "웹 · 카드 링크 복사 실패"],
@@ -143,10 +168,13 @@ const IOS_HANDOFF: Array<[string, string]> = [
   ["ios_clip_link_invalid", "링크 · 카드 정보 불완전"],
   ["ios_clip_link_other", "링크 · 다른 주소"],
   ["ios_clip_link_skipped", "링크 · 다른 카드가 먼저 도착"],
+  ...CARD_EVENTS,
   ["sign_up", "iOS · 가입 전체"],
 ];
 
-const handoffNames = IOS_HANDOFF.map(([name]) => name);
+const handoffNames = [
+  ...new Set([...IOS_HANDOFF, ...ANDROID_HANDOFF].map(([name]) => name)),
+];
 
 export const realtimeRequest = {
   dimensions: [{ name: "platform" }, { name: "eventName" }],
@@ -156,12 +184,12 @@ export const realtimeRequest = {
   },
 };
 
-function handoffCounts(report: GaReport, live: boolean) {
+function handoffCounts(report: GaReport, live: boolean, device: string) {
   const counts = new Map<string, number>();
   for (const row of report.rows ?? []) {
     const name = dimension(row, live ? 1 : 2);
     const platform = dimension(row, 0).toLowerCase();
-    if (platform !== (name.startsWith("web_ios_") ? "web" : "ios")) continue;
+    if (platform !== (name.startsWith("web_ios_") ? "web" : device)) continue;
     counts.set(name, (counts.get(name) ?? 0) + metric(row, live ? 0 : 1));
   }
   return counts;
@@ -360,8 +388,36 @@ export function gaSection(
       appSources.set(label, counts);
     }
   }
-  const liveCounts = realtime && handoffCounts(realtime, true);
-  const history = handoffCounts(acquisition, false);
+  function diagnostic(
+    device: string,
+    title: string,
+    steps: Array<[string, string]>,
+  ): Table {
+    const liveCounts = realtime && handoffCounts(realtime, true, device);
+    const history = handoffCounts(acquisition, false, device);
+    return {
+      key: device + "_handoff",
+      title,
+      note:
+        "일반 설치를 포함한 단계별 발생 횟수예요. 같은 사람의 전환율로 볼 수 없어요. " +
+        (device === "ios"
+          ? "읽기 오류만으로 붙여넣기 거부 여부를 알 수 없어요. "
+          : "메타 유료 태그는 설치 정보에 meta / paid가 명시된 경우만 세며 메타의 광고 성과와 다를 수 있어요. ") +
+        "새 앱 버전부터 수집하며 GA 반영이 늦을 수 있어요." +
+        (liveCounts ? "" : " 최근 30분은 조회할 수 없어요."),
+      columns: ["최근 30분", period],
+      rows: steps.map(([name, label]) => ({
+        label,
+        cells: [
+          count(liveCounts ? liveCounts.get(name) ?? 0 : null),
+          count(history.get(name) ?? 0),
+        ],
+      })),
+      form: "table",
+      period: null,
+      unit: "건",
+    };
+  }
   const tables: Table[] = [
     {
       key: "visitors",
@@ -416,24 +472,8 @@ export function gaSection(
       period,
       unit: null,
     },
-    {
-      key: "ios_handoff",
-      title: "iPhone 웹 카드 연결 진단",
-      note:
-        "각 단계의 발생 횟수예요. 일반 설치도 포함해 같은 사람의 전환율로 볼 수 없어요. 읽기 오류만으로 붙여넣기 거부 여부를 알 수 없어요. 새 버전부터 수집하며 GA 반영이 늦을 수 있어요." +
-        (liveCounts ? "" : " 최근 30분은 조회할 수 없어요."),
-      columns: ["최근 30분", period],
-      rows: IOS_HANDOFF.map(([name, label]) => ({
-        label,
-        cells: [
-          count(liveCounts ? liveCounts.get(name) ?? 0 : null),
-          count(history.get(name) ?? 0),
-        ],
-      })),
-      form: "table",
-      period: null,
-      unit: "건",
-    },
+    diagnostic("ios", "iPhone 웹 카드 연결 진단", IOS_HANDOFF),
+    diagnostic("android", "안드로이드 웹 카드 연결 진단", ANDROID_HANDOFF),
     {
       key: "app_sources",
       title: "앱 첫 유입 경로별 활동",

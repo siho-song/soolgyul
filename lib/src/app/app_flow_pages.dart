@@ -366,7 +366,18 @@ extension _AppFlowPages on _AppFlowState {
     final result = state.result;
     if (state.phase == TasteCardFlowPhase.finalResult && result != null) {
       if (widget.isWeb) return _webFoundDrinks(result);
-      if (!result.isSaved && _visitorInApp) return _firstResult(result);
+      final first = !result.isSaved && _visitorInApp;
+      if ((!first || _firstCardOpen) && _claim.isWebCard(result)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              _route == AppRoute.onboardingResult &&
+              identical(_tasteCard.state.result, result) &&
+              (!first || _firstCardOpen)) {
+            _claim.cardDisplayed(result);
+          }
+        });
+      }
+      if (first) return _firstResult(result);
       return TasteCardScreen(
         viewData: result.viewData,
         recordPrice: _shownRecordPrice(),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:soolgyul/src/core/ad_campaign.dart';
 import 'package:soolgyul/src/core/errors/error_report.dart';
 import 'package:soolgyul/src/core/errors/connection_failure.dart';
 import 'package:soolgyul/src/core/ids.dart';
@@ -943,7 +944,13 @@ void main() {
           supabaseApiCall(client),
           server: Uri.parse('https://example.supabase.co'),
         ),
-        adCampaign: 'web_onboarding',
+        adVisit: AdVisit(
+          at: DateTime.now(),
+          source: 'meta',
+          medium: 'paid',
+          campaign: 'web_onboarding',
+          content: '소주_1',
+        ),
       );
       CreateTasteCardResultRequest request(String? session) =>
           CreateTasteCardResultRequest(
@@ -967,8 +974,15 @@ void main() {
         return jsonDecode(requests.single.body) as Map<String, Object?>;
       }
 
-      expect((await sent('session-one'))['ad_campaign'], 'web_onboarding');
-      expect((await sent(null)).containsKey('ad_campaign'), isFalse);
+      final visitor = await sent('session-one');
+      expect(visitor['ad_campaign'], 'web_onboarding');
+      expect(visitor['ad_source'], 'meta');
+      expect(visitor['ad_medium'], 'paid');
+      expect(visitor['ad_content'], '소주_1');
+      expect(
+        (await sent(null)).keys.where((k) => k.startsWith('ad_')),
+        isEmpty,
+      );
     });
 
     test('a saved card is deleted by result id', () async {

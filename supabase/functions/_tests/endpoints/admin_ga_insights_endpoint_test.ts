@@ -70,7 +70,10 @@ const REPORTS = [
       row(["web", "meta / paid", "card_created"], [8]),
       row(["web", "(direct) / (none)", "card_created"], [2]),
       row(["web", "meta / paid", "save_sheet_open"], [4]),
-      row(["Android", "meta / paid", "first_open"], [6]),
+      row(["Android", "meta / paid", "first_open"], [6, 7]),
+      row(["Android", "(direct) / (none)", "android_referrer_valid"], [2, 3]),
+      row(["Android", "meta / paid", "web_card_save_failed"], [1, 2]),
+      row(["iOS", "meta / paid", "web_card_save_failed"], [1, 4]),
       row(["Android", "meta / paid", "sign_up"], [3]),
       row(["Android", "meta / paid", "card_created"], [2]),
       row(["iOS", "(direct) / (none)", "record_saved"], [2, 3]),
@@ -93,6 +96,7 @@ function backend(
       rows: [
         row(["iOS", "first_open"], [4]),
         row(["Android", "first_open"], [20]),
+        row(["Android", "web_card_save_failed"], [2]),
         row(["web", "web_ios_copy_ok"], [3]),
         row(["iOS", "ios_clip_link_valid"], [1]),
       ],
@@ -178,6 +182,7 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
       "bars 최근 30일",
       "table 최근 30일",
       "table null",
+      "table null",
       "table 최근 30일",
       "table 최근 30일",
       "table 최근 30일",
@@ -239,12 +244,19 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
   assert(diagnostic.includes("웹 · 카드 링크 복사 실패 0 0"));
   assert(diagnostic.includes("iOS · 앱 첫 실행 전체 4 0"));
   assert(diagnostic.includes("링크 · 카드 정보 인식 1 2"));
+  assert(diagnostic.includes("앱 · 웹 카드 저장 오류 0 4"));
+  const android = lines(tables.android_handoff);
+  assert(android.includes("안드로이드 · 앱 첫 실행 전체 20 7"));
+  assert(android.includes("안드로이드 · 설치 시 카드 정보 인식 0 3"));
+  assert(android.includes("앱 · 웹 카드 저장 오류 2 2"));
   const [live] = server.named(":runRealtimeReport");
   same(live.headers.get("Authorization"), "Bearer google-access");
   const query = JSON.parse(live.body);
   same(query.metrics, [{ name: "eventCount" }]);
   const names = query.dimensionFilter.filter.inListFilter.values;
   assert(names.includes("ios_clip_no_url"));
+  assert(names.includes("android_referrer_valid"));
+  assert(names.includes("web_card_save_failed"));
   assert(names.includes("ios_clip_link_no_fragment"));
   assert(names.includes("web_ios_copy_failed"));
 

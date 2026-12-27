@@ -6265,6 +6265,9 @@ class SoolgyulApi {
   static const createTasteCardQ7FreeTextMaxLength = 2000;
   static const createTasteCardPalateAromasMaxItems = 40;
   static const createTasteCardFinishAromasMaxItems = 40;
+  static const createTasteCardAdSourceMaxLength = 100;
+  static const createTasteCardAdMediumMaxLength = 100;
+  static const createTasteCardAdContentMaxLength = 100;
   static const createTasteCardAdCampaignMaxLength = 100;
   static const recordCardHandoffAnonymousSessionIdMaxLength = 512;
   static const recordCardHandoffConversionTokenMaxLength = 4096;
@@ -6400,6 +6403,9 @@ class SoolgyulApi {
     RecordLook? look,
     List<String>? palateAromas,
     List<String>? finishAromas,
+    String? adSource,
+    String? adMedium,
+    String? adContent,
     String? adCampaign,
   }) async {
     final answer = await _call(
@@ -6415,6 +6421,9 @@ class SoolgyulApi {
         'look': look?.toJson(),
         'palate_aromas': ?palateAromas,
         'finish_aromas': ?finishAromas,
+        'ad_source': ?adSource,
+        'ad_medium': ?adMedium,
+        'ad_content': ?adContent,
         'ad_campaign': ?adCampaign,
       },
     );
@@ -6447,6 +6456,7 @@ class SoolgyulApi {
     required String conversionToken,
     required String platform,
     required bool arrived,
+    bool? displayed,
   }) async {
     await _call(
       const ApiRoute.function('taste-card-results/handoff', 'POST'),
@@ -6456,6 +6466,7 @@ class SoolgyulApi {
         'conversion_token': conversionToken,
         'platform': platform,
         'arrived': arrived,
+        'displayed': ?displayed,
       },
     );
   }

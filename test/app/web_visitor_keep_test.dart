@@ -138,6 +138,23 @@ final _reopen = find.byKey(
 );
 
 void main() {
+  test('a click retry is tied to the original ticket and expires with it', () {
+    var now = DateTime.utc(2026, 12, 27);
+    final browser = MemoryBrowserKeep();
+    VisitorKeep load() => VisitorKeep(browser, now: () => now);
+    load()
+      ..keepCard(_visitorEnvelope())
+      ..rememberClick(_resultId);
+    expect(load().pendingClick()?.resultId, _resultId);
+    load().clearClick('old');
+    expect(load().pendingClick()?.resultId, _resultId);
+    load().keepCard(_visitorEnvelope());
+    expect(load().pendingClick(), isNull);
+    load().rememberClick(_resultId);
+    now = now.add(VisitorKeep.cardKeptFor);
+    expect(load().pendingClick(), isNull);
+    expect(browser.values, isEmpty);
+  });
   testWidgets('a refresh while answering goes on from the same question with '
       'the same answers, and they are forgotten once the card is made', (
     tester,

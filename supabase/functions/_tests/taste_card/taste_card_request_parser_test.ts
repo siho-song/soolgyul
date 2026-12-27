@@ -1,5 +1,5 @@
 import {
-  adCampaignOf,
+  adVisitOf,
   parseCreateTasteCardResultRequest,
 } from "../../_shared/taste_card/service/serialization.ts";
 import flutterWire from "../fixtures/sensory_flutter_wire_v2.json" with {
@@ -173,7 +173,19 @@ Deno.test("a wine's year may come with the drink; none sent or null reads as bef
 
 Deno.test("an ad campaign rides beside the request: a plain name is kept, anything else is none, and the parsed request is the same", () => {
   const plain = structuredClone(flutterWire) as Record<string, unknown>;
-  const named = { ...plain, ad_campaign: " web_onboarding " };
+  const named = {
+    ...plain,
+    ad_campaign: " web_onboarding ",
+    ad_source: " Meta ",
+    ad_medium: " PAID ",
+    ad_content: "기본-1",
+  };
+  const visit = adVisitOf(named);
+  if (
+    visit.ad_source !== "meta" || visit.ad_medium !== "paid" ||
+    visit.ad_content !== "기본-1" ||
+    adVisitOf({ ad_content: "https://example.com/" }).ad_content !== null
+  ) throw new Error("bad attribution");
   if (
     JSON.stringify(parseCreateTasteCardResultRequest(named)) !==
       JSON.stringify(parseCreateTasteCardResultRequest(plain))
@@ -187,7 +199,7 @@ Deno.test("an ad campaign rides beside the request: a plain name is kept, anythi
     { ad_campaign: "x".repeat(101) },
     { ad_campaign: 7 },
     {},
-  ].map(adCampaignOf);
+  ].map((body) => adVisitOf(body).ad_campaign);
   const expected = ["web_onboarding", "새 잠재 고객", null, null, null, null];
   if (JSON.stringify(seen) !== JSON.stringify(expected)) {
     throw new Error(

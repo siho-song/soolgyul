@@ -951,8 +951,8 @@ Deno.test("only a matching visitor ticket records the ranking click and arrival 
     arrived: false,
   };
   const receipts: unknown[] = [];
-  repository.recordHandoff = (digest, result, platform, arrived) => {
-    receipts.push([digest, result, platform, arrived]);
+  repository.recordHandoff = (digest, result, platform, arrived, displayed) => {
+    receipts.push([digest, result, platform, displayed ? "shown" : arrived]);
     return Promise.resolve();
   };
   const post = async (fields: Record<string, unknown>) => {
@@ -969,6 +969,9 @@ Deno.test("only a matching visitor ticket records the ranking click and arrival 
   };
   same(await post({}), 204);
   same(await post({ arrived: true }), 204);
+  same(await post({ arrived: true, displayed: true }), 204);
+  same(await post({ displayed: true }), 400);
+  same(await post({ arrived: true, displayed: "yes" }), 400);
   same(await post({ platform: "unknown" }), 400);
   same(await post({ extra: true }), 400);
   same(await post({ anonymous_session_id: "different" }), 403);
@@ -976,6 +979,7 @@ Deno.test("only a matching visitor ticket records the ranking click and arrival 
   same(receipts, [
     [digest, ticket.result_id, "ios", false],
     [digest, ticket.result_id, "ios", true],
+    [digest, ticket.result_id, "ios", "shown"],
   ]);
 });
 

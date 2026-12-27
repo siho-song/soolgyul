@@ -42,9 +42,11 @@ class _VisitorCards implements TasteCardGateway, CardHandoffGateway {
     TasteCardPendingConversion ticket, {
     required String platform,
     required bool arrived,
+    bool displayed = false,
   }) {
     events.add((platform, arrived, ticket.resultId));
-    throw StateError('count failed');
+    if (events.length == 1) throw StateError('count failed');
+    return Future.value();
   }
 
   @override
@@ -263,7 +265,8 @@ void main() {
             expect(ticket?.resultId, validEnvelope()['result_id']);
             expect(ticket?.conversionToken, 'opaque-token');
             expect(copied, [uri.toString()]);
-            expect(cards.events, hasLength(1));
+            expect(cards.events, hasLength(2));
+            expect(cards.events.first, cards.events.last);
           } else {
             expect(reopen, findsNothing);
           }

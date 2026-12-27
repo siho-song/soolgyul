@@ -104,6 +104,7 @@ class _Cards implements TasteCardGateway, CardHandoffGateway {
     TasteCardPendingConversion ticket, {
     required String platform,
     required bool arrived,
+    bool displayed = false,
   }) async {}
 
   @override
