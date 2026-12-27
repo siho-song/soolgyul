@@ -741,11 +741,16 @@ extension _AppFlowPages on _AppFlowState {
         !reopen &&
         defaultTargetPlatform == TargetPlatform.iOS) {
       if (widget.visitorKeep case final keep?) refresh(keep.markOpenedApp);
+      var copied = false;
       try {
         await Clipboard.setData(ClipboardData(text: link.toString()));
+        copied = true;
       } on Object {
         // A browser that refuses the clipboard still goes on to the store.
       }
+      _gateways.analytics.event(
+        copied ? 'web_ios_copy_ok' : 'web_ios_copy_failed',
+      );
     }
     unawaited(
       openLink(

@@ -16,6 +16,7 @@ import 'package:soolgyul/src/features/taste_fit/data/taste_fit_verdict.dart';
 
 import '../support/app_test_harness.dart';
 import '../support/fake_search.dart';
+import '../support/handoff_analytics.dart';
 import '../support/memory_browser_keep.dart';
 import '../support/taste_card_envelopes.dart';
 import '../support/test_catalog.dart';
@@ -106,6 +107,7 @@ Future<void> _openAppFromRanking(
   WidgetTester tester,
   _VisitorCards cards, {
   MemoryBrowserKeep? keep,
+  HandoffAnalytics? analytics,
 }) async {
   tester.view.physicalSize = defaultAppTestViewport;
   tester.view.devicePixelRatio = 1;
@@ -113,6 +115,7 @@ Future<void> _openAppFromRanking(
   await tester.pumpWidget(
     App(
       isWeb: true,
+      analytics: analytics ?? HandoffAnalytics(),
       browserKeep: keep ?? MemoryBrowserKeep(),
       tasteCardGateway: cards,
       tasteFitGateway: _Ranking(),
@@ -178,12 +181,17 @@ void main() {
     }
   });
 
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+  for (final (platform, refused) in [
+    (TargetPlatform.iOS, false),
+    (TargetPlatform.iOS, true),
+    (TargetPlatform.android, false),
+  ]) {
     testWidgets(
-      'ranking tap on $platform sends one click and opens the card even when counting fails',
+      'ranking tap on $platform (copy refused $refused) sends one click and opens the card even when counting fails',
       (tester) async {
         final cards = _VisitorCards();
         final opened = <String>[];
+        final analytics = HandoffAnalytics();
         final copied = <String>[];
         const channel = MethodChannel('plugins.flutter.io/url_launcher');
         final messenger = tester.binding.defaultBinaryMessenger;
@@ -192,6 +200,7 @@ void main() {
         ) async {
           if (call.method == 'Clipboard.setData') {
             copied.add(call.arguments['text'] as String);
+            if (refused) throw PlatformException(code: 'copy_fail');
           }
           return null;
         });
@@ -202,7 +211,12 @@ void main() {
         debugDefaultTargetPlatformOverride = platform;
         try {
           final keep = MemoryBrowserKeep();
-          await _openAppFromRanking(tester, cards, keep: keep);
+          await _openAppFromRanking(
+            tester,
+            cards,
+            keep: keep,
+            analytics: analytics,
+          );
           expect(cards.events, [
             (platform.name.toLowerCase(), false, validEnvelope()['result_id']),
           ]);
@@ -230,6 +244,7 @@ void main() {
             await tester.pumpWidget(
               App(
                 isWeb: true,
+                analytics: analytics,
                 browserKeep: keep,
                 tasteCardGateway: cards,
                 tasteFitGateway: _Ranking(),
@@ -252,6 +267,11 @@ void main() {
           } else {
             expect(reopen, findsNothing);
           }
+          expect(analytics.events, [
+            if (platform == TargetPlatform.iOS)
+              refused ? 'web_ios_copy_failed' : 'web_ios_copy_ok',
+          ]);
+          expect(analytics.parameters, isEmpty);
           expect(tester.takeException(), isNull);
         } finally {
           messenger.setMockMethodCallHandler(SystemChannels.platform, null);

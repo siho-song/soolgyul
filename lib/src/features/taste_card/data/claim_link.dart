@@ -24,29 +24,32 @@ abstract final class TasteCardClaimLink {
   /// other link. A link with the app's own scheme or to another host is not
   /// a claim, whatever it carries: any page could write one.
   static TasteCardPendingConversion? parse(Uri uri, {required String baseUrl}) {
-    final site = Uri.parse(baseUrl);
-    final host = uri.host.toLowerCase();
-    if (uri.scheme != site.scheme ||
-        (host != site.host && host != 'www.${site.host}') ||
-        (uri.path != path && uri.path != '$path/')) {
-      return null;
-    }
+    if (!_isClaimAddress(uri, Uri.parse(baseUrl))) return null;
     return parseInstallReferrer(uri.fragment);
   }
 
-  /// The first claim link in some [text] (the clipboard of a fresh iPhone
-  /// install, where the web left it), or `null`.
-  static TasteCardPendingConversion? find(
-    String? text, {
-    required String baseUrl,
-  }) {
-    if (text == null) return null;
+  static bool _isClaimAddress(Uri uri, Uri site) =>
+      uri.scheme == site.scheme &&
+      (uri.host == site.host || uri.host == 'www.${site.host}') &&
+      (uri.path == path || uri.path == '$path/');
+
+  /// Prefer a usable ticket even if a broken link precedes it in the text.
+  static ({TasteCardPendingConversion? claim, ClipboardLinkStatus status})
+  inspectClipboard(String text, {required String baseUrl}) {
+    final site = Uri.parse(baseUrl);
+    var status = ClipboardLinkStatus.other;
     for (final match in RegExp(r'https?://\S+').allMatches(text)) {
       final uri = Uri.tryParse(match.group(0)!);
-      final claim = uri == null ? null : parse(uri, baseUrl: baseUrl);
-      if (claim != null) return claim;
+      if (uri == null || !_isClaimAddress(uri, site)) continue;
+      final claim = parseInstallReferrer(uri.fragment);
+      if (claim != null) {
+        return (claim: claim, status: ClipboardLinkStatus.valid);
+      }
+      status = uri.fragment.isEmpty
+          ? ClipboardLinkStatus.missingFragment
+          : ClipboardLinkStatus.invalidTicket;
     }
-    return null;
+    return (claim: null, status: status);
   }
 
   /// The claim the Play store handed a fresh install (the link's part
@@ -94,6 +97,8 @@ abstract final class TasteCardClaimLink {
     );
   }
 }
+
+enum ClipboardLinkStatus { valid, missingFragment, invalidTicket, other }
 
 /// A web card's own page on the web app, for another screen: the computer
 /// shows it as a code, and the phone that scans it opens the same card

@@ -173,7 +173,7 @@ import Vision
   /// Read the value asynchronously while iOS handles paste permission.
   private func clipboardTextOfFreshInstall(_ result: @escaping FlutterResult) {
     guard freshInstall else {
-      result(nil)
+      result(["status": "not_fresh"])
       return
     }
     // Asked once per run, whatever the answer.
@@ -184,13 +184,23 @@ import Vision
       do {
         let patterns = try await board.detectedPatterns(for: [webURL])
         guard patterns.contains(webURL) else {
-          result(nil)
+          result(["status": "no_url"])
           return
         }
-        let values = try await board.detectedValues(for: [webURL])
-        result(values.patterns.contains(webURL) ? values.probableWebURL : nil)
       } catch {
-        result(nil)
+        result(["status": "check_error"])
+        return
+      }
+      do {
+        let values = try await board.detectedValues(for: [webURL])
+        guard values.patterns.contains(webURL), !values.probableWebURL.isEmpty else {
+          result(["status": "empty"])
+          return
+        }
+        result(["status": "read", "text": values.probableWebURL])
+      } catch {
+        // A failed read alone does not establish a permission decision.
+        result(["status": "read_error"])
       }
     }
   }

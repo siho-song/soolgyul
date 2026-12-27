@@ -241,14 +241,24 @@ class ClaimCoordinator {
     if (read == null) return;
     try {
       final text = await read();
-      if (_receivedCard || !_host.mounted) return;
-      final claim = TasteCardClaimLink.find(
+      if (text == null || text.isEmpty || !_host.mounted) return;
+      if (_receivedCard) {
+        _gateways.analytics.event('ios_clip_link_skipped');
+        return;
+      }
+      final result = TasteCardClaimLink.inspectClipboard(
         text,
         baseUrl: AppConfig.claimLinkBaseUrl,
       );
-      if (claim != null) {
+      _gateways.analytics.event(switch (result.status) {
+        ClipboardLinkStatus.valid => 'ios_clip_link_valid',
+        ClipboardLinkStatus.missingFragment => 'ios_clip_link_no_fragment',
+        ClipboardLinkStatus.invalidTicket => 'ios_clip_link_invalid',
+        ClipboardLinkStatus.other => 'ios_clip_link_other',
+      });
+      if (result.claim case final claim?) {
         unawaited(receive(claim));
-      } else if (text != null && text.isNotEmpty) {
+      } else {
         onOtherText?.call(text);
       }
     } catch (_) {
