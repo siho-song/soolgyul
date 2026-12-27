@@ -78,12 +78,14 @@ export async function handleTasteCardResultRequest(
       if (!body || typeof body !== "object") {
         throw new SoolgyulHttpError(400, "handoff_invalid");
       }
-      const { platform, arrived, ...fields } = body as Partial<
-        RecordCardHandoffRequest
-      >;
+      const { platform, arrived, displayed = false, ...fields } =
+        body as Partial<
+          RecordCardHandoffRequest
+        >;
       if (
         (platform !== "ios" && platform !== "android") ||
-        typeof arrived !== "boolean"
+        typeof arrived !== "boolean" || typeof displayed !== "boolean" ||
+        (displayed && !arrived)
       ) {
         throw new SoolgyulHttpError(400, "handoff_invalid");
       }
@@ -98,6 +100,7 @@ export async function handleTasteCardResultRequest(
         ticket.result_id,
         platform,
         arrived,
+        displayed,
       );
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }

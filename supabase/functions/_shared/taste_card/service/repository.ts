@@ -39,15 +39,20 @@ import {
   TasteCardRepositoryError,
 } from "./errors.ts";
 
+export type AdVisit = {
+  ad_campaign?: string | null;
+  ad_source?: string | null;
+  ad_medium?: string | null;
+  ad_content?: string | null;
+};
+
 export type TasteCardPrincipal =
   | { kind: "authenticated"; user_id: string }
-  | {
+  | AdVisit & {
     kind: "anonymous";
     anonymous_session_digest: string;
     /** Keyed digest of the address the request came from, when known. */
     client_address_digest?: string | null;
-    /** The ad campaign the visitor's web visit came with, when known. */
-    ad_campaign?: string | null;
     web_origin?: boolean;
   };
 
@@ -186,6 +191,7 @@ export interface TasteCardRepository {
     resultId: string,
     platform: "ios" | "android",
     arrived: boolean,
+    displayed?: boolean,
   ): Promise<void>;
 
   /** The visitor's finished attempt that made the card [resultId]; null for none. */
@@ -276,6 +282,10 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
   async beginAttempt(
     input: BeginTasteCardAttemptInput,
   ): Promise<TasteCardAttempt> {
+    const visit =
+      input.principal.kind === "anonymous" && input.principal.web_origin
+        ? input.principal
+        : null;
     const row = {
       attempt_ref: input.attempt_ref,
       idempotency_key: input.idempotency_key,
@@ -291,9 +301,10 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
       web_origin: input.principal.kind === "anonymous"
         ? input.principal.web_origin ?? false
         : null,
-      ad_campaign: input.principal.kind === "anonymous"
-        ? input.principal.ad_campaign ?? null
-        : null,
+      ad_campaign: visit?.ad_campaign ?? null,
+      ad_source: visit?.ad_source ?? null,
+      ad_medium: visit?.ad_medium ?? null,
+      ad_content: visit?.ad_content ?? null,
       request_digest: input.request_digest,
       reserved_record_id: input.reserved_record_id,
       reserved_result_summary_id: input.reserved_result_summary_id,
@@ -459,8 +470,10 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
     resultId: string,
     platform: "ios" | "android",
     arrived: boolean,
+    displayed = false,
   ): Promise<void> {
-    const column = platform + (arrived ? "_arrived_at" : "_clicked_at");
+    const column = platform +
+      (displayed ? "_displayed_at" : arrived ? "_arrived_at" : "_clicked_at");
     await this.rest(
       "taste_card_generation_attempts?" +
         `anonymous_session_digest=eq.${

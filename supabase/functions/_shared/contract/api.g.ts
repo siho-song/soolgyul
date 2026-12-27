@@ -1276,6 +1276,9 @@ export type CreateTasteCardRequest = {
   look?: RecordLook | null;
   palate_aromas?: string[];
   finish_aromas?: string[];
+  ad_source?: string;
+  ad_medium?: string;
+  ad_content?: string;
   ad_campaign?: string;
 };
 export type CreateTasteCardResponse = TasteCardOutcome;
@@ -1294,6 +1297,7 @@ export type RecordCardHandoffRequest = {
   conversion_token: string;
   platform: string;
   arrived: boolean;
+  displayed?: boolean;
 };
 export type RecordCardHandoffResponse = void;
 
