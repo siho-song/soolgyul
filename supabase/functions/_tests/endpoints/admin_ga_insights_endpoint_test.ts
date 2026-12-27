@@ -112,6 +112,19 @@ function backend(
     if (url === "https://oauth2.googleapis.com/token") {
       return Promise.resolve(json(200, { access_token: "google-access" }));
     }
+    if (url.endsWith(":runFunnelReport")) {
+      return Promise.resolve(json(200, {
+        funnelTable: {
+          metricHeaders: [{ name: "activeUsers" }],
+          rows: [
+            row(["3. card_created"], [12]),
+            row(["2. web_drink_selected"], [15]),
+            row(["1. web_welcome"], [40]),
+            row(["4. save_sheet_open"], [6]),
+          ],
+        },
+      }));
+    }
     if (url.endsWith(":runRealtimeReport")) return Promise.resolve(realtime());
     if (url.includes("analyticsdata.googleapis.com")) {
       return Promise.resolve(ga());
@@ -167,6 +180,7 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
       "table null",
       "table 최근 30일",
       "table 최근 30일",
+      "table 최근 30일",
       "bars 최근 30일",
       "table 최근 30일",
     ],
@@ -185,10 +199,26 @@ Deno.test("an admin gets GA's numbers as one screen of the page", async () => {
     "Android · meta / paid 6 3 0",
     "iOS · 미확인 0 0 2",
   ]);
-  same(lines(tables.web_steps).slice(-3), [
+  const [funnel] = server.named(":runFunnelReport");
+  assert(funnel.url.includes("/v1alpha/"));
+  const request = JSON.parse(funnel.body);
+  same(
+    request.dimensionFilter.andGroup.expressions[1].filter.stringFilter.value,
+    "meta / paid",
+  );
+  same(request.funnel.steps.at(-1).name, "web_store_tap");
+  same(lines(tables.paid_web_steps), [
+    "첫 화면 40 ",
+    "술 선택 15 25/40",
+    "카드 생성 12 3/15",
+    "앱 안내 열기 6 6/12",
+    "휴대폰 앱 이동 클릭  ",
+  ]);
+  same(lines(tables.web_steps).slice(-4), [
     "카드 생성 10",
     "앱 안내 열기 4",
     "앱 이동 버튼 클릭 ",
+    "휴대폰 앱 이동 클릭 ",
   ]);
   same(lines(tables.sources), [
     "웹 · news.hada.io 76",
@@ -309,6 +339,23 @@ Deno.test("realtime failure leaves history visible and recent counts unknown", a
     table.rows[0].cells.map((cell: { value: number | null }) => cell.value),
     [null, 5],
   );
+  assert(table.note.includes("조회할 수 없어요"));
+});
+
+Deno.test("missing funnel report leaves every other table available", async () => {
+  const server = backend();
+  const response = await handleAdminGaInsights(
+    ask(),
+    env(),
+    ((input, init) =>
+      String(input).endsWith(":runFunnelReport")
+        ? Promise.resolve(json(403, {}))
+        : server.fetcher(input, init)) as typeof fetch,
+  );
+  same(response.status, 200);
+  const tables = (await response.json()).tables;
+  const table = tables.find((t: { key: string }) => t.key === "paid_web_steps");
+  same(table.rows[0].cells[0].value, null);
   assert(table.note.includes("조회할 수 없어요"));
 });
 

@@ -272,6 +272,8 @@ void main() {
               refused ? 'web_ios_copy_failed' : 'web_ios_copy_ok',
           ]);
           expect(analytics.parameters, isEmpty);
+          expect(analytics.startTaps, 1);
+          expect(analytics.storeTaps, 1);
           expect(tester.takeException(), isNull);
         } finally {
           messenger.setMockMethodCallHandler(SystemChannels.platform, null);
@@ -286,7 +288,9 @@ void main() {
       'own page, with the card\'s ticket', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     final cards = _VisitorCards();
-    await _openAppFromRanking(tester, cards);
+    final analytics = HandoffAnalytics();
+    await _openAppFromRanking(tester, cards, analytics: analytics);
+    expect(analytics.storeTaps, 0);
     expect(cards.events, isEmpty);
     expect(find.text('휴대폰으로 이어 보기'), findsOneWidget);
     expect(

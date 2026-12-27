@@ -76,6 +76,7 @@ class MetaAdMeasurement implements AdMeasurement {
 
   @override
   Future<void> signedUp() async {
+    _log(FacebookAppEvents.eventNameCompletedRegistration);
     final preferences = await SharedPreferences.getInstance();
     await preferences.setBool(_signedUpKey, true);
   }
@@ -121,11 +122,13 @@ class MetaAdMeasurement implements AdMeasurement {
       _meta.setAdvertiserIdCollectionEnabled(answer == AdConsent.agreed);
 
   @override
-  void recordSaved() {
+  void recordSaved() => _log(recordSavedEvent);
+
+  void _log(String event) {
     final started = _started ??= _start();
     unawaited(() async {
       try {
-        if (await started) await _meta.logEvent(name: recordSavedEvent);
+        if (await started) await _meta.logEvent(name: event);
       } catch (_) {
         // A count nobody waits for.
       }

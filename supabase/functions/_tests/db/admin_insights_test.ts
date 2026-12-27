@@ -121,6 +121,8 @@ function table(seen: Insights, section: string, key: string): string[] {
 Deno.test("web card arrivals follow the clicked card, deduplicate sessions and allow a full day", async () => {
   const db = await setUp();
   await db.exec(`
+    update public.users set age_confirmed_at=created_at
+      where id in ('${NEW}','${OLD}','${STAFF}');
     insert into public.drink_records
       (anonymous_session_id, alcohol_item_id, questionnaire_version, is_public)
     select 'handoff-' || i, '${ITEM}', 'sensory-questionnaire-v2', false from generate_series(1,10) i;
@@ -169,10 +171,12 @@ Deno.test("web card arrivals follow the clicked card, deduplicate sessions and a
     "전체: 7 4/7 1/7 2/5",
   ]);
   same(table(week, "acquisition", "signup_sources"), [
-    "웹 카드: 0 0/0",
-    "Apple Ads: 0 0/0",
-    "웹 카드 + Apple Ads: 0 0/0",
-    "미확인: 1 1/1",
+    "메타 웹 광고: 0 0/0 0/0 0/0",
+    "Apple Ads: 0 0/0 0/0 0/0",
+    "기타 웹 카드: 0 0/0 0/0 0/0",
+    "웹 카드 + Apple Ads: 0 0/0 0/0 0/0",
+    "미확인: 1 1/1 0/1 0/0",
+    "전체: 1 1/1 0/1 0/0",
   ]);
   await db.exec(`
     update public.taste_card_generation_attempts set web_origin = true,
@@ -192,11 +196,33 @@ Deno.test("web card arrivals follow the clicked card, deduplicate sessions and a
     "web_onboarding_search: 2 2/2 2/2 1/2 1",
   ]);
   same(table(sources, "acquisition", "signup_sources"), [
-    "웹 카드: 0 0/0",
-    "Apple Ads: 0 0/0",
-    "웹 카드 + Apple Ads: 1 1/1",
-    "미확인: 1 1/1",
+    "메타 웹 광고: 0 0/0 0/0 0/0",
+    "Apple Ads: 0 0/0 0/0 0/0",
+    "기타 웹 카드: 0 0/0 0/0 0/0",
+    "웹 카드 + Apple Ads: 1 1/1 1/1 0/0",
+    "미확인: 1 1/1 1/1 1/1",
+    "전체: 2 2/2 2/2 1/1",
   ]);
+  same(table(sources, "acquisition", "web_dropoff"), [
+    "캠페인 정보 없음: 0 3 1 1 0",
+    "web_onboarding_search: 0 0 1 1 0",
+  ]);
+  await db.exec(`
+    update public.apple_ads_attributions set attributed=false where user_id='${NEW}';
+    update public.taste_card_generation_attempts set ios_clicked_at=null where anonymous_session_digest=repeat('a',64);
+  `);
+  const missed = await asUser(db, ADMIN, () => insights(db, 7));
+  same(
+    table(missed, "acquisition", "signup_sources")[0],
+    "메타 웹 광고: 1 1/1 1/1 0/0",
+  );
+  same(
+    table(missed, "acquisition", "web_dropoff").at(-1),
+    "web_onboarding_search: 0 0 1 0 1",
+  );
+  await db.exec(
+    `update public.taste_card_generation_attempts set ios_clicked_at=now() where anonymous_session_digest=repeat('a',64)`,
+  );
   const action = async (
     session: string,
     name: string,
@@ -266,9 +292,10 @@ Deno.test("only an admin reads the insights, for 7 or 30 days or all time", asyn
       "cohorts table 최근 12주",
       "first_week bars 가입 4주~3달",
       "web_card table 최근 7일",
+      "signup_sources table 최근 7일",
+      "web_dropoff table 최근 7일",
       "web_search_ab table 최근 7일",
       "web_search_usage table 최근 7일",
-      "signup_sources table 최근 7일",
       "web_campaigns table 최근 7일",
       "sources bars 최근 7일",
       "kinds bars 최근 7일",
