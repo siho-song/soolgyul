@@ -1,4 +1,7 @@
+import 'package:facebook_app_events/facebook_app_events.dart' as meta;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soolgyul/src/app/app.dart';
 import 'package:soolgyul/src/app/app_flow.dart';
@@ -156,6 +159,30 @@ Future<void> _signIn(
 }
 
 void main() {
+  testWidgets('Meta logs actual mobile signup separately from record saves', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    const channel = MethodChannel(meta.channelName);
+    final calls = <Object?>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'logEvent') calls.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final measurement = MetaAdMeasurement.start(counted: true, appId: 'test')!;
+    await measurement.launch();
+    expect(calls, isEmpty);
+    await measurement.signedUp();
+    measurement.recordSaved();
+    await tester.pump();
+    expect(calls, [
+      {'name': 'fb_mobile_complete_registration'},
+      {'name': 'record_saved'},
+    ]);
+  });
+
   testWidgets('a visitor who never signs in is counted from launch', (
     tester,
   ) async {

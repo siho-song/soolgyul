@@ -43,7 +43,7 @@ void main() {
     },
   );
 
-  test('a card made and the app link reach Meta by its standard names', () {
+  test('a web card is not a registration and QR or reopen is not a lead', () {
     final counts = _Counts();
     final meta = <String>[];
     final pixel = MetaWebPixel(counts, meta.add)
@@ -51,13 +51,16 @@ void main() {
       ..event('card_created', <String, Object>{'record': 'first'})
       ..event('photo_find_left')
       ..event('app_link_opened');
+    expect(meta, <String>['WebCardCreated']);
+    pixel.event('web_store_tap');
 
-    expect(meta, <String>['CompleteRegistration', 'Lead']);
+    expect(meta, <String>['WebCardCreated', 'Lead']);
     expect(counts.screens, <String>['onboardingResult']);
     expect(counts.events, <String>[
       'card_created',
       'photo_find_left',
       'app_link_opened',
+      'web_store_tap',
     ]);
     expect(pixel, isA<Analytics>());
   });

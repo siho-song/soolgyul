@@ -27,6 +27,6 @@ external void _fbq(String command, String event);
 /// A lost event is dropped, as a lost count is.
 void trackPixel(String event) {
   try {
-    _fbq('track', event);
+    _fbq(event == 'WebCardCreated' ? 'trackCustom' : 'track', event);
   } catch (_) {}
 }
