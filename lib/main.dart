@@ -203,9 +203,7 @@ Future<Widget> _startApp() async {
       // A web visitor's answers and card stay in their browser for a page
       // loaded anew.
       browserKeep: browserKeep,
-      adCampaign: browserKeep == null
-          ? null
-          : visitAdCampaign(Uri.base, browserKeep),
+      adVisit: browserKeep == null ? null : AdVisit.read(Uri.base, browserKeep),
     ),
   );
 }
@@ -246,14 +244,14 @@ Widget _app(
   SocialAuthService socialAuth, {
   required Stream<Uri>? incomingLinks,
   BrowserKeep? browserKeep,
-  String? adCampaign,
+  AdVisit? adVisit,
 }) {
   // One gateway makes and opens the cards and corrects their answers.
   final tasteCard = SupabaseTasteCardGateway(
     supabaseClient,
     api,
     saved: savedViews,
-    adCampaign: adCampaign,
+    adVisit: adVisit,
   );
   final analytics = MetaWebPixel.wrap(
     GoogleAnalytics.start(counted: AppConfig.countsUsage),
@@ -375,7 +373,7 @@ Future<String?> _readInstallReferrerOnce() async {
   if (preferences.getBool(key) ?? false) return null;
   final details = await PlayInstallReferrer.installReferrer;
   await preferences.setBool(key, true);
-  return details.installReferrer;
+  return details.installReferrer ?? '';
 }
 
 /// Links the phone opens in the app. A debug run started with

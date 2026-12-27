@@ -8,6 +8,7 @@ import '../../features/taste_card/data/taste_card_gateway.dart';
 import '../../features/taste_card/data/claim_link.dart';
 import '../../features/taste_card/data/taste_card_result.dart';
 import '../../navigation/app_route.dart';
+import '../state/visitor_keep.dart';
 import 'app_gateways.dart';
 import 'flow_host.dart';
 import 'taste_card_coordinator.dart';
@@ -23,11 +24,13 @@ class ClaimCoordinator {
     this._tasteCard, {
     this.mayOpen,
     this.storage,
+    this.visitor,
     this.onOtherLink,
     this.onOtherReferrer,
     this.onOtherText,
   });
 
+  final VisitorKeep? visitor;
   final PendingCardStorage? storage;
   final FlowHost _host;
   final AppGateways _gateways;
@@ -84,10 +87,33 @@ class ClaimCoordinator {
     if (!_startupRead.isCompleted) _startupRead.complete();
   }
 
-  /// A count may be lost without interrupting the store redirect or sign-in.
+  TasteCardPendingConversion? _webCard;
+  bool _pendingFromWeb = false;
+  final _sendingClicks = <String>{};
+
+  bool isWebCard(TasteCardResult result) =>
+      !_gateways.isWeb && _webCard?.resultId == result.resultId;
+
+  void cardDisplayed(TasteCardResult result) {
+    if (!isWebCard(result)) return;
+    final ticket = _webCard!;
+    _webCard = null;
+    _gateways.analytics.event('web_card_displayed');
+    recordHandoff(ticket, arrived: true, displayed: true);
+  }
+
+  void retryClick() {
+    if (visitor?.pendingClick() case final ticket?) {
+      recordHandoff(ticket, arrived: false);
+    }
+  }
+
+  // Never wait before launching the store. Only retry the server write,
+  // not the tap event used for advertising or conversion reporting.
   void recordHandoff(
     TasteCardPendingConversion ticket, {
     required bool arrived,
+    bool displayed = false,
   }) {
     final platform = switch (defaultTargetPlatform) {
       TargetPlatform.iOS => 'ios',
@@ -96,13 +122,31 @@ class ClaimCoordinator {
     };
     if (platform == null) return;
     if (_gateways.tasteCard case final CardHandoffGateway cards) {
+      final id = ticket.resultId;
+      if (!arrived) {
+        if (!_sendingClicks.add(id)) return;
+        visitor?.rememberClick(id);
+      }
       Future.sync(
-        () => cards.recordHandoff(ticket, platform: platform, arrived: arrived),
-      ).ignore();
+            () => cards.recordHandoff(
+              ticket,
+              platform: platform,
+              arrived: arrived,
+              displayed: displayed,
+            ),
+          )
+          .then((_) {
+            if (!arrived) visitor?.clearClick(id);
+          })
+          .whenComplete(() {
+            if (!arrived) _sendingClicks.remove(id);
+          })
+          .ignore();
     }
   }
 
   void start() {
+    retryClick();
     final links = _gateways.incomingLinks;
     if (links != null) {
       _links = links.listen(
@@ -137,7 +181,11 @@ class ClaimCoordinator {
       await storage?.save(null);
       return;
     }
-    await receive(ticket, restoring: true);
+    await receive(
+      ticket,
+      restoring: true,
+      restoredWeb: uri?.queryParameters['web'] == '1',
+    );
   }
 
   /// Reads the waiting card [claim] with its ticket; one read serves whoever
@@ -163,7 +211,14 @@ class ClaimCoordinator {
     final TasteCardResult card;
     try {
       card = await (gateway as CardHandoffGateway).previewVisitorCard(claim);
-    } on TasteCardGatewayException catch (error) {
+    } catch (error) {
+      if (identical(_webCard, claim)) {
+        _gateways.analytics.event(
+          _isRefused(error)
+              ? 'web_card_preview_rejected'
+              : 'web_card_preview_failed',
+        );
+      }
       // A network error should not prevent the claim after login.
       if (_isRefused(error) && _host.mounted && identical(_pending, claim)) {
         _host.refresh(() => _pending = null);
@@ -224,16 +279,46 @@ class ClaimCoordinator {
     if (read == null) return;
     try {
       final referrer = await read();
-      if (_receivedCard || !_host.mounted) return;
+      if (referrer == null || !_host.mounted) return;
+      if (_receivedCard) {
+        _gateways.analytics.event('android_referrer_skipped');
+        return;
+      }
       final claim = TasteCardClaimLink.parseInstallReferrer(referrer);
+      _gateways.analytics.event(
+        claim != null
+            ? 'android_referrer_valid'
+            : _unlinkedReferrerEvent(referrer),
+      );
       if (claim != null) {
         unawaited(receive(claim));
-      } else if (referrer != null && referrer.isNotEmpty) {
+      } else if (referrer.isNotEmpty) {
         onOtherReferrer?.call(referrer);
       }
     } catch (_) {
-      // Without the referrer the card simply stays on the web.
+      _gateways.analytics.event('android_referrer_error');
     }
+  }
+
+  // Only fixed event names leave the app, never a referrer or a ticket.
+  static String _unlinkedReferrerEvent(String referrer) {
+    if (referrer.isEmpty) return 'android_referrer_empty';
+    try {
+      final fields = Uri.splitQueryString(referrer);
+      if (fields.containsKey('t') ||
+          (fields.containsKey('s') && fields.containsKey('r'))) {
+        return 'android_referrer_incomplete';
+      }
+      if (fields['utm_source']?.toLowerCase() == 'meta' &&
+          fields['utm_medium']?.toLowerCase() == 'paid') {
+        return 'android_referrer_meta_paid';
+      }
+    } on FormatException {
+      return 'android_referrer_invalid';
+    } on ArgumentError {
+      return 'android_referrer_invalid';
+    }
+    return 'android_referrer_other';
   }
 
   Future<void> _receiveInstallClipboard() async {
@@ -284,6 +369,8 @@ class ClaimCoordinator {
     final ticket = card.pendingConversion;
     if (ticket == null) return;
     _receivedCard = true;
+    _pendingFromWeb = false;
+    _webCard = null;
     _own = true;
     _opened = false;
     _pending = ticket;
@@ -297,6 +384,7 @@ class ClaimCoordinator {
   Future<void> receive(
     TasteCardPendingConversion claim, {
     bool restoring = false,
+    bool restoredWeb = false,
   }) async {
     if (!_host.mounted) return;
     _receivedCard = true;
@@ -312,6 +400,8 @@ class ClaimCoordinator {
       return;
     }
     final openedAnother = hasOpened;
+    _pendingFromWeb = !restoring || restoredWeb;
+    _webCard = _pendingFromWeb ? claim : null;
     _pending = claim;
     _own = false;
     _opened = false;
@@ -337,7 +427,10 @@ class ClaimCoordinator {
     // A signed-in user can also lose the app during a slow save.
     if (!restoring && storage != null) {
       final link = TasteCardClaimLink.build(AppConfig.claimLinkBaseUrl, claim);
-      unawaited(storage!.save(link.toString()));
+      // Internal storage only. Native visitor cards use the same ticket format.
+      unawaited(
+        storage!.save(link.replace(queryParameters: {'web': '1'}).toString()),
+      );
     }
     if (waitingForLogin) {
       if (!signedIn || route == AppRoute.appLogin) _read(claim).ignore();
@@ -378,6 +471,7 @@ class ClaimCoordinator {
     _claiming = claim;
     await _tasteCard.claim(
       claim,
+      fromWeb: _pendingFromWeb,
       onResolved: () {
         if (_pending == null) unawaited(storage?.save(null));
       },
@@ -391,6 +485,8 @@ class ClaimCoordinator {
 
   void resetAfterSignOut() {
     _receivedCard = true;
+    _pendingFromWeb = false;
+    _webCard = null;
     _claiming = null;
     _preview = null;
     _reading = null;

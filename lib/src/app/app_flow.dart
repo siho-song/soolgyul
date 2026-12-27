@@ -305,6 +305,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
     this,
     _gateways,
     _tasteCard,
+    visitor: widget.visitorKeep,
     storage: !widget.isWeb && AppConfig.supabaseUrl.isNotEmpty
         ? PendingCardStorage(
             SecureSessionStorage.forProject(AppConfig.supabaseUrl),
@@ -621,6 +622,7 @@ class _AppFlowState extends ConsumerState<AppFlow> implements FlowHost {
   late final AppLifecycleListener _lifecycle;
 
   void _rereadAccount() {
+    _claim.retryClick();
     if (!_accountLanded) return;
     ref.invalidate(historyLatestProvider);
     ref.invalidate(historyMonthProvider);
