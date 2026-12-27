@@ -984,11 +984,16 @@ void main() {
     expect(find.text('75%'), findsOneWidget);
     expect(find.text('183/245'), findsOneWidget);
 
+    await tester.tap(find.text('새로고침'));
+    await tester.pumpAndSettle();
+    expect(gateway.gaDays, <int?>[30, 30]);
+    expect(find.text('183/245'), findsOneWidget);
+
     // A new period keeps the screen the admin is on.
     await tester.tap(find.text('전체'));
     await tester.pumpAndSettle();
-    expect(gateway.insightDays, <int?>[30, null]);
-    expect(gateway.gaDays, <int?>[30, null]);
+    expect(gateway.insightDays, <int?>[30, 30, null]);
+    expect(gateway.gaDays, <int?>[30, 30, null]);
     expect(find.text('183/245'), findsOneWidget);
   });
 

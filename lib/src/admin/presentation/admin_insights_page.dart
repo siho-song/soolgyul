@@ -116,6 +116,12 @@ class _AdminInsightsPageState extends State<AdminInsightsPage> {
               onSelectionChanged: (picked) => _pick(picked.single),
             ),
             if (insights != null)
+              TextButton.icon(
+                onPressed: _fetch,
+                icon: const Icon(Icons.refresh),
+                label: const Text('새로고침'),
+              ),
+            if (insights != null)
               Text(
                 '${adminTimeLabel(insights.generatedAt)} 기준',
                 style: AppTextStyles.caption,
