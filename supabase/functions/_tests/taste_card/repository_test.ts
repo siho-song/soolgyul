@@ -45,8 +45,14 @@ async function failureOf(work: () => Promise<unknown>): Promise<unknown> {
 
 Deno.test("handoff timestamps update only a matching final attempt and never overwrite an earlier event", async () => {
   for (const platform of ["ios", "android"] as const) {
-    for (const arrived of [false, true]) {
-      const column = platform + (arrived ? "_arrived_at" : "_clicked_at");
+    for (
+      const [arrived, displayed] of [[false, false], [true, false], [
+        true,
+        true,
+      ]]
+    ) {
+      const column = platform +
+        (displayed ? "_displayed_at" : arrived ? "_arrived_at" : "_clicked_at");
       const { repository, urls } = storeAnswering((url, init) => {
         same(init?.method, "PATCH");
         same(url.pathname, "/rest/v1/taste_card_generation_attempts");
@@ -61,7 +67,13 @@ Deno.test("handoff timestamps update only a matching final attempt and never ove
         assert(Number.isFinite(Date.parse(patch[column])));
         return new Response(null, { status: 204 });
       });
-      await repository.recordHandoff("digest", "card", platform, arrived);
+      await repository.recordHandoff(
+        "digest",
+        "card",
+        platform,
+        arrived,
+        displayed,
+      );
       same(urls.length, 1);
     }
   }
@@ -184,11 +196,17 @@ Deno.test("repository: a visitor's attempt keeps the ad campaign; a member's has
     kind: "anonymous",
     anonymous_session_digest: "a".repeat(64),
     ad_campaign: "web_onboarding",
+    ad_source: "meta",
+    ad_medium: "paid",
+    ad_content: "image1",
     web_origin: true,
   });
   await begin({ kind: "authenticated", user_id: "user" });
   await begin({ kind: "anonymous", anonymous_session_digest: "b".repeat(64) });
   same(rows.map((row) => row.ad_campaign), ["web_onboarding", null, null]);
+  same(rows.map((row) => row.ad_source), ["meta", null, null]);
+  same(rows.map((row) => row.ad_medium), ["paid", null, null]);
+  same(rows.map((row) => row.ad_content), ["image1", null, null]);
   same(rows.map((row) => row.web_origin), [true, null, false]);
 });
 

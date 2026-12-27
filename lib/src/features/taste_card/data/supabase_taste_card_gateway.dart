@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/ad_campaign.dart';
 import '../../../config/app_config.dart';
 import '../../../core/contract/api.g.dart' as wire;
 import '../../../core/saved_views.dart';
@@ -24,7 +25,7 @@ class SupabaseTasteCardGateway
     this._client,
     this._api, {
     this.saved,
-    this.adCampaign,
+    this.adVisit,
   });
 
   final SupabaseClient _client;
@@ -34,9 +35,8 @@ class SupabaseTasteCardGateway
   /// keeps none.
   final SavedViews? saved;
 
-  /// The ad campaign this web visit came with (its utm_campaign), sent
-  /// with a visitor's card only; `null` for none.
-  final String? adCampaign;
+  /// Last tagged web visit. Sent only with an anonymous card while fresh.
+  final AdVisit? adVisit;
 
   /// The cards opened most recently stay on the phone.
   static const _cardsKept = 60;
@@ -95,7 +95,11 @@ class SupabaseTasteCardGateway
         () async => TasteCardWire.outcome(
           await request.sendTo(
             _api,
-            adCampaign: request.anonymousSessionId == null ? null : adCampaign,
+            adVisit:
+                request.anonymousSessionId != null &&
+                    adVisit?.activeAt(DateTime.now()) == true
+                ? adVisit
+                : null,
           ),
         ),
       );
@@ -119,6 +123,7 @@ class SupabaseTasteCardGateway
     TasteCardPendingConversion ticket, {
     required String platform,
     required bool arrived,
+    bool displayed = false,
   }) async {
     if (!AppConfig.countsUsage) return;
     await _api.recordCardHandoff(
@@ -127,6 +132,7 @@ class SupabaseTasteCardGateway
       conversionToken: ticket.conversionToken,
       platform: platform,
       arrived: arrived,
+      displayed: displayed ? true : null,
     );
   }
 

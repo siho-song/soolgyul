@@ -160,15 +160,15 @@ Deno.test("web card arrivals follow the clicked card, deduplicate sessions and a
   `);
   const week = await asUser(db, ADMIN, () => insights(db, 7));
   same(table(week, "funnel", "web_card"), [
-    "iOS: 4 4/4 1/4 0/3",
-    "안드로이드: 2 0/2 0/2 1/1",
-    "전체: 6 4/6 1/6 1/4",
+    "iOS: 4 4/4 1/4 0/3 3/4 0/4",
+    "안드로이드: 2 0/2 0/2 1/1 0/2 0/2",
+    "전체: 6 4/6 1/6 1/4 3/6 0/6",
   ]);
   const month = await asUser(db, ADMIN, () => insights(db, 30));
   same(table(month, "funnel", "web_card"), [
-    "iOS: 4 4/4 1/4 0/3",
-    "안드로이드: 3 0/3 0/3 2/2",
-    "전체: 7 4/7 1/7 2/5",
+    "iOS: 4 4/4 1/4 0/3 3/4 0/4",
+    "안드로이드: 3 0/3 0/3 2/2 0/3 0/3",
+    "전체: 7 4/7 1/7 2/5 3/7 0/7",
   ]);
   same(table(week, "acquisition", "signup_sources"), [
     "메타 웹 광고: 0 0/0 0/0 0/0",
@@ -252,6 +252,55 @@ Deno.test("web card arrivals follow the clicked card, deduplicate sessions and a
   same(table(experiment, "acquisition", "web_search_usage"), [
     "B · 검색 포함: 1/1 1/1 1/1 1/1",
   ]);
+  await db.exec(`
+    update public.taste_card_generation_attempts set ad_source='meta',ad_medium='paid',
+      ad_campaign='spring',ad_content='video1',ios_displayed_at=now(), ios_arrived_at=null
+      where anonymous_session_digest=repeat('a',64);
+    delete from public.web_signup_records;
+    select public.soolgyul_keep_web_signup(null);
+  `);
+  const detailed = await asUser(db, ADMIN, () => insights(db));
+  same(
+    table(detailed, "acquisition", "web_creatives").find((s) =>
+      s.startsWith("meta /")
+    ),
+    "meta / paid / spring / video1: 1 1 1 1 1 1",
+  );
+  same(table(detailed, "funnel", "web_card")[0], "iOS: 4 4/4 2/4 0/2 3/4 1/4");
+  same(found(detailed, "acquisition", "signup_sources").period, "전체 기간");
+  for (
+    const [source, medium, meta] of [
+      ["other", "paid", false],
+      [null, null, true],
+      ["meta", "organic", false],
+      ["meta", "paid", true],
+    ]
+  ) {
+    await db.exec("delete from public.web_signup_records");
+    await db.query(
+      `update public.taste_card_generation_attempts set ad_source=$1,ad_medium=$2,ad_content=null,
+      ad_campaign='web_onboarding' where anonymous_session_digest=repeat('a',64)`,
+      [source, medium],
+    );
+    await db.exec("select public.soolgyul_keep_web_signup(null)");
+    same(
+      (await db.query(
+        `select distinct meta_web from public.web_signup_records w join public.drink_records r on r.id=w.drink_record_id where r.user_id='${NEW}'`,
+      )).rows,
+      [{ meta_web: meta }],
+    );
+  }
+  await db.exec("delete from public.taste_card_generation_attempts");
+  const retained = await asUser(db, ADMIN, () => insights(db));
+  same(
+    table(retained, "acquisition", "signup_sources")[0],
+    "메타 웹 광고: 1 1/1 1/1 0/0",
+  );
+  same(table(retained, "acquisition", "web_creatives"), []);
+  await db.exec(
+    "delete from public.drink_records where id in (select drink_record_id from public.web_signup_records)",
+  );
+  same((await db.query("select * from public.web_signup_records")).rows, []);
   await db.close();
 });
 
@@ -296,6 +345,7 @@ Deno.test("only an admin reads the insights, for 7 or 30 days or all time", asyn
       "web_dropoff table 최근 7일",
       "web_search_ab table 최근 7일",
       "web_search_usage table 최근 7일",
+      "web_creatives table 최근 7일",
       "web_campaigns table 최근 7일",
       "sources bars 최근 7일",
       "kinds bars 최근 7일",

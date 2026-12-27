@@ -182,6 +182,9 @@ paths:
                   description: The look chosen with the answers, kept on the record's note in the same write as the card; null or left out for none.
                 palate_aromas: { $ref: '#/components/schemas/StageAromas' }
                 finish_aromas: { $ref: '#/components/schemas/StageAromas' }
+                ad_source: { type: string, maxLength: 100, x-left-out-when-none: true }
+                ad_medium: { type: string, maxLength: 100, x-left-out-when-none: true }
+                ad_content: { type: string, maxLength: 100, x-left-out-when-none: true }
                 ad_campaign:
                   type: string
                   maxLength: 100
@@ -241,6 +244,7 @@ paths:
                 conversion_token: { type: string, maxLength: 4096 }
                 platform: { type: string, enum: [ios, android] }
                 arrived: { type: boolean }
+                displayed: { type: boolean, x-left-out-when-none: true, description: 'The app rendered the linked card. Only valid together with arrived.' }
       responses:
         '204': { description: Counted. }
         default: { $ref: '#/components/responses/Failure' }

@@ -1,3 +1,4 @@
+import '../../../core/ad_campaign.dart';
 import '../../../core/contract/api.g.dart'
     show
         DrinkIdentification,
@@ -51,7 +52,7 @@ abstract interface class KeepsCards {
   Future<TasteCardResult?> keptResult(String resultId);
 }
 
-/// Records the two ends of the web-to-app link, independently of sign-in.
+/// Records the click, receipt and display of a web card, independently of sign-in.
 abstract interface class CardHandoffGateway {
   Future<TasteCardResult> previewVisitorCard(TasteCardPendingConversion ticket);
 
@@ -59,6 +60,7 @@ abstract interface class CardHandoffGateway {
     TasteCardPendingConversion ticket, {
     required String platform,
     required bool arrived,
+    bool displayed = false,
   });
 }
 
@@ -110,8 +112,8 @@ class CreateTasteCardResultRequest {
   final List<String> finishAromas;
 
   /// Asks [api] for the card (contract createTasteCard), naming the
-  /// visitor's [adCampaign] when there is one.
-  Future<TasteCardOutcome> sendTo(SoolgyulApi api, {String? adCampaign}) =>
+  /// visitor's [adVisit] when there is one.
+  Future<TasteCardOutcome> sendTo(SoolgyulApi api, {AdVisit? adVisit}) =>
       api.createTasteCard(
         idempotencyKey: idempotencyKey,
         anonymousSessionId: anonymousSessionId,
@@ -121,7 +123,10 @@ class CreateTasteCardResultRequest {
         look: look,
         palateAromas: palateAromas.isEmpty ? null : palateAromas,
         finishAromas: finishAromas.isEmpty ? null : finishAromas,
-        adCampaign: adCampaign,
+        adCampaign: adVisit?.campaign,
+        adSource: adVisit?.source,
+        adMedium: adVisit?.medium,
+        adContent: adVisit?.content,
       );
 }
 

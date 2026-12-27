@@ -10,7 +10,10 @@ class HandoffAnalytics extends NoAnalytics {
   void event(String name, [Map<String, Object> details = const {}]) {
     if (name == 'web_start_tap') startTaps++;
     if (name == 'web_store_tap') storeTaps++;
-    if (name.startsWith('web_ios_') || name.startsWith('ios_clip_')) {
+    if (name.startsWith('android_referrer_') ||
+        name.startsWith('web_card_') ||
+        name.startsWith('web_ios_') ||
+        name.startsWith('ios_clip_')) {
       events.add(name);
       if (details.isNotEmpty) parameters.add(details);
     }

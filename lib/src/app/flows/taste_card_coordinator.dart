@@ -444,10 +444,12 @@ class TasteCardCoordinator {
   Future<bool> claim(
     TasteCardPendingConversion ticket, {
     void Function()? onResolved,
+    bool fromWeb = false,
   }) async {
     final gateway = _gateways.tasteCard;
     if (gateway == null || !gateway.isAuthenticated) return false;
-    _lastSubmission = () => claim(ticket, onResolved: onResolved);
+    _lastSubmission = () =>
+        claim(ticket, onResolved: onResolved, fromWeb: fromWeb);
     _host.refresh(() {
       startNew(TasteCardViewContext.firstOnboarding);
       state.beginSubmission(createId: createUuidV4, isAuthenticated: true);
@@ -467,6 +469,7 @@ class TasteCardCoordinator {
       _host.refresh(() => state.markFinal(saved));
       onResolved?.call();
       _gateways.analytics.event('card_claimed');
+      if (fromWeb) _gateways.analytics.event('web_card_saved');
       onRecordSaved?.call();
       return true;
     } catch (error, stack) {
@@ -484,10 +487,17 @@ class TasteCardCoordinator {
         _host.refresh(refused ?? _markNotMade(error));
         // A malformed paste must not reopen on every subsequent launch.
         final code = error is TasteCardGatewayException ? error.code : null;
-        if (refused != null ||
+        final rejected =
+            refused != null ||
             code == 'result_not_found' ||
             code == 'request_invalid' ||
-            (code?.startsWith('conversion_token_') ?? false)) {
+            (code?.startsWith('conversion_token_') ?? false);
+        if (fromWeb) {
+          _gateways.analytics.event(
+            rejected ? 'web_card_save_rejected' : 'web_card_save_failed',
+          );
+        }
+        if (rejected) {
           onResolved?.call();
         }
       }

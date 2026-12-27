@@ -181,7 +181,10 @@ const _knowsCard = '이미 만들어 두신\n카드가 있으시군요!';
 
 /// From the first page, which knows the web card, through the drinks it
 /// finds and the card itself, to the login that keeps it.
-Future<void> _goThroughWebCard(WidgetTester tester) async {
+Future<void> _goThroughWebCard(
+  WidgetTester tester, {
+  VoidCallback? beforeCard,
+}) async {
   expect(_currentRoute(tester), AppRoute.onboardingWelcome);
   expect(find.text(_knowsCard), findsOneWidget);
   expect(find.text('이미 계정이 있어요'), findsNothing);
@@ -189,6 +192,7 @@ Future<void> _goThroughWebCard(WidgetTester tester) async {
   await tester.pumpAndSettle();
   expect(_currentRoute(tester), AppRoute.onboardingResult);
   expect(find.byType(FoundDrinksScreen), findsOneWidget);
+  beforeCard?.call();
   await tester.tap(find.byKey(const ValueKey<String>('open-first-card')));
   await tester.pumpAndSettle();
   expect(
@@ -430,7 +434,11 @@ void main() {
       clipboard.complete(link.toString().replaceFirst(_ticket.resultId, 'old'));
       await tester.pumpAndSettle();
       expect(cards.receipts, hasLength(1));
-      expect(analytics.events, ['ios_clip_link_skipped']);
+      expect(analytics.events, [
+        'web_card_preview_failed',
+        'ios_clip_link_skipped',
+      ]);
+      expect(analytics.parameters, isEmpty);
       // Its card cannot be read: the login can still take it.
       await tester.tap(find.byKey(const ValueKey<String>('web-card-open')));
       await tester.pumpAndSettle();
@@ -460,6 +468,7 @@ void main() {
       await tester.pumpAndSettle();
 
       _expectSavedCard(tester, tasteCard);
+      expect(tasteCard.displays, [_ticket.resultId]);
       // Back from the card is home, not the web's onboarding.
       await _expectCloseButton(tester);
       await tester.tap(find.byKey(const ValueKey<String>('app-top-bar-close')));
@@ -478,14 +487,22 @@ void main() {
           'https://soolgyul.com',
           _ticket,
         ).fragment;
+        final analytics = HandoffAnalytics();
         final (social, tasteCard) = await _pumpApp(
           tester,
+          analytics: analytics,
           installReferrer: referrer,
         );
         social.emit(SocialAuthSessionEvent.noSession);
         await tester.pumpAndSettle();
         expect(tasteCard.receipts, [('android', true, _ticket.resultId)]);
-        await _goThroughWebCard(tester);
+        expect(analytics.events, ['android_referrer_valid']);
+        expect(tasteCard.displays, isEmpty);
+        await _goThroughWebCard(
+          tester,
+          beforeCard: () => expect(tasteCard.displays, isEmpty),
+        );
+        expect(tasteCard.displays, [_ticket.resultId]);
         expect(tasteCard.conversionRequests, isEmpty);
 
         tasteCard.authenticated = true;
@@ -538,6 +555,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tasteCard.receipts, [('ios', true, _ticket.resultId)]);
         expect(analytics.events, ['ios_clip_link_valid']);
+        expect(tasteCard.displays, isEmpty);
         expect(analytics.parameters, isEmpty);
         await _goThroughWebCard(tester);
         expect(tasteCard.conversionRequests, isEmpty);
@@ -550,6 +568,13 @@ void main() {
 
         _expectSavedCard(tester, tasteCard);
         expect(asked, 1);
+        expect(analytics.events, [
+          'ios_clip_link_valid',
+          'web_card_displayed',
+          'web_card_saved',
+        ]);
+        expect(analytics.parameters, isEmpty);
+        expect(tasteCard.displays, [_ticket.resultId]);
         // Saving a record still asks who may see it.
         await tester.tap(
           find.byKey(const ValueKey<String>('visibility-confirm')),
@@ -683,6 +708,34 @@ void main() {
     expect(find.byType(TasteCardScreen), findsOneWidget);
   });
 
+  for (final (referrer, event) in [
+    ('', 'android_referrer_empty'),
+    (
+      'utm_source=meta&utm_medium=paid&utm_content=private',
+      'android_referrer_meta_paid',
+    ),
+    ('utm_source=meta&utm_medium=organic', 'android_referrer_other'),
+    ('t=opaque-token&r=card', 'android_referrer_incomplete'),
+    ('r=%zz', 'android_referrer_invalid'),
+  ]) {
+    testWidgets('Play referrer without a card reports only $event', (
+      tester,
+    ) async {
+      final analytics = HandoffAnalytics();
+      final (social, cards) = await _pumpApp(
+        tester,
+        analytics: analytics,
+        installReferrer: referrer,
+      );
+      social.emit(SocialAuthSessionEvent.noSession);
+      await tester.pumpAndSettle();
+      expect(analytics.events, [event]);
+      expect(analytics.parameters, isEmpty);
+      expect(cards.receipts, isEmpty);
+      expect(cards.displays, isEmpty);
+    });
+  }
+
   for (final (code, words) in <(String, String)>[
     ('anonymous_result_claimed', '이미 다른 계정을 통해\n앱으로 가져간 카드예요.'),
     ('anonymous_result_expired', '앱으로 가져올 수 있는\n기간이 지난 카드예요.'),
@@ -691,7 +744,12 @@ void main() {
         'where the member was', (tester) async {
       final links = StreamController<Uri>.broadcast();
       addTearDown(links.close);
-      final (social, tasteCard) = await _pumpApp(tester, links: links.stream);
+      final analytics = HandoffAnalytics();
+      final (social, tasteCard) = await _pumpApp(
+        tester,
+        links: links.stream,
+        analytics: analytics,
+      );
       tasteCard
         ..authenticated = true
         ..refusal = code;
@@ -704,6 +762,8 @@ void main() {
 
       expect(_currentRoute(tester), AppRoute.onboardingResult);
       expect(find.text(words), findsOneWidget);
+      expect(analytics.events, ['web_card_save_rejected']);
+      expect(tasteCard.displays, isEmpty);
       expect(find.text('술결 카드를 완성하지 못했어요'), findsNothing);
       expect(find.text('다시 시도'), findsNothing);
 
@@ -1153,6 +1213,7 @@ final class _ClaimingTasteCardGateway
           viewData: designTasteCard,
         );
 
+  final displays = <String>[];
   final receipts = <(String, bool, String)>[];
 
   @override
@@ -1160,7 +1221,12 @@ final class _ClaimingTasteCardGateway
     TasteCardPendingConversion ticket, {
     required String platform,
     required bool arrived,
+    bool displayed = false,
   }) async {
+    if (displayed) {
+      displays.add(ticket.resultId);
+      return;
+    }
     receipts.add((platform, arrived, ticket.resultId));
     // Even a failed receipt must leave sign-in and claiming usable.
     throw StateError('offline');

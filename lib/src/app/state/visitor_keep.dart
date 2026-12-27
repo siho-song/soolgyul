@@ -105,6 +105,22 @@ class VisitorKeep {
   static const _onCardName = 'on_card';
   static const _openedAppName = 'opened_app';
 
+  // Retry only for the matching card while its existing ticket is kept.
+  static const _unsent = 'unsent_store_click';
+  void rememberClick(String id) => _keep.write(_unsent, id);
+  void clearClick(String id) {
+    if (_keep.read(_unsent) == id) _keep.remove(_unsent);
+  }
+
+  TasteCardPendingConversion? pendingClick() {
+    final id = _keep.read(_unsent);
+    if (id is! String) return null;
+    final ticket = readCard()?.pendingConversion;
+    if (ticket?.resultId == id) return ticket;
+    clearClick(id);
+    return null;
+  }
+
   /// An iPhone returning from the store can open this card without pasting.
   bool get openedApp => _cardFresh() && _keep.read(_openedAppName) == true;
   void markOpenedApp() => _keep.write(_openedAppName, true);
@@ -136,6 +152,7 @@ class VisitorKeep {
   /// from are not, and the visitor is on it.
   void keepCard(Object wire) {
     _keep
+      ..remove(_unsent)
       ..remove(_openedAppName)
       ..write(_cardName, wire)
       ..write(_cardMadeName, now().toUtc().toIso8601String())
@@ -178,6 +195,7 @@ class VisitorKeep {
 
   void _forgetCard() {
     _keep
+      ..remove(_unsent)
       ..remove(_openedAppName)
       ..remove(_cardName)
       ..remove(_cardMadeName)

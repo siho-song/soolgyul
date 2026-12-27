@@ -15,6 +15,7 @@ import {
   type ConversionTokenSigner,
 } from "./conversion_token.ts";
 import {
+  type AdVisit,
   attemptRefFor,
   type CatalogMatch,
   type TasteCardAttempt,
@@ -80,7 +81,7 @@ export async function createTasteCardResult(
   request: CreateTasteCardResultRequest,
   auth: TasteCardAuthContext | null,
   clientAddressDigest: string | null = null,
-  adCampaign: string | null = null,
+  adVisit: AdVisit = {},
   webOrigin = false,
 ): Promise<CreateTasteCardResultResponse> {
   const now = dependencies.now ?? (() => new Date());
@@ -89,7 +90,7 @@ export async function createTasteCardResult(
     request,
     auth,
     clientAddressDigest,
-    adCampaign,
+    adVisit,
     webOrigin,
   );
   const userName = await assertPrincipalReady(dependencies, principal);
@@ -772,7 +773,7 @@ async function principalFor(
   request: CreateTasteCardResultRequest,
   auth: TasteCardAuthContext | null,
   clientAddressDigest: string | null,
-  adCampaign: string | null,
+  adVisit: AdVisit,
   webOrigin: boolean,
 ): Promise<TasteCardPrincipal> {
   if (auth !== null) {
@@ -792,7 +793,7 @@ async function principalFor(
       request.anonymous_session_id,
     ),
     client_address_digest: clientAddressDigest,
-    ad_campaign: adCampaign,
+    ...(webOrigin ? adVisit : {}),
     web_origin: webOrigin,
   };
 }
