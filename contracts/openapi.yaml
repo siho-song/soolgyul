@@ -1863,6 +1863,10 @@ components:
         selected_option_keys:
           type: array
           items: { type: string }
+        touched:
+          type: object
+          description: Whether each answered gauge was operated. Missing axes have unknown history.
+          additionalProperties: { type: boolean }
         free_text: { type: [string, 'null'], maxLength: 2000, description: Words written with the answer; null or left out for none. }
     CorrectedAnswers:
       type: object

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
 
 import '../../../../core/errors/error_report.dart';
@@ -81,6 +82,7 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   /// The questions answered again since the card was last written, by
   /// question key.
   final _pending = <String, List<String>>{};
+  final _pendingTouches = <String, Map<String, bool>>{};
 
   /// The note the server would write with the corrections; null while
   /// none is corrected, and until the server has said.
@@ -117,6 +119,7 @@ class TasteCardAnswersEditor extends ChangeNotifier {
       final note = await gateway.previewNote(
         resultId,
         Map<String, List<String>>.of(_pending),
+        touched: Map.of(_pendingTouches),
       );
       if (_disposed || asked != _previewed) return;
       _preview = note;
@@ -141,9 +144,13 @@ class TasteCardAnswersEditor extends ChangeNotifier {
     if (!await _correctable(context, note)) return null;
     final questions = _questions!;
     final flow = questions.registry.createFlow(questions.gauges);
-    questions.registry.restoreAnswers(flow, <String>[
-      for (final key in SensorySubmission.questionKeys) ...answersOf(key),
-    ]);
+    questions.registry.restoreAnswers(
+      flow,
+      <String>[
+        for (final key in SensorySubmission.questionKeys) ...answersOf(key),
+      ],
+      touched: {...?_stored?.touched, ..._pendingTouches},
+    );
     return flow;
   }
 
@@ -214,13 +221,20 @@ class TasteCardAnswersEditor extends ChangeNotifier {
 
   /// Keeps [answered], questions by key, as corrections; one answered as
   /// it is stored is none.
-  void keep(Map<String, List<String>> answered) {
+  void keep(
+    Map<String, List<String>> answered, {
+    Map<String, Map<String, bool>> touched = const {},
+  }) {
     if (_disposed) return;
     for (final MapEntry(:key, :value) in answered.entries) {
-      if (_sameAnswers(value, _stored?.answers[key] ?? const [])) {
+      final known = touched[key] ?? _stored?.touched[key];
+      _pendingTouches.remove(key);
+      if (_sameAnswers(value, _stored?.answers[key] ?? const []) &&
+          mapEquals(known, _stored?.touched[key])) {
         _pending.remove(key);
       } else {
         _pending[key] = value;
+        if (known != null) _pendingTouches[key] = known;
       }
     }
     notifyListeners();
@@ -237,9 +251,10 @@ class TasteCardAnswersEditor extends ChangeNotifier {
       return const TasteCardRewrite(TasteCardRewriteStatus.unchanged);
     }
     final sent = Map<String, List<String>>.of(_pending);
+    final touches = Map.of(_pendingTouches);
     final TasteCardResult card;
     try {
-      card = await gateway.reviseAnswers(resultId, sent);
+      card = await gateway.reviseAnswers(resultId, sent, touched: touches);
     } on TasteCardGatewayException catch (error) {
       return error.code == 'revision_conflict'
           ? _reload()
@@ -251,11 +266,16 @@ class TasteCardAnswersEditor extends ChangeNotifier {
     _stored = TasteCardAnswers(
       revisable: true,
       answers: <String, List<String>>{...?_stored?.answers, ...sent},
+      touched: {...?_stored?.touched, ...touches},
     );
     // A question answered yet again meanwhile is still a correction.
     _pending.removeWhere(
-      (key, value) => sent.containsKey(key) && _sameAnswers(value, sent[key]!),
+      (key, value) =>
+          sent.containsKey(key) &&
+          _sameAnswers(value, sent[key]!) &&
+          mapEquals(touches[key], _pendingTouches[key]),
     );
+    _pendingTouches.removeWhere((key, _) => !_pending.containsKey(key));
     if (_pending.isEmpty) _preview = null;
     _announce(card);
     return TasteCardRewrite(TasteCardRewriteStatus.written, card);
@@ -265,6 +285,7 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   /// the card and its answers are read again.
   Future<TasteCardRewrite> _reload() async {
     _pending.clear();
+    _pendingTouches.clear();
     _previewed++;
     _preview = null;
     // Read again by the next sheet when it cannot be read now.
@@ -290,6 +311,7 @@ class TasteCardAnswersEditor extends ChangeNotifier {
   void discard() {
     if (_disposed || _pending.isEmpty) return;
     _pending.clear();
+    _pendingTouches.clear();
     _previewed++;
     _preview = null;
     notifyListeners();

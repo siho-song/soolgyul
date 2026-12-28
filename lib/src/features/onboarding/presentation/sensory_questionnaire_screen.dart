@@ -178,6 +178,7 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
   Widget _gauges(List<SensoryGauge> gauges) => SensoryGaugeList(
     gauges: gauges,
     levelOf: _flow.level,
+    // A tap on the current step also changes the answer's input history.
     onChoose: (axis, level) => _change(() => _flow.chooseLevel(axis, level)),
   );
 

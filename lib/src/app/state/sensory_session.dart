@@ -101,6 +101,7 @@ class SensorySession {
     (final data?, final flow?) => <String>[
       for (final chosen in data.registry.readAnswers(flow).values) ...chosen,
       ...data.registry.keptStageAromas(flow),
+      ...data.registry.keptTouches(flow),
     ],
     _ => <String>[...?_keptAnswers],
   };
@@ -113,6 +114,7 @@ class SensorySession {
   String currentFingerprint() {
     return jsonEncode({
       'answers': data!.registry.readAnswers(flow!),
+      'touched': data!.registry.touches(flow!),
       'stage_aromas': data!.registry.keptStageAromas(flow!),
       'look': {
         for (final field in look.keys.toList()..sort()) field: look[field],

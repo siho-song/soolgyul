@@ -18,11 +18,13 @@ abstract final class SensorySubmission {
       throw StateError('the revisit answer is missing');
     }
     final grouped = registry.readAnswers(flow);
+    final touched = registry.touches(flow);
     return List.unmodifiable([
       for (final key in questionKeys)
         if (grouped[key]!.isNotEmpty)
           QuestionAnswer(
             questionKey: key,
+            touched: touched[key],
             selectedOptionKeys: List.unmodifiable(grouped[key]!),
           ),
     ]);

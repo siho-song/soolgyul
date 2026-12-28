@@ -19,6 +19,7 @@ import {
 } from "../../_shared/taste_card/service/orchestrator.ts";
 import {
   parseCreateTasteCardResultRequest,
+  parseReviseTasteCardRequest,
   parseTasteCardResultEnvelope,
 } from "../../_shared/taste_card/service/serialization.ts";
 import flutterWire from "../fixtures/sensory_flutter_wire_v2.json" with {
@@ -659,6 +660,50 @@ Deno.test("generation: a member's card is saved at once, reopened from storage, 
       ),
     "authenticated_anonymous_session_forbidden",
   );
+});
+
+Deno.test("revision: reselecting 3, retries and a legacy edit preserve per-axis history", async () => {
+  const repository = new MemoryTasteCardRepository(margaux);
+  const deps = testDependencies(repository);
+  const user = { user_id: "user-one" };
+  const keys = ["level:body:3:liked", "level:acidity:3:liked"];
+  const input = request(keys, {
+    idempotency_key: AUTH,
+    anonymous_session_id: null,
+  });
+  const question = "sensory_palate_level";
+  input.answers.find((a) => a.question_key === question)!.touched = {
+    body: false,
+    acidity: false,
+  };
+  const created = await createTasteCardResult(
+    deps,
+    parseCreateTasteCardResultRequest(input),
+    user,
+  );
+  assert(created.state === "final");
+  const id = created.result.result_id;
+  const read = async () =>
+    (await getOwnedTasteCardAnswers(deps, id, user))
+      .answers.find((a) => a.question_key === question)?.touched;
+  same(await read(), { body: false, acidity: false });
+  const revise = (options: string[], touched?: Record<string, boolean>) =>
+    reviseOwnedTasteCard(
+      deps,
+      id,
+      parseReviseTasteCardRequest({
+        answers: [{ ...answer(question, options), touched }],
+      }),
+      user,
+    );
+  await revise(keys, { body: true, acidity: false });
+  same(await read(), { body: true, acidity: false });
+  await revise([...keys].reverse(), { acidity: false, body: true });
+  await revise(keys);
+  same(repository.revisions, 1);
+  await revise(["level:body:3:disliked", "level:acidity:4:liked"]);
+  same(await read(), { body: true });
+  same(repository.revisions, 2);
 });
 
 Deno.test("revision: corrected answers write the member's card again in place", async () => {

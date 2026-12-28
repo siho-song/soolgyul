@@ -87,6 +87,10 @@ class SensoryQuestionFlow {
   final _palateAromas = <String>{};
   final _finishAromas = <String>{};
   final _levels = <String, int>{};
+  final _touched = <String, bool>{};
+
+  /// Unknown for answers from clients that did not track gauge input.
+  bool? touched(String axis) => _touched[axis];
   final _burdens = <String>{};
   bool _noseSkipped = false;
 
@@ -153,32 +157,41 @@ class SensoryQuestionFlow {
   /// Chooses [level] on the gauge of [axis]; choosing the step already
   /// chosen keeps it. A different step takes the axis's burden mark away:
   /// the mark was about the step that has just changed.
-  void chooseLevel(String axis, int level) {
+  void chooseLevel(String axis, int level) =>
+      restoreLevel(axis, level, touched: true);
+
+  void restoreLevel(String axis, int level, {required bool? touched}) {
     if (gauges.of(axis) == null) throw ArgumentError.value(axis, 'axis');
     if (level < 1 || level > SensoryGauge.steps) {
       throw ArgumentError.value(level, 'level');
+    }
+    if (touched == null) {
+      _touched.remove(axis);
+    } else {
+      _touched[axis] = touched;
     }
     if (_levels[axis] == level) return;
     _burdens.remove(SensoryAnswerItem.level(axis).id);
     _levels[axis] = level;
   }
 
-  /// The step every gauge of a new record starts on. A gauge left where it
-  /// starts is answered with it: the middle is what was felt.
+  /// The default remains a score, even when the gauge was never touched.
   static const startingLevel = 3;
 
   /// Sets every gauge this drink is asked on [startingLevel], as a new
   /// record begins.
   void startGaugesInTheMiddle() {
     for (final gauge in gauges.palate.followedBy(gauges.finish)) {
-      _levels[gauge.axis] = startingLevel;
+      if (!_levels.containsKey(gauge.axis)) {
+        restoreLevel(gauge.axis, startingLevel, touched: false);
+      }
     }
   }
 
   bool _answered(SensoryAnswerItem item) =>
       item.isAroma ? _aromas.contains(item.key) : _levels.containsKey(item.key);
 
-  /// Whether [item] is marked as a burden; one not marked is liked.
+  /// Whether [item] is marked as a burden.
   bool isBurden(SensoryAnswerItem item) => _burdens.contains(item.id);
 
   /// Marks an answer as a burden, or takes the mark away.

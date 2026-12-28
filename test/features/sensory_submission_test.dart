@@ -151,6 +151,7 @@ void main() {
       {
         'question_key': 'sensory_palate_level',
         'selected_option_keys': ['level:body:3:liked'],
+        'touched': {'body': true},
       },
     ]);
   });

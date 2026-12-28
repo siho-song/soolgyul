@@ -49,7 +49,9 @@ class _NoteDraft extends ChangeNotifier {
   }) : flow = _resumedFlow(answers, flow, resumed) {
     final note = entries.note;
     if (flow case final flow?) {
-      _openingAnswers = answers!.questions!.registry.readAnswers(flow);
+      final registry = answers!.questions!.registry;
+      _openingAnswers = registry.readAnswers(flow);
+      _openingTouches = registry.keptTouches(flow);
     }
     if (this.flow case final flow?) {
       // The aromas of the palate and the finish are the note's, not the
@@ -124,6 +126,7 @@ class _NoteDraft extends ChangeNotifier {
   /// The answers as the form holds them; null where they cannot be changed.
   final SensoryQuestionFlow? flow;
   Map<String, List<String>>? _openingAnswers;
+  List<String>? _openingTouches;
 
   /// Where the form's changes are kept on the phone.
   final KeptDraft? kept;
@@ -174,6 +177,7 @@ class _NoteDraft extends ChangeNotifier {
       'answers': <String>[
         for (final chosen in answered.values) ...chosen,
         ...answers!.questions!.registry.keptStageAromas(flow!),
+        ...answers!.questions!.registry.keptTouches(flow!),
       ],
   };
 
@@ -209,6 +213,12 @@ class _NoteDraft extends ChangeNotifier {
     final now = _answered;
     final opening = _openingAnswers;
     if (now == null || opening == null) return false;
+    if (!listEquals(
+      _openingTouches,
+      answers!.questions!.registry.keptTouches(flow!),
+    )) {
+      return true;
+    }
     return now.entries.any(
       (entry) => !listEquals(entry.value, opening[entry.key] ?? const []),
     );
@@ -397,7 +407,12 @@ class _NoteDraft extends ChangeNotifier {
     final failure = await entries.save(patch);
     // The answers are kept as corrections, which the card is written again
     // from when it is shown or left.
-    if (failure == null && _answersChanged) answers!.keep(_answered!);
+    if (failure == null && _answersChanged) {
+      answers!.keep(
+        _answered!,
+        touched: answers!.questions!.registry.touches(flow!),
+      );
+    }
     if (failure == null) kept?.forget();
     if (context.mounted) {
       failure == null
@@ -468,15 +483,10 @@ class _NoteEditForm extends StatelessWidget {
   /// changed.
   final String? revisit;
 
-  /// 재음용 의사 as the form holds it: the questionnaire's short answer, a
-  /// skipped question as 애매함, the same as the note reads it.
   String _revisitShown() {
     final flow = draft.flow;
     if (flow == null) return revisit ?? '';
-    return switch (flow.revisit) {
-      final intent? => RevisitQuestion.recordLabel(intent),
-      null => '',
-    };
+    return RevisitQuestion.recordLabel(flow.revisit);
   }
 
   Widget _text(
@@ -617,19 +627,15 @@ class _NoteEditForm extends StatelessWidget {
         draft.flow == null
             ? null
             : () async {
-                // A skipped question opens on 애매함, as the form shows it.
-                final shown = switch (draft.flow!.revisit) {
-                  final intent? => RevisitQuestion.recordAnswer(intent),
-                  null => null,
-                };
+                final shown = draft.flow!.revisit;
                 final chosen = await _showNoteRevisitSheet(
                   context,
-                  shown == null ? null : 'revisit:${shown.name}',
+                  shown == null || shown == RevisitIntent.unsure
+                      ? null
+                      : 'revisit:${shown.name}',
                 );
                 final intent = RevisitIntent.values
                     .asNameMap()[chosen?.substring('revisit:'.length)];
-                // The answer shown, kept: nothing was answered again, and a
-                // skipped question stays the skipped one it is stored as.
                 if (intent != null && intent != shown) {
                   draft.answer((flow) => flow.setRevisit(intent));
                 }

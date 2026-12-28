@@ -61,6 +61,10 @@ abstract final class TasteCardWire {
   static TasteCardAnswers answers(wire.TasteCardAnswers answers) =>
       TasteCardAnswers(
         revisable: answers.revisable,
+        touched: {
+          for (final answer in answers.answers)
+            answer.questionKey: ?answer.touched,
+        },
         answers: <String, List<String>>{
           for (final answer in answers.answers)
             answer.questionKey: answer.selectedOptionKeys,
@@ -69,10 +73,15 @@ abstract final class TasteCardWire {
 
   /// The questions answered anew, by key, as the contract sends them.
   static List<wire.QuestionAnswer> answersSent(
-    Map<String, List<String>> answers,
-  ) => <wire.QuestionAnswer>[
+    Map<String, List<String>> answers, {
+    Map<String, Map<String, bool>> touched = const {},
+  }) => <wire.QuestionAnswer>[
     for (final MapEntry(:key, :value) in answers.entries)
-      wire.QuestionAnswer(questionKey: key, selectedOptionKeys: value),
+      wire.QuestionAnswer(
+        questionKey: key,
+        selectedOptionKeys: value,
+        touched: touched[key],
+      ),
   ];
 
   static TasteCardSnapshotViewData _view(

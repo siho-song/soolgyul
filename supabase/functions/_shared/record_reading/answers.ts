@@ -17,10 +17,8 @@
  *   between     1–2 the first end, 3 middle, 4–5 the second end (끝맛의
  *               인상 lies between two characters and has no strength)
  *
- * Every answered step is kept, with the side it names and whether it was
- * liked or marked 아쉬웠어요. The middle step liked is liked as it was; the
- * middle step minded is a burden that names no direction; "none" liked or
- * minded is kept as said.
+ * The original two card sections are preserved in reaction. Only
+ * reportedReaction says whether the member explicitly liked a feature.
  *
  * An aroma is one line for each one picked on the nose, and nothing the
  * reader did not say is added.
@@ -32,6 +30,7 @@ import type { GaugeAxis } from "./facts/facts.ts";
 import type { SensoryRecord } from "./record/sensory_record.ts";
 
 type Reaction = "liked" | "burden";
+type ReportedReaction = Reaction | "not_disliked";
 export type Revisit =
   | "want_again"
   | "would_accept_again"
@@ -83,7 +82,9 @@ export type GaugeLine = {
   /** The step as it was set, 1 to 5. */
   level: 1 | 2 | 3 | 4 | 5;
   side: GaugeSide;
+  touched: boolean | null;
   reaction: Reaction;
+  reportedReaction: ReportedReaction;
   weight: number;
   /** The option the reader chose. */
   answer_ref: string;
@@ -94,6 +95,7 @@ export type GaugeLine = {
 export type AromaLine = {
   aroma: string;
   reaction: Reaction;
+  reportedReaction: ReportedReaction;
   weight: number;
   answer_ref: string;
 };
@@ -111,21 +113,28 @@ export type Answers = {
 
 /** Reads the answers of one record. Pure; the bottle is not looked at. */
 export function readAnswers(
-  record: Pick<SensoryRecord, "revisit" | "gauges" | "aromas">,
+  record: Pick<
+    SensoryRecord,
+    "revisit" | "gauges" | "aromas" | "explicitLikes"
+  >,
 ): Answers {
   const revisit = record.revisit.intent ?? "unknown";
   const weight = REVISIT_WEIGHT[revisit];
+  const reported = (reaction: Reaction): ReportedReaction =>
+    reaction === "liked" && !record.explicitLikes ? "not_disliked" : reaction;
   return {
     revisit,
     weight,
     gauges: record.gauges.map((
-      { axis, level, reaction, answerRef, stepless },
+      { axis, level, reaction, answerRef, stepless, touched },
     ) => ({
       axis,
       scale: GAUGE_SCALE[axis],
       level,
       side: gaugeSide(axis, level),
+      touched: touched ?? null,
       reaction,
+      reportedReaction: reported(reaction),
       weight: weight[reaction],
       answer_ref: answerRef,
       ...(stepless ? { stepless } : {}),
@@ -133,6 +142,7 @@ export function readAnswers(
     aromas: record.aromas.map(({ key, reaction, answerRef }) => ({
       aroma: key,
       reaction,
+      reportedReaction: reported(reaction),
       weight: weight[reaction],
       answer_ref: answerRef,
     })),

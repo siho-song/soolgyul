@@ -133,6 +133,7 @@ export function buildV1SensoryRecord(
   }
   return {
     recordRef,
+    explicitLikes: true,
     product,
     revisit,
     gauges: gauges.sort((a, b) =>

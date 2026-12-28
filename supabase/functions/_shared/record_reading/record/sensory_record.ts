@@ -24,6 +24,8 @@ export type SensoryDimension =
 export type SensoryGauge = {
   axis: GaugeAxis;
   level: SensoryScore;
+  /** Missing when the client did not report input history. */
+  touched?: boolean;
   reaction: "liked" | "burden";
   answerRef: string;
   /**
@@ -81,6 +83,8 @@ export type SensoryProduct = {
 
 export type SensoryRecord = {
   recordRef: string;
+  /** Only v1 asked for positive reactions explicitly. */
+  explicitLikes?: true;
   product: SensoryProduct;
   revisit: {
     intent:

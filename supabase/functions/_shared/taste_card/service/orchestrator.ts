@@ -503,7 +503,29 @@ function mergedAnswers(
     // A question answered with nothing is one left unanswered.
     if (answer.selected_option_keys.length === 0) {
       merged.delete(answer.question_key);
-    } else merged.set(answer.question_key, answer);
+      continue;
+    }
+    // Older clients resend the whole question. Keep input history only
+    // for steps that stayed the same, including burden-only changes.
+    const old = merged.get(answer.question_key);
+    const touched = { ...answer.touched };
+    if (old?.touched) {
+      for (const key of answer.selected_option_keys) {
+        const option = sensoryOption(key);
+        if (option?.kind !== "level") continue;
+        const previous = old.touched[option.axis];
+        if (
+          previous !== undefined &&
+          old.selected_option_keys.some((id) =>
+            id.startsWith(`level:${option.axis}:${option.level}:`)
+          )
+        ) touched[option.axis] ??= previous;
+      }
+    }
+    merged.set(
+      answer.question_key,
+      Object.keys(touched).length ? { ...answer, touched } : answer,
+    );
   }
   return [...merged.values()];
 }
@@ -520,6 +542,7 @@ function sameAnswers(
           [
             answer.question_key,
             [...answer.selected_option_keys].sort(),
+            Object.entries(answer.touched ?? {}).sort(),
           ] as const
         )
         .sort(([x], [y]) => x < y ? -1 : x > y ? 1 : 0),
@@ -633,7 +656,7 @@ export async function getOwnedTasteCardAnswers(
   revisable: boolean;
   answers: Pick<
     QuestionnaireAnswerInput,
-    "question_key" | "selected_option_keys"
+    "question_key" | "selected_option_keys" | "touched"
   >[];
 }> {
   const { repository } = dependencies;
@@ -651,8 +674,9 @@ export async function getOwnedTasteCardAnswers(
   return {
     revisable,
     answers: revisable
-      ? held.answers.map(({ question_key, selected_option_keys }) => ({
+      ? held.answers.map(({ question_key, selected_option_keys, touched }) => ({
         question_key,
+        ...(touched ? { touched } : {}),
         // An aroma stored under a word since folded into another is given
         // as the one it is shown as, once.
         selected_option_keys: [

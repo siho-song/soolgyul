@@ -4,6 +4,7 @@ import {
   UUID_PATTERN,
   UUID_V4_PATTERN,
 } from "../../contract.ts";
+import { sensoryOption } from "../../record_reading/record/questionnaire.ts";
 import { isJsonObject } from "../../json.ts";
 import {
   type AlcoholIdentificationView,
@@ -729,7 +730,7 @@ function parseQuestionnaireAnswer(value: unknown, path: string) {
   optionalKeys(
     object,
     ["question_key", "selected_option_keys"],
-    ["free_text"],
+    ["free_text", "touched"],
     path,
   );
   const optionKeys = stringArray(
@@ -738,6 +739,28 @@ function parseQuestionnaireAnswer(value: unknown, path: string) {
   );
   if (optionKeys.length > maximumAnswerOptions) {
     fail("answer_options_invalid", path);
+  }
+  const touched: Record<string, boolean> = {};
+  if (object.touched !== undefined) {
+    const values = record(object.touched, `${path}.touched`);
+    const axes = new Set<string>();
+    for (const key of optionKeys) {
+      const option = sensoryOption(key);
+      if (
+        option?.kind === "level" && option.question_key === object.question_key
+      ) {
+        axes.add(option.axis);
+      }
+    }
+    for (const [axis, value] of Object.entries(values)) {
+      if (!axes.has(axis) || typeof value !== "boolean") {
+        fail("answer_options_invalid", `${path}.touched`);
+      }
+      touched[axis] = value;
+    }
+    if (!Object.keys(touched).length) {
+      fail("answer_options_invalid", `${path}.touched`);
+    }
   }
   const freeText = nullableString(
     object.free_text ?? null,
@@ -749,6 +772,7 @@ function parseQuestionnaireAnswer(value: unknown, path: string) {
   return {
     question_key: nonEmpty(object.question_key, `${path}.question_key`),
     selected_option_keys: optionKeys,
+    ...(object.touched === undefined ? {} : { touched }),
     free_text: freeText,
   };
 }

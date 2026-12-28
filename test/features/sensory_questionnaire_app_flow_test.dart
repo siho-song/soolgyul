@@ -46,8 +46,9 @@ class _UnrevisableAnswers implements TasteCardAnswersGateway {
   @override
   Future<TasteCardResult> reviseAnswers(
     String resultId,
-    Map<String, List<String>> answers,
-  ) async {
+    Map<String, List<String>> answers, {
+    Map<String, Map<String, bool>> touched = const {},
+  }) async {
     revisions++;
     throw Exception('offline');
   }
@@ -55,8 +56,9 @@ class _UnrevisableAnswers implements TasteCardAnswersGateway {
   @override
   Future<TasteCardNoteViewData?> previewNote(
     String resultId,
-    Map<String, List<String>> answers,
-  ) async => null;
+    Map<String, List<String>> answers, {
+    Map<String, Map<String, bool>> touched = const {},
+  }) async => null;
 
   @override
   Future<TasteCardResult> fetchOwnedResult(String resultId) =>
@@ -229,6 +231,12 @@ const _everyPageAnswers = [
   },
   {
     'question_key': 'sensory_palate_level',
+    'touched': {
+      'sweetness': true,
+      'acidity': false,
+      'body': false,
+      'tannin': true,
+    },
     'selected_option_keys': [
       'level:sweetness:2:liked',
       // Gauges left untouched are sent at the middle step they start on.
@@ -239,6 +247,7 @@ const _everyPageAnswers = [
   },
   {
     'question_key': 'sensory_finish_level',
+    'touched': {'finish_length': true, 'finish_character': false},
     'selected_option_keys': [
       'level:finish_length:4:liked',
       'level:finish_character:3:liked',
@@ -562,6 +571,7 @@ void main() {
     expect(find.text('향(Aroma)'), findsOneWidget);
     await _next(tester);
     expect(find.text('맛과 질감(Palate)'), findsOneWidget);
+    await tapSensoryOption(tester, 'gauge:sweetness:3');
     await _next(tester);
     expect(find.text('여운(Finish)'), findsOneWidget);
     // Every gauge starts on its middle step, which is an answer: the page
@@ -584,6 +594,12 @@ void main() {
       },
       {
         'question_key': 'sensory_palate_level',
+        'touched': {
+          'sweetness': true,
+          'acidity': false,
+          'body': false,
+          'tannin': false,
+        },
         'selected_option_keys': [
           'level:sweetness:3:liked',
           'level:acidity:3:liked',
@@ -593,6 +609,7 @@ void main() {
       },
       {
         'question_key': 'sensory_finish_level',
+        'touched': {'finish_length': true, 'finish_character': false},
         'selected_option_keys': [
           'level:finish_length:4:liked',
           'level:finish_character:3:liked',

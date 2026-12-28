@@ -27,7 +27,9 @@ import type { SensoryScore } from "./sensory_record.ts";
 import type { QuestionAnswer } from "../../contract/api.g.ts";
 
 /** One answered question as a request is parsed: its words null for none. */
-export type QuestionnaireAnswerInput = Required<QuestionAnswer>;
+export type QuestionnaireAnswerInput = QuestionAnswer & {
+  free_text: string | null;
+};
 
 export const SENSORY_QUESTIONNAIRE_VERSION = "sensory-questionnaire-v2";
 

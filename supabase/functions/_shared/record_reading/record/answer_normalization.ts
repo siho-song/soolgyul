@@ -12,6 +12,7 @@ import type { SensoryRecord } from "./sensory_record.ts";
 export function normalizeSensoryAnswers(
   selected: readonly SensoryOption[],
   asked: ReadonlySet<GaugeAxis>,
+  touched: Readonly<Record<string, boolean>> = {},
 ): Pick<SensoryRecord, "revisit" | "gauges" | "aromas"> {
   let revisit: SensoryRecord["revisit"] = { intent: null, answerRefs: [] };
   const gauges: SensoryRecord["gauges"][number][] = [];
@@ -24,6 +25,9 @@ export function normalizeSensoryAnswers(
       gauges.push({
         axis: option.axis,
         level: option.level,
+        ...(touched[option.axis] === undefined
+          ? {}
+          : { touched: touched[option.axis] }),
         reaction: option.reaction,
         answerRef: option.option_key,
       });
