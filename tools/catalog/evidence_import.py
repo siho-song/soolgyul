@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 
 from tools.catalog.evidence_store import (
@@ -81,6 +82,16 @@ def historical(path, row, targets):
                 yield row, field, "rule_check", {"state": state, "rules": row["rules"]}
         elif row.get("id") and row.get("field") and row.get("result"):
             yield row, row["field"], "history", row
+        elif row.get("id") and row.get("field") and row.get("status") and "added" in row:
+            yield row, row["field"], "application_check", row
+        elif row.get("id") and "catalog_level" in row and "scale" in row:
+            yield row, "sensory_scale", "source_review", {
+                k: row.get(k) for k in ("catalog_level", "scale", "conversion", "raw_score", "gap")
+            }
+        elif row.get("id") and "release_check" in row:
+            yield dict(row, parent_id=row.get("wine_item_id")), "identity", "source_review", {
+                k: row.get(k) for k in ("status", "release_check", "label_check", "physical_verified")
+            }
         elif row.get("candidate_id") and row.get("field"):
             item = {
                 "id": row["candidate_id"],
@@ -98,6 +109,10 @@ def historical(path, row, targets):
             yield row, row["section"] + "_tags", kind, row
         elif row.get("id") and row.get("field") and ("value" in row or "claim" in row):
             yield row, row["field"], "candidate", row
+        elif row.get("candidate_id") and "catalog_link" in row:
+            yield {"id": row["candidate_id"], "scope": "discovery"}, "identity", "discovery", {
+                "status": row.get("status"), "scope_flag": row.get("scope_flag")
+            }
         elif row.get("id") and "action" in row:
             yield row, "name_ko", "candidate", row
         elif row.get("id") and "changes" in row and "category_key" in row:
@@ -191,7 +206,16 @@ def historical(path, row, targets):
             for field in row.get("added", {}):
                 yield source, field, "candidate", row
         return
-    if name == "notes":
+    if name == "crosscheck" and "checked_year" in row:
+        yield row, "vintage_year", "source_review", row
+    elif name == "notes":
+        if "attributed" in row and not any(
+            obs.get("section") in ("aroma", "palate", "finish") and obs.get("expression")
+            for obs in row.get("observations", [])
+        ):
+            yield row, "identity", "source_review", {
+                k: row.get(k) for k in ("ref", "checked", "status", "attributed")
+            }
         # Preserve the section and expression, never the surrounding narrative.
         for section in ("aroma", "palate", "finish"):
             facts = [
@@ -231,55 +255,97 @@ def historical(path, row, targets):
         yield row, "abv_percent", "candidate", row
 
 
+def import_files(job):
+    files = list(job.glob("out_*.jsonl"))
+    files.extend(
+        p for p in job.glob("*_individual*.jsonl") if not p.name.startswith("out_")
+    )
+    extra = [
+        "observations",
+        "pending",
+        "readings",
+        "extractions",
+        "coverage",
+        "notes",
+        "raw",
+        "wine_archive_results",
+        "name_final",
+        "rename",
+        "sensory_review",
+        "sensory_text_review",
+        "nose_review",
+        "process_review",
+        "field_review",
+        "corrections",
+        "early_sensory",
+        "early_process",
+        "early_market",
+        "alongside",
+        "reviews",
+        "crosscheck",
+        "decisions",
+        "observed",
+        "abv_inputs",
+        "making",
+        "grape",
+        "abv",
+    ]
+    for topic in ("abv", "grape", "making"):
+        extra.extend([topic + "_decisions", topic + "_recheck"])
+    if job.name.endswith("_evidence"):
+        extra.append("inputs")
+
+    if job.name.endswith("_source_search") and (job / "queue.jsonl").is_file():
+        extra.append("supplement")
+    files.extend(job / f"{name}.jsonl" for name in extra)
+    return sorted({p for p in files if p.is_file()})
+
+
+ADDRESS = re.compile(r"""https?://[^\s<>"']+""", re.IGNORECASE)
+
+
+def history_payload(db, job, data, counts):
+    # Keep the location of each citation without putting URLs in searchable text.
+    documents = []
+
+    def replace(match):
+        try:
+            url = public_url(match.group())
+        except ValueError:
+            counts["discarded_addresses"] += 1
+            return "[discarded address]"
+        doc = document(db, url, job_date(job), "legacy")
+        documents.append(doc)
+        return f"[document {doc}]"
+
+    def clean(value):
+        if isinstance(value, str):
+            return ADDRESS.sub(replace, value)
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        if isinstance(value, dict):
+            return {k: clean(v) for k, v in value.items()}
+        return value
+
+    data = dict(data)
+    if "url" in data:
+        address = data.pop("url")
+        if address:
+            clean(address)
+        for key in ("quote", "note", "evidence"):
+            if isinstance(data.get(key), str):
+                del data[key]
+    payload = clean(data)
+    return payload, list(dict.fromkeys(documents))
+
+
 def import_jobs(db, jobs):
     counts = Counter()
     for job in jobs:
-        files = list(job.glob("out_*.jsonl"))
-        files.extend(
-            p for p in job.glob("*_individual*.jsonl") if not p.name.startswith("out_")
-        )
-        extra = [
-            "observations",
-            "pending",
-            "readings",
-            "extractions",
-            "coverage",
-            "notes",
-            "raw",
-            "wine_archive_results",
-            "name_final",
-            "rename",
-            "sensory_review",
-            "sensory_text_review",
-            "nose_review",
-            "process_review",
-            "field_review",
-            "corrections",
-            "early_sensory",
-            "early_process",
-            "early_market",
-            "alongside",
-            "reviews",
-            "crosscheck",
-            "decisions",
-            "observed",
-            "abv_inputs",
-            "making",
-            "grape",
-            "abv",
-        ]
-        for topic in ("abv", "grape", "making"):
-            extra.extend([topic + "_decisions", topic + "_recheck"])
-        if job.name.endswith("_evidence"):
-            extra.append("inputs")
         targets = None
         if job.name.endswith("_source_search") and (job / "queue.jsonl").is_file():
             targets = search_targets(job)
-            extra.append("supplement")
-        files.extend(job / f"{name}.jsonl" for name in extra)
-        for path in sorted(files):
-            if not path.is_file():
-                continue
+        for path in import_files(job):
             key = f"{job.name}/{path.name}"
             checksum = IMPORT_VERSION + ":" + digest(path.read_bytes())
             if db.execute(
@@ -290,26 +356,20 @@ def import_jobs(db, jobs):
             for n, row in lines(path):
                 matched = False
                 for item, field, kind, data in historical(path, row, targets):
-                    doc = None
-                    if "url" in data:
-                        data = {
-                            k: v
-                            for k, v in data.items()
-                            if k not in ("url", "quote", "note", "evidence")
-                        }
-                        if row.get("url"):
-                            try:
-                                url = public_url(row["url"])
-                            except ValueError:
-                                counts["discarded_addresses"] += 1
-                            else:
-                                doc = document(db, url, job_date(job.name), "legacy")
-                    record(
-                        db, job.name, f"{path.name}:{n}", item, field, kind, data, doc
-                    )
+                    payload, docs = history_payload(db, job.name, data, counts)
+                    origin = f"{path.name}:{n}"
+                    record(db, job.name, origin, item, field, kind, payload, docs[0] if docs else None)
+                    for doc in docs[1:]:
+                        record(db, job.name, origin, item, field, "lead", {}, doc)
+                        counts["lead"] += 1
                     counts[kind] += 1
                     matched = True
                 if not matched:
-                    counts["unindexed_rows"] += 1
+                    if path.stem == "pending" and isinstance(row, dict) and ("next_fields" in row or "recheck" in row):
+                        counts["queue_rows"] += 1
+                    else:
+                        counts["unindexed_rows"] += 1
+            if IMPORT_VERSION + ":" + digest(path.read_bytes()) != checksum:
+                raise ValueError(f"History changed during import: {key}")
             db.execute("INSERT OR REPLACE INTO imported VALUES(?,?)", (key, checksum))
     return counts

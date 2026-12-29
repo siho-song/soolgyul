@@ -305,6 +305,27 @@ def schedule(root, previous, size, reopen=(), *, field_leads=None, matched_leads
             groups[group["category"]].append(tasks)
     if catalog:
         raise ValueError("Incomplete producer index")
+    batches = _batches(groups, size)
+    if total - unselected != len(done) + sum(
+        len(t["fields"]) for batch in batches for t in batch
+    ):
+        raise ValueError("Field coverage mismatch")
+    if matched_leads is not None:
+        for i, f in sorted(origins.keys() & done.keys()):
+            matched_leads.append(
+                dict(
+                    id=i,
+                    field=f,
+                    previous_job=origins[i, f],
+                    result=done[i, f],
+                    review_only=True,
+                    **{k: selected[i][k] for k in SCOPE},
+                )
+            )
+    return batches, Counter(done.values())
+
+
+def _batches(groups, size):
     # Rotate categories and keep a producer together when a batch has room.
     batches = []
     for queue in groups.values():
@@ -327,23 +348,7 @@ def schedule(root, previous, size, reopen=(), *, field_leads=None, matched_leads
         if queue:
             categories.append(kind)
         batches.append(batch)
-    if total - unselected != len(done) + sum(
-        len(t["fields"]) for batch in batches for t in batch
-    ):
-        raise ValueError("Field coverage mismatch")
-    if matched_leads is not None:
-        for i, f in sorted(origins.keys() & done.keys()):
-            matched_leads.append(
-                dict(
-                    id=i,
-                    field=f,
-                    previous_job=origins[i, f],
-                    result=done[i, f],
-                    review_only=True,
-                    **{k: selected[i][k] for k in SCOPE},
-                )
-            )
-    return batches, Counter(done.values())
+    return batches
 
 
 def freeze(path, rows):
@@ -983,7 +988,14 @@ def stage(job, temp, research, step, *, sample_percent=10, checks=(), evidence_d
             if evidence_db is not None:
                 with archive(evidence_db) as db:
                     archive_research(db, job.name, tasks, raw, rows)
+                    if (job / "assignment.json").exists():
+                        from tools.catalog.evidence_import import import_jobs
+                        import_jobs(db, [job])
                     replay(db)
+                if (job / "assignment.json").exists():
+                    ticket = check_assignment(job, evidence_db)
+                    from tools.catalog.state import sha
+                    save(job / "assignment.json", [dict(ticket, status="closed", output=sha(job / "out_1.jsonl"))])
             return {
                 "products": len(tasks),
                 "fields": len(rows),
@@ -1040,6 +1052,8 @@ def merge(tasks, raw, first, final, *, sampled=False, checks=None):
                 "reason": answer["reason"],
                 "review_only": True,
             }
+            if "catalog_identity" in t:
+                row["catalog_identity"] = t["catalog_identity"]
             if status == "pending":
                 row.update(
                     result="pending",
@@ -1088,17 +1102,159 @@ def merge(tasks, raw, first, final, *, sampled=False, checks=None):
     return sorted(out, key=lambda r: (r["case"], r["field"]))
 
 
+def check_assignment(job, evidence_db):
+    from tools.catalog.state import sha
+    import json
+
+    ticket = json.loads((job / "assignment.json").read_text())
+    if (
+        ticket["status"] != "active"
+        or ticket["inputs"] != sha(job / "inputs.jsonl")
+        or ticket["archive"] != str(Path(evidence_db).resolve())
+    ):
+        raise ValueError("changed, closed or unrelated assignment")
+    return ticket
+
+
+def current_batches(rows, size, reopen, field_leads):
+    from tools.catalog.field_contract import field_name, request_name
+
+    if size < 1:
+        raise ValueError("Positive batch size required")
+    catalog = {r["id"]: r for r in rows}
+    leads = {}
+    for row in reopen:
+        item = catalog.get(row["id"])
+        field = row["field"]
+        key = row["id"], field
+        if (
+            not item
+            or key in leads
+            or not same_target(item, row)
+            or request_name(field_name(field)) != field
+            or item["fields"].get(field_name(field)) != "held"
+            or item.get("scope_changed")
+            or item.get("review")
+            or item.get("identity_hold")
+            or "reconcile" in item["fields"].values()
+            or item["scope"] == "staging"
+            or not text(row.get("new_evidence"))
+            or PRIVATE.search(row["new_evidence"])
+        ):
+            raise ValueError(f"Invalid reopened field: {key}")
+        item["next_fields"].append(field)
+        leads[key] = row["new_evidence"]
+    selected = _field_index(catalog, field_leads) if field_leads is not None else None
+    by_producer = defaultdict(list)
+    for uid, item in catalog.items():
+        fields = item["next_fields"]
+        if selected is not None:
+            fields = [f for f in fields if f in selected.get(uid, {}).get("fields", {})]
+        if not fields:
+            continue
+        task = dict(
+            id=uid,
+            category=item["category"],
+            name=item["name_en"],
+            ko=item["name_ko"],
+            producer=item["producer_en"] or item["producer_ko"],
+            country=item["country"],
+            scope=item["scope"],
+            parent=item["parent_id"],
+            year=item["vintage_year"],
+            abv=item["abv"],
+            fields=fields,
+            source_lead=selected is not None,
+            catalog_identity=item["catalog_identity"],
+        )
+        if selected is not None:
+            task["field_leads"] = selected[uid]["fields"]
+            if selected[uid].get("directory_record"):
+                task["directory_record"] = selected[uid]["directory_record"]
+        reopened = {f: leads.pop((uid, f)) for f in fields if (uid, f) in leads}
+        if reopened:
+            task["new_evidence"] = reopened
+        by_producer[item["category"], item["producer_id"] or uid].append(task)
+    if leads:
+        raise ValueError("Reopened field outside lead selection")
+    groups = defaultdict(deque)
+    for (category, _), batch in by_producer.items():
+        batch.sort(key=lambda t: ("new_evidence" not in t, -len(t["fields"]), t["id"]))
+        groups[category].append(batch)
+    return _batches(groups, size)
+
+
+def plan_current(view, job, size, limit, *, evidence_db, reopen=(), field_leads=None):
+    """Validate and claim a batch together. A second planner needs a fresh view."""
+    import fcntl
+    import os
+    import sqlite3
+    import tempfile
+    from contextlib import closing
+    from tools.catalog.state import sha, verified_view
+
+    if limit < 1 or not job.parent.is_dir():
+        raise ValueError("Expected positive limit and existing collection root")
+    lock = os.open(job.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        paths = verified_view(view, current=True)
+        if (
+            job.exists()
+            or job.parent.resolve() != paths["collect"]
+            or Path(evidence_db).resolve() != paths["archive"]
+        ):
+            raise ValueError(
+                "Expected new job in the audited collection with the same evidence archive"
+            )
+        batches = current_batches(read([view / "state.jsonl"]), size, reopen, field_leads)
+        inputs = []
+        for n, batch in enumerate(batches[:limit], 1):
+            for item in batch:
+                inputs.append(dict(item, case=len(inputs) + 1, batch=n))
+        if not inputs:
+            return dict(selected_ids=0, selected_fields=0)
+        with closing(sqlite3.connect(paths["archive"].as_uri() + "?mode=ro", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            local = list(prior(db, inputs, job.name))
+        with tempfile.TemporaryDirectory(dir=job.parent) as temp:
+            staged = Path(temp) / "job"
+            staged.mkdir()
+            save(staged / "inputs.jsonl", inputs)
+            for n in range(1, min(limit, len(batches)) + 1):
+                save(staged / f"in_{n}.jsonl", [t for t in inputs if t["batch"] == n])
+            if local:
+                save(staged / "local_evidence.jsonl", local)
+            save(
+                staged / "assignment.json",
+                [
+                    dict(
+                        status="active",
+                        manifest=sha(view / "manifest.json"),
+                        archive=str(paths["archive"]),
+                        inputs=sha(staged / "inputs.jsonl"),
+                    )
+                ],
+            )
+            verified_view(view)
+            staged.rename(job)
+        return dict(
+            selected_ids=len(inputs),
+            selected_fields=sum(len(t["fields"]) for t in inputs),
+            local_first=sum(r["route"] == "local_first" for r in local),
+        )
+    finally:
+        os.close(lock)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--job", type=Path, required=True)
     parser.add_argument("--evidence-db", type=Path, default=default_db())
-    parser.add_argument("--research", type=Path)
-    parser.add_argument(
-        "--step", choices=("plan", "terra", "sol", "finish"), default="plan"
-    )
+    parser.add_argument("--state", type=Path, help="Current audited catalog view")
+    parser.add_argument("--step", choices=("plan", "terra", "sol", "finish"), default="plan")
     parser.add_argument("--temp", type=Path)
     parser.add_argument("--raw", type=Path, nargs="+")
-    parser.add_argument("--previous", type=Path, action="append", default=[])
     parser.add_argument("--reopen", type=Path)
     parser.add_argument(
         "--field-leads",
@@ -1111,6 +1267,8 @@ def main():
     parser.add_argument("--limit", type=int, default=2)
     args = parser.parse_args()
     if args.step != "plan":
+        if (args.job / "assignment.json").exists():
+            check_assignment(args.job, args.evidence_db)
         if not args.temp or not args.raw:
             parser.error("Need --temp and --raw for reviews")
         print(
@@ -1127,22 +1285,13 @@ def main():
             )
         )
         return
-    if not args.research:
-        parser.error("Need --research for planning")
-    print(
-        canonical_json(
-            plan(
-                args.research,
-                args.previous,
-                args.job,
-                args.size,
-                args.limit,
-                read([args.reopen]) if args.reopen else (),
-                field_leads=read([args.field_leads]) if args.field_leads else None,
-                evidence_db=args.evidence_db,
-            )
-        )
-    )
+    if not args.state:
+        parser.error("Need --state to plan from a complete, reconciled catalog")
+    print(canonical_json(plan_current(
+        args.state, args.job, args.size, args.limit, evidence_db=args.evidence_db,
+        reopen=read([args.reopen]) if args.reopen else (),
+        field_leads=read([args.field_leads]) if args.field_leads else None,
+    )))
 
 
 if __name__ == "__main__":

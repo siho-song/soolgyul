@@ -8,7 +8,7 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from tools.catalog.dictionary.item_facts import grape_issues, grape_key
+from tools.catalog.dictionary.item_facts import grape_issues, grape_key, review_shares
 from tools.catalog.field_rules import check, dictionary_queue, evidence, review_queue, triage
 
 EDITABLE = ("상태", "담당", "처리 메모", "다음 확인 조건")
@@ -113,7 +113,7 @@ def task(item, parent, flags, prior, old):
 
     scope = ("id", "publish_status", "name_ko", "name_en", "style_key", "producer_id", "wine_item_id", "vintage_year")
     identity = [[r.get(k) for k in scope] for r in (item, parent)]
-    basis = evidence.fingerprint([identity, flags, item["grape_variety_keys"], item["grape_shares"],
+    basis = evidence.fingerprint([identity, flags, item["grape_variety_keys"], review_shares(item["grape_shares"]),
                                   item["region_key"], parent.get("region_key")])
     status = "보류" if all(d["route"] == "held" for d in fields.values()) else "대기"
     def join(values):

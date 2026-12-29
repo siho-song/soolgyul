@@ -56,7 +56,7 @@ def test_grape_aliases_resolve_only_after_collision_checks(rules):
 
 
 @pytest.mark.parametrize("patch", [
-    dict(name_ko="  "), dict(name_ko=5), dict(abv_percent=True),
+    dict(name_ko="  "), dict(name_ko=5), dict(abv_percent=True), dict(korea_sale_seen=1),
     dict(abv_percent=13.235), dict(abv_percent=81), dict(abv_text="15% 이상 16% 미만"),
     dict(abv_text="15%", abv_percent=14), dict(abv_min_percent=12, abv_max_percent=14, abv_percent=13),
     dict(abv_needs_review=True), dict(abv_min_percent=12, abv_max_percent=14, upper_exclusive=True),
@@ -125,7 +125,9 @@ def test_batch_requires_fresh_guards_and_backs_up_once(tmp_path):
     job.write_text("\n".join(map(json.dumps, [one, two])))
     assert main([str(job), "--db", str(db)]) == 0
     assert list(load_rows(db)) == [a, b] and not (tmp_path / "backups").exists()
-    assert main([str(job), "--db", str(db), "--apply"]) == 0
+    with pytest.raises(SystemExit):
+        main([str(job), "--db", str(db), "--apply"])
+    assert len(apply_batch(db, [one, two], apply=True)) == 2
     [backup] = (tmp_path / "backups").glob("*.sqlite3")
     assert list(load_rows(backup)) == [a, b]
     first, second = load_rows(db)
@@ -346,7 +348,7 @@ def test_guard_distinguishes_json_booleans_and_rejects_duplicate_input_fields(tm
     path = tmp_path / "changes.jsonl"
     path.write_text('{"id":"a","before":{"grape_shares":null},"after":{"grape_shares":{"syrah":70,"syrah":50}}}')
     with pytest.raises(ValueError, match="duplicate JSON field"):
-        main([str(path), "--db", str(db), "--apply"])
+        main([str(path), "--db", str(db)])
     assert list(load_rows(db)) == [row] and not (tmp_path / "backups").exists()
 
 
@@ -399,19 +401,26 @@ def test_render_normalized_snapshot_sql_is_atomic_and_never_executes(tmp_path):
     patch = dict(id="a", guard=guard, before={k: source[k] for k in ABV_FIELDS}, after=dict(abv_text="14~15%"))
     patch["before"]["abv_percent"] = 13.5
     snapshot.write_text(json.dumps(source))
-    args = [str(batch), "--snapshot", str(snapshot), "--sql", str(sql)]
+    from tools.catalog.intake import check_snapshot
+
+    def render():
+        return check_snapshot(snapshot, [json.loads(batch.read_text())], sql_path=sql)
+
+    with pytest.raises(SystemExit):
+        main([str(batch), "--snapshot", str(snapshot), "--sql", str(sql)])
+    assert not sql.exists()
     for bad in (dict(guard=guard | {"version_item": "stale"}), dict(after=dict(abv_text="80~90%"))):
         batch.write_text(json.dumps(patch | bad))
         with pytest.raises(ValueError):
-            main(args)
+            render()
         assert not sql.exists()
     batch.write_text(json.dumps(patch))
-    assert main(args) == 0
+    assert render() == 1
     rendered = sql.read_text()
     assert rendered.startswith("begin;") and rendered.endswith("commit;\n")
     assert "abv_text" not in rendered and '"abv_min_percent":14' in rendered and "for update" in rendered
     with pytest.raises(FileExistsError):
-        main(args)
+        render()
     from tools.catalog.intake_sql import _literal
     with pytest.raises(ValueError):
         _literal({"text": "$batch$"})

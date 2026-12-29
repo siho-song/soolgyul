@@ -63,7 +63,7 @@ def estimated_levels(item):
     return list(display_estimates(item))
 
 
-def issues(items, vocab, year, profiles=None, *, estimates=None):
+def inspection(items, vocab, year, profiles=None, *, estimates=None, formatting=False):
     def catalog():
         for profile in dictionary_queue.tag_rows(items, profiles):
             item = items[profile["id"]]
@@ -75,7 +75,14 @@ def issues(items, vocab, year, profiles=None, *, estimates=None):
                 estimates[item["id"]] = levels
             yield row
 
-    report = check.check(catalog(), vocab, this_year=year, include_formatting=False)
+    return check.check(catalog(), vocab, this_year=year, include_formatting=formatting)
+
+
+def issues(items, vocab, year, profiles=None, *, estimates=None):
+    return issues_from_report(inspection(items, vocab, year, profiles, estimates=estimates))
+
+
+def issues_from_report(report):
     by_id = defaultdict(dict)
     for uid, fields in report.field_hits.items():
         by_id[uid].update(fields)

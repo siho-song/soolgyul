@@ -48,15 +48,17 @@ export function forWineYear(
   base: BottleRows,
   year: number | null,
   vintage?: BottleRows | null,
-): BottleRows {
+  requireLink = false,
+): BottleRows | undefined {
   const wine = base.item;
   if (
     year === null || !Number.isInteger(year) ||
     !isJsonObject(wine.category) || wine.category.category_key !== "wine"
-  ) return base;
+  ) return requireLink ? undefined : base;
   // A legacy dated product is not a yearless parent. Keep the member's
   // year and product identity, without attributing the wrong release's facts.
   if (wine.vintage_year != null) {
+    if (requireLink) return undefined;
     if (wine.vintage_year === year) return base;
     const {
       id,
@@ -91,14 +93,14 @@ export function forWineYear(
     !sameProducerOrReviewed(wine, row) ||
     !wine.style_key || row.style_key !== wine.style_key
   ) {
-    return { item, profile: base.profile };
+    return requireLink ? undefined : { item, profile: base.profile };
   }
   const held = new Set([
     ...stringsOf(wine.fit_review_fields),
     ...stringsOf(row.fit_review_fields),
   ]);
   if (held.has("producer_key") || held.has("style_key")) {
-    return { item, profile: base.profile };
+    return requireLink ? undefined : { item, profile: base.profile };
   }
   const result: Record<string, unknown> = {
     ...item,

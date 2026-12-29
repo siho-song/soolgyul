@@ -104,6 +104,25 @@ Deno.test("catalog imports validate changed facts and recheck staging at publica
       `insert into public.alcohol_items(name_ko,alcohol_category_id,publish_status,wine_item_id,vintage_year, style_key)
        select 'sample 2019',alcohol_category_id,'vintage',id,2019,'red_wine' from public.alcohol_items where name_ko='sample'`,
     );
+    same(
+      (await db.query(`
+        select (select count(*)::int from catalog_data.products) as products,
+          (select count(*)::int from catalog_data.releases) as releases,
+          (select count(*)::int from catalog_data.releases where comparable) as verified,
+          (select bool_and(hold = 'staging') from catalog_data.components c
+            join public.alcohol_items i on i.id=c.item_id where i.name_ko='raw') as isolated,
+          has_schema_privilege('authenticated','catalog_data','usage') as exposed,
+          has_table_privilege('anon','catalog_data.receipts','select') as public_receipts
+      `)).rows,
+      [{
+        products: 2,
+        releases: 1,
+        verified: 0,
+        isolated: true,
+        exposed: false,
+        public_receipts: false,
+      }],
+    );
     await failsWith(
       () => edit("style_key='white_wine'"),
       "wine_family_conflict",
@@ -130,6 +149,22 @@ Deno.test("catalog imports validate changed facts and recheck staging at publica
       `insert into public.alcohol_tasting_profiles(alcohol_item_id,body,level_sources)
       select id,3,'{"body":1}' from public.alcohol_items where name_ko='sample'`,
     );
+    // A direct update without a timestamp, or with a stale timestamp,
+    // must invalidate prepared changes for that table.
+    await db.exec(`
+      do $$
+      declare item_before timestamptz; profile_before timestamptz;
+      begin
+        select updated_at into strict item_before from public.alcohol_items where name_ko='sample';
+        select updated_at into strict profile_before from public.alcohol_tasting_profiles;
+        update public.alcohol_items set korea_sale_seen=true where name_ko='sample';
+        update public.alcohol_tasting_profiles set body=4, updated_at='2000-01-01';
+        if not (select updated_at > item_before from public.alcohol_items where name_ko='sample')
+          or not (select updated_at > profile_before from public.alcohol_tasting_profiles) then
+          raise exception 'catalog revision did not advance';
+        end if;
+      end $$;
+    `);
     // Simulate an unrelated edit to a legacy row without a grade. Publication
     // of new data still requires an explicit source for every changed gauge.
     await db.exec(

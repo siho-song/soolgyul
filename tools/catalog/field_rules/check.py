@@ -197,8 +197,8 @@ class Report:
     def count(self, rule: str) -> int:
         return len({i for i, _, _ in self.hits.get(rule, [])})
 
-    def review_items(self) -> dict[str, list[str]]:
-        return self._items(("재검수", "위반"))
+    def review_items(self, *, include_gaps=False) -> dict[str, list[str]]:
+        return self._items(("재검수", "위반", "보강") if include_gaps else ("재검수", "위반"))
 
     def formatting_items(self) -> dict[str, list[str]]:
         return self._items(("정제",))

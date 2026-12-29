@@ -1,7 +1,7 @@
 """검수된 기존 상품 변경분을 정제하고 일괄 적용한다. 기본은 미리보기다.
 
-python -m tools.catalog.intake changes.jsonl [--db .../rows.sqlite3] [--apply]
-python -m tools.catalog.intake changes.jsonl --snapshot dev_before.jsonl [--sql apply.sql]
+python -m tools.catalog.intake changes.jsonl [--db .../rows.sqlite3] [--state VIEW --apply]
+python -m tools.catalog.intake changes.jsonl --state VIEW --sql apply.sql
 python -m tools.catalog.intake --separate-estimates [--db .../rows.sqlite3] [--apply]
 한 줄은 {"id":"...", "before":{"body":null,"level_sources":{}},
          "after":{"body":3,"level_sources":{"body":1}}, "guard":{"category":"wine"}}.
@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from tools.catalog.dictionary.item_facts import PRICE, TEMP, grape_issues, grape_key, price_problem
+from tools.catalog.dictionary.item_facts import PRICE, grape_issues, grape_key, price_problem
 from tools.catalog.field_rules import check, making_evidence as making
 from tools.catalog.local_rows import _open_catalog
 from tools.catalog.normalization.abv import ABV_FIELDS, ABV_MAX, bounds, parse_abv
@@ -22,23 +22,10 @@ from tools.catalog.normalization.names import display_names, replacements
 from tools.catalog.normalization.sensory_service_vocabulary import load_service_vocabulary
 from tools.catalog.sensory.level_source_grades import BOTTLE, DISPLAY, LEVELS, separate_estimates, stored_grade
 
-PROFILE = {*LEVELS, *check.TAG_FIELDS, "level_sources"}
-TITLES = {"name_ko", "name_en", "other_names"}
-STRENGTH = {*ABV_FIELDS, "abv_needs_review"}
-BLEND = {"grape_variety_keys", "grape_shares"}
-PROCESS = {"production_process_keys", "making_amounts"}
-PLACE = {"country_code", "region_key"}
-FACT_GROUPS = (BLEND, PROCESS, PLACE, PRICE, TEMP, {"style_key", "carbonation"}, {*check.FIELDS, "style_key"})
-HOLD_FIELDS = {
-    *LEVELS, *check.TAG_FIELDS, *BLEND, *PLACE, "style_key", "producer_key", "production_process_keys",
-    making.AGE, making.CASK, making.FINISH, making.PEAT, making.RICE, making.POLISH,
-    making.INGREDIENTS, *making.METHODS, *making.SWITCHES,
-}
-WRITABLE = {
-    *TITLES, *STRENGTH, *BLEND, *PROCESS, *PLACE, *PRICE, *TEMP, *PROFILE,
-    "style_key", "vintage_year", "age_statement_years", "fit_review_fields",
-    making.INGREDIENTS, making.POLISH, "korea_sale_seen",
-}
+from tools.catalog.field_contract import same_value as _same_value
+from tools.catalog.field_contract import (
+    BLEND, FACT_GROUPS, HOLD_FIELDS, PLACE, PROFILE, STRENGTH, TITLES, WRITABLE,
+)
 
 
 def _strength(item):
@@ -138,15 +125,6 @@ def _storage_tags(field, tags, vocab):
             raise ValueError(f"{field}: inapplicable source tag {key!r}")
         stored[target] = None
     return list(stored)
-
-
-def _same_value(left, right):
-    # JSON bool is not a number, including inside grade maps and percentage arrays.
-    if isinstance(left, dict) and isinstance(right, dict):
-        return left.keys() == right.keys() and all(_same_value(v, right[k]) for k, v in left.items())
-    if isinstance(left, list) and isinstance(right, list):
-        return len(left) == len(right) and all(_same_value(a, b) for a, b in zip(left, right))
-    return left == right and isinstance(left, bool) == isinstance(right, bool)
 
 
 def prepare_change(row, change, *, vocab, rules):
@@ -349,7 +327,7 @@ def _inputs(path):
             yield record
 
 
-def check_snapshot(snapshot, changes, *, sql_path=None):
+def check_snapshot(snapshot, changes, *, sql_path=None, batch=None):
     """Check the exact proposed SQL payload against an existing flat item/profile export.
 
     A vintage blend needs the parent in the export. A partial export cannot
@@ -402,7 +380,7 @@ def check_snapshot(snapshot, changes, *, sql_path=None):
             required.update(TITLES | {"age_statement_years"})
         item["version_item"] = item.get("updated_at")
         versions = {"version_item"}
-        if PROFILE & patch.keys():
+        if "version_profile" in guard or PROFILE & (patch.keys() | guard.keys()):
             required.update({"updated_profile", "has_profile"})
             versions.add("version_profile")
             item["version_profile"] = item.get("updated_profile")
@@ -431,7 +409,9 @@ def check_snapshot(snapshot, changes, *, sql_path=None):
                           if k in patch or not _same_value(item.get(k), actual[k])}
             if not normalized or normalized.keys() - item.keys():
                 raise ValueError(f"{uid}: missing original for derived field or empty change")
-            statements.append(update_sql(item, normalized, PROFILE, WRITABLE, guard))
+            guarded = guard.keys() | ((_dependencies(normalized) - PROFILE) & item.keys())
+            guarded |= {"wine_item_id", "vintage_year", "producer_id", "style_key"} & item.keys()
+            statements.append(update_sql(item, normalized, PROFILE, WRITABLE, dict.fromkeys(guarded), batch=batch))
         elif not _same_value(actual, expected):
             raise ValueError(f"{uid}: normalize the SQL payload before writing")
         if uid in family and _family_changed(item, actual):
@@ -459,15 +439,46 @@ def main(argv=None):
     parser.add_argument("changes", type=Path, nargs="?")
     parser.add_argument("--separate-estimates", action="store_true", help="기존 종류 추정값을 표시용으로 분리")
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--db", type=Path, default=check.DEFAULT_DB)
+    source.add_argument("--db", type=Path)
+    source.add_argument("--state", type=Path, help="상품·근거·검수·변경분을 대조한 작업 폴더")
     source.add_argument("--snapshot", type=Path, help="개발 DB 내보내기와 SQL 변경분 대조 전용")
     parser.add_argument("--sql", type=Path, help="검사한 변경분만 정제해 원본과 버전을 대조하는 SQL 파일 작성")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     if bool(args.changes) == args.separate_estimates:
         parser.error("변경분 파일과 --separate-estimates 중 하나를 지정하세요")
-    if args.sql and not args.snapshot:
-        parser.error("--sql은 --snapshot과 함께 사용하세요")
+    if args.state:
+        from tools.catalog.state import WORK, verified_view
+        from tools.catalog.catalog_snapshot import verified_snapshot
+
+        if args.separate_estimates or (args.sql and args.apply):
+            parser.error("--state에서는 기존 상품 변경분을 단일 대상으로 처리하세요")
+        paths = verified_view(args.state, current=True)
+        path = args.changes.resolve()
+        if (path.parent.parent != paths["collect"] or path.name != "changes.jsonl"
+                or args.changes.is_symlink() or args.changes.parent.is_symlink()):
+            parser.error("감사한 작업 폴더의 changes.jsonl을 사용하세요")
+        from tools.catalog.reconciliation import check_sources, batch_key
+        batch = batch_key(path.parent)
+        changes = list(_inputs(path))
+        check_sources(path.parent, changes, view=args.state)
+        verified_view(args.state)
+        if verified_snapshot(paths["snapshot"])["source"] == "local":
+            if args.sql:
+                parser.error("로컬 DB 기준으로 개발 SQL을 생성할 수 없습니다")
+            ready = apply_batch(WORK / "rows.sqlite3", changes, apply=args.apply)
+            print("적용" if args.apply else "미리보기", f"{len(ready):,}건")
+            return 0
+        if args.apply:
+            parser.error("개발 DB에는 자동 적용하지 않습니다")
+        count = check_snapshot(paths["snapshot"] / "items.jsonl", changes, sql_path=args.sql, batch=batch)
+        print(f"변경분 대조 {count:,}건")
+        return 0
+    if args.sql or (args.apply and not args.separate_estimates):
+        parser.error("기존 상품의 SQL 생성 및 적용에는 --state가 필요합니다")
+    if args.db is None:
+        from tools.catalog.state import WORK
+        args.db = WORK / "rows.sqlite3"
     if args.snapshot:
         if args.apply or args.separate_estimates:
             parser.error("--snapshot은 변경분 대조만 지원합니다")

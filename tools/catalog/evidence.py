@@ -100,6 +100,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="cmd", required=True)
     sync = commands.add_parser("sync")
     sync.add_argument("--collect", type=Path)
+    sync.add_argument("--holds", type=Path, help="one-time import of the final cumulative queue")
     links = commands.add_parser("links")
     links.add_argument("--job", type=Path, required=True)
     links.add_argument("--input", type=Path, required=True)
@@ -161,6 +162,9 @@ def main(argv=None):
                         ),
                     )
                 )
+                if args.holds:
+                    from tools.catalog.queue_import import import_holds
+                    result["queue_rows_imported"] = import_holds(db, root, args.holds)
             elif args.cmd == "capture":
                 docs = [
                     capture(db, json.loads(line)) for line in sys.stdin if line.strip()
