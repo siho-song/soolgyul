@@ -107,15 +107,9 @@ export function buildSensoryRecord(
   product: SensoryProduct,
 ): SensoryRecord {
   const selected: SensoryOption[] = [];
-  const touched: Record<string, boolean> = {};
   for (const answer of answers) {
     for (const key of answer.selected_option_keys) {
       const option = sensoryOption(key);
-      if (
-        option?.kind === "level" && answer.touched?.[option.axis] !== undefined
-      ) {
-        touched[option.axis] = answer.touched[option.axis];
-      }
       // Two stored keys may read as one option (붉은 체리 and 체리).
       if (option && !selected.includes(option)) selected.push(option);
     }
@@ -127,7 +121,7 @@ export function buildSensoryRecord(
   return {
     recordRef,
     product,
-    ...normalizeSensoryAnswers(selected, asked, touched),
+    ...normalizeSensoryAnswers(selected, asked),
   };
 }
 

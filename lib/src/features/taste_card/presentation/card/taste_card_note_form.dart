@@ -49,9 +49,7 @@ class _NoteDraft extends ChangeNotifier {
   }) : flow = _resumedFlow(answers, flow, resumed) {
     final note = entries.note;
     if (flow case final flow?) {
-      final registry = answers!.questions!.registry;
-      _openingAnswers = registry.readAnswers(flow);
-      _openingTouches = registry.keptTouches(flow);
+      _openingAnswers = answers!.questions!.registry.readAnswers(flow);
     }
     if (this.flow case final flow?) {
       // The aromas of the palate and the finish are the note's, not the
@@ -126,7 +124,6 @@ class _NoteDraft extends ChangeNotifier {
   /// The answers as the form holds them; null where they cannot be changed.
   final SensoryQuestionFlow? flow;
   Map<String, List<String>>? _openingAnswers;
-  List<String>? _openingTouches;
 
   /// Where the form's changes are kept on the phone.
   final KeptDraft? kept;
@@ -177,16 +174,8 @@ class _NoteDraft extends ChangeNotifier {
       'answers': <String>[
         for (final chosen in answered.values) ...chosen,
         ...answers!.questions!.registry.keptStageAromas(flow!),
-        ...answers!.questions!.registry.keptTouches(flow!),
       ],
   };
-
-  /// Where 향 stands, which the page is brought to when nothing sensed is
-  /// left.
-  final sensesKey = GlobalKey();
-
-  /// The mark of 향, 맛 and 여운 left with nothing sensed.
-  static const senses = 'senses';
 
   final _boxes = <String, _Box>{};
   late final Map<String, String> _opening;
@@ -213,24 +202,20 @@ class _NoteDraft extends ChangeNotifier {
     final now = _answered;
     final opening = _openingAnswers;
     if (now == null || opening == null) return false;
-    if (!listEquals(
-      _openingTouches,
-      answers!.questions!.registry.keptTouches(flow!),
-    )) {
-      return true;
-    }
     return now.entries.any(
       (entry) => !listEquals(entry.value, opening[entry.key] ?? const []),
     );
   }
 
   /// A change to the answers: an aroma picked or unpicked, a step chosen,
-  /// 재음용 의사 chosen. Something sensed again takes 향's mark away.
+  /// 재음용 의사 chosen.
   void answer(void Function(SensoryQuestionFlow flow) change) {
     final flow = this.flow;
     if (flow == null) return;
     change(flow);
-    if (flow.hasSensation) _wrong.remove(senses);
+    // Clearing the last sensation is the same as skipping the nose
+    // and leaving both sets of gauges empty on a new record.
+    if (!flow.hasSensation) flow.skipNose();
     _changed();
   }
 
@@ -343,18 +328,13 @@ class _NoteDraft extends ChangeNotifier {
         if (!_checkRating()) _DraftBox.rating,
         for (final key in _DraftBox.days)
           if (!_checkDay(key)) key,
-        // The questionnaire keeps no record without something sensed.
-        if (flow?.hasSensation == false) senses,
       ]);
     if (_wrong.isNotEmpty) {
       notifyListeners();
       if (context.mounted) showAppSnackBar(context, '정보를 올바르게 입력해 주세요.');
-      // The boxes stand in [_DraftBox.all]'s order on the page, and 향
-      // under them all.
-      final firstBox = _DraftBox.all.where(_wrong.contains).firstOrNull;
-      final first = firstBox == null ? null : box(firstBox);
-      first?.focus.requestFocus();
-      if ((first?.key ?? sensesKey).currentContext case final target?) {
+      final first = box(_DraftBox.all.firstWhere(_wrong.contains));
+      first.focus.requestFocus();
+      if (first.key.currentContext case final target?) {
         await Scrollable.ensureVisible(target, duration: AppDurations.standard);
       }
       return false;
@@ -407,12 +387,7 @@ class _NoteDraft extends ChangeNotifier {
     final failure = await entries.save(patch);
     // The answers are kept as corrections, which the card is written again
     // from when it is shown or left.
-    if (failure == null && _answersChanged) {
-      answers!.keep(
-        _answered!,
-        touched: answers!.questions!.registry.touches(flow!),
-      );
-    }
+    if (failure == null && _answersChanged) answers!.keep(_answered!);
     if (failure == null) kept?.forget();
     if (context.mounted) {
       failure == null

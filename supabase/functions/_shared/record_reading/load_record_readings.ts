@@ -9,7 +9,7 @@
  */
 import { readPublishedBottles } from "../database/bottles.ts";
 import type { ServiceRest } from "../database/service_rest.ts";
-import { isJsonObject, stringsOf } from "../json.ts";
+import { stringsOf } from "../json.ts";
 import { readAllPages } from "../supabase.ts";
 import { readRecord, type RecordReading } from "./read_record.ts";
 import { SENSORY_QUESTIONNAIRE_VERSION } from "./record/questionnaire.ts";
@@ -58,7 +58,7 @@ type Row = Record<string, unknown>;
 
 /** A record's answers, embedded in its `drink_records` row. */
 export const RECORD_ANSWERS_COLUMN =
-  "answers:drink_record_answers(question_key,selected_option_keys,touched)";
+  "answers:drink_record_answers(question_key,selected_option_keys)";
 
 const RECORD_COLUMNS = "id,created_at,questionnaire_version,alcohol_item_id," +
   `${RECORD_ANSWERS_COLUMN},taste_cards!inner(lifecycle)`;
@@ -155,15 +155,6 @@ export function answersOfRecordRow(row: Row): QuestionnaireAnswerInput[] {
       ? [{
         question_key: answer.question_key,
         selected_option_keys: stringsOf(answer.selected_option_keys),
-        ...(isJsonObject(answer.touched)
-          ? {
-            touched: Object.fromEntries(
-              Object.entries(answer.touched).filter((
-                pair,
-              ): pair is [string, boolean] => typeof pair[1] === "boolean"),
-            ),
-          }
-          : {}),
         free_text: null,
       }]
       : []

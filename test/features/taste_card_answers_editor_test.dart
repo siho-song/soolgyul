@@ -27,9 +27,8 @@ class _Server implements TasteCardAnswersGateway {
   @override
   Future<TasteCardNoteViewData?> previewNote(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) {
+    Map<String, List<String>> answers,
+  ) {
     asked.add(answers);
     notes.add(Completer());
     return notes.last.future;
@@ -47,9 +46,8 @@ class _Server implements TasteCardAnswersGateway {
   @override
   Future<TasteCardResult> reviseAnswers(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) => throw UnimplementedError();
+    Map<String, List<String>> answers,
+  ) => throw UnimplementedError();
 
   @override
   Future<TasteCardResult> fetchOwnedResult(String resultId) =>

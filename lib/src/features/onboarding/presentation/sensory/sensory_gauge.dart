@@ -27,8 +27,8 @@ class SensoryGaugeList extends StatelessWidget {
   /// The step chosen on an axis; null while none is.
   final int? Function(String axis) levelOf;
 
-  /// A step of an axis chosen by a tap or a drag.
-  final void Function(String axis, int level) onChoose;
+  /// A tap on the selected step clears it. Dragging always selects.
+  final void Function(String axis, int? level) onChoose;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -64,8 +64,8 @@ class SensoryGaugeRow extends StatefulWidget {
   /// The step chosen, 1 to 5; null while none is.
   final int? level;
 
-  /// A step chosen by a tap or a drag.
-  final ValueChanged<int> onChoose;
+  /// The chosen step, or null to clear the answer.
+  final ValueChanged<int?> onChoose;
 
   @override
   State<SensoryGaugeRow> createState() => _SensoryGaugeRowState();
@@ -149,7 +149,8 @@ class _SensoryGaugeRowState extends State<SensoryGaugeRow> {
                     key: ValueKey('gauge:${_gauge.axis}:$step'),
                     behavior: HitTestBehavior.opaque,
                     excludeFromSemantics: true,
-                    onTap: () => widget.onChoose(step),
+                    onTap: () =>
+                        widget.onChoose(step == widget.level ? null : step),
                   ),
                 ),
             ],
@@ -174,6 +175,7 @@ class _SensoryGaugeRowState extends State<SensoryGaugeRow> {
   @override
   Widget build(BuildContext context) {
     final level = widget.level;
+    final lower = level == null || level == 1 ? null : level - 1;
     // The name stands at the middle of the bar and its words.
     return Row(
       children: [
@@ -197,15 +199,11 @@ class _SensoryGaugeRowState extends State<SensoryGaugeRow> {
             increasedValue: level == SensoryGauge.steps
                 ? null
                 : _valueAt((level ?? 0) + 1),
-            decreasedValue: level == null || level == 1
-                ? null
-                : _valueAt(level - 1),
+            decreasedValue: level == null ? null : _valueAt(lower),
             onIncrease: level == SensoryGauge.steps
                 ? null
                 : () => widget.onChoose((level ?? 0) + 1),
-            onDecrease: level == null || level == 1
-                ? null
-                : () => widget.onChoose(level - 1),
+            onDecrease: level == null ? null : () => widget.onChoose(lower),
             excludeSemantics: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

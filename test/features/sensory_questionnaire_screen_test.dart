@@ -7,7 +7,6 @@ import 'package:soolgyul/src/core/sensory/sensory_gauges.dart';
 import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.dart';
 import 'package:soolgyul/src/core/sensory/sensory_question_flow.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/sensory/aroma_picker.dart';
-import 'package:soolgyul/src/features/onboarding/presentation/sensory/sensory_question_copy.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/sensory_questionnaire_screen.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_picture.dart';
 import 'package:soolgyul/src/widgets/app_button.dart';
@@ -298,7 +297,7 @@ void main() {
   testWidgets('the palate page and then the finish page each open on their '
       'gauges, with 느낀 향 as a second tab: picks there are kept apart, '
       'counted on the tab, and never hold 다음', (tester) async {
-    final flow = flowAt(SensoryPage.palate)..startGaugesInTheMiddle();
+    final flow = flowAt(SensoryPage.palate);
     final [first, second] = menu.keys.take(2).toList();
     await pump(tester, flow);
     String tabWords(String stage) => tester
@@ -397,7 +396,7 @@ void main() {
       );
 
   testWidgets('a gauge row: the name at the left, a bar of five steps, the '
-      'ends and 보통 under it; a tap fills the step and a second keeps it', (
+      'ends and 보통 under it; a tap fills the step and a second clears it', (
     tester,
   ) async {
     final flow = flowAt(SensoryPage.palate);
@@ -465,10 +464,10 @@ void main() {
     await tap(tester, 'gauge:sweetness:4');
     expect(flow.level('sweetness'), 4);
     await tap(tester, 'gauge:sweetness:4');
-    expect(flow.level('sweetness'), 4);
+    expect(flow.level('sweetness'), isNull);
 
     // To a screen reader the bar is a slider named by its axis: a step up
-    // from nothing is the first step, and none goes below it.
+    // from nothing is the first step, and a step down from one clears it.
     final sweetness = redWine.palate.firstWhere(
       (gauge) => gauge.axis == 'sweetness',
     );
@@ -481,7 +480,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fresh.level('sweetness'), 1);
     expect(slider().properties.value, sweetness.levelAt(1).term);
-    expect(slider().properties.onDecrease, isNull);
+    expect(slider().properties.decreasedValue, '선택 안 함');
     slider().properties.onIncrease!();
     await tester.pumpAndSettle();
     expect(fresh.level('sweetness'), 2);
@@ -489,6 +488,9 @@ void main() {
     slider().properties.onDecrease!();
     await tester.pumpAndSettle();
     expect(fresh.level('sweetness'), 1);
+    slider().properties.onDecrease!();
+    await tester.pumpAndSettle();
+    expect(fresh.level('sweetness'), isNull);
     // Left empty, the page still moves on.
     expect(nextButton(tester).onPressed, isNotNull);
     expect(tester.takeException(), isNull);
@@ -825,47 +827,34 @@ void main() {
       ..chooseLevel('body', 3);
     await pump(tester, nose, complete: () => completed++);
     expect(nextButton(tester).label, '완료');
-    expect(find.text(SensoryQuestionCopy.sensationRequired), findsNothing);
     await tap(tester, 'sensory-next');
     expect(nose.noseSkipped, isTrue);
     expect(completed, 2);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the last page that takes sensations is not left while the '
-      'record holds none, and says so over its button', (tester) async {
-    final note = find.text(SensoryQuestionCopy.sensationRequired);
-    // The whole flow: the nose skipped and the palate page left empty; the
-    // finish page is the last that takes sensations.
-    final palate = flowAt(SensoryPage.palate);
-    await pump(tester, palate);
-    expect(note, findsNothing);
-    expect(nextButton(tester).onPressed, isNotNull);
-    final flow = flowAt(SensoryPage.finish);
-    await pump(tester, flow);
-    expect(note, findsOneWidget);
-    expect(nextButton(tester).onPressed, isNull);
-    await tap(tester, 'gauge:finish_length:3');
-    expect(note, findsNothing);
-    expect(nextButton(tester).onPressed, isNotNull);
-    // A second tap on the chosen stop keeps it, and the page stays open.
-    await tap(tester, 'gauge:finish_length:3');
-    expect(flow.level('finish_length'), 3);
-    expect(note, findsNothing);
-    expect(nextButton(tester).onPressed, isNotNull);
-
-    // A part asked again: it is not finished while it holds no answer.
+  testWidgets('the last page saves empty gauges and reviews only real steps', (
+    tester,
+  ) async {
     var completed = 0;
+    final flow = flowAt(SensoryPage.finish);
+    await pump(tester, flow, complete: () => completed++);
+    expect(nextButton(tester).label, '저장');
+    for (final step in [3, 1, 2, 4, 5]) {
+      await tap(tester, 'gauge:finish_length:$step');
+      expect(flow.level('finish_length'), step);
+      expect(nextButton(tester).label, '다음');
+      await tap(tester, 'gauge:finish_length:$step');
+      expect(flow.level('finish_length'), isNull);
+      expect(nextButton(tester).label, '저장');
+    }
+    await tap(tester, 'sensory-next');
+    expect(completed, 1);
     final part = registry.createFlow(redWine, only: SensoryPart.palate);
     await pump(tester, part, complete: () => completed++);
-    expect(part.level('body'), isNull);
-    expect(note, findsOneWidget);
     expect(nextButton(tester).label, '완료');
-    expect(nextButton(tester).onPressed, isNull);
-    await tap(tester, 'gauge:body:3');
-    expect(note, findsNothing);
-    expect(nextButton(tester).onPressed, isNotNull);
-    expect(completed, 0);
+    await tap(tester, 'sensory-next');
+    expect(completed, 2);
     expect(tester.takeException(), isNull);
   });
 

@@ -62,7 +62,9 @@ class _Notes extends FakeTastingNotes {
 }
 
 class _Answers implements TasteCardAnswersGateway {
-  _Answers({this.revisit});
+  _Answers({this.revisit, this.stored = gaugeNoteAnswers});
+
+  final Map<String, List<String>> stored;
 
   /// The stored answer to 재음용 의사, in place of the fixture's.
   final String? revisit;
@@ -84,7 +86,7 @@ class _Answers implements TasteCardAnswersGateway {
   TasteCardAnswers _stored() => TasteCardAnswers(
     revisable: true,
     answers: {
-      ...gaugeNoteAnswers,
+      ...stored,
       if (revisit case final revisit?) 'sensory_revisit': [revisit],
     },
   );
@@ -92,25 +94,21 @@ class _Answers implements TasteCardAnswersGateway {
   @override
   Future<TasteCardResult> reviseAnswers(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) async {
+    Map<String, List<String>> answers,
+  ) async {
     revisions++;
     throw UnimplementedError();
   }
 
   /// The corrections the note was asked for, in order.
   final previews = <Map<String, List<String>>>[];
-  Map<String, Map<String, bool>>? previewTouches;
 
   @override
   Future<TasteCardNoteViewData?> previewNote(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) async {
+    Map<String, List<String>> answers,
+  ) async {
     previews.add(answers);
-    previewTouches = touched;
     return null;
   }
 
@@ -510,31 +508,43 @@ void main() {
     expect(opener.dirty, isTrue);
   });
 
-  testWidgets('tapping the saved step alone changes only that axis history', (
-    tester,
-  ) async {
-    final gateway = _Answers();
-    final answers = _answersEditor(gateway);
-    addTearDown(answers.dispose);
-    final opener = await _open(tester, notes: _Notes(), answers: answers);
-    await _editWithAnswers(tester, opener);
-    final step = find.byKey(const ValueKey('gauge:sweetness:2'));
-    await tester.ensureVisible(step);
-    await tester.tap(step);
-    await tester.pump();
-    expect(opener.dirty, isTrue);
-    final done = opener.done();
-    await tester.pumpAndSettle();
-    expect(await done, isTrue);
-    expect(gateway.previewTouches, {
-      'sensory_palate_level': {'sweetness': true},
-    });
-    expect(gateway.previews.single, {
-      'sensory_palate_level': gaugeNoteAnswers['sensory_palate_level'],
-    });
-    await _editWithAnswers(tester, opener);
-    expect(opener.dirty, isFalse);
-  });
+  testWidgets(
+    'the note can clear its last saved three and answer only one axis again',
+    (tester) async {
+      final gateway = _Answers(
+        stored: const {
+          'sensory_revisit': ['revisit:unsure'],
+          'sensory_nose_aroma': ['nose:unsure'],
+          'sensory_palate_level': ['level:body:3:liked'],
+        },
+      );
+      final answers = _answersEditor(gateway);
+      addTearDown(answers.dispose);
+      final opener = await _open(tester, notes: _Notes(), answers: answers);
+      for (final (axis, level) in [('body', 3), ('finish_length', 3)]) {
+        await _editWithAnswers(tester, opener);
+        final selected = tester
+            .widgetList<SensoryGaugeRow>(find.byType(SensoryGaugeRow))
+            .where((row) => row.level != null)
+            .map((row) => (row.gauge.axis, row.level));
+        expect(selected, axis == 'body' ? [('body', 3)] : isEmpty);
+        final step = find.byKey(ValueKey('gauge:$axis:$level'));
+        await tester.ensureVisible(step);
+        await tester.tap(step);
+        await tester.pump();
+        expect(opener.dirty, isTrue);
+        final done = opener.done();
+        await tester.pumpAndSettle();
+        expect(await done, isTrue);
+        expect(answers.answersOf('sensory_palate_level'), isEmpty);
+      }
+      expect(gateway.previews.first, {'sensory_palate_level': <String>[]});
+      expect(gateway.previews.last, {
+        'sensory_palate_level': <String>[],
+        'sensory_finish_level': ['level:finish_length:3:liked'],
+      });
+    },
+  );
 
   testWidgets('in edit mode 향, 맛 and 여운 are the questionnaire\'s own '
       'picker and gauges, set to the answers; 완료 keeps a change once', (

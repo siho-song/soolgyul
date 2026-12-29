@@ -131,7 +131,6 @@ class _NoteSheet extends StatelessWidget {
                   key: 'appearance-${group.field}',
                   label: group.label,
                   wide: false,
-                  wrong: false,
                   content: _NoteChoice(
                     choice: group,
                     chosenKey: lookOf(group),
@@ -149,19 +148,15 @@ class _NoteSheet extends StatelessWidget {
               key: 'nose',
               label: '향',
               wide: true,
-              wrong: draft.isWrong(_NoteDraft.senses),
-              content: KeyedSubtree(
-                key: draft.sensesKey,
-                child: AromaPicker(
-                  selected: flow.aromas,
-                  onToggle: (key) =>
-                      draft.answer((flow) => flow.toggleAroma(key)),
-                  keyPrefix: 'aroma:nose:',
-                  // The note shows every aroma of a tab, picked or not.
-                  showAll: true,
-                  menu: questions.aromaMenu,
-                  label: (key) => questions.registry.aromaLabel(key) ?? key,
-                ),
+              content: AromaPicker(
+                selected: flow.aromas,
+                onToggle: (key) =>
+                    draft.answer((flow) => flow.toggleAroma(key)),
+                keyPrefix: 'aroma:nose:',
+                // The note shows every aroma of a tab, picked or not.
+                showAll: true,
+                menu: questions.aromaMenu,
+                label: (key) => questions.registry.aromaLabel(key) ?? key,
               ),
             ),
             for (final (stage, label, gauges) in [
@@ -173,7 +168,6 @@ class _NoteSheet extends StatelessWidget {
                   key: stage.name,
                   label: label,
                   wide: true,
-                  wrong: draft.isWrong(_NoteDraft.senses),
                   // The gauges, and beside them the aromas felt there,
                   // which are the note's own.
                   content: StageAromaTabs(
@@ -199,14 +193,12 @@ class _NoteSheet extends StatelessWidget {
               key: 'nose',
               label: '향',
               wide: false,
-              wrong: false,
               content: _NoteAromaGrid(groups: note.nose),
             ),
             (
               key: 'palate',
               label: '맛과 질감',
               wide: false,
-              wrong: false,
               content: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -227,7 +219,6 @@ class _NoteSheet extends StatelessWidget {
               key: 'finish',
               label: '여운',
               wide: false,
-              wrong: false,
               content: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
@@ -291,14 +282,8 @@ List<Widget> _stageAromas(
 
 /// One row of the senses section: its name and what the reader answered.
 /// A [wide] row, in edit mode, puts its name over the questionnaire's own
-/// inputs across the whole width; a [wrong] one is edged in red.
-typedef _NoteSenseRow = ({
-  String key,
-  String label,
-  Widget content,
-  bool wide,
-  bool wrong,
-});
+/// inputs across the whole width.
+typedef _NoteSenseRow = ({String key, String label, Widget content, bool wide});
 
 /// 상세 기록: 색상 and 점성, then 향, 맛과 질감 and 여운, in one box, as a two-column table: a small grey name at
 /// the left, what the reader answered at the right, a thin rule between
@@ -313,7 +298,7 @@ class _NoteSensesSection extends StatelessWidget {
 
   Widget _row(_NoteSenseRow row, {required bool first}) {
     final label = Text(row.label, style: _NoteText.muted);
-    Widget body = row.wide
+    final body = row.wide
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -329,18 +314,6 @@ class _NoteSensesSection extends StatelessWidget {
               Expanded(child: row.content),
             ],
           );
-    if (row.wrong) {
-      body = DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          border: Border.all(color: AppColors.actionPrimary, width: 1.4),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: body,
-        ),
-      );
-    }
     return DecoratedBox(
       key: ValueKey<String>('taste-card-note-${row.key}'),
       decoration: BoxDecoration(

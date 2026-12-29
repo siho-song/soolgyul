@@ -19,7 +19,6 @@ import {
 } from "../../_shared/taste_card/service/orchestrator.ts";
 import {
   parseCreateTasteCardResultRequest,
-  parseReviseTasteCardRequest,
   parseTasteCardResultEnvelope,
 } from "../../_shared/taste_card/service/serialization.ts";
 import flutterWire from "../fixtures/sensory_flutter_wire_v2.json" with {
@@ -500,24 +499,31 @@ Deno.test("generation: a gauge left unanswered is not on the card, and an option
   }
 });
 
-Deno.test("generation: 다시 마시고 싶은지 alone, or with a skipped nose, makes no card", async () => {
-  for (
-    const keys of [
-      ["revisit:wouldAcceptAgain"],
-      ["revisit:wantAgain", "nose:unsure"],
-    ]
-  ) {
-    const repository = new MemoryTasteCardRepository(margaux);
-    await rejects(
-      () =>
-        createTasteCardResult(
-          testDependencies(repository),
-          request(keys),
-          null,
-        ),
-      "sensory_questionnaire_invalid",
-    );
-    same(repository.attempts.size, 0, "no attempt for a refused request");
+Deno.test("generation: explicit nose skip permits blank gauges, without inventing scores or reactions", async () => {
+  const repository = new MemoryTasteCardRepository(margaux);
+  const deps = testDependencies(repository);
+  await rejects(
+    () =>
+      createTasteCardResult(deps, request(["revisit:wouldAcceptAgain"]), null),
+    "sensory_questionnaire_invalid",
+  );
+  same(repository.attempts.size, 0);
+  const input = request(["revisit:unsure", "nose:unsure"]);
+  const result = await createTasteCardResult(
+    deps,
+    parseCreateTasteCardResultRequest(input),
+    null,
+  );
+  assert(result.state === "final");
+  same(repository.finalized!.request.answers, input.answers);
+  const { view } = result.result;
+  same([view.bite.tags, view.positive, view.burden], [[], [], []]);
+  assert(
+    view.note?.words && view.note.finish_balance?.length &&
+      view.note.balance.length,
+  );
+  for (const row of [...view.note.balance, ...view.note.finish_balance]) {
+    same([row.level ?? null, row.felt, row.said], [null, null, null]);
   }
 });
 
@@ -662,48 +668,39 @@ Deno.test("generation: a member's card is saved at once, reopened from storage, 
   );
 });
 
-Deno.test("revision: reselecting 3, retries and a legacy edit preserve per-axis history", async () => {
+Deno.test("revision: a saved middle step can be cleared and restored without filling other gauges", async () => {
   const repository = new MemoryTasteCardRepository(margaux);
   const deps = testDependencies(repository);
   const user = { user_id: "user-one" };
-  const keys = ["level:body:3:liked", "level:acidity:3:liked"];
-  const input = request(keys, {
-    idempotency_key: AUTH,
-    anonymous_session_id: null,
-  });
   const question = "sensory_palate_level";
-  input.answers.find((a) => a.question_key === question)!.touched = {
-    body: false,
-    acidity: false,
-  };
+  const middle = "level:body:3:liked";
   const created = await createTasteCardResult(
     deps,
-    parseCreateTasteCardResultRequest(input),
+    request(["nose:unsure", middle], {
+      idempotency_key: AUTH,
+      anonymous_session_id: null,
+    }),
     user,
   );
   assert(created.state === "final");
   const id = created.result.result_id;
-  const read = async () =>
-    (await getOwnedTasteCardAnswers(deps, id, user))
-      .answers.find((a) => a.question_key === question)?.touched;
-  same(await read(), { body: false, acidity: false });
-  const revise = (options: string[], touched?: Record<string, boolean>) =>
-    reviseOwnedTasteCard(
-      deps,
-      id,
-      parseReviseTasteCardRequest({
-        answers: [{ ...answer(question, options), touched }],
-      }),
-      user,
+  for (const levels of [[], [middle]]) {
+    await reviseOwnedTasteCard(deps, id, [answer(question, levels)], user);
+    const saved = await getOwnedTasteCardAnswers(deps, id, user);
+    same(
+      saved.answers.filter((a) => a.question_key === question).flatMap((a) =>
+        a.selected_option_keys
+      ),
+      levels,
     );
-  await revise(keys, { body: true, acidity: false });
-  same(await read(), { body: true, acidity: false });
-  await revise([...keys].reverse(), { acidity: false, body: true });
-  await revise(keys);
-  same(repository.revisions, 1);
-  await revise(["level:body:3:disliked", "level:acidity:4:liked"]);
-  same(await read(), { body: true });
-  same(repository.revisions, 2);
+    const { view } = await getOwnedTasteCardResult(deps, id, user);
+    same(
+      view.note?.balance.filter((row) => row.level != null).map(
+        (row) => [row.key, row.level],
+      ),
+      levels.length ? [["body", 3]] : [],
+    );
+  }
 });
 
 Deno.test("revision: corrected answers write the member's card again in place", async () => {

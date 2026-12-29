@@ -186,7 +186,6 @@ export type TasteCardCategory =
 export type QuestionAnswer = {
   question_key: string;
   selected_option_keys: string[];
-  touched?: Record<string, boolean>;
   free_text?: string | null;
 };
 

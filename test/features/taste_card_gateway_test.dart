@@ -15,7 +15,6 @@ import 'package:http/testing.dart';
 import 'package:soolgyul/src/app/state/taste_card_flow_state.dart';
 import 'package:soolgyul/src/design/app_theme.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_answers_gateway.dart';
-import 'package:soolgyul/src/features/taste_card/data/taste_card_wire.dart';
 import 'package:soolgyul/src/features/taste_card/presentation/widgets/taste_card_answers_editor.dart';
 import 'package:soolgyul/src/features/taste_card/data/taste_card_snapshot_view_data.dart';
 import 'package:soolgyul/src/features/taste_card/data/supabase_taste_card_gateway.dart';
@@ -600,43 +599,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    test(
-      'reading and revising a gauge keeps true, false and unknown distinct',
-      () {
-        final row = {
-          'question_key': 'sensory_palate_level',
-          'selected_option_keys': [
-            'level:body:3:liked',
-            'level:acidity:3:liked',
-            'level:sweetness:3:liked',
-          ],
-          'touched': {'body': false, 'acidity': true},
-        };
-        final data = readAnswers({
-          'revisable': true,
-          'answers': [row],
-        });
-        final questions = questionnaireData('wine', 'red_wine');
-        final registry = questions.registry;
-        final flow = registry.createFlow(questions.gauges);
-        registry.restoreAnswers(
-          flow,
-          data.answers.values.expand((ids) => ids),
-          touched: data.touched,
-        );
-        expect(flow.touched('body'), isFalse);
-        expect(flow.touched('acidity'), isTrue);
-        expect(flow.touched('sweetness'), isNull);
-        expect(
-          TasteCardWire.answersSent(
-            data.answers,
-            touched: registry.touches(flow),
-          ).single.toJson(),
-          row,
-        );
-      },
-    );
-
     test('the answers of a record made under the older questionnaire are '
         'served as not revisable', () {
       final old = readAnswers(<String, Object?>{
@@ -1122,16 +1084,14 @@ class _StoredAnswers implements TasteCardAnswersGateway {
   @override
   Future<TasteCardResult> reviseAnswers(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) => throw reviseFailure;
+    Map<String, List<String>> answers,
+  ) => throw reviseFailure;
 
   @override
   Future<TasteCardNoteViewData?> previewNote(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) => throw UnimplementedError();
+    Map<String, List<String>> answers,
+  ) => throw UnimplementedError();
 
   @override
   Future<TasteCardResult> fetchOwnedResult(String resultId) =>

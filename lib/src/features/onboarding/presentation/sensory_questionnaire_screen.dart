@@ -178,7 +178,6 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
   Widget _gauges(List<SensoryGauge> gauges) => SensoryGaugeList(
     gauges: gauges,
     levelOf: _flow.level,
-    // A tap on the current step also changes the answer's input history.
     onChoose: (axis, level) => _change(() => _flow.chooseLevel(axis, level)),
   );
 
@@ -370,14 +369,11 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
       titleStyle: AppTextStyles.sectionTitle,
       description: recordRevisit ? '' : copy.description,
       childrenBuilder: (context, layout) => _options(),
-      actionNote: _flow.waitsForSensation
-          ? SensoryQuestionCopy.sensationRequired
-          : null,
       primaryAction: OnboardingStepAction(
         key: const ValueKey('sensory-next'),
         label: switch (_page) {
           SensoryPage.review => '저장',
-          _ when _revising && _flow.onLastQuestion => '완료',
+          _ when _flow.onLastQuestion => _revising ? '완료' : '저장',
           _ => '다음',
         },
         onPressed: _flow.canContinue || _page == SensoryPage.complete

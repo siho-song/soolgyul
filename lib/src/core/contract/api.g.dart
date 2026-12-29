@@ -739,7 +739,6 @@ class QuestionAnswer {
   const QuestionAnswer({
     required this.questionKey,
     required this.selectedOptionKeys,
-    this.touched,
     this.freeText,
   });
 
@@ -749,11 +748,6 @@ class QuestionAnswer {
       for (final item in json['selected_option_keys'] as List<Object?>)
         item as String,
     ],
-    touched: (json['touched'] == null
-        ? null
-        : (json['touched'] as Map<String, Object?>).map(
-            (key, value) => MapEntry(key, value as bool),
-          )),
     freeText: json['free_text'] as String?,
   );
 
@@ -763,16 +757,12 @@ class QuestionAnswer {
 
   final List<String> selectedOptionKeys;
 
-  /// Whether each answered gauge was operated. Missing axes have unknown history.
-  final Map<String, bool>? touched;
-
   /// Words written with the answer; null or left out for none.
   final String? freeText;
 
   Map<String, Object?> toJson() => <String, Object?>{
     'question_key': questionKey,
     'selected_option_keys': selectedOptionKeys,
-    if (touched != null) 'touched': touched,
     if (freeText != null) 'free_text': freeText,
   };
 }

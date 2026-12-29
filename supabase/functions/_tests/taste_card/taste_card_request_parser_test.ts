@@ -1,7 +1,4 @@
-import {
-  parseCreateTasteCardResultRequest,
-  parseReviseTasteCardRequest,
-} from "../../_shared/taste_card/service/serialization.ts";
+import { parseCreateTasteCardResultRequest } from "../../_shared/taste_card/service/serialization.ts";
 import flutterWire from "../fixtures/sensory_flutter_wire_v2.json" with {
   type: "json",
 };
@@ -26,38 +23,6 @@ function expectCode(actual: string | undefined, expected: string) {
     throw new Error(`expected ${expected}, received ${actual}`);
   }
 }
-
-Deno.test("touched is optional and only accepts booleans on the question's selected axes", () => {
-  const legacy = {
-    question_key: "sensory_palate_level",
-    selected_option_keys: ["level:body:3:liked"],
-  };
-  const [parsed] = parseReviseTasteCardRequest({ answers: [legacy] });
-  if (parsed.touched !== undefined) throw new Error("fabricated history");
-  for (
-    const touched of [null, [], {}, { body: 1 }, { body: "false" }, {
-      acidity: false,
-    }]
-  ) {
-    const answers = [{ ...legacy, touched }];
-    if (!rejectionCode({ ...flutterWire, answers })) {
-      throw new Error("invalid touched accepted");
-    }
-    try {
-      parseReviseTasteCardRequest({ answers });
-    } catch {
-      continue;
-    }
-    throw new Error("invalid revision accepted");
-  }
-  for (const question_key of ["sensory_finish_level", "sensory_nose_aroma"]) {
-    const answers = [{ ...legacy, question_key, touched: { body: false } }];
-    expectCode(
-      rejectionCode({ ...flutterWire, answers }),
-      "answer_options_invalid",
-    );
-  }
-});
 
 Deno.test("catalog matches must carry a UUID item id before any attempt exists", () => {
   const catalogMatch = (alcoholItemId: unknown) =>

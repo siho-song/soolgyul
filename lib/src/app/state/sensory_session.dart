@@ -58,12 +58,9 @@ class SensorySession {
     this.look.addAll(look);
   }
 
-  /// The flow of [data]'s questions, every gauge on its middle step, or on
-  /// the answers the phone kept. Kept answers stand as the ones last sent:
-  /// sent again unchanged, they go under the same key.
+  /// Gauges start empty. Resume only answers the device actually kept.
   SensoryQuestionFlow startFlow(SensoryQuestionnaireData data) {
-    final flow = data.registry.createFlow(data.gauges)
-      ..startGaugesInTheMiddle();
+    final flow = data.registry.createFlow(data.gauges);
     this.data = data;
     this.flow = flow;
     if (_keptAnswers case final kept?) {
@@ -101,7 +98,6 @@ class SensorySession {
     (final data?, final flow?) => <String>[
       for (final chosen in data.registry.readAnswers(flow).values) ...chosen,
       ...data.registry.keptStageAromas(flow),
-      ...data.registry.keptTouches(flow),
     ],
     _ => <String>[...?_keptAnswers],
   };
@@ -114,7 +110,6 @@ class SensorySession {
   String currentFingerprint() {
     return jsonEncode({
       'answers': data!.registry.readAnswers(flow!),
-      'touched': data!.registry.touches(flow!),
       'stage_aromas': data!.registry.keptStageAromas(flow!),
       'look': {
         for (final field in look.keys.toList()..sort()) field: look[field],

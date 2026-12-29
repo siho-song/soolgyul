@@ -123,12 +123,11 @@ class SupabaseTasteCardGateway
   @override
   Future<TasteCardNoteViewData?> previewNote(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) => _ask(TasteCardGatewayOperation.preview, () async {
+    Map<String, List<String>> answers,
+  ) => _ask(TasteCardGatewayOperation.preview, () async {
     final preview = await _api.previewTasteCardNote(
       resultId: resultId,
-      answers: TasteCardWire.answersSent(answers, touched: touched),
+      answers: TasteCardWire.answersSent(answers),
     );
     final note = preview.note;
     return note == null ? null : TasteCardWire.note(note);
@@ -137,16 +136,15 @@ class SupabaseTasteCardGateway
   @override
   Future<TasteCardResult> reviseAnswers(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) => _ask(
+    Map<String, List<String>> answers,
+  ) => _ask(
     TasteCardGatewayOperation.revise,
     // The copy the phone kept is of the card before it was written again.
     () async => _keep(
       resultId,
       await _api.reviseTasteCard(
         resultId: resultId,
-        answers: TasteCardWire.answersSent(answers, touched: touched),
+        answers: TasteCardWire.answersSent(answers),
       ),
     ),
   );

@@ -67,9 +67,7 @@ void main() {
     expect(flow.aromas, {'cherry'});
   });
 
-  test('SKIP passes the nose with nothing picked, but the palate page is not '
-      'left '
-      'while nothing at all is sensed', () {
+  test('a skipped nose and empty gauges leave nothing to review', () {
     final flow = create()..setRevisit(RevisitIntent.unsure);
     flow.next();
     flow.toggleAroma('cherry');
@@ -80,24 +78,15 @@ void main() {
     expect(flow.isBurden(cherryOnNose), isFalse);
     expect(flow.canContinue, isTrue);
 
-    // The palate page may be left empty; the finish page is the last that
-    // takes a sensation, and the revisit answer alone makes no record.
     flow.next();
     expect(flow.current, SensoryPage.palate);
-    expect(flow.waitsForSensation, isFalse);
-    expect(flow.canContinue, isTrue);
     flow.next();
     expect(flow.current, SensoryPage.finish);
     expect(flow.hasSensation, isFalse);
-    expect(flow.waitsForSensation, isTrue);
-    expect(flow.canContinue, isFalse);
-    expect(flow.next, throwsStateError);
-
-    // One step on one gauge is enough, the palate's too.
-    flow.chooseLevel('body', 4);
-    expect(flow.waitsForSensation, isFalse);
+    expect(flow.canContinue, isTrue);
     flow.next();
-    expect(flow.current, SensoryPage.review);
+    expect(flow.current, SensoryPage.complete);
+
     final gaugeOnly = create()..setRevisit(RevisitIntent.unsure);
     gaugeOnly
       ..next()
@@ -115,7 +104,7 @@ void main() {
     expect(flow.noseSkipped, isFalse);
   });
 
-  test('a gauge holds one step, and a second tap on it keeps the step', () {
+  test('a score can be replaced or cleared with its burden', () {
     final flow = create();
     expect(flow.level('sweetness'), isNull);
     flow.chooseLevel('sweetness', 2);
@@ -125,11 +114,12 @@ void main() {
     flow.chooseLevel('sweetness', 4);
     expect(flow.level('sweetness'), 4);
 
-    // A new record starts every gauge it asks in the middle.
-    final started = create()..startGaugesInTheMiddle();
-    expect(started.level('sweetness'), 3);
-    expect(started.level('finish_length'), 3);
-    expect(started.hasSensation, isTrue);
+    const item = SensoryAnswerItem.level('sweetness');
+    flow.toggleBurden(item);
+    flow.chooseLevel('sweetness', null);
+    expect(flow.isBurden(item), isFalse);
+    expect(flow.hasSensation, isFalse);
+    expect(flow.reviewItems(SensoryReviewSection.palate), isEmpty);
 
     // A red wine is not asked its bubbles, and a step is one of five.
     expect(() => flow.chooseLevel('sparkling', 3), throwsArgumentError);
@@ -236,12 +226,7 @@ void main() {
     ]);
     expect(flow.reviewSections, [SensoryReviewSection.palate]);
 
-    // Asked again there is no SKIP: the nose may be left empty, as long as
-    // the record holds something sensed elsewhere.
     final nose = create(only: SensoryPart.aroma);
-    expect(nose.waitsForSensation, isTrue);
-    expect(nose.canContinue, isFalse);
-    nose.chooseLevel('body', 3);
     expect(nose.canContinue, isTrue);
     expect(create(only: SensoryPart.finish).reviewSections, [
       SensoryReviewSection.finish,
@@ -276,7 +261,7 @@ void main() {
       SensoryPage.palate,
       SensoryPage.complete,
     ]);
-    expect(flow.waitsForSensation, isTrue);
+    expect(flow.canContinue, isTrue);
     flow.chooseLevel(palateOnly.first.axis, 2);
     flow.next();
     expect(flow.current, SensoryPage.review);

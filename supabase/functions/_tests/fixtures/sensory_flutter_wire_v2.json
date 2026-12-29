@@ -24,7 +24,6 @@
     },
     {
       "question_key": "sensory_palate_level",
-      "touched": { "sweetness": true, "acidity": true },
       "selected_option_keys": [
         "level:sweetness:2:liked",
         "level:acidity:4:disliked"
@@ -32,7 +31,6 @@
     },
     {
       "question_key": "sensory_finish_level",
-      "touched": { "finish_length": true, "finish_character": true },
       "selected_option_keys": [
         "level:finish_length:4:liked",
         "level:finish_character:3:liked"

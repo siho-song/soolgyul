@@ -82,7 +82,6 @@ export type GaugeLine = {
   /** The step as it was set, 1 to 5. */
   level: 1 | 2 | 3 | 4 | 5;
   side: GaugeSide;
-  touched: boolean | null;
   reaction: Reaction;
   reportedReaction: ReportedReaction;
   weight: number;
@@ -126,13 +125,12 @@ export function readAnswers(
     revisit,
     weight,
     gauges: record.gauges.map((
-      { axis, level, reaction, answerRef, stepless, touched },
+      { axis, level, reaction, answerRef, stepless },
     ) => ({
       axis,
       scale: GAUGE_SCALE[axis],
       level,
       side: gaugeSide(axis, level),
-      touched: touched ?? null,
       reaction,
       reportedReaction: reported(reaction),
       weight: weight[reaction],

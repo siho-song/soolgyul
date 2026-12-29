@@ -46,9 +46,8 @@ class _UnrevisableAnswers implements TasteCardAnswersGateway {
   @override
   Future<TasteCardResult> reviseAnswers(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) async {
+    Map<String, List<String>> answers,
+  ) async {
     revisions++;
     throw Exception('offline');
   }
@@ -56,9 +55,8 @@ class _UnrevisableAnswers implements TasteCardAnswersGateway {
   @override
   Future<TasteCardNoteViewData?> previewNote(
     String resultId,
-    Map<String, List<String>> answers, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) async => null;
+    Map<String, List<String>> answers,
+  ) async => null;
 
   @override
   Future<TasteCardResult> fetchOwnedResult(String resultId) =>
@@ -207,6 +205,7 @@ Future<void> _answerEveryPage(
   await _next(tester);
   expect(find.text('맛과 질감(Palate)'), findsOneWidget);
   await tapSensoryOption(tester, 'gauge:sweetness:2');
+  await tapSensoryOption(tester, 'gauge:body:3');
   await tapSensoryOption(tester, 'gauge:tannin:4');
   await _next(tester);
   // The finish has a page of its own.
@@ -215,6 +214,12 @@ Future<void> _answerEveryPage(
   await _next(tester);
   expect(find.text(_reviewTitle), findsOneWidget);
   expect(find.text('저장'), findsOneWidget);
+  expect(find.byKey(const ValueKey('review:level:body')), findsOneWidget);
+  expect(find.byKey(const ValueKey('review:level:acidity')), findsNothing);
+  expect(
+    find.byKey(const ValueKey('review:level:finish_character')),
+    findsNothing,
+  );
   await tapSensoryOption(tester, 'review:level:tannin');
   await _next(tester);
 }
@@ -231,27 +236,15 @@ const _everyPageAnswers = [
   },
   {
     'question_key': 'sensory_palate_level',
-    'touched': {
-      'sweetness': true,
-      'acidity': false,
-      'body': false,
-      'tannin': true,
-    },
     'selected_option_keys': [
       'level:sweetness:2:liked',
-      // Gauges left untouched are sent at the middle step they start on.
-      'level:acidity:3:liked',
       'level:body:3:liked',
       'level:tannin:4:disliked',
     ],
   },
   {
     'question_key': 'sensory_finish_level',
-    'touched': {'finish_length': true, 'finish_character': false},
-    'selected_option_keys': [
-      'level:finish_length:4:liked',
-      'level:finish_character:3:liked',
-    ],
+    'selected_option_keys': ['level:finish_length:4:liked'],
   },
 ];
 
@@ -551,9 +544,9 @@ void main() {
     expect(find.text('매끄럽고 적당함'), findsOneWidget);
   });
 
-  testWidgets('SKIP keeps 재음용 의사 and the nose as unsure, and a record '
-      'whose gauges are left where they start is sent with them at the '
-      'middle: the finish does not wait', (tester) async {
+  testWidgets('SKIP and all gauges blank send only the two explicit skips', (
+    tester,
+  ) async {
     final gateway = _Gateway(isAuthenticated: true);
     await _pump(
       tester,
@@ -571,17 +564,12 @@ void main() {
     expect(find.text('향(Aroma)'), findsOneWidget);
     await _next(tester);
     expect(find.text('맛과 질감(Palate)'), findsOneWidget);
-    await tapSensoryOption(tester, 'gauge:sweetness:3');
     await _next(tester);
     expect(find.text('여운(Finish)'), findsOneWidget);
-    // Every gauge starts on its middle step, which is an answer: the page
-    // has nothing to wait for.
-    expect(find.text('향, 맛, 여운 중 하나 이상은 골라 주세요.'), findsNothing);
     expect(gateway.requests, isEmpty);
-    await tapSensoryOption(tester, 'gauge:finish_length:4');
+    expect(find.text('저장'), findsOneWidget);
     await _next(tester);
-    expect(find.text(_reviewTitle), findsOneWidget);
-    await _next(tester);
+    expect(find.text(_reviewTitle), findsNothing);
     final request = gateway.requests.single;
     expect(request.answers.map((answer) => answer.toJson()), [
       {
@@ -591,29 +579,6 @@ void main() {
       {
         'question_key': 'sensory_nose_aroma',
         'selected_option_keys': ['nose:unsure'],
-      },
-      {
-        'question_key': 'sensory_palate_level',
-        'touched': {
-          'sweetness': true,
-          'acidity': false,
-          'body': false,
-          'tannin': false,
-        },
-        'selected_option_keys': [
-          'level:sweetness:3:liked',
-          'level:acidity:3:liked',
-          'level:body:3:liked',
-          'level:tannin:3:liked',
-        ],
-      },
-      {
-        'question_key': 'sensory_finish_level',
-        'touched': {'finish_length': true, 'finish_character': false},
-        'selected_option_keys': [
-          'level:finish_length:4:liked',
-          'level:finish_character:3:liked',
-        ],
       },
     ]);
     expect(tester.takeException(), isNull);
@@ -743,10 +708,7 @@ void main() {
           'revisit:wantAgain',
           'nose:unsure',
           'level:sweetness:1:liked',
-          'level:acidity:3:liked',
-          'level:body:3:liked',
           'level:finish_length:5:liked',
-          'level:finish_character:3:liked',
         ]);
         expect(find.byType(TasteCardScreen), findsOneWidget);
         // In the app the header closes the card and carries 수정 and 삭제;

@@ -27,9 +27,7 @@ import type { SensoryScore } from "./sensory_record.ts";
 import type { QuestionAnswer } from "../../contract/api.g.ts";
 
 /** One answered question as a request is parsed: its words null for none. */
-export type QuestionnaireAnswerInput = QuestionAnswer & {
-  free_text: string | null;
-};
+export type QuestionnaireAnswerInput = Required<QuestionAnswer>;
 
 export const SENSORY_QUESTIONNAIRE_VERSION = "sensory-questionnaire-v2";
 
@@ -206,9 +204,8 @@ function reject(code: string): never {
 
 /**
  * Checks what one record chose against the registry. 다시 마시고 싶은지 is
- * always answered, and any other question may be left out or empty, but not
- * all of them: a record says at least one thing that was sensed, an aroma or
- * a step on a gauge. Which gauges a drink is asked is not checked here: a
+ * always answered. The nose can be explicitly skipped even if both groups
+ * of gauges are empty. Which gauges a drink is asked is not checked here: a
  * gauge its kind does not ask is left out when the record is built.
  */
 export function validateSensoryAnswers(
@@ -216,7 +213,7 @@ export function validateSensoryAnswers(
 ): void {
   const questions = new Set<string>();
   let revisits = 0;
-  let sensations = 0;
+  let hasSensoryAnswer = false;
   for (const answer of answers) {
     if (
       !questionKeys.has(answer.question_key) ||
@@ -238,6 +235,7 @@ export function validateSensoryAnswers(
       if (chosen.has(id)) reject("option_duplicate");
       chosen.add(id);
       if (option.kind === "revisit") revisits++;
+      else hasSensoryAnswer = true; // Includes an explicit nose:unsure.
       if (option.kind === "unsure" && answer.selected_option_keys.length > 1) {
         reject("exclusive_state");
       }
@@ -249,12 +247,11 @@ export function validateSensoryAnswers(
           reject(`${option.kind}_conflict`);
         }
         answered.set(subject, option.option_key);
-        sensations++;
       }
     }
   }
   if (revisits !== 1) reject("revisit_required");
-  if (sensations === 0) reject("sensation_required");
+  if (!hasSensoryAnswer) reject("sensation_required");
 }
 
 /** The most aromas one stage beside the nose may hold. */

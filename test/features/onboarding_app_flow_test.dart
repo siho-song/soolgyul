@@ -324,17 +324,7 @@ void main() {
       tasteGateway.createRequests.single.answers.expand(
         (answer) => answer.selectedOptionKeys,
       ),
-      [
-        'revisit:wantAgain',
-        'aroma:nose:smoke:liked',
-        // Every gauge left untouched is sent at the middle step it starts on.
-        'level:sweetness:3:liked',
-        'level:body:3:liked',
-        'level:spice:3:liked',
-        'level:peat:5:disliked',
-        'level:finish_length:3:liked',
-        'level:finish_character:3:liked',
-      ],
+      ['revisit:wantAgain', 'aroma:nose:smoke:liked', 'level:peat:5:disliked'],
     );
     expect(
       tester

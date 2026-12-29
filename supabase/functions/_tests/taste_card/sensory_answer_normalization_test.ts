@@ -140,7 +140,6 @@ Deno.test("repeating a bottle, selecting an aroma or tapping a step never report
   const direct = readRecord(old).answers;
   same(direct.gauges[0].reportedReaction, "liked");
   same(direct.aromas[0].reportedReaction, "liked");
-  same(direct.gauges[0].touched, null);
 
   const visits = ["wantAgain", "wantAgain", "unsure"].map((intent, index) =>
     readRecord(recordFrom(String(index), [
@@ -164,28 +163,26 @@ Deno.test("repeating a bottle, selecting an aroma or tapping a step never report
   }
 });
 
-Deno.test("record readback preserves three equal scores with distinct input histories", () => {
-  assert(RECORD_ANSWERS_COLUMN.includes("touched"));
-  const answer = {
-    question_key: "sensory_palate_level",
-    selected_option_keys: [
-      "level:sweetness:3:liked",
-      "level:acidity:3:liked",
-      "level:body:3:liked",
-    ],
-  };
-  for (
-    const touched of [null, undefined, { sweetness: true, acidity: false }]
-  ) {
-    const rows = answersOfRecordRow({ answers: [{ ...answer, touched }] });
+Deno.test("old records retain their threes, absent axes are never filled in", () => {
+  same(
+    RECORD_ANSWERS_COLUMN,
+    "answers:drink_record_answers(question_key,selected_option_keys)",
+  );
+  for (const axes of [[], ["body"], ["sweetness", "acidity", "body"]]) {
+    const rows = answersOfRecordRow({
+      answers: axes.length
+        ? [{
+          question_key: "sensory_palate_level",
+          selected_option_keys: axes.map((axis) => `level:${axis}:3:liked`),
+        }]
+        : [],
+    });
     const { gauges } =
       readRecord(buildSensoryRecord("wine", rows, RED)).answers;
-    same(gauges.map((g) => [g.level, g.touched]), [
-      [3, touched ? true : null],
-      [3, touched ? false : null],
-      [3, null],
-    ]);
-    assert(gauges.every((g) => g.reportedReaction === "not_disliked"));
+    same(
+      gauges.map((g) => [g.axis, g.level, g.reportedReaction]),
+      axes.map((axis) => [axis, 3, "not_disliked"]),
+    );
   }
 });
 

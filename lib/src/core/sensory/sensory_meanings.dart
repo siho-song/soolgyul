@@ -133,24 +133,6 @@ class SensoryMeaningRegistry {
     };
   }
 
-  /// Kept locally with a draft. These markers are never option keys.
-  List<String> keptTouches(SensoryQuestionFlow flow) => [
-    for (final gauge in flow.gauges.palate.followedBy(flow.gauges.finish))
-      if (flow.touched(gauge.axis) case final value?)
-        'touched:${gauge.axis}:$value',
-  ];
-
-  /// Input metadata for the answered axes of each question.
-  Map<String, Map<String, bool>> touches(SensoryQuestionFlow flow) {
-    Map<String, bool> known(List<SensoryGauge> gauges) => {
-      for (final gauge in gauges) gauge.axis: ?flow.touched(gauge.axis),
-    };
-    return {
-      SensoryQuestionKeys.palateLevel: known(flow.gauges.palate),
-      SensoryQuestionKeys.finishLevel: known(flow.gauges.finish),
-    }..removeWhere((_, values) => values.isEmpty);
-  }
-
   /// The aromas picked on the palate and in the finish as the phone keeps
   /// them beside the answers: `aroma:palate:<key>`, `aroma:finish:<key>`.
   /// They are never sent as answers; [restoreAnswers] reads them back.
@@ -174,18 +156,8 @@ class SensoryMeaningRegistry {
   /// folded into another comes as that one), and the palate's and the
   /// finish's aromas kept beside them ([keptStageAromas]). An aroma the flow does not
   /// offer, or a gauge the flow's kind of drink is not asked, is left out.
-  void restoreAnswers(
-    SensoryQuestionFlow flow,
-    Iterable<String> ids, {
-    Map<String, Map<String, bool>> touched = const {},
-  }) {
+  void restoreAnswers(SensoryQuestionFlow flow, Iterable<String> ids) {
     final stored = ids.toList();
-    final known = <String, bool>{
-      for (final values in touched.values) ...values,
-      for (final id in stored)
-        if (id.split(':') case ['touched', final axis, final value])
-          axis: ?bool.tryParse(value),
-    };
     if (stored.contains(_noseSkipped)) flow.skipNose();
     for (final id in stored) {
       if (_keptStageAroma(id) case (final stage, final key)) {
@@ -210,7 +182,7 @@ class SensoryMeaningRegistry {
           if (!flow.aromas.contains(key)) flow.toggleAroma(key);
         case final level:
           if (flow.gauges.of(item.key) == null) continue;
-          flow.restoreLevel(item.key, level, touched: known[item.key]);
+          if (flow.level(item.key) != level) flow.chooseLevel(item.key, level);
       }
       if (option.burden && !flow.isBurden(item)) flow.toggleBurden(item);
     }
