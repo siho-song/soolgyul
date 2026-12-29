@@ -1,0 +1,62 @@
+"""Render an already checked catalog mutation. No connection, privileges or network."""
+import json
+
+
+def _literal(value):
+    raw = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    if "$batch$" in raw or "$data$" in raw or "\\u0000" in raw:
+        raise ValueError("reserved SQL delimiter or NUL")
+    return "$data$" + raw + "$data$::jsonb"
+
+
+def update_sql(item, patch, profile, writable, guard):
+    # Only fixed catalog column names may become identifiers. All caller data,
+    # including id, timestamps and guard values, stays inside JSON literals.
+    if not patch or not patch.keys() <= writable:
+        raise ValueError("unsupported catalog column")
+    versions = {"version_item", "version_profile"}
+    expected = {k: item[k] for k in guard.keys() - versions | patch.keys()}
+    identity = {k: item[k] for k in ("id", "version_item")}
+    if profile & patch.keys():
+        identity["version_profile"] = item["version_profile"]
+    sql = [f"""do $batch$
+declare
+  target jsonb := {_literal(identity)};
+  original jsonb := {_literal(expected)};
+  current_row jsonb;
+  result jsonb;
+  i public.alcohol_items;
+  t public.alcohol_tasting_profiles;
+begin
+  select * into strict i from public.alcohol_items where id=(target->>'id')::uuid for update;
+  if i.updated_at is distinct from (target->>'version_item')::timestamptz then
+    raise exception 'stale item %',i.id;
+  end if;
+  if target ? 'version_profile' then
+    select * into strict t from public.alcohol_tasting_profiles where alcohol_item_id=i.id for update;
+    if t.updated_at is distinct from (target->>'version_profile')::timestamptz then
+      raise exception 'stale profile %',i.id;
+    end if;
+  end if;
+  current_row := coalesce(to_jsonb(t),'{{}}'::jsonb) || to_jsonb(i) ||
+    jsonb_build_object('category',(select category_key from public.alcohol_categories where id=i.alcohol_category_id),
+                       'producer_key',(select producer_key from public.producers where id=i.producer_id));
+  if exists (select 1 from jsonb_each(original) x where current_row->x.key is distinct from x.value) then
+    raise exception 'stale catalog guard %',i.id;
+  end if;
+"""]
+    for table, pk, fields in (("alcohol_items", "id", patch.keys() - profile),
+                              ("alcohol_tasting_profiles", "alcohol_item_id", patch.keys() & profile)):
+        if not fields:
+            continue
+        columns = sorted(fields)
+        assignments = ", ".join(f"{k}=src.{k}" for k in columns)
+        values = _literal({k: patch[k] for k in columns})
+        sql.append(f"""  update public.{table} dest set {assignments}, updated_at=clock_timestamp()
+    from jsonb_populate_record(null::public.{table}, {values}) src
+    where dest.{pk}=i.id returning to_jsonb(dest) into strict result;
+  if exists (select 1 from jsonb_each({values}) x where result->x.key is distinct from x.value) then
+    raise exception 'catalog write mismatch %',i.id;
+  end if;
+""")
+    return "".join(sql) + "end $batch$;\n"

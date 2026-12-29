@@ -8,11 +8,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from functools import lru_cache
+import json
 import re
 from types import MappingProxyType
 from typing import Any, Mapping
 
-from tools.catalog.enrichment.generate_assignment_contract import compile_contract
+from tools.catalog.enrichment.generate_assignment_contract import JSON_PATH
 from tools.catalog.enrichment.assignment_keys_generated import (
     CatalogCategoryKey, CatalogStyleKey, CatalogIngredientKey, CatalogProcessKey,
 )
@@ -30,6 +31,7 @@ class TermKind(str, Enum):
     MATURATION = "maturation"
 
 
+MAX_KEYS = 64
 FIELDS = ("ingredient_keys", "production_process_keys")
 KINDS = {"ingredient_keys": {"ingredient"}, "production_process_keys": {"process", "maturation"}}
 
@@ -151,7 +153,7 @@ class AssignmentRegistry:
                 issue("invalid_array", field)
                 arrays[field] = ()
                 continue
-            if len(values) > 64:
+            if len(values) > MAX_KEYS:
                 issue("too_many_terms", field)
             seen: set[str] = set()
             for key in values:
@@ -179,4 +181,5 @@ class AssignmentRegistry:
 
 @lru_cache(maxsize=1)
 def assignment_registry() -> AssignmentRegistry:
-    return AssignmentRegistry(compile_contract())
+    """Load the same generated contract as the server. CI verifies it against the taxonomy."""
+    return AssignmentRegistry(json.loads(JSON_PATH.read_text(encoding="utf-8")))

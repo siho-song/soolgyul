@@ -1,3 +1,4 @@
+import { productRow } from "../../_shared/taste_fit/repository.ts";
 import { assertEquals } from "jsr:@std/assert@1";
 import { readPublishedBottles } from "../../_shared/database/bottles.ts";
 import type { ServiceRest } from "../../_shared/database/service_rest.ts";
@@ -59,4 +60,23 @@ Deno.test("what the bottle says of a kind of making wins over its producer", asy
 Deno.test("a producer's making of another drink or kind is not taken", async () => {
   assertEquals(await processesOf([], []), []);
   assertEquals(await processesOf([], [], "white_wine"), ["lees_ageing"]);
+});
+
+Deno.test("producer methods stay identifiable and a held producer cannot fill a bottle", async () => {
+  const input = itemWith([], ["wooden_cask"]);
+  const read = async (held: string[]) => {
+    const rest = ((path: string) =>
+      Promise.resolve(
+        path.startsWith("alcohol_items")
+          ? [{ ...input, fit_review_fields: held }]
+          : [],
+      )) as ServiceRest;
+    const row = (await readPublishedBottles(rest, ["b1"])).get("b1")!;
+    return productRow(row.item, null).bottle;
+  };
+  const bottle = await read([]);
+  assertEquals(bottle.producer_processes, ["wooden_cask"]);
+  assertEquals(input.production_process_keys, []);
+  assertEquals(input.producer.styles.length, 2);
+  assertEquals((await read(["producer_key"])).processes, []);
 });

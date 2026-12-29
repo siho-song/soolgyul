@@ -30,7 +30,7 @@ export type BottleLevel = {
   /** Whose value it is: read for this bottle, or the kind's usual one. */
   of: "bottle" | "kind";
   /**
-   * Where it came from: the catalog's source grade (1–4), `catalog` when the
+   * Where it came from: the catalog's source grade (1–3), `catalog` when the
    * catalog states the level without a grade, `kind_table` when the catalog
    * held none and the kind's table filled it.
    */
@@ -51,10 +51,14 @@ export type BottleFacts = {
   region_key: string | null;
   /** The dictionary's wine region entry the bottle falls in (샴페인, 보르도 좌안). */
   region_entry: string | null;
-  /** The dictionary's grape entries of the wine, main grape first. */
+  wine?: SensoryProduct["wine"];
+  rice_polishing_percent?: number;
+  abv_range?: SensoryProduct["abvRange"];
+  /** Dictionary entries for the stated grapes. The blend identifies the leader separately. */
   grapes: readonly string[];
   ingredients: readonly string[];
   processes: readonly string[];
+  producer_processes?: readonly string[];
   producer: string | null;
   /** The maker's dictionary key, where the catalog links one. */
   producer_key: string | null;
@@ -75,9 +79,20 @@ export function bottleFacts(product: SensoryProduct): BottleFacts {
     style_key: product.styleKey,
     region_key: product.regionKey ?? null,
     region_entry: wineRegionKey(product),
-    grapes: grapesOfWine(wineOf(product)),
+    grapes: product.wine?.listed.length ||
+        (product.wine && product.wine.status !== "unreported")
+      ? product.wine.grapes
+      : grapesOfWine(wineOf(product)),
+    ...(product.wine ? { wine: product.wine } : {}),
+    ...(product.ricePolishingPercent != null
+      ? { rice_polishing_percent: product.ricePolishingPercent }
+      : {}),
+    ...(product.abvRange ? { abv_range: product.abvRange } : {}),
     ingredients: unique(product.ingredients ?? []),
     processes: unique(product.processes ?? []),
+    ...(product.producerProcesses
+      ? { producer_processes: product.producerProcesses }
+      : {}),
     producer: product.producer ?? null,
     producer_key: product.producerKey ?? null,
     vintage_year: product.vintageYear ?? null,
@@ -93,11 +108,12 @@ function levelsOf(product: SensoryProduct): BottleFacts["levels"] {
   const levels: Partial<Record<LevelDimension, BottleLevel>> = {};
   for (const dimension of LEVEL_DIMENSIONS) {
     const level = product.levels[dimension];
-    if (level) {
-      const grade = product.levelSources?.[dimension];
+    const grade = product.levelSources?.[dimension];
+    // Also protect callers replaying old serialized SensoryProducts.
+    if (level && !isEstimatedLevelSource(grade)) {
       levels[dimension] = {
         level,
-        of: isEstimatedLevelSource(grade) ? "kind" : "bottle",
+        of: "bottle",
         source: grade ?? "catalog",
       };
       continue;
@@ -111,6 +127,7 @@ function levelsOf(product: SensoryProduct): BottleFacts["levels"] {
 }
 
 function abvOf(product: SensoryProduct): BottleAbv | null {
+  if (product.abvRange) return null;
   if (typeof product.abv === "number" && Number.isFinite(product.abv)) {
     return { of: "bottle", percent: product.abv };
   }

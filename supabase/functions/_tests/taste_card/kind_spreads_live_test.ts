@@ -153,6 +153,7 @@ Deno.test("kind spreads: the count is of the bottles as the engine reads them, a
     processes: [],
     ingredients: [],
     sweetness: "1",
+    level_sources: { sweetness: 1, acidity: 2, body: 3 },
     acidity: String(3 + i % 2),
     body: 3,
     aroma_tags: ["cherry"],

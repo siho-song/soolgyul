@@ -86,8 +86,8 @@ export function readingOf(answer: Record<string, unknown>): LabelReading {
       ? answer.label_words.map(text).filter(Boolean)
       : [],
     abv: amount(answer.abv),
-    vintage: Math.trunc(amount(answer.vintage)),
-    age: Math.trunc(amount(answer.age)),
+    vintage: Number.isInteger(answer.vintage) ? amount(answer.vintage) : 0,
+    age: Number.isInteger(answer.age) ? amount(answer.age) : 0,
     settled: answer.settled === true,
   };
 }

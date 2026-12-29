@@ -31,6 +31,7 @@ Deno.test("name counts: the nightly count says what the bottles of each name are
       style_key: "single_malt_whisky",
       category_key: "whisky",
       body,
+      level_sources: { body: 1 },
       processes,
       aroma_tags,
     }));

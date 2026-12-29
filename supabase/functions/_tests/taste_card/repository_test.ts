@@ -7,6 +7,7 @@ import {
 } from "../../_shared/taste_card/service/errors.ts";
 import { SupabaseTasteCardRepository } from "../../_shared/taste_card/service/repository.ts";
 import { serviceRest } from "../../_shared/database/service_rest.ts";
+import { SENSORY_QUESTIONNAIRE_VERSION } from "../../_shared/record_reading/record/questionnaire.ts";
 import { loadRecordReadings } from "../../_shared/record_reading/load_record_readings.ts";
 import { ITEM } from "../helpers/taste_card_service.ts";
 import envelopeFixture from "../fixtures/taste_card_envelope_v3.json" with {
@@ -354,30 +355,238 @@ Deno.test("records: every record is read past the API's 1000-row cap, from the r
   }
 });
 
-Deno.test("repository: a year entered for a wine row reads that year's own ABV", async () => {
-  const { repository, urls } = storeAnswering((url) => {
-    if (!url.pathname.endsWith("/alcohol_items")) return json([]);
-    if (url.searchParams.has("wine_item_id")) {
-      return json([{ abv_percent: 13.5 }]);
-    }
+const wine = {
+  id: ITEM,
+  category: { category_key: "wine" },
+  producer_id: "maker",
+  region_key: "fr_pauillac",
+  name_ko: "런릭",
+  name_en: "Runrig",
+  abv_percent: 15,
+  style_key: "red_wine",
+  vintage_year: null,
+  grape_variety_keys: ["syrah", "merlot"],
+  grape_shares: { syrah: 70, merlot: 30 },
+  ingredient_keys: [],
+};
+const annual = {
+  ...wine,
+  id: "year",
+  wine_item_id: ITEM,
+  vintage_year: 2018,
+  abv_percent: 13.5,
+  grape_variety_keys: ["merlot", "syrah"],
+  grape_shares: { merlot: 80, syrah: 20 },
+  profile: [{
+    alcohol_item_id: "year",
+    body: 5,
+    sweetness: 4,
+    level_sources: { body: 1, sweetness: 4 },
+  }],
+};
+function answerWine(url: URL, years: unknown[]) {
+  if (url.pathname.endsWith("/alcohol_tasting_profiles")) {
     return json([{
-      id: ITEM,
-      name_ko: "런릭",
-      name_en: "Runrig",
-      abv_percent: 15,
-      style_key: "red_wine",
-      vintage_year: null,
-      grape_variety_keys: [],
-      ingredient_keys: [],
+      alcohol_item_id: ITEM,
+      body: 2,
+      sweetness: 1,
+      level_sources: { body: 1, sweetness: 1 },
     }]);
-  });
+  }
+  if (!url.pathname.endsWith("/alcohol_items")) return json([]);
+  return json(url.searchParams.has("or") ? years : [wine]);
+}
+
+Deno.test("repository: a card and subsequent readings use only the requested wine and year", async () => {
+  const years = [annual, {
+    ...annual,
+    id: "other",
+    vintage_year: 2019,
+    profile: null,
+    grape_variety_keys: ["pinot_noir"],
+    grape_shares: {},
+  }];
+  const { repository, urls } = storeAnswering((url) => answerWine(url, years));
   const plain = await repository.loadCatalog(ITEM);
   assert(plain.status === "ready");
   same([plain.abv_percent, plain.bottle.vintage_year], [15, null]);
-  same(urls.some((url) => url.searchParams.has("wine_item_id")), false);
+  same(plain.product.wine?.leadingGrape, "syrah");
+  same(urls.some((url) => url.searchParams.has("or")), false);
   const year = await repository.loadCatalog(ITEM, 2018);
   assert(year.status === "ready");
   same([year.abv_percent, year.bottle.vintage_year], [13.5, 2018]);
-  const asked = urls.find((url) => url.searchParams.has("wine_item_id"))!;
-  same(asked.searchParams.get("vintage_year"), "eq.2018");
+  same(year.product.wine?.leadingGrape, "merlot");
+  same([year.product.levels.body, year.product.levels.sweetness], [5, 1]);
+  const asked = urls.find((url) => url.searchParams.has("or"))!;
+  same(asked.searchParams.get("publish_status"), "eq.vintage");
+  same(
+    asked.searchParams.get("or"),
+    "(and(wine_item_id.eq." + ITEM + ",vintage_year.eq.2018))",
+  );
+
+  const calls: string[] = [];
+  const rest = serviceRest("https://db.test", "service", (input) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/drink_records")) {
+      assert(
+        url.searchParams.get("select")?.includes(
+          "note:tasting_notes(vintage_year)",
+        ),
+      );
+      return Promise.resolve(
+        json([2018, 2019, null, 2018, 2021].map((v, n) => ({
+          id: "record-" + n,
+          alcohol_item_id: ITEM,
+          created_at: "2026-09-05T00:00:00Z",
+          questionnaire_version: SENSORY_QUESTIONNAIRE_VERSION,
+          answers: [],
+          note: v === null ? null : { vintage_year: v },
+        }))),
+      );
+    }
+    if (url.searchParams.has("or")) calls.push(url.searchParams.get("or")!);
+    return Promise.resolve(answerWine(url, years));
+  });
+  const records = await loadRecordReadings(rest, "user");
+  same(calls.length, 1);
+  same(calls[0].split("vintage_year.eq.2018").length, 2);
+  same(records.map((r) => r.drink_id), Array(5).fill(ITEM));
+  const bottles = records.map((r) => r.reading!.bottle);
+  same(bottles.map((b) => b.vintage_year), [2018, 2019, null, 2018, 2021]);
+  same(bottles.map((b) => b.wine?.leadingGrape), [
+    "merlot",
+    "pinot_noir",
+    "syrah",
+    "merlot",
+    "syrah",
+  ]);
+  same(bottles[1].wine?.shares, {});
+  same(bottles[0].levels.body?.level, 5);
+  same(bottles[0].levels.sweetness?.level, 1);
+  same(bottles[2].levels.body?.level, 2);
+});
+
+Deno.test("repository: inconsistent or ambiguous links contribute no annual facts", async () => {
+  for (
+    const rows of [
+      [annual, annual],
+      [{ ...annual, producer_id: "other" }],
+      [{ ...annual, style_key: "white_wine" }],
+      [{ ...annual, category: { category_key: "sake" } }],
+      [{ ...annual, wine_item_id: "other" }],
+      [{ ...annual, vintage_year: 2017 }],
+      [{ ...annual, fit_review_fields: ["producer_key"] }],
+    ]
+  ) {
+    const { repository } = storeAnswering((url) => answerWine(url, rows));
+    const result = await repository.loadCatalog(ITEM, 2018);
+    assert(result.status === "ready");
+    same([
+      result.abv_percent,
+      result.bottle.vintage_year,
+      result.product.wine?.leadingGrape,
+      result.product.levels.body,
+    ], [15, 2018, "syrah", 2]);
+  }
+});
+
+Deno.test("repository: held facts and reviewed strength do not leak through the card header", async () => {
+  const { repository } = storeAnswering((url) =>
+    answerWine(url, [{
+      ...annual,
+      abv_needs_review: true,
+      fit_review_fields: ["grape_variety_keys", "body"],
+    }])
+  );
+  const result = await repository.loadCatalog(ITEM, 2018);
+  assert(result.status === "ready");
+  same(result.bottle.grape_keys, []);
+  same(result.product.wine?.leadingGrape, null);
+  same(result.abv_percent, null);
+  same(result.product.levels.body, undefined);
+});
+
+Deno.test("repository: a broader vintage does not erase a subregion, incompatible regions do not win by year", async () => {
+  for (
+    const [base, year, expected] of [
+      ["fr_pauillac", "fr_bordeaux", "fr_pauillac"],
+      ["fr_bordeaux", "fr_pauillac", "fr_pauillac"],
+      ["fr_pauillac", "fr_saint_emilion", "fr_bordeaux"],
+      ["fr_pauillac", "it_montalcino", null],
+    ]
+  ) {
+    const { repository } = storeAnswering((url) =>
+      url.searchParams.get("publish_status") === "eq.published" &&
+        url.pathname.endsWith("/alcohol_items")
+        ? json([{ ...wine, region_key: base }])
+        : answerWine(url, [{ ...annual, region_key: year }])
+    );
+    const result = await repository.loadCatalog(ITEM, 2018);
+    assert(result.status === "ready");
+    same(result.product.regionKey, expected);
+    same(result.bottle.region_key, expected);
+    same(result.product.wine?.leadingGrape, "merlot");
+  }
+});
+
+Deno.test("repository: a dated legacy item is not the parent of a different year", async () => {
+  const { repository } = storeAnswering((url) =>
+    url.searchParams.get("publish_status") === "eq.published" &&
+      url.pathname.endsWith("/alcohol_items")
+      ? json([{ ...wine, vintage_year: 2015 }])
+      : answerWine(url, [annual])
+  );
+  const sameYear = await repository.loadCatalog(ITEM, 2015);
+  const other = await repository.loadCatalog(ITEM, 2018);
+  assert(sameYear.status === "ready" && other.status === "ready");
+  same(sameYear.product.wine?.leadingGrape, "syrah");
+  same([
+    other.product.vintageYear,
+    other.abv_percent,
+    other.product.wine?.leadingGrape,
+  ], [2018, null, null]);
+  same(other.product.levels, {});
+});
+
+Deno.test("repository: one reviewed label cannot authorize other vintages or producers", async () => {
+  const proof = {
+    identity_pair: [
+      [
+        annual.id,
+        "estate",
+        annual.style_key,
+        2018,
+        annual.name_ko,
+        annual.name_en,
+      ],
+      [
+        wine.id,
+        wine.producer_id,
+        wine.style_key,
+        null,
+        wine.name_ko,
+        wine.name_en,
+      ],
+    ],
+  };
+  const linked = {
+    ...annual,
+    producer_id: "estate",
+    wine_vintage_links: proof,
+  };
+  for (
+    const [row, expected] of [
+      [linked, 13.5],
+      [{ ...linked, id: "elsewhere" }, 15],
+      [{ ...linked, name_en: "other" }, 15],
+      [{ ...linked, producer_id: "other" }, 15],
+      [{ ...linked, style_key: "white_wine" }, 15],
+      [{ ...linked, wine_vintage_links: {} }, 15],
+    ] as const
+  ) {
+    const { repository } = storeAnswering((url) => answerWine(url, [row]));
+    const result = await repository.loadCatalog(ITEM, 2018);
+    assert(result.status === "ready");
+    same(result.abv_percent, expected);
+  }
 });

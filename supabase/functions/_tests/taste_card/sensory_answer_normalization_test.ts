@@ -245,10 +245,12 @@ Deno.test("조회: the bottle's facts are carried as the catalog states them, an
     [["cabernet_sauvignon"], ["oak_wood"], "시험 양조장", 2019],
   );
   same(facts.abv, { of: "bottle", percent: 14 });
-  // A level read for the bottle is the bottle's; one the catalog marks as a
-  // kind estimate (grade 4) is the kind's.
+  // A saved display fallback must read exactly like an absent bottle measurement.
   same(facts.levels.sweetness, { level: 1, of: "bottle", source: 2 });
-  same(facts.levels.body, { level: 4, of: "kind", source: 4 });
+  const { bottle: empty } = readRecord(
+    recordFrom("bottle", ["level:body:4:liked"], bottle("wine", "red_wine")),
+  );
+  same(facts.levels.body, empty.levels.body);
   // No strength level is worked out from the ABV here.
   same(facts.levels.alcohol_presence, undefined);
 });

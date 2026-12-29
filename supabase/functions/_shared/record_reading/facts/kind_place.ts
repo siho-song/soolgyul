@@ -27,18 +27,10 @@ import { alcoholLevelFromAbv } from "./abv_levels.ts";
 import { feltSweetness, hasFeltSweetness } from "./felt_sweetness.ts";
 import { kindOfStyle } from "./kind_of_style.ts";
 
+import { TASTING_LEVEL_COLUMNS as PLACE_DIMENSIONS } from "./level_sources.ts";
+
 /** Level dimensions a place can be read on. */
-export const PLACE_DIMENSIONS = [
-  "sweetness",
-  "acidity",
-  "bitterness",
-  "astringency",
-  "body",
-  "carbonation",
-  "finish_length",
-  "finish_character",
-  "aroma_intensity",
-] as const;
+export { PLACE_DIMENSIONS };
 export type PlaceDimension = typeof PLACE_DIMENSIONS[number];
 /** A level dimension, or the strength read from the ABV. */
 export type PlaceAxis = PlaceDimension | "alcohol";

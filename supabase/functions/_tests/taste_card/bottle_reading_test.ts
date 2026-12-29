@@ -5,7 +5,7 @@ import {
 import type { SensoryProduct } from "../../_shared/record_reading/record/sensory_record.ts";
 import { same as equal } from "../helpers/assert.ts";
 
-Deno.test("bottle reading: a level copied from the kind is the kind's, a read one the bottle's", () => {
+Deno.test("bottle reading: a legacy estimate behaves like an empty field and never replaces a reading", () => {
   const product = (
     levelSources: SensoryProduct["levelSources"],
   ): SensoryProduct => ({
@@ -31,12 +31,14 @@ Deno.test("bottle reading: a level copied from the kind is the kind's, a read on
     ["bottle", 2],
     ["kind", "kind_table"],
   ]);
-  // Grade 4 is the kind's usual value copied into the bottle.
-  equal(whose({ sweetness: 4, acidity: 4 }), [
-    ["kind", 4],
-    ["kind", 4],
-    ["kind", "kind_table"],
-  ]);
+  // A legacy grade-4 number has no influence, even if it disagrees with the dictionary.
+  const legacy = product({ sweetness: 4, acidity: 4 });
+  const empty = bottleFacts({ ...legacy, levels: {}, levelSources: {} });
+  equal(bottleFacts(legacy), empty);
+  equal(
+    bottleFacts({ ...legacy, levels: { sweetness: 5, acidity: 1 } }),
+    empty,
+  );
   // A level the catalog states without a grade is the bottle's.
   equal(whose({}).slice(0, 2), [["bottle", "catalog"], ["bottle", "catalog"]]);
 });

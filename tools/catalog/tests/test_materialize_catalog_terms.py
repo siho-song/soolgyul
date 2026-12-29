@@ -13,6 +13,7 @@ from tools.catalog.enrichment.materialize_catalog_terms import (
     fixture_bytes,
     generate_catalog_terms_sql,
     materialize_catalog_terms,
+    region_scope_sql,
 )
 from tools.catalog.enrichment.taxonomy import TaxonomyValidationError
 from tools.catalog.support import jsonl_bytes
@@ -140,3 +141,10 @@ def test_committed_fixture_matches_the_dictionary_projection(rows: list[dict]) -
     assert len(fixture) == len(rows)
     assert all(tuple(row) == FIXTURE_FIELDS for row in fixture)
     assert fixture == sorted(fixture, key=lambda row: (row["term_type"], row["term_key"]))
+
+
+def test_region_scope_comes_from_the_same_dictionary_for_the_seed_and_migration(rows):
+    scope = {r["term_key"]: r["metadata"]["applies_to_categories"] for r in rows if r["term_type"] == "region"}
+    assert scope == {k: sorted(v) for k, v in dictionary.place_drinks(dictionary.load()).items()}
+    assert scope["gb_islay"] == ["whisky"] and "wine" in scope["fr_bourgogne"]
+    assert region_scope_sql() in (ROOT / "supabase/migrations/20270308190000_catalog_fact_integrity.sql").read_text()

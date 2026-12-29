@@ -1,3 +1,4 @@
+import { productRules } from "../../catalog/product_rules.g.ts";
 // The dictionary, as the code outside this folder asks it: one row (a term)
 // for each kind of drink, style, grape, producer, label word, place, way of
 // making and word for what is sensed, and the questions asked of them (a
@@ -574,12 +575,8 @@ export function regionalStyleByKey(
 }
 
 /** The other keys the catalog writes a grape with (touriga, macabeu, ugni_blanc), by the key of its row. */
-const GRAPE_OF_OTHER_KEY: ReadonlyMap<string, string> = new Map(
-  DRINKS.flatMap((drink) =>
-    (drink.grapes ?? []).flatMap((grape) =>
-      (grape.also_keys ?? []).map((other) => [other, grape.key] as const)
-    )
-  ),
+const GRAPE_OF_OTHER_KEY = new Map<string, string>(
+  Object.entries(productRules.grapeAliases),
 );
 
 /** A grape by its key (merlot), or by another key the catalog writes it with (touriga). */

@@ -93,6 +93,8 @@ Deno.test("label reading: an answer of the wrong shape is read as empty", () => 
       maker: 3,
       label_words: ["Rioja", 4, " "],
       abv: -1,
+      vintage: 2020.5,
+      age: 12.5,
       settled: "yes",
     }),
     {

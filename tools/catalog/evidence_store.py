@@ -1,0 +1,424 @@
+"""Private local collection history. All interactions here are offline."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import sqlite3
+from contextlib import contextmanager
+from datetime import date, datetime, timezone
+from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
+
+from tools.catalog.support import canonical_json
+
+ROOT = Path(__file__).resolve().parents[2]
+UTC = timezone.utc  # noqa: UP017 - macOS Python 3.9 also runs the catalog tools.
+
+
+def default_db():
+    override = os.getenv("SOOL_EVIDENCE_DB")
+    if override:
+        return Path(override)
+    root = ROOT
+    git = root / ".git"
+    if git.is_file():
+        location = git.read_text().strip().removeprefix("gitdir: ")
+        common = root / location / "commondir"
+        if common.is_file():
+            shared = (common.parent / common.read_text().strip()).resolve()
+            if shared.name == ".git":
+                root = shared.parent
+    return root / "manual-import/fill-work/evidence/archive.sqlite3"
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS document (
+    id INTEGER PRIMARY KEY, url TEXT NOT NULL, source TEXT NOT NULL,
+    collected TEXT NOT NULL, kind TEXT NOT NULL, digest TEXT NOT NULL,
+    media TEXT NOT NULL, body BLOB, UNIQUE(url, source, collected, kind, digest, media)
+);
+CREATE INDEX IF NOT EXISTS by_url ON document(url);
+CREATE TABLE IF NOT EXISTS record (
+    id INTEGER PRIMARY KEY, fingerprint TEXT UNIQUE NOT NULL,
+    job TEXT NOT NULL, origin TEXT NOT NULL, item TEXT NOT NULL, scope TEXT NOT NULL,
+    parent TEXT NOT NULL, year INTEGER NOT NULL, release TEXT NOT NULL,
+    field TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL,
+    doc INTEGER REFERENCES document(id)
+);
+CREATE INDEX IF NOT EXISTS by_target ON record(item,scope,parent,year,release,field);
+CREATE INDEX IF NOT EXISTS by_job ON record(job,kind);
+CREATE INDEX IF NOT EXISTS by_kind ON record(kind);
+CREATE INDEX IF NOT EXISTS by_doc ON record(doc);
+CREATE TABLE IF NOT EXISTS processing (
+    record INTEGER REFERENCES record(id), version TEXT NOT NULL, output TEXT NOT NULL,
+    PRIMARY KEY(record,version)
+);
+CREATE TABLE IF NOT EXISTS imported (file TEXT PRIMARY KEY, digest TEXT NOT NULL);
+"""
+SECRET = re.compile(
+    r"(?i)(?:bearer\s+\S+|(?:api[-_]?key|token|password|secret|cookie|authorization|"
+    r"signature|credential|sessionid)[\x22']?\s*[:=]\s*\S+|eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+)"
+)
+# Product selectors only. Signed links and arbitrary query strings do not belong here.
+SELECTORS = {
+    "id",
+    "product",
+    "product_id",
+    "product_no",
+    "goodsno",
+    "item",
+    "p",
+    "idx",
+    "no",
+    "code",
+    "sku",
+    "page",
+    "lang",
+    "year",
+    "vintage",
+    "wineyear",
+    "product_cd",
+    "num",
+    "ps_ctid",
+    "ps_goid",
+    "wnrseq",
+    "wseq",
+    "bo_table",
+    "wr_id",
+    "reidx",
+    "it_id",
+    "seq",
+    "brandcd2",
+    "wid",
+    "idxno",
+}
+
+
+def public_url(value):
+    if not isinstance(value, str) or re.search(r"[\s\\\x00-\x1f]", value):
+        raise ValueError("Invalid source address")
+    parts = urlsplit(value)
+    if (
+        parts.scheme not in ("https", "http")
+        or not parts.hostname
+        or parts.username is not None
+        or parts.port not in (None, 80, 443)
+        or SECRET.search(unquote(value))
+        or "@" in unquote(parts.path)
+    ):
+        raise ValueError("Expected a public source address without credentials")
+    query = [
+        (k, v)
+        for k, v in parse_qsl(parts.query)
+        if (k.casefold() in SELECTORS and re.fullmatch(r"[\w.-]{1,72}", v))
+        or (
+            k.casefold() in {"post", "type", "preview"}
+            and re.fullmatch(r"[0-9]{1,16}", v)
+        )
+    ]
+    fragment = parts.fragment if re.fullmatch(r"page=\d+", parts.fragment) else ""
+    return urlunsplit(
+        (parts.scheme, parts.netloc.lower(), parts.path, urlencode(query), fragment)
+    )
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+@contextmanager
+def archive(path=None):
+    path = Path(path) if path else default_db()
+    if (
+        path.name == "rows.sqlite3"
+        or path.is_symlink()
+        or (path.exists() and path.stat().st_nlink > 1)
+    ):
+        raise ValueError("Use a dedicated evidence archive")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not path.exists():
+        path.touch(mode=0o600)
+    db = sqlite3.connect(path, timeout=30)
+    try:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        names = {
+            r[0]
+            for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        if (names or path.stat().st_size) and not {
+            "document",
+            "record",
+            "processing",
+            "imported",
+        } <= names:
+            raise ValueError("Not a catalog evidence archive")
+        path.chmod(0o600)
+        db.executescript(SCHEMA)
+        with db:
+            yield db
+    finally:
+        db.close()
+
+
+def document(
+    db, url, collected, kind, *, source=None, body=None, allowed=False, checksum=None
+):
+    url = public_url(url)
+    source = source or urlsplit(url).hostname
+    if not isinstance(source, str) or SECRET.search(source) or "://" in source:
+        raise ValueError("Invalid source name")
+    if len(collected) == 10:
+        date.fromisoformat(collected)
+    elif datetime.fromisoformat(collected).tzinfo is None:
+        raise ValueError("Include a timezone")
+    media = "metadata"
+    if body is not None:
+        if allowed is not True or kind == "search":
+            raise ValueError("Raw preservation not enabled for this source")
+        if isinstance(body, str):
+            if SECRET.search(body) or not body.strip() or "://" in body:
+                raise ValueError("Expected a clean source excerpt")
+            media, body = "text", body.encode()
+        elif isinstance(body, bytes) and body.startswith(b"%PDF-"):
+            if SECRET.search(body.decode("latin-1")):
+                raise ValueError("Remove credentials from the PDF")
+            media = "pdf"
+        else:
+            raise ValueError("Expected text or a PDF")
+        if checksum and checksum != digest(body):
+            raise ValueError("Document checksum mismatch")
+        checksum = digest(body)
+    if checksum and not re.fullmatch("[a-f0-9]{64}", checksum):
+        raise ValueError("Invalid content checksum")
+    key = url, source, collected, kind, checksum or "", media
+    db.execute(
+        """INSERT INTO document(url,source,collected,kind,digest,media,body)
+                  VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+        (*key, body),
+    )
+    return db.execute(
+        """SELECT id FROM document WHERE url=? AND source=? AND collected=?
+                         AND kind=? AND digest=? AND media=?""",
+        key,
+    ).fetchone()[0]
+
+
+def target(row):
+    item, scope = row["id"], row.get("scope") or "unscoped"
+    parent = row.get("parent_id", row.get("parent")) or ""
+    year = row.get("vintage_year", row.get("year"))
+    if not isinstance(item, str) or not item.strip() or not isinstance(parent, str):
+        raise ValueError("Invalid item or parent")
+    if year is not None and (type(year) is not int or not 1000 <= year <= 9999):
+        raise ValueError("Invalid vintage")
+    release = {k: row[k] for k in ("market", "ml", "release") if row.get(k) is not None}
+    return item, scope, parent, year or 0, canonical_json(release)
+
+
+def record(db, job, origin, row, field, kind, data, doc=None):
+    if not all(isinstance(v, str) and v.strip() for v in (job, field, origin)):
+        raise ValueError("Missing job, field or origin")
+    payload = canonical_json(data)
+    meta = canonical_json([job, origin, *target(row), field, kind])
+    if any(SECRET.search(s) or "://" in s for s in (payload, meta)):
+        raise ValueError("Keep addresses in source metadata and remove credentials")
+    args = (job, origin, *target(row), field, kind, payload, doc)
+    fingerprint = digest(canonical_json(args).encode())
+    db.execute(
+        """INSERT INTO record(fingerprint,job,origin,item,scope,parent,year,release,
+                  field,kind,payload,doc) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                  ON CONFLICT(fingerprint) DO NOTHING""",
+        (fingerprint, *args),
+    )
+
+
+def lookup(db, row, field, *, omit_job=None):
+    """Only the exact product, release and field. Never infer parent equivalence."""
+    return db.execute(
+        """SELECT r.*, d.source,d.url,d.collected,d.digest,d.media
+        FROM record r LEFT JOIN document d ON d.id=r.doc
+        WHERE r.item=? AND r.scope=? AND r.parent=? AND r.year=? AND r.release=?
+        AND r.field=? AND (? IS NULL OR r.job<>?) ORDER BY r.id DESC""",
+        (*target(row), field, omit_job, omit_job),
+    ).fetchall()
+
+
+def research(db, job, tasks, raw, decisions=()):
+    """Link the original reading and its exact passages. Decisions remain separate."""
+    for n, row in raw.items():
+        task = tasks[n]
+        if row["id"] != task["id"]:
+            raise ValueError("Mismatched reading")
+        origin = f"case/{n}"
+        for field, answer in row["answers"].items():
+            record(
+                db,
+                job,
+                origin,
+                task,
+                field,
+                "reading",
+                {
+                    "identity": {
+                        k: task.get(k)
+                        for k in (
+                            "category",
+                            "name",
+                            "ko",
+                            "producer",
+                            "country",
+                            "abv",
+                        )
+                    },
+                    "answer": answer,
+                    "conflicts": row.get("conflicts", {}).get(field),
+                },
+            )
+        for pos, ref in enumerate(row["evidence"], 1):
+            field = ref.get("field")
+            if not field:
+                field = task["fields"][0] if len(task["fields"]) == 1 else "unassigned"
+            if field not in task["fields"] and field != "unassigned":
+                raise ValueError("Unassigned evidence field")
+            keep = ref.get("raw_preservation_allowed") is True
+            doc = None
+            if "url" in ref:
+                doc = document(
+                    db,
+                    ref["url"],
+                    ref.get("collected_at") or job_date(job),
+                    "reading",
+                    source=ref.get("source"),
+                    body=ref["note"] if keep else None,
+                    allowed=keep,
+                    checksum=None if keep else digest(ref["note"].encode()),
+                )
+            details = {
+                k: ref[k]
+                for k in (
+                    "record",
+                    "title",
+                    "section",
+                    "vintage_year",
+                    "abv_percent",
+                    "label_abv_percent",
+                    "strength_role",
+                    "ml",
+                    "market",
+                    "release",
+                    "page",
+                )
+                if k in ref
+            }
+            record(db, job, f"{origin}/{pos}", task, field, "passage", details, doc)
+    for r in decisions:
+        record(
+            db, job, f"case/{r['case']}", tasks[r["case"]], r["field"], "decision", r
+        )
+
+
+def job_date(job):
+    try:
+        return date.fromisoformat(job[:10]).isoformat()
+    except ValueError:
+        return datetime.now(UTC).date().isoformat()
+
+
+def capture(db, row):
+    """One structured observation per field. A document may support several fields."""
+    if row.get("scope") not in (
+        "published",
+        "vintage",
+        "staging",
+        "missing_vintage",
+        "release",
+        "product",
+        "unscoped",
+        "listing",
+    ):
+        raise ValueError("Specify a collection scope")
+    for short, full in (("year", "vintage_year"), ("parent", "parent_id")):
+        if short in row and full in row and row[short] != row[full]:
+            raise ValueError("Conflicting vintage information")
+    _, scope, parent, year, _ = target(row)
+    if scope in ("vintage", "missing_vintage") and not (parent and year):
+        raise ValueError("A vintage needs a parent and year")
+    if scope in ("published", "product", "staging") and (year or parent):
+        raise ValueError("Do not apply vintage evidence to an undated product")
+    if scope == "release" and not any(
+        row.get(k) for k in ("market", "ml", "release", "vintage_year")
+    ):
+        raise ValueError("Missing release identity")
+    allowed = row.get("raw_preservation_allowed") is True
+    body = row.get("excerpt")
+    if "pdf" in row:
+        if body is not None or not allowed:
+            raise ValueError("Use one permitted document per capture")
+        path = Path(row["pdf"])
+        if not path.is_file() or path.is_symlink() or path.suffix.lower() != ".pdf":
+            raise ValueError("Expected a local PDF file")
+        body = path.read_bytes()
+    doc = document(
+        db,
+        row["url"],
+        row["collected_at"],
+        "source",
+        source=row.get("source"),
+        body=body,
+        allowed=allowed,
+        checksum=row.get("sha256"),
+    )
+    data = {
+        k: row[k]
+        for k in (
+            "title",
+            "page",
+            "section",
+            "value",
+            "unit",
+            "observations",
+            "grape_variety_keys",
+            "grape_shares",
+            "complete_grape_list",
+            "expression",
+            "abv_percent",
+            "reason",
+            "next_evidence",
+            "source_type",
+        )
+        if k in row
+    }
+    if not data.keys() - {"title", "page", "section", "source_type", "unit"}:
+        raise ValueError("Include an observation or a reason for deferral")
+    record(db, row["job"], row["origin"], row, row["field"], "extraction", data, doc)
+    return doc
+
+
+def inventory_page(db, job, spec, ref, url, markup, observed):
+    """The inventory reference is not a catalog ID. Never attach a listing automatically."""
+    data = {
+        "producer": spec["producer"],
+        "country": spec["country"],
+        "category": spec["category"],
+    }
+    doc = document(
+        db,
+        url,
+        datetime.fromtimestamp(observed, UTC).isoformat(),
+        "inventory",
+        source=spec["producer"],
+        checksum=digest(markup.encode()),
+    )
+    record(
+        db,
+        job,
+        ref,
+        {"id": ref, "scope": "listing"},
+        "catalog_identity",
+        "listing",
+        data,
+        doc,
+    )

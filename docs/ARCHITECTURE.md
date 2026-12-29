@@ -114,7 +114,7 @@ catalog/sensory/ (답 선지 정의, 향 빈도, 수집 도구가 세부 향을 
 config/catalog/enrichment_taxonomy_v2.json (DB 용어표 계약: 상품에 배정할 수 있는 키와 이름, 정의, 순서)
 manual-import/fill-work/rows.sqlite3 (수집·정규화 작업 DB)
   -> tools/catalog (수집 connector, 이름·상품 정규화, 중복 판정, 감각 채움, 검증)
-  -> 검증된 변경분 sync (manual-import/fill-work/sync)
+  -> 검증된 상품 변경분을 별도 적재
   -> Supabase catalog serving
        alcohol_categories -> alcohol_items <- producers
        alcohol_items -> catalog_media_assets (상품당 이미지 하나)
@@ -130,22 +130,22 @@ drink_records -> drink_record_answers (질문 key, 고른 선지 key, 원문)
 ```
 
 - Supabase가 앱이 읽는 catalog의 현재 상태를 소유한다. 수집 원본과 처리 코드는 repository가 소유하고, 대용량 작업 산출물은 Git에 두지 않는다. 로컬 작업 DB는 `tools/catalog/backup_local_db.sh`로만 백업한다.
-- 한 `alcohol_items` row는 판매 SKU나 병 용량이 아니라 하나의 상품 단위다. 빈티지, 도수, 숙성 연수가 다른 상품은 별도 row로 둔다. 기록, 이미지, 감각 프로필은 상품 ID 하나에 연결한다.
+- 검색, 기록, 이미지는 대표 상품을 기준으로 연결한다. 와인은 카드 생성과 기록 재해석이 같은 방식으로 회원이 입력한 연도를 조회한다. 대표 상품과 생산자·종류가 일치하는 빈티지의 정보만 해당 기록에 적용한다. 연도를 모르면 대표 상품의 공통 정보를 쓴다.
 - 주종은 `alcohol_categories`가 정본이고, 사용자 관심 주종 표현은 `alcohol_categories.interest_key`로 연결한다.
 - 생산자는 `producers` 표가 소유하고 상품이 `producer_id`로 가리킨다. 검색은 상품명과 생산자명을 모두 본다.
 - 분류·원료·공정 키는 상품의 배열 column에 저장하고 `catalog_taxonomy`로 검증한다. 공통 계약(`supabase/functions/_shared/catalog/assignment_contract.json`)에서 Python(`tools/catalog/enrichment/`), Dart(`lib/src/core/catalog/`), 서버(`_shared/catalog/`)의 키와 규칙을 생성하고, DB migration의 trigger가 같은 규칙으로 검증한다.
-- `alcohol_tasting_profiles`는 상품당 하나이며 구간별 태그, 1~5 수치와 수치마다 병에서 읽었는지 종류에서 가져왔는지(`level_sources`, 1 또는 4)를 가진다. 병에서 읽은 값만 저장하고, 비어 있는 수치는 카드가 사전 주종 파일의 종류 값을 읽어 말한다. 도수는 같은 파일의 주종·종류에 적힌 구간으로 읽는다. 병끼리 견줄 때(궁합 판정) 수치는 `kind_place.ts`가 `catalog/dictionary/kind_spreads.json`의 주종별 분포에 놓아 그 주종 안의 자리로 읽고, 스틸 와인의 단맛은 저장된 값에 향·떫은맛·산미를 더한 체감 단맛(`felt_sweetness.ts`)으로 읽는다. 저장된 값은 바꾸지 않는다.
+- `record_reading/`은 상품에서 확인한 감각 수치와 구간별 태그를 읽는다. `taste_fit/`은 상세 화면의 눈금을 만들 때만 기존 표시용 추정값을 합친다. 카드에서 참고하는 종류별 경향과 도수 구간은 주종 사전에서 읽는다.
+- `kind_place.ts`는 같은 종류 안에서 각 감각 수치의 상대적 위치를 계산한다. 스틸 와인은 `felt_sweetness.ts`에서 향·떫은맛·산미를 함께 고려해 체감 단맛을 구한다. 계산 결과로 상품의 수집값을 덮어쓰지 않는다.
 - 사전 트리(`catalog/dictionary`)가 독자가 만나는 모든 용어의 단일 정의다. 주종 파일은 그 주종의 종류·스타일·품종·라벨 용어·산지·원료·제법·숙성을, 공용 파일은 감각 표현을 갖는다. 화면에 보이는 도움말 글은 파일이 아니라 DB `dictionary_help`에 (주종, 종류, 키)마다 있다. 항목은 값과 다른 항목의 키만 가지며, 비어 있는 칸은 `null`, `[]`, `{}`로 적는다. 서버 함수는 `_shared/record_reading/dictionary/` 폴더의 함수로만 읽는다: 품종·산지·생산자·제법 같은 항목과 그에 대한 물음은 `dictionary.ts`, 향·질감 낱말과 앱이 고르게 하는 낱말은 `aromas.ts`, 용어 도움말(풍선에 보이는 이름·종류·설명과 저장할 수 있는지)은 `term_help.ts`(설명 글은 `help_live.ts`가 DB에서 읽어 두고 `help_texts.ts`가 주종과 키로 답한다), 와인의 이름과 산지에서 산지 스타일과 품종을 읽는 규칙은 `wine_label.ts`가 답하고, 파일 자체는 `files.ts`만 연다. 앱은 `dictionary_views.dart`(감각 표현만), 도구는 `tools/catalog/dictionary/project.py`로 읽는다. `catalog_taxonomy`의 감각어와 산지 행은 이 트리에서, 나머지 행은 DB 용어표 계약(`config/catalog/enrichment_taxonomy_v2.json`)에서 만든다.
 - 판매처, 재고, 구매 링크는 저장하지 않는다. 술의 가격은 가격대를 가르는 참고 값만 둔다. 모든 기록은 catalog 상품 하나를 가리킨다. Flutter는 published projection과 RPC만 사용한다.
 
 ### 수집·정규화 파이프라인 (`tools/catalog`, `manual-import/fill-work`)
 
-수집기 → 출처가 연결된 작업 DB → 정규화·채움·검증 → 검수한 변경분 → Supabase 순서다. 수집기는 재시작 가능한 checkpoint를 쓰고 DB 반영과 분리한다.
+수집기는 근거와 보존이 허용된 원문을 작업 폴더에 남긴다. `intake.py`는 기존 상품의 변경 전 값을 대조하고 변경분을 정제·검증한다. 로컬 적용 시 작업 DB를 백업한 뒤 변경분을 한 번에 반영한다. SQL로 갱신할 때는 DB에서 내보낸 변경 전 자료와 실제 적재할 값을 같은 규칙으로 대조한다. 이 대조는 DB에 쓰지 않는다.
 
-- `dictionary/`: 사전 보기와 `catalog_taxonomy` 투영. `enrichment/`: 분류·원료·공정 배정과 `catalog_taxonomy` 생성. `sensory/`: 감각 note 추출, 수치 채움, 스타일 표 계산. `field_rules/`: 상품 필드 규칙 검사와 표기 정리. `normalization/`: 감각 사전 도구. `backup_local_db.sh`: 작업 DB 백업.
-- 수집값은 확인된 기존 값을 덮어쓰지 않고 빈 값만 보완한다. 배열은 근거 있는 합집합을 쓰며 충돌은 따로 남긴다. 추정 보완은 출처와 낮은 확신을 남긴다.
-- 수집한 자료와 그 근거는 보존한다. 한 작업은 `manual-import/fill-work/collect/YYYY-MM-DD_slug` 폴더 하나에 둔다.
-- 로컬 작업 완료는 Supabase 반영을 뜻하지 않는다. 원격 반영은 별도 요청으로만 한다.
+- `normalization/`은 이름·도수·감각 표현을 정리하고, `sensory/`는 수집값과 기존 표시용 추정값을 구분한다.
+- `field_rules/`는 서로 충돌하는 정보와 미수집 항목을 찾아 검수와 수집 대상으로 나눈다.
+- `dictionary/`는 사전의 조회용 데이터를 만들고, `enrichment/`는 분류·원료·공정의 적용 규칙을 생성한다.
 
 ### 기록 읽기와 그 위의 세 기능 (`supabase/functions/_shared`)
 

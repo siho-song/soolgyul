@@ -9,7 +9,7 @@
  * word `table` marks every level filled here, so the card treats it as an
  * estimate.
  */
-import { TASTING_LEVEL_COLUMNS } from "../../database/bottles.ts";
+import { TASTING_LEVEL_COLUMNS } from "./level_sources.ts";
 import { kindByKey } from "../dictionary/dictionary.ts";
 /**
  * The levels a kind is described by: the level columns of a tasting profile.

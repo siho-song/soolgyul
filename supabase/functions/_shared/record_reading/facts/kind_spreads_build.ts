@@ -13,7 +13,7 @@
  *   astringency, body, carbonation, finish_length, finish_character,
  *   aroma_intensity, aroma_tags, processes (production_process_keys),
  *   grapes (grape_variety_keys), ingredients (ingredient_keys), region_key,
- *   name_ko
+ *   name_ko, level_sources, grape_shares, fit_review_fields
  * read from alcohol_items joined to alcohol_tasting_profiles where
  * publish_status = 'published'.
  *
@@ -29,9 +29,11 @@
  * catalog/dictionary/kind_spreads.json, the copy a function starts with.
  */
 import { stringsOf } from "../../json.ts";
+import { catalogFacts } from "../../catalog/product_facts.ts";
+import { catalogLevels } from "./level_sources.ts";
 import { wineRegionKey } from "../bottle.ts";
 import type { SensoryProduct } from "../record/sensory_record.ts";
-import { feltSweetness } from "./felt_sweetness.ts";
+import { feltSweetness, hasFeltSweetness } from "./felt_sweetness.ts";
 import {
   familiesOfBottle,
   MIN_GRAPE_BOTTLES,
@@ -50,13 +52,41 @@ export type CountedBottle = Record<string, unknown> & {
   category_key: string | null;
 };
 
-const number = (value: unknown): number | null =>
-  typeof value === "number"
-    ? value
-    : typeof value === "string" && value.trim() !== "" &&
-        Number.isFinite(Number(value))
-    ? Number(value)
-    : null;
+/** Exclude copied or ungraded axes before any group, name or derived sweetness is counted. */
+export function spreadBottle(row: CountedBottle): CountedBottle {
+  const {
+    held,
+    style,
+    ingredients,
+    processes,
+    producerProcesses,
+    wine,
+    strength,
+  } = catalogFacts({
+    ...row,
+    ingredient_keys: row.ingredients,
+    production_process_keys: row.processes,
+    grape_variety_keys: row.grapes,
+  }, row.category_key);
+  const { observed } = catalogLevels(row, held);
+  return {
+    style_key: style,
+    category_key: row.category_key,
+    name_ko: row.name_ko,
+    region_key: held.includes("region_key") ? null : row.region_key,
+    ingredients,
+    processes: processes.filter((k) => !producerProcesses.includes(k)),
+    grapes: wine?.grapes ?? [],
+    leadingGrape: wine?.leadingGrape ?? null,
+    singleGrape: wine?.listed.length === 1 &&
+        (wine.status === "complete" || wine.status === "unreported")
+      ? wine.leadingGrape
+      : null,
+    abv_percent: strength?.kind === "point" ? strength.percent : null,
+    aroma_tags: held.includes("aroma_tags") ? [] : row.aroma_tags,
+    ...observed,
+  };
+}
 
 function quantiles(values: number[]): number[] {
   const sorted = [...values].sort((a, b) => a - b);
@@ -109,11 +139,9 @@ function levelsOf(
     const counts = [0, 0, 0, 0, 0];
     let carried = 0;
     for (const bottle of set) {
-      const level = number(bottle[dimension]);
-      if (level === null) continue;
-      const rounded = Math.round(level);
-      if (rounded >= 1 && rounded <= 5) {
-        counts[rounded - 1]++;
+      const level = bottle[dimension];
+      if (typeof level === "number") {
+        counts[level - 1]++;
         carried++;
       }
     }
@@ -182,7 +210,16 @@ export function buildKindSpreads(
       styles.map((style) => [style, pool] as const)
     ),
   );
-  for (const bottle of bottles) {
+  if (
+    bottles.length &&
+    !bottles.some((row) =>
+      row.level_sources && typeof row.level_sources === "object"
+    )
+  ) {
+    throw new Error("Missing level_sources in catalog export");
+  }
+  for (const row of bottles) {
+    const bottle = spreadBottle(row);
     add(bottle.style_key, bottle);
     add(bottle.style_key ? poolOf.get(bottle.style_key) : null, bottle);
     add(bottle.category_key, bottle);
@@ -207,18 +244,24 @@ export function buildKindSpreads(
         carried >= MIN_BOTTLES && carried >= MIN_COVERAGE * set.length,
     );
     const abv = set.flatMap((bottle) => {
-      const value = number(bottle.abv_percent);
-      return value === null ? [] : [value];
+      return typeof bottle.abv_percent === "number" ? [bottle.abv_percent] : [];
     });
+    const byGrape = new Map<string, number[]>();
     const felt = set.flatMap((bottle) => {
       const value = feltSweetness({
         style_key: bottle.style_key,
         levels: Object.fromEntries(
-          PLACE_DIMENSIONS.map((d) => [d, number(bottle[d]) ?? undefined]),
+          PLACE_DIMENSIONS.map((d) => [d, bottle[d] as number | undefined]),
         ),
         aroma_tags: stringsOf(bottle.aroma_tags),
       });
-      return value === null ? [] : [value];
+      if (value === null) return [];
+      const key = bottle.singleGrape;
+      if (typeof key === "string") {
+        if (!byGrape.has(key)) byGrape.set(key, []);
+        byGrape.get(key)!.push(value);
+      }
+      return [value];
     });
     const families: Record<string, number> = {};
     for (const bottle of set) {
@@ -232,16 +275,12 @@ export function buildKindSpreads(
     // For a still wine: of each grape's single-variety bottles, the part in
     // the sweeter-feeling third of the kind and the part in the drier third.
     const grapes: Record<string, [number, number, number]> = {};
-    if (felt.length === set.length && sets.has(key) && !POOL_MEMBERS[key]) {
+    const measuredStill = felt.length >= MIN_BOTTLES &&
+      felt.length >= MIN_COVERAGE * set.length &&
+      set.every((b) => hasFeltSweetness(b.style_key));
+    if (measuredStill && !POOL_MEMBERS[key]) {
       const sorted = quantiles(felt);
       const [low, high] = [sorted[33], sorted[67]];
-      const byGrape = new Map<string, number[]>();
-      set.forEach((bottle, i) => {
-        const own = stringsOf(bottle.grapes);
-        if (own.length !== 1) return;
-        if (!byGrape.has(own[0])) byGrape.set(own[0], []);
-        byGrape.get(own[0])!.push(felt[i]);
-      });
       for (const [grape, values] of [...byGrape].sort()) {
         if (values.length < MIN_GRAPE_BOTTLES) continue;
         const part = (test: (v: number) => boolean) =>
@@ -259,9 +298,7 @@ export function buildKindSpreads(
       levels,
       ...(abv.length >= MIN_BOTTLES ? { abv: quantiles(abv) } : {}),
       // Only where every bottle of the set is a still wine.
-      ...(felt.length === set.length
-        ? { felt_sweetness: quantiles(felt) }
-        : {}),
+      ...(measuredStill ? { felt_sweetness: quantiles(felt) } : {}),
       ...(Object.keys(grapes).length > 0 ? { grapes } : {}),
       families: Object.fromEntries(
         Object.entries(families).sort().map((
@@ -282,8 +319,7 @@ export function buildKindSpreads(
         ...(wholeCategory ? { kinds: carriedBy(set, kindOf) } : {}),
       },
       // The aromas of the kind's own bottles, and what the bottles of each
-      // name on its shelf are like. A grape is its bottles' first one: a
-      // blend is not what its lesser grape tastes of.
+      // name on its shelf are like. Only a supported leading grape contributes.
       aromas: aromasOf(set),
       named: {
         made: namedTastes(set, (bottle) => stringsOf(bottle.processes)),
@@ -293,7 +329,10 @@ export function buildKindSpreads(
         ),
         grapes: namedTastes(
           set,
-          (bottle) => stringsOf(bottle.grapes).slice(0, 1),
+          (bottle) =>
+            typeof bottle.leadingGrape === "string"
+              ? [bottle.leadingGrape]
+              : [],
         ),
         styles: namedTastes(set, styleOf),
         ...(wholeCategory ? { kinds: namedTastes(set, kindOf) } : {}),

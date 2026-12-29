@@ -1,3 +1,4 @@
+import { mainGrape } from "../record_reading/wine_composition.ts";
 /**
  * A bottle as 나에게 맞는 술 찾기 compares it: what it is expected to taste
  * like, which aromas it carries, and the facts a drinker recognises it by.
@@ -9,8 +10,8 @@
  * every bottle of it is read on. A number read for the bottle itself (a
  * shop's scale, a tasting note) replaces it only where the two differ clearly,
  * by two steps or more: sources read their scales differently, and a step
- * apart is within that. A number copied from the kind (source grade 4, or the
- * kind's table) is used where nothing else says anything, and counts half,
+ * apart is within that. A tendency from the kind's dictionary
+ * table is used where nothing else says anything, and counts half,
  * because it says what the kind is like, not this bottle.
  *
  * Facts. What a drinker means by "a wine like that one" differs by drink:
@@ -44,8 +45,12 @@ export type FitBottle = Pick<
   | "region_key"
   | "region_entry"
   | "grapes"
+  | "wine"
+  | "rice_polishing_percent"
+  | "abv_range"
   | "ingredients"
   | "processes"
+  | "producer_processes"
   | "producer"
   | "producer_key"
   | "age_years"
@@ -104,7 +109,7 @@ export function expectedLevels(
   { asRead = false } = {},
 ): Partial<Record<PlaceDimension, ExpectedLevel>> {
   const style = regionalStyleByKey(bottle.region_entry);
-  const grape = grapeByKey(bottle.grapes[0]);
+  const grape = grapeByKey(mainGrape(bottle));
   const maker = producerByKey(bottle.producer_key);
   const levels: Partial<Record<PlaceDimension, ExpectedLevel>> = {};
   for (const dimension of PLACE_DIMENSIONS) {
@@ -272,7 +277,7 @@ export function factsOf(bottle: FitBottle): Fact[] {
   };
   const style = regionalStyleByKey(bottle.region_entry);
   add("style", style?.key, style?.names.ko);
-  const grape = grapeByKey(bottle.grapes[0]);
+  const grape = grapeByKey(mainGrape(bottle));
   add("grape", grape?.key, grape?.names.ko);
   add(
     "producer",

@@ -19,20 +19,19 @@ from __future__ import annotations
 
 import json
 import os
-import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from tools.catalog.dictionary import project
+from tools.catalog.local_rows import load_rows
 
 ROOT = Path(__file__).resolve().parents[3]
 DB = Path(os.environ.get("SOOLGYUL_CATALOG_DB", ROOT / "manual-import/fill-work/rows.sqlite3"))
 
 
 def published_items():
-    con = sqlite3.connect(DB)
-    for (current,) in con.execute("select current from products"):
-        item = json.loads(current).get("item", {})
+    for row in load_rows(DB):
+        item = row["item"]
         if item.get("publish_status") == "withdrawn":
             continue
         yield item
