@@ -62,6 +62,7 @@ export const RECORD_ANSWERS_COLUMN =
 
 const RECORD_COLUMNS = "id,created_at,questionnaire_version,alcohol_item_id," +
   "note:tasting_notes(vintage_year)," +
+  "recorded:alcohol_items!alcohol_item_id(id,publish_status,wine_item_id,vintage_year)," +
   `${RECORD_ANSWERS_COLUMN},taste_cards!inner(lifecycle)`;
 
 /**
@@ -110,6 +111,23 @@ async function readingsOf(
     const year = isJsonObject(note) && typeof note.vintage_year === "number"
       ? note.vintage_year
       : null;
+    // A historical record may refer directly to an edition. Resolve its
+    // published parent for reading only, keeping the original record ID below.
+    const edition = row.recorded;
+    if (isJsonObject(edition) && edition.publish_status === "vintage") {
+      if (
+        edition.id !== row.alcohol_item_id ||
+        typeof edition.wine_item_id !== "string" ||
+        typeof edition.vintage_year !== "number" ||
+        !Number.isInteger(edition.vintage_year) ||
+        (year !== null && year !== edition.vintage_year)
+      ) return null;
+      return {
+        id: edition.wine_item_id,
+        year: edition.vintage_year,
+        releaseId: row.alcohol_item_id,
+      };
+    }
     return { id: row.alcohol_item_id, year };
   });
   const bottles = await readRecordedBottles(rest, requests);

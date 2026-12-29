@@ -205,7 +205,7 @@ async function publishedRows(
   return bottles;
 }
 
-type Request = { id: string; year: number | null };
+type Request = { id: string; year: number | null; releaseId?: string };
 
 /** Only exact requested pairs, with one batch per group even when a member
  * recorded the same wine in many years. The parent/year index is unique. */
@@ -273,6 +273,11 @@ export async function readRecordedBottles(
     const { id, year } = request;
     const base = bases.get(id);
     if (!base) return undefined;
-    return prepare(forWineYear(base, year, years.get(id + "/" + year)));
+    const edition = years.get(id + "/" + year);
+    if (request.releaseId && edition?.item.id !== request.releaseId) {
+      return undefined;
+    }
+    const bottle = forWineYear(base, year, edition, !!request.releaseId);
+    return bottle && prepare(bottle);
   });
 }

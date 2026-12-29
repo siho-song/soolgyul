@@ -466,6 +466,39 @@ Deno.test("repository: a card and subsequent readings use only the requested win
   same(bottles[2].levels.body?.level, 2);
 });
 
+Deno.test("record readings keep direct edition IDs and require the exact parent, year and link", async () => {
+  const rest = serviceRest("https://db.test", "service", (input) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/drink_records")) {
+      assert(
+        url.searchParams.get("select")?.includes(
+          "recorded:alcohol_items!alcohol_item_id(",
+        ),
+      );
+      return Promise.resolve(json(["year", "another", "year"].map((id, n) => ({
+        id: "old-" + n,
+        alcohol_item_id: id,
+        created_at: "2026-09-05T00:00:00Z",
+        questionnaire_version: SENSORY_QUESTIONNAIRE_VERSION,
+        answers: [],
+        recorded: {
+          id,
+          publish_status: "vintage",
+          wine_item_id: ITEM,
+          vintage_year: 2018,
+        },
+        note: n === 2 ? { vintage_year: 2019 } : null,
+      }))));
+    }
+    return Promise.resolve(answerWine(url, [annual]));
+  });
+  const rows = await loadRecordReadings(rest, "user");
+  same(rows.map((r) => r.drink_id), ["year", "another", "year"]);
+  same(rows[0].reading!.bottle.levels.body?.level, 5);
+  same(rows[0].reading!.bottle.vintage_year, 2018);
+  same(rows.slice(1).map((r) => r.reading), [null, null]);
+});
+
 Deno.test("repository: inconsistent or ambiguous links contribute no annual facts", async () => {
   for (
     const rows of [
