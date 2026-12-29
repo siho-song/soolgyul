@@ -32,7 +32,8 @@ Project rules for the coding agent (Claude Code). Rules tagged `CRITICAL` outran
 ## Data Work
 
 - The local catalog DB `manual-import/fill-work/rows.sqlite3` is the working copy and wins over live. Read catalog data there first.
-- Never estimate a fact that can be collected (ABV, grapes, region, process). A product whose fact or photo cannot be found stays empty. Two exceptions: an empty sensory level (1–5) may be filled with the middle value of bottles of the same sub-kind, grape and region, marked as a kind estimate (source grade 4); and a bottle without a collected price takes the middle price of similar bottles, marked `suggested_price_estimated`, until a shop price or members' purchase prices replace it (only the band is shown).
+- Leave missing product facts, photos, prices and sensory levels empty. Follow the [sensory collection rules](docs/specs/SENSORY_LEVEL_SOURCE_GRADES.md) for existing display estimates.
+- Validate existing product changes through `tools.catalog.intake`. For a SQL batch use `python -m tools.catalog.intake changes.jsonl --snapshot dev_before.jsonl --sql apply.sql`. Include the parent and the reviewed link, if any, for edits to a vintage’s blend, name, style or year. Apply the generated transaction unchanged and verify the stored values.
 - LLM batch work over many rows (classification, text generation, review) runs in subagents, never through an API script.
 
 ## Subagents
@@ -58,7 +59,7 @@ Project rules for the coding agent (Claude Code). Rules tagged `CRITICAL` outran
 
 ## Working Files (manual-import/fill-work)
 
-- Collected values are kept; they cannot be collected again. Source names and URLs are not kept: a sensory level records only whether it was read for the bottle (1) or copied from its kind (4).
+- Preserve collected values. Keep source names and URLs out of product profiles.
 - Back up the local DB only through `tools/catalog/backup_local_db.sh "note"`. It keeps the newest 7 backups plus one `--pin` (the state right before the last live sync) and deletes the rest. Never copy `rows.sqlite3` by hand.
 - One job, one folder under `manual-import/fill-work/collect/`, named `YYYY-MM-DD_slug`. Inside: `brief.md`, inputs, `out_N.jsonl`, the apply script and its log. No loose files at the `fill-work` root besides `rows.sqlite3`, `merge-map.csv`.
 

@@ -51,7 +51,8 @@
 | `producer_styles` | 생산자의 하우스 스타일(주종별 한 줄) | 카드에 쓰는 이름, 맛 단계·향·소개 등 사전 생산자 항목을 `style`에 담고, 조사한 날 `researched_at`(못 찾은 것과 안 본 것을 가른다). `making`은 생산자가 그 주종의 모든 병(`all`) 또는 한 종류의 모든 병을 만드는 방식(사전 양조 키와 비율·기간)이며, 병이 같은 묶음(숙성 용기, 오크 종류 등)의 양조를 밝히지 않았으면 병을 읽을 때 물려받는다. 생산자 행은 스타일이 있으면 지워지지 않는다. service-only이고 카드·궁합 함수가 병과 함께 읽는다. `producer_style_spreads` view는 주종·축마다 높음·낮음 생산자 수를 센다 |
 | `dictionary_help` | 사전 용어의 도움말 글(주종별 하나) | `(drink, term_type, term_key)` PK. `drink`는 주종 또는 모든 술의 감각 표현인 `all`이고, 같은 용어면 주종 행을 먼저 쓴다. `shown`을 끄면 그 글은 보이지 않는다. service-only이고 말풍선·병 정보·나의 용어 사전을 답하는 함수가 `dictionary_help_shown` view로 보이는 글을 한 번에 읽어 몇 분씩 둔다. 카드 문장은 이 글을 읽지 않는다 |
 | `catalog_taxonomy` | 검색·검증이 쓰는 분류 뼈대(산지 트리, 종류·원료·공정·숙성 키, 감각 태그 키) | `(term_type, term_key)` 정본. 아래 "분류 어휘" 절 참조 |
-| `alcohol_items` | 기록·검색의 단일 상품 단위. 도수·연산 버전은 개별 행. 와인은 빈티지 없는 와인 줄이 단위이고, 빈티지 줄은 `wine_item_id`로 와인 줄을 가리키며 `publish_status = vintage`라 공개 읽기에서 빠진다 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`(`catalog_taxonomy` region 행), ABV, vintage_year, age_statement_years, 공개 여부 `publish_status`, 라벨에 찍힌 다른 이름 `other_names`, 양조 키별 비율·기간 `making_amounts`, 품종 비율 `grape_shares`, 사케 정미율 `rice_polishing_percent`, 적정 온도 범위, 가격대용 게시 가격과 그 연도(모은 가격이 없으면 비슷한 술의 가운데 값이고 `suggested_price_estimated`로 표시), 국내 판매 확인 여부 `korea_sale_seen`, 검색 접기 generated column |
+| `alcohol_items` | 기록·검색의 단일 상품 단위. 도수나 연산이 제품 라인을 구분할 때만 별도 상품으로 둔다. 와인은 빈티지 없는 와인 줄이 단위이고, 빈티지 줄은 `wine_item_id`로 와인 줄을 가리키며 `publish_status = vintage`라 공개 읽기에서 빠진다 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`, 도수 단일값 또는 범위(`abv_percent` 또는 `abv_min_percent`·`abv_max_percent`), 확인 전 판정에서 제외할 도수(`abv_needs_review`)와 그 밖의 항목(`fit_review_fields`), vintage_year, age_statement_years, 공개 여부 `publish_status`, 라벨에 찍힌 다른 이름 `other_names`, 양조 키별 비율·기간 `making_amounts`, 품종 비율 `grape_shares`, 사케 정미율 `rice_polishing_percent`, 적정 온도 범위, 가격대용 참고 가격과 연도(기존 추정 가격과 연도는 `legacy_price_estimate`에 보존하고 실제 가격 조회에서 제외한다), 국내 판매 확인 여부 `korea_sale_seen`, 검색 접기 generated column |
+| `wine_vintage_links` | 생산자 표기가 달라도 같은 와인으로 확인한 개별 빈티지와 대표 상품 | 양쪽 상품 식별값·연도·생산자·스타일·이름이 검수 때와 같을 때만 유효하다. 서비스에서만 읽는다 |
 | `catalog_media_assets` | 상품당 하나의 이미지 | `alcohol_item_id` unique, `media_path`로 Storage 파일 연결 |
 | `catalog_photo_vectors` | 상품 사진을 사진 모델이 읽은 값(상품당 한 줄) | `alcohol_item_id` PK, 값을 만든 사진의 `media_path`, 읽은 모델 `model_key`, 숫자 768개 `photo_vector`(색인 없이 전부 비교). 라벨 카메라가 보낸 병 사진의 값과 가장 가까운 공개 상품을 `soolgyul_find_alike_photo_drinks`가 `Drink`로 준다(`label-find`가 service role로 부른다). client 읽기·쓰기 없음 |
 | `scan_photos` | 보관에 동의한 술병·메뉴판·앨범 스캔의 압축 사진 경로, 출처, 시각, 동의 문구 버전, 읽은 글자, 인식 결과와 모델 | 계정·판정 연결 없음. 서버가 활성 회원과 동의를 확인하고 사진별로 한 번만 저장한다. 클라이언트 접근 없이 90일 후 사진과 함께 삭제한다. |
@@ -76,8 +77,8 @@
 
 - 세 구간 태그(`aroma_tags`, `palate_tags`, `finish_tags`)를 가진다. 향·맛을 설명한 글은 두지 않는다.
 - 1~5 수치 아홉 개는 `sweetness`, `acidity`, `bitterness`, `astringency`, `body`, `carbonation`, `aroma_intensity`, `finish_length`, `finish_character`다.
-- 수치는 nullable이며 병에서 읽은 값만 저장한다. 수치마다 `level_sources`에 병에서 읽은 값(1)인지 종류에서 가져온 값(4)인지만 적고, 적지 않은 수치는 미상이다. 출처 이름은 남기지 않는다.
-- 빈 수치는 카드가 사전 주종 파일의 종류 값으로 말한다. 알코올감은 column 없이 `abv_percent`를 사전의 주종·종류에 적힌 다섯 단계에 놓아 읽는다.
+- 감각 수치에는 해당 병에서 읽은 값만 넣고 `level_sources`에 1을 적는다. 미수집 항목은 NULL이다. `display_level_estimates`에는 상세 화면에만 쓰는 기존 추정값을 보관하며 같은 항목에 수집값이 들어오면 제거한다.
+- 알코올감은 별도로 저장하지 않고 `abv_percent`에서 계산한다.
 - 공개 여부는 상품의 `publish_status` 하나로 본다.
 
 ### 상품 모델
@@ -120,7 +121,7 @@
 - trigger가 key 변경을 거부한다. rename은 새 key를 추가하고 기존 key를 지운다. 사전에서 빠진 term은 seed가 지운다. 상품이나 감각 프로필이 아직 쓰는 term은 지울 수 없다(transaction 끝에 확인).
 - 감각 태그 배열은 구간별 최대 64개이고 활성 `sensory_descriptor`이면서 해당 `applicable_sections`에 허용된 값만 받는다. 검색용 태그는 이 배열들을 합쳐 조회하며 `flavor_tags`는 없다.
 - `ingredient_keys`는 `ingredient`, `production_process_keys`는 `process|maturation`, style key는 `style`, `region_key`는 `region` term을 검증한다.
-- `region`은 산지 표다. 나라 행(ISO 두 글자 소문자 key)이 뿌리이고 `parent_term_key`로 위 산지를 잇는다. 단계 수는 주종마다 다르다(와인 나라>광역>세부, 위스키 나라>스코틀랜드>지역, 사케 일본>도도부현, 전통주 한국>시도>시군구). 상품은 가장 세부 행 하나를 가리키고, 카드 서버는 사전에서 같은 트리를 읽어 산지 줄을 만든다. `style` 행은 규정이 다른 종류 안에 두는 종류만 그 종류를 잇는다(포트·셰리·마데이라 → 주정강화 와인, 테네시 위스키 → 버번). 배열은 최대 원소 수와 중복 금지를 DB constraint로 강제한다.
+- `region`은 산지 표다. 나라 행(ISO 두 글자 소문자 key)이 뿌리이고 `parent_term_key`로 위 산지를 잇는다. 단계 수는 주종마다 다르다(와인 나라>광역>세부, 위스키 나라>스코틀랜드>지역, 사케 일본>도도부현, 전통주 한국>시도>시군구). 주종별 사전에 실린 산지만 해당 주종의 상품에 연결한다. 상품은 확인된 가장 세부 행 하나를 가리키고, 카드 서버는 사전에서 같은 트리를 읽어 산지 줄을 만든다. `style` 행은 규정이 다른 종류 안에 두는 종류만 그 종류를 잇는다(포트·셰리·마데이라 → 주정강화 와인, 테네시 위스키 → 버번). 배열은 최대 원소 수와 중복 금지를 DB constraint로 강제한다.
 - term 검증 trigger는 신규 row나 해당 배열이 바뀌는 update만 활성 term에 대조한다.
 - seed 전체를 운영 DB에 재실행하지 않는다. 최신 상태를 대조한 변경분만 반영한다.
 - 상품 이야기 table·view·함수와 `story_topic`은 없다.
@@ -196,7 +197,7 @@
 - `soolgyul-private`은 비공개 버킷이다. 문의 첨부 사진은 소유자 UUID 아래에 둔다. 미등록 라벨 사진은 `label-reads/`, 동의한 스캔 사진은 `scan-photos/`에 두고 서버만 접근한다.
 - `soolgyul-profile` Storage bucket은 공개이며 프로필 사진을 둔다. path는 `<owner UUID>/<내용 SHA-256>.<형식>`이고, 가입을 마친 owner가 자기 폴더에만 하루 20장까지 올린다. 프로필이 가리키는 사진은 `friends` 함수만 바꾸며, 바꿀 때 전 사진을 지운다. 탈퇴 정리 때 폴더째 지운다.
 - 게시글 사진은 공개 버킷 `soolgyul-editorial`에 두고, client policy 없이 `admin-article-photos`가 관리자 role(admin·editor)이 고칠 수 있는 글에만 서명된 업로드를 준다.
-- 카탈로그 수집 원문, 출처, 추정 여부와 DB에서 걷어낸 행·컬럼은 serving DB가 아니라 비공개 버킷 `soolgyul-catalog-snapshots`의 `catalog-archive/latest/`에만 보관한다. 다시 수집할 수 없는 자료이므로 지우지 않고, client policy 없이 service role로만 읽는다.
+- 카탈로그 수집 원문과 출처, DB에서 걷어낸 행·컬럼은 비공개 버킷 `soolgyul-catalog-snapshots`의 `catalog-archive/latest/`에만 보관한다. 다시 수집할 수 없는 자료이므로 지우지 않고, client policy 없이 service role로만 읽는다.
 - service-role 작업은 client policy와 분리하며 service key를 앱이나 evidence에 넣지 않는다.
 - Security Advisor의 공개 view `security_definer_view` ERROR와 함수 mutable `search_path` WARN은 허용하지 않는다. service-only table의 `RLS enabled, no policy` WARN은 의도된 deny-by-default이므로 없애려고 client read policy나 raw column grant를 추가하지 않는다.
 
