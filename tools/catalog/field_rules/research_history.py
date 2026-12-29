@@ -6,6 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tools.catalog.field_contract import field_name
 from tools.catalog.dictionary.item_facts import grape_key, grape_problems, listed_keys
 from tools.catalog.field_rules import evidence as ledger
 from tools.catalog.field_rules import making_evidence
@@ -22,16 +23,6 @@ def records(path: Path):
             if line.strip():
                 yield number, json.loads(line)
 
-
-ALIASES = {
-    "region_key": "region", "producer_key": "producer", "grapes": "grape_variety_keys",
-    "grape_variety": "grape_variety_keys", "ingredients": "ingredient_keys", "ingredient_details": "ingredient_keys",
-    "rice_polishing_components": "rice_polishing_percent", "rice_polishing_by_role": "rice_polishing_percent",
-    "rice_grains": "rice_varieties", "rice_variety": "rice_varieties", "peated_malt": "peat_details",
-    "product_identity": "identity", "release_identity": "identity",
-    "production_process_keys": "process", "production_process": "process", "no_process_keys": "process",
-    "age_years": "age_statement_years",
-}
 
 IDENTITY_REASONS = {
     "identity_unresolved", "identity_conflict", "identity_scope_unclear", "identity_collision",
@@ -176,11 +167,11 @@ def add_result(history: History, item, row, entry):
     status = row["result"]
     if not release_matches(item, row, values):
         return
-    key = ALIASES.get(row["field"], row["field"])
+    key = field_name(row["field"])
     if row.get("review_only"):
         history.pilot[key] = row.get("finding", status)
     for d in row.get("field_deferrals", []):
-        history.held[ALIASES.get(d["field"], d["field"])] = (entry, d["next_evidence"])
+        history.held[field_name(d["field"])] = (entry, d["next_evidence"])
     if status == "deferred":
         targets = [key]
         if key == "multi_field_research":
@@ -190,7 +181,7 @@ def add_result(history: History, item, row, entry):
         if (set(targets) - NON_PRODUCT_FIELDS and row.get("reason_key") in IDENTITY_REASONS):
             history.held["identity"] = (entry, row["next_evidence"])
         for target in targets:
-            history.held[ALIASES.get(target, target)] = (entry, row["next_evidence"])
+            history.held[field_name(target)] = (entry, row["next_evidence"])
         return
     if status not in ("confirmed", "reused", "not_applicable"):
         raise ValueError(f"Unknown research state at {entry}")
@@ -212,13 +203,13 @@ def add_result(history: History, item, row, entry):
         history.checked[key] = entry
     for k, v in values.items():
         if (key == "grape_shares" and "value" in row) or (
-                partial and ALIASES.get(k, k) in grape_keys):
+                partial and field_name(k) in grape_keys):
             continue
         if k in ("abv_percent", "abv_min_percent", "abv_max_percent") and restricted_abv:
             history.local["abv_percent"] = entry
             continue
         if v not in (None, "", [], {}):
-            history.checked[ALIASES.get(k, k)] = entry
+            history.checked[field_name(k)] = entry
     if status != "confirmed" or row.get("review_only"):
         return
     if item["category"] == "sake" and any(values.get(k) for k in (
@@ -326,7 +317,7 @@ def index_history(items, research: Path, *, wine_details: Path | None = None, wi
         seen.add(uid)
         for old in row["previous_results"]:
             for key in old.get("fields", []):
-                key = ALIASES.get(key, key)
+                key = field_name(key)
                 if key in ("ingredient_keys", "peat_details", "process", "abv_percent"):
                     history[uid].held[key] = (old["entry"], "기존 조사와 다른 해당 출시분 근거")
     if seen != items.keys():

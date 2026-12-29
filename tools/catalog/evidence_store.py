@@ -17,10 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 UTC = timezone.utc  # noqa: UP017 - macOS Python 3.9 also runs the catalog tools.
 
 
-def default_db():
-    override = os.getenv("SOOL_EVIDENCE_DB")
-    if override:
-        return Path(override)
+def project_root():
     root = ROOT
     git = root / ".git"
     if git.is_file():
@@ -30,7 +27,14 @@ def default_db():
             shared = (common.parent / common.read_text().strip()).resolve()
             if shared.name == ".git":
                 root = shared.parent
-    return root / "manual-import/fill-work/evidence/archive.sqlite3"
+    return root
+
+
+def default_db():
+    override = os.getenv("SOOL_EVIDENCE_DB")
+    if override:
+        return Path(override)
+    return project_root() / "manual-import/fill-work/evidence/archive.sqlite3"
 
 
 SCHEMA = """
@@ -56,6 +60,14 @@ CREATE TABLE IF NOT EXISTS processing (
     PRIMARY KEY(record,version)
 );
 CREATE TABLE IF NOT EXISTS imported (file TEXT PRIMARY KEY, digest TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS queue_import (
+    singleton INTEGER PRIMARY KEY CHECK(singleton=1), source TEXT NOT NULL,
+    files TEXT NOT NULL, total INTEGER NOT NULL CHECK(total>0)
+);
+CREATE TABLE IF NOT EXISTS queue_scope (
+    item TEXT PRIMARY KEY NOT NULL, category TEXT, scope TEXT NOT NULL,
+    parent TEXT, year INTEGER, held TEXT NOT NULL
+);
 """
 SECRET = re.compile(
     r"(?i)(?:bearer\s+\S+|(?:api[-_]?key|token|password|secret|cookie|authorization|"

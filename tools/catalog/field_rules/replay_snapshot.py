@@ -42,6 +42,11 @@ def decode_export(row):
                 continue
             if type(number) is int or (type(number) is float and math.isfinite(number)):
                 row[key] = number
+        # SQL numeric can spell a whole year as 12.0. Title order and field
+        # validation must see the same integer, never a rounded fractional age.
+        value = row.get(key)
+        if key not in check.LEVELS and type(value) is float and value.is_integer():
+            row[key] = int(value)
     return row
 
 

@@ -94,4 +94,7 @@ def test_typed_export_only_restores_known_numeric_columns():
     raw = dict(name_ko="12", body="3", age_statement_years="12.0", abv_percent="13.50",
                sweetness="3점", acidity="true", bitterness="NaN", level_sources={"body": "1"})
     assert replay.decode_export(raw) == dict(raw, body=3, age_statement_years=12, abv_percent=13.5)
+    assert type(replay.decode_export(raw)["age_statement_years"]) is int
+    assert type(replay.decode_export({"age_statement_years": 12.0})["age_statement_years"]) is int
+    assert replay.decode_export({"age_statement_years": 12.5})["age_statement_years"] == 12.5
     assert raw["body"] == "3"

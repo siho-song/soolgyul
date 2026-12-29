@@ -31,6 +31,9 @@ def test_status_is_preserved_until_the_problem_changes_or_disappears(tmp_path, m
     queue = tmp_path / "review_queue.jsonl"
     assert json.loads(queue.read_text())["fields"]["grape_shares"]["route"] == "held"
     snapshot = tmp_path / "new.jsonl"
+    snapshot.write_text(json.dumps(wine("a", grape_shares={"merlot": 65.0})))
+    review.refresh(tmp_path, snapshot)
+    assert review.read_progress(path)["a"]["상태"] == "보류"
     snapshot.write_text(json.dumps(wine("a", grape_shares={"merlot": 75})))
     review.refresh(tmp_path, snapshot)
     assert review.read_progress(path)["a"]["상태"] == "재확인"

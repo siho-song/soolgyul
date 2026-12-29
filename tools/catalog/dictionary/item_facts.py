@@ -133,9 +133,22 @@ def grape_problems(row: dict, *, review: bool = False) -> list[str]:
     return [detail for _, detail in grape_issues(row, review=review)]
 
 
+def review_shares(value):
+    """Preserve actual precision while comparing JSON 70 and 70.0 identically."""
+    if isinstance(value, dict):
+        return {k: review_shares(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [review_shares(v) for v in value]
+    if type(value) is float and value.is_integer():
+        return int(value)
+    return value
+
+
 def grape_issues(row: dict, *, review: bool = False) -> list[tuple[str, str]]:
     """Use the same checks for human reports and field-level review decisions."""
     shares = row.get("grape_shares")
+    if review:
+        shares = review_shares(shares)
     if shares is None:
         return []
     key = row.get("id")

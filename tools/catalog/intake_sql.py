@@ -9,7 +9,7 @@ def _literal(value):
     return "$data$" + raw + "$data$::jsonb"
 
 
-def update_sql(item, patch, profile, writable, guard):
+def update_sql(item, patch, profile, writable, guard, *, batch=None):
     # Only fixed catalog column names may become identifiers. All caller data,
     # including id, timestamps and guard values, stays inside JSON literals.
     if not patch or not patch.keys() <= writable:
@@ -17,7 +17,7 @@ def update_sql(item, patch, profile, writable, guard):
     versions = {"version_item", "version_profile"}
     expected = {k: item[k] for k in guard.keys() - versions | patch.keys()}
     identity = {k: item[k] for k in ("id", "version_item")}
-    if profile & patch.keys():
+    if "version_profile" in guard or profile & (patch.keys() | guard.keys()):
         identity["version_profile"] = item["version_profile"]
     sql = [f"""do $batch$
 declare
@@ -58,5 +58,16 @@ begin
   if exists (select 1 from jsonb_each({values}) x where result->x.key is distinct from x.value) then
     raise exception 'catalog write mismatch %',i.id;
   end if;
+""")
+    if batch:
+        sql.append(f"""  select * into strict i from public.alcohol_items where id=i.id;
+  select * into t from public.alcohol_tasting_profiles where alcohol_item_id=i.id;
+  current_row := coalesce(to_jsonb(t),'{{}}'::jsonb) || to_jsonb(i);
+  select jsonb_object_agg(key,current_row->key) into result from jsonb_object_keys({_literal(patch)}) x(key);
+  if result is distinct from {_literal(patch)} then
+    raise exception 'catalog receipt mismatch %',i.id;
+  end if;
+  insert into catalog_data.receipts(batch,item_id,version_item,version_profile,stored)
+    values ({_literal(batch)} #>> '{{}}', i.id, i.updated_at, t.updated_at, result);
 """)
     return "".join(sql) + "end $batch$;\n"

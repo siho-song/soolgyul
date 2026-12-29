@@ -418,6 +418,14 @@ def read(paths):
 
 
 def load_catalog(research, styles=None):
+    if (research / "manifest.json").is_file() and (research / "state.jsonl").is_file():
+        from tools.catalog.state import verified_view
+        verified_view(research)
+        for item in read([research / "state.jsonl"]):
+            if styles is not None and styles[item["id"]] != item["style_key"]:
+                raise ValueError("Conflicting catalog style")
+            yield item
+        return
     queue = {}
     checkpoint = research / "work_queue.jsonl"
     for task in read([checkpoint] if checkpoint.exists() else []):
@@ -580,7 +588,7 @@ def run(job, research, previous=(), styles=None, *, legacy_research=None, merge_
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--job", type=Path, required=True)
-    parser.add_argument("--research", type=Path, required=True)
+    parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--previous", type=Path, action="append", default=[])
     parser.add_argument("--styles", type=Path, help="Optional same-snapshot style evidence")
     parser.add_argument("--legacy-research", type=Path, help="Original snapshot for reviews predating scope hashes")
@@ -588,5 +596,7 @@ if __name__ == "__main__":
     parser.add_argument("--market-records", type=Path, help="Matching raw M- listings for field review")
     args = parser.parse_args()
     styles = {r["id"]: r["style_key"] for r in read([args.styles])} if args.styles else None
-    run(args.job, args.research, args.previous, styles, legacy_research=args.legacy_research,
+    from tools.catalog.state import verified_view
+    verified_view(args.state, current=True)
+    run(args.job, args.state, args.previous, styles, legacy_research=args.legacy_research,
         merge_maps=args.merge_map, market_records=args.market_records)
