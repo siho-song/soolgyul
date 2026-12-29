@@ -83,8 +83,7 @@ void main() {
   AppButton nextButton(WidgetTester tester) =>
       tester.widget<AppButton>(find.byKey(const ValueKey('sensory-next')));
 
-  testWidgets('the revisit question offers three answers and no unsure one; '
-      'SKIP stores it', (tester) async {
+  testWidgets('revisit requires one of three answers', (tester) async {
     final flow = registry.createFlow(redWine);
     await pump(tester, flow);
     expect(find.text('이 술, 다음에 또 마시고 싶나요?'), findsOneWidget);
@@ -104,10 +103,22 @@ void main() {
     }
     expect(find.text('아직은 잘 모르겠어요'), findsNothing);
     expect(nextButton(tester).onPressed, isNull);
-    expect(find.byKey(const ValueKey('revisit:unsure')), findsOneWidget);
-    await tap(tester, 'revisit:unsure');
-    expect(flow.revisit, RevisitIntent.unsure);
+    expect(find.byKey(const ValueKey('revisit:unsure')), findsNothing);
+    expect(find.text('SKIP'), findsNothing);
+    await tap(tester, 'revisit:wouldAcceptAgain');
+    await tap(tester, 'sensory-next');
+    expect(flow.revisit, RevisitIntent.wouldAcceptAgain);
     expect(flow.current, SensoryPage.nose);
+  });
+
+  testWidgets('a reopened skip on step two still needs a choice', (
+    tester,
+  ) async {
+    final flow = registry.createFlow(redWine)..setRevisit(RevisitIntent.unsure);
+    await pump(tester, flow);
+    expect(nextButton(tester).onPressed, isNull);
+    await tap(tester, 'revisit:wantAgain');
+    expect(nextButton(tester).onPressed, isNotNull);
   });
 
   testWidgets('the nose shows SKIP in the header, not the body; the pages '
@@ -372,12 +383,12 @@ void main() {
     await tap(tester, 'sensory-next');
     expect(saved, 1);
 
-    // SKIP on 재음용 의사: the second tap would skip the nose unread.
-    final bySkip = registry.createFlow(redWine);
+    // A second tap must not advance past the empty palate.
+    final bySkip = flowAt(SensoryPage.nose);
     await pump(tester, bySkip);
     await doubleTap(find.text('SKIP'));
-    expect(bySkip.current, SensoryPage.nose);
-    expect(bySkip.noseSkipped, isFalse);
+    expect(bySkip.current, SensoryPage.palate);
+    expect(bySkip.noseSkipped, isTrue);
   });
 
   /// The middle of a step of a gauge's bar.

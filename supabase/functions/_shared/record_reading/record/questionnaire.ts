@@ -159,7 +159,10 @@ export function sensoryOptions(): readonly SensoryOption[] {
  * shown as, so a record keeps what it said.
  */
 export function sensoryOption(key: string): SensoryOption | undefined {
-  const option = registry.get(key);
+  // Read the stored intent spelling without adding a fourth choice.
+  const option = registry.get(
+    key === "revisit:unknown" ? "revisit:unsure" : key,
+  );
   if (option) return option;
   const [kind, stage, aroma, side, ...rest] = key.split(":");
   const shown = kind === "aroma" && rest.length === 0

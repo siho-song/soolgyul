@@ -31,10 +31,7 @@ Future<void> enterFirstDrink(WidgetTester tester) async {
 
 Future<void> answerRevisit(WidgetTester tester, String answerKey) async {
   await tapSensoryOption(tester, answerKey);
-  // The header's SKIP (revisit:unsure) moves on by itself.
-  if (answerKey != 'revisit:unsure') {
-    await tapSensoryOption(tester, 'sensory-next');
-  }
+  await tapSensoryOption(tester, 'sensory-next');
 }
 
 ValueKey<String> _welcomeImage(String asset) =>
@@ -368,7 +365,7 @@ void main() {
     );
 
     await enterFirstDrink(tester);
-    await answerRevisit(tester, 'revisit:unsure');
+    await answerRevisit(tester, 'revisit:wouldAcceptAgain');
     await completeSensoryQuestionsWithOneAnswer(tester);
 
     expect(tasteGateway.createRequests, hasLength(1));
@@ -449,7 +446,7 @@ void main() {
     );
 
     await enterFirstDrink(tester);
-    await answerRevisit(tester, 'revisit:unsure');
+    await answerRevisit(tester, 'revisit:wouldAcceptAgain');
     await completeSensoryQuestionsWithOneAnswer(tester);
 
     expect(find.text('지금은 카드를 더 만들 수 없어요'), findsOneWidget);

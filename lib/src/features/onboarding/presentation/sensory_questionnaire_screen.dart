@@ -51,8 +51,7 @@ class SensoryRecordLook {
   picker;
 }
 
-/// The header's SKIP for the current question: [id] is the stored unsure
-/// option (`revisit:unsure`, `nose:unsure`) and keys the button.
+/// The nose question's header action, keyed by its stored option.
 typedef SensorySkip = ({String id, VoidCallback onPressed});
 
 /// The channel from the question screen to the header's SKIP. The screen
@@ -287,22 +286,13 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
     SensoryPage.complete => [],
   };
 
-  /// The header's SKIP for the page shown: 재음용 의사 and the nose alone
-  /// are skipped, stored as unsure. The other pages may be left empty with
-  /// 다음, so they have none.
-  SensorySkip? get _currentSkip => switch (_page) {
-    SensoryPage.revisit => (id: 'revisit:unsure', onPressed: _skipAsUnsure),
-    SensoryPage.nose => (id: 'nose:unsure', onPressed: _skipAsUnsure),
-    _ => null,
-  };
+  SensorySkip? get _currentSkip => _page == SensoryPage.nose
+      ? (id: 'nose:unsure', onPressed: _skipNose)
+      : null;
 
-  void _skipAsUnsure() {
-    if (_settling.isAnimating) return;
-    _change(
-      () => _page == SensoryPage.revisit
-          ? _flow.setRevisit(RevisitIntent.unsure)
-          : _flow.skipNose(),
-    );
+  void _skipNose() {
+    if (_settling.isAnimating || _page != SensoryPage.nose) return;
+    _change(_flow.skipNose);
     _advance();
   }
 
@@ -314,7 +304,7 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
     if (_settling.isAnimating) return;
     // Asked again there is no SKIP: the nose left empty is kept as skipped.
     if (_revising && _nosePageIsEmpty) {
-      _skipAsUnsure();
+      _skipNose();
     } else {
       _advance();
     }
@@ -360,6 +350,11 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
   Widget build(BuildContext context) {
     _publishSkip(_currentSkip);
     final copy = SensoryQuestionCopy(_page);
+    // An old draft can reopen here with a skip and no selected answer.
+    final needsRevisit =
+        !_revising &&
+        _page == SensoryPage.revisit &&
+        _flow.revisit == RevisitIntent.unsure;
     final recordRevisit =
         _page == SensoryPage.revisit && widget.recordLook != null;
     return OnboardingStepScaffold(
@@ -376,7 +371,9 @@ class _SensoryQuestionnaireScreenState extends State<SensoryQuestionnaireScreen>
           _ when _flow.onLastQuestion => _revising ? '완료' : '저장',
           _ => '다음',
         },
-        onPressed: _flow.canContinue || _page == SensoryPage.complete
+        onPressed:
+            !needsRevisit &&
+                (_flow.canContinue || _page == SensoryPage.complete)
             ? _next
             : null,
       ),

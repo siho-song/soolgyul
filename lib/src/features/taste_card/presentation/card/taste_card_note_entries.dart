@@ -340,13 +340,17 @@ String? _noteRevisitLabel(TasteCardNoteViewData note) {
   for (final MapEntry(key: id, value: said)
       in note.words?.revisit.entries ?? const <MapEntry<String, String>>[]) {
     if (said != word || !id.startsWith('revisit:')) continue;
-    final intent = RevisitIntent.values
-        .asNameMap()[id.substring('revisit:'.length)];
+    final intent = RevisitQuestion.fromStoredName(
+      id.substring('revisit:'.length),
+    );
     if (intent != null) return RevisitQuestion.recordLabel(intent);
   }
   // Older cards sometimes lack the option dictionary.
   return switch (word) {
-    '애매해요' || '모르겠음' => RevisitQuestion.recordLabel(RevisitIntent.unsure),
+    '애매해요' ||
+    '모르겠음' ||
+    'unknown' ||
+    'unsure' => RevisitQuestion.recordLabel(RevisitIntent.unsure),
     '무난' => RevisitQuestion.recordLabel(RevisitIntent.wouldAcceptAgain),
     _ => word,
   };

@@ -544,7 +544,7 @@ void main() {
     expect(find.text('매끄럽고 적당함'), findsOneWidget);
   });
 
-  testWidgets('SKIP and all gauges blank send only the two explicit skips', (
+  testWidgets('empty gauges send only the chosen revisit and skipped nose', (
     tester,
   ) async {
     final gateway = _Gateway(isAuthenticated: true);
@@ -556,7 +556,10 @@ void main() {
     );
     await _selectDrink(tester, onboarding: false);
     expect(find.text('재음용 의사'), findsOneWidget);
-    await tapSensoryOption(tester, 'revisit:unsure'); // the header's SKIP
+    expect(find.text('SKIP'), findsNothing);
+    await tapSensoryOption(tester, 'revisit:wouldAcceptAgain');
+    await _next(tester);
+    expect(find.text('SKIP'), findsOneWidget);
     await tapSensoryOption(tester, 'nose:unsure');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -574,7 +577,7 @@ void main() {
     expect(request.answers.map((answer) => answer.toJson()), [
       {
         'question_key': 'sensory_revisit',
-        'selected_option_keys': ['revisit:unsure'],
+        'selected_option_keys': ['revisit:wouldAcceptAgain'],
       },
       {
         'question_key': 'sensory_nose_aroma',

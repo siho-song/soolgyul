@@ -41,6 +41,7 @@ const REVISIT_INTENTS: Readonly<
   wouldAcceptAgain: "would_accept_again",
   doNotWantAgain: "do_not_want_again",
   unsure: "unknown",
+  unknown: "unknown",
 };
 
 const TASTE_AXES: Readonly<Record<string, GaugeAxis>> = {

@@ -951,11 +951,10 @@ void main() {
 
   for (final (intent, label) in [
     ('unsure', '건너뜀'),
+    ('unknown', '건너뜀'),
     ('wouldAcceptAgain', '애매함'),
   ]) {
-    testWidgets('cancel, save memo only and reopen preserve $label', (
-      tester,
-    ) async {
+    testWidgets('cancel and memo edits preserve $intent', (tester) async {
       final gateway = _Answers(revisit: 'revisit:$intent');
       final answers = _answersEditor(gateway);
       addTearDown(answers.dispose);

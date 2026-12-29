@@ -114,6 +114,17 @@ Deno.test("an option says everything itself: its question, its gauge or aroma, a
   ) check(!sensoryOption(key), key);
 });
 
+Deno.test("both legacy revisit skips keep the unknown intent", () => {
+  for (const key of ["revisit:unknown", "revisit:unsure"]) {
+    validateSensoryAnswers([
+      answer("sensory_revisit", [key]),
+      answer("sensory_nose_aroma", ["nose:unsure"]),
+    ]);
+    const choice = sensoryOption(key);
+    equal(choice?.kind === "revisit" && choice.intent, "unknown");
+  }
+});
+
 Deno.test("재음용 의사 and either a sensation or an explicit nose skip suffice", () => {
   // One aroma or one gauge step is enough, on any page.
   for (
