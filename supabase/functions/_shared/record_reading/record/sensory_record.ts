@@ -1,3 +1,5 @@
+import type { Strength } from "../../catalog/product_facts.ts";
+import type { WineComposition } from "../wine_composition.ts";
 // One record as the 술결 카드 생성 파이프라인 takes it: the reader's gauges and
 // aromas and the product they were about. record/record_builder.ts builds it
 // from a request and the catalog; record_reading/read_record.ts reads the answers and looks the
@@ -58,11 +60,16 @@ export type SensoryProduct = {
   /** The catalog's region key (fr_champagne_cote_des_blancs), which every reading of the place goes by. */
   regionKey?: string | null;
   abv: number | null;
+  abvRange?: Extract<Strength, { kind: "range" }>;
+  ricePolishingPercent?: number;
+  wine?: WineComposition;
   ingredients?: readonly string[];
-  /** Grape varieties the catalog states for a wine, main grape first. */
+  /** Catalog order is retained independently of the stated blend. */
   grapeVarietyKeys?: readonly string[];
   /** Production process keys of the product, when the catalog states them. */
   processes?: readonly string[];
+  /** Subset supplied by the producer's shared methods rather than this bottle. */
+  producerProcesses?: readonly string[];
   /** The maker's name, the year of the harvest and the stated age, when the catalog states them. */
   producer?: string | null;
   /** The maker's dictionary key, where the catalog links one. */

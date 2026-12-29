@@ -1,3 +1,4 @@
+import { mainGrape } from "../../record_reading/wine_composition.ts";
 /**
  * 근거 찾기 · 정체: what the bottle is, as the causes of a taste. Every cause
  * is a row of the bottle's own drink file (its kind, wine style, grape, label
@@ -460,7 +461,7 @@ function withoutFruit(aromas: Aromas | undefined): Aromas {
 function wineIdentity(bottle: BottleFacts): Identity {
   const kind = kindRow("wine", bottle.style_key);
   const style = styleRow("wine", bottle.region_entry);
-  const grape = grapeRow("wine", bottle.grapes[0] ?? null);
+  const grape = grapeRow("wine", mainGrape(bottle));
   const fortified = FORTIFIED.has(bottle.style_key ?? "");
   const climate = climateOf(style?.place ?? null);
   const country = countryOf(style?.place ?? null);

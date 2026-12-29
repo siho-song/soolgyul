@@ -14,23 +14,39 @@ WORK="${SOOL_FILL_WORK_DIR:-$ROOT/manual-import/fill-work}"  # override only for
 DB="$WORK/rows.sqlite3"
 DIR="$WORK/backups"
 KEEP=7
-mkdir -p "$DIR"
 
 PIN=0
 if [ "${1:-}" = "--pin" ]; then PIN=1; shift; fi
 NOTE="${1:-}"
 if [ -z "$NOTE" ]; then echo "usage: backup_local_db.sh [--pin] \"note\"" >&2; exit 2; fi
 
+if [ ! -s "$DB" ]; then
+  echo "백업 중단. 상품 DB가 없거나 비어 있습니다 ($DB)" >&2
+  exit 1
+fi
+mkdir -p "$DIR"
 STAMP=$(date +%Y-%m-%d-%H%M)
 OUT="$DIR/rows.$STAMP.sqlite3"
 if [ -e "$OUT" ]; then OUT="$DIR/rows.$STAMP-$(date +%S).sqlite3"; fi
 
 python3 - "$DB" "$OUT" <<'PY'
 import sqlite3, sys
-src = sqlite3.connect(sys.argv[1], timeout=300)
-dst = sqlite3.connect(sys.argv[2])
-src.backup(dst)
-dst.close(); src.close()
+from contextlib import closing
+from pathlib import Path
+
+source, target = map(Path, sys.argv[1:])
+with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True, timeout=300)) as src:
+    if not src.execute("select 1 from products limit 1").fetchone():
+        raise SystemExit("백업 중단. 상품이 없는 DB입니다.")
+    target.touch(exist_ok=False)
+    try:
+        with closing(sqlite3.connect(target)) as dst:
+            src.backup(dst)
+            if not dst.execute("select 1 from products limit 1").fetchone():
+                raise SystemExit("백업 중단. 상품을 확인할 수 없습니다.")
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
 PY
 
 printf '%s\t%s\t%s\n' "$(basename "$OUT")" "$([ $PIN = 1 ] && echo pin || echo -)" "$NOTE" >> "$DIR/index.tsv"

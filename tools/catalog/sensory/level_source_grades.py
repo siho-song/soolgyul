@@ -1,16 +1,8 @@
 """Origin of a level value (docs/specs/SENSORY_LEVEL_SOURCE_GRADES.md).
 
-Both the local working copy and the served database store, under
-``level_sources``, only whether each level was read for the bottle or copied
-from its kind:
-
-  1  병에서 읽음     the maker, a retailer, a critic or users described this bottle
-  4  종류에서 가져옴  not this bottle's value (kind table, style/category median,
-                     a sibling product, a fill)
-
-Older rows may still hold 2 or 3 (the old outside-rating and user-vote grades);
-they read as 1. A source that is no evidence (a single word read as a level,
-one blog post) has no entry: the level is dropped with it.
+Only readings about this bottle populate its sensory fields. Older inputs
+can also contain readings copied from the kind (grade 4). Keep those for
+the detail screen and as collection targets, never as training labels.
 
 Usage:
   python3 -m tools.catalog.sensory.level_source_grades            # distribution + unknown names
@@ -19,57 +11,106 @@ Usage:
 from __future__ import annotations
 
 import json
-import sqlite3
 import sys
 from collections import Counter
 from pathlib import Path
 
+
 ROOT = Path(__file__).resolve().parents[3]
 DB = ROOT / "manual-import/fill-work/rows.sqlite3"
 
+LEVELS = (
+    "sweetness", "acidity", "bitterness", "astringency", "body", "carbonation",
+    "aroma_intensity", "finish_length", "finish_character",
+)
 BOTTLE, KIND = 1, 4
+BOTTLE_GRADES = (BOTTLE, 2, 3)
+DISPLAY = "display_level_estimates"
+
+
+def valid_level(value) -> bool:
+    return type(value) is int and 1 <= value <= 5
+
+
+def stored_grade(value) -> int | None:
+    """Read only a stored number. Source names belong to collection, never a stored profile."""
+    if type(value) is not int:
+        return None
+    if value == KIND:
+        return KIND
+    return BOTTLE if value in BOTTLE_GRADES else None
+
+
+def separate_estimates(row: dict, *, strict=False) -> dict:
+    """Project a legacy profile without mutating the input. Invalid pairs stay auditable."""
+    sources = row.get("level_sources")
+    if not isinstance(sources, dict):
+        return row
+    copied = {k: row.get(k) for k, grade in sources.items() if stored_grade(grade) == KIND}
+    if not copied:
+        return row
+    display = row.get(DISPLAY, {})
+    if (not isinstance(display, dict) or any(
+        k not in LEVELS or not valid_level(value) or (k in display and display[k] != value)
+        for k, value in copied.items()
+    )):
+        if strict:
+            raise ValueError("invalid or conflicting legacy level estimate")
+        # An invalid pair must not prevent separation of other valid axes.
+        if not isinstance(display, dict):
+            display = {}
+        copied = {k: v for k, v in copied.items() if k in LEVELS and valid_level(v)}
+    return row | dict.fromkeys(copied) | {
+        "level_sources": {k: v for k, v in sources.items() if k not in copied},
+        DISPLAY: display | copied,
+    }
+
+
+def display_estimates(row: dict) -> dict:
+    """Only outstanding, valid estimates qualify as replacement targets."""
+    profile = separate_estimates(row)
+    display = profile.get(DISPLAY)
+    sources = profile.get("level_sources") or {}
+    if not isinstance(display, dict) or not isinstance(sources, dict):
+        return {}
+    return {k: display[k] for k in LEVELS
+            if valid_level(display.get(k)) and profile.get(k) is None and k not in sources}
+
 
 # Source names of values that are not this bottle's own.
 KIND_NAMES = {
     "table", "style_median", "category_median", "same_line", "fill", "abv", "style", "catalog",
     "thesool_ai", "fashionstore-rule", "1887", "3000",
 }
-# Source names that are no evidence: the level goes with them.
-NO_EVIDENCE = {"term_map", "blog", "sakeblog"}
 
 
 def grade_of(source: str | int) -> int | None:
-    """1 or 4 for a source name or a stored grade, or None when the value is
-    no evidence."""
-    if isinstance(source, int):
-        if source == KIND:
-            return KIND
-        return BOTTLE if 1 <= source <= 3 else None
-    key = source.split(":", 1)[0]
-    if key in NO_EVIDENCE or source in NO_EVIDENCE:
+    """Use numeric grades for readings. A known historical estimate stays identifiable."""
+    if not isinstance(source, str):
+        return stored_grade(source)
+    if not source.strip():
         return None
-    if key in KIND_NAMES or source in KIND_NAMES:
-        return KIND
-    return BOTTLE
+    key = source.split(":", 1)[0].strip().lower()
+    # A source name alone cannot certify a bottle reading.
+    return KIND if key in KIND_NAMES else None
 
 
 def grade_sources(level_sources: dict[str, str | int]) -> dict[str, int]:
-    """level_sources with names → the 1 / 4 the served table stores; sources
-    without a grade are left out (their level is dropped too)."""
+    """Only a bottle reading can accompany a new value. Drop ungraded axes with it."""
     out = {}
     for axis, source in level_sources.items():
         grade = grade_of(source)
-        if grade is not None:
+        if grade == BOTTLE and axis in LEVELS:
             out[axis] = grade
     return out
 
 
 def report() -> dict:
-    con = sqlite3.connect(DB)
+    from tools.catalog.local_rows import load_rows
     grades: Counter = Counter()
     dropped: Counter = Counter()
-    for (current,) in con.execute("select current from products"):
-        row = json.loads(current)
+    for row in load_rows(DB):
+        grades[KIND] += len(display_estimates(row))
         for axis, source in (row.get("level_sources") or {}).items():
             grade = grade_of(source)
             if grade is None:

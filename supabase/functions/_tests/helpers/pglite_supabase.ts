@@ -71,19 +71,23 @@ create function cron.schedule(job_name text, schedule text, command text) return
 $$;
 `;
 
-export async function createSupabaseLikeDatabase(): Promise<PGlite> {
+export async function createSupabaseLikeDatabase(
+  beforeFile?: string,
+): Promise<PGlite> {
   const db = new PGlite({ extensions: { pg_trgm, vector } });
   await db.exec(SUPABASE_LIKE_PRELUDE);
-  await applyMigrations(db);
+  await applyMigrations(db, beforeFile);
   return db;
 }
 
-export async function applyMigrations(db: PGlite) {
+export async function applyMigrations(db: PGlite, beforeFile?: string) {
   const files = [...Deno.readDirSync(MIGRATIONS_DIR)]
     .filter((entry) => entry.isFile && entry.name.endsWith(".sql"))
     .map((entry) => entry.name)
     .sort();
+  if (beforeFile && !files.includes(beforeFile)) throw new Error(beforeFile);
   for (const file of files) {
+    if (file === beforeFile) break;
     const sql = await Deno.readTextFile(`${MIGRATIONS_DIR}/${file}`);
     // Extensions are provided by the prelude or are not needed to apply DDL.
     await db.exec(sql.replace(/^create extension .*$/gm, ""));

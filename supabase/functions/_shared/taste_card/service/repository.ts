@@ -3,16 +3,13 @@ import { catalogProduct } from "../../record_reading/record/record_builder.ts";
 import { kindByKey } from "../../record_reading/dictionary/dictionary.ts";
 import { parseTasteCardResultEnvelope } from "./serialization.ts";
 import { readAccount } from "../../database/accounts.ts";
-import {
-  readPublishedBottles,
-  readVintageAbv,
-} from "../../database/bottles.ts";
+import { readRecordedBottles } from "../../database/bottles.ts";
 import {
   callRpc,
   type ServiceRest,
   serviceRest,
 } from "../../database/service_rest.ts";
-import { isJsonObject, stringsOf } from "../../json.ts";
+import { isJsonObject } from "../../json.ts";
 import {
   answersOfRecordRow,
   RECORD_ANSWERS_COLUMN,
@@ -354,22 +351,19 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
   ): Promise<CatalogMatch> {
     try {
       const id = encodeURIComponent(alcoholItemId);
-      const [bottles, mediaRows, vintageAbv] = await Promise.all([
-        readPublishedBottles(this.rest, [alcoholItemId]),
+      const [[bottle], mediaRows] = await Promise.all([
+        readRecordedBottles(this.rest, [{
+          id: alcoholItemId,
+          year: vintageYear,
+        }]),
         this.rest<Record<string, unknown>[]>(
           `catalog_media_assets?alcohol_item_id=eq.${id}` +
             "&publish_status=eq.published&select=alcohol_item_id,media_path" +
             "&limit=1",
         ),
-        // The year's own ABV, when its row under the wine row has one.
-        vintageYear === null
-          ? Promise.resolve(null)
-          : readVintageAbv(this.rest, alcoholItemId, vintageYear),
       ]);
-      const bottle = bottles.get(alcoholItemId);
       if (!bottle) return { status: "unidentified" };
-      const item = withVintage(bottle.item, vintageYear, vintageAbv);
-      const { profile } = bottle;
+      const { item, profile } = bottle;
       const media = mediaRows.find((row) =>
         row.alcohol_item_id === alcoholItemId
       );
@@ -384,20 +378,16 @@ export class SupabaseTasteCardRepository implements TasteCardRepository {
         name: product.name,
         product,
         style_label: label,
-        abv_percent: typeof item.abv_percent === "number"
-          ? item.abv_percent
-          : null,
+        abv_percent: product.abv ?? null,
         bottle: {
           style_label: label,
           name_en: typeof item.name_en === "string" ? item.name_en : null,
           producer: product.producer ?? null,
-          region_key: typeof item.region_key === "string"
-            ? item.region_key
-            : null,
+          region_key: product.regionKey ?? null,
           vintage_year: positive(item.vintage_year),
           age_years: positive(item.age_statement_years),
-          grape_keys: stringsOf(item.grape_variety_keys),
-          ingredient_keys: stringsOf(item.ingredient_keys),
+          grape_keys: [...(product.grapeVarietyKeys ?? [])],
+          ingredient_keys: [...(product.ingredients ?? [])],
         },
         image_reference: typeof media?.media_path === "string"
           ? this.publicCatalogImageUrl(media.media_path)
@@ -787,21 +777,4 @@ export async function attemptRefFor(
   idempotencyKey: string,
 ): Promise<string> {
   return await stableId("taste-card-attempt", { principal, idempotencyKey });
-}
-
-/**
- * The wine row as the year the member entered: that year, and the year's
- * own ABV when its row has one. Everything else is the wine's.
- */
-function withVintage(
-  item: Record<string, unknown>,
-  vintageYear: number | null,
-  vintageAbv: number | null,
-): Record<string, unknown> {
-  if (vintageYear === null) return item;
-  return {
-    ...item,
-    vintage_year: vintageYear,
-    ...(vintageAbv !== null ? { abv_percent: vintageAbv } : {}),
-  };
 }

@@ -1157,11 +1157,32 @@ Deno.test("wire: the public parser accepts exactly the stored envelope and fails
   }
 });
 
+Deno.test("wire: a blend without shares still generates a readable card", async () => {
+  const created = await createTasteCardResult(
+    testDependencies(new MemoryTasteCardRepository(margaux)),
+    request(cherryAnswers, {
+      look: { appearance: "ruby", appearance_texture: "heavy" },
+    }),
+    null,
+  );
+  assert(created.state === "final");
+  const envelope = JSON.parse(JSON.stringify(created.result));
+  same(parseTasteCardResultEnvelope(envelope), envelope);
+});
+
 Deno.test("wire: the generator's envelope has exactly the shared fixture's key structure", async () => {
   // fixtures/taste_card_envelope_v3.json is the contract Flutter's parser tests read too;
   // only the keys are pinned, so copy changes never touch it. The fixture
   // is a card whose look was chosen, so the note's groups carry `chosen`.
-  const repository = new MemoryTasteCardRepository(margaux);
+  // This fixture exercises a leading grape's terms. Supply a synthetic
+  // split for this test only, so list order does not establish the leader.
+  const repository = new MemoryTasteCardRepository({
+    ...margaux,
+    items: margaux.items!.map((item) => ({
+      ...item,
+      grape_shares: { cabernet_sauvignon: 60, merlot: 40 },
+    })),
+  });
   const created = await createTasteCardResult(
     testDependencies(repository),
     request(cherryAnswers, {

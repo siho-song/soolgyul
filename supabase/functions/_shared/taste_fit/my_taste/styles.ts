@@ -1,3 +1,4 @@
+import { mainGrape } from "../../record_reading/wine_composition.ts";
 /**
  * 나랑 닮은 술: the style a bottle is of, as a drinker would name it (셰리
  * 캐스크 싱글 몰트, 피노 누아, 다이긴조). A member's nickname ends in the
@@ -386,7 +387,7 @@ function sparklingStyle(bottle: BottleFacts): TasteStyle | null {
     return SPARKLING.champagne;
   }
   if (CAVA.has(bottle.region_entry ?? "")) return SPARKLING.cava;
-  switch (bottle.grapes[0]) {
+  switch (mainGrape(bottle)) {
     case "glera":
       return SPARKLING.prosecco;
     case "moscato":
@@ -398,7 +399,7 @@ function sparklingStyle(bottle: BottleFacts): TasteStyle | null {
 
 function wineStyle(bottle: BottleFacts): TasteStyle | null {
   const kind = kindOfStyle(bottle.style_key ?? bottle.region_entry);
-  const grape = bottle.grapes[0];
+  const grape = mainGrape(bottle);
   switch (kind) {
     case "red_wine":
       return grape

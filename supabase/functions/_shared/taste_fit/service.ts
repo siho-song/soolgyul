@@ -65,22 +65,16 @@ const SHOWN_LEVELS: readonly string[] = Object.values(GAUGE_LEVEL_DIMENSION)
   .filter((dimension) => dimension !== null);
 
 /**
- * The gauges the detail screen draws: the bottle's stored levels, the same
- * numbers a shop's shelf tag or a back label gives, so a reader can hold the
- * screen against the bottle in front of them. How sweet a wine feels among
- * its own kind is said by the verdict's hashtags and sentence, not here.
- * A whisky's 단맛 is the sweetness felt on the palate (casks, vanilla,
- * dried fruit): no sugar is left after distilling, so a source that read
- * "no sugar" as 1 was read again from the bottle's tasting note.
+ * A legacy estimate can fill an otherwise blank gauge on the detail screen.
+ * Never copy the fallback back into the bottle, a record or the verdict.
  */
 export function shownLevels(
   product: TasteFitProductRow,
 ): Record<string, number> {
   const levels: Record<string, number> = {};
   for (const dim of SHOWN_LEVELS) {
-    if (typeof product.levels[dim] === "number") {
-      levels[dim] = product.levels[dim];
-    }
+    const value = product.levels[dim] ?? product.displayEstimates?.[dim];
+    if (typeof value === "number") levels[dim] = value;
   }
   return levels;
 }

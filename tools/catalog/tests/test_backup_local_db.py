@@ -6,6 +6,8 @@ import subprocess
 import time
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "tools/catalog/backup_local_db.sh"
 KEEP = 7
@@ -67,3 +69,23 @@ def test_pin_marks_the_new_backup_and_it_survives_later_prunes(tmp_path: Path) -
 
     survivors = {p.name for p in backups.glob("rows.*.sqlite3")}
     assert survivors == {pinned.name, *(f.name for f in newer[-(KEEP - 1):]), latest.name}
+
+
+@pytest.mark.parametrize("state", ["missing", "zero_bytes", "no_products", "empty_table"])
+def test_invalid_source_never_creates_a_db_or_rotates_backups(tmp_path, state):
+    db = tmp_path / "rows.sqlite3"
+    if state == "zero_bytes":
+        db.touch()
+    elif state in ("no_products", "empty_table"):
+        with sqlite3.connect(db) as conn:
+            table = "products" if state == "empty_table" else "other"
+            conn.execute(f"create table {table} (id text)")
+    folder = tmp_path / "backups"
+    folder.mkdir()
+    old = _older_backups(folder, KEEP + 1, 600)
+    (folder / "pinned.txt").write_text(old[0].name)
+    before = {p: p.read_bytes() for p in folder.iterdir()}
+    with pytest.raises(subprocess.CalledProcessError):
+        _backup(tmp_path, "--pin", "must fail")
+    assert db.exists() == (state != "missing")
+    assert {p: p.read_bytes() for p in folder.iterdir()} == before

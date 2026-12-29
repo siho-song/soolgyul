@@ -4,6 +4,8 @@
  * bottles 맞는 술 찾기 is asked about all read a bottle here, so they read the
  * same columns of the same rows.
  */
+import { isJsonObject } from "../json.ts";
+import { forWineYear } from "./wine_year.ts";
 import type { ServiceRest } from "./service_rest.ts";
 import {
   type HouseSpread,
@@ -13,20 +15,13 @@ import {
   setProducerStyles,
 } from "../record_reading/dictionary/dictionary.ts";
 
-/** The nine 1–5 level columns of a tasting profile. */
-export const TASTING_LEVEL_COLUMNS = [
-  "sweetness",
-  "acidity",
-  "bitterness",
-  "astringency",
-  "body",
-  "carbonation",
-  "aroma_intensity",
-  "finish_length",
-  "finish_character",
-] as const;
+import { TASTING_LEVEL_COLUMNS } from "../record_reading/facts/level_sources.ts";
 
-const ITEM_COLUMNS = "id,name_ko,name_en,abv_percent,region_key,style_key," +
+const STRENGTH_COLUMNS =
+  "abv_percent,abv_min_percent,abv_max_percent,abv_needs_review";
+const ITEM_COLUMNS = "id,producer_id,name_ko,name_en," + STRENGTH_COLUMNS +
+  ",region_key,style_key," +
+  "fit_review_fields,rice_polishing_percent," +
   "ingredient_keys,production_process_keys,grape_variety_keys,grape_shares," +
   "vintage_year,age_statement_years," +
   "category:alcohol_categories(category_key)," +
@@ -83,6 +78,12 @@ function takeProducerStyles(item: Row) {
  * dictionary.
  */
 function takeProducerMaking(item: Row) {
+  const held = Array.isArray(item.fit_review_fields)
+    ? item.fit_review_fields
+    : [];
+  if (
+    held.includes("producer_key") || held.includes("production_process_keys")
+  ) return;
   const producer = item.producer as Row | null | undefined;
   if (!producer || !Array.isArray(producer.styles)) return;
   const drink = (item.category as Row | null | undefined)?.category_key;
@@ -102,7 +103,9 @@ function takeProducerMaking(item: Row) {
   );
   const scopes = [
     "all",
-    ...(typeof item.style_key === "string" ? [item.style_key] : []),
+    ...(!held.includes("style_key") && typeof item.style_key === "string"
+      ? [item.style_key]
+      : []),
   ];
   const taken = scopes
     .flatMap((scope) => Object.keys(making[scope] ?? {}))
@@ -111,7 +114,11 @@ function takeProducerMaking(item: Row) {
       return all.indexOf(key) === i && group !== null && !stated.has(group) &&
         !own.includes(key);
     });
-  if (taken.length) item.production_process_keys = [...own, ...taken];
+  if (taken.length) {
+    // Preserve provenance for readers of the combined list.
+    item.producer_process_keys = taken;
+    item.production_process_keys = [...own, ...taken];
+  }
 }
 
 /** Hands these producers' rows to the dictionary, for what asks of a producer without a bottle (a saved term). */
@@ -143,6 +150,25 @@ const IDS_PER_QUERY = 100;
 export async function readPublishedBottles(
   rest: ServiceRest,
   itemIds: readonly string[],
+  { includeDisplayEstimates = false } = {},
+): Promise<Map<string, BottleRows>> {
+  const bottles = await publishedRows(rest, itemIds, includeDisplayEstimates);
+  for (const [id, bottle] of bottles) bottles.set(id, prepare(bottle));
+  return bottles;
+}
+
+function prepare({ item: row, profile }: BottleRows): BottleRows {
+  const item = { ...row };
+  if (isJsonObject(row.producer)) item.producer = { ...row.producer };
+  takeProducerMaking(item);
+  takeProducerStyles(item);
+  return { item, profile };
+}
+
+async function publishedRows(
+  rest: ServiceRest,
+  itemIds: readonly string[],
+  includeDisplayEstimates = false,
 ): Promise<Map<string, BottleRows>> {
   const ids = [...new Set(itemIds)];
   const bottles = new Map<string, BottleRows>();
@@ -158,7 +184,8 @@ export async function readPublishedBottles(
       ),
       rest<Row[]>(
         `alcohol_tasting_profiles?alcohol_item_id=${list}` +
-          `&select=${PROFILE_COLUMNS}`,
+          `&select=${PROFILE_COLUMNS}` +
+          (includeDisplayEstimates ? ",display_level_estimates" : ""),
       ),
     ]);
     const profileOf = new Map<unknown, Row>();
@@ -167,26 +194,85 @@ export async function readPublishedBottles(
         profileOf.set(row.alcohol_item_id, row);
       }
     }
-    for (const item of items) {
-      if (typeof item.id !== "string") continue;
-      takeProducerMaking(item);
-      takeProducerStyles(item);
-      bottles.set(item.id, { item, profile: profileOf.get(item.id) ?? null });
+    for (const row of items) {
+      if (typeof row.id !== "string") continue;
+      bottles.set(row.id, {
+        item: row,
+        profile: profileOf.get(row.id) ?? null,
+      });
     }
   }
   return bottles;
 }
 
-/** The ABV collected for one year of a wine, from the vintage row under it; null when none. */
-export async function readVintageAbv(
+type Request = { id: string; year: number | null };
+
+/** Only exact requested pairs, with one batch per group even when a member
+ * recorded the same wine in many years. The parent/year index is unique. */
+async function wineYears(rest: ServiceRest, requests: readonly Request[]) {
+  const pairs = new Map<string, string>();
+  for (const { id, year } of requests) {
+    if (year === null || !Number.isInteger(year)) continue;
+    pairs.set(
+      id + "/" + year,
+      "and(wine_item_id.eq." + encodeURIComponent(id) + ",vintage_year.eq." +
+        year + ")",
+    );
+  }
+  const filters = [...pairs.values()];
+  const years = new Map<string, BottleRows | null>();
+  // Each filter carries both the id and year, so keep the URL below 6 kB.
+  for (let from = 0; from < filters.length; from += 50) {
+    const rows = await rest<Row[]>(
+      "alcohol_items?publish_status=eq.vintage&or=(" +
+        filters.slice(from, from + 50).join(",") +
+        ")&select=id,wine_item_id,vintage_year,producer_id,style_key,name_ko,name_en," +
+        "wine_vintage_links(identity_pair)," +
+        "category:alcohol_categories(category_key),fit_review_fields," +
+        STRENGTH_COLUMNS + ",region_key,grape_variety_keys,grape_shares," +
+        "ingredient_keys,production_process_keys,profile:alcohol_tasting_profiles(" +
+        PROFILE_COLUMNS + ")",
+    );
+    for (const { profile, ...item } of rows) {
+      if (
+        typeof item.wine_item_id !== "string" ||
+        !Number.isInteger(item.vintage_year)
+      ) continue;
+      const key = item.wine_item_id + "/" + item.vintage_year;
+      if (!pairs.has(key)) continue;
+      const single = Array.isArray(profile)
+        ? (profile.length === 1 ? profile[0] : null)
+        : profile;
+      years.set(
+        key,
+        years.has(key) ? null : {
+          item,
+          profile: isJsonObject(single) && single.alcohol_item_id === item.id
+            ? single
+            : null,
+        },
+      );
+    }
+  }
+  return years;
+}
+
+/** The card and a later reading of its note resolve the same bottle. Keep
+ * the published id and the request order, including repeated wines. */
+export async function readRecordedBottles(
   rest: ServiceRest,
-  wineItemId: string,
-  vintageYear: number,
-): Promise<number | null> {
-  const rows = await rest<Row[]>(
-    `alcohol_items?wine_item_id=eq.${encodeURIComponent(wineItemId)}` +
-      `&vintage_year=eq.${vintageYear}&select=abv_percent&limit=1`,
-  );
-  const abv = rows[0]?.abv_percent;
-  return typeof abv === "number" ? abv : null;
+  requests: readonly (Request | null)[],
+): Promise<(BottleRows | undefined)[]> {
+  const valid = requests.filter((r) => r !== null);
+  const [bases, years] = await Promise.all([
+    publishedRows(rest, valid.map(({ id }) => id)),
+    wineYears(rest, valid),
+  ]);
+  return requests.map((request) => {
+    if (!request) return undefined;
+    const { id, year } = request;
+    const base = bases.get(id);
+    if (!base) return undefined;
+    return prepare(forWineYear(base, year, years.get(id + "/" + year)));
+  });
 }

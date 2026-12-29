@@ -1,3 +1,4 @@
+import { mainGrape } from "../../record_reading/wine_composition.ts";
 /**
  * 결과 선정: the third stage of the 술결 카드 생성 파이프라인. From the
  * evidence 근거 찾기 found it chooses what the card tells: at most two reasons
@@ -470,12 +471,13 @@ export function selectReasons(
   );
   // What a wine's first sentence says of it before any reason: its place
   // and its grape (글쓰기 opens on them).
+  const grape = mainGrape(prepared.bottle);
   const introduced = new Set<string>(
     prepared.bottle.category === "wine"
       ? [
         ...found.identity.causes.filter((c) => c.factor === "region_style")
           .map((c) => `${c.factor}:${c.key}`),
-        ...prepared.bottle.grapes.slice(0, 1).map((key) => `grape:${key}`),
+        ...(grape ? ["grape:" + grape] : []),
       ]
       : [],
   );

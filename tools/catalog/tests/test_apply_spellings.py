@@ -45,5 +45,6 @@ def test_variants_become_canonical_only_at_word_boundaries_after_a_backup(tmp_pa
 
     assert main(["--db", str(db), "--backup", str(backup)]) == 0
     assert _names(db) == [f"프레이 {CANON} 블랑", f"프레이 {CANON} 블랑", f"가{VARIANT}"]
+    assert _rows(db)["p0"]["item"]["other_names"] == [names[0]]
     assert _rows(db)["p0"]["body"] == 3  # the rest of the row is untouched
     assert _names(backup) == names

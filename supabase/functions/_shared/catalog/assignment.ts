@@ -1,3 +1,4 @@
+import { productRules } from "./product_rules.g.ts";
 import contract from "./assignment_contract.json" with { type: "json" };
 import {
   CatalogCategoryKey,
@@ -171,7 +172,7 @@ class AssignmentRegistry {
         issue("invalid_array", field);
         continue;
       }
-      if (values.length > 64) issue("too_many_terms", field);
+      if (values.length > productRules.maxKeys) issue("too_many_terms", field);
       const seen = new Set<string>();
       const selected: Rule[] = [];
       for (const key of values) {

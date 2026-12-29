@@ -1,0 +1,42 @@
+{
+  "levels": [
+    [1, 1, 1], [3, 2, 1], [2, 3, 1], [3, 4, 4], [5, 4, 4],
+    [0, 1, null], [6, 1, null], [2.5, 1, null], [false, 1, null],
+    [3, true, null], [3, "1", null], [3, null, null], [3, 9, null]
+  ],
+  "strengths": [
+    [{"abv_percent": 0}, "point"],
+    [{"abv_percent": 15.2}, "point"],
+    [{"abv_percent": 80}, "point"],
+    [{"abv_percent": 80.5}, null],
+    [{"abv_min_percent": 15, "abv_max_percent": 16}, "range"],
+    [{"abv_percent": 15.5, "abv_min_percent": 15, "abv_max_percent": 16}, null],
+    [{"abv_min_percent": 16, "abv_max_percent": 15}, null],
+    [{"abv_min_percent": 15}, null],
+    [{"abv_percent": true}, null],
+    [{"abv_percent": 15.5, "abv_needs_review": true}, null],
+    [{"abv_min_percent": 15, "abv_max_percent": 16, "upper_exclusive": true}, null]
+  ],
+  "blends": [
+    [["merlot", "syrah"], {"merlot": 30, "syrah": 70}, false, "syrah"],
+    [["merlot", "syrah"], {"merlot": 70, "syrah": 50}, true, null],
+    [["merlot", "syrah"], {"merlot": 50, "syrah": 50}, false, null],
+    [["merlot", "syrah"], {"merlot": [40, 60], "syrah": [40, 60]}, false, null],
+    [["merlot", "syrah"], {"merlot": [60, 70], "syrah": [30, 40]}, false, "merlot"],
+    [["merlot", "syrah"], {"merlot": 100}, true, null],
+    [["merlot", "syrah"], {"merlot": 35}, false, null],
+    [["merlot", "syrah"], {"merlot": 75}, false, "merlot"],
+    [["merlot", "syrah"], {}, false, null],
+    [["touriga"], {"touriga_nacional": 100}, false, "touriga_nacional"],
+    [["touriga"], {"touriga_nacional": 50, "touriga": 50}, true, null],
+    [["merlot"], {"syrah": 100}, true, null],
+    [["merlot"], {"merlot": -1}, true, null],
+    [["touriga","touriga_nacional"], {}, true, null],
+    [["syrah","syrah"], {"syrah":100}, true, null],
+    [["merlot"], {"merlot":80}, true, null],
+    [["merlot","syrah"], {"merlot":[62,70],"syrah":[10,20]}, true, null],
+    [["merlot","unknown_grape"], {"merlot":80}, true, null],
+    [["merlot","syrah"], {"merlot":66.7,"syrah":33.3}, false, "merlot"],
+    [["pinot_noir"], {}, false, "pinot_noir"]
+  ]
+}

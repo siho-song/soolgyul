@@ -1,11 +1,10 @@
 import { readAccount } from "../database/accounts.ts";
-import {
-  readPublishedBottles,
-  TASTING_LEVEL_COLUMNS,
-} from "../database/bottles.ts";
+import { readPublishedBottles } from "../database/bottles.ts";
 import { type ServiceRest, serviceRest } from "../database/service_rest.ts";
 import { boundedFetch } from "../supabase.ts";
 import { loadRecordReadings } from "../record_reading/load_record_readings.ts";
+import { displayLevelEstimates } from "../record_reading/facts/level_sources.ts";
+import { stringsOf } from "../json.ts";
 import { bottleFacts } from "../record_reading/bottle.ts";
 import { catalogProduct } from "../record_reading/record/record_builder.ts";
 import type { SensoryProduct } from "../record_reading/record/sensory_record.ts";
@@ -24,6 +23,8 @@ export type TasteFitProductRow = {
   category_key: string | null;
   /** The stored levels, for the gauges the detail screen draws. */
   levels: Record<string, number>;
+  /** Legacy gauges for display only. Never part of the product or its verdict. */
+  displayEstimates?: Record<string, number>;
   /** The bottle as every feature reads a catalog row: its maker, grapes, place and making, for the detail screen's facts. */
   product: SensoryProduct;
   /** Each grape's share of the blend, by key (the card orders grapes by it). */
@@ -64,19 +65,13 @@ export class SupabaseTasteFitRepository implements TasteFitRepository {
   async loadProducts(
     productIds: readonly string[],
   ): Promise<TasteFitProductRow[]> {
-    const bottles = await readPublishedBottles(this.rest, productIds);
+    const bottles = await readPublishedBottles(this.rest, productIds, {
+      includeDisplayEstimates: true,
+    });
     return [...bottles.values()].map(({ item, profile }) =>
       productRow(item, profile)
     );
   }
-}
-
-/** The grape shares stored on a bottle: numbers by grape key, nothing else. */
-function sharesOf(value: unknown): Record<string, number> {
-  if (!value || typeof value !== "object") return {};
-  return Object.fromEntries(
-    Object.entries(value).filter(([, share]) => typeof share === "number"),
-  );
 }
 
 /** One published bottle's rows as the fit check reads them. */
@@ -84,21 +79,21 @@ export function productRow(
   item: Record<string, unknown>,
   profile: Record<string, unknown> | null,
 ): TasteFitProductRow {
-  const levels: Record<string, number> = {};
-  for (const column of TASTING_LEVEL_COLUMNS) {
-    const value = profile?.[column];
-    if (typeof value === "number") levels[column] = value;
-  }
-  const category = item.category as Record<string, unknown> | null;
   const product = catalogProduct(item, profile);
   return {
     id: String(item.id),
     bottle: bottleFacts(product),
-    category_key: typeof category?.category_key === "string"
-      ? category.category_key
-      : null,
-    levels,
+    category_key: product.category,
+    levels: { ...product.levels },
+    displayEstimates: displayLevelEstimates(
+      profile,
+      stringsOf(item.fit_review_fields),
+    ),
     product,
-    grape_shares: sharesOf(item.grape_shares),
+    grape_shares: Object.fromEntries(
+      Object.entries(product.wine?.shares ?? {}).filter(
+        ([, [low, high]]) => low === high,
+      ).map(([key, [value]]) => [key, value]),
+    ),
   };
 }

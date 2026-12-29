@@ -72,7 +72,7 @@ const corpinnat = {
   production_process_keys: ["bottle_secondary_fermentation"],
 };
 
-Deno.test("a sure reading publishes a temporary drink with the maker's place, once", async () => {
+Deno.test("a sure reading links the maker without inferring the bottle's place", async () => {
   const db = await setUp();
   const drink = await keep(db, corpinnat);
   if (drink === null) throw new Error("no drink");
@@ -87,8 +87,7 @@ Deno.test("a sure reading publishes a temporary drink with the maker's place, on
   same(item, {
     publish_status: "published",
     producer_id: MAKER,
-    // Not printed: the maker's, as all its drinks are of one place.
-    region_key: "es_penedes",
+    region_key: null,
     // A wine's vintage is a row under it, not the wine's own.
     vintage_year: null,
     abv: 12,
@@ -107,6 +106,46 @@ Deno.test("a sure reading publishes a temporary drink with the maker's place, on
     ["temporary", drink.id],
   ]);
   await db.close();
+});
+
+Deno.test("labels preserve explicit compatible facts and skip guesses and conflicting keys", async () => {
+  const db = await setUp();
+  try {
+    for (
+      const [name, region, expected] of [
+        ["explicit", "es_penedes", "es_penedes"],
+        ["wrong country", "fr_bourgogne", null],
+        ["wrong category", "gb_islay", null],
+      ]
+    ) {
+      const drink = await keep(db, {
+        ...corpinnat,
+        name,
+        region_key: region,
+        age: 12.5,
+        abv: 13.235,
+        ingredient_keys: ["grape", "rice_omachi"],
+        production_process_keys: [
+          "bottle_secondary_fermentation",
+          "kimoto_starter",
+        ],
+      });
+      if (!drink) throw new Error("valid label lost");
+      const { rows } = await db.query(
+        "select region_key, age_statement_years, abv_percent, ingredient_keys, production_process_keys from public.alcohol_items where id=$1",
+        [drink.id],
+      );
+      same(rows, [{
+        region_key: expected,
+        age_statement_years: null,
+        abv_percent: null,
+        ingredient_keys: ["grape"],
+        production_process_keys: ["bottle_secondary_fermentation"],
+      }]);
+    }
+  } finally {
+    await db.close();
+  }
 });
 
 Deno.test("a drink the catalog holds by that name is answered, not made again", async () => {

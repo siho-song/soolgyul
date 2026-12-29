@@ -2,14 +2,14 @@
  * The account's records as they were answered, for the parts that count
  * across records (the fit).
  *
- * They are read from the answers and from the catalog as it is now, never
+ * They are read from the answers, the note’s wine year and the catalog as it is now, never
  * from what a card stored. A card is the text of its day: it may be reshaped
  * or rewritten without reaching the fit, and a change to how
  * answers are read reaches every record at once.
  */
-import { readPublishedBottles } from "../database/bottles.ts";
+import { readRecordedBottles } from "../database/bottles.ts";
 import type { ServiceRest } from "../database/service_rest.ts";
-import { stringsOf } from "../json.ts";
+import { isJsonObject, stringsOf } from "../json.ts";
 import { readAllPages } from "../supabase.ts";
 import { readRecord, type RecordReading } from "./read_record.ts";
 import { SENSORY_QUESTIONNAIRE_VERSION } from "./record/questionnaire.ts";
@@ -61,6 +61,7 @@ export const RECORD_ANSWERS_COLUMN =
   "answers:drink_record_answers(question_key,selected_option_keys)";
 
 const RECORD_COLUMNS = "id,created_at,questionnaire_version,alcohol_item_id," +
+  "note:tasting_notes(vintage_year)," +
   `${RECORD_ANSWERS_COLUMN},taste_cards!inner(lifecycle)`;
 
 /**
@@ -101,26 +102,29 @@ async function readingsOf(
   rest: ServiceRest,
   rows: readonly Row[],
 ): Promise<LoadedRecord[]> {
-  const bottles = await readPublishedBottles(
-    rest,
-    rows.flatMap((row) =>
-      builderOf(row) && typeof row.alcohol_item_id === "string"
-        ? [row.alcohol_item_id]
-        : []
-    ),
-  );
+  const requests = rows.map((row) => {
+    if (!builderOf(row) || typeof row.alcohol_item_id !== "string") return null;
+    const note = Array.isArray(row.note) && row.note.length === 1
+      ? row.note[0]
+      : row.note;
+    const year = isJsonObject(note) && typeof note.vintage_year === "number"
+      ? note.vintage_year
+      : null;
+    return { id: row.alcohol_item_id, year };
+  });
+  const bottles = await readRecordedBottles(rest, requests);
   const records: LoadedRecord[] = [];
   const unread = new Set<string>();
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
+    const build = builderOf(row);
+    const bottle = bottles[index];
     if (
       typeof row.id !== "string" || typeof row.created_at !== "string" ||
       typeof row.alcohol_item_id !== "string"
     ) {
       continue;
     }
-    const build = builderOf(row);
     if (!build) unread.add(String(row.questionnaire_version));
-    const bottle = bottles.get(row.alcohol_item_id);
     const reading = build && bottle
       ? readRecord(
         build(

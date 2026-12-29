@@ -1,3 +1,7 @@
+import {
+  type CountedBottle,
+  spreadBottle,
+} from "../../_shared/record_reading/facts/kind_spreads_build.ts";
 import type { PGlite } from "npm:@electric-sql/pglite@0.3.14";
 import { createSupabaseLikeDatabase } from "../helpers/pglite_supabase.ts";
 import { asRole, refusal } from "../helpers/db_session.ts";
@@ -33,8 +37,10 @@ async function setUp() {
       ('${
     item(4)
   }', '샤블리', '${WINE}', 'published', now(), 'white_wine', null, null, '{}');
-    insert into public.alcohol_tasting_profiles (alcohol_item_id, sweetness, acidity, finish_character, aroma_tags)
-      values ('${item(1)}', 1, 4, 2, '{cherry}');
+    insert into public.alcohol_tasting_profiles (alcohol_item_id, sweetness, acidity, finish_character, aroma_tags, level_sources)
+      values ('${
+    item(1)
+  }', 1, 4, 2, '{cherry}', '{"sweetness":1,"acidity":1,"finish_character":1}');
   `);
   return db;
 }
@@ -107,6 +113,58 @@ Deno.test("catalog kind spreads", async (t) => {
       const second = await page(db, SECRET, first[1].id, 2);
       expect(second.map((b) => b.id), [item(4)], "second page");
       expect(await page(db, SECRET, item(4), 2), [], "past the last");
+    },
+  );
+
+  await t.step(
+    "a range, an empty score and a held field survive the database boundary",
+    async () => {
+      await db.query(
+        "update public.alcohol_tasting_profiles set sweetness=null, level_sources = $1::jsonb where alcohol_item_id = $2",
+        [
+          JSON.stringify({ acidity: 1, finish_character: 1 }),
+          item(1),
+        ],
+      );
+      await db.query(
+        "update public.alcohol_items set fit_review_fields = '{finish_character}', grape_shares = $1::jsonb where id = $2",
+        [JSON.stringify({ pinot_noir: 100 }), item(1)],
+      );
+      await db.query(
+        "update public.alcohol_items set abv_min_percent=12.5, abv_max_percent=13.5 where id=$1",
+        [item(4)],
+      );
+      const rows = await page(db, SECRET, null, 10);
+      const actual = spreadBottle(rows[0] as CountedBottle & Bottle);
+      expect(rows[0].grape_shares, { pinot_noir: 100 }, "grape shares");
+      expect([actual.sweetness, actual.acidity, actual.finish_character], [
+        null,
+        4,
+        null,
+      ], "eligible axes");
+      expect(
+        [rows[2].abv_percent, rows[2].abv_min_percent, rows[2].abv_max_percent],
+        [null, 12.5, 13.5],
+        "range",
+      );
+      for (
+        const query of [
+          "abv_percent=13",
+          "abv_min_percent=14",
+          "abv_max_percent=null",
+          "fit_review_fields='{typo}'",
+        ]
+      ) {
+        const message = await refusal(() =>
+          db.query(
+            "update public.alcohol_items set " + query + " where id=$1",
+            [item(4)],
+          )
+        );
+        if (!message?.includes("violates check constraint")) {
+          throw new Error(String(message));
+        }
+      }
     },
   );
 
