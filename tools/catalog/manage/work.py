@@ -49,6 +49,44 @@ def packet(db, job):
     return json.loads(row[0])
 
 
+def companions(db, task):
+    """Hints on a scheduled visit only. They never require answers or claim new fields."""
+    from tools.catalog.sensory.bottle_observation import GAUGES, METHODS, visible
+
+    uid = task["id"]
+    if db.execute("select 1 from claim where item=?", (uid,)).fetchone():
+        return {}
+    routes = dict(db.execute("select field,route from field_work where item=?", (uid,)))
+    alongside = sorted(
+        request_name(k) for k, route in routes.items() if route == "alongside"
+    )
+    hints = {"alongside": alongside} if alongside else {}
+    if "cask_details" in {field_name(k) for k in task["fields"]}:
+        from tools.catalog.manage.field_scope import cask_clues
+
+        saved = db.execute("select production_process_keys from item where id=?", (uid,)).fetchone()[0]
+        if known := cask_clues().intersection(json.loads(saved or "[]") or []):
+            hints["known_cask_attributes"] = sorted(known)
+    if task["scope"] == "published":
+        category = task["category"]
+        style = db.execute("select style_key from item where id=?", (uid,)).fetchone()[
+            0
+        ]
+        extra = GAUGES.keys() & visible(category, style)
+        extra.update(k for k, c in METHODS.items() if c == category)
+        if extra:
+            prior_fields = {
+                r[0]
+                for r in db.execute(
+                    "select distinct field from record where item=?", (uid,)
+                )
+            }
+            todo = extra - prior_fields - routes.keys()
+            if todo:
+                hints["research_only"] = sorted(todo)
+    return hints
+
+
 def claim(db, job, size, limit, *, reopen=(), leads=None, estimates=False):
     from tools.catalog.research_batch import current_batches
 
@@ -61,7 +99,7 @@ def claim(db, job, size, limit, *, reopen=(), leads=None, estimates=False):
     tasks = []
     for n, batch in enumerate(batches[:limit], 1):
         for task in batch:
-            tasks.append(dict(task, case=len(tasks) + 1, batch=n))
+            tasks.append(dict(task, case=len(tasks) + 1, batch=n, **companions(db, task)))
     if tasks:
         db.execute("insert into assignment(job,status,packet) values(?,'active',?)", (job, encode(tasks)))
         db.executemany(
@@ -150,6 +188,10 @@ def scoped_result(task, source, result):
     ):
         raise ValueError("unresolved observation")
     row = result.copy()
+    if field.endswith("_tags"):
+        for attr in ("observations", "expression", "section"):
+            if attr in answer:
+                row[attr] = answer[attr]
     risks = set(row.get("risks", []))
     if release_mismatch(task, refs) or any(
         ref.get("vintage_year") is not None and str(ref["vintage_year"]) != str(task.get("year"))

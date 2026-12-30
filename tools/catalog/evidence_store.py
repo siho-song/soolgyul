@@ -380,6 +380,15 @@ def capture(db, row):
         row.get(k) for k in ("market", "ml", "release", "vintage_year")
     ):
         raise ValueError("Missing release identity")
+    from tools.catalog.sensory.bottle_observation import EXTRA, validate_capture
+
+    if row.get("field") in EXTRA and (
+        not row.get("reason")
+        or row.get("result") == "confirmed"
+        or row.keys() & {"observations", "value", "expression", "making_amounts",
+                         "grape_variety_keys", "grape_shares", "abv_percent"}
+    ):
+        validate_capture(db, row)
     allowed = row.get("raw_preservation_allowed") is True
     body = row.get("excerpt")
     if "pdf" in row:

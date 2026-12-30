@@ -20,6 +20,10 @@ TAG_FIELDS = ("aroma_tags", "palate_tags", "finish_tags", "flavor_tags")
 SECTIONS = ("descriptors", "textures", "finish_characters")
 
 
+class UnreviewedSense(ValueError):
+    """A captured expression has no unique approved tag for this section."""
+
+
 class ServiceVocabulary:
     def __init__(self, spec: Mapping[str, Any], source: Mapping[str, Any]) -> None:
         self.spec = spec
@@ -73,14 +77,22 @@ class ServiceVocabulary:
                 raise ValueError(f"representative is remapped again: {key}")
             self.targets[key] = key
 
+        # Historically these words existed only in the picker representative's
+        # metadata. Each needs its own assignable row, with its own phases.
+        self.details = self.source.keys() - self.groups.keys() - self.hidden - self.pending
+
     def normalize(self, keys: Iterable[str], *, visible_only: bool = False) -> list[str]:
+        """Canonicalize old spellings. Fold into picker choices only for display."""
         result: dict[str, None] = {}
         for key in keys:
             if key not in self.targets:
-                raise ValueError(f"unreviewed sensory key: {key}")
-            target = self.targets[key]
-            if target is not None and (not visible_only or target in self.groups):
-                result[target] = None
+                raise UnreviewedSense(f"unreviewed sensory key: {key}")
+            if visible_only:
+                target = self.targets[key]
+                if target in self.groups:
+                    result[target] = None
+            else:
+                result[self.spec["legacy_aliases"].get(key, key)] = None
         return list(result)
 
     def normalize_profile(self, profile: Mapping[str, Any]) -> dict[str, Any]:
@@ -144,7 +156,9 @@ class ServiceVocabulary:
             })
         # Unspecified keys stay assignable to preserve existing data, but never
         # become visible representatives or silently split into multiple guesses.
-        for key in sorted(self.pending | self.hidden):
+        # Append the detailed terms without changing existing picker order or
+        # making them available as new questionnaire answers.
+        for key in sorted(self.pending | self.hidden) + sorted(self.details):
             source = self.source.get(key)
             if source:
                 label, sections = source["label_ko"], source.get("phases", ["finish"])
@@ -157,7 +171,7 @@ class ServiceVocabulary:
                 "label_en": None, "synonyms": [], "parent_term_key": None,
                 "applicable_sections": sorted(sections),
                 "metadata": {"onboarding_selectable": False, "user_visible": False,
-                    "sensory_service": {"version": self.spec["schema_version"], "status": "hidden" if key in self.hidden else "pending"}},
+                    "sensory_service": {"version": self.spec["schema_version"], "status": "pending" if key in self.pending else "hidden"}},
                 "taxonomy_version": self.spec["taxonomy_version"],
                 "sort_order": (len(rows) + 1) * 10, "is_active": True,
             })
@@ -243,8 +257,10 @@ def load_service_vocabulary() -> ServiceVocabulary:
     return ServiceVocabulary(*vocabulary_views(dictionary.load()))
 
 
-def project_service_terms(source: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+def project_service_terms(source: Mapping[str, Any] | None = None, *, local=False) -> list[dict[str, Any]]:
     """Descriptor keys, labels and visibility only; descriptions stay in the dictionary file."""
     spec, own_source = vocabulary_views(dictionary.load())
     vocabulary = ServiceVocabulary(spec, own_source if source is None else source)
-    return vocabulary.term_rows(json.loads(LEGACY_PATH.read_text(encoding="utf-8")))
+    rows = vocabulary.term_rows(json.loads(LEGACY_PATH.read_text(encoding="utf-8")))
+    # Local recognition can precede a separate service dictionary rollout.
+    return rows if local else [r for r in rows if r["term_key"] not in vocabulary.details]

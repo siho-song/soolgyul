@@ -7,6 +7,7 @@ from tools.catalog.normalization import labels, measurements
 from tools.catalog.field_contract import field_name, same_value
 from tools.catalog.field_rules import check, making_evidence as making
 from tools.catalog.normalization.abv import ABV_FIELDS, parse_abv
+from tools.catalog.normalization.sensory_service_vocabulary import UnreviewedSense, load_service_vocabulary
 from tools.catalog.sensory.level_source_grades import LEVELS, stored_grade, BOTTLE
 
 _LISTS = {"ingredient_keys", "production_process_keys", "grape_variety_keys", *check.TAG_FIELDS}
@@ -94,6 +95,18 @@ def process_parts(value, category, resolve):
     return result
 
 
+def sensory_expressions(row, field):
+    """Read only explicit observations of this phase, never a suggested tag or tasting paragraph."""
+    phase = field.removesuffix("_tags")
+    observed = row.get("observations") or []
+    if not isinstance(observed, list) or any(not isinstance(o, dict) for o in observed):
+        raise ValueError("invalid sensory observations")
+    expressions = [labels.text(o.get("expression")) for o in observed if o.get("section") == phase]
+    if row.get("expression") and row.get("section") == phase:
+        expressions.append(labels.text(row["expression"]))
+    return list(dict.fromkeys(expressions))
+
+
 def _terms(row, key, value, category, resolve):
     if key == "grape_variety_keys":
         return blend(value, resolve)[0]
@@ -109,8 +122,19 @@ def _terms(row, key, value, category, resolve):
             raise ValueError("sensory section mismatch")
         if len(set(values)) != len(values):
             raise ValueError("duplicate sensory tag")
-        # Different original expressions can share a single representative.
-        return list(dict.fromkeys(labels.sensory(key, word) for word in values))
+        # A proposed tag must not silently replace the original with a broader term.
+        tags = list(dict.fromkeys(labels.sensory(key, word) for word in values))
+        if row.get("observations") or row.get("expression"):
+            original = sensory_expressions(row, key)
+            if not original:
+                raise ValueError("sensory section mismatch")
+            if resolve:
+                original = [resolve(key, word) for word in original]
+            vocab = load_service_vocabulary()
+            observed = vocab.normalize(labels.sensory(key, word) for word in original)
+            if set(observed) != set(vocab.normalize(tags)):
+                raise UnreviewedSense(f"{key}: proposed tags differ from observed expressions")
+        return tags
     value = [labels.term(key, word, category) for word in values]
     if len(set(value)) != len(value):
         raise ValueError("duplicate term or alias")

@@ -29,9 +29,30 @@ def pending(db, batch):
     return uid, original, patch
 
 
+def unavailable_details(db, patch):
+    """A recognized local detail may not be assignable on the service yet."""
+    from tools.catalog.normalization.sensory_service_vocabulary import load_service_vocabulary
+
+    details = load_service_vocabulary().details
+    missing = set()
+    for field in check.TAG_FIELDS:
+        for key in details.intersection(patch.get(field) or ()):
+            row = db.execute(
+                """select data from reference where kind='term' and
+                   json_extract(data,'$.term_type')='sensory_descriptor' and json_extract(data,'$.term_key')=?""",
+                (key,),
+            ).fetchone()
+            term = json.loads(row[0]) if row else {}
+            if not term.get("is_active") or field.removesuffix("_tags") not in term.get("applicable_sections", []):
+                missing.add(key)
+    return sorted(missing)
+
+
 def render(db, batch):
     store.check_books(db)
     uid, item, patch = pending(db, batch)
+    if missing := unavailable_details(db, patch):
+        raise ValueError(f"missing service sensory terms: {missing}")
     if db.execute("select 1 from review where item=? and status<>'해소'", (uid,)).fetchone():
         raise ValueError("reopened review")
     if db.execute(

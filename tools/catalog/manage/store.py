@@ -14,7 +14,8 @@ from tools.catalog.support import canonical_json as encode
 
 WORK = project_root() / "manual-import/fill-work"
 DATABASE = WORK / "rows.sqlite3"
-VERSION = 2
+# Queue semantics are part of compatibility. Older writers would drop work on refresh.
+VERSION = 3
 BOOLEANS = {"abv_needs_review", "korea_sale_seen", "suggested_price_estimated"}
 ARRAYS = {
     "other_names",
@@ -202,7 +203,7 @@ def connect(path=DATABASE, *, write=False, validate=True, upgrading=False):
         db.row_factory = sqlite3.Row
         db.execute("pragma foreign_keys=on")
         db.execute("begin immediate" if write else "begin")
-        versions = (1, VERSION) if upgrading else (VERSION,)
+        versions = (1, 2, VERSION) if upgrading else (VERSION,)
         try:
             initialized = managed(db)
         except sqlite3.OperationalError as exc:

@@ -1,8 +1,11 @@
 """Derive catalog gaps and routing independently of the historical import format."""
 
 import hashlib
+
 from tools.catalog.field_contract import PROFILE, field_name, request_name
 from tools.catalog.field_rules import check, triage
+from tools.catalog.sensory.bottle_observation import visible
+from tools.catalog.sensory.level_source_grades import LEVELS
 from tools.catalog.support import canonical_json
 
 
@@ -19,12 +22,9 @@ def gaps(item):
     if item["category"] == "wine" and len(grapes) > 1 and len(shares) < len(grapes):
         companion.add("grape_shares")
     axes = {"sweetness", "acidity", "body", "finish_length"}
-    if item["category"] == "wine":
-        if item.get("style_key") == "red_wine":
-            axes.add("astringency")
-        if item.get("style_key") in check.SPARKLING_STYLES:
-            axes.add("carbonation")
-    else:
+    # Ask alongside an existing visit only for visible, storable palate levels.
+    axes.update(visible(item["category"], item.get("style_key")).intersection(LEVELS))
+    if item["category"] != "wine":
         axes.add("bitterness")
     companion.update(axis for axis in axes if item.get(axis) is None)
     estimates = set(triage.estimated_levels(item))
