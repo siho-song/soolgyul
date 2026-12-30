@@ -6,11 +6,24 @@
 
 - 물리 schema와 그 이력은 `supabase/migrations/`의 timestamped migration이 소유한다.
 - 앱이 읽는 catalog는 Supabase serving table이 소유한다.
-- catalog 로컬 작업본은 `manual-import/fill-work/rows.sqlite3`다.
+- 카탈로그 편집·검수의 정본은 `manual-import/fill-work/rows.sqlite3`다. 구조는 `tools/catalog/manage`와 `tools/catalog/evidence_store.py`가 정의한다. 로컬 작업 DB에는 회원 정보를 넣지 않는다.
 - Supabase는 production 프로젝트와 그 안의 persistent branch `develop` 두 환경이다. migration과 함수는 `develop`에서 먼저 검증한 뒤 production에 적용한다.
 - Alcohol Catalog의 repository/serving 경계와 최소 serving 논리 계약은 [`specs/ALCOHOL_CATALOG_DATA_CONTRACT.md`](specs/ALCOHOL_CATALOG_DATA_CONTRACT.md)가 소유한다.
 - 술결 카드의 의미와 lifecycle은 versioned engine code가 소유한다. [`TASTE_CARD_RECORD_SCENARIOS`](specs/TASTE_CARD_RECORD_SCENARIOS.md)는 카드 문안과 품질을 검수할 뿐 migration을 승인하지 않는다.
 - 이 문서를 고쳐도 migration, import, table drop, 원격 적용은 일어나지 않는다.
+
+## 로컬 카탈로그
+
+| 테이블·뷰 | 역할 |
+|---|---|
+| `item`, `producer`, `tasting`, `products`, `components` | 상품과 출시분, 생산자, 병별 감각. 기존 조회 형식과 배합·원료·공정은 읽기 전용 뷰로 제공한다. |
+| `dictionary`, `dictionary_terms`, `reference` | 검증에 쓰는 사전 판본과 용어, 개발 환경의 분류·도움말·사진 경로·식별 정보 |
+| `document`, `record`, `processing` | 허용된 조사 근거와 관찰, 재해석 결과 |
+| `archive_source`, `archive_content`, `archive_position` | 과거 자료의 출처별 경로, 중복을 제거한 내용, 명시된 상품 ID로 찾는 행 위치. 현행 상품이나 반영 승인의 근거로 자동 채택하지 않는다. |
+| `catalog_meta`, `imported` | 이관 기준과 원자료 식별 |
+| `inspection`, `field_work`, `assignment`, `claim`, `blocked`, `available` | 상품별 조사 범위·보류 사유와 항목별 상태, 중복 배정 방지와 조사 가능 항목 조회 |
+| `finding`, `review`, `term_review`, `event` | 판독 후보, 상품 및 사전 검수와 판단 이력 |
+| `delivery`, `incoming` | 승인된 변경분과 개발 반영 결과, 개발 환경에서 달라진 상품 |
 
 ## 테이블 역할
 
@@ -54,6 +67,7 @@
 | `alcohol_items` | 기록·검색의 단일 상품 단위. 도수나 연산이 제품 라인을 구분할 때만 별도 상품으로 둔다. 와인은 빈티지 없는 와인 줄이 단위이고, 빈티지 줄은 `wine_item_id`로 와인 줄을 가리키며 `publish_status = vintage`라 공개 읽기에서 빠진다 | 이름, category FK, `producer_id`, style, 재료·공정 key 배열, 와인 품종 배열(`grape_variety_keys`), 국가 코드, 산지 `region_key`, 도수 단일값 또는 범위(`abv_percent` 또는 `abv_min_percent`·`abv_max_percent`), 확인 전 판정에서 제외할 도수(`abv_needs_review`)와 그 밖의 항목(`fit_review_fields`), vintage_year, age_statement_years, 공개 여부 `publish_status`, 라벨에 찍힌 다른 이름 `other_names`, 양조 키별 비율·기간 `making_amounts`, 품종 비율 `grape_shares`, 사케 정미율 `rice_polishing_percent`, 적정 온도 범위, 가격대용 참고 가격과 연도(기존 추정 가격과 연도는 `legacy_price_estimate`에 보존하고 실제 가격 조회에서 제외한다), 국내 판매 확인 여부 `korea_sale_seen`, 검색 접기 generated column |
 | `catalog_data.products`, `catalog_data.releases` | 비공개 상품·빈티지 조회 뷰 | 기존 상품 ID를 유지하고 부모·연도·생산자·스타일의 비교 가능 여부를 분리한다 |
 | `catalog_data.components`, `catalog_data.observed_levels` | 품종·원료·공정과 병별 감각 수치 조회 뷰 | 원래 순서와 미연결 비율을 보존한다. 감각 수치는 직접 확인한 값만 사용한다 |
+| `catalog_data.grape_names`, `catalog_data.grape_uses`, `catalog_data.visible_grapes` | 품종 이름과 병별 표시 근거 | 로컬에서 확인한 이름을 조회한다. 상품과 범위가 일치하는 연결만 검색·상세에 쓰고 배합과 풍미 계산에서는 제외한다 |
 | `catalog_data.receipts` | 개발용 적재 도구가 실제로 반영한 항목과 수정 시각 | 근거와 변경분의 해시 및 상품 ID로 대조한다. 앱에서 접근할 수 없다 |
 | `wine_vintage_links` | 생산자 표기가 달라도 같은 와인으로 확인한 개별 빈티지와 대표 상품 | 양쪽 상품 식별값·연도·생산자·스타일·이름이 검수 때와 같을 때만 유효하다. 서비스에서만 읽는다 |
 | `catalog_media_assets` | 상품당 하나의 이미지 | `alcohol_item_id` unique, `media_path`로 Storage 파일 연결 |
@@ -200,7 +214,7 @@
 - `soolgyul-private`은 비공개 버킷이다. 문의 첨부 사진은 소유자 UUID 아래에 둔다. 미등록 라벨 사진은 `label-reads/`, 동의한 스캔 사진은 `scan-photos/`에 두고 서버만 접근한다.
 - `soolgyul-profile` Storage bucket은 공개이며 프로필 사진을 둔다. path는 `<owner UUID>/<내용 SHA-256>.<형식>`이고, 가입을 마친 owner가 자기 폴더에만 하루 20장까지 올린다. 프로필이 가리키는 사진은 `friends` 함수만 바꾸며, 바꿀 때 전 사진을 지운다. 탈퇴 정리 때 폴더째 지운다.
 - 게시글 사진은 공개 버킷 `soolgyul-editorial`에 두고, client policy 없이 `admin-article-photos`가 관리자 role(admin·editor)이 고칠 수 있는 글에만 서명된 업로드를 준다.
-- 카탈로그 수집 원문과 출처, DB에서 걷어낸 행·컬럼은 비공개 버킷 `soolgyul-catalog-snapshots`의 `catalog-archive/latest/`에만 보관한다. 다시 수집할 수 없는 자료이므로 지우지 않고, client policy 없이 service role로만 읽는다.
+- 비공개 버킷 `soolgyul-catalog-snapshots`에는 과거 카탈로그 백업이 있다. service role로만 읽으며, 로컬 이관 시 회원 정보와 인증값은 제외한다. 앱은 로컬 조사 자료에 접근하지 않는다.
 - service-role 작업은 client policy와 분리하며 service key를 앱이나 evidence에 넣지 않는다.
 - Security Advisor의 공개 view `security_definer_view` ERROR와 함수 mutable `search_path` WARN은 허용하지 않는다. service-only table의 `RLS enabled, no policy` WARN은 의도된 deny-by-default이므로 없애려고 client read policy나 raw column grant를 추가하지 않는다.
 

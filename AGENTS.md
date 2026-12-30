@@ -33,7 +33,7 @@ Project rules for the coding agent (Claude Code). Rules tagged `CRITICAL` outran
 
 - The local catalog DB `manual-import/fill-work/rows.sqlite3` is the working copy and wins over live. Read catalog data there first.
 - Leave missing product facts, photos, prices and sensory levels empty. Follow the [sensory collection rules](docs/specs/SENSORY_LEVEL_SOURCE_GRADES.md) for existing display estimates.
-- Follow the [collection skill](.agents/skills/catalog-collect/SKILL.md) for evidence, snapshots, assignments and writes. Use the same audited state for discovery, research and intake. If the local catalog is empty, use a read-only develop export. Review-only results and matching values are not proof of a write.
+- Use the [collection skill](.agents/skills/catalog-collect/SKILL.md) and `python3.12 -m tools.catalog.manage status` for the shared local database. Only that database owns assignments, evidence, reviews and delivery status. CSV and JSONL are for exchange. Restore a missing working copy from a verified backup. Never infer a write from matching values.
 - LLM batch work over many rows (classification, text generation, review) runs in subagents, never through an API script.
 
 ## Subagents
