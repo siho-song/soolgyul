@@ -10,7 +10,7 @@ from tools.catalog import intake, observations
 from tools.catalog.field_contract import FIELD_ROLE, TITLES, field_name, same_value
 from tools.catalog.field_rules import check, triage
 from tools.catalog.field_rules.replay_snapshot import decode_export
-from tools.catalog.manage import aliases, store
+from tools.catalog.manage import aliases, review, store
 from tools.catalog.manage.quality import csv_text, review_issues
 from tools.catalog.normalization import labels
 from tools.catalog.normalization.abv import ABV_FIELDS, bounds
@@ -202,6 +202,8 @@ def screen(items, proposed, rejected, vocab, blocked, *, repairs=()):
     while proposed:
         combined = items | proposed
         issues = review_issues(triage.inspection(combined, vocab, year, formatting=False), combined)
+        for parent, reasons in review.parent_conflicts(combined, {uid: items[uid] for uid in proposed}).items():
+            issues.setdefault(parent, []).extend(reasons)
         invalid = issues.keys() & proposed.keys()
         # A collision also flags the *unchanged* sibling. Remove the edited member
         # first, then check the whole set again before treating siblings as new failures.
