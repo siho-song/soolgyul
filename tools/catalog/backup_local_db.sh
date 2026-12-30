@@ -30,37 +30,56 @@ if [ ! -s "$DB" ]; then
 fi
 mkdir -p "$DIR"
 STAMP=$(date +%Y-%m-%d-%H%M)
-OUT="$DIR/rows.$STAMP.sqlite3"
-if [ -e "$OUT" ]; then OUT="$DIR/rows.$STAMP-$(date +%S).sqlite3"; fi
-
-python3 - "$DB" "$OUT" <<'PY'
-import sqlite3, sys
+python3 - "$DB" "$DIR" "$STAMP" "$PIN" "$NOTE" "$KEEP" <<'PY'
+import fcntl
+import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 
-source, target = map(Path, sys.argv[1:])
+source, folder = map(Path, sys.argv[1:3])
+stamp, pin, note, keep = sys.argv[3:]
 with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True, timeout=300)) as src:
     if not src.execute("select 1 from products limit 1").fetchone():
         raise SystemExit("백업 중단. 상품이 없는 DB입니다.")
-    target.touch(exist_ok=False)
-    try:
-        with closing(sqlite3.connect(target)) as dst:
-            src.backup(dst)
-            if (dst.execute("pragma quick_check").fetchone()[0] != "ok"
-                    or dst.execute("pragma foreign_key_check").fetchone()
-                    or not dst.execute("select 1 from products limit 1").fetchone()):
-                raise SystemExit("백업 중단. 상품을 확인할 수 없습니다.")
-    except BaseException:
-        target.unlink(missing_ok=True)
-        raise
+    # Serialize publication and rotation across sessions. An interrupted copy
+    # must never be listed, pinned, or counted as a good backup.
+    with (folder / "index.tsv").open("a+", encoding="utf-8") as index:
+        fcntl.flock(index, fcntl.LOCK_EX)
+        index.seek(0)
+        used = {line.partition("\t")[0] for line in index}
+        target = folder / f"rows.{stamp}.sqlite3"
+        n = 0
+        while target.name in used or target.exists() or target.is_symlink():
+            n += 1
+            target = folder / f"rows.{stamp}-{n:03}.sqlite3"
+
+        stage = folder / ".rows.incomplete"
+        for suffix in ("", "-journal", "-wal", "-shm"):
+            (folder / (stage.name + suffix)).unlink(missing_ok=True)
+        try:
+            with closing(sqlite3.connect(stage)) as dst:
+                src.backup(dst)
+                if (dst.execute("pragma quick_check").fetchone()[0] != "ok"
+                        or dst.execute("pragma foreign_key_check").fetchone()
+                        or not dst.execute("select 1 from products limit 1").fetchone()):
+                    raise SystemExit("백업 중단. 상품을 확인할 수 없습니다.")
+            stage.rename(target)
+        finally:
+            stage.unlink(missing_ok=True)
+
+        index.write(f"{target.name}\t{'pin' if pin == '1' else '-'}\t{note}\n")
+        index.flush()
+        marker = folder / "pinned.txt"
+        if pin == "1":
+            temporary = folder / ".pinned.tmp"
+            temporary.write_text(target.name + "\n")
+            temporary.replace(marker)
+        pinned = marker.read_text().strip() if marker.exists() else None
+        previous = sorted((p for p in folder.glob("rows.*.sqlite3") if p != target),
+                          key=lambda p: p.stat().st_mtime_ns, reverse=True)
+        for old in previous[int(keep) - 1:]:
+            if old.name != pinned:
+                old.unlink()
+        print(target)
 PY
-
-printf '%s\t%s\t%s\n' "$(basename "$OUT")" "$([ $PIN = 1 ] && echo pin || echo -)" "$NOTE" >> "$DIR/index.tsv"
-if [ $PIN = 1 ]; then basename "$OUT" > "$DIR/pinned.txt"; fi
-
-PINNED=$(cat "$DIR/pinned.txt" 2>/dev/null || true)
-ls -1t "$DIR"/rows.*.sqlite3 | tail -n +$((KEEP + 1)) | while read -r f; do
-  [ "$(basename "$f")" = "$PINNED" ] && continue
-  rm -f "$f"
-done
-echo "$OUT"

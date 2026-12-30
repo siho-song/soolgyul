@@ -44,9 +44,9 @@ def render(db, batch):
         (uid, batch, encode(patch)),
     ).fetchone():
         raise ValueError("missing approval for delivery")
-    issues, _ = review.inspect(db, store.product(db, uid), check.Vocab.load())
+    issues, _ = review.inspect(db, store.product(db, uid), check.Vocab.load(), original=item)
     if issues:
-        raise ValueError("unresolved quality checks")
+        raise ValueError("unresolved quality checks: " + " / ".join(issues))
     if db.execute("select 1 from incoming where id=?", (uid,)).fetchone():
         raise ValueError("check development drift and receipts before retrying")
     profile = PROFILE | {DISPLAY}

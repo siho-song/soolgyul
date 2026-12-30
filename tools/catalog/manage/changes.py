@@ -221,18 +221,22 @@ def normalized(db, old, findings):
     return patch, formatting
 
 
+class WorkBlocked(ValueError):
+    """Temporary workflow state. Opening a product review here would block the other job."""
+
+
 def preview(db, ids):
     findings = decisions(db, ids)
     uid = findings[0]["item"]
     old = store.product(db, uid)
     row = store.flat(old)
     if db.execute("select 1 from claim where item=?", (uid,)).fetchone():
-        raise ValueError("active assignment")
+        raise WorkBlocked("active assignment")
     if db.execute("select 1 from delivery where item=? and receipt is null", (uid,)).fetchone():
-        raise ValueError("unacknowledged delivery")
+        raise WorkBlocked("unacknowledged delivery")
     flags = db.execute("select identity_hold,scope_changed from inspection where item=?", (uid,)).fetchone()
     if db.execute("select 1 from incoming where id=?", (uid,)).fetchone():
-        raise ValueError("unreconciled development product")
+        raise WorkBlocked("unreconciled development product")
     if any(flags) or row["publish_status"] == "staging":
         raise ValueError("resolve identity or publication before changing facts")
     open_fields = set().union(*(destination_fields(f["field"]) - {"level_sources"} for f in findings))
@@ -277,6 +281,8 @@ def decide(db, ids, *, owner, reason, expected=None):
         raise ValueError("a reviewer and reason are required")
     try:
         plan = preview(db, ids)
+    except WorkBlocked as error:
+        return {"status": "blocked", "id": decisions(db, ids)[0]["item"], "reason": str(error)}
     except (TypeError, ValueError, KeyError) as error:
         uid = decisions(db, ids)[0]["item"]
         review.flag(db, uid, str(error))

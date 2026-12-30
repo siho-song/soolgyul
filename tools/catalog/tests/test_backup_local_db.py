@@ -4,6 +4,7 @@ import os
 import sqlite3
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,28 @@ def test_pin_marks_the_new_backup_and_it_survives_later_prunes(tmp_path: Path) -
 
     survivors = {p.name for p in backups.glob("rows.*.sqlite3")}
     assert survivors == {pinned.name, *(f.name for f in newer[-(KEEP - 1):]), latest.name}
+
+
+def test_concurrent_backups_in_one_second_keep_distinct_verified_snapshots(tmp_path, monkeypatch):
+    work = _work_dir(tmp_path)
+    clock = tmp_path / "date"
+    clock.write_text("#!/bin/sh\necho 2026-12-30-1200\n")
+    clock.chmod(0o700)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    pinned = _backup(work, "--pin", "original")
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        paths = list(pool.map(lambda i: _backup(work, f"job {i}"), range(18)))
+    assert len(set(paths)) == len(paths)
+    recorded = (work / "backups/index.tsv").read_text().splitlines()
+    assert recorded[0] == f"{pinned.name}\tpin\toriginal"
+    assert set(recorded[1:]) == {f"{path.name}\t-\tjob {i}" for i, path in enumerate(paths)}
+    survivors = set((work / "backups").glob("rows.*.sqlite3"))
+    assert len(survivors) == KEEP + 1 and pinned in survivors
+    assert survivors <= {pinned, *paths}
+    for path in survivors:
+        with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) as db:
+            assert db.execute("pragma quick_check").fetchone() == ("ok",)
+            assert db.execute("select id from products").fetchall() == [("p1",)]
 
 
 @pytest.mark.parametrize("state", ["missing", "zero_bytes", "no_products", "empty_table"])

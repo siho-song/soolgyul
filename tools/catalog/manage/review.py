@@ -4,6 +4,7 @@ import csv
 import datetime
 import json
 
+from tools.catalog import intake
 from tools.catalog.evidence_store import SECRET
 from tools.catalog.field_rules import check, triage, wine_review
 from tools.catalog.field_rules.replay_snapshot import decode_export
@@ -18,7 +19,20 @@ def log(db, uid, kind, detail):
     db.execute("insert into event(item,kind,detail) values(?,?,?)", (uid, kind, data))
 
 
-def inspect(db, current, vocab):
+def parent_conflicts(items, originals):
+    """A parent rename revalidates even a vintage whose conflict predates the edit."""
+    changed = {uid for uid, old in originals.items() if intake._family_changed(old, items[uid])}
+    conflicts = {}
+    for uid, child in items.items():
+        parent = child.get("wine_item_id")
+        if parent in changed:
+            problems = check.vintage_link_problems(child, items[parent])
+            if problems:
+                conflicts.setdefault(parent, []).append(f"C5 {uid} {problems[0]}")
+    return conflicts
+
+
+def inspect(db, current, vocab, *, original=None):
     """Inspect the same producer and the entire affected wine family, including a staged parent."""
     row = store.flat(current)
     uid = row["id"]
@@ -39,6 +53,8 @@ def inspect(db, current, vocab):
 
     audit = triage.inspection(audit_items(db, items), vocab, datetime.date.today().year, formatting=True)
     issues = audit.review_items(include_gaps=True).get(uid, [])
+    if original is not None:
+        issues.extend(parent_conflicts(items, {uid: original}).get(uid, ()))
     if row["publish_status"] == "vintage" and items.get(parent, {}).get("publish_status") != "published":
         issues.append("대표 상품 미공개")
     return issues, audit.formatting_items().get(uid, [])
@@ -66,7 +82,7 @@ def update(db, uid, revision, status, owner, memo, next_check=""):
             or db.execute("select 1 from finding where item=? and status='review'", (uid,)).fetchone()
         ):
             raise ValueError("unresolved findings")
-    elif not old:
+    elif not old or old["status"] == "해소":
         store.product(db, uid)
         if not memo.strip():
             raise ValueError("missing review reason")

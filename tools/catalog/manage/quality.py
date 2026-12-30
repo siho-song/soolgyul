@@ -203,15 +203,15 @@ def scan(db, *, apply=False, out=None):
     store.check_books(db)
     if out and (out.suffix != ".csv" or out.is_symlink() or out.exists()):
         raise ValueError("use a new private CSV path")
-    if (
-        apply
-        and db.execute(
-            "select 1 from assignment where status='active' union all select 1 from delivery where receipt is null"
-        ).fetchone()
-    ):
-        raise ValueError("finish active assignments and deliveries first")
+    if apply and db.execute("select 1 from assignment where status='active'").fetchone():
+        raise ValueError("finish active assignments first")
     held, old = upgrade.restrictions(db)
     version = db.execute("select version from catalog_meta").fetchone()[0]
+    # Normal scans only refresh derived queues. Pending bottles stay out of
+    # available via blocked. A schema upgrade still needs a settled catalog.
+    upgrading = version < store.VERSION or bool(old)
+    if apply and upgrading and db.execute("select 1 from delivery where receipt is null").fetchone():
+        raise ValueError("finish pending deliveries before upgrading the catalog")
     items = {
         uid: decode_export(store.flat(json.loads(raw)))
         for uid, raw in db.execute("select id,current from products order by id")
@@ -247,7 +247,7 @@ def scan(db, *, apply=False, out=None):
         updated_reviews=len(additions) - new - reopened,
         term_updates=len(changed_terms),
         term_removed=len(removed_terms),
-        upgrade=version < store.VERSION or bool(old),
+        upgrade=upgrading,
     )
     summary.update(issues=len(issues), terms=len(terms_now), delta=delta, applied=False)
     if not apply or not any(delta.values()):

@@ -3,6 +3,7 @@
 import datetime
 import json
 from collections import Counter, defaultdict
+from itertools import chain
 
 from tools.catalog.dictionary.item_facts import grape_key
 from tools.catalog.discovery import key as name_key, release_markers
@@ -15,7 +16,7 @@ from tools.catalog.normalization.names import replacements
 from tools.catalog.support import canonical_json as encode
 
 
-def title_conflicts(items, proposed):
+def title_conflicts(items, proposed, *, pending=()):
     """A new spelling must not steal another bottle's primary name or search alias."""
 
     def tokens(row):
@@ -37,7 +38,8 @@ def title_conflicts(items, proposed):
     for ids in new_names.values():
         if len(ids) > 1:
             held.update(ids)
-    for uid, row in items.items():
+    # Until a receipt is verified the old title may still be in use on DEV.
+    for uid, row in chain(items.items(), pending):
         for token in tokens(row):
             if token in new_names:
                 held.update(new_names[token] - {uid})
@@ -136,6 +138,10 @@ def plan(db, out=None):
     vocab = check.Vocab.load()
     items, proposed, rejected = normalize.inspect_all(db, vocab, replacements())
     blocked = normalize.blocked_items(db)
+    pending = {
+        uid: json.loads(original)
+        for uid, original in db.execute("select item,original from delivery where receipt is null")
+    }
     book = aliases.Registry(db)
     # Preserve a precise historical cultivar even if a broader key is accepted for compatibility.
     for uid, new in list(proposed.items()):
@@ -150,7 +156,7 @@ def plan(db, out=None):
             if any(labels.stored_grape_needs_review(k, resolve) for k in keys):
                 rejected[uid] = ["alias_requires_review"]
                 del proposed[uid]
-    for uid in title_conflicts(items, proposed):
+    for uid in title_conflicts(items, proposed, pending=pending.items()):
         rejected[uid] = ["title_conflict"]
         del proposed[uid]
     repairs = {}
@@ -159,6 +165,10 @@ def plan(db, out=None):
         rejected.pop(uid, None)
         blocked.discard(uid)
         repairs[uid] = proof
+    if pending:
+        # Independent bottles can proceed. Keep each outstanding wine family together.
+        families = {row.get("wine_item_id") or uid for uid, row in pending.items()}
+        blocked.update(uid for uid, row in items.items() if (row.get("wine_item_id") or uid) in families)
     normalize.screen(aliases.audit_items(db, items), proposed, rejected, vocab, blocked, repairs=repairs)
     edits = {}
     for uid in sorted(proposed):
@@ -193,9 +203,8 @@ def run(db, expected=None, owner=None, reason=None, out=None):
         return summary
     if expected != summary["basis"] or not edits or not (owner or "").strip() or not (reason or "").strip():
         raise ValueError("need the current nonempty preview, reviewer and reason")
-    if db.execute("""select 1 from assignment where status='active' union all
-        select 1 from delivery where receipt is null""").fetchone():
-        raise ValueError("finish active assignments and deliveries first")
+    if db.execute("select 1 from assignment where status='active'").fetchone():
+        raise ValueError("finish active assignments first")
     report = triage.inspection(final, check.Vocab.load(), datetime.date.today().year, formatting=True)
     if report.review_items(include_gaps=True).keys() & edits.keys():
         raise ValueError("unresolved product review")

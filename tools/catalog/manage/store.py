@@ -4,7 +4,7 @@ import json
 import os
 import sqlite3
 import subprocess
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from tools.catalog.evidence_store import ROOT, project_root
@@ -203,7 +203,19 @@ def connect(path=DATABASE, *, write=False, validate=True, upgrading=False):
         db.execute("pragma foreign_keys=on")
         db.execute("begin immediate" if write else "begin")
         versions = (1, VERSION) if upgrading else (VERSION,)
-        if not managed(db) or db.execute("select version from catalog_meta").fetchone()[0] not in versions:
+        try:
+            initialized = managed(db)
+        except sqlite3.OperationalError as exc:
+            if write or getattr(exc, "sqlite_errorname", None) != "SQLITE_READONLY_ROLLBACK":
+                raise
+            # A killed writer left a hot journal. Only SQLite may undo that transaction.
+            # Keep the caller's connection read-only, including after recovery.
+            db.rollback()
+            with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=60)) as recovery:
+                recovery.execute("select 1 from sqlite_master limit 1").fetchone()
+            db.execute("begin")
+            initialized = managed(db)
+        if not initialized or db.execute("select version from catalog_meta").fetchone()[0] not in versions:
             raise ValueError("uninitialized or incompatible catalog")
         if write and validate:
             check_books(db)
