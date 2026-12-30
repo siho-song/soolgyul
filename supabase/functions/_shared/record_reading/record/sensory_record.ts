@@ -66,6 +66,8 @@ export type SensoryProduct = {
   ingredients?: readonly string[];
   /** Catalog order is retained independently of the stated blend. */
   grapeVarietyKeys?: readonly string[];
+  /** Verified label text only. Never use it as a grape profile or a blend. */
+  grapeLabels?: Readonly<Record<string, string>>;
   /** Production process keys of the product, when the catalog states them. */
   processes?: readonly string[];
   /** Subset supplied by the producer's shared methods rather than this bottle. */

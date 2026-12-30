@@ -5,8 +5,11 @@
  */
 import {
   COLOR_OF_KIND,
+  grapeGroupOf,
   grapeKeyOf,
   KINDS_MATCHED_BY_KIND,
+  labelGrapes,
+  latinWineGrapes,
   regionsUpFrom,
   type Term,
   terms,
@@ -57,18 +60,24 @@ const STYLES = terms("regional_style").map((style) => {
 export function grapesOfWine(wine: WineBottle): string[] {
   const color = COLOR_OF_KIND[wine.kind_key ?? ""];
   if (!color) return [];
-  // A key the catalog writes a grape with (touriga) is that grape's row.
+  // A named group member may have no independent taste row.
   const stated = [...new Set((wine.grape_keys ?? []).map(grapeKeyOf))];
   if (stated.length) {
     return stated.filter((key) =>
-      GRAPE_BY_KEY.get(key)?.colors?.includes(color)
+      grapeGroupOf(key) || GRAPE_BY_KEY.get(key)?.colors?.includes(color)
     );
   }
   const name = wine.name.toLowerCase();
-  return GRAPES.filter((g) =>
-    g.colors?.includes(color) &&
-    (g.names.label_patterns ?? []).some((p) => name.includes(p))
-  ).map((g) => g.key);
+  const latin = latinWineGrapes(name);
+  const keys = [...latin].filter((key) => grapeGroupOf(key));
+  for (const grape of GRAPES) {
+    if (!grape.colors?.includes(color)) continue;
+    const spelled = (grape.names.label_patterns ?? []).some((p) =>
+      name.includes(p) && (latin.has(grape.key) || !/\p{Script=Latin}/u.test(p))
+    );
+    if (spelled) keys.push(grape.key);
+  }
+  return labelGrapes(keys);
 }
 
 /** Every place a word starts in a text. */

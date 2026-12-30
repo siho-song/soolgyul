@@ -218,6 +218,42 @@ class PlaceNames:
                     if short != name:
                         self.by_short.setdefault((country_of[node["key"]], name_key(short)), set()).add(node["key"])
 
+    def path_keys(self, country: str, label: str) -> set[str]:
+        """Only a fully named chain may narrow a stored place. No common-parent guess."""
+        def matches(part):
+            if part in self.above:
+                return {part} if self.inside(part, {country}) else set()
+            keys = self.by_name.get((country, name_key(part)), set())
+            if not keys:
+                # Remove an appellation marker only at the edge of a named place.
+                words = part.split()
+                if len(words) > 1 and _APPELLATION.fullmatch(words[0].upper()):
+                    words.pop(0)
+                elif len(words) > 1 and _APPELLATION.fullmatch(words[-1].upper()):
+                    words.pop()
+                keys = self.by_name.get((country, name_key(" ".join(words))), set())
+            return keys
+
+        exact = matches(label)
+        if exact:
+            return exact
+        bracket = re.fullmatch(r"([^()]+)\(([^()]+)\)", label)
+        parts = list(bracket.groups()) if bracket else re.split(r"[>›,，]", label)
+        if len(parts) == 1 and (province := _PROVINCE.match(label)):
+            parts = [province[1], label[province.end():]]
+        if len(parts) < 2 or not all(p.strip() for p in parts):
+            return set()
+        chain = []
+        for part in parts:
+            part = part.strip()
+            choices = matches(part)
+            if not choices and country == "kr" and chain:
+                choices = self.by_short.get((country, name_key(part)), set())
+            if not choices:
+                return set()
+            chain.append(choices)
+        return {key for key in set.union(*chain) if all(self.inside(key, outer) for outer in chain)}
+
     def inside(self, key: str, outer: set[str]) -> bool:
         while key is not None:
             if key in outer:

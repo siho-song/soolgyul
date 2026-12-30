@@ -52,4 +52,5 @@ def test_raw_input_preserves_partial_percentages_but_flags_ambiguous_grapes():
     errors = problems([{"id": "x", "grape_variety_keys": ["touriga", "touriga_nacional", "unknown_grape"]}])
     assert len(errors) == 2
     assert any("unknown_grape" in text for text in errors)
-    assert any("별칭" in text for text in errors)
+    assert any("미연결 touriga" in text for text in errors)
+    assert grape_key("touriga") == "touriga"

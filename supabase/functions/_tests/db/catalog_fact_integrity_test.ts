@@ -35,29 +35,45 @@ Deno.test("catalog imports validate changed facts and recheck staging at publica
       "over_total",
     );
     await failsWith(
-      () => edit("grape_variety_keys='{touriga,touriga_nacional}'"),
+      () => edit("grape_variety_keys='{syrah,shiraz}'"),
       "duplicate_grape",
     );
     await failsWith(
       () => edit("grape_variety_keys='{unknown_grape}'"),
       "unknown_grape",
     );
-    await edit(`grape_variety_keys='{touriga}',grape_shares='{"touriga":100}'`);
+    await failsWith(
+      () => edit("grape_variety_keys='{touriga}'"),
+      "unknown_grape",
+    );
+    await edit(
+      `grape_variety_keys='{lambrusco_salamino,lambrusco_di_sorbara}',grape_shares='{"lambrusco_salamino":65,"lambrusco_di_sorbara":35}'`,
+    );
+    same(
+      (await db.query(
+        "select grape_variety_keys,grape_shares from public.alcohol_items where name_ko='sample'",
+      )).rows,
+      [{
+        grape_variety_keys: ["lambrusco_salamino", "lambrusco_di_sorbara"],
+        grape_shares: { lambrusco_salamino: 65, lambrusco_di_sorbara: 35 },
+      }],
+    );
+    await edit(`grape_variety_keys='{shiraz}',grape_shares='{"shiraz":100}'`);
     same(
       (await db.query(
         "select grape_variety_keys, grape_shares from public.alcohol_items where name_ko='sample'",
       )).rows,
       [{
-        grape_variety_keys: ["touriga_nacional"],
-        grape_shares: { touriga_nacional: 100 },
+        grape_variety_keys: ["syrah"],
+        grape_shares: { syrah: 100 },
       }],
     );
     await failsWith(
-      () => edit(`grape_shares='{"touriga":60}'`),
+      () => edit(`grape_shares='{"shiraz":60}'`),
       "incomplete_total",
     );
     await edit(
-      `grape_shares='{"touriga":60}',fit_review_fields='{grape_shares}'`,
+      `grape_shares='{"shiraz":60}',fit_review_fields='{grape_shares}'`,
     );
     await failsWith(() => edit("fit_review_fields='{}'"), "incomplete_total");
     await failsWith(

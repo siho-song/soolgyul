@@ -67,11 +67,11 @@ def test_malformed_lists_do_not_break_batch_or_trigger_duplicate_collection(tmp_
     assert decisions["e"]["fields"]["grape_variety_keys"]["route"] == "research"
 
 
-def test_legacy_rule_uses_alias_before_comparing_and_does_not_fill_ratios():
+def test_share_must_name_the_member_or_a_real_synonym():
     row = bottle(grape_variety_keys=["lambrusco_di_sorbara"], grape_shares={"lambrusco": 100})
     shiraz = bottle(id="b", grape_variety_keys=["shiraz", "merlot"], grape_shares={"syrah": 97, "merlot": 3})
     errors = triage.issues({"a": row, "b": shiraz}, check.Vocab.load(), 2026)
-    assert "C4" not in errors.get("a", {})
+    assert "C4" in errors["a"]
     assert not {"C4", "C6"}.intersection(errors.get("b", {}))
     assert "grape_shares" not in decide(bottle())["fields"]
 
@@ -462,7 +462,7 @@ def test_review_queue_keeps_alias_collisions_on_the_exact_vintage_and_prior_inva
     items = {
         "a": bottle(abv_percent=97),
         "v": bottle(id="v", publish_status="vintage", wine_item_id="a", vintage_year=2022,
-                    grape_variety_keys=["lambrusco_salamino", "lambrusco_di_sorbara"]),
+                    grape_variety_keys=["syrah", "shiraz"]),
         "b": bottle(id="b", producer_key="other", grape_variety_keys=["merlot", "merlot"]),
     }
     issues = triage.issues(items, check.Vocab.load(), 2026)
@@ -475,9 +475,9 @@ def test_review_queue_keeps_alias_collisions_on_the_exact_vintage_and_prior_inva
         field = work[uid]["fields"]["grape_variety_keys"]
         assert field["route"] == "internal" and "C3" in field["rules"]
     collisions = [r for r in triage.dictionary_queue.build(items, tmp_path) if "alias_collisions" in r]
-    assert len(collisions) == 1 and collisions[0]["key"] == "lambrusco"
-    assert collisions[0]["alias_collisions"] == {"v": ["lambrusco_di_sorbara", "lambrusco_salamino"]}
-    assert items["v"]["grape_variety_keys"] == ["lambrusco_salamino", "lambrusco_di_sorbara"]
+    assert len(collisions) == 1 and collisions[0]["key"] == "syrah"
+    assert collisions[0]["alias_collisions"] == {"v": ["shiraz", "syrah"]}
+    assert items["v"]["grape_variety_keys"] == ["syrah", "shiraz"]
 
 
 def test_wrong_category_reaches_review_on_the_exact_field():

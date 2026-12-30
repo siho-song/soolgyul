@@ -1,5 +1,6 @@
 // Builds the record the card engine reads: the reader's answers, normalized,
 // and the product as the catalog describes it.
+import { isJsonObject } from "../../json.ts";
 import { catalogFacts, stringArray } from "../../catalog/product_facts.ts";
 import { catalogLevels } from "../facts/level_sources.ts";
 import { type AlcoholCategory, isAlcoholCategory } from "../../contract.ts";
@@ -50,6 +51,7 @@ export function catalogProduct(
     producerProcesses,
     ingredients,
   } = catalogFacts(item, category);
+  const grapeLabels = verifiedGrapeLabels(item, wine, held);
   const { levels, levelSources } = catalogLevels(profile, held);
   const maker = held.includes("producer_key") ? null : item.producer;
   return {
@@ -65,6 +67,7 @@ export function catalogProduct(
     ...(wine ? { wine } : {}),
     ingredients,
     grapeVarietyKeys: wine?.grapes ?? [],
+    ...(grapeLabels ? { grapeLabels } : {}),
     processes,
     ...(producerProcesses.length ? { producerProcesses } : {}),
     producer: producerName(maker),
@@ -149,6 +152,29 @@ function profileDescriptors(
   return [...descriptors.values()].sort((a, b) =>
     `${a.section}:${a.key}`.localeCompare(`${b.section}:${b.key}`)
   );
+}
+
+// A parent bottle's ingredient observation cannot be inherited by a requested year.
+function verifiedGrapeLabels(
+  item: Record<string, unknown>,
+  wine: SensoryProduct["wine"],
+  held: readonly string[],
+) {
+  const labels = item.soolgyul_grape_labels;
+  if (
+    !wine || !isJsonObject(labels) || item.vintage_year != null ||
+    item.wine_item_id != null ||
+    held.some((field) =>
+      ["grape_variety_keys", "style_key", "producer_key"].includes(field)
+    ) ||
+    wine.issues.length !== 1 || wine.issues[0] !== "unknown_grape"
+  ) return;
+  const result: Record<string, string> = {};
+  for (const key of wine.listed) {
+    const label = optionalNonEmptyString(labels[key]);
+    if (label && !wine.grapes.includes(key)) result[key] = label;
+  }
+  return Object.keys(result).length ? result : undefined;
 }
 
 function relatedRecord(value: unknown): Record<string, unknown> {

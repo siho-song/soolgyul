@@ -267,7 +267,7 @@ def test_review_command_keeps_each_reason_and_leaves_catalog_untouched(tmp_path,
 
 
 def test_review_keeps_unknown_grape_keys_and_rechecks_duplicate_years():
-    parent = _wine(id="p", grape_variety_keys=["viura"], grape_shares={"macabeo": 100})
+    parent = _wine(id="p", grape_variety_keys=["shiraz"], grape_shares={"syrah": 100})
     vintages = [
         _wine(id=k, publish_status="vintage", wine_item_id="p", vintage_year=2020,
               grape_variety_keys=["unmapped" if k == "a" else "merlot"])
@@ -284,7 +284,7 @@ def test_malformed_facts_do_not_hide_other_issues_or_the_next_bottle():
     row = _wine(id="malformed", abv_percent="미상", grape_variety_keys=[{}],
                 grape_shares={"syrah": True}, vintage_year="미상")
     row.update(aroma_tags=[{}], level_sources=[])
-    other = _wine(id="other", name_ko="다른 와인", grape_variety_keys=["viura", "macabeo"])
+    other = _wine(id="other", name_ko="다른 와인", grape_variety_keys=["syrah", "shiraz"])
     result = check([row, other], Vocab.load())
     assert set(result.review_items()) == {"malformed", "other"}
     assert {rule for rule, hits in result.hits.items() if hits} == {"C2", "C3", "C4", "N1", "N3", "S1", "S2"}

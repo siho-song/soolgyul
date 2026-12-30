@@ -574,12 +574,21 @@ export function regionalStyleByKey(
   return termByKey("regional_style", key);
 }
 
-/** The other keys the catalog writes a grape with (touriga, macabeu, ugni_blanc), by the key of its row. */
+/** A broader search group never supplies the member's identity or sensory profile. */
+const GRAPE_GROUPS = new Map<string, string>(
+  Object.entries(productRules.grapeGroups),
+);
+
+export function grapeGroupOf(key: string): string | null {
+  return GRAPE_GROUPS.get(grapeKeyOf(key)) ?? null;
+}
+
+/** Only spellings that are interchangeable without knowing the country. */
 const GRAPE_OF_OTHER_KEY = new Map<string, string>(
   Object.entries(productRules.grapeAliases),
 );
 
-/** A grape by its key (merlot), or by another key the catalog writes it with (touriga). */
+/** A grape by its key (merlot), or by another key the catalog writes it with (shiraz). */
 export function grapeByKey(key: string | null | undefined): Term | null {
   return key ? termByKey("grape", grapeKeyOf(key)) : null;
 }
@@ -793,7 +802,7 @@ export type {
 const fileOf = (drink: string | null | undefined): DrinkFile | null =>
   DRINKS.find((d) => d.key === drink) ?? null;
 
-/** The key of a grape's row, for its own key or another the catalog writes it with (touriga → touriga_nacional). */
+/** Resolve an exact synonym while preserving a named cultivar and unresolved raw keys. */
 export function grapeKeyOf(key: string): string {
   return GRAPE_OF_OTHER_KEY.get(key) ?? key;
 }
@@ -986,7 +995,7 @@ function labelKey(name: string | null | undefined): string | null {
   const text = (name ?? "").trim();
   if (!text) return null;
   const plain = text.normalize("NFKD").replace(/\p{M}/gu, "");
-  if (/[^\x00-\x7F]/.test(plain)) return text;
+  if (/\P{ASCII}/u.test(plain)) return text;
   const words = plain.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   return words.length >= 3 ? words : null;
 }
@@ -1026,6 +1035,22 @@ const LABEL_NAMES = new Map<string, Map<string, NamedRow[]>>(
         add(name, { field: "grape", key: grape.key, depth: 0 });
       }
     }
+    if (drink.key === "wine") {
+      for (
+        const [spelling, member] of Object.entries(productRules.grapeLabelKeys)
+      ) {
+        const key = labelKey(spelling)!;
+        const other = (names.get(key) ?? []).filter((row) =>
+          row.field !== "grape"
+        );
+        // A bare appellation (Lambrusco di Sorbara) does not state the grape.
+        if (member && !other.some((row) => row.field === "region")) {
+          other.push({ field: "grape", key: member, depth: 0 });
+        }
+        // An empty match consumes an unresolved name, including its shorter hints.
+        names.set(key, other);
+      }
+    }
     for (const [part, groups] of Object.entries(drink.making ?? {})) {
       const field = part === "ingredients" ? "ingredient" : "process";
       for (const item of groups.flatMap((g) => g.items)) {
@@ -1046,6 +1071,54 @@ const LABEL_NAMES = new Map<string, Map<string, NamedRow[]>>(
     return [drink.key, names];
   }),
 );
+
+const wineNames = LABEL_NAMES.get("wine")!;
+const longestWineName = Math.max(
+  ...Array.from(wineNames.keys(), (key) => key.split(" ").length),
+);
+
+/** Read each wine phrase once so a shorter sibling can follow a longer name. */
+function winePhrases(key: string) {
+  const parts = key.split(" ");
+  const hits: NamedRow[] = [];
+  for (let start = 0; start < parts.length; start++) {
+    for (
+      let end = Math.min(parts.length, start + longestWineName);
+      end > start;
+      end--
+    ) {
+      const rows = wineNames.get(parts.slice(start, end).join(" "));
+      if (rows) {
+        hits.push(...rows);
+        start = end - 1;
+        break;
+      }
+    }
+  }
+  return hits;
+}
+
+/** Wine names may contain both Korean text and Latin grape spellings. */
+function latinWineRows(name: string): NamedRow[] {
+  const latin = name.normalize("NFKD").replace(/\p{M}/gu, "").replace(
+    /\P{ASCII}+/gu,
+    " ",
+  );
+  const key = labelKey(latin);
+  return key ? winePhrases(key) : [];
+}
+
+export function latinWineGrapes(name: string): Set<string> {
+  return new Set(
+    latinWineRows(name).filter((r) => r.field === "grape").map((r) => r.key),
+  );
+}
+
+/** A translated group name on a label is not a second grape. Never filter a stated blend here. */
+export function labelGrapes(keys: string[]): string[] {
+  const parents = new Set(keys.map(grapeGroupOf));
+  return keys.filter((key) => !parents.has(key));
+}
 
 /** The making rows every bottle of a drink is made with, which tell no bottle apart. */
 export function givenMaking(
@@ -1081,7 +1154,13 @@ export function rowsNamedOnLabel(drink: string, words: readonly string[]): {
     const key = labelKey(word);
     if (!key) continue;
     if (!/^[a-z0-9 ]+$/.test(key)) {
-      found.push(...(names.get(key) ?? []));
+      const exact = names.get(key);
+      if (exact) found.push(...exact);
+      else if (drink === "wine") found.push(...latinWineRows(word));
+      continue;
+    }
+    if (drink === "wine") {
+      found.push(...winePhrases(key));
       continue;
     }
     const parts = key.split(" ");
@@ -1108,7 +1187,7 @@ export function rowsNamedOnLabel(drink: string, words: readonly string[]): {
   );
   return {
     region_key: deepest?.key ?? null,
-    grape_keys: keys("grape"),
+    grape_keys: drink === "wine" ? labelGrapes(keys("grape")) : keys("grape"),
     ingredient_keys: keys("ingredient"),
     process_keys: keys("process"),
   };

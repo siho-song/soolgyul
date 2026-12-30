@@ -48,7 +48,8 @@ def grape_review_names() -> dict:
 
 
 @lru_cache(maxsize=1)
-def grape_aliases() -> dict[str, str]:
+def legacy_grape_targets() -> dict[str, str]:
+    """Historical connections include search hints, abbreviations and group membership."""
     wine = json.loads(project.path("wine").read_text(encoding="utf-8"))
     grapes = {g["key"]: g for g in wine["grapes"]}
     names = grape_review_names()
@@ -61,6 +62,38 @@ def grape_aliases() -> dict[str, str]:
                 if alias in grapes or aliases.setdefault(alias, key) != key:
                     raise ValueError(f"Ambiguous grape key: {alias}")
     return aliases
+
+
+@lru_cache(maxsize=1)
+def grape_groups() -> dict[str, str]:
+    """Exact stored names with a broader search group. Membership does not imply equal flavour."""
+    targets = legacy_grape_targets()
+    known = {g["key"] for g in project.load()["drinks"]["wine"]["grapes"]}
+    groups = {}
+    for parent, entry in grape_review_names().items():
+        for key in entry.get("members", {}):
+            if key in groups or key in known or targets.get(key, parent) != parent:
+                raise ValueError(f"Conflicting grape group for {key}")
+            groups[key] = parent
+    return groups
+
+
+def grape_member_terms():
+    """Members have their own names but no taste or aroma inherited from the group."""
+    names = grape_review_names()
+    for key, group in grape_groups().items():
+        yield ("wine", "grape", key), {
+            "key": key, "group": group, "label": key.replace("_", " "),
+            "label_aliases": names[group]["members"][key],
+        }
+
+
+@lru_cache(maxsize=1)
+def grape_aliases() -> dict[str, str]:
+    """Only globally interchangeable names may rewrite a list or percentage key."""
+    from tools.catalog.normalization.labels import alias_review
+
+    return {k: v for k, v in legacy_grape_targets().items() if k not in grape_groups() and not alias_review(k)}
 
 
 def grape_key(key: str) -> str:
@@ -123,7 +156,12 @@ def grape_list_issues(keys, known) -> list[tuple[str, str]]:
     issues = []
     if known is not None:
         issues.extend(("unknown_grape", f"품종 사전 미연결 {key}") for key in sorted(set(names) - known))
-    if len(names) != len(set(names)):
+    listed = set(names)
+    for member in sorted(listed.intersection(grape_groups())):
+        parent = grape_groups()[member]
+        if parent in listed:
+            issues.append(("overlapping_grape", f"품종 계열과 세부 품종 동시 기재 {parent} / {member}"))
+    if len(names) != len(listed):
         issues.append(("duplicate_grape", "grape_variety_keys 중복 또는 별칭 겹침"))
     return issues
 
@@ -220,7 +258,7 @@ def problems(rows: list[dict]) -> list[str]:
     """What is wrong with the rows' making_amounts, grape_shares, serving temperature and price."""
     out = []
     wine = json.loads(project.path("wine").read_text(encoding="utf-8"))
-    known = {g["key"] for g in wine["grapes"]}
+    known = {g["key"] for g in wine["grapes"]} | set(grape_groups())
     for row in rows:
         key = row.get("id")
         out.extend(f"{key}: {problem}" for problem in making_problems(row))

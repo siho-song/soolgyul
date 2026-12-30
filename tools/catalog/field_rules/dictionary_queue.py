@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from tools.catalog.dictionary import project
-from tools.catalog.dictionary.item_facts import grape_key, grape_review_names, listed_keys
+from tools.catalog.dictionary.item_facts import grape_member_terms, grape_key, grape_review_names, listed_keys
 from tools.catalog.enrichment.assignments import assignment_registry
 from tools.catalog.field_rules import check, evidence, making_evidence
 from tools.catalog.field_rules.research_history import records
@@ -30,7 +30,7 @@ BY_DRINK = {"category", "kind", "regional_style", "label_word", "grape", "region
             "ingredient", "process", "maturation", "producer", "age", "grain_recipe"}
 ROUTES = {
     "conflict": "conflict", "scope_mismatch": "internal", "missing_term": "internal",
-    "fit_mapping": "fit", "ambiguous_alias": "internal", "unmatched_expression": "internal",
+    "fit_mapping": "fit", "ambiguous_alias": "internal", "unconfirmed_alias": "internal", "unmatched_expression": "internal",
     "supplement": "research", "no_evidence_entry": "internal",
     "pending": "held", "outside_aroma": "excluded",
 }
@@ -66,6 +66,8 @@ def terms_of(tree):
         ):
             for row in rows:
                 yield (category, domain, row["key"]), row
+        if category == "wine":
+            yield from grape_member_terms()
         for part, domain in (("ingredients", "ingredient"), ("processes", "process"), ("maturations", "maturation")):
             for row, _ in project.name_tags(tree, part, category):
                 # Terms can be useful in help without being assignable to a product.
@@ -173,10 +175,22 @@ def product_findings(items, folder, terms, work):
             finding.issues.add("scope_mismatch" if ref[1:] in known else "missing_term")
         return ref
 
+    def check_alias(uid, raw):
+        from tools.catalog.normalization.labels import alias_review
+
+        if isinstance(raw, str) and (sources := alias_review(raw)):
+            gap = work[("wine", "grape", raw.strip().lower())]
+            gap.ids.add(uid)
+            gap.issues.add("unconfirmed_alias")
+            gap.candidates.update(sources)
+            return True
+        return False
+
     def link_grapes(uid, keys):
         by_term = defaultdict(set)
         for key in listed_keys(keys):
-            by_term[link(uid, "grape", key)].add(key.strip().lower())
+            if not check_alias(uid, key):
+                by_term[link(uid, "grape", key)].add(key.strip().lower())
         for ref, names in by_term.items():
             if len(names) > 1:
                 work[ref].issues.add("ambiguous_alias")
@@ -196,7 +210,7 @@ def product_findings(items, folder, terms, work):
             shares = row.get("grape_shares")
             if isinstance(shares, dict):
                 for key in shares:
-                    if isinstance(key, str) and ("grape", grape_key(key)) not in known:
+                    if not check_alias(uid, key) and isinstance(key, str) and ("grape", grape_key(key)) not in known:
                         link(uid, "grape", key)
         for key in listed_keys(row.get("ingredient_keys")):
             link(uid, "ingredient", key)
@@ -204,7 +218,7 @@ def product_findings(items, folder, terms, work):
             link(uid, "process", key)
     # Collected terms may be absent from the catalog precisely because the dictionary lacks them.
     for topic in ("grape", "making"):
-        observations, _ = evidence.jobs(folder, topic)
+        observations = folder[topic] if isinstance(folder, dict) else evidence.jobs(folder, topic)[0]
         for row in observations:
             if topic == "grape":
                 link_grapes(row["id"], row.get("grape_variety_keys"))
@@ -219,31 +233,33 @@ def product_findings(items, folder, terms, work):
 
 
 def expressions(folder, items, terms, work):
-    for path in sorted(folder.glob("*_sensory_*/out_*.jsonl")):
-        for _, row in records(path):
-            uid = row.get("id")
-            if uid not in items:
+    rows = folder["sensory"] if isinstance(folder, dict) else (
+        row for path in sorted(folder.glob("*_sensory_*/out_*.jsonl")) for _, row in records(path)
+    )
+    for row in rows:
+        uid = row.get("id")
+        if uid not in items:
+            continue
+        observations = [row] if "candidate_keys" in row else row.get("observations", [])
+        for obs in observations:
+            if not obs.get("expression"):
                 continue
-            observations = [row] if "candidate_keys" in row else row.get("observations", [])
-            for obs in observations:
-                if not obs.get("expression"):
+            keys = obs.get("candidate_keys", [obs["tag"]] if obs.get("tag") else [])
+            if len(keys) == 1:
+                ref = reference("shared", "sense", keys[0])
+                if ref in terms:
                     continue
-                keys = obs.get("candidate_keys", [obs["tag"]] if obs.get("tag") else [])
-                if len(keys) == 1:
-                    ref = reference("shared", "sense", keys[0])
-                    if ref in terms:
-                        continue
-                    issue = "missing_term"
-                else:
-                    ref = reference("shared", "expression", obs["expression"])
-                    issue = "ambiguous_alias" if keys else "unmatched_expression"
-                    work[ref].candidates.update(keys)
-                work[ref].ids.add(uid)
-                work[ref].issues.add(issue)
+                issue = "missing_term"
+            else:
+                ref = reference("shared", "expression", obs["expression"])
+                issue = "ambiguous_alias" if keys else "unmatched_expression"
+                work[ref].candidates.update(keys)
+            work[ref].ids.add(uid)
+            work[ref].issues.add(issue)
 
 
 def review_history(folder, items, terms, work):
-    observations, _ = evidence.jobs(folder, "dictionary")
+    observations = folder["dictionary"] if isinstance(folder, dict) else evidence.jobs(folder, "dictionary")[0]
     seen = {}
     for row in observations:
         ref = reference(row["category"], row["domain"], row["key"])
@@ -262,7 +278,9 @@ def review_history(folder, items, terms, work):
         work[ref].ids.update(ids)
     prior = {}
     # An existing automatic finding may have a decision without any additional observation.
-    reviews = (row for path in sorted(folder.glob("*_dictionary_evidence/out_*.jsonl")) for _, row in records(path))
+    reviews = folder["decisions"] if isinstance(folder, dict) else (
+        row for path in sorted(folder.glob("*_dictionary_evidence/out_*.jsonl")) for _, row in records(path)
+    )
     for row in reviews:
         ref = reference(row["category"], row["domain"], row["key"])
         if (not re.fullmatch("[a-f0-9]{64}", row.get("basis", ""))
@@ -313,7 +331,11 @@ def build(items, folder, profiles=None):
         term = terms.get(ref, {})
         issues = [issue for issue in ROUTES if issue in finding.issues]
         sources = {}
-        if domain == "grape" and "missing_term" in issues:
+        if "unconfirmed_alias" in issues:
+            from tools.catalog.normalization.labels import alias_review
+
+            sources = alias_review(key)
+        elif domain == "grape" and "missing_term" in issues:
             sources = {k: sorted(v) for k, v in grape_candidates.get(fold(key), {}).items()}
             finding.candidates.update(sources)
         # Repeated sightings affect priority. Only changed meaning, candidates or evidence reopen a decision.

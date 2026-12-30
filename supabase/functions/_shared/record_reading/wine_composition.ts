@@ -1,10 +1,15 @@
 import { productRules } from "../catalog/product_rules.g.ts";
-import { grapeByKey, grapeKeyOf } from "./dictionary/dictionary.ts";
+import {
+  grapeByKey,
+  grapeGroupOf,
+  grapeKeyOf,
+} from "./dictionary/dictionary.ts";
 
 type Range = readonly [number, number];
 type Issue =
   | "invalid_grape_list"
   | "duplicate_grape"
+  | "overlapping_grape"
   | "unknown_grape"
   | "incomplete_total"
   | "invalid_share"
@@ -59,11 +64,20 @@ export function wineComposition(
       }
       const key = grapeKeyOf(raw.trim().toLowerCase());
       if (canonical.has(key)) issues.add("duplicate_grape");
-      if (!grapeByKey(key)) issues.add("unknown_grape");
+      if (!grapeByKey(key) && !grapeGroupOf(key)) issues.add("unknown_grape");
       canonical.add(key);
     }
   }
   const listed = [...canonical];
+  const overlap = new Set<string>();
+  for (const key of listed) {
+    const group = grapeGroupOf(key);
+    if (group && canonical.has(group)) {
+      issues.add("overlapping_grape");
+      overlap.add(group);
+      overlap.add(key);
+    }
+  }
   const listHeld = held.includes("grape_variety_keys");
   const sharesHeld = listHeld || held.includes("grape_shares");
   const entries = new Map<string, Range>();
@@ -127,7 +141,10 @@ export function wineComposition(
   // The colour filter is only for guesses from a label.
   const grapes = listHeld || issues.has("invalid_grape_list")
     ? []
-    : listed.filter((key) => grapeByKey(key) && !disputed.has(key));
+    : listed.filter((key) =>
+      (grapeByKey(key) || grapeGroupOf(key)) &&
+      !disputed.has(key) && !overlap.has(key)
+    );
   let leadingGrape: string | null = null;
   if (status === "unreported" && listed.length === 1) {
     leadingGrape = grapes[0] ?? null;

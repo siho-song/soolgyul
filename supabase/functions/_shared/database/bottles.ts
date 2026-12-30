@@ -23,7 +23,7 @@ const ITEM_COLUMNS = "id,producer_id,name_ko,name_en," + STRENGTH_COLUMNS +
   ",region_key,style_key," +
   "fit_review_fields,rice_polishing_percent," +
   "ingredient_keys,production_process_keys,grape_variety_keys,grape_shares," +
-  "vintage_year,age_statement_years," +
+  "soolgyul_grape_labels,vintage_year,age_statement_years," +
   "category:alcohol_categories(category_key)," +
   "producer:producers(producer_key,name_ko,name_en," +
   "styles:producer_styles(category_key,name_ko,name_en,style,making))";

@@ -10,7 +10,12 @@ import {
   buildKindSpreads,
   spreadBottle,
 } from "../../_shared/record_reading/facts/kind_spreads_build.ts";
+import { bottleFacts } from "../../_shared/record_reading/bottle.ts";
+import { rowsNamedOnLabel } from "../../_shared/record_reading/dictionary/dictionary.ts";
+import { grapesOfWine } from "../../_shared/record_reading/dictionary/wine_label.ts";
 import { mainGrape } from "../../_shared/record_reading/wine_composition.ts";
+import { productFacts } from "../../_shared/taste_fit/facts.ts";
+import { forWineYear } from "../../_shared/database/wine_year.ts";
 import { productRow } from "../../_shared/taste_fit/repository.ts";
 import { assert, same } from "../helpers/assert.ts";
 
@@ -152,4 +157,107 @@ Deno.test("product facts: estimated axes never feed a group, a name or derived s
     error = e;
   }
   assert(String(error).includes("level_sources"));
+});
+
+Deno.test("confirmed grape names are display facts only, scoped to the bottle", () => {
+  const item = {
+    category: wine,
+    style_key: "red_wine",
+    grape_variety_keys: ["sample_grape", "merlot", "another_grape"],
+    grape_shares: { sample_grape: 90, merlot: 5, another_grape: 5 },
+    soolgyul_grape_labels: {
+      sample_grape: "Example",
+      another_grape: "Another",
+      merlot: "Do not replace Merlot",
+      not_listed: "Not here",
+    },
+  };
+  const row = productRow(item, null);
+  const base = productRow({ ...item, soolgyul_grape_labels: null }, null);
+  same(row.product.wine, base.product.wine);
+  same(row.bottle.grapes, ["merlot"]);
+  same(mainGrape(row.bottle), null);
+  same(row.grape_shares, {});
+  same(bottleFacts(row.product).grapeLabels, {
+    sample_grape: "Example",
+    another_grape: "Another",
+  });
+  same(productFacts(row.product), [
+    { kind: "grape", label: "Example", description: null, key: null },
+    ...productFacts(base.product),
+    { kind: "grape", label: "Another", description: null, key: null },
+  ]);
+  for (
+    const patch of [
+      { fit_review_fields: ["grape_variety_keys"] },
+      { fit_review_fields: ["producer_key"] },
+      { category: { category_key: "whisky" } },
+      { grape_variety_keys: ["sample_grape", "sample_grape"] },
+      { grape_variety_keys: ["merlot"] },
+      { soolgyul_grape_labels: [item.soolgyul_grape_labels] },
+      { soolgyul_grape_labels: { sample_grape: "  " } },
+      { wine_item_id: "parent" },
+      { vintage_year: 2019 },
+    ]
+  ) {
+    same(
+      productRow({ ...item, ...patch }, null).product.grapeLabels,
+      undefined,
+    );
+  }
+  const release = forWineYear({ item, profile: null }, 2020);
+  assert(release);
+  same(productRow(release.item, null).product.grapeLabels, undefined);
+});
+
+Deno.test("product facts: label and bottle names keep exact members and leave unscoped aliases open", () => {
+  for (
+    const [name, kind_key, expected] of [
+      ["Lambrusco Marani 65% / Lambrusco Salamino 35%", "red_wine", [
+        "lambrusco_marani",
+        "lambrusco_salamino",
+      ]],
+      ["Malvasia di Candia Aromatica / Malvasia Fina", "white_wine", [
+        "malvasia_di_candia_aromatica",
+        "malvasia_fina",
+      ]],
+      ["Lambrusco di Sorbara", "red_wine", []],
+      ["Malvasia Fina", "white_wine", ["malvasia_fina"]],
+      ["말바시아 Malvasia Fina", "white_wine", ["malvasia_fina"]],
+      ["Sárga Muskotály", "white_wine", ["sargamuskotaly"]],
+      ["Touriga", "red_wine", []],
+      ["Touriga Nacional", "red_wine", ["touriga_nacional"]],
+      ["Malvasia Rei", "white_wine", []],
+      ["Pinot Meunier", "red_wine", ["pinot_meunier"]],
+    ] as const
+  ) {
+    same(rowsNamedOnLabel("wine", [name]).grape_keys, expected);
+    same(grapesOfWine({ name, kind_key, region_key: null }), expected);
+  }
+  same(
+    rowsNamedOnLabel("wine", ["Lambrusco di Sorbara"]).region_key,
+    "it_lambrusco_di_sorbara",
+  );
+  same(rowsNamedOnLabel("wine", ["Orange Muscat"]).region_key, null);
+  same(rowsNamedOnLabel("wine", ["말바시아", "Malvasia Fina"]).grape_keys, [
+    "malvasia_fina",
+  ]);
+  same(
+    grapesOfWine({
+      name: "Lambrusco di Sorbara",
+      kind_key: "red_wine",
+      region_key: null,
+      grape_keys: ["lambrusco_di_sorbara"],
+    }),
+    ["lambrusco_di_sorbara"],
+  );
+  same(
+    grapesOfWine({
+      name: "Malvasia Fina",
+      kind_key: "white_wine",
+      region_key: null,
+      grape_keys: ["chardonnay"],
+    }),
+    ["chardonnay"],
+  );
 });
