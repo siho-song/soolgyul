@@ -16,8 +16,10 @@ from collections import Counter
 from pathlib import Path
 
 
+from tools.catalog.evidence_store import project_root
+
 ROOT = Path(__file__).resolve().parents[3]
-DB = ROOT / "manual-import/fill-work/rows.sqlite3"
+DB = project_root() / "manual-import/fill-work/rows.sqlite3"
 
 LEVELS = (
     "sweetness", "acidity", "bitterness", "astringency", "body", "carbonation",

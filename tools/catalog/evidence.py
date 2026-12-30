@@ -12,7 +12,7 @@ from pathlib import Path
 from tools.catalog.evidence_import import import_jobs, import_links
 from tools.catalog.evidence_replay import replay, rules
 from tools.catalog.evidence_store import archive, capture, default_db, digest, lookup
-from tools.catalog.support import canonical_json
+from tools.catalog.support import read_json, canonical_json
 
 
 def counts(db):
@@ -41,7 +41,8 @@ def counts(db):
 
 def backup(db, path):
     path = Path(path)
-    if path.name == "rows.sqlite3":
+    from tools.catalog.manage.store import managed
+    if managed(db) or path.name == "rows.sqlite3":
         raise ValueError("Choose a separate archive path")
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.close(os.open(path, os.O_EXCL | os.O_CREAT | os.O_WRONLY, 0o600))
@@ -128,7 +129,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.cmd in {"backup", "export", "stats", "lookup"} and not args.db.is_file():
         parser.error("Evidence archive not found")
-    with archive(args.db) as db:
+    from tools.catalog.manage import store
+    managed = args.db.name=="rows.sqlite3"
+    if managed and args.cmd in ("backup","sync"):
+        parser.error("managed catalog: use backup_local_db.sh or the DB work queue")
+    if managed and getattr(args,"dictionary",None):
+        parser.error("use the catalog dictionary")
+    readonly = args.cmd in ("stats","lookup","export")
+    with (store.connect(args.db) if managed and readonly else archive(args.db)) as db:
         if args.cmd == "lookup":
             return show(db, args)
         if args.cmd == "stats":
@@ -166,12 +174,22 @@ def main(argv=None):
                     from tools.catalog.queue_import import import_holds
                     result["queue_rows_imported"] = import_holds(db, root, args.holds)
             elif args.cmd == "capture":
-                docs = [
-                    capture(db, json.loads(line)) for line in sys.stdin if line.strip()
-                ]
+                docs = []
+                records = []
+                for line in sys.stdin:
+                    if not line.strip():
+                        continue
+                    raw = read_json(line)
+                    docs.append(capture(db, raw))
+                    if managed:
+                        records.extend(r[0] for r in db.execute(
+                            "select id from record where job=? and origin=? and item=? and field=? and kind='extraction'",
+                            (raw["job"], raw["origin"],raw["id"],raw["field"])))
                 if not docs:
                     raise ValueError("Supply source evidence as JSONL on stdin")
                 result = {"documents": sorted(set(docs)), "inputs": len(docs)}
+                if managed:
+                    result["records"] = sorted(set(records))
             else:
                 result = {}
             result["reprocessed"] = replay(db, args.dictionary)

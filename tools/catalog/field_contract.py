@@ -3,7 +3,8 @@
 from tools.catalog.dictionary.item_facts import PRICE, TEMP
 from tools.catalog.field_rules import check, making_evidence as making
 from tools.catalog.normalization.abv import ABV_FIELDS
-from tools.catalog.sensory.level_source_grades import LEVELS
+from tools.catalog.sensory.level_source_grades import DISPLAY, LEVELS
+from tools.catalog.dictionary import project
 
 PROFILE = {*LEVELS, *check.TAG_FIELDS, "level_sources"}
 TITLES = {"name_ko", "name_en", "other_names"}
@@ -11,7 +12,15 @@ STRENGTH = {*ABV_FIELDS, "abv_needs_review"}
 BLEND = {"grape_variety_keys", "grape_shares"}
 PROCESS = {"production_process_keys", "making_amounts"}
 PLACE = {"country_code", "region_key"}
-FACT_GROUPS = (BLEND, PROCESS, PLACE, PRICE, TEMP, {"style_key", "carbonation"}, {*check.FIELDS, "style_key"})
+FACT_GROUPS = (
+    BLEND,
+    PROCESS,
+    PLACE,
+    PRICE,
+    TEMP,
+    {"style_key", "carbonation"},
+    {*check.FIELDS, "style_key"},
+)
 HOLD_FIELDS = {
     *LEVELS,
     *check.TAG_FIELDS,
@@ -49,7 +58,45 @@ WRITABLE = {
 }
 
 
+# Each stored column has one owner. Only direct measurements reach the evidence converter.
+FIELD_ROLE = {
+    **dict.fromkeys(
+        (
+            "id",
+            "category",
+            "publish_status",
+            "wine_item_id",
+            "producer_id",
+            "producer_key",
+            "producer_en",
+            "producer_ko",
+            "has_profile",
+            "wine_vintage_links",
+        ),
+        "identity",
+    ),
+    **dict.fromkeys(("updated_at", "updated_profile"), "revision"),
+    **dict.fromkeys((*PRICE, "legacy_price_estimate"), "excluded_price"),
+    **dict.fromkeys(("fit_review_fields", "abv_needs_review"), "review"),
+    **dict.fromkeys(TITLES, "title"),
+    **dict.fromkeys(ABV_FIELDS, "strength"),
+    **dict.fromkeys(BLEND, "blend"),
+    **dict.fromkeys(PLACE, "place"),
+    **dict.fromkeys(("style_key", "ingredient_keys", "production_process_keys"), "term"),
+    **dict.fromkeys((*TEMP, "age_statement_years", "vintage_year", "rice_polishing_percent"), "measure"),
+    **dict.fromkeys(check.TAG_FIELDS, "sensory_term"),
+    **dict.fromkeys(LEVELS, "level"),
+    "making_amounts": "process_measure",
+    "korea_sale_seen": "listing",
+    "level_sources": "derived",
+    DISPLAY: "display_only",
+}
+COLLECTIBLE = {
+    k for k in WRITABLE if FIELD_ROLE[k] not in {"review", "excluded_price", "derived", "strength"}
+}
+
 ALIASES = {
+    **{k: v for k, v in project.catalog_names(project.gauges()).items() if v in LEVELS and k != v},
     "region_key": "region",
     "producer_key": "producer",
     "grapes": "grape_variety_keys",

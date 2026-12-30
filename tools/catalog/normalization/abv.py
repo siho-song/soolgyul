@@ -1,8 +1,10 @@
 """Compare stated strengths without rounding, inferring midpoints or closing open ends."""
+
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 
 # Catalog review threshold (N1). Storage permits physical values up to 100.
 ABV_MAX = 80
@@ -13,16 +15,22 @@ _STATEMENT = re.compile(rf"{_NUMBER}\s*(?:%?\s*[~～–—-]\s*{_NUMBER}\s*)?%")
 
 def parse_abv(text: str) -> dict | None:
     """Parse an entire percentage field. Leave prose, releases and ambiguous units for review."""
-    match = _STATEMENT.fullmatch(text.strip()) if isinstance(text, str) else None
+    if not isinstance(text, str):
+        return None
+    text = text.strip().replace("％", "%")
+    text = re.sub(r"(?<=%)\s*(?:vol\.?|abv)$", "", text, flags=re.I)
+    match = _STATEMENT.fullmatch(text)
     if not match:
         return None
     low = float(match[1].replace(",", "."))
+    if Decimal(str(low)) != Decimal(match[1].replace(",", ".")):
+        return None
     if match[2] is None:
         if low > 100:
             return None
         return {"abv_percent": low, "abv_min_percent": None, "abv_max_percent": None}
     high = float(match[2].replace(",", "."))
-    if not low < high <= 100:
+    if Decimal(str(high)) != Decimal(match[2].replace(",", ".")) or not low < high <= 100:
         return None
     return {"abv_percent": None, "abv_min_percent": low, "abv_max_percent": high}
 
@@ -50,8 +58,11 @@ class AlcoholStrength:
     upper_exclusive: bool = False
 
     def __post_init__(self):
-        if (type(self.low) not in (int, float) or type(self.high) not in (int, float)
-                or not 0 <= self.low <= self.high <= 100):
+        if (
+            type(self.low) not in (int, float)
+            or type(self.high) not in (int, float)
+            or not 0 <= self.low <= self.high <= 100
+        ):
             raise ValueError("Invalid ABV bounds")
         if type(self.upper_exclusive) is not bool or (self.upper_exclusive and self.low == self.high):
             raise ValueError("Invalid exclusive ABV bound")

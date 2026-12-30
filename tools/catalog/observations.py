@@ -1,85 +1,168 @@
 """Turn cited observations into supported values, never parse a number out of prose."""
 
 import re
-from functools import cache
 
-from tools.catalog import evidence_replay
+from tools.catalog.dictionary import project
+from tools.catalog.normalization import labels, measurements
 from tools.catalog.field_contract import field_name, same_value
 from tools.catalog.field_rules import check, making_evidence as making
 from tools.catalog.normalization.abv import ABV_FIELDS, parse_abv
 from tools.catalog.sensory.level_source_grades import LEVELS, stored_grade, BOTTLE
 
 _LISTS = {"ingredient_keys", "production_process_keys", "grape_variety_keys", *check.TAG_FIELDS}
-_NUMERIC = {
-    "rice_polishing_percent": r"\s*%?",
-    "age_statement_years": r"\s*(?:years?|년)?",
-    "vintage_year": "",
-    **{name: "" for name in LEVELS},
-}
 
 
-def strength(value):
+def strength(value, unit=None):
+    if unit is not None and labels.text(unit).replace(" ", "").casefold() not in (
+        "%",
+        "%vol",
+        "%vol.",
+        "abv",
+    ):
+        raise ValueError("unsupported ABV unit")
     if type(value) in (float, int):
         value = f"{value}%"
+    if unit and isinstance(value, str) and not any(mark in value for mark in ("%", "％")):
+        value = value.strip() + "%"
     result = parse_abv(value)
     if result is None:
         raise ValueError("ambiguous strength evidence")
     return result
 
 
-@cache
-def _labels():
-    return evidence_replay.rules()[1]
-
-
-def _terms(row, key, value):
+def words(value):
     if isinstance(value, str):
-        words = [part.strip() for part in re.split("[,，、]", value)]
-        if key in check.TAG_FIELDS:
-            phase = key.removesuffix("_tags")
-            words = [_labels().get((phase, word), word) for word in words]
-        value = words
-    if not isinstance(value, list) or not value or not all(isinstance(k, str) and k for k in value):
-        raise ValueError(f"unmapped {key} evidence")
+        # Do not split a decimal comma inside a percentage.
+        value = re.split(r"(?<!\d),|,(?!\d)|[，、;]", value)
+    if not isinstance(value, list) or not value:
+        raise ValueError("expected a nonempty term list")
+    return [labels.text(part) for part in value]
+
+
+def blend(value, resolve=None):
+    grapes = []
+    shares = {}
+    for word in words(value):
+        name, percent = measurements.grape_part(word)
+        grape = labels.grape(resolve("grape_variety_keys", name) if resolve else name)
+        if grape in grapes:
+            raise ValueError("C3 duplicate grape or alias")
+        grapes.append(grape)
+        if percent is not None:
+            shares[grape] = percent
+    return grapes, shares
+
+
+def proportions(value, unit=None, resolve=None):
+    if not isinstance(value, dict) or not value:
+        raise ValueError("expected named percentages")
+    result = {}
+    for label, amount in value.items():
+        key = labels.grape(resolve("grape_variety_keys", label) if resolve else label)
+        if key in result:
+            raise ValueError("C4 duplicate share or alias")
+        result[key] = measurements.percentage(amount, unit)
+    return result
+
+
+# Some prior surveys kept the two halves of the process list separately.
+PROCESS_PARTS = {"process_keys": "process_terms", "maturation_keys": "maturation_terms"}
+
+
+def process_parts(value, category, resolve):
+    if not value or value.keys() - PROCESS_PARTS.keys():
+        raise ValueError("unsupported process details")
+    result = []
+    for part, section in PROCESS_PARTS.items():
+        if part not in value:
+            continue
+        if not isinstance(value[part], list):
+            raise ValueError("expected named process keys")
+        allowed = {row["term_key"] for row in project.taxonomy()["production"][section]}
+        for word in value[part]:
+            word = labels.text(word)
+            key = labels.term(
+                "production_process_keys",
+                resolve("production_process_keys", word) if resolve else word,
+                category,
+            )
+            if key not in allowed:
+                raise ValueError("wrong process section")
+            result.append(key)
+    if not result or len(set(result)) != len(result):
+        raise ValueError("missing or duplicate process term")
+    return result
+
+
+def _terms(row, key, value, category, resolve):
+    if key == "grape_variety_keys":
+        return blend(value, resolve)[0]
+    if key == "production_process_keys" and isinstance(value, dict):
+        if field_name(row["field"]) != "process":
+            raise ValueError("review detailed process observations separately")
+        return process_parts(value, category, resolve)
+    values = words(value)
+    if resolve:
+        values = [resolve(key, word) for word in values]
+    if key in check.TAG_FIELDS:
+        if row.get("section", key.removesuffix("_tags")) != key.removesuffix("_tags"):
+            raise ValueError("sensory section mismatch")
+        if len(set(values)) != len(values):
+            raise ValueError("duplicate sensory tag")
+        # Different original expressions can share a single representative.
+        return list(dict.fromkeys(labels.sensory(key, word) for word in values))
+    value = [labels.term(key, word, category) for word in values]
+    if len(set(value)) != len(value):
+        raise ValueError("duplicate term or alias")
     question = field_name(row["field"])
     methods = making.METHODS | {"sparkling_method": making.SPARKLING, "oak_use": {"oak_wood"}}
     if question in making.SWITCHES:
         methods[question] = {making.SWITCHES[question]}
-    if ((question in methods and not set(value) <= methods[question])
-            or (question == making.CASK and not all(map(making.is_cask, value)))
-            or (question == making.RICE and not set(value) <= making.sake_rice_varieties())):
+    if (
+        (question in methods and not set(value) <= methods[question])
+        or (question == making.CASK and not all(map(making.is_cask, value)))
+        or (question == making.RICE and not set(value) <= making.sake_rice_varieties())
+    ):
         raise ValueError(f"unrelated terms in {question} evidence")
     return value
 
 
-def reading(row, key):
+def direct_scale(value):
+    return (type(value) in (int, float) and value == 5) or same_value(value, [1, 5]) or value == ["1", "5"]
+
+
+def reading(row, key, *, item=None, resolve=None):
     value = row.get("value")
     if value is None or value == "" or row.get("risks"):
         raise ValueError(f"missing or disputed evidence for {key}")
     if key in ABV_FIELDS or key == "abv_text":
-        return strength(value)
-    if key in LEVELS and row.get("scale", 5) != 5:
+        return strength(value, row.get("unit"))
+    if key in LEVELS and not direct_scale(row.get("scale", 5)):
         raise ValueError("unsupported sensory scale")
-    if key in _NUMERIC and isinstance(value, str):
-        match = re.fullmatch(r"(\d+(?:[.,]\d+)?)" + _NUMERIC[key], value.strip())
-        if not match:
-            raise ValueError(f"unclear evidence units for {key}")
-        number = float(match[1].replace(",", "."))
-        return int(number) if number.is_integer() else number
+    value = measurements.measure(key, value, row.get("unit"))
+    category = (item or {}).get("category")
     if key in _LISTS:
-        return _terms(row, key, value)
-    if key == "grape_shares" and isinstance(value, dict):
-        result = {}
-        for grape, share in value.items():
-            if isinstance(share, str):
-                parsed = parse_abv(share)
-                if not parsed:
-                    raise ValueError("ambiguous grape percentage")
-                share = parsed["abv_percent"]
-                if share is None:
-                    share = [parsed["abv_min_percent"], parsed["abv_max_percent"]]
-            result[grape] = share
-        return result
+        return _terms(row, key, value, category, resolve)
+    if key == "grape_shares":
+        return proportions(value, row.get("unit"), resolve)
+    if key == "making_amounts":
+        return measurements.amounts(value, category, resolve)
+    if key == "region_key" and isinstance(value, dict):
+        if (
+            set(value) != {"country_code", "region_key"}
+            or not item
+            or labels.country(value["country_code"]) != item.get("country_code")
+        ):
+            raise ValueError("conflicting region evidence")
+        value = value["region_key"]
+    if resolve and key in {"country_code", "region_key", "style_key"}:
+        value = resolve(key, value)
+    if key == "country_code":
+        return labels.country(value)
+    if key == "region_key" and item is not None:
+        return labels.region(value, category, item.get("country_code"))
+    if key == "style_key":
+        return labels.term(key, value, category)
     return value
 
 
@@ -90,9 +173,12 @@ def verify_values(change, citations):
         if key == "level_sources":
             # The grade describes an observed axis. It is never an independent finding.
             axes = patch.keys() & set(LEVELS)
-            if (not axes or not isinstance(patch[key], dict)
-                    or any(stored_grade(patch[key].get(k)) != BOTTLE for k in axes)
-                    or set(references[key]) != {r for k in axes for r in references[k]}):
+            if (
+                not axes
+                or not isinstance(patch[key], dict)
+                or any(stored_grade(patch[key].get(k)) != BOTTLE for k in axes)
+                or set(references[key]) != {r for k in axes for r in references[k]}
+            ):
                 raise ValueError("unrelated grade evidence")
             continue
         values = [reading(row, key) for row in rows]

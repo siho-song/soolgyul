@@ -25,8 +25,10 @@ from pathlib import Path
 from tools.catalog.dictionary import project
 from tools.catalog.local_rows import load_rows
 
+from tools.catalog.evidence_store import project_root
+
 ROOT = Path(__file__).resolve().parents[3]
-DB = Path(os.environ.get("SOOLGYUL_CATALOG_DB", ROOT / "manual-import/fill-work/rows.sqlite3"))
+DB = Path(os.environ.get("SOOLGYUL_CATALOG_DB", project_root() / "manual-import/fill-work/rows.sqlite3"))
 
 
 def published_items():

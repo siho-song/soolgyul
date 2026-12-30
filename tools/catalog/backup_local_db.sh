@@ -9,7 +9,11 @@
 # KEEP files stay, plus the one pinned file (the state right before the last live sync).
 # Everything else is deleted. backups/index.tsv records when and why each backup was made.
 set -euo pipefail
+umask 077
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+if [[ -f "$ROOT/.git" ]]; then
+  ROOT=$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)")
+fi
 WORK="${SOOL_FILL_WORK_DIR:-$ROOT/manual-import/fill-work}"  # override only for tests
 DB="$WORK/rows.sqlite3"
 DIR="$WORK/backups"
@@ -42,7 +46,9 @@ with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True, t
     try:
         with closing(sqlite3.connect(target)) as dst:
             src.backup(dst)
-            if not dst.execute("select 1 from products limit 1").fetchone():
+            if (dst.execute("pragma quick_check").fetchone()[0] != "ok"
+                    or dst.execute("pragma foreign_key_check").fetchone()
+                    or not dst.execute("select 1 from products limit 1").fetchone()):
                 raise SystemExit("백업 중단. 상품을 확인할 수 없습니다.")
     except BaseException:
         target.unlink(missing_ok=True)

@@ -27,3 +27,25 @@ def stable_database_uuid(entity_type: str, external_id: str) -> str:
     if not entity_type or not external_id:
         raise ValueError("entity_type and external_id are required")
     return str(uuid.uuid5(_CATALOG_NAMESPACE, f"{entity_type}:{external_id}"))
+
+
+def _unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON field: {key}")
+        result[key] = value
+    return result
+
+
+def read_json(line):
+    """Read submitted data without last-key-wins or non-finite numeric values."""
+    def finite(token):
+        import math
+
+        number = float(token)
+        if not math.isfinite(number):
+            raise ValueError("non-finite JSON number")
+        return number
+
+    return json.loads(line, object_pairs_hook=_unique_fields, parse_constant=finite, parse_float=finite)

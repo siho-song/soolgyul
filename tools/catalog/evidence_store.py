@@ -34,7 +34,7 @@ def default_db():
     override = os.getenv("SOOL_EVIDENCE_DB")
     if override:
         return Path(override)
-    return project_root() / "manual-import/fill-work/evidence/archive.sqlite3"
+    return project_root() / "manual-import/fill-work/rows.sqlite3"
 
 
 SCHEMA = """
@@ -143,9 +143,15 @@ def digest(data):
 @contextmanager
 def archive(path=None):
     path = Path(path) if path else default_db()
+    from tools.catalog.manage import store
+    if path.name == "rows.sqlite3":
+        with store.connect(path,write=True) as db:
+            yield db
+        return
+    if path.resolve()==(store.WORK / "evidence/archive.sqlite3").resolve() and store.DATABASE.is_file() and store.DATABASE.stat().st_size:
+        raise ValueError("the old archive is frozen")
     if (
-        path.name == "rows.sqlite3"
-        or path.is_symlink()
+        path.is_symlink()
         or (path.exists() and path.stat().st_nlink > 1)
     ):
         raise ValueError("Use a dedicated evidence archive")
@@ -160,7 +166,7 @@ def archive(path=None):
             r[0]
             for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
-        if (names or path.stat().st_size) and not {
+        if "catalog_meta" in names or (names or path.stat().st_size) and not {
             "document",
             "record",
             "processing",
@@ -234,6 +240,8 @@ def record(db, job, origin, row, field, kind, data, doc=None):
     if not all(isinstance(v, str) and v.strip() for v in (job, field, origin)):
         raise ValueError("Missing job, field or origin")
     payload = canonical_json(data)
+    if not db.execute("select json_valid(?)", (payload,)).fetchone()[0]:
+        raise ValueError("invalid evidence JSON")
     meta = canonical_json([job, origin, *target(row), field, kind])
     if any(SECRET.search(s) or "://" in s for s in (payload, meta)):
         raise ValueError("Keep addresses in source metadata and remove credentials")
@@ -283,6 +291,8 @@ def research(db, job, tasks, raw, decisions=()):
                             "producer",
                             "country",
                             "abv",
+                            "abv_min_percent",
+                            "abv_max_percent",
                         )
                     },
                     "answer": answer,
@@ -318,6 +328,9 @@ def research(db, job, tasks, raw, decisions=()):
                     "abv_percent",
                     "label_abv_percent",
                     "strength_role",
+                    "abv_min_percent",
+                    "abv_max_percent",
+                    *MEASUREMENT,
                     "ml",
                     "market",
                     "release",
@@ -337,6 +350,9 @@ def job_date(job):
         return date.fromisoformat(job[:10]).isoformat()
     except ValueError:
         return datetime.now(UTC).date().isoformat()
+
+
+MEASUREMENT = {"unit", "scale", "estimated", "grade", "upper_exclusive", "complete_grape_list"}
 
 
 def capture(db, row):
@@ -390,12 +406,13 @@ def capture(db, row):
             "page",
             "section",
             "value",
-            "unit",
             "observations",
             "grape_variety_keys",
             "grape_shares",
-            "complete_grape_list",
+            "making_amounts",
             "expression",
+            "catalog_identity", "risks", "result", "reason_key", "abv_min_percent", "abv_max_percent",
+            "label_abv_percent", "strength_role", *MEASUREMENT,
             "abv_percent",
             "reason",
             "next_evidence",
@@ -403,7 +420,14 @@ def capture(db, row):
         )
         if k in row
     }
-    if not data.keys() - {"title", "page", "section", "source_type", "unit"}:
+    if row.get("catalog_identity"):
+        known = {"origin","id","job","field","scope","vintage_year","parent_id","year","parent",
+                 "release","market","ml","source","url","collected_at","raw_preservation_allowed",
+                 "excerpt","pdf","sha256"}
+        if unexpected := row.keys()-data.keys()-known:
+            raise ValueError(f"unsupported observation attributes: {sorted(unexpected)}")
+    if not data.keys() & {"value", "observations", "grape_variety_keys", "grape_shares", "expression",
+                          "abv_percent","making_amounts","reason","next_evidence"}:
         raise ValueError("Include an observation or a reason for deferral")
     record(db, row["job"], row["origin"], row, row["field"], "extraction", data, doc)
     return doc

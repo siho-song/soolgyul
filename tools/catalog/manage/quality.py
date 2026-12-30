@@ -1,0 +1,278 @@
+"""Audit current facts and reconcile derived queues. Never rewrite a product or confirm a finding."""
+
+import csv
+import datetime
+import json
+from collections import Counter, defaultdict
+from contextlib import nullcontext
+
+from tools.catalog.dictionary.item_facts import grape_issues
+from tools.catalog.field_rules import check, triage
+from tools.catalog.field_rules.replay_snapshot import decode_export
+from tools.catalog.manage import aliases, fields, review, store, terms, upgrade
+from tools.catalog.sensory.level_source_grades import DISPLAY
+from tools.catalog.normalization.abv import AlcoholStrength
+
+
+def strength_clues(db, item=None):
+    """Report clues for comparison only. An observation may be for another market or vintage."""
+    sql = """select r.id,r.item,r.scope,r.payload,i.abv_percent
+             from record r join item i on i.id=r.item
+             where r.field='abv_percent' and r.kind='observation' and i.abv_percent is not null"""
+    if item is not None:
+        sql += " and r.item=?"
+    for rid, uid, scope, raw, point in db.execute(
+        sql + " order by r.id", (item,) if item is not None else ()
+    ):
+        data = json.loads(raw)
+        if not any(data.get(k) is not None for k in ("abv_min_percent", "abv_max_percent")):
+            continue
+        try:
+            span = AlcoholStrength.from_fields(data)
+        except ValueError:
+            yield uid, "범위 형식 확인", f"근거 {rid} ({scope})"
+            continue
+        # Multiplication avoids manufacturing or storing a replacement point.
+        if not span.contains(point):
+            why = "범위 밖"
+        elif abs(point * 2 - span.low - span.high) < 1e-9:
+            why = "중간값 일치"
+        else:
+            why = "범위 안"
+        upper = "미만" if span.upper_exclusive else "이하"
+        yield (
+            uid,
+            why,
+            f"{why} · 현재 {point}% · 근거 {rid} ({scope}) {span.low}% 이상 {span.high}% {upper} · 동일 출시분 여부 확인",
+        )
+
+
+def csv_text(value):
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
+def defects(report, items):
+    for code, hits in report.hits.items():
+        if code == "C4":
+            for uid in sorted({r[0] for r in hits}):
+                for kind, reason in grape_issues(items[uid], review=True):
+                    yield (
+                        uid,
+                        "비율 누락 의심" if kind == "incomplete_total" else "수치·비율 오류",
+                        code,
+                        kind,
+                        reason,
+                    )
+            continue
+        rule = check.RULE_BY_ID[code]
+        group = rule.kind
+        if code in ("C1", "C2", "C3", "C6", "S2"):
+            group = "사전·키 연결"
+        elif code in ("N1", "N3", "N8", "N9", "N10", "C7", "S1"):
+            group = "수치·범위 검수"
+        for uid, _, reason in hits:
+            yield uid, group, code, code, reason or rule.title
+
+
+def field_changes(db, items, held, note):
+    current = defaultdict(dict)
+    for uid, key, route in db.execute("select item,field,route from field_work"):
+        current[uid][key] = route
+    findings = defaultdict(list)
+    for uid, key, status, result in db.execute(
+        "select item,field,status,json_extract(reading,'$.result') from finding order by id"
+    ):
+        findings[uid].append((key, status, result))
+    routes = Counter()
+    upsert, remove = [], []
+    for uid, raw, identity, changed in db.execute(
+        "select item,detail,identity_hold,scope_changed from inspection order by item"
+    ):
+        item = items[uid]
+        detail = json.loads(raw)
+        if uid in held:
+            detail["held"] = held[uid]
+        if identity or changed:
+            note(uid, "식별 보류", "identity", "scope_changed" if changed else "identity")
+        if not item["has_profile"]:
+            note(uid, "시음 프로필 없음", "profile", "profile")
+        gaps = fields.gaps(item)
+        planned = fields.routes(item, detail, findings.get(uid, ()), base=gaps)
+        for key, kind in sorted(gaps.items()):
+            route = planned[key]
+            if kind == "display_only":
+                note(uid, "감각 추정", key, key, str(item[DISPLAY][key]), route)
+            elif kind == "excluded_price":
+                note(uid, "가격 추정 제외", key, key, route=route)
+            elif kind == "alongside":
+                note(uid, "추가 확인", key, key, route=route)
+            else:
+                note(uid, "자료 없음", key, key, route=route)
+        for key, route in planned.items():
+            routes[route] += 1
+            if current[uid].get(key) != route:
+                upsert.append((uid, key, route))
+        remove.extend((uid, k) for k in current[uid].keys() - planned.keys())
+    return routes, upsert, remove
+
+
+def summarize(db, items, report, statuses, held, out):
+    rows = Counter()
+    affected = defaultdict(set)
+    scopes = defaultdict(Counter)
+    categories = defaultdict(Counter)
+    counts = defaultdict(Counter)
+    with out.open("x", encoding="utf-8-sig", newline="") if out else nullcontext() as stream:
+        writer = csv.writer(stream) if stream else None
+        if writer:
+            out.chmod(0o600)
+            writer.writerow(
+                [
+                    "상품 ID",
+                    "상품명",
+                    "빈티지",
+                    "주종",
+                    "범위",
+                    "품질 분류",
+                    "항목·규칙",
+                    "세부 사유",
+                    "작업 경로",
+                    "기존 상품 검수 상태",
+                ]
+            )
+
+        def note(uid, group, field, key, reason="", route=""):
+            rows[group] += 1
+            affected[group].add(uid)
+            categories[items[uid]["category"]][group] += 1
+            scopes[items[uid]["publish_status"]][group] += 1
+            counts[group][key] += 1
+            if writer:
+                writer.writerow(
+                    [
+                        csv_text(uid),
+                        csv_text(items[uid]["name_ko"]),
+                        items[uid].get("vintage_year"),
+                        items[uid]["category"],
+                        items[uid]["publish_status"],
+                        group,
+                        field,
+                        csv_text(reason),
+                        route,
+                        statuses.get(uid, ""),
+                    ]
+                )
+
+        for event in defects(report, items):
+            note(*event)
+        for uid, why, reason in strength_clues(db):
+            note(uid, "도수 원문 대조", "abv_percent", why, reason, "참고")
+        routes, upsert, remove = field_changes(db, items, held, note)
+    if out:
+        out.chmod(0o400)
+    return (
+        dict(
+            products=len(items),
+            scope=Counter(r["publish_status"] for r in items.values()),
+            rows=rows,
+            affected={k: len(v) for k, v in affected.items()},
+            details=counts,
+            by_category=categories,
+            by_scope=scopes,
+            routes=routes,
+        ),
+        upsert,
+        remove,
+    )
+
+
+def review_issues(report, items):
+    issues = report.review_items(include_gaps=True)
+    for uid, row in items.items():
+        if (
+            row["publish_status"] == "vintage"
+            and items.get(row["wine_item_id"], {}).get("publish_status") != "published"
+        ):
+            issues.setdefault(uid, []).append("대표 상품 미공개")
+    return issues
+
+
+def scan(db, *, apply=False, out=None):
+    store.check_books(db)
+    if out and (out.suffix != ".csv" or out.is_symlink() or out.exists()):
+        raise ValueError("use a new private CSV path")
+    if (
+        apply
+        and db.execute(
+            "select 1 from assignment where status='active' union all select 1 from delivery where receipt is null"
+        ).fetchone()
+    ):
+        raise ValueError("finish active assignments and deliveries first")
+    held, old = upgrade.restrictions(db)
+    version = db.execute("select version from catalog_meta").fetchone()[0]
+    items = {
+        uid: decode_export(store.flat(json.loads(raw)))
+        for uid, raw in db.execute("select id,current from products order by id")
+    }
+    if (
+        not items
+        or db.execute(
+            "select 1 from item i left join inspection s on s.item=i.id where s.item is null limit 1"
+        ).fetchone()
+    ):
+        raise ValueError("incomplete inspection coverage")
+    items = aliases.audit_items(db, items)
+    report = triage.inspection(items, check.Vocab.load(), datetime.date.today().year, formatting=True)
+    issues = review_issues(report, items)
+    prior = {row["item"]: row for row in db.execute("select item,status,reasons from review")}
+    statuses = {uid: row["status"] for uid, row in prior.items()}
+    additions = {
+        uid: missing for uid, reasons in issues.items()
+        if (missing := review.additions(prior.get(uid), reasons))
+    }
+    new = sum(uid not in prior for uid in additions)
+    reopened = sum(statuses.get(uid) == "해소" for uid in additions)
+    terms_now = dict(terms.entries(db, items))
+    previous = {k: tuple(v) for k, *v in db.execute("select basis,route,detail,decision from term_review")}
+    changed_terms = [k for k, v in terms_now.items() if previous.get(k) != v]
+    removed_terms = previous.keys() - terms_now.keys()
+    summary, upsert, remove = summarize(db, items, report, statuses, held, out)
+    delta = dict(
+        upserts=len(upsert),
+        removed=len(remove),
+        new_reviews=new,
+        reopened_reviews=reopened,
+        updated_reviews=len(additions) - new - reopened,
+        term_updates=len(changed_terms),
+        term_removed=len(removed_terms),
+        upgrade=version < store.VERSION or bool(old),
+    )
+    summary.update(issues=len(issues), terms=len(terms_now), delta=delta, applied=False)
+    if not apply or not any(delta.values()):
+        return summary
+    summary["backup"] = store.backup(db, "catalog quality and local queue consolidation").name
+    if delta["upgrade"]:
+        upgrade.retire_queue(db, held, old)
+        upgrade.guards(db)
+        db.execute("update catalog_meta set version=?", (store.VERSION,))
+    db.executemany("delete from field_work where item=? and field=?", remove)
+    db.executemany(
+        """insert into field_work values(?,?,?) on conflict(item,field)
+                    do update set route=excluded.route""",
+        upsert,
+    )
+    for uid, reasons in additions.items():
+        review.flag(db, uid, *reasons)
+    db.executemany("delete from term_review where basis=?", ((k,) for k in removed_terms))
+    db.executemany(
+        """insert into term_review values(?,?,?,?) on conflict(basis) do update set
+                   route=excluded.route,detail=excluded.detail,decision=excluded.decision""",
+        ((k, *terms_now[k]) for k in changed_terms),
+    )
+    if dict(db.execute("select route,count(*) from field_work group by route")) != dict(summary["routes"]):
+        raise ValueError("routing readback mismatch")
+    review.log(db, None, "quality", delta)
+    summary["applied"] = True
+    return summary

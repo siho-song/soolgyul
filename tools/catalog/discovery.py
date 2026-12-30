@@ -14,7 +14,7 @@ from pathlib import Path
 
 from tools.catalog.merge_history import read_merges, successor
 from tools.catalog.normalization.abv import listing_strength_key, strength_conflict
-from tools.catalog.support import canonical_json, stable_database_uuid
+from tools.catalog.support import read_json, canonical_json, stable_database_uuid
 from tools.label_bench.match.fold import fold
 
 YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
@@ -414,10 +414,17 @@ def read(paths):
         with path.open(encoding="utf-8") as stream:
             for line in stream:
                 if line.strip():
-                    yield json.loads(line)
+                    yield read_json(line)
 
 
 def load_catalog(research, styles=None):
+    if research.name=="rows.sqlite3":
+        from tools.catalog.manage import store, work
+        if styles is not None:
+            raise ValueError("style comes from the same product row")
+        with store.connect(research) as db:
+            yield from work.targets(db,all_items=True)
+        return
     if (research / "manifest.json").is_file() and (research / "state.jsonl").is_file():
         from tools.catalog.state import verified_view
         verified_view(research)
@@ -456,15 +463,21 @@ def load_catalog(research, styles=None):
 
 def observations_with_history(path, research):
     """A prior registration or a reviewed filing blocks duplicates without proving a new listing."""
-    history = research / "registered.jsonl"
+    def links(filename):
+        if research.name=="rows.sqlite3":
+            from tools.catalog.manage import store
+            with store.connect(research) as db:
+                for raw, in db.execute("select detail from event where kind=?", (filename,)):
+                    yield json.loads(raw)
+        elif (research / filename).is_file():
+            yield from read([research / filename])
     linked = {}
-    for link in read([history] if history.exists() else []):
+    for link in links("registered.jsonl"):
         if link["ref"] in linked or not link["id"]:
             raise ValueError("Invalid registration link")
         linked[link["ref"]] = link["id"]
-    reviewed = research / "reviewed_links.jsonl"
     filings = defaultdict(set)
-    for link in read([reviewed] if reviewed.exists() else []):
+    for link in links("reviewed_links.jsonl"):
         ref = link["ref"]
         if (not ref.startswith(("F-", "L-")) or not link.get("id") or
                 not link.get("entry") or link["id"] in filings[ref]):
@@ -588,7 +601,8 @@ def run(job, research, previous=(), styles=None, *, legacy_research=None, merge_
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--job", type=Path, required=True)
-    parser.add_argument("--state", type=Path, required=True)
+    from tools.catalog.manage.store import DATABASE
+    parser.add_argument("--state", type=Path, default=DATABASE)
     parser.add_argument("--previous", type=Path, action="append", default=[])
     parser.add_argument("--styles", type=Path, help="Optional same-snapshot style evidence")
     parser.add_argument("--legacy-research", type=Path, help="Original snapshot for reviews predating scope hashes")
@@ -597,6 +611,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     styles = {r["id"]: r["style_key"] for r in read([args.styles])} if args.styles else None
     from tools.catalog.state import verified_view
-    verified_view(args.state, current=True)
+    if args.state.name!="rows.sqlite3":
+        verified_view(args.state, current=True)
     run(args.job, args.state, args.previous, styles, legacy_research=args.legacy_research,
         merge_maps=args.merge_map, market_records=args.market_records)
