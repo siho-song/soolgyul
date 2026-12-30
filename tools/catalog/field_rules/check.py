@@ -38,8 +38,10 @@ from tools.catalog.normalization.abv import ABV_FIELDS, ABV_MAX, bounds
 from tools.catalog.normalization.name_order import ordered_titles, whisky_age_marks
 from tools.catalog.normalization.names import SPELLINGS, replacements
 
+from tools.catalog.evidence_store import project_root
+
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_DB = ROOT / "manual-import/fill-work/rows.sqlite3"
+DEFAULT_DB = project_root() / "manual-import/fill-work/rows.sqlite3"
 DEFAULT_OUT = ROOT / "manual-import/fill-work/field-rules"
 
 TAG_FIELDS = ("aroma_tags", "palate_tags", "finish_tags")
@@ -160,7 +162,7 @@ class Vocab:
         spellings = json.loads(SPELLINGS.read_text(encoding="utf-8"))
         return cls(
             assignments=registry,
-            grapes={g["key"] for g in tree["drinks"]["wine"]["grapes"]},
+            grapes={g["key"] for g in tree["drinks"]["wine"]["grapes"]} | set(item_facts.grape_groups()),
             ingredients={k for kind, k in registry.terms if kind in KINDS["ingredient_keys"]},
             processes={k for kind, k in registry.terms if kind in KINDS["production_process_keys"]},
             source_terms={w["key"] for w, *_ in dictionary.senses(tree)}
@@ -256,7 +258,7 @@ def check_facts(row: dict, vocab: Vocab, this_year: int, rep: Report) -> None:
         if code == "unknown_grape":
             rep.hit("C6", it, detail)
         else:
-            rep.hit("C3" if code == "duplicate_grape" else "C2", it, detail, field=field)
+            rep.hit("C3" if code in {"duplicate_grape", "overlapping_grape"} else "C2", it, detail, field=field)
     if wine:
         for problem in item_facts.grape_problems(it, review=True):
             rep.hit("C4", it, problem.removeprefix(f"{it['id']}: "))

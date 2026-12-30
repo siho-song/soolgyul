@@ -52,6 +52,7 @@ export type BottleFacts = {
   /** The dictionary's wine region entry the bottle falls in (샴페인, 보르도 좌안). */
   region_entry: string | null;
   wine?: SensoryProduct["wine"];
+  grapeLabels?: SensoryProduct["grapeLabels"];
   rice_polishing_percent?: number;
   abv_range?: SensoryProduct["abvRange"];
   /** Dictionary entries for the stated grapes. The blend identifies the leader separately. */
@@ -84,6 +85,7 @@ export function bottleFacts(product: SensoryProduct): BottleFacts {
       ? product.wine.grapes
       : grapesOfWine(wineOf(product)),
     ...(product.wine ? { wine: product.wine } : {}),
+    ...(product.grapeLabels ? { grapeLabels: product.grapeLabels } : {}),
     ...(product.ricePolishingPercent != null
       ? { rice_polishing_percent: product.ricePolishingPercent }
       : {}),

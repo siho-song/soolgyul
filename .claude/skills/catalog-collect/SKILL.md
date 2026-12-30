@@ -8,7 +8,7 @@ description: 술결 카탈로그의 신규 상품과 와인 빈티지 발굴, �
 ## 수집 범위 정하기
 
 - 새 수집을 시작하거나 이전 작업을 재개할 때는 대상 선정 전에 [주종별 수집 우선순위](references/collection-priorities.md)를 먼저 읽는다. 사용자가 지정한 범위와 순서를 우선하고, 그 안에서 이번에 조사할 상품과 항목을 고를 때 이 기준을 적용한다.
-- `AGENTS.md`와 `docs/catalog/SOURCE_POLICY.md`를 읽는다. `manual-import/fill-work/rows.sqlite3`부터 조회하고, 비었거나 없으면 개발 DB에서 읽고 그 사실을 알린다.
+- `AGENTS.md`와 `docs/catalog/SOURCE_POLICY.md`를 읽는다. 모든 워크트리가 주 체크아웃의 `manual-import/fill-work/rows.sqlite3`를 공유한다. `python3.12 -m tools.catalog.manage status`로 시작한다. DB가 없거나 비면 작업을 중지하고 전용 백업을 확인한다. 조사 재개나 배포는 이관과 별개다.
 - 결측 조사에서는 기존 필드 규칙과 주종 사전부터 확인한다. 주종·세부 종류·공개 상품/와인 빈티지별로 전체 행과 빈 행을 집계하고, 이번에 적용할 수 있는 항목만 조사 후보로 뽑는다. 적용 여부가 불확실한 행은 별도로 둔다. SQL의 NULL이나 빈 배열 건수를 그대로 조사 대상 건수로 쓰지 않는다. 감각 수치는 직접 확인과 종류 추정을 따로 센다.
 - 상품 ID와 항목을 조사 단위로 잡는다. 동일 상품 판정은 비교 대상 ID 두 개를 적는다. 와인은 부모와 빈티지를 구분하고 병합 이력이 있으면 남은 ID를 따라간다. 병합된 상품의 값이 충돌하면 이전 ID별 원자료를 복원해 원어명·생산자·출시분·도수를 대조한다. 다른 단품의 별칭이나 수치가 섞이면 해당 자료를 분리해 보존한다. NAS 숙성연수처럼 적용할 값이 없는 경우를 빈칸과 구분한다.
 - 같은 상품의 작업 입력·출력, 인수인계, 반영된 마이그레이션을 먼저 대조한다. 직전 보류 사유와 이후 반영 내역을 함께 본다. 카탈로그에 값이 있더라도 제품이나 빈티지 식별이 충돌하면 확인 대상으로 남긴다.
@@ -16,12 +16,14 @@ description: 술결 카탈로그의 신규 상품과 와인 빈티지 발굴, �
 
 ## 로컬 근거 먼저 확인하기
 
-- 검색 전에 저장소 루트에서 `python3.12 -m tools.catalog.evidence sync`로 바뀐 작업 파일을 색인한다. 아래 명령도 같은 모듈로 실행한다. 모든 워크트리는 기본적으로 주 작업 폴더의 `manual-import/fill-work/evidence/archive.sqlite3`를 공유한다.
+- 재조사 전에 `python3.12 -m tools.catalog.manage sources --item 상품ID`로 이관한 조사 이력을 찾는다. 식별자가 없는 자료는 `sources --match 경로일부`로 찾는다. `restore-source 번호 새경로`로 작업 폴더에 복원한다. `--position 행번호`를 붙이면 해당 행만 복원한다. `verify-sources`로 보관 자료의 무결성을 검사한다. 과거 자료는 시점·병·판본을 확인하고 현재 기준으로 검토한다.
+
+- 근거 조회는 `python3.12 -m tools.catalog.evidence`를 쓴다. 아래 명령은 이 모듈의 하위 명령이다. 파일 재색인 없이 현재 상품, 근거와 검수 상태를 같은 DB에서 확인한다.
 - `lookup --id 상품ID --scope published --field 항목`으로 확인한다. 빈티지는 `--scope vintage --parent 부모ID --year 연도`와 해당 빈티지 ID를 쓰고, 출시분은 시장·용량·판본을 `--market`, `--ml`, `--release`로 맞춘다. `research_batch` 배정 시 `local_evidence.jsonl`에 생기는 번호는 `lookup --record 번호`로 읽는다. `records`는 범위가 같은 이력, `context_records`는 범위 재확인이 필요한 참고 자료, `link_records`는 검색 단서다. 과거 자료 날짜는 작업일일 수 있다.
 - 같은 병과 항목의 근거·판정이 충분하고 충돌이 없으면 재사용한다. 빠진 값, 바뀔 수 있는 가격·판매 상태, 판본 불일치나 충돌만 추가 조사한다. 검색 결과, 발굴 목록, 예전 보류와 사전 재처리 후보를 확정값으로 취급하지 않는다. 검수자 입력과 공개 결과에 주소나 이전 판정을 넣지 않는다.
-- `inventory`는 목록·상세 주소와 체크섬을, `research_batch`는 판독 근거와 최종 판정을 자동 저장한다. 수동 조사도 `capture` 표준 입력에 항목별 JSONL을 준다. 필수 값은 `job`, `origin`(작업 내 고정 위치), `id`, `scope`, `field`, `url`, `collected_at`(날짜 또는 시간대 포함 시각), `value` 또는 구조화 관찰이다. `source`, `title`, `section`, `page`, `parent_id`, `vintage_year`를 해당할 때 적는다. 향은 구간과 `expression`, 품종은 `grape_variety_keys`, `grape_shares`, `complete_grape_list`를 사용한다. 보류는 `reason`과 `next_evidence`를 남긴다.
+- `inventory`는 목록·상세 주소와 체크섬을, `research_batch`는 판독 근거와 최종 판정을 자동 저장한다. 수동 조사도 `capture` 표준 입력에 항목별 JSONL을 준다. 필수 값은 `job`, `origin`(작업 내 고정 위치), `id`, `scope`, `field`, `url`, `collected_at`(날짜 또는 시간대 포함 시각), `value` 또는 구조화 관찰이다. `source`, `title`, `section`, `page`, `parent_id`, `vintage_year`를 해당할 때 적는다. 향은 구간과 `expression`, 품종은 `grape_variety_keys`, `grape_shares`, `complete_grape_list`를 사용한다. 보류는 `reason`과 `next_evidence`를 남긴다. 상품에 반영할 직접 관찰에는 `manage show 상품ID`의 `catalog_identity`를 함께 남긴다. 감각은 병에서 직접 확인한 척도와 값만 넣는다. `scale=5`가 확인되지 않으면 보류한다.
 - 출처 정책상 원문 보존이 허용된 경우에만 `raw_preservation_allowed=true`와 `excerpt` 또는 `pdf`(로컬 경로)를 준다. `lookup --record 번호 --body`로 발췌를 읽고 `export 문서번호 새경로`로 파일을 꺼낸다. 인증 정보, 서명 주소, 쿠키는 넣지 않는다. 검색 기록은 대기열과 검색 파일이 있는 작업에서 `links --job 작업폴더 --input 임시파일`로 `seq`, `field`, `query`, `urls`를 연결한다.
-- 사전이나 판정 코드가 바뀌면 `replay`로 감각 표현과 품종·배합을 다시 대조한다. `sync`와 배정 때도 실행된다. 제안은 별도 검수하고 서비스에 자동 반영하지 않는다. `stats`로 무결성을 확인하고 `backup 근거폴더/새파일명`으로 비공개 백업을 만든다. 상품 DB 백업은 기존 전용 스크립트만 쓴다.
+- 사전이나 규칙이 바뀌면 `replay`로 기존 근거를 대조한다. `stats`는 근거 무결성을 확인한다. 전체 백업은 `tools/catalog/backup_local_db.sh "작업명"`만 쓴다. 원본이나 백업을 저장소에 올리지 않는다.
 
 ## 새 상품도 함께 찾기
 
@@ -29,7 +31,7 @@ description: 술결 카탈로그의 신규 상품과 와인 빈티지 발굴, �
 - 생산자별 공식 목록에서는 주종과 생산국이 같은 구간을 먼저 정한다. `python -m tools.catalog.inventory --job 새폴더 --previous 직전폴더`에 검토한 목록 설정을 표준 입력으로 한 줄씩 준다. 예시는 `manual-import/fill-work/collect/2026-12-24_catalog_inventory/prepare.py`에 있다. `sections.jsonl`과 `inventory.jsonl`에서 목록별 실패·미조회·재사용을 확인한다. 목록만 같고 상세가 바뀔 수 있으므로 `--days`로 재확인 간격을 정한다. 이전 관측만 남은 `unavailable_refs`는 현행 목록의 근거로 쓰지 않는다.
 - 목록의 정식명이 충분하면 `tools.catalog.producer_index.list_rows`로 목록부터 읽고 `index_listings`로 발굴 입력을 만든다. 발굴 후 `group_leads`로 같은 범위·다른 연도·식별 검토·미발견을 나눈다. `changed_leads`는 새 연결과 변경을 찾는다. 목록 연결이 그대로여도 상세 재확인 기한과 새 근거는 따로 본다. 표본에서 주소의 연도가 상세 제목과 달랐다. 목록과 상세가 명시한 연도를 대조하고 무연도 기술표의 값은 그 연도에 자동으로 붙이지 않는다.
 - 상세 제목과 하위 제목, 목록명, 원어명을 대조한다. 배치·에디션이 빠진 큰 제목을 그대로 별칭으로 쓰지 않는다. 공식 전체명과 축약명이 다르면 둘 다 확인하고, 법인과 브랜드가 다르더라도 산지까지 전체명이 맞는 기존 상품을 검토에 남긴다. 상세 링크가 끊기면 공식 기술표의 상품명과 연도를 따로 확인하고 같은 상품인지 여부는 별도로 판단한다.
-- 공급자별 입력을 같은 형식으로 정리해 전체 상품·빈티지와 대조한다. `python -m tools.catalog.discovery --job 작업폴더 --state VIEW`로 실행한다. 같은 스냅샷의 스타일 입력은 `--styles`, 이전 발굴 폴더는 오래된 순으로 `--previous`에 하나씩 지정한다. 입력 예시는 `manual-import/fill-work/collect/2026-12-24_catalog_discovery/prepare.py`에 있다.
+- 공급자별 입력을 같은 형식으로 정리해 전체 상품·빈티지와 대조한다. `python -m tools.catalog.discovery --job 작업폴더`로 실행한다. 이전 발굴 폴더는 오래된 순으로 `--previous`에 하나씩 지정한다. 입력 예시는 `manual-import/fill-work/collect/2026-12-24_catalog_discovery/prepare.py`에 있다.
 - `discovery.jsonl`에서 기존 상품은 `target_id`의 남은 항목과 새 충돌을 확인한다. 새 와인 빈티지는 부모 ID와 연도, 새 상품은 생산자와 출시 단위로 검토한다. 철자 차이·주종 단어·제조자와 브랜드 차이는 기존 상품을 다시 찾는 단서다. 수입 신고의 포괄 품목명만으로 주종을 정하지 않는다. 판매처·용량·포장 차이와 실제 내용물 차이를 구분한다.
 - 과거 작업에서 국내 유통이 새로 확인된 행만 추렸다면 그 파일에 기존 상품 연결이 빠질 수 있다. 새 상품은 원래 검수 입력·출력도 행 번호와 원본 ID로 대조한다. 과거 유사 후보는 중복 검토에만 사용한다. 기념 라벨이나 시즌명은 내용물 차이를 확인하고, 같은 해 여러 이름으로 출시한 와인은 생산자의 빈티지별 목록에서 포도밭 조합과 병입이 구분되는지 본다.
 - 이름 유사도 상위에 기존 상품이 없어도 생산자·고유 출시명·품종·코드로 같은 주종 전체에서 다시 찾는다. 국내 제조품은 다른 주종으로 분류된 국내 상품도 확인한다. 등급·공정명 생략, 어순·음역 차이는 후보를 찾을 때만 허용한다. 원표기로 등급·공정·품종·연도·출시 코드·도수를 다시 대조하고 출시를 구분할 근거가 빠지면 연결을 보류한다.
@@ -37,14 +39,14 @@ description: 술결 카탈로그의 신규 상품과 와인 빈티지 발굴, �
 - 신규 와인의 상세 부가 정보에만 연도가 있으면 빈티지 판정은 보류한다. 중복이 해소된 상품 자체는 같은 판정의 `product_review`에 `vintage_year=null`, `identity_evidence=inputs.jsonl#입력ID`와 결과·사유를 기록한다. 국내 자료에도 상품 범위의 확인이 있어야 연도 없는 상품을 검토 대상으로 올린다.
 - 국내 유통을 별도 검수하면 발굴 작업에 `identity_evidence`까지 기록하고 `catalog-korea-sale`의 발굴 대조를 실행한다. 국내 자료가 바뀌면 그 작업의 `basis`로 유통만 재검수한다. 최종 검토 대상은 국내 작업의 `queue.jsonl`에서 `action=addition_review`로 확인한다.
 - 등록 직전에 정리한 한영 표시명과 별칭을 전체 주종 및 같은 배치의 다른 후보와 다시 대조한다. 제조 주종과 카탈로그 주종이 다르거나 표기에서 용량·포장·법인명이 빠지면 처음에 걸리지 않은 중복이 드러날 수 있다. 기존 상품과 연결이 모호하면 국내 유통 판단은 보존하고 등록만 보류한다.
-- 등록 후에는 공개 전 상품과 빈티지도 포함한 스냅샷에 입력 번호와 실제 등록 ID의 연결을 `registered.jsonl`로 남긴다. 원본 입력을 다시 대조해 같은 상품이 또 신규 상품으로 잡히지 않는지 확인한다. 연결된 원본의 제품명이 바뀌면 이전 ID를 검토 대상으로 두고 새 근거를 확인한다.
-- 기존 상품 조사에서 확인한 신고와 한글표시의 입력 번호는 상품 ID·근거 행과 함께 스냅샷의 `reviewed_links.jsonl`에 연결한다. 발굴을 다시 실행해 약칭과 다른 제조 법인명으로 발견한 기존 상품의 중복을 걸러낸다. 같은 부모에 속한 다른 빈티지는 별도로 검토한다.
+- 기존 등록과 수입 신고 대조 이력은 DB에서 조회한다. 발굴 전 `python3.12 -m tools.catalog.manage dev-check`로 앱에서 추가되거나 달라진 상품을 확인한다. 새 ID는 기존 회원 연결을 보존한 채 따로 검수한다.
+- 발굴 결과를 현재 상품과 다시 대조한다. 같은 이름으로 합치거나 다른 빈티지의 근거를 복사하지 않는다. 새 상품 후보를 기존 상품 수정으로 반영할 수 없다.
 
 ## 필요한 항목만 수집하기
 
-- 주 체크아웃의 `manual-import/fill-work`를 사용한다. 최초 전환 때만 `python3.12 -m tools.catalog.evidence sync --holds 마지막누적대기열폴더`로 기존 보류 항목을 보존한다.
-- `python3.12 -m tools.catalog.state SNAPSHOT VIEW --refresh --develop`으로 상품 전체 자료와 근거 색인을 갱신하고 검수·반영 내역을 대조한다. 두 경로 모두 새 폴더 이름을 지정한다. 로컬 상품 DB가 비었을 때만 개발 DB에서 읽는다. 같은 상품 자료로 근거와 검수 결과만 다시 대조할 때는 `python3.12 -m tools.catalog.evidence sync` 후 `python3.12 -m tools.catalog.state SNAPSHOT 새VIEW`를 쓴다. 차단 사유가 있으면 그 원인을 해소한다. 과거 대기열이나 발굴 후보로 새 작업을 배정하지 않는다.
-- `python3.12 -m tools.catalog.research_batch --state VIEW --job 새폴더`로 배정한다. `assignment.json`이 열린 항목은 중복 배정하지 않는다. 이전 작업에서 보류한 항목에 새 근거가 있으면 `id`, `field`, `scope`, `parent_id`, `vintage_year`, `new_evidence`(새 단서 요약)를 담은 JSONL을 `--reopen`으로 지정한다. 검수용 결과는 DB 반영 여부와 구분한다.
+- 작업 폴더는 주 체크아웃의 `manual-import/fill-work/collect` 아래에 둔다. CSV는 조회용, JSONL은 조사자와 주고받는 자료다. 배정과 검수 상태를 파일에서 바꾸지 않는다.
+- `python3.12 -m tools.catalog.manage show 상품ID`에서 미확인 값, 기존 조사, 검수 사유와 변경 이력을 본다. 표시용 추정치를 다시 조사할 때만 배정에 `--estimates`를 쓴다. 이전 배정을 복구하려면 `manage packet 기존작업경로`로 사라진 입력 폴더를 재생성한다. 중단은 `manage cancel 작업명`으로 기록한다.
+- `python3.12 -m tools.catalog.research_batch --job 새폴더`로 배정한다. DB가 같은 상품·항목의 중복 배정을 막는다. `--step finish`에서 제출한 결과와 근거를 함께 저장하고 배정을 닫는다. 이전 작업에서 보류한 항목에 새 근거가 있으면 `id`, `field`, `scope`, `parent_id`, `vintage_year`, `new_evidence`(새 단서 요약)를 담은 JSONL을 `--reopen`으로 지정한다. 검수용 결과는 DB 반영 여부와 구분한다.
 - 같은 라벨을 다시 읽기 전에 이전 작업의 `label_screen.jsonl`을 상품 ID로 조회한다. `wine_designation.prior_label_screen`으로 사진·상품 정보·판독 버전이 일치할 때만 그 명칭 선별 결과를 재사용한다. 이 기록은 다른 항목이나 새 근거 조회를 막지 않으며 그 자체로 상품 연결을 승인하지 않는다.
 - 같은 정식 원산지 명칭의 의무 공정은 관할 단체의 현행 원문에서 범위·예외를 한 번 확인한다. 무연도 상품마다 원등록 ID와 생산자·큐베를 대조하고 라벨 또는 수입사 등록 등급에서 명칭을 직접 확인한다. `tools.catalog.wine_designation`의 `process_lead`와 `label_signals`로 사전의 `making_by_rule`과 산지·스타일·등급·품종·도수 충돌을 점검한다. 상호·주소만 일치하면 제외하고 숫자 판독이 의심되면 병 사진을 다시 본다. 실제 출시분이 맞을 때 의무 공정만 남기고 추가 공정이나 기간으로 확대하지 않는다.
 - 무연도 와인 공정을 조사할 때는 생산자별 공식 단품을 모아 `tools.catalog.process_screen`으로 상품명·도수·판본과 공정 문단을 먼저 대조한다. `ready`만 일반 판독에 보내고 실제 충돌은 따로 검수한다. 제목·빈티지 선택창의 연도와 본문의 공정 연도를 구분한다. 용량 단위가 붙은 네 자리 수는 용량으로 읽고, 공정에 나온 연도만으로 새 빈티지를 만들지 않는다.
@@ -109,14 +111,30 @@ description: 술결 카탈로그의 신규 상품과 와인 빈티지 발굴, �
 
 ## 검수와 반영
 
-- 기존 상품은 조사 완료 후 `out_1.jsonl`에 근거를 남긴다. 수동 정정도 VIEW에 있는 `id`, `scope`, `parent_id`, `vintage_year`, `catalog_identity`를 그대로 사용한다. 각 행에 `field`, `result`, `reason`, 직접 확인한 `value`를 포함한다. 향·공정 등은 사전 키 목록으로, 품종 비율은 품종별 숫자 또는 명시된 범위로, 도수는 퍼센트 단위로 적는다. 별도 판본의 근거나 해석이 남은 원문은 검수 대상으로 둔다.
-- 확인한 항목만 `changes.jsonl`의 `before`, `after`, `guard`에 적고 각 변경 필드에 `"sources":{"abv_percent":["out_1.jsonl:1"]}`처럼 원본 행을 연결한다. 개발 DB는 주종, 공개 구분, 부모, 연도, 상품 수정 시각(`version_item`), 감각 변경 시 프로필 수정 시각(`version_profile`)도 대조한다. 궁합 검수 표시와 기존 추정치는 자동으로 확정값으로 전환하지 않는다.
-- 색인과 VIEW 갱신 후 `python3.12 -m tools.catalog.intake 작업폴더/changes.jsonl --state VIEW`로 확인한다. 개발용 SQL은 `--sql 새파일`로 만들고 로컬 변경은 `--apply`로 적용한다. 승인된 개발 DB 반영 후 `python3.12 -m tools.catalog.reconciliation 작업폴더`로 DB 반영 내역을 받아 다시 대조한다. 과거 자료에 값만 일치하는 경우는 반영 확인에서 제외한다.
+- 전수 점검은 `python3.12 -m tools.catalog.manage quality`로 한다. `--out 작업폴더/새파일.csv`는 읽기 전용 목록이다. 추정값과 누락은 검수·보류 상태와 따로 센다. ‘추가 확인’은 자료를 함께 볼 기회가 있을 때만 확인하며 독립 조사로 배정하지 않는다.
+- 기존 상품을 저장 규격에 맞춰 모의 정제할 때는 `python3.12 -m tools.catalog.manage normalize --out 작업폴더/새파일.csv`를 쓴다. 원래 값과 후보를 대조한다. 품종 별칭은 같은 품종인지 확인한다. 이 목록은 읽기 전용이며 변경이 없는 상품에도 기존 검수 사유가 남을 수 있다.
+- 기존 상품명과 품종 키 정제는 `python3.12 -m tools.catalog.manage standardize --out 작업폴더/새파일.csv`로 승인 가능한 범위와 보류 사유를 대조한다. 적용할 때는 `--out`을 빼고 `--accept 미리보기해시 --owner 담당 --reason 사유`를 붙인다. 승인 시 전용 백업 후 로컬에 반영하며 상품별 개발 반영은 대기로 남는다. 검색어만 일치하는 품종은 사전에서 별도로 검수한다.
+- 차이가 있으면 진행 중 배정과 미확인 개발 반영을 먼저 정리한다. `quality --apply`는 전용 백업 후 현재 상품과 사전으로 조사 대기열 및 검수 목록을 맞춘다. 자동으로 상품을 수정하거나 기존 보류를 해제하지 않는다. 다시 `quality`를 실행해 변경 예정 항목이 없는지 확인한다.
+- 항목별로 적용되는 출처를 구분하고 `unit`, `scale`, `grade`, `estimated`를 판독과 검수에서 그대로 유지한다. 도수 범위는 양 끝을 적는다. 출시분 한 건의 도수로 범위를 덮어쓰지 않는다. 단위가 모호하거나 다른 척도라면 검수에 남긴다. 품종별 비율은 품종명과 묶고 일부만 확인한 품종 목록에는 `complete_grape_list=false`를 유지한다. 공정 기간과 비율은 해당 공정의 `making_amounts`에 연결한다. 평균이나 소수 감각값을 정수로 반올림하지 않는다.
+
+- 아래 명령은 `python3.12 -m tools.catalog.manage` 뒤에 쓴다. `reviews 새파일.csv`로 목록을 내보낸다. 상태 변경은 `review 상품ID 현재버전 상태 --owner 담당 --reason 메모`로 한다. 보류 시 `--next-check 조건`이 필요하다. 상품 식별 보류는 해당 상품을 직접 대조한 identity 관찰과 `resolve-identity 검수번호 --owner 담당 --reason 사유`가 필요하다.
+- 수동 관찰은 `consider 근거번호`로 검수 대상으로 등록한다. `show 상품ID`에 나온 같은 병의 검수번호를 `decide 검수번호... --owner 담당 --reason 사유`로 대조한다. 정제 결과와 원래 값을 확인하고 같은 명령에 `--accept 미리보기해시`를 붙여야 로컬에 반영한다. 잘못된 후보는 `reject 검수번호 --owner 담당 --reason 사유`로 보류한다. 검수 문제는 상품 원본과 분리한다.
+- 상품 검수와 개별 관찰 승인은 별개다. 남은 사유를 대조한 후 상품 검수를 해소한다. 승인된 변경은 `dev-sql 배치해시 새파일.sql`로 서비스 필드만 추출한다. 개발 DB에서 적용한 뒤 `confirm 배치해시`로 반영 기록과 실제 값을 다시 읽는다. 중단된 경우 먼저 confirm으로 적용 여부를 확인한다. 운영에서 실행하지 않는다.
+- `aliases --out 작업폴더/검수.jsonl`은 현재 상품·사전·조사 원문에서 항목별 표기를 다시 대조한다. 최신 판단은 로컬 DB에 남긴다. 내보낸 파일은 조회용이고 `hints`는 과거 조사 후보라서 그대로 승인하지 않는다.
+- `alias 주종 필드 원표기`로 대상을 찾는다. 산지·생산자는 `--country 국가코드`가 필요하다. 다른 항목도 특정 국가에 한정할 때는 이 옵션을 쓴다. 동일 대상을 검증한 경우에만 `--mode link --target 키`를 쓴다. 생산자는 후보 검색(`--mode search --target 생산자ID`)까지만 허용한다. 상품 별명은 상품 식별 절차에서 다룬다.
+- 산지 경로는 같은 주종과 국가 안에서 모든 지명이 상하 관계로 이어질 때 가장 구체적인 산지를 쓴다. 생산자 후보의 `roles`는 기존 상품에서 확인한 역할이다. 이름이나 역할만으로 생산자 ID를 바꾸지 않는다.
+- 제조 라벨의 `search`는 검색 단서이며 `reference_only`는 현재 저장할 수 없는 사전 항목이다. 횟수·기간·비율·숙성 순서는 별칭에 합치지 않는다. 감각의 `converted`는 구간별 대표 표현으로의 변환이다. `nested`는 이전 조사에서 꺼낸 표기이며 원문과 상품 사용 근거를 별도로 대조한다.
+- 와인의 기존 품종 키가 호환용으로만 연결돼 있으면 국가별로 두 이름이 같은 품종을 가리키는지 확인한다. 근거가 일치할 때만 `--country 국가코드 --mode synonym --target 품종키`로 검수한다. 같은 국가 안에서도 용례가 다르면 `--region 산지키`를 지정한다. 이때는 해당 산지가 정확히 일치해야 한다. 약칭·상위 분류·세부 품종은 원문을 유지한다. 이 판단은 해당 병의 배합을 증명하지 않는다.
+- `grape-group 계열키` 또는 `grape-group 세부품종키`로 같은 계열에서 원문에 적힌 키를 함께 찾는다. `show`의 `group_member`는 검색용 소속 관계다. 배합과 비율에는 각각의 세부 키를 보존한다. 같은 계열의 서로 다른 이름을 일괄 중복 처리하지 않는다. 계열명과 세부 이름이 함께 있거나 비율이 다른 단위로 적혀 있으면 원문을 확인한다. 계열명만으로 세부 품종이나 맛을 추정하지 않는다.
+- 별칭 승인·보류(`--mode hold`)·철회(`--mode revoke`)는 `--owner 담당 --reason 근거`를 붙여 미리 보고 같은 명령에 `--accept 미리보기해시`를 붙인다. 다시 읽은 검수번호는 `recheck`에서 확인한다. 상품 반영은 기존 `decide`와 `standardize` 절차로 검증한다.
+- 품종명 검수는 `grape-names`로 원래 조사 기록과 대조하고 `grape-names --accept 미리보기해시`로 로컬 사전 검수 목록에 연결한다. `show 상품ID`에서 `name_only`는 이름만 확인한 경우다. `usage_evidence`는 해당 병과 출시 범위의 사용 근거까지 일치한 경우다. `reviewed_synonym`은 표기만 확인한 경우다. 어느 것도 배합 비율이나 풍미를 확정하지 않는다. `name_conflict`, `alias_review`, `alias_hold`, `scope_exception`은 원래 표기를 유지한다.
+- `grape-service`로 검수된 전체 이름과 상품별 표시 범위를 미리 본다. `grape-service --accept 미리보기해시 --out 작업폴더/파일.sql`은 개발용 교체 SQL만 만든다. 철회한 연결도 빠지므로 이름·상품·연결 수와 보류 내역을 확인한다. 적용 시 상품이 달라졌으면 전체 변경이 취소된다.
+- 사전 판단은 `term 근거해시 처리경로 --owner 담당 --reason 사유`로 남긴다. 사전 코드와 데이터의 검토가 끝나면 `dictionary`로 변경 파일을 확인한다. 열린 배정과 미확인 반영이 없는 상태에서 `dictionary --accept 해시`로 로컬 판본을 바꾸고 관련 검수 대상을 다시 계산한다.
 
 ## 다음 작업에 넘기기
 
-- 진행 중인 작업 폴더의 `out_N.jsonl`에 조사 단위별로 `id`(동일성 판정은 `ids`), `field`, `result`(`reused`, `confirmed`, `deferred`, `not_applicable`), `reason`을 남긴다. 보류는 `reason_key`(예: `missing_release_key`, `source_unavailable`, `source_conflict`)와 `next_evidence`를 추가한다. 재사용은 `previous`에 기존 작업 파일이나 마이그레이션을 가리킨다. 출처와 상품 값의 보관은 저장소 규칙을 따르고, 확인된 값을 매번 새 작업 로그에 복제하지 않는다.
-- 다음 배치는 지난 출력과 현재 DB를 상품 ID·빈티지 또는 출시분·항목으로 대조한 뒤 최신 우선순위로 다시 고른다. 순위 변경만으로 보류를 풀지 않는다. 재개할 때 어떤 근거가 새로 생겼는지 적는다.
+- 교환 파일이 필요하면 작업 폴더의 `out_N.jsonl`에 조사 단위별로 `id`(동일성 판정은 `ids`), `field`, `result`(`reused`, `confirmed`, `deferred`, `not_applicable`), `reason`을 남긴다. 보류는 `reason_key`(예: `missing_release_key`, `source_unavailable`, `source_conflict`)와 `next_evidence`를 추가한다. 재사용은 `previous`에 기존 작업 파일이나 마이그레이션을 가리킨다. 출처와 상품 값의 보관은 저장소 규칙을 따르고, 확인된 값을 매번 새 작업 로그에 복제하지 않는다.
+- 다음 배치는 DB에 남은 배정과 보류, 반영 결과를 확인한 뒤 최신 우선순위로 고른다. 순위 변경만으로 보류를 풀지 않는다.
 - 여러 작업의 값을 반영할 때는 확인값을 추리기 전에 최종 검수 결과를 원래 조사 행과 연결한다. 같은 상품·판본·항목의 같은 근거를 재검수했다면 보류된 제안은 제외하고, 일부만 승인한 목록에서는 승인된 키만 추가한다. 기존 DB 값은 보존하고 독립적인 후속 근거는 별도로 검수한다. 저장 전후에 보류한 값이나 제외한 키가 새로 들어간 건수가 0인지 검사한다.
 - 배치가 끝나면 새 조사, 재사용, 신규 확인, 적용 없음, 보류 사유별 건수를 센다. 신규 확인을 원본과 대조해 검수 건수와 잘못 연결된 건수를 기록한다. 이전 배치와 비교할 때는 같은 주종·항목·난이도의 범위와 분모를 적고, 새 규칙 덕에 생략한 재조사도 집계한다.
 - 검수 기여도는 `python -m tools.catalog.review_impact 작업폴더 --by-field`로 확인한다. 항목마다 최종 검수 직전 제안과 위험 표시를 최종 판정과 대조한다. Sol 직전에는 그 항목의 Terra 답이 있으면 쓰고 없으면 최초 답을 쓴다. 직접 검수로 앞선 답이 없는 작업은 `--unpaired`로 분리한다. 문구 차이는 오류 수정으로, 제안 보류는 오판 방지로 단정하지 않는다.

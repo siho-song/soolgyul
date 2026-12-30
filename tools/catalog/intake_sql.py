@@ -1,6 +1,8 @@
 """Render an already checked catalog mutation. No connection, privileges or network."""
 import json
 
+from tools.catalog.sensory.level_source_grades import DISPLAY, LEVELS
+
 
 def _literal(value):
     raw = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -45,8 +47,15 @@ begin
     raise exception 'stale catalog guard %',i.id;
   end if;
 """]
-    for table, pk, fields in (("alcohol_items", "id", patch.keys() - profile),
-                              ("alcohol_tasting_profiles", "alcohol_item_id", patch.keys() & profile)):
+    # The profile trigger consumes these estimates when bottle readings arrive.
+    # Check the derived result in the receipt without assigning the read-only column.
+    writes = patch.keys() - {DISPLAY}
+    if DISPLAY in patch:
+        remaining = {k:v for k,v in item[DISPLAY].items() if k not in writes}
+        if not batch or not writes.intersection(LEVELS) or remaining != patch[DISPLAY]:
+            raise ValueError("invalid derived display estimates")
+    for table, pk, fields in (("alcohol_items", "id", writes - profile),
+                              ("alcohol_tasting_profiles", "alcohol_item_id", writes & profile)):
         if not fields:
             continue
         columns = sorted(fields)

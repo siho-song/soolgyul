@@ -698,8 +698,10 @@ Deno.test("card sense: demi-sec on a still wine is not read as sec, and a grape'
   assert(!dry(VOUVRAY).includes("'섹'"), dry(VOUVRAY));
   // A middle sweetness names no cause (the user's decision, 2026-11-30).
   equal(card(["level:sweetness:3:liked"], VOUVRAY).positive.length, 0);
-  equal(grapeByKey("touriga")?.key, "touriga_nacional");
-  equal(grapeByKey("viura")?.names.ko, "마카베오");
+  equal(grapeByKey("touriga"), null);
+  equal(grapeByKey("viura"), null);
+  equal(grapeByKey("shiraz")?.key, "syrah");
+  equal(grapeByKey("lambrusco_salamino"), null);
   equal(
     grapesOfWine({
       name: "시험",

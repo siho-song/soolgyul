@@ -12,7 +12,7 @@ from tools.catalog.field_rules import evidence as ledger
 LIST = "grape_variety_keys"
 SHARES = "grape_shares"
 FULL = "complete_grape_list"
-LIST_ERRORS = {"invalid_grape", "duplicate_grape", "unknown_grape", "unlisted_grape"}
+LIST_ERRORS = {"invalid_grape", "duplicate_grape", "overlapping_grape", "unknown_grape", "unlisted_grape"}
 IDENTITY_RULES = {"I8", "I9", "C1", "G1", "C5", "N3", "N5"}
 
 

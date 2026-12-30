@@ -94,7 +94,7 @@ def task(item, parent, flags, prior, old):
                 text = f"비율에만 있는 품종 {key}"
             elif text.startswith("100% leaves no share for "):
                 text = "이미 100%로 남은 비율이 없는 품종 " + text.split(" for ")[-1].strip("[]").replace("'", "")
-            elif rule == "C3":
+            elif rule == "C3" and not text.startswith("품종 계열과"):
                 names = defaultdict(list)
                 for raw_key in item["grape_variety_keys"]:
                     names[grape_key(raw_key)].append(raw_key)
@@ -206,6 +206,9 @@ def write_lines(path, rows):
 
 
 def refresh(folder, snapshot=None):
+    from tools.catalog.manage.store import WORK,DATABASE
+    if (folder.resolve().parent == WORK/"collect" and DATABASE.is_file() and DATABASE.stat().st_size):
+        raise ValueError("검수 상태는 tools.catalog.manage review에서 변경하세요")
     baseline = folder / "inputs.jsonl.gz"
     current = folder / "current.jsonl.gz"
     source = snapshot or (current if current.exists() else baseline)

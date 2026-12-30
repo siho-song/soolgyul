@@ -14,7 +14,8 @@ from pathlib import Path
 from tools.catalog.catalog_snapshot import assert_current, verified_snapshot
 from tools.catalog.evidence_import import IMPORT_VERSION, import_files, lines
 from tools.catalog.evidence_store import ROOT, default_db, project_root
-from tools.catalog.field_contract import COLUMNS, field_name, request_name
+from tools.catalog.field_contract import COLUMNS, field_name
+from tools.catalog.manage.fields import catalog_view, identity_stamp, work_fields
 from tools.catalog.field_rules import check, triage, wine_review
 from tools.catalog.field_rules.replay_snapshot import decode_export
 from tools.catalog.field_rules.research_history import IDENTITY_REASONS, NON_PRODUCT_FIELDS
@@ -43,7 +44,7 @@ def dependencies(snapshot, collect, archive, legacy, year):
     for folder in folders_at(collect):
         for path in import_files(folder):
             history[str(path.relative_to(collect))] = IMPORT_VERSION + ":" + sha(path)
-        for name in (*RESULTS, *REGISTERS):
+        for name in (*RESULTS, *REGISTERS,"registered.jsonl","reviewed_links.jsonl"):
             if (folder / name).is_file():
                 inputs[f"{folder.name}/{name}"] = sha(folder / name)
         if (folder / "assignment.json").exists():
@@ -57,7 +58,7 @@ def dependencies(snapshot, collect, archive, legacy, year):
     # invalidates a previously derived view, even if all row counts stayed equal.
     for base in ("tools/catalog", "catalog/dictionary", "catalog/sensory"):
         for path in sorted((ROOT / base).rglob("*")):
-            if path.suffix in (".py", ".json") and "tests" not in path.parts:
+            if path.suffix in (".py", ".json", ".sql") and "tests" not in path.parts:
                 inputs[str(path.relative_to(ROOT))] = sha(path)
     inputs["archive"] = sha(archive)
     wal = Path(str(archive) + "-wal")
@@ -283,80 +284,6 @@ def review_status(items, folders, report):
     return reviews
 
 
-def work_fields(item, prior, held, blocked, changes):
-    primary, companion = triage.missing(item)
-    primary.update(f for f in check.TAG_FIELDS if not item.get(f))
-    if not item.get("production_process_keys"):
-        primary.add("process")
-    if not item.get("korea_sale_seen"):
-        primary.add("korea_sale_seen")
-    estimates = set(triage.estimated_levels(item))
-    fields = {key: "alongside" for key in companion}
-    fields.update({key: "missing" for key in primary})
-    fields.update({key: "display_only" for key in estimates})
-    held = held | (fields.keys() if "*" in prior else set())
-    if item.get("legacy_price_estimate") and item.get("suggested_price_won") is None:
-        fields["suggested_price_won"] = "excluded_price"
-    for key in held & fields.keys():
-        fields[key] = "held"
-    for key in fields.keys() & prior.keys():
-        routes = prior[key].keys()
-        fields[key] = next(iter(routes)) if len(routes) == 1 else "review_result"
-    for key in item.get("fit_review_fields") or []:
-        fields[field_name(key)] = "review"
-    if item.get("abv_needs_review"):
-        fields["abv_percent"] = "review"
-    for entry in changes:
-        if entry["state"] == "proposed":
-            fields[entry["field"]] = "proposed"
-        if entry["state"] in ("identity_changed", "different", "readback_conflict"):
-            fields[entry["field"]] = "reconcile"
-    eligible = [request_name(k) for k, route in fields.items() if route == "missing"]
-    if blocked or item["publish_status"] == "staging" or "reconcile" in fields.values() or "identity" in held:
-        eligible = []
-    return fields, sorted(eligible)
-
-
-def identity_stamp(item):
-    keys = (
-        "id",
-        "category",
-        "publish_status",
-        "wine_item_id",
-        "vintage_year",
-        "producer_id",
-        "style_key",
-        "country_code",
-        "name_ko",
-        "name_en",
-        "abv_percent",
-        "abv_min_percent",
-        "abv_max_percent",
-    )
-    return hashlib.sha256(canonical_json([item.get(k) for k in keys]).encode()).hexdigest()
-
-
-def catalog_view(item, pending):
-    return dict(
-        id=item["id"],
-        category=item["category"],
-        scope=item["publish_status"],
-        parent_id=item.get("wine_item_id"),
-        vintage_year=item.get("vintage_year"),
-        name_ko=item["name_ko"],
-        name_en=item.get("name_en"),
-        aliases=item.get("other_names") or [],
-        producer_id=item.get("producer_id"),
-        producer_en=item.get("producer_en"),
-        producer_ko=item.get("producer_ko"),
-        country=item.get("country_code"),
-        abv=item.get("abv_percent"),
-        style_key=item.get("style_key"),
-        next_fields=pending,
-        catalog_identity=identity_stamp(item),
-    )
-
-
 def assigned(folders, items):
     active = defaultdict(set)
     for folder in folders:
@@ -539,6 +466,12 @@ def verified_view(view, *, current=False):
     if manifest["data"] != sha(view / "state.jsonl"):
         raise ValueError("collection view changed")
     if current:
+        from tools.catalog.manage import store
+        local = WORK / "rows.sqlite3"
+        if local.exists() and local.stat().st_size:
+            with closing(sqlite3.connect(local.as_uri()+"?mode=ro",uri=True)) as catalog:
+                if store.managed(catalog):
+                    raise ValueError("legacy views are offline only; use the local database")
         if (WORK / "collect").is_dir() and paths["collect"] != (WORK / "collect").resolve():
             raise ValueError("wrong working collection")
         if manifest["summary"]["blockers"]:
@@ -580,6 +513,8 @@ def main():
         "--legacy", type=Path, help="old queue folder, for hold migration and comparison only"
     )
     args = parser.parse_args()
+    if args.archive.name=="rows.sqlite3":
+        parser.error("use tools.catalog.manage status for the local DB, or specify a legacy --archive for an offline audit")
     if args.refresh:
         if args.legacy:
             parser.error("import legacy holds once with evidence sync --holds")

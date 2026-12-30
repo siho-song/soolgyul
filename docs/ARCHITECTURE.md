@@ -76,7 +76,7 @@ Flutter는 repository 원천 자료나 Supabase table을 임의로 읽지 않고
 
 - Auth: Kakao, Apple, Google만 사용한다. `auth.users` insert trigger가 같은 UUID의 제품 계정(`users`)과 빈 profile을 만든다. 받지 않은 약관·개인정보·만 19세 확인 시각은 만들지 않으며 해당 동의는 `complete-profile` 흐름이 저장한다.
 - Postgres: 계정·동의 이력, 관심 주종, 즐겨찾기, 정보글과 사용자 bookmark, 술 catalog serving 자료, 기록과 답변, 술결 카드 결과, 탈퇴 상태를 저장한다. 테이블 목록과 접근 규칙은 `DATABASE.md`, 논리 계약은 `specs/ALCOHOL_CATALOG_DATA_CONTRACT.md`가 정본이다.
-- Storage: `soolgyul-private`(문의 첨부 사진, 미등록 술 라벨, 보관에 동의한 스캔 사진), `alcohol-product-images`(공개 상품 이미지), `soolgyul-editorial`(정보글 이미지), `soolgyul-catalog-snapshots`(카탈로그 수집 원문과 수집 메타데이터의 유일한 보관본, `catalog-archive/latest/`, service role로만 읽는다)이다. 보존 기간 처리는 bucket이 아니라 pg_cron job `soolgyul-account-retention`·`soolgyul-anonymous-retention`이 맡는다.
+- Storage: `soolgyul-private`(문의 첨부 사진, 미등록 술 라벨, 보관에 동의한 스캔 사진), `alcohol-product-images`(공개 상품 이미지), `soolgyul-editorial`(정보글 이미지), `soolgyul-catalog-snapshots`(과거 카탈로그 백업, service role로만 읽는다)이다. 보존 기간 처리는 bucket이 아니라 pg_cron job `soolgyul-account-retention`·`soolgyul-anonymous-retention`이 맡는다.
 - Edge Functions (`functions/`): 서버 판정이 필요한 application boundary다. `tools/deploy_functions.sh`가 커밋된 tree의 사본에서 함수가 import하는 JSON(사전 등)을 gzip 모듈로 묶고 Deno test를 거친 뒤 배포한다.
   - `taste-card-generations`: 술결 카드 생성(익명 첫 기록과 인증 반복 기록).
   - `taste-card-conversions`: 익명 첫 결과를 계정으로 한 번만 전환.
@@ -106,15 +106,17 @@ Flutter는 repository 원천 자료나 Supabase table을 임의로 읽지 않고
 
 ```text
 catalog/dictionary/{wine,whisky,sake,korean_traditional}.json (사전의 주종 파일. 맛 축, 종류와 그 아래 스타일, 품종(와인), 생산자, 라벨 용어, 그 주종의 산지(나라 아래 지방과 마을, 기후), 원료·제법·숙성(이름, 맛 효과))
+tools/catalog/dictionary/grape_review_names.json (품종명과 검색용 계열 관계. 정제와 서버의 배합 검사는 세부 이름과 비율을 각각 유지하며, 지역에 따라 달라지는 동의어는 로컬 검수에서 처리한다.)
 catalog/dictionary/senses.json (맛 축의 이름과 뜻, 향·질감·여운 표현의 트리, 앱이 고르게 하는 대표 표현)
 catalog/dictionary/evidence.json (사전 값의 출처: 참고 문헌, 인용문, 주소, 수집일. 도구만 읽는다)
 catalog/dictionary/kind_spreads.json (주종별 분포: 수치마다 몇 병인지, 도수 분포, 향 계열 비율, 캐스크·제법·원료·품종·산지 스타일마다 몇 병인지와 그 병들이 수치마다 몇 병이고 어떤 향을 가졌는지. 카드가 어떤 이름이 어떤 맛을 가졌다고 말하거나 권해도 되는지는 `facts/name_counts.ts` 한 곳이 이 값으로 답하고, 그 판단에 쓰는 기준 숫자도 거기에 있다. 한 칸에 이유를 몇 개, 태그를 몇 개까지 쓰는지는 `limits.ts`에 있다. 함수가 시작할 때 쓰는 사본이고, 함수는 밤마다 다시 센 값을 `catalog_kind_spreads`에서 읽어 바꿔 쓴다. 세는 일은 .github/workflows/kind-spreads.yml이 tools/catalog/refresh_kind_spreads.ts로 한다)
 catalog/fit/whisky_reference.json (위스키 맞는 술 판정이 견주는 기준 병: 공개된 위스키마다 판정이 읽는 사실만 담은 목록. 좋아한 술 하나와 가까운 병이 위스키 중에 얼마나 많은지를 여기서 세어 그 술의 딱 맞음 선을 긋는다. 숙성 통이 적히지 않은 스카치식 병에는 같은 생산자, 없으면 같은 종류·산지의 병들이 가장 많이 적은 통을 여기서 세어 판정에만 빌려 쓴다. 카탈로그가 많이 바뀌면 tools/catalog/build_fit_reference.ts로 다시 만든다)
 catalog/sensory/ (답 선지 정의, 향 빈도, 수집 도구가 세부 향을 사전의 향으로 바꾸는 변환표)
 config/catalog/enrichment_taxonomy_v2.json (DB 용어표 계약: 상품에 배정할 수 있는 키와 이름, 정의, 순서)
-manual-import/fill-work/rows.sqlite3 (수집·정규화 작업 DB)
-  -> tools/catalog (수집 connector, 이름·상품 정규화, 중복 판정, 감각 채움, 검증)
-  -> 검증된 상품 변경분을 별도 적재
+manual-import/fill-work/rows.sqlite3 (워크트리들이 공유하는 비공개 카탈로그 작업 DB)
+  -> tools/catalog/manage (상품·사전 대조, 배정, 근거 수집, 정제, 검수, 변경 이력)
+  -> 승인한 서비스 값만 개발 환경에 전달하고 반영 기록과 저장값을 함께 대조
+  -> 앱에서 추가되거나 달라진 상품은 원래 ID를 유지하고 별도 검수
   -> Supabase catalog serving
        alcohol_categories -> alcohol_items <- producers
        alcohol_items -> catalog_media_assets (상품당 이미지 하나)
@@ -129,7 +131,7 @@ drink_records -> drink_record_answers (질문 key, 고른 선지 key, 원문)
               -> taste_cards (기록당 하나의 결과 snapshot)
 ```
 
-- Supabase가 앱이 읽는 catalog의 현재 상태를 소유한다. 수집 원본과 처리 코드는 repository가 소유하고, 대용량 작업 산출물은 Git에 두지 않는다. 로컬 작업 DB는 `tools/catalog/backup_local_db.sh`로만 백업한다.
+- Supabase가 앱이 읽는 catalog의 현재 상태를 소유한다. 조사 원본과 검수 이력은 로컬 카탈로그 DB가 보관한다. 처리 코드는 저장소에서 관리하고 비공개 원자료와 백업은 Git에 두지 않는다. 로컬 작업 DB는 `tools/catalog/backup_local_db.sh`로만 백업한다.
 - 검색, 기록, 이미지는 대표 상품을 기준으로 연결한다. 와인은 카드 생성과 기록 재해석이 같은 방식으로 회원이 입력한 연도를 조회한다. 대표 상품과 생산자·종류가 일치하는 빈티지의 정보만 해당 기록에 적용한다. 연도를 모르면 대표 상품의 공통 정보를 쓴다.
 - 주종은 `alcohol_categories`가 정본이고, 사용자 관심 주종 표현은 `alcohol_categories.interest_key`로 연결한다.
 - 생산자는 `producers` 표가 소유하고 상품이 `producer_id`로 가리킨다. 검색은 상품명과 생산자명을 모두 본다.
@@ -141,7 +143,7 @@ drink_records -> drink_record_answers (질문 key, 고른 선지 key, 원문)
 
 ### 수집·정규화 파이프라인 (`tools/catalog`, `manual-import/fill-work`)
 
-상품 전체 자료와 비공개 근거 색인, 검수 담당자가 남긴 판단, 실제 반영 내역을 `state.py`에서 대조한다. 조사 배정과 발굴, 변경분 검사는 같은 결과를 사용한다. 원자료나 규칙이 바뀐 경우 다시 대조한다. `intake.py`는 변경할 값의 근거·상품 범위·기존 값을 확인하고 정제한다. 로컬에서는 작업 DB를 백업한 뒤 일괄 적용한다. 개발 DB용 SQL은 대상 행의 버전을 다시 확인한 뒤 실제 저장값과 반영 내역을 한 트랜잭션에 기록한다.
+`tools/catalog/manage`가 로컬 상품, 근거, 검수 결정과 개발 환경 반영 내역을 함께 관리한다. 조사 배정과 발굴은 같은 DB를 읽는다. 과거 자료는 상품 식별자로 찾아 참고하며 현재 상품값과 분리한다. `intake.py`는 변경할 값의 근거·상품 범위·기존 값을 확인하고 정제한다. 로컬에서는 작업 DB를 백업한 뒤 일괄 적용한다. 개발 DB용 SQL은 대상 행의 버전을 다시 확인한 뒤 실제 저장값과 반영 내역을 한 트랜잭션에 기록한다.
 
 - `normalization/`은 이름·도수·감각 표현을 정리하고, `sensory/`는 수집값과 기존 표시용 추정값을 구분한다.
 - `field_rules/`는 서로 충돌하는 정보와 미수집 항목을 찾아 검수와 수집 대상으로 나눈다.

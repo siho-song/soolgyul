@@ -10,9 +10,10 @@ from decimal import Decimal
 from pathlib import Path
 
 from tools.catalog.discovery import load_catalog, read
-from tools.catalog.evidence_store import archive, default_db, research as archive_research
+from tools.catalog.evidence_store import MEASUREMENT, archive, default_db, research as archive_research
 from tools.catalog.evidence_replay import prior, replay
 from tools.catalog.enrichment.assignment_keys_generated import CatalogProcessKey
+from tools.catalog.field_contract import FIELD_ROLE, destination_fields, same_value
 from tools.catalog.inventory import save
 from tools.catalog.review_batch import index_cases, sample_cases
 from tools.catalog.support import canonical_json
@@ -134,7 +135,7 @@ def history(folder, catalog, *, pending=None):
                 or not (
                     row.get("proposed") is True
                     if field == "korea_sale_seen"
-                    else field_text(field, row.get("proposed"))
+                    else field_value(field, row.get("proposed"))
                 )
                 or PRIVATE.search(canonical_json(row))
             ):
@@ -438,10 +439,20 @@ def misplaced_process(field, value):
     )
 
 
-def field_text(field, value):
-    return (
-        text(value) and not placeholder(value) and not misplaced_process(field, value)
-    )
+def field_value(field, value):
+    """Keep structured evidence intact until the catalog converter checks units and scope."""
+    if isinstance(value, str):
+        return text(value) and not placeholder(value) and not misplaced_process(field, value)
+    targets = destination_fields(field)
+    if type(value) in (int, float):
+        return any(FIELD_ROLE.get(key) in {"level", "measure", "strength"} for key in targets)
+    if isinstance(value, list):
+        return bool(value) and bool(targets & {
+            "grape_variety_keys", "ingredient_keys", "production_process_keys", "other_names"
+        }) and all(text(part) and not placeholder(part) for part in value)
+    if isinstance(value, dict):
+        return bool(value) and field in {"grape_shares", "making_amounts"}
+    return False
 
 
 def release_mismatch(task, refs):
@@ -508,6 +519,10 @@ def strength_mismatch(task, row):
             return True
         current = Decimal(match[1].replace(",", "."))
         if not 0 < current <= 100:
+            return True
+        if task.get("abv_min_percent") is not None and not (
+            Decimal(str(task["abv_min_percent"])) <= current <= Decimal(str(task["abv_max_percent"]))
+        ):
             return True
         if expected is None:
             expected = current
@@ -624,7 +639,7 @@ def answers(tasks, rows, *, research=False):
         for f, a in fields.items():
             value = "value" in a
             if (
-                set(a) != {"reason", "risks", "value" if value else "need"}
+                set(a) - (MEASUREMENT if value else set()) != {"reason", "risks", "value" if value else "need"}
                 or not text(a.get("reason"))
                 or not isinstance(a.get("risks"), list)
                 or not set(a["risks"]) <= RISKS
@@ -634,7 +649,7 @@ def answers(tasks, rows, *, research=False):
                     and not (
                         a["value"] is True
                         if f == "korea_sale_seen"
-                        else field_text(f, a["value"])
+                        else field_value(f, a["value"])
                     )
                 )
                 or (not value and not text(a["need"]))
@@ -646,7 +661,7 @@ def answers(tasks, rows, *, research=False):
 
 def same_observation(field, proposed, reviewed):
     """Ignore formatting, never erase numbers, qualifiers or stage boundaries."""
-    if proposed == reviewed:
+    if same_value(proposed, reviewed):
         return True
     if not (text(proposed) and text(reviewed)):
         return False
@@ -827,7 +842,7 @@ def verified_readings(tasks, rows):
             or not (
                 row["value"] is True
                 if row["field"] == "korea_sale_seen"
-                else field_text(row["field"], row["value"])
+                else field_value(row["field"], row["value"])
             )
             or PRIVATE.search(canonical_json(row))
         ):
@@ -915,7 +930,12 @@ def review_inputs(
 
 
 def stage(job, temp, research, step, *, sample_percent=10, checks=(), evidence_db=None):
+    from tools.catalog.manage import store, work
+    managed = evidence_db is not None and Path(evidence_db).name=="rows.sqlite3"
     tasks = index_cases(read([job / "inputs.jsonl"]))
+    if managed:
+        with store.connect(evidence_db) as db:
+            work.check_packet(db,job.name,tasks)
     if not tasks or len({t["id"] for t in tasks.values()}) != len(tasks):
         raise ValueError("Missing or duplicate product ID")
     if any(
@@ -944,7 +964,7 @@ def stage(job, temp, research, step, *, sample_percent=10, checks=(), evidence_d
     freeze(temp / "checks", checked_rows)
     freeze(temp / "assignments", list(tasks.values()))
     freeze(temp / "policy", [{"seed": job.name, "sample_percent": sample_percent}])
-    if evidence_db is not None:
+    if evidence_db is not None and not managed:
         with archive(evidence_db) as db:
             archive_research(db, job.name, tasks, raw)
     if step == "terra":
@@ -985,7 +1005,10 @@ def stage(job, temp, research, step, *, sample_percent=10, checks=(), evidence_d
             freeze(job / "checks.jsonl", checked_rows)
             freeze(job / "pending.jsonl", pending)
             freeze(job / "out_1.jsonl", [r for r in rows if r["result"] != "pending"])
-            if evidence_db is not None:
+            if managed:
+                with store.connect(evidence_db,write=True) as db:
+                    work.finish(db,job.name,tasks,raw,rows)
+            elif evidence_db is not None:
                 with archive(evidence_db) as db:
                     archive_research(db, job.name, tasks, raw, rows)
                     if (job / "assignment.json").exists():
@@ -1054,6 +1077,13 @@ def merge(tasks, raw, first, final, *, sampled=False, checks=None):
             }
             if "catalog_identity" in t:
                 row["catalog_identity"] = t["catalog_identity"]
+            for reading in (a,b,answer):
+                if not reading:
+                    continue
+                for attr in MEASUREMENT & reading.keys():
+                    if attr in row and canonical_json(row[attr]) != canonical_json(reading[attr]):
+                        raise ValueError("conflicting measurement metadata")
+                    row[attr] = reading[attr]
             if status == "pending":
                 row.update(
                     result="pending",
@@ -1167,6 +1197,8 @@ def current_batches(rows, size, reopen, field_leads):
             source_lead=selected is not None,
             catalog_identity=item["catalog_identity"],
         )
+        if item.get("abv_min_percent") is not None:
+            task.update(abv_min_percent=item["abv_min_percent"], abv_max_percent=item["abv_max_percent"])
         if selected is not None:
             task["field_leads"] = selected[uid]["fields"]
             if selected[uid].get("directory_record"):
@@ -1256,6 +1288,7 @@ def main():
     parser.add_argument("--temp", type=Path)
     parser.add_argument("--raw", type=Path, nargs="+")
     parser.add_argument("--reopen", type=Path)
+    parser.add_argument("--estimates",action="store_true",help="Only legacy display estimates")
     parser.add_argument(
         "--field-leads",
         type=Path,
@@ -1284,6 +1317,16 @@ def main():
                 )
             )
         )
+        return
+    if args.evidence_db.name=="rows.sqlite3":
+        from tools.catalog.manage.work import plan as plan_local
+        if args.state:
+            parser.error("the managed database owns assignments")
+        print(canonical_json(plan_local(
+            args.evidence_db,args.job,args.size,args.limit,
+            estimates=args.estimates,reopen=list(read([args.reopen])) if args.reopen else (),
+            leads=read([args.field_leads]) if args.field_leads else None,
+        )))
         return
     if not args.state:
         parser.error("Need --state to plan from a complete, reconciled catalog")

@@ -47,10 +47,17 @@ def test_normalization_preserves_source_and_unrelated_values(rules):
 
 def test_grape_aliases_resolve_only_after_collision_checks(rules):
     row = bottle()
-    patch = change(row, grape_variety_keys=["Touriga", "syrah"], grape_shares={"touriga": [40, 60], "syrah": [40, 60]})
+    patch = change(row, grape_variety_keys=["Shiraz", "merlot"], grape_shares={"shiraz": [40, 60], "merlot": [40, 60]})
     item = prepare_change(row, patch, **rules)["item"]
-    assert item["grape_variety_keys"] == ["touriga_nacional", "syrah"]
-    assert item["grape_shares"] == {"touriga_nacional": [40, 60], "syrah": [40, 60]}
+    assert item["grape_variety_keys"] == ["syrah", "merlot"]
+    assert item["grape_shares"] == {"syrah": [40, 60], "merlot": [40, 60]}
+    # A search label alone cannot resolve a compatibility alias, even via the older importer.
+    with pytest.raises(ValueError, match="alias_requires_review"):
+        prepare_change(row, change(row, grape_variety_keys=["Touriga", "syrah"],
+            grape_shares={"touriga": [40, 60], "syrah": [40, 60]}), **rules)
+    old = dict(row, item=dict(row["item"],grape_variety_keys=["malvasia_fina"],grape_shares={}))
+    with pytest.raises(ValueError, match="replace a cultivar"):
+        prepare_change(old, change(old, grape_variety_keys=["malvasia"]), **rules)
     patch = change(row, grape_variety_keys=["syrah"], grape_shares={"syrah": 50}, fit_review_fields=["grape_shares"])
     assert prepare_change(row, patch, **rules)["item"]["grape_shares"] == {"syrah": 50}
 

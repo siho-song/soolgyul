@@ -41,6 +41,8 @@ export type FactsSource = Pick<
   | "producer"
   | "producerKey"
   | "grapeVarietyKeys"
+  | "grapeLabels"
+  | "wine"
   | "styleKey"
   | "regionKey"
   | "processes"
@@ -58,10 +60,23 @@ export function productFacts(product: FactsSource): TasteFitFact[] {
     );
   }
   // Two keys of one grape (touriga, touriga_nacional) are one fact.
-  const grapes = new Set(
-    (product.grapeVarietyKeys ?? []).flatMap((key) => grapeByKey(key) ?? []),
-  );
-  for (const term of grapes) facts.push(factOf("grape", term));
+  const grapes = new Set(product.grapeVarietyKeys ?? []);
+  const order = product.grapeLabels ? product.wine?.listed ?? [] : [];
+  const seen = new Set<Term | string>();
+  for (const key of new Set([...order, ...grapes])) {
+    const term = grapeByKey(key);
+    if (term) {
+      if (!grapes.has(key) || seen.has(term)) continue;
+      facts.push(factOf("grape", term));
+      seen.add(term);
+      continue;
+    }
+    const label = product.grapeLabels?.[key];
+    if (typeof label === "string" && !seen.has(label)) {
+      facts.push({ kind: "grape", label, description: null, key: null });
+      seen.add(label);
+    }
+  }
   // A place is told as the bottle's own drink tells it (영동 under a makgeolli is not the wine capital).
   const drink = product.styleKey ? drinkOfKind(product.styleKey) : null;
   const region = regionByKey(product.regionKey);

@@ -1,9 +1,48 @@
 {
   "cabernet_sauvignon": {"label_aliases": ["카베르네 소비뇽", "까베르네 쇼비뇽", "카베르네 쇼비뇽", "까베르네 쏘비뇽", "카베르네 쏘비뇽"]},
   "chardonnay": {"label_aliases": ["샤도네", "샤르도내", "샤도내"]},
+  "lambrusco": {
+    "members": {
+      "lambrusco_di_sorbara": [],
+      "lambrusco_grasparossa": [],
+      "lambrusco_marani": [],
+      "lambrusco_salamino": []
+    }
+  },
+  "malvasia": {
+    "members": {
+      "malvasia_bianca": [],
+      "malvasia_bianca_luga": [],
+      "malvasia_del_lazio": [],
+      "malvasia_di_candia": [],
+      "malvasia_di_candia_aromatica": [],
+      "malvasia_fina": []
+    }
+  },
   "merlot": {"label_aliases": ["메를롯", "멜롯", "멀롯"]},
   "minutolo": {"label_aliases": ["Fiano Minutolo"]},
+  "moscato": {
+    "members": {
+      "moscato_bianco": [],
+      "muscat_blanc": [],
+      "orange_muscat": [],
+      "sargamuskotaly": [
+        "Sárga Muskotály"
+      ]
+    }
+  },
   "pinot_noir": {"label_aliases": ["피노 누와", "삐노 누아", "피노 노아", "피노 네로", "Pinot Nero", "Spätburgunder", "슈페트부르군더", "슈패트부르군더"]},
+  "refosco": {
+    "members": {
+      "refosco_dal_peduncolo": []
+    }
+  },
   "sauvignon_blanc": {"label_aliases": ["쇼비뇽 블랑", "쏘비뇽 블랑", "소비뇬 블랑"]},
-  "syrah": {"also_keys": ["shiraz"], "label_aliases": ["시라즈", "씨라"]}
+  "syrah": {"also_keys": ["shiraz"], "label_aliases": ["시라즈", "씨라"]},
+  "trebbiano": {
+    "members": {
+      "trebbiano_toscano": [],
+      "ugni_blanc": []
+    }
+  }
 }

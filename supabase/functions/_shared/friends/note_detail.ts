@@ -422,6 +422,7 @@ function factsAndOrigin(
       producer: bottle.producer,
       producerKey: bottle.producer_key,
       grapeVarietyKeys: isWine ? bottle.grapes : [],
+      ...(isWine ? { wine: bottle.wine, grapeLabels: bottle.grapeLabels } : {}),
       styleKey: bottle.style_key,
       regionKey: bottle.region_key,
       processes: bottle.processes,

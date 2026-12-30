@@ -162,10 +162,11 @@ def test_overlapping_ranges_must_still_allow_one_hundred_percent():
 
 
 def test_aliases_are_checked_before_canonicalization():
-    a = claim(shares={"viura": [100, 100]})
-    b = claim(shares={"macabeo": 100})
+    a = claim(shares={"shiraz": [100, 100]})
+    b = claim(shares={"syrah": 100})
     assert run(a, b) == run(b)
-    conflict = run(claim(shares={"viura": 50, "macabeo": 50}))
+    assert run(claim(shares={"viura": 100}))[None, SHARES]["state"] == "review"
+    conflict = run(claim(shares={"shiraz": 50, "syrah": 50}))
     assert "duplicate_grape" in conflict[None, LIST]["reasons"]
     assert "duplicate_share" in conflict[None, SHARES]["reasons"]
     assert run(claim(shares={"not_a_grape": 100}))[None, SHARES]["state"] == "review"

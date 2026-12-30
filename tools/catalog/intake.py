@@ -17,8 +17,10 @@ import subprocess
 from tools.catalog.dictionary.item_facts import PRICE, grape_issues, grape_key, price_problem
 from tools.catalog.field_rules import check, making_evidence as making
 from tools.catalog.local_rows import _open_catalog
+from tools.catalog.support import read_json
 from tools.catalog.normalization.abv import ABV_FIELDS, ABV_MAX, bounds, parse_abv
 from tools.catalog.normalization.names import display_names, replacements
+from tools.catalog.normalization import labels
 from tools.catalog.normalization.sensory_service_vocabulary import load_service_vocabulary
 from tools.catalog.sensory.level_source_grades import BOTTLE, DISPLAY, LEVELS, separate_estimates, stored_grade
 
@@ -65,6 +67,12 @@ def _dependencies(patch):
     return set().union(*(group for group in FACT_GROUPS if group & patch.keys()))
 
 
+class InvalidCatalogFacts(ValueError):
+    def __init__(self, hits):
+        self.rules = frozenset(hits)
+        super().__init__(", ".join(f"{rule} {rows[0][2]}" for rule, rows in hits.items()))
+
+
 def _validate(item, patch, vocab):
     """Check a complete affected group without requiring unrelated legacy repairs."""
     touched = set(patch)
@@ -105,7 +113,7 @@ def _validate(item, patch, vocab):
     # The persisted fact still appears in the S3 review queue.
     report.hits.pop("S3", None)
     if report.hits:
-        raise ValueError(", ".join(f"{rule} {hits[0][2]}" for rule, hits in report.hits.items()))
+        raise InvalidCatalogFacts(report.hits)
 
 
 def _storage_tags(field, tags, vocab):
@@ -127,7 +135,7 @@ def _storage_tags(field, tags, vocab):
     return list(stored)
 
 
-def prepare_change(row, change, *, vocab, rules):
+def prepare_change(row, change, *, vocab, rules, resolve=None):
     """Use one path for preview and write. Preserve the original snapshot and guard fields."""
     if change.get("create_profile", False) is not False:
         raise ValueError("existing rows only")
@@ -160,14 +168,43 @@ def prepare_change(row, change, *, vocab, rules):
         raise ValueError("cannot clear ABV review during import")
     if current.get("suggested_price_estimated") and PRICE & patch.keys() and not PRICE <= patch.keys():
         raise ValueError("replace the price, year and estimate flag together")
+    if "country_code" in patch and patch["country_code"] is not None:
+        patch["country_code"]=labels.country(patch["country_code"])
+    if "region_key" in patch and patch["region_key"] is not None:
+        patch["region_key"]=labels.region(patch["region_key"],category,patch.get("country_code",current.get("country_code")))
     for key in patch.keys() & set(check.TAG_FIELDS):
         patch[key] = _storage_tags(key, patch[key], vocab)
     _profile(row, patch)
     item = current | patch
     if patch.keys() - TITLES and category not in vocab.assignments.categories:
         raise ValueError("unknown category")
+    if BLEND & patch.keys():
+        if any(current.get(k) != item.get(k) for k in ("country_code", "region_key")):
+            resolve = None
+        labels.require_clear_aliases(current, item, resolve=resolve)
+        # A share-only change can still refer to a scoped name in the original list.
+        if resolve:
+            def checked(raw):
+                if isinstance(raw, str) and labels.alias_review(raw):
+                    return resolve("grape_variety_keys", raw)
+                return raw
+
+            if isinstance(item.get("grape_variety_keys"), list):
+                item["grape_variety_keys"] = [checked(k) for k in item["grape_variety_keys"]]
+            if isinstance(item.get("grape_shares"), dict):
+                amounts = {checked(k): v for k, v in item["grape_shares"].items()}
+                if len(amounts) != len(item["grape_shares"]):
+                    raise ValueError("duplicate share or alias")
+                item["grape_shares"] = amounts
     _validate(item, patch, vocab)
     if BLEND & patch.keys():
+        # A naming decision alone cannot remove a component from a blend.
+        retained = {grape_key(k) for k in item.get("grape_variety_keys") or []}
+        for raw in current.get("grape_variety_keys") or []:
+            if labels.alias_review(raw) and resolve("grape_variety_keys", raw) not in retained:
+                raise ValueError("cannot discard a reviewed cultivar")
+            if grape_key(raw) not in retained and labels.grape_groups().get(grape_key(raw)) in retained:
+                raise ValueError("cannot replace a cultivar with its group")
         # Resolve aliases after duplicate checks so no share can overwrite a sibling.
         patch["grape_variety_keys"] = [grape_key(k) for k in item.get("grape_variety_keys") or []]
         patch["grape_shares"] = {grape_key(k): v for k, v in (item.get("grape_shares") or {}).items()}
@@ -268,6 +305,9 @@ def apply_batch(path: Path, changes, *, apply=False, backup_link=None):
 
 
 def _save_batch(conn, path, ready, backup_link=None):
+    from tools.catalog.manage.store import managed
+    if managed(conn):
+        raise ValueError("managed catalog requires reviewed findings")
     if path.resolve().name != "rows.sqlite3":
         raise ValueError("백업할 수 있는 rows.sqlite3만 수정합니다")
     backup = subprocess.run(
@@ -309,19 +349,10 @@ def separate_local_estimates(path: Path, *, apply=False):
     return ready
 
 
-def _unique_fields(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate JSON field: {key}")
-        result[key] = value
-    return result
-
-
 def _inputs(path):
     with path.open(encoding="utf-8") as stream:
         for number, line in enumerate(stream, 1):
-            record = json.loads(line, object_pairs_hook=_unique_fields)
+            record = read_json(line)
             if not isinstance(record, dict) or not isinstance(record.get("id"), str) or not record["id"]:
                 raise ValueError(f"{path.name}:{number}: expected a row with an id")
             yield record

@@ -29,4 +29,8 @@ def open_catalog(path: Path):
 def load_rows(path: Path):
     with open_catalog(path) as conn:
         for (current,) in conn.execute("select current from products"):
-            yield separate_estimates(json.loads(current))
+            row = separate_estimates(json.loads(current))
+            item = row.get("item",{})
+            if isinstance(item.get("category"),str) and "has_profile" in item:
+                item["category"] = {"category_key":item["category"]}
+            yield row
