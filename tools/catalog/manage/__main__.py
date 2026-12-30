@@ -5,18 +5,21 @@ import json
 from pathlib import Path
 
 from tools.catalog.manage import (
-    aliases,
     alias_queue,
+    aliases,
     bootstrap,
-    quality,
     changes,
     develop,
-    history,
+    field_scope,
     grape_names,
     grape_service,
+    history,
     normalize,
+    quality,
     reference,
     review,
+    sensory_archive,
+    sensory_history,
     standardize,
     store,
     terms,
@@ -52,12 +55,22 @@ def status(db):
 
 def show(db, uid):
     from tools.catalog.manage.work import identity
+    from tools.catalog.sensory.bottle_observation import current_values
 
     current = store.flat(store.product(db, uid))
+    scope = field_scope.decisions(db, {uid: current})[uid]
+    detail = json.loads(db.execute("select detail from inspection where item=?", (uid,)).fetchone()[0])
+    _, _, notes, other = field_scope.plan(current, detail, [], scope)
     return dict(
         product=current,
+        field_scope=notes,
+        unrelated_holds=sorted(other),
         grape_names=grape_names.for_item(db, current, aliases=aliases.Registry(db)),
         strength_clues=[detail for _, _, detail in quality.strength_clues(db, uid)],
+        observed_values=current_values(db, uid),
+        sensory_expressions=sensory_history.by_item(db, uid),
+        archived_notes=[dict(field=f, **data) for _, f, data in sensory_history.note_references(db, uid)],
+        sensory_clues=list(sensory_history.suggestions(db, uid)),
         historical_sources=db.execute(
             "select count(distinct content) from archive_position where item=?", (uid,)
         ).fetchone()[0],
@@ -106,6 +119,8 @@ def run(db, a):
         return standardize.run(db, a.accept, a.owner, a.reason, a.out)
     if a.action == "normalize":
         return normalize.simulate(db, a.out)
+    if a.action == "index-senses":
+        return sensory_archive.index(db, apply=a.apply)
     if a.action == "quality":
         return quality.scan(db, apply=a.apply, out=a.out)
     if a.action == "sources":
@@ -165,6 +180,7 @@ def main():
     clean.add_argument("--out", type=Path)
     clean.add_argument("--owner")
     clean.add_argument("--reason")
+    command.add_parser("index-senses").add_argument("--apply", action="store_true")
     audit = command.add_parser("quality")
     audit.add_argument("--apply", action="store_true")
     audit.add_argument("--out", type=Path)
@@ -243,7 +259,7 @@ def main():
             or a.action in {"dictionary", "standardize", "grape-names", "alias"}
             and a.accept is not None
         )
-        write = write or a.action == "quality" and a.apply
+        write = write or a.action in ("quality", "index-senses") and a.apply
         with store.connect(
             a.db, write=write, validate=a.action != "dictionary", upgrading=a.action == "quality"
         ) as db:

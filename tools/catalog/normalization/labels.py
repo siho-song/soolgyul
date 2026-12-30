@@ -214,7 +214,7 @@ def sensory_labels():
 
 @cache
 def sensory_conversions():
-    """Collection-only folds. Keep current names, keys and phase restrictions authoritative."""
+    """Historical broader terms are review hints, never approved aliases."""
     vocab = load_service_vocabulary()
     names = sensory_labels()
     index = defaultdict(set)
@@ -240,10 +240,10 @@ def sensory_match(field, label):
     if matches := sensory_labels().get(key):
         return "exact", set(matches)
     if targets := sensory_conversions().get(key):
-        return "converted", set(targets)
+        return "reference_only", set(targets)
     return "missing", set()
 
 
 def sensory(field, label):
-    _, matches = sensory_match(field, label)
-    return next(iter(matches)) if len(matches) == 1 else text(label)
+    status, matches = sensory_match(field, label)
+    return next(iter(matches)) if status == "exact" and len(matches) == 1 else text(label)

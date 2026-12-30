@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 
 from tools.catalog import discovery, observations
-from tools.catalog.manage import aliases, store
+from tools.catalog.manage import aliases, sensory_history, store
 from tools.catalog.normalization import labels, measurements
 from tools.catalog.support import canonical_json as encode
 
@@ -213,6 +213,11 @@ def archived_words(field, data):
 
 
 def past_names(db, products, add, skipped):
+    # Read each tagged observation in its own phase even when filed under another question.
+    for uid, field, word, rid, _, _ in sensory_history.records(db):
+        if uid in products:
+            cat, code, region = products[uid]
+            add(cat, code, field, word, "record", uid, rid, None, region)
     for source, query in (
         ("finding", "select item,field,id,reading from finding where status in ('review','held')"),
         (
@@ -227,6 +232,12 @@ def past_names(db, products, add, skipped):
                 continue
             cat, code, region = products[uid]
             data = json.loads(raw)
+            if source == "record" and field in aliases.TAGS:
+                # Expression records have already been indexed above. Keep other named fields.
+                data.pop("expression", None)
+                data.pop("observations", None)
+                if isinstance(data.get("findings"), dict):
+                    data["findings"].pop("observations", None)
             try:
                 direct = set(tokens(field, data, finding=source == "finding"))
                 words = direct if source == "finding" else direct | set(archived_words(field, data))
@@ -258,7 +269,7 @@ def scan(db, out=None):
             skipped[source] += 1
             return
         result = lookup(key)
-        if key[1] in aliases.TAGS and result["status"] == "converted" and source == "product":
+        if key[1] in aliases.TAGS and result["status"] == "reference_only" and source == "product":
             # A suggested fold never legitimizes a retired key already stored on a bottle.
             result = dict(result, status="stored_key")
         if (
@@ -272,7 +283,7 @@ def scan(db, out=None):
         status = result["status"]
         totals[status] += 1
         by_source[source][status] += 1
-        if status in ("exact", "converted"):
+        if status == "exact":
             if word != result["target"]:
                 spellings[key[1]].add(key)
             return

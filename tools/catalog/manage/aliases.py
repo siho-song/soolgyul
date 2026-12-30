@@ -217,7 +217,7 @@ class Registry:
         status, choices = self.base(key)
         cat, field, country, form = key[:4]
         if len(choices) > 1 or (
-            status in {"exact", "converted"} and choices and not self.valid(key, next(iter(choices)))
+            status == "exact" and choices and not self.valid(key, next(iter(choices)))
         ):
             status = "conflict"
         elif not choices and status in {"search", "exact"}:
@@ -236,7 +236,7 @@ class Registry:
                     else "conflict"
                 )
             elif (
-                status in {"conflict", "name_only", "need_country", "reference_only", "converted"}
+                status in {"conflict", "name_only", "need_country", "reference_only"}
                 or not self.valid(key, target)
                 or choices - {target}
             ):
@@ -246,7 +246,7 @@ class Registry:
             if target:
                 choices = choices | {target}
         result = dict(scope=key, status=status, candidates=sorted(choices))
-        if status in ("exact", "reviewed", "converted"):
+        if status in ("exact", "reviewed"):
             result["target"] = next(iter(choices))
         if field == "region_key" and result.get("target"):
             places = labels.dictionaries()[1][cat]
@@ -309,7 +309,7 @@ def plan(
         if key not in book.rules or book.rules[key]["mode"] == "revoke" or target:
             raise ValueError("no such active alias")
     else:
-        if current["status"] in ("exact", "converted", "need_country") or key[1] == MAKER and mode == "link":
+        if current["status"] in ("exact", "need_country") or key[1] == MAKER and mode == "link":
             raise ValueError("protected name or missing scope")
         if mode == "hold":
             if target:

@@ -8,7 +8,7 @@ from tools.catalog import intake
 from tools.catalog.evidence_store import SECRET
 from tools.catalog.field_rules import check, triage, wine_review
 from tools.catalog.field_rules.replay_snapshot import decode_export
-from tools.catalog.manage import fields, store
+from tools.catalog.manage import field_scope, store
 from tools.catalog.support import canonical_json as encode
 
 
@@ -140,7 +140,8 @@ def refresh_fields(db, uid, row, formatting):
         """select field,status,json_extract(reading,'$.result') from finding where item=? order by id""",
         (uid,),
     )
-    routes = fields.routes(row, detail, findings)
+    scope = field_scope.decisions(db, {uid: row})
+    _, routes, _, _ = field_scope.plan(row, detail, findings, scope[uid])
     db.execute("delete from field_work where item=?", (uid,))
     db.executemany("insert into field_work values(?,?,?)", ((uid, k, v) for k, v in routes.items()))
 

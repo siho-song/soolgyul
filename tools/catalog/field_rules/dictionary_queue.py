@@ -252,8 +252,12 @@ def expressions(folder, items, terms, work):
                 issue = "missing_term"
             else:
                 ref = reference("shared", "expression", obs["expression"])
-                issue = "ambiguous_alias" if keys else "unmatched_expression"
-                work[ref].candidates.update(keys)
+                # Even one historical broader term is only a hint, not a resolved key.
+                candidates = keys or obs.get("hints", [])
+                issue = "ambiguous_alias" if len(candidates) > 1 else "unmatched_expression"
+                work[ref].candidates.update(candidates)
+                if obs.get("section") in check.TAG_FIELDS:
+                    work[ref].sections[obs["section"]] += 1
             work[ref].ids.add(uid)
             work[ref].issues.add(issue)
 

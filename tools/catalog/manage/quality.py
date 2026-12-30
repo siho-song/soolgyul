@@ -9,9 +9,18 @@ from contextlib import nullcontext
 from tools.catalog.dictionary.item_facts import grape_issues
 from tools.catalog.field_rules import check, triage
 from tools.catalog.field_rules.replay_snapshot import decode_export
-from tools.catalog.manage import aliases, fields, review, store, terms, upgrade
-from tools.catalog.sensory.level_source_grades import DISPLAY
+from tools.catalog.manage import (
+    aliases,
+    field_scope,
+    review,
+    sensory_history,
+    store,
+    terms,
+    upgrade,
+)
 from tools.catalog.normalization.abv import AlcoholStrength
+from tools.catalog.sensory.level_source_grades import DISPLAY
+from tools.catalog.support import canonical_json as encode
 
 
 def strength_clues(db, item=None):
@@ -47,6 +56,15 @@ def strength_clues(db, item=None):
         )
 
 
+def sensory_clues(db, item=None):
+    """One archived example per missing detail and phase. Identity still requires review."""
+    for hit in sensory_history.suggestions(db, item):
+        reason = "같은 범위의 기존 조사와 대조" if hit["scope_matches"] else "동일 상품과 출시분인지 확인"
+        yield hit["item"], hit["field"], (
+            f"근거 {hit['record']} ({hit['scope']}) · {hit['expression']} · {hit['key']} · {reason}"
+        )
+
+
 def csv_text(value):
     if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
         return "'" + value
@@ -76,7 +94,10 @@ def defects(report, items):
             yield uid, group, code, code, reason or rule.title
 
 
-def field_changes(db, items, held, note):
+def field_changes(db, items, held, note, *, next_steps=None, blocked=None):
+    if blocked is None:
+        blocked = {uid for uid, in db.execute("select item from blocked")}
+    scopes = field_scope.decisions(db, items)
     current = defaultdict(dict)
     for uid, key, route in db.execute("select item,field,route from field_work"):
         current[uid][key] = route
@@ -98,9 +119,24 @@ def field_changes(db, items, held, note):
             note(uid, "식별 보류", "identity", "scope_changed" if changed else "identity")
         if not item["has_profile"]:
             note(uid, "시음 프로필 없음", "profile", "profile")
-        gaps = fields.gaps(item)
-        planned = fields.routes(item, detail, findings.get(uid, ()), base=gaps)
+        gaps, planned, notes, other = field_scope.plan(item, detail, findings.get(uid, ()), scopes.get(uid, {}))
+        if next_steps is not None:
+            core, _ = triage.missing(item)
+            for key in sorted(core):
+                step = field_scope.next_step(
+                    key, planned.get(key), blocked=uid in blocked, notes=notes, other=other,
+                    decisions=scopes.get(uid, {}),
+                )
+                next_steps[step][key] += 1
+                note(uid, "핵심 항목별 다음 작업", key, key, step, planned.get(key, ""))
+        for key in sorted(other):
+            note(uid, "다른 항목 보류 사유 분리", key, key, "상품 식별과 항목별 보류는 별도 유지", planned.get(key, ""))
+        for key, (state, reason) in notes.items():
+            group = "일부 확인" if state == "partial" else "적용 제외"
+            note(uid, group, key, key, reason, planned.get(key, ""))
         for key, kind in sorted(gaps.items()):
+            if key in notes:
+                continue
             route = planned[key]
             if kind == "display_only":
                 note(uid, "감각 추정", key, key, str(item[DISPLAY][key]), route)
@@ -118,7 +154,8 @@ def field_changes(db, items, held, note):
     return routes, upsert, remove
 
 
-def summarize(db, items, report, statuses, held, out):
+def summarize(db, items, report, statuses, held, out, blocked):
+    next_steps = defaultdict(Counter)
     rows = Counter()
     affected = defaultdict(set)
     scopes = defaultdict(Counter)
@@ -169,12 +206,15 @@ def summarize(db, items, report, statuses, held, out):
             note(*event)
         for uid, why, reason in strength_clues(db):
             note(uid, "도수 원문 대조", "abv_percent", why, reason, "참고")
-        routes, upsert, remove = field_changes(db, items, held, note)
+        for uid, field, reason in sensory_clues(db):
+            note(uid, "세부 감각 대조", field, field, reason, "참고")
+        routes, upsert, remove = field_changes(db, items, held, note, next_steps=next_steps, blocked=blocked)
     if out:
         out.chmod(0o400)
     return (
         dict(
             products=len(items),
+            core_next=next_steps,
             scope=Counter(r["publish_status"] for r in items.values()),
             rows=rows,
             affected={k: len(v) for k, v in affected.items()},
@@ -209,7 +249,9 @@ def scan(db, *, apply=False, out=None):
     version = db.execute("select version from catalog_meta").fetchone()[0]
     # Normal scans only refresh derived queues. Pending bottles stay out of
     # available via blocked. A schema upgrade still needs a settled catalog.
-    upgrading = version < store.VERSION or bool(old)
+    # Version 2 has the current schema. Raising its minimum writer version only
+    # protects the local queue, without modifying products or pending deliveries.
+    upgrading = version < 2 or bool(old)
     if apply and upgrading and db.execute("select 1 from delivery where receipt is null").fetchone():
         raise ValueError("finish pending deliveries before upgrading the catalog")
     items = {
@@ -225,6 +267,12 @@ def scan(db, *, apply=False, out=None):
         raise ValueError("incomplete inspection coverage")
     items = aliases.audit_items(db, items)
     report = triage.inspection(items, check.Vocab.load(), datetime.date.today().year, formatting=True)
+    formatting = report.formatting_items()
+    format_changes = [
+        (encode(formatting.get(uid, [])), uid)
+        for uid, prior in db.execute("select item,json_extract(detail,'$.formatting') from inspection")
+        if (json.loads(prior) if prior else []) != formatting.get(uid, [])
+    ]
     issues = review_issues(report, items)
     prior = {row["item"]: row for row in db.execute("select item,status,reasons from review")}
     statuses = {uid: row["status"] for uid, row in prior.items()}
@@ -238,9 +286,11 @@ def scan(db, *, apply=False, out=None):
     previous = {k: tuple(v) for k, *v in db.execute("select basis,route,detail,decision from term_review")}
     changed_terms = [k for k, v in terms_now.items() if previous.get(k) != v]
     removed_terms = previous.keys() - terms_now.keys()
-    summary, upsert, remove = summarize(db, items, report, statuses, held, out)
+    blocked = {uid for uid, in db.execute("select item from blocked")} | additions.keys()
+    summary, upsert, remove = summarize(db, items, report, statuses, held, out, blocked)
     delta = dict(
         upserts=len(upsert),
+        formatting_updates=len(format_changes),
         removed=len(remove),
         new_reviews=new,
         reopened_reviews=reopened,
@@ -248,6 +298,7 @@ def scan(db, *, apply=False, out=None):
         term_updates=len(changed_terms),
         term_removed=len(removed_terms),
         upgrade=upgrading,
+        writer_update=version < store.VERSION,
     )
     summary.update(issues=len(issues), terms=len(terms_now), delta=delta, applied=False)
     if not apply or not any(delta.values()):
@@ -256,7 +307,11 @@ def scan(db, *, apply=False, out=None):
     if delta["upgrade"]:
         upgrade.retire_queue(db, held, old)
         upgrade.guards(db)
+    if delta["writer_update"]:
         db.execute("update catalog_meta set version=?", (store.VERSION,))
+    db.executemany(
+        "update inspection set detail=json_set(detail,'$.formatting',json(?)) where item=?", format_changes
+    )
     db.executemany("delete from field_work where item=? and field=?", remove)
     db.executemany(
         """insert into field_work values(?,?,?) on conflict(item,field)

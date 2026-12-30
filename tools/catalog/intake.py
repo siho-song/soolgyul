@@ -117,22 +117,15 @@ def _validate(item, patch, vocab):
 
 
 def _storage_tags(field, tags, vocab):
-    """Project only explicit source mappings. Do not move a tag to a different phase."""
+    """Keep source keys; dictionary sections apply to each detail independently."""
     if not isinstance(tags, list) or not all(isinstance(k, str) for k in tags) or len(set(tags)) != len(tags):
         raise ValueError(f"{field}: invalid or duplicate tags")
-    service = load_service_vocabulary()
+    stored = load_service_vocabulary().normalize(tags)
     phase = field.removesuffix("_tags")
-    stored = {}
-    for key in tags:
-        target = service.targets.get(key)
-        if target is None or phase not in vocab.descriptors.get(target, ()):
+    for key in stored:
+        if phase not in vocab.descriptors.get(key, ()):
             raise ValueError(f"{field}: unknown or inapplicable tag {key!r}")
-        # A representative's union of phases may be wider than this source word.
-        origin = service.spec["legacy_aliases"].get(key, key)
-        if origin != target and phase not in service.source.get(origin, {}).get("phases", ("finish",)):
-            raise ValueError(f"{field}: inapplicable source tag {key!r}")
-        stored[target] = None
-    return list(stored)
+    return stored
 
 
 def prepare_change(row, change, *, vocab, rules, resolve=None):

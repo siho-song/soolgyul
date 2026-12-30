@@ -272,12 +272,12 @@ def test_local_split_stops_before_writing_on_ambiguous_origins(tmp_path):
         assert json.loads(conn.execute("select current from products where id='a'").fetchone()[0])["body"] == 3
 
 
-def test_source_terms_project_to_assignable_phase_without_overwriting_the_input(rules):
+def test_source_terms_keep_their_key_and_own_phase_without_overwriting_input(rules):
     row = bottle()
     proposal = change(row, aroma_tags=["black_pepper", "pepper", "vanilla"], finish_tags=["cognac"])
     result = prepare_change(row, proposal, **rules)
-    assert result["aroma_tags"] == ["pepper", "vanilla"]
-    assert result["finish_tags"] == ["oak"]
+    assert result["aroma_tags"] == ["black_pepper", "pepper", "vanilla"]
+    assert result["finish_tags"] == ["cognac"]
     assert proposal["after"]["aroma_tags"][0] == "black_pepper"
     assert proposal["after"]["finish_tags"] == ["cognac"]
     for invalid in ({"aroma_tags": ["cognac"]}, {"palate_tags": ["alcohol_aroma"]},
@@ -326,12 +326,13 @@ def test_sql_snapshot_checks_original_versions_dependencies_and_exact_payload(tm
         return main([str(batch), "--snapshot", str(snapshot)])
 
     assert verify([source], [proposal]) == 0
+    assert verify([source], [proposal | dict(after=dict(aroma_tags=["black_pepper"]))]) == 0
     assert json.loads(snapshot.read_text()) == source
     with pytest.raises(SystemExit):
         main([str(batch), "--snapshot", str(snapshot), "--apply"])
     for patch in (dict(guard=guard | {"version_profile": "p0"}), dict(guard=guard | {"version_item": "v0"}),
                   dict(guard=guard | {"missing": None}), dict(guard={}), dict(create_profile=True),
-                  dict(after=dict(aroma_tags=["black_pepper"])), dict(after=dict(aroma_tags=["clean_finish"]))):
+                  dict(after=dict(aroma_tags=["unknown_aroma"])), dict(after=dict(aroma_tags=["clean_finish"]))):
         with pytest.raises(ValueError):
             verify([source], [proposal | patch])
     for rows, changes in (([source, source], [proposal]), ([source], [proposal, proposal]),

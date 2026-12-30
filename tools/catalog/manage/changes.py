@@ -18,6 +18,7 @@ from tools.catalog.field_rules import check
 from tools.catalog.manage import aliases, review, store, work
 from tools.catalog.normalization.abv import ABV_FIELDS
 from tools.catalog.normalization.names import replacements
+from tools.catalog.normalization.sensory_service_vocabulary import UnreviewedSense
 from tools.catalog.sensory.level_source_grades import DISPLAY, LEVELS
 from tools.catalog.support import canonical_json as encode
 
@@ -32,6 +33,9 @@ def consider(db, record_id):
     uid, key = record["item"], field_name(record["field"])
     row = store.flat(store.product(db, uid))
     raw = json.loads(record["payload"])
+    if "value" not in raw and key in check.TAG_FIELDS:
+        if expressions := observations.sensory_expressions(raw, key):
+            raw["value"] = expressions
     if "value" not in raw and key in BLEND | {"abv_percent", "making_amounts"} and raw.get(key) is not None:
         raw["value"] = raw[key]
     if (
@@ -120,6 +124,11 @@ def blend_patch(raw, key, old, resolve=None):
     return patch
 
 
+# A later observation supplements the same bottle and stage. A correction
+# that deliberately removes a value still requires a separate reviewed edit.
+ADDITIVE = {"production_process_keys", "ingredient_keys", *check.TAG_FIELDS}
+
+
 def extract(raw, old, resolve=None):
     question = field_name(raw["field"])
     if (
@@ -178,7 +187,7 @@ def extract(raw, old, resolve=None):
         value = existing | {k: existing.get(k, {}) | amount for k, amount in value.items()}
     if key == "korea_sale_seen" and value is not True:
         raise ValueError("a missing listing cannot invalidate sale history")
-    if key in {"production_process_keys", "ingredient_keys"}:
+    if key in ADDITIVE:
         value = list(dict.fromkeys((old.get(key) or []) + value))
     return {key: value}
 
@@ -198,7 +207,7 @@ def normalized(db, old, findings):
             raise ValueError("inconsistent observation field or identity")
         base = row | {k: after[k] for k in ("country_code", "region_key") if k in after}
         for key, value in extract(raw, base, book.for_item(base)).items():
-            if key in after and key in {"production_process_keys", "ingredient_keys"}:
+            if key in after and key in ADDITIVE:
                 value = list(dict.fromkeys(after[key] + value))
             elif key in after and not same_value(value, after[key]):
                 raise ValueError("conflicting observations")
@@ -286,6 +295,10 @@ def decide(db, ids, *, owner, reason, expected=None):
     except (TypeError, ValueError, KeyError) as error:
         uid = decisions(db, ids)[0]["item"]
         review.flag(db, uid, str(error))
+        if isinstance(error, UnreviewedSense):
+            from tools.catalog.manage import terms
+
+            terms.refresh(db)
         if isinstance(error, intake.InvalidCatalogFacts) and "C6" in error.rules:
             from tools.catalog.manage import terms
 
@@ -295,7 +308,11 @@ def decide(db, ids, *, owner, reason, expected=None):
         return dict(status="preview", **plan)
     if expected != plan["batch"]:
         raise ValueError("preview changed")
+    from tools.catalog.manage import develop
+
     uid, patch, original = plan["id"], plan["patch"], plan["original"]
+    if missing := develop.unavailable_details(db, patch):
+        return dict(status="blocked", id=uid, reason="missing service sensory terms", terms=missing)
     store.backup(db, "reviewed catalog update " + expected[:12])
     actual = persist(db, uid, original, patch, expected)
     db.executemany("update finding set status='applied' where id=?", ((k,) for k in ids))

@@ -674,3 +674,236 @@ def test_quality_merges_new_reasons_once_per_product(path, previous, expected, c
     with store.connect(path, write=True) as db:
         assert not quality.scan(db, apply=True)["applied"]
         assert db.total_changes == 0
+
+
+@pytest.mark.parametrize(
+    "category,style,axis",
+    [
+        ("wine", "red_wine", "astringency"),
+        ("wine", "orange_wine", "astringency"),
+        ("wine", "port_wine", "astringency"),
+        ("wine", "sparkling_wine", "carbonation"),
+        ("korean_traditional", "takju", "carbonation"),
+    ],
+)
+def test_conditional_sensory_gaps_follow_visible_gauges(category, style, axis):
+    row = dict(sample(), category=category, style_key=style)
+    row[axis] = None
+    assert fields.gaps(row)[axis] == "alongside"
+    routes, eligible = fields.work_fields(row, {}, {axis}, False, [])
+    assert routes[axis] == "held" and axis not in eligible
+    row["display_level_estimates"][axis] = 3
+    assert fields.gaps(row)[axis] == "display_only"
+    row["display_level_estimates"].pop(axis)
+    row[axis] = 2
+    assert axis not in fields.gaps(row)
+
+
+def test_unrelated_or_unstored_gauges_do_not_create_collection_targets():
+    for category, style in [
+        ("wine", "sweet_red_wine"),
+        ("wine", "white_wine"),
+        ("korean_traditional", "yakju"),
+        ("korean_traditional", "distilled_soju"),
+        ("whisky", "single_malt_whisky"),
+        ("sake", "junmai"),
+    ]:
+        row = dict(
+            sample(),
+            category=category,
+            style_key=style,
+            carbonation=None,
+            astringency=None,
+        )
+        assert not fields.gaps(row).keys() & {
+            "carbonation",
+            "astringency",
+            "spice",
+            "peat",
+            "umami",
+        }
+
+
+def test_extended_observations_require_identity_and_never_update_products(path):
+    from tools.catalog.sensory.bottle_observation import current_values
+
+    with store.connect(path, write=True) as db:
+        db.execute(
+            "update item set category='whisky',style_key='single_malt_whisky',grape_variety_keys='[]',region_key=null where id=?",
+            (ID,),
+        )
+        item = store.flat(store.product(db, ID))
+        evidence = {
+            "field": "peat",
+            "schema": "sensory.v1",
+            "basis": "perceived_peat",
+            "unit": "score",
+            "scale": ["1", "5"],
+            "series": "gauge_v2",
+            "value": 4,
+            "status": "verified",
+            "method": "direct",
+            "applies_to": "bottle",
+        }
+        obs = {
+            "id": ID,
+            "scope": "published",
+            "field": "peat",
+            "job": "direct",
+            "origin": "test",
+            "result": "confirmed",
+            "title": "Producer",
+            "section": "Profile",
+            "source_type": "producer",
+            "observations": [evidence],
+            "url": "https://example.org/whisky",
+            "collected_at": "2026-12-31",
+            "catalog_identity": work.identity(item),
+        }
+        for invalid in [
+            {"catalog_identity": "other"},
+            {"estimated": True},
+            {"market": "US"},
+            {"reason": "pending"},
+            {"observations": [dict(evidence, unit="ppm")]},
+            {"observations": [dict(evidence, value=3.5)]},
+            {"observations": [dict(evidence, basis="production")]},
+            {"observations": [dict(evidence, grade=4)]},
+            {"observations": [dict(evidence, scale=["0", "5"])]},
+            {"observations": [dict(evidence, value=True)]},
+            {"observations": [dict(evidence, applies_to="line")]},
+            {"observations": []},
+            {
+                "field": "umami",
+                "observations": [
+                    dict(evidence, field="umami", basis="perceived_richness")
+                ],
+            },
+        ]:
+            with pytest.raises(ValueError):
+                evidence_store.capture(db, obs | invalid)
+        assert not db.execute("select 1 from document").fetchone()
+        evidence_store.capture(db, obs)
+        evidence_store.capture(db, obs)
+        fact = {
+            "field": "distillation_count",
+            "schema": "making.v1",
+            "value": 2,
+            "status": "verified",
+            "method": "direct",
+            "applies_to": "bottle",
+        }
+        evidence_store.capture(db, dict(obs, field=fact["field"], observations=[fact]))
+        assert current_values(db, ID) == {
+            "peat": 4,
+            "distillation_count": 2,
+        }
+        assert store.flat(store.product(db, ID)) == item
+        assert not db.execute("select 1 from finding").fetchone()
+        evidence_store.capture(
+            db, dict(obs, origin="second", observations=[dict(evidence, value=1)])
+        )
+        assert current_values(db, ID) == {"distillation_count": 2}
+        db.execute("update item set name_en='new edition' where id=?", (ID,))
+        assert not current_values(db, ID)
+
+
+def test_manufacturing_count_and_yeast_are_product_specific():
+    from tools.catalog.sensory.bottle_observation import read
+
+    sake = {"category": "sake", "style_key": "junmai"}
+    whisky = {"category": "whisky", "style_key": "single_malt_whisky"}
+    strain = {
+        "field": "yeast_strain",
+        "schema": "making.v1",
+        "status": "verified",
+        "method": "direct",
+        "applies_to": "bottle",
+        "value": "K-7",
+    }
+    assert read(sake, "yeast_strain", strain) == "K-7"
+    with pytest.raises(ValueError):
+        read(whisky, "yeast_strain", strain)
+    for value in [True, 0, "2", 2.5]:
+        with pytest.raises(ValueError):
+            read(
+                whisky,
+                "distillation_count",
+                dict(strain, field="distillation_count", value=value),
+            )
+
+
+@pytest.mark.parametrize(
+    "style,axis",
+    [
+        ("port_wine", "astringency"),
+        ("orange_wine", "astringency"),
+        ("takju", "carbonation"),
+    ],
+)
+def test_conditional_measurement_can_reach_dev_preview(path, style, axis):
+    with store.connect(path, write=True) as db:
+        if style == "takju":
+            db.execute(
+                """update item set category='korean_traditional',style_key='takju',
+                       grape_variety_keys='[]',country_code='KR',region_key=null where id=?""",
+                (ID,),
+            )
+        else:
+            db.execute("update item set style_key=? where id=?", (style, ID))
+        db.execute("insert into field_work values(?,?,'alongside')", (ID, axis))
+        fid = observe(db, axis, 4, scale=5)
+        batch = accept(db, fid)["batch"]
+        row = store.flat(store.product(db, ID))
+        assert row[axis] == 4 and row["level_sources"][axis] == 1
+        assert axis in develop.render(db, batch)
+
+
+def test_companion_readings_travel_with_a_visit_without_becoming_required(
+    path, tmp_path
+):
+    with store.connect(path, write=True) as db:
+        db.execute("update item set style_key='port_wine' where id=?", (ID,))
+        db.execute(
+            "insert into field_work values(?, 'astringency', 'alongside')", (ID,)
+        )
+        (task,) = work.claim(db, "companions", 1, 1)
+        assert task["alongside"] == ["astringency"] and "research_only" not in task
+        assert task["fields"] == ["abv_percent"]
+        assert [r[0] for r in db.execute("select field from claim")] == ["abv_percent"]
+        assert work.export_packet(db, tmp_path / "companions")["selected_fields"] == 1
+        exported = json.loads((tmp_path / "companions" / "in_1.jsonl").read_text())
+        assert exported == task
+        assert work.companions(db, task) == {}
+        work.cancel(db, "companions")
+        db.execute("delete from field_work where field='abv_percent'")
+        assert not work.claim(db, "optional-only", 1, 1)
+
+
+def test_local_research_suggestions_skip_existing_holds_and_stay_out_of_answers(path):
+    with store.connect(path, write=True) as db:
+        db.execute(
+            """update item set category='whisky',style_key='single_malt_whisky',
+                      grape_variety_keys='[]',region_key=null where id=?""",
+            (ID,),
+        )
+        (task,) = work.claim(db, "first", 1, 1)
+        assert task["research_only"] == ["distillation_count", "peat", "spice"]
+        assert task["fields"] == ["abv_percent"]
+        work.cancel(db, "first")
+        evidence_store.capture(
+            db,
+            {
+                "scope": "published",
+                "id": ID,
+                "origin": "test",
+                "field": "distillation_count",
+                "job": "held",
+                "url": "https://example.org/whisky",
+                "collected_at": "2026-12-31",
+                "reason": "uncertain edition",
+                "next_evidence": "confirm release",
+            },
+        )
+        (task,) = work.claim(db, "next", 1, 1)
+        assert task["research_only"] == ["peat", "spice"]

@@ -111,7 +111,7 @@ catalog/dictionary/senses.json (맛 축의 이름과 뜻, 향·질감·여운 �
 catalog/dictionary/evidence.json (사전 값의 출처: 참고 문헌, 인용문, 주소, 수집일. 도구만 읽는다)
 catalog/dictionary/kind_spreads.json (주종별 분포: 수치마다 몇 병인지, 도수 분포, 향 계열 비율, 캐스크·제법·원료·품종·산지 스타일마다 몇 병인지와 그 병들이 수치마다 몇 병이고 어떤 향을 가졌는지. 카드가 어떤 이름이 어떤 맛을 가졌다고 말하거나 권해도 되는지는 `facts/name_counts.ts` 한 곳이 이 값으로 답하고, 그 판단에 쓰는 기준 숫자도 거기에 있다. 한 칸에 이유를 몇 개, 태그를 몇 개까지 쓰는지는 `limits.ts`에 있다. 함수가 시작할 때 쓰는 사본이고, 함수는 밤마다 다시 센 값을 `catalog_kind_spreads`에서 읽어 바꿔 쓴다. 세는 일은 .github/workflows/kind-spreads.yml이 tools/catalog/refresh_kind_spreads.ts로 한다)
 catalog/fit/whisky_reference.json (위스키 맞는 술 판정이 견주는 기준 병: 공개된 위스키마다 판정이 읽는 사실만 담은 목록. 좋아한 술 하나와 가까운 병이 위스키 중에 얼마나 많은지를 여기서 세어 그 술의 딱 맞음 선을 긋는다. 숙성 통이 적히지 않은 스카치식 병에는 같은 생산자, 없으면 같은 종류·산지의 병들이 가장 많이 적은 통을 여기서 세어 판정에만 빌려 쓴다. 카탈로그가 많이 바뀌면 tools/catalog/build_fit_reference.ts로 다시 만든다)
-catalog/sensory/ (답 선지 정의, 향 빈도, 수집 도구가 세부 향을 사전의 향으로 바꾸는 변환표)
+catalog/sensory/ (답 선지 정의, 향 빈도, 미등록 향의 검수에 참고하는 과거 변환표)
 config/catalog/enrichment_taxonomy_v2.json (DB 용어표 계약: 상품에 배정할 수 있는 키와 이름, 정의, 순서)
 manual-import/fill-work/rows.sqlite3 (워크트리들이 공유하는 비공개 카탈로그 작업 DB)
   -> tools/catalog/manage (상품·사전 대조, 배정, 근거 수집, 정제, 검수, 변경 이력)

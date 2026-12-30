@@ -6,7 +6,7 @@ from collections import Counter
 from tools.catalog.evidence_import import history_payload, lines
 from tools.catalog.evidence_store import digest
 from tools.catalog.field_rules import check, dictionary_queue
-from tools.catalog.manage import aliases, grape_names, review, store
+from tools.catalog.manage import alias_queue, aliases, grape_names, review, store
 from tools.catalog.support import canonical_json as encode
 
 
@@ -59,10 +59,40 @@ def missing_grapes(db, uid, findings):
         refresh(db)
 
 
+def open_expressions(db, items):
+    """Derive gaps from the original findings, so a later dictionary/alias can resolve them."""
+    book = aliases.Registry(db)
+    for uid, field, raw in db.execute(
+        "select item,field,reading from finding where status in ('review','held')"
+    ):
+        if uid not in items or field not in aliases.TAGS:
+            continue
+        item = items[uid]
+        try:
+            words = set(alias_queue.tokens(field, json.loads(raw), finding=True))
+        except (TypeError, ValueError):
+            # Malformed observations are checked on the product.
+            continue
+        for word in words:
+            if not isinstance(word, str) or not word.strip() or "://" in word:
+                continue
+            try:
+                result = book.lookup(aliases.scope(item["category"], field, word, item.get("country_code")))
+            except ValueError:
+                continue
+            if result["status"] in ("missing", "reference_only", "conflict"):
+                yield dict(
+                    id=uid,
+                    observations=[dict(expression=word, section=field, hints=result["candidates"])],
+                )
+
+
 def entries(db, items):
     def inputs(kind):
         for (raw,) in db.execute("select detail from event where kind=? order by seq", ("term_" + kind,)):
             yield json.loads(raw)
+        if kind == "sensory":
+            yield from open_expressions(db, items)
 
     sources = {key: inputs(key) for key in ("grape", "making", "dictionary", "sensory", "decisions")}
     rows = dictionary_queue.build(items, sources)

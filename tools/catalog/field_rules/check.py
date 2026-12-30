@@ -167,7 +167,7 @@ class Vocab:
             processes={k for kind, k in registry.terms if kind in KINDS["production_process_keys"]},
             source_terms={w["key"] for w, *_ in dictionary.senses(tree)}
             | {f["key"] for f in tree["senses"]["families"]},
-            descriptors={r["term_key"]: frozenset(r["applicable_sections"]) for r in project_service_terms()},
+            descriptors={r["term_key"]: frozenset(r["applicable_sections"]) for r in project_service_terms(local=True)},
             regions=set(region_countries),
             region_countries=region_countries,
             region_paths=region_paths,
