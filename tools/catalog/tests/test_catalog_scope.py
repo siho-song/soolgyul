@@ -29,8 +29,7 @@ def archive(db, name, data):
 def test_queue_upgrade_refreshes_formatting_and_protects_writes_from_earlier_clients(catalog_path):
     with store.connect(catalog_path, write=True) as db:
         # v2 had already retired the import queue into inspection.detail.
-        db.execute("drop table queue_scope")
-        db.execute("drop table queue_import")
+        assert not db.execute("select 1 from sqlite_master where name like 'queue_%'").fetchone()
         db.execute("update catalog_meta set version=2")
         db.execute("""update inspection set detail='{"formatting":["old"],"held":["sweetness"]}'""")
         db.execute("update item set style_key='orange_wine'")

@@ -1,63 +1,12 @@
-"""Fold old queue restrictions into their bottle inspections once, inside the catalog transaction."""
+"""Write constraints shared by newly created and restored local catalogs."""
 
-import json
-
-from tools.catalog.field_contract import field_name
-from tools.catalog.manage import review, store
 from tools.catalog.normalization.abv import ABV_MAX
-from tools.catalog.support import canonical_json as encode
+from tools.catalog.sensory.level_source_grades import LEVELS
 
 
-def restrictions(db):
-    if not db.execute("select 1 from sqlite_master where type='table' and name='queue_scope'").fetchone():
-        return {}, {}
-    source = db.execute("select source,files,total from queue_import").fetchone()
-    total = db.execute("select count(*) from queue_scope").fetchone()[0]
-    if total != (source[2] if source else 0):
-        raise ValueError("incomplete queue import")
-    info = dict(rows=total, unmatched=[])
-    if source:
-        info.update(source=source[0], files=json.loads(source[1]))
-    held = {}
-    for uid, category, scope, parent, year, raw, current, status, owner, vintage, changed in db.execute(
-        """select q.*,i.category,i.publish_status,i.wine_item_id,i.vintage_year,s.scope_changed
-           from queue_scope q left join item i on q.item=i.id left join inspection s on q.item=s.item"""
-    ):
-        if (category or current, scope, parent, year) != (current, status, owner, vintage):
-            if current and not changed:
-                raise ValueError("unacknowledged change in bottle scope")
-            info["unmatched"].append([uid, category, scope, parent, year, json.loads(raw)])
-        elif values := json.loads(raw):
-            if not isinstance(values, list) or not all(isinstance(k, str) and k for k in values):
-                raise ValueError("invalid inherited holds")
-            held[uid] = sorted(set(map(field_name, values)))
-    return held, info
-
-
-def retire_queue(db, held, info):
-    if not info:
-        return
-    db.executemany(
-        """update inspection set detail=json_set(detail,'$.held',json(?)) where item=?""",
-        ((encode(keys), uid) for uid, keys in held.items()),
-    )
-    saved = {
-        uid: json.loads(raw)
-        for uid, raw in db.execute(
-            "select item,json_extract(detail,'$.held') from inspection where json_type(detail,'$.held') is not null"
-        )
-    }
-    if saved != held:
-        raise ValueError("lost inherited holds")
-    if info["rows"]:
-        review.log(db, None, "queue_import", dict(info, held_items=len(held)))
-    db.execute("drop table queue_scope")
-    db.execute("drop table queue_import")
-
-
-def guards(db):
+def install(db):
     # Updates of unrelated columns must still work on historical bottles awaiting review.
-    axes = ",".join(repr(axis) for axis in store.LEVELS)
+    axes = ",".join(repr(axis) for axis in LEVELS)
     checks = [
         (
             "strength",

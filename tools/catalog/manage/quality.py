@@ -6,17 +6,18 @@ import json
 from collections import Counter, defaultdict
 from contextlib import nullcontext
 
+from tools.catalog import queue_import
 from tools.catalog.dictionary.item_facts import grape_issues
 from tools.catalog.field_rules import check, triage
 from tools.catalog.field_rules.replay_snapshot import decode_export
 from tools.catalog.manage import (
     aliases,
+    constraints,
     field_scope,
     review,
     sensory_history,
     store,
     terms,
-    upgrade,
 )
 from tools.catalog.normalization.abv import AlcoholStrength
 from tools.catalog.sensory.level_source_grades import DISPLAY
@@ -245,8 +246,8 @@ def scan(db, *, apply=False, out=None):
         raise ValueError("use a new private CSV path")
     if apply and db.execute("select 1 from assignment where status='active'").fetchone():
         raise ValueError("finish active assignments first")
-    held, old = upgrade.restrictions(db)
     version = db.execute("select version from catalog_meta").fetchone()[0]
+    held, old = queue_import.restrictions(db) if version < store.VERSION else ({}, {})
     # Normal scans only refresh derived queues. Pending bottles stay out of
     # available via blocked. A schema upgrade still needs a settled catalog.
     # Version 2 has the current schema. Raising its minimum writer version only
@@ -305,8 +306,8 @@ def scan(db, *, apply=False, out=None):
         return summary
     summary["backup"] = store.backup(db, "catalog quality and local queue consolidation").name
     if delta["upgrade"]:
-        upgrade.retire_queue(db, held, old)
-        upgrade.guards(db)
+        queue_import.retire_queue(db, held, old)
+        constraints.install(db)
     if delta["writer_update"]:
         db.execute("update catalog_meta set version=?", (store.VERSION,))
     db.executemany(

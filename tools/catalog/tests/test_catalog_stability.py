@@ -278,8 +278,22 @@ def test_pending_family_cannot_be_standardized_via_a_sibling(catalog_path):
         assert standardize.run(db)["eligible"] == 0
         db.execute("update item set name_ko='다 빈치 끼안티 리제르바' where id=?", (CHILD,))
         assert not standardize.run(db)["eligible"]
+        # A normal inspection can run while this family is waiting for delivery.
+        assert not quality.scan(db, apply=True)["delta"]["upgrade"]
+        assert not standardize.run(db)["eligible"]
+        assert db.execute("select count(*) from delivery where receipt is null").fetchone()[0] == 1
+
+
+def test_pending_delivery_blocks_a_real_schema_upgrade(catalog_path):
+    with store.connect(catalog_path, write=True) as db:
+        batch = catalog.accept(db, catalog.observe(db, "abv_percent", "13%"))["batch"]
+        db.execute("update catalog_meta set version=1")
+    with store.connect(catalog_path, write=True, upgrading=True) as db:
+        assert quality.scan(db)["delta"]["upgrade"]
         with pytest.raises(ValueError, match="before upgrading"):
             quality.scan(db, apply=True)
+        assert db.total_changes == 0
+        assert develop.pending(db, batch)[0] == ID
 
 
 def test_reopened_manual_review_keeps_new_reason_and_prior_history(catalog_path):

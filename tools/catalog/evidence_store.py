@@ -60,14 +60,6 @@ CREATE TABLE IF NOT EXISTS processing (
     PRIMARY KEY(record,version)
 );
 CREATE TABLE IF NOT EXISTS imported (file TEXT PRIMARY KEY, digest TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS queue_import (
-    singleton INTEGER PRIMARY KEY CHECK(singleton=1), source TEXT NOT NULL,
-    files TEXT NOT NULL, total INTEGER NOT NULL CHECK(total>0)
-);
-CREATE TABLE IF NOT EXISTS queue_scope (
-    item TEXT PRIMARY KEY NOT NULL, category TEXT, scope TEXT NOT NULL,
-    parent TEXT, year INTEGER, held TEXT NOT NULL
-);
 """
 SECRET = re.compile(
     r"(?i)(?:bearer\s+\S+|(?:api[-_]?key|token|password|secret|cookie|authorization|"

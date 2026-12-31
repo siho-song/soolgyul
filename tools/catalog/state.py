@@ -420,6 +420,8 @@ def build(output, snapshot, collect, archive, *, legacy=None, year=None):
                 tasks.update(pending)
                 row = catalog_view(item, pending)
                 row["fields"] = fields
+                if holds.get(uid):
+                    row["held"] = sorted(holds[uid])
                 if levels := triage.estimated_levels(item):
                     row["display_only"] = sorted(levels)
                     summary["display_levels"] = summary.get("display_levels", 0) + len(levels)
