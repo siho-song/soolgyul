@@ -15,6 +15,39 @@ from tools.catalog.sensory.level_source_grades import DISPLAY
 from tools.catalog.support import canonical_json as encode
 
 
+# Compare the published media inventory in one read. Equal storage metadata is a
+# review lead only. No object contents, credential or URL is returned.
+PHOTO_GROUPS = """
+with media as (
+    select a.alcohol_item_id::text as item, a.media_path,
+           nullif(trim(both '"' from o.metadata->>'eTag'),'') as tag,
+           (o.metadata->>'size')::bigint as bytes
+    from public.catalog_media_assets a left join storage.objects o
+      on o.bucket_id='alcohol-product-images' and o.name=a.media_path
+    where a.publish_status='published'
+), shared as (
+    select array_agg(item order by item) as members from media
+    where tag is not null and bytes>0 group by tag,bytes having count(*)>1
+)
+select count(*) as total, count(*) filter(where tag is not null and bytes>0) as checked,
+       md5(string_agg(item||'|'||media_path,chr(10) order by item collate "C")) as stamp,
+       (select coalesce(json_agg(members order by members),'[]'::json) from shared) as groups
+from media"""
+
+
+def photo_groups(db, read=develop_reader):
+    """Reject a stale media directory before pairing remote pictures with local products."""
+    paths = [f"{item}|{path}" for item, path in db.execute("""
+        select item,json_extract(data,'$.media_path') from reference
+        where kind='media' and json_extract(data,'$.publish_status')='published' order by item
+    """)]
+    (result,) = read(PHOTO_GROUPS)
+    if (not paths or result["total"] != len(paths) or result["checked"] != len(paths)
+            or result["stamp"] != hashlib.md5("\n".join(paths).encode()).hexdigest()):
+        raise ValueError("incomplete or changed develop photo inventory")
+    return result["groups"]
+
+
 def pending(db, batch):
     if not re.fullmatch("[0-9a-f]{64}", batch):
         raise ValueError("invalid delivery id")

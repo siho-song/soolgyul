@@ -196,11 +196,26 @@ def scoped_result(task, source, result):
     ):
         raise ValueError("unresolved observation")
     row = result.copy()
+    risks = set(row.get("risks", []))
     if field.endswith("_tags"):
+        from tools.catalog import observations
+
         for attr in ("observations", "expression", "section"):
+            row.pop(attr, None)
             if attr in answer:
                 row[attr] = answer[attr]
-    risks = set(row.get("risks", []))
+        if not answer.get("observations") and not answer.get("expression"):
+            # A reviewer can propose a canonical key, but the source wording must survive.
+            try:
+                words = observations.sensory_words(answer.get("value"))
+            except ValueError:
+                risks.add("scope")
+            else:
+                row["observations"] = [
+                    dict(section=field.removesuffix("_tags"), expression=word) for word in words
+                ]
+        if answer.get("inferred") or answer.get("withdrawn"):
+            risks.add("scope")
     if release_mismatch(task, refs) or any(
         ref.get("vintage_year") is not None and str(ref["vintage_year"]) != str(task.get("year"))
         for ref in refs

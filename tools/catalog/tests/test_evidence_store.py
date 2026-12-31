@@ -472,6 +472,37 @@ def test_unknown_selectors_are_not_silently_lost_or_printed_at_capture(tmp_path)
         assert db.execute("select url from document where id=?", (key,)).fetchone()[0] == "https://other.test/product?id=31"
 
 
+def test_replay_preserves_notes_and_respects_sections(tmp_path):
+    with archive(tmp_path / "db") as db:
+        for n, (field, note) in enumerate([
+            ("aroma_tags", dict(section="aroma_tags", expression="우아함")),
+            ("finish_tags", dict(section="finish_tags", expression="clean FINISH")),
+            ("aroma_tags", dict(section="finish", expression="레몬")),
+            ("aroma_tags", dict(section="aroma", expression="레몬", withdrawn=True)),
+            ("aroma_tags", dict(section="aroma", expression="레몬", item_id="other")),
+        ]):
+            record(db, "capture", str(n), BASE, field, "archived_expression", note)
+        assert replay(db) == {"review": 1, "unmapped": 1, "no_input": 3}
+        assert not replay(db)
+        first, second, *_ = [json.loads(row[0]) for row in db.execute(
+            "select output from processing order by record")]
+        assert first["expressions"][0]["role"] == "overall_character"
+        assert first["expressions"][0]["candidate"] is None
+        assert second["expressions"][0]["candidate"] == "clean_finish"
+
+
+def test_supplemented_note_counts_once_in_research_packet(tmp_path):
+    from tools.catalog.evidence_replay import prior
+
+    task = dict(case=1, id="wine", scope="published", fields=["aroma_tags"])
+    with archive(tmp_path / "db") as db:
+        old = dict(archive=2, position=31, basis=0, review_only=True)
+        for value in (old, dict(old, source_vintage_year=2020), dict(old, basis=1)):
+            record(db, "old", "line", dict(id="wine"), "aroma_tags", "archived_note", value)
+        [match] = prior(db, [task], "new")
+        assert match["context_records"] == [3, 2] and not match["records"]
+
+
 def test_partial_locator_flag_stays_with_affected_passage_only(tmp_path):
     from tools.catalog.evidence_store import research
 

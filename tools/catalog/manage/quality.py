@@ -20,6 +20,7 @@ from tools.catalog.manage import (
     terms,
 )
 from tools.catalog.normalization.abv import AlcoholStrength
+from tools.catalog.sensory import expressions as sense
 from tools.catalog.sensory.level_source_grades import DISPLAY
 from tools.catalog.support import canonical_json as encode
 
@@ -155,7 +156,25 @@ def field_changes(db, items, held, note, *, next_steps=None, blocked=None):
     return routes, upsert, remove
 
 
-def summarize(db, items, report, statuses, held, out, blocked):
+def photo_clues(items, groups):
+    """A parent and its own vintages can use the same picture."""
+    facts = {"category": "주종", "producer_id": "생산자", "style_key": "종류", "country_code": "국가",
+             "abv_percent": "도수", "age_statement_years": "숙성 연수", "rice_polishing_percent": "정미율"}
+    for group in groups:
+        rows = [items[uid] for uid in group]
+        families = {row["wine_item_id"] if row["category"] == "wine" and row["publish_status"] == "vintage"
+                    and row.get("wine_item_id") else row["id"] for row in rows}
+        if len(families) == 1:
+            continue
+        differences = [label for key, label in facts.items()
+                       if len({row[key] for row in rows if row.get(key) is not None}) > 1]
+        for uid in group:
+            others = ", ".join(k for k in group if k != uid)
+            reason = (", ".join(differences) + " 차이") if differences else "라벨과 판본 대조"
+            yield uid, "상품 사진 중복 후보", "media", reason, f"{reason} · 함께 볼 상품 {others}", "참고"
+
+
+def summarize(db, items, report, statuses, held, out, blocked, photo_groups=()):
     next_steps = defaultdict(Counter)
     rows = Counter()
     affected = defaultdict(set)
@@ -205,6 +224,12 @@ def summarize(db, items, report, statuses, held, out, blocked):
 
         for event in defects(report, items):
             note(*event)
+        for event in photo_clues(items, photo_groups):
+            note(*event)
+        for uid, row in items.items():
+            for key in row.get("aroma_tags") or ():
+                if sense.impression_only("aroma_tags", key):
+                    note(uid, "향과 구분할 기존 표현", "aroma_tags", key, key, "참고")
         for uid, why, reason in strength_clues(db):
             note(uid, "도수 원문 대조", "abv_percent", why, reason, "참고")
         for uid, field, reason in sensory_clues(db):
@@ -240,7 +265,7 @@ def review_issues(report, items):
     return issues
 
 
-def scan(db, *, apply=False, out=None):
+def scan(db, *, apply=False, out=None, photos=False):
     store.check_books(db)
     if out and (out.suffix != ".csv" or out.is_symlink() or out.exists()):
         raise ValueError("use a new private CSV path")
@@ -288,7 +313,12 @@ def scan(db, *, apply=False, out=None):
     changed_terms = [k for k, v in terms_now.items() if previous.get(k) != v]
     removed_terms = previous.keys() - terms_now.keys()
     blocked = {uid for uid, in db.execute("select item from blocked")} | additions.keys()
-    summary, upsert, remove = summarize(db, items, report, statuses, held, out, blocked)
+    groups = ()
+    if photos:
+        from tools.catalog.manage import develop
+
+        groups = develop.photo_groups(db)
+    summary, upsert, remove = summarize(db, items, report, statuses, held, out, blocked, groups)
     delta = dict(
         upserts=len(upsert),
         formatting_updates=len(format_changes),

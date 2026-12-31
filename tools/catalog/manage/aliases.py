@@ -12,6 +12,7 @@ from tools.catalog.field_contract import BLEND, destination_fields
 from tools.catalog.field_rules import check, producer_review
 from tools.catalog.manage import grape_names, review, store
 from tools.catalog.normalization import labels
+from tools.catalog.sensory import expressions as sense
 from tools.catalog.support import canonical_json as encode
 
 GRAPE = "grape_variety_keys"
@@ -317,6 +318,8 @@ def plan(
         else:
             if current.get("target") and current["target"] != target:
                 raise ValueError("revoke the existing link before changing the target")
+            if key[1] in TAGS and sense.note(word):
+                raise ValueError("a qualitative observation cannot become a tag alias")
             if not book.valid(key, target) or any(c in word for c in "%％/+,;，、?") or "://" in word:
                 raise ValueError("invalid alias target or compound label")
             status, choices = book.base(key)

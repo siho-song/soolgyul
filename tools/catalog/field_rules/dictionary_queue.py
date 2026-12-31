@@ -22,6 +22,7 @@ from tools.catalog.dictionary.item_facts import grape_member_terms, grape_key, g
 from tools.catalog.enrichment.assignments import assignment_registry
 from tools.catalog.field_rules import check, evidence, making_evidence
 from tools.catalog.field_rules.research_history import records
+from tools.catalog.sensory import expressions as sense
 from tools.label_bench.match.fold import fold
 
 # A shared word is reviewed once. What a raw material or process does depends on the drink.
@@ -256,8 +257,8 @@ def expressions(folder, items, terms, work):
                 candidates = keys or obs.get("hints", [])
                 issue = "ambiguous_alias" if len(candidates) > 1 else "unmatched_expression"
                 work[ref].candidates.update(candidates)
-                if obs.get("section") in check.TAG_FIELDS:
-                    work[ref].sections[obs["section"]] += 1
+                if section := sense.section(obs.get("section")):
+                    work[ref].sections[section] += 1
             work[ref].ids.add(uid)
             work[ref].issues.add(issue)
 
@@ -353,6 +354,8 @@ def build(items, folder, profiles=None):
         row = {"category": category, "domain": domain, "key": key, "label": term.get("ko", key),
                "issues": issues, "route": ROUTES[issues[0]], "basis": basis, "item_ids": sorted(finding.ids),
                "product_count": len({items[i].get("wine_item_id") or i for i in finding.ids})}
+        if domain == "expression" and sense.note(key):
+            row.update(sense.meaning(key), tag_candidate=False)
         if finding.sections:
             row["tag_counts"] = dict(sorted(finding.sections.items()))
             row["not_compared"] = finding.not_compared

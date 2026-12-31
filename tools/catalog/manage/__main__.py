@@ -69,7 +69,7 @@ def show(db, uid):
         strength_clues=[detail for _, _, detail in quality.strength_clues(db, uid)],
         observed_values=current_values(db, uid),
         sensory_expressions=sensory_history.by_item(db, uid),
-        archived_notes=[dict(field=f, **data) for _, f, data in sensory_history.note_references(db, uid)],
+        archived_notes=list(sensory_history.notes_for_item(db, current)),
         sensory_clues=list(sensory_history.suggestions(db, uid)),
         historical_sources=db.execute(
             "select count(distinct content) from archive_position where item=?", (uid,)
@@ -120,9 +120,9 @@ def run(db, a):
     if a.action == "normalize":
         return normalize.simulate(db, a.out)
     if a.action == "index-senses":
-        return sensory_archive.index(db, apply=a.apply)
+        return sensory_archive.index(db, apply=a.apply, notes_only=a.notes_only)
     if a.action == "quality":
-        return quality.scan(db, apply=a.apply, out=a.out)
+        return quality.scan(db, apply=a.apply, out=a.out, photos=a.photos)
     if a.action == "sources":
         return history.sources(db, item=a.item, match=a.match, limit=a.limit)
     if a.action == "restore-source":
@@ -180,10 +180,14 @@ def main():
     clean.add_argument("--out", type=Path)
     clean.add_argument("--owner")
     clean.add_argument("--reason")
-    command.add_parser("index-senses").add_argument("--apply", action="store_true")
+    index = command.add_parser("index-senses")
+    index.add_argument("--apply", action="store_true")
+    index.add_argument("--notes-only", action="store_true",
+                       help="append editorial note pointers only, excluding busy product families")
     audit = command.add_parser("quality")
     audit.add_argument("--apply", action="store_true")
     audit.add_argument("--out", type=Path)
+    audit.add_argument("--photos", action="store_true", help="compare DEV photo metadata for review only")
     init = command.add_parser("initialize")
     init.add_argument("view", type=Path)
     init.add_argument("metadata", type=Path)

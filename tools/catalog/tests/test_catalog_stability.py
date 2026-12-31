@@ -316,3 +316,40 @@ def test_unconfirmed_old_title_stays_reserved_until_readback():
     proposed = {OTHER: other | {"name_ko": original["name_ko"]}}
     assert standardize.title_conflicts(items, proposed, pending=[(ID, original)]) == {OTHER}
     assert not standardize.title_conflicts(items, proposed)
+
+
+def test_photo_leads_compare_only_distinct_families_and_preserve_reviews(catalog_path, monkeypatch, tmp_path):
+    import hashlib
+
+    with store.connect(catalog_path, write=True) as db:
+        db.execute("update item set abv_percent=13 where id=?", (ID,))
+        add_bottle(db, OTHER, abv_percent=15.5)
+        add_bottle(db, CHILD, wine_item_id=ID, publish_status="vintage", vintage_year=2020)
+        for uid in (ID, OTHER, CHILD):
+            media = dict(media_path=f"wine/{uid}.webp", publish_status="published")
+            db.execute("insert into reference values('media',?,?,?)", (uid, uid, json.dumps(media)))
+        stamp = hashlib.md5("\n".join(f"{uid}|wine/{uid}.webp" for uid in (ID, OTHER, CHILD)).encode()).hexdigest()
+        result = dict(total=3, checked=3, stamp=stamp, groups=[[ID, OTHER]])
+        original = develop.photo_groups
+        with pytest.raises(ValueError, match="photo inventory"):
+            original(db, lambda _: [dict(result, checked=2)])
+        with pytest.raises(ValueError, match="photo inventory"):
+            original(db, lambda _: [dict(result, stamp="changed")])
+        monkeypatch.setattr(develop, "photo_groups", lambda db: original(db, lambda _: [result]))
+        before = db.total_changes
+        baseline = quality.scan(db)
+        out = tmp_path / "quality.csv"
+        report = quality.scan(db, photos=True, out=out)
+        assert report["affected"]["상품 사진 중복 후보"] == 2
+        assert "도수 차이" in out.read_text(encoding="utf-8-sig")
+        assert report["delta"] == baseline["delta"] and db.total_changes == before
+        result["groups"] = [[ID, CHILD]]
+        assert not quality.scan(db, photos=True)["affected"].get("상품 사진 중복 후보")
+        assert not db.execute("select 1 from review").fetchone()
+
+
+def test_same_strength_does_not_hide_shared_photos():
+    items = {uid: dict(id=uid, category="sake", publish_status="published",
+                      abv_percent=14, rice_polishing_percent=50) for uid in (ID, OTHER)}
+    clues = list(quality.photo_clues(items, [[ID, OTHER]]))
+    assert len(clues) == 2 and all(c[3] == "라벨과 판본 대조" for c in clues)

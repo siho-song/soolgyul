@@ -22,6 +22,7 @@ from tools.catalog.normalization.abv import ABV_FIELDS, ABV_MAX, bounds, parse_a
 from tools.catalog.normalization.names import display_names, replacements
 from tools.catalog.normalization import labels
 from tools.catalog.normalization.sensory_service_vocabulary import load_service_vocabulary
+from tools.catalog.sensory import expressions as sense
 from tools.catalog.sensory.level_source_grades import BOTTLE, DISPLAY, LEVELS, separate_estimates, stored_grade
 
 from tools.catalog.field_contract import same_value as _same_value
@@ -167,6 +168,10 @@ def prepare_change(row, change, *, vocab, rules, resolve=None):
         patch["region_key"]=labels.region(patch["region_key"],category,patch.get("country_code",current.get("country_code")))
     for key in patch.keys() & set(check.TAG_FIELDS):
         patch[key] = _storage_tags(key, patch[key], vocab)
+        if key == "aroma_tags":
+            prior = load_service_vocabulary().normalize(current.get(key) or [])
+            if any(sense.impression_only(key, tag) for tag in set(patch[key]) - set(prior)):
+                raise ValueError("an overall impression cannot identify an aroma")
     _profile(row, patch)
     item = current | patch
     if patch.keys() - TITLES and category not in vocab.assignments.categories:

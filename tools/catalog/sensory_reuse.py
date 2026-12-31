@@ -3,6 +3,7 @@
 from collections import defaultdict
 
 from tools.catalog.research_batch import IDENTITY_RISKS
+from tools.catalog.sensory import expressions as sense
 
 SECTIONS = {"aroma", "palate", "finish"}
 
@@ -32,7 +33,9 @@ def observations(current, archived, record, field):
     if current != archived or not current or record.get("result") != "confirmed":
         return []
     iid, _, scope, parent, year = current[:5]
-    if record.get("id") != iid or record.get("parent_id", parent) != parent:
+    if (not sense.attributable(record, iid) or record.get("id") != iid
+            or record.get("parent_id", parent) != parent or record.get("risks")
+            or any(record.get(k) for k in ("release", "market", "ml", "estimated"))):
         return []
     previous = record.get("scope")
     if scope == "vintage":
@@ -54,8 +57,9 @@ def observations(current, archived, record, field):
     return [
         item
         for item in record.get("observations") or []
-        if isinstance(item, dict)
-        and item.get("section") == section
+        if sense.direct_observation(item, iid, parent=parent, year=year)
+        and sense.section(item.get("section")) == field
+        and item.get("field", field) == field
         and isinstance(item.get("expression"), str)
         and item["expression"].strip()
     ]
