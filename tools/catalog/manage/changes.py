@@ -379,6 +379,59 @@ def _affects_terms(plan):
     })
 
 
+def decide_many(db, ids, *, owner, reason, expected=None):
+    """Review explicit findings together. Keep an independent delivery and readback per product."""
+    from tools.catalog.manage import develop, terms
+
+    if not owner.strip() or not reason.strip():
+        raise ValueError("a reviewer and reason are required")
+    if not ids or any(type(k) is not int for k in ids) or len(set(ids)) != len(ids):
+        raise ValueError("supply distinct finding ids")
+    grouped = {}
+    for fid in sorted(ids):
+        (entry,) = decisions(db, [fid])
+        grouped.setdefault(entry["item"], []).append(fid)
+    plans = []
+    for uid, selected in grouped.items():
+        if db.execute("select 1 from review where item=? and status<>'해소'", (uid,)).fetchone():
+            raise WorkBlocked(f"{uid}: open product review")
+        plan = preview(db, selected)
+        if plan["pending_findings"] and not plan["patch"]:
+            raise WorkBlocked(f"{uid}: unresolved sensory expressions")
+        if develop.unavailable_details(db, plan["patch"]):
+            raise WorkBlocked(f"{uid}: missing service sensory terms")
+        plans.append(dict(plan, findings=selected))
+    basis = digest(encode([[p["findings"], p["batch"]] for p in plans]).encode())
+    if expected is None:
+        return dict(status="preview", batch=basis, products=plans)
+    if expected != basis:
+        raise ValueError("preview changed")
+    if not db.in_transaction:
+        raise ValueError("need a managed write transaction")
+    backup = store.backup(db, "reviewed catalog batch " + basis[:12])
+    db.execute("savepoint accept_findings")
+    try:
+        results = []
+        for plan in plans:
+            selected = plan["findings"]
+            # A preceding edit may affect a sibling, parent or producer peer.
+            current = preview(db, selected)
+            if current["batch"] != plan["batch"]:
+                raise ValueError("preview changed within batch")
+            results.append(_accept(db, selected, current, owner, reason))
+        if any(_affects_terms(plan) for plan in plans):
+            terms.refresh(db)
+        for result in results:
+            if result["status"] == "pending_dev":
+                develop.render(db, result["batch"])
+    except BaseException:
+        db.execute("rollback to accept_findings")
+        raise
+    finally:
+        db.execute("release accept_findings")
+    return dict(status="accepted", batch=basis, products=results, backup=backup.name)
+
+
 def resolve_identity(db, fid, owner, reason):
     """Release an inherited identity block only on a freshly scoped, directly checked record."""
     (entry,) = decisions(db, [fid])

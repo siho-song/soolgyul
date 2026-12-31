@@ -353,3 +353,78 @@ def test_same_strength_does_not_hide_shared_photos():
                       abv_percent=14, rice_polishing_percent=50) for uid in (ID, OTHER)}
     clues = list(quality.photo_clues(items, [[ID, OTHER]]))
     assert len(clues) == 2 and all(c[3] == "라벨과 판본 대조" for c in clues)
+
+
+def batch_findings(db):
+    from tools.catalog import evidence_store
+
+    add_bottle(db, OTHER)
+    ids = []
+    for uid in (ID, OTHER):
+        row = store.flat(store.product(db, uid))
+        evidence_store.capture(db, dict(
+            id=uid, scope="published", field="aroma_tags", job="aromas", origin=uid,
+            value=["레몬"], collected_at="2026-12-31", url="https://example.org/bottle",
+            catalog_identity=work.identity(row),
+        ))
+        ids.append(changes.consider(db, db.execute("select max(id) from record").fetchone()[0]))
+    return ids
+
+
+def test_grouped_review_backs_up_and_recomputes_once_with_individual_deliveries(catalog_path, monkeypatch):
+    from tools.catalog.manage import terms
+
+    with store.connect(catalog_path, write=True) as db:
+        ids = batch_findings(db)
+        calls = []
+        backup, refresh = store.backup, terms.refresh
+
+        def count_backup(db, note):
+            calls.append("backup")
+            return backup(db, note)
+
+        def count_refresh(db):
+            calls.append("refresh")
+            return refresh(db)
+
+        monkeypatch.setattr(store, "backup", count_backup)
+        monkeypatch.setattr(terms, "refresh", count_refresh)
+        before = db.total_changes
+        plan = changes.decide_many(db, ids, **SIGN)
+        assert len(plan["products"]) == 2 and plan["status"] == "preview"
+        assert db.total_changes == before and not calls
+        with pytest.raises(ValueError, match="distinct"):
+            changes.decide_many(db, [ids[0], ids[0]], **SIGN)
+        with pytest.raises(ValueError, match="preview changed"):
+            changes.decide_many(db, ids[:1], expected=plan["batch"], **SIGN)
+        assert db.total_changes == before and not calls
+        result = changes.decide_many(db, ids[::-1], expected=plan["batch"], **SIGN)
+        assert calls == ["backup", "refresh"]
+        assert {p["id"] for p in result["products"]} == {ID, OTHER}
+        for item in result["products"]:
+            assert item["status"] == "pending_dev"
+            assert item["batch"] in develop.render(db, item["batch"])
+        assert db.execute("select count(*) from finding where status='applied'").fetchone()[0] == 2
+        assert db.execute("select count(*) from event where kind='accepted'").fetchone()[0] == 2
+
+
+def test_grouped_review_never_keeps_a_partial_write(catalog_path, monkeypatch):
+    from tools.catalog.manage import terms
+
+    with store.connect(catalog_path, write=True) as db:
+        ids = batch_findings(db)
+        plan = changes.decide_many(db, ids, **SIGN)
+        original = [store.product(db, u) for u in (ID, OTHER)]
+        def interrupted(db):
+            assert db.execute("select count(*) from delivery").fetchone()[0] == 2
+            raise ValueError("refresh interrupted")
+        monkeypatch.setattr(terms, "refresh", interrupted)
+        with pytest.raises(ValueError, match="refresh interrupted"):
+            changes.decide_many(db, ids, expected=plan["batch"], **SIGN)
+        assert [store.product(db, u) for u in (ID, OTHER)] == original
+        assert db.execute("select count(*) from finding where status='review'").fetchone()[0] == 2
+        assert not db.execute("select 1 from delivery").fetchone()
+        assert not db.execute("select 1 from event where kind='accepted'").fetchone()
+        review.flag(db, OTHER, "recheck edition")
+        with pytest.raises(changes.WorkBlocked, match="open product review"):
+            changes.decide_many(db, ids, expected=plan["batch"], **SIGN)

@@ -151,8 +151,9 @@ def run(db, a):
         return work.export_packet(db, a.path)
     elif a.action == "consider":
         return dict(finding=changes.consider(db, a.record))
-    elif a.action == "decide":
-        return changes.decide(db, a.findings, owner=a.owner, reason=a.reason, expected=a.accept)
+    elif a.action in ("decide", "decide-many"):
+        decide = changes.decide if a.action == "decide" else changes.decide_many
+        return decide(db, a.findings, owner=a.owner, reason=a.reason, expected=a.accept)
     elif a.action == "resolve-identity":
         changes.resolve_identity(db, a.finding, a.owner, a.reason)
     elif a.action == "reject":
@@ -203,9 +204,10 @@ def main():
     command.add_parser("show").add_argument("id")
     command.add_parser("cancel").add_argument("job")
     command.add_parser("consider").add_argument("record", type=int)
-    decision = command.add_parser("decide")
-    decision.add_argument("findings", type=int, nargs="+")
-    decision.add_argument("--accept", help="digest of the inspected preview")
+    decisions = [command.add_parser(name) for name in ("decide", "decide-many")]
+    for decision in decisions:
+        decision.add_argument("findings", type=int, nargs="+")
+        decision.add_argument("--accept", help="digest of the inspected preview")
     reject = command.add_parser("reject")
     reject.add_argument("finding", type=int)
     change = command.add_parser("review")
@@ -234,7 +236,7 @@ def main():
     term.add_argument("--next-check", default="")
     resolve = command.add_parser("resolve-identity")
     resolve.add_argument("finding", type=int)
-    for sub in (decision, reject, change, term, resolve):
+    for sub in (*decisions, reject, change, term, resolve):
         sub.add_argument("--owner", required=True)
         sub.add_argument("--reason", required=True)
     sql = command.add_parser("dev-sql")
@@ -259,6 +261,7 @@ def main():
         }
         write = (
             write
+            or (a.action == "decide-many" and a.accept is not None)
             or a.action == "term"
             or a.action in {"dictionary", "standardize", "grape-names", "alias"}
             and a.accept is not None
