@@ -13,6 +13,7 @@ from tools.catalog.field_rules.replay_snapshot import decode_export
 from tools.catalog.manage import aliases, review, store
 from tools.catalog.manage.quality import csv_text, review_issues
 from tools.catalog.normalization import labels
+from tools.catalog.normalization.sensory_service_vocabulary import load_service_vocabulary
 from tools.catalog.normalization.abv import ABV_FIELDS, bounds
 from tools.catalog.normalization.names import display_names, replacements
 from tools.catalog.sensory.level_source_grades import LEVELS
@@ -55,9 +56,12 @@ def stored_patch(row, vocab, rules, resolve=None):
         # to a subregion or invent a finer location.
         if key == "region_key" and country_only(row):
             continue
-        clean = observations.reading(dict(field=key, value=value), key, item=row, resolve=resolve)
+        # Existing keys are not new observations. Validate their storage section without
+        # reinterpreting an old impression as a newly collected aroma.
         if role == "sensory_term":
-            clean = intake._storage_tags(key, clean, vocab)
+            clean = intake._storage_tags(key, value, vocab)
+        else:
+            clean = observations.reading(dict(field=key, value=value), key, item=row, resolve=resolve)
         if not same_value(value, clean):
             after[key] = clean
     for key, value in display_names(row, rules).items():
@@ -95,6 +99,9 @@ def loss_reasons(row, updated, resolve=None):
                 and len(before) != len(after)
             ):
                 problems.append("component_count_changed")
+            elif FIELD_ROLE[key] == "sensory_term":
+                if load_service_vocabulary().normalize(before) != after:
+                    problems.append("component_changed")
             elif not same_value(
                 observations.reading(dict(field=key, value=before), key, item=row, resolve=resolve), after
             ):

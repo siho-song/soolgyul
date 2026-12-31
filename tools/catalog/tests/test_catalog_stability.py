@@ -278,8 +278,22 @@ def test_pending_family_cannot_be_standardized_via_a_sibling(catalog_path):
         assert standardize.run(db)["eligible"] == 0
         db.execute("update item set name_ko='다 빈치 끼안티 리제르바' where id=?", (CHILD,))
         assert not standardize.run(db)["eligible"]
+        # A normal inspection can run while this family is waiting for delivery.
+        assert not quality.scan(db, apply=True)["delta"]["upgrade"]
+        assert not standardize.run(db)["eligible"]
+        assert db.execute("select count(*) from delivery where receipt is null").fetchone()[0] == 1
+
+
+def test_pending_delivery_blocks_a_real_schema_upgrade(catalog_path):
+    with store.connect(catalog_path, write=True) as db:
+        batch = catalog.accept(db, catalog.observe(db, "abv_percent", "13%"))["batch"]
+        db.execute("update catalog_meta set version=1")
+    with store.connect(catalog_path, write=True, upgrading=True) as db:
+        assert quality.scan(db)["delta"]["upgrade"]
         with pytest.raises(ValueError, match="before upgrading"):
             quality.scan(db, apply=True)
+        assert db.total_changes == 0
+        assert develop.pending(db, batch)[0] == ID
 
 
 def test_reopened_manual_review_keeps_new_reason_and_prior_history(catalog_path):
@@ -302,3 +316,115 @@ def test_unconfirmed_old_title_stays_reserved_until_readback():
     proposed = {OTHER: other | {"name_ko": original["name_ko"]}}
     assert standardize.title_conflicts(items, proposed, pending=[(ID, original)]) == {OTHER}
     assert not standardize.title_conflicts(items, proposed)
+
+
+def test_photo_leads_compare_only_distinct_families_and_preserve_reviews(catalog_path, monkeypatch, tmp_path):
+    import hashlib
+
+    with store.connect(catalog_path, write=True) as db:
+        db.execute("update item set abv_percent=13 where id=?", (ID,))
+        add_bottle(db, OTHER, abv_percent=15.5)
+        add_bottle(db, CHILD, wine_item_id=ID, publish_status="vintage", vintage_year=2020)
+        for uid in (ID, OTHER, CHILD):
+            media = dict(media_path=f"wine/{uid}.webp", publish_status="published")
+            db.execute("insert into reference values('media',?,?,?)", (uid, uid, json.dumps(media)))
+        stamp = hashlib.md5("\n".join(f"{uid}|wine/{uid}.webp" for uid in (ID, OTHER, CHILD)).encode()).hexdigest()
+        result = dict(total=3, checked=3, stamp=stamp, groups=[[ID, OTHER]])
+        original = develop.photo_groups
+        with pytest.raises(ValueError, match="photo inventory"):
+            original(db, lambda _: [dict(result, checked=2)])
+        with pytest.raises(ValueError, match="photo inventory"):
+            original(db, lambda _: [dict(result, stamp="changed")])
+        monkeypatch.setattr(develop, "photo_groups", lambda db: original(db, lambda _: [result]))
+        before = db.total_changes
+        baseline = quality.scan(db)
+        out = tmp_path / "quality.csv"
+        report = quality.scan(db, photos=True, out=out)
+        assert report["affected"]["상품 사진 중복 후보"] == 2
+        assert "도수 차이" in out.read_text(encoding="utf-8-sig")
+        assert report["delta"] == baseline["delta"] and db.total_changes == before
+        result["groups"] = [[ID, CHILD]]
+        assert not quality.scan(db, photos=True)["affected"].get("상품 사진 중복 후보")
+        assert not db.execute("select 1 from review").fetchone()
+
+
+def test_same_strength_does_not_hide_shared_photos():
+    items = {uid: dict(id=uid, category="sake", publish_status="published",
+                      abv_percent=14, rice_polishing_percent=50) for uid in (ID, OTHER)}
+    clues = list(quality.photo_clues(items, [[ID, OTHER]]))
+    assert len(clues) == 2 and all(c[3] == "라벨과 판본 대조" for c in clues)
+
+
+def batch_findings(db):
+    from tools.catalog import evidence_store
+
+    add_bottle(db, OTHER)
+    ids = []
+    for uid in (ID, OTHER):
+        row = store.flat(store.product(db, uid))
+        evidence_store.capture(db, dict(
+            id=uid, scope="published", field="aroma_tags", job="aromas", origin=uid,
+            value=["레몬"], collected_at="2026-12-31", url="https://example.org/bottle",
+            catalog_identity=work.identity(row),
+        ))
+        ids.append(changes.consider(db, db.execute("select max(id) from record").fetchone()[0]))
+    return ids
+
+
+def test_grouped_review_backs_up_and_recomputes_once_with_individual_deliveries(catalog_path, monkeypatch):
+    from tools.catalog.manage import terms
+
+    with store.connect(catalog_path, write=True) as db:
+        ids = batch_findings(db)
+        calls = []
+        backup, refresh = store.backup, terms.refresh
+
+        def count_backup(db, note):
+            calls.append("backup")
+            return backup(db, note)
+
+        def count_refresh(db):
+            calls.append("refresh")
+            return refresh(db)
+
+        monkeypatch.setattr(store, "backup", count_backup)
+        monkeypatch.setattr(terms, "refresh", count_refresh)
+        before = db.total_changes
+        plan = changes.decide_many(db, ids, **SIGN)
+        assert len(plan["products"]) == 2 and plan["status"] == "preview"
+        assert db.total_changes == before and not calls
+        with pytest.raises(ValueError, match="distinct"):
+            changes.decide_many(db, [ids[0], ids[0]], **SIGN)
+        with pytest.raises(ValueError, match="preview changed"):
+            changes.decide_many(db, ids[:1], expected=plan["batch"], **SIGN)
+        assert db.total_changes == before and not calls
+        result = changes.decide_many(db, ids[::-1], expected=plan["batch"], **SIGN)
+        assert calls == ["backup", "refresh"]
+        assert {p["id"] for p in result["products"]} == {ID, OTHER}
+        for item in result["products"]:
+            assert item["status"] == "pending_dev"
+            assert item["batch"] in develop.render(db, item["batch"])
+        assert db.execute("select count(*) from finding where status='applied'").fetchone()[0] == 2
+        assert db.execute("select count(*) from event where kind='accepted'").fetchone()[0] == 2
+
+
+def test_grouped_review_never_keeps_a_partial_write(catalog_path, monkeypatch):
+    from tools.catalog.manage import terms
+
+    with store.connect(catalog_path, write=True) as db:
+        ids = batch_findings(db)
+        plan = changes.decide_many(db, ids, **SIGN)
+        original = [store.product(db, u) for u in (ID, OTHER)]
+        def interrupted(db):
+            assert db.execute("select count(*) from delivery").fetchone()[0] == 2
+            raise ValueError("refresh interrupted")
+        monkeypatch.setattr(terms, "refresh", interrupted)
+        with pytest.raises(ValueError, match="refresh interrupted"):
+            changes.decide_many(db, ids, expected=plan["batch"], **SIGN)
+        assert [store.product(db, u) for u in (ID, OTHER)] == original
+        assert db.execute("select count(*) from finding where status='review'").fetchone()[0] == 2
+        assert not db.execute("select 1 from delivery").fetchone()
+        assert not db.execute("select 1 from event where kind='accepted'").fetchone()
+        review.flag(db, OTHER, "recheck edition")
+        with pytest.raises(changes.WorkBlocked, match="open product review"):
+            changes.decide_many(db, ids, expected=plan["batch"], **SIGN)

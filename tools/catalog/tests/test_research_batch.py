@@ -1036,3 +1036,136 @@ def test_field_selection_is_scoped_and_keeps_the_rest_pending(tmp_path):
             schedule(tmp_path, [], 3, field_leads=[dict(lead, **change)])
     with pytest.raises(ValueError, match="duplicate"):
         schedule(tmp_path, [], 3, field_leads=[lead, lead])
+
+
+def test_vintage_and_korean_excerpt_are_separate_private_checks():
+    task, raw = scoped_reading(1)
+    ref = raw["evidence"][0]
+    ref.update(title="Technical sheet 2018", note="원문에서 직접 대조")
+    assert answers({1: task}, [raw], research=True)
+    for field in ("title", "note", "section"):
+        for private in ("12,000원", "https://example.test", "turn1view2"):
+            invalid = dict(raw, evidence=[ref | {field: private}])
+            with pytest.raises(ValueError, match="source section"):
+                answers({1: task}, [invalid], research=True)
+
+
+def rice_conflict():
+    task, raw = scoped_reading(1)
+    task.update(category="sake", fields=["rice_varieties"], abv=15)
+    first = dict(title="Bottle A", section="rice", field="rice_varieties", note="A rice, ABV 15",
+                 abv_percent=15, url="https://example.test/a")
+    second = dict(first, title="Bottle B", note="B rice, ABV 16", abv_percent=16,
+                  url="https://example.test/b")
+    raw.update(answers={"rice_varieties": hold(risks=["conflict"])},
+               evidence=[first, second], conflicts={"rice_varieties": [1, 2]})
+    return task, raw
+
+
+def test_selected_passage_survives_filtered_sol_packet_and_both_sources_are_kept(tmp_path):
+    from tools.catalog import evidence_store
+    from tools.catalog.manage import changes, work
+
+    job, temp, src = tmp_path / "job", tmp_path / "temp", tmp_path / "raw"
+    job.mkdir()
+    task, raw = rice_conflict()
+    key = "rice_varieties"
+    task["fields"].insert(0, "region")
+    raw["answers"]["region"] = hold()
+    raw["evidence"].insert(0, dict(raw["evidence"][0], note="regional context", field="region"))
+    raw["conflicts"][key] = [2, 3]
+    save(job / "inputs.jsonl", [task])
+    save(src, [raw])
+    stage(job, temp, [src], "terra")
+    first = next(read([temp / "terra/input"]))
+    save(temp / "terra/output", [dict(case=1, id=task["id"], answers={f: hold() for f in first["fields"]})])
+    stage(job, temp, [src], "sol")
+    packet = next(read([temp / "sol/input"]))
+    assert [e["abv_percent"] for e in packet["evidence"]] == [15, 16]
+    save(temp / "sol/output", [dict(case=1, id=task["id"], answers={
+        key: claim("A rice", selected_evidence=1, reason="same bottle and label")})])
+    stage(job, temp, [src], "finish")
+    result = next(r for r in read([job / "out_1.jsonl"]) if r["field"] == key)
+    assert result["evidence_position"] == 2
+    checked = work.scoped_result(task, raw, result)
+    assert changes.verified_question(checked) == key
+    with evidence_store.archive(tmp_path / "evidence.db") as db:
+        evidence_store.research(db, "2026-12-31_rice", {1: task}, {1: raw}, [checked])
+        rows = db.execute("select origin from record where kind='passage' and field=? order by id", (key,))
+        assert [r[0] for r in rows] == ["case/1/2", "case/1/3"]
+        decision = db.execute("select payload from record where kind='decision'").fetchone()[0]
+        assert json.loads(decision)["evidence_position"] == 2
+
+
+def test_selection_cannot_erase_other_risks_or_create_a_match():
+    from tools.catalog.manage import changes, work
+
+    task, raw = rice_conflict()
+    result = dict(field="rice_varieties", result="confirmed", stage="sol", value="A rice")
+    assert work.scoped_result(task, raw, result)["risks"] == ["strength"]
+    selected = dict(result, evidence_position=1)
+    for invalid in (True, 0, 2, 3, "1", None):
+        with pytest.raises(ValueError):
+            work.scoped_result(task, raw, dict(selected, evidence_position=invalid))
+    with pytest.raises(ValueError):
+        work.scoped_result(task, raw, dict(selected, stage="terra"))
+    for source in (dict(raw, conflicts={}), dict(raw, evidence=raw["evidence"][::-1])):
+        with pytest.raises(ValueError):
+            work.scoped_result(task, source, selected)
+    for abv in (None, 16, 14):
+        with pytest.raises(ValueError):
+            work.scoped_result(dict(task, abv=abv), raw, selected)
+    a, b = raw["evidence"]
+    for bad in (dict(a, strength_role="tasting"), dict(a, label_abv_percent=16),
+                dict(a, url=None, record="catalog")):
+        with pytest.raises(ValueError):
+            work.scoped_result(task, dict(raw, evidence=[bad, b]), selected)
+    for bad in (dict(b, abv_percent=15), dict(b, abv_percent=None), dict(b, abv_percent="bogus")):
+        with pytest.raises(ValueError):
+            work.scoped_result(task, dict(raw, evidence=[a, bad]), selected)
+    for refs in ([a, b, dict(b, abv_percent=17)], [dict(a, vintage_year=2019), b],
+                 [dict(a, market="other"), b]):
+        entry = work.scoped_result(task, dict(raw, evidence=refs), selected)
+        with pytest.raises(ValueError, match="unresolved evidence"):
+            changes.verified_question(entry)
+
+
+def test_only_final_reviewer_can_select_a_real_passage_for_that_field():
+    task, raw = rice_conflict()
+    key = "rice_varieties"
+    task.update(evidence=raw["evidence"])
+    def response(pos):
+        return dict(id=task["id"], case=1, answers={key: claim("A rice", selected_evidence=pos)})
+    assert answers({1: task}, [response(1)], adjudication=True)
+    with pytest.raises(ValueError, match="selected evidence"):
+        answers({1: task}, [response(1)])
+    for pos in (True, 0, 3, 1.0, "1"):
+        with pytest.raises(ValueError, match="selected evidence"):
+            answers({1: task}, [response(pos)], adjudication=True)
+    task["evidence"][0]["field"] = "region"
+    with pytest.raises(ValueError, match="selected evidence"):
+        answers({1: task}, [response(1)], adjudication=True)
+
+
+def test_explicit_label_conflict_survives_matching_strength_and_selection():
+    from tools.catalog import research_batch as batch
+    from tools.catalog.manage import work, changes
+
+    task, raw = rice_conflict()
+    tasks = {1: task}
+    raw["identity_review"] = True
+    raw["answers"]["rice_varieties"] = claim("rice_yamada_nishiki", reason="label identifies a different edition")
+    readings = answers(tasks, [raw], research=True)
+    assert not batch.review_inputs(tasks, readings, sample_percent=100)
+    assert not batch.review_inputs(tasks, readings, {}, sample_percent=100)
+    [held] = batch.merge(tasks, readings, {}, {}, sampled=True)
+    assert held["result"] == "deferred" and held["reason_key"] == "identity_scope_unclear"
+    assert "value" not in held and work.scoped_result(task, raw, held)["identity_review"]
+    forced = dict(field="rice_varieties", result="confirmed", stage="sol",
+                  value="rice_yamada_nishiki", evidence_position=1)
+    with pytest.raises(ValueError, match="identity"):
+        work.scoped_result(task, raw, forced)
+    with pytest.raises(ValueError, match="unresolved"):
+        changes.verified_question(dict(forced, identity_review=True))
+    with pytest.raises(ValueError, match="identity"):
+        answers(tasks, [dict(raw, identity_review="false")], research=True)

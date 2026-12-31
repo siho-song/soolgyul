@@ -1,13 +1,70 @@
 """Dictionary issues are keyed by meaning and evidence, separately from bottle reviews."""
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
+from pathlib import PurePosixPath
 
 from tools.catalog.evidence_import import history_payload, lines
 from tools.catalog.evidence_store import digest
 from tools.catalog.field_rules import check, dictionary_queue
-from tools.catalog.manage import alias_queue, aliases, grape_names, review, store
+from tools.catalog.manage import alias_queue, aliases, grape_names, history, review, store
+from tools.catalog.sensory import expressions as sense
 from tools.catalog.support import canonical_json as encode
+
+
+def sensory_rows(row):
+    uid = row.get("id")
+    if not uid or not sense.attributable(row, uid):
+        return
+    for obs in ([row] if "candidate_keys" in row else row.get("observations", [])):
+        if not sense.attributable(obs, uid) or not isinstance(obs.get("expression"), str) or not obs["expression"].strip():
+            continue
+        keep = {k: obs[k] for k in ("expression", "tag", "candidate_keys") if k in obs}
+        field = sense.section(obs.get("section"))
+        if field and all(r.get("field") not in aliases.TAGS or r["field"] == field for r in (row, obs)):
+            keep["section"] = field
+        yield dict(id=uid, observations=[keep])
+
+
+def sensory_events(db):
+    """Recover section counts only on an exact replay of the old, lossy projection.
+
+    Events are immutable. Never join on expression alone or assign an individual
+    event a guessed phase. The queue consumes the multiset, independent of order.
+    """
+    missing = Counter()
+    explicit = Counter()
+    for raw, in db.execute("select detail from event where kind='term_sensory' order by seq"):
+        row = json.loads(raw)
+        if any("section" in obs for obs in row["observations"]):
+            explicit[encode(row)] += 1
+            yield row
+        else:
+            missing[encode(row)] += 1
+    if not missing:
+        return
+    phases = defaultdict(list)
+    for path, content in db.execute("select path,content from archive_source where origin='collect'"):
+        if not PurePosixPath(path).match("*_sensory_*/out_*.jsonl"):
+            continue
+        for line in history.read(db, content).splitlines():
+            if not line.strip():
+                continue
+            for row in sensory_rows(json.loads(line)):
+                if explicit and explicit[full := encode(row)]:
+                    explicit[full] -= 1
+                    continue
+                field = row["observations"][0].pop("section", None)
+                key = encode(row)
+                if key in missing:
+                    phases[key].append(field)
+    for key, count in missing.items():
+        fields = phases[key] if len(phases[key]) == count else [None] * count
+        for field in fields:
+            row = json.loads(key)
+            if field:
+                row["observations"][0]["section"] = field
+            yield row
 
 
 def seed(db, collect):
@@ -26,11 +83,8 @@ def seed(db, collect):
                 review.log(db, None, "term_" + topic, {k: row[k] for k in keys if k in row})
     for path in sorted(collect.glob("*_sensory_*/out_*.jsonl")):
         for _, row in lines(path):
-            observations = [row] if "candidate_keys" in row else row.get("observations", [])
-            for obs in observations:
-                if obs.get("expression") and row.get("id"):
-                    keep = {k: obs[k] for k in ("expression", "tag", "candidate_keys") if k in obs}
-                    review.log(db, None, "term_sensory", dict(id=row["id"], observations=[keep]))
+            for detail in sensory_rows(row):
+                review.log(db, None, "term_sensory", detail)
     for path in sorted(collect.glob("*_dictionary_evidence/out_*.jsonl")):
         for _, row in lines(path):
             data, _ = history_payload(db, path.parent.name, row, Counter())
@@ -74,7 +128,7 @@ def open_expressions(db, items):
             # Malformed observations are checked on the product.
             continue
         for word in words:
-            if not isinstance(word, str) or not word.strip() or "://" in word:
+            if not isinstance(word, str) or not word.strip() or "://" in word or sense.note(word):
                 continue
             try:
                 result = book.lookup(aliases.scope(item["category"], field, word, item.get("country_code")))
@@ -89,10 +143,12 @@ def open_expressions(db, items):
 
 def entries(db, items):
     def inputs(kind):
+        if kind == "sensory":
+            yield from sensory_events(db)
+            yield from open_expressions(db, items)
+            return
         for (raw,) in db.execute("select detail from event where kind=? order by seq", ("term_" + kind,)):
             yield json.loads(raw)
-        if kind == "sensory":
-            yield from open_expressions(db, items)
 
     sources = {key: inputs(key) for key in ("grape", "making", "dictionary", "sensory", "decisions")}
     rows = dictionary_queue.build(items, sources)

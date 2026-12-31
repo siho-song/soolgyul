@@ -5,6 +5,7 @@ import pytest
 
 from tools.catalog import evidence_store
 from tools.catalog.manage import (
+    alias_queue,
     field_scope,
     fields,
     history,
@@ -29,8 +30,7 @@ def archive(db, name, data):
 def test_queue_upgrade_refreshes_formatting_and_protects_writes_from_earlier_clients(catalog_path):
     with store.connect(catalog_path, write=True) as db:
         # v2 had already retired the import queue into inspection.detail.
-        db.execute("drop table queue_scope")
-        db.execute("drop table queue_import")
+        assert not db.execute("select 1 from sqlite_master where name like 'queue_%'").fetchone()
         db.execute("update catalog_meta set version=2")
         db.execute("""update inspection set detail='{"formatting":["old"],"held":["sweetness"]}'""")
         db.execute("update item set style_key='orange_wine'")
@@ -155,6 +155,41 @@ def test_archive_and_nested_findings_are_searchable_once_without_publishing(cata
         assert not db.execute("select 1 from finding").fetchone()
 
 
+def test_sensory_coverage_keeps_originals_and_distinguishes_spelling_from_display(catalog_path):
+    with store.connect(catalog_path, write=True) as db:
+        for i, (section, word) in enumerate([
+            ("aroma", "레몬 제스트"), ("aroma", "레몬 제스트"), ("finish", "레몬 제스트"),
+            ("aroma", "레몬"), ("aroma", "부드러움"), ("palate", "부드러움"),
+            ("aroma", "빌베리"), ("aroma", "사전에 없는 감각"), ("aroma", "과일"),
+            ("aroma", "fig"),
+        ]):
+            evidence_store.record(
+                db, "old", str(i), dict(id=ID), section + "_tags", "expression",
+                dict(expression=word, section=section),
+            )
+        before = db.total_changes
+        rows = {(r["field"], r["expression"]): r for r in show(db, ID)["sensory_expressions"]}
+        peel = rows["aroma_tags", "레몬 제스트"]
+        assert len(peel["records"]) == 2
+        assert peel["match"] == dict(status="detail", key="lemon_peel", family_key="fruit", display_key="lemon")
+        assert rows["aroma_tags", "레몬"]["match"]["key"] == "lemon"
+        assert rows["aroma_tags", "fig"]["match"]["key"] == "fresh_fig"
+        assert rows["aroma_tags", "부드러움"]["match"]["key"] == "gentle_character"
+        assert rows["palate_tags", "부드러움"]["match"] == dict(
+            status="conflict", candidates=["gentle_character", "smooth_texture"]
+        )
+        assert rows["aroma_tags", "빌베리"]["match"] == dict(status="reference_only", candidates=["berry"])
+        assert rows["aroma_tags", "과일"]["match"]["display_key"] is None
+        assert rows["aroma_tags", "사전에 없는 감각"]["match"]["status"] == "missing"
+        summary = alias_queue.scan(db)["sensory"]
+        assert summary["observations"] == 9 and summary["distinct_forms"] == 7
+        assert summary["forms_by_status"]["mixed"] == 1
+        assert summary["by_category"]["wine"]["detail"] == 2
+        assert summary["by_field"]["aroma_tags"]["detail"] == 1
+        assert summary["by_field"]["finish_tags"]["detail"] == 1
+        assert db.total_changes == before
+
+
 def test_index_rejects_bad_archive_before_any_writes(catalog_path):
     with store.connect(catalog_path, write=True) as db:
         archive(db, "evidence.jsonl", dict(id=ID, expression="레몬 껍질", section="aroma"))
@@ -199,3 +234,61 @@ def test_expression_does_not_cross_product_or_phase_boundaries(catalog_path):
             evidence_store.record(db, "batch", str(n), dict(id=ID), "aroma_tags", "history", data)
         assert not list(sensory_history.records(db))
         assert not list(sensory_history.suggestions(db))
+
+
+def test_note_pointers_preserve_origin_and_exclude_busy_families(catalog_path):
+    from tools.catalog.tests.test_catalog_stability import add_bottle, CHILD, OTHER
+
+    with store.connect(catalog_path, write=True) as db:
+        add_bottle(db, CHILD, publish_status="vintage", vintage_year=2020, wine_item_id=ID)
+        add_bottle(db, OTHER)
+        task = work.claim(db, "busy", 1, 1)[0]
+        assert task["id"] == ID
+        basis = dict(field="texture_note", source_url="https://example.org/",
+                     source_excerpt="private", inferred=False, source_scope="exact_vintage",
+                     source_vintage_year=2020)
+        for uid in (ID, CHILD, OTHER):
+            archive(db, uid + "/editorial_sensory.jsonl", dict(
+                alcohol_item_id=uid, source_basis=[
+                    basis, dict(basis, item_id="other"), dict(basis, estimated=True),
+                    dict(basis, source_excerpt="  "), dict(basis, status="rejected"),
+                ], observations=[dict(section="aroma", expression="레몬")]))
+        with pytest.raises(ValueError, match="finish active"):
+            sensory_archive.index(db, apply=True)
+        before = db.total_changes
+        plan = sensory_archive.index(db, notes_only=True)
+        assert plan["counts"]["texture"] == 1 and plan["counts"]["busy_notes"] == 2
+        assert db.total_changes == before
+        assert sensory_archive.index(db, notes_only=True, apply=True)["changes"] == 1
+        assert not show(db, ID)["archived_notes"] and not show(db, CHILD)["archived_notes"]
+        assert not show(db, OTHER)["sensory_expressions"]
+        work.check_packet(db, "busy", {1: task})
+        work.cancel(db, "busy")
+        assert sensory_archive.index(db, notes_only=True, apply=True)["changes"] == 2
+        assert not sensory_archive.index(db, notes_only=True, apply=True)["changes"]
+        [lead] = show(db, ID)["archived_notes"]
+        assert lead["field"] == "texture_note" and lead["scope_check"] == "different_vintage"
+        assert lead["candidate_item"] == CHILD and lead["review_only"]
+        assert "private" not in str(lead) and "https:" not in str(lead)
+        own, related = show(db, CHILD)["archived_notes"]
+        assert own["scope_check"] == related["scope_check"] == "year_matches"
+        assert related["source_item"] == ID and "source_item" not in own
+        db.execute("update item set style_key='white_wine' where id=?", (CHILD,))
+        assert "candidate_item" not in show(db, ID)["archived_notes"][0]
+        assert len(show(db, CHILD)["archived_notes"]) == 1
+        assert not db.execute("select 1 from delivery").fetchone()
+
+
+def test_note_scope_supplements_immutable_history_once(catalog_path):
+    with store.connect(catalog_path, write=True) as db:
+        basis = dict(field="palate_note", source_url="https://example.org/",
+                     source_excerpt="private", inferred=False, source_scope="NA_or_NV_product_general")
+        key = archive(db, "editorial_sensory.jsonl", dict(alcohol_item_id=ID, source_basis=[basis]))
+        old = dict(archive=key, position=1, basis=0, review_only=True)
+        evidence_store.record(db, "sensory_archive", f"{key}/1", dict(id=ID), "palate_tags",
+                              "archived_note", old)
+        assert sensory_archive.index(db, apply=True)["counts"]["scope_added"] == 1
+        assert not sensory_archive.index(db, apply=True)["changes"]
+        [note] = show(db, ID)["archived_notes"]
+        assert note["scope_check"] == "general_only"
+        assert json.loads(db.execute("select payload from record order by id limit 1").fetchone()[0]) == old

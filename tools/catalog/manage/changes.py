@@ -15,7 +15,7 @@ from tools.catalog.field_contract import (
     same_value,
 )
 from tools.catalog.field_rules import check
-from tools.catalog.manage import aliases, review, store, work
+from tools.catalog.manage import aliases, review, sensory_history, sensory_intake, store, work
 from tools.catalog.normalization.abv import ABV_FIELDS
 from tools.catalog.normalization.names import replacements
 from tools.catalog.normalization.sensory_service_vocabulary import UnreviewedSense
@@ -33,8 +33,10 @@ def consider(db, record_id):
     uid, key = record["item"], field_name(record["field"])
     row = store.flat(store.product(db, uid))
     raw = json.loads(record["payload"])
+    if key in check.TAG_FIELDS and record_id in sensory_history.reviewed_exclusions(db, uid)[0]:
+        raise ValueError("use a fresh observation after sensory review")
     if "value" not in raw and key in check.TAG_FIELDS:
-        if expressions := observations.sensory_expressions(raw, key):
+        if expressions := observations.sensory_expressions(raw, key, row, unplaced=[]):
             raw["value"] = expressions
     if "value" not in raw and key in BLEND | {"abv_percent", "making_amounts"} and raw.get(key) is not None:
         raw["value"] = raw[key]
@@ -129,10 +131,11 @@ def blend_patch(raw, key, old, resolve=None):
 ADDITIVE = {"production_process_keys", "ingredient_keys", *check.TAG_FIELDS}
 
 
-def extract(raw, old, resolve=None):
+def verified_question(raw):
     question = field_name(raw["field"])
     if (
         raw.get("result") != "confirmed"
+        or raw.get("identity_review")
         or raw.get("risks", []) != []
         or raw.get("next_evidence")
         or raw.get("reason_key")
@@ -146,6 +149,11 @@ def extract(raw, old, resolve=None):
         raise ValueError("need a bottle-specific observation")
     if "scale" in raw and question not in LEVELS:
         raise ValueError("unexpected measurement scale")
+    return question
+
+
+def extract(raw, old, resolve=None):
+    question = verified_question(raw)
     if question == "abv_percent":
         if raw.get("strength_role", "bottling") != "bottling":
             raise ValueError("need a bottling strength")
@@ -196,6 +204,7 @@ def normalized(db, old, findings):
     row = store.flat(old)
     uid = row["id"]
     after = {}
+    notes = []
     book = aliases.Registry(db)
     # Scope the region first, then the grapes, even if observations arrived out of order.
     order = {"country_code": 0, "region": 1}
@@ -206,7 +215,19 @@ def normalized(db, old, findings):
         if entry["field"] != field_name(raw["field"]) or entry["identity"] != raw.get("catalog_identity"):
             raise ValueError("inconsistent observation field or identity")
         base = row | {k: after[k] for k in ("country_code", "region_key") if k in after}
-        for key, value in extract(raw, base, book.for_item(base)).items():
+        field = entry["field"]
+        if field in check.TAG_FIELDS:
+            if raw.get("record") in sensory_history.reviewed_exclusions(db, uid)[0]:
+                raise ValueError("use a fresh observation after sensory review")
+            verified_question(raw)
+            tags, extra = sensory_intake.partition(book, base, raw, field)
+            notes.extend(dict(finding=entry["id"], field=field, **note) for note in extra)
+            if not tags:
+                continue
+            values = {field: list(dict.fromkeys((row.get(field) or []) + tags))}
+        else:
+            values = extract(raw, base, book.for_item(base))
+        for key, value in values.items():
             if key in after and key in ADDITIVE:
                 value = list(dict.fromkeys(after[key] + value))
             elif key in after and not same_value(value, after[key]):
@@ -218,7 +239,9 @@ def normalized(db, old, findings):
         raise ValueError("missing profile or original")
     change = dict(id=uid, before={k: row[k] for k in after}, after=after)
     vocab = check.Vocab.load()
-    new = intake.prepare_change(old, change, vocab=vocab, rules=replacements(), resolve=book.for_item(row))
+    new = old
+    if after:
+        new = intake.prepare_change(old, change, vocab=vocab, rules=replacements(), resolve=book.for_item(row))
     intake._check_local_families(db, {uid: (old, new)})
     issues, formatting = review.inspect(db, new, vocab)
     if issues:
@@ -227,7 +250,7 @@ def normalized(db, old, findings):
     patch = {k: v for k, v in result.items() if not same_value(v, row[k])}
     if patch.keys() - (WRITABLE | {DISPLAY}):
         raise ValueError("unsupported derived change")
-    return patch, formatting
+    return patch, formatting, notes
 
 
 class WorkBlocked(ValueError):
@@ -254,11 +277,15 @@ def preview(db, ids):
     for fid, field in db.execute("select id,field from finding where item=? and status='review'", (uid,)):
         if fid not in ids and destination_fields(field) & open_fields:
             raise ValueError("review competing evidence first")
-    patch, formatting = normalized(db, old, findings)
+    patch, formatting, notes = normalized(db, old, findings)
     current = db.execute("select revision from review where item=?", (uid,)).fetchone()
     basis = [row, [dict(r) for r in findings], patch, current[0] if current else 0]
+    if notes:
+        basis.append(notes)
     batch = digest(encode(basis).encode())
-    return dict(batch=batch, id=uid, original=row, patch=patch, formatting=formatting)
+    pending = sorted({n["finding"] for n in notes if n["status"] != "note"})
+    return dict(batch=batch, id=uid, original=row, patch=patch, formatting=formatting,
+                sensory_notes=notes, pending_findings=pending)
 
 
 def persist(db, uid, original, patch, expected):
@@ -304,36 +331,105 @@ def decide(db, ids, *, owner, reason, expected=None):
 
             terms.missing_grapes(db, uid, decisions(db, ids))
         return dict(status="review", id=uid, reason=str(error))
-    if expected is None:
-        return dict(status="preview", **plan)
-    if expected != plan["batch"]:
+    notes = plan["sensory_notes"]
+    pending = plan["pending_findings"]
+    if expected is not None and expected != plan["batch"]:
         raise ValueError("preview changed")
-    from tools.catalog.manage import develop
-
-    uid, patch, original = plan["id"], plan["patch"], plan["original"]
-    if missing := develop.unavailable_details(db, patch):
-        return dict(status="blocked", id=uid, reason="missing service sensory terms", terms=missing)
-    store.backup(db, "reviewed catalog update " + expected[:12])
-    actual = persist(db, uid, original, patch, expected)
-    db.executemany("update finding set status='applied' where id=?", ((k,) for k in ids))
-    review.log(
-        db, uid, "accepted", dict(findings=ids, owner=owner, reason=reason, batch=expected, patch=patch)
-    )
-    review.refresh_fields(db, uid, actual, plan["formatting"])
-    if patch.keys() & {
-        "grape_shares",
-        "grape_variety_keys",
-        "ingredient_keys",
-        "region_key",
-        "style_key",
-        "production_process_keys",
-        *check.TAG_FIELDS,
-    }:
+    if pending and not plan["patch"]:
         from tools.catalog.manage import terms
 
         terms.refresh(db)
+        return dict(status="review", id=plan["id"], reason="unresolved sensory expressions", sensory_notes=notes)
+    if expected is None:
+        return dict(status="preview", **plan)
+    from tools.catalog.manage import develop
+
+    if missing := develop.unavailable_details(db, plan["patch"]):
+        return dict(status="blocked", id=plan["id"], reason="missing service sensory terms", terms=missing)
+    store.backup(db, "reviewed catalog update " + expected[:12])
+    result = _accept(db, ids, plan, owner, reason)
+    if _affects_terms(plan):
+        from tools.catalog.manage import terms
+
+        terms.refresh(db)
+    return result
+
+
+def _accept(db, ids, plan, owner, reason):
+    uid, patch, original = plan["id"], plan["patch"], plan["original"]
+    expected, notes, pending = plan["batch"], plan["sensory_notes"], plan["pending_findings"]
+    actual = persist(db, uid, original, patch, expected)
+    db.executemany("update finding set status='applied' where id=?", ((k,) for k in ids if k not in pending))
+    review.log(db, uid, "accepted", dict(
+        findings=ids, owner=owner, reason=reason, batch=expected, patch=patch,
+        sensory_notes=notes, pending_findings=pending,
+    ))
+    review.refresh_fields(db, uid, actual, plan["formatting"])
     # An accepted observation is not permission to close an unrelated review or release a hold.
-    return dict(batch=expected, id=uid, status="pending_dev" if patch else "unchanged")
+    result = dict(batch=expected, id=uid, status="pending_dev" if patch else "unchanged")
+    if notes:
+        result.update(sensory_notes=notes, pending_findings=pending)
+    return result
+
+
+def _affects_terms(plan):
+    return bool(plan["pending_findings"] or plan["patch"].keys() & {
+        "grape_shares", "grape_variety_keys", "ingredient_keys", "region_key",
+        "style_key", "production_process_keys", *check.TAG_FIELDS,
+    })
+
+
+def decide_many(db, ids, *, owner, reason, expected=None):
+    """Review explicit findings together. Keep an independent delivery and readback per product."""
+    from tools.catalog.manage import develop, terms
+
+    if not owner.strip() or not reason.strip():
+        raise ValueError("a reviewer and reason are required")
+    if not ids or any(type(k) is not int for k in ids) or len(set(ids)) != len(ids):
+        raise ValueError("supply distinct finding ids")
+    grouped = {}
+    for fid in sorted(ids):
+        (entry,) = decisions(db, [fid])
+        grouped.setdefault(entry["item"], []).append(fid)
+    plans = []
+    for uid, selected in grouped.items():
+        if db.execute("select 1 from review where item=? and status<>'해소'", (uid,)).fetchone():
+            raise WorkBlocked(f"{uid}: open product review")
+        plan = preview(db, selected)
+        if plan["pending_findings"] and not plan["patch"]:
+            raise WorkBlocked(f"{uid}: unresolved sensory expressions")
+        if develop.unavailable_details(db, plan["patch"]):
+            raise WorkBlocked(f"{uid}: missing service sensory terms")
+        plans.append(dict(plan, findings=selected))
+    basis = digest(encode([[p["findings"], p["batch"]] for p in plans]).encode())
+    if expected is None:
+        return dict(status="preview", batch=basis, products=plans)
+    if expected != basis:
+        raise ValueError("preview changed")
+    if not db.in_transaction:
+        raise ValueError("need a managed write transaction")
+    backup = store.backup(db, "reviewed catalog batch " + basis[:12])
+    db.execute("savepoint accept_findings")
+    try:
+        results = []
+        for plan in plans:
+            selected = plan["findings"]
+            # A preceding edit may affect a sibling, parent or producer peer.
+            current = preview(db, selected)
+            if current["batch"] != plan["batch"]:
+                raise ValueError("preview changed within batch")
+            results.append(_accept(db, selected, current, owner, reason))
+        if any(_affects_terms(plan) for plan in plans):
+            terms.refresh(db)
+        for result in results:
+            if result["status"] == "pending_dev":
+                develop.render(db, result["batch"])
+    except BaseException:
+        db.execute("rollback to accept_findings")
+        raise
+    finally:
+        db.execute("release accept_findings")
+    return dict(status="accepted", batch=basis, products=results, backup=backup.name)
 
 
 def resolve_identity(db, fid, owner, reason):

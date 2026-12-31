@@ -203,9 +203,14 @@ def term(field, label, category):
 
 @cache
 def sensory_labels():
+    return sensory_index(project.load())
+
+
+def sensory_index(tree):
     index = defaultdict(set)
-    for term, *_ in project.senses(project.load()):
-        for phase in term.get("said_of", []):
+    for term, kind, *_ in project.senses(tree):
+        default = ("finish",) if kind == "finish_character" else ()
+        for phase in term.get("said_of", default):
             for word in (term.get("ko"), term.get("en"), *term.get("aliases", [])):
                 if word:
                     index[phase, text(word).casefold()].add(term["key"])

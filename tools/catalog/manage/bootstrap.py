@@ -11,12 +11,12 @@ from collections import Counter
 from contextlib import closing
 from pathlib import Path
 
-from tools.catalog import state
+from tools.catalog import queue_import, state
 from tools.catalog.evidence_import import history_payload, lines
 from tools.catalog.evidence_store import SECRET
 from tools.catalog.field_contract import request_name, same_value
 from tools.catalog.field_rules.replay_snapshot import decode_export
-from tools.catalog.manage import reference, store, terms
+from tools.catalog.manage import constraints, reference, store, terms
 from tools.catalog.support import canonical_json as encode
 
 
@@ -100,7 +100,7 @@ def transfer(db, view, snapshot, collect):
                     encode(info.get("reasons", [])),
                 ),
             )
-        detail = {k: task[k] for k in ("changes", "history", "formatting", "release_issues") if k in task}
+        detail = {k: task[k] for k in ("changes", "history", "held", "formatting", "release_issues") if k in task}
         db.execute(
             "insert into inspection values(?,?,?,?,?)",
             (uid, bool(task.get("identity_hold")), bool(task.get("scope_changed")), encode(detail), digest),
@@ -226,10 +226,8 @@ def seed(path, view, paths, metadata):
             insert_items(db, (row for _, row in lines(paths["snapshot"] / "items.jsonl")))
             reference.load(db, *metadata)
             transfer(db, view, paths["snapshot"], paths["collect"])
-            from tools.catalog.manage import upgrade
-
-            upgrade.retire_queue(db, *upgrade.restrictions(db))
-            upgrade.guards(db)
+            queue_import.retire_queue(db, *queue_import.restrictions(db))
+            constraints.install(db)
             history(db, paths["collect"])
             terms.seed(db, paths["collect"])
             terms.refresh(db)

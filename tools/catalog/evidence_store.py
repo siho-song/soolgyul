@@ -6,6 +6,7 @@ import hashlib
 import os
 import re
 import sqlite3
+import warnings
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -60,14 +61,6 @@ CREATE TABLE IF NOT EXISTS processing (
     PRIMARY KEY(record,version)
 );
 CREATE TABLE IF NOT EXISTS imported (file TEXT PRIMARY KEY, digest TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS queue_import (
-    singleton INTEGER PRIMARY KEY CHECK(singleton=1), source TEXT NOT NULL,
-    files TEXT NOT NULL, total INTEGER NOT NULL CHECK(total>0)
-);
-CREATE TABLE IF NOT EXISTS queue_scope (
-    item TEXT PRIMARY KEY NOT NULL, category TEXT, scope TEXT NOT NULL,
-    parent TEXT, year INTEGER, held TEXT NOT NULL
-);
 """
 SECRET = re.compile(
     r"(?i)(?:bearer\s+\S+|(?:api[-_]?key|token|password|secret|cookie|authorization|"
@@ -108,7 +101,84 @@ SELECTORS = {
 }
 
 
-def public_url(value):
+# Some sites use session-like parameter names for public product IDs. Keep them
+# strictly scoped to the observed endpoint and value format.
+_SOURCE_PARAMS = {
+    ("www.zennihon.co.kr", "/sake_brands/"): {"bmode": r"view"},
+    ("www.niigata-meijo.com", "/item_info.asp"): {"itd": r"[0-9]{1,10}"},
+    ("www.chiyomusubi.co.jp", "/products/list"): {"category_id": r"[0-9]{1,10}"},
+    ("www.umikiwhisky.com", "/"): {"language": r"[a-z]{2}"},
+    ("www.diwinetaste.com", "/english/WineForm.php"): {"wd": r"[0-9]{1,10}"},
+    ("www.diwinetaste.com", "/italiano/SchedaVino.php"): {"wd": r"[0-9]{1,10}"},
+    ("wine.co.za", "/wine/wine.aspx"): {"WINEID": r"[0-9]{1,10}"},
+    ("wine.co.za", "/wine/wine-pdf.aspx"): {"WINEID": r"[0-9]{1,10}"},
+    ("www.gangnam.wine", "/shop/shopdetail.html"): {"branduid": r"[0-9]{1,12}"},
+    ("gangnam.wine", "/shop/shopdetail.html"): {"branduid": r"[0-9]{1,12}"},
+    ("www.wine.dk", "/vine/vin"): {"productid": r"[0-9]{1,14}"},
+    ("walter-wine.com", "/produit-pdf"): {"id_product": r"[0-9]{1,10}"},
+    ("laroutedesblancs.com", "/module/mwslrdb/lrdbpdf"): {"id_product": r"[0-9]{1,10}"},
+    ("www.oxerwines.com", "/"): {"page_id": r"[0-9]{1,10}"},
+    ("tindalwine.com", "/"): {"get_factsheet": r"[0-9]{1,12}"},
+    **{(host, "/"): {"pid": r"[0-9]{1,12}"} for host in (
+        "thewineshop.tokyo", "www.ayakiku.com", "shop.sake-japan.jp", "takaryou.com",
+        "imanishiya.shop-pro.jp", "www.sake-ehime.com", "kikunotsukasa.shop-pro.jp",
+        "www.happysun-hinode.com", "www.kanauchi-ajijiman.jp", "hiraizumi.online",
+        "mizusinsaketen.com", "kitajima.shop-pro.jp", "jizake-ya.shop-pro.jp",
+        "nmt-sake.shop-pro.jp", "mizumotosake.shop-pro.jp", "www.liquorsmasami.jp",
+        "fujimatsu-online.com", "sake-marukei.com",
+    )},
+    ("www.youtube.com", "/watch"): {"v": r"[A-Za-z0-9_-]{11}"},
+    ("m.gsshop.com", "/prd/prd.gs"): {"prdid": r"[0-9]{1,12}"},
+    ("cbiz.chosun.com", "/svc/bulletin/bulletin_art.html"): {"contid": r"[0-9]{1,16}"},
+    ("thesool.com", "/front/find/M000000082/view.do"): {"productId": r"[A-Za-z]{2}[0-9]{8}"},
+    ("ft.boisset.fr", "/pdf/pdf_fiche_jcb.php"): {
+        "id_lang": r"[0-9]{1,4}", "id_millesime": r"[0-9]{1,9}", "id_vin": r"[0-9]{1,12}",
+    },
+    ("www.internationalwinechallenge.com", "/canopy/beverage_details"): {"sid": r"[0-9]{1,10}"},
+    ("www.meimonshu.jp", "/xp_sake/"): {"lid": r"[0-9]{1,10}"},
+    ("www.mitobesake.com", "/wp/"): {"page_id": r"[0-9]{1,10}"},
+    ("matsuishuzo.com", "/"): {"pid": r"[0-9]{1,12}", "mode": r"f[0-9]{1,4}"},
+    ("moritasake.com", "/products"): {"cat_id": r"[0-9]{1,10}"},
+    ("ginban.co.jp", "/products"): {"cat_id": r"[0-9]{1,10}", "kura_id": r"[0-9]{1,10}"},
+    ("www.jozen.co.jp", "/top/items/item.asp"): {"o": r"[0-9]{1,10}"},
+    ("www.takarashuzo.co.jp", "/tkr-shohin/cmn_p_detail.php"): {"p_prodid": r"[0-9]{1,10}"},
+    ("www.meimonshu.jp", "/modules/sakemap3/index.php"): {"lid": r"[0-9]{1,10}"},
+    ("kizakura.co.jp", "/ja/product_introduction/info.php"): {"type": r"items[0-9]{1,3}"},
+    ("www.alliancewine.com", "/umbraco/Surface/Pdf/DownloadPdf"): {
+        "culture": r"[a-z]{2}-[A-Z]{2}",
+        "pageName": r"[a-z0-9][a-z0-9.-]{0,145}_[0-9]{4}_[0-9]{1,10}",
+        "url": r"https://www\.alliancewine\.com/[a-z0-9-]{1,100}/[a-z0-9-]{1,160}-[0-9]{4}-[0-9]{1,10}\?altTemplate=winePdf",
+    },
+}
+
+
+def _source_params(parts):
+    if parts.hostname in ("www.shigemasu.jp", "www.benten-goto.com", "www.echigo.sake-harasho.com") and (
+        re.fullmatch(r"/view/item/[0-9]{12}", parts.path)
+    ):
+        return {"category_page_id": r"all_items|daiginjou|ct[0-9]{1,6}"}
+    if parts.hostname == "shop.tamada-sake.com" and re.fullmatch(r"/(?:en/)?products/[^/]+", parts.path):
+        return {"variant": r"[0-9]{1,16}"}
+    if parts.hostname == "thesool.com" and re.fullmatch(
+        r"/front/publication/M0000000(?:66|78)/view\.do", parts.path
+    ):
+        return {"bbsId": r"[A-Za-z][0-9]{9}", "publicationId": r"[A-Za-z][0-9]{9}"}
+    if parts.path == "/wine.php" and parts.hostname in (
+        "www.farrvintners.com", "farrvintners.com", "www.kenswineguide.com"
+    ):
+        return {"wine": r"[0-9]{1,12}"}
+    if parts.hostname == "gismondionwine.com" and parts.path.startswith("/tasting-notes/"):
+        return {"note": r"[0-9]{1,10}", "date": r"[0-9]{4}-[0-9]{2}"}
+    if parts.hostname == "www.jeanclaudeboisset.com" and re.fullmatch(
+        r"/[a-z]{2}/[a-z0-9.-]+/[a-z0-9.-]+\.v-[0-9]+\.html", parts.path
+    ):
+        return {"id_millesime": r"[0-9]{1,9}"}
+    if parts.hostname == "www.gordonandmacphail.com" and parts.path.startswith("/our-whiskies/"):
+        return {"hsLang": r"[a-z]{2}-[a-z]{2}"}
+    return _SOURCE_PARAMS.get((parts.hostname, parts.path), {})
+
+
+def _source_address(value):
     if not isinstance(value, str) or re.search(r"[\s\\\x00-\x1f]", value):
         raise ValueError("Invalid source address")
     parts = urlsplit(value)
@@ -121,19 +191,29 @@ def public_url(value):
         or "@" in unquote(parts.path)
     ):
         raise ValueError("Expected a public source address without credentials")
+    params = _source_params(parts)
+    supplied = parse_qsl(parts.query.replace("&amp;", "&"))
     query = [
         (k, v)
-        for k, v in parse_qsl(parts.query)
-        if (k.casefold() in SELECTORS and re.fullmatch(r"[\w.-]{1,72}", v))
+        for k, v in supplied
+        if (k in params and re.fullmatch(params[k], v))
+        or (k.casefold() in SELECTORS and re.fullmatch(r"[\w.-]{1,72}", v))
         or (
             k.casefold() in {"post", "type", "preview"}
             and re.fullmatch(r"[0-9]{1,16}", v)
         )
     ]
     fragment = parts.fragment if re.fullmatch(r"page=\d+", parts.fragment) else ""
-    return urlunsplit(
-        (parts.scheme, parts.netloc.lower(), parts.path, urlencode(query), fragment)
+    dropped = fragment != parts.fragment or any(
+        (k, v) not in query and not k.lower().startswith("utm_") and k.lower() not in ("gclid", "fbclid")
+        for k, v in supplied
     )
+    address = urlunsplit((parts.scheme, parts.netloc.lower(), parts.path, urlencode(query), fragment))
+    return address, dropped
+
+
+def public_url(value):
+    return _source_address(value)[0]
 
 
 def digest(data):
@@ -182,9 +262,14 @@ def archive(path=None):
 
 
 def document(
-    db, url, collected, kind, *, source=None, body=None, allowed=False, checksum=None
+    db, url, collected, kind, *, source=None, body=None, allowed=False, checksum=None, details=None
 ):
-    url = public_url(url)
+    url, dropped = _source_address(url)
+    if dropped and kind in ("reading", "source"):
+        # Never store or log a rejected key or value. A warning alone disappears after import.
+        if details is not None:
+            details["check_source_locator"] = True
+        warnings.warn("출처 주소의 일부 항목을 제외했습니다. 같은 상품과 연도인지 확인하세요.", UserWarning)
     source = source or urlsplit(url).hostname
     if not isinstance(source, str) or SECRET.search(source) or "://" in source:
         raise ValueError("Invalid source name")
@@ -296,6 +381,7 @@ def research(db, job, tasks, raw, decisions=()):
                         )
                     },
                     "answer": answer,
+                    **({"identity_review": True} if row.get("identity_review") else {}),
                     "conflicts": row.get("conflicts", {}).get(field),
                 },
             )
@@ -307,6 +393,7 @@ def research(db, job, tasks, raw, decisions=()):
                 raise ValueError("Unassigned evidence field")
             keep = ref.get("raw_preservation_allowed") is True
             doc = None
+            locator = {}
             if "url" in ref:
                 doc = document(
                     db,
@@ -317,6 +404,7 @@ def research(db, job, tasks, raw, decisions=()):
                     body=ref["note"] if keep else None,
                     allowed=keep,
                     checksum=None if keep else digest(ref["note"].encode()),
+                    details=locator,
                 )
             details = {
                 k: ref[k]
@@ -338,7 +426,7 @@ def research(db, job, tasks, raw, decisions=()):
                 )
                 if k in ref
             }
-            record(db, job, f"{origin}/{pos}", task, field, "passage", details, doc)
+            record(db, job, f"{origin}/{pos}", task, field, "passage", details | locator, doc)
     for r in decisions:
         record(
             db, job, f"case/{r['case']}", tasks[r["case"]], r["field"], "decision", r
@@ -398,6 +486,7 @@ def capture(db, row):
         if not path.is_file() or path.is_symlink() or path.suffix.lower() != ".pdf":
             raise ValueError("Expected a local PDF file")
         body = path.read_bytes()
+    locator = {}
     doc = document(
         db,
         row["url"],
@@ -407,6 +496,7 @@ def capture(db, row):
         body=body,
         allowed=allowed,
         checksum=row.get("sha256"),
+        details=locator,
     )
     data = {
         k: row[k]
@@ -420,7 +510,7 @@ def capture(db, row):
             "grape_shares",
             "making_amounts",
             "expression",
-            "catalog_identity", "risks", "result", "reason_key", "abv_min_percent", "abv_max_percent",
+            "catalog_identity", "identity_review", "risks", "result", "reason_key", "abv_min_percent", "abv_max_percent",
             "label_abv_percent", "strength_role", *MEASUREMENT,
             "abv_percent",
             "reason",
@@ -438,7 +528,7 @@ def capture(db, row):
     if not data.keys() & {"value", "observations", "grape_variety_keys", "grape_shares", "expression",
                           "abv_percent","making_amounts","reason","next_evidence"}:
         raise ValueError("Include an observation or a reason for deferral")
-    record(db, row["job"], row["origin"], row, row["field"], "extraction", data, doc)
+    record(db, row["job"], row["origin"], row, row["field"], "extraction", data | locator, doc)
     return doc
 
 

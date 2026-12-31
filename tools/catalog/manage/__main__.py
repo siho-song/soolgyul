@@ -69,7 +69,7 @@ def show(db, uid):
         strength_clues=[detail for _, _, detail in quality.strength_clues(db, uid)],
         observed_values=current_values(db, uid),
         sensory_expressions=sensory_history.by_item(db, uid),
-        archived_notes=[dict(field=f, **data) for _, f, data in sensory_history.note_references(db, uid)],
+        archived_notes=list(sensory_history.notes_for_item(db, current)),
         sensory_clues=list(sensory_history.suggestions(db, uid)),
         historical_sources=db.execute(
             "select count(distinct content) from archive_position where item=?", (uid,)
@@ -120,9 +120,9 @@ def run(db, a):
     if a.action == "normalize":
         return normalize.simulate(db, a.out)
     if a.action == "index-senses":
-        return sensory_archive.index(db, apply=a.apply)
+        return sensory_archive.index(db, apply=a.apply, notes_only=a.notes_only)
     if a.action == "quality":
-        return quality.scan(db, apply=a.apply, out=a.out)
+        return quality.scan(db, apply=a.apply, out=a.out, photos=a.photos)
     if a.action == "sources":
         return history.sources(db, item=a.item, match=a.match, limit=a.limit)
     if a.action == "restore-source":
@@ -151,8 +151,9 @@ def run(db, a):
         return work.export_packet(db, a.path)
     elif a.action == "consider":
         return dict(finding=changes.consider(db, a.record))
-    elif a.action == "decide":
-        return changes.decide(db, a.findings, owner=a.owner, reason=a.reason, expected=a.accept)
+    elif a.action in ("decide", "decide-many"):
+        decide = changes.decide if a.action == "decide" else changes.decide_many
+        return decide(db, a.findings, owner=a.owner, reason=a.reason, expected=a.accept)
     elif a.action == "resolve-identity":
         changes.resolve_identity(db, a.finding, a.owner, a.reason)
     elif a.action == "reject":
@@ -180,10 +181,14 @@ def main():
     clean.add_argument("--out", type=Path)
     clean.add_argument("--owner")
     clean.add_argument("--reason")
-    command.add_parser("index-senses").add_argument("--apply", action="store_true")
+    index = command.add_parser("index-senses")
+    index.add_argument("--apply", action="store_true")
+    index.add_argument("--notes-only", action="store_true",
+                       help="append editorial note pointers only, excluding busy product families")
     audit = command.add_parser("quality")
     audit.add_argument("--apply", action="store_true")
     audit.add_argument("--out", type=Path)
+    audit.add_argument("--photos", action="store_true", help="compare DEV photo metadata for review only")
     init = command.add_parser("initialize")
     init.add_argument("view", type=Path)
     init.add_argument("metadata", type=Path)
@@ -199,9 +204,10 @@ def main():
     command.add_parser("show").add_argument("id")
     command.add_parser("cancel").add_argument("job")
     command.add_parser("consider").add_argument("record", type=int)
-    decision = command.add_parser("decide")
-    decision.add_argument("findings", type=int, nargs="+")
-    decision.add_argument("--accept", help="digest of the inspected preview")
+    decisions = [command.add_parser(name) for name in ("decide", "decide-many")]
+    for decision in decisions:
+        decision.add_argument("findings", type=int, nargs="+")
+        decision.add_argument("--accept", help="digest of the inspected preview")
     reject = command.add_parser("reject")
     reject.add_argument("finding", type=int)
     change = command.add_parser("review")
@@ -230,7 +236,7 @@ def main():
     term.add_argument("--next-check", default="")
     resolve = command.add_parser("resolve-identity")
     resolve.add_argument("finding", type=int)
-    for sub in (decision, reject, change, term, resolve):
+    for sub in (*decisions, reject, change, term, resolve):
         sub.add_argument("--owner", required=True)
         sub.add_argument("--reason", required=True)
     sql = command.add_parser("dev-sql")
@@ -255,6 +261,7 @@ def main():
         }
         write = (
             write
+            or (a.action == "decide-many" and a.accept is not None)
             or a.action == "term"
             or a.action in {"dictionary", "standardize", "grape-names", "alias"}
             and a.accept is not None

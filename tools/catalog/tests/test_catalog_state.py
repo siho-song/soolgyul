@@ -392,6 +392,21 @@ def test_refresh_reuses_local_catalog_and_never_collects_or_assigns(tmp_path, mo
         state.refresh(tmp_path / "new", tmp_path / "view", collect, db)
 
 
+def test_legacy_staging_is_opt_in_and_rolls_back_with_the_import(tmp_path, monkeypatch):
+    from tools.catalog.queue_import import import_holds
+
+    _, collect, db = setup(tmp_path, monkeypatch)
+    job = collect / "old"
+    job.mkdir()
+    save(job / "work_queue.jsonl", [dict(id="a", scope="published", next_fields=["abv_percent"])])
+    save(job / "producer_pending_index.jsonl", [])
+    with pytest.raises(ValueError, match="incomplete"), archive(db) as conn:
+        assert not conn.execute("select 1 from sqlite_master where name like 'queue_%'").fetchone()
+        import_holds(conn, collect, job)
+    with archive(db) as conn:
+        assert not conn.execute("select 1 from sqlite_master where name like 'queue_%'").fetchone()
+
+
 def test_queue_import_keeps_holds_without_old_queue_and_detects_new_inputs(tmp_path, monkeypatch):
     from tools.catalog.queue_import import import_holds
 
@@ -409,6 +424,7 @@ def test_queue_import_keeps_holds_without_old_queue_and_detects_new_inputs(tmp_p
     assert not state.build(view, snap, collect, db)["blockers"]
     row = next(lines(view / "state.jsonl"))[1]
     assert row["fields"]["process"] == "held"
+    assert row["held"] == ["process"]
     assert "no_process_keys" not in row["next_fields"]
     old.mkdir()
     save(old / "work_queue.jsonl", [])

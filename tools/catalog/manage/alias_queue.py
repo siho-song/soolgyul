@@ -7,6 +7,7 @@ from functools import lru_cache
 from tools.catalog import discovery, observations
 from tools.catalog.manage import aliases, sensory_history, store
 from tools.catalog.normalization import labels, measurements
+from tools.catalog.sensory import expressions as sense
 from tools.catalog.support import canonical_json as encode
 
 
@@ -17,15 +18,17 @@ def tokens(field, row, *, finding=False):
         return
     value = row.get("value")
     if key in aliases.TAGS:
-        if row.get("section", key.removesuffix("_tags")) != key.removesuffix("_tags"):
+        if sense.section(row.get("section", key)) != key or not sense.attributable(row, row.get("id")):
             return
         for observed in row.get("observations") or ():
             if (
-                isinstance(observed, dict)
-                and observed.get("section") == key.removesuffix("_tags")
+                sense.attributable(observed, row.get("id"))
+                and sense.section(observed.get("section")) == key
                 and isinstance(observed.get("expression"), str)
             ):
                 yield observed["expression"]
+        if row.get("observations") and not row.get("expression"):
+            return
     if key == aliases.GRAPE:
         grapes = row.get(aliases.GRAPE, value if field != "grape_shares" else None)
         if grapes:
@@ -36,7 +39,7 @@ def tokens(field, row, *, finding=False):
             yield from amounts
         return
     if key in aliases.TAGS and row.get("expression"):
-        if row.get("section") == key.removesuffix("_tags"):
+        if sense.section(row.get("section")) == key:
             yield row["expression"]
         return
     if value is None:
@@ -57,11 +60,9 @@ def tokens(field, row, *, finding=False):
     elif isinstance(value, list):
         yield from (v for v in value if isinstance(v, str))
     elif isinstance(value, str):
-        if (
-            key in aliases.TAGS
-            or field in (aliases.PROCESS, "ingredient_keys")
-            or (finding and key in aliases.TERMS)
-        ):
+        if key in aliases.TAGS:
+            yield from observations.sensory_words(value)
+        elif field in (aliases.PROCESS, "ingredient_keys") or (finding and key in aliases.TERMS):
             yield from observations.words(value)
         elif key in {
             "country_code",
@@ -104,11 +105,11 @@ def recheck(db, key):
             results["held"].append(fid)
             continue
         try:
-            changes.preview(db, [fid])
+            plan = changes.preview(db, [fid])
         except (TypeError, ValueError, KeyError):
             results["review"].append(fid)
         else:
-            results["preview"].append(fid)
+            results["review" if plan["pending_findings"] and not plan["patch"] else "preview"].append(fid)
     return dict(results)
 
 
@@ -212,12 +213,36 @@ def archived_words(field, data):
             yield from tokens(name, {"value": value})
 
 
-def past_names(db, products, add, skipped):
-    # Read each tagged observation in its own phase even when filed under another question.
+def sensory_coverage(db, products, add):
+    """Count each spelling once per product and section, retaining every reference for review."""
+    seen = set()
+    forms = defaultdict(set)
+    categories, sections, roles = defaultdict(Counter), defaultdict(Counter), Counter()
     for uid, field, word, rid, _, _ in sensory_history.records(db):
-        if uid in products:
-            cat, code, region = products[uid]
-            add(cat, code, field, word, "record", uid, rid, None, region)
+        cat, code, region = products[uid]
+        match = add(cat, code, field, word, "record", uid, rid, None, region)
+        form = word.casefold()
+        row = uid, field, form
+        if row in seen:
+            continue
+        seen.add(row)
+        matched = sensory_history.interpretation(match) if match else dict(status="invalid")
+        roles[sense.meaning(word, matched.get("key"))["role"]] += 1
+        status = matched["status"]
+        categories[cat][status] += 1
+        sections[field][status] += 1
+        forms[form].add(status)
+    return dict(
+        observations=len(seen),
+        distinct_forms=len(forms),
+        forms_by_status=Counter(next(iter(v)) if len(v) == 1 else "mixed" for v in forms.values()),
+        by_category=categories,
+        by_field=sections,
+        by_role=roles,
+    )
+
+
+def past_names(db, products, add, skipped):
     for source, query in (
         ("finding", "select item,field,id,reading from finding where status in ('review','held')"),
         (
@@ -233,6 +258,10 @@ def past_names(db, products, add, skipped):
             cat, code, region = products[uid]
             data = json.loads(raw)
             if source == "record" and field in aliases.TAGS:
+                if not sense.attributable(data, uid):
+                    continue
+                if data.get("expression") or data.get("observations") or "catalog_identity" in data:
+                    data.pop("value", None)
                 # Expression records have already been indexed above. Keep other named fields.
                 data.pop("expression", None)
                 data.pop("observations", None)
@@ -283,10 +312,12 @@ def scan(db, out=None):
         status = result["status"]
         totals[status] += 1
         by_source[source][status] += 1
+        if key[1] in aliases.TAGS and source != "product" and sense.note(word):
+            return result
         if status == "exact":
             if word != result["target"]:
                 spellings[key[1]].add(key)
-            return
+            return result
         if status == "search" and key[1] == aliases.MAKER and source == "directory":
             return
         group = groups.setdefault(
@@ -304,6 +335,7 @@ def scan(db, out=None):
             group["records"].append(ref)
         if isinstance(candidates, list):
             group["hints"].update(v for v in candidates if isinstance(v, str))
+        return result
 
     products, title_count = stored_names(db, add, groups)
     for (cat, code, form), ids in book.makers.items():
@@ -332,6 +364,7 @@ def scan(db, out=None):
             cat, field, code, _ = key[:4]
             add(cat, code, field, entry["word"], "decision", region=key[4] if len(key) == 5 else None)
 
+    sensory = sensory_coverage(db, products, add)
     past_names(db, products, add, skipped)
     rows = []
     for group in groups.values():
@@ -346,6 +379,7 @@ def scan(db, out=None):
     return dict(
         products=len(products),
         directory=inventory(book),
+        sensory=sensory,
         title_aliases=title_count,
         reused={f: len(words) for f, words in spellings.items()},
         occurrences=totals,

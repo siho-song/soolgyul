@@ -5,9 +5,9 @@ from contextlib import closing
 
 import pytest
 
-from tools.catalog import catalog_snapshot, evidence_store, intake
+from tools.catalog import catalog_snapshot, evidence_store, intake, queue_import
 from tools.catalog.field_rules import check
-from tools.catalog.manage import bootstrap, changes, develop, fields, quality, review, store, upgrade, work
+from tools.catalog.manage import bootstrap, changes, develop, fields, quality, review, store, work
 from tools.catalog.tests.test_catalog_state import NEW, OLD, product
 
 ID = "40000000-0000-0000-0000-000000000001"
@@ -393,13 +393,40 @@ def test_archive_restore_extracts_only_requested_row(path, tmp_path, form):
             history.restore(db, key, tmp_path / "absent", position=3)
 
 
+def test_current_catalog_never_recreates_staging_or_reopens_import(path, tmp_path):
+    legacy = tmp_path / "old"
+    legacy.mkdir()
+    (legacy / "work_queue.jsonl").touch()
+    with store.connect(path, write=True) as db:
+        with pytest.raises(ValueError, match="managed catalog"):
+            queue_import.import_holds(db, tmp_path, legacy)
+        assert not db.execute("select 1 from sqlite_master where name like 'queue_%'").fetchone()
+        statements = []
+        db.set_trace_callback(statements.append)
+        assert not quality.scan(db, apply=True)["delta"]["upgrade"]
+        assert not any("queue_scope" in s or "queue_import" in s for s in statements)
+
+
+def test_restoring_an_incomplete_queue_never_changes_the_catalog(path):
+    with store.connect(path, write=True) as db:
+        db.execute("update catalog_meta set version=1")
+        queue_import._create_tables(db)
+        db.execute("drop table queue_scope")
+    with store.connect(path, write=True, upgrading=True) as db:
+        with pytest.raises(ValueError, match="incomplete queue import"):
+            quality.scan(db, apply=True)
+        assert db.total_changes == 0
+
+
 def test_quality_retires_queue_without_overwriting_holds_or_facts(path, tmp_path):
     with store.connect(path, write=True) as db:
         db.execute("update catalog_meta set version=1")
+        queue_import._create_tables(db)
         db.execute("insert into queue_import values(1,'old','{}',1)")
         db.execute(
             """insert into queue_scope values(?,'wine','published',null,null,'["sweetness"]')""", (ID,)
         )
+        db.execute("""update inspection set detail='{"held":["abv_percent"]}'""")
         review.update(db, ID, 0, "보류", "기존 담당", "보류", "자료 대조")
     with pytest.raises(ValueError, match="incompatible"), store.connect(path):
         pass
@@ -422,7 +449,8 @@ def test_quality_retires_queue_without_overwriting_holds_or_facts(path, tmp_path
             1,
         )
         review.refresh_fields(db, ID, store.flat(before), [])
-        assert dict(db.execute("select field,route from field_work"))["sweetness"] == "held"
+        routes = dict(db.execute("select field,route from field_work"))
+        assert routes["sweetness"] == routes["abv_percent"] == "held"
         assert not db.execute("select 1 from available").fetchone()
 
 
@@ -433,12 +461,14 @@ def test_audit_no_claim_loss_or_cross_scope_holds(path):
             quality.scan(db, apply=True)
         assert work.packet(db, "claimed") == tasks
         work.cancel(db, "claimed")
+        db.execute("update catalog_meta set version=1")
+        queue_import._create_tables(db)
         db.execute("insert into queue_import values(1,'old','{}',1)")
         db.execute("""insert into queue_scope values(?,'wine','vintage','p',2002,'["sweetness"]')""", (ID,))
         with pytest.raises(ValueError, match="scope"):
             quality.scan(db, apply=True)
         db.execute("update inspection set scope_changed=1")
-        held, info = upgrade.restrictions(db)
+        held, info = queue_import.restrictions(db)
         assert not held and info["unmatched"][0][0] == ID
 
 

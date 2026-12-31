@@ -556,7 +556,8 @@ def validate_sections(row):
             ref.get("field") not in fields
             or not text(ref.get("section"))
             or not text(ref.get("title"))
-            or PRIVATE.search(ref["title"] + " " + ref["note"])
+            or not text(ref.get("note"))
+            or any(PRIVATE.search(ref[k]) for k in ("title", "section", "note"))
         ):
             raise ValueError("Invalid source section")
     for field, pair in pairs.items():
@@ -590,7 +591,29 @@ def validate_sections(row):
             raise ValueError(f"Missing source section for {field}")
 
 
-def answers(tasks, rows, *, research=False):
+def comparison_position(task, source, field, selected):
+    """Verify an explicit choice between two differently bottled releases, never infer it."""
+    if not isinstance(source.get("conflicts"), dict):
+        raise ValueError("expected an explicit conflict pair")
+    validate_sections(source)
+    pair = source["conflicts"].get(field, [])
+    if type(selected) is not int or selected not in pair or task.get("abv") is None:
+        raise ValueError("expected a cited bottling and registered strength")
+    other = pair[1] if selected == pair[0] else pair[0]
+    chosen, comparison = (source["evidence"][i - 1] for i in (selected, other))
+    for ref in (chosen, comparison):
+        if (not ref.get("url") or ref.get("record") is not None
+                or ref.get("strength_role", "bottling") != "bottling"
+                or ref.get("abv_percent") is None
+                or strength_mismatch({}, {"evidence": [ref]})):
+            raise ValueError("expected two explicit bottling strengths")
+    if (strength_mismatch(task, {"evidence": [chosen]})
+            or not strength_mismatch(task, {"evidence": [comparison]})):
+        raise ValueError("selected passage must uniquely match the registered strength")
+    return other
+
+
+def answers(tasks, rows, *, research=False, adjudication=False):
     by_case = index_cases(rows)
     if by_case.keys() != tasks.keys():
         raise ValueError("Incomplete case coverage")
@@ -600,6 +623,8 @@ def answers(tasks, rows, *, research=False):
         if row["id"] != task["id"] or fields.keys() != set(task["fields"]):
             raise ValueError(f"Check ID or field coverage for {n}")
         if research:
+            if type(row.get("identity_review", False)) is not bool:
+                raise ValueError("invalid product identity review flag")
             refs = row["evidence"]
             if not isinstance(refs, list):
                 raise ValueError(f"Invalid evidence for {n}")
@@ -638,8 +663,16 @@ def answers(tasks, rows, *, research=False):
                         a["risks"].append(risk)
         for f, a in fields.items():
             value = "value" in a
+            allowed = MEASUREMENT if value else set()
+            if "selected_evidence" in a:
+                pos = a["selected_evidence"]
+                if (not adjudication or research or not value or a.get("risks")
+                        or type(pos) is not int or not 1 <= pos <= len(task.get("evidence", []))
+                        or task["evidence"][pos - 1].get("field") != f):
+                    raise ValueError("invalid selected evidence position")
+                allowed = allowed | {"selected_evidence"}
             if (
-                set(a) - (MEASUREMENT if value else set()) != {"reason", "risks", "value" if value else "need"}
+                set(a) - allowed != {"reason", "risks", "value" if value else "need"}
                 or not text(a.get("reason"))
                 or not isinstance(a.get("risks"), list)
                 or not set(a["risks"]) <= RISKS
@@ -858,6 +891,8 @@ def review_inputs(
     packets = {}
     required = set()
     for n, t in tasks.items():
+        if raw[n].get("identity_review"):
+            continue
         subset = {}
         for f, a in raw[n]["answers"].items():
             reviewer = (
@@ -985,7 +1020,7 @@ def stage(job, temp, research, step, *, sample_percent=10, checks=(), evidence_d
                 packets.values()
             ):
                 raise ValueError("Stale Sol evidence")
-            final = answers(packets, read([temp / "sol/output"]) if packets else [])
+            final = answers(packets, read([temp / "sol/output"]) if packets else [], adjudication=True)
             rows = merge(tasks, raw, first, final, sampled=True, checks=independent)
             for filename, results in (
                 ("raw", raw),
@@ -997,6 +1032,8 @@ def stage(job, temp, research, step, *, sample_percent=10, checks=(), evidence_d
                     public = {"case": n, "id": t["id"], "answers": t["answers"]}
                     if filename == "raw":
                         public["evidence"] = bool(t["evidence"])
+                        if t.get("identity_review"):
+                            public["identity_review"] = True
                         if "conflicts" in t:
                             public["conflicts"] = t["conflicts"]
                     sanitized.append(public)
@@ -1039,6 +1076,17 @@ def merge(tasks, raw, first, final, *, sampled=False, checks=None):
     out = []
     for n, t in tasks.items():
         for f, a in raw[n]["answers"].items():
+            if raw[n].get("identity_review"):
+                # A label identifies a different edition even when numerical specs agree.
+                row = dict(id=t["id"], case=n, scope=t["scope"], parent_id=t["parent"],
+                           vintage_year=t["year"], field=f, stage="search", review_only=True,
+                           result="deferred", identity_review=True, reason=a["reason"],
+                           reason_key="identity_scope_unclear",
+                           next_evidence=a.get("need") or "등록 상품과 같은 판본의 라벨 또는 단품 자료")
+                if "catalog_identity" in t:
+                    row["catalog_identity"] = t["catalog_identity"]
+                out.append(row)
+                continue
             b = first.get(n, {}).get("answers", {}).get(f)
             if sampled:
                 status = sampled_route(
@@ -1077,6 +1125,19 @@ def merge(tasks, raw, first, final, *, sampled=False, checks=None):
             }
             if "catalog_identity" in t:
                 row["catalog_identity"] = t["catalog_identity"]
+            if "selected_evidence" in answer:
+                # Sol receives a filtered packet. Persist the position in the original,
+                # unfiltered source so the archived passage remains addressable.
+                position = answer["selected_evidence"]
+                if (not sampled or stage != "sol" or "conflicts" not in raw[n]
+                        or type(position) is not int or "value" not in answer or answer["risks"]):
+                    raise ValueError("invalid selected evidence")
+                visible = [i for i, ref in enumerate(raw[n]["evidence"], 1)
+                           if ref["field"] in final[n]["answers"]]
+                if not 1 <= position <= len(visible):
+                    raise ValueError("invalid selected evidence position")
+                row["evidence_position"] = visible[position - 1]
+                comparison_position(t, raw[n], f, row["evidence_position"])
             for reading in (a,b,answer):
                 if not reading:
                     continue

@@ -8,6 +8,7 @@ from tools.catalog.field_contract import field_name, same_value
 from tools.catalog.field_rules import check, making_evidence as making
 from tools.catalog.normalization.abv import ABV_FIELDS, parse_abv
 from tools.catalog.normalization.sensory_service_vocabulary import UnreviewedSense, load_service_vocabulary
+from tools.catalog.sensory import expressions as sense
 from tools.catalog.sensory.level_source_grades import LEVELS, stored_grade, BOTTLE
 
 _LISTS = {"ingredient_keys", "production_process_keys", "grape_variety_keys", *check.TAG_FIELDS}
@@ -95,39 +96,77 @@ def process_parts(value, category, resolve):
     return result
 
 
-def sensory_expressions(row, field):
-    """Read only explicit observations of this phase, never a suggested tag or tasting paragraph."""
-    phase = field.removesuffix("_tags")
-    observed = row.get("observations") or []
-    if not isinstance(observed, list) or any(not isinstance(o, dict) for o in observed):
+def sensory_words(value):
+    parts = words(value)
+    if isinstance(value, str) and len(parts) > 1 and re.search(
+        r"없|않|아니(?!스)|대신|보다|가수|조건|느껴지지|(?:^|\s)(?:no|not|without|if)\b", value, re.I
+    ):
+        raise UnreviewedSense("check the scope of the sensory statement")
+    return parts
+
+
+def sensory_expressions(row, field, item=None, *, unplaced=None):
+    """Read only direct observations of this bottle and section, never a suggested tag."""
+    item = item or {}
+    uid = item.get("id", row.get("id"))
+    if not sense.attributable(row, uid) or sense.section(row.get("section", field)) != field:
+        raise ValueError("sensory section or product mismatch")
+    observed = row.get("observations", [])
+    if not isinstance(observed, list):
         raise ValueError("invalid sensory observations")
-    expressions = [labels.text(o.get("expression")) for o in observed if o.get("section") == phase]
-    if row.get("expression") and row.get("section") == phase:
+    expressions = []
+    for obs in observed:
+        if not isinstance(obs, dict):
+            raise ValueError("invalid sensory observation")
+        phase = sense.section(obs.get("section"))
+        if phase and phase != field:
+            continue
+        if obs.get("field", field) != field or not sense.direct_observation(
+            obs, uid, parent=item.get("wine_item_id"), year=item.get("vintage_year")
+        ):
+            raise ValueError("unverified sensory observation")
+        word = labels.text(obs.get("expression"))
+        if phase:
+            expressions.append(word)
+        elif unplaced is not None and obs.get("section") in (None, ""):
+            unplaced.append(word)
+        else:
+            raise ValueError("invalid sensory section")
+    if "expression" in row:
+        if sense.section(row.get("section")) != field:
+            raise ValueError("sensory section mismatch")
         expressions.append(labels.text(row["expression"]))
     return list(dict.fromkeys(expressions))
 
 
-def _terms(row, key, value, category, resolve):
+def _terms(row, key, value, item, resolve):
+    category = (item or {}).get("category")
     if key == "grape_variety_keys":
         return blend(value, resolve)[0]
     if key == "production_process_keys" and isinstance(value, dict):
         if field_name(row["field"]) != "process":
             raise ValueError("review detailed process observations separately")
         return process_parts(value, category, resolve)
-    values = words(value)
+    values = sensory_words(value) if key in check.TAG_FIELDS else words(value)
+    if key in check.TAG_FIELDS and any(sense.note(word) for word in values):
+        raise UnreviewedSense(f"{key}: qualitative observation requires separate review")
     if resolve:
         values = [resolve(key, word) for word in values]
     if key in check.TAG_FIELDS:
-        if row.get("section", key.removesuffix("_tags")) != key.removesuffix("_tags"):
+        if sense.section(row.get("section", key)) != key:
             raise ValueError("sensory section mismatch")
         if len(set(values)) != len(values):
             raise ValueError("duplicate sensory tag")
         # A proposed tag must not silently replace the original with a broader term.
         tags = list(dict.fromkeys(labels.sensory(key, word) for word in values))
+        if any(sense.impression_only(key, tag) for tag in tags):
+            raise UnreviewedSense("an overall impression cannot identify an aroma")
         if row.get("observations") or row.get("expression"):
-            original = sensory_expressions(row, key)
+            original = sensory_expressions(row, key, item)
             if not original:
                 raise ValueError("sensory section mismatch")
+            if any(sense.note(word) for word in original):
+                raise UnreviewedSense(f"{key}: qualitative observation requires separate review")
             if resolve:
                 original = [resolve(key, word) for word in original]
             vocab = load_service_vocabulary()
@@ -166,7 +205,7 @@ def reading(row, key, *, item=None, resolve=None):
     value = measurements.measure(key, value, row.get("unit"))
     category = (item or {}).get("category")
     if key in _LISTS:
-        return _terms(row, key, value, category, resolve)
+        return _terms(row, key, value, item, resolve)
     if key == "grape_shares":
         return proportions(value, row.get("unit"), resolve)
     if key == "making_amounts":

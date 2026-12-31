@@ -9,6 +9,7 @@ from pathlib import Path
 
 from tools.catalog.evidence_store import ROOT, project_root
 from tools.catalog.field_contract import PROFILE
+from tools.catalog.manage import constraints
 from tools.catalog.sensory.level_source_grades import DISPLAY, LEVELS
 from tools.catalog.support import canonical_json as encode
 
@@ -146,9 +147,7 @@ def schema(db, *, importing=False):
 
     history.install(db)
     if not importing:
-        from tools.catalog.manage import upgrade
-
-        upgrade.guards(db)
+        constraints.install(db)
 
 
 def bind(row, keys):

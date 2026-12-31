@@ -7,33 +7,26 @@ from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
-from tools.catalog.dictionary.project import senses
+from tools.catalog.normalization.labels import sensory_index, text as clean_text
+from tools.catalog.sensory import expressions as sense
 from tools.catalog.evidence_store import ROOT, digest, lookup
 from tools.catalog.support import canonical_json
 
 
 def rules(folder=None):
-    from tools.catalog.sensory_reuse import unique_terms
-
     folder = Path(folder or ROOT / "catalog/dictionary")
     grapes = json.loads((folder / "wine.json").read_text())["grapes"]
     words = json.loads((folder / "senses.json").read_text())
-    labels = unique_terms(
-        {
-            "k": t["key"],
-            "l": t.get("ko", ""),
-            "s": t.get("said_of", []),
-            "a": [t.get("en"), *t.get("aliases", [])],
-        }
-        for t, _, _, _ in senses({"senses": words})
-    )
+    labels = {pair: next(iter(keys)) for pair, keys in sensory_index({"senses": words}).items()
+              if len(keys) == 1}
     # A different dictionary checkout, rule implementation or section policy is a new pass.
     folder = Path(__file__).parent
     code = [
         digest((folder / name).read_bytes())
         for name in (
             "evidence_replay.py",
-            "sensory_reuse.py",
+            "sensory/expressions.py",
+            "normalization/labels.py",
             "dictionary/project.py",
             "research_batch.py",
             "field_rules/check.py",
@@ -83,22 +76,26 @@ def process(r, data, grapes, labels):
             result.update(state="review", proposed=proposed.get(r["field"]))
     else:
         section = r["field"].removesuffix("_tags")
-        if section not in {"aroma", "palate", "finish"}:
+        field = r["field"]
+        uid = r["item"]
+        if (not sense.section(field) or not sense.attributable(data, uid)
+                or sense.section(data.get("section", field)) != field):
             return None
         notes = data.get("observations") or [data]
+        if not isinstance(notes, list):
+            return None
         matches = []
         for note in notes:
-            if not isinstance(note, dict):
+            if not sense.attributable(note, uid) or note.get("field", field) != field:
                 continue
             text = note.get("expression")
-            if (
-                not isinstance(text, str)
-                or note.get("section", note.get("stage")) != section
-            ):
+            if (not isinstance(text, str) or not text.strip()
+                    or sense.section(note.get("section", note.get("stage"))) != field):
                 continue
-            matches.append(
-                {"expression": text, "candidate": labels.get((section, text.strip()))}
-            )
+            key = labels.get((section, clean_text(text).casefold()))
+            if sense.note(text) or sense.impression_only(field, key):
+                key = None
+            matches.append(dict(expression=text, candidate=key, **sense.meaning(text, key)))
         if not matches:
             return None
         result.update(
@@ -111,6 +108,7 @@ def process(r, data, grapes, labels):
 
 KINDS = (
     "expression",
+    "archived_expression",
     "dictionary_wait",
     "observation",
     "history",
@@ -128,7 +126,7 @@ def replay(db, dictionary=None):
         (("aroma_tags", "palate_tags", "finish_tags"), sense_version),
     ]:
         rows = db.execute(
-            f"""SELECT r.id,r.field,r.payload FROM record r
+            f"""SELECT r.id,r.item,r.field,r.payload FROM record r
              LEFT JOIN processing p ON p.record=r.id AND p.version=?
              WHERE p.record IS NULL AND r.kind IN ({",".join("?" for k in KINDS)})
              AND r.field IN ({",".join("?" for f in fields)})
@@ -159,7 +157,9 @@ def prior(db, inputs, job):
                 # bottle size can explain a discrepancy, never certify a match.
                 rows = db.execute(
                     """
-                    SELECT id FROM record
+                    SELECT id,case when kind='archived_note' then
+                        json_array(json_extract(payload,'$.archive'),json_extract(payload,'$.position'),
+                                   json_extract(payload,'$.basis')) end as pointer FROM record
                     WHERE job<>:job AND field=:field AND kind NOT IN ('lead','query')
                     AND (
                         (item=:item AND year=0 AND parent='' AND release='{}'
@@ -180,7 +180,13 @@ def prior(db, inputs, job):
                     },
                 )
                 exact = {r["id"] for r in matches}
-                context = [r["id"] for r in rows if r["id"] not in exact]
+                seen = set()
+                for rid, pointer in rows:
+                    if rid in exact or pointer in seen:
+                        continue
+                    if pointer is not None:
+                        seen.add(pointer)
+                    context.append(rid)
             if not matches and not context:
                 continue
             ids = [r["id"] for r in matches if r["kind"] not in ("lead", "query")]
