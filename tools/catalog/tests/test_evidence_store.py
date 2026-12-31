@@ -394,3 +394,104 @@ def test_individual_and_note_files_preserve_expressions_without_raw_context(tmp_
         assert not db.execute(
             "SELECT 1 FROM record WHERE payload LIKE '%sensitive%'"
         ).fetchone()
+
+
+@pytest.mark.parametrize(("address", "param", "value"), [
+    ("https://www.zennihon.co.kr/sake_brands/", "bmode", "view"),
+    ("https://www.meimonshu.jp/xp_sake/", "lid", "2530"),
+    ("https://www.mitobesake.com/wp/", "page_id", "137"),
+    ("https://matsuishuzo.com/", "pid", "171646103"),
+    ("https://matsuishuzo.com/", "mode", "f13"),
+    ("https://moritasake.com/products", "cat_id", "84"),
+    ("https://ginban.co.jp/products", "cat_id", "57"),
+    ("https://ginban.co.jp/products", "kura_id", "4"),
+    ("https://www.jozen.co.jp/top/items/item.asp", "o", "12345"),
+    ("https://www.takarashuzo.co.jp/tkr-shohin/cmn_p_detail.php", "p_prodid", "1234"),
+    ("https://www.meimonshu.jp/modules/sakemap3/index.php", "lid", "2530"),
+    ("https://kizakura.co.jp/ja/product_introduction/info.php", "type", "items3"),
+    ("https://www.shigemasu.jp/view/item/000000000035", "category_page_id", "all_items"),
+    ("https://www.niigata-meijo.com/item_info.asp", "itd", "25"),
+    ("https://www.chiyomusubi.co.jp/products/list", "category_id", "34"),
+    ("https://www.ayakiku.com/", "pid", "123456789"),
+    ("https://shop.sake-japan.jp/", "pid", "123456789"),
+    ("https://kikunotsukasa.shop-pro.jp/", "pid", "234567891"),
+    ("https://www.umikiwhisky.com/", "language", "en"),
+    ("https://shop.tamada-sake.com/en/products/sake", "variant", "12345678901234"),
+    ("https://www.diwinetaste.com/english/WineForm.php", "wd", "123"),
+    ("https://wine.co.za/wine/wine-pdf.aspx", "WINEID", "12345"),
+    ("https://thesool.com/front/find/M000000082/view.do", "productId", "AB12345678"),
+    ("https://thesool.com/front/publication/M000000066/view.do", "publicationId", "A123456789"),
+    ("https://www.farrvintners.com/wine.php", "wine", "4321"),
+    ("https://www.internationalwinechallenge.com/canopy/beverage_details", "sid", "6689"),
+    ("https://www.jeanclaudeboisset.com/en/our-wines.r-594/nuits-saint-georges.v-18542.html",
+     "id_millesime", "43"),
+    ("https://www.gordonandmacphail.com/our-whiskies/test", "hsLang", "en-gb"),
+])
+def test_public_identifiers_have_endpoint_and_value_limits(address, param, value):
+    url = f"{address}?{param}={value}"
+    assert public_url(url + "&utm_campaign=ignore") == url
+    assert public_url(url + "bad") == address
+    assert public_url(f"https://other.test/?{param}={value}") == "https://other.test/"
+    if param != "hsLang":
+        outside = address + ("/extra" if param == "variant" else "extra")
+        assert public_url(f"{outside}?{param}={value}") == outside
+
+
+def test_html_sheet_selectors_remain_distinct_in_document_store(tmp_path):
+    base = "https://ft.boisset.fr/pdf/pdf_fiche_jcb.php"
+    first = base + "?id_lang=2&amp;id_millesime=43&amp;id_vin=18542&amp;view=#page=1"
+    assert public_url(first) == base + "?id_lang=2&id_millesime=43&id_vin=18542#page=1"
+    with archive(tmp_path / "archive.db") as db:
+        a = capture(db, dict(BASE, url=first))
+        assert a == capture(db, dict(BASE, url=public_url(first)))
+        assert a != capture(db, dict(BASE, url=first.replace("43", "44")))
+        assert a != capture(db, dict(BASE, url=first.replace("18542", "18543")))
+
+
+def test_only_the_public_same_site_wine_pdf_link_survives():
+    from urllib.parse import urlencode
+
+    base = "https://www.alliancewine.com/umbraco/Surface/Pdf/DownloadPdf"
+    target = "https://www.alliancewine.com/estate/saumur-blanc-2020-6418?altTemplate=winePdf"
+    params = dict(culture="en-GB", pageName="saumur-blanc_2020_6418", url=target)
+    u = base + "?" + urlencode(params)
+    assert public_url(public_url(u)) == u
+    for unsafe in (target.replace("www.", "other."), target + "&x=1", target.replace("estate", "..")):
+        assert public_url(base + "?" + urlencode(dict(url=unsafe))) == base
+    with pytest.raises(ValueError):
+        public_url(u + "&amp;token=private")
+
+
+def test_unknown_selectors_are_not_silently_lost_or_printed_at_capture(tmp_path):
+    with archive(tmp_path / "archive.db") as db:
+        with pytest.warns(UserWarning, match="출처 주소") as caught:
+            key = capture(db, dict(BASE, url="https://other.test/product?sid=opaque-value&id=31"))
+        assert "opaque-value" not in str(caught[0].message)
+        payload = db.execute("select payload from record where doc=?", (key,)).fetchone()[0]
+        assert json.loads(payload)["check_source_locator"] and "opaque-value" not in payload
+        assert db.execute("select url from document where id=?", (key,)).fetchone()[0] == "https://other.test/product?id=31"
+
+
+def test_partial_locator_flag_stays_with_affected_passage_only(tmp_path):
+    from tools.catalog.evidence_store import research
+
+    task = dict(id="wine", scope="published", fields=["aroma_tags"])
+    refs = [dict(note="private", url="https://other.test/product?" + query) for query in
+            ("id=1&variant=opaque-value", "id=2&utm_source=campaign")]
+    raw = {1: dict(id="wine", answers={}, evidence=refs)}
+    with archive(tmp_path / "db") as db, pytest.warns(UserWarning, match="출처 주소"):
+        research(db, "2026-12-31_test", {1: task}, raw)
+        rows = [json.loads(r[0]) for r in db.execute("select payload from record order by id")]
+        assert rows == [{"check_source_locator": True}, {}]
+
+
+def test_sake_identifiers_distinguish_brewery_and_bottle():
+    ginban = "https://ginban.co.jp/products?cat_id=57&kura_id=4"
+    assert public_url(ginban.replace("&", "&amp;")) == ginban
+    assert public_url(ginban.replace("kura_id=4", "kura_id=5")) != ginban
+    assert public_url(ginban.replace("cat_id=57", "cat_id=58")) != ginban
+    assert public_url("https://moritasake.com/products?kura_id=4") == "https://moritasake.com/products"
+    niigata = "https://www.niigata-meijo.com/item_info.asp?itd="
+    assert public_url(niigata + "59") != public_url(niigata + "13")
+    chiyo = "https://www.chiyomusubi.co.jp/products/list?category_id=36"
+    assert public_url(chiyo) == chiyo

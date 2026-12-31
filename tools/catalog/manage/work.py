@@ -160,6 +160,7 @@ def check_packet(db, job, tasks):
 def scoped_result(task, source, result):
     """Keep passage qualifiers even if a later answer omitted them."""
     from tools.catalog.research_batch import (
+        comparison_position,
         same_observation,
         strength_mismatch,
         release_mismatch,
@@ -170,12 +171,19 @@ def scoped_result(task, source, result):
     answer = source["answers"].get(field)
     if not answer or result["result"] not in {"confirmed", "deferred", "pending"}:
         raise ValueError("missing original or unknown result")
+    if source.get("identity_review") and result["result"] != "deferred":
+        raise ValueError("unresolved product identity")
+    comparison = None
+    if "evidence_position" in result:
+        if result["result"] != "confirmed" or result.get("stage") != "sol":
+            raise ValueError("only final review can select a bottling")
+        comparison = comparison_position(task, source, field, result["evidence_position"])
     if result["result"] != "confirmed":
         return result
     refs = [
         ref
-        for ref in source["evidence"]
-        if ref.get("url")
+        for pos, ref in enumerate(source["evidence"], 1)
+        if pos != comparison and ref.get("url")
         and (ref.get("field") == field or (not ref.get("field") and len(task["fields"]) == 1))
     ]
     if not refs:

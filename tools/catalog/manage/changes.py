@@ -129,10 +129,11 @@ def blend_patch(raw, key, old, resolve=None):
 ADDITIVE = {"production_process_keys", "ingredient_keys", *check.TAG_FIELDS}
 
 
-def extract(raw, old, resolve=None):
+def verified_question(raw):
     question = field_name(raw["field"])
     if (
         raw.get("result") != "confirmed"
+        or raw.get("identity_review")
         or raw.get("risks", []) != []
         or raw.get("next_evidence")
         or raw.get("reason_key")
@@ -146,6 +147,11 @@ def extract(raw, old, resolve=None):
         raise ValueError("need a bottle-specific observation")
     if "scale" in raw and question not in LEVELS:
         raise ValueError("unexpected measurement scale")
+    return question
+
+
+def extract(raw, old, resolve=None):
+    question = verified_question(raw)
     if question == "abv_percent":
         if raw.get("strength_role", "bottling") != "bottling":
             raise ValueError("need a bottling strength")
