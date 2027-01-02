@@ -119,7 +119,8 @@ Future<void> _pickDrink(WidgetTester tester) async {
 /// Answers as little as a record takes and presses 저장; the page then
 /// waits, its spinner turning, for a card that does not come.
 Future<void> _sendWhileTheCardIsMade(WidgetTester tester) async {
-  await tapSensoryOption(tester, 'revisit:unsure');
+  await tapSensoryOption(tester, 'revisit:wouldAcceptAgain');
+  await tapSensoryOption(tester, 'sensory-next');
   await tapSensoryOption(tester, 'nose:unsure');
   await tapSensoryOption(tester, 'sensory-next');
   await tapSensoryOption(tester, 'gauge:finish_length:3');
@@ -286,7 +287,8 @@ void main() {
     await _loadPage(tester, keep, cards);
     await startOnboarding(tester);
     await _pickDrink(tester);
-    await tapSensoryOption(tester, 'revisit:unsure');
+    await tapSensoryOption(tester, 'revisit:wouldAcceptAgain');
+    await tapSensoryOption(tester, 'sensory-next');
     await completeSensoryQuestionsWithOneAnswer(tester);
     expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
     expect(cards.createRequests, hasLength(1));

@@ -8,10 +8,6 @@ class SensoryQuestionCopy {
 
   final SensoryPage page;
 
-  /// Over the button of the last page that takes sensations, while the
-  /// record holds none.
-  static const sensationRequired = '향, 맛, 여운 중 하나 이상은 골라 주세요.';
-
   String get title => switch (page) {
     SensoryPage.revisit => RevisitQuestion.title,
     SensoryPage.nose => '어떤 향이 났나요?',

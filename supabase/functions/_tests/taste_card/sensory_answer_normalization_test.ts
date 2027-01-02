@@ -6,6 +6,12 @@ import {
   GAUGE_AXES,
   type GaugeAxis,
 } from "../../_shared/record_reading/facts/facts.ts";
+import { buildV1SensoryRecord } from "../../_shared/record_reading/record/questionnaire_v1.ts";
+import { buildSensoryRecord } from "../../_shared/record_reading/record/record_builder.ts";
+import {
+  answersOfRecordRow,
+  RECORD_ANSWERS_COLUMN,
+} from "../../_shared/record_reading/load_record_readings.ts";
 import { readRecord } from "../../_shared/record_reading/read_record.ts";
 import {
   type SensoryOption,
@@ -121,6 +127,64 @@ const RED = bottle("wine", "red_wine");
 const SPARKLING = bottle("wine", "sparkling_wine");
 const WHISKY = bottle("whisky", "single_malt_whisky");
 const SAKE = bottle("sake", "junmai");
+
+Deno.test("repeating a bottle, selecting an aroma or tapping a step never reports a like in v2", () => {
+  const old = buildV1SensoryRecord("old", [{
+    question_key: "reaction",
+    free_text: null,
+    selected_option_keys: [
+      "reaction:taste:sweetness:liked",
+      "reaction:aroma:cherry:liked",
+    ],
+  }], RED);
+  const direct = readRecord(old).answers;
+  same(direct.gauges[0].reportedReaction, "liked");
+  same(direct.aromas[0].reportedReaction, "liked");
+
+  const visits = ["wantAgain", "wantAgain", "unsure"].map((intent, index) =>
+    readRecord(recordFrom(String(index), [
+      `revisit:${intent}`,
+      "level:sweetness:3:liked",
+      "level:acidity:4:disliked",
+      "aroma:nose:cherry:liked",
+      "aroma:nose:oak:disliked",
+    ], RED)).answers
+  );
+  for (const visit of visits) {
+    same(visit.gauges.map((g) => g.reportedReaction), [
+      "not_disliked",
+      "burden",
+    ]);
+    same(visit.aromas.map((a) => a.reportedReaction), [
+      "not_disliked",
+      "burden",
+    ]);
+    same(visit.aromas[0].answer_ref, "aroma:nose:cherry:liked");
+  }
+});
+
+Deno.test("old records retain their threes, absent axes are never filled in", () => {
+  same(
+    RECORD_ANSWERS_COLUMN,
+    "answers:drink_record_answers(question_key,selected_option_keys)",
+  );
+  for (const axes of [[], ["body"], ["sweetness", "acidity", "body"]]) {
+    const rows = answersOfRecordRow({
+      answers: axes.length
+        ? [{
+          question_key: "sensory_palate_level",
+          selected_option_keys: axes.map((axis) => `level:${axis}:3:liked`),
+        }]
+        : [],
+    });
+    const { gauges } =
+      readRecord(buildSensoryRecord("wine", rows, RED)).answers;
+    same(
+      gauges.map((g) => [g.axis, g.level, g.reportedReaction]),
+      axes.map((axis) => [axis, 3, "not_disliked"]),
+    );
+  }
+});
 
 /* ------------------------------------------------- what the answers say */
 

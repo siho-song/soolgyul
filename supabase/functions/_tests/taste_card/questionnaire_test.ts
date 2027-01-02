@@ -114,7 +114,18 @@ Deno.test("an option says everything itself: its question, its gauge or aroma, a
   ) check(!sensoryOption(key), key);
 });
 
-Deno.test("다시 마시고 싶은지 and one sensation must be answered: any other question may be left out or empty", () => {
+Deno.test("both legacy revisit skips keep the unknown intent", () => {
+  for (const key of ["revisit:unknown", "revisit:unsure"]) {
+    validateSensoryAnswers([
+      answer("sensory_revisit", [key]),
+      answer("sensory_nose_aroma", ["nose:unsure"]),
+    ]);
+    const choice = sensoryOption(key);
+    equal(choice?.kind === "revisit" && choice.intent, "unknown");
+  }
+});
+
+Deno.test("재음용 의사 and either a sensation or an explicit nose skip suffice", () => {
   // One aroma or one gauge step is enough, on any page.
   for (
     const sensed of [
@@ -130,17 +141,14 @@ Deno.test("다시 마시고 싶은지 and one sensation must be answered: any ot
     answer("sensory_palate_level", []),
     answer("sensory_finish_level", ["level:finish_character:3:liked"]),
   ]);
-  // 다시 마시고 싶은지 alone, or with a skipped nose, is no record.
+  // A skipped nose lets the member leave every slider unanswered.
   rejects([REVISIT], "sensation_required");
-  rejects(
-    [
-      REVISIT,
-      answer("sensory_nose_aroma", ["nose:unsure"]),
-      answer("sensory_palate_level", []),
-      answer("sensory_finish_level", []),
-    ],
-    "sensation_required",
-  );
+  validateSensoryAnswers([
+    REVISIT,
+    answer("sensory_nose_aroma", ["nose:unsure"]),
+    answer("sensory_palate_level", []),
+    answer("sensory_finish_level", []),
+  ]);
   rejects([], "revisit_required");
   rejects([answer("sensory_revisit", [])], "revisit_required");
   rejects(

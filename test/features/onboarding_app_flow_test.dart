@@ -28,10 +28,7 @@ Future<void> enterFirstDrink(WidgetTester tester) async {
 
 Future<void> answerRevisit(WidgetTester tester, String answerKey) async {
   await tapSensoryOption(tester, answerKey);
-  // The header's 건너뛰기 (revisit:unsure) moves on by itself.
-  if (answerKey != 'revisit:unsure') {
-    await tapSensoryOption(tester, 'sensory-next');
-  }
+  await tapSensoryOption(tester, 'sensory-next');
 }
 
 void main() {
@@ -186,17 +183,7 @@ void main() {
       tasteGateway.createRequests.single.answers.expand(
         (answer) => answer.selectedOptionKeys,
       ),
-      [
-        'revisit:wantAgain',
-        'aroma:nose:smoke:liked',
-        // Every gauge left untouched is sent at the middle step it starts on.
-        'level:sweetness:3:liked',
-        'level:body:3:liked',
-        'level:spice:3:liked',
-        'level:peat:5:disliked',
-        'level:finish_length:3:liked',
-        'level:finish_character:3:liked',
-      ],
+      ['revisit:wantAgain', 'aroma:nose:smoke:liked', 'level:peat:5:disliked'],
     );
     expect(find.byType(WebFoundDrinksScreen), findsOneWidget);
   });
@@ -214,7 +201,7 @@ void main() {
     );
 
     await enterFirstDrink(tester);
-    await answerRevisit(tester, 'revisit:unsure');
+    await answerRevisit(tester, 'revisit:wouldAcceptAgain');
     await completeSensoryQuestionsWithOneAnswer(tester);
 
     expect(tasteGateway.createRequests, hasLength(1));
@@ -287,7 +274,7 @@ void main() {
     );
 
     await enterFirstDrink(tester);
-    await answerRevisit(tester, 'revisit:unsure');
+    await answerRevisit(tester, 'revisit:wouldAcceptAgain');
     await completeSensoryQuestionsWithOneAnswer(tester);
 
     expect(find.text('지금은 카드를 더 만들 수 없어요'), findsOneWidget);

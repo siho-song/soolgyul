@@ -177,13 +177,6 @@ class _NoteDraft extends ChangeNotifier {
       ],
   };
 
-  /// Where 향 stands, which the page is brought to when nothing sensed is
-  /// left.
-  final sensesKey = GlobalKey();
-
-  /// The mark of 향, 맛 and 여운 left with nothing sensed.
-  static const senses = 'senses';
-
   final _boxes = <String, _Box>{};
   late final Map<String, String> _opening;
   final _wrong = <String>{};
@@ -215,12 +208,14 @@ class _NoteDraft extends ChangeNotifier {
   }
 
   /// A change to the answers: an aroma picked or unpicked, a step chosen,
-  /// 재음용 의사 chosen. Something sensed again takes 향's mark away.
+  /// 재음용 의사 chosen.
   void answer(void Function(SensoryQuestionFlow flow) change) {
     final flow = this.flow;
     if (flow == null) return;
     change(flow);
-    if (flow.hasSensation) _wrong.remove(senses);
+    // Clearing the last sensation is the same as skipping the nose
+    // and leaving both sets of gauges empty on a new record.
+    if (!flow.hasSensation) flow.skipNose();
     _changed();
   }
 
@@ -317,20 +312,13 @@ class _NoteDraft extends ChangeNotifier {
     FocusManager.instance.primaryFocus?.unfocus();
     _wrong
       ..clear()
-      ..addAll([
-        if (!_checkVintage()) _DraftBox.vintage,
-        // The questionnaire keeps no record without something sensed.
-        if (flow?.hasSensation == false) senses,
-      ]);
+      ..addAll([if (!_checkVintage()) _DraftBox.vintage]);
     if (_wrong.isNotEmpty) {
       notifyListeners();
       if (context.mounted) showAppSnackBar(context, '정보를 올바르게 입력해 주세요.');
-      // The boxes stand in [_DraftBox.all]'s order on the page, and 향
-      // under them all.
-      final firstBox = _DraftBox.all.where(_wrong.contains).firstOrNull;
-      final first = firstBox == null ? null : box(firstBox);
-      first?.focus.requestFocus();
-      if ((first?.key ?? sensesKey).currentContext case final target?) {
+      final first = box(_DraftBox.all.firstWhere(_wrong.contains));
+      first.focus.requestFocus();
+      if (first.key.currentContext case final target?) {
         await Scrollable.ensureVisible(target, duration: AppDurations.standard);
       }
       return false;

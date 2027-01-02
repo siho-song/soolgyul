@@ -7,7 +7,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     int? level,
-    ValueChanged<int>? onChoose,
+    ValueChanged<int?>? onChoose,
   }) => tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
@@ -28,7 +28,7 @@ void main() {
 
   testWidgets('it says the step chosen at its upper right, and nothing '
       'before one is', (tester) async {
-    final chosen = <int>[];
+    final chosen = <int?>[];
     await pump(tester, onChoose: chosen.add);
     expect(word(tester), isEmpty);
     expect(find.text('라이트'), findsOneWidget);
@@ -39,6 +39,8 @@ void main() {
     await pump(tester, level: 4, onChoose: chosen.add);
     await tester.pumpAndSettle();
     expect(word(tester), '4단');
+    await tester.tap(find.byKey(const ValueKey('gauge:body:4')));
+    expect(chosen, [4, null]);
     expect(
       tester.getCenter(find.text('4단')).dy,
       closeTo(tester.getCenter(find.text('바디')).dy, 4),
