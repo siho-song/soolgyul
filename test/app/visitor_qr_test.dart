@@ -132,7 +132,8 @@ Future<void> _openAppFromRanking(
   await tester.pumpAndSettle();
   await tester.tap(find.text('네, 맞아요'));
   await tester.pumpAndSettle();
-  await tapSensoryOption(tester, 'revisit:unsure');
+  await tapSensoryOption(tester, 'revisit:wouldAcceptAgain');
+  await tapSensoryOption(tester, 'sensory-next');
   await tapSensoryOption(tester, 'nose:unsure');
   await tapSensoryOption(tester, 'sensory-next');
   await tapSensoryOption(tester, 'gauge:finish_length:3');

@@ -69,19 +69,27 @@ Key _noteOptionKey(
 Key _noteChipKey(String field, String option) =>
     ValueKey<String>('taste-card-note-option-$field-$option');
 
-/// 재음용 의사 in the questionnaire's own words (있음, 애매함, 없음): the
-/// card's word for it read back to the answer it was written from, a
-/// skipped question as 애매함. A word no answer has stays as the card has
-/// it.
+/// Keep a skipped answer distinct from the explicit middle option.
 String? _noteRevisitLabel(TasteCardNoteViewData note) {
   final word = note.revisit;
-  if (word == null) return null;
+  if (word == null) {
+    return note.words == null ? null : RevisitQuestion.recordLabel(null);
+  }
   for (final MapEntry(key: id, value: said)
       in note.words?.revisit.entries ?? const <MapEntry<String, String>>[]) {
     if (said != word || !id.startsWith('revisit:')) continue;
-    final intent = RevisitIntent.values
-        .asNameMap()[id.substring('revisit:'.length)];
+    final intent = RevisitQuestion.fromStoredName(
+      id.substring('revisit:'.length),
+    );
     if (intent != null) return RevisitQuestion.recordLabel(intent);
   }
-  return word;
+  // Older cards sometimes lack the option dictionary.
+  return switch (word) {
+    '애매해요' ||
+    '모르겠음' ||
+    'unknown' ||
+    'unsure' => RevisitQuestion.recordLabel(RevisitIntent.unsure),
+    '무난' => RevisitQuestion.recordLabel(RevisitIntent.wouldAcceptAgain),
+    _ => word,
+  };
 }

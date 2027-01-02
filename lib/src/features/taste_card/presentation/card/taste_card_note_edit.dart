@@ -131,16 +131,11 @@ class _NoteEditPage extends StatelessWidget {
         ),
       );
     }
-    final shown = switch (flow.revisit) {
-      final intent? => RevisitQuestion.recordAnswer(intent),
-      null => null,
-    };
+    final shown = flow.revisit;
     return _NoteRevisitInput(
       key: key,
       shown: shown,
       onChoose: (intent) {
-        // The answer shown, touched: nothing was answered again, and a
-        // skipped question stays the skipped one it is stored as.
         if (intent == shown) return;
         draft.answer((flow) => flow.setRevisit(intent));
       },

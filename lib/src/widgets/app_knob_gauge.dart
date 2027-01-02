@@ -50,8 +50,8 @@ class AppKnobGauge extends StatefulWidget {
   /// read out as the gauge's value; null writes none.
   final String Function(int level)? wordAt;
 
-  /// A step chosen by a tap or a drag.
-  final ValueChanged<int>? onChoose;
+  /// A tap on the current step clears it, a drag always picks a step.
+  final ValueChanged<int?>? onChoose;
 
   @override
   State<AppKnobGauge> createState() => _AppKnobGaugeState();
@@ -172,7 +172,7 @@ class _AppKnobGaugeState extends State<AppKnobGauge> {
                     key: ValueKey<String>('gauge:${widget.id}:$step'),
                     behavior: HitTestBehavior.opaque,
                     excludeFromSemantics: true,
-                    onTap: () => choose(step),
+                    onTap: () => choose(step == widget.level ? null : step),
                   ),
                 ),
           ],
@@ -206,7 +206,8 @@ class _AppKnobGaugeState extends State<AppKnobGauge> {
     final level = widget.level;
     final choose = widget.onChoose;
     final canRaise = choose != null && level != AppKnobGauge.steps;
-    final canLower = choose != null && level != null && level > 1;
+    final canLower = choose != null && level != null;
+    final lower = level == null || level == 1 ? null : level - 1;
     final word = level == null ? null : widget.wordAt?.call(level);
     return Semantics(
       container: true,
@@ -215,9 +216,9 @@ class _AppKnobGaugeState extends State<AppKnobGauge> {
       label: widget.label,
       value: _valueAt(level),
       increasedValue: canRaise ? _valueAt((level ?? 0) + 1) : null,
-      decreasedValue: canLower ? _valueAt(level - 1) : null,
+      decreasedValue: canLower ? _valueAt(lower) : null,
       onIncrease: canRaise ? () => choose((level ?? 0) + 1) : null,
-      onDecrease: canLower ? () => choose(level - 1) : null,
+      onDecrease: canLower ? () => choose(lower) : null,
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

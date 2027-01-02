@@ -19,8 +19,8 @@ class SensoryGaugeList extends StatelessWidget {
   /// The step chosen on an axis; null while none is.
   final int? Function(String axis) levelOf;
 
-  /// A step of an axis chosen by a tap or a drag.
-  final void Function(String axis, int level) onChoose;
+  /// A tap on the selected step clears it. Dragging always selects.
+  final void Function(String axis, int? level) onChoose;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -54,8 +54,8 @@ class SensoryGaugeRow extends StatelessWidget {
   /// The step chosen, 1 to 5; null while none is.
   final int? level;
 
-  /// A step chosen by a tap or a drag.
-  final ValueChanged<int> onChoose;
+  /// The chosen step, or null to clear the answer.
+  final ValueChanged<int?> onChoose;
 
   @override
   Widget build(BuildContext context) => AppKnobGauge(

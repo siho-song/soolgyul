@@ -65,7 +65,9 @@ class _Notes extends FakeTastingNotes {
 }
 
 class _Answers implements TasteCardAnswersGateway {
-  _Answers({this.revisit});
+  _Answers({this.revisit, this.stored = gaugeNoteAnswers});
+
+  final Map<String, List<String>> stored;
 
   /// The stored answer to 재음용 의사, in place of the fixture's.
   final String? revisit;
@@ -87,7 +89,7 @@ class _Answers implements TasteCardAnswersGateway {
   TasteCardAnswers _stored() => TasteCardAnswers(
     revisable: true,
     answers: {
-      ...gaugeNoteAnswers,
+      ...stored,
       if (revisit case final revisit?) 'sensory_revisit': [revisit],
     },
   );
@@ -614,6 +616,46 @@ void main() {
     expect(summary, findsOneWidget);
   });
 
+  testWidgets(
+    'the note can clear its last saved three and answer only one axis again',
+    (tester) async {
+      final gateway = _Answers(
+        stored: const {
+          'sensory_revisit': ['revisit:unsure'],
+          'sensory_nose_aroma': ['nose:unsure'],
+          'sensory_palate_level': ['level:body:3:liked'],
+        },
+      );
+      final answers = _answersEditor(gateway);
+      addTearDown(answers.dispose);
+      final opener = await _open(tester, notes: _Notes(), answers: answers);
+      for (final (axis, level) in [('body', 3), ('finish_length', 3)]) {
+        await _editWithAnswers(tester, opener);
+        await _toggleCard(tester, 'palate');
+        await _toggleCard(tester, 'finish');
+        final selected = tester
+            .widgetList<SensoryGaugeRow>(find.byType(SensoryGaugeRow))
+            .where((row) => row.level != null)
+            .map((row) => (row.gauge.axis, row.level));
+        expect(selected, axis == 'body' ? [('body', 3)] : isEmpty);
+        final step = find.byKey(ValueKey('gauge:$axis:$level'));
+        await tester.ensureVisible(step);
+        await tester.tap(step);
+        await tester.pump();
+        expect(opener.dirty, isTrue);
+        final done = opener.done();
+        await tester.pumpAndSettle();
+        expect(await done, isTrue);
+        expect(answers.answersOf('sensory_palate_level'), isEmpty);
+      }
+      expect(gateway.previews.first, {'sensory_palate_level': <String>[]});
+      expect(gateway.previews.last, {
+        'sensory_palate_level': <String>[],
+        'sensory_finish_level': ['level:finish_length:3:liked'],
+      });
+    },
+  );
+
   testWidgets('in edit mode 향, 맛 and 여운 are the questionnaire\'s own '
       'chips and gauges, set to the answers; 완료 keeps a change once', (
     tester,
@@ -962,21 +1004,19 @@ void main() {
     expect(opener.editing, isFalse);
   });
 
-  testWidgets('a skipped 재음용 의사 reads 애매함, and the form opens with '
-      '애매함 chosen', (tester) async {
-    Finder inRevisit(String text) => find.descendant(
-      of: find.byKey(const ValueKey('taste-card-note-revisit')),
-      matching: find.text(text),
-    );
-    // The word the server writes for a skipped question, and the word a
-    // phone kept from before it was changed.
+  testWidgets('a skip has no selected chip and can become an explicit 애매함', (
+    tester,
+  ) async {
+    final box = find.byKey(const ValueKey('taste-card-note-revisit'));
     for (final word in ['애매해요', '모르겠음']) {
       await _open(tester, notes: _Notes(), revisit: word);
-      expect(inRevisit('애매함'), findsOneWidget, reason: word);
-      expect(find.text('모르겠음'), findsNothing, reason: word);
+      expect(
+        find.descendant(of: box, matching: find.text('건너뜀')),
+        findsOneWidget,
+      );
     }
-
-    final answers = _answersEditor(_Answers(revisit: 'revisit:unsure'));
+    final gateway = _Answers(revisit: 'revisit:unsure');
+    final answers = _answersEditor(gateway);
     addTearDown(answers.dispose);
     final opener = await _open(
       tester,
@@ -1000,17 +1040,36 @@ void main() {
             .properties
             .selected ??
         false;
-    expect(chosen(RevisitIntent.wouldAcceptAgain), isTrue);
-    expect(chosen(RevisitIntent.wantAgain), isFalse);
-    // The answer shown, touched, answers nothing again: the skipped question
-    // stays as it is stored.
+    for (final intent in RevisitIntent.values.where(
+      (i) => i != RevisitIntent.unsure,
+    )) {
+      expect(chosen(intent), isFalse);
+    }
     await _tap(tester, 'taste-card-note-option-revisit-wouldAcceptAgain');
-    expect(opener.dirty, isFalse);
-    // Another answer is one.
-    await _tap(tester, 'taste-card-note-option-revisit-wantAgain');
     expect(opener.dirty, isTrue);
-    expect(chosen(RevisitIntent.wantAgain), isTrue);
+    expect(chosen(RevisitIntent.wouldAcceptAgain), isTrue);
+    await tester.runAsync(() => opener.done());
+    await tester.pumpAndSettle();
+    expect(answers.answersOf('sensory_revisit'), ['revisit:wouldAcceptAgain']);
   });
+
+  for (final intent in ['unsure', 'unknown', 'wouldAcceptAgain']) {
+    testWidgets('memo edits preserve $intent', (tester) async {
+      final gateway = _Answers(revisit: 'revisit:$intent');
+      final answers = _answersEditor(gateway);
+      addTearDown(answers.dispose);
+      final notes = _Notes();
+      final opener = await _open(tester, notes: notes, answers: answers);
+      await _editWithAnswers(tester, opener);
+      await tester.enterText(_box('overall'), '메모만');
+      await tester.runAsync(() => opener.done());
+      await tester.pumpAndSettle();
+      expect(notes.saves.single, {'memo': '메모만'});
+      expect(answers.hasPending, isFalse);
+      expect(gateway.previews, isEmpty);
+      expect(answers.answersOf('sensory_revisit'), ['revisit:$intent']);
+    });
+  }
 
   // The app draws every screen at appTextScale, whatever the phone says.
   for (final scale in [1.0, appTextScale]) {

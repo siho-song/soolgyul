@@ -168,7 +168,7 @@ class SensoryMeaningRegistry {
         continue;
       }
       if (id.startsWith('revisit:')) {
-        final intent = RevisitIntent.values.asNameMap()[id.substring(8)];
+        final intent = RevisitQuestion.fromStoredName(id.substring(8));
         if (intent != null) flow.setRevisit(intent);
         continue;
       }

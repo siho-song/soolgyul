@@ -1,5 +1,4 @@
-/// The single judgment asked before the drink search in onboarding and
-/// re-asked inside the sensory questionnaire for repeat records.
+/// The revisit answer after choosing a drink, including legacy skips.
 enum RevisitIntent { wantAgain, wouldAcceptAgain, doNotWantAgain, unsure }
 
 /// What the revisit question asks and the answers it offers, as every place
@@ -22,15 +21,13 @@ class RevisitQuestion {
     (RevisitIntent.doNotWantAgain, '없음'),
   ];
 
-  /// The answer the record's question stands on for [intent]. A question
-  /// skipped stands on the middle one: the question offers no "don't know",
-  /// so the note shows none.
-  static RevisitIntent recordAnswer(RevisitIntent intent) =>
-      intent == RevisitIntent.unsure ? RevisitIntent.wouldAcceptAgain : intent;
+  static RevisitIntent? fromStoredName(String value) => value == 'unknown'
+      ? RevisitIntent.unsure
+      : RevisitIntent.values.asNameMap()[value];
 
-  /// [intent] in the record's short words.
-  static String recordLabel(RevisitIntent intent) {
-    final shown = recordAnswer(intent);
-    return recordOptions.firstWhere((option) => option.$1 == shown).$2;
+  /// A skip is not one of the three answers offered on the record.
+  static String recordLabel(RevisitIntent? intent) {
+    if (intent == null || intent == RevisitIntent.unsure) return '건너뜀';
+    return recordOptions.firstWhere((option) => option.$1 == intent).$2;
   }
 }

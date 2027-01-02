@@ -104,20 +104,15 @@ class _NoteSensesFormState extends State<_NoteSensesForm> {
     SensoryQuestionFlow flow,
     SensoryQuestionnaireData questions,
   ) {
-    // Nothing sensed is left: 완료 brings the page here, and the card opens
-    // on what is missing.
-    final wrong = _draft.isWrong(_NoteDraft.senses);
     void toggle(String key) => _draft.answer((flow) => flow.toggleAroma(key));
     String word(String key) => questions.registry.aromaLabel(key) ?? key;
     const prefix = 'aroma:nose:';
     final often = _oftenOf(questions);
     return _NoteSenseCard(
-      key: _draft.sensesKey,
       id: _nose,
       label: '향',
       words: flow.aromas.map(word).toList(),
-      wrong: wrong,
-      open: wrong || _open.contains(_nose),
+      open: _open.contains(_nose),
       onToggle: () => _toggle(_nose),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,9 +195,7 @@ class _NoteSenseCard extends StatelessWidget {
     this.words = const <String>[],
     this.picture,
     this.open = true,
-    this.wrong = false,
     this.onToggle,
-    super.key,
   });
 
   final String id;
@@ -215,8 +208,6 @@ class _NoteSenseCard extends StatelessWidget {
   final Widget? picture;
   final bool open;
 
-  /// Edges the card in red: something is missing here.
-  final bool wrong;
   final VoidCallback? onToggle;
   final Widget child;
 
@@ -229,10 +220,7 @@ class _NoteSenseCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppQuestionColors.card,
       borderRadius: BorderRadius.circular(AppRadii.noteCard),
-      border: Border.all(
-        color: wrong ? AppColors.statusError : AppQuestionColors.cardEdge,
-        width: wrong ? 1.4 : 1,
-      ),
+      border: Border.all(color: AppQuestionColors.cardEdge),
       boxShadow: const <BoxShadow>[
         BoxShadow(
           color: AppQuestionColors.cardShadow,

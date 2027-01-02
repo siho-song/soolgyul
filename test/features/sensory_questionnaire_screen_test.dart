@@ -8,7 +8,6 @@ import 'package:soolgyul/src/features/onboarding/adaptive/onboarding_aroma_menu.
 import 'package:soolgyul/src/core/sensory/sensory_question_flow.dart';
 import 'package:soolgyul/src/features/onboarding/data/often_aromas.dart';
 import 'package:soolgyul/src/features/onboarding/data/question_kind.dart';
-import 'package:soolgyul/src/features/onboarding/presentation/sensory/sensory_question_copy.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/sensory_questionnaire_screen.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_chips.dart';
 import 'package:soolgyul/src/features/onboarding/presentation/widgets/aroma_picture.dart';
@@ -92,8 +91,7 @@ void main() {
   AppButton nextButton(WidgetTester tester) =>
       tester.widget<AppButton>(find.byKey(const ValueKey('sensory-next')));
 
-  testWidgets('the revisit question offers three answers and no unsure one; '
-      '건너뛰기 stores it', (tester) async {
+  testWidgets('revisit requires one of three answers', (tester) async {
     final flow = registry.createFlow(redWine);
     await pump(tester, flow);
     expect(find.text('이 술, 다음에 또 마시고 싶나요?'), findsOneWidget);
@@ -113,10 +111,22 @@ void main() {
     }
     expect(find.text('아직은 잘 모르겠어요'), findsNothing);
     expect(nextButton(tester).onPressed, isNull);
-    expect(find.byKey(const ValueKey('revisit:unsure')), findsOneWidget);
-    await tap(tester, 'revisit:unsure');
-    expect(flow.revisit, RevisitIntent.unsure);
+    expect(find.byKey(const ValueKey('revisit:unsure')), findsNothing);
+    expect(find.text('건너뛰기'), findsNothing);
+    await tap(tester, 'revisit:wouldAcceptAgain');
+    await tap(tester, 'sensory-next');
+    expect(flow.revisit, RevisitIntent.wouldAcceptAgain);
     expect(flow.current, SensoryPage.nose);
+  });
+
+  testWidgets('a reopened skip on step two still needs a choice', (
+    tester,
+  ) async {
+    final flow = registry.createFlow(redWine)..setRevisit(RevisitIntent.unsure);
+    await pump(tester, flow);
+    expect(nextButton(tester).onPressed, isNull);
+    await tap(tester, 'revisit:wantAgain');
+    expect(nextButton(tester).onPressed, isNotNull);
   });
 
   testWidgets('the nose shows 건너뛰기 in the header, not the body; the pages '
@@ -178,7 +188,8 @@ void main() {
     ]) {
       await pump(tester, flowAt(page));
       expect(reached(), at);
-      expect(find.bySemanticsLabel('5단계 중 $at단계'), findsOneWidget);
+      final total = page == SensoryPage.finish ? 4 : 5;
+      expect(find.bySemanticsLabel('$total단계 중 $at단계'), findsOneWidget);
     }
   });
 
@@ -316,7 +327,7 @@ void main() {
   testWidgets('the palate page and then the finish page each show their '
       'gauges on 결이\'s card and the aromas felt there under it: picks are '
       'kept apart and never hold 다음', (tester) async {
-    final flow = flowAt(SensoryPage.palate)..startGaugesInTheMiddle();
+    final flow = flowAt(SensoryPage.palate);
     final [first, second] = often.take(2).toList();
     await pump(tester, flow);
     Future<void> pick(String stage, List<String> keys) async {
@@ -388,12 +399,12 @@ void main() {
     await tap(tester, 'sensory-next');
     expect(saved, 1);
 
-    // 건너뛰기 on 재음용 의사: the second tap would skip the nose unread.
-    final bySkip = registry.createFlow(redWine);
+    // A second tap must not advance past the empty palate.
+    final bySkip = flowAt(SensoryPage.nose);
     await pump(tester, bySkip);
     await doubleTap(find.text('건너뛰기'));
-    expect(bySkip.current, SensoryPage.nose);
-    expect(bySkip.noseSkipped, isFalse);
+    expect(bySkip.current, SensoryPage.palate);
+    expect(bySkip.noseSkipped, isTrue);
   });
 
   /// The middle of a step of a gauge's bar.
@@ -412,7 +423,7 @@ void main() {
       );
 
   testWidgets('a gauge: its name over a bar of five steps with the ends '
-      'under it; a tap says the step in everyday words and a second keeps '
+      'under it; a tap says the step in everyday words and a second clears '
       'it', (tester) async {
     final flow = flowAt(SensoryPage.palate);
     await pump(tester, flow);
@@ -481,10 +492,10 @@ void main() {
     expect(flow.level('sweetness'), 4);
     expect(wordOf('sweetness'), '꽤 달콤해요');
     await tap(tester, 'gauge:sweetness:4');
-    expect(flow.level('sweetness'), 4);
+    expect(flow.level('sweetness'), isNull);
 
     // To a screen reader the bar is a slider named by its axis: a step up
-    // from nothing is the first step, and none goes below it.
+    // from nothing is the first step, and a step down from one clears it.
     final sweetness = redWine.palate.firstWhere(
       (gauge) => gauge.axis == 'sweetness',
     );
@@ -497,7 +508,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fresh.level('sweetness'), 1);
     expect(slider().properties.value, sweetness.levelAt(1).said);
-    expect(slider().properties.onDecrease, isNull);
+    expect(slider().properties.decreasedValue, '선택 안 함');
     slider().properties.onIncrease!();
     await tester.pumpAndSettle();
     expect(fresh.level('sweetness'), 2);
@@ -505,6 +516,9 @@ void main() {
     slider().properties.onDecrease!();
     await tester.pumpAndSettle();
     expect(fresh.level('sweetness'), 1);
+    slider().properties.onDecrease!();
+    await tester.pumpAndSettle();
+    expect(fresh.level('sweetness'), isNull);
     // Left empty, the page still moves on.
     expect(nextButton(tester).onPressed, isNotNull);
     expect(tester.takeException(), isNull);
@@ -832,47 +846,36 @@ void main() {
       ..chooseLevel('body', 3);
     await pump(tester, nose, complete: () => completed++);
     expect(nextButton(tester).label, '완료');
-    expect(find.text(SensoryQuestionCopy.sensationRequired), findsNothing);
     await tap(tester, 'sensory-next');
     expect(nose.noseSkipped, isTrue);
     expect(completed, 2);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the last page that takes sensations is not left while the '
-      'record holds none, and says so over its button', (tester) async {
-    final note = find.text(SensoryQuestionCopy.sensationRequired);
-    // The whole flow: the nose skipped and the palate page left empty; the
-    // finish page is the last that takes sensations.
-    final palate = flowAt(SensoryPage.palate);
-    await pump(tester, palate);
-    expect(note, findsNothing);
-    expect(nextButton(tester).onPressed, isNotNull);
-    final flow = flowAt(SensoryPage.finish);
-    await pump(tester, flow);
-    expect(note, findsOneWidget);
-    expect(nextButton(tester).onPressed, isNull);
-    await tap(tester, 'gauge:finish_length:3');
-    expect(note, findsNothing);
-    expect(nextButton(tester).onPressed, isNotNull);
-    // A second tap on the chosen stop keeps it, and the page stays open.
-    await tap(tester, 'gauge:finish_length:3');
-    expect(flow.level('finish_length'), 3);
-    expect(note, findsNothing);
-    expect(nextButton(tester).onPressed, isNotNull);
-
-    // A part asked again: it is not finished while it holds no answer.
+  testWidgets('the last page saves empty gauges and reviews only real steps', (
+    tester,
+  ) async {
     var completed = 0;
+    final flow = flowAt(SensoryPage.finish);
+    await pump(tester, flow, complete: () => completed++);
+    expect(nextButton(tester).label, '저장');
+    for (final step in [3, 1, 2, 4, 5]) {
+      await tap(tester, 'gauge:finish_length:$step');
+      expect(flow.level('finish_length'), step);
+      expect(nextButton(tester).label, '다음');
+      expect(find.bySemanticsLabel('5단계 중 4단계'), findsOneWidget);
+      await tap(tester, 'gauge:finish_length:$step');
+      expect(flow.level('finish_length'), isNull);
+      expect(nextButton(tester).label, '저장');
+      expect(find.bySemanticsLabel('4단계 중 4단계'), findsOneWidget);
+    }
+    await tap(tester, 'sensory-next');
+    expect(completed, 1);
     final part = registry.createFlow(redWine, only: SensoryPart.palate);
     await pump(tester, part, complete: () => completed++);
-    expect(part.level('body'), isNull);
-    expect(note, findsOneWidget);
     expect(nextButton(tester).label, '완료');
-    expect(nextButton(tester).onPressed, isNull);
-    await tap(tester, 'gauge:body:3');
-    expect(note, findsNothing);
-    expect(nextButton(tester).onPressed, isNotNull);
-    expect(completed, 0);
+    await tap(tester, 'sensory-next');
+    expect(completed, 2);
     expect(tester.takeException(), isNull);
   });
 

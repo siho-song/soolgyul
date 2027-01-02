@@ -60,11 +60,8 @@ class SensoryAnswerItem {
 
 /// Shared in-memory navigation contract. No DB writes or card interpretation.
 ///
-/// After 재음용 의사 the pages run nose, palate, then finish: aromas picked on the nose, and a step from 1 to 5 on each gauge the
-/// drink is asked. Any one
-/// page may be left empty, but not all of them: a record says at least one
-/// thing that was sensed. The flow ends on the review page, where an answer
-/// may be marked as a burden; everything not marked is stored as liked.
+/// After 재음용 의사 the nose may be skipped and every gauge is optional.
+/// Only chosen items are reviewed for burdens.
 class SensoryQuestionFlow {
   SensoryQuestionFlow({
     required Set<String> aromaKeys,
@@ -150,35 +147,25 @@ class SensoryQuestionFlow {
     _noseSkipped = true;
   }
 
-  /// Chooses [level] on the gauge of [axis]; choosing the step already
-  /// chosen keeps it. A different step takes the axis's burden mark away:
-  /// the mark was about the step that has just changed.
-  void chooseLevel(String axis, int level) {
+  /// Clearing or changing a score also removes the burden on its old step.
+  void chooseLevel(String axis, int? level) {
     if (gauges.of(axis) == null) throw ArgumentError.value(axis, 'axis');
-    if (level < 1 || level > SensoryGauge.steps) {
+    if (level != null && (level < 1 || level > SensoryGauge.steps)) {
       throw ArgumentError.value(level, 'level');
     }
     if (_levels[axis] == level) return;
     _burdens.remove(SensoryAnswerItem.level(axis).id);
-    _levels[axis] = level;
-  }
-
-  /// The step every gauge of a new record starts on. A gauge left where it
-  /// starts is answered with it: the middle is what was felt.
-  static const startingLevel = 3;
-
-  /// Sets every gauge this drink is asked on [startingLevel], as a new
-  /// record begins.
-  void startGaugesInTheMiddle() {
-    for (final gauge in gauges.palate.followedBy(gauges.finish)) {
-      _levels[gauge.axis] = startingLevel;
+    if (level == null) {
+      _levels.remove(axis);
+    } else {
+      _levels[axis] = level;
     }
   }
 
   bool _answered(SensoryAnswerItem item) =>
       item.isAroma ? _aromas.contains(item.key) : _levels.containsKey(item.key);
 
-  /// Whether [item] is marked as a burden; one not marked is liked.
+  /// Whether [item] is marked as a burden.
   bool isBurden(SensoryAnswerItem item) => _burdens.contains(item.id);
 
   /// Marks an answer as a burden, or takes the mark away.
@@ -245,19 +232,7 @@ class SensoryQuestionFlow {
   /// The revisit answer and a skipped nose are not.
   bool get hasSensation => _levels.isNotEmpty || _aromas.isNotEmpty;
 
-  /// Whether the page shown is the last that takes sensations and the record
-  /// still holds none. The page is not left so: the revisit answer alone
-  /// makes no record.
-  bool get waitsForSensation =>
-      _current == (only?._page ?? _lastSensedPage) && !hasSensation;
-
-  /// The last page of the whole flow that takes sensations: the finish, or
-  /// the palate for a kind asked no finish gauges.
-  SensoryPage get _lastSensedPage =>
-      gauges.finish.isEmpty ? SensoryPage.palate : SensoryPage.finish;
-
   bool get canContinue => switch (_current) {
-    _ when waitsForSensation => false,
     SensoryPage.revisit => _revisit != null,
     // The nose question waits for a pick; SKIP is the way past it, and a
     // page already skipped may be left again. Asked again on its own there
